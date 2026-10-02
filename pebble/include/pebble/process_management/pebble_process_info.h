@@ -195,9 +195,10 @@ typedef enum {
 // sdk.major:0x5 .minor:0x76 -- Add layer_get_safe_bounds() (rev 119)
 // sdk.major:0x5 .minor:0x77 -- Add platform_get_type() (rev 120)
 // sdk.major:0x5 .minor:0x78 -- 64-bit time_t on non-frozen platforms (rev 121)
+// sdk.major:0x5 .minor:0x79 -- Add blood oxygen (SpO2) peek API to health service (rev 122)
 
 #define PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR 0x5
-#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x78
+#define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x79
 
 // The first SDK to ship with 2.x APIs
 #define PROCESS_INFO_FIRST_2X_SDK_VERSION_MAJOR 0x4

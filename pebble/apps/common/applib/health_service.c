@@ -771,7 +771,16 @@ uint16_t health_service_peek_hrv_ppi_ms(void) {
 }
 
 // ----------------------------------------------------------------------------------------------
+uint8_t health_service_peek_spo2_percent(void) {
+  HealthServiceState *state = prv_get_state(false);
+  if (!state) {
+    return 0;
+  }
+  return state->last_spo2_percent;
+}
+
 #ifdef CONFIG_SERVICE_ACTIVITY
+// ----------------------------------------------------------------------------------------------
 static void prv_handle_health_event(const struct health_event *e) {
   HealthServiceState *state = prv_get_state(true);
   PBL_ASSERTN(state && state->event_handler != nullptr);
@@ -779,6 +788,11 @@ static void prv_handle_health_event(const struct health_event *e) {
   // If this is an HRV update event, remember the reading for peeking
   if (e->type == HealthEventHRVUpdate) {
     state->last_hrv_ppi_ms = e->data.hrv_update.ppi_ms;
+  }
+
+  // If this is an SpO2 update event, remember the reading for peeking
+  else if (e->type == HealthEventSpO2Update) {
+    state->last_spo2_percent = e->data.spo2_update.percent;
   }
 
   // If this is a significant update event, invalidate our cache
