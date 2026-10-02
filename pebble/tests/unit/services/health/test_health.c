@@ -1871,6 +1871,49 @@ PBL_TEST(health, no_permission_gets_no_event) {
   prv_health_event_handler(nullptr, nullptr);
   pbl_test_assert_eq(s_movement_update_count, 0);
   pbl_test_assert_eq(s_significant_update_count, 0);
+
+int s_spo2_event_count;
+static void prv_spo2_event_handler(HealthEventType event, void *context) {
+  if (event == HealthEventSpO2Update) {
+    s_spo2_event_count++;
+  }
+}
+
+// --------------------------------------------------------------------------------------
+// An SpO2 event caches the reading, and the peek returns it until the next event. Before
+// any event the peek reads 0, "no reading", so apps need no separate sentinel value.
+PBL_TEST(health, spo2_peek) {
+  // Before any reading the peek reports no reading: 0.
+  pbl_test_assert_eq(health_service_peek_spo2_percent(), 0);
+
+  health_service_events_subscribe(prv_spo2_event_handler, NULL);
+  s_spo2_event_count = 0;
+
+  // An SpO2 update is forwarded to the subscriber and cached for the peek.
+  s_health_event = (struct health_event){
+    .type = HealthEventSpO2Update,
+    .data.spo2_update = {
+      .percent = 97,
+    },
+  };
+  prv_health_event_handler(nullptr, nullptr);
+  pbl_test_assert_eq(s_spo2_event_count, 1);
+  pbl_test_assert_eq(health_service_peek_spo2_percent(), 97);
+
+  // A later reading replaces the cached one rather than accumulating.
+  s_health_event.data.spo2_update.percent = 94;
+  prv_health_event_handler(nullptr, nullptr);
+  pbl_test_assert_eq(s_spo2_event_count, 2);
+  pbl_test_assert_eq(health_service_peek_spo2_percent(), 94);
+
+  // An unrelated health event leaves the cached reading alone.
+  s_health_event.type = HealthEventSignificantUpdate;
+  prv_health_event_handler(nullptr, nullptr);
+  pbl_test_assert_eq(s_spo2_event_count, 2);
+  pbl_test_assert_eq(health_service_peek_spo2_percent(), 94);
+
+  health_service_events_unsubscribe();
+}
 }
 
 static uint32_t s_prv_activity_cb32__call_count;
