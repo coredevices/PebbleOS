@@ -564,6 +564,8 @@ pebble_unit_test(test_hrm_manager
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
+  DEFINES
+    CONFIG_SERVICE_ACTIVITY
   FUZZ
 )
 

@@ -17,6 +17,8 @@
 #include <fake_sys_work.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/services/activity/health_events.h>
+#include <pebble/services/activity/health_permission.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -68,6 +70,10 @@ bool hrm_ppg_is_running(void) {
 }
 void hrm_ppg_set_scene(HRMActivityScene scene) {
   (void)scene;
+}
+
+bool health_permission_allowed(PebbleTask task) {
+  return true;
 }
 
 // -----------------------------------------------------------------------------
@@ -503,6 +509,80 @@ PBL_TEST(hrm_manager, spo2_preempts_green) {
 
   sys_hrm_manager_unsubscribe(spo2_ref);
   sys_hrm_manager_unsubscribe(green_ref);
+  fake_sys_work_callbacks_invoke_pending();
+}
+
+// ------------------------------------------------------------------------------------------
+// New SpO2 data is broadcast as a health service event so apps can read it.
+static int s_health_event_count;
+static struct health_event s_health_event;
+
+void health_events_notify(const struct health_event *event) {
+  s_health_event_count++;
+  s_health_event = *event;
+}
+
+PBL_TEST(hrm_manager, spo2_health_event) {
+  s_activity_prefs_spo2_is_enabled = true;
+
+  stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
+  HRMSessionRef spo2_ref =
+      hrm_manager_subscribe_with_callback(INSTALL_ID_INVALID, PBL_SEC_PER_HOUR, 0, HRMFeature_SpO2,
+                                          false /*low_latency*/, prv_fake_hrm_1_cb, nullptr);
+  fake_sys_work_callbacks_invoke_pending();
+  pbl_test_assert_eq(s_hrm_state.features, HRMFeature_SpO2);
+
+  // A valid SpO2 sample is broadcast as a health service event carrying the percent.
+  const HRMData spo2_data = {
+    .features = HRMFeature_SpO2,
+    .spo2_percent = 97,
+  };
+  s_health_event_count = 0;
+  hrm_manager_new_data_cb(&spo2_data);
+  pbl_test_assert_eq(s_health_event_count, 1);
+  pbl_test_assert_eq(s_health_event.type, HealthEventSpO2Update);
+  pbl_test_assert_eq(s_health_event.data.spo2_update.percent, 97);
+
+  // A reading taken off-wrist is dropped: only valid readings reach apps.
+  const HRMData off_wrist_data = {
+    .features = HRMFeature_SpO2,
+    .spo2_percent = 90,
+    .off_wrist = true,
+  };
+  s_health_event_count = 0;
+  hrm_manager_new_data_cb(&off_wrist_data);
+  pbl_test_assert_eq(s_health_event_count, 0);
+
+  // A reading the algorithm rejected is dropped too.
+  const HRMData invalid_data = {
+    .features = HRMFeature_SpO2,
+    .spo2_percent = 90,
+    .spo2_invalid = true,
+  };
+  s_health_event_count = 0;
+  hrm_manager_new_data_cb(&invalid_data);
+  pbl_test_assert_eq(s_health_event_count, 0);
+
+  // Zero percent means no reading, so it is dropped as well.
+  const HRMData zero_data = {
+    .features = HRMFeature_SpO2,
+    .spo2_percent = 0,
+  };
+  s_health_event_count = 0;
+  hrm_manager_new_data_cb(&zero_data);
+  pbl_test_assert_eq(s_health_event_count, 0);
+
+  // Data that isn't SpO2 isn't broadcast as an SpO2 health event.
+  const HRMData bpm_data = {
+    .features = HRMFeature_BPM,
+    .hrm_bpm = 72,
+    .spo2_percent = 97,
+  };
+  s_health_event_count = 0;
+  hrm_manager_new_data_cb(&bpm_data);
+  pbl_test_assert_eq(s_health_event_count, 0);
+
+  sys_hrm_manager_unsubscribe(spo2_ref);
   fake_sys_work_callbacks_invoke_pending();
 }
 
