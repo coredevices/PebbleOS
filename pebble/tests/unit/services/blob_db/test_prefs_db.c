@@ -248,3 +248,28 @@ PBL_TEST(prefs_db, activity_summary_minute_from_phone) {
                                   strlen("activitySummaryMinute"), &wrong_len,
                                   sizeof(wrong_len)) < 0);
 }
+
+// Button lock
+////////////////////////////////////////////////////////////////
+
+static uint32_t prv_read_u32(const char *key) {
+  uint32_t value;
+  pbl_test_assert_eq(prefs_db_read((uint8_t *)key, strlen(key), (uint8_t *)&value, sizeof(value)),
+                     0);
+  return value;
+}
+
+PBL_TEST(prefs_db, button_lock_hold_rejects_invalid_values) {
+  uint32_t hold_ms = 3000;
+  prv_insert_from_phone("buttonLockHoldMs", &hold_ms, sizeof(hold_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_hold_ms(), 3000);
+
+  // 0 used to mean off, 10 s runs into the PMIC back-button reset.
+  const uint32_t invalid[] = {0, 10000, 7};
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(invalid); i++) {
+    hold_ms = invalid[i];
+    prv_insert_from_phone("buttonLockHoldMs", &hold_ms, sizeof(hold_ms));
+    pbl_test_assert_eq(shell_prefs_get_button_lock_hold_ms(), 2000);
+    pbl_test_assert_eq(prv_read_u32("buttonLockHoldMs"), 2000);
+  }
+}
