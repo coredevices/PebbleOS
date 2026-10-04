@@ -314,3 +314,21 @@ PBL_TEST(prefs_db, button_lock_auto_off_clears_the_pause) {
   shell_prefs_set_button_lock_auto_ms(0);
   pbl_test_assert(!shell_prefs_get_button_lock_auto_paused());
 }
+
+PBL_TEST(prefs_db, button_lock_combo_rejects_invalid_values) {
+  ButtonLockCombo combo = ButtonLockComboUpSelect;
+  prv_insert_from_phone("buttonLockCombo", &combo, sizeof(combo));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboUpSelect);
+
+  combo = ButtonLockComboCount;
+  prv_insert_from_phone("buttonLockCombo", &combo, sizeof(combo));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboOff);
+  pbl_test_assert_eq(prv_read_u32("buttonLockCombo"), ButtonLockComboOff);
+
+  // The boot load bypasses the handlers.
+  combo = ButtonLockComboCount;
+  pbl_test_assert(prefs_private_write_backing((uint8_t *)"buttonLockCombo",
+                                              strlen("buttonLockCombo"), &combo, sizeof(combo)));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_button_lock_combo(), ButtonLockComboOff);
+}
