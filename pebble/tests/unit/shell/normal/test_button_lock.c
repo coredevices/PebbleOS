@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/util/size.h>
+
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/apps/system_app_ids.h>
@@ -24,6 +26,12 @@ static uint32_t s_pref_hold_ms;
 
 uint32_t shell_prefs_get_button_lock_hold_ms(void) {
   return s_pref_hold_ms;
+}
+
+static ButtonLockCombo s_pref_combo;
+
+ButtonLockCombo shell_prefs_get_button_lock_combo(void) {
+  return s_pref_combo;
 }
 
 static uint32_t s_pref_auto_ms;
@@ -109,6 +117,15 @@ ModalPriority modal_manager_get_top_focused_priority(void) {
   return s_modal_enabled ? s_modal_top_focused_priority : ModalPriorityInvalid;
 }
 
+static bool s_watchface_running;
+
+bool app_manager_is_watchface_running(void) {
+  return s_watchface_running;
+}
+
+FAKE_VOID_FUNC(launcher_cancel_force_quit);
+FAKE_VOID_FUNC(watchface_reset_click_manager);
+
 static pbl_work_call_fn_t s_kernel_cb;
 static void *s_kernel_cb_data;
 
@@ -139,12 +156,14 @@ FAKE_VOID_FUNC(dialog_set_text, Dialog *, const char *);
 FAKE_VOID_FUNC(dialog_pop, Dialog *);
 FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
 
-#define FAKES(FAKE)          \
-  FAKE(vibes_short_pulse)    \
-  FAKE(vibes_double_pulse)   \
-  FAKE(simple_dialog_create) \
-  FAKE(dialog_set_text)      \
-  FAKE(dialog_pop)           \
+#define FAKES(FAKE)                   \
+  FAKE(launcher_cancel_force_quit)    \
+  FAKE(watchface_reset_click_manager) \
+  FAKE(vibes_short_pulse)             \
+  FAKE(vibes_double_pulse)            \
+  FAKE(simple_dialog_create)          \
+  FAKE(dialog_set_text)               \
+  FAKE(dialog_pop)                    \
   FAKE(modal_manager_get_window_stack)
 
 void dialog_set_callbacks(Dialog *dialog, const DialogCallbacks *callbacks,
@@ -219,6 +238,7 @@ static void prv_unlock(void) {
 
 PBL_TEST_SETUP(button_lock) {
   s_pref_hold_ms = 2000;
+  s_pref_combo = ButtonLockComboOff;
   s_pref_auto_ms = 0;
   s_pref_auto_paused = false;
   s_pref_auto_scope = ButtonLockAutoScopeBoth;
@@ -238,6 +258,7 @@ PBL_TEST_SETUP(button_lock) {
     prv_unlock();
   }
 
+  s_watchface_running = true;
   s_kernel_cb = nullptr;
   s_touch_enabled = true;
   s_touch_pref_enabled = true;
@@ -727,4 +748,169 @@ PBL_TEST(button_lock, touch_activity_restarts_the_countdown) {
 
   button_lock_handle_activity();
   pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+}
+
+// Lock combo
+///////////////////////////////////////////////////////////////////////////////
+
+static const struct {
+  ButtonLockCombo combo;
+  ButtonId first;
+  ButtonId second;
+  //! A button outside the combo.
+  ButtonId other;
+  const char *hint;
+} s_combos[] = {
+  {ButtonLockComboBackDown, BUTTON_ID_BACK, BUTTON_ID_DOWN, BUTTON_ID_UP,
+   "Hold Back + Down to unlock"},
+  {ButtonLockComboUpSelect, BUTTON_ID_UP, BUTTON_ID_SELECT, BUTTON_ID_BACK,
+   "Hold Up + Center to unlock"},
+  {ButtonLockComboSelectDown, BUTTON_ID_SELECT, BUTTON_ID_DOWN, BUTTON_ID_UP,
+   "Hold Center + Down to unlock"},
+};
+
+//! Hold the Back + Down combo until the lock toggles.
+static void prv_toggle_with_combo(void) {
+  prv_press(BUTTON_ID_BACK);
+  prv_press(BUTTON_ID_DOWN);
+  prv_complete_hold();
+  prv_release(BUTTON_ID_BACK);
+  prv_release(BUTTON_ID_DOWN);
+}
+
+PBL_TEST(button_lock, combo_off_is_inert) {
+  const int num_timer_starts_before = s_fake_work_num_arm_calls;
+
+  pbl_test_assert(!prv_press(BUTTON_ID_BACK));
+  pbl_test_assert(!prv_press(BUTTON_ID_DOWN));
+  pbl_test_assert_eq(s_fake_work_num_arm_calls, num_timer_starts_before);
+  pbl_test_assert(!prv_release(BUTTON_ID_BACK));
+  pbl_test_assert(!prv_release(BUTTON_ID_DOWN));
+  pbl_test_assert(!button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, each_combo_locks_and_unlocks) {
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_combos); i++) {
+    prv_unbind_all();
+    s_pref_combo = s_combos[i].combo;
+    launcher_cancel_force_quit_fake.call_count = 0;
+    watchface_reset_click_manager_fake.call_count = 0;
+
+    pbl_test_assert(!prv_press(s_combos[i].first));
+    pbl_test_assert(prv_press(s_combos[i].second));
+    pbl_test_assert_eq(launcher_cancel_force_quit_fake.call_count, 1);
+    pbl_test_assert_eq(watchface_reset_click_manager_fake.call_count, 1);
+    pbl_test_assert_eq(fake_work_timeout_ms(&s_hold_timer), 2000);
+    prv_complete_hold();
+    pbl_test_assert(button_lock_is_locked());
+    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+
+    // The first button's DOWN was delivered, so its UP must be too.
+    pbl_test_assert(!prv_release(s_combos[i].first));
+    pbl_test_assert(prv_release(s_combos[i].second));
+
+    // Pressing anything else while locked names the combo.
+    s_dialog_callbacks.unload(nullptr);
+    prv_press(s_combos[i].other);
+    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, s_combos[i].hint);
+    prv_release(s_combos[i].other);
+
+    prv_press(s_combos[i].first);
+    prv_press(s_combos[i].second);
+    prv_complete_hold();
+    pbl_test_assert(!button_lock_is_locked());
+    pbl_test_assert(prv_release(s_combos[i].first));
+    pbl_test_assert(prv_release(s_combos[i].second));
+  }
+}
+
+PBL_TEST(button_lock, combo_unlocks_a_quick_launch_lock) {
+  s_pref_combo = ButtonLockComboBackDown;
+  button_lock_engage();
+
+  // The Quick Launch gesture is named first.
+  prv_press(BUTTON_ID_UP);
+  prv_release(BUTTON_ID_UP);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
+
+  prv_toggle_with_combo();
+  pbl_test_assert(!button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, combo_release_before_timeout_aborts) {
+  s_pref_combo = ButtonLockComboBackDown;
+
+  prv_press(BUTTON_ID_BACK);
+  prv_press(BUTTON_ID_DOWN);
+  pbl_test_assert(!prv_release(BUTTON_ID_BACK));
+  pbl_test_assert(!fake_work_is_scheduled(&s_hold_timer));
+  // The second button's DOWN was swallowed, so its UP must be too.
+  pbl_test_assert(prv_release(BUTTON_ID_DOWN));
+  pbl_test_assert(!button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, combo_third_button_cancels_pending) {
+  s_pref_combo = ButtonLockComboBackDown;
+
+  prv_press(BUTTON_ID_BACK);
+  prv_press(BUTTON_ID_DOWN);
+  pbl_test_assert(!prv_press(BUTTON_ID_SELECT));
+  pbl_test_assert(!fake_work_is_scheduled(&s_hold_timer));
+
+  prv_release(BUTTON_ID_SELECT);
+  prv_release(BUTTON_ID_BACK);
+  prv_release(BUTTON_ID_DOWN);
+  pbl_test_assert(!button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, combo_no_watchface_reset_in_app) {
+  s_pref_combo = ButtonLockComboBackDown;
+  s_watchface_running = false;
+
+  prv_press(BUTTON_ID_BACK);
+  prv_press(BUTTON_ID_DOWN);
+  pbl_test_assert_eq(watchface_reset_click_manager_fake.call_count, 0);
+  pbl_test_assert_eq(launcher_cancel_force_quit_fake.call_count, 1);
+  prv_release(BUTTON_ID_BACK);
+  prv_release(BUTTON_ID_DOWN);
+}
+
+PBL_TEST(button_lock, combo_continuous_hold_toggles_once) {
+  s_pref_combo = ButtonLockComboBackDown;
+
+  prv_press(BUTTON_ID_BACK);
+  prv_press(BUTTON_ID_DOWN);
+  prv_complete_hold();
+  pbl_test_assert(button_lock_is_locked());
+  pbl_test_assert(!fake_work_is_scheduled(&s_hold_timer));
+
+  prv_release(BUTTON_ID_BACK);
+  prv_release(BUTTON_ID_DOWN);
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, switching_off_the_only_gesture_releases_the_lock) {
+  prv_unbind_all();
+  s_pref_combo = ButtonLockComboBackDown;
+  prv_toggle_with_combo();
+  pbl_test_assert(button_lock_is_locked());
+
+  s_pref_combo = ButtonLockComboOff;
+  button_lock_handle_prefs_changed();
+  prv_invoke_kernel_cb();
+  pbl_test_assert(!button_lock_is_locked());
+  pbl_test_assert(s_touch_enabled);
+}
+
+PBL_TEST(button_lock, auto_lock_with_only_the_combo) {
+  prv_unbind_all();
+  s_pref_combo = ButtonLockComboBackDown;
+  s_pref_auto_ms = 30000;
+  prv_activity();
+
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+
+  prv_toggle_with_combo();
+  pbl_test_assert(!button_lock_is_locked());
 }
