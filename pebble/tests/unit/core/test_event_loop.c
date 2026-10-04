@@ -47,6 +47,7 @@ FAKE_VALUE_FUNC(bool, modal_manager_get_enabled);
 FAKE_VALUE_FUNC(ModalProperty, modal_manager_get_properties);
 FAKE_VOID_FUNC(modal_manager_handle_button, ButtonId, bool);
 FAKE_VOID_FUNC(watchface_handle_button, ButtonId, bool);
+FAKE_VALUE_FUNC(bool, button_lock_handle_button, ButtonId, bool);
 
 // Battery and backlight
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
@@ -126,6 +127,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(modal_manager_get_properties)                      \
   FAKE(modal_manager_handle_button)                       \
   FAKE(watchface_handle_button)                           \
+  FAKE(button_lock_handle_button)                         \
   FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
@@ -533,6 +535,22 @@ PBL_TEST(event_loop, button_masked_while_animating_or_modal) {
   prv_button(true, BUTTON_ID_UP);
   pbl_test_assert(!s_button_app_masked);
   pbl_test_assert_eq(modal_manager_handle_button_fake.call_count, 1);
+}
+
+PBL_TEST(event_loop, button_lock_swallows) {
+  button_lock_handle_button_fake.return_val = true;
+  prv_button(true, BUTTON_ID_BACK);
+  pbl_test_assert_eq(button_lock_handle_button_fake.arg0_val, BUTTON_ID_BACK);
+  pbl_test_assert(button_lock_handle_button_fake.arg1_val);
+  // Still lights up, but reaches nobody and never arms the force quit.
+  pbl_test_assert_eq(light_button_pressed_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_buttons_published, 0);
+
+  app_manager_is_watchface_running_fake.return_val = true;
+  prv_button(false, BUTTON_ID_BACK);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_buttons_published, 0);
 }
 
 PBL_TEST(event_loop, back_hold_force_quits) {

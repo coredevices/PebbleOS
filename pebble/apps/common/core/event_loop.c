@@ -73,6 +73,7 @@
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
+#include <pebble/shell/normal/button_lock.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/shell_event_loop.h>
@@ -339,12 +340,13 @@ void launcher_handle_button(void *data) {
   struct button_event e = button_event_unpack(data);
   ButtonId button_id = e.id;
   const bool watchface_running = app_manager_is_watchface_running();
+  const bool swallow = button_lock_handle_button(e.id, e.down);
 
   // trigger the backlight on any button down event
   if (e.down) {
     PBL_ANALYTICS_ADD(button_pressed_count, 1);
 
-    if (button_id == BUTTON_ID_BACK && !watchface_running &&
+    if (!swallow && button_id == BUTTON_ID_BACK && !watchface_running &&
         process_metadata_get_run_level(app_manager_get_current_app_md()) ==
             ProcessAppRunLevelNormal) {
       // Start timer for force-quitting app
@@ -383,6 +385,11 @@ void launcher_handle_button(void *data) {
   }
 
   app_idle_timeout_refresh();
+
+  if (swallow) {
+    // Button lock: hide the press from every task.
+    return;
+  }
 
   const bool is_modal_focused =
       (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
