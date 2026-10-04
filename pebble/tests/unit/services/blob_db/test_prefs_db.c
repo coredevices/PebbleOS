@@ -25,6 +25,8 @@
 ////////////////////////////////////////////////////////////////
 #include <stubs_dark_mode_updater.h>
 
+extern void shell_prefs_init(void);
+
 void prefs_sync_init(void) {
 }
 
@@ -272,4 +274,43 @@ PBL_TEST(prefs_db, button_lock_hold_rejects_invalid_values) {
     pbl_test_assert_eq(shell_prefs_get_button_lock_hold_ms(), 2000);
     pbl_test_assert_eq(prv_read_u32("buttonLockHoldMs"), 2000);
   }
+}
+
+PBL_TEST(prefs_db, button_lock_auto_rejects_invalid_values) {
+  uint32_t auto_ms = 30000;
+  prv_insert_from_phone("buttonLockAutoMs", &auto_ms, sizeof(auto_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 30000);
+
+  // An unknown duration falls back to off, never to some short timeout.
+  auto_ms = 7;
+  prv_insert_from_phone("buttonLockAutoMs", &auto_ms, sizeof(auto_ms));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 0);
+  pbl_test_assert_eq(prv_read_u32("buttonLockAutoMs"), 0);
+
+  ButtonLockAutoScope scope = ButtonLockAutoScopeGeneralUse;
+  prv_insert_from_phone("buttonLockAutoScope", &scope, sizeof(scope));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeGeneralUse);
+  scope = ButtonLockAutoScopeCount;
+  prv_insert_from_phone("buttonLockAutoScope", &scope, sizeof(scope));
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeBoth);
+}
+
+PBL_TEST(prefs_db, button_lock_auto_getters_guard_the_boot_load) {
+  // The boot load bypasses the handlers, so the getters must not trust the stored values.
+  const uint32_t auto_ms = 7;
+  const ButtonLockAutoScope scope = ButtonLockAutoScopeCount;
+  pbl_test_assert(prefs_private_write_backing(
+      (uint8_t *)"buttonLockAutoMs", strlen("buttonLockAutoMs"), &auto_ms, sizeof(auto_ms)));
+  pbl_test_assert(prefs_private_write_backing(
+      (uint8_t *)"buttonLockAutoScope", strlen("buttonLockAutoScope"), &scope, sizeof(scope)));
+  shell_prefs_init();
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_ms(), 0);
+  pbl_test_assert_eq(shell_prefs_get_button_lock_auto_scope(), ButtonLockAutoScopeBoth);
+}
+
+PBL_TEST(prefs_db, button_lock_auto_off_clears_the_pause) {
+  shell_prefs_set_button_lock_auto_ms(10000);
+  shell_prefs_set_button_lock_auto_paused(true);
+  shell_prefs_set_button_lock_auto_ms(0);
+  pbl_test_assert(!shell_prefs_get_button_lock_auto_paused());
 }

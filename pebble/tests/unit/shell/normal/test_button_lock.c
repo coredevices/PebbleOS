@@ -5,6 +5,7 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <core/events.h>
 #include <pbl_test.h>
+#include <pebble/services/battery/battery_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/button_lock.h>
 #include <shell/normal/quick_launch.h>
@@ -24,6 +25,39 @@ static uint32_t s_pref_hold_ms;
 
 uint32_t shell_prefs_get_button_lock_hold_ms(void) {
   return s_pref_hold_ms;
+}
+
+static uint32_t s_pref_auto_ms;
+static bool s_pref_auto_paused;
+static ButtonLockAutoScope s_pref_auto_scope;
+static bool s_pref_auto_not_charging;
+
+uint32_t shell_prefs_get_button_lock_auto_ms(void) {
+  return s_pref_auto_ms;
+}
+
+bool shell_prefs_get_button_lock_auto_paused(void) {
+  return s_pref_auto_paused;
+}
+
+ButtonLockAutoScope shell_prefs_get_button_lock_auto_scope(void) {
+  return s_pref_auto_scope;
+}
+
+bool shell_prefs_get_button_lock_auto_not_charging(void) {
+  return s_pref_auto_not_charging;
+}
+
+static bool s_is_plugged;
+
+BatteryChargeState battery_get_charge_state(void) {
+  return (BatteryChargeState){.is_plugged = s_is_plugged};
+}
+
+static bool s_workout_ongoing;
+
+bool workout_service_is_workout_ongoing(void) {
+  return s_workout_ongoing;
 }
 
 //! Quick Launch bindings: the app bound to each hold gesture and combo, and
@@ -161,6 +195,7 @@ void pbl_i18n_free(const char *string, const void *owner) {
 ///////////////////////////////////////////////////////////////////////////////
 
 extern struct pbl_delayed_work s_hold_timer;
+extern struct pbl_delayed_work s_auto_timer;
 
 static bool prv_press(ButtonId id) {
   PebbleEvent e = {
@@ -208,6 +243,19 @@ static void prv_complete_hold(void) {
   prv_invoke_kernel_cb();
 }
 
+//! A button press and release, which is all auto-lock needs to see to restart.
+static void prv_activity(void) {
+  prv_press(BUTTON_ID_UP);
+  prv_release(BUTTON_ID_UP);
+}
+
+//! Let the idle timer expire and run the posted Main callback.
+static void prv_expire_auto_lock(void) {
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+  fake_work_fire(&s_auto_timer);
+  prv_invoke_kernel_cb();
+}
+
 //! Hold Select, the gesture the tests bind by default, until the lock toggles.
 static void prv_unlock(void) {
   prv_press(BUTTON_ID_SELECT);
@@ -220,6 +268,12 @@ static void prv_unlock(void) {
 
 PBL_TEST_SETUP(button_lock) {
   s_pref_hold_ms = 2000;
+  s_pref_auto_ms = 0;
+  s_pref_auto_paused = false;
+  s_pref_auto_scope = ButtonLockAutoScopeBoth;
+  s_pref_auto_not_charging = true;
+  s_is_plugged = false;
+  s_workout_ongoing = false;
   prv_unbind_all();
   prv_bind_hold(BUTTON_ID_SELECT);
   s_modal_enabled = false;
@@ -572,4 +626,172 @@ PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
   prv_invoke_kernel_cb();
   pbl_test_assert(!button_lock_is_locked());
   pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Unlocked");
+}
+
+// Auto-lock
+///////////////////////////////////////////////////////////////////////////////
+
+PBL_TEST(button_lock, auto_lock_off_by_default) {
+  prv_activity();
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_engages_after_idle) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_auto_timer), 30000);
+
+  prv_expire_auto_lock();
+
+  pbl_test_assert(button_lock_is_locked());
+  pbl_test_assert_eq(s_num_short_pulses, 1);
+  pbl_test_assert(!s_touch_enabled);
+  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Locked");
+}
+
+PBL_TEST(button_lock, auto_lock_needs_an_unlock_gesture) {
+  prv_unbind_all();
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, rebinding_the_last_gesture_stops_the_countdown) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+
+  prv_unbind_all();
+  button_lock_handle_prefs_changed();
+  prv_invoke_kernel_cb();
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_respects_pause) {
+  s_pref_auto_ms = 30000;
+  s_pref_auto_paused = true;
+  prv_activity();
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_disarmed_until_first_activity) {
+  s_pref_auto_ms = 30000;
+  button_lock_disarm_auto_lock_for_test();
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+
+  // Nothing but real activity may arm it, so a charger change must not either.
+  button_lock_handle_charger_change(false /* is_plugged */);
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+
+  prv_activity();
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_postponed_while_charging) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+
+  s_is_plugged = true;
+  prv_expire_auto_lock();
+
+  pbl_test_assert(!button_lock_is_locked());
+  // Postponed, not cancelled: the cable can go away without any activity.
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+
+  s_is_plugged = false;
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, charging_does_not_release_an_engaged_lock) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+
+  button_lock_handle_charger_change(true /* is_plugged */);
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, auto_lock_ignores_charger_when_pref_off) {
+  s_pref_auto_ms = 30000;
+  s_pref_auto_not_charging = false;
+  s_is_plugged = true;
+  prv_activity();
+
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, auto_lock_postponed_while_modal_focused) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+
+  // An alarm or an incoming call must stay dismissable.
+  s_modal_enabled = true;
+  s_modal_properties = ModalProperty_Exists;
+  prv_expire_auto_lock();
+
+  pbl_test_assert(!button_lock_is_locked());
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_scope_general_use) {
+  s_pref_auto_ms = 30000;
+  s_pref_auto_scope = ButtonLockAutoScopeGeneralUse;
+  s_workout_ongoing = true;
+  prv_activity();
+
+  prv_expire_auto_lock();
+  pbl_test_assert(!button_lock_is_locked());
+
+  s_workout_ongoing = false;
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, auto_lock_scope_during_activity) {
+  s_pref_auto_ms = 30000;
+  s_pref_auto_scope = ButtonLockAutoScopeDuringActivity;
+  prv_activity();
+
+  prv_expire_auto_lock();
+  pbl_test_assert(!button_lock_is_locked());
+
+  s_workout_ongoing = true;
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+}
+
+PBL_TEST(button_lock, auto_lock_idle_while_locked) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  button_lock_engage();
+  pbl_test_assert(button_lock_is_locked());
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+
+  // Buttons pressed while locked must not re-arm it either.
+  prv_press(BUTTON_ID_SELECT);
+  prv_release(BUTTON_ID_SELECT);
+  pbl_test_assert(!fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, auto_lock_rearms_after_unlock) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  prv_expire_auto_lock();
+  pbl_test_assert(button_lock_is_locked());
+
+  prv_unlock();
+  pbl_test_assert(!button_lock_is_locked());
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
+}
+
+PBL_TEST(button_lock, touch_activity_restarts_the_countdown) {
+  s_pref_auto_ms = 30000;
+  prv_activity();
+  pbl_delayed_work_cancel(&s_auto_timer);
+
+  button_lock_handle_activity();
+  pbl_test_assert(fake_work_is_scheduled(&s_auto_timer));
 }

@@ -39,7 +39,7 @@ pebble_unit_test(test_battery_ui_fsm_percent
 pebble_unit_test(test_button_lock
   SOURCES
     pebble/src/shell/normal/button_lock.c
-  DEFINES CONFIG_TOUCH
+  DEFINES CONFIG_TOUCH CONFIG_SERVICE_ACTIVITY
 )
 
 pebble_unit_test(test_dark_mode_updater
