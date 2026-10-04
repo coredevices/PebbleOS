@@ -48,6 +48,8 @@ FAKE_VALUE_FUNC(ModalProperty, modal_manager_get_properties);
 FAKE_VOID_FUNC(modal_manager_handle_button, ButtonId, bool);
 FAKE_VOID_FUNC(watchface_handle_button, ButtonId, bool);
 FAKE_VALUE_FUNC(bool, button_lock_handle_button, ButtonId, bool);
+FAKE_VOID_FUNC(button_lock_handle_activity);
+FAKE_VOID_FUNC(button_lock_handle_charger_change, bool);
 
 // Battery and backlight
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
@@ -128,6 +130,8 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(modal_manager_handle_button)                       \
   FAKE(watchface_handle_button)                           \
   FAKE(button_lock_handle_button)                         \
+  FAKE(button_lock_handle_activity)                       \
+  FAKE(button_lock_handle_charger_change)                 \
   FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
@@ -623,12 +627,14 @@ PBL_TEST(event_loop, battery_connection) {
   battery_is_usb_connected_fake.return_val = true;
   prv_publish(&battery_connection_chan, nullptr);
   pbl_test_assert(battery_state_handle_connection_event_fake.arg0_val);
+  pbl_test_assert(button_lock_handle_charger_change_fake.arg0_val);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
   pbl_test_assert_eq(stationary_handle_battery_connection_change_event_fake.call_count, 1);
 
   battery_is_usb_connected_fake.return_val = false;
   prv_publish(&battery_connection_chan, nullptr);
   pbl_test_assert(!battery_state_handle_connection_event_fake.arg0_val);
+  pbl_test_assert(!button_lock_handle_charger_change_fake.arg0_val);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
 }
 
@@ -685,6 +691,7 @@ PBL_TEST(event_loop, gesture_wake) {
   prv_gesture(GestureEvent_DoubleTap);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 3);
   pbl_test_assert_eq(touch_session_arm_fake.call_count, 4);
+  pbl_test_assert_eq(button_lock_handle_activity_fake.call_count, 6);
 }
 
 PBL_TEST(event_loop, palm_turns_light_off) {
@@ -736,6 +743,8 @@ PBL_TEST(event_loop, touch_armed_drives_light) {
   pbl_test_assert_eq(light_touch_moved_fake.call_count, 1);
   pbl_test_assert_eq(touch_session_extend_fake.call_count, 2);
   pbl_test_assert_eq(light_touch_up_fake.call_count, 1);
+  // A contact that moved postpones the button lock's auto-lock.
+  pbl_test_assert_eq(button_lock_handle_activity_fake.call_count, 1);
   // Watchface coordinates are not mapped.
   pbl_test_assert_eq(s_stamped.x, 15);
   pbl_test_assert_eq(s_stamped.y, 25);

@@ -240,6 +240,7 @@ static void prv_touch_raw(void *data, void *context) {
     // trigger; letting it extend the session would let a stream of them sustain itself.
     if (s_touch_contact_engaged) {
       touch_session_extend();
+      button_lock_handle_activity();
     }
     app_idle_timeout_touch_up();
   }
@@ -271,6 +272,7 @@ static void prv_touch_gesture(void *data, void *context) {
     return;
   }
   s_touch_contact_engaged = true;
+  button_lock_handle_activity();
 
   bool wake_on_gesture = false;
   switch (backlight_get_touch_wake()) {
@@ -415,6 +417,7 @@ static void event_loop_upkeep(void) {
 static void prv_battery_connection_changed(void *data, void *context) {
   const bool is_connected = battery_is_usb_connected();
   battery_state_handle_connection_event(is_connected);
+  button_lock_handle_charger_change(is_connected);
   if (is_connected) {
     light_enable_interaction();
   }
