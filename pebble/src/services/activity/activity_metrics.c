@@ -474,7 +474,7 @@ static void prv_update_hr_derived_metrics(void) {
 void activity_metrics_prv_minute_handler(time_t utc_sec) {
   ActivityState *state = activity_private_state();
 
-  uint16_t cur_day_index = time_util_get_day(utc_sec);
+  uint32_t cur_day_index = time_util_get_day(utc_sec);
   if (cur_day_index != state->cur_day_index) {
     // If we've just encountered a midnight rollover, shift history to the new day
     // before we compute metrics for the new day
