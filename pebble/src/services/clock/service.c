@@ -68,15 +68,11 @@ static time_t prv_migrate_local_time_to_UTC(time_t local_time) {
 
 typedef struct PBL_PACKED {
   // Mirrors the Pebble Protocol time endpoint payload (big endian).
-  int32_t utc_time;                       // UTC timestamp
+  uint32_t utc_time;                      // UTC timestamp, unsigned to reach past 2038
   int16_t utc_offset_min;                 // local timestamp - UTC timestamp in mins
   int8_t region_name_len;                 // timezone name length
   char region_name[TIMEZONE_NAME_LENGTH]; // timezone name string
 } TimezoneCBData;
-
-#if !UNITTEST && !defined(CONFIG_LIBC_HOST)
-static_assert(sizeof(time_t) == 4, "Sizeof time_t does not match endpoint definition");
-#endif
 
 #ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
 static time_t prv_clock_dstrule_to_timestamp(bool is_end, const TimezoneInfo *tz_info,
@@ -386,11 +382,12 @@ PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInf
   }
 
   int new_gmt_offset = pbl_tz_gmtoff();
-  int new_utc_time = pbl_realtime();
+  time_t new_utc_time = pbl_realtime();
 
   PBL_ANALYTICS_SET_SIGNED(utc_offset_s, new_gmt_offset);
 
-  prv_put_time_change(new_utc_time - orig_utc_time, new_gmt_offset - orig_gmt_offset, false);
+  prv_put_time_change((int32_t)(new_utc_time - orig_utc_time), new_gmt_offset - orig_gmt_offset,
+                      false);
 }
 
 static void prv_handle_set_utc_and_timezone_msg(TimezoneCBData *tz_data) {
@@ -412,7 +409,7 @@ static void prv_handle_set_utc_and_timezone_msg(TimezoneCBData *tz_data) {
 }
 
 static void prv_handle_set_time_msg(time_t new_time) {
-  PBL_LOG_WRN("Mobile app calling deprecated API, time = %d", (int)new_time);
+  PBL_LOG_WRN("Mobile app calling deprecated API, time = %" PRIu32, (uint32_t)new_time);
   if (clock_time_source_is_manual()) {
     // Manual time mode: ignore time set from phone
     return;
@@ -439,7 +436,7 @@ static void prv_handle_set_time_msg(time_t new_time) {
 
       response_buffer[0] = 0x01;
 
-      *(uint32_t *)(response_buffer + 1) = pbl_cpu_to_be32(t);
+      *(uint32_t *)(response_buffer + 1) = pbl_cpu_to_be32((uint32_t)t);
 
       pbl_pp_send(session, protocol_time_endpoint_id, response_buffer, response_buffer_length,
                   PBL_PP_DEFAULT_TIMEOUT_MS);
