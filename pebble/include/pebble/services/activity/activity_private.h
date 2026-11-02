@@ -156,7 +156,8 @@ typedef uint32_t ActivityScalarStore;
 
 /** @brief History of a metric, as stored in the settings file. */
 typedef struct {
-  /** UTC time of the first entry. */
+  /** UTC time of the first entry, widened with pbl_time_from_low32(). Kept 32 bits wide so
+   * earlier firmware still reads the file. */
   uint32_t utc_sec;
   /** One value per day, today at index 0. */
   ActivityScalarStore values[ACTIVITY_HISTORY_DAYS];
@@ -238,7 +239,8 @@ typedef enum {
   ActivitySettingsKeyLastRestfulSleepActivityUTC,
   /** uint32_t: UTC time of the last step activity logged to analytics. */
   ActivitySettingsKeyLastStepActivityUTC,
-  /** @ref ActivitySession[@ref ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT]: stored sessions. */
+  /** Stored sessions, ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT of 16 bytes each with a 32-bit start
+   * (activity_sessions_prv_save()). */
   ActivitySettingsKeyStoredActivities,
   /** uint32_t: last time the nap pin was shown. */
   ActivitySettingsKeyInsightNapSessionTime,
@@ -255,6 +257,46 @@ typedef enum {
   /** Minutes in heart rate zone 3 today (@ref ActivityScalarStore). */
   ActivitySettingsKeyHeartRateZone3Minutes,
 } ActivitySettingsKey;
+
+/**
+ * @brief Widen a time stored as unsigned 32 bits, for times near now.
+ *
+ * @param t Stored time, 0 if unset.
+ * @param now Current time.
+ * @return The time, 0 if unset.
+ */
+static inline time_t activity_private_time_from_stored(uint32_t t, time_t now) {
+  return (t == 0) ? 0 : pbl_time_from_low32(t, now);
+}
+
+/**
+ * @brief Read a time stored with activity_private_settings_set_time().
+ *
+ * @param file Open activity settings file.
+ * @param key Key.
+ * @param now Current time.
+ * @return The time, 0 if unset or missing.
+ */
+static inline time_t activity_private_settings_get_time(struct pbl_settings_file *file,
+                                                        ActivitySettingsKey key, time_t now) {
+  uint32_t t = 0;
+  pbl_settings_get(file, &key, sizeof(key), &t, sizeof(t));
+  return activity_private_time_from_stored(t, now);
+}
+
+/**
+ * @brief Store a time near now as unsigned 32 bits, which earlier firmware reads.
+ *
+ * @param file Open activity settings file.
+ * @param key Key.
+ * @param t Time.
+ * @return Same as pbl_settings_set().
+ */
+static inline int activity_private_settings_set_time(struct pbl_settings_file *file,
+                                                     ActivitySettingsKey key, time_t t) {
+  const uint32_t t32 = (uint32_t)t;
+  return pbl_settings_set(file, &key, sizeof(key), &t32, sizeof(t32));
+}
 
 /**
  * @brief Today's step metrics.
@@ -570,13 +612,13 @@ typedef struct {
 
   // Exit time for the last sleep/step activities we logged. Used to prevent logging the same event
   // more than once.
-  // Stored in the settings file as 32 bits.
+  // Stored in the settings file as 32 bits (activity_private_settings_set_time()).
   /** End time of the last logged sleep activity, UTC. */
-  uint32_t logged_sleep_activity_exit_at_utc;
+  time_t logged_sleep_activity_exit_at_utc;
   /** End time of the last logged restful sleep activity, UTC. */
-  uint32_t logged_restful_sleep_activity_exit_at_utc;
+  time_t logged_restful_sleep_activity_exit_at_utc;
   /** End time of the last logged step activity, UTC. */
-  uint32_t logged_step_activity_exit_at_utc;
+  time_t logged_step_activity_exit_at_utc;
 
   /** Data logging session for activity sessions. */
   DataLoggingSession *activity_dls_session;
@@ -667,6 +709,14 @@ bool activity_test_reset(bool reset_settings, bool tracking_on,
  * @param utc_now Current UTC time.
  */
 void activity_sessions_prv_init(struct pbl_settings_file *file, time_t utc_now);
+
+/**
+ * @brief Save the activity sessions to the settings file, in the layout earlier firmware reads.
+ *
+ * @param file Open activity settings file.
+ * @return 0 on success, a negative error code otherwise.
+ */
+int activity_sessions_prv_save(struct pbl_settings_file *file);
 
 /**
  * @brief Get the start of the sleep day containing a time.

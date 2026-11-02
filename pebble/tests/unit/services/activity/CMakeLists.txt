@@ -29,13 +29,12 @@ pebble_unit_test(test_activity
 )
 
 pebble_unit_test(test_activity_insights
-  MODULES time rand
+  MODULES settings time rand
   SOURCES
     pebble/src/services/activity/activity_insights.c
     pebble/src/services/activity/insights_settings.c
     pebble/src/services/timeline/attribute.c
     pebble/tests/unit/support/fakes/fake_clock.c
-    pebble/tests/unit/support/fakes/fake_settings.c
     pebble/tests/unit/support/fakes/fake_kernel_services_notifications.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

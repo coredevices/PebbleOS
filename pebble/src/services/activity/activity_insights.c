@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "activity_insights_private.h"
+
 #include <errno.h>
 #include <stdio.h>
 
@@ -100,8 +102,8 @@ typedef struct InsightCopyVariants {
 // -----------------------------------------------------------------------------------------
 // Globals
 typedef struct InsightStateCommon {
-  bool history_valid;          // True if history requirements were met for the associated reward
-  uint32_t last_triggered_utc; // Last time reward was triggered, saved to flash
+  bool history_valid;        // True if history requirements were met for the associated reward
+  time_t last_triggered_utc; // Last time reward was triggered, saved to flash
 } InsightStateCommon;
 
 static struct {
@@ -124,13 +126,6 @@ static struct pbl_fs_watch *s_settings_watch =
     nullptr; // Required for handling settings file changes
 static struct pbl_wire_subscriber s_blob_db_subscriber; // Used to detect pin deletion events
 
-// Timestamp and UUID of the last time we added a new summary pin - stored to flash to allow
-// us to continue to update the pin across reboots
-typedef struct PBL_PACKED SummaryPinLastState {
-  int32_t last_triggered_utc;
-  Uuid uuid;
-} SummaryPinLastState;
-
 typedef struct ActivityPinState {
   Uuid uuid;
   bool removed;
@@ -139,29 +134,15 @@ typedef struct ActivityPinState {
 } ActivityPinState;
 static ActivityPinState s_activity_pin_state;
 
-// Saved to flash as is, so the times are 32 bits.
-typedef struct SleepPinState {
-  uint32_t last_triggered_utc;
-  Uuid uuid;
-  uint32_t first_enter_utc;
-  int active_minutes;
-  bool removed;
-  bool notified;
-  // Start of the sleep-day window this state belongs to. The summary notification fires at
-  // most once per window, no matter how often the sleep bounds change within it.
-  // Note: must stay the last field so older persisted states fail to restore cleanly.
-  uint32_t window_utc;
-} SleepPinState;
-static_assert(sizeof(SleepPinState) == 36, "SleepPinState is persisted");
 static SleepPinState s_sleep_pin_state;
 
 typedef struct SessionPinState {
-  uint32_t start_utc;
+  time_t start_utc;
 } SessionPinState;
 static SessionPinState s_session_pin_state;
 
 typedef struct NapPinState {
-  uint32_t last_triggered_utc;
+  time_t last_triggered_utc;
 } NapPinState;
 static NapPinState s_nap_pin_state;
 
@@ -324,12 +305,6 @@ static const char *prv_get_variant(const InsightCopyVariants *set, int variant) 
 
 // ------------------------------------------------------------------------------------------------
 // Helper functions for saving insight state to settings file
-static int prv_restore_state(struct pbl_settings_file *file, ActivitySettingsKey key, void *val_out,
-                             size_t val_out_len) {
-  return pbl_settings_get(file, &key, sizeof(key), val_out, val_out_len);
-}
-
-// ------------------------------------------------------------------------------------------------
 static int prv_save_state(ActivitySettingsKey key, void *val, size_t val_len) {
   struct pbl_settings_file *file = activity_private_settings_open();
   if (!file) {
@@ -339,6 +314,76 @@ static int prv_save_state(ActivitySettingsKey key, void *val, size_t val_len) {
   int rv = pbl_settings_set(file, &key, sizeof(key), val, val_len);
   activity_private_settings_close(file);
   return rv;
+}
+
+// ------------------------------------------------------------------------------------------------
+static int prv_save_time(ActivitySettingsKey key, time_t time) {
+  struct pbl_settings_file *file = activity_private_settings_open();
+  if (!file) {
+    return -EIO;
+  }
+
+  int rv = activity_private_settings_set_time(file, key, time);
+  activity_private_settings_close(file);
+  return rv;
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC void prv_restore_sleep_pin_state(struct pbl_settings_file *file, time_t now_utc,
+                                              SleepPinState *state) {
+  const ActivitySettingsKey key = ActivitySettingsKeyInsightSleepSummaryState;
+  SleepPinStateStored stored;
+  if (pbl_settings_get_len(file, &key, sizeof(key)) != sizeof(stored) ||
+      pbl_settings_get(file, &key, sizeof(key), &stored, sizeof(stored)) != 0) {
+    return;
+  }
+  *state = (SleepPinState){
+    .last_triggered_utc = activity_private_time_from_stored(stored.last_triggered_utc, now_utc),
+    .uuid = stored.uuid,
+    .first_enter_utc = activity_private_time_from_stored(stored.first_enter_utc, now_utc),
+    .active_minutes = stored.active_minutes,
+    .removed = stored.removed,
+    .notified = stored.notified,
+    .window_utc = activity_private_time_from_stored(stored.window_utc, now_utc),
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC int prv_save_sleep_pin_state(const SleepPinState *state) {
+  SleepPinStateStored stored = {
+    .last_triggered_utc = (uint32_t)state->last_triggered_utc,
+    .uuid = state->uuid,
+    .first_enter_utc = (uint32_t)state->first_enter_utc,
+    .active_minutes = state->active_minutes,
+    .removed = state->removed,
+    .notified = state->notified,
+    .window_utc = (uint32_t)state->window_utc,
+  };
+  return prv_save_state(ActivitySettingsKeyInsightSleepSummaryState, &stored, sizeof(stored));
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC void prv_restore_summary_pin_state(struct pbl_settings_file *file, time_t now_utc,
+                                                SummaryPinLastState *state) {
+  const ActivitySettingsKey key = ActivitySettingsKeyInsightActivitySummaryState;
+  SummaryPinLastStateStored stored;
+  if (pbl_settings_get_len(file, &key, sizeof(key)) != sizeof(stored) ||
+      pbl_settings_get(file, &key, sizeof(key), &stored, sizeof(stored)) != 0) {
+    return;
+  }
+  *state = (SummaryPinLastState){
+    .last_triggered_utc = activity_private_time_from_stored(stored.last_triggered_utc, now_utc),
+    .uuid = stored.uuid,
+  };
+}
+
+// ------------------------------------------------------------------------------------------------
+PBL_T_STATIC int prv_save_summary_pin_state(const SummaryPinLastState *state) {
+  SummaryPinLastStateStored stored = {
+    .last_triggered_utc = (uint32_t)state->last_triggered_utc,
+    .uuid = state->uuid,
+  };
+  return prv_save_state(ActivitySettingsKeyInsightActivitySummaryState, &stored, sizeof(stored));
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -666,8 +711,7 @@ static void prv_push_reward(time_t now_utc, const RewardNotifConfig *notif_confi
   notif_config->state->last_triggered_utc = time_util_get_midnight_of(now_utc);
 
   // Save out the trigger time
-  prv_save_state(notif_config->settings_key, &notif_config->state->last_triggered_utc,
-                 sizeof(notif_config->state->last_triggered_utc));
+  prv_save_time(notif_config->settings_key, notif_config->state->last_triggered_utc);
 
   PBL_LOG_DBG("Saved reward state: %ld", (long)notif_config->state->last_triggered_utc);
 }
@@ -1103,8 +1147,7 @@ static void prv_do_sleep_notification(time_t now_utc, time_t sleep_exit_utc,
   prv_push_sleep_summary_notification(now_utc, sleep_total_seconds, s_sleep_stats.mean,
                                       VARIANT_RANDOM);
 
-  prv_save_state(ActivitySettingsKeyInsightSleepSummaryState, &s_sleep_pin_state,
-                 sizeof(s_sleep_pin_state));
+  prv_save_sleep_pin_state(&s_sleep_pin_state);
 }
 
 // -----------------------------------------------------------------------------------------
@@ -1141,7 +1184,7 @@ static void prv_do_sleep_summary(time_t now_utc) {
   // Bounds changes within one window (merged sessions, evening extensions) update the pin
   // below without re-arming the notification.
   const time_t window_utc = activity_sessions_prv_get_sleep_window_start_utc(now_utc);
-  const time_t window_shift = window_utc - (time_t)s_sleep_pin_state.window_utc;
+  const time_t window_shift = window_utc - s_sleep_pin_state.window_utc;
   if (window_shift != 0 && window_shift > -SLEEP_WINDOW_TZ_SHIFT_MAX &&
       window_shift < SLEEP_WINDOW_TZ_SHIFT_MAX) {
     // A UTC offset change (travel, DST) moves the local 9pm cutoff without starting a new
@@ -1149,8 +1192,8 @@ static void prv_do_sleep_summary(time_t now_utc) {
     PBL_LOG_DBG("Sleep window moved by %ld s, keeping pin state", (long)window_shift);
     s_sleep_pin_state.window_utc = window_utc;
   }
-  if (window_utc != (time_t)s_sleep_pin_state.window_utc ||
-      now_utc < (time_t)s_sleep_pin_state.last_triggered_utc) {
+  if (window_utc != s_sleep_pin_state.window_utc ||
+      now_utc < s_sleep_pin_state.last_triggered_utc) {
     // Checking "now_utc < s_sleep_pin_state.last_triggered_utc" catches cases where
     // the activity_test integration test might have created a pin in the future (because it
     // mucks with the real time clock)
@@ -1178,8 +1221,8 @@ static void prv_do_sleep_summary(time_t now_utc) {
 
   // If the bounds haven't changed since we last pushed the pin, send the notification for it
   // now if we haven't already.
-  if (sleep_exit_utc <= (time_t)s_sleep_pin_state.last_triggered_utc &&
-      sleep_enter_utc == (time_t)s_sleep_pin_state.first_enter_utc) {
+  if (sleep_exit_utc <= s_sleep_pin_state.last_triggered_utc &&
+      sleep_enter_utc == s_sleep_pin_state.first_enter_utc) {
     // Notify about the sleep pin
     prv_do_sleep_notification(now_utc, sleep_exit_utc, sleep_total_seconds);
     PBL_LOG_DBG("Not adding sleep pin - already checked session %ld", (long)sleep_exit_utc);
@@ -1197,8 +1240,7 @@ static void prv_do_sleep_summary(time_t now_utc) {
   s_sleep_pin_state.first_enter_utc = sleep_enter_utc;
   s_sleep_pin_state.active_minutes = 0;
 
-  prv_save_state(ActivitySettingsKeyInsightSleepSummaryState, &s_sleep_pin_state,
-                 sizeof(s_sleep_pin_state));
+  prv_save_sleep_pin_state(&s_sleep_pin_state);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1769,8 +1811,7 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
       .uuid = s_activity_pin_state.uuid,
       .last_triggered_utc = now_utc,
     };
-    prv_save_state(ActivitySettingsKeyInsightActivitySummaryState, &activity_pin_last_state,
-                   sizeof(activity_pin_last_state));
+    prv_save_summary_pin_state(&activity_pin_last_state);
 
     // Trigger a notification to go with the new pin (only if we're at the trigger time)
     if (activity_prefs_activity_insights_are_enabled() && (minute_of_day == trigger_minute) &&
@@ -2088,7 +2129,7 @@ static void prv_do_activity_session(time_t now_utc, ActivitySession *session) {
     return;
   }
 
-  if ((time_t)s_session_pin_state.start_utc >= session->start_utc) {
+  if (s_session_pin_state.start_utc >= session->start_utc) {
     PBL_LOG_DBG("Not adding session pin - session too old");
     return;
   }
@@ -2118,8 +2159,7 @@ static void prv_do_activity_session(time_t now_utc, ActivitySession *session) {
 
   s_session_pin_state.start_utc = session->start_utc;
 
-  prv_save_state(ActivitySettingsKeyInsightActivitySessionTime, &s_session_pin_state.start_utc,
-                 sizeof(s_session_pin_state.start_utc));
+  prv_save_time(ActivitySettingsKeyInsightActivitySessionTime, s_session_pin_state.start_utc);
 
   if (s_activity_session_settings.session.show_notification) {
     int32_t avg_hr = 0;
@@ -2279,24 +2319,19 @@ void activity_insights_init(time_t now_utc) {
 
   // Load in previous saved state
   // No need to lock mutex since this should only be called from activity_init
-  SummaryPinLastState activity_pin_last_state;
+  SummaryPinLastState activity_pin_last_state = {};
   struct pbl_settings_file *file = activity_private_settings_open();
   if (file) {
-    prv_restore_state(file, ActivitySettingsKeyInsightSleepRewardTime,
-                      &s_sleep_reward_state.common.last_triggered_utc,
-                      sizeof(s_sleep_reward_state.common.last_triggered_utc));
-    prv_restore_state(file, ActivitySettingsKeyInsightActivityRewardTime,
-                      &s_activity_reward_state.common.last_triggered_utc,
-                      sizeof(s_activity_reward_state.common.last_triggered_utc));
-    prv_restore_state(file, ActivitySettingsKeyInsightActivitySummaryState,
-                      &activity_pin_last_state, sizeof(activity_pin_last_state));
-    prv_restore_state(file, ActivitySettingsKeyInsightSleepSummaryState, &s_sleep_pin_state,
-                      sizeof(s_sleep_pin_state));
-    prv_restore_state(file, ActivitySettingsKeyInsightNapSessionTime,
-                      &s_nap_pin_state.last_triggered_utc,
-                      sizeof(s_nap_pin_state.last_triggered_utc));
-    prv_restore_state(file, ActivitySettingsKeyInsightActivitySessionTime,
-                      &s_session_pin_state.start_utc, sizeof(s_session_pin_state.start_utc));
+    s_sleep_reward_state.common.last_triggered_utc = activity_private_settings_get_time(
+        file, ActivitySettingsKeyInsightSleepRewardTime, now_utc);
+    s_activity_reward_state.common.last_triggered_utc = activity_private_settings_get_time(
+        file, ActivitySettingsKeyInsightActivityRewardTime, now_utc);
+    prv_restore_summary_pin_state(file, now_utc, &activity_pin_last_state);
+    prv_restore_sleep_pin_state(file, now_utc, &s_sleep_pin_state);
+    s_nap_pin_state.last_triggered_utc =
+        activity_private_settings_get_time(file, ActivitySettingsKeyInsightNapSessionTime, now_utc);
+    s_session_pin_state.start_utc = activity_private_settings_get_time(
+        file, ActivitySettingsKeyInsightActivitySessionTime, now_utc);
     activity_private_settings_close(file);
   }
 

@@ -646,10 +646,9 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
 
       if (s_activity_state.need_activities_saved) {
         // Save stored activities
-        ActivitySettingsKey key = ActivitySettingsKeyStoredActivities;
-        pbl_settings_set(file, &key, sizeof(key), s_activity_state.activity_sessions,
-                         sizeof(s_activity_state.activity_sessions));
-        s_activity_state.need_activities_saved = false;
+        if (activity_sessions_prv_save(file) >= 0) {
+          s_activity_state.need_activities_saved = false;
+        }
       }
 
       s_activity_state.update_settings_counter = ACTIVITY_SETTINGS_UPDATE_MIN;
@@ -1236,18 +1235,12 @@ bool activity_init(void) {
   int minute_of_day = time_util_get_minute_of_day(utc_now);
   s_activity_state.resting_calories = activity_private_compute_resting_calories(minute_of_day);
 
-  key = ActivitySettingsKeyLastSleepActivityUTC;
-  pbl_settings_get(file, &key, sizeof(key), &s_activity_state.logged_sleep_activity_exit_at_utc,
-                   sizeof(s_activity_state.logged_sleep_activity_exit_at_utc));
-
-  key = ActivitySettingsKeyLastRestfulSleepActivityUTC;
-  pbl_settings_get(file, &key, sizeof(key),
-                   &s_activity_state.logged_restful_sleep_activity_exit_at_utc,
-                   sizeof(s_activity_state.logged_restful_sleep_activity_exit_at_utc));
-
-  key = ActivitySettingsKeyLastStepActivityUTC;
-  pbl_settings_get(file, &key, sizeof(key), &s_activity_state.logged_step_activity_exit_at_utc,
-                   sizeof(s_activity_state.logged_step_activity_exit_at_utc));
+  s_activity_state.logged_sleep_activity_exit_at_utc =
+      activity_private_settings_get_time(file, ActivitySettingsKeyLastSleepActivityUTC, utc_now);
+  s_activity_state.logged_restful_sleep_activity_exit_at_utc = activity_private_settings_get_time(
+      file, ActivitySettingsKeyLastRestfulSleepActivityUTC, utc_now);
+  s_activity_state.logged_step_activity_exit_at_utc =
+      activity_private_settings_get_time(file, ActivitySettingsKeyLastStepActivityUTC, utc_now);
 
   // Clean up
   activity_private_settings_close(file);

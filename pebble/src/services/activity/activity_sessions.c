@@ -1,8 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/timezone.h>
@@ -496,7 +499,7 @@ static void prv_log_activities(time_t now_utc) {
   // List of event classes and info on each
   typedef struct {
     ActivitySettingsKey key; // settings key used to store last UTC time for this activity class
-    uint32_t *exit_utc;      // pointer to last UTC time in our globals
+    time_t *exit_utc;        // pointer to last UTC time in our globals
     bool modified;           // true if we need to update it.
   } ActivityClassParams;
 
@@ -515,7 +518,7 @@ static void prv_log_activities(time_t now_utc) {
   // would mark every new session as already logged. Reset them; the phone dedups re-sent ones.
   for (int i = 0; i < ActivityClassCount; i++) {
     ActivityClassParams *params = &class_settings[i];
-    if ((time_t)*params->exit_utc > now_utc) {
+    if (*params->exit_utc > now_utc) {
       PBL_LOG_WRN("Last logged activity exit time in the future, resetting");
       *params->exit_utc = 0;
       params->modified = true;
@@ -559,7 +562,7 @@ static void prv_log_activities(time_t now_utc) {
     PBL_ASSERTN(params);
 
     // If this is an event we already logged, or it's still ongoing, don't log it
-    if (session->ongoing || (session_exit_utc <= (time_t)*params->exit_utc)) {
+    if (session->ongoing || (session_exit_utc <= *params->exit_utc)) {
       continue;
     }
 
@@ -586,8 +589,7 @@ static void prv_log_activities(time_t now_utc) {
     if (file) {
       for (int i = 0; i < ActivityClassCount; i++) {
         ActivityClassParams *params = &class_settings[i];
-        int result = pbl_settings_set(file, &params->key, sizeof(params->key), params->exit_utc,
-                                      sizeof(*params->exit_utc));
+        int result = activity_private_settings_set_time(file, params->key, *params->exit_utc);
         if (result < 0) {
           PBL_LOG_ERR("Error saving last event time");
         }
@@ -596,6 +598,67 @@ static void prv_log_activities(time_t now_utc) {
     }
     pbl_mutex_unlock(&state->mutex);
   }
+}
+
+// ------------------------------------------------------------------------------------------------
+// ActivitySession as stored on flash, in the layout earlier firmware reads. The start time is
+// unsigned 32 bits, widened when loaded.
+typedef struct PBL_PACKED {
+  uint32_t start_utc;
+  uint16_t length_min;
+  uint8_t type;
+  uint8_t flags;
+  ActivitySessionDataStepping step_data;
+} ActivitySessionStored;
+static_assert(sizeof(ActivitySessionStored) == 16, "ActivitySessionStored is persisted");
+
+typedef ActivitySessionStored ActivitySessionsStored[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+
+static int prv_load_stored_sessions(struct pbl_settings_file *file, ActivitySettingsKey key,
+                                    time_t utc_now, ActivitySession *sessions, size_t count) {
+  const size_t len = sizeof(ActivitySessionStored) * count;
+  ActivitySessionStored *stored = pbl_malloc(len);
+  if (!stored) {
+    return -ENOMEM;
+  }
+  const int result = pbl_settings_get(file, &key, sizeof(key), stored, len);
+  if (result == 0) {
+    for (size_t i = 0; i < count; i++) {
+      sessions[i] = (ActivitySession){
+        .start_utc = activity_private_time_from_stored(stored[i].start_utc, utc_now),
+        .length_min = stored[i].length_min,
+        .type = stored[i].type,
+        .flags = stored[i].flags,
+        .step_data = stored[i].step_data,
+      };
+    }
+  }
+  pbl_free(stored);
+  return result;
+}
+
+// ------------------------------------------------------------------------------------------------
+int activity_sessions_prv_save(struct pbl_settings_file *file) {
+  ActivityState *state = activity_private_state();
+  ActivitySettingsKey key = ActivitySettingsKeyStoredActivities;
+  ActivitySessionStored *stored = pbl_malloc(sizeof(ActivitySessionsStored));
+  if (!stored) {
+    return -ENOMEM;
+  }
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(state->activity_sessions); i++) {
+    const ActivitySession *session = &state->activity_sessions[i];
+    stored[i] = (ActivitySessionStored){
+      .start_utc = (uint32_t)session->start_utc,
+      .length_min = session->length_min,
+      .type = session->type,
+      .flags = session->flags,
+      .step_data = session->step_data,
+    };
+  }
+  const int result =
+      pbl_settings_set(file, &key, sizeof(key), stored, sizeof(ActivitySessionsStored));
+  pbl_free(stored);
+  return result;
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -611,15 +674,15 @@ void activity_sessions_prv_init(struct pbl_settings_file *file, time_t utc_now) 
     PBL_LOG_DBG("No stored activity sessions");
     return;
   }
-  if (stored_len != sizeof(state->activity_sessions)) {
+  if (stored_len != sizeof(ActivitySessionsStored)) {
     PBL_LOG_WRN("Stored activities incompatible: len %d != %d", stored_len,
-                (int)sizeof(state->activity_sessions));
+                (int)sizeof(ActivitySessionsStored));
     return;
   }
 
   // Read in the stored activities
-  int result = pbl_settings_get(file, &key, sizeof(key), state->activity_sessions,
-                                sizeof(state->activity_sessions));
+  int result = prv_load_stored_sessions(file, key, utc_now, state->activity_sessions,
+                                        PBL_ARRAY_SIZE(state->activity_sessions));
   if (result < 0) {
     return;
   }
@@ -639,10 +702,8 @@ void activity_sessions_prv_init(struct pbl_settings_file *file, time_t utc_now) 
       PBL_LOG_HEXDUMP_INFO((void *)state->activity_sessions, sizeof(state->activity_sessions));
       PBL_LOG_ERR("Invalid activity session detected - could be flash corruption");
 
-      // Zero out flash so that we don't get into a reboot loop
-      memset(state->activity_sessions, 0, sizeof(state->activity_sessions));
-      pbl_settings_set(file, &key, sizeof(key), state->activity_sessions,
-                       sizeof(state->activity_sessions));
+      // Remove them from flash so that we don't get into a reboot loop
+      pbl_settings_delete(file, &key, sizeof(key));
       pbl_panic();
     }
     state->activity_sessions_count++;
