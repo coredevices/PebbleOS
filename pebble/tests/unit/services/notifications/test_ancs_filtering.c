@@ -117,9 +117,9 @@ PBL_TEST(ancs_filtering, record_app_no_action_needed) {
         {.id = AttributeIdTitle, .cstring = "Title"},
         {.id = AttributeIdBody, .cstring = "Body"},
         {.id = AttributeIdAppName, .cstring = "Awesome"},
-        {.id = AttributeIdLastUpdated, .uint32 = s_now},
+        {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
         {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_Always},
-        {.id = AttributeIdMuteExpiration, .uint32 = 0},
+        {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
         {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
       },
     },
@@ -139,9 +139,9 @@ PBL_TEST(ancs_filtering, record_app_no_prefs_yet) {
     .attributes = (Attribute[]){
       {.id = AttributeIdAppName, .cstring = "Awesome"},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-      {.id = AttributeIdMuteExpiration, .uint32 = 0},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &attr_list;
@@ -178,9 +178,9 @@ PBL_TEST(ancs_filtering, record_app_existing_mute) {
       {.id = AttributeIdBody, .cstring = "Body"},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_Always},
       {.id = AttributeIdAppName, .cstring = "Awesome"},
-      {.id = AttributeIdMuteExpiration, .uint32 = 0},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &expected_attributes;
@@ -212,9 +212,9 @@ PBL_TEST(ancs_filtering, record_app_existing_display_name) {
     .attributes = (Attribute[]){
       {.id = AttributeIdAppName, .cstring = "Awesome"},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-      {.id = AttributeIdMuteExpiration, .uint32 = 0},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &expected_attributes;
@@ -238,9 +238,9 @@ PBL_TEST(ancs_filtering, record_app_update_timestamp) {
       .attributes = (Attribute[]){
         {.id = AttributeIdAppName, .cstring = "Awesome"},
         {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-        {.id = AttributeIdMuteExpiration, .uint32 = 0},
+        {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
         {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-        {.id = AttributeIdLastUpdated, .uint32 = s_now},
+        {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
       },
     },
   };
@@ -256,9 +256,9 @@ PBL_TEST(ancs_filtering, record_app_update_timestamp) {
     .attributes = (Attribute[]){
       {.id = AttributeIdAppName, .cstring = "Awesome"},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-      {.id = AttributeIdMuteExpiration, .uint32 = 0},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &expected_attributes;
@@ -331,7 +331,7 @@ PBL_TEST(ancs_filtering, record_app_existing_mute_expiration) {
         {.id = AttributeIdTitle, .cstring = "Title"},
         {.id = AttributeIdBody, .cstring = "Body"},
         {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-        {.id = AttributeIdMuteExpiration, .uint32 = 12345678},
+        {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(12345678)},
       },
     },
   };
@@ -343,10 +343,10 @@ PBL_TEST(ancs_filtering, record_app_existing_mute_expiration) {
       {.id = AttributeIdTitle, .cstring = "Title"},
       {.id = AttributeIdBody, .cstring = "Body"},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-      {.id = AttributeIdMuteExpiration, .uint32 = 12345678},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(12345678)},
       {.id = AttributeIdAppName, .cstring = "Awesome"},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &expected_attributes;
@@ -366,7 +366,7 @@ PBL_TEST(ancs_filtering, should_ignore_because_timed_muted) {
     .attr_list = {
       .num_attributes = 1,
       .attributes = (Attribute[]){
-        {.id = AttributeIdMuteExpiration, .uint32 = 2000},
+        {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(2000)},
       }
     }
   };
@@ -390,9 +390,9 @@ PBL_TEST(ancs_filtering, record_app_no_display_name) {
     .attributes = (Attribute[]){
       {.id = AttributeIdAppName, .cstring = "Apple Pay = :("},
       {.id = AttributeIdMuteDayOfWeek, .uint8 = MuteBitfield_None},
-      {.id = AttributeIdMuteExpiration, .uint32 = 0},
+      {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(0)},
       {.id = AttributeIdNotificationFilteringRules, .string_list = &s_empty_filtering_rules.list},
-      {.id = AttributeIdLastUpdated, .uint32 = s_now},
+      {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(s_now)},
     }
   };
   s_expected_attributes = &expected_attributes;

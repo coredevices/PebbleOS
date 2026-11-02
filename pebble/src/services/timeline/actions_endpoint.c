@@ -8,6 +8,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
+#include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
 #include <pebble/services/notifications/notification_storage.h>
@@ -163,6 +164,14 @@ void timeline_action_endpoint_invoke_action(const Uuid *id, TimelineItemActionTy
     size_t added_data_size = attribute_list_serialize(
         attributes, invoke_action_data->msg.data, invoke_action_data->msg.data + attr_data_size);
     PBL_ASSERTN(added_data_size == attr_data_size);
+    if (!pbl_pp_session_has_capability(pbl_pp_session_get_system(), PBL_PP_CAP_TIME64)) {
+      // Phones without 64-bit times read 4-byte times
+      const uint8_t *src = invoke_action_data->msg.data;
+      uint8_t *dst = invoke_action_data->msg.data;
+      attribute_list_narrow_serialized_times(&src, src + attr_data_size, &dst,
+                                             attributes->num_attributes);
+      invoke_action_data->length -= (src - dst);
+    }
   } else {
     invoke_action_data->msg.num_attributes = 0;
   }

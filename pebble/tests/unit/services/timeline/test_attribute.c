@@ -2,12 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <stdint.h>
+#include <string.h>
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
 #include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/attribute_private.h>
 #include <pebble/services/timeline/attributes_actions.h>
 
 // Stubs
@@ -84,6 +86,144 @@ static void prv_check_attribute_list_serialize(AttributeList *attr_list_to_seria
                                                buffer + expected_attr_list_serialized_size);
   pbl_test_assert_eq(size, expected_attr_list_serialized_size);
   pbl_test_assert_mem_eq(expected_attr_list_serialized, buffer, expected_attr_list_serialized_size);
+}
+
+static void prv_round_trip_time(time_t time, size_t expected_value_len) {
+  AttributeList attr_list = {};
+  attribute_list_add_time(&attr_list, AttributeIdLastUpdated, time);
+
+  // Serialized as 4 bytes while the time fits, as phones and earlier firmware expect
+  const size_t serialized_size = attribute_list_get_serialized_size(&attr_list);
+  pbl_test_assert_eq(serialized_size, sizeof(SerializedAttributeHeader) + expected_value_len);
+  uint8_t serialized[serialized_size];
+  pbl_test_assert_eq(attribute_list_serialize(&attr_list, serialized, &serialized[serialized_size]),
+                     serialized_size);
+  bool has_attribute[NumAttributeIds] = {};
+  pbl_test_assert(
+      attribute_check_serialized_list(serialized, &serialized[serialized_size], 1, has_attribute));
+
+  AttributeList attr_list_out = {};
+  attribute_list_init_list(1, &attr_list_out);
+  char buffer[8];
+  char *buffer_cursor = buffer;
+  const uint8_t *cursor = serialized;
+  pbl_test_assert(attribute_deserialize_list(&buffer_cursor, &buffer[sizeof(buffer)], &cursor,
+                                             &serialized[serialized_size], &attr_list_out));
+  pbl_test_assert(attribute_get_time(&attr_list_out, AttributeIdLastUpdated, 0) == time);
+  attribute_list_destroy_list(&attr_list_out);
+  attribute_list_destroy_list(&attr_list);
+}
+
+PBL_TEST(attribute, time) {
+  prv_round_trip_time(0, 4);
+  prv_round_trip_time(1790870400, 4);
+  // Past 2038, still in 32 unsigned bits
+  prv_round_trip_time(3000000000LL, 4);
+  prv_round_trip_time(UINT32_MAX, 4);
+  // Past 2106
+  prv_round_trip_time((time_t)UINT32_MAX + 1, 8);
+  prv_round_trip_time(5000000000LL, 8);
+  // Before 1970
+  prv_round_trip_time(-1, 8);
+}
+
+PBL_TEST(attribute, time_rejects_other_lengths) {
+  uint8_t serialized[sizeof(SerializedAttributeHeader) + 2] = {};
+  SerializedAttributeHeader *hdr = (SerializedAttributeHeader *)serialized;
+  hdr->id = AttributeIdTimestamp;
+  hdr->length = 2;
+  bool has_attribute[NumAttributeIds] = {};
+  pbl_test_assert(!attribute_check_serialized_list(serialized, &serialized[sizeof(serialized)], 1,
+                                                   has_attribute));
+}
+
+PBL_TEST(attribute, time_split) {
+  const time_t times[] = {
+    0,
+    1,
+    -1,
+    UINT32_MAX,
+    (time_t)UINT32_MAX + 1,
+    7258118400LL,
+    -7258118400LL,
+    ATTRIBUTE_TIME_MIN,
+    ATTRIBUTE_TIME_MAX
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(times); i++) {
+    Attribute attribute = {.id = AttributeIdTimestamp};
+    attribute_set_time(&attribute, times[i]);
+    pbl_test_assert(attribute_time(&attribute) == times[i]);
+    const Attribute initialized = {.id = AttributeIdTimestamp, ATTRIBUTE_TIME(times[i])};
+    pbl_test_assert(attribute_time(&initialized) == times[i]);
+  }
+  // Beyond what it holds, clamped
+  Attribute attribute = {.id = AttributeIdTimestamp};
+  attribute_set_time(&attribute, INT64_MAX);
+  pbl_test_assert(attribute_time(&attribute) == ATTRIBUTE_TIME_MAX);
+  attribute_set_time(&attribute, INT64_MIN);
+  pbl_test_assert(attribute_time(&attribute) == ATTRIBUTE_TIME_MIN);
+}
+
+// Serialized time attribute, as a 32-bit peer expects it
+static uint8_t *prv_expect_time32(uint8_t *cursor, AttributeId id, uint32_t time) {
+  SerializedAttributeHeader hdr;
+  memcpy(&hdr, cursor, sizeof(hdr));
+  pbl_test_assert_eq(hdr.id, id);
+  pbl_test_assert_eq(hdr.length, sizeof(uint32_t));
+  uint32_t value;
+  memcpy(&value, cursor + sizeof(hdr), sizeof(value));
+  pbl_test_assert_eq(value, time);
+  return cursor + sizeof(hdr) + sizeof(value);
+}
+
+PBL_TEST(attribute, narrow_serialized_times) {
+  Attribute action_attributes[] = {
+    {.id = AttributeIdTitle, .cstring = "Snooze"},
+    {.id = AttributeIdTimestamp, ATTRIBUTE_TIME(7258118400LL)},
+  };
+  TimelineItemAction action = {
+    .id = 1,
+    .type = TimelineItemActionTypeGeneric,
+    .attr_list = {
+      .num_attributes = PBL_ARRAY_SIZE(action_attributes),
+      .attributes = action_attributes
+    },
+  };
+  TimelineItemActionGroup action_group = {.num_actions = 1, .actions = &action};
+  Attribute item_attributes[] = {
+    {.id = AttributeIdLastUpdated, ATTRIBUTE_TIME(5000000000LL)},
+    {.id = AttributeIdTitle, .cstring = "Title"},
+    {.id = AttributeIdTimestamp, ATTRIBUTE_TIME(-1)},
+    {.id = AttributeIdMuteExpiration, ATTRIBUTE_TIME(100)},
+  };
+  AttributeList attr_list = {
+    .num_attributes = PBL_ARRAY_SIZE(item_attributes),
+    .attributes = item_attributes
+  };
+
+  const size_t size = attributes_actions_get_serialized_payload_size(&attr_list, &action_group);
+  uint8_t buffer[size];
+  pbl_test_assert_eq(attributes_actions_serialize_payload(&attr_list, &action_group, buffer, size),
+                     size);
+
+  // The three wide times lose 4 bytes each, clamped to 32 unsigned bits
+  const size_t narrow_size = attributes_actions_narrow_serialized_times(
+      attr_list.num_attributes, action_group.num_actions, buffer, size);
+  pbl_test_assert_eq(narrow_size, size - 3 * sizeof(uint32_t));
+  bool has_attribute[NumAttributeIds] = {};
+  pbl_test_assert(attribute_check_serialized_list(buffer, buffer + narrow_size,
+                                                  attr_list.num_attributes, has_attribute));
+
+  uint8_t *cursor = prv_expect_time32(buffer, AttributeIdLastUpdated, UINT32_MAX);
+  cursor += sizeof(SerializedAttributeHeader) + strlen("Title");
+  cursor = prv_expect_time32(cursor, AttributeIdTimestamp, 0);
+  cursor = prv_expect_time32(cursor, AttributeIdMuteExpiration, 100);
+  // Action header, then its attributes
+  pbl_test_assert_eq(cursor[2], PBL_ARRAY_SIZE(action_attributes));
+  cursor += 3;
+  cursor += sizeof(SerializedAttributeHeader) + strlen("Snooze");
+  cursor = prv_expect_time32(cursor, AttributeIdTimestamp, UINT32_MAX);
+  pbl_test_assert(cursor == buffer + narrow_size);
 }
 
 PBL_TEST(attribute, serialize_attr_list) {

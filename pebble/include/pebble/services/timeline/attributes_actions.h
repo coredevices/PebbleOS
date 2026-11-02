@@ -114,6 +114,21 @@ size_t attributes_actions_serialize_payload(AttributeList *attr_list,
                                             size_t buffer_size);
 
 /**
+ * @brief Rewrite the 8-byte times of a serialized attribute list and action group as 4 bytes,
+ * in place, for peers without 64-bit times.
+ *
+ * See attribute_group_narrow_serialized_times().
+ *
+ * @param num_attributes Number of attributes.
+ * @param num_actions Number of actions.
+ * @param[in,out] data Serialized data.
+ * @param size Size of @p data in bytes.
+ * @return The new size.
+ */
+size_t attributes_actions_narrow_serialized_times(uint8_t num_attributes, uint8_t num_actions,
+                                                  uint8_t *data, size_t size);
+
+/**
  * @brief Deep copy an attribute list and action group into one buffer.
  *
  * @param src_attr_list Source attribute list.

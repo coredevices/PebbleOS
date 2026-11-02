@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 
@@ -18,6 +20,37 @@ typedef struct PBL_PACKED {
   uint8_t type;
   uint8_t num_attributes;
 } SerializedAddressHeader;
+
+size_t attribute_group_narrow_serialized_times(AttributeGroupType type, uint8_t num_attributes,
+                                               uint8_t num_group_type_elements, uint8_t *data,
+                                               size_t size) {
+  const uint8_t *src = data;
+  const uint8_t *const end = data + size;
+  uint8_t *dst = data;
+  bool ok = attribute_list_narrow_serialized_times(&src, end, &dst, num_attributes);
+  for (int i = 0; ok && i < num_group_type_elements; i++) {
+    size_t header_size;
+    uint8_t element_attributes;
+    if (type == AttributeGroupType_Action) {
+      header_size = sizeof(SerializedActionHeader);
+      ok = (src + header_size <= end);
+      element_attributes = ok ? ((const SerializedActionHeader *)src)->num_attributes : 0;
+    } else {
+      header_size = sizeof(SerializedAddressHeader);
+      ok = (src + header_size <= end);
+      element_attributes = ok ? ((const SerializedAddressHeader *)src)->num_attributes : 0;
+    }
+    if (ok) {
+      memmove(dst, src, header_size);
+      src += header_size;
+      dst += header_size;
+      ok = attribute_list_narrow_serialized_times(&src, end, &dst, element_attributes);
+    }
+  }
+  // Anything left, malformed or not, is kept as it is
+  memmove(dst, src, end - src);
+  return (dst - data) + (end - src);
+}
 
 // -----------------------------------------------------------------------------
 static bool prv_parse_serial_group_type_data(AttributeGroupType type, const uint8_t *data,

@@ -119,4 +119,21 @@ size_t attribute_group_get_serialized_payload_size(AttributeGroupType type,
 size_t attribute_group_serialize_payload(AttributeGroupType type, AttributeList *attr_list,
                                          void *group_ptr, uint8_t *buffer, size_t buffer_size);
 
+/**
+ * @brief Rewrite the 8-byte times of serialized group data as 4 bytes, in place.
+ *
+ * As attribute_list_narrow_serialized_times(), for the attributes and the group elements.
+ * Malformed data past the first error is kept as it is.
+ *
+ * @param type Kind of group elements.
+ * @param num_attributes Number of top-level attributes.
+ * @param num_group_type_elements Number of group elements.
+ * @param[in,out] data Serialized data.
+ * @param size Size of @p data in bytes.
+ * @return The new size.
+ */
+size_t attribute_group_narrow_serialized_times(AttributeGroupType type, uint8_t num_attributes,
+                                               uint8_t num_group_type_elements, uint8_t *data,
+                                               size_t size);
+
 /** @} */

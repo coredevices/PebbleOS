@@ -4,6 +4,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
 #include <pebble/services/timeline/attribute.h>
@@ -20,6 +21,9 @@ static const uint16_t MAX_ATTRIBUTE_LENGTHS[] = {
   MAX_LENGTH_TITLE, MAX_LENGTH_SUBTITLE, MAX_LENGTH_BODY
 };
 
+// Times are split around the id so that every attribute of an item stays this small
+_Static_assert(sizeof(Attribute) <= 2 * sizeof(void *), "Attribute grew");
+
 typedef enum {
   AttributeTypeUnknown,
   AttributeTypeString,
@@ -32,6 +36,8 @@ typedef enum {
   AttributeTypeStringList,
   AttributeTypeResourceId,
   AttributeTypeUint32List,
+  //! A time: 4 bytes serialized while it fits in 32 unsigned bits, 8 bytes beyond
+  AttributeTypeTime,
 } AttributeType;
 
 static AttributeType prv_attribute_type(AttributeId id) {
@@ -79,12 +85,13 @@ static AttributeType prv_attribute_type(AttributeId id) {
     case AttributeIdIconPin:
     case AttributeIdIcon:
       return AttributeTypeResourceId;
-    case AttributeIdLastUpdated:
     case AttributeIdLaunchCode:
     case AttributeIdAncsId:
+      return AttributeTypeUint32;
+    case AttributeIdLastUpdated:
     case AttributeIdTimestamp:
     case AttributeIdMuteExpiration:
-      return AttributeTypeUint32;
+      return AttributeTypeTime;
     case AttributeIdCannedResponses:
     case AttributeIdHeadings:
     case AttributeIdParagraphs:
@@ -136,6 +143,15 @@ static bool prv_deserialize_attribute(char **buffer, char *const buf_end, const 
         return false;
       }
       notif_attr->uint32 = *(uint32_t *)*cursor;
+      break;
+    case AttributeTypeTime:
+      if (attribute->length == sizeof(uint32_t)) {
+        attribute_set_time(notif_attr, pbl_get_le32(*cursor));
+      } else if (attribute->length == sizeof(int64_t)) {
+        attribute_set_time(notif_attr, (int64_t)pbl_get_le64(*cursor));
+      } else {
+        return false;
+      }
       break;
     case AttributeTypeResourceId:
       if (attribute->length != sizeof(uint32_t)) {
@@ -222,8 +238,36 @@ Attribute *prv_add_attribute(AttributeList *list, AttributeId id) {
   uint8_t attribute_idx = list->num_attributes;
   list->num_attributes++;
   list->attributes = pbl_realloc(list->attributes, list->num_attributes * sizeof(Attribute));
-  list->attributes[attribute_idx].id = id;
+  // Zeroed, so a value set through a narrower member reads the same through a wider one
+  list->attributes[attribute_idx] = (Attribute){.id = id};
   return &list->attributes[attribute_idx];
+}
+
+bool attribute_list_narrow_serialized_times(const uint8_t **src, const uint8_t *src_end,
+                                            uint8_t **dst, uint8_t num_attributes) {
+  for (int i = 0; i < num_attributes; i++) {
+    SerializedAttributeHeader hdr;
+    if (*src + sizeof(hdr) > src_end) {
+      return false;
+    }
+    memcpy(&hdr, *src, sizeof(hdr));
+    const uint8_t *val = *src + sizeof(hdr);
+    if (val + hdr.length > src_end) {
+      return false;
+    }
+    *src = val + hdr.length;
+    if (prv_attribute_type(hdr.id) == AttributeTypeTime && hdr.length == sizeof(int64_t)) {
+      const int64_t time = (int64_t)pbl_get_le64(val);
+      const uint32_t time32 = (time < 0) ? 0 : (uint32_t)PBL_MIN(time, (int64_t)UINT32_MAX);
+      hdr.length = sizeof(time32);
+      memcpy(*dst, &hdr, sizeof(hdr));
+      pbl_put_le32(time32, *dst + sizeof(hdr));
+    } else {
+      memmove(*dst, val - sizeof(hdr), sizeof(hdr) + hdr.length);
+    }
+    *dst += sizeof(hdr) + hdr.length;
+  }
+  return true;
 }
 
 int32_t attribute_get_buffer_size_for_serialized_attributes(uint8_t num_attributes,
@@ -238,6 +282,11 @@ int32_t attribute_get_buffer_size_for_serialized_attributes(uint8_t num_attribut
     size += result;
   }
   return size;
+}
+
+// Times that fit in 32 unsigned bits stay 4 bytes, as phones and earlier firmware expect.
+static size_t prv_time_serialized_size(time_t time) {
+  return (time >= 0 && time <= (time_t)UINT32_MAX) ? sizeof(uint32_t) : sizeof(int64_t);
 }
 
 size_t attribute_list_get_serialized_size(const AttributeList *attr_list) {
@@ -264,6 +313,9 @@ size_t attribute_list_get_serialized_size(const AttributeList *attr_list) {
         break;
       case AttributeTypeUint32List:
         size += Uint32ListSize(attr_list->attributes[i].uint32_list->num_values);
+        break;
+      case AttributeTypeTime:
+        size += prv_time_serialized_size(attribute_time(&attr_list->attributes[i]));
         break;
       default:
         break;
@@ -307,6 +359,16 @@ size_t attribute_list_serialize(const AttributeList *attr_list, uint8_t *buffer,
         attribute->length = Uint32ListSize(attr_list->attributes[i].uint32_list->num_values);
         memcpy(buffer, attr_list->attributes[i].uint32_list, attribute->length);
         break;
+      case AttributeTypeTime: {
+        const time_t time = attribute_time(&attr_list->attributes[i]);
+        attribute->length = prv_time_serialized_size(time);
+        if (attribute->length == sizeof(uint32_t)) {
+          pbl_put_le32((uint32_t)time, buffer);
+        } else {
+          pbl_put_le64((uint64_t)(int64_t)time, buffer);
+        }
+        break;
+      }
       default:
         attribute->length = 0;
         break;
@@ -451,6 +513,23 @@ void attribute_list_add_uint32(AttributeList *list, AttributeId id, uint32_t uin
   prv_add_attribute(list, id)->uint32 = uint32;
 }
 
+void attribute_list_add_time(AttributeList *list, AttributeId id, time_t time) {
+  if (prv_attribute_type(id) != AttributeTypeTime) {
+    PBL_LOG_WRN("Adding attribute with type time for non-time attribute");
+  }
+  attribute_set_time(prv_add_attribute(list, id), time);
+}
+
+time_t attribute_time(const Attribute *attribute) {
+  return (int64_t)attribute->time_hi * ((int64_t)1 << 32) + attribute->time_lo;
+}
+
+void attribute_set_time(Attribute *attribute, time_t time) {
+  const int64_t t = PBL_CLAMP((int64_t)time, ATTRIBUTE_TIME_MIN, ATTRIBUTE_TIME_MAX);
+  attribute->time_lo = (uint32_t)t;
+  attribute->time_hi = (int16_t)((t - attribute->time_lo) / ((int64_t)1 << 32));
+}
+
 void attribute_list_add_resource_id(AttributeList *list, AttributeId id, uint32_t resource_id) {
   if (prv_attribute_type(id) != AttributeTypeResourceId) {
     PBL_LOG_WRN(
@@ -510,6 +589,11 @@ bool attribute_check_serialized_list(const uint8_t *cursor, const uint8_t *val_e
       case AttributeTypeResourceId:
       case AttributeTypeUint32:
         if (attrib_hdr->length != sizeof(uint32_t)) {
+          return false;
+        }
+        break;
+      case AttributeTypeTime:
+        if (attrib_hdr->length != sizeof(uint32_t) && attrib_hdr->length != sizeof(int64_t)) {
           return false;
         }
         break;
@@ -588,6 +672,14 @@ uint32_t attribute_get_uint32(const AttributeList *attr_list, AttributeId id,
   //  HB TODO: test the type of id!
   Attribute *attribute = attribute_find(attr_list, id);
   return attribute ? attribute->uint32 : default_value;
+}
+
+time_t attribute_get_time(const AttributeList *attr_list, AttributeId id, time_t default_value) {
+  PBL_ASSERTN(attr_list != nullptr);
+  PBL_ASSERTN(prv_attribute_type(id) == AttributeTypeTime);
+
+  Attribute *attribute = attribute_find(attr_list, id);
+  return attribute ? attribute_time(attribute) : default_value;
 }
 
 Uint32List *attribute_get_uint32_list(const AttributeList *attr_list, AttributeId id) {
