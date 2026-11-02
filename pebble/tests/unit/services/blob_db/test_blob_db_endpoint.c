@@ -1164,6 +1164,11 @@ PBL_TEST(blob_db_endpoint, insert_64) {
     pbl_test_assert_eq(s_item_len, sizeof(hdr));
     pbl_test_assert_mem_eq(s_item, &hdr, sizeof(hdr));
   }
+  // Also from a phone without the capability
+  fake_comm_session_set_capabilities(0);
+  pbl_test_assert_eq(prv_insert_64(BlobDBIdPins, &hdr, sizeof(hdr)), BLOB_DB_SUCCESS);
+  pbl_test_assert_mem_eq(s_item, &hdr, sizeof(hdr));
+  fake_comm_session_set_capabilities(UINT32_MAX);
 
   // Times out of the range of protocol times are rejected
   const int64_t invalid[] = {-1, PBL_PP_TIME64_MAX + 1, INT64_MAX};
