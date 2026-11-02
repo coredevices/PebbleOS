@@ -21,6 +21,7 @@
 // Fakes
 ////////////////////////////////////////////////////////////////
 
+#include <fake_rtc.h>
 #include <fake_settings.h>
 
 // Stubs
@@ -222,6 +223,7 @@ PBL_TEST_SETUP(app_glance_db) {
   RESET_FAKE(app_cache_app_launched);
 
   s_fetch_count = 0;
+  fake_rtc_init(0, 0);
   fake_settings_reset();
   app_glance_db_init();
 }
@@ -632,4 +634,36 @@ PBL_TEST(app_glance_db, insert_app_in_cache) {
                                           s_app_glance_basic, sizeof(s_app_glance_basic)),
                      0);
   pbl_test_assert_eq(app_cache_app_launched_fake.call_count, 1);
+}
+
+// Creation times are 32 bits, placed relative to the current time, so ordering survives 2106
+PBL_TEST(app_glance_db, creation_time_across_2106) {
+  const time_t wrap = 1LL << 32;
+  pbl_realtime_set(wrap + 1000);
+
+  SerializedAppGlanceHeader before = {
+    .version = APP_GLANCE_DB_CURRENT_VERSION,
+    .creation_time = (uint32_t)(wrap - 100),
+  };
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&before, sizeof(before)),
+                     0);
+  time_t time_out;
+  pbl_test_assert_eq(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), 0);
+  pbl_test_assert(time_out == wrap - 100);
+
+  SerializedAppGlanceHeader after = {
+    .version = APP_GLANCE_DB_CURRENT_VERSION,
+    .creation_time = (uint32_t)(wrap + 500),
+  };
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&after, sizeof(after)),
+                     0);
+  pbl_test_assert_eq(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), 0);
+  pbl_test_assert(time_out == wrap + 500);
+
+  // Older again
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&before, sizeof(before)),
+                     -EINVAL);
 }

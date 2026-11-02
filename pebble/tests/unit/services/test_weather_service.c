@@ -258,3 +258,20 @@ PBL_TEST(weather_service, default_forecast_survives_a_record_growing_mid_read) {
   weather_service_destroy_default_forecast(forecast);
   pbl_free(grown);
 }
+
+// The phone sends the update time as 32 bits; it is placed relative to the current time
+PBL_TEST(weather_service, update_time_past_2106) {
+  weather_shared_data_cleanup();
+  // 2200-01-01T12:00:00+00:00
+  const time_t now = 7258161600LL;
+  weather_shared_data_init_at(now);
+
+  size_t count_out;
+  WeatherDataListNode *head = weather_service_locations_list_create(&count_out);
+  pbl_test_assert_eq(count_out, 4);
+  for (WeatherDataListNode *current = head; current;
+       current = (WeatherDataListNode *)current->node.next) {
+    pbl_test_assert(current->forecast.time_updated_utc == now);
+  }
+  weather_service_locations_list_destroy(head);
+}
