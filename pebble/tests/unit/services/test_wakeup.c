@@ -479,3 +479,30 @@ PBL_TEST(wakeup, fired_wakeup_is_only_for_its_app) {
   pbl_test_assert_eq(info.wakeup_reason, 0);
   stub_app_set_install_id(1);
 }
+
+PBL_TEST(wakeup, after_2038) {
+  // 2040-06-01T12:00:00Z
+  const time_t start_time = 2222164800LL;
+  pbl_realtime_set(start_time);
+  sys_wakeup_cancel_all_for_app();
+
+  const time_t event = start_time + WAKEUP_EVENT_WINDOW * 5;
+  const WakeupId wakeup_id = sys_wakeup_schedule(event, 0, false);
+  pbl_test_assert(wakeup_id > 0);
+  pbl_test_assert(sys_wakeup_query(wakeup_id) == event);
+  pbl_test_assert_eq(wakeup_id, wakeup_get_next_scheduled());
+
+  pbl_realtime_set(event);
+  wakeup_enable(false);
+  wakeup_enable(true);
+  fake_work_fire(wakeup_get_current());
+  wakeup_dispatcher_sys_work((void *)(uintptr_t)wakeup_id);
+  pbl_test_assert_eq(sys_wakeup_query(wakeup_id), -ENOENT);
+
+  // Past what an entry can hold
+  pbl_test_assert_eq(sys_wakeup_schedule((time_t)UINT32_MAX + 100, 0, false), -EINVAL);
+
+  // Before the epoch
+  pbl_test_assert_eq(sys_wakeup_schedule(-1, 0, false), -EINVAL);
+  pbl_test_assert_eq(sys_wakeup_schedule(INT64_MIN, 0, false), -EINVAL);
+}
