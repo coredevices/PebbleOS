@@ -2068,8 +2068,15 @@ PBL_TEST(activity, migrate_settings_v2) {
   pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &last_vmc, sizeof(last_vmc)), 0);
 
   // Stored sessions are not metric records; the migration must copy them verbatim
-  ActivitySession sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
-  sessions[0] = (ActivitySession){
+  typedef struct PBL_PACKED {
+    uint32_t start_utc;
+    uint16_t length_min;
+    uint8_t type;
+    uint8_t flags;
+    ActivitySessionDataStepping step_data;
+  } ActivitySessionV1;
+  ActivitySessionV1 sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
+  sessions[0] = (ActivitySessionV1){
     .start_utc = pbl_realtime() - PBL_SEC_PER_HOUR,
     .length_min = 42,
     .type = ActivitySessionType_Walk,
@@ -2108,6 +2115,106 @@ PBL_TEST(activity, migrate_settings_v2) {
   pbl_test_assert_eq(loaded_sessions[0].type, ActivitySessionType_Walk);
   pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
   pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
+}
+
+PBL_TEST(activity, load_32_bit_times) {
+  // Layout of a stored session, as earlier firmware reads it
+  typedef struct PBL_PACKED {
+    uint32_t start_utc;
+    uint16_t length_min;
+    uint8_t type;
+    uint8_t flags;
+    ActivitySessionDataStepping step_data;
+  } ActivitySessionV1;
+
+  // Layout of a history record as earlier firmware reads it
+  typedef struct {
+    uint32_t utc_sec;
+    uint32_t values[ACTIVITY_HISTORY_DAYS];
+  } ActivitySettingsValueHistoryV3;
+
+  // Build a version 3 settings file the way earlier firmware wrote it
+  pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
+  struct pbl_settings_file file;
+  pbl_test_assert_eq(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
+  ActivitySettingsKey key = ActivitySettingsKeyVersion;
+  const uint16_t version = 3;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &version, sizeof(version)), 0);
+  key = ActivitySettingsKeyStepCountHistory;
+  const ActivitySettingsValueHistoryV3 history = {
+    .utc_sec = pbl_realtime(),
+    .values = {70000, 300, 200, 100},
+  };
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &history, sizeof(history)), 0);
+
+  ActivitySessionV1 sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
+  _Static_assert(sizeof(sessions) == 512, "stored sessions record size");
+  sessions[0] = (ActivitySessionV1){
+    .start_utc = pbl_realtime() - PBL_SEC_PER_HOUR,
+    .length_min = 42,
+    .type = ActivitySessionType_Walk,
+    .step_data = {.steps = 4200, .distance_meters = 3000},
+  };
+  key = ActivitySettingsKeyStoredActivities;
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), sessions, sizeof(sessions)), 0);
+
+  const uint32_t last_step_utc = pbl_realtime() - 2 * PBL_SEC_PER_HOUR;
+  key = ActivitySettingsKeyLastStepActivityUTC;
+  pbl_test_assert_eq(
+      pbl_settings_set(&file, &key, sizeof(key), &last_step_utc, sizeof(last_step_utc)), 0);
+  pbl_settings_close(&file);
+
+  prv_activity_init_and_set_enabled(true);
+
+  uint32_t session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
+  ActivitySession loaded_sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 1);
+  pbl_test_assert(loaded_sessions[0].start_utc == sessions[0].start_utc);
+  pbl_test_assert_eq(loaded_sessions[0].length_min, 42);
+  pbl_test_assert_eq(loaded_sessions[0].type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
+
+  ActivityState *state = activity_private_state();
+  pbl_test_assert(state->logged_step_activity_exit_at_utc == last_step_utc);
+
+  // Sessions are saved back in the same layout
+  struct pbl_settings_file *activity_file = activity_private_settings_open();
+  pbl_test_assert(activity_file);
+  pbl_test_assert_eq(activity_sessions_prv_save(activity_file), 0);
+  key = ActivitySettingsKeyStoredActivities;
+  pbl_test_assert_eq(pbl_settings_get_len(activity_file, &key, sizeof(key)), sizeof(sessions));
+  ActivitySessionV1 saved[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
+  pbl_test_assert_eq(pbl_settings_get(activity_file, &key, sizeof(key), saved, sizeof(saved)), 0);
+  pbl_test_assert(memcmp(saved, sessions, sizeof(saved)) == 0);
+  activity_private_settings_close(activity_file);
+
+  // And load again
+  activity_stop_tracking();
+  fake_sys_work_callbacks_invoke_pending();
+  prv_activity_init_and_set_enabled(true);
+  session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 1);
+  pbl_test_assert(loaded_sessions[0].start_utc == sessions[0].start_utc);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
+
+  // The history keeps the layout earlier firmware reads, in a version 3 file
+  ASSERT_EQUAL_METRIC_HISTORY(ActivityMetricStepCount,
+                              ((const uint32_t[ACTIVITY_HISTORY_DAYS]){70000, 300, 200, 100}));
+  pbl_test_assert_eq(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
+  key = ActivitySettingsKeyStepCountHistory;
+  pbl_test_assert_eq(pbl_settings_get_len(&file, &key, sizeof(key)),
+                     sizeof(ActivitySettingsValueHistoryV3));
+  key = ActivitySettingsKeyVersion;
+  uint16_t stored_version = 0;
+  pbl_test_assert_eq(
+      pbl_settings_get(&file, &key, sizeof(key), &stored_version, sizeof(stored_version)), 0);
+  pbl_test_assert_eq(stored_version, 3);
+  pbl_settings_close(&file);
 }
 
 // ----------------------------------------------------------------------------

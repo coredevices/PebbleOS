@@ -23,6 +23,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/services/time.h>
+#include <services/activity/activity_insights_private.h>
 
 bool activity_is_initialized(void) {
   return true;
@@ -31,8 +32,10 @@ bool activity_is_initialized(void) {
 // Fakes
 #include <fake_kernel_services_notifications.h>
 #include <fake_pbl_malloc.h>
+#include <fake_pfs.h>
 #include <fake_rtc.h>
-#include <fake_settings.h>
+#include <fake_spi_flash.h>
+#include <fake_sys_work.h>
 
 // We start time out at 5pm on Jan 1, 2015 for all of these tests
 static struct pbl_tm s_init_time_tm = {
@@ -252,12 +255,14 @@ bool activity_get_sessions(uint32_t *session_entries, ActivitySession *sessions)
 }
 
 struct pbl_settings_file *activity_private_settings_open(void) {
-  static struct pbl_settings_file file = {};
+  static struct pbl_settings_file file;
+  pbl_test_assert_ok(
+      pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN));
   return &file;
 }
 
 void activity_private_settings_close(struct pbl_settings_file *file) {
-  return;
+  pbl_settings_close(file);
 }
 
 bool activity_get_step_averages(enum pbl_weekday day_of_week, ActivityMetricAverages *averages) {
@@ -302,19 +307,6 @@ HRZone hr_util_get_hr_zone(int bpm) {
 
 ActivityScalarStore activity_metrics_prv_steps_per_minute(void) {
   return s_data.steps_per_minute;
-}
-
-// =========================================================================================
-// PFS stubs
-static pbl_fs_watch_cb_t pfs_watch_cb = nullptr;
-struct pbl_fs_watch *pbl_fs_watch_add(const char *path, uint32_t events, pbl_fs_watch_cb_t cb,
-                                      void *user_data) {
-  pfs_watch_cb = cb;
-  return nullptr;
-}
-
-void pbl_fs_watch_remove(struct pbl_fs_watch *watch) {
-  pfs_watch_cb = nullptr;
 }
 
 // =========================================================================================
@@ -432,10 +424,23 @@ static void prv_set_time(const struct pbl_tm *input) {
   s_activity_activation_delay_insight_bitmask = 0;
 }
 
+// Closing the settings file reloads the cached settings
+static void prv_write_insight_settings(const char *name, const ActivityInsightSettings *settings) {
+  struct pbl_settings_file file;
+  // As insights_settings.c opens it
+  pbl_test_assert_ok(pbl_settings_open(&file, "/insights", 4096));
+  pbl_test_assert_ok(pbl_settings_set(&file, name, strlen(name), settings, sizeof(*settings)));
+  pbl_settings_close(&file);
+  fake_sys_work_callbacks_invoke_pending();
+}
+
 // =============================================================================================
 // Start of unit tests
 PBL_TEST_SETUP(activity_insights) {
   prv_set_time(&s_init_time_tm);
+  fake_spi_flash_init(0, 0x1000000);
+  fake_pfs_mount();
+  pbl_fs_format("/");
 
   fake_kernel_services_notifications_reset();
   s_activation_time = 0;
@@ -449,7 +454,7 @@ PBL_TEST_SETUP(activity_insights) {
 
 // ---------------------------------------------------------------------------------------
 PBL_TEST_TEARDOWN(activity_insights) {
-  fake_settings_reset();
+  fake_sys_work_callbacks_cleanup();
 }
 
 // ---------------------------------------------------------------------------------------
@@ -668,12 +673,8 @@ PBL_TEST(activity_insights, disable_activity_reward) {
   activity_insights_recalculate_stats();
   ActivityInsightSettings disabled_activity;
   activity_insights_settings_read(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_REWARD, &disabled_activity);
-  disabled_activity.enabled = false,
-  pbl_settings_set(nullptr, /* fake settings file don't care */
-                   ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_REWARD,
-                   strlen(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_REWARD), &disabled_activity,
-                   sizeof(disabled_activity));
-  pfs_watch_cb(nullptr); // Update the settings cache
+  disabled_activity.enabled = false;
+  prv_write_insight_settings(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_REWARD, &disabled_activity);
   prv_minute_update(ACTIVE_MINUTES);
   pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
@@ -1445,9 +1446,7 @@ static void prv_enable_insight(const char *name) {
   ActivityInsightSettings settings;
   activity_insights_settings_read(name, &settings);
   settings.enabled = true;
-  pbl_settings_set(nullptr, name, strlen(name), &settings, sizeof(settings));
-  // the settings file closing reloads the cached settings
-  pfs_watch_cb(nullptr);
+  prv_write_insight_settings(name, &settings);
   activity_insights_recalculate_stats();
 }
 
@@ -1605,21 +1604,149 @@ PBL_TEST(activity_insights, test_push_helpers) {
   activity_insights_init(pbl_realtime());
 
   activity_insights_test_push_summary_pins();
+  fake_sys_work_callbacks_invoke_pending();
   // 4 activity and 4 sleep pins, 5 activity and 4 sleep notifications per variant
   pbl_test_assert_eq(s_data.pins_added, 8);
   pbl_test_assert(s_data.notifs_shown >= 9);
 
   s_data.notifs_shown = 0;
   activity_insights_test_push_rewards();
+  fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert_eq(s_data.notifs_shown, 2);
 
   s_data.notifs_shown = 0;
   activity_insights_test_push_walk_run_sessions();
+  fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert_eq(s_data.notifs_shown, 3);
 
   s_data.pins_added = 0;
   s_data.notifs_shown = 0;
   activity_insights_test_push_nap_session();
+  fake_sys_work_callbacks_invoke_pending();
   pbl_test_assert_eq(s_data.pins_added, 1);
   pbl_test_assert_eq(s_data.notifs_shown, 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// Insight state on flash
+
+void prv_restore_sleep_pin_state(struct pbl_settings_file *file, time_t now_utc,
+                                 SleepPinState *state);
+int prv_save_sleep_pin_state(const SleepPinState *state);
+void prv_restore_summary_pin_state(struct pbl_settings_file *file, time_t now_utc,
+                                   SummaryPinLastState *state);
+int prv_save_summary_pin_state(const SummaryPinLastState *state);
+
+PBL_TEST(activity_insights, restore_32_bit_state) {
+  struct pbl_settings_file *file = activity_private_settings_open();
+  const Uuid uuid = UuidMake(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+  // Past 2106, so the stored times wrap
+  const time_t now = 5000000000LL;
+
+  const SleepPinStateStored sleep_stored = {
+    .last_triggered_utc = (uint32_t)(now - 1000),
+    .uuid = uuid,
+    .first_enter_utc = (uint32_t)(now - 10000),
+    .active_minutes = 42,
+    .notified = true,
+    .window_utc = (uint32_t)(now - 20000),
+  };
+  ActivitySettingsKey key = ActivitySettingsKeyInsightSleepSummaryState;
+  pbl_test_assert_ok(
+      pbl_settings_set(file, &key, sizeof(key), &sleep_stored, sizeof(sleep_stored)));
+  SleepPinState sleep = {};
+  prv_restore_sleep_pin_state(file, now, &sleep);
+  pbl_test_assert(sleep.last_triggered_utc == now - 1000);
+  pbl_test_assert(sleep.first_enter_utc == now - 10000);
+  pbl_test_assert(sleep.window_utc == now - 20000);
+  pbl_test_assert(uuid_equal(&sleep.uuid, &uuid));
+  pbl_test_assert_eq(sleep.active_minutes, 42);
+  pbl_test_assert(sleep.notified && !sleep.removed);
+
+  // Older states, without window_utc, don't restore
+  pbl_test_assert_ok(pbl_settings_set(file, &key, sizeof(key), &sleep_stored,
+                                      offsetof(SleepPinStateStored, window_utc)));
+  sleep = (SleepPinState){};
+  prv_restore_sleep_pin_state(file, now, &sleep);
+  pbl_test_assert(sleep.last_triggered_utc == 0);
+
+  const SummaryPinLastStateStored summary_stored = {
+    .last_triggered_utc = (uint32_t)(now - 1000),
+    .uuid = uuid,
+  };
+  key = ActivitySettingsKeyInsightActivitySummaryState;
+  pbl_test_assert_ok(
+      pbl_settings_set(file, &key, sizeof(key), &summary_stored, sizeof(summary_stored)));
+  SummaryPinLastState summary = {};
+  prv_restore_summary_pin_state(file, now, &summary);
+  pbl_test_assert(summary.last_triggered_utc == now - 1000);
+  pbl_test_assert(uuid_equal(&summary.uuid, &uuid));
+  activity_private_settings_close(file);
+}
+
+PBL_TEST(activity_insights, save_32_bit_state) {
+  const Uuid uuid = UuidMake(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
+  const time_t now = 5000000000LL;
+
+  // Saved in the layout earlier firmware reads, and read back
+  const SleepPinState sleep = {
+    .last_triggered_utc = now - 1000,
+    .uuid = uuid,
+    .first_enter_utc = now - 10000,
+    .active_minutes = 42,
+    .removed = true,
+    .window_utc = now - 20000,
+  };
+  pbl_test_assert_eq(prv_save_sleep_pin_state(&sleep), 0);
+  const SummaryPinLastState summary = {.last_triggered_utc = now - 1000, .uuid = uuid};
+  pbl_test_assert_eq(prv_save_summary_pin_state(&summary), 0);
+
+  struct pbl_settings_file *file = activity_private_settings_open();
+  ActivitySettingsKey key = ActivitySettingsKeyInsightSleepSummaryState;
+  pbl_test_assert_eq(pbl_settings_get_len(file, &key, sizeof(key)), 36);
+  SleepPinStateStored sleep_stored;
+  pbl_test_assert_ok(
+      pbl_settings_get(file, &key, sizeof(key), &sleep_stored, sizeof(sleep_stored)));
+  pbl_test_assert_eq(sleep_stored.last_triggered_utc, (uint32_t)(now - 1000));
+  pbl_test_assert_eq(sleep_stored.window_utc, (uint32_t)(now - 20000));
+  pbl_test_assert_eq(sleep_stored.removed, 1);
+  SleepPinState sleep_restored = {};
+  prv_restore_sleep_pin_state(file, now, &sleep_restored);
+  pbl_test_assert(sleep_restored.last_triggered_utc == sleep.last_triggered_utc);
+  pbl_test_assert(sleep_restored.first_enter_utc == sleep.first_enter_utc);
+  pbl_test_assert(sleep_restored.window_utc == sleep.window_utc);
+  pbl_test_assert(uuid_equal(&sleep_restored.uuid, &uuid));
+  pbl_test_assert_eq(sleep_restored.active_minutes, 42);
+  pbl_test_assert(sleep_restored.removed && !sleep_restored.notified);
+
+  key = ActivitySettingsKeyInsightActivitySummaryState;
+  pbl_test_assert_eq(pbl_settings_get_len(file, &key, sizeof(key)), 20);
+  SummaryPinLastState summary_restored = {};
+  prv_restore_summary_pin_state(file, now, &summary_restored);
+  pbl_test_assert(summary_restored.last_triggered_utc == now - 1000);
+  pbl_test_assert(uuid_equal(&summary_restored.uuid, &uuid));
+  activity_private_settings_close(file);
+}
+
+PBL_TEST(activity_insights, times_stored_as_32_bits) {
+  // Past 2106, so the stored times wrap
+  const time_t now = 5000000000LL;
+  pbl_realtime_set(now);
+  struct pbl_settings_file *file = activity_private_settings_open();
+  const ActivitySettingsKey keys[] = {
+    ActivitySettingsKeyInsightSleepRewardTime,
+    ActivitySettingsKeyInsightActivityRewardTime,
+    ActivitySettingsKeyInsightNapSessionTime,
+    ActivitySettingsKeyInsightActivitySessionTime,
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(keys); i++) {
+    pbl_test_assert_ok(activity_private_settings_set_time(file, keys[i], now - 1000 - (time_t)i));
+    pbl_test_assert_eq(pbl_settings_get_len(file, &keys[i], sizeof(keys[i])), sizeof(uint32_t));
+    pbl_test_assert(activity_private_settings_get_time(file, keys[i], now) ==
+                    now - 1000 - (time_t)i);
+  }
+  // Unset stays unset
+  const ActivitySettingsKey unset = ActivitySettingsKeyLastStepActivityUTC;
+  pbl_test_assert(activity_private_settings_get_time(file, unset, now) == 0);
+  activity_private_settings_close(file);
 }
