@@ -26,9 +26,9 @@ PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEV
 
 typedef enum {
   DLS_VERSION_0 = 0x20,
+  //! 64-bit session creation time, only for times that don't fit DLS_VERSION_0
+  DLS_VERSION_1 = 0x21,
 } DLSFileHeaderVersion;
-
-static const DLSFileHeaderVersion DLS_CURRENT_VERSION = DLS_VERSION_0;
 
 // Set while executing dls_storage_rebuild() which is called from dls_init() during boot time
 // When set, we allow storage accesses from Main whereas normally, only SysWorkq is allowed.
@@ -40,12 +40,24 @@ typedef struct PBL_PACKED {
   DLSFileHeaderVersion version : 8;
 
   uint8_t comm_session_id;
-  uint32_t timestamp;
+  int64_t timestamp;
   uint32_t tag;
   Uuid app_uuid;
   DataLoggingItemType item_type : 8;
   uint16_t item_size;
 } DLSFileHeader;
+
+//! DLS_VERSION_0 header, with an unsigned 32-bit time. Earlier firmware only reads this one.
+typedef struct PBL_PACKED {
+  DLSFileHeaderVersion version : 8;
+
+  uint8_t comm_session_id;
+  uint32_t timestamp;
+  uint32_t tag;
+  Uuid app_uuid;
+  DataLoggingItemType item_type : 8;
+  uint16_t item_size;
+} DLSFileHeaderV0;
 
 // We organize data in the file into chunks with this header at the front of each chunk.
 // This allows us to mark chunks as already read by setting the valid bit to 0 after we
@@ -64,6 +76,18 @@ typedef struct PBL_PACKED {
 #define DLS_MAX_CHUNK_SIZE_BYTES 100
 static_assert(DLS_MAX_CHUNK_SIZE_BYTES < DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED,
               "DLS_MAX_CHUNK_SIZE_BYTES must be less than DLS_CHUNK_HDR_NUM_BYTES_UNINITIALIZED");
+
+// -----------------------------------------------------------------------------------------
+static bool prv_time_fits_v0(time_t timestamp) {
+  return (timestamp >= 0) && (timestamp <= (time_t)UINT32_MAX);
+}
+
+// -----------------------------------------------------------------------------------------
+// Size of the header that prv_open_file() writes for this session
+static size_t prv_header_size(const DataLoggingSession *session) {
+  return prv_time_fits_v0(session->session_created_timestamp) ? sizeof(DLSFileHeaderV0)
+                                                              : sizeof(DLSFileHeader);
+}
 
 // Forward declarations
 static bool prv_realloc_storage(DataLoggingSession *session, uint32_t new_size);
@@ -201,7 +225,7 @@ static bool prv_compact_session_cb(DataLoggingSession *session, void *data) {
     uint32_t new_size = session->storage.num_bytes + target_free_bytes;
     new_size = PBL_MAX(new_size, DLS_FILE_INIT_SIZE_BYTES);
     prv_release_session_file(session);
-    if (new_size != cur_size || session->storage.read_offset > sizeof(DLSFileHeader)) {
+    if (new_size != cur_size || session->storage.read_offset > prv_header_size(session)) {
       prv_realloc_storage(session, new_size);
     }
   } else {
@@ -256,18 +280,38 @@ static bool prv_open_file(DataLoggingSessionStorage *storage, uint32_t flags, in
     return true;
   }
 
-  DLSFileHeader hdr = (DLSFileHeader){
-    .version = DLS_CURRENT_VERSION,
-    .comm_session_id = session->comm.session_id,
-    .timestamp = session->session_created_timestamp,
-    .tag = session->tag,
-    .app_uuid = session->app_uuid,
-    .item_type = session->item_type,
-    .item_size = session->item_size
-  };
+  // Keep the header earlier firmware reads unless the time needs 64 bits
+  union {
+    DLSFileHeader v1;
+    DLSFileHeaderV0 v0;
+  } hdr;
+  size_t hdr_size;
+  if (prv_time_fits_v0(session->session_created_timestamp)) {
+    hdr.v0 = (DLSFileHeaderV0){
+      .version = DLS_VERSION_0,
+      .comm_session_id = session->comm.session_id,
+      .timestamp = (uint32_t)session->session_created_timestamp,
+      .tag = session->tag,
+      .app_uuid = session->app_uuid,
+      .item_type = session->item_type,
+      .item_size = session->item_size,
+    };
+    hdr_size = sizeof(hdr.v0);
+  } else {
+    hdr.v1 = (DLSFileHeader){
+      .version = DLS_VERSION_1,
+      .comm_session_id = session->comm.session_id,
+      .timestamp = session->session_created_timestamp,
+      .tag = session->tag,
+      .app_uuid = session->app_uuid,
+      .item_type = session->item_type,
+      .item_size = session->item_size,
+    };
+    hdr_size = sizeof(hdr.v1);
+  }
 
   // Write the header
-  if (!prv_file_write(&file, &hdr, sizeof(hdr))) {
+  if (!prv_file_write(&file, &hdr, hdr_size)) {
     pbl_fs_close(&file);
     pbl_fs_unlink(name);
     return false;
@@ -277,8 +321,8 @@ static bool prv_open_file(DataLoggingSessionStorage *storage, uint32_t flags, in
   *storage = (DataLoggingSessionStorage){
     .file = file,
     .open = true,
-    .write_offset = sizeof(hdr),
-    .read_offset = sizeof(hdr)
+    .write_offset = hdr_size,
+    .read_offset = hdr_size
   };
 
   PBL_LOG_DBG(
@@ -920,7 +964,34 @@ void dls_storage_rebuild(void) {
 
     // Get the session info
     DLSFileHeader hdr;
-    if (!prv_file_read(&file, &hdr, sizeof(hdr))) {
+    size_t hdr_size = sizeof(hdr);
+    uint8_t version;
+    if (!prv_file_read(&file, &version, sizeof(version)) ||
+        !prv_file_seek(&file, 0, PBL_FS_SEEK_SET)) {
+      pbl_fs_close(&file);
+      goto bad_session;
+    }
+    if (version == DLS_VERSION_0) {
+      DLSFileHeaderV0 hdr_v0;
+      hdr_size = sizeof(hdr_v0);
+      if (!prv_file_read(&file, &hdr_v0, sizeof(hdr_v0))) {
+        pbl_fs_close(&file);
+        goto bad_session;
+      }
+      hdr = (DLSFileHeader){
+        .version = hdr_v0.version,
+        .comm_session_id = hdr_v0.comm_session_id,
+        .timestamp = hdr_v0.timestamp,
+        .tag = hdr_v0.tag,
+        .app_uuid = hdr_v0.app_uuid,
+        .item_type = hdr_v0.item_type,
+        .item_size = hdr_v0.item_size,
+      };
+    } else if (version != DLS_VERSION_1) {
+      PBL_LOG_ERR("Unsupported DLS file version 0x%x", version);
+      pbl_fs_close(&file);
+      goto bad_session;
+    } else if (!prv_file_read(&file, &hdr, sizeof(hdr))) {
       pbl_fs_close(&file);
       goto bad_session;
     }
@@ -939,7 +1010,7 @@ void dls_storage_rebuild(void) {
     }
     session->comm.session_id = hdr.comm_session_id;
     session->storage =
-        (DataLoggingSessionStorage){.write_offset = sizeof(hdr), .read_offset = sizeof(hdr)};
+        (DataLoggingSessionStorage){.write_offset = hdr_size, .read_offset = hdr_size};
 
     // Make sure the filename is what we expect
     prv_get_filename(name, session);
