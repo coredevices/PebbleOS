@@ -2,9 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <stdio.h>
+#include <string.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/pp/endpoint.h>
+#include <pbl/pp/session.h>
 
 #include <pbl_test.h>
 #include <pebble/resource/resource.h>
@@ -2223,4 +2225,93 @@ PBL_TEST(clock, event_relative_time) {
                                        now - PBL_SEC_PER_DAY, 3 * 24 * 60, today, false);
   pbl_test_assert_str_eq(word, "Today");
   pbl_test_assert_str_eq(number, "");
+}
+
+static bool s_phone_has_time64;
+
+bool pbl_pp_session_has_capability(const struct pbl_pp_session *session,
+                                   enum pbl_pp_capability capability) {
+  return (capability == PBL_PP_CAP_TIME64) && s_phone_has_time64;
+}
+
+static void prv_send_set_timezone(uint8_t cmd, uint64_t utc, size_t time_size, int16_t offset_min,
+                                  const char *name) {
+  uint8_t msg[64];
+  size_t len = 0;
+  msg[len++] = cmd;
+  for (int i = time_size - 1; i >= 0; i--) {
+    msg[len++] = utc >> (8 * i);
+  }
+  msg[len++] = (uint16_t)offset_min >> 8;
+  msg[len++] = offset_min;
+  msg[len++] = strlen(name);
+  memcpy(msg + len, name, strlen(name));
+  len += strlen(name);
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, len);
+}
+
+PBL_TEST(clock, endpoint_set_time_32_and_64_bit) {
+  fake_rtc_init(0, 0);
+  tz_storage_clear();
+  clock_init();
+
+  // 2040-06-01 00:00:00 UTC, past 2038 as unsigned 32 bits
+  prv_send_set_timezone(0x03, 2222164800u, 4, 120, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == 2222164800LL);
+  pbl_test_assert(clock_is_timezone_set());
+  pbl_test_assert_eq(pbl_tz_gmtoff(), 3600);
+  pbl_test_assert(pbl_tz_is_dst(pbl_realtime()));
+
+  // 2200-01-01 00:00:00 UTC, past 2106
+  const time_t t2200 = 7258118400LL;
+  prv_send_set_timezone(0x05, t2200, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == t2200);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), 3600);
+  pbl_test_assert(!pbl_tz_is_dst(pbl_realtime()));
+
+  // Truncated or overlong messages are ignored
+  const uint8_t short_msg[] = {0x05, 0, 0, 0, 0, 0x84, 0x7f, 0x0c, 0x00};
+  pbl_pp_endpoint_0x000b.handler(NULL, short_msg, sizeof(short_msg));
+  pbl_test_assert(pbl_realtime() == t2200);
+  uint8_t long_name[1 + 8 + 2 + 1 + 40] = {0x05, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 40};
+  pbl_pp_endpoint_0x000b.handler(NULL, long_name, sizeof(long_name));
+  pbl_test_assert(pbl_realtime() == t2200);
+
+  // Negative times and ones past year 9999 (e.g. milliseconds) are ignored
+  prv_send_set_timezone(0x05, (uint64_t)-1LL, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == t2200);
+  prv_send_set_timezone(0x05, 1700000000000ULL, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == t2200);
+  prv_send_set_timezone(0x05, 253402300800ULL, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == t2200);
+  prv_send_set_timezone(0x05, 253402300799ULL, 8, 60, "Europe/Berlin");
+  pbl_test_assert(pbl_realtime() == 253402300799LL);
+}
+
+PBL_TEST(clock, endpoint_get_time_64_bit) {
+  fake_rtc_init(0, 0);
+  tz_storage_clear();
+  clock_init();
+  const time_t t2200 = 7258118400LL;
+  pbl_realtime_set(t2200);
+
+  const uint8_t get_time = 0x00;
+  s_phone_has_time64 = false;
+  pbl_pp_endpoint_0x000b.handler(NULL, &get_time, 1);
+  pbl_test_assert_eq(s_sent_len, 5);
+  pbl_test_assert_eq(s_sent[0], 0x01);
+  const uint32_t t32 =
+      ((uint32_t)s_sent[1] << 24) | (s_sent[2] << 16) | (s_sent[3] << 8) | s_sent[4];
+  pbl_test_assert_eq(t32, (uint32_t)t2200);
+
+  s_phone_has_time64 = true;
+  pbl_pp_endpoint_0x000b.handler(NULL, &get_time, 1);
+  pbl_test_assert_eq(s_sent_len, 9);
+  pbl_test_assert_eq(s_sent[0], 0x06);
+  uint64_t t64 = 0;
+  for (int i = 1; i <= 8; i++) {
+    t64 = (t64 << 8) | s_sent[i];
+  }
+  pbl_test_assert(t64 == (uint64_t)t2200);
+  s_phone_has_time64 = false;
 }
