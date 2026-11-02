@@ -20,7 +20,7 @@ def gen_json_api_description(functions):
     json_functions = []
     for f in functions:
         json_f = {
-            "name": f.name,
+            "name": f.symbol,
             "deprecated": f.deprecated,
             "removed": f.removed,
             "addedRevision": f.added_revision,

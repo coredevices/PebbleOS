@@ -67,7 +67,7 @@ def gen_shim_asm(functions):
     for idx, fun in enumerate(functions):
         if not fun.removed:
             output.append(
-                SHIM_TEMPLATE % {"function_name": fun.name, "offset": idx * 4}
+                SHIM_TEMPLATE % {"function_name": fun.symbol, "offset": idx * 4}
             )
     output.append(SHIM_FOOTER)
 

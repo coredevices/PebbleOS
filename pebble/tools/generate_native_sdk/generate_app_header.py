@@ -44,11 +44,66 @@ def strip_internal_subcomments(string):
     return "\n".join(result)
 
 
+# On a platform frozen with a 32-bit time_t, how the time types of a superseded
+# function are spelled where it is declared like its replacement.
+TIME32_SPELLINGS = re.compile(r"\bpbl_time32_t\b|\b([A-Z]\w*)32\b")
+
+
+def _normalised_declaration(declaration, symbol, name):
+    """A declaration under the name, with 32-bit time types spelled like those
+    of the frozen platform's apps and whitespace made uniform."""
+    declaration = re.sub(rf"\b{re.escape(symbol)}\b", name, declaration, count=1)
+    declaration = TIME32_SPELLINGS.sub(lambda m: m.group(1) or "time_t", declaration)
+    return " ".join(re.sub(r"([(),*\[\]])", r" \1 ", declaration).split())
+
+
 def rename_full_definition(e):
+    if getattr(e, "declared_definition", None):
+        # Only the width of time_t may tell the two apart, which the platform fixes.
+        own = _normalised_declaration(e.full_definition, e.impl_name, e.name)
+        declared = _normalised_declaration(e.declared_definition, e.declared_as, e.name)
+        if own != declared:
+            raise RuntimeError(
+                f"{e.name}: declared like its replacement, {declared!r}, "
+                f"but its own declaration is {own!r}"
+            )
+        return e.declared_definition.replace(e.declared_as, e.name, 1)
     if hasattr(e, "impl_name"):
         return e.full_definition.replace(e.impl_name, e.name, 1)
     else:
         return e.full_definition
+
+
+def function_declaration(e):
+    """The declaration of a function. One whose shim symbol is not its name binds the name to it,
+    so objects built against an older SDK keep the symbol, and slot, they were built for."""
+    declaration = rename_full_definition(e).strip()
+    if e.symbol == e.name:
+        return declaration + ";"
+    # The asm label goes right after the parameter list. Anything there, such as an attribute
+    # spelled with a compiler.h macro, would end up before it.
+    if _after_parameters(declaration, e.name):
+        raise RuntimeError(
+            f"{e.name}: cannot bind a declaration with something after its "
+            f"parameters to {e.symbol}"
+        )
+    return f'{declaration} __asm__("{e.symbol}");'
+
+
+def _after_parameters(declaration, name):
+    """What a function declaration has after its parameter list."""
+    m = re.search(rf"\b{re.escape(name)}\s*\(", declaration)
+    if m is None:
+        raise RuntimeError(f"{name}: not declared as a function: {declaration!r}")
+    depth = 0
+    for i in range(m.end() - 1, len(declaration)):
+        if declaration[i] == "(":
+            depth += 1
+        elif declaration[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return declaration[i + 1 :].strip()
+    raise RuntimeError(f"{name}: unbalanced parameter list: {declaration!r}")
 
 
 def collect_type_renames(exports_tree):
@@ -274,7 +329,7 @@ def make_app_header(
                 if not e.removed and not e.skip_definition and not e.deprecated:
                     if e.comment is not None:
                         writeline(f, strip_internal_comments(e.comment))
-                    writeline(f, rename_full_definition(e).strip() + ";")
+                    writeline(f, function_declaration(e))
                     writeline(f)
             elif e.type == "define":
                 if skip:
