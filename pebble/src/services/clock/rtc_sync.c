@@ -8,6 +8,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pp/protocol.h>
 
 #include <pebble/services/clock.h>
 
@@ -31,7 +32,8 @@ void clock_restore_time(void) {
     PBL_LOG_ERR("RTC read failed (%d)", ret);
   }
 
-  if (t < MIN_VALID_TIME) {
+  // Past the times the wall clock takes, e.g. from rtc set, is as lost.
+  if (t < MIN_VALID_TIME || t > PBL_PP_TIME64_MAX) {
     t = MIN_VALID_TIME;
     (void)pbl_rtc_set_time(RTC, t);
   }

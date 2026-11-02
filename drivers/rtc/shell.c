@@ -6,6 +6,7 @@
 
 #include <pbl/drivers/rtc.h>
 #include <pbl/kernel/print.h>
+#include <pbl/pp/protocol.h>
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_get(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -24,10 +25,10 @@ static int prv_cmd_get(const struct pbl_shell *sh, size_t argc, char **argv) {
 }
 
 static int prv_cmd_set(const struct pbl_shell *sh, size_t argc, char **argv) {
-  long t;
+  long long t;
   int ret;
 
-  if (pbl_shell_strtol(argv[1], &t) != 0 || t < 0) {
+  if (pbl_shell_strtoll(argv[1], &t) != 0 || !PBL_PP_TIME64_VALID(t)) {
     pbl_shell_error(sh, "invalid time '%s'", argv[1]);
     return -EINVAL;
   }
