@@ -522,10 +522,12 @@ static void prv_set_action_result(TimelineActionMenu *timeline_action_menu,
   timeline_action_menu->action_result = action_result;
 }
 
-// invoke actions that require a response from a connected remote
+// invoke actions that require a response from a connected remote. label is the text of a
+// response, postpone_time the time a postpone action asks for.
 static ActionResultData *prv_invoke_remote_action(ActionMenu *action_menu,
                                                   const TimelineItemAction *action,
-                                                  const TimelineItem *pin, void *context) {
+                                                  const TimelineItem *pin, const char *label,
+                                                  time_t postpone_time) {
   ActionResultData *data = applib_zalloc(sizeof(ActionResultData));
   if (!data) {
     return nullptr;
@@ -566,7 +568,7 @@ static ActionResultData *prv_invoke_remote_action(ActionMenu *action_menu,
       int cur_attribute = pin->attr_list.num_attributes;
       response_attributes.attributes[cur_attribute++] = (Attribute){
         .id = AttributeIdTimestamp,
-        .uint32 = pin->header.timestamp,
+        ATTRIBUTE_TIME(pin->header.timestamp),
       };
 
       timeline_invoke_action(pin, action, &response_attributes);
@@ -576,7 +578,7 @@ static ActionResultData *prv_invoke_remote_action(ActionMenu *action_menu,
     case TimelineItemActionTypeResponse: {
       data->response.attribute = (Attribute){
         .id = AttributeIdTitle,
-        .cstring = (char *)context,
+        .cstring = (char *)label,
       };
       Attribute *sender_attr = attribute_find(&pin->attr_list, AttributeIdSender);
       const int16_t num_attributes = (sender_attr) ? 2 : 1;
@@ -597,7 +599,7 @@ static ActionResultData *prv_invoke_remote_action(ActionMenu *action_menu,
     case TimelineItemActionTypePostpone: {
       Attribute timestamp_attr = {
         .id = AttributeIdTimestamp,
-        .uint32 = (uint32_t)(uintptr_t)context,
+        ATTRIBUTE_TIME(postpone_time),
       };
 
       AttributeList response_attributes = {
@@ -670,7 +672,7 @@ PBL_T_STATIC ActionResultData *prv_invoke_action(ActionMenu *action_menu,
     case TimelineItemActionTypeComplete:
     case TimelineItemActionTypePostpone:
     case TimelineItemActionTypeRemoteRemove:
-      return prv_invoke_remote_action(action_menu, action, pin, (void *)label);
+      return prv_invoke_remote_action(action_menu, action, pin, label, 0 /* postpone_time */);
     case TimelineItemActionTypeEmpty:
     case TimelineItemActionTypeUnknown:
     case TimelineItemActionTypeBLEHRMStopSharing:
@@ -762,8 +764,9 @@ static void prv_invoke_voice_response(VoiceResponseData *voice_data, char *trans
 
   prv_do_action_analytics(voice_data->context, &item);
 
-  ActionResultData *action_result = prv_invoke_remote_action(
-      voice_data->action_menu, voice_data->action_data, voice_data->context, transcription);
+  ActionResultData *action_result =
+      prv_invoke_remote_action(voice_data->action_menu, voice_data->action_data,
+                               voice_data->context, transcription, 0 /* postpone_time */);
   if (action_result) {
     action_result->voice_data = voice_data;
   } else {
@@ -969,7 +972,7 @@ static void prv_postpone_15_minutes(ActionMenu *action_menu, const ActionMenuIte
   const TimelineItemAction *action = action_menu_item->action_data;
 
   time_t new_time = pbl_realtime() + (15 * PBL_SEC_PER_MIN);
-  prv_invoke_remote_action(action_menu, action, pin, (void *)(uintptr_t)new_time);
+  prv_invoke_remote_action(action_menu, action, pin, nullptr /* label */, new_time);
 }
 
 static void prv_postpone_later_today(ActionMenu *action_menu,
@@ -1001,7 +1004,7 @@ static void prv_postpone_later_today(ActionMenu *action_menu,
   }
   time_t new_time = pbl_mktime(&local_tm);
 
-  prv_invoke_remote_action(action_menu, action, pin, (void *)(uintptr_t)new_time);
+  prv_invoke_remote_action(action_menu, action, pin, nullptr /* label */, new_time);
 }
 
 static void prv_postpone_tomorrow(ActionMenu *action_menu, const ActionMenuItem *action_menu_item,
@@ -1019,7 +1022,7 @@ static void prv_postpone_tomorrow(ActionMenu *action_menu, const ActionMenuItem 
   local_tm.tm_sec = 0;
   time_t new_time = pbl_mktime(&local_tm);
 
-  prv_invoke_remote_action(action_menu, action, pin, (void *)(uintptr_t)new_time);
+  prv_invoke_remote_action(action_menu, action, pin, nullptr /* label */, new_time);
 }
 
 static ActionMenuLevel *prv_create_postpone_level(TimelineItemAction *action,

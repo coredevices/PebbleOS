@@ -141,8 +141,8 @@ PBL_TEST(ios_notif_pref_db, store_prefs) {
                          filtering_rules.list.serialized_byte_length);
 
   // Update the current entry with a new attribute
-  attribute_list_add_uint32(&attr_list, AttributeIdLastUpdated, 123456);
-  attribute_list_add_uint32(&attr_list, AttributeIdMuteExpiration, 1767322800);
+  attribute_list_add_time(&attr_list, AttributeIdLastUpdated, 123456);
+  attribute_list_add_time(&attr_list, AttributeIdMuteExpiration, 1767322800);
   ios_notif_pref_db_store_prefs((uint8_t *)key, key_len, &attr_list, &action_group);
 
   // Make sure we can get all the data back
@@ -165,10 +165,10 @@ PBL_TEST(ios_notif_pref_db, store_prefs) {
                          filtering_rules.list.serialized_byte_length);
   Attribute *updated = attribute_find(&notif_prefs->attr_list, AttributeIdLastUpdated);
   pbl_test_assert(updated);
-  pbl_test_assert_eq(updated->uint32, 123456);
+  pbl_test_assert_eq(attribute_time(updated), 123456);
   Attribute *expiration = attribute_find(&notif_prefs->attr_list, AttributeIdMuteExpiration);
   pbl_test_assert(expiration);
-  pbl_test_assert_eq(expiration->uint32, 1767322800);
+  pbl_test_assert_eq(attribute_time(expiration), 1767322800);
 
   attribute_list_destroy_list(&attr_list);
   ios_notif_pref_db_free_prefs(notif_prefs);

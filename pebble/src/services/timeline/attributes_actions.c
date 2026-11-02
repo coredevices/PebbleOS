@@ -119,3 +119,9 @@ bool attributes_actions_deep_copy(AttributeList *src_attr_list, AttributeList *d
   }
   return true;
 }
+
+size_t attributes_actions_narrow_serialized_times(uint8_t num_attributes, uint8_t num_actions,
+                                                  uint8_t *data, size_t size) {
+  return attribute_group_narrow_serialized_times(GROUP_TYPE, num_attributes, num_actions, data,
+                                                 size);
+}
