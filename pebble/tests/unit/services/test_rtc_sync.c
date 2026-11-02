@@ -8,6 +8,7 @@
 #include <pbl/kernel/section.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pp/protocol.h>
 
 #include <fff.h>
 #include <pbl_test.h>
@@ -74,6 +75,18 @@ PBL_TEST(rtc_sync, restore) {
 
 PBL_TEST(rtc_sync, restore_snaps_lost_time_forward) {
   s_rtc_time = 5;
+  clock_restore_time();
+  pbl_test_assert_eq(pbl_rtc_set_time_fake.arg1_val, MIN_VALID_TIME);
+  pbl_test_assert_eq(pbl_realtime_set_fake.arg0_val, MIN_VALID_TIME);
+}
+
+PBL_TEST(rtc_sync, restore_resets_out_of_range_time) {
+  s_rtc_time = PBL_PP_TIME64_MAX;
+  clock_restore_time();
+  pbl_test_assert_eq(pbl_realtime_set_fake.arg0_val, PBL_PP_TIME64_MAX);
+  pbl_test_assert_eq(pbl_rtc_set_time_fake.call_count, 0);
+
+  s_rtc_time = INT64_MAX;
   clock_restore_time();
   pbl_test_assert_eq(pbl_rtc_set_time_fake.arg1_val, MIN_VALID_TIME);
   pbl_test_assert_eq(pbl_realtime_set_fake.arg0_val, MIN_VALID_TIME);
