@@ -17,6 +17,7 @@
 
 // FW Includes
 ///////////////
+#include <pbl/pp/session.h>
 #include <pbl/util/size.h>
 
 #include <pebble/services/blob_db/api.h>
@@ -45,8 +46,28 @@ static void prv_generate_responses_from_phone(void) {
   }
 }
 
-BlobDBToken blob_db_endpoint_send_writeback(BlobDBId db_id, time_t last_updated, const void *key,
-                                            int key_len, const void *val, int val_len) {
+// Capabilities of the phone
+static bool s_time64;
+static int s_capability_reads;
+static const struct pbl_pp_session *s_capability_session;
+
+bool pbl_pp_session_has_capability(const struct pbl_pp_session *session,
+                                   enum pbl_pp_capability capability) {
+  s_capability_reads++;
+  s_capability_session = session;
+  return (capability == PBL_PP_CAP_TIME64) ? s_time64 : true;
+}
+
+static int s_writeback_val_len;
+static bool s_writeback_time64;
+static struct pbl_pp_session *s_writeback_session;
+
+BlobDBToken blob_db_endpoint_send_writeback(struct pbl_pp_session *phone, BlobDBId db_id,
+                                            time_t last_updated, const void *key, int key_len,
+                                            const void *val, int val_len, bool time64) {
+  s_writeback_val_len = val_len;
+  s_writeback_time64 = time64;
+  s_writeback_session = phone;
   BlobDBSyncSession *session = blob_db_sync_get_session_for_id(db_id);
   pbl_test_assert(session != nullptr);
   if (s_num_until_timeout != 0 && s_num_writebacks >= s_num_until_timeout) {
@@ -58,8 +79,9 @@ BlobDBToken blob_db_endpoint_send_writeback(BlobDBId db_id, time_t last_updated,
   return 12345;
 }
 
-BlobDBToken blob_db_endpoint_send_write(BlobDBId db_id, time_t last_updated, const void *key,
-                                        int key_len, const void *val, int val_len) {
+BlobDBToken blob_db_endpoint_send_write(struct pbl_pp_session *phone, BlobDBId db_id,
+                                        time_t last_updated, const void *key, int key_len,
+                                        const void *val, int val_len, bool time64) {
   return 0;
 }
 
@@ -71,6 +93,7 @@ PBL_TEST_SETUP(blob_db_sync) {
   blob_db_init_dbs();
   s_num_until_timeout = 0;
   s_num_writebacks = 0;
+  s_time64 = true;
 }
 
 PBL_TEST_TEARDOWN(blob_db_sync) {
@@ -166,6 +189,29 @@ PBL_TEST(blob_db_sync, sync_all) {
   prv_generate_responses_from_phone();
 
   pbl_test_assert_eq(s_num_writebacks, 5);
+}
+
+PBL_TEST(blob_db_sync, layout_for_the_phone) {
+  blob_db_insert(BlobDBIdTest, (uint8_t *)"key1", 4, (uint8_t *)"val1", 4);
+
+  // One capability read decides both the value layout and the command
+  s_time64 = false;
+  s_capability_reads = 0;
+  pbl_test_assert(blob_db_sync_db(BlobDBIdTest) == 0);
+  pbl_test_assert_eq(s_capability_reads, 1);
+  // Sent to the session the capability was read from
+  pbl_test_assert(s_writeback_session != nullptr);
+  pbl_test_assert(s_writeback_session == s_capability_session);
+  pbl_test_assert(!s_writeback_time64);
+  pbl_test_assert_eq(s_writeback_val_len, 3);
+  prv_generate_responses_from_phone();
+
+  blob_db_insert(BlobDBIdTest, (uint8_t *)"key1", 4, (uint8_t *)"val1", 4);
+  s_time64 = true;
+  pbl_test_assert(blob_db_sync_db(BlobDBIdTest) == 0);
+  pbl_test_assert(s_writeback_time64);
+  pbl_test_assert_eq(s_writeback_val_len, 4);
+  prv_generate_responses_from_phone();
 }
 
 PBL_TEST(blob_db_sync, sync_oom) {

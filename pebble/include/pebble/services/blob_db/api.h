@@ -328,6 +328,8 @@ void blob_db_get_dirty_dbs(uint8_t *ids, uint8_t *num_ids);
  * @retval 0 Inserted.
  * @retval -ENODEV Invalid or disabled database.
  * @retval -ENOTSUP Operation not supported by the database.
+ * @retval -EINVAL A timeline item whose time is out of the range of protocol times, see
+ * @ref PBL_PP_TIME64_VALID.
  * @return Other negative errno values from ::BlobDBInsertImpl.
  */
 int blob_db_insert(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_t *val,
