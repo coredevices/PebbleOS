@@ -11,6 +11,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/pp/protocol.h>
+#include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app.h>
@@ -192,7 +193,8 @@ static void prv_handle_dictation_result(DictationSessionStatus status, char *tex
     strcpy(data->reminder_str, text);
     data->reminder_str[reminder_str_len] = '\0';
 
-    data->timestamp = timestamp;
+    // The result holds the low 32 bits of a time close to now
+    data->timestamp = timestamp ? pbl_time_from_low32(timestamp, pbl_realtime()) : 0;
     if (data->timestamp == 0) {
       // If the user didn't specify a time set it to be 1 hour from the current time,
       // rounded up to the nearest 15 min.
