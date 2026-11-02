@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/compiler.h>
@@ -9,6 +10,7 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
+#include <pbl/util/byteorder.h>
 
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/blob_db/endpoint_private.h>
@@ -23,6 +25,7 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 //! There are 3 commands implemented in this endpoint: INSERT, DELETE, and CLEAR
 //!
 //! <b>INSERT:</b> This command will insert a key and value into the database specified.
+//! Timeline items (Pins, Reminders, Notifs) have a header with a 32-bit timestamp.
 //!
 //! \code{.c}
 //! 0x01 <uint16_t token> <uint8_t DatabaseId>
@@ -51,6 +54,23 @@ PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 //! <uint8_t key_size M> <uint8_t[M] key_bytes>
 //! <uint16_t value_size N> <uint8_t[N] value_bytes>
 //! \endcode
+//!
+//! <b>INSERT_WITH_TIMESTAMP_64:</b> Same as INSERT_WITH_TIMESTAMP with a signed 64-bit time,
+//! and timeline items with a 64-bit timestamp.
+//!
+//! \code{.c}
+//! 0x0E <uint16_t token> <uint8_t DatabaseId> <int64_t timestamp>
+//! <uint8_t key_size M> <uint8_t[M] key_bytes>
+//! <uint16_t value_size N> <uint8_t[N] value_bytes>
+//! \endcode
+//!
+//! <b>INSERT_64:</b> Same as INSERT, with timeline items with a 64-bit timestamp.
+//!
+//! \code{.c}
+//! 0x11 <uint16_t token> <uint8_t DatabaseId>
+//! <uint8_t key_size M> <uint8_t[M]> key_bytes>
+//! <uint16_t value_size N> <uint8_t[N]> value_bytes>
+//! \endcode
 
 //! BlobDB Endpoint ID
 
@@ -59,7 +79,8 @@ static const uint8_t VALUE_DATA_LENGTH = (sizeof(uint16_t) + sizeof(uint8_t));
 
 //! Message Length Constants
 static const uint8_t MIN_INSERT_LENGTH = 8;
-static const uint8_t MIN_INSERT_WITH_TIMESTAMP_LENGTH = 12; // + 4 bytes for timestamp
+static const uint8_t MIN_INSERT_WITH_TIMESTAMP_LENGTH = 12;    // + 4 bytes for timestamp
+static const uint8_t MIN_INSERT_WITH_TIMESTAMP_64_LENGTH = 16; // + 8 bytes for timestamp
 static const uint8_t MIN_DELETE_LENGTH = 5;
 static const uint8_t MIN_CLEAR_LENGTH = 3;
 
@@ -162,7 +183,7 @@ static bool prv_read_key_value(const uint8_t *iter, const uint8_t *end, const ui
 }
 
 static void prv_handle_database_insert(struct pbl_pp_session *session, const uint8_t *data,
-                                       uint32_t length) {
+                                       uint32_t length, bool time64) {
   if (length < MIN_INSERT_LENGTH) {
     prv_send_response(session, prv_try_read_token(data, length), BLOB_DB_INVALID_DATA);
     return;
@@ -184,14 +205,16 @@ static void prv_handle_database_insert(struct pbl_pp_session *session, const uin
     return;
   }
 
-  // perform action on database and return result. Timeline items have a 32-bit timestamp.
-  int ret = blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
+  // perform action on database and return result
+  int ret = time64 ? blob_db_insert(db_id, key_bytes, key_size, value_bytes, value_size)
+                   : blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
   prv_send_response(session, token, prv_interpret_db_ret_val(ret));
 }
 
 static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *session,
-                                                      const uint8_t *data, uint32_t length) {
-  if (length < MIN_INSERT_WITH_TIMESTAMP_LENGTH) {
+                                                      const uint8_t *data, uint32_t length,
+                                                      bool time64) {
+  if (length < (time64 ? MIN_INSERT_WITH_TIMESTAMP_64_LENGTH : MIN_INSERT_WITH_TIMESTAMP_LENGTH)) {
     prv_send_response(session, prv_try_read_token(data, length), BLOB_DB_INVALID_DATA);
     return;
   }
@@ -203,9 +226,15 @@ static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *ses
   // Read token and db_id
   iter = endpoint_private_read_token_db_id(iter, &token, &db_id);
 
-  // Read timestamp (4 bytes, little-endian)
-  uint32_t timestamp = *(uint32_t *)iter;
-  iter += sizeof(uint32_t);
+  // Read timestamp (little-endian)
+  time_t timestamp;
+  if (time64) {
+    timestamp = (int64_t)pbl_get_le64(iter);
+    iter += sizeof(int64_t);
+  } else {
+    timestamp = pbl_get_le32(iter);
+    iter += sizeof(uint32_t);
+  }
 
   uint8_t key_size;
   const uint8_t *key_bytes;
@@ -219,14 +248,15 @@ static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *ses
   // Only Settings BlobDB supports timestamped insert
   if (db_id != BlobDBIdSettings) {
     // Fall back to regular insert for other databases
-    int ret = blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
+    int ret = time64 ? blob_db_insert(db_id, key_bytes, key_size, value_bytes, value_size)
+                     : blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
     prv_send_response(session, token, prv_interpret_db_ret_val(ret));
     return;
   }
 
   // Use timestamped insert for Settings - will reject if watch data is newer
   int ret = settings_blob_db_insert_with_timestamp(key_bytes, key_size, value_bytes, value_size,
-                                                   (time_t)timestamp);
+                                                   timestamp);
   prv_send_response(session, token, prv_interpret_db_ret_val(ret));
 }
 
@@ -289,7 +319,11 @@ static void prv_blob_db_msg_decode_and_handle(struct pbl_pp_session *session, Bl
   switch (cmd) {
     case BLOB_DB_COMMAND_INSERT:
       PBL_LOG_DBG("Got INSERT");
-      prv_handle_database_insert(session, data, data_length);
+      prv_handle_database_insert(session, data, data_length, false /* time64 */);
+      break;
+    case BLOB_DB_COMMAND_INSERT_64:
+      PBL_LOG_DBG("Got INSERT_64");
+      prv_handle_database_insert(session, data, data_length, true /* time64 */);
       break;
     case BLOB_DB_COMMAND_DELETE:
       PBL_LOG_DBG("Got DELETE");
@@ -301,7 +335,11 @@ static void prv_blob_db_msg_decode_and_handle(struct pbl_pp_session *session, Bl
       break;
     case BLOB_DB_COMMAND_INSERT_WITH_TIMESTAMP:
       PBL_LOG_DBG("Got INSERT_WITH_TIMESTAMP");
-      prv_handle_database_insert_with_timestamp(session, data, data_length);
+      prv_handle_database_insert_with_timestamp(session, data, data_length, false /* time64 */);
+      break;
+    case BLOB_DB_COMMAND_INSERT_WITH_TIMESTAMP_64:
+      PBL_LOG_DBG("Got INSERT_WITH_TIMESTAMP_64");
+      prv_handle_database_insert_with_timestamp(session, data, data_length, true /* time64 */);
       break;
     // Commands not implemented.
     case BLOB_DB_COMMAND_READ:

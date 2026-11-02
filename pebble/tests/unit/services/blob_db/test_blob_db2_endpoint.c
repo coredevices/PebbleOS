@@ -25,6 +25,9 @@ struct pbl_pp_session *pbl_pp_session_get_system(void) {
 void blob_db_set_accepting_messages(bool ehh) {
 }
 
+//! Session the messages are sent to, not the system one
+static struct pbl_pp_session *const s_session = (struct pbl_pp_session *)2;
+
 static const uint8_t *s_expected_msg;
 static bool did_sync_next = false;
 static bool did_sync_cancel = false;
@@ -41,6 +44,7 @@ struct pbl_pp_send_buffer *pbl_pp_send_buffer_begin(struct pbl_pp_session *sessi
                                                     uint16_t endpoint_id,
                                                     size_t required_payload_length,
                                                     uint32_t timeout_ms) {
+  pbl_test_assert(session == s_session);
   pbl_test_assert(required_payload_length < 100);
   sendbuffer_length = required_payload_length;
   sendbuffer_write_index = 0;
@@ -288,7 +292,8 @@ static const uint8_t s_writeback_message[] = {
 
 PBL_TEST(blob_db2_endpoint, send_writeback) {
   s_expected_msg = s_writeback_message;
-  blob_db_endpoint_send_writeback(BlobDBIdiOSNotifPref, last_updated, &key, 1, &val, 1);
+  blob_db_endpoint_send_writeback(s_session, BlobDBIdiOSNotifPref, last_updated, &key, 1, &val, 1,
+                                  false /* time64 */);
 }
 
 static const uint8_t s_write_message[] = {
@@ -309,5 +314,115 @@ static const uint8_t s_write_message[] = {
 
 PBL_TEST(blob_db2_endpoint, send_write) {
   s_expected_msg = s_write_message;
-  blob_db_endpoint_send_write(BlobDBIdiOSNotifPref, last_updated, &key, 1, &val, 1);
+  blob_db_endpoint_send_write(s_session, BlobDBIdiOSNotifPref, last_updated, &key, 1, &val, 1,
+                              false /* time64 */);
+}
+
+static const uint8_t s_write_64_message[] = {
+  BLOB_DB_COMMAND_WRITE_64, // cmd
+  0x22,
+  0x00,                 // token
+  BlobDBIdiOSNotifPref, // db id
+  0x00,
+  0x19,
+  0x9e,
+  0xb0,
+  0x01,
+  0x00,
+  0x00,
+  0x00, // last updated, 2200-01-01
+  0x01, // key_len
+  key,  // key
+  0x01,
+  0x00, // val_len
+  val,  // val
+};
+
+static const uint8_t s_writeback_64_message[] = {
+  BLOB_DB_COMMAND_WRITEBACK_64, // cmd
+  0x22,
+  0x00,                 // token
+  BlobDBIdiOSNotifPref, // db id
+  0x00,
+  0x19,
+  0x9e,
+  0xb0,
+  0x01,
+  0x00,
+  0x00,
+  0x00, // last updated, 2200-01-01
+  0x01, // key_len
+  key,  // key
+  0x01,
+  0x00, // val_len
+  val,  // val
+};
+
+PBL_TEST(blob_db2_endpoint, send_write_64) {
+  s_expected_msg = s_write_64_message;
+  blob_db_endpoint_send_write(s_session, BlobDBIdiOSNotifPref, 7258118400LL, &key, 1, &val, 1,
+                              true /* time64 */);
+  pbl_test_assert_eq(sendbuffer_length, sizeof(s_write_64_message));
+  s_expected_msg = s_writeback_64_message;
+  blob_db_endpoint_send_writeback(s_session, BlobDBIdiOSNotifPref, 7258118400LL, &key, 1, &val, 1,
+                                  true /* time64 */);
+  pbl_test_assert_eq(sendbuffer_length, sizeof(s_writeback_64_message));
+}
+
+PBL_TEST(blob_db2_endpoint, send_write_32_past_2038) {
+  // Phones without the capability get the time as unsigned 32 bits
+  static const uint8_t msg[] = {
+    BLOB_DB_COMMAND_WRITE,
+    0x22,
+    0x00,
+    BlobDBIdiOSNotifPref,
+    0x00,
+    0x5e,
+    0xd0,
+    0xb2, // last updated, 3000000000
+    0x01,
+    key,
+    0x01,
+    0x00,
+    val,
+  };
+  s_expected_msg = msg;
+  blob_db_endpoint_send_write(s_session, BlobDBIdiOSNotifPref, 3000000000LL, &key, 1, &val, 1,
+                              false /* time64 */);
+  pbl_test_assert_eq(sendbuffer_length, sizeof(msg));
+}
+
+PBL_TEST(blob_db2_endpoint, send_write_32_clamped) {
+  // Times past 2106, or before 1970, are clamped
+  uint8_t msg[] = {
+    BLOB_DB_COMMAND_WRITE,
+    0x22,
+    0x00,
+    BlobDBIdiOSNotifPref,
+    0xff,
+    0xff,
+    0xff,
+    0xff, // last updated, UINT32_MAX
+    0x01,
+    key,
+    0x01,
+    0x00,
+    val,
+  };
+  s_expected_msg = msg;
+  blob_db_endpoint_send_write(s_session, BlobDBIdiOSNotifPref, 7258118400LL, &key, 1, &val, 1,
+                              false /* time64 */);
+  memset(&msg[4], 0, 4);
+  blob_db_endpoint_send_write(s_session, BlobDBIdiOSNotifPref, -1, &key, 1, &val, 1,
+                              false /* time64 */);
+}
+
+PBL_TEST(blob_db2_endpoint, handle_64_responses) {
+  const uint8_t write_resp[] = {BLOB_DB_COMMAND_WRITE_64_RESPONSE, 0x12, 0x34, BLOB_DB_SUCCESS};
+  blob_db2_protocol_msg_callback(nullptr, write_resp, sizeof(write_resp));
+  pbl_test_assert(did_sync_next);
+  did_sync_next = false;
+  const uint8_t wb_resp[] = {BLOB_DB_COMMAND_WRITEBACK_64_RESPONSE, 0x12, 0x34, BLOB_DB_SUCCESS};
+  blob_db2_protocol_msg_callback(nullptr, wb_resp, sizeof(wb_resp));
+  pbl_test_assert(did_sync_next);
 }

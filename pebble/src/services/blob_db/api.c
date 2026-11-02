@@ -9,6 +9,8 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pp/protocol.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
 #include <pebble/services/blob_db/api.h>
@@ -326,6 +328,17 @@ void blob_db_get_dirty_dbs(uint8_t *ids, uint8_t *num_ids) {
   }
 }
 
+// A whole header, as the databases read it before checking the length, and a time a phone can
+// send, which also keeps the end time of an item from overflowing
+static bool prv_timeline_item_valid(const uint8_t *val, int val_len) {
+  if (val_len < (int)sizeof(SerializedTimelineItemHeader)) {
+    return false;
+  }
+  const int64_t timestamp =
+      (int64_t)pbl_get_le64(val + offsetof(SerializedTimelineItemHeader, common.timestamp));
+  return PBL_PP_TIME64_VALID(timestamp);
+}
+
 int blob_db_insert(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_t *val,
                    int val_len) {
   if (!prv_db_valid(db_id)) {
@@ -333,6 +346,10 @@ int blob_db_insert(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_
   }
 
   const BlobDB *db = &s_blob_dbs[db_id];
+  if (db->timeline_items && !prv_timeline_item_valid(val, val_len)) {
+    PBL_LOG_WRN("Rejecting a short timeline item or one with an out of range time");
+    return -EINVAL;
+  }
   if (db->insert) {
     int rv = db->insert(key, key_len, val, val_len);
     if (rv == 0) {

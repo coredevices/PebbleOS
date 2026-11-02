@@ -112,11 +112,14 @@ static void prv_send_writeback(BlobDBSyncSession *session) {
     return;
   }
 
-  if (!pbl_pp_session_get_system()) {
+  struct pbl_pp_session *phone = pbl_pp_session_get_system();
+  if (!phone) {
     PBL_LOG_DBG("Cancelling sync: No route to phone");
     blob_db_sync_cancel(session);
     return;
   }
+  // Decided once, as the capabilities can arrive while the item is sent
+  const bool time64 = pbl_pp_session_has_capability(phone, PBL_PP_CAP_TIME64);
 
   // read item into a temporary buffer
   void *item_buf = pbl_malloc_check(item_size);
@@ -136,8 +139,10 @@ static void prv_send_writeback(BlobDBSyncSession *session) {
     return;
   }
 
-  // WRITE and WRITEBACK carry values in the 32-bit layout
-  item_size = blob_db_narrow_time32(session->db_id, item_buf, item_size);
+  // WRITE and WRITEBACK carry values in the 32-bit layout, WRITE_64 and WRITEBACK_64 as stored
+  if (!time64) {
+    item_size = blob_db_narrow_time32(session->db_id, item_buf, item_size);
+  }
 
   pbl_wallclock_work_start(&pbl_sys_workq_high, &session->timeout_timer, 1, SYNC_TIMEOUT_SECONDS);
 
@@ -145,13 +150,13 @@ static void prv_send_writeback(BlobDBSyncSession *session) {
   session->state = BlobDBSyncSessionStateWaitingForAck;
 
   if (session->session_type == BlobDBSyncSessionTypeDB) {
-    session->current_token =
-        blob_db_endpoint_send_writeback(session->db_id, dirty_item->last_updated, dirty_item->key,
-                                        dirty_item->key_len, item_buf, item_size);
+    session->current_token = blob_db_endpoint_send_writeback(
+        phone, session->db_id, dirty_item->last_updated, dirty_item->key, dirty_item->key_len,
+        item_buf, item_size, time64);
   } else {
-    session->current_token =
-        blob_db_endpoint_send_write(session->db_id, dirty_item->last_updated, dirty_item->key,
-                                    dirty_item->key_len, item_buf, item_size);
+    session->current_token = blob_db_endpoint_send_write(
+        phone, session->db_id, dirty_item->last_updated, dirty_item->key, dirty_item->key_len,
+        item_buf, item_size, time64);
   }
 
   pbl_free(item_buf);
