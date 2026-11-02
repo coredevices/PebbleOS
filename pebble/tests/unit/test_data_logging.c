@@ -78,9 +78,14 @@ static DataLoggingSendDataMessage s_prev_send_data_hdr;
 static uint8_t s_prev_send_data[PBL_PP_MAX_OUTBOUND_PAYLOAD];
 static uint32_t s_prev_send_data_bytes;
 
+static uint8_t s_last_msg[64];
+static unsigned int s_last_msg_len;
+
 static void prv_transport_sent_data_cb(uint16_t endpoint_id, const uint8_t *data,
                                        unsigned int data_length) {
   PBL_LOG_INFO("Received %d bytes of data from watch", data_length);
+  s_last_msg_len = data_length;
+  memcpy(s_last_msg, data, PBL_MIN(data_length, sizeof(s_last_msg)));
   if (data_length >= sizeof(s_prev_send_data_hdr)) {
     memcpy(&s_prev_send_data_hdr, data, sizeof(s_prev_send_data_hdr));
     data_length -= sizeof(s_prev_send_data_hdr);
@@ -464,99 +469,122 @@ PBL_TEST(data_logging, recover_five) {
 }
 
 // ----------------------------------------------------------------------------------------
-//! Rewrite a session file with the 32-bit time header earlier firmware wrote (version 0x20).
-static void prv_downgrade_session_file(DataLoggingSession *session) {
-  typedef struct PBL_PACKED {
-    uint8_t version;
-    uint8_t comm_session_id;
-    int64_t timestamp;
-    uint32_t tag;
-    Uuid app_uuid;
-    uint8_t item_type;
-    uint16_t item_size;
-  } HeaderV1;
-  typedef struct PBL_PACKED {
-    uint8_t version;
-    uint8_t comm_session_id;
-    uint32_t timestamp;
-    uint32_t tag;
-    Uuid app_uuid;
-    uint8_t item_type;
-    uint16_t item_size;
-  } HeaderV0;
-
+//! Read a session's whole file. The caller frees the buffer.
+static uint8_t *prv_read_session_file(const DataLoggingSession *session, size_t *size) {
   char name[32];
   concat_str_int(DLS_FILE_DIR DLS_FILE_NAME_PREFIX, session->comm.session_id, name, sizeof(name));
   struct pbl_fs_file file;
   pbl_test_assert_eq(pbl_fs_open(&file, name, PBL_FS_O_READ), 0);
-  const size_t size = pbl_fs_size(&file);
-  uint8_t *buf = malloc(size);
-  pbl_test_assert_eq(pbl_fs_read(&file, buf, size), size);
+  *size = pbl_fs_size(&file);
+  uint8_t *buf = malloc(*size);
+  pbl_test_assert_eq(pbl_fs_read(&file, buf, *size), *size);
   pbl_fs_close(&file);
-
-  HeaderV1 v1;
-  memcpy(&v1, buf, sizeof(v1));
-  pbl_test_assert_eq(v1.version, 0x21);
-  const HeaderV0 v0 = {
-    .version = 0x20,
-    .comm_session_id = v1.comm_session_id,
-    .timestamp = v1.timestamp,
-    .tag = v1.tag,
-    .app_uuid = v1.app_uuid,
-    .item_type = v1.item_type,
-    .item_size = v1.item_size,
-  };
-
-  pbl_test_assert_eq(pbl_fs_unlink(name), 0);
-  pbl_test_assert_eq(fake_pfs_create(&file, name, size), 0);
-  pbl_test_assert_eq(pbl_fs_write(&file, &v0, sizeof(v0)), sizeof(v0));
-  pbl_test_assert_eq(pbl_fs_write(&file, buf + sizeof(v1), size - sizeof(v1)), size - sizeof(v1));
-  pbl_fs_close(&file);
-  free(buf);
+  return buf;
 }
 
-PBL_TEST(data_logging, recover_32_bit_header) {
-  // Created past 2038, where a signed 32-bit read would go wrong
-  fake_rtc_init(0, 3000000000LL);
+//! Create a session at @p created, log data into it and recover it from flash.
+static DataLoggingSession *prv_recover_session_created_at(time_t created, uint32_t *crc,
+                                                          unsigned int num_bytes) {
+  fake_rtc_init(0, created);
   DataLoggingSessionRef logging_session = data_logging_create(7, DATA_LOGGING_UINT, 1, false);
   pbl_test_assert(logging_session);
-  const unsigned int num_bytes = 4321;
-  const uint32_t crc = prv_log_random_data(logging_session, 1, num_bytes);
+  *crc = prv_log_random_data(logging_session, 1, num_bytes);
 
-  // Make sure the data is on flash, then rewrite the file the way earlier firmware did
   dls_list_remove_all();
-  DataLoggingSession *session = nullptr;
-  {
-    // Recover once to get the session back, with its storage closed
-    // dls_init() starts the same timer again
-    fake_wallclock_work_cleanup();
-    dls_init();
-    fake_system_task_callbacks_invoke_pending();
-    session = dls_list_get_next(nullptr);
-    pbl_test_assert(session);
-  }
-  prv_downgrade_session_file(session);
-  dls_list_remove_all();
-
+  // dls_init() starts the same timer again
   fake_wallclock_work_cleanup();
   dls_init();
-  fake_system_task_callbacks_invoke_pending();
-
-  session = dls_list_get_next(nullptr);
+  fake_sys_work_callbacks_invoke_pending();
+  DataLoggingSession *session = dls_list_get_next(nullptr);
   pbl_test_assert(session);
   pbl_test_assert(dls_list_get_next(session) == nullptr);
-  pbl_test_assert(session->session_created_timestamp == 3000000000LL);
-  prv_check_session_data(session, crc, num_bytes);
+  return session;
+}
 
-  // The file was rewritten with the current header
-  char name[32];
-  concat_str_int(DLS_FILE_DIR DLS_FILE_NAME_PREFIX, session->comm.session_id, name, sizeof(name));
-  struct pbl_fs_file file;
-  pbl_test_assert_eq(pbl_fs_open(&file, name, PBL_FS_O_READ), 0);
-  uint8_t version = 0;
-  pbl_test_assert_eq(pbl_fs_read(&file, &version, sizeof(version)), sizeof(version));
-  pbl_fs_close(&file);
-  pbl_test_assert_eq(version, 0x21);
+PBL_TEST(data_logging, header_32_bit) {
+  // Past 2038, where a signed 32-bit read would go wrong, but still in earlier firmware's header
+  const unsigned int num_bytes = 4321;
+  uint32_t crc;
+  DataLoggingSession *session = prv_recover_session_created_at(3000000000LL, &crc, num_bytes);
+  pbl_test_assert(session->session_created_timestamp == 3000000000LL);
+
+  // Written with the header earlier firmware reads
+  size_t size;
+  uint8_t *buf = prv_read_session_file(session, &size);
+  pbl_test_assert_eq(buf[0], 0x20);
+  uint32_t timestamp;
+  memcpy(&timestamp, &buf[2], sizeof(timestamp));
+  pbl_test_assert_eq(timestamp, 3000000000U);
+  pbl_test_assert_eq(session->storage.read_offset, 29);
+
+  // Recovering it again leaves the file alone
+  dls_list_remove_all();
+  fake_wallclock_work_cleanup();
+  dls_init();
+  fake_sys_work_callbacks_invoke_pending();
+  session = dls_list_get_next(nullptr);
+  pbl_test_assert(session);
+  size_t size_after;
+  uint8_t *buf_after = prv_read_session_file(session, &size_after);
+  pbl_test_assert_eq(size_after, size);
+  pbl_test_assert(memcmp(buf, buf_after, size) == 0);
+  free(buf);
+  free(buf_after);
+
+  prv_check_session_data(session, crc, num_bytes);
+}
+
+PBL_TEST(data_logging, header_64_bit) {
+  const time_t created = 5000000000LL;
+  const unsigned int num_bytes = 4321;
+  uint32_t crc;
+  DataLoggingSession *session = prv_recover_session_created_at(created, &crc, num_bytes);
+  pbl_test_assert(session->session_created_timestamp == created);
+
+  size_t size;
+  uint8_t *buf = prv_read_session_file(session, &size);
+  pbl_test_assert_eq(buf[0], 0x21);
+  int64_t timestamp;
+  memcpy(&timestamp, &buf[2], sizeof(timestamp));
+  pbl_test_assert(timestamp == created);
+  pbl_test_assert_eq(session->storage.read_offset, 33);
+  free(buf);
+
+  prv_check_session_data(session, crc, num_bytes);
+}
+
+PBL_TEST(data_logging, compact_64_bit_header) {
+  const time_t created = 5000000000LL;
+  const unsigned int consumed_bytes = DLS_MAX_DATA_BYTES / 2;
+  const unsigned int num_bytes = 4321;
+  fake_rtc_init(0, created);
+  DataLoggingSessionRef old_session = data_logging_create(1, DATA_LOGGING_UINT, 1, false);
+  pbl_test_assert(old_session);
+  fake_sys_work_callbacks_invoke_pending();
+  prv_log_random_data(old_session, 1, consumed_bytes);
+  const uint32_t crc = prv_log_random_data(old_session, 1, num_bytes);
+  dls_test_consume(old_session, consumed_bytes);
+  DataLoggingSession *session = (DataLoggingSession *)old_session;
+  pbl_test_assert(session->storage.read_offset > 33);
+  size_t size_before;
+  free(prv_read_session_file(session, &size_before));
+
+  // Another session filling the storage compacts this one
+  DataLoggingSessionRef new_session = data_logging_create(2, DATA_LOGGING_UINT, 1, false);
+  pbl_test_assert(new_session);
+  fake_sys_work_callbacks_invoke_pending();
+  prv_log_random_data(new_session, 1, DLS_MAX_DATA_BYTES / 2);
+
+  size_t size;
+  uint8_t *buf = prv_read_session_file(session, &size);
+  pbl_test_assert(size < size_before);
+  pbl_test_assert_eq(buf[0], 0x21);
+  int64_t timestamp;
+  memcpy(&timestamp, &buf[2], sizeof(timestamp));
+  pbl_test_assert(timestamp == created);
+  pbl_test_assert_eq(session->storage.read_offset, 33);
+  free(buf);
+  prv_check_session_data(session, crc, num_bytes);
 }
 
 // ----------------------------------------------------------------------------------------
@@ -703,4 +731,44 @@ PBL_TEST(data_logging, send_session_medium) {
 // Test using the endpoint to empty a session using small, odd item sizes.
 PBL_TEST(data_logging, send_session_small) {
   prv_endpoint_test(true /*buffered*/, 19, 45);
+}
+
+// ----------------------------------------------------------------------------------------
+// The session open message carries a 64-bit time to phones with the time64 capability
+static void prv_check_open_message(bool phone_has_time64, uint8_t tag) {
+  fake_comm_session_set_capabilities(phone_has_time64 ? PBL_PP_CAP_TIME64 : 0);
+  Uuid uuid = UUID_SYSTEM;
+  DataLoggingSession *session =
+      dls_create(tag, DATA_LOGGING_BYTE_ARRAY, 4, false /*buffered*/, false /*resume*/, &uuid);
+  pbl_test_assert(session);
+  fake_sys_work_callbacks_invoke_pending();
+  s_last_msg_len = 0;
+  fake_comm_session_process_send_next();
+
+  const int time_offset = 2 + sizeof(Uuid);
+  if (phone_has_time64) {
+    pbl_test_assert_eq(s_last_msg_len, time_offset + 8 + 4 + 1 + 2);
+    pbl_test_assert_eq(s_last_msg[0], DataLoggingEndpointCmdOpen64);
+    int64_t t;
+    memcpy(&t, s_last_msg + time_offset, sizeof(t));
+    pbl_test_assert(t == session->session_created_timestamp);
+    pbl_test_assert_eq(s_last_msg[time_offset + 8], tag);
+  } else {
+    pbl_test_assert_eq(s_last_msg_len, time_offset + 4 + 4 + 1 + 2);
+    pbl_test_assert_eq(s_last_msg[0], DataLoggingEndpointCmdOpen);
+    uint32_t t;
+    memcpy(&t, s_last_msg + time_offset, sizeof(t));
+    pbl_test_assert(t == (uint32_t)session->session_created_timestamp);
+    pbl_test_assert_eq(s_last_msg[time_offset + 4], tag);
+  }
+  pbl_test_assert_eq(s_last_msg[1], session->comm.session_id);
+  dls_finish(session);
+  fake_sys_work_callbacks_invoke_pending();
+}
+
+PBL_TEST(data_logging, open_message_time) {
+  // 2200-01-01
+  pbl_realtime_set(7258118400LL);
+  prv_check_open_message(true, 0x41);
+  prv_check_open_message(false, 0x42);
 }
