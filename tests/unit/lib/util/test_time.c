@@ -136,3 +136,34 @@ PBL_TEST(time, time32_closest_after_2038) {
   const time_t later = (time_t)5000000000LL;
   pbl_test_assert(pbl_time_from_time32(pbl_time_to_time32(later - 3600), later) == later - 3600);
 }
+
+PBL_TEST(time, low32_closest_before_2038) {
+  if (sizeof(time_t) < 8) {
+    return;
+  }
+  const time_t now = (time_t)INT32_MAX - 86400;
+  // A reminder a month ahead, past 2038, is not sign extended into 1901.
+  const time_t ahead = now + 31 * 86400;
+  pbl_test_assert(pbl_time_from_low32((uint32_t)ahead, now) == ahead);
+  // Recent past and now.
+  pbl_test_assert(pbl_time_from_low32((uint32_t)(now - 3600), now) == now - 3600);
+  pbl_test_assert(pbl_time_from_low32((uint32_t)now, now) == now);
+  // Same as pbl_time_from_time32() after 2038.
+  const time_t later = (time_t)5000000000LL;
+  pbl_test_assert(pbl_time_from_low32((uint32_t)(later + 60), later) == later + 60);
+}
+
+PBL_TEST(time, low32_edges) {
+  if (sizeof(time_t) < 8) {
+    return;
+  }
+  // A 2^31 tie resolves to the past.
+  const time_t now = 1700000000;
+  pbl_test_assert(pbl_time_from_low32((uint32_t)(now + (1LL << 31)), now) == now - (1LL << 31));
+  pbl_test_assert(pbl_time_from_low32((uint32_t)(now - (1LL << 31)), now) == now - (1LL << 31));
+  pbl_test_assert(pbl_time_from_low32((uint32_t)(now + (1LL << 31) - 1), now) ==
+                  now + (1LL << 31) - 1);
+  // 0 is not a sentinel: past 2038 it is 2106.
+  pbl_test_assert(pbl_time_from_low32(0, now) == 0);
+  pbl_test_assert(pbl_time_from_low32(0, (time_t)INT32_MAX + 86400) == (time_t)1LL << 32);
+}
