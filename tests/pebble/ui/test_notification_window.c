@@ -661,6 +661,37 @@ void test_notification_window__scroll_to_next_peek(void) {
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
+void test_notification_window__next_peek_below_fitting_notification(void) {
+  // Where this fits with room for the next notification's peek, the peek shows below it without
+  // scrolling and pressing down goes straight to the next one. Where it doesn't, pressing down
+  // scrolls to the peek first. The message is sized to show both at different content sizes:
+  // without the banner title, the app name takes a line of the card, leaving less room.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "App 1",
+    .title = "Title",
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    .body = "A short message, a bit more",
+#else
+    .body = "A short message",
+#endif
+    .show_notification_timestamp = true,
+    .timestamp = "5 minutes ago",
+    .background_color = GColorFolly,
+  };
+  s_next_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_EMAIL,
+    .app_name = "App 2",
+    .title = "Title",
+    .body = "Notification body",
+    .show_notification_timestamp = true,
+    .timestamp = "7 minutes ago",
+    .background_color = GColorMintGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
 // Banner title marquee and incoming animation
 //////////////////////
 

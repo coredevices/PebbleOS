@@ -37,7 +37,6 @@
 #define LAYOUT_MAX_HEIGHT 2500
 #define CARD_MARGIN       PBL_IF_ROUND_ELSE(12, 10)
 // All paddings relate to padding above the object unless othersize noted
-#define CARD_BOTTOM_PADDING         18
 #define BOTTOM_BANNER_CIRCLE_RADIUS 8
 
 static void prv_card_render(NotificationLayout *layout, GContext *ctx, bool render);
@@ -1350,7 +1349,7 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
   // Notifications are swapped using frame height, so last page includes additional arrow height
   layout->view_size.h += LAYOUT_ARROW_HEIGHT;
 #else
-  layout->view_size.h += CARD_BOTTOM_PADDING;
+  layout->view_size.h += LAYOUT_CARD_BOTTOM_PADDING_RECT;
 #endif
 }
 
