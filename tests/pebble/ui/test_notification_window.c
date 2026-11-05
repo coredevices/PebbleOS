@@ -661,6 +661,71 @@ void test_notification_window__scroll_to_next_peek(void) {
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
+void test_notification_window__next_peek_below_fitting_notification(void) {
+  // Where this fits with room for the next notification's peek, the peek shows below it without
+  // scrolling and pressing down goes straight to the next one. Where it doesn't, pressing down
+  // scrolls to the peek first. The message is sized to show both at different content sizes:
+  // without the banner title, the app name takes a line of the card, leaving less room.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "App 1",
+    .title = "Title",
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    .body = "A short message, a bit more",
+#else
+    .body = "A short message",
+#endif
+    .show_notification_timestamp = true,
+    .timestamp = "5 minutes ago",
+    .background_color = GColorFolly,
+  };
+  s_next_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_EMAIL,
+    .app_name = "App 2",
+    .title = "Title",
+    .body = "Notification body",
+    .show_notification_timestamp = true,
+    .timestamp = "7 minutes ago",
+    .background_color = GColorMintGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__drawing_keeps_size(void) {
+  // The swap layer sizes a notification again after drawing it. Drawing a long one cut off at any
+  // height, as it is during a swap animation, must not change the size it reports.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "App 1",
+    .title = "Title",
+    .body =
+        "Here's an extra long message, served with a nice wrap, and then a few more lines so "
+        "that it is longer than the screen.",
+    .show_notification_timestamp = true,
+    .timestamp = "5 minutes ago",
+    .background_color = GColorFolly,
+  };
+  notification_window_init(false /* is_modal */);
+  LayoutLayer *layout = prv_create_layout(&s_notification_window_data, &s_test_data);
+  GContext *ctx = fake_graphics_context_get_context();
+  const GSize measured_size = layout_get_size(ctx, layout);
+  cl_assert(measured_size.h > PBL_DISPLAY_HEIGHT);
+
+  GBitmap *canvas_bitmap =
+      gbitmap_create_blank(GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT), CANVAS_GBITMAP_FORMAT);
+  ctx->dest_bitmap = *canvas_bitmap;
+  ctx->draw_state.drawing_box = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
+  for (int16_t visible_h = 10; visible_h <= PBL_DISPLAY_HEIGHT; visible_h += 10) {
+    ctx->draw_state.clip_box = GRect(0, 0, PBL_DISPLAY_WIDTH, visible_h);
+    layout->layer.update_proc(&layout->layer, ctx);
+    cl_assert_equal_i(layout_get_size(ctx, layout).h, measured_size.h);
+  }
+
+  layout_destroy(layout);
+  gbitmap_destroy(canvas_bitmap);
+}
+
 // Banner title marquee and incoming animation
 //////////////////////
 

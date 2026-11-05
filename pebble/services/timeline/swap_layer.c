@@ -102,6 +102,23 @@ static void prv_remove_old_layout(SwapLayer *swap_layer, LayoutLayer *layout) {
   }
 }
 
+//! Sizes a layout's frame to its content, keeping its origin. A layout that fits above the peek of
+//! the next one is sized to end there, so that the peek shows below it without scrolling. Any
+//! other layout is at least as tall as the swap layer, so that scrolling to the peek moves the
+//! whole banner out of view rather than leaving it partly on screen.
+static void prv_layout_set_size(SwapLayer *swap_layer, LayoutLayer *layout, bool has_next) {
+  const GSize size = layout_get_size(graphics_context_get_current_context(), layout);
+  const int16_t swap_layer_h = swap_layer->layer.frame.size.h;
+  const bool peek_follows = has_next && (PEEK_PX > 0);
+  const int16_t above_peek_h = swap_layer_h - (peek_follows ? PEEK_PX : 0);
+  // The empty space below the card's content may be covered by the peek, whose banner sets it apart
+  const int16_t content_h = size.h - (peek_follows ? LAYOUT_CARD_BOTTOM_PADDING_RECT : 0);
+  const int16_t height = (content_h <= above_peek_h) ? above_peek_h : PBL_MAX(swap_layer_h, size.h);
+  GRect frame = layout->layer.frame;
+  frame.size = GSize(PBL_MAX(swap_layer->layer.frame.size.w, size.w), height);
+  prv_layout_set_frame(layout, &frame);
+}
+
 //! Calls the fetch layout callback and gets the layout that is at an offset of rel_change from the
 //! current index (which is stored and kept track of by the client)
 static LayoutLayer *prv_fetch_next_layout(SwapLayer *swap_layer, int8_t rel_change) {
@@ -113,12 +130,10 @@ static LayoutLayer *prv_fetch_next_layout(SwapLayer *swap_layer, int8_t rel_chan
       return nullptr;
     }
 
-    // Calculate the size of the layout we were given and set the frame.
-    GSize size = layout_get_size(graphics_context_get_current_context(), layout);
-    prv_layout_set_frame(layout, &(GRect){
-                                   .size.w = PBL_MAX(swap_layer->layer.frame.size.w, size.w),
-                                   .size.h = PBL_MAX(swap_layer->layer.frame.size.h, size.h),
-                                 });
+    // A previous layout is always followed by the current one. A current or next layout is
+    // resized once the layout after it is known, in prv_refresh_next_layer.
+    prv_layout_set_frame(layout, &GRectZero);
+    prv_layout_set_size(swap_layer, layout, rel_change < 0 /* has_next */);
     return layout;
   }
   return nullptr;
@@ -159,6 +174,7 @@ static void prv_refresh_next_layer(SwapLayer *swap_layer) {
   LayoutLayer *new_next = prv_fetch_next_layout(swap_layer, +1);
 
   swap_layer->next = new_next;
+  prv_layout_set_size(swap_layer, swap_layer->current, new_next != nullptr /* has_next */);
 
   if (new_next) {
     const GRect *current_frame = &swap_layer->current->layer.frame;
@@ -225,8 +241,8 @@ static void prv_update_arrow(SwapLayer *swap_layer) {
   if (swap_layer->current) {
     const GRect *cur_frame = &swap_layer->current->layer.frame;
     const GRect *layer_frame = &swap_layer->layer.frame;
-    const bool viewing_entire_notif = (cur_frame->size.h == layer_frame->size.h);
 #if PBL_ROUND
+    const bool viewing_entire_notif = (cur_frame->size.h == layer_frame->size.h);
     const bool at_bottom = (cur_frame->origin.y < (-cur_frame->size.h + PBL_DISPLAY_HEIGHT));
     const bool text_visible = PBL_IN_RANGE(
         cur_frame->origin.y,
@@ -236,8 +252,11 @@ static void prv_update_arrow(SwapLayer *swap_layer) {
       hide_it = false;
     }
 #else
+    // Shown at the top while there is more to see by scrolling: the rest of the notification, or
+    // the peek of the next one when it isn't already showing below the notification.
     const bool at_top = (cur_frame->origin.y == 0);
-    if (at_top && (!viewing_entire_notif || swap_layer->next)) {
+    const int16_t visible_h = layer_frame->size.h - (swap_layer->next ? PEEK_PX : 0);
+    if (at_top && (cur_frame->size.h > visible_h)) {
       hide_it = false;
     }
 #endif
@@ -797,16 +816,7 @@ void swap_layer_reload_data(SwapLayer *swap_layer) {
   prv_announce_layout_will_appear(swap_layer, swap_layer->current);
   prv_announce_layout_did_appear(swap_layer, swap_layer->current, 0);
 
-  LayoutLayer *next = prv_fetch_next_layout(swap_layer, +1);
-
-  if (next) {
-    GRect next_frame = next->layer.frame;
-    next_frame.origin.y = swap_layer->current->layer.frame.size.h;
-    prv_layout_set_frame(next, &next_frame);
-    layer_add_child(&swap_layer->layer, (Layer *)next);
-    layer_insert_below_sibling((Layer *)next, &swap_layer->arrow_layer.layer);
-    swap_layer->next = next;
-  }
+  prv_refresh_next_layer(swap_layer);
 }
 
 bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direction) {
