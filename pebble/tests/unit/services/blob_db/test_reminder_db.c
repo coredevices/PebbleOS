@@ -3,8 +3,13 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <string.h>
+
+#include <pbl/kernel/malloc.h>
+#include <pbl/pp/session.h>
 
 #include <pbl_test.h>
+#include <pebble/services/blob_db/endpoint_private.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/timeline/reminders.h>
 
@@ -13,12 +18,23 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
+#include <fake_session.h>
 #include <fake_settings.h>
+#include <fake_sys_work.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////
 
 void reminders_handle_reminder_removed(const Uuid *reminder_id) {
+}
+
+void blob_db2_set_accepting_messages(bool enabled) {
+}
+
+static int s_reminders_updated;
+
+void reminders_handle_reminder_updated(const Uuid *reminder_id) {
+  s_reminders_updated++;
 }
 
 static TimelineItem item1 = {
@@ -379,4 +395,57 @@ PBL_TEST(reminder_db, set_status_bits) {
   pbl_test_assert_ok(reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&item,
                                       sizeof(SerializedTimelineItemHeader)));
   pbl_test_assert_eq(item.common.status & 0xFF, TimelineItemStatusReminded);
+}
+
+extern void blob_db_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                          size_t length);
+extern void blob_db_set_accepting_messages(bool enabled);
+
+static uint8_t s_response[3];
+
+static void prv_sent_cb(uint16_t endpoint_id, const uint8_t *data, unsigned int data_length) {
+  pbl_test_assert_eq(data_length, sizeof(s_response));
+  memcpy(s_response, data, sizeof(s_response));
+}
+
+PBL_TEST(reminder_db, insert_32_bit_from_phone) {
+  // A shown reminder past 2038, sent with INSERT by a phone that also has 64-bit times
+  TimelineItem src = item1;
+  src.header.timestamp = 3000000000LL;
+  src.header.reminded = true;
+  SerializedTimelineItemHeader hdr;
+  timeline_item_serialize_header(&src, &hdr);
+  uint8_t val32[sizeof(hdr)];
+  memcpy(val32, &hdr, sizeof(hdr));
+  const size_t len32 = timeline_item_serialized_narrow(val32, sizeof(hdr));
+
+  uint8_t msg[5 + sizeof(Uuid) + 2 + sizeof(hdr)] = {
+    BLOB_DB_COMMAND_INSERT, 0x34, 0x12, BlobDBIdReminders, sizeof(Uuid)
+  };
+  size_t len = 5;
+  memcpy(&msg[len], &src.header.id, sizeof(Uuid));
+  len += sizeof(Uuid);
+  msg[len++] = len32 & 0xff;
+  msg[len++] = len32 >> 8;
+  memcpy(&msg[len], val32, len32);
+  len += len32;
+
+  fake_comm_session_init();
+  struct fake_transport *transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, prv_sent_cb);
+  struct pbl_pp_session *session = fake_transport_set_connected(transport, true /* connected */);
+  pbl_test_assert(pbl_pp_session_has_capability(session, PBL_PP_CAP_TIME64));
+  blob_db_set_accepting_messages(true);
+  s_reminders_updated = 0;
+  blob_db_protocol_msg_callback(session, msg, len);
+  fake_comm_session_process_send_next();
+  fake_comm_session_cleanup();
+  pbl_test_assert_eq(s_response[2], BLOB_DB_SUCCESS);
+
+  // Seen as already shown, with its full time
+  pbl_test_assert_eq(s_reminders_updated, 1);
+  TimelineItem item;
+  pbl_test_assert_ok(reminder_db_read_item(&item, &src.header.id));
+  pbl_test_assert(item.header.timestamp == 3000000000LL);
+  pbl_test_assert(item.header.reminded);
+  timeline_item_free_allocated_buffer(&item);
 }

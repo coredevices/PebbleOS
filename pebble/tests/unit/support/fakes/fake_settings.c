@@ -159,6 +159,16 @@ bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t
   return prv_find(key, key_len) >= 0;
 }
 
+int pbl_settings_get_last_modified(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                   time_t *last_modified) {
+  const int i = prv_find(key, key_len);
+  if (i < 0) {
+    return -ENOENT;
+  }
+  *last_modified = s_settings_file.last_modified[i];
+  return 0;
+}
+
 int pbl_settings_mark_synced(struct pbl_settings_file *file, const void *key, size_t key_len) {
   if (pbl_settings_exists(file, key, key_len)) {
     s_settings_file.dirty[prv_find(key, key_len)] = false;

@@ -30,6 +30,14 @@ pebble_unit_test(test_pin_db
     pebble/tests/unit/support/fakes/test_db.c
 )
 
+pebble_unit_test(test_timeline_item_storage
+  MODULES settings timeline_item time
+  SOURCES
+    pebble/src/services/blob_db/timeline_item_storage.c
+    tests/unit/support/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_session.c
+)
+
 pebble_unit_test(test_blob_db_sync
   SOURCES
     pebble/src/services/blob_db/util.c
@@ -40,6 +48,7 @@ pebble_unit_test(test_blob_db_sync
 )
 
 pebble_unit_test(test_blob_db_endpoint
+  MODULES timeline_item
   SOURCES
     pebble/src/services/blob_db/api.c
     pebble/src/services/blob_db/endpoint.c
@@ -103,6 +112,11 @@ pebble_unit_test(test_reminder_db
     pebble/tests/unit/support/fakes/fake_settings.c
     pebble/src/services/blob_db/reminder_db.c
     pebble/src/services/blob_db/sync_util.c
+    pebble/src/services/blob_db/api.c
+    pebble/src/services/blob_db/endpoint.c
+    pebble/src/services/blob_db/endpoint_private.c
+    pebble/src/services/blob_db/util.c
+    tests/unit/support/fakes/fake_session.c
 )
 
 pebble_unit_test(test_notif_db

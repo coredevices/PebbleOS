@@ -243,6 +243,17 @@ int ios_notif_pref_db_get_len(const uint8_t *key, int key_len) {
   return length;
 }
 
+int ios_notif_pref_db_narrow_time32(uint8_t *val, int val_len) {
+  if (val_len < (int)sizeof(SerializedNotifPrefs)) {
+    return val_len;
+  }
+  const SerializedNotifPrefs *prefs = (const SerializedNotifPrefs *)val;
+  return sizeof(SerializedNotifPrefs) +
+         attributes_actions_narrow_serialized_times(prefs->num_attributes, prefs->num_actions,
+                                                    val + sizeof(SerializedNotifPrefs),
+                                                    val_len - sizeof(SerializedNotifPrefs));
+}
+
 int ios_notif_pref_db_read(const uint8_t *key, int key_len, uint8_t *val_out, int val_out_len) {
   struct pbl_settings_file file;
   int rv = prv_file_open_and_lock(&file);

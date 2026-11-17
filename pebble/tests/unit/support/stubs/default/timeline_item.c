@@ -33,3 +33,12 @@ TimelineItemAction *PBL_WEAK timeline_item_find_dismiss_action(const TimelineIte
 bool PBL_WEAK timeline_item_is_ancs_notif(const TimelineItem *item) {
   return false;
 }
+
+uint8_t *PBL_WEAK timeline_item_serialized_widen(const uint8_t *val, size_t val_len,
+                                                 size_t *out_len) {
+  return nullptr;
+}
+
+size_t PBL_WEAK timeline_item_serialized_narrow(uint8_t *val, size_t val_len) {
+  return val_len;
+}

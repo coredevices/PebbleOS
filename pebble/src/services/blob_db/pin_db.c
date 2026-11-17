@@ -22,9 +22,12 @@
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
-#define PIN_DB_MAX_AGE   (3 * PBL_SEC_PER_DAY) // so we get at two full past days in there
-#define PIN_DB_FILE_NAME "/pindb"
-#define PIN_DB_MAX_SIZE  PBL_KIB(40) // TODO [FBO] variable size / reasonable value
+#define PIN_DB_MAX_AGE (3 * PBL_SEC_PER_DAY) // so we get at two full past days in there
+// Items with 64-bit times. Earlier firmware stored 32-bit ones in the legacy file.
+#define PIN_DB_FILE_NAME        "/pindb64"
+#define PIN_DB_LEGACY_FILE_NAME "/pindb"
+// The 40 KiB of earlier firmware, and room for the wider timestamps of its items
+#define PIN_DB_MAX_SIZE PBL_KIB(45) // TODO [FBO] variable size / reasonable value
 
 static TimelineItemStorage s_pin_db_storage;
 
@@ -192,7 +195,8 @@ int pin_db_next_item_header(TimelineItem *next_item_out, TimelineItemStorageFilt
 
 void pin_db_init(void) {
   s_pin_db_storage = (TimelineItemStorage){};
-  timeline_item_storage_init(&s_pin_db_storage, PIN_DB_FILE_NAME, PIN_DB_MAX_SIZE, PIN_DB_MAX_AGE);
+  timeline_item_storage_init(&s_pin_db_storage, PIN_DB_FILE_NAME, PIN_DB_LEGACY_FILE_NAME,
+                             PIN_DB_MAX_SIZE, PIN_DB_MAX_AGE);
 }
 
 void pin_db_deinit(void) {

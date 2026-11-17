@@ -98,6 +98,16 @@ int ios_notif_pref_db_get_len(const uint8_t *key, int key_len);
 int ios_notif_pref_db_read(const uint8_t *key, int key_len, uint8_t *val_out, int val_out_len);
 
 /**
+ * @brief Narrow the times of a record read with ios_notif_pref_db_read() to 4 bytes, in place,
+ * for phones without 64-bit times.
+ *
+ * @param[in,out] val Record.
+ * @param val_len Length of @p val in bytes.
+ * @return The new length.
+ */
+int ios_notif_pref_db_narrow_time32(uint8_t *val, int val_len);
+
+/**
  * @brief Delete a record from the iOS notification preferences database.
  *
  * The key is the iOS app identifier.

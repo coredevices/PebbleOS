@@ -136,6 +136,9 @@ static void prv_send_writeback(BlobDBSyncSession *session) {
     return;
   }
 
+  // WRITE and WRITEBACK carry values in the 32-bit layout
+  item_size = blob_db_narrow_time32(session->db_id, item_buf, item_size);
+
   pbl_wallclock_work_start(&pbl_sys_workq_high, &session->timeout_timer, 1, SYNC_TIMEOUT_SECONDS);
 
   // only one writeback in flight at a time
