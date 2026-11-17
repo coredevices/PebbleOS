@@ -3,6 +3,7 @@
 
 #include "tz_storage.h"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -10,13 +11,18 @@
 
 #define TZ_WORDS 5U
 
-static_assert(sizeof(TimezoneInfo) <= TZ_WORDS * sizeof(uint32_t),
-              "TimezoneInfo must fit in the timezone words");
+// The fields up to tm_gmtoff are stored as raw words, the DST times as 32 bits.
+#define TZ_RAW_WORDS 3U
+static_assert(offsetof(TimezoneInfo, tm_gmtoff) + sizeof(int32_t) ==
+                  TZ_RAW_WORDS * sizeof(uint32_t),
+              "TimezoneInfo layout changed");
 
 void tz_storage_save(const TimezoneInfo *tz_info) {
   uint32_t raw[TZ_WORDS] = {};
 
-  memcpy(raw, tz_info, sizeof(*tz_info));
+  memcpy(raw, tz_info, TZ_RAW_WORDS * sizeof(uint32_t));
+  raw[TZ_RAW_WORDS] = (uint32_t)tz_info->dst_start;
+  raw[TZ_RAW_WORDS + 1] = (uint32_t)tz_info->dst_end;
   (void)pbl_nvmem_device_write(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
                                sizeof(raw), raw);
 }
@@ -26,7 +32,10 @@ void tz_storage_load(TimezoneInfo *tz_info) {
 
   (void)pbl_nvmem_device_read(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
                               sizeof(raw), raw);
-  memcpy(tz_info, raw, sizeof(*tz_info));
+  *tz_info = (TimezoneInfo){};
+  memcpy(tz_info, raw, TZ_RAW_WORDS * sizeof(uint32_t));
+  tz_info->dst_start = raw[TZ_RAW_WORDS];
+  tz_info->dst_end = raw[TZ_RAW_WORDS + 1];
 }
 
 bool tz_storage_is_set(void) {
