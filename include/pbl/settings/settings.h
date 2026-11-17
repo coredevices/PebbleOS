@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <time.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
@@ -204,6 +205,20 @@ void pbl_settings_close(struct pbl_settings_file *file);
 bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t key_len);
 
 /**
+ * @brief Get the modification time of a record.
+ *
+ * @param file Settings file.
+ * @param key Key.
+ * @param key_len Length of @p key in bytes.
+ * @param[out] last_modified Modification time, set only on success.
+ * @retval 0 Time read.
+ * @retval -ENOENT No such record, or it was deleted.
+ * @return Other negative errno values if the file cannot be read.
+ */
+int pbl_settings_get_last_modified(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                   time_t *last_modified);
+
+/**
  * @brief Delete a record.
  *
  * Writes an empty value, which marks the record as deleted.
@@ -264,6 +279,22 @@ int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key
  */
 int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key_len,
                      const void *val, size_t val_len);
+
+/**
+ * @brief Write a value with a given modification timestamp.
+ *
+ * As pbl_settings_set(), for copying a record and its timestamp from another file.
+ *
+ * @param file Settings file.
+ * @param key Key, at most @ref PBL_SETTINGS_KEY_MAX_LEN bytes.
+ * @param key_len Length of @p key in bytes.
+ * @param val Value, at most @ref PBL_SETTINGS_VAL_MAX_LEN bytes.
+ * @param val_len Length of @p val in bytes.
+ * @param timestamp Modification timestamp.
+ * @return Same as pbl_settings_set().
+ */
+int pbl_settings_set_with_timestamp(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                    const void *val, size_t val_len, time_t timestamp);
 
 /**
  * @brief Mark a record as synced.

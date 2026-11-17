@@ -678,6 +678,19 @@ bool pbl_settings_exists(struct pbl_settings_file *file, const void *key, size_t
   return (pbl_settings_get_len(file, key, key_len) > 0);
 }
 
+int pbl_settings_get_last_modified(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                   time_t *last_modified) {
+  int ret = prv_find(file, key, key_len);
+  if (ret < 0) {
+    return ret;
+  }
+  if ((ret == 0) || deleted(&file->iter.hdr)) {
+    return -ENOENT;
+  }
+  *last_modified = file->iter.hdr.last_modified;
+  return 0;
+}
+
 int pbl_settings_get(struct pbl_settings_file *file, const void *key, size_t key_len, void *val_out,
                      size_t val_out_len) {
   int ret = prv_find(file, key, key_len);
@@ -796,7 +809,7 @@ static void prv_note_rewrite_error(struct pbl_settings_file *file, int err) {
 }
 
 static int prv_set_record(struct pbl_settings_file *file, const void *key, size_t key_len,
-                          const void *val, size_t val_len, uint32_t timestamp) {
+                          const void *val, size_t val_len, time_t timestamp) {
   // Cannot set keys while iterating (Try pbl_settings_rewrite)
   PBL_ASSERTN(file->cur_record_pos == 0);
   if (key_len > PBL_SETTINGS_KEY_MAX_LEN) {
@@ -896,6 +909,11 @@ static int prv_settings_file_set_internal(struct pbl_settings_file *file, const 
 int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key_len,
                      const void *val, size_t val_len) {
   return prv_settings_file_set_internal(file, key, key_len, val, val_len, utc_time());
+}
+
+int pbl_settings_set_with_timestamp(struct pbl_settings_file *file, const void *key, size_t key_len,
+                                    const void *val, size_t val_len, time_t timestamp) {
+  return prv_settings_file_set_internal(file, key, key_len, val, val_len, timestamp);
 }
 
 int pbl_settings_mark_synced(struct pbl_settings_file *file, const void *key, size_t key_len) {

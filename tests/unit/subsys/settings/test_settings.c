@@ -1364,3 +1364,21 @@ PBL_TEST(settings, watch) {
   pbl_settings_close(&other);
   pbl_settings_close(&watched);
 }
+
+PBL_TEST(settings, last_modified) {
+  struct pbl_settings_file file;
+  pbl_test_assert_ok(pbl_settings_open(&file, "/LASTMOD", 4096));
+  const uint8_t key = 1;
+  const uint8_t val = 2;
+  pbl_test_assert_ok(
+      pbl_settings_set_with_timestamp(&file, &key, sizeof(key), &val, sizeof(val), 1000000000));
+  time_t t = 0;
+  pbl_test_assert_ok(pbl_settings_get_last_modified(&file, &key, sizeof(key), &t));
+  pbl_test_assert(t == 1000000000);
+
+  const uint8_t none = 3;
+  pbl_test_assert_eq(pbl_settings_get_last_modified(&file, &none, sizeof(none), &t), -ENOENT);
+  pbl_test_assert_ok(pbl_settings_delete(&file, &key, sizeof(key)));
+  pbl_test_assert_eq(pbl_settings_get_last_modified(&file, &key, sizeof(key), &t), -ENOENT);
+  pbl_settings_close(&file);
+}
