@@ -25,6 +25,7 @@ static struct pbl_settings_watch *s_watches;
 static int bootup_check(struct pbl_settings_file *file);
 static int compute_stats(struct pbl_settings_file *file);
 static int prv_recover(struct pbl_settings_file *file);
+static int prv_heal_time32(struct pbl_settings_file *file);
 
 static bool file_hdr_is_uninitialized(struct pbl_settings_file_hdr *file_hdr) {
   return (file_hdr->magic == 0xffffffff) && (file_hdr->version == 0xffff) &&
@@ -38,8 +39,23 @@ static int prv_close_and_remove(struct pbl_settings_file *file, const char *name
   return pbl_fs_unlink(name);
 }
 
+static time_t utc_time(void) {
+  return pbl_realtime();
+}
+
+// Version 1 files stay readable by earlier firmware, so files only move to version 2 once a
+// record time needs it.
+static uint16_t prv_version_for_time(time_t t) {
+  return pbl_settings__time_fits_time32(t) ? SETTINGS_FILE_VERSION_TIME32 : SETTINGS_FILE_VERSION;
+}
+
+// Nearest time a version 1 file holds, at most max
+static time_t prv_clamp_time32(time_t t, time_t max) {
+  return (t < 0) ? 0 : PBL_MIN(t, max);
+}
+
 static int prv_open(struct pbl_settings_file *file, const char *name, int max_used_space,
-                    int alloc_used_space, int min_alloc_used_space) {
+                    int alloc_used_space, int min_alloc_used_space, uint16_t new_version) {
   // Making the max_space_total at least a little bit larger than the
   // alloc_used_space allows us to avoid thrashing. Without it, if
   // max_space_total == alloc_used_space, then if the file is full, changing a
@@ -85,7 +101,7 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
   if (file_hdr_is_uninitialized(&file_hdr)) {
     // Newly created file, create & write out header.
     memcpy(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic));
-    file_hdr.version = SETTINGS_FILE_VERSION;
+    file_hdr.version = new_version;
     ret = pbl_settings__raw_iter_write_file_header(&file->iter, &file_hdr);
     if (ret < 0) {
       pbl_settings_close(file);
@@ -100,17 +116,19 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
       PBL_LOG_ERR("Could not remove corrupt settings file %s: %d", name, rv);
       return rv;
     }
-    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space,
+                    new_version);
   }
 
-  if (file_hdr.version > SETTINGS_FILE_VERSION) {
+  if (file_hdr.version < SETTINGS_FILE_VERSION_TIME32 || file_hdr.version > SETTINGS_FILE_VERSION) {
     PBL_LOG_WRN("Unrecognized version %d for file %s, removing...", file_hdr.version, name);
     int rv = prv_close_and_remove(file, name);
     if (rv < 0) {
       PBL_LOG_ERR("Could not remove old-version settings file %s: %d", name, rv);
       return rv;
     }
-    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space,
+                    new_version);
   }
 
   // For growable files, adopt the actual file size before bootup_check so that
@@ -133,7 +151,8 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
       PBL_LOG_ERR("Could not remove settings file %s: %d", name, rv);
       return rv;
     }
-    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+    return prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space,
+                    new_version);
   }
 
   // There's a chance that the caller increased the desired size of the settings file since
@@ -164,14 +183,24 @@ static int prv_open(struct pbl_settings_file *file, const char *name, int max_us
 }
 
 int pbl_settings_open(struct pbl_settings_file *file, const char *name, int max_used_space) {
-  return prv_open(file, name, max_used_space, max_used_space, max_used_space);
+  int ret = prv_open(file, name, max_used_space, max_used_space, max_used_space,
+                     prv_version_for_time(utc_time()));
+  if (ret < 0) {
+    return ret;
+  }
+  return prv_heal_time32(file);
 }
 
 int pbl_settings_open_growable(struct pbl_settings_file *file, const char *name, int max_used_space,
                                int initial_alloc_size) {
   // prv_grow doubles alloc_used_space; a zero seed would loop forever.
   PBL_ASSERTN(initial_alloc_size > 0);
-  return prv_open(file, name, max_used_space, initial_alloc_size, initial_alloc_size);
+  int ret = prv_open(file, name, max_used_space, initial_alloc_size, initial_alloc_size,
+                     prv_version_for_time(utc_time()));
+  if (ret < 0) {
+    return ret;
+  }
+  return prv_heal_time32(file);
 }
 
 void pbl_settings_close(struct pbl_settings_file *file) {
@@ -180,8 +209,8 @@ void pbl_settings_close(struct pbl_settings_file *file) {
   file->name = nullptr;
 }
 
-static int record_size(struct pbl_settings_record_hdr *hdr) {
-  return sizeof(*hdr) + hdr->key_len + hdr->val_len;
+static int record_size(struct pbl_settings_file *file, struct pbl_settings_record_hdr *hdr) {
+  return pbl_settings__raw_iter_hdr_size(&file->iter) + hdr->key_len + hdr->val_len;
 }
 
 // Flags are stored in flash the inverse of how you might normally expect- a
@@ -222,10 +251,6 @@ static bool overwritten(struct pbl_settings_record_hdr *hdr) {
          flag_is_set(hdr, SETTINGS_FLAG_OVERWRITE_COMPLETE);
 }
 
-static uint32_t utc_time() {
-  return pbl_realtime();
-}
-
 static bool deleted(struct pbl_settings_record_hdr *hdr) {
   return hdr->val_len == 0;
 }
@@ -237,14 +262,14 @@ static int compute_stats(struct pbl_settings_file *file) {
   file->used_space = 0;
   file->last_modified = 0;
   file->used_space += sizeof(struct pbl_settings_file_hdr);
-  file->used_space += sizeof(struct pbl_settings_record_hdr); // EOF Marker
+  file->used_space += pbl_settings__raw_iter_hdr_size(&file->iter); // EOF Marker
   for (ret = pbl_settings__raw_iter_begin(&file->iter);
        (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
        ret = pbl_settings__raw_iter_next(&file->iter)) {
     if (overwritten(&file->iter.hdr) || deleted(&file->iter.hdr)) {
-      file->dead_space += record_size(&file->iter.hdr);
+      file->dead_space += record_size(file, &file->iter.hdr);
     } else {
-      file->used_space += record_size(&file->iter.hdr);
+      file->used_space += record_size(file, &file->iter.hdr);
     }
     if (file->iter.hdr.last_modified > file->last_modified) {
       file->last_modified = file->iter.hdr.last_modified;
@@ -254,9 +279,21 @@ static int compute_stats(struct pbl_settings_file *file) {
   return ret;
 }
 
-// Largest key+val among the records a rewrite copies.
-static int prv_max_live_key_val_len(struct pbl_settings_file *file) {
-  int max_len = 0;
+static int prv_hdr_size(uint16_t version) {
+  return (version == SETTINGS_FILE_VERSION_TIME32) ? sizeof(struct pbl_settings__record_hdr_time32)
+                                                   : sizeof(struct pbl_settings__record_hdr_time64);
+}
+
+// Records a rewrite copies
+struct prv_live_records {
+  int count;
+  int max_key_val_len;
+  // All their times fit a version 1 file
+  bool time32;
+};
+
+static int prv_scan_live_records(struct pbl_settings_file *file, struct prv_live_records *live) {
+  *live = (struct prv_live_records){.time32 = true};
   int ret;
 
   for (ret = pbl_settings__raw_iter_begin(&file->iter);
@@ -269,19 +306,40 @@ static int prv_max_live_key_val_len(struct pbl_settings_file *file) {
     if (overwritten(hdr) || deleted(hdr)) {
       continue;
     }
-    const int len = hdr->key_len + hdr->val_len;
-    if (len > max_len) {
-      max_len = len;
+    live->count++;
+    live->max_key_val_len = PBL_MAX(live->max_key_val_len, hdr->key_len + hdr->val_len);
+    if (!pbl_settings__time_fits_time32(hdr->last_modified)) {
+      live->time32 = false;
     }
   }
 
-  return (ret < 0) ? ret : max_len;
+  return ret;
+}
+
+// Space the live records and the end marker take in a file of the given version
+static int prv_used_space_at(const struct pbl_settings_file *file,
+                             const struct prv_live_records *live, uint16_t version) {
+  const int growth = prv_hdr_size(version) - pbl_settings__raw_iter_hdr_size(&file->iter);
+  return file->used_space + (live->count + 1) * growth;
+}
+
+// Smallest doubling of the allocation that holds needed bytes
+static int prv_alloc_for(const struct pbl_settings_file *file, int needed) {
+  if (needed > file->max_used_space) {
+    return -ENOSPC;
+  }
+  int alloc = file->alloc_used_space;
+  while (alloc < needed) {
+    alloc = PBL_MIN(alloc * 2, file->max_used_space);
+  }
+  return alloc;
 }
 
 // Opens an empty file that replaces file once prv_commit() closes it. It borrows the name of file.
 static int prv_open_replacement(struct pbl_settings_file *new_file,
-                                const struct pbl_settings_file *file) {
-  int max_space_total = pbl_fs_pfs_optimal_size(file->name, file->alloc_used_space * 12 / 10);
+                                const struct pbl_settings_file *file, uint16_t version,
+                                int alloc_used_space) {
+  int max_space_total = pbl_fs_pfs_optimal_size(file->name, alloc_used_space * 12 / 10);
   if (max_space_total < 0) {
     return max_space_total;
   }
@@ -301,9 +359,10 @@ static int prv_open_replacement(struct pbl_settings_file *new_file,
   *new_file = (struct pbl_settings_file){
     .name = file->name,
     .max_used_space = file->max_used_space,
-    .alloc_used_space = file->alloc_used_space,
+    .alloc_used_space = alloc_used_space,
     .min_alloc_used_space = file->min_alloc_used_space,
     .max_space_total = max_space_total,
+    .replacing = true,
   };
 
   ret = pbl_settings__raw_iter_init(&new_file->iter, &fs_file, new_file->name);
@@ -314,7 +373,7 @@ static int prv_open_replacement(struct pbl_settings_file *new_file,
 
   struct pbl_settings_file_hdr file_hdr = new_file->iter.file_hdr;
   memcpy(&file_hdr.magic, SETTINGS_FILE_MAGIC, sizeof(file_hdr.magic));
-  file_hdr.version = SETTINGS_FILE_VERSION;
+  file_hdr.version = version;
   ret = pbl_settings__raw_iter_write_file_header(&new_file->iter, &file_hdr);
   if (ret < 0) {
     pbl_fs_discard(&new_file->iter.file);
@@ -335,6 +394,7 @@ static int prv_commit(struct pbl_settings_file *file, struct pbl_settings_file *
   const int max_used_space = new_file->max_used_space;
   const int alloc_used_space = new_file->alloc_used_space;
   const int min_alloc_used_space = new_file->min_alloc_used_space;
+  const uint16_t version = new_file->iter.file_hdr.version;
   char *name = file->name;
 
   file->name = nullptr;
@@ -343,7 +403,7 @@ static int prv_commit(struct pbl_settings_file *file, struct pbl_settings_file *
   // read the old file, and the new one after it.
   pbl_settings__raw_iter_deinit(&new_file->iter);
 
-  int ret = prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space);
+  int ret = prv_open(file, name, max_used_space, alloc_used_space, min_alloc_used_space, version);
   pbl_free(name);
 
   return ret;
@@ -355,6 +415,8 @@ static int prv_copy_records(struct pbl_settings_file *file, struct pbl_settings_
   if (ret < 0) {
     return ret;
   }
+  // Sampled once: the clock can change during the copy
+  const time_t max_time32 = prv_clamp_time32(utc_time(), (time_t)UINT32_MAX - 1);
 
   for (ret = pbl_settings__raw_iter_begin(&file->iter);
        (ret == 0) && !pbl_settings__raw_iter_end(&file->iter);
@@ -392,7 +454,13 @@ static int prv_copy_records(struct pbl_settings_file *file, struct pbl_settings_
       continue;
     }
 
-    ret = pbl_settings__raw_iter_write_header(&new_file->iter, hdr);
+    struct pbl_settings_record_hdr new_hdr = *hdr;
+    if (new_file->iter.file_hdr.version == SETTINGS_FILE_VERSION_TIME32 &&
+        !pbl_settings__time_fits_time32(new_hdr.last_modified)) {
+      // Only when healing a file once the clock fits: such times are in the future
+      new_hdr.last_modified = prv_clamp_time32(new_hdr.last_modified, max_time32);
+    }
+    ret = pbl_settings__raw_iter_write_header(&new_file->iter, &new_hdr);
     if (ret < 0) {
       return ret;
     }
@@ -410,9 +478,10 @@ static int prv_copy_records(struct pbl_settings_file *file, struct pbl_settings_
 }
 
 static int prv_rewrite_filtered(struct pbl_settings_file *file, uint8_t *kv_buf,
-                                pbl_settings_filter_cb_t filter_cb, void *context) {
+                                pbl_settings_filter_cb_t filter_cb, void *context,
+                                uint16_t version) {
   struct pbl_settings_file new_file;
-  int ret = prv_open_replacement(&new_file, file);
+  int ret = prv_open_replacement(&new_file, file, version, file->alloc_used_space);
   if (ret < 0) {
     PBL_LOG_ERR("Could not open the file to rewrite %s into: %d", file->name, ret);
     return ret;
@@ -428,22 +497,13 @@ static int prv_rewrite_filtered(struct pbl_settings_file *file, uint8_t *kv_buf,
   return prv_commit(file, &new_file);
 }
 
-int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
-                                  pbl_settings_filter_cb_t filter_cb, void *context) {
-  int ret = prv_recover(file);
-  if (ret < 0) {
-    return ret;
-  }
-
+// Rewrites a file whose live records were scanned into live
+static int prv_rewrite_live(struct pbl_settings_file *file, const struct prv_live_records *live,
+                            pbl_settings_filter_cb_t filter_cb, void *context, uint16_t version) {
   // One reusable buffer for key+val per record, sized to the largest record
   // rather than the worst case: a ~2 KiB allocation can fail on a fragmented
   // kernel heap, and then every write to a full file fails too.
-  const int max_kv_len = prv_max_live_key_val_len(file);
-  if (max_kv_len < 0) {
-    return max_kv_len;
-  }
-
-  uint8_t *kv_buf = pbl_malloc(PBL_MAX(max_kv_len, 1));
+  uint8_t *kv_buf = pbl_malloc(PBL_MAX(live->max_key_val_len, 1));
   if (!kv_buf) {
     PBL_LOG_ERR("Could not allocate a buffer to compact settings file %s", file->name);
     return -ENOMEM;
@@ -451,7 +511,7 @@ int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
 
   // A 1 MiB grow can take many seconds of pure flash erase + write time.
   pbl_task_wdt_suspend(60 * 1000);
-  ret = prv_rewrite_filtered(file, kv_buf, filter_cb, context);
+  const int ret = prv_rewrite_filtered(file, kv_buf, filter_cb, context, version);
   pbl_task_wdt_resume();
 
   pbl_free(kv_buf);
@@ -459,12 +519,67 @@ int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
   return ret;
 }
 
+// Rewrites a file at min_version or above. A version 2 file goes back to version 1, readable by
+// earlier firmware, once its record times, the current time and t fit it.
+static int prv_rewrite_filtered_version(struct pbl_settings_file *file,
+                                        pbl_settings_filter_cb_t filter_cb, void *context,
+                                        uint16_t min_version, time_t t) {
+  int ret = prv_recover(file);
+  if (ret < 0) {
+    return ret;
+  }
+
+  struct prv_live_records live;
+  ret = prv_scan_live_records(file, &live);
+  if (ret < 0) {
+    return ret;
+  }
+
+  uint16_t version = PBL_MAX(file->iter.file_hdr.version, min_version);
+  if (min_version == SETTINGS_FILE_VERSION_TIME32 && live.time32 &&
+      pbl_settings__time_fits_time32(utc_time()) && pbl_settings__time_fits_time32(t)) {
+    version = SETTINGS_FILE_VERSION_TIME32;
+  }
+
+  return prv_rewrite_live(file, &live, filter_cb, context, version);
+}
+
+// A file upgraded while the clock was past 2106 goes back to version 1 once the clock is
+// corrected, so that a downgrade keeps it. Record times past 2106 are in the future by then and
+// are clamped to the current time.
+static int prv_heal_time32(struct pbl_settings_file *file) {
+  if (file->iter.file_hdr.version == SETTINGS_FILE_VERSION_TIME32 ||
+      !pbl_settings__time_fits_time32(utc_time())) {
+    return 0;
+  }
+
+  PBL_LOG_DBG("Returning settings file %s to 32-bit times", file->name);
+  struct prv_live_records live;
+  int ret = prv_scan_live_records(file, &live);
+  if (ret == 0) {
+    ret = prv_rewrite_live(file, &live, nullptr, nullptr, SETTINGS_FILE_VERSION_TIME32);
+  }
+  if (ret < 0) {
+    PBL_LOG_ERR("Could not return %s to 32-bit times: %d", file->name, ret);
+    // Still open as version 2, unless reopening it failed
+    return (file->name == nullptr) ? ret : 0;
+  }
+  return 0;
+}
+
+int pbl_settings_rewrite_filtered(struct pbl_settings_file *file,
+                                  pbl_settings_filter_cb_t filter_cb, void *context) {
+  return prv_rewrite_filtered_version(file, filter_cb, context, SETTINGS_FILE_VERSION_TIME32,
+                                      utc_time());
+}
+
 void pbl_settings_watch_add(struct pbl_settings_watch *watch) {
   watch->next = s_watches;
   s_watches = watch;
 }
 
-int pbl_settings_compact(struct pbl_settings_file *file) {
+// Compacts a file, which keeps room for record time t
+static int prv_compact(struct pbl_settings_file *file, time_t t) {
   int ret = prv_recover(file);
   if (ret < 0) {
     return ret;
@@ -486,13 +601,17 @@ int pbl_settings_compact(struct pbl_settings_file *file) {
       file->alloc_used_space = target;
     }
   }
-  ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
+  ret = prv_rewrite_filtered_version(file, nullptr, nullptr, SETTINGS_FILE_VERSION_TIME32, t);
   if (ret < 0) {
     // A failed rewrite keeps the on-disk file, still at old_alloc, so put the
     // in-memory book-keeping back.
     file->alloc_used_space = old_alloc;
   }
   return ret;
+}
+
+int pbl_settings_compact(struct pbl_settings_file *file) {
+  return prv_compact(file, utc_time());
 }
 
 // Returns 1 on a match, 0 otherwise, or a negative errno.
@@ -738,21 +857,16 @@ int pbl_settings_set_byte(struct pbl_settings_file *file, const void *key, size_
   return pbl_settings__raw_iter_write_byte(&file->iter, offset, byte);
 }
 
-static int prv_grow(struct pbl_settings_file *file, int needed_used_space) {
-  int new_alloc = file->alloc_used_space;
-  while (new_alloc < needed_used_space && new_alloc < file->max_used_space) {
-    new_alloc *= 2;
-  }
-  if (new_alloc > file->max_used_space) {
-    new_alloc = file->max_used_space;
-  }
-  if (new_alloc < needed_used_space) {
-    return -ENOSPC;
+// Grows a file, which keeps room for record time t
+static int prv_grow(struct pbl_settings_file *file, int needed_used_space, time_t t) {
+  const int new_alloc = prv_alloc_for(file, needed_used_space);
+  if (new_alloc < 0) {
+    return new_alloc;
   }
 
   int old_alloc = file->alloc_used_space;
   file->alloc_used_space = new_alloc;
-  int ret = pbl_settings_rewrite_filtered(file, nullptr, nullptr);
+  int ret = prv_rewrite_filtered_version(file, nullptr, nullptr, SETTINGS_FILE_VERSION_TIME32, t);
   if (ret < 0) {
     file->alloc_used_space = old_alloc;
   }
@@ -790,10 +904,42 @@ static int prv_mark_overwritten(struct pbl_settings_file *file, int pos) {
   if (ret < 0) {
     return ret;
   }
-  file->dead_space += record_size(&file->iter.hdr);
-  file->used_space -= record_size(&file->iter.hdr);
+  // A delete was booked as dead space when it was written
+  if (!deleted(&file->iter.hdr)) {
+    file->dead_space += record_size(file, &file->iter.hdr);
+    file->used_space -= record_size(file, &file->iter.hdr);
+  }
 
   return 0;
+}
+
+// Rewrite a version 1 file as version 2, so that it can hold 64-bit record times. Fails if the
+// larger record headers would not fit.
+static int prv_upgrade_to_time64(struct pbl_settings_file *file, int extra_rec_size) {
+  struct prv_live_records live;
+  int ret = prv_scan_live_records(file, &live);
+  if (ret < 0) {
+    return ret;
+  }
+  const int alloc =
+      prv_alloc_for(file, prv_used_space_at(file, &live, SETTINGS_FILE_VERSION) + extra_rec_size);
+  if (alloc < 0) {
+    return alloc;
+  }
+  const int old_alloc = file->alloc_used_space;
+  file->alloc_used_space = alloc;
+  PBL_LOG_INFO("Upgrading settings file %s to 64-bit times", file->name);
+  ret = prv_rewrite_filtered_version(file, nullptr, nullptr, SETTINGS_FILE_VERSION, 0);
+  if (ret < 0) {
+    file->alloc_used_space = old_alloc;
+  }
+  return ret;
+}
+
+static void prv_note_rewrite_error(struct pbl_settings_file *file, int err) {
+  if (file->rewrite_error == 0) {
+    file->rewrite_error = err;
+  }
 }
 
 // Internal implementation that takes a timestamp parameter
@@ -802,12 +948,6 @@ static int prv_mark_overwritten(struct pbl_settings_file *file, int pos) {
 // written and returned for all future queries, or, if we reboot/loose power/
 // run into an error, then we will continue to return the previous value.
 // We should never run into a case where neither value exists.
-static void prv_note_rewrite_error(struct pbl_settings_file *file, int err) {
-  if (file->rewrite_error == 0) {
-    file->rewrite_error = err;
-  }
-}
-
 static int prv_set_record(struct pbl_settings_file *file, const void *key, size_t key_len,
                           const void *val, size_t val_len, time_t timestamp) {
   // Cannot set keys while iterating (Try pbl_settings_rewrite)
@@ -824,21 +964,46 @@ static int prv_set_record(struct pbl_settings_file *file, const void *key, size_
   }
 
   const bool is_delete = (val_len == 0);
-  const int rec_size = sizeof(struct pbl_settings_record_hdr) + key_len + val_len;
+  if (file->iter.file_hdr.version == SETTINGS_FILE_VERSION_TIME32 &&
+      !pbl_settings__time_fits_time32(timestamp)) {
+    if (file->replacing) {
+      // A replacement cannot be rewritten before it is committed
+      ret = -ENOSPC;
+    } else {
+      ret = prv_upgrade_to_time64(file, prv_hdr_size(SETTINGS_FILE_VERSION) + key_len + val_len);
+    }
+    // A full file has no room for wider headers, but a delete must still be able to free space,
+    // and a rewrite past 2106 must still copy its records: keep the 32-bit format and clamp the
+    // time (UINT32_MAX means unset). Such records keep that time, which is later than any other
+    // until the clock gets there.
+    const bool clamp =
+        is_delete || (file->replacing && !pbl_settings__time_fits_time32(utc_time()));
+    if (ret == -ENOSPC && clamp && file->name != nullptr) {
+      timestamp = prv_clamp_time32(timestamp, (time_t)UINT32_MAX - 1);
+    } else if (ret < 0) {
+      return ret;
+    }
+  }
+  int rec_size = pbl_settings__raw_iter_hdr_size(&file->iter) + key_len + val_len;
   if (!is_delete && file->used_space + rec_size > file->max_used_space) {
     return -ENOSPC;
   }
   if (file->used_space + file->dead_space + rec_size > file->max_space_total) {
+    if (file->replacing) {
+      return -ENOSPC;
+    }
     bool needs_growth = (file->used_space + rec_size > file->max_space_total) &&
                         (file->alloc_used_space < file->max_used_space);
     if (needs_growth) {
-      ret = prv_grow(file, file->used_space + rec_size);
+      ret = prv_grow(file, file->used_space + rec_size, timestamp);
     } else {
-      ret = pbl_settings_compact(file);
+      ret = prv_compact(file, timestamp);
     }
     if (ret < 0) {
       return ret;
     }
+    // The file may be back to version 1
+    rec_size = pbl_settings__raw_iter_hdr_size(&file->iter) + key_len + val_len;
   }
 
   int overwritten_record = -1;
@@ -879,7 +1044,11 @@ static int prv_set_record(struct pbl_settings_file *file, const void *key, size_
     file->needs_recovery = true;
     return ret;
   }
-  file->used_space += rec_size;
+  if (is_delete) {
+    file->dead_space += rec_size;
+  } else {
+    file->used_space += rec_size;
+  }
 
   // Finally, mark the existing record, if any, as overwritten.
   if ((overwritten_record >= 0) && (prv_mark_overwritten(file, overwritten_record) < 0)) {
@@ -898,7 +1067,7 @@ static int prv_set_record(struct pbl_settings_file *file, const void *key, size_
 
 static int prv_settings_file_set_internal(struct pbl_settings_file *file, const void *key,
                                           size_t key_len, const void *val, size_t val_len,
-                                          uint32_t timestamp) {
+                                          time_t timestamp) {
   int ret = prv_set_record(file, key, key_len, val, val_len, timestamp);
   if (ret < 0) {
     prv_note_rewrite_error(file, ret);
@@ -1056,8 +1225,27 @@ int pbl_settings_rewrite(struct pbl_settings_file *file, pbl_settings_rewrite_cb
     return ret;
   }
 
+  // The callback writes either the record times or the current time
+  struct prv_live_records live;
+  ret = prv_scan_live_records(file, &live);
+  if (ret < 0) {
+    return ret;
+  }
+  const uint16_t old_version = file->iter.file_hdr.version;
+  uint16_t version = (live.time32 && pbl_settings__time_fits_time32(utc_time()))
+                         ? SETTINGS_FILE_VERSION_TIME32
+                         : SETTINGS_FILE_VERSION;
+  int alloc = file->alloc_used_space;
+  if (version > old_version) {
+    alloc = prv_alloc_for(file, prv_used_space_at(file, &live, version));
+    if (alloc < 0) {
+      // No room for wider headers, but the records still fit version 1
+      version = old_version;
+      alloc = file->alloc_used_space;
+    }
+  }
   struct pbl_settings_file new_file;
-  ret = prv_open_replacement(&new_file, file);
+  ret = prv_open_replacement(&new_file, file, version, alloc);
   if (ret < 0) {
     PBL_LOG_ERR("Could not open the file to rewrite %s into: %d", file->name, ret);
     return ret;

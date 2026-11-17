@@ -447,10 +447,12 @@ static int prv_migrate_time32(TimelineItemStorage *storage, const char *marker, 
   }
   prv_merge_wdt_suspend();
 
-  // Size the new file up front: every item grows by its timestamp
+  // Size the new file up front: every item grows by its timestamp, and its record header time
+  // grows too once record times need 64 bits.
   int items = 0;
   pbl_settings_each(&old_file, prv_count_item_cb, &items);
-  const int growth = (int)(sizeof(SerializedTimelineItemHeader) - TIMELINE_ITEM_HEADER_TIME32_SIZE);
+  const int growth = (int)(sizeof(SerializedTimelineItemHeader) - TIMELINE_ITEM_HEADER_TIME32_SIZE +
+                           sizeof(int64_t) - sizeof(uint32_t));
   const int needed = old_file.used_space + (items + 1) * growth;
   // An existing file grows as needed instead
   const int initial_size =

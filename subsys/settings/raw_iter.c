@@ -89,10 +89,67 @@ static int sfs_pwrite(struct pbl_settings_raw_iter *iter, int pos, const void *d
   return sfs_write(iter, data, data_len);
 }
 
+static bool prv_is_time32(const struct pbl_settings_raw_iter *iter) {
+  return iter->file_hdr.version == SETTINGS_FILE_VERSION_TIME32;
+}
+
+int pbl_settings__raw_iter_hdr_size(const struct pbl_settings_raw_iter *iter) {
+  return prv_is_time32(iter) ? sizeof(struct pbl_settings__record_hdr_time32)
+                             : sizeof(struct pbl_settings__record_hdr_time64);
+}
+
+#define COPY_HDR_FIELDS(dst, src)      \
+  do {                                 \
+    (dst)->key_hash = (src)->key_hash; \
+    (dst)->flags = (src)->flags;       \
+    (dst)->key_len = (src)->key_len;   \
+    (dst)->val_len = (src)->val_len;   \
+  } while (0)
+
+static int prv_pread_hdr(struct pbl_settings_raw_iter *iter, int pos) {
+  int ret;
+
+  if (prv_is_time32(iter)) {
+    struct pbl_settings__record_hdr_time32 raw;
+    ret = sfs_pread(iter, pos, &raw, sizeof(raw));
+    if (ret < 0) {
+      return ret;
+    }
+    // Keep the all-ones end marker all ones
+    iter->hdr.last_modified =
+        (raw.last_modified == UINT32_MAX) ? (int64_t)-1 : (int64_t)raw.last_modified;
+    COPY_HDR_FIELDS(&iter->hdr, &raw);
+  } else {
+    struct pbl_settings__record_hdr_time64 raw;
+    ret = sfs_pread(iter, pos, &raw, sizeof(raw));
+    if (ret < 0) {
+      return ret;
+    }
+    iter->hdr.last_modified = raw.last_modified;
+    COPY_HDR_FIELDS(&iter->hdr, &raw);
+  }
+
+  return 0;
+}
+
+static int prv_pwrite_hdr(struct pbl_settings_raw_iter *iter, int pos,
+                          const struct pbl_settings_record_hdr *hdr) {
+  if (prv_is_time32(iter)) {
+    PBL_ASSERTN(hdr->last_modified == -1 || pbl_settings__time_fits_time32(hdr->last_modified));
+    struct pbl_settings__record_hdr_time32 raw = {.last_modified = (uint32_t)hdr->last_modified};
+    COPY_HDR_FIELDS(&raw, hdr);
+    return sfs_pwrite(iter, pos, &raw, sizeof(raw));
+  }
+
+  struct pbl_settings__record_hdr_time64 raw = {.last_modified = hdr->last_modified};
+  COPY_HDR_FIELDS(&raw, hdr);
+  return sfs_pwrite(iter, pos, &raw, sizeof(raw));
+}
+
 // Leaves no current record on failure, see pbl_settings__raw_iter_get_current_record_pos().
 static int prv_read_hdr(struct pbl_settings_raw_iter *iter, int pos) {
   iter->hdr_pos = pos;
-  int ret = sfs_pread(iter, pos, &iter->hdr, sizeof(iter->hdr));
+  int ret = prv_pread_hdr(iter, pos);
   if (ret < 0) {
     iter->hdr_pos = -1;
   }
@@ -101,7 +158,7 @@ static int prv_read_hdr(struct pbl_settings_raw_iter *iter, int pos) {
 }
 
 static int prv_key_pos(struct pbl_settings_raw_iter *iter) {
-  return iter->hdr_pos + sizeof(struct pbl_settings_record_hdr);
+  return iter->hdr_pos + pbl_settings__raw_iter_hdr_size(iter);
 }
 
 static int prv_val_pos(struct pbl_settings_raw_iter *iter) {
@@ -150,13 +207,13 @@ int pbl_settings__raw_iter_next(struct pbl_settings_raw_iter *iter) {
   s_num_record_changes++;
 #endif
 
-  return prv_read_hdr(iter,
-                      iter->hdr_pos + sizeof(iter->hdr) + iter->hdr.key_len + iter->hdr.val_len);
+  return prv_read_hdr(iter, iter->hdr_pos + pbl_settings__raw_iter_hdr_size(iter) +
+                                iter->hdr.key_len + iter->hdr.val_len);
 }
 
 bool pbl_settings__raw_iter_end(struct pbl_settings_raw_iter *iter) {
   struct pbl_settings_record_hdr *hdr = &iter->hdr;
-  return (hdr->last_modified == 0xffffffff) &&
+  return (hdr->last_modified == -1) &&
          (hdr->flags == ((1 << FLAGS_BITS) - 1) && (hdr->key_hash == 0xff) &&
           (hdr->key_len == ((1 << KEY_LEN_BITS) - 1)) && (hdr->val_len == SETTINGS_EOF_MARKER));
 }
@@ -204,7 +261,7 @@ int pbl_settings__raw_iter_write_header(struct pbl_settings_raw_iter *iter,
   PBL_ASSERTN(hdr->key_len <= PBL_SETTINGS_KEY_MAX_LEN);
   PBL_ASSERTN(hdr->val_len <= PBL_SETTINGS_VAL_MAX_LEN);
 
-  int ret = sfs_pwrite(iter, iter->hdr_pos, hdr, sizeof(*hdr));
+  int ret = prv_pwrite_hdr(iter, iter->hdr_pos, hdr);
   if (ret < 0) {
     return ret;
   }

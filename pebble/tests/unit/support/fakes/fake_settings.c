@@ -19,7 +19,7 @@ struct {
   uint32_t val_lens[UINT8_MAX];
   uint32_t key_lens[UINT8_MAX];
   bool dirty[UINT8_MAX];
-  uint32_t last_modified[UINT8_MAX];
+  time_t last_modified[UINT8_MAX];
 } s_settings_file;
 
 void fake_settings_reset(void) {
@@ -198,7 +198,7 @@ static struct {
   uint32_t val_lens[UINT8_MAX];
   uint32_t key_lens[UINT8_MAX];
   bool dirty[UINT8_MAX];
-  uint32_t last_modified[UINT8_MAX];
+  time_t last_modified[UINT8_MAX];
 } s_rewrite_old;
 
 void pbl_settings_read_key(struct pbl_settings_file *file, void *key, size_t key_len) {
