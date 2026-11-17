@@ -39,6 +39,10 @@ PBL_WEAK int ios_notif_pref_db_read(const uint8_t *key, int key_len, uint8_t *va
   return 0;
 }
 
+PBL_WEAK int ios_notif_pref_db_narrow_time32(uint8_t *val, int val_len) {
+  return val_len;
+}
+
 PBL_WEAK int ios_notif_pref_db_delete(const uint8_t *key, int key_len) {
   return 0;
 }

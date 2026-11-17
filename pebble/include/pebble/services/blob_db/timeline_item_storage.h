@@ -27,6 +27,10 @@ typedef struct {
   struct pbl_mutex mutex;
   /** Settings file name. */
   char *name;
+  /** Name of the file earlier firmware stored the items in, until they are migrated. */
+  const char *legacy_name;
+  /** The legacy file may still hold items, a migration having failed. */
+  bool legacy_pending;
   /** Maximum settings file size in bytes. */
   size_t max_size;
   /** Age in seconds past which items are rejected or skipped. */
@@ -60,13 +64,21 @@ typedef void (*TimelineItemStorageChildDeleteCallback)(const Uuid *id);
 /**
  * @brief Initialize a storage and open its settings file.
  *
+ * Items stored by earlier firmware in @p legacy_filename, with 32-bit timestamps, are merged into
+ * @p filename, which earlier firmware does not read, and the legacy file is then removed. Of an
+ * item both have, the later modified copy is kept. If the legacy file was written by earlier
+ * firmware run again since an earlier migration, the synced items of @p filename are dropped
+ * first. If the merge fails, it is retried at the next boot, and deletes and flushes apply to
+ * the legacy file meanwhile.
+ *
  * @param[out] storage Storage.
  * @param filename Settings file name; must outlive the storage.
+ * @param legacy_filename Name of the file earlier firmware stored the items in.
  * @param max_size Maximum file size in bytes.
  * @param max_age Age in seconds past which items are rejected or skipped.
  */
-void timeline_item_storage_init(TimelineItemStorage *storage, char *filename, uint32_t max_size,
-                                uint32_t max_age);
+void timeline_item_storage_init(TimelineItemStorage *storage, char *filename,
+                                const char *legacy_filename, uint32_t max_size, uint32_t max_age);
 
 /**
  * @brief Close the settings file of a storage.
@@ -94,6 +106,8 @@ bool timeline_item_storage_exists_with_parent(TimelineItemStorage *storage, cons
 
 /**
  * @brief Delete all items except those created on the watch.
+ *
+ * Items of earlier firmware not migrated yet are dropped too, except those created on the watch.
  *
  * @param storage Storage.
  * @return 0 on success, a negative errno otherwise.

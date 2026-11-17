@@ -1,9 +1,15 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stddef.h>
+#include <string.h>
+
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
 #include <pebble/applib/applib_malloc.h>
@@ -261,6 +267,52 @@ bool timeline_item_verify_layout_serialized(const uint8_t *val, int val_len) {
   LayoutId layout = hdr->common.layout;
   PBL_LOG_DBG("Number of attributes: %d for layout: %d", hdr->num_attributes, layout);
   return layout_verify(has_attribute, layout);
+}
+
+// The 32-bit layout is the current one without the high half of the timestamp.
+#define TIMESTAMP_OFFSET offsetof(SerializedTimelineItemHeader, common.timestamp)
+static_assert(sizeof(((CommonTimelineItemHeader *)0)->timestamp) == 8, "64-bit timestamp");
+
+uint8_t *timeline_item_serialized_widen(const uint8_t *val, size_t val_len, size_t *out_len) {
+  if (val_len < TIMELINE_ITEM_HEADER_TIME32_SIZE) {
+    return nullptr;
+  }
+  *out_len = val_len + 4;
+  uint8_t *out = pbl_malloc(*out_len);
+  if (!out) {
+    return nullptr;
+  }
+  // Unsigned, little-endian on the wire and in flash
+  const uint32_t timestamp32 = pbl_get_le32(val + TIMESTAMP_OFFSET);
+
+  memcpy(out, val, TIMESTAMP_OFFSET);
+  pbl_put_le64((uint64_t)timestamp32, out + TIMESTAMP_OFFSET);
+  memcpy(out + TIMESTAMP_OFFSET + sizeof(int64_t), val + TIMESTAMP_OFFSET + sizeof(timestamp32),
+         val_len - TIMESTAMP_OFFSET - sizeof(timestamp32));
+  return out;
+}
+
+size_t timeline_item_serialized_narrow(uint8_t *val, size_t val_len) {
+  PBL_ASSERTN(val_len >= sizeof(SerializedTimelineItemHeader));
+  SerializedTimelineItemHeader hdr;
+  memcpy(&hdr, val, sizeof(hdr));
+
+  uint8_t *const payload = val + sizeof(hdr);
+  const size_t payload_len = val_len - sizeof(hdr);
+  const size_t removed =
+      payload_len - attributes_actions_narrow_serialized_times(hdr.num_attributes, hdr.num_actions,
+                                                               payload, payload_len);
+  hdr.payload_length -= removed;
+  memcpy(val, &hdr, sizeof(hdr));
+
+  const int64_t timestamp = (int64_t)pbl_get_le64(val + TIMESTAMP_OFFSET);
+  const uint32_t timestamp32 =
+      (timestamp < 0) ? 0 : (uint32_t)PBL_MIN(timestamp, (int64_t)UINT32_MAX);
+  const size_t len = val_len - removed;
+  pbl_put_le32(timestamp32, val + TIMESTAMP_OFFSET);
+  memmove(val + TIMESTAMP_OFFSET + sizeof(timestamp32), val + TIMESTAMP_OFFSET + sizeof(timestamp),
+          len - TIMESTAMP_OFFSET - sizeof(timestamp));
+  return len - 4;
 }
 
 bool timeline_item_action_is_dismiss(const TimelineItemAction *action) {

@@ -26,6 +26,7 @@
 #ifdef CONFIG_SERVICE_WEATHER
 #include <pebble/services/blob_db/weather_db.h>
 #endif
+#include <pebble/services/timeline/item.h>
 
 PBL_LOG_MODULE_DEFINE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
@@ -40,9 +41,20 @@ typedef struct {
   BlobDBGetDirtyListImpl get_dirty_list;
   BlobDBMarkSyncedImpl mark_synced;
   BlobDBCompactImpl compact;
+  //! For peers without 64-bit times
+  BlobDBNarrowTime32Impl narrow_time32;
   const char *name;
+  //! Values are timeline items, whose header has a 32-bit timestamp for peers without 64-bit times
+  bool timeline_items;
   bool disabled;
 } BlobDB;
+
+static int prv_narrow_timeline_item(uint8_t *val, int val_len) {
+  if (val_len < (int)sizeof(SerializedTimelineItemHeader)) {
+    return val_len;
+  }
+  return timeline_item_serialized_narrow(val, val_len);
+}
 
 static const BlobDB s_blob_dbs[NumBlobDBs] = {
   [BlobDBIdPins] =
@@ -57,7 +69,9 @@ static const BlobDB s_blob_dbs[NumBlobDBs] = {
         .get_dirty_list = pin_db_get_dirty_list,
         .mark_synced = pin_db_mark_synced,
         .compact = pin_db_compact,
+        .narrow_time32 = prv_narrow_timeline_item,
         .name = "pin_db",
+        .timeline_items = true,
       },
   [BlobDBIdApps] =
       {
@@ -82,7 +96,9 @@ static const BlobDB s_blob_dbs[NumBlobDBs] = {
         .get_dirty_list = reminder_db_get_dirty_list,
         .mark_synced = reminder_db_mark_synced,
         .compact = reminder_db_compact,
+        .narrow_time32 = prv_narrow_timeline_item,
         .name = "reminder_db",
+        .timeline_items = true,
       },
   [BlobDBIdNotifs] =
       {
@@ -92,7 +108,9 @@ static const BlobDB s_blob_dbs[NumBlobDBs] = {
         .read = notif_db_read,
         .del = notif_db_delete,
         .flush = notif_db_flush,
+        .narrow_time32 = prv_narrow_timeline_item,
         .name = "notif_db",
+        .timeline_items = true,
       },
 #ifdef CONFIG_SERVICE_WEATHER
   [BlobDBIdWeather] =
@@ -124,6 +142,7 @@ static const BlobDB s_blob_dbs[NumBlobDBs] = {
         .get_dirty_list = ios_notif_pref_db_get_dirty_list,
         .mark_synced = ios_notif_pref_db_mark_synced,
         .compact = ios_notif_pref_db_compact,
+        .narrow_time32 = ios_notif_pref_db_narrow_time32,
         .name = "ios_notif_pref_db",
       },
   [BlobDBIdPrefs] =
@@ -324,6 +343,31 @@ int blob_db_insert(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_
   }
 
   return -ENOTSUP;
+}
+
+int blob_db_insert_time32(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_t *val,
+                          int val_len) {
+  if (!prv_db_valid(db_id) || !s_blob_dbs[db_id].timeline_items) {
+    return blob_db_insert(db_id, key, key_len, val, val_len);
+  }
+  if (val_len < (int)TIMELINE_ITEM_HEADER_TIME32_SIZE) {
+    return -EINVAL;
+  }
+  size_t wide_len;
+  uint8_t *wide = timeline_item_serialized_widen(val, val_len, &wide_len);
+  if (!wide) {
+    return -ENOMEM;
+  }
+  const int rv = blob_db_insert(db_id, key, key_len, wide, wide_len);
+  pbl_free(wide);
+  return rv;
+}
+
+int blob_db_narrow_time32(BlobDBId db_id, uint8_t *val, int val_len) {
+  if (!prv_db_valid(db_id) || !s_blob_dbs[db_id].narrow_time32) {
+    return val_len;
+  }
+  return s_blob_dbs[db_id].narrow_time32(val, val_len);
 }
 
 int blob_db_get_len(BlobDBId db_id, const uint8_t *key, int key_len) {

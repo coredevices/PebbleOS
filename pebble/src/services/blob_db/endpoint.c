@@ -184,8 +184,8 @@ static void prv_handle_database_insert(struct pbl_pp_session *session, const uin
     return;
   }
 
-  // perform action on database and return result
-  int ret = blob_db_insert(db_id, key_bytes, key_size, value_bytes, value_size);
+  // perform action on database and return result. Timeline items have a 32-bit timestamp.
+  int ret = blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
   prv_send_response(session, token, prv_interpret_db_ret_val(ret));
 }
 
@@ -219,7 +219,7 @@ static void prv_handle_database_insert_with_timestamp(struct pbl_pp_session *ses
   // Only Settings BlobDB supports timestamped insert
   if (db_id != BlobDBIdSettings) {
     // Fall back to regular insert for other databases
-    int ret = blob_db_insert(db_id, key_bytes, key_size, value_bytes, value_size);
+    int ret = blob_db_insert_time32(db_id, key_bytes, key_size, value_bytes, value_size);
     prv_send_response(session, token, prv_interpret_db_ret_val(ret));
     return;
   }

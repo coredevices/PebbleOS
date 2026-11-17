@@ -167,6 +167,36 @@ typedef void (*BlobDBInitImpl)(void);
 typedef int (*BlobDBInsertImpl)(const uint8_t *key, int key_len, const uint8_t *val, int val_len);
 
 /**
+ * @brief Insert a record from a peer without 64-bit times.
+ *
+ * As blob_db_insert(), for a value in the layout of such peers: timeline items (Pins, Reminders,
+ * Notifs) have a 32-bit timestamp in their header, and are widened to the current layout.
+ *
+ * @param db_id Database.
+ * @param key Key data.
+ * @param key_len Length of @p key in bytes.
+ * @param val Value data.
+ * @param val_len Length of @p val in bytes.
+ * @retval -EINVAL A timeline item shorter than its header.
+ * @retval -ENOMEM Not enough memory to widen it.
+ * @return Same as blob_db_insert() otherwise.
+ */
+int blob_db_insert_time32(BlobDBId db_id, const uint8_t *key, int key_len, const uint8_t *val,
+                          int val_len);
+
+/**
+ * @brief Rewrite a value read with blob_db_read() in place for a peer without 64-bit times.
+ *
+ * The inverse of blob_db_insert_time32(); times that do not fit in 32 unsigned bits are clamped.
+ *
+ * @param db_id Database.
+ * @param[in,out] val Value.
+ * @param val_len Length of @p val in bytes.
+ * @return The new length.
+ */
+int blob_db_narrow_time32(BlobDBId db_id, uint8_t *val, int val_len);
+
+/**
  * @brief Get the length of a record's value.
  *
  * @param key Key data.
@@ -243,6 +273,15 @@ typedef int (*BlobDBMarkSyncedImpl)(const uint8_t *key, int key_len);
  * @return 0 on success, a negative errno otherwise.
  */
 typedef int (*BlobDBCompactImpl)(void);
+
+/**
+ * @brief Rewrite a value read from the database in place for phones without 64-bit times.
+ *
+ * @param[in,out] val Value.
+ * @param val_len Length of @p val in bytes.
+ * @return The new length.
+ */
+typedef int (*BlobDBNarrowTime32Impl)(uint8_t *val, int val_len);
 
 /**
  * @brief Notify @ref blob_db_chan of a change.

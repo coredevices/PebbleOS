@@ -18,9 +18,12 @@
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
-#define REMINDER_DB_FILE_NAME "/reminderdb"
-#define REMINDER_DB_MAX_SIZE  PBL_KIB(40)
-#define MAX_REMINDER_AGE      (15 * PBL_SEC_PER_MIN)
+// Items with 64-bit times. Earlier firmware stored 32-bit ones in the legacy file.
+#define REMINDER_DB_FILE_NAME        "/reminderdb64"
+#define REMINDER_DB_LEGACY_FILE_NAME "/reminderdb"
+// The 40 KiB of earlier firmware, and room for the wider timestamps of its items
+#define REMINDER_DB_MAX_SIZE PBL_KIB(45)
+#define MAX_REMINDER_AGE     (15 * PBL_SEC_PER_MIN)
 
 typedef struct {
   TimelineItemStorageFilterCallback filter_cb;
@@ -218,8 +221,8 @@ int reminder_db_set_status_bits(const TimelineItemId *id, uint8_t status) {
 /////////////////////////
 
 void reminder_db_init(void) {
-  timeline_item_storage_init(&s_storage, REMINDER_DB_FILE_NAME, REMINDER_DB_MAX_SIZE,
-                             MAX_REMINDER_AGE);
+  timeline_item_storage_init(&s_storage, REMINDER_DB_FILE_NAME, REMINDER_DB_LEGACY_FILE_NAME,
+                             REMINDER_DB_MAX_SIZE, MAX_REMINDER_AGE);
   reminders_init();
 }
 
