@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
@@ -63,14 +63,25 @@ typedef struct {
 static void prv_update_display(void *context) {
   AppData *data = context;
 
-  struct pbl_accel_sample sample;
-  int ret = pbl_accel_peek(ACCEL, &sample);
+  int32_t um_s2[3];
+  int ret = pbl_sensor_read(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1000000U, um_s2, nullptr);
 
   if (ret != 0) {
     snprintf(data->status_string, sizeof(data->status_string), "ACCEL ERROR:\n%d", ret);
     text_layer_set_text(&data->status, data->status_string);
     return;
   }
+
+  const struct {
+    int16_t x;
+    int16_t y;
+    int16_t z;
+  } sample = {
+    // mg, 1 mg being 9806.65 um/s2
+    (int16_t)((int64_t)um_s2[0] * 20 / 196133),
+    (int16_t)((int64_t)um_s2[1] * 20 / 196133),
+    (int16_t)((int64_t)um_s2[2] * 20 / 196133),
+  };
 
   PBL_LOG_DBG("Accel (mG): X:%" PRIi16 " Y:%" PRIi16 " Z:%" PRIi16, sample.x, sample.y, sample.z);
 

@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <time.h>
 
-#include <pbl/drivers/accel.h>
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/drivers/charger.h>
@@ -351,11 +350,14 @@ static void prv_run_component_display(AppData *data) {
   char comp_detail[48] = "";
   switch (data->component) {
     case ComponentAccel: {
-      struct pbl_accel_sample sample;
-      pbl_accel_peek(ACCEL, &sample);
+      // mg, 1 mg being 9806.65 um/s2
+      int32_t um_s2[3] = {0};
+      (void)pbl_sensor_read(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1000000U, um_s2, nullptr);
       comp_name = "Accel";
-      snprintf(comp_detail, sizeof(comp_detail), "X:%" PRIi16 " Y:%" PRIi16 " Z:%" PRIi16, sample.x,
-               sample.y, sample.z);
+      snprintf(comp_detail, sizeof(comp_detail), "X:%" PRIi32 " Y:%" PRIi32 " Z:%" PRIi32,
+               (int32_t)((int64_t)um_s2[0] * 20 / 196133),
+               (int32_t)((int64_t)um_s2[1] * 20 / 196133),
+               (int32_t)((int64_t)um_s2[2] * 20 / 196133));
       break;
     }
 #ifdef CONFIG_SENSOR_MAG

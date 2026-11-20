@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_ACCEL_LIS2DW12
+    bool "ST LIS2DW12"
+    default y
+    depends on DT_HAS_ST_LIS2DW12_ENABLED
+    select I2C
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Support for the ST LIS2DW12 accelerometer.
+
+if SENSOR_ACCEL_LIS2DW12
+
+config SENSOR_ACCEL_LIS2DW12_WK_DUR_DEFAULT
+    int "Default wake duration"
+    range 0 3
+    default 0
+    help
+      Default wake duration applied at init.
+
+config SENSOR_ACCEL_LIS2DW12_WK_THS_DEFAULT
+    int "Default wake threshold"
+    range 0 63
+    default 0
+    help
+      Default wake-up threshold applied at init.
+
+config SENSOR_ACCEL_LIS2DW12_SCALE_MG
+    int "Default full-scale range (mg)"
+    default 2000
+    help
+      Acceleration full-scale range in mg applied at init (2000, 4000, 8000
+      or 16000). The range attribute changes it at runtime.
+
+endif # SENSOR_ACCEL_LIS2DW12

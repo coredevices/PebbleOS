@@ -7,7 +7,6 @@
 #include <time.h>
 
 #include <pbl/drivers/battery.h>
-#include <pbl/drivers/imu/units.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/pp/protocol.h>
@@ -27,6 +26,7 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/imu/units.h>
 #include <pebble/services/music.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/put_bytes/put_bytes.h>

@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#ifdef CONFIG_ACCEL_SIM
-#include <pbl/drivers/imu/sim.h>
+#ifdef CONFIG_SENSOR_ACCEL_SIM
+#include <pbl/drivers/sensor/sim.h>
 #endif
 #ifdef CONFIG_CHARGER_SIM
 #include <pbl/drivers/charger/sim.h>
@@ -23,6 +23,7 @@
 #include <pbl/board.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
@@ -50,21 +51,22 @@ static void prv_uart_rx(const struct pbl_uart *uart, uint8_t byte, void *arg);
 // Our globals
 static QemuSerialGlobals s_qemu_state;
 
-#ifdef CONFIG_ACCEL_SIM
+#ifdef CONFIG_SENSOR_ACCEL_SIM
 // -----------------------------------------------------------------------------------------
 // Handle incoming Tap packet data (QemuProtocol_Tap)
 static void prv_tap_msg_callback(const uint8_t *data, uint32_t len) {
   QemuProtocolTapHeader *hdr = (QemuProtocolTapHeader *)data;
-  if (len != sizeof(*hdr) || hdr->axis > AXIS_Z) {
+  if (len != sizeof(*hdr) || hdr->axis > 2U) {
     PBL_LOG_ERR("Invalid packet");
     return;
   }
 
   PBL_LOG_DBG("Got tap msg: axis: %d, direction: %d", hdr->axis, hdr->direction);
-  const struct pbl_accel_event event = {
-    .type = PBL_ACCEL_EVENT_SHAKE,
-    .axis = (IMUCoordinateAxis)hdr->axis,
-    .direction = hdr->direction,
+  const struct pbl_sensor_event event = {
+    .type = PBL_SENSOR_EVENT_SHAKE,
+    .mod = (enum pbl_sensor_mod)(PBL_SENSOR_MOD_X + hdr->axis),
+    .direction = (int8_t)hdr->direction,
+    .timestamp_us = pbl_uptime_us(),
   };
 
   pbl_accel_sim_report_event(ACCEL, &event);
@@ -316,7 +318,7 @@ static void prv_mic_msg_callback(const uint8_t *data, uint32_t len) {
 // List of incoming message handlers
 static const QemuMessageHandler s_qemu_endpoints[] = {
 // IMPORTANT: These must be in sorted order!!
-#ifdef CONFIG_ACCEL_SIM
+#ifdef CONFIG_SENSOR_ACCEL_SIM
   {QemuProtocol_Tap, prv_tap_msg_callback},
 #endif
   {QemuProtocol_BluetoothConnection, prv_bluetooth_connection_msg_callback},
@@ -324,7 +326,7 @@ static const QemuMessageHandler s_qemu_endpoints[] = {
 #ifdef CONFIG_CHARGER_SIM
   {QemuProtocol_Battery, prv_battery_msg_callback},
 #endif
-#ifdef CONFIG_ACCEL_SIM
+#ifdef CONFIG_SENSOR_ACCEL_SIM
   {QemuProtocol_Accel, prv_accel_msg_callback},
 #endif
   {QemuProtocol_TimeFormat, prv_time_format_msg_callback},

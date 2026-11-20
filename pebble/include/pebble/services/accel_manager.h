@@ -73,6 +73,13 @@ void accel_manager_enable(bool on);
 void accel_manager_set_motion_backlight_enabled(bool enabled);
 
 /**
+ * @brief Set whether the device is worn the other way up, inverting X and Y.
+ *
+ * @param rotated true if rotated by 180 degrees.
+ */
+void accel_manager_set_rotated(bool rotated);
+
+/**
  * @brief Read the current accelerometer sample.
  *
  * @param[out] accel_data Latest sample.
