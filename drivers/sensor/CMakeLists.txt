@@ -4,3 +4,5 @@
 pbl_library()
 pbl_library_sources(sensor.c)
 pbl_library_sources_ifdef(CONFIG_SENSOR_SHELL shell.c)
+add_subdirectory(pressure)
+add_subdirectory(temperature)

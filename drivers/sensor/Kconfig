@@ -8,8 +8,9 @@ config SENSOR
     select KERNEL_SYS_WORKQ_HIGH
     help
       Sensor class (pbl/drivers/sensor.h): accelerometers, gyroscopes,
-      magnetometers, temperature and pressure sensors. Selected by the
-      sensor type menus below.
+      magnetometers, temperature and pressure sensors, with the drivers
+      of the sensors the board's devicetree enables. Selected by the
+      sensor roles below.
 
 if SENSOR
 
@@ -25,6 +26,23 @@ module = DRIVER_SENSOR
 module-str = Sensor
 source "subsys/logging/Kconfig.template.log_level"
 
+rsource "pressure/Kconfig"
+rsource "temperature/Kconfig"
+
 endif # SENSOR
+
+config SENSOR_PRESSURE
+    bool "Pressure sensor"
+    select SENSOR
+    help
+      The board's pressure sensor, its pressure role, reached as
+      PRESSURE. Builds fail on boards without one.
+
+config SENSOR_TEMP
+    bool "Die temperature sensor"
+    select SENSOR
+    help
+      The board's die temperature sensor, its die_temp role, reached as
+      DIE_TEMP. Builds fail on boards without one.
 
 endmenu

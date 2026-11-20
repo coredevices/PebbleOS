@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-config TEMP_STM32H7_ADC
+config SENSOR_TEMP_STM32H7_ADC
     bool "STM32H7 temperature sensor"
     default y
     depends on DT_HAS_ST_STM32H7_ADC_ENABLED

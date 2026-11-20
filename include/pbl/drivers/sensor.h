@@ -399,6 +399,12 @@ struct pbl_sensor_listener {
   void *user_data;
 };
 
+/** @brief The board's die temperature sensor. */
+extern const struct pbl_sensor *const DIE_TEMP;
+
+/** @brief The board's barometric pressure sensor. */
+extern const struct pbl_sensor *const PRESSURE;
+
 /**
  * @brief Iterate over the sensors.
  *

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 compatible: bosch,bmp380
-config: PRESSURE_BMP390
-class: pressure
+config: SENSOR_PRESSURE_BMP390
+class: sensor
 define: PBL_BMP390_DEFINE
 args:
   - parent: i2c
