@@ -4,11 +4,11 @@
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pbl/drivers/accel.h>
 #include <pbl/drivers/display.h>
-#include <pbl/drivers/mag.h>
 
 #include <kernel/events.h>
 #include <kernel/input_buttons.h>
 #include <pebble/services/compositor/compositor_private.h>
+#include <pebble/services/ecompass.h>
 #include <pebble/services/orientation_manager.h>
 #include <process_management/process_manager.h>
 #include <shell/prefs.h>
@@ -22,8 +22,8 @@ void prv_change_orientation(bool rotated) {
   compositor_app_framebuffer_mirror_invalidate();
   input_buttons_set_rotated(rotated);
   (void)pbl_accel_set_rotated(ACCEL, rotated);
-#ifdef CONFIG_MAG
-  (void)pbl_mag_set_rotated(MAG, rotated);
+#ifdef CONFIG_SENSOR_MAG
+  ecompass_set_rotated(rotated);
 #endif
 #ifdef CONFIG_SERVICE_TOUCH
   touch_set_rotated(rotated);

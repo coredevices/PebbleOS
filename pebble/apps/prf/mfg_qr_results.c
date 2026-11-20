@@ -102,7 +102,7 @@ static void prv_append_result(char *buf, size_t bufsz, MfgTestId test) {
     case MfgTestId_Accel:
       snprintf(entry, sizeof(entry), "ACC:%c", rc);
       break;
-#ifdef CONFIG_MAG
+#ifdef CONFIG_SENSOR_MAG
     case MfgTestId_Mag:
       snprintf(entry, sizeof(entry), "MAG:%c", rc);
       break;

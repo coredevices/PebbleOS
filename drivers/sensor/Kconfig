@@ -26,10 +26,18 @@ module = DRIVER_SENSOR
 module-str = Sensor
 source "subsys/logging/Kconfig.template.log_level"
 
+rsource "magnetometer/Kconfig"
 rsource "pressure/Kconfig"
 rsource "temperature/Kconfig"
 
 endif # SENSOR
+
+config SENSOR_MAG
+    bool "Magnetometer"
+    select SENSOR
+    help
+      The board's magnetometer, its mag role, reached as MAG. Builds
+      fail on boards without one.
 
 config SENSOR_PRESSURE
     bool "Pressure sensor"

@@ -113,6 +113,13 @@ extern MagCalStatus ecomp_corr_add_raw_mag_sample(int16_t *sample, int16_t *save
 extern void ecomp_corr_reset(void);
 
 /**
+ * @brief Set whether the device is worn the other way up, inverting X and Y.
+ *
+ * @param rotated true if rotated by 180 degrees.
+ */
+void ecompass_set_rotated(bool rotated);
+
+/**
  * @brief Check whether the current task is subscribed to the compass.
  *
  * @return true if subscribed.

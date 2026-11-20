@@ -27,7 +27,7 @@ if(NOT CONFIG_AUDIO)
     mfg_audio.c
   )
 endif()
-if(NOT CONFIG_MAG)
+if(NOT CONFIG_SENSOR_MAG)
   list(APPEND excl
     mfg_mag.c
   )
