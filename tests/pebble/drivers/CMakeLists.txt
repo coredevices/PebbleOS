@@ -29,6 +29,16 @@ pbl_clar_test(test_spi_nor
   OVERRIDES dummy_board
 )
 
+pbl_clar_test(test_i2c
+  SOURCES
+    drivers/base/device.c
+    drivers/i2c/i2c.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_I2C_LOG_LEVEL=0
+  OVERRIDES dummy_board
+)
+
 pbl_clar_test(test_accel_sim
   SOURCES
     drivers/base/device.c

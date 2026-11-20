@@ -3,12 +3,14 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
+#include <pbl/kernel/timer.h>
 
 /**
  * @defgroup drivers_i2c_driver I2C controller drivers
@@ -23,17 +25,25 @@
 
 /** @cond INTERNAL_HIDDEN */
 struct pbl_i2c_bus_state {
-  int status;
-  struct pbl_sem done;
+  const struct pbl_i2c_bus *bus;
   struct pbl_mutex mutex;
+  struct pbl_sem done;
+  int status;
+  struct pbl_i2c_async sync;
+  struct pbl_timer timer;
+  struct pbl_i2c_async *head;
+  struct pbl_i2c_async *tail;
+  bool busy;
+  bool powered;
 };
 /** @endcond */
 
 /**
  * @brief Bus driver operations.
  *
- * Called with the bus lock held. The class layer owns locking, power and timeouts; the driver
- * moves a transfer over the wire and reports its outcome with pbl_i2c_bus_complete().
+ * Called with interrupts locked, possibly from an ISR, so they must not block. The class layer
+ * owns queueing, power and timeouts; the driver moves a transfer over the wire and reports its
+ * outcome with pbl_i2c_bus_complete().
  */
 struct pbl_i2c_bus_ops {
   /** Configure the controller, leaving it disabled. Returns 0 or a negative errno. */
@@ -92,7 +102,8 @@ int pbl_i2c_bus_dev_init(const struct pbl_device *dev);
 /**
  * @brief Report the outcome of the transfer in flight.
  *
- * Called by the bus driver, typically from its interrupt handler.
+ * Called by the bus driver from its interrupt handler, which may then start the next queued
+ * transfer.
  *
  * @param bus Bus.
  * @param status 0 or a negative errno, see @ref drivers_i2c.
