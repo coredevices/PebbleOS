@@ -3,24 +3,26 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/devicetree.h>
-#include <pbl/drivers/accel/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/imu/lis2dw12/lis2dw12.h>
-#include <pbl/drivers/imu/units.h>
+#include <pbl/drivers/sensor/accel/lis2dw12.h>
+#include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
-PBL_LOG_MODULE_DECLARE(driver_accel, CONFIG_DRIVER_IMU_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_accel_lis2dw12, CONFIG_DRIVER_SENSOR_ACCEL_LOG_LEVEL);
 
 // The single instance, for interrupt and timer contexts
 static const struct pbl_lis2dw12 *s_dev;
@@ -30,6 +32,7 @@ static const struct pbl_lis2dw12 *s_dev;
 // - Peeking returns the last FIFO sample when sampling is active, otherwise
 //   single-shot mode is used to perform the measurement
 // - Low-power mode 1 (12-bit) is always used (minimum power mode)
+// - Frames are reported in the sensor axes; the class applies the mount matrix.
 // - ODR is limited to the [12.5, 200] Hz range
 // - Shake detection uses 12.5Hz when no active sampling is ongoing
 // - Wake-up duration absolute time depends on the ODR, a parameter that can
@@ -161,6 +164,52 @@ static const struct pbl_lis2dw12 *s_dev;
 #define LIS2DW12_CTRL7_INTERRUPTS_ENABLE PBL_BIT(5)
 #define LIS2DW12_CTRL7_INT2_ON_INT1      PBL_BIT(6)
 
+// Samples are 12-bit left-justified within a 16-bit little-endian word, so the raw word is the
+// 12-bit value << 4: raw words to um/s2 at a range in mg, 1 mg being 9806.65 um/s2 = 196133 / 20
+#define LIS2DW12_UMS2_NUM(mg) (((mg) / 10) * 196133)
+#define LIS2DW12_UMS2_DEN     (2 * (LIS2DW12_S12_SCALE_RANGE << 4U))
+
+#define LIS2DW12_MG_TO_MM_S2(mg) ((int32_t)(((mg) * 196133LL + 10000) / 20000))
+
+#define LIS2DW12_CHAN(mod, offset, mg)                                                         \
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, mod, offset, PBL_SENSOR_FMT_S16_LE, LIS2DW12_UMS2_NUM(mg), \
+                  LIS2DW12_UMS2_DEN, -6, 0)
+
+#define LIS2DW12_CHANS(mg)                                                         \
+  {LIS2DW12_CHAN(PBL_SENSOR_MOD_X, 0, mg), LIS2DW12_CHAN(PBL_SENSOR_MOD_Y, 2, mg), \
+   LIS2DW12_CHAN(PBL_SENSOR_MOD_Z, 4, mg)}
+
+#define LIS2DW12_RANGE_DEFAULT                             \
+  ((CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 4000)    ? 1U \
+   : (CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 8000)  ? 2U \
+   : (CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 16000) ? 3U \
+                                                      : 0U)
+
+static_assert(CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 2000 ||
+                  CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 4000 ||
+                  CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 8000 ||
+                  CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG == 16000,
+              "scale of 2000, 4000, 8000 or 16000 mg");
+
+// Ranges, ascending
+static const uint16_t s_range_mg[] = {2000U, 4000U, 8000U, 16000U};
+static const int32_t s_ranges_mm_s2[] = {
+  LIS2DW12_MG_TO_MM_S2(2000), LIS2DW12_MG_TO_MM_S2(4000), LIS2DW12_MG_TO_MM_S2(8000),
+  LIS2DW12_MG_TO_MM_S2(16000)
+};
+static const uint8_t s_range_fs[] = {
+  LIS2DW12_CTRL6_FS_2G, LIS2DW12_CTRL6_FS_4G, LIS2DW12_CTRL6_FS_8G, LIS2DW12_CTRL6_FS_16G
+};
+static const struct pbl_sensor_chan s_chans[][3] = {
+  LIS2DW12_CHANS(2000), LIS2DW12_CHANS(4000), LIS2DW12_CHANS(8000), LIS2DW12_CHANS(16000)
+};
+
+const struct pbl_sensor_chan pbl_lis2dw12_chans[3] =
+    LIS2DW12_CHANS(CONFIG_SENSOR_ACCEL_LIS2DW12_SCALE_MG);
+
+// Sampling frequencies in millihertz, ascending
+static const int32_t s_freqs_mhz[] = {12500, 25000, 50000, 100000, 200000};
+
 ////////////////////////////////////////////////////////////////////////////////
 // Private
 ////////////////////////////////////////////////////////////////////////////////
@@ -173,102 +222,109 @@ static bool prv_lis2dw12_read(uint8_t reg, uint8_t *data, uint16_t len) {
   return pbl_i2c_burst_read(&s_dev->i2c, reg, data, len) == 0;
 }
 
-static bool prv_lis2dw12_read_fifo(uint8_t samples) {
+static bool prv_lis2dw12_read_fifo(uint8_t *buf, uint8_t samples) {
   uint8_t reg = LIS2DW12_OUT_X_L;
   struct pbl_i2c_msg msgs[] = {
     {.buf = &reg, .len = 1U, .flags = PBL_I2C_MSG_WRITE},
-    {.buf = s_dev->state->raw_sample_buf,
+    {.buf = buf,
      .len = samples * LIS2DW12_SAMPLE_SIZE_BYTES,
      .flags = PBL_I2C_MSG_READ | PBL_I2C_MSG_DMA_SAFE},
   };
 
+  // The level the INT1 interrupt was taken at is gone
+  s_dev->state->int1_time_valid = false;
+
   return pbl_i2c_transfer(&s_dev->i2c, msgs, PBL_ARRAY_SIZE(msgs)) == 0;
 }
 
-static int16_t prv_raw_to_s12(const uint8_t *raw) {
-  uint16_t val;
+//! Time of the last INT1 interrupt, if not used yet
+static bool prv_take_int1_time(uint64_t *time_us) {
+  struct pbl_lis2dw12_state *state = s_dev->state;
+  bool valid;
 
-  val = PBL_FIELD_GET(PBL_GENMASK(7, 4), raw[0]) | (raw[1] << 4U);
-  if (val & PBL_BIT(11)) {
-    val |= PBL_GENMASK(15, 12);
+  pbl_irq_lock();
+  valid = state->int1_time_valid;
+  *time_us = state->int1_time_us;
+  state->int1_time_valid = false;
+  pbl_irq_unlock();
+
+  return valid;
+}
+
+static void prv_rate_reset(void) {
+  pbl_sensor_rate_reset(&s_dev->state->rate, s_dev->state->sampling_interval_us);
+  s_dev->state->rate_frames = 0U;
+}
+
+// Report the samples read into buf, a buffer from pbl_sensor_buf_alloc(). Kept free of device
+// I/O so it can run after the I2C reads instead of in between them. The timestamp is timed when
+// it comes from the INT1 interrupt.
+static void prv_lis2dw12_process_samples(uint8_t *buf, uint8_t num_samples, uint64_t timestamp_us,
+                                         bool timed) {
+  struct pbl_lis2dw12_state *state = s_dev->state;
+
+  state->rate_frames += num_samples;
+  if (timed) {
+    pbl_sensor_rate_update(&state->rate, timestamp_us, state->rate_frames);
+    state->rate_frames = 0U;
   }
 
-  return (int16_t)val;
-}
+  // Keep the most recent sample around for reads.
+  memcpy(state->last_sample, &buf[(num_samples - 1U) * LIS2DW12_SAMPLE_SIZE_BYTES],
+         LIS2DW12_SAMPLE_SIZE_BYTES);
+  state->last_sample_timestamp_us = timestamp_us;
+  state->last_sample_valid = true;
 
-static int16_t prv_axis_raw_mg(IMUCoordinateAxis axis, const uint8_t *raw) {
-  uint8_t offset;
-  int16_t val;
-
-  offset = s_dev->axis_map[axis];
-
-  val = s_dev->axis_dir[axis] *
-        (prv_raw_to_s12(&raw[offset * 2U]) * (int16_t)CONFIG_ACCEL_LIS2DW12_SCALE_MG) /
-        (int16_t)LIS2DW12_S12_SCALE_RANGE;
-
-  if (s_dev->state->rotated && (axis == AXIS_X || axis == AXIS_Y)) {
-    val *= -1;
-  }
-
-  return val;
-}
-
-static void prv_raw_to_mg(const uint8_t *raw, struct pbl_accel_sample *sample) {
-  sample->x = prv_axis_raw_mg(AXIS_X, raw);
-  sample->y = prv_axis_raw_mg(AXIS_Y, raw);
-  sample->z = prv_axis_raw_mg(AXIS_Z, raw);
-}
-
-static uint64_t prv_get_curr_system_time_us(void) {
-  return pbl_realtime_ms() * 1000ULL;
-}
-
-// Convert and dispatch the samples already sitting in raw_sample_buf. Kept free of
-// device I/O so it can run after the I2C reads instead of in between them.
-static void prv_lis2dw12_process_samples(uint8_t num_samples, uint64_t timestamp_us) {
-  // Samples are 12-bit left-justified within a 16-bit little-endian word, so the
-  // raw word equals the 12-bit value << 4; scale the denominator by 16 to match.
-  int8_t rotate = s_dev->state->rotated ? -1 : 1;
-  AccelRawBatch batch = {
-    .data = s_dev->state->raw_sample_buf,
-    .num_samples = num_samples,
+  const struct pbl_sensor_batch batch = {
+    .data = buf,
+    .chans = s_chans[state->range],
+    .num_chans = PBL_ARRAY_SIZE(s_chans[0]),
     .stride = LIS2DW12_SAMPLE_SIZE_BYTES,
-    .axis =
-        {
-          [AXIS_X] =
-              {.offset = s_dev->axis_map[AXIS_X] * 2U,
-               .sign = (int8_t)(s_dev->axis_dir[AXIS_X] * rotate)},
-          [AXIS_Y] =
-              {.offset = s_dev->axis_map[AXIS_Y] * 2U,
-               .sign = (int8_t)(s_dev->axis_dir[AXIS_Y] * rotate)},
-          [AXIS_Z] = {.offset = s_dev->axis_map[AXIS_Z] * 2U, .sign = s_dev->axis_dir[AXIS_Z]},
-        },
-    .scale_num = CONFIG_ACCEL_LIS2DW12_SCALE_MG,
-    .scale_den = LIS2DW12_S12_SCALE_RANGE << 4U,
-    .first_timestamp_us = timestamp_us,
-    .sampling_interval_us = s_dev->state->sampling_interval_us,
+    .num_frames = num_samples,
+    .timestamp_us = timestamp_us,
+    .interval_us = state->rate.interval_us,
   };
 
-  pbl_accel_report_samples(&s_dev->accel, &batch);
+  pbl_sensor_report(&s_dev->sensor, &batch);
+}
 
-  // Keep the most recent sample around for peeks.
-  uint8_t *last = &s_dev->state->raw_sample_buf[(num_samples - 1) * LIS2DW12_SAMPLE_SIZE_BYTES];
-  prv_raw_to_mg(last, &s_dev->state->last_sample);
-  s_dev->state->last_sample.timestamp_us =
-      timestamp_us + (num_samples - 1) * s_dev->state->sampling_interval_us;
-  s_dev->state->last_sample_valid = true;
+//! Buffer for a FIFO read, or NULL if none is free
+static uint8_t *prv_alloc_buf(void) {
+  uint8_t *buf = pbl_sensor_buf_alloc(&s_dev->sensor, nullptr);
+
+  if (buf == nullptr) {
+    PBL_LOG_DBG("No free buffer, leaving samples in the FIFO");
+  }
+
+  return buf;
+}
+
+//! Stop and flush the FIFO
+static bool prv_lis2dw12_bypass_fifo(void) {
+  uint8_t val =
+      PBL_FIELD_PREP(LIS2DW12_FIFO_CTRL_FIFO_MODE_MASK, LIS2DW12_FIFO_CTRL_FIFO_MODE_BYPASS);
+
+  s_dev->state->drain_pending = false;
+  s_dev->state->int1_time_valid = false;
+
+  if (!prv_lis2dw12_write(LIS2DW12_FIFO_CTRL, &val, 1)) {
+    PBL_LOG_ERR("Could not write FIFO_CTRL register");
+    return false;
+  }
+
+  return true;
 }
 
 static bool prv_lis2dw12_enable_fifo(uint8_t num_samples) {
   bool ret;
   uint8_t val;
 
-  val = PBL_FIELD_PREP(LIS2DW12_FIFO_CTRL_FIFO_MODE_MASK, LIS2DW12_FIFO_CTRL_FIFO_MODE_BYPASS);
-  ret = prv_lis2dw12_write(LIS2DW12_FIFO_CTRL, &val, 1);
+  ret = prv_lis2dw12_bypass_fifo();
   if (!ret) {
-    PBL_LOG_ERR("Could not write FIFO_CTRL register");
     return ret;
   }
+
+  prv_rate_reset();
 
   val = PBL_FIELD_PREP(LIS2DW12_FIFO_CTRL_FTH_MASK, num_samples) |
         PBL_FIELD_PREP(LIS2DW12_FIFO_CTRL_FIFO_MODE_MASK, LIS2DW12_FIFO_CTRL_FIFO_MODE_CONT);
@@ -283,69 +339,81 @@ static bool prv_lis2dw12_enable_fifo(uint8_t num_samples) {
   return true;
 }
 
-//! Salvage and dispatch any samples queued in the FIFO
-static void prv_lis2dw12_drain_fifo(void) {
+//! Report the samples queued in the FIFO. Returns -ENOBUFS if no buffer was free for them: the
+//! buf_ready operation goes on.
+static int prv_lis2dw12_drain_fifo(void) {
   uint8_t val;
   uint8_t samples;
 
+  s_dev->state->drain_pending = false;
+
   if (!prv_lis2dw12_read(LIS2DW12_FIFO_SAMPLES, &val, 1)) {
     PBL_LOG_ERR("Could not read FIFO_SAMPLES register");
-    return;
+    return 0;
   }
 
   samples = PBL_MIN(PBL_FIELD_GET(LIS2DW12_FIFO_SAMPLES_DIFF_MASK, val), LIS2DW12_FIFO_SIZE);
   if (samples == 0U) {
-    return;
+    return 0;
   }
 
-  if (!prv_lis2dw12_read_fifo(samples)) {
+  uint8_t *buf = prv_alloc_buf();
+  if (buf == nullptr) {
+    s_dev->state->drain_pending = true;
+    return -ENOBUFS;
+  }
+
+  if (!prv_lis2dw12_read_fifo(buf, samples)) {
+    pbl_sensor_buf_free(&s_dev->sensor, buf);
+    prv_rate_reset();
     PBL_LOG_ERR("Failed to read samples");
-    return;
+    return 0;
   }
 
-  prv_lis2dw12_process_samples(samples, prv_get_curr_system_time_us());
+  prv_lis2dw12_process_samples(buf, samples, pbl_uptime_us(), false);
   s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
+
+  return 0;
 }
 
-static void prv_lis2dw12_dispatch_shake(uint8_t wake_up_src) {
-  struct pbl_accel_sample sample = {};
-  IMUCoordinateAxis axis = AXIS_Z;
+static void prv_lis2dw12_dispatch_shake(uint8_t wake_up_src, uint64_t timestamp_us) {
+  uint8_t raw[LIS2DW12_SAMPLE_SIZE_BYTES] = {0U};
+  enum pbl_sensor_mod mod = PBL_SENSOR_MOD_Z;
   int16_t val = 0;
   bool found = false;
 
-  if (s_dev->state->num_samples > 0U) {
-    prv_lis2dw12_drain_fifo();
+  if (s_dev->state->fifo_on) {
+    (void)prv_lis2dw12_drain_fifo();
     if (s_dev->state->last_sample_valid) {
-      sample = s_dev->state->last_sample;
+      memcpy(raw, s_dev->state->last_sample, sizeof(raw));
     }
-  } else {
-    uint8_t raw[LIS2DW12_SAMPLE_SIZE_BYTES];
-
-    if (prv_lis2dw12_read(LIS2DW12_OUT_X_L, raw, sizeof(raw))) {
-      prv_raw_to_mg(raw, &sample);
-    } else {
-      PBL_LOG_ERR("Failed to read sample");
-    }
+  } else if (!prv_lis2dw12_read(LIS2DW12_OUT_X_L, raw, sizeof(raw))) {
+    PBL_LOG_ERR("Failed to read sample");
   }
 
-  const int16_t vals[] = {[AXIS_X] = sample.x, [AXIS_Y] = sample.y, [AXIS_Z] = sample.z};
-  for (IMUCoordinateAxis a = AXIS_X; a <= AXIS_Z; a++) {
-    if ((wake_up_src & LIS2DW12_WAKE_UP_SRC_AXIS_WU(s_dev->axis_map[a])) == 0U) {
+  for (uint8_t a = 0U; a < 3U; a++) {
+    int16_t v;
+
+    if ((wake_up_src & LIS2DW12_WAKE_UP_SRC_AXIS_WU(a)) == 0U) {
       continue;
     }
 
-    if (!found || PBL_ABS(vals[a]) > PBL_ABS(val)) {
-      axis = a;
-      val = vals[a];
+    v = (int16_t)pbl_get_le16(&raw[a * 2U]);
+    if (!found || PBL_ABS(v) > PBL_ABS(val)) {
+      mod = (enum pbl_sensor_mod)(PBL_SENSOR_MOD_X + a);
+      val = v;
       found = true;
     }
   }
 
-  pbl_accel_report_event(&s_dev->accel, &(const struct pbl_accel_event){
-                                          .type = PBL_ACCEL_EVENT_SHAKE,
-                                          .axis = axis,
-                                          .direction = (val < 0) ? -1 : 1,
-                                        });
+  const struct pbl_sensor_event event = {
+    .type = PBL_SENSOR_EVENT_SHAKE,
+    .mod = mod,
+    .direction = (val < 0) ? -1 : 1,
+    .timestamp_us = timestamp_us,
+  };
+
+  pbl_sensor_report_event(&s_dev->sensor, &event);
 }
 
 static void prv_lis2dw12_recover(void);
@@ -361,12 +429,23 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
   bool shake = false;
   uint8_t samples = 0U;
   uint64_t timestamp_us = 0U;
+  uint64_t int1_time_us;
+  bool int1_timed;
+  bool timed = false;
+  uint8_t *buf = nullptr;
+
+  // The FIFO is left to the recovery waiting for a buffer
+  if (s_dev->state->recovery_deferred) {
+    return true;
+  }
+
+  int1_timed = prv_take_int1_time(&int1_time_us);
 
   // Read all device registers back-to-back to keep the I2C critical section
   // short, then convert/dispatch below. The sample processing has no dependency
   // on these reads, so deferring it avoids stretching the gap between the FIFO
   // read and the WAKE_UP_SRC read if this task gets preempted mid-handler.
-  if (s_dev->state->num_samples > 0U) {
+  if (s_dev->state->fifo_on) {
     ret = prv_lis2dw12_read(LIS2DW12_FIFO_SAMPLES, &val, 1);
     if (!ret) {
       PBL_LOG_ERR("Could not read FIFO_SAMPLES register");
@@ -376,13 +455,29 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
     if ((val & LIS2DW12_FIFO_SAMPLES_FIFO_OVR) != 0U) {
       fifo_overrun = true;
     } else if ((val & LIS2DW12_FIFO_SAMPLES_FIFO_FTH) != 0U) {
-      samples = PBL_FIELD_GET(LIS2DW12_FIFO_SAMPLES_DIFF_MASK, val);
+      samples = PBL_MIN(PBL_FIELD_GET(LIS2DW12_FIFO_SAMPLES_DIFF_MASK, val), LIS2DW12_FIFO_SIZE);
       if (samples > 0U) {
-        if (!prv_lis2dw12_read_fifo(samples)) {
+        buf = prv_alloc_buf();
+        if (buf == nullptr) {
+          // The samples stay queued; the class tells when a buffer is free
+          return true;
+        }
+
+        if (!prv_lis2dw12_read_fifo(buf, samples)) {
+          pbl_sensor_buf_free(&s_dev->sensor, buf);
+          prv_rate_reset();
           PBL_LOG_ERR("Failed to read samples");
           return false;
         }
-        timestamp_us = prv_get_curr_system_time_us();
+
+        // The interrupt fired as the level reached the watermark
+        timed = int1_timed && samples >= s_dev->state->num_samples;
+        if (timed) {
+          timestamp_us = int1_time_us + (uint64_t)(samples - s_dev->state->num_samples) *
+                                            s_dev->state->rate.interval_us;
+        } else {
+          timestamp_us = pbl_uptime_us();
+        }
         s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
       }
     }
@@ -392,6 +487,10 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
     ret = prv_lis2dw12_read(LIS2DW12_WAKE_UP_SRC, &wake_up_src, 1);
     if (!ret) {
       PBL_LOG_ERR("Could not read WAKE_UP_SRC register");
+      if (buf != nullptr) {
+        pbl_sensor_buf_free(&s_dev->sensor, buf);
+        prv_rate_reset();
+      }
       return false;
     }
 
@@ -404,7 +503,7 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
     action_taken = true;
     *fifo_progress = true;
   } else if (samples > 0U) {
-    prv_lis2dw12_process_samples(samples, timestamp_us);
+    prv_lis2dw12_process_samples(buf, samples, timestamp_us, timed);
     action_taken = true;
     *fifo_progress = true;
   }
@@ -413,7 +512,7 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
     // WU_IA stays set while the wake-up condition persists (LIR), so only
     // dispatch on its assertion to avoid flooding events
     if (!s_dev->state->wu_active) {
-      prv_lis2dw12_dispatch_shake(wake_up_src);
+      prv_lis2dw12_dispatch_shake(wake_up_src, int1_timed ? int1_time_us : pbl_uptime_us());
     }
     action_taken = true;
   }
@@ -429,9 +528,9 @@ static bool prv_lis2dw12_service_int1(bool *fifo_progress) {
 static void prv_work_cb(void *data) {
   void (*work)(void) = data;
 
-  pbl_accel_lock(&s_dev->accel);
+  pbl_sensor_lock(&s_dev->sensor);
   work();
-  pbl_accel_unlock(&s_dev->accel);
+  pbl_sensor_unlock(&s_dev->sensor);
 }
 
 //! Run driver work on the timer task, with the device lock held
@@ -473,6 +572,8 @@ static void prv_lis2dw12_int1_work_handler(void) {
 }
 
 static void prv_lis2dw12_int1_irq_handler(void *arg) {
+  s_dev->state->int1_time_us = pbl_uptime_us();
+  s_dev->state->int1_time_valid = true;
   // A rising edge proves the pad was low, i.e. the wake-up source deasserted
   s_dev->state->wu_active = false;
   // ... which also breaks any stuck-high streak the watchdog counted
@@ -522,7 +623,10 @@ static bool prv_configure_odr(uint32_t sampling_interval_us, bool shake_detectio
     return ret;
   }
 
-  s_dev->state->sampling_interval_us = sampling_interval_us;
+  if (sampling_interval_us != s_dev->state->sampling_interval_us) {
+    s_dev->state->sampling_interval_us = sampling_interval_us;
+    prv_rate_reset();
+  }
 
   return true;
 }
@@ -575,22 +679,20 @@ static bool prv_configure_int1(bool shake_detection_enabled, bool fifo_enabled) 
   return true;
 }
 
-//! Recover a dead INT1/FIFO stream by re-asserting ODR, FIFO and INT routing.
-//! Routing is quiesced first so a latched-high pad produces a fresh edge.
-static void prv_lis2dw12_recover(void) {
+static void prv_lis2dw12_recover_run(void) {
   uint8_t val;
 
-  s_dev->state->num_recoveries++;
-  PBL_ANALYTICS_ADD(accel_stream_recovery_count, 1);
-  PBL_LOG_WRN("Recovering accel stream (count %" PRIu32 ")", s_dev->state->num_recoveries);
+  s_dev->state->recovery_deferred = false;
+  prv_rate_reset();
 
   if (!prv_configure_int1(false, false)) {
     return;
   }
 
-  // Salvage queued samples
-  if (s_dev->state->num_samples > 0U) {
-    prv_lis2dw12_drain_fifo();
+  // Salvage queued samples: the FIFO is not reset until a buffer took them
+  if (s_dev->state->fifo_on && prv_lis2dw12_drain_fifo() == -ENOBUFS) {
+    s_dev->state->recovery_deferred = true;
+    return;
   }
 
   // Clear any latched function INT source while routing is quiesced
@@ -599,24 +701,35 @@ static void prv_lis2dw12_recover(void) {
     return;
   }
 
-  if (!prv_configure_odr(s_dev->state->sampling_interval_us,
-                         s_dev->state->shake_detection_enabled)) {
+  if (!prv_configure_odr(s_dev->state->req_interval_us, s_dev->state->shake_detection_enabled)) {
     PBL_LOG_ERR("Could not configure ODR");
     return;
   }
 
-  if (s_dev->state->num_samples > 0U) {
+  if (s_dev->state->fifo_on) {
     if (!prv_lis2dw12_enable_fifo(s_dev->state->num_samples)) {
       return;
     }
   }
 
-  if (!prv_configure_int1(s_dev->state->shake_detection_enabled, s_dev->state->num_samples > 0U)) {
+  if (!prv_configure_int1(s_dev->state->shake_detection_enabled, s_dev->state->fifo_on)) {
     return;
   }
 
   s_dev->state->wu_active = false;
   s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
+}
+
+//! Recover a dead INT1/FIFO stream by re-asserting ODR, FIFO and INT routing.
+//! Routing is quiesced first so a latched-high pad produces a fresh edge.
+static void prv_lis2dw12_recover(void) {
+  if (!s_dev->state->recovery_deferred) {
+    s_dev->state->num_recoveries++;
+    PBL_ANALYTICS_ADD(accel_stream_recovery_count, 1);
+    PBL_LOG_WRN("Recovering accel stream (count %" PRIu32 ")", s_dev->state->num_recoveries);
+  }
+
+  prv_lis2dw12_recover_run();
 }
 
 static uint32_t prv_ms_since_last_fifo_read(void) {
@@ -629,12 +742,12 @@ static uint32_t prv_stall_threshold_ms(void) {
 }
 
 //! Arm/disarm the INT1 stall watchdog to match the active INT1 sources.
-//! Call after num_samples or shake_detection_enabled changes.
+//! Call after the FIFO or shake_detection_enabled changes.
 static void prv_update_int1_watchdog(void) {
   pbl_wallclock_work_stop(&s_dev->state->int1_wdt_timer);
   s_dev->state->shake_stuck_passes = 0U;
 
-  if (s_dev->state->num_samples > 0U) {
+  if (s_dev->state->fifo_on) {
     s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
     s_dev->state->int1_period_ms =
         (s_dev->state->sampling_interval_us * s_dev->state->num_samples) / 1000;
@@ -654,7 +767,7 @@ static void prv_stall_check_work_cb(void) {
   s_dev->state->recovery_pending = false;
 
   // Sampling may have stopped between scheduling and execution
-  if (s_dev->state->num_samples == 0U) {
+  if (!s_dev->state->fifo_on) {
     // Shake-only mode: re-run the servicing pass if the pad is stuck high
     // (reading the INT source clears the latch); escalate to a full recovery
     // after consecutive passes that never release it.
@@ -688,16 +801,58 @@ static void prv_int1_wdt_cb(struct pbl_work *work) {
   prv_queue_work(prv_stall_check_work_cb);
 }
 
+// Wake-up threshold steps of a 64th of the full scale, 1 mg being 196133/20000 mm/s2
+#define LIS2DW12_WK_THS_STEP_DEN (64 * 20000)
+
+static int64_t prv_wk_ths_step_num(uint8_t range) {
+  return (int64_t)s_range_mg[range] * 196133;
+}
+
+static int32_t prv_wk_ths_mm_s2(uint8_t raw, uint8_t range) {
+  return (int32_t)((raw * prv_wk_ths_step_num(range) + LIS2DW12_WK_THS_STEP_DEN / 2) /
+                   LIS2DW12_WK_THS_STEP_DEN);
+}
+
+//! Program the wake-up threshold nearest to @p mm_s2 at a range
+static int prv_write_wk_ths(int32_t mm_s2, uint8_t range) {
+  const int64_t num = prv_wk_ths_step_num(range);
+  const int64_t steps = ((int64_t)mm_s2 * LIS2DW12_WK_THS_STEP_DEN + num / 2) / num;
+  const uint8_t raw = (uint8_t)PBL_MIN(steps, 63);
+  const uint8_t val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_THS_WK_THS_MASK, raw);
+
+  if (!prv_lis2dw12_write(LIS2DW12_WAKE_UP_THS, &val, 1)) {
+    PBL_LOG_ERR("Could not write WAKE_UP_THS register");
+    return -EIO;
+  }
+
+  s_dev->state->wk_ths_curr = raw;
+
+  return 0;
+}
+
+static bool prv_write_range(uint8_t range) {
+  const uint8_t val = PBL_FIELD_PREP(LIS2DW12_CTRL6_FS_MASK, s_range_fs[range]);
+
+  if (!prv_lis2dw12_write(LIS2DW12_CTRL6, &val, 1)) {
+    PBL_LOG_ERR("Could not write CTRL6 register");
+    return false;
+  }
+
+  return true;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Accelerometer interface
 ////////////////////////////////////////////////////////////////////////////////
 
-static int prv_init(const struct pbl_accel *accel) {
+static int prv_init(const struct pbl_sensor *sensor) {
   bool ret;
   int err;
   uint8_t val;
 
-  s_dev = PBL_CONTAINER_OF(accel, const struct pbl_lis2dw12, accel);
+  s_dev = PBL_CONTAINER_OF(sensor, const struct pbl_lis2dw12, sensor);
+  s_dev->state->latency_us = PBL_SENSOR_LATENCY_NONE;
+  s_dev->state->range = LIS2DW12_RANGE_DEFAULT;
 
   // Check device ID
   ret = prv_lis2dw12_read(LIS2DW12_WHO_AM_I, &val, 1);
@@ -755,46 +910,30 @@ static int prv_init(const struct pbl_accel *accel) {
   }
 
   // Configure scale
-  switch (CONFIG_ACCEL_LIS2DW12_SCALE_MG) {
-    case 2000U:
-      val = PBL_FIELD_PREP(LIS2DW12_CTRL6_FS_MASK, LIS2DW12_CTRL6_FS_2G);
-      break;
-    case 4000U:
-      val = PBL_FIELD_PREP(LIS2DW12_CTRL6_FS_MASK, LIS2DW12_CTRL6_FS_4G);
-      break;
-    case 8000U:
-      val = PBL_FIELD_PREP(LIS2DW12_CTRL6_FS_MASK, LIS2DW12_CTRL6_FS_8G);
-      break;
-    case 16000U:
-      val = PBL_FIELD_PREP(LIS2DW12_CTRL6_FS_MASK, LIS2DW12_CTRL6_FS_16G);
-      break;
-    default:
-      PBL_LOG_ERR("Invalid scale: %d", CONFIG_ACCEL_LIS2DW12_SCALE_MG);
-      return -EIO;
-  }
-
-  ret = prv_lis2dw12_write(LIS2DW12_CTRL6, &val, 1);
-  if (!ret) {
-    PBL_LOG_ERR("Could not write CTRL6 register");
+  if (!prv_write_range(LIS2DW12_RANGE_DEFAULT)) {
     return -EIO;
   }
 
   // Configure wake-up threshold defaults
-  val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_DUR_WAKE_DUR_MASK, CONFIG_ACCEL_LIS2DW12_WK_DUR_DEFAULT);
+  val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_DUR_WAKE_DUR_MASK,
+                       CONFIG_SENSOR_ACCEL_LIS2DW12_WK_DUR_DEFAULT);
   ret = prv_lis2dw12_write(LIS2DW12_WAKE_UP_DUR, &val, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write WAKE_UP_DUR register");
     return -EIO;
   }
 
-  val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_THS_WK_THS_MASK, CONFIG_ACCEL_LIS2DW12_WK_THS_DEFAULT);
+  val =
+      PBL_FIELD_PREP(LIS2DW12_WAKE_UP_THS_WK_THS_MASK, CONFIG_SENSOR_ACCEL_LIS2DW12_WK_THS_DEFAULT);
   ret = prv_lis2dw12_write(LIS2DW12_WAKE_UP_THS, &val, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write WAKE_UP_THS register");
     return -EIO;
   }
 
-  s_dev->state->wk_ths_curr = CONFIG_ACCEL_LIS2DW12_WK_THS_DEFAULT;
+  s_dev->state->wk_ths_curr = CONFIG_SENSOR_ACCEL_LIS2DW12_WK_THS_DEFAULT;
+  s_dev->state->wk_ths_mm_s2 =
+      prv_wk_ths_mm_s2(CONFIG_SENSOR_ACCEL_LIS2DW12_WK_THS_DEFAULT, LIS2DW12_RANGE_DEFAULT);
 
   pbl_wallclock_work_init(&s_dev->state->int1_wdt_timer, prv_int1_wdt_cb);
 
@@ -829,49 +968,66 @@ static int prv_init(const struct pbl_accel *accel) {
   return 0;
 }
 
-static int prv_set_sampling_interval(const struct pbl_accel *accel, uint32_t interval_us,
-                                     uint32_t *actual_us) {
-  // FIXME: we should technically stop and drain the FIFO here, otherwise
-  // we may report existing samples in the FIFO buffer with an incorrect timestamp
+static int prv_set_num_samples(uint32_t num_samples);
 
-  const uint32_t prev_interval_us = s_dev->state->sampling_interval_us;
-  if (!prv_configure_odr(interval_us, s_dev->state->shake_detection_enabled)) {
-    PBL_LOG_ERR("Could not configure ODR");
-    return -EIO;
+static uint8_t prv_latency_frames(void) {
+  const struct pbl_lis2dw12_state *state = s_dev->state;
+
+  return (uint8_t)pbl_sensor_latency_to_frames(
+      state->latency_us, (state->req_interval_us > 0U) ? state->sampling_interval_us : 0U,
+      LIS2DW12_FIFO_WTM_MAX);
+}
+
+static int prv_set_sampling_interval(uint32_t interval_us, uint32_t *actual_us) {
+  const bool was_streaming = s_dev->state->fifo_on;
+  int ret;
+
+  // Repeat calls must not reset the stall tracking
+  if (interval_us != s_dev->state->req_interval_us) {
+    uint8_t frames;
+
+    // Report what was sampled at the old rate before changing it
+    if (was_streaming) {
+      prv_configure_int1(false, false);
+      (void)prv_lis2dw12_drain_fifo();
+    }
+
+    s_dev->state->req_interval_us = interval_us;
+    if (!prv_configure_odr(interval_us, s_dev->state->shake_detection_enabled)) {
+      PBL_LOG_ERR("Could not configure ODR");
+      return -EIO;
+    }
+
+    // The FIFO only batches while sampling; its watermark keeps to the report latency
+    frames = prv_latency_frames();
+    if (was_streaming || (interval_us > 0U && frames > 0U)) {
+      ret = prv_set_num_samples(frames);
+      if (ret != 0) {
+        return ret;
+      }
+    } else {
+      s_dev->state->num_samples = frames;
+    }
   }
 
-  // Re-arm the watchdog only on an actual ODR change (a re-arm resets the
-  // stall tracking, so repeat calls must not defer it)
-  if (s_dev->state->sampling_interval_us != prev_interval_us) {
-    prv_update_int1_watchdog();
-  }
+  *actual_us = (interval_us > 0U) ? s_dev->state->sampling_interval_us : 0U;
 
-  PBL_LOG_DBG("Set sampling interval to %" PRIu32 " us", s_dev->state->sampling_interval_us);
-
-  *actual_us = s_dev->state->sampling_interval_us;
+  PBL_LOG_DBG("Set sampling interval to %" PRIu32 " us", *actual_us);
 
   return 0;
 }
 
-static uint32_t prv_get_sampling_interval(const struct pbl_accel *accel) {
-  return s_dev->state->sampling_interval_us;
-}
-
-static uint32_t prv_get_max_num_samples(const struct pbl_accel *accel) {
-  return LIS2DW12_FIFO_SIZE;
-}
-
-static int prv_set_num_samples(const struct pbl_accel *accel, uint32_t num_samples) {
+static int prv_set_num_samples(uint32_t num_samples) {
+  bool stream;
   bool ret;
-  uint8_t val;
 
   if (num_samples > 0U && s_dev->int1.intc == nullptr) {
     return -ENOTSUP;
   }
 
   // Limit to FIFO threshold
-  if (num_samples > LIS2DW12_FIFO_SIZE) {
-    num_samples = LIS2DW12_FIFO_SIZE;
+  if (num_samples > LIS2DW12_FIFO_WTM_MAX) {
+    num_samples = LIS2DW12_FIFO_WTM_MAX;
   }
 
   // Disable all INT1 before changing FIFO threshold
@@ -879,18 +1035,20 @@ static int prv_set_num_samples(const struct pbl_accel *accel, uint32_t num_sampl
 
   // Config change invalidates any queued stall check; re-arm the peek trigger
   s_dev->state->recovery_pending = false;
+  s_dev->state->recovery_deferred = false;
 
   // Salvage queued samples
-  if (s_dev->state->num_samples > 0U) {
-    prv_lis2dw12_drain_fifo();
+  if (s_dev->state->fifo_on) {
+    (void)prv_lis2dw12_drain_fifo();
   }
 
-  if (num_samples == 0U) {
-    // Bypass FIFO (disable)
-    val = PBL_FIELD_PREP(LIS2DW12_FIFO_CTRL_FIFO_MODE_MASK, LIS2DW12_FIFO_CTRL_FIFO_MODE_BYPASS);
-    if (!prv_lis2dw12_write(LIS2DW12_FIFO_CTRL, &val, 1)) {
-      PBL_LOG_ERR("Could not write FIFO_CTRL register");
-    }
+  // Nothing to batch until a sampling frequency is set
+  stream = num_samples > 0U && s_dev->state->req_interval_us > 0U;
+  s_dev->state->num_samples = num_samples;
+  s_dev->state->fifo_on = false;
+
+  if (!stream) {
+    (void)prv_lis2dw12_bypass_fifo();
   } else {
     // Configure FIFO in CONT mode with threshold
     ret = prv_lis2dw12_enable_fifo((uint8_t)num_samples);
@@ -900,16 +1058,16 @@ static int prv_set_num_samples(const struct pbl_accel *accel, uint32_t num_sampl
     }
 
     s_dev->state->last_sample_valid = false;
+    s_dev->state->fifo_on = true;
   }
 
   // Re-configure INT1
-  ret = prv_configure_int1(s_dev->state->shake_detection_enabled, num_samples > 0U);
+  ret = prv_configure_int1(s_dev->state->shake_detection_enabled, stream);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
     return -EIO;
   }
 
-  s_dev->state->num_samples = num_samples;
   // Arm/disarm the INT1 liveness watchdog for the new source configuration
   prv_update_int1_watchdog();
 
@@ -925,20 +1083,24 @@ static bool prv_data_ready(bool *read_ok) {
   return !*read_ok || (status & LIS2DW12_STATUS_DRDY) != 0U;
 }
 
-static int prv_peek(const struct pbl_accel *accel, struct pbl_accel_sample *data) {
+static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                    struct pbl_sensor_frame *frame) {
   int err = 0;
   bool ret;
   uint8_t ctrl1;
   uint8_t ctrl1_bck;
   uint8_t ctrl3;
-  uint8_t raw[LIS2DW12_SAMPLE_SIZE_BYTES];
+  uint8_t *raw = frame->data;
+
+  frame->chans = s_chans[s_dev->state->range];
+  frame->num_chans = PBL_ARRAY_SIZE(s_chans[0]);
 
   // If sampling is active, the FIFO batches samples for subscribers, so the
   // cached sample can be a full watermark period old. The FIFO is read through
   // the output registers, so peeking those directly would steal a sample from
   // the stream; drain the FIFO instead, which refreshes the cached sample and
   // dispatches the queued samples to subscribers.
-  if (s_dev->state->num_samples > 0U) {
+  if (s_dev->state->fifo_on) {
     // Self-heal: a stalled stream would otherwise freeze peek data forever
     if (!s_dev->state->recovery_pending &&
         (prv_ms_since_last_fifo_read() >= prv_stall_threshold_ms())) {
@@ -946,12 +1108,13 @@ static int prv_peek(const struct pbl_accel *accel, struct pbl_accel_sample *data
       prv_queue_work(prv_stall_check_work_cb);
     }
 
-    prv_lis2dw12_drain_fifo();
+    (void)prv_lis2dw12_drain_fifo();
 
     if (!s_dev->state->last_sample_valid) {
-      return -EIO;
+      return -ENODATA;
     }
-    *data = s_dev->state->last_sample;
+    memcpy(raw, s_dev->state->last_sample, LIS2DW12_SAMPLE_SIZE_BYTES);
+    frame->timestamp_us = s_dev->state->last_sample_timestamp_us;
     return 0;
   }
 
@@ -1001,16 +1164,14 @@ static int prv_peek(const struct pbl_accel *accel, struct pbl_accel_sample *data
   }
 
   // Read sample
-  ret = prv_lis2dw12_read(LIS2DW12_OUT_X_L, raw, sizeof(raw));
+  ret = prv_lis2dw12_read(LIS2DW12_OUT_X_L, raw, LIS2DW12_SAMPLE_SIZE_BYTES);
   if (!ret) {
     PBL_LOG_ERR("Failed to read sample");
     err = -EIO;
     goto end;
   }
 
-  // Convert to mg and populate timestamp
-  prv_raw_to_mg(raw, data);
-  data->timestamp_us = prv_get_curr_system_time_us();
+  frame->timestamp_us = pbl_uptime_us();
 
 end:
   // Restore CTRL1 (back to previous state, e.g. power-down or shake ODR)
@@ -1019,15 +1180,15 @@ end:
   return err;
 }
 
-static int prv_set_shake_detection(const struct pbl_accel *accel, bool on) {
+static int prv_set_shake_detection(bool on) {
   bool ret;
 
   if (on && s_dev->int1.intc == nullptr) {
     return -ENOTSUP;
   }
 
-  // Configure ODR (use current interval, will be adjusted if < 12.5Hz)
-  ret = prv_configure_odr(s_dev->state->sampling_interval_us, on);
+  // Configure ODR (the requested interval, raised to 12.5Hz while detecting)
+  ret = prv_configure_odr(s_dev->state->req_interval_us, on);
   if (!ret) {
     PBL_LOG_ERR("Could not configure ODR");
     return -EIO;
@@ -1044,7 +1205,7 @@ static int prv_set_shake_detection(const struct pbl_accel *accel, bool on) {
   }
 
   // Configure INT1
-  ret = prv_configure_int1(on, s_dev->state->num_samples > 0U);
+  ret = prv_configure_int1(on, s_dev->state->fifo_on);
   if (!ret) {
     PBL_LOG_ERR("Could not configure INT1");
     return -EIO;
@@ -1060,66 +1221,250 @@ static int prv_set_shake_detection(const struct pbl_accel *accel, bool on) {
   return 0;
 }
 
-static int prv_set_shake_sensitivity_high(const struct pbl_accel *accel, bool sensitivity_high) {
-  bool ret;
-  uint8_t val;
+static int prv_set_shake_threshold(int32_t *mm_s2) {
+  struct pbl_lis2dw12_state *state = s_dev->state;
+  const int32_t req = PBL_MAX(*mm_s2, 0);
+  int ret;
 
-  val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_THS_WK_THS_MASK, sensitivity_high
-                                                             ? CONFIG_ACCEL_LIS2DW12_WK_THS_MIN
-                                                             : s_dev->state->wk_ths_curr);
-  ret = prv_lis2dw12_write(LIS2DW12_WAKE_UP_THS, &val, 1);
-  if (!ret) {
-    PBL_LOG_ERR("Could not write WAKE_UP_THS register");
-    return -EIO;
+  ret = prv_write_wk_ths(req, state->range);
+  if (ret != 0) {
+    return ret;
   }
 
-  PBL_LOG_DBG("Configured shake sensitivity to %s", sensitivity_high ? "high" : "normal");
+  state->wk_ths_mm_s2 = req;
+  *mm_s2 = prv_wk_ths_mm_s2(state->wk_ths_curr, state->range);
+
+  PBL_LOG_DBG("Configured shake threshold to %" PRId32 " mm/s2 (%" PRIu8 ")", *mm_s2,
+              state->wk_ths_curr);
 
   return 0;
 }
 
-static int prv_set_shake_sensitivity_percent(const struct pbl_accel *accel, uint8_t percent) {
-  bool ret;
-  uint8_t val;
-  uint8_t raw;
+static int32_t prv_applied_latency(void) {
+  const struct pbl_lis2dw12_state *state = s_dev->state;
 
-  // Reverse mapping: 0 = min sensitivity (MAX threshold), 100 = max sensitivity (MIN threshold)
-  // [0, 100] -> [wk_ths_max, wk_ths_min]
-  raw = CONFIG_ACCEL_LIS2DW12_WK_THS_MAX -
-        (percent * (CONFIG_ACCEL_LIS2DW12_WK_THS_MAX - CONFIG_ACCEL_LIS2DW12_WK_THS_MIN)) / 100U;
-
-  val = PBL_FIELD_PREP(LIS2DW12_WAKE_UP_THS_WK_THS_MASK, raw);
-  ret = prv_lis2dw12_write(LIS2DW12_WAKE_UP_THS, &val, 1);
-  if (!ret) {
-    PBL_LOG_ERR("Could not write WAKE_UP_THS register");
-    return -EIO;
+  // Nothing is applied until a sampling frequency is set
+  if (state->latency_us < 0 || state->req_interval_us == 0U) {
+    return state->latency_us;
   }
 
-  s_dev->state->wk_ths_curr = raw;
+  return (int32_t)(state->num_samples * state->sampling_interval_us);
+}
 
-  PBL_LOG_DBG("Configured shake sensitivity to %" PRIu8 " (%" PRIu8 ")", percent, raw);
+static int prv_set_latency(int32_t *latency_us) {
+  struct pbl_lis2dw12_state *state = s_dev->state;
+  uint8_t frames;
+  bool stream;
+  int ret;
+
+  if (*latency_us >= 0 && s_dev->int1.intc == nullptr) {
+    return -ENOTSUP;
+  }
+
+  state->latency_us = (*latency_us < 0) ? PBL_SENSOR_LATENCY_NONE : *latency_us;
+  frames = prv_latency_frames();
+  stream = frames > 0U && state->req_interval_us > 0U;
+
+  if (frames != state->num_samples || stream != state->fifo_on) {
+    ret = prv_set_num_samples(frames);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  *latency_us = prv_applied_latency();
 
   return 0;
 }
 
-static int prv_set_rotated(const struct pbl_accel *accel, bool rotated) {
-  s_dev->state->rotated = rotated;
-  PBL_LOG_DBG("Set rotated state to %s", rotated ? "true" : "false");
+static int prv_set_range(int32_t *mm_s2) {
+  struct pbl_lis2dw12_state *state = s_dev->state;
+  const bool was_streaming = state->fifo_on;
+  const uint8_t old = state->range;
+  uint8_t range = 0U;
+  int ret;
+
+  while (range < PBL_ARRAY_SIZE(s_ranges_mm_s2) - 1U && s_ranges_mm_s2[range] < *mm_s2) {
+    range++;
+  }
+
+  if (range != old) {
+    // Report what was measured at the old range, and queue no more of it
+    if (was_streaming) {
+      prv_configure_int1(false, false);
+      (void)prv_lis2dw12_drain_fifo();
+      if (!prv_lis2dw12_bypass_fifo()) {
+        return -EIO;
+      }
+    }
+
+    // The threshold register is rewritten on the side keeping it from dropping in between
+    if (range < old) {
+      ret = prv_write_wk_ths(state->wk_ths_mm_s2, range);
+      if (ret != 0) {
+        return ret;
+      }
+    }
+
+    if (!prv_write_range(range)) {
+      return -EIO;
+    }
+    state->range = range;
+    state->last_sample_valid = false;
+
+    if (range > old) {
+      ret = prv_write_wk_ths(state->wk_ths_mm_s2, range);
+      if (ret != 0) {
+        return ret;
+      }
+    }
+
+    if (was_streaming) {
+      ret = prv_set_num_samples(state->num_samples);
+      if (ret != 0) {
+        return ret;
+      }
+    }
+
+    PBL_LOG_DBG("Set range to %" PRIu16 " mg", s_range_mg[range]);
+  }
+
+  *mm_s2 = s_ranges_mm_s2[state->range];
 
   return 0;
 }
 
-const struct pbl_accel_ops pbl_lis2dw12_ops = {
+static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  uint32_t actual_us;
+  int ret;
+
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      if (*val < 0) {
+        return -EINVAL;
+      }
+      ret = prv_set_sampling_interval(pbl_sensor_mhz_to_us(*val), &actual_us);
+      if (ret == 0) {
+        *val = pbl_sensor_us_to_mhz(actual_us);
+      }
+      return ret;
+    case PBL_SENSOR_ATTR_REPORT_LATENCY:
+      return prv_set_latency(val);
+    case PBL_SENSOR_ATTR_RANGE:
+      return prv_set_range(val);
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      *val = (s_dev->state->req_interval_us > 0U)
+                 ? pbl_sensor_us_to_mhz(s_dev->state->sampling_interval_us)
+                 : 0;
+      return 0;
+    case PBL_SENSOR_ATTR_REPORT_LATENCY:
+      *val = prv_applied_latency();
+      return 0;
+    case PBL_SENSOR_ATTR_BATCH_MAX:
+      *val = LIS2DW12_FIFO_SIZE;
+      return 0;
+    case PBL_SENSOR_ATTR_RANGE:
+      *val = s_ranges_mm_s2[s_dev->state->range];
+      return 0;
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                              enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      *avail = (struct pbl_sensor_attr_avail){
+        .kind = PBL_SENSOR_AVAIL_LIST,
+        .num = PBL_ARRAY_SIZE(s_freqs_mhz),
+        .vals = s_freqs_mhz,
+      };
+      return 0;
+    case PBL_SENSOR_ATTR_RANGE:
+      *avail = (struct pbl_sensor_attr_avail){
+        .kind = PBL_SENSOR_AVAIL_LIST,
+        .num = PBL_ARRAY_SIZE(s_ranges_mm_s2),
+        .vals = s_ranges_mm_s2,
+      };
+      return 0;
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_flush(const struct pbl_sensor *sensor) {
+  if (s_dev->state->fifo_on) {
+    (void)prv_lis2dw12_drain_fifo();
+  }
+
+  return 0;
+}
+
+static int prv_set_event(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                         bool on) {
+  if (type != PBL_SENSOR_EVENT_SHAKE) {
+    return -ENOTSUP;
+  }
+
+  return prv_set_shake_detection(on);
+}
+
+static int prv_event_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                              enum pbl_sensor_event_attr attr, int32_t *val) {
+  if (type != PBL_SENSOR_EVENT_SHAKE || attr != PBL_SENSOR_EVENT_ATTR_THRESHOLD) {
+    return -ENOTSUP;
+  }
+
+  return prv_set_shake_threshold(val);
+}
+
+static int prv_event_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                              enum pbl_sensor_event_attr attr, int32_t *val) {
+  if (type != PBL_SENSOR_EVENT_SHAKE || attr != PBL_SENSOR_EVENT_ATTR_THRESHOLD) {
+    return -ENOTSUP;
+  }
+
+  *val = prv_wk_ths_mm_s2(s_dev->state->wk_ths_curr, s_dev->state->range);
+
+  return 0;
+}
+
+static void prv_buf_ready(const struct pbl_sensor *sensor) {
+  if (s_dev->state->recovery_deferred) {
+    prv_lis2dw12_recover_run();
+    return;
+  }
+
+  if (s_dev->state->drain_pending && s_dev->state->fifo_on) {
+    (void)prv_lis2dw12_drain_fifo();
+  }
+
+  if (pbl_gpio_get(&s_dev->int1_in)) {
+    prv_lis2dw12_int1_work_handler();
+  }
+}
+
+const struct pbl_sensor_ops pbl_lis2dw12_ops = {
   .init = prv_init,
-  .set_rotated = prv_set_rotated,
-  .set_sampling_interval = prv_set_sampling_interval,
-  .get_sampling_interval = prv_get_sampling_interval,
-  .set_num_samples = prv_set_num_samples,
-  .get_max_num_samples = prv_get_max_num_samples,
-  .peek = prv_peek,
-  .set_shake_detection = prv_set_shake_detection,
-  .set_shake_sensitivity_high = prv_set_shake_sensitivity_high,
-  .set_shake_sensitivity_percent = prv_set_shake_sensitivity_percent,
+  .read = prv_read,
+  .attr_set = prv_attr_set,
+  .attr_get = prv_attr_get,
+  .set_event = prv_set_event,
+  .event_attr_set = prv_event_attr_set,
+  .event_attr_get = prv_event_attr_get,
+  .attr_get_avail = prv_attr_get_avail,
+  .flush = prv_flush,
+  .buf_ready = prv_buf_ready,
 };
 
 #include PBL_DT_INSTANCES(st_lis2dw12)

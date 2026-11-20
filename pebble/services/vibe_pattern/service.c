@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/sensor.h>
 #include <pbl/drivers/vibe.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
@@ -32,11 +32,19 @@ typedef struct {
   uint64_t time_end;
 } VibeHistory;
 
+#define END_NOT_SET       0
+#define HISTORY_CLEAR_ALL 0
+
 // The maximum history we need to keep is based on the maximum time between accel samples (the
 // lowest sampling rate) in milliseconds and the maximum number of accel samples per update.
-#define MAX_HISTORY_MS (pbl_accel_get_max_num_samples(ACCEL) * 1000 / ACCEL_MINIMUM_SAMPLING_RATE)
-#define END_NOT_SET    0
-#define HISTORY_CLEAR_ALL 0
+// Takes the accelerometer lock, so it must not be called with the history mutex held.
+static uint32_t prv_max_history_ms(void) {
+  int32_t val = 0;
+
+  (void)pbl_sensor_attr_get(ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_BATCH_MAX, &val);
+
+  return (uint32_t)val * 1000 / ACCEL_MINIMUM_SAMPLING_RATE;
+}
 
 static PBL_MUTEX_DEFINE(s_vibe_history_mutex);
 static VibeHistory *s_vibe_history = nullptr;
@@ -91,6 +99,8 @@ PBL_SYSCALL(void, sys_vibe_history_stop_collecting) {
 }
 
 static void prv_vibe_history_start_event(void) {
+  const uint32_t max_history_ms = prv_max_history_ms();
+
   pbl_mutex_lock(&s_vibe_history_mutex, PBL_FOREVER);
   if (!s_vibe_history_enabled) {
     pbl_mutex_unlock(&s_vibe_history_mutex);
@@ -111,7 +121,7 @@ static void prv_vibe_history_start_event(void) {
   } else {
     list_append((ListNode *)s_vibe_history, (ListNode *)vibe);
   }
-  prv_vibe_history_clear(vibe->time_start - MAX_HISTORY_MS);
+  prv_vibe_history_clear(vibe->time_start - max_history_ms);
   pbl_mutex_unlock(&s_vibe_history_mutex);
 }
 

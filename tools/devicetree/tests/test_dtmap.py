@@ -3464,7 +3464,7 @@ def test_bad_roles_files_are_rejected(tmp_path, text, message):
 
 def test_roles_of_the_classes():
     roles = dtmap.load_roles(dtmap.load_classes(REPO))
-    assert roles["accel"][1] == "ACCEL"
+    assert roles["accel"][1] == "SENSOR_ACCEL"
     assert roles["console_uart"][1] is None
 
 

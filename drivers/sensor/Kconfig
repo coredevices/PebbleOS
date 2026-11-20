@@ -26,11 +26,20 @@ module = DRIVER_SENSOR
 module-str = Sensor
 source "subsys/logging/Kconfig.template.log_level"
 
+rsource "accel/Kconfig"
+rsource "imu/Kconfig"
 rsource "magnetometer/Kconfig"
 rsource "pressure/Kconfig"
 rsource "temperature/Kconfig"
 
 endif # SENSOR
+
+config SENSOR_ACCEL
+    bool "Accelerometer"
+    select SENSOR
+    help
+      The board's accelerometer, its accel role, reached as ACCEL.
+      Builds fail on boards without one.
 
 config SENSOR_MAG
     bool "Magnetometer"

@@ -6,6 +6,7 @@ type: struct pbl_sensor
 include: pbl/drivers/sensor.h
 driver-include: pbl/drivers/sensor/driver.h
 roles:
+  accel: SENSOR_ACCEL
   die_temp: SENSOR_TEMP
   mag: SENSOR_MAG
   pressure: SENSOR_PRESSURE
