@@ -3,9 +3,9 @@
 
 config SERVICE_ECOMPASS
     bool "E-compass"
-    default y if MAG
+    default y if SENSOR_MAG
     help
-      Electronic compass service. Requires a magnetometer driver (CONFIG_MAG).
+      Electronic compass service. Requires a magnetometer driver (CONFIG_SENSOR_MAG).
 
 if SERVICE_ECOMPASS
 

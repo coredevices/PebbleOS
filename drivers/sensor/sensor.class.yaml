@@ -7,4 +7,5 @@ include: pbl/drivers/sensor.h
 driver-include: pbl/drivers/sensor/driver.h
 roles:
   die_temp: SENSOR_TEMP
+  mag: SENSOR_MAG
   pressure: SENSOR_PRESSURE

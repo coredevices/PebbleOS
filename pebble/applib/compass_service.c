@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#ifndef CONFIG_MAG
+#ifndef CONFIG_SENSOR_MAG
 #error "Use pebble/applib/compass_service_stub.c instead if we don't have a magnetometer"
 #endif
 

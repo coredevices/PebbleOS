@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Magnetometers"
+
+rsource "Kconfig.mmc5603nj"
+rsource "Kconfig.sim"
+
+module = DRIVER_SENSOR_MAG
+module-str = Magnetometers
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

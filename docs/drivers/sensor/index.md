@@ -183,6 +183,7 @@ them or not:
 
 | Role | Symbol | Kconfig | Drivers |
 | --- | --- | --- | --- |
+| `mag` | `MAG` | `CONFIG_SENSOR_MAG` | `magnetometer/` |
 | `die_temp` | `DIE_TEMP` | `CONFIG_SENSOR_TEMP` | `temperature/` |
 | `pressure` | `PRESSURE` | `CONFIG_SENSOR_PRESSURE` | `pressure/` |
 

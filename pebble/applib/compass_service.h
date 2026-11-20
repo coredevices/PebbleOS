@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include <pbl/drivers/mag.h>
-
 #include <pebble/services/ecompass.h>
 
 //! @addtogroup Foundation
