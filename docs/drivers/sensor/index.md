@@ -172,6 +172,20 @@ mm/s² for a shake. The driver reports events from any context with
 modifier in its own frame; the class remaps them to the device frame and
 calls the listener from the same work queue as for batches.
 
+## Roles
+
+The board's sensors are reached through roles. An application enables
+the Kconfig symbol of each role it uses, which fails the build on boards
+without that role and enables the sensor class. `CONFIG_SENSOR` builds
+the drivers of every sensor the board's devicetree enables, in a menu
+and a directory under `drivers/sensor/` per type, whether a role uses
+them or not:
+
+| Role | Symbol | Kconfig | Drivers |
+| --- | --- | --- | --- |
+| `die_temp` | `DIE_TEMP` | `CONFIG_SENSOR_TEMP` | `temperature/` |
+| `pressure` | `PRESSURE` | `CONFIG_SENSOR_PRESSURE` | `pressure/` |
+
 ## Shell
 
 The `sensor` shell command, with `CONFIG_SENSOR_SHELL`, lists every sensor

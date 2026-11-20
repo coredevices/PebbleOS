@@ -8,8 +8,8 @@
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/notifications/notification_storage.h>
 
-#ifdef CONFIG_PRESSURE
-#include <pbl/drivers/pressure.h>
+#ifdef CONFIG_SENSOR_PRESSURE
+#include <pbl/drivers/sensor.h>
 #endif
 
 PBL_SYSCALL(bool, sys_alarm_get_next_enabled, (OUT, time_t *, timestamp_out)) {
@@ -33,8 +33,18 @@ PBL_SYSCALL(uint16_t, sys_notification_service_get_count) {
 }
 
 PBL_SYSCALL(int, sys_pressure_read, (OUT, uint32_t *, pa)) {
-#ifdef CONFIG_PRESSURE
-  return pbl_pressure_read(PRESSURE, pa);
+#ifdef CONFIG_SENSOR_PRESSURE
+  int32_t val;
+  int ret;
+
+  ret = pbl_sensor_read(PRESSURE, PBL_SENSOR_SPEC(PBL_SENSOR_PRESSURE), 1, &val, nullptr);
+  if (ret != 0) {
+    return ret;
+  }
+
+  *pa = (uint32_t)val;
+
+  return 0;
 #else
   return -ENODEV;
 #endif

@@ -2,24 +2,20 @@
 
 A temperature sensor reads a temperature, such as that of the die.
 
-Users include `include/pbl/drivers/temp.h`, where the sensor is opaque.
-Sensor drivers include `include/pbl/drivers/temp/driver.h`, which adds the
-sensor structure, its operations and the class state and initializer
-macros.
-
 | | |
 | --- | --- |
-| Directory | `drivers/temp` |
-| Headers | `pbl/drivers/temp.h`, `pbl/drivers/temp/driver.h` |
-| Kconfig | `CONFIG_TEMP`, enabled by the application |
-| Role | `TEMP` |
+| Directory | `drivers/sensor` |
+| Headers | `pbl/drivers/sensor.h`, `pbl/drivers/sensor/driver.h` |
+| Kconfig | `CONFIG_SENSOR_TEMP`, enabled by the application, selects `CONFIG_SENSOR` |
+| Role | `DIE_TEMP` |
 | Sample | {doc}`../samples/drivers/temp` |
-| API | {apidoc}`API reference <drivers_temp>` |
+| API | {apidoc}`API reference <drivers_sensor>` |
 
 ## Drivers
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| Nordic nRF5 | `nordic,nrf52832-temp` | `CONFIG_TEMP_NRF5` |
-| SiFli SF32LB | `sifli,sf32lb52-tsen` | `CONFIG_TEMP_SF32LB` |
-| Simulator | — | `CONFIG_TEMP_SIM` |
+| Nordic nRF5 | `nordic,nrf52832-temp` | `CONFIG_SENSOR_TEMP_NRF5` |
+| SiFli SF32LB | `sifli,sf32lb52-tsen` | `CONFIG_SENSOR_TEMP_SF32LB` |
+| STM32H7 ADC | `st,stm32h7-adc` | `CONFIG_SENSOR_TEMP_STM32H7_ADC` |
+| Simulator | — | `CONFIG_SENSOR_TEMP_SIM` |

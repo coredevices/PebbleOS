@@ -337,12 +337,12 @@ class header, as `SPEAKER`:
 | `accel` | `accel` | `ACCEL` |
 | `mag` | `mag` | `MAG` |
 | `als` | `als` | `ALS` |
-| `pressure` | `pressure` | `PRESSURE` |
+| `pressure` | `sensor` | `SENSOR_PRESSURE` |
 | `touch` | `touch` | `TOUCH` |
 | `vibe` | `vibe` | `VIBE` |
 | `mic` | `audio` | `MIC` |
 | `speaker` | `audio` | `SPEAKER` |
-| `die_temp` | `temp` | `TEMP` |
+| `die_temp` | `sensor` | `SENSOR_TEMP` |
 | `rng` | `rng` | `RNG` |
 | `rtc` | `rtc` | `RTC` |
 | `watchdog` | `watchdog` | `WATCHDOG` |

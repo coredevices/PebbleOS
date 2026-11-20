@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Pressure sensors"
+
+rsource "Kconfig.bmp390"
+
+module = DRIVER_SENSOR_PRESSURE
+module-str = Pressure sensors
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

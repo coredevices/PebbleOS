@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 compatible: sifli,sf32lb52-tsen
-config: TEMP_SF32LB
-class: temp
+config: SENSOR_TEMP_SF32LB
+class: sensor
 define: PBL_TEMP_SF32LB_DEFINE
 args:
   - name: true
