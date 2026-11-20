@@ -215,6 +215,16 @@ uint64_t timekeeping_idle_end(void) {
   return now_us;
 }
 
+uint64_t pbl_uptime_us(void) {
+  uint64_t us;
+
+  unsigned int key = arch_irq_lock();
+  us = prv_uptime_us();
+  arch_irq_unlock(key);
+
+  return us;
+}
+
 uint64_t pbl_realtime_ms(void) {
   int64_t us;
 
