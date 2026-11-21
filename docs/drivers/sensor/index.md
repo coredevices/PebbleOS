@@ -103,6 +103,10 @@ it like any other frame.
 
 ## Streaming
 
+A sensor has a single listener. Firmware services share sensors through the
+[sensing subsystem](../../subsystems/sensing.md), which is that listener and
+arbitrates the attributes below between its clients.
+
 A sensor streams while it has a sampling frequency and a report latency.
 Its consumer registers a listener with `pbl_sensor_set_listener()`, which
 returns `-EBUSY` while the sensor has another, and sets both attributes

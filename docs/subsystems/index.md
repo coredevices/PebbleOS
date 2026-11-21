@@ -21,6 +21,7 @@ logging.md
 pp/index.md
 profiler.md
 rtt.md
+sensing.md
 shell.md
 console.md
 task_watchdog.md
