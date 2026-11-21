@@ -7,10 +7,11 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/sensing/sensing.h>
 #include <pbl/util/trig.h>
 
-#include <applib/accel_service.h>
 #include <applib/compass_service.h>
+#include <pebble/services/accel_manager_types.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 #include <syscall/syscall.h>
@@ -25,8 +26,12 @@ PBL_LOG_MODULE_DEFINE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);
 #define ECOMPASS_CALIBRATION_FAST_MINUTES 2
 #endif
 
-#define ECOMPASS_SAMPLING_FREQUENCY_MHZ       5000
-#define ECOMPASS_CALIB_SAMPLING_FREQUENCY_MHZ 20000
+#define ECOMPASS_SAMPLING_FREQ_MHZ       5000U
+#define ECOMPASS_CALIB_SAMPLING_FREQ_MHZ 20000U
+
+// Tilt compensation input: accelerometer at 25 Hz, filtered 5 samples at a time
+#define ECOMPASS_ACCEL_FREQ_MHZ 25000U
+#define ECOMPASS_ACCEL_BATCH    5U
 
 #define VALID_CORR_MARKER       0x5644
 #define BITS_PER_CORRECTION_VAL 16
@@ -70,9 +75,11 @@ static uint8_t s_compass_subscribers_count = 0;
 static bool s_compass_subscribers[NumPebbleTask] = {};
 
 //////////////////////////////////////////////////////////////////////////////////
-// Accel service state variables
+// Sensor clients
 
-static AccelServiceState *s_accel_session = nullptr;
+static struct pbl_sensing_client s_mag_client;
+static struct pbl_sensing_client s_accel_client;
+
 static bool s_charger_plugged = false;
 static AccelRawData s_accel_data = {};
 
@@ -148,17 +155,13 @@ static void prv_calibration_time_expired_cb(struct pbl_work *work) {
       "Calibration time expired, complete, or app exit, "
       "dropping back to low frequency");
 
-  if (pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                          &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ}) != 0) {
-    PBL_LOG_WRN("Could not drop back to low frequency");
-  }
+  pbl_sensing_client_set_frequency(&s_mag_client, ECOMPASS_SAMPLING_FREQ_MHZ);
 
   s_high_freq_calib_active = false;
   pbl_wallclock_work_stop(&s_cb_info);
 }
 
-static void prv_accel_for_compass_handler(AccelRawData *d, uint32_t num_samples,
-                                          uint64_t timestamp) {
+static void prv_accel_for_compass_handler(const AccelRawData *d, uint32_t num_samples) {
   int32_t x = 0, y = 0, z = 0;
 
   // 1st order butterworth filter with a cutoff freq of 0.02Fs
@@ -199,11 +202,8 @@ static void prv_compass_data_service_stop(PebbleTask task) {
         prv_calibration_time_expired_cb(nullptr);
         s_calib_run = false;
       }
-      accel_session_data_unsubscribe(s_accel_session);
-      accel_session_delete(s_accel_session);
-      s_accel_session = nullptr;
-      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                                &(int32_t){0});
+      pbl_sensing_client_remove(&s_accel_client);
+      pbl_sensing_client_remove(&s_mag_client);
     }
   }
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
@@ -214,14 +214,13 @@ static void prv_compass_data_service_start(PebbleTask task) {
   s_compass_subscribers[task] = true;
   if (++s_compass_subscribers_count == 1) {
     // If this is the first subscriber to the compass service, start sampling
-    PBL_ASSERTN(s_accel_session == nullptr);
-
-    s_accel_session = accel_session_create();
-    accel_session_raw_data_subscribe(s_accel_session, ACCEL_SAMPLING_25HZ, 5,
-                                     prv_accel_for_compass_handler);
-
-    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                              &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ});
+    s_mag_client.frequency_mhz = ECOMPASS_SAMPLING_FREQ_MHZ;
+    if (pbl_sensing_client_add(&s_mag_client) == 0) {
+      pbl_sensing_arm(&s_mag_client, 1U);
+    }
+    if (pbl_sensing_client_add(&s_accel_client) == 0) {
+      pbl_sensing_arm(&s_accel_client, ECOMPASS_ACCEL_BATCH);
+    }
   }
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
 }
@@ -232,40 +231,80 @@ void ecompass_set_rotated(bool rotated) {
   pbl_mutex_unlock(&s_mag_mutex);
 }
 
-static void prv_mag_batch_cb(const struct pbl_sensor *sensor, const struct pbl_sensor_batch *batch,
-                             void *user_data) {
-  int32_t nt[3];
+static struct pbl_work s_event_work;
 
-  const uint16_t num_frames = pbl_sensor_num_frames(batch, PBL_SENSOR_MAGN);
+static void prv_post_event_work(struct pbl_work *work) {
   PebbleEvent e = {
     .type = PEBBLE_ECOMPASS_SERVICE_EVENT,
   };
-
-  if (num_frames == 0U || pbl_sensor_decode(sensor, batch, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
-                                            1000000000U, num_frames - 1U, 1U, nt) < 0) {
-    return;
-  }
-
-  pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
-  if (s_rotated) {
-    nt[0] = -nt[0];
-    nt[1] = -nt[1];
-  }
-
-  s_mag_sample = (MagData){
-    .x = (int16_t)(nt[0] / 100),
-    .y = (int16_t)(nt[1] / 100),
-    .z = (int16_t)(nt[2] / 100),
-  };
-  pbl_mutex_unlock(&s_mag_mutex);
-
-  // event_put() may block on KernelMain, which takes s_mag_mutex: post without it
   event_put(&e);
 }
 
-static const struct pbl_sensor_listener s_mag_listener = {
-  .batch = prv_mag_batch_cb,
-};
+static bool prv_mag_notify(struct pbl_sensing_client *client) {
+  int32_t nt[3];
+  bool got = false;
+
+  while (pbl_sensing_read(client, nt, 1U, nullptr) == 1U) {
+    got = true;
+  }
+
+  if (got) {
+    pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
+    if (s_rotated) {
+      nt[0] = -nt[0];
+      nt[1] = -nt[1];
+    }
+
+    s_mag_sample = (MagData){
+      .x = (int16_t)(nt[0] / 100),
+      .y = (int16_t)(nt[1] / 100),
+      .z = (int16_t)(nt[2] / 100),
+    };
+    pbl_mutex_unlock(&s_mag_mutex);
+
+    // event_put() may block, which sensing callbacks must not
+    (void)pbl_work_submit(&pbl_sys_workq_high, &s_event_work);
+  }
+
+  pbl_sensing_arm(client, 1U);
+
+  return true;
+}
+
+// mm/s2 to mg, 1 mg being 9806.65 um/s2 = 196133 / 20
+static int16_t prv_mg(int32_t mms2) {
+  int64_t n = (int64_t)mms2 * 20000;
+
+  return (int16_t)((n + (n < 0 ? -98066 : 98066)) / 196133);
+}
+
+static bool prv_accel_notify(struct pbl_sensing_client *client) {
+  int32_t mms2[ECOMPASS_ACCEL_BATCH][3];
+  AccelRawData d[ECOMPASS_ACCEL_BATCH];
+  uint16_t n;
+  bool rotated;
+
+  pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
+  rotated = s_rotated;
+  pbl_mutex_unlock(&s_mag_mutex);
+
+  while ((n = pbl_sensing_read(client, &mms2[0][0], ECOMPASS_ACCEL_BATCH, nullptr)) > 0U) {
+    for (uint16_t i = 0U; i < n; i++) {
+      int16_t sign = rotated ? -1 : 1;
+
+      d[i] = (AccelRawData){
+        .x = (int16_t)(sign * prv_mg(mms2[i][0])),
+        .y = (int16_t)(sign * prv_mg(mms2[i][1])),
+        .z = prv_mg(mms2[i][2]),
+      };
+    }
+    prv_accel_for_compass_handler(d, n);
+  }
+
+  pbl_sensing_arm(client, ECOMPASS_ACCEL_BATCH);
+
+  return true;
+}
 
 //////////////////////////////////////////////////////////////////////////////////
 // Public API
@@ -287,10 +326,23 @@ void ecompass_handle_battery_state_change_event(PreciseBatteryChargeState new_st
 void ecompass_service_init(void) {
   s_service_init = true;
   pbl_wallclock_work_init(&s_cb_info, prv_calibration_time_expired_cb);
+  pbl_work_init(&s_event_work, prv_post_event_work);
 
-  int ret = pbl_sensor_set_listener(MAG, &s_mag_listener);
-  PBL_ASSERTN(ret == 0);
-  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_REPORT_LATENCY, &(int32_t){0});
+  s_mag_client = (struct pbl_sensing_client){
+    .sensor = MAG,
+    .type = PBL_SENSOR_MAGN,
+    .scale = 1000000000U,
+    .batch = 1U,
+    .notify = prv_mag_notify,
+  };
+  s_accel_client = (struct pbl_sensing_client){
+    .sensor = ACCEL,
+    .type = PBL_SENSOR_ACCEL,
+    .scale = 1000U,
+    .frequency_mhz = ECOMPASS_ACCEL_FREQ_MHZ,
+    .batch = ECOMPASS_ACCEL_BATCH,
+    .notify = prv_accel_notify,
+  };
 
   event_service_init(PEBBLE_COMPASS_DATA_EVENT, &prv_compass_data_service_start,
                      &prv_compass_data_service_stop);
@@ -325,8 +377,7 @@ void ecompass_service_handle(void) {
     // for a short duration in order to finish calibration more quickly
     if (!s_calib_run) {
       ecomp_corr_reset();
-      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                                &(int32_t){ECOMPASS_CALIB_SAMPLING_FREQUENCY_MHZ});
+      pbl_sensing_client_set_frequency(&s_mag_client, ECOMPASS_CALIB_SAMPLING_FREQ_MHZ);
       pbl_wallclock_work_start(&pbl_sys_workq_high, &s_cb_info, 60,
                                ECOMPASS_CALIBRATION_FAST_MINUTES);
       s_calib_run = true;
