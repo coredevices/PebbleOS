@@ -149,6 +149,17 @@ declaration must be its replacement's, and the generator fails otherwise.
 Any other change, such as an argument added, takes a function of another
 name.
 
+Samsa, which runs apps in the native build, has a thunk for every slot.
+It declares a superseded entry as `<name>__pre<revision>` from the
+firmware's declaration of the function its `implName` names, which
+`pebble.auto.json` carries, with the firmware's spellings of app types
+replaced by those of `FIRMWARE_TYPES` in
+`pebble/tools/samsa/generate_thunks.py`. A type only that declaration
+takes, such as `AppGlanceSlice32`, has to be declared in its
+`LEGACY_DECLS`, and a firmware spelling of a type that `pebble.h` names
+otherwise in `FIRMWARE_TYPES`; the generator fails on a type it doesn't
+know.
+
 A function can be superseded again: each entry but the newest has the
 `supersededRevision` of the next one. The generator fails if no function
 of the same name is added at an entry's `supersededRevision`, if a
