@@ -47,6 +47,10 @@
 
 #include <stdio.h>
 
+// An SDK older than SDK_VERSION, or a toolchain from PATH, can bring a libc with a 32-bit time_t
+static_assert(sizeof(time_t) == 8,
+              "the firmware needs a 64-bit time_t: use the SDK version in SDK_VERSION");
+
 PBL_LOG_MODULE_DEFINE(service_clock, CONFIG_SERVICE_CLOCK_LOG_LEVEL);
 
 #define UNKNOWN_TIMEZONE_ID (-1)
@@ -298,6 +302,11 @@ static void prv_time_changed(void *data) {
 #endif
 }
 
+// Saturated, so that a jump of about a multiple of 2^32 s doesn't read as a small correction.
+static int prv_saturate_delta(time_t delta) {
+  return (int)PBL_CLAMP(delta, -(time_t)INT32_MAX, (time_t)INT32_MAX);
+}
+
 static void prv_put_time_change(int utc_time_delta, int gmt_offset_delta, bool dst_changed) {
   main_work_call_copy(prv_time_changed,
                       &(struct prv_time_change){
@@ -386,8 +395,8 @@ PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInf
 
   PBL_ANALYTICS_SET_SIGNED(utc_offset_s, new_gmt_offset);
 
-  prv_put_time_change((int32_t)(new_utc_time - orig_utc_time), new_gmt_offset - orig_gmt_offset,
-                      false);
+  prv_put_time_change(prv_saturate_delta(new_utc_time - orig_utc_time),
+                      new_gmt_offset - orig_gmt_offset, false);
 }
 
 static void prv_handle_set_utc_and_timezone_msg(TimezoneCBData *tz_data) {

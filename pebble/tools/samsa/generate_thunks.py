@@ -64,16 +64,14 @@ UNSIGNED_KINDS = {
     TK.ULONGLONG,
 }
 # Typedefs that are 32 bits for the app but may be wider on the host, which
-# host code declares by the same name. samsa_time_t keeps the name of an
-# app's time_t through the SDK's spelling of it.
+# host code declares by the same name. An app's time_t is samsa_time_t, as
+# wide for the app as for the host.
 HOST_WIDE_TYPEDEFS = {
-    "samsa_time_t",
     "size_t",
     "ssize_t",
     "ptrdiff_t",
     "intptr_t",
     "uintptr_t",
-    "time_t",
     "off_t",
 }
 
@@ -968,6 +966,9 @@ def main():
 
     parse_c_decl.load_library()
     defines = pebble_platforms[args.platform]["DEFINES"]
+    # Apps on frozen platforms keep a 32-bit time_t.
+    frozen = "FROZEN_AT_REVISION" in pebble_platforms[args.platform]
+    app_time_t = "long" if frozen else "long long"
     cflags = [
         "-x",
         "c",
@@ -976,6 +977,8 @@ def main():
         "-mfloat-abi=soft",
         "-fshort-enums",
         "-D_TIME_H_",
+        "-D_TIME_T_DECLARED",
+        "-D__time_t_defined",
         "-Dtime_t=samsa_time_t",
         "-include",
         os.path.join(args.sdk_include, "samsa_prelude.h"),
@@ -985,12 +988,12 @@ def main():
     cflags += [f"-D{d}" for d in defines]
     for inc in toolchain_includes():
         cflags += ["-isystem", inc]
-    # Headers an app build generates, and the app's time_t, with the 32-bit one
-    # of apps built before it widened.
+    # Headers an app build generates, and the app's time_t, defined like the
+    # app build does, with the 32-bit one of apps built before it widened.
     unsaved = [
         (
             os.path.join(args.sdk_include, "samsa_prelude.h"),
-            "typedef long samsa_time_t;\ntypedef int samsa_time32_t;\n",
+            f"typedef {app_time_t} samsa_time_t;\ntypedef int samsa_time32_t;\n",
         ),
         (os.path.join(args.sdk_include, "message_keys.auto.h"), ""),
         (os.path.join(args.sdk_include, "src", "resource_ids.auto.h"), ""),
@@ -1081,7 +1084,7 @@ def main():
         '#include "all_sdk_headers.h"',
         '#include "samsa_runtime.h"',
         "",
-        "typedef pbl_time32_t samsa_time_t;",
+        f"typedef {'pbl_time32_t' if frozen else 'time_t'} samsa_time_t;",
         "typedef pbl_time32_t samsa_time32_t;",
         "",
         '#pragma GCC diagnostic ignored "-Wunused-variable"',
