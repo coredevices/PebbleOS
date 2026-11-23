@@ -1,10 +1,10 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-// App ABI versions of time syscalls apps call directly.
+// 32-bit versions of time syscalls apps call directly.
 
-#include <pebble/applib/pbl_std/pbl_std.h>
-#include <pebble/services/clock.h>
+#include "app_time32.h"
+
 #include <pebble/syscalls.h>
 
 pbl_time32_t time_start_of_today_time32(void) {

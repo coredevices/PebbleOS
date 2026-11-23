@@ -7,6 +7,7 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 
+#include <applib/app_time32.h>
 #include <pbl_test.h>
 #include <pebble/applib/health_service_private.h>
 #include <pebble/services/activity/activity.h>
@@ -223,8 +224,7 @@ static HealthActivityCBData s_prv_activity_cb__args[100];
 static uint32_t s_prv_activity_cb__call_count;
 static uint32_t s_prv_activity_cb__false_at_call_no = UINT32_MAX;
 
-bool prv_activity_cb(HealthActivity activity, pbl_time32_t time_start, pbl_time32_t time_end,
-                     void *context) {
+bool prv_activity_cb(HealthActivity activity, time_t time_start, time_t time_end, void *context) {
   s_prv_activity_cb__args[s_prv_activity_cb__call_count] = (HealthActivityCBData){
     .activity = activity,
     .time_start = time_start,
@@ -1066,8 +1066,8 @@ PBL_TEST(health, get_minute_history_edge_case_args) {
   uint32_t written;
 
   // null pointer
-  pbl_time32_t time_start = now - 10 * 60 - 30;
-  pbl_time32_t time_end = now - 20;
+  time_t time_start = now - 10 * 60 - 30;
+  time_t time_end = now - 20;
   written =
       health_service_get_minute_history(nullptr, PBL_ARRAY_SIZE(data), &time_start, &time_end);
   pbl_test_assert_eq(0, written);
@@ -1081,7 +1081,7 @@ PBL_TEST(health, get_minute_history_edge_case_args) {
   pbl_test_assert_eq(0, written);
 
   // empty end before start
-  pbl_time32_t early_end = time_start - 20 * PBL_SEC_PER_MIN;
+  time_t early_end = time_start - 20 * PBL_SEC_PER_MIN;
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &early_end);
   pbl_test_assert_eq(0, written);
 
@@ -1115,8 +1115,8 @@ PBL_TEST(health, get_minute_history) {
   };
 
   // pass time that's not exactly on a boundary
-  pbl_time32_t time_start = now - 10 * PBL_SEC_PER_MIN - 30;
-  pbl_time32_t time_end = now - 20;
+  time_t time_start = now - 10 * PBL_SEC_PER_MIN - 30;
+  time_t time_end = now - 20;
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
   pbl_test_assert_eq(3, written);
   pbl_test_assert_eq(now - 10 * PBL_SEC_PER_MIN, time_start);
@@ -1139,8 +1139,8 @@ PBL_TEST(health, get_minute_history_respects_time_end) {
   HealthMinuteData data[5] = {};
 
   // pass time that's not exactly on a boundary
-  pbl_time32_t time_start;
-  pbl_time32_t time_end;
+  time_t time_start;
+  time_t time_end;
 
   ////////////
   // start time on boundary
@@ -1189,6 +1189,19 @@ PBL_TEST(health, get_minute_history_respects_time_end) {
   time_end = time_start;
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
   pbl_test_assert_eq(1, s_sys_activity_get_minute_history_values.in[0].num_records);
+
+  // a far future or "never" time_end asks for all records
+  const time_t far_ends[] = {
+    time_on_boundary + (time_t)UINT32_MAX * PBL_SEC_PER_MIN + 30, INT64_MAX
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(far_ends); i++) {
+    s_sys_activity_get_minute_history_values.stage = 0;
+    time_start = time_on_boundary;
+    time_end = far_ends[i];
+    health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
+    pbl_test_assert_eq(PBL_ARRAY_SIZE(data),
+                       s_sys_activity_get_minute_history_values.in[0].num_records);
+  }
 }
 
 PBL_TEST(health, get_yesterdays_sleep_activity) {
@@ -1858,4 +1871,82 @@ PBL_TEST(health, no_permission_gets_no_event) {
   prv_health_event_handler(nullptr, nullptr);
   pbl_test_assert_eq(s_movement_update_count, 0);
   pbl_test_assert_eq(s_significant_update_count, 0);
+}
+
+static uint32_t s_prv_activity_cb32__call_count;
+static pbl_time32_t s_prv_activity_cb32__start;
+static pbl_time32_t s_prv_activity_cb32__end;
+
+static bool prv_activity_cb32(HealthActivity activity, pbl_time32_t time_start,
+                              pbl_time32_t time_end, void *context) {
+  s_prv_activity_cb32__call_count++;
+  s_prv_activity_cb32__start = time_start;
+  s_prv_activity_cb32__end = time_end;
+  return true;
+}
+
+PBL_TEST(health, activities_iterate_time32) {
+  const time_t now = pbl_realtime();
+  s_sys_activity_get_sessions_values.out.result = true;
+  s_sys_activity_get_sessions_values.out.num_sessions = 1;
+  s_sys_activity_get_sessions_values.out.sessions[0] = (ActivitySession){
+    .type = ActivitySessionType_Walk,
+    .start_utc = now - 30 * PBL_SEC_PER_MIN,
+    .length_min = 20,
+  };
+
+  health_service_activities_iterate_time32(
+      HealthActivityMaskAll, pbl_time_to_time32(now - 100 * PBL_SEC_PER_MIN),
+      pbl_time_to_time32(now), HealthIterationDirectionPast, prv_activity_cb32, nullptr);
+  pbl_test_assert_eq(s_prv_activity_cb32__call_count, 1);
+  pbl_test_assert_eq(s_prv_activity_cb32__start, now - 30 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_prv_activity_cb32__end, now - 10 * PBL_SEC_PER_MIN);
+
+  // The 64-bit callback sees the same session.
+  s_prv_activity_cb__call_count = 0;
+  health_service_activities_iterate(HealthActivityMaskAll, now - 100 * PBL_SEC_PER_MIN, now,
+                                    HealthIterationDirectionPast, prv_activity_cb, nullptr);
+  pbl_test_assert_eq(s_prv_activity_cb__call_count, 1);
+  pbl_test_assert(s_prv_activity_cb__args[0].time_start == now - 30 * PBL_SEC_PER_MIN);
+}
+
+PBL_TEST(health, get_minute_history_time32_writes_32_bits) {
+  const time_t now = pbl_realtime();
+  s_sys_activity_get_minute_history_values = (sys_activity_get_minute_history_values){
+    .out[0] = {
+      .num_records = 2,
+      .utc_start = now - 5 * PBL_SEC_PER_MIN,
+      .result = true,
+    },
+  };
+
+  HealthMinuteData data[5] = {};
+  struct {
+    pbl_time32_t start;
+    uint32_t guard_start;
+    pbl_time32_t end;
+    uint32_t guard_end;
+  } t = {
+    .start = pbl_time_to_time32(now - 6 * PBL_SEC_PER_MIN),
+    .guard_start = 0xdeadbeef,
+    .end = pbl_time_to_time32(now),
+    .guard_end = 0xdeadbeef,
+  };
+  const uint32_t written =
+      health_service_get_minute_history_time32(data, PBL_ARRAY_SIZE(data), &t.start, &t.end);
+  pbl_test_assert_eq(written, 2);
+  pbl_test_assert(s_sys_activity_get_minute_history_values.in[0].utc_start ==
+                  now - 6 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(t.start, now - 5 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(t.end, now - 3 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(t.guard_start, 0xdeadbeef);
+  pbl_test_assert_eq(t.guard_end, 0xdeadbeef);
+}
+
+PBL_TEST(health, sum_time32_matches_sum) {
+  const time_t now = pbl_realtime();
+  const time_t start = now - 2 * PBL_SEC_PER_HOUR;
+  pbl_test_assert_eq(health_service_sum_time32(HealthMetricStepCount, pbl_time_to_time32(start),
+                                               pbl_time_to_time32(now)),
+                     health_service_sum(HealthMetricStepCount, start, now));
 }
