@@ -64,8 +64,13 @@ def configure(conf):
 
     if (conf.env.SDK_VERSION_MAJOR == 5) and (conf.env.SDK_VERSION_MINOR > 19):
         pebble_cflags.append("-D_TIME_H_")
-        # Override time_t to be 32-bit for Pebble compatibility (newer toolchains default to 64-bit)
-        pebble_cflags.append("-Dtime_t=long")
+        # time_t has the width of the firmware's, whatever the C library's is: 32 bits on
+        # frozen platforms, 64 on the others.
+        pebble_cflags.extend(["-D_TIME_T_DECLARED", "-D__time_t_defined"])
+        if "FROZEN_AT_REVISION" in conf.env.PLATFORM:
+            pebble_cflags.append("-Dtime_t=long")
+        else:
+            pebble_cflags.append("-Dtime_t=__INT64_TYPE__")
     pebble_cflags.extend(c_warnings)
 
     pebble_linkflags = [

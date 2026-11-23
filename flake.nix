@@ -8,19 +8,19 @@
   outputs =
     { self, nixpkgs }:
     let
-      sdkVersion = "0.1.19";
+      sdkVersion = "0.1.20";
       sdkBundles = {
         aarch64-darwin = {
           osArch = "darwin-aarch64";
-          sha256 = "b0408e07c8e1a60193f6a32cc2863c6a529b155d1ea098d14b263d412ec5fa4a";
+          sha256 = "b998a4bb5bc1f4450dba968ae0118e7f14466d1b6fc62a97725aeb7969e8b9e9";
         };
         aarch64-linux = {
           osArch = "linux-aarch64";
-          sha256 = "5bdaa595e2c7d60b0ff5ce76e5665213864db71295c650a15fd77ea54b7f6320";
+          sha256 = "bb0a43ad3750dd21150203041b4265e8c9e73979d5ced9b228f81b42392ae331";
         };
         x86_64-linux = {
           osArch = "linux-x86_64";
-          sha256 = "c07a011e9646a96e63d7341aabec9442dbed1e24cb3e9feabd3ecbad0fc130c1";
+          sha256 = "e8ba7d0e3fe29a00b4918b3fcdb7617921c46feeedd7bc721880fa9737f363b8";
         };
       };
       forSupportedSystems = nixpkgs.lib.genAttrs (builtins.attrNames sdkBundles);

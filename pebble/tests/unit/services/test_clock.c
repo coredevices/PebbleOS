@@ -336,6 +336,24 @@ PBL_TEST(clock, basic_no_timezone_set_time) {
   pbl_test_assert_eq(pbl_realtime(), jan1st_noon_2005);
 }
 
+PBL_TEST(clock, jump_of_2_pow_32_is_significant) {
+  fake_rtc_init(0, 1700000000);
+  tz_storage_clear();
+  clock_init();
+  prv_reset_time_changes();
+
+  // Same low 32 bits, plus 5 s: saturated, not a 5 s correction
+  time_t t = 1700000000LL + (1LL << 32) + 5;
+  prv_update_time_info_and_generate_event(&t, nullptr);
+  pbl_test_assert_eq(s_num_alarm_clock_changes, 1);
+  pbl_test_assert_eq(s_num_cron_corrections, 0);
+  pbl_test_assert_eq(s_cron_utc_time_delta, INT32_MAX);
+
+  t = 1700000000;
+  prv_update_time_info_and_generate_event(&t, nullptr);
+  pbl_test_assert_eq(s_cron_utc_time_delta, -INT32_MAX);
+}
+
 PBL_TEST(clock, basic_timezone_gmtoffset) {
   s_prefs_24h_style = false;
   fake_rtc_init(0, 0);

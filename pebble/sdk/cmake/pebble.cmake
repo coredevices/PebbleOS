@@ -90,7 +90,11 @@ function(_pebble_platform p)
   target_compile_definitions(pebble_${p} INTERFACE
     ${PEBBLE_${p}_DEFINES}
     $<IF:$<CONFIG:Debug>,PBL_DEBUG,RELEASE>
-    $<$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>:_TIME_H_;time_t=long>
+    # time_t has the width of the firmware's, whatever the C library's is: 32
+    # bits on frozen platforms, 64 on the others.
+    $<$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>:_TIME_H_;_TIME_T_DECLARED;__time_t_defined>
+    $<$<AND:$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>,$<BOOL:${PEBBLE_${p}_FROZEN}>>:time_t=long>
+    $<$<AND:$<BOOL:${PEBBLE_${p}_OWN_TIME_H}>,$<NOT:$<BOOL:${PEBBLE_${p}_FROZEN}>>>:time_t=__INT64_TYPE__>
   )
   target_include_directories(pebble_${p} INTERFACE
     ${PEBBLE_${p}_SDK_INCLUDE}

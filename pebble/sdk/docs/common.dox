@@ -486,8 +486,8 @@ size_t strlen(const char *str);
 /* locale.h */
 char *setlocale(int category, char *locale);
 
-/* time.h */
-typedef unsigned int time_t;
+/* time.h: a 32-bit long on aplite, basalt, chalk and diorite */
+typedef long long time_t;
 
 /* C99 integer types */
 typedef int int8_t;

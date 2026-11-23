@@ -106,9 +106,10 @@ def _after_parameters(declaration, name):
     raise RuntimeError(f"{name}: unbalanced parameter list: {declaration!r}")
 
 
-def collect_type_renames(exports_tree):
-    # The firmware spells the app's 32-bit time_t explicitly.
-    renames = {"pbl_time32_t": "time_t"}
+def collect_type_renames(exports_tree, shared):
+    # The firmware's explicit 32-bit time is the time_t of a frozen platform's apps, but not of
+    # the shared header's.
+    renames = {"pbl_time32_t": "int32_t" if shared else "time_t"}
 
     def collect(e):
         if e.type in ("type", "define") and e.impl_name != e.name:
@@ -270,6 +271,20 @@ def make_app_header(
         writeline(f, "#include <stdbool.h>")
         writeline(f, "#include <string.h>")
         writeline(f, "#include <time.h>")
+        if shared:
+            # The SDK build defines time_t, and hides the C library's <time.h>. Other builds
+            # get it from the C library.
+            writeline(f, "#include <sys/types.h>")
+        writeline(f)
+        # The firmware ABI of the platform fixes the width of time_t. Fail the app build, also as
+        # C99, if it has another one, such as the C library's.
+        time_t_size = 8 if shared else 4
+        writeline(f, "//! @internal")
+        writeline(
+            f,
+            f"typedef char pbl_time_t_size_check_{header_type}"
+            f"[(sizeof(time_t) == {time_t_size}) ? 1 : -1];",
+        )
         writeline(f)
         writeline(f, '#include "pebble_warn_unsupported_functions.h"')
         if header_type == "app":
@@ -362,7 +377,9 @@ def make_app_header(
             f.write(any_defines_refused(header_type))
 
         with open(output_filename, "w") as out:
-            out.write(apply_renames(f.getvalue(), collect_type_renames(exports_tree)))
+            out.write(
+                apply_renames(f.getvalue(), collect_type_renames(exports_tree, shared))
+            )
 
 
 import unittest
