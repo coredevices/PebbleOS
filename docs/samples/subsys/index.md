@@ -20,6 +20,7 @@ loader/image.md
 logging/levels.md
 net/shell.md
 pp/gatt.md
+pp/usb.md
 profiler/nodes.md
 shell/commands.md
 task_wdt/stall.md
