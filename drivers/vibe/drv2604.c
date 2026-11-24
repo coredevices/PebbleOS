@@ -13,6 +13,8 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
+#include <dt-bindings/input/ti-drv260x.h>
+
 PBL_LOG_MODULE_DECLARE(driver_vibe, CONFIG_DRIVER_VIBE_LOG_LEVEL);
 
 #define DRV2604_STATUS                      0x00
@@ -101,20 +103,26 @@ static int prv_write_registers(const struct pbl_vibe_drv2604 *dev, const uint8_t
 }
 
 static int prv_init(const struct pbl_vibe *vibe) {
-  static const uint8_t s_config[][2] = {
+  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
+  const uint8_t config[][2] = {
     {DRV2604_MODE, DRV2604_MODE_TRIGGER},
     {DRV2604_FBCTL, DRV2604_FBCTL_LRA_CFG},
-    {DRV2604_RATED_VOLTAGE, 0x3F /* default */},
-    {DRV2604_OD_CLAMP, 0x89 /* default */},
+    {DRV2604_RATED_VOLTAGE, dev->rated_voltage},
+    {DRV2604_OD_CLAMP, dev->od_clamp},
     {DRV2604_A_CAL_COMP, 0x0D},
     {DRV2604_A_CAL_BEMF, 0x80},
     {DRV2604_CONTROL1, DRV2604_CONTROL1_CFG},
     {DRV2604_CONTROL2, DRV2604_CONTROL2_CFG},
     {DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_TRIGGER},
   };
-  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
   uint8_t status;
   int ret;
+
+  // Only LRAs are supported
+  if ((dev->mode != DRV260X_LRA_MODE) && (dev->mode != DRV260X_LRA_NO_CAL_MODE)) {
+    PBL_LOG_ERR("Unsupported mode %u", dev->mode);
+    return -ENOTSUP;
+  }
 
   ret = pbl_gpio_configure(&dev->enable, PBL_GPIO_OUTPUT_ACTIVE);
   if (ret != 0) {
@@ -128,7 +136,7 @@ static int prv_init(const struct pbl_vibe *vibe) {
     return -ENODEV;
   }
 
-  ret = prv_write_registers(dev, s_config, PBL_ARRAY_SIZE(s_config));
+  ret = prv_write_registers(dev, config, PBL_ARRAY_SIZE(config));
 
   // Disabling the chip keeps its registers
   (void)pbl_gpio_set(&dev->enable, false);
@@ -168,19 +176,24 @@ static int prv_stop(const struct pbl_vibe *vibe) {
 
 // The result stays in the chip, so there is nothing to persist
 static int prv_calibrate(const struct pbl_vibe *vibe, uint8_t *cali) {
-  static const uint8_t s_autocal[][2] = {
+  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
+  const uint8_t autocal[][2] = {
     {DRV2604_MODE, DRV2604_MODE_AUTOCAL},
     {DRV2604_FBCTL,
      DRV2604_FBCTL_LRA | DRV2604_FBCTL_FB_BRAKE_FACTOR(2) | DRV2604_FBCTL_LOOP_GAIN(2)},
-    {DRV2604_RATED_VOLTAGE, 0x3F /* default */},
-    {DRV2604_OD_CLAMP, 0x89 /* default */},
+    {DRV2604_RATED_VOLTAGE, dev->rated_voltage},
+    {DRV2604_OD_CLAMP, dev->od_clamp},
     {DRV2604_CONTROL1, DRV2604_CONTROL1_CFG},
     {DRV2604_CONTROL2, DRV2604_CONTROL2_CFG},
     {DRV2604_CONTROL4, DRV2604_CONTROL4_AUTO_CAL_TIME(3)},
     {DRV2604_GO, DRV2604_GO_GO},
   };
 
-  return prv_write_registers(prv_get(vibe), s_autocal, PBL_ARRAY_SIZE(s_autocal));
+  if (dev->mode == DRV260X_LRA_NO_CAL_MODE) {
+    return -ENOTSUP;
+  }
+
+  return prv_write_registers(dev, autocal, PBL_ARRAY_SIZE(autocal));
 }
 
 const struct pbl_vibe_ops pbl_vibe_drv2604_ops = {

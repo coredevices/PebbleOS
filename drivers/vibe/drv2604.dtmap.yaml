@@ -9,3 +9,6 @@ args:
   - parent: i2c
   - reg: 0
   - gpio: enable
+  - prop: mode
+  - prop: vib-rated-mv
+  - prop: vib-overdrive-mv
