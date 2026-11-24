@@ -109,7 +109,15 @@ enum pbl_pp_capability : uint32_t {
   PBL_PP_CAP_SETTINGS_SYNC = 1U << 23,
   /** Phone tracks which notification the watch is displaying. */
   PBL_PP_CAP_NOTIFICATION_WINDOW_STATE = 1U << 26,
+  /** Phone reads and writes 64-bit times where a format has a 64-bit variant. */
+  PBL_PP_CAP_TIME64 = 1U << 31,
 };
+
+/** @brief Latest time accepted in a 64-bit time from the phone, 9999-12-31 23:59:59 UTC. */
+#define PBL_PP_TIME64_MAX 253402300799LL
+
+/** @brief Whether a 64-bit time from the phone is in range, from the epoch to PBL_PP_TIME64_MAX. */
+#define PBL_PP_TIME64_VALID(t) ((t) >= 0 && (t) <= PBL_PP_TIME64_MAX)
 
 /** @brief Capabilities as sent by the phone, bit for bit as @ref pbl_pp_capability. */
 struct PBL_PACKED pbl_pp_capabilities {
@@ -146,6 +154,11 @@ struct PBL_PACKED pbl_pp_capabilities {
       bool weather_db_sized_records_support : 1;
       /** A description of the watch's platform ends the version response. */
       bool platform_info_appended : 1;
+      /**
+       * 64-bit times in the protocol: the side that sets it reads 64-bit times wherever a
+       * format has a 64-bit variant, and expects them from the other side if both set it.
+       */
+      bool time64_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;

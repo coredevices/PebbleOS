@@ -168,6 +168,7 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
   versions_msg.capabilities.multiple_language_packs_support = 1;
 #endif
+  versions_msg.capabilities.time64_support = 1;
   bt_local_id_copy_address(versions_msg.device_address);
 
   versions_msg.system_resources_version = resource_get_system_version();
