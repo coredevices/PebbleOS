@@ -49,6 +49,8 @@ enum pbl_input_type : uint8_t {
   PBL_INPUT_EV_GES,
   /** Relative axis, @c value the signed number of steps moved. */
   PBL_INPUT_EV_REL,
+  /** Miscellaneous, as the scan code of the key event that follows. */
+  PBL_INPUT_EV_MSC,
 };
 
 /** @brief @ref PBL_INPUT_EV_KEY codes, with the Linux input event code values. */
@@ -56,6 +58,8 @@ enum : uint16_t {
   PBL_INPUT_KEY_UP = 103,
   PBL_INPUT_KEY_DOWN = 108,
   PBL_INPUT_KEY_BACK = 158,
+  /** Key without a code in the keymap. */
+  PBL_INPUT_KEY_UNKNOWN = 240,
   /** Touch contact. */
   PBL_INPUT_BTN_TOUCH = 330,
   PBL_INPUT_KEY_SELECT = 353,
@@ -72,6 +76,12 @@ enum : uint16_t {
   PBL_INPUT_REL_X = 0,
   PBL_INPUT_REL_Y = 1,
   PBL_INPUT_REL_WHEEL = 8,
+};
+
+/** @brief @ref PBL_INPUT_EV_MSC codes, with the Linux input event code values. */
+enum : uint16_t {
+  /** Scan code of a key, its position on the device. */
+  PBL_INPUT_MSC_SCAN = 4,
 };
 
 /** @brief @ref PBL_INPUT_EV_GES codes, located at the report's @ref PBL_INPUT_ABS_X and Y. */

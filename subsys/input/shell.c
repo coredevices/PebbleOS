@@ -13,10 +13,8 @@
 PBL_LOG_MODULE_DEFINE(input, CONFIG_INPUT_LOG_LEVEL);
 
 static const char *const s_type_names[] = {
-  [PBL_INPUT_EV_KEY] = "key",
-  [PBL_INPUT_EV_ABS] = "abs",
-  [PBL_INPUT_EV_GES] = "ges",
-  [PBL_INPUT_EV_REL] = "rel",
+  [PBL_INPUT_EV_KEY] = "key", [PBL_INPUT_EV_ABS] = "abs", [PBL_INPUT_EV_GES] = "ges",
+  [PBL_INPUT_EV_REL] = "rel", [PBL_INPUT_EV_MSC] = "msc",
 };
 
 static bool s_dump;
@@ -83,8 +81,9 @@ static int prv_cmd_report(const struct pbl_shell *sh, size_t argc, char **argv) 
 
 static const struct pbl_shell_cmd sub_input[] = {
   PBL_SHELL_CMD_ARG(dump, nullptr, "Log every event <on|off>", prv_cmd_dump, 2, 0),
-  PBL_SHELL_CMD_ARG(report, nullptr, "Report an event <key|abs|ges|rel> <code> <value> [sync=1]",
-                    prv_cmd_report, 4, 1),
+  PBL_SHELL_CMD_ARG(report, nullptr,
+                    "Report an event <key|abs|ges|rel|msc> <code> <value> [sync=1]", prv_cmd_report,
+                    4, 1),
   PBL_SHELL_SUBCMD_SET_END,
 };
 
