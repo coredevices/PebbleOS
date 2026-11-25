@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config SENSOR_IMU_LSM6DSO
-    bool "ST LSM6DSO"
+    bool "ST LSM6DSO/LSM6DSOX"
     default y
-    depends on DT_HAS_ST_LSM6DSO_ENABLED
+    depends on DT_HAS_ST_LSM6DSO_ENABLED || DT_HAS_ST_LSM6DSOX_ENABLED
     select GPIO
     select I2C
     select KERNEL_SYS_WORKQ_HIGH
     help
-      Support for the ST LSM6DSO accelerometer and gyroscope.
+      Support for the ST LSM6DSO and LSM6DSOX accelerometers and gyroscopes.
 
 if SENSOR_IMU_LSM6DSO
 
