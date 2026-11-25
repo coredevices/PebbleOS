@@ -1,7 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-compatible: st,lsm6dso
+compatible:
+  - st,lsm6dso
+  - st,lsm6dsox
 config: SENSOR_IMU_LSM6DSO
 class: sensor
 define: PBL_LSM6DSO_DEFINE
