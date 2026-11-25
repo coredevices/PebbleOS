@@ -6,6 +6,7 @@ menu "Input"
 rsource "Kconfig.adc_keys"
 rsource "Kconfig.gpio_keys"
 rsource "Kconfig.rotary_encoder"
+rsource "Kconfig.tca8418"
 rsource "Kconfig.sdl"
 
 endmenu

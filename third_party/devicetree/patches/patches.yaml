@@ -60,3 +60,6 @@
 0013-dt-bindings-usb-dwc2-Add-Nordic-nRF54LM20A-USBHS.patch:
   type: permanent
   reason: Upstream describes no nRF54L part.
+0014-dt-bindings-input-ti-tca8418-Add-GPIO-controller.patch:
+  type: temporary
+  status: not-submitted
