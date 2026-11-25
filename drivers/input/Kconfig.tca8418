@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INPUT_TCA8418
+    bool "TI TCA8418"
+    default y
+    depends on DT_HAS_TI_TCA8418_ENABLED
+    depends on INPUT
+    select GPIO
+    select GPIO_CAN_SLEEP
+    select I2C
+    select INTC
+    select KERNEL_SYS_WORKQ
+    help
+      Support for the TI TCA8418 I2C key matrix scanner.
