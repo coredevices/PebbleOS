@@ -43,6 +43,10 @@
  * complete within CONFIG_DISPLAY_UPDATE_TIMEOUT_MS, as when the panel stops answering. Calls are
  * made from task context and return 0 or a negative errno: @c -EBUSY while an update is in
  * progress, @c -EINVAL for an invalid row range and @c -ENODEV if the display is not ready.
+ *
+ * A display that stages its updates in a transfer buffer may take fewer rows per update than it
+ * has, pbl_display_max_update_rows(), to keep that buffer small: callers send a larger range in
+ * bands of that many rows, one update after the other. pbl_display_update_sync() does so itself.
  * @{
  */
 
@@ -92,6 +96,8 @@ struct pbl_display_props {
    * half, or NULL.
    */
   const uint8_t *round_mask;
+  /** Most rows an update takes, or 0 for the whole panel. */
+  uint16_t max_update_rows;
 };
 
 /** @brief Framebuffer handed to an update. */
@@ -130,6 +136,14 @@ int pbl_display_init(const struct pbl_display *disp);
  * @return Its properties.
  */
 const struct pbl_display_props *pbl_display_get_props(const struct pbl_display *disp);
+
+/**
+ * @brief Get the most rows an update of a display takes.
+ *
+ * @param disp Display.
+ * @return Most rows from @p y0 to @p y1 that pbl_display_update() takes, at most the height.
+ */
+uint16_t pbl_display_max_update_rows(const struct pbl_display *disp);
 
 /**
  * @brief Get the pixels hidden at each end of a row of a round panel.
@@ -207,7 +221,7 @@ int pbl_display_clear(const struct pbl_display *disp);
  * @param disp Display.
  * @param buf Framebuffer, valid until @p cb is called.
  * @param y0 First row.
- * @param y1 Last row.
+ * @param y1 Last row, at most pbl_display_max_update_rows() rows from @p y0.
  * @param cb Completion callback.
  * @param arg Callback argument.
  * @return 0 if @p cb will be called, or a negative errno.
@@ -228,6 +242,8 @@ int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_displ
 
 /**
  * @brief Send rows of a framebuffer to the panel and wait for the update to end.
+ *
+ * Any number of rows, sent in bands of pbl_display_max_update_rows().
  *
  * @param disp Display.
  * @param buf Framebuffer.
