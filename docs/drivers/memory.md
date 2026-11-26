@@ -1,6 +1,6 @@
 # Memory and storage
 
-Flash, RAM outside the SoC and small non-volatile memories.
+Flash, RAM outside the SoC, small non-volatile memories and disks.
 
 ```{toctree}
 :maxdepth: 1
@@ -8,4 +8,5 @@ Flash, RAM outside the SoC and small non-volatile memories.
 flash.md
 ram.md
 nvmem.md
+disk.md
 ```
