@@ -55,8 +55,8 @@ struct pbl_display_ops {
    */
   int (*set_rotated)(const struct pbl_display *disp, bool rotated);
   /**
-   * Start sending rows @p y0 to @p y1 of @p buf. Returns 0 if pbl_display_complete() will be
-   * called, or a negative errno.
+   * Start sending rows @p y0 to @p y1 of @p buf, at most @ref pbl_display_props.max_update_rows
+   * of them. Returns 0 if pbl_display_complete() will be called, or a negative errno.
    */
   int (*update)(const struct pbl_display *disp, const struct pbl_display_buffer *buf, uint16_t y0,
                 uint16_t y1);
@@ -92,6 +92,21 @@ struct pbl_display {
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_device_class pbl_display_class;
 /** @endcond */
+
+/**
+ * @brief Most rows per update of a display @p _height rows high that stages its updates, for its
+ * @ref pbl_display_props.max_update_rows and the size of its transfer buffer.
+ *
+ * @c CONFIG_DISPLAY_MAX_UPDATE_ROWS, or the whole panel if it is 0 or larger.
+ *
+ * @param _height Height, in pixels.
+ */
+#if defined(CONFIG_DISPLAY_MAX_UPDATE_ROWS) && (CONFIG_DISPLAY_MAX_UPDATE_ROWS > 0)
+#define PBL_DISPLAY_MAX_UPDATE_ROWS(_height) \
+  (((_height) < CONFIG_DISPLAY_MAX_UPDATE_ROWS) ? (_height) : CONFIG_DISPLAY_MAX_UPDATE_ROWS)
+#else
+#define PBL_DISPLAY_MAX_UPDATE_ROWS(_height) (_height)
+#endif
 
 /**
  * @brief Define the class state of display @p sym, for the @c PBL_*_DEFINE() macro of a driver.
