@@ -57,3 +57,7 @@
 	path = third_party/lvgl/lvgl
 	url = https://github.com/lvgl/lvgl
 	shallow = true
+[submodule "third_party/fatfs/fatfs"]
+	path = third_party/fatfs/fatfs
+	url = /private/tmp/claude-501/-Users-gmarull-ws-pebble-pebbleos/1a2c73fc-e158-4068-859a-91b8431a0e30/scratchpad/fatfs-repo
+	branch = main
