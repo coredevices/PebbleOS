@@ -24,6 +24,7 @@
 #include <applib/ui/scroll_layer_private.h>
 #include <kernel/ui/kernel_ui.h>
 #include <resource/resource_ids.auto.h>
+#include <shell/prefs.h>
 #include <shell/system_theme.h>
 
 #define INDICATOR          "»"
@@ -784,10 +785,16 @@ PBL_T_STATIC void prv_set_selected_index(ActionMenuLayer *aml, int new_selected_
   prv_set_selected_index_with_align(aml, new_selected_index, MenuRowAlignCenter, animated);
 }
 
-static void prv_scroll_handler(ClickRecognizerRef recognizer, void *context) {
+PBL_T_STATIC void prv_scroll_handler(ClickRecognizerRef recognizer, void *context) {
   ActionMenuLayer *aml = context;
   const bool up = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
-  const int new_idx = aml->selected_index + (up ? -1 : 1);
+  const int last_idx = aml->num_items + aml->num_short_items - 1;
+  int new_idx = aml->selected_index + (up ? -1 : 1);
+  // Like MenuLayer, only wrap on single clicks, not on held repeats
+  if (aml->menu_layer.scroll_wrap_around && !click_recognizer_is_repeating(recognizer) &&
+      ((new_idx < 0) || (new_idx > last_idx))) {
+    new_idx = up ? last_idx : 0;
+  }
   prv_set_selected_index(aml, new_idx, true /* animated */);
 }
 
@@ -1243,6 +1250,13 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
   aml->layer.update_proc = prv_update_proc;
 
   menu_layer_init(&aml->menu_layer, &aml->layer.bounds);
+#if !defined(CONFIG_RECOVERY_FW)
+  // Prefs are only readable from system UI
+  if (system_theme_is_system_ui()) {
+    menu_layer_set_scroll_wrap_around(&aml->menu_layer,
+                                      shell_prefs_get_menu_scroll_wrap_around_enable());
+  }
+#endif
   prv_refresh_menu_layer_colors(aml);
 #if PBL_ROUND
   menu_layer_pad_bottom_enable(&aml->menu_layer, false);
