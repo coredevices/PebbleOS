@@ -10,7 +10,7 @@ if WATCHDOG
 
 config WATCHDOG_TIMEOUT_MS
     int "Timeout in milliseconds"
-    default 8000 if WATCHDOG_NRF5
+    default 8000 if WATCHDOG_NRF5 || WATCHDOG_RP2350
     default 30000
     help
       Time without a feed after which the hardware watchdog resets the
@@ -33,6 +33,7 @@ config WATCHDOG_RUNS_WHILE_HALTED
       The watchdog keeps counting while a debugger has the CPU stopped,
       so the task watchdog stops it while one is attached.
 
+rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32_iwdg"
 rsource "Kconfig.qemu"

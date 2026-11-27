@@ -186,5 +186,17 @@
 			compatible = "raspberrypi,rp2350-sio", "syscon";
 			reg = <0xd0000000 0x1000>;
 		};
+
+		psm: syscon@40018000 {
+			compatible = "raspberrypi,rp2350-psm", "syscon";
+			reg = <0x40018000 0x4000>;
+		};
+
+		watchdog: watchdog@400d8000 {
+			compatible = "raspberrypi,rp2350-watchdog";
+			reg = <0x400d8000 0x4000>;
+			clocks = <&ticks RP2350_TICK_WATCHDOG>;
+			raspberrypi,psm = <&psm>;
+		};
 	};
 };
