@@ -11,7 +11,12 @@
 
         . = ALIGN(8);
         __data_end = .;
+#ifdef CONFIG_XIP
     } >RAM AT>FLASH
+#else
+    /* Copied to RAM with the image */
+    } >RAM
+#endif
     __data_load_start = LOADADDR(.kernel_data);
 
     .kernel_ro_bss (NOLOAD) : {
