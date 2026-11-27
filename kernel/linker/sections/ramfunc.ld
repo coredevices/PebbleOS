@@ -13,6 +13,11 @@
 #include <snippets-ramfunc.ld>
         . = ALIGN(32);
         __ramfunc_end = .;
+#ifdef CONFIG_XIP
     } >RAM AT>FLASH
+#else
+    /* Copied to RAM with the image */
+    } >RAM
+#endif
     __ramfunc_size = __ramfunc_end - __ramfunc_start;
     __ramfunc_load_start = LOADADDR(.ramfunc);
