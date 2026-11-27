@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/rpi/raspberrypi,rp2350-psm.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 power-on state machine (PSM)
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description: |
+  Power-on state machine (PSM) of the RP2350, sequencing subsystem power-up
+  resets and selecting which blocks reset when the watchdog expires.
+
+properties:
+  compatible:
+    items:
+      - const: raspberrypi,rp2350-psm
+      - const: syscon
+
+  reg:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    psm: syscon@40018000 {
+        compatible = "raspberrypi,rp2350-psm", "syscon";
+        reg = <0x40018000 0x4000>;
+    };

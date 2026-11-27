@@ -25,3 +25,4 @@ initializer macros.
 | SiFli SF32LB | `sifli,sf32lb57-iwdt`, `sifli,sf32lb52-wdt` | `CONFIG_WATCHDOG_SF32LB` |
 | ST STM32 IWDG | `st,stm32-iwdg` | `CONFIG_WATCHDOG_STM32_IWDG` |
 | QEMU Watchdog | `qemu,pebble-wdog` | `CONFIG_WATCHDOG_QEMU` |
+| Raspberry Pi RP2350 | `raspberrypi,rp2350-watchdog` | `CONFIG_WATCHDOG_RP2350` |
