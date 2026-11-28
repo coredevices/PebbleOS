@@ -16,6 +16,7 @@
 #include <applib/graphics/gcolor_definitions.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/events.h>
+#include <kernel/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 
@@ -117,11 +118,12 @@ static void prv_flush_finish(void *data) {
   }
 }
 
-// The display reports from its interrupt, or synchronously from compositor_display_update()
+// The display reports from its interrupt, a work queue, or synchronously from
+// compositor_display_update(). Always finish on KernelMain.
 static void prv_flush_done(int status, void *arg) {
   void *data = (status == 0) ? nullptr : (void *)1;
 
-  if (!pbl_in_isr()) {
+  if (!pbl_in_isr() && pebble_task_get_current() == PebbleTask_KernelMain) {
     prv_flush_finish(data);
     return;
   }
@@ -134,7 +136,11 @@ static void prv_flush_done(int status, void *arg) {
     },
   };
 
-  event_put_isr(&e);
+  if (pbl_in_isr()) {
+    event_put_isr(&e);
+  } else {
+    event_put(&e);
+  }
 }
 
 void compositor_display_init(void) {
