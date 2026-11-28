@@ -219,6 +219,14 @@ components:
     purl: pkg:github/coredevices/samsa@80f246c809f60ab14e21528095b1873e9684d092
     url: https://github.com/coredevices/samsa
 
+  - name: libsbc
+    path: sbc/libsbc
+    supplier: Google LLC
+    commit: 6e505650145c9973d08a0bdd5e5f5e1914305e40
+    license: Apache-2.0
+    purl: pkg:github/google/libsbc@6e505650145c9973d08a0bdd5e5f5e1914305e40
+    url: https://github.com/google/libsbc
+
   - name: speex
     path: speex/speex
     supplier: Xiph.Org Foundation
