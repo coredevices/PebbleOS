@@ -21,10 +21,12 @@ static const SystemResourceBank s_resource_banks[] = {
     .begin = PART_SYSTEM_RESOURCES_BANK_0_OFFSET,
     .end = PART_SYSTEM_RESOURCES_BANK_0_OFFSET + PART_SYSTEM_RESOURCES_BANK_0_SIZE,
   },
+#ifdef PART_SYSTEM_RESOURCES_BANK_1_OFFSET
   {
     .begin = PART_SYSTEM_RESOURCES_BANK_1_OFFSET,
     .end = PART_SYSTEM_RESOURCES_BANK_1_OFFSET + PART_SYSTEM_RESOURCES_BANK_1_SIZE,
   },
+#endif
 };
 
 //! Index into s_resource_banks
