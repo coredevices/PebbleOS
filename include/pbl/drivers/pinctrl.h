@@ -46,6 +46,9 @@ extern const struct pbl_device_class pbl_pinctrl_class;
 
 /** @brief Pin controller driver operations. */
 struct pbl_pinctrl_controller_ops {
+  /** Optional. Initialize the controller, before its own state is selected. Returns 0 or a
+   * negative errno. */
+  int (*init)(const struct pbl_pinctrl_controller *ctrl);
   /** Configure pins. @p reg is the consumer's register base. Returns 0 or a negative errno. */
   int (*configure)(const struct pbl_pinctrl_controller *ctrl, const uint32_t *pins,
                    uint8_t num_pins, uintptr_t reg);

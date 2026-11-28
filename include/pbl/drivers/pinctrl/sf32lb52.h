@@ -26,7 +26,8 @@
  *
  * Crossbar functions (I2C, USART and timers) also route the pad in the HPSYS_CFG PINR
  * registers, and the backup outputs of PA24-PA27 (@c SF32LB52_PA24_PBR_LPTIM2_OUT, ...) are
- * driven from the RTC block. Pulls of the always-on and backup pads are mirrored there too.
+ * driven from the RTC block. Pulls of the always-on and backup pads are mirrored there too, and
+ * so are, when the controller is initialized, those the always-on pads reset with.
  * @{
  */
 

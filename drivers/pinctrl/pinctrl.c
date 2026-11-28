@@ -13,6 +13,14 @@ int pbl_pinctrl_controller_dev_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_pinctrl_controller, dev);
   const struct pbl_pinctrl_state *hog = ctrl->hog;
 
+  if (ctrl->ops->init != nullptr) {
+    int ret = ctrl->ops->init(ctrl);
+
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
   if (hog == nullptr) {
     return 0;
   }
