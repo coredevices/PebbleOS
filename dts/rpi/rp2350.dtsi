@@ -94,6 +94,14 @@
 			clocks = <&clocks RP2350_CLK_REF>;
 		};
 
+		rtc: rtc@40100000 {
+			compatible = "raspberrypi,rp2350-rtc";
+			reg = <0x40100000 0x4000>;
+			interrupts = <45>;
+			clocks = <&xosc>;
+			status = "disabled";
+		};
+
 		pinctrl: pinctrl@40028000 {
 			reg = <0x40028000 0x4000>, <0x40038000 0x4000>;
 			reg-names = "io", "pads";

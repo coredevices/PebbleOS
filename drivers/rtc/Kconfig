@@ -17,6 +17,7 @@ config RTC_SHELL
       The rtc shell command, to read and set the RTC directly.
 
 rsource "Kconfig.retained"
+rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
 rsource "Kconfig.qemu"

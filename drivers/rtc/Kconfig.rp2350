@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RTC_RP2350
+    bool "Raspberry Pi RP2350 RTC"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_RTC_ENABLED
+    select CLK
+    help
+      Always-on 64-bit millisecond timer in the RP2350 POWMAN domain,
+      clocked from XOSC with a compare alarm interrupt.
+
+config RTC_RP2350_IRQ_PRIO
+    int "Alarm interrupt priority"
+    default 0
+    depends on RTC_RP2350
+    help
+      Priority of the POWMAN timer alarm interrupt.

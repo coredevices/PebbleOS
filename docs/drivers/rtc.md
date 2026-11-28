@@ -23,5 +23,6 @@ structure, its operations and the class initializer macro.
 | --- | --- | --- |
 | Retained memory | — | `CONFIG_RTC_RETAINED` |
 | SiFli SF32LB | `sifli,sf32lb52-rtc` | `CONFIG_RTC_SF32LB` |
+| Raspberry Pi RP2350 | `raspberrypi,rp2350-rtc` | `CONFIG_RTC_RP2350` |
 | QEMU RTC | `qemu,pebble-rtc` | `CONFIG_RTC_QEMU` |
 | POSIX RTC | — | `CONFIG_RTC_POSIX` |
