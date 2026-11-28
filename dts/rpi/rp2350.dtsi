@@ -121,6 +121,13 @@
 			status = "disabled";
 		};
 
+		trng: rng@400f0000 {
+			compatible = "raspberrypi,rp2350-trng";
+			reg = <0x400f0000 0x1000>;
+			interrupts = <39>;
+			resets = <&resets RP2350_RST_TRNG>;
+		};
+
 		timer0: timer@400b0000 {
 			compatible = "raspberrypi,rp2350-timer";
 			reg = <0x400b0000 0x4000>;

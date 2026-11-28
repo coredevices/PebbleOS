@@ -26,5 +26,6 @@ macros.
 | SiFli SF32LB | `sifli,sf32lb52-trng` | `CONFIG_RNG_SF32LB` |
 | SiFli SF32LB | `sifli,sf32lb57-trng` | `CONFIG_RNG_SF32LB` |
 | ST STM32 | `st,stm32-rng` | `CONFIG_RNG_STM32` |
+| Raspberry Pi RP2350 | `raspberrypi,rp2350-trng` | `CONFIG_RNG_RP2350` |
 | QEMU | — | `CONFIG_RNG_QEMU` |
 | POSIX | — | `CONFIG_RNG_POSIX` |
