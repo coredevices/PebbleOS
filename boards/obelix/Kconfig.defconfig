@@ -7,3 +7,11 @@ config FLASH_SPI_NOR_GD25Q256E
     default y
 
 endif
+
+if GPIO
+
+# The hog holds the reset of the heart-rate sensor, which its driver takes
+config GPIO_HOG
+    default y if !HRM
+
+endif

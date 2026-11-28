@@ -157,6 +157,13 @@
 		input-current-limit-microamp = <500000>;
 		nordic,startup-input-current-limit-microamp = <500000>;
 
+		hrm-reset-hog {
+			gpio-hog;
+			gpios = <3 GPIO_ACTIVE_LOW>;
+			output-high;
+			line-name = "hrm-reset";
+		};
+
 		regulators {
 			buck1: BUCK1 {
 				regulator-name = "npm1300_buck1";
