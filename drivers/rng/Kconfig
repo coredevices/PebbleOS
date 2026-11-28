@@ -10,6 +10,7 @@ if RNG
 
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf_cracen"
+rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
 rsource "Kconfig.qemu"

@@ -1,0 +1,46 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/rng/raspberrypi,rp2350-trng.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 true random number generator
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description: |
+  Ring-oscillator entropy source with hardware health checks yielding 192 bits
+  per sample cycle.
+
+properties:
+  compatible:
+    const: raspberrypi,rp2350-trng
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  resets:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+  - resets
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/reset/raspberrypi,rp2350-resets.h>
+
+    rng@400f0000 {
+        compatible = "raspberrypi,rp2350-trng";
+        reg = <0x400f0000 0x1000>;
+        interrupts = <39>;
+        resets = <&resets RP2350_RST_TRNG>;
+    };

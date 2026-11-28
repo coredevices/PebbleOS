@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RNG_RP2350
+    bool "Raspberry Pi RP2350"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_TRNG_ENABLED
+    select RESET
+    help
+      Support for the Raspberry Pi RP2350 true random number generator.

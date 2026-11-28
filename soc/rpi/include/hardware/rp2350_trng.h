@@ -1,0 +1,29 @@
+/* SPDX-FileCopyrightText: 2026 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pbl/util/bits.h>
+
+#define RP2350_TRNG_RNG_IMR_OFFSET           0x0100U
+#define RP2350_TRNG_RNG_ISR_OFFSET           0x0104U
+#define RP2350_TRNG_RNG_ICR_OFFSET           0x0108U
+#define RP2350_TRNG_CONFIG_OFFSET            0x010cU
+#define RP2350_TRNG_VALID_OFFSET             0x0110U
+#define RP2350_TRNG_EHR_DATA_OFFSET(i)       (0x0114U + ((i) * 4U))
+#define RP2350_TRNG_RND_SOURCE_ENABLE_OFFSET 0x012cU
+#define RP2350_TRNG_SAMPLE_CNT1_OFFSET       0x0130U
+#define RP2350_TRNG_DEBUG_CONTROL_OFFSET     0x0138U
+#define RP2350_TRNG_SW_RESET_OFFSET          0x0140U
+#define RP2350_TRNG_BUSY_OFFSET              0x01b8U
+
+#define RP2350_TRNG_INT_EHR_VALID    PBL_BIT(0)
+#define RP2350_TRNG_INT_AUTOCORR_ERR PBL_BIT(1)
+#define RP2350_TRNG_INT_CRNGT_ERR    PBL_BIT(2)
+#define RP2350_TRNG_INT_VN_ERR       PBL_BIT(3)
+#define RP2350_TRNG_INT_ALL          PBL_GENMASK(3, 0)
+
+#define RP2350_TRNG_VALID_EHR_VALID PBL_BIT(0)
+#define RP2350_TRNG_RND_SOURCE_EN   PBL_BIT(0)
+#define RP2350_TRNG_SW_RESET        PBL_BIT(0)
+#define RP2350_TRNG_BUSY            PBL_BIT(0)
