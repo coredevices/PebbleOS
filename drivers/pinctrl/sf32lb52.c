@@ -236,6 +236,17 @@ static int prv_configure(const struct pbl_pinctrl_controller *ctrl, const uint32
   return 0;
 }
 
+// A wake-up pad no state configures keeps its reset pull in deep sleep too
+static int prv_init(const struct pbl_pinctrl_controller *ctrl) {
+  const struct pbl_pinctrl_sf32lb52 *sf32 = prv_ctrl(ctrl);
+
+  for (uint32_t pad = AON_PULL_FIRST_PAD; pad <= AON_PULL_LAST_PAD; pad++) {
+    prv_rtc_pull(sf32, pad, pbl_readl(sf32->base + SF32LB52_PINMUX_PAD_PA_OFFSET(pad)));
+  }
+
+  return 0;
+}
+
 static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val) {
   const struct pbl_pinctrl_sf32lb52 *sf32 = prv_ctrl(ctrl);
 
@@ -255,6 +266,7 @@ int pbl_pinctrl_sf32lb52_modify(uint32_t pin, uint32_t mask) {
 }
 
 const struct pbl_pinctrl_controller_ops pbl_pinctrl_sf32lb52_ops = {
+  .init = prv_init,
   .configure = prv_configure,
   .get = prv_get,
 };
