@@ -11,6 +11,7 @@ if(NOT CONFIG_RISCV_ISA_EXT_A)
 endif()
 
 pbl_include_directories(include)
+pbl_add_subdirectory_ifdef(CONFIG_CPU_NORDIC_VPR vendor/nordic)
 pbl_linker_include_directories(linker)
 pbl_iterable_section(irq_prio UNSORTED)
 pbl_link_options(-Wl,--entry=arch_riscv_reset)
