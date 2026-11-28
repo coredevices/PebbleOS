@@ -119,9 +119,9 @@ components:
     nested: [ext]
     supplier: The Apache Software Foundation
     description: Apache NimBLE Bluetooth LE stack with PebbleOS changes
-    commit: d206972f0a6cbaee396f9f44475f1c6312c03d0d
+    commit: dc6b2362a7de382e8d6bc7dc3b608c3ceb4b4913
     license: Apache-2.0
-    purl: pkg:github/coredevices/mynewt-nimble@d206972f0a6cbaee396f9f44475f1c6312c03d0d
+    purl: pkg:github/coredevices/mynewt-nimble@dc6b2362a7de382e8d6bc7dc3b608c3ceb4b4913
     url: https://github.com/coredevices/mynewt-nimble
 
   - name: nrf_fuel_gauge
