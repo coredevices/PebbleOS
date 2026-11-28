@@ -3,3 +3,4 @@
 
 pbl_add_subdirectory_ifdef(CONFIG_ARCH_ARM arm)
 pbl_add_subdirectory_ifdef(CONFIG_ARCH_POSIX posix)
+pbl_add_subdirectory_ifdef(CONFIG_ARCH_RISCV riscv)
