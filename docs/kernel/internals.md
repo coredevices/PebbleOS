@@ -154,7 +154,10 @@ take the switch a few cycles after unmasking: a thread that unmasks with one
 pending waits for it (`riscv_cpu_switch_pending()`), or it would run on past
 where it blocked.
 
-The Nordic VPR (`CPU_NORDIC_VPR`) has all four capabilities.
+The Nordic VPR (`CPU_NORDIC_VPR`) has all four capabilities. Its vendor
+directory, `kernel/arch/riscv/vendor/nordic`, raises the switch through a VEVIF
+task, the last one, and counts cycles with VTIM, its two 16-bit timers combined,
+both custom CSRs.
 
 ## POSIX arch and tests
 
