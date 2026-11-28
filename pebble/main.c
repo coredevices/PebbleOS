@@ -90,15 +90,21 @@ static PBL_DELAYED_WORK_DEFINE(s_uptime_timer, uptime_callback);
 
 static void prv_resource_banks_region_add(void) {
 #if defined(CONFIG_MMAP_RESOURCES) && defined(CONFIG_MPU)
+#ifdef PART_SYSTEM_RESOURCES_BANK_1_OFFSET
   static_assert(PART_SYSTEM_RESOURCES_BANK_0_OFFSET + PART_SYSTEM_RESOURCES_BANK_0_SIZE ==
                     PART_SYSTEM_RESOURCES_BANK_1_OFFSET,
                 "resource banks must be contiguous");
+#endif
 
   // System resources are served as pointers into the memory mapped banks.
   static const struct pbl_mpu_region s_region = {
     .name = "resource banks",
     .base = CONFIG_FLASH_BASE + PART_SYSTEM_RESOURCES_BANK_0_OFFSET,
+#ifdef PART_SYSTEM_RESOURCES_BANK_1_OFFSET
     .size = PART_SYSTEM_RESOURCES_BANK_0_SIZE + PART_SYSTEM_RESOURCES_BANK_1_SIZE,
+#else
+    .size = PART_SYSTEM_RESOURCES_BANK_0_SIZE,
+#endif
     .attr = PBL_MPU_P_RO_U_RO | PBL_MPU_NORMAL_WT | PBL_MPU_SHAREABLE,
   };
   PBL_ASSERTN(pbl_mpu_region_add(&s_region) == 0);
