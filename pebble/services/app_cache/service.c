@@ -66,8 +66,8 @@ PBL_LOG_MODULE_DEFINE(service_app_cache, CONFIG_SERVICE_APP_CACHE_LOG_LEVEL);
 // 8 quick launch apps, 1 default watchface, 1 default worker
 #define DO_NOT_EVICT_LIST_SIZE (10)
 
-// the running app and worker
-#define NEVER_EVICT_LIST_SIZE (2)
+// the running app, running worker, and an optional newly added entry
+#define NEVER_EVICT_LIST_SIZE (3)
 
 static PBL_MUTEX_DEFINE(s_app_cache_mutex);
 
@@ -146,8 +146,11 @@ static void prv_trim_top_priorities(EvictListNode **list_node, uint32_t *bytes_i
   *list_node = node;
 }
 
+static int prv_free_up_space(uint32_t bytes_needed, AppInstallId protect_id);
+
 //! Check if we need to free up some space in the cache. If so, do it.
 static void prv_cleanup_app_cache_if_needed(void *data) {
+  const AppInstallId protect_id = (AppInstallId)(intptr_t)data;
   struct pbl_fs_statvfs stat;
   if (pbl_fs_statvfs("/", &stat) < 0) {
     return;
@@ -159,7 +162,7 @@ static void prv_cleanup_app_cache_if_needed(void *data) {
     const uint32_t to_free = (APP_SPACE_BUFFER - pfs_space);
     PBL_LOG_DBG("Cache OOS: Need to free %" PRIu32 " bytes, PFS avail space: %" PRIu32 "", to_free,
                 pfs_space);
-    app_cache_free_up_space(to_free);
+    prv_free_up_space(to_free, protect_id);
   }
 }
 
@@ -325,8 +328,8 @@ unlock:
 }
 
 //! Asks the app cache to remove 'bytes_needed' bytes of application binaries to free up space
-//! for other things.
-int app_cache_free_up_space(uint32_t bytes_needed) {
+//! for other things, while protecting @p protect_id from eviction.
+static int prv_free_up_space(uint32_t bytes_needed, AppInstallId protect_id) {
   if (bytes_needed == 0) {
     return -EINVAL;
   }
@@ -361,6 +364,7 @@ int app_cache_free_up_space(uint32_t bytes_needed) {
       .never_evict = {
         app_manager_get_current_app_id(),
         worker_manager_get_current_worker_id(),
+        protect_id,
       },
     };
 
@@ -381,6 +385,10 @@ int app_cache_free_up_space(uint32_t bytes_needed) {
 unlock:
   pbl_mutex_unlock(&s_app_cache_mutex);
   return rv;
+}
+
+int app_cache_free_up_space(uint32_t bytes_needed) {
+  return prv_free_up_space(bytes_needed, INSTALL_ID_INVALID);
 }
 
 //////////////////////
@@ -502,7 +510,7 @@ int app_cache_add_entry(AppInstallId app_id, uint32_t total_size) {
     pbl_settings_close(&file);
 
     // cleanup the cache if we need to
-    pbl_sys_work_call(prv_cleanup_app_cache_if_needed, nullptr);
+    pbl_sys_work_call(prv_cleanup_app_cache_if_needed, (void *)(intptr_t)app_id);
   }
 unlock:
   pbl_mutex_unlock(&s_app_cache_mutex);
