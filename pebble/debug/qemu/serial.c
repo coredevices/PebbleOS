@@ -69,7 +69,7 @@ static void prv_tap_msg_callback(const uint8_t *data, uint32_t len) {
     .timestamp_us = pbl_uptime_us(),
   };
 
-  pbl_accel_sim_report_event(ACCEL, &event);
+  pbl_accel_sim_report_event(SIM_ACCEL, &event);
 }
 
 // -----------------------------------------------------------------------------------------
@@ -86,7 +86,7 @@ static void prv_accel_msg_callback(const uint8_t *data, uint32_t len) {
   PBL_LOG_VERBOSE("Got accel msg from host: num samples: %d", hdr->num_samples);
 
   // Live senders stream as they sample, so the latest message replaces what is still queued
-  pbl_accel_sim_flush(ACCEL);
+  pbl_accel_sim_flush(SIM_ACCEL);
   for (size_t i = 0U; i < hdr->num_samples; i += PBL_ARRAY_SIZE(samples)) {
     size_t count = PBL_MIN(PBL_ARRAY_SIZE(samples), hdr->num_samples - i);
 
@@ -97,7 +97,7 @@ static void prv_accel_msg_callback(const uint8_t *data, uint32_t len) {
         .z = (int16_t)pbl_be16_to_cpu(hdr->samples[i + j].z),
       };
     }
-    (void)pbl_accel_sim_feed(ACCEL, samples, count);
+    (void)pbl_accel_sim_feed(SIM_ACCEL, samples, count);
   }
 
   QemuProtocolAccelResponseHeader resp = {
