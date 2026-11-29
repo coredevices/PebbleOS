@@ -808,6 +808,27 @@ static void prv_fill_row_black(GBitmap *bitmap, int16_t y, int16_t start_x, int1
 #endif
 }
 
+#if PBL_COLOR && defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+static inline uint32_t prv_unpack_rgb222(uint8_t pixel) {
+  // Unpack 2-bit R, G, B channels into 10-bit lanes: [R:20..21][G:10..11][B:0..1].
+  // Max weighted sum + rounding bias per lane is 3 * 256 + 128 = 896 < 1024.
+  return (pixel & 0x03U) | ((uint32_t)(pixel & 0x0CU) << 8) | ((uint32_t)(pixel & 0x30U) << 16);
+}
+
+static inline uint8_t prv_bilinear_argb2222(uint8_t p00, uint8_t p10, uint8_t p01, uint8_t p11,
+                                            uint32_t fx, uint32_t wy0, uint32_t wy1) {
+  if ((((p00 ^ p10) | (p00 ^ p01) | (p00 ^ p11)) & 0x3FU) == 0U) {
+    return (uint8_t)(0xC0U | (p00 & 0x3FU));
+  }
+  const uint32_t wx0 = 16U - fx;
+  const uint32_t wx1 = fx;
+  const uint32_t sum = prv_unpack_rgb222(p00) * (wx0 * wy0) + prv_unpack_rgb222(p10) * (wx1 * wy0) +
+                       prv_unpack_rgb222(p01) * (wx0 * wy1) + prv_unpack_rgb222(p11) * (wx1 * wy1) +
+                       ((128U << 20) | (128U << 10) | 128U);
+  return (uint8_t)(0xC0U | ((sum >> 8) & 0x03U) | ((sum >> 16) & 0x0CU) | ((sum >> 24) & 0x30U));
+}
+#endif
+
 static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_to_origin,
                                    int16_t offset_y, const AppFrameFit *fit) {
   GBitmap src_bitmap = compositor_get_app_framebuffer_as_bitmap();
@@ -914,81 +935,97 @@ static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_t
       }
 
       // Fractional Y weight for bilinear (0-16 range, using 4 bits from fixed-point)
-      const uint8_t fy = (src_y_fixed >> 12) & 0xF;
-
+      const uint32_t fy = (src_y_fixed >> 12) & 0xFU;
+      const uint32_t wy0 = 16U - fy;
       uint8_t *dst_line = dst_row_info.data;
 
-      for (int16_t dst_x = 0; dst_x < update_rect.size.w; dst_x++) {
-        const int16_t dst_x_offset = dst_x + update_rect.origin.x;
-        if (dst_x_offset < dst_row_info.min_x || dst_x_offset > dst_row_info.max_x) {
-          continue;
-        }
-        if (fit->squish_for_peek && (dst_x_offset < scale_to.origin.x ||
-                                     dst_x_offset >= scale_to.origin.x + scale_to.size.w)) {
-          continue;
-        }
+      int16_t x_start = PBL_MAX(update_rect.origin.x, dst_row_info.min_x);
+      int16_t x_end = PBL_MIN((int16_t)(update_rect.origin.x + update_rect.size.w),
+                              (int16_t)(dst_row_info.max_x + 1));
+      if (fit->squish_for_peek) {
+        x_start = PBL_MAX(x_start, scale_to.origin.x);
+        x_end = PBL_MIN(x_end, (int16_t)(scale_to.origin.x + scale_to.size.w));
+      }
+      if (x_start >= x_end) {
+        continue;
+      }
 
-        // The column within scale_to
-        const int16_t dst_x_coord =
-            (fit->squish_for_peek      ? dst_x_offset
-             : copy_relative_to_origin ? PBL_CLAMP(dst_x_offset, 0, disp_width - 1)
-                                       : dst_x) -
-            scale_to.origin.x;
-        if (dst_x_coord < 0 || dst_x_coord >= scale_to.size.w) {
-          // The bar beside the app
-          dst_line[dst_x_offset] = GColorBlack.argb;
-          continue;
-        }
-        const uint32_t src_x_fixed = (uint32_t)dst_x_coord * scale_x;
-        const int16_t src_x = src_x_fixed >> 16;
+      const int16_t x_coord_bias = (fit->squish_for_peek || copy_relative_to_origin)
+                                       ? scale_to.origin.x
+                                       : (int16_t)(update_rect.origin.x + scale_to.origin.x);
+      const int16_t x_scale_start = PBL_MAX(x_start, x_coord_bias);
+      const int16_t x_scale_end = PBL_MIN(x_end, (int16_t)(x_coord_bias + scale_to.size.w));
 
-        if (src_x < src_row_info.min_x || src_x > src_row_info.max_x) {
-          continue;
-        }
+      // Fill any side bars outside the scaled app bounds
+      if (x_start < x_scale_start) {
+        memset(&dst_line[x_start], GColorBlack.argb, x_scale_start - x_start);
+      }
+      if (x_scale_end < x_end) {
+        memset(&dst_line[x_scale_end], GColorBlack.argb, x_end - x_scale_end);
+      }
+      if (x_scale_start >= x_scale_end) {
+        continue;
+      }
 
-        if (!bilinear) {
-          // Nearest-neighbor: copy pixel directly
-          dst_line[dst_x_offset] = src_row_info.data[src_x];
+      const uint8_t *src_data = src_row_info.data;
+      const int16_t src_min_x = src_row_info.min_x;
+      const int16_t src_max_x = src_row_info.max_x;
+      uint32_t src_x_fixed = (uint32_t)(x_scale_start - x_coord_bias) * scale_x;
+
+      if (!bilinear) {
+        if (src_min_x == 0 && src_max_x == app_width - 1) {
+          for (int16_t x = x_scale_start; x < x_scale_end; x++, src_x_fixed += scale_x) {
+            dst_line[x] = src_data[src_x_fixed >> 16];
+          }
         } else {
-          // Bilinear interpolation on ARGB2222 pixels
-          const int16_t src_x1 = PBL_MIN(src_x + 1, app_width - 1);
+          for (int16_t x = x_scale_start; x < x_scale_end; x++, src_x_fixed += scale_x) {
+            const int16_t src_x = src_x_fixed >> 16;
+            if (src_x >= src_min_x && src_x <= src_max_x) {
+              dst_line[x] = src_data[src_x];
+            }
+          }
+        }
+      } else {
+        const bool has_next_row = (src_y1 != src_y);
+        const uint8_t *src_data_next = has_next_row ? src_row_info_next.data : src_data;
+        const int16_t safe_min_x =
+            has_next_row ? PBL_MAX(src_min_x, src_row_info_next.min_x) : src_min_x;
+        const int16_t safe_max_x = PBL_MIN(
+            (int16_t)(app_width - 2),
+            (int16_t)((has_next_row ? PBL_MIN(src_max_x, src_row_info_next.max_x) : src_max_x) -
+                      1));
 
-          // Sample 2x2 neighborhood
-          const uint8_t p00 = src_row_info.data[src_x];
-          const uint8_t p10 = (src_x1 <= src_row_info.max_x) ? src_row_info.data[src_x1] : p00;
-          const uint8_t p01 = (src_y1 != src_y && src_x >= src_row_info_next.min_x &&
-                               src_x <= src_row_info_next.max_x)
-                                  ? src_row_info_next.data[src_x]
-                                  : p00;
-          const uint8_t p11 = (src_y1 != src_y && src_x1 >= src_row_info_next.min_x &&
-                               src_x1 <= src_row_info_next.max_x)
-                                  ? src_row_info_next.data[src_x1]
-                                  : p10;
+        for (int16_t x = x_scale_start; x < x_scale_end; x++, src_x_fixed += scale_x) {
+          const int16_t src_x = src_x_fixed >> 16;
+          uint8_t p00;
+          uint8_t p10;
+          uint8_t p01;
+          uint8_t p11;
 
-          // Fractional X weight (0-16 range, using 4 bits from fixed-point)
-          const uint8_t fx = (src_x_fixed >> 12) & 0xF;
-
-          // Interpolate each 2-bit channel (b, g, r) using 16-bit intermediates
-          // Channel layout: [b1:b0 g1:g0 r1:r0 a1:a0]
-          // Using 4-bit fractional weights so we can divide by shift (16*16=256)
-          uint8_t result = 0xC0; // Alpha = 3 (fully opaque)
-          for (int shift = 0; shift < 6; shift += 2) {
-            const uint16_t c00 = (p00 >> shift) & 0x3;
-            const uint16_t c10 = (p10 >> shift) & 0x3;
-            const uint16_t c01 = (p01 >> shift) & 0x3;
-            const uint16_t c11 = (p11 >> shift) & 0x3;
-
-            // Bilinear: lerp in X for both rows, then lerp in Y
-            const uint16_t top = c00 * (16 - fx) + c10 * fx; // 0..48
-            const uint16_t bot = c01 * (16 - fx) + c11 * fx; // 0..48
-            const uint16_t val = top * (16 - fy) + bot * fy; // 0..768
-
-            // Scale back to 2-bit: divide by 256 with rounding
-            const uint8_t channel = (val + 128) >> 8;
-            result |= (channel & 0x3) << shift;
+          if (src_x >= safe_min_x && src_x <= safe_max_x) {
+            p00 = src_data[src_x];
+            p10 = src_data[src_x + 1];
+            p01 = src_data_next[src_x];
+            p11 = src_data_next[src_x + 1];
+          } else {
+            if (src_x < src_min_x || src_x > src_max_x) {
+              continue;
+            }
+            const int16_t src_x1 = PBL_MIN(src_x + 1, app_width - 1);
+            p00 = src_data[src_x];
+            p10 = (src_x1 <= src_max_x) ? src_data[src_x1] : p00;
+            p01 = (has_next_row && src_x >= src_row_info_next.min_x &&
+                   src_x <= src_row_info_next.max_x)
+                      ? src_row_info_next.data[src_x]
+                      : p00;
+            p11 = (has_next_row && src_x1 >= src_row_info_next.min_x &&
+                   src_x1 <= src_row_info_next.max_x)
+                      ? src_row_info_next.data[src_x1]
+                      : p10;
           }
 
-          dst_line[dst_x_offset] = result;
+          const uint32_t fx = (src_x_fixed >> 12) & 0xFU;
+          dst_line[x] = prv_bilinear_argb2222(p00, p10, p01, p11, fx, wy0, fy);
         }
       }
     }
