@@ -58,6 +58,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/math.h>
 #include <pbl/util/struct.h>
 
 #include <pebble/services/alarms/alarm.h>
@@ -140,6 +141,31 @@ static bool s_force_quit_was_cancelled = false;
 #ifdef CONFIG_TOUCH
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
+
+static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
+  GSize app_size;
+  app_manager_get_framebuffer_size(&app_size);
+  if (app_size.w <= 0 || app_size.h <= 0 ||
+      (app_size.w == PBL_DISPLAY_WIDTH && app_size.h == PBL_DISPLAY_HEIGHT)) {
+    return;
+  }
+
+  GRect dst = GRect((PBL_DISPLAY_WIDTH - app_size.w) / 2, (PBL_DISPLAY_HEIGHT - app_size.h) / 2,
+                    app_size.w, app_size.h);
+#if PBL_COLOR && defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+  if (shell_prefs_get_legacy_app_render_mode() >= LegacyAppRenderMode_ScalingNearest) {
+    dst = compositor_get_scaled_app_frame(app_size);
+  }
+#endif
+  if (dst.size.w <= 0 || dst.size.h <= 0) {
+    return;
+  }
+
+  const int32_t x = ((int32_t)(touch->x - dst.origin.x) * app_size.w) / dst.size.w;
+  const int32_t y = ((int32_t)(touch->y - dst.origin.y) * app_size.h) / dst.size.h;
+  touch->x = (int16_t)PBL_CLAMP(x, 0, app_size.w - 1);
+  touch->y = (int16_t)PBL_CLAMP(y, 0, app_size.h - 1);
+}
 #endif
 
 void launcher_cancel_force_quit(void) {
@@ -359,6 +385,9 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       // Stamp on every event so the whole gesture carries the Touchdown latch.
       TouchEvent touch = e->touch.event;
       touch_wake_gate_stamp(&touch, gate);
+      if (!is_modal_focused && !app_manager_is_watchface_running()) {
+        prv_map_touch_to_app_framebuffer(&touch);
+      }
       e->touch.event = touch;
       return;
     }
