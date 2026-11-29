@@ -39,12 +39,16 @@ typedef struct {
 // lowest sampling rate) in milliseconds and the maximum number of accel samples per update.
 // Takes the accelerometer lock, so it must not be called with the history mutex held.
 static uint32_t prv_max_history_ms(void) {
+#ifdef CONFIG_SENSOR_ACCEL
   int32_t val = 0;
 
   (void)pbl_sensor_attr_get(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_BATCH_MAX,
                             &val);
 
   return (uint32_t)val * 1000 / ACCEL_MINIMUM_SAMPLING_RATE;
+#else
+  return 0U;
+#endif
 }
 
 static PBL_MUTEX_DEFINE(s_vibe_history_mutex);

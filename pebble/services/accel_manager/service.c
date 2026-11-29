@@ -1,6 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/kernel/syscall.h>
+
+#include <pebble/services/accel_manager.h>
+
+#ifdef CONFIG_SENSOR_ACCEL
 #include <errno.h>
 #include <inttypes.h>
 
@@ -10,7 +15,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
@@ -20,7 +24,6 @@
 #include <pbl/util/math.h>
 
 #include <kernel/events.h>
-#include <pebble/services/accel_manager.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>
@@ -802,3 +805,78 @@ void test_accel_manager_reset(void) {
 }
 
 #endif
+#else  // !CONFIG_SENSOR_ACCEL
+void accel_manager_set_rotated(bool rotated) {
+}
+
+void accel_manager_set_motion_backlight_enabled(bool enabled) {
+}
+
+void accel_manager_update_sensitivity(uint8_t sensitivity_percent) {
+}
+
+void accel_manager_init(void) {
+}
+
+PBL_SYSCALL(int, sys_accel_manager_peek, (OUT, AccelData *, accel_data)) {
+  return -1;
+}
+
+PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSamplingRate, rate),
+            (VAL, AccelDataReadyCallback, data_cb), (VAL, void *, context),
+            (VAL, PebbleTask, handler_task)) {
+  return nullptr;
+}
+
+PBL_SYSCALL(bool, sys_accel_manager_data_unsubscribe, (VAL, AccelManagerState *, state)) {
+  return false;
+}
+
+void accel_manager_remove_task_subscriptions(PebbleTask task) {
+}
+
+PBL_SYSCALL(int, sys_accel_manager_set_sampling_rate, (VAL, AccelManagerState *, state),
+            (VAL, AccelSamplingRate, rate)) {
+  return -1;
+}
+
+uint32_t accel_manager_set_jitterfree_sampling_rate(AccelManagerState *state,
+                                                    uint32_t min_rate_mHz) {
+  return 0;
+}
+
+PBL_SYSCALL(int, sys_accel_manager_set_sample_buffer, (VAL, AccelManagerState *, state),
+            (VAL, AccelRawData *, buffer), (VAL, uint32_t, samples_per_update)) {
+  return -1;
+}
+
+PBL_SYSCALL(uint32_t, sys_accel_manager_get_max_samples_per_update) {
+  return 0;
+}
+
+PBL_SYSCALL(uint32_t, sys_accel_manager_get_num_samples, (VAL, AccelManagerState *, state),
+            (OUT, uint64_t *, timestamp_ms), (OUT, uint32_t *, generation)) {
+  *timestamp_ms = 0;
+  *generation = 0;
+  return 0;
+}
+
+PBL_SYSCALL(bool, sys_accel_manager_consume_samples, (VAL, AccelManagerState *, state),
+            (VAL, uint32_t, samples), (VAL, uint32_t, generation), (OUT, bool *, more)) {
+  *more = false;
+  return false;
+}
+
+void accel_manager_enable(bool on) {
+}
+
+void accel_manager_exit_low_power_mode(void) {
+}
+
+bool accel_is_idle(void) {
+  return true;
+}
+
+void accel_enable_high_sensitivity(bool high_sensitivity) {
+}
+#endif // CONFIG_SENSOR_ACCEL

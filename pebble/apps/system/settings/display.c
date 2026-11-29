@@ -353,7 +353,9 @@ enum SettingsBacklightItem {
   SettingsBacklightDynamicIntensity,
 #endif
   SettingsBacklightIntensity,
+#ifdef CONFIG_SENSOR_ACCEL
   SettingsBacklightMotionWake,
+#endif
 #ifdef CONFIG_TOUCH
   SettingsBacklightTouchWake,
 #endif
@@ -399,9 +401,11 @@ static void prv_backlight_select_click_cb(SettingsCallbacks *context, uint16_t r
     case SettingsBacklightMode:
       light_toggle_enabled();
       break;
+#ifdef CONFIG_SENSOR_ACCEL
     case SettingsBacklightMotionWake:
       backlight_set_motion_enabled(!backlight_is_motion_enabled());
       break;
+#endif
 #ifdef CONFIG_TOUCH
     case SettingsBacklightTouchWake:
       prv_touch_wake_menu_push(data);
@@ -453,10 +457,12 @@ static void prv_backlight_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
         subtitle = pbl_i18n_ctx_noop("DeviceState", "Off");
       }
       break;
+#ifdef CONFIG_SENSOR_ACCEL
     case SettingsBacklightMotionWake:
       title = pbl_i18n_noop("Wake on motion");
       subtitle = backlight_is_motion_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
+#endif
 #ifdef CONFIG_TOUCH
     case SettingsBacklightTouchWake:
       title = pbl_i18n_noop("Wake on touch");

@@ -3,7 +3,7 @@
 
 config SERVICE_ACCEL_MANAGER
     bool "Accelerometer manager"
-    select SENSING
+    select SENSING if SENSOR_ACCEL
     help
       Accelerometer data subscription manager.
 
