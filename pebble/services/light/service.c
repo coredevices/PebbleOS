@@ -501,7 +501,11 @@ static void prv_change_brightness(uint8_t new_brightness) {
     pbl_als_suspend(ALS);
   }
 #endif
+#ifdef CONFIG_BACKLIGHT
   int ret = pbl_backlight_set_brightness(BACKLIGHT, scaled_brightness);
+#else
+  int ret = 0;
+#endif
 #ifdef CONFIG_ALS
   if (turning_off) {
     pbl_als_resume(ALS);
@@ -527,9 +531,13 @@ static void prv_change_brightness(uint8_t new_brightness) {
 
 //! Hardware backlight level a given intensity would produce.
 static uint8_t prv_hw_level(uint8_t intensity) {
+#ifdef CONFIG_BACKLIGHT
   return pbl_backlight_get_level(
       BACKLIGHT,
       PBL_DIV_ROUND_UP(intensity * (uint16_t)CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT, 100U));
+#else
+  return 0U;
+#endif
 }
 
 //! Build the descending ladder of intensities below `from` that each produce
@@ -612,7 +620,9 @@ static void prv_change_state(BacklightState new_state) {
     // A user-initiated wake with unchanged brightness would otherwise
     // short-circuit. Re-apply the driver state so the hardware is brought back
     // in sync if it has drifted from what the firmware believes.
+#ifdef CONFIG_BACKLIGHT
     (void)pbl_backlight_refresh(BACKLIGHT);
+#endif
   }
 
   // Notify subscribers when the backlight transitions between on and off.
