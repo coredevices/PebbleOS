@@ -68,7 +68,9 @@ enum {
 enum {
   DebuggingItemCoreDumpNow = 0,
   DebuggingItemCoreDumpShortcut,
+#ifdef CONFIG_ALS
   DebuggingItemALSThreshold,
+#endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
   DebuggingItemMotionSensitivity,
 #endif
@@ -150,10 +152,12 @@ typedef struct SettingsSystemData {
   MenuLayer menu_layer;
   StatusBarLayer status_layer;
 
+#ifdef CONFIG_ALS
   // ALS threshold data
   char als_threshold_buffer[16]; // Buffer for formatted ALS threshold
   char als_status_buffer[64];    // Buffer for NumberWindow label with status
   bool als_adjustment_active;    // Track if ALS adjustment is active
+#endif
 } SettingsSystemData;
 
 typedef enum {
@@ -363,6 +367,7 @@ static void prv_maybe_trigger_core_dump() {
   app_confirmation_dialog_push(confirmation_dialog);
 }
 
+#ifdef CONFIG_ALS
 // ALS Threshold Settings
 /////////////////////////////
 
@@ -439,6 +444,7 @@ static void prv_als_threshold_menu_push(SettingsSystemData *data) {
   const bool animated = true;
   app_window_stack_push(&number_window->window, animated);
 }
+#endif // CONFIG_ALS
 
 // Motion Sensitivity Settings (Asterix/Obelix only)
 /////////////////////////////
@@ -526,7 +532,9 @@ static void prv_compact_settings_dbs(void) {
 static const char *s_debugging_titles[DebuggingItem_Count] = {
   [DebuggingItemCoreDumpNow] = pbl_i18n_noop("CoreDump now"),
   [DebuggingItemCoreDumpShortcut] = pbl_i18n_noop("CoreDump shortcut"),
+#ifdef CONFIG_ALS
   [DebuggingItemALSThreshold] = pbl_i18n_noop("ALS Threshold"),
+#endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
   [DebuggingItemMotionSensitivity] = pbl_i18n_noop("Motion Sensitivity"),
 #endif
@@ -550,11 +558,13 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
 
   SettingsSystemData *data = (SettingsSystemData *)context;
 
+#ifdef CONFIG_ALS
   // Check if user canceled out of ALS adjustment (this gets called when we return to settings menu)
   if (data->als_adjustment_active) {
     data->als_adjustment_active = false;
     light_allow(true);
   }
+#endif
 
   const char *title = pbl_i18n_get(s_debugging_titles[cell_index->row], data);
   const char *subtitle_text = nullptr;
@@ -562,13 +572,16 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
     subtitle_text = shell_prefs_can_coredump_on_request()
                         ? pbl_i18n_get("10 back-button presses", data)
                         : pbl_i18n_get("Disabled", data);
-  } else if (cell_index->row == DebuggingItemALSThreshold) {
+  }
+#ifdef CONFIG_ALS
+  else if (cell_index->row == DebuggingItemALSThreshold) {
     // Show current threshold value
     uint32_t current_threshold = backlight_get_ambient_threshold();
     snprintf(data->als_threshold_buffer, sizeof(data->als_threshold_buffer), "%" PRIu32,
              current_threshold);
     subtitle_text = data->als_threshold_buffer;
   }
+#endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
   else if (cell_index->row == DebuggingItemMotionSensitivity) {
     subtitle_text = pbl_i18n_get(
@@ -618,9 +631,11 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
     case DebuggingItemCoreDumpShortcut:
       shell_prefs_set_coredump_on_request(!shell_prefs_can_coredump_on_request());
       break;
+#ifdef CONFIG_ALS
     case DebuggingItemALSThreshold:
       prv_als_threshold_menu_push(data);
       break;
+#endif
 #ifdef CONFIG_ACCEL_SENSITIVITY
     case DebuggingItemMotionSensitivity:
       prv_motion_sensitivity_menu_push(data);

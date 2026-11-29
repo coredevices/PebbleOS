@@ -3,3 +3,4 @@
 
 config DEMO_APP_AMB_LIGHT_READ
     bool "Amb Light Read"
+    depends on ALS

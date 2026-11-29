@@ -35,7 +35,11 @@
  */
 
 /** @brief Upper bound of the raw light level scale (@c CONFIG_ALS_BITS bits). */
+#ifdef CONFIG_ALS_BITS
 #define PBL_ALS_LEVEL_MAX (1U << CONFIG_ALS_BITS)
+#else
+#define PBL_ALS_LEVEL_MAX 0U
+#endif
 
 struct pbl_als;
 

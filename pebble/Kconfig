@@ -29,6 +29,9 @@ config SENSOR_ACCEL
 config VIBE
     default y
 
+config ALS
+    default y
+
 config CONSOLE
     default y if !RELEASE || MFG
 
@@ -281,6 +284,7 @@ config BACKLIGHT_STANDARD_INTENSITY
 
 config DYNAMIC_BACKLIGHT
     bool "Dynamic backlight"
+    depends on ALS
     help
       Adjust backlight intensity based on ambient light readings.
       Requires an ambient light sensor.
