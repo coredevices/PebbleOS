@@ -75,7 +75,9 @@ enum {
 #ifdef CONFIG_SENSOR_ACCEL
   DebuggingItemAccelShakeLogInfo,
 #endif
+#ifdef CONFIG_VIBE
   DebuggingItemVibeLogInfo,
+#endif
   DebuggingItemSleepAlgorithm,
   DebuggingItemCompactSettingsDbs,
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
@@ -531,7 +533,9 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
 #ifdef CONFIG_SENSOR_ACCEL
   [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake Log Info"),
 #endif
+#ifdef CONFIG_VIBE
   [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe Log Info"),
+#endif
   [DebuggingItemSleepAlgorithm] = pbl_i18n_noop("Sleep Algorithm"),
   [DebuggingItemCompactSettingsDbs] = pbl_i18n_noop("Compact Settings DBs"),
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
@@ -577,10 +581,13 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
                                                                    : pbl_i18n_get("Disabled", data);
   }
 #endif
+#ifdef CONFIG_VIBE
   else if (cell_index->row == DebuggingItemVibeLogInfo) {
     subtitle_text = shell_prefs_get_vibe_log_info_enabled() ? pbl_i18n_get("Enabled", data)
                                                             : pbl_i18n_get("Disabled", data);
-  } else if (cell_index->row == DebuggingItemSleepAlgorithm) {
+  }
+#endif
+  else if (cell_index->row == DebuggingItemSleepAlgorithm) {
     subtitle_text =
         pbl_i18n_get(s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()], data);
   }
@@ -624,9 +631,11 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
       shell_prefs_set_accel_shake_log_info_enabled(!shell_prefs_get_accel_shake_log_info_enabled());
       break;
 #endif
+#ifdef CONFIG_VIBE
     case DebuggingItemVibeLogInfo:
       shell_prefs_set_vibe_log_info_enabled(!shell_prefs_get_vibe_log_info_enabled());
       break;
+#endif
     case DebuggingItemSleepAlgorithm:
       prv_sleep_algorithm_menu_push(data);
       break;
