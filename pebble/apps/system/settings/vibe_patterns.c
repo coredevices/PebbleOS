@@ -27,17 +27,17 @@
 
 typedef enum VibeSettingsRow {
 #ifdef CONFIG_SPEAKER
-  VibeSettingsRow_MuteSpeaker = 0,
+  VibeSettingsRow_MuteSpeaker,
   VibeSettingsRow_SpeakerVolume,
-  VibeSettingsRow_Notifications,
-#else
-  VibeSettingsRow_Notifications = 0,
 #endif
+#ifdef CONFIG_VIBE
+  VibeSettingsRow_Notifications,
   VibeSettingsRow_PhoneCalls,
   VibeSettingsRow_Alarms,
   VibeSettingsRow_Hourly,
   VibeSettingsRow_OnDisconnect,
   VibeSettingsRow_System,
+#endif
   VibeSettingsRow_Count,
 } VibeSettingsRow;
 
@@ -55,6 +55,7 @@ static void prv_deinit_cb(SettingsCallbacks *context) {
   app_free(data);
 }
 
+#ifdef CONFIG_VIBE
 static const char *prv_row_title(uint16_t row) {
   switch (row) {
     case VibeSettingsRow_Notifications:
@@ -74,6 +75,7 @@ static const char *prv_row_title(uint16_t row) {
       pbl_panic();
   }
 }
+#endif
 
 static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Layer *cell_layer,
                             uint16_t row, bool selected) {
@@ -82,7 +84,9 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   const char *title = nullptr;
   const char *subtitle = nullptr;
 
+#ifdef CONFIG_VIBE
   VibeClient client = VibeClient_Notifications;
+#endif
   switch (row) {
 #ifdef CONFIG_SPEAKER
     case VibeSettingsRow_MuteSpeaker: {
@@ -102,6 +106,7 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       return;
     }
 #endif
+#ifdef CONFIG_VIBE
     case VibeSettingsRow_Notifications: {
       client = VibeClient_Notifications;
       break;
@@ -127,11 +132,13 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = vibe_intensity_get_string_for_intensity(current_system_default_vibe_intensity);
       break;
     }
+#endif
     default: {
       pbl_panic();
     }
   }
 
+#ifdef CONFIG_VIBE
   title = prv_row_title(row);
 
   // We need to set the subtitle to the name of a vibe score if it's NULL at this point
@@ -143,10 +150,12 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
   }
   menu_cell_basic_draw(ctx, cell_layer, pbl_i18n_get(title, data), pbl_i18n_get(subtitle, data),
                        nullptr);
+#endif
 }
 
 static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_row,
                                      uint16_t old_row) {
+#ifdef CONFIG_VIBE
   vibes_cancel();
   VibeScore *score;
   switch (new_row) {
@@ -192,8 +201,10 @@ static void prv_selection_changed_cb(SettingsCallbacks *context, uint16_t new_ro
   }
   vibe_score_do_vibe(score);
   vibe_score_destroy(score);
+#endif
 }
 
+#ifdef CONFIG_VIBE
 // Vibe score menu
 /////////////////////////////
 
@@ -316,11 +327,14 @@ static void prv_intensity_menu_push(const char *title) {
                             &callbacks, VibeIntensityNum, true /* icons_enabled */,
                             s_intensity_names, nullptr);
 }
+#endif // CONFIG_VIBE
 
 static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
   vibes_cancel();
 
+#ifdef CONFIG_VIBE
   VibeClient client;
+#endif
   switch (row) {
 #ifdef CONFIG_SPEAKER
     case VibeSettingsRow_MuteSpeaker: {
@@ -335,6 +349,7 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       return;
     }
 #endif
+#ifdef CONFIG_VIBE
     case VibeSettingsRow_Notifications: {
       client = VibeClient_Notifications;
       break;
@@ -359,11 +374,14 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
       prv_intensity_menu_push(prv_row_title(row));
       return;
     }
+#endif
     default:
       pbl_panic();
   }
 
+#ifdef CONFIG_VIBE
   prv_score_menu_push(client, prv_row_title(row));
+#endif
 }
 
 static uint16_t prv_num_rows_cb(SettingsCallbacks *context) {
@@ -402,8 +420,10 @@ static Window *prv_init(void) {
 
 const SettingsModuleMetadata *settings_vibe_patterns_get_info(void) {
   static const SettingsModuleMetadata s_module_info = {
-#ifdef CONFIG_SPEAKER
+#if defined(CONFIG_SPEAKER) && defined(CONFIG_VIBE)
     .name = pbl_i18n_noop("Sounds & Haptics"),
+#elif defined(CONFIG_SPEAKER)
+    .name = pbl_i18n_noop("Sounds"),
 #else
     .name = pbl_i18n_noop("Vibrations"),
 #endif

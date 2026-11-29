@@ -13,7 +13,9 @@
 typedef enum {
   SettingsMenuItemBluetooth = 0,
   SettingsMenuItemNotifications,
+#if defined(CONFIG_VIBE) || defined(CONFIG_SPEAKER)
   SettingsMenuItemVibrations,
+#endif
   SettingsMenuItemQuietTime,
   SettingsMenuItemTimeline,
   SettingsMenuItemQuickLaunch,
