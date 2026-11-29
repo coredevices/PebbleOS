@@ -185,6 +185,7 @@ unsigned int vibe_score_get_repeat_delay_ms(VibeScore *score) {
 
 void vibe_score_do_vibe(VibeScore *score) {
   PBL_ASSERTN(score);
+#ifdef CONFIG_VIBE
   struct pbl_generic_attr *notes_attribute =
       pbl_generic_attr_find(&score->attr_list, VibeAttributeId_Notes, score->attr_list_size);
   struct pbl_generic_attr *pattern_attribute =
@@ -206,6 +207,7 @@ void vibe_score_do_vibe(VibeScore *score) {
     }
   }
   sys_vibe_pattern_trigger_start();
+#endif
 }
 
 VibeScore *vibe_score_create_with_resource(uint32_t resource_id) {

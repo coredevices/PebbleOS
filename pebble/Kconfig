@@ -23,6 +23,9 @@ config FW_FLASH_SIZE
     default $(dt_partition_size,firmware-slot-1) if PBLBOOT && FIRMWARE_SLOT = 1
     default $(dt_partition_size,firmware-slot-0) if PBLBOOT
 
+config VIBE
+    default y
+
 config CONSOLE
     default y if !RELEASE || MFG
 

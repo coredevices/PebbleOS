@@ -73,7 +73,9 @@ enum {
   DebuggingItemMotionSensitivity,
 #endif
   DebuggingItemAccelShakeLogInfo,
+#ifdef CONFIG_VIBE
   DebuggingItemVibeLogInfo,
+#endif
   DebuggingItemSleepAlgorithm,
   DebuggingItemCompactSettingsDbs,
 #if defined(CONFIG_HRM) && defined(CONFIG_DEMO_APP_SPO2_TEST)
@@ -527,7 +529,9 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
   [DebuggingItemMotionSensitivity] = pbl_i18n_noop("Motion Sensitivity"),
 #endif
   [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake Log Info"),
+#ifdef CONFIG_VIBE
   [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe Log Info"),
+#endif
   [DebuggingItemSleepAlgorithm] = pbl_i18n_noop("Sleep Algorithm"),
   [DebuggingItemCompactSettingsDbs] = pbl_i18n_noop("Compact Settings DBs"),
 #if defined(CONFIG_HRM) && defined(CONFIG_DEMO_APP_SPO2_TEST)
@@ -570,10 +574,14 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
   else if (cell_index->row == DebuggingItemAccelShakeLogInfo) {
     subtitle_text = shell_prefs_get_accel_shake_log_info_enabled() ? pbl_i18n_get("Enabled", data)
                                                                    : pbl_i18n_get("Disabled", data);
-  } else if (cell_index->row == DebuggingItemVibeLogInfo) {
+  }
+#ifdef CONFIG_VIBE
+  else if (cell_index->row == DebuggingItemVibeLogInfo) {
     subtitle_text = shell_prefs_get_vibe_log_info_enabled() ? pbl_i18n_get("Enabled", data)
                                                             : pbl_i18n_get("Disabled", data);
-  } else if (cell_index->row == DebuggingItemSleepAlgorithm) {
+  }
+#endif
+  else if (cell_index->row == DebuggingItemSleepAlgorithm) {
     subtitle_text =
         pbl_i18n_get(s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()], data);
   }
@@ -615,9 +623,11 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
     case DebuggingItemAccelShakeLogInfo:
       shell_prefs_set_accel_shake_log_info_enabled(!shell_prefs_get_accel_shake_log_info_enabled());
       break;
+#ifdef CONFIG_VIBE
     case DebuggingItemVibeLogInfo:
       shell_prefs_set_vibe_log_info_enabled(!shell_prefs_get_vibe_log_info_enabled());
       break;
+#endif
     case DebuggingItemSleepAlgorithm:
       prv_sleep_algorithm_menu_push(data);
       break;

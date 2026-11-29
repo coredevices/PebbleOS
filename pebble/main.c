@@ -67,10 +67,12 @@ static void print_splash_screen(void) {
 static void init_drivers(void) {
   (void)pbl_flash_partition_protect(PART_SAFE_FIRMWARE);
 
+#ifdef CONFIG_VIBE
   uint8_t vibe_cali = mfg_info_get_vibe_cali();
   if (vibe_cali != MFG_INFO_VIBE_CALI_INVALID) {
     (void)pbl_vibe_set_calibration(VIBE, vibe_cali);
   }
+#endif
 }
 
 static void clear_reset_loop_detection_bits(void) {
