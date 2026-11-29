@@ -17,7 +17,9 @@
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 
+#ifdef CONFIG_TOUCH_CST816_FW_UPDATE
 #include <cst816_fw.h>
+#endif
 
 PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
 
@@ -85,6 +87,7 @@ static int prv_write(const struct pbl_touch_cst816 *cst, uint8_t reg, uint8_t va
   return pbl_i2c_write(&cst->i2c, buf, sizeof(buf));
 }
 
+#ifdef CONFIG_TOUCH_CST816_FW_UPDATE
 static int prv_boot_read(const struct pbl_touch_cst816 *cst, uint16_t reg, uint8_t *buf,
                          uint32_t len) {
   uint8_t addr[2];
@@ -116,6 +119,7 @@ static int prv_boot_write(const struct pbl_touch_cst816 *cst, uint16_t reg, cons
 static int prv_boot_write_byte(const struct pbl_touch_cst816 *cst, uint16_t reg, uint8_t val) {
   return prv_boot_write(cst, reg, &val, sizeof(val));
 }
+#endif
 
 static int prv_hw_reset(const struct pbl_touch_cst816 *cst, uint32_t release_delay_ms) {
   int ret;
@@ -137,6 +141,7 @@ static int prv_hw_reset(const struct pbl_touch_cst816 *cst, uint32_t release_del
   return 0;
 }
 
+#ifdef CONFIG_TOUCH_CST816_FW_UPDATE
 static int prv_enter_bootmode(const struct pbl_touch_cst816 *cst) {
   uint8_t flag;
   int ret;
@@ -292,6 +297,7 @@ static int prv_update_if_needed(const struct pbl_touch_cst816 *cst) {
 
   return prv_fw_update(cst);
 }
+#endif
 
 static void prv_count_irq(struct pbl_touch_cst816_state *state) {
   const uint64_t now = pbl_uptime_ticks();
@@ -473,10 +479,25 @@ static int prv_init(const struct pbl_touch *touch) {
     return ret;
   }
 
+#ifdef CONFIG_TOUCH_CST816_FW_UPDATE
   ret = prv_update_if_needed(cst);
   if (ret != 0) {
     return ret;
   }
+#else
+  uint8_t chip_id;
+  uint8_t version;
+
+  ret = prv_read(cst, CST816_CHIP_ID_REG, &chip_id, sizeof(chip_id));
+  if (ret == 0) {
+    ret = prv_read(cst, CST816_FW_VERSION_REG, &version, sizeof(version));
+  }
+  if (ret != 0) {
+    return ret;
+  }
+
+  PBL_LOG_DBG("Chip ID 0x%02X, firmware 0x%02X", chip_id, version);
+#endif
 
   ret = pbl_intc_request(&cst->irq, prv_irq_handler, (void *)cst);
   if (ret != 0) {

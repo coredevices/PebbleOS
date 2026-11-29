@@ -6,9 +6,17 @@ config TOUCH_CST816
     default y
     depends on DT_HAS_HYNITRON_CST816S_ENABLED
     select I2C
-    select CST816_FW
     select KERNEL_SYS_WORKQ
     select PINCTRL
     select REGULATOR
     help
       Support for the Hynitron CST816 touch controller.
+
+config TOUCH_CST816_FW_UPDATE
+    bool "Update CST816 firmware at boot"
+    depends on TOUCH_CST816
+    default y
+    select CST816_FW
+    help
+      Reflash the CST816 controller with the board's bundled firmware image
+      if its version does not match.
