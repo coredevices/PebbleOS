@@ -127,6 +127,10 @@ static uint64_t s_last_intensity_sample_ticks; // Timestamp of last sample
 static uint8_t s_last_sampled_intensity_pct;   // Last intensity percentage sampled
 static uint32_t s_total_on_time_ms;            // Total backlight on time tracked internally
 
+#ifdef CONFIG_ALS
+//! Ambient light level below which the backlight turns on, in lux
+static uint32_t s_dark_threshold;
+
 //! Short-lived cache so back-to-back ALS consumers in the same wake path
 //! (prv_light_allowed → prv_backlight_get_intensity, plus a button release
 //! that follows the press within the TTL) skip the ~200 ms I2C poll.
@@ -135,9 +139,6 @@ static uint32_t s_als_cached_level;
 static uint32_t s_als_cached_gate_level;
 static uint64_t s_als_cached_ticks;       // 0 = invalid
 #define ALS_CACHE_TTL_TICKS (PBL_TICK_HZ) // 1 second
-
-//! Ambient light level below which the backlight turns on, in lux
-static uint32_t s_dark_threshold;
 
 //! Event-gated continuous ALS:
 //!
@@ -157,6 +158,7 @@ static void prv_als_prime_release_callback(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_als_prime_release_timer, prv_als_prime_release_callback);
 static bool s_als_primed;
 #define ALS_PRIME_HOLDOFF_MS (5000)
+#endif
 
 #if defined(CONFIG_DYNAMIC_BACKLIGHT) && !defined(CONFIG_RECOVERY_FW)
 //! Lux level at which the dynamic backlight ramp reaches the user's max
@@ -192,6 +194,7 @@ static uint8_t prv_dynamic_mode_floor_intensity(BacklightDynamicMode mode) {
 
 static void prv_change_state(BacklightState new_state);
 
+#ifdef CONFIG_ALS
 //! Timer callback: holdoff expired, drop the prime so the W1160 stops
 //! integrating in the background. Runs on the high priority work queue.
 static void prv_als_prime_release_callback(struct pbl_work *work) {
@@ -260,6 +263,18 @@ static uint32_t prv_get_als_gate_level(void) {
   prv_als_sample();
   return s_als_cached_gate_level;
 }
+#else
+static void prv_als_prime_for_interaction(void) {
+}
+
+static uint32_t prv_get_als_level(void) {
+  return 0U;
+}
+
+static uint32_t prv_get_als_gate_level(void) {
+  return 0U;
+}
+#endif
 
 uint32_t light_get_ambient_lux(void) {
   return prv_get_als_level();
@@ -270,14 +285,21 @@ uint32_t light_get_ambient_gate_lux(void) {
 }
 
 uint32_t light_get_dark_threshold(void) {
+#ifdef CONFIG_ALS
   return s_dark_threshold;
+#else
+  return 0U;
+#endif
 }
 
 void light_set_dark_threshold(uint32_t threshold) {
+#ifdef CONFIG_ALS
   s_dark_threshold = threshold;
+#endif
 }
 
 AmbientLightLevel light_level_to_enum(uint32_t lux) {
+#ifdef CONFIG_ALS
   const uint32_t delta = CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA;
 
   if (!pbl_als_is_ready(ALS)) {
@@ -293,10 +315,17 @@ AmbientLightLevel light_level_to_enum(uint32_t lux) {
   } else {
     return AmbientLightLevelVeryLight;
   }
+#else
+  return AmbientLightLevelUnknown;
+#endif
 }
 
 static bool prv_als_is_light(void) {
+#ifdef CONFIG_ALS
   return prv_get_als_gate_level() > s_dark_threshold;
+#else
+  return false;
+#endif
 }
 
 static void light_timer_callback(struct pbl_work *work) {
@@ -455,7 +484,9 @@ static void prv_change_brightness(uint8_t new_brightness) {
   // clean DATA_ALS until we resume. No-op while not primed (driver
   // composes suspend with the prime refcount).
   const bool turning_on = (s_current_brightness == 0U) && (new_brightness > 0U);
+#ifdef CONFIG_ALS
   const bool turning_off = (s_current_brightness > 0U) && (new_brightness == 0U);
+#endif
 
   if (new_brightness == 0U) {
     PBL_ANALYTICS_TIMER_STOP(backlight_on_time_ms);
@@ -465,13 +496,17 @@ static void prv_change_brightness(uint8_t new_brightness) {
 
   prv_update_intensity_analytics(scaled_brightness);
 
+#ifdef CONFIG_ALS
   if (turning_on) {
     pbl_als_suspend(ALS);
   }
+#endif
   int ret = pbl_backlight_set_brightness(BACKLIGHT, scaled_brightness);
+#ifdef CONFIG_ALS
   if (turning_off) {
     pbl_als_resume(ALS);
   }
+#endif
   s_current_brightness = new_brightness;
 
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
@@ -616,7 +651,9 @@ static bool prv_light_allowed(void) {
 }
 
 void light_init(void) {
+#ifdef CONFIG_ALS
   s_dark_threshold = CONFIG_SERVICE_LIGHT_DARK_THRESHOLD;
+#endif
   s_light_state = LIGHT_STATE_OFF;
   s_current_brightness = 0;
   s_num_buttons_down = 0;
@@ -632,10 +669,12 @@ void light_init(void) {
   s_last_sampled_intensity_pct = 0;
   s_total_on_time_ms = 0;
 
+#ifdef CONFIG_ALS
   s_als_cached_level = 0;
   s_als_cached_ticks = 0;
 
   s_als_primed = false;
+#endif
 }
 
 static void prv_button_pressed(bool touch) {
