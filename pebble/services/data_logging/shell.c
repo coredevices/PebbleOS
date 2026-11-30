@@ -40,5 +40,5 @@ static const struct pbl_shell_cmd sub_dls[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(dls, sub_dls, "Data logging", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, dls, sub_dls, "Data logging", nullptr, 0, 0);
 #endif

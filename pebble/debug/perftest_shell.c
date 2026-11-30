@@ -323,6 +323,7 @@ static const struct pbl_shell_cmd sub_perftest[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(perftest, sub_perftest, "Drawing performance tests", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, perftest, sub_perftest, "Drawing performance tests", nullptr, 0,
+                     0);
 
 #endif

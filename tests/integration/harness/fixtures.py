@@ -218,7 +218,7 @@ def _device_test_session(request):
 
 @pytest.fixture
 def prompt(dut):
-    """Run a prompt command on the device: ``prompt("version")``."""
+    """Run a prompt command on the device: ``prompt("pebble version")``."""
     if not dut.has(Capability.PROMPT):
         pytest.skip("no connection offers the prompt")
     return dut.prompt

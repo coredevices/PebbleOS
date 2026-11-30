@@ -49,6 +49,6 @@ static const struct pbl_shell_cmd sub_touch_nav[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_SUBCMD_ADD(sub_touch, nav, sub_touch_nav, "Touch navigation", nullptr, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, touch_nav, sub_touch_nav, "Touch navigation", nullptr, 0, 0);
 
 #endif

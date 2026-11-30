@@ -140,6 +140,6 @@ static int prv_cmd_rediscover(const struct pbl_shell *sh, size_t argc, char **ar
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, rediscover, nullptr, "Look for the services of the phone again",
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, rediscover, nullptr, "Look for the services of the phone again",
                      prv_cmd_rediscover, 0, 0);
 #endif

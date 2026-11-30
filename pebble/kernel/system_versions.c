@@ -279,5 +279,6 @@ static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv)
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(version, nullptr, "Show firmware and hardware versions", prv_cmd_version);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, version, nullptr, "Show firmware and hardware versions",
+                     prv_cmd_version, 0, 0);
 #endif

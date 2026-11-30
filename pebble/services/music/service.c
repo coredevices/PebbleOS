@@ -707,5 +707,6 @@ static int prv_cmd_music(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(music, nullptr, "Show what the music player plays", prv_cmd_music);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, music, nullptr, "Show what the music player plays", prv_cmd_music,
+                     0, 0);
 #endif

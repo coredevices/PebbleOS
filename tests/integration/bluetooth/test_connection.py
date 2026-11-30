@@ -58,7 +58,7 @@ def _wait_status(dut, timeout=15.0, **expected):
         if all(status.get(k) == v for k, v in expected.items()):
             return status
         if time.monotonic() > deadline:
-            raise WatchTimeout(f"bt status is {status}, not {expected}")
+            raise WatchTimeout(f"pebble bt status is {status}, not {expected}")
         time.sleep(0.2)
 
 

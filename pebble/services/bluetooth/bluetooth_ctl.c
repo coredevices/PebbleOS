@@ -224,5 +224,6 @@ static int prv_cmd_airplane(const struct pbl_shell *sh, size_t argc, char **argv
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, airplane, nullptr, "Airplane mode <on|off>", prv_cmd_airplane, 2, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, airplane, nullptr, "Airplane mode <on|off>", prv_cmd_airplane,
+                     2, 0);
 #endif

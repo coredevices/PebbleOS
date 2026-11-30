@@ -21,6 +21,9 @@
 extern void factory_reset_set_reason_and_reset(void);
 #endif
 
+PBL_SHELL_SUBCMD_SET_CREATE(sub_pebble_bt);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, bt, sub_pebble_bt, "Bluetooth", nullptr, 0, 0);
+
 static int prv_cmd_mac(const struct pbl_shell *sh, size_t argc, char **argv) {
   uint8_t addr[6];
 
@@ -29,14 +32,15 @@ static int prv_cmd_mac(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, mac, nullptr, "Print the local address", prv_cmd_mac, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, mac, nullptr, "Print the local address", prv_cmd_mac, 0, 0);
 
 static int prv_cmd_name(const struct pbl_shell *sh, size_t argc, char **argv) {
   bt_local_id_set_device_name(argv[1]);
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, name, nullptr, "Set the device name <name>", prv_cmd_name, 2, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, name, nullptr, "Set the device name <name>", prv_cmd_name, 2,
+                     0);
 
 static int prv_cmd_status(const struct pbl_shell *sh, size_t argc, char **argv) {
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
@@ -53,7 +57,8 @@ static int prv_cmd_status(const struct pbl_shell *sh, size_t argc, char **argv) 
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, status, nullptr, "Show the Bluetooth status", prv_cmd_status, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, status, nullptr, "Show the Bluetooth status", prv_cmd_status, 0,
+                     0);
 
 #ifndef CONFIG_RELEASE
 static void prv_print_bond(const struct pbl_bt_bond_info *info, void *user_data) {
@@ -88,7 +93,7 @@ static int prv_cmd_bonds(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, bonds, nullptr, "Dump the bonds", prv_cmd_bonds, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, bonds, nullptr, "Dump the bonds", prv_cmd_bonds, 0, 0);
 
 static int prv_cmd_sprf_nuke(const struct pbl_shell *sh, size_t argc, char **argv) {
   const int ret = pbl_bt_prf_store_wipe();
@@ -110,5 +115,5 @@ static const struct pbl_shell_cmd sub_bt_sprf[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, sprf, sub_bt_sprf, "Shared PRF storage", nullptr, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, sprf, sub_bt_sprf, "Shared PRF storage", nullptr, 0, 0);
 #endif

@@ -143,8 +143,8 @@ def _set_utc(phone, offset_s, region):
 @pytest.fixture
 def restore_time(prompt):
     yield
-    prompt("time tz_clear")
-    prompt(f"time set {int(time.time())}")
+    prompt("pebble time tz_clear")
+    prompt(f"pebble time set {int(time.time())}")
 
 
 def test_watch_change_syncs(sync_phone, restore_time):

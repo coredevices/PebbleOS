@@ -80,7 +80,7 @@ def _now_playing(phone, title, artist, album, length_ms):
 def _music_state(prompt):
     return dict(
         m.groups()
-        for line in prompt("music")
+        for line in prompt("pebble music")
         if (m := re.match(r"(\w+): ?(.*)$", line))
     )
 

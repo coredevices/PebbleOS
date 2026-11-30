@@ -1162,5 +1162,5 @@ static const struct pbl_shell_cmd sub_hrm[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(hrm, sub_hrm, "Heart rate monitor", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, hrm, sub_hrm, "Heart rate monitor", nullptr, 0, 0);
 #endif

@@ -195,7 +195,7 @@ setup's phone, and `connect()` pairs and opens the Pebble protocol session
 (`phone.pebble`), confirming the pairing on the watch. `pair()` connects
 too, but leaves the pairing to the test: `number()` is the code the phone
 shows, `answer()` the phone's answer and `result()` whether it paired,
-while `harness.helpers.pairing` reads the watch's prompt (`bt pairing`)
+while `harness.helpers.pairing` reads the watch's prompt (`pebble bt pairing`)
 and answers it. A Bumble phone can also be another phone to the watch,
 `phones(address=...)`, with a bond of its own, and host the PPoGATT
 service itself, `phones(ppogatt="forward")`, instead of using the one the
@@ -344,7 +344,7 @@ The fixtures:
 
 `harness.helpers.notifications` inserts notifications as the phone app
 would, and `harness.helpers.voice.VoicePhone` answers dictation sessions
-(`voice start` on the shell) as the phone app would, recording the audio
+(`pebble voice start` on the shell) as the phone app would, recording the audio
 frames it receives.
 
 The launched device is shared by the whole session by default; for a fresh

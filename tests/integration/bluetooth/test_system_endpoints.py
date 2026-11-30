@@ -83,7 +83,7 @@ REBOOT_TIMEOUT_S = 60
 def _version_info(prompt):
     """The prompt's ``version``, as ``{field: value}`` for the running
     firmware and the hardware."""
-    text = "\n".join(prompt("version"))
+    text = "\n".join(prompt("pebble version"))
     running = text.split("Recovery FW:")[0]
     fields = dict(
         re.findall(r"^[ \t]*(\w[\w ]*?):[ \t]*(\S*)[ \t]*$", text, re.MULTILINE)
@@ -107,7 +107,7 @@ def test_watch_version(phone, prompt, build):
     assert response.serial == shown["SN"]
     assert response.resource_crc == int(shown["CRC"], 16)
     address = ":".join(f"{b:02X}" for b in reversed(bytes(response.bt_address)))
-    assert address.replace(":", "") in "".join(prompt("bt mac")).replace(":", "")
+    assert address.replace(":", "") in "".join(prompt("pebble bt mac")).replace(":", "")
 
 
 def test_watch_platform(phone, build):

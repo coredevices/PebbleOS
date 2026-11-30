@@ -59,7 +59,7 @@ def test_session(prompt, voice, kind, session_type):
     assert session.speex.frame_size == FRAME_SAMPLES
 
     voice.wait_frames(session, RECORD_FRAMES)
-    prompt("voice stop")
+    prompt("pebble voice stop")
     voice.wait_stopped(session)
     assert all(frame for _, frame in session.frames)
 
@@ -88,5 +88,5 @@ def test_cancelled(prompt, voice):
     start(prompt)
     session = voice.wait_session(since=since)
     voice.wait_frames(session, 1)
-    prompt("voice cancel")
+    prompt("pebble voice cancel")
     assert_session_ends(prompt, voice)

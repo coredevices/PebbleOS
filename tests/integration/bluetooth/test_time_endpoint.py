@@ -24,7 +24,7 @@ CLOCK_SLACK_S = 5
 def _time_info(prompt):
     return dict(
         m.groups()
-        for line in prompt("time show")
+        for line in prompt("pebble time show")
         if (m := re.match(r"(\w+): ?(.*)$", line))
     )
 
@@ -40,8 +40,8 @@ def _set_utc(phone, utc, offset_min, region):
 @pytest.fixture
 def restore_time(prompt):
     yield
-    prompt("time tz_clear")
-    prompt(f"time set {int(time.time())}")
+    prompt("pebble time tz_clear")
+    prompt(f"pebble time set {int(time.time())}")
 
 
 def _wait_time(prompt, utc, **expected):
@@ -78,7 +78,7 @@ def test_set_utc_and_timezone(prompt, phone, restore_time):
 
 def test_set_localtime(prompt, phone, restore_time):
     """The old message sets local time, which is UTC without a timezone."""
-    prompt("time tz_clear")
+    prompt("pebble time tz_clear")
     assert _time_info(prompt)["Offset"] == "0"
     phone.send(TIME_ENDPOINT, struct.pack(">BI", SET_LOCALTIME, WINTER))
     _wait_time(prompt, WINTER)
