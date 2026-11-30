@@ -196,15 +196,13 @@ static void prv_update_state(const struct pbl_can_ipms_canfd *c, uint32_t cr, ui
                            : prv_err_cnt(c));
 }
 
-// A single shot frame completes even if it failed: an error only a transmitter gets, or a rise
-// of the transmit error counter, marks it failed
+// A single shot frame completes even if it failed: an error only a transmitter gets marks it
+// failed, as does a rise of the transmit error counter when it completes
 static void prv_bus_error(const struct pbl_can_ipms_canfd *c) {
   struct pbl_can_ipms_canfd_state *state = c->state;
-  uint32_t cnt = prv_read(c, CANFD_CNT);
-  uint32_t koer = PBL_FIELD_GET(CANFD_CNT_KOER, cnt);
+  uint32_t koer = PBL_FIELD_GET(CANFD_CNT_KOER, prv_read(c, CANFD_CNT));
 
-  if (state->tx_busy && (koer == CANFD_KOER_BIT || koer == CANFD_KOER_ACK ||
-                         PBL_FIELD_GET(CANFD_CNT_TECNT, cnt) > state->tx_tec)) {
+  if (state->tx_busy && (koer == CANFD_KOER_BIT || koer == CANFD_KOER_ACK)) {
     state->tx_failed = true;
   }
 
@@ -227,6 +225,16 @@ static void prv_bus_error(const struct pbl_can_ipms_canfd *c) {
     default:
       break;
   }
+}
+
+static bool prv_one_shot_failed(const struct pbl_can_ipms_canfd *c) {
+  const struct pbl_can_ipms_canfd_state *state = c->state;
+
+  if ((state->cr_mode & CANFD_CR_TPSS) == 0U) {
+    return false;
+  }
+
+  return state->tx_failed || PBL_FIELD_GET(CANFD_CNT_TECNT, prv_read(c, CANFD_CNT)) > state->tx_tec;
 }
 
 static void prv_isr(const struct pbl_can_ipms_canfd *c) {
@@ -254,8 +262,7 @@ static void prv_isr(const struct pbl_can_ipms_canfd *c) {
   }
 
   if ((flags & CANFD_IR_TPIF) != 0U) {
-    prv_tx_complete(c,
-                    ((c->state->cr_mode & CANFD_CR_TPSS) != 0U && c->state->tx_failed) ? -EIO : 0);
+    prv_tx_complete(c, prv_one_shot_failed(c) ? -EIO : 0);
   } else if ((flags & CANFD_IR_AIF) != 0U) {
     prv_tx_complete(c, -ECANCELED);
   }
