@@ -11,10 +11,9 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/time.h>
 
 #include <logging/logging_private.h>
 
@@ -22,16 +21,21 @@ static const struct pbl_shell *s_dump_sh;
 
 static bool prv_dump_line_cb(uint8_t *msg, uint32_t total_length) {
   LogBinaryMessage *message = (LogBinaryMessage *)msg;
-  char time_buffer[TIME_STRING_BUFFER_SIZE];
+  time_t timestamp;
+  struct pbl_tm tm;
 
   if (s_dump_sh == nullptr) {
     return false;
   }
 
+  timestamp = pbl_cpu_to_be32(message->timestamp);
+  pbl_gmtime_r(&timestamp, &tm);
+
   message->message[message->message_length] = 0;
-  pbl_shell_print(s_dump_sh, "%c %s %s:%d> %s", pbl_log_get_level_char(message->log_level),
-                  time_t_to_string(time_buffer, pbl_cpu_to_be32(message->timestamp)),
-                  message->filename, (int)pbl_cpu_to_be16(message->line_number), message->message);
+  pbl_shell_print(s_dump_sh, "%c %04d-%02d-%02d %02d:%02d:%02d %s:%d> %s",
+                  pbl_log_get_level_char(message->log_level), tm.tm_year + 1900, tm.tm_mon + 1,
+                  tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, message->filename,
+                  (int)pbl_cpu_to_be16(message->line_number), message->message);
   return true;
 }
 
