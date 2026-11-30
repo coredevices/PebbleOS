@@ -88,6 +88,12 @@ properties:
             type: boolean
             description: Run as an LDO rather than as a load switch.
 
+patternProperties:
+  '^(hog-[0-9]+|.+-hog(-[0-9]+)?)$':
+    type: object
+    required:
+      - gpio-hog
+
 required:
   - compatible
   - reg

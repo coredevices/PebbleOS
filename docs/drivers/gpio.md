@@ -9,7 +9,7 @@ levels. GPIO ports also provide interrupt lines, through the
 | --- | --- |
 | Directory | `drivers/gpio` |
 | Header | `pbl/drivers/gpio.h` |
-| Kconfig | `CONFIG_GPIO`, selected by the drivers and code that use it |
+| Kconfig | `CONFIG_GPIO`, selected by the drivers and code that use it; `CONFIG_GPIO_HOG` for the hogs |
 | API | {apidoc}`API reference <drivers_gpio>` |
 
 ## Drivers
@@ -21,3 +21,38 @@ levels. GPIO ports also provide interrupt lines, through the
 | ST STM32 | `st,stm32h743-pinctrl` | `CONFIG_GPIO_STM32` |
 | QEMU GPIO | `qemu,pebble-gpio` | `CONFIG_GPIO_QEMU` |
 | Nordic nPM1300 GPIO | `nordic,npm1300` | `CONFIG_GPIO_NPM1300` |
+
+## Hogs
+
+A line no driver takes can be held by its port, as with the GPIO hogs of
+Linux: the reset of a part that is not used, a strap, a switch that has to
+stay as it is. A hog is a child of the controller's node with `gpio-hog`,
+the pin and its flags in `gpios`, without a phandle, and one of `input`,
+`output-low` and `output-high`. The level is logical, so `output-high` on a
+`GPIO_ACTIVE_LOW` pin drives it low. `line-name` names the line.
+
+```dts
+&gpio0 {
+	sensor-reset-hog {
+		gpio-hog;
+		gpios = <3 GPIO_ACTIVE_LOW>;
+		output-high;
+		line-name = "sensor-reset";
+	};
+};
+```
+
+The port configures its hogs when it is initialized, after its driver's own
+init, the way a consumer would configure them. A hog that fails fails the
+port. Nothing keeps a consumer from a hogged pin: a hog is for a pin without
+one.
+
+Hogs need `CONFIG_GPIO_HOG`: without it those of the tree are ignored, and
+the class has nothing for them. A board whose hogs hold a line that a driver
+takes when it is built defaults the option from that driver's, so that the
+line has one owner.
+
+Hogs belong to the class, so every driver has them without doing anything:
+the class takes them from the tree, as `entries` of `gpio.class.yaml`, and
+each becomes a `PBL_GPIO_HOG_DEFINE()` next to its port, an entry of a
+table in ROM that the port looks its own up in when it is initialized.

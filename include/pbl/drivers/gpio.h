@@ -8,6 +8,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/intc.h>
+#include <pbl/kernel/section.h>
 
 /**
  * @defgroup drivers_gpio GPIO
@@ -38,6 +39,11 @@
  * pbl_gpio_to_irq(&dev->gpio, PBL_IRQ_TYPE_EDGE_BOTH, &irq);
  * pbl_intc_request(&irq, prv_handler, dev);
  * @endcode
+ *
+ * A port may have hogs, as the GPIO hogs of Linux: pins it configures itself when it is
+ * initialized, as an input or as an output at a level, for lines no driver takes, e.g. the reset
+ * of a part that is not used. They are defined with PBL_GPIO_HOG_DEFINE(), whatever the driver
+ * of the port, and need @c CONFIG_GPIO_HOG. A hogged pin is not for consumers.
  * @{
  */
 
@@ -109,25 +115,42 @@ struct pbl_gpio_port {
   uint8_t num_pins;
   /** Interrupt controller of the pins, NULL if the port cannot interrupt. */
   const struct pbl_intc *intc;
+#ifdef CONFIG_GPIO_HOG
+  /** Driver init function, or NULL, called before the hogs are configured. */
+  int (*init)(const struct pbl_device *dev);
+#endif
 };
+
+/** @cond INTERNAL_HIDDEN */
+#ifdef CONFIG_GPIO_HOG
+int pbl_gpio_port_dev_init(const struct pbl_device *dev);
+
+#define PBL_GPIO__DEV_INIT(_init)    pbl_gpio_port_dev_init
+#define PBL_GPIO__DRIVER_INIT(_init) .init = (_init),
+#else
+#define PBL_GPIO__DEV_INIT(_init) _init
+#define PBL_GPIO__DRIVER_INIT(_init)
+#endif
+/** @endcond */
 
 /**
  * @brief Initializer for a struct pbl_gpio_port.
  *
  * @param sym Symbol of the port instance, with its state defined by PBL_DEVICE_STATE_DEFINE().
  * @param _name Name.
- * @param _init Device init function, or NULL.
+ * @param _init Driver init function, or NULL.
  * @param _parent Parent device, or NULL.
  * @param _ops Driver operations.
  * @param _num_pins Number of pins.
  * @param _intc Interrupt controller of the pins, or NULL.
  */
-#define PBL_GPIO_PORT_INIT(sym, _name, _init, _parent, _ops, _num_pins, _intc)      \
-  {                                                                                 \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_gpio_port_class), \
-    .ops = (_ops),                                                                  \
-    .num_pins = (_num_pins),                                                        \
-    .intc = (_intc),                                                                \
+#define PBL_GPIO_PORT_INIT(sym, _name, _init, _parent, _ops, _num_pins, _intc)   \
+  {                                                                              \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, PBL_GPIO__DEV_INIT(_init), _parent, \
+                                 &pbl_gpio_port_class),                          \
+    .ops = (_ops),                                                               \
+    .num_pins = (_num_pins),                                                     \
+    PBL_GPIO__DRIVER_INIT(_init).intc = (_intc),                                 \
   }
 
 /**
@@ -139,6 +162,35 @@ struct pbl_gpio_port {
   ((((f) & 0x1U) ? PBL_GPIO_ACTIVE_LOW : 0U) |                                                     \
    ((((f) & 0x6U) == 0x6U) ? PBL_GPIO_OPEN_DRAIN : 0U) | (((f) & 0x10U) ? PBL_GPIO_PULL_UP : 0U) | \
    (((f) & 0x20U) ? PBL_GPIO_PULL_DOWN : 0U))
+
+#ifdef CONFIG_GPIO_HOG
+/** @brief A pin a port configures when it is initialized. */
+struct pbl_gpio_hog {
+  /** Port. */
+  const struct pbl_gpio_port *port;
+  /** Pin number on the port. */
+  uint8_t pin;
+  /** Wiring and configuration flags. */
+  uint16_t flags;
+};
+
+/**
+ * @brief Define a hog of a port.
+ *
+ * @param _port Symbol of the port, a struct pbl_gpio_port.
+ * @param _idx Index of the hog among those of the port.
+ * @param _pin Pin number on the port.
+ * @param _dt_flags Flags of the pin, those of <dt-bindings/gpio/gpio.h>.
+ * @param _config One of PBL_GPIO_INPUT, PBL_GPIO_OUTPUT_INACTIVE and PBL_GPIO_OUTPUT_ACTIVE.
+ */
+#define PBL_GPIO_HOG_DEFINE(_port, _idx, _pin, _dt_flags, _config)          \
+  static const struct pbl_gpio_hog _port##_hog_##_idx PBL_ITERABLE_SECTION( \
+      const struct pbl_gpio_hog, gpio_hogs, #_port) = {                     \
+    .port = &(_port),                                                       \
+    .pin = (_pin),                                                          \
+    .flags = PBL_GPIO_DT_FLAGS(_dt_flags) | (_config),                      \
+  }
+#endif
 
 /** @brief A pin as wired on the board. */
 struct pbl_gpio {

@@ -11,3 +11,17 @@ provides:
   irq-gpio: "PBL_GPIO(&{sym}, {0}, 0)"
 absent:
   gpio: PBL_GPIO_NONE
+entries:
+  # Hogs: pins the port configures at init
+  - property: gpio-hog
+    config: GPIO_HOG
+    define: PBL_GPIO_HOG_DEFINE
+    args:
+      - prop: gpios
+        index: 0
+      - prop: gpios
+        index: 1
+      - flags:
+          input: PBL_GPIO_INPUT
+          output-low: PBL_GPIO_OUTPUT_INACTIVE
+          output-high: PBL_GPIO_OUTPUT_ACTIVE

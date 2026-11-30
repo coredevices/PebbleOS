@@ -3,6 +3,9 @@
 
 pbl_library()
 pbl_library_sources(gpio.c)
+if(CONFIG_GPIO_HOG)
+  pbl_iterable_section(gpio_hogs)
+endif()
 pbl_library_sources_ifdef(CONFIG_GPIO_QEMU qemu.c)
 pbl_library_sources_ifdef(CONFIG_GPIO_NRF5 nrf5.c)
 pbl_library_sources_ifdef(CONFIG_GPIO_NRF54L nrf54l.c)

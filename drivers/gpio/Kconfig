@@ -23,6 +23,14 @@ config GPIO_CAN_SLEEP
       Selected by the drivers of ports behind a bus, whose calls may
       block (pbl_gpio_can_sleep()).
 
+config GPIO_HOG
+    bool "Hogs"
+    help
+      Have each port configure its hogs when it is initialized: the
+      children of its devicetree node with the gpio-hog property, pins
+      held as inputs or as outputs at a level, for lines no driver
+      takes. Without it, the hogs of the tree are ignored.
+
 config GPIO_SHELL
     bool "Shell commands"
     default DRIVER_SHELL
