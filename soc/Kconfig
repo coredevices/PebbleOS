@@ -20,8 +20,10 @@ config SOC_HAS_IDLE_STATES
 
 config SOC_HAS_MPU_REGIONS
     bool
+    select MPU
     help
-      The SoC declares MPU regions in pbl_soc_mpu_regions.
+      The SoC declares MPU regions in pbl_soc_mpu_regions, which it
+      needs, such as for the memory attributes of its buses.
 
 config SOC_HAS_RESET
     bool

@@ -124,6 +124,7 @@ void sys_workq_init(void);
 void sys_workq_reset_for_test(void);
 extern struct pbl_thread *pbl_all_threads;
 
+#ifdef CONFIG_MPU
 //! What the MPU slots of a thread hold, after its PBL_THREAD_MAX_MEM_REGIONS.
 #define THREAD_REGION_STACK_GUARD   PBL_THREAD_MAX_MEM_REGIONS
 #define THREAD_REGION_SYSCALL_GUARD (PBL_THREAD_MAX_MEM_REGIONS + 1)
@@ -135,3 +136,4 @@ void mpu_init(void);
 
 //! MPU slot of the user read-only kernel data, -1 until it is added.
 extern int mpu_user_ro_slot;
+#endif

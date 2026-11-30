@@ -125,6 +125,20 @@ config KERNEL_PRINT_BUFFER_SIZE
       Buffer on the caller's stack that pbl_print() formats into. Text is cut
       at one byte less.
 
+config ARCH_HAS_MPU
+    bool
+    help
+      The architecture has an MPU.
+
+config MPU
+    bool "Memory protection unit"
+    default y
+    depends on ARCH_HAS_MPU
+    help
+      Program the MPU: with the static regions, those of the running
+      thread, and the stack guards on cores without stack limit
+      registers. Without it, the MPU stays off.
+
 config ARCH_HAS_COREDUMP
     bool
     help
@@ -138,6 +152,7 @@ config ARCH_HAS_STACK_GUARD
 config KERNEL_STACK_GUARD
     bool "Trap stack overflows"
     depends on ARCH_HAS_STACK_GUARD
+    depends on MPU || CPU_CORTEX_M_HAS_SPLIM
     help
       Fault as soon as a thread or the ISR stack overflows, instead of
       corrupting the memory below it. Uses the stack limit registers where
@@ -165,6 +180,7 @@ config KERNEL_USER_STACK_GUARD_SIZE
 
 config KERNEL_MPU_REGIONS
     int
+    depends on MPU
     default 8
     help
       MPU slots the core implements. The last four switch with the thread, and
@@ -174,6 +190,7 @@ config KERNEL_MPU_REGIONS
 config KERNEL_NOCACHE
     bool
     depends on CPU_HAS_DCACHE
+    select MPU
     help
       Section of memory the data cache does not hold, for data other bus
       masters read and write while the CPU does (PBL_NOCACHE, in
@@ -182,6 +199,7 @@ config KERNEL_NOCACHE
 
 config KERNEL_MPU_IN_FAULTS
     bool
+    depends on MPU
     help
       Keep the MPU on in the HardFault and NMI handlers.
 
@@ -258,6 +276,7 @@ config ARCH_HAS_USERSPACE
 config USERSPACE
     bool "Unprivileged threads and syscalls"
     depends on ARCH_HAS_USERSPACE
+    depends on MPU
     help
       Let threads run unprivileged, confined by the MPU, and enter
       privileged code only through syscalls, which check every argument

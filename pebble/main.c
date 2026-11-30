@@ -89,7 +89,7 @@ static PBL_DELAYED_WORK_DEFINE(s_uptime_timer, uptime_callback);
 #endif
 
 static void prv_resource_banks_region_add(void) {
-#ifdef CONFIG_MMAP_RESOURCES
+#if defined(CONFIG_MMAP_RESOURCES) && defined(CONFIG_MPU)
   static_assert(PART_SYSTEM_RESOURCES_BANK_0_OFFSET + PART_SYSTEM_RESOURCES_BANK_0_SIZE ==
                     PART_SYSTEM_RESOURCES_BANK_1_OFFSET,
                 "resource banks must be contiguous");

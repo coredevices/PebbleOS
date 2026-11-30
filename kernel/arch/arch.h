@@ -29,6 +29,7 @@ void arch_init(void);
 //! @p entry(@p arg) on the thread's stack.
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg);
 
+#ifdef CONFIG_MPU
 //! Number of MPU slots switched in with each thread, the last ones of the MPU.
 #define ARCH_THREAD_MPU_REGIONS 4
 
@@ -49,6 +50,7 @@ void arch_mpu_user_ro_write(int slot, void *dst, const void *src, size_t n);
 bool arch_mpu_region_get(unsigned int slot, struct pbl_mpu_region *region);
 
 void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *const *regions);
+#endif
 
 //! Starts running pbl_cur; never returns.
 [[noreturn]] void arch_start(void);
