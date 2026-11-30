@@ -14,7 +14,7 @@ SHELL = {
     "bt_pairing": "pebble bt pairing",
     "bt_rediscover": "pebble bt rediscover",
     "bt_status": "pebble bt status",
-    "bt_unpair": "bt prefs_wipe",
+    "bt_unpair": "bt bond wipe",
     "click": "pebble button click {button}",
     "click_multiple": "pebble button multi {button} {presses} {hold_ms} {gap_ms}",
     "modals": "pebble ui modals",
