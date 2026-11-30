@@ -9,8 +9,8 @@
  * app RAM segments, are derived from the Kconfig memory layout symbols in
  * memory.ld.
  *
- * The architecture provides regions.ld (MPU region sizing), vectors.ld and
- * exidx.ld from its linker include directory.
+ * The architecture provides vectors.ld and exidx.ld from its linker include
+ * directory, and regions.ld (MPU region sizing) with an MPU.
  *
  * SoC- and library-specific fragments are pulled in through the generated
  * snippets-<location>.ld files. The 'memory' hook takes top-level commands
@@ -26,7 +26,9 @@
 
 #include <snippets-memory.ld>
 
+#ifdef CONFIG_MPU
 #include <regions.ld>
+#endif
 
 /* Section concepts!
 

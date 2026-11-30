@@ -30,6 +30,13 @@ says what a range of memory is: who may access it, its memory type and whether
 code can run from it. The kernel picks the slots and encodes the registers, so
 nothing else knows either.
 
+The kernel programs the MPU with `CONFIG_MPU`, which architectures that have
+one (`ARCH_HAS_MPU`, the Cortex-M) offer, on by default. Without it the MPU
+stays off: regions still describe memory to check pointers against, and
+`pbl_mpu_user_ro_write()` is a plain copy, but nothing is enforced.
+`CONFIG_USERSPACE` needs it, and so do the stack guards on cores without stack
+limit registers; a SoC with MPU regions of its own selects it.
+
 Privileged code can access anything no region covers through the default memory
 map, and unprivileged code only what a region grants.
 

@@ -26,9 +26,11 @@ struct arch_user_call {
 #endif
 
 struct pbl_arch_thread {
+#ifdef CONFIG_MPU
   //! MPU region registers written on every switch to the thread: four
   //! (RBAR, RASR/RLAR) pairs for the configurable regions.
   uint32_t mpu[8];
+#endif
 #ifdef CONFIG_USERSPACE
   //! Where the syscall in progress returns to.
   uintptr_t syscall_lr;

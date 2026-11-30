@@ -3,7 +3,7 @@
 Threads can run unprivileged, confined by the MPU, and enter privileged code
 only through syscalls. `include/pbl/kernel/syscall.h` is the interface;
 `CONFIG_USERSPACE` turns it on, on architectures that select
-`ARCH_HAS_USERSPACE` (Cortex-M).
+`ARCH_HAS_USERSPACE` (Cortex-M), with `CONFIG_MPU`.
 
 ## Defining a syscall
 

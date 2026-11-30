@@ -255,6 +255,7 @@ static int prv_cmd_audit_delay(const struct pbl_shell *sh, size_t argc, char **a
 }
 #endif
 
+#ifdef CONFIG_MPU
 static void prv_mpu_line(void *ctx, const char *line) {
   pbl_shell_print(ctx, "%s", line);
 }
@@ -265,6 +266,7 @@ static int prv_cmd_mpu(const struct pbl_shell *sh, size_t argc, char **argv) {
 }
 
 PBL_SHELL_SUBCMD_ADD(sub_sys, mpu, nullptr, "Dump the MPU regions", prv_cmd_mpu, 0, 0);
+#endif
 PBL_SHELL_SUBCMD_ADD(sub_sys, reset, nullptr, "Reset the system", prv_cmd_reset, 0, 0);
 PBL_SHELL_SUBCMD_ADD(sub_sys, poweroff, nullptr, "Power the system off", prv_cmd_poweroff, 0, 0);
 #ifdef CONFIG_BOOTLOADER_DFU

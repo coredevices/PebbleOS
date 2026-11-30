@@ -89,11 +89,6 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   t->backend.arch.pt = pt;
 }
 
-void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *const *regions) {
-  (void)t;
-  (void)regions;
-}
-
 void posix_run(struct pbl_thread *t) {
   struct posix_thread *pt = t->backend.arch.pt;
   pt->run = true;

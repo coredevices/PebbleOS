@@ -62,7 +62,7 @@ config HRM_GH3X2X_FACTORY_TEST
 
 config KERNEL_STACK_GUARD
     default y
-    depends on ARCH_HAS_STACK_GUARD
+    depends on ARCH_HAS_STACK_GUARD && (MPU || CPU_CORTEX_M_HAS_SPLIM)
 
 config KERNEL_SYS_WORKQ
     default y
@@ -96,7 +96,7 @@ config SHELL
 
 config USERSPACE
     default y
-    depends on ARCH_HAS_USERSPACE
+    depends on ARCH_HAS_USERSPACE && MPU
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
