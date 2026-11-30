@@ -21,4 +21,5 @@ endif()
 
 pbl_include_directories(include)
 pbl_linker_include_directories(linker)
+pbl_linker_sources(rom-start linker/exidx.ld)
 pbl_iterable_section(irq_prio UNSORTED)
