@@ -65,6 +65,7 @@ config BT_SHELL
 
 rsource "adv/Kconfig"
 rsource "clients/Kconfig"
+rsource "handsfree/Kconfig"
 rsource "link/Kconfig"
 rsource "phonebook/Kconfig"
 rsource "services/Kconfig"

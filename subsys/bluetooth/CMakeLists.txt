@@ -3,6 +3,7 @@
 
 pbl_add_subdirectory_ifdef(CONFIG_BT_ADV adv)
 add_subdirectory(clients)
+pbl_add_subdirectory_ifdef(CONFIG_BT_HANDSFREE handsfree)
 pbl_add_subdirectory_ifdef(CONFIG_BT_LINK link)
 pbl_add_subdirectory_ifdef(CONFIG_BT_PHONEBOOK phonebook)
 add_subdirectory(services)

@@ -263,6 +263,7 @@ do not need `CONFIG_BT`, only NimBLE with its Classic host.
 :maxdepth: 1
 
 bluetooth/link.md
+bluetooth/handsfree.md
 bluetooth/phonebook.md
 ```
 
