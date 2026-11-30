@@ -3,8 +3,8 @@
 
 #pragma once
 
+#include <pbl/drivers/imu/units.h>
 #include <pbl/services/accel_manager.h>
-#include <pbl/services/imu/units.h>
 
 #include <kernel/pebble_tasks.h>
 

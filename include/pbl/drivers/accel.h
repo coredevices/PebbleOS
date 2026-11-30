@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
+#include <pbl/drivers/imu/units.h>
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/imu/units.h>
 
 /**
  * @defgroup drivers_accel Accelerometer
