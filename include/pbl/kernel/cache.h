@@ -8,7 +8,8 @@
 
 #include <pbl/kernel/compiler.h>
 
-#if defined(CONFIG_CPU_HAS_ICACHE) || defined(CONFIG_CPU_HAS_DCACHE)
+#if defined(CONFIG_CPU_HAS_ICACHE) || defined(CONFIG_CPU_HAS_DCACHE) || \
+    defined(CONFIG_ARCH_HAS_ICACHE_SYNC)
 #include <pbl_arch_cache.h>
 #endif
 
@@ -19,8 +20,8 @@
  *
  * A flush writes dirty lines back to memory and keeps them cached; an invalidate discards lines so
  * the next access reads memory. Flush a buffer before a DMA engine reads it, and invalidate it
- * after a DMA engine wrote it. To run code that was written as data, flush the data cache and
- * invalidate the instruction cache over it.
+ * after a DMA engine wrote it. To run code that was written as data, sync the instruction fetch
+ * with it through pbl_icache_sync_range().
  *
  * Range operations cover every line the range touches, and are inline so code running while the
  * flash is unreadable can use them. Invalidating discards writes to whatever else shares those
@@ -110,6 +111,25 @@ static PBL_ALWAYS_INLINE void pbl_dcache_flush_invalidate_range(void *addr, size
 static PBL_ALWAYS_INLINE void pbl_icache_invalidate_range(const void *addr, size_t size) {
 #ifdef CONFIG_CPU_HAS_ICACHE
   arch_icache_invalidate_range((uintptr_t)addr, size);
+#else
+  (void)addr;
+  (void)size;
+#endif
+}
+
+/**
+ * @brief Make instructions written as data over a range visible to the instruction fetch.
+ *
+ * Call it after writing code and before running it. It does what the architecture needs, such as
+ * cleaning the data cache, invalidating the instruction cache and flushing the pipeline, and
+ * nothing where instruction fetch sees writes on its own.
+ *
+ * @param addr Start of the range.
+ * @param size Size of the range in bytes.
+ */
+static PBL_ALWAYS_INLINE void pbl_icache_sync_range(const void *addr, size_t size) {
+#ifdef CONFIG_ARCH_HAS_ICACHE_SYNC
+  arch_icache_sync_range((uintptr_t)addr, size);
 #else
   (void)addr;
   (void)size;

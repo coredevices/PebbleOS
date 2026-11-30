@@ -197,6 +197,12 @@ config CPU_HAS_DCACHE
     help
       The core has a data cache the architecture maintains.
 
+config ARCH_HAS_ICACHE_SYNC
+    bool
+    help
+      The architecture needs a sequence of its own, arch_icache_sync_range(),
+      for instruction fetch to see instructions written as data.
+
 config ICACHE_LINE_SIZE
     int
     depends on CPU_HAS_ICACHE

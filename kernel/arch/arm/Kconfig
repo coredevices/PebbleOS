@@ -11,6 +11,7 @@ config CPU_CORTEX_M
     select ARCH_ARM
     select ARCH_HAS_COREDUMP
     select ARCH_HAS_DEBUGGER_DETECT
+    select ARCH_HAS_ICACHE_SYNC
     select ARCH_HAS_MPU
     select ARCH_HAS_STACK_GUARD
     select ARCH_HAS_USERSPACE
