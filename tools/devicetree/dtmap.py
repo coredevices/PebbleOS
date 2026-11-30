@@ -1772,7 +1772,10 @@ def _compatible_defines(tree, compatible, error):
         clocks = node.u32s("clocks")
         if len(clocks) < 2:
             raise error(f"{node.path} has a clock without a specifier")
-        defines[f"PBL_DT_CLK_{name}"] = f"{clocks[1]}U"
+        # A provider not enabled here, such as one another image controls (status "reserved"),
+        # leaves the clock to it
+        if enabled(tree.phandle(clocks[0], f"{node.path}: 'clocks'")):
+            defines[f"PBL_DT_CLK_{name}"] = f"{clocks[1]}U"
     if node.has("resets"):
         resets = node.u32s("resets")
         if len(resets) < 2:
