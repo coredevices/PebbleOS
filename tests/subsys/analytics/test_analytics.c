@@ -1,9 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/analytics/analytics.h>
+#include <pbl/analytics/storage.h>
 #include <pbl/kernel/heap.h>
-#include <pbl/services/data_logging/data_logging_service.h>
 #include <pbl/util/build_id.h>
 
 #include <clar.h>
@@ -30,25 +32,28 @@ void pbl_heap_stats(struct pbl_heap *heap, unsigned int *used, unsigned int *fre
   *max_free = 0;
 }
 
-static int s_dls_create_count;
-static DataLoggingSession *s_dls_create_result;
-static int s_dls_log_count;
+static int s_init_count;
+static size_t s_init_len;
+static int s_store_count;
+static int s_store_result;
+static size_t s_store_len;
 static int s_collect_a_count;
 static int s_collect_b_count;
-static int s_collected_before_log;
+static int s_collected_before_store;
 
-DataLoggingSession *dls_create(uint32_t tag, DataLoggingItemType item_type, uint16_t item_size,
-                               bool buffered, bool resume, const Uuid *uuid) {
-  s_dls_create_count++;
-  return s_dls_create_result;
+static int prv_init(size_t len) {
+  s_init_count++;
+  s_init_len = len;
+  return 0;
 }
 
-DataLoggingResult dls_log(DataLoggingSession *session, const void *data, uint32_t num_items) {
-  cl_assert_equal_p(session, s_dls_create_result);
-  s_dls_log_count++;
-  s_collected_before_log = s_collect_a_count + s_collect_b_count;
-  return DATA_LOGGING_SUCCESS;
+static int prv_store(const void *record, size_t len) {
+  s_store_count++;
+  s_store_len = len;
+  s_collected_before_store = s_collect_a_count + s_collect_b_count;
+  return s_store_result;
 }
+PBL_ANALYTICS_STORAGE_DEFINE(test, prv_init, prv_store);
 
 static void prv_collect_a(void) {
   s_collect_a_count++;
@@ -60,18 +65,19 @@ static void prv_collect_b(void) {
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_b);
 
-static uint8_t s_session_storage;
-
 void test_analytics__initialize(void) {
-  s_dls_create_count = 0;
-  s_dls_create_result = (DataLoggingSession *)&s_session_storage;
-  s_dls_log_count = 0;
+  s_init_count = 0;
+  s_init_len = 0;
+  s_store_count = 0;
+  s_store_result = 0;
+  s_store_len = 0;
   s_collect_a_count = 0;
   s_collect_b_count = 0;
-  s_collected_before_log = 0;
+  s_collected_before_store = 0;
   fake_work_cleanup();
   fake_sys_work_callbacks_cleanup();
   pbl_analytics_init();
+  fake_sys_work_callbacks_invoke_pending();
 }
 
 static void prv_heartbeat(void) {
@@ -79,29 +85,31 @@ static void prv_heartbeat(void) {
   fake_sys_work_callbacks_invoke_pending();
 }
 
+void test_analytics__init_gives_storages_the_record_length(void) {
+  cl_assert_equal_i(s_init_count, 1);
+  cl_assert(s_init_len > 0);
+
+  prv_heartbeat();
+
+  cl_assert_equal_i(s_init_count, 1);
+  cl_assert_equal_i(s_store_len, s_init_len);
+}
+
 void test_analytics__collectors_run_before_each_heartbeat(void) {
   for (int i = 1; i <= 2; i++) {
     prv_heartbeat();
 
-    cl_assert_equal_i(s_dls_log_count, i);
+    cl_assert_equal_i(s_store_count, i);
     cl_assert_equal_i(s_collect_a_count, i);
     cl_assert_equal_i(s_collect_b_count, i);
-    cl_assert_equal_i(s_collected_before_log, 2 * i);
+    cl_assert_equal_i(s_collected_before_store, 2 * i);
   }
 }
 
-void test_analytics__session_unavailable_retries_next_heartbeat(void) {
-  s_dls_create_result = nullptr;
+void test_analytics__store_failure_keeps_heartbeats_going(void) {
+  s_store_result = -EIO;
   prv_heartbeat();
-  cl_assert_equal_i(s_dls_create_count, 1);
-  cl_assert_equal_i(s_dls_log_count, 0);
+  prv_heartbeat();
 
-  s_dls_create_result = (DataLoggingSession *)&s_session_storage;
-  prv_heartbeat();
-  cl_assert_equal_i(s_dls_create_count, 2);
-  cl_assert_equal_i(s_dls_log_count, 1);
-
-  prv_heartbeat();
-  cl_assert_equal_i(s_dls_create_count, 2);
-  cl_assert_equal_i(s_dls_log_count, 2);
+  cl_assert_equal_i(s_store_count, 2);
 }
