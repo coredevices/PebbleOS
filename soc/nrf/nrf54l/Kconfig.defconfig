@@ -13,6 +13,9 @@ config FLASH_BASE
 config FLASH_SIZE
     default $(dt_nodelabel_reg_size,internal_flash)
 
+config TIMER_NRF_GRTC_COMPARE_CHANNEL
+    default 3 if SOC_NRF54L_CPUFLPR
+
 config NUM_IRQS
     default 290 if SOC_NRF54LM20A
     default 270
