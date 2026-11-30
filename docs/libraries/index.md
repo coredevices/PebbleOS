@@ -17,5 +17,6 @@ kraepelin.md
 pdm.md
 plc.md
 vanhees.md
+vcard.md
 shared.md
 ```

@@ -35,4 +35,9 @@ config VANHEES
     help
       Build the van Hees wrist angle sleep classifier.
 
+config VCARD
+    bool "vCard parser"
+    help
+      Names and phone numbers out of a stream of vCards.
+
 endmenu
