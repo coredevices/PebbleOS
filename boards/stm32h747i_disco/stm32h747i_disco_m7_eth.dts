@@ -1,0 +1,18 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// The kit reworked for Ethernet: SB8 closed and SB21 open put ETH_MDC on PC1 instead of the
+// digital microphone
+#include "stm32h747i_disco_m7.dts"
+
+&mic {
+	status = "disabled";
+};
+
+&sai4a {
+	status = "disabled";
+};
+
+&mac {
+	status = "okay";
+};

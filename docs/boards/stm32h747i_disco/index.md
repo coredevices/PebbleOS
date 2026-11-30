@@ -7,7 +7,7 @@
 ```{thumbnail} images/stm32h747i_disco.webp
 ```
 
-:Board: `stm32h747i_disco/m7`, `stm32h747i_disco/m4`
+:Board: `stm32h747i_disco/m7`, `stm32h747i_disco/m7/eth`, `stm32h747i_disco/m4`
 :SoC: ST STM32H747
 :::
 
@@ -34,6 +34,28 @@ Each core is a board of its own: `stm32h747i_disco/m7` for the Cortex-M7 and
 - **LEDs**: four user LEDs, green, orange, red and blue
 - **Debug**: ST-LINK/V3E, with a virtual COM port, which also powers the kit
 - **Connectors**: Arduino Uno V3, STMod+ and 8-bit camera
+
+## Ethernet
+
+Ethernet does not work on the kit as it ships: the MDC line of the PHY, on
+PC1, goes to the data output of the digital microphone instead. Closing SB8
+and opening SB21 connects PC1 to the PHY; the microphone no longer works
+then.
+
+The manual also gives PE2 to a line it names ETH_nINT, by removing R87 and
+closing SB17. The PHY gives its reference clock on the pin it shares with its
+interrupt, so that line cannot be the interrupt: measured, it is high while
+the link runs at 100 Mbit/s and low otherwise, as the speed LED. Nothing uses
+it, and the link is polled.
+
+```{figure} images/ethernet-rework.webp
+The rework on the top side of the kit: SB8 and SB17 closed, R87 removed,
+SB21 open
+```
+
+`stm32h747i_disco/m7/eth` is the Cortex-M7 of a kit reworked so: it has the
+Ethernet controller, with its LAN8742A PHY at MDIO address 0, and not the
+microphone.
 
 ## Low power
 
