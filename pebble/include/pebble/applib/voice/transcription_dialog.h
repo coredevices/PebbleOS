@@ -21,7 +21,6 @@ typedef struct TranscriptionDialog {
 
   char *zero;
   char missing;
-  bool was_pushed;
   bool select_pressed;
   bool keep_alive_on_select;
   PropertyAnimation *animation;
@@ -55,8 +54,8 @@ void app_transcription_dialog_push(TranscriptionDialog *transcription_dialog);
 //! @param transcription_dialog Pointer to the \ref TranscriptionDialog to pop
 void transcription_dialog_pop(TranscriptionDialog *transcription_dialog);
 
-//! Updates the text in a \ref TranscriptionDialog.  This causes the dialog to
-//! re-render and animate its contents.
+//! Updates the text in a \ref TranscriptionDialog.  Call it before pushing the
+//! dialog, which types out text of up to three lines.
 //! @param transcription_dialog Pointer to the \ref TranscriptionDialog text to set
 //! @param transcription The text to display
 //! @param transcription_len The length of the text in the transcription
