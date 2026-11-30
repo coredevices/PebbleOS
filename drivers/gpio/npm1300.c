@@ -175,6 +175,7 @@ const struct pbl_gpio_port_ops pbl_npm1300_gpio_ops = {
   .configure = prv_configure,
   .get = prv_get,
   .set = prv_set,
+  .can_sleep = true,
 };
 
 #include PBL_DT_INSTANCES(nordic_npm1300_gpio)

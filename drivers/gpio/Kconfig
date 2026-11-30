@@ -17,6 +17,12 @@ rsource "Kconfig.qemu"
 rsource "Kconfig.npm1300"
 rsource "Kconfig.tca6408"
 
+config GPIO_CAN_SLEEP
+    bool
+    help
+      Selected by the drivers of ports behind a bus, whose calls may
+      block (pbl_gpio_can_sleep()).
+
 config GPIO_SHELL
     bool "Shell commands"
     default DRIVER_SHELL

@@ -145,6 +145,7 @@ const struct pbl_gpio_port_ops pbl_tca6408_ops = {
   .configure = prv_configure,
   .get = prv_get_level,
   .set = prv_set,
+  .can_sleep = true,
 };
 
 #include PBL_DT_INSTANCES(ti_tca6408)
