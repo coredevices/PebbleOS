@@ -6,5 +6,6 @@ runners:
   - probe-rs
 
 cores:
-  - m7
+  - name: m7
+    variants: [eth]
   - m4
