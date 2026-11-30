@@ -24,6 +24,9 @@
 // A prescaler of 1 counts time quanta of two clock periods
 #define PRESCALER_MIN 2U
 
+// Most reads of CR waiting for the core to leave reset, far more than it takes
+#define RESET_POLLS 100U
+
 // Error warning limit, (EWL + 1) * 8: 96, as ISO 11898-1 sets it
 #define EWL 11U
 
@@ -109,9 +112,12 @@ static struct pbl_can_err_cnt prv_err_cnt(const struct pbl_can_ipms_canfd *c) {
   };
 }
 
-// The core ignores LOM while in reset, even on the write that leaves it
+// The core drops LOM while in reset, and leaving it takes a few clock cycles: set the mode once
+// it is out, well within the 11 bits it waits before joining the bus
 static void prv_leave_reset(const struct pbl_can_ipms_canfd *c) {
   prv_write(c, CANFD_CR, 0U);
+  for (uint32_t i = 0U; i < RESET_POLLS && (prv_read(c, CANFD_CR) & CANFD_CR_RESET) != 0U; i++) {
+  }
   prv_write(c, CANFD_CR, c->state->cr_mode);
 }
 
