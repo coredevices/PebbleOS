@@ -9,8 +9,8 @@ computes the bit timing from the bit rates and sample points.
 A controller that goes bus off leaves the bus, completing the frame in flight
 with `-ENETDOWN`, and rejoins it after the recovery sequence ISO 11898-1
 specifies: 128 occurrences of 11 recessive bits. With
-`PBL_CAN_MODE_MANUAL_RECOVERY`, it stays bus off until `pbl_can_recover()`
-starts that sequence.
+`PBL_CAN_MODE_MANUAL_RECOVERY`, it stays bus off until `pbl_can_recover()`,
+then rejoins once it has seen that sequence.
 
 With `PBL_CAN_MODE_ONE_SHOT`, a frame is sent once: if it meets an error or
 loses arbitration, it completes with `-EIO` instead of being sent again.
