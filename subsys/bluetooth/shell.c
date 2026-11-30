@@ -17,10 +17,6 @@
 #include <host/ble_hs.h>
 #include <services/gatt/ble_svc_gatt.h>
 
-/* Whatever uses the subsystem adds its own commands to the set. */
-PBL_SHELL_SUBCMD_SET_CREATE(sub_bt);
-PBL_SHELL_CMD_REGISTER(bt, sub_bt, "Bluetooth", nullptr);
-
 static struct pbl_bt_responsiveness_req s_response_time_req;
 
 static int prv_cmd_host_reset(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -28,13 +24,9 @@ static int prv_cmd_host_reset(const struct pbl_shell *sh, size_t argc, char **ar
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, host_reset, nullptr, "Reset the host stack", prv_cmd_host_reset, 0, 0);
-
-static int prv_cmd_prefs_wipe(const struct pbl_shell *sh, size_t argc, char **argv) {
+static int prv_cmd_bond_wipe(const struct pbl_shell *sh, size_t argc, char **argv) {
   return pbl_bt_unpair(nullptr);
 }
-
-PBL_SHELL_SUBCMD_ADD(sub_bt, prefs_wipe, nullptr, "Delete all pairings", prv_cmd_prefs_wipe, 0, 0);
 
 /* The commands are for the connection made last. */
 static struct ble_gap_event_listener s_listener;
@@ -85,9 +77,6 @@ static int prv_cmd_le_mode(const struct pbl_shell *sh, size_t argc, char **argv)
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, le_mode, nullptr, "Set the LE response time <0-1>", prv_cmd_le_mode, 2,
-                     0);
-
 static int prv_cmd_conn_params(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct ble_gap_upd_params params = {};
   unsigned long val[4];
@@ -120,17 +109,44 @@ static int prv_cmd_conn_params(const struct pbl_shell *sh, size_t argc, char **a
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, conn_params, nullptr,
-                     "Request connection parameters <min_1.25ms> <max_1.25ms> <latency> "
-                     "<timeout_10ms>",
-                     prv_cmd_conn_params, 5, 0);
-
-static int prv_cmd_svc_changed(const struct pbl_shell *sh, size_t argc, char **argv) {
+static int prv_cmd_gatt_svc_changed(const struct pbl_shell *sh, size_t argc, char **argv) {
   ble_svc_gatt_changed(0x0001, 0xFFFF);
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, svc_changed, nullptr, "Send a Service Changed indication",
-                     prv_cmd_svc_changed, 0, 0);
+static const struct pbl_shell_cmd sub_bt_bond[] = {
+  PBL_SHELL_CMD(wipe, nullptr, "Delete all pairings", prv_cmd_bond_wipe),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+static const struct pbl_shell_cmd sub_bt_conn[] = {
+  PBL_SHELL_CMD_ARG(le_mode, nullptr, "Set the LE response time <0-1>", prv_cmd_le_mode, 2, 0),
+  PBL_SHELL_CMD_ARG(params, nullptr,
+                    "Request connection parameters <min_1.25ms> <max_1.25ms> <latency> "
+                    "<timeout_10ms>",
+                    prv_cmd_conn_params, 5, 0),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+static const struct pbl_shell_cmd sub_bt_gatt[] = {
+  PBL_SHELL_CMD(svc_changed, nullptr, "Send a Service Changed indication",
+                prv_cmd_gatt_svc_changed),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+static const struct pbl_shell_cmd sub_bt_host[] = {
+  PBL_SHELL_CMD(reset, nullptr, "Reset the host stack", prv_cmd_host_reset),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+static const struct pbl_shell_cmd sub_bt[] = {
+  PBL_SHELL_CMD(bond, sub_bt_bond, "Bonds", nullptr),
+  PBL_SHELL_CMD(conn, sub_bt_conn, "Connection", nullptr),
+  PBL_SHELL_CMD(gatt, sub_bt_gatt, "GATT", nullptr),
+  PBL_SHELL_CMD(host, sub_bt_host, "Host stack", nullptr),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+PBL_SHELL_CMD_REGISTER(bt, sub_bt, "Bluetooth", nullptr);
 
 #endif
