@@ -8,7 +8,6 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/action_bar_layer.h>
-#include <kernel/ui/kernel_ui.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
 
