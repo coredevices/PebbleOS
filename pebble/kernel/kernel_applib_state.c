@@ -6,7 +6,6 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sched.h>
-#include <pbl/mcu/interrupts.h>
 
 #include <applib/ui/layer.h>
 
@@ -65,7 +64,7 @@ LogState *kernel_applib_get_log_state(void) {
   //  possibly multiple tasks using logging without mutex support
   // In phase 3, we log after locking the mutex only.
   // Note, if we are in an ISR or critical section in any of these phases, we cannot use a mutex
-  if ((pebble_task_get_thread(PebbleTask_KernelMain) == nullptr) || mcu_state_is_isr() ||
+  if ((pebble_task_get_thread(PebbleTask_KernelMain) == nullptr) || pbl_in_isr() ||
       pbl_irq_is_locked() || (!pbl_kernel_is_running())) {
     // phase 1 || in an ISR || in a critical section
     use_mutex = false;
