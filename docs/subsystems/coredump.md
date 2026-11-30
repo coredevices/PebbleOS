@@ -27,7 +27,7 @@ and `tools/readcore.py` converts an image to an ELF core file:
 
 ```shell
 tools/readcore.py coredump.bin coredump.elf
-arm-none-eabi-gdb build/pebbleos.elf -ex "core-file coredump.elf"
+<gdb> build/pebbleos.elf -ex "core-file coredump.elf"
 ```
 
 ## Backends

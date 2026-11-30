@@ -166,11 +166,12 @@ is documented in `pbl/coredump/format.h`. See {doc}`../../subsystems/coredump`.
   mode and prints a full report: backtraces for all threads, registers,
   heap and lock statistics, and build metadata.
 
-A coredump also opens interactively in the SDK's GDB, with the `pbl`
-commands above:
+A coredump also opens interactively in the toolchain's GDB, the one the
+build found (`PBL_GDB` in `build/CMakeCache.txt`), with the `pbl` commands
+above:
 
 ```shell
-arm-none-eabi-gdb build/pebbleos.elf -ex "core-file <coredump>"
+<gdb> build/pebbleos.elf -ex "core-file <coredump>"
 ```
 
 ## Footprint

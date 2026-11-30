@@ -21,6 +21,7 @@ SDK_ROOT = os.path.join(REPO_ROOT, "sdk")
 # build's import path.
 SHARED_TOOLS = (
     "binutils.py",
+    "cross_compile.py",
     "bitmapgen.py",
     "font/__init__.py",
     "font/fontgen.py",
@@ -51,11 +52,14 @@ def _copy_tree(src, dst):
 def _copy_python_package(src, dst):
     """A package's modules, without __pycache__ or the docs sitting next to
     them."""
+
     def ignore(directory, names):
-        return {n for n in names
-                if n == "__pycache__"
-                or not (n.endswith(".py")
-                        or os.path.isdir(os.path.join(directory, n)))}
+        return {
+            n
+            for n in names
+            if n == "__pycache__"
+            or not (n.endswith(".py") or os.path.isdir(os.path.join(directory, n)))
+        }
 
     shutil.copytree(src, dst, ignore=ignore, dirs_exist_ok=True)
 
@@ -85,7 +89,8 @@ def _check_templates(defaults):
                 path = os.path.join(defaults, value)
                 if not os.path.exists(path):
                     raise SystemExit(
-                        f"{value} is listed in templates.json but is not there")
+                        f"{value} is listed in templates.json but is not there"
+                    )
                 with open(path) as f:
                     try:
                         string.Template(f.read()).substitute()
@@ -94,7 +99,8 @@ def _check_templates(defaults):
                     except ValueError as e:
                         raise SystemExit(
                             f"Template error in {path}:\n{e}\n"
-                            "Hint: make sure to escape dollar signs! ($ => $$)")
+                            "Hint: make sure to escape dollar signs! ($ => $$)"
+                        )
 
     walk(templates)
 
@@ -104,18 +110,36 @@ def _build_waf(work_dir, output):
     extras. Its vendored wscript wants a clean directory of its own, so it
     gets a copy of the tree rather than the checkout."""
     shutil.rmtree(work_dir, ignore_errors=True)
-    shutil.copytree(os.path.join(SDK_ROOT, "waf"), work_dir,
-                    ignore=shutil.ignore_patterns("build", "waf", "waflib.zip",
-                                                  "__pycache__", "*.pyc"))
+    shutil.copytree(
+        os.path.join(SDK_ROOT, "waf"),
+        work_dir,
+        ignore=shutil.ignore_patterns(
+            "build", "waf", "waflib.zip", "__pycache__", "*.pyc"
+        ),
+    )
 
     waftools = os.path.join(SDK_ROOT, "waftools")
-    tools = sorted(os.path.join(waftools, name)
-                   for name in os.listdir(waftools) if name.endswith(".py"))
+    tools = sorted(
+        os.path.join(waftools, name)
+        for name in os.listdir(waftools)
+        if name.endswith(".py")
+    )
 
     result = subprocess.run(
-        [sys.executable, "waf-light", "distclean", "configure", "build",
-         "--make-waf", "--tools=" + ",".join(tools)],
-        cwd=work_dir, capture_output=True, text=True, check=False)
+        [
+            sys.executable,
+            "waf-light",
+            "distclean",
+            "configure",
+            "build",
+            "--make-waf",
+            "--tools=" + ",".join(tools),
+        ],
+        cwd=work_dir,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     if result.returncode:
         sys.stderr.write(result.stdout + result.stderr)
         raise SystemExit("failed to build the SDK's waf")
@@ -155,8 +179,11 @@ def main():
     parser.add_argument("--output", required=True, help="SDK root to assemble")
     parser.add_argument("--platform", required=True, help="SDK platform name")
     parser.add_argument("--abi", required=True, help="ABI of the platform")
-    parser.add_argument("--work-dir", required=True,
-                        help="Scratch directory the bundled waf is built in")
+    parser.add_argument(
+        "--work-dir",
+        required=True,
+        help="Scratch directory the bundled waf is built in",
+    )
     args = parser.parse_args()
 
     common = os.path.join(args.output, "common")
@@ -173,16 +200,25 @@ def main():
     if os.path.exists(stale):
         os.remove(stale)
 
-    _copy(os.path.join(SDK_ROOT, "sdk_requirements.txt"),
-          os.path.join(args.output, "requirements.txt"))
-    _copy(os.path.join(SDK_ROOT, "sdk_package.json"),
-          os.path.join(args.output, "package.json"))
-    _copy(os.path.join(SDK_ROOT, "use_requirements.json"),
-          os.path.join(args.output, "use_requirements.json"))
+    _copy(
+        os.path.join(SDK_ROOT, "sdk_requirements.txt"),
+        os.path.join(args.output, "requirements.txt"),
+    )
+    _copy(
+        os.path.join(SDK_ROOT, "sdk_package.json"),
+        os.path.join(args.output, "package.json"),
+    )
+    _copy(
+        os.path.join(SDK_ROOT, "use_requirements.json"),
+        os.path.join(args.output, "use_requirements.json"),
+    )
 
-    _substitute(os.path.join(SDK_ROOT, "Doxyfile-SDK.template"),
-                os.path.join(abi_dir, "Doxyfile-SDK.auto"),
-                TINTIN_ROOT=REPO_ROOT, PLATFORM_PATH=abi_dir)
+    _substitute(
+        os.path.join(SDK_ROOT, "Doxyfile-SDK.template"),
+        os.path.join(abi_dir, "Doxyfile-SDK.auto"),
+        TINTIN_ROOT=REPO_ROOT,
+        PLATFORM_PATH=abi_dir,
+    )
 
     _copy_tree(os.path.join(SDK_ROOT, "include"), os.path.join(common, "include"))
     for name in ("pebble_app.ld.template", "pebble_app_init_arrays.ld"):
@@ -197,17 +233,22 @@ def main():
 
     _copy_tree(os.path.join(SDK_ROOT, "tools"), os.path.join(common, "tools"))
     for tool in SHARED_TOOLS:
-        _copy(os.path.join(REPO_ROOT, "tools", tool),
-              os.path.join(common, "tools", tool))
+        _copy(
+            os.path.join(REPO_ROOT, "tools", tool), os.path.join(common, "tools", tool)
+        )
     # How the CMake app build drives the resource generators, as the
     # firmware build does.
-    _copy(os.path.join(REPO_ROOT, "tools", "cmake", "wafshim.py"),
-          os.path.join(common, "tools", "wafshim.py"))
+    _copy(
+        os.path.join(REPO_ROOT, "tools", "cmake", "wafshim.py"),
+        os.path.join(common, "tools", "wafshim.py"),
+    )
     # The resource pipeline the app build shares with the firmware. It goes
     # over whole: resource_generator loads the per-type generators by name,
     # so a hand-picked subset breaks on whichever type nobody tried.
-    _copy_python_package(os.path.join(REPO_ROOT, "tools", "resources"),
-                         os.path.join(common, "tools", "resources"))
+    _copy_python_package(
+        os.path.join(REPO_ROOT, "tools", "resources"),
+        os.path.join(common, "tools", "resources"),
+    )
 
     _build_waf(args.work_dir, args.output)
 

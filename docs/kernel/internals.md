@@ -216,7 +216,7 @@ Reading the numbers:
   measurement) so that FreeRTOS's idle task can reclaim deleted TCBs; the
   kernel needs no reclamation since the thread object is static.
 
-Code size of the kernel library alone (`arm-none-eabi-size`, `-Os`):
+Code size of the kernel library alone (the toolchain's `size`, `-Os`):
 
 | Board | FreeRTOS shim + FreeRTOS | Native |
 | --- | --- | --- |

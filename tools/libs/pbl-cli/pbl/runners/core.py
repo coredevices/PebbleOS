@@ -126,9 +126,7 @@ class Runner(ABC):
     def run(self, command):
         caps = self.capabilities()
         if command not in caps.commands:
-            raise UnsupportedOperation(
-                f"{self.name} runner does not support {command}"
-            )
+            raise UnsupportedOperation(f"{self.name} runner does not support {command}")
         if command == "flash" and self.cfg.data_files and not caps.flash_data:
             raise UnsupportedOperation(
                 f"{self.name} runner does not support writing files to the flash"
@@ -183,9 +181,7 @@ class Runner(ABC):
             print("[dry-run] " + cmd)
             return 0
         print(cmd, flush=True)
-        return subprocess.call(
-            [str(a) for a in argv], cwd=cwd, env=self._env(env)
-        )
+        return subprocess.call([str(a) for a in argv], cwd=cwd, env=self._env(env))
 
     def gdb_port(self, default):
         return self.cfg.gdb_port or default
@@ -201,7 +197,9 @@ class Runner(ABC):
 
         gdb = self.cfg.gdb or find_gdb_path()
         if gdb is None:
-            raise RunnerError("no arm-none-eabi-gdb found, is the SDK installed?")
+            raise RunnerError(
+                "no gdb of the cross toolchain found, is the SDK installed?"
+            )
         if gdb.endswith("-py") and not self.cfg.dry_run and not _runs(gdb):
             # The Python-enabled gdb links against a specific Python version
             print(

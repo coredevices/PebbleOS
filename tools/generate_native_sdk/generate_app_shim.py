@@ -3,7 +3,11 @@
 
 import os.path
 import subprocess
+import sys
 import tempfile
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from cross_compile import tool
 
 SHIM_PREAMBLE = """
 .syntax unified
@@ -94,7 +98,7 @@ class CompilationFailedError(Exception):
 def _compile(src, obj, flags):
     gcc_process = subprocess.Popen(
         [
-            "arm-none-eabi-gcc",
+            tool("gcc"),
             "-mcpu=cortex-m3",
             "-mthumb",
             *flags,
@@ -126,7 +130,7 @@ def build_shim(shim_s, dest_dir):
         ar_process = subprocess.Popen(
             # D: no timestamps or owners, the library is the same wherever
             # and whenever it is built.
-            ["arm-none-eabi-ar", "rcsD", shim_a, *objs],
+            [tool("ar"), "rcsD", shim_a, *objs],
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
