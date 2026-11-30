@@ -97,6 +97,9 @@ HRMSessionRef sys_hrm_manager_app_subscribe(AppInstallId app_id, uint32_t update
 }
 
 bool sys_hrm_manager_unsubscribe(HRMSessionRef ref) {
+  if (!s_hrm_subscribed || ref == HRM_INVALID_SESSION_REF) {
+    return false;
+  }
   s_hrm_subscribed = false;
   s_hrm_expiration = 0;
   return true;
@@ -104,6 +107,9 @@ bool sys_hrm_manager_unsubscribe(HRMSessionRef ref) {
 
 bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
                                          uint16_t expire_s) {
+  if (!s_hrm_subscribed || session == HRM_INVALID_SESSION_REF) {
+    return false;
+  }
   s_hrm_expiration = expire_s;
   return true;
 }
@@ -822,6 +828,88 @@ void test_workout_service__stop_workout_starts_recovery_timer(void) {
   // The 1-second subscription should now have a 10-minute expiration so it doesn't run forever.
   cl_assert_equal_b(s_hrm_subscribed, true);
   cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+}
+
+// ---------------------------------------------------------------------------------------
+// Starting another workout in the same app session before the 10-minute recovery window
+// expires must clear the expiration so HR stays on for the whole new workout.
+void test_workout_service__back_to_back_workout_clears_recovery_expiration(void) {
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+
+  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  cl_assert(workout_service_stop_workout());
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+
+  prv_inc_time(20);
+  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+}
+
+// ---------------------------------------------------------------------------------------
+// Starting another workout in the same app session after the 10-minute recovery window has
+// already expired and freed the HRM session must re-subscribe cleanly.
+void test_workout_service__back_to_back_workout_resubscribes_after_recovery_expires(void) {
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  cl_assert(workout_service_stop_workout());
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+
+  // Simulate hrm_manager expiring and removing the session after 10 minutes.
+  prv_inc_time(11 * PBL_SEC_PER_MIN);
+  s_hrm_subscribed = false;
+  s_hrm_expiration = 0;
+
+  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+}
+
+// ---------------------------------------------------------------------------------------
+// With background HR monitoring disabled, stopping a workout must unsubscribe immediately
+// rather than keeping the sensor on for a recovery window; starting another re-subscribes.
+void test_workout_service__stop_workout_unsubscribes_when_hrm_disabled(void) {
+  s_hrm_measurement_interval = HRMonitoringInterval_Disabled;
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  prv_inc_time(2 * PBL_SEC_PER_MIN);
+  cl_assert(workout_service_stop_workout());
+  cl_assert_equal_b(s_hrm_subscribed, false);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+
+  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+}
+
+// ---------------------------------------------------------------------------------------
+// Stopping an invalid (< 1 min) workout must unsubscribe immediately rather than starting
+// a 10-minute recovery window; starting another workout in the same app session re-subscribes.
+void test_workout_service__stop_invalid_workout_unsubscribes(void) {
+  prv_inc_time(1 * PBL_SEC_PER_MIN);
+
+  workout_service_frontend_opened();
+  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  prv_inc_time(30);
+  cl_assert(workout_service_stop_workout());
+  cl_assert_equal_b(s_hrm_subscribed, false);
+  cl_assert_equal_i(s_hrm_expiration, 0);
+
+  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
+  cl_assert_equal_b(s_hrm_subscribed, true);
+  cl_assert_equal_i(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
