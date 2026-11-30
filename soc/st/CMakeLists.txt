@@ -4,6 +4,4 @@
 pbl_library()
 pbl_include_directories(include)
 
-if(CONFIG_SOC_STM32H7)
-  add_subdirectory(stm32h7)
-endif()
+pbl_add_subdirectory_ifdef(CONFIG_SOC_STM32H7 stm32h7)

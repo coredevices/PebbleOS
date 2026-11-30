@@ -11,6 +11,4 @@ pbl_library_sources(
 pbl_host_include_directories(include)
 pbl_host_sources(host/main.c)
 
-if(CONFIG_SDL)
-  add_subdirectory(sdl)
-endif()
+pbl_add_subdirectory_ifdef(CONFIG_SDL sdl)

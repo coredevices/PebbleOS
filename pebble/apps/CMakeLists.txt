@@ -3,8 +3,5 @@
 
 add_subdirectory(demo)
 add_subdirectory(system)
-if(CONFIG_SHELL_SDK)
-  add_subdirectory(sdk)
-else()
-  add_subdirectory(watch)
-endif()
+pbl_add_subdirectory_ifdef(CONFIG_SHELL_SDK sdk)
+pbl_add_subdirectory_ifndef(CONFIG_SHELL_SDK watch)
