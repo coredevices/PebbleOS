@@ -67,6 +67,26 @@ pbl_clar_test(test_link_reconnect
     subsys/bluetooth/link/reconnect.c
 )
 
+pbl_clar_test(test_phonebook
+  SOURCES
+    subsys/bluetooth/phonebook/phonebook.c
+    subsys/bluetooth/phonebook/store.c
+    lib/vcard/vcard.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_MAX_CONNECTIONS=2
+    "CONFIG_BT_PHONEBOOK_FILE=\"/contacts\""
+    CONFIG_BT_PHONEBOOK_FILE_SIZE=32768
+)
+
 pbl_clar_test(test_responsiveness
   SOURCES
     subsys/bluetooth/responsiveness.c
