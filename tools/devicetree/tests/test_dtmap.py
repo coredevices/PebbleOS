@@ -3135,6 +3135,41 @@ REGS_RESET_DTS = """/dts-v1/;
 """
 
 
+def test_regs_leave_out_the_clock_of_a_provider_not_enabled(tmp_path):
+    for status in ("reserved", "disabled"):
+        dts = REGS_CLOCK_DTS.replace("STATUS", status)
+        text = regs(tmp_path, [], compatible="acme,lptimer", dts=dts)
+        assert "PBL_DT_REG_ACME_LPTIMER " in text
+        assert "PBL_DT_CLK_ACME_LPTIMER" not in text
+    text = regs(
+        tmp_path,
+        [],
+        compatible="acme,lptimer",
+        dts=REGS_CLOCK_DTS.replace("STATUS", "okay"),
+    )
+    assert "#define PBL_DT_CLK_ACME_LPTIMER 3U" in text
+
+
+REGS_CLOCK_DTS = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+
+    rcc: clock-controller@2000 {
+        reg = <0x2000 0x400>;
+        #clock-cells = <1>;
+        status = "STATUS";
+    };
+
+    timer@3000 {
+        compatible = "acme,lptimer";
+        reg = <0x3000 0x400>;
+        clocks = <&rcc 3>;
+    };
+};
+"""
+
+
 def test_regs_of_the_reset_of_a_compatible(tmp_path):
     text = regs(tmp_path, [], compatible="acme,lptimer", dts=REGS_RESET_DTS)
     assert "#define PBL_DT_RST_ACME_LPTIMER 1161U" in text
