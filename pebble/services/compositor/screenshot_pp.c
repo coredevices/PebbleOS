@@ -8,12 +8,12 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/screenshot_pp.h>
 #include <pbl/util/byteorder.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/screenshot_pp.h>
 
 PBL_LOG_MODULE_DECLARE(service_compositor, CONFIG_SERVICE_COMPOSITOR_LOG_LEVEL);
 

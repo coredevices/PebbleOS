@@ -5,8 +5,9 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/process_management/app_order_storage.h>
 #include <pbl/util/uuid.h>
+
+#include <pebble/services/process_management/app_order_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_order_endpoint, CONFIG_SERVICE_APP_ORDER_ENDPOINT_LOG_LEVEL);
 

@@ -6,9 +6,10 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/bt_settings.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/bluetooth/bt_settings.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

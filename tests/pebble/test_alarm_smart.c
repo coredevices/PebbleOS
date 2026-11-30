@@ -4,12 +4,12 @@
 #include "test_alarm_common.h"
 
 // Fakes
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
+#include <pebble/services/time.h>
 
 static int s_rand = 0;
 

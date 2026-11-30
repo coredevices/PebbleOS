@@ -5,14 +5,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/calendar_layout.h>
-#include <pbl/services/timeline/event.h>
-#include <pbl/services/timeline/health_layout.h>
-#include <pbl/services/timeline/weather_layout.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -21,6 +13,14 @@
 #include <applib/ui/option_menu_window.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/calendar_layout.h>
+#include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/health_layout.h>
+#include <pebble/services/timeline/weather_layout.h>
 #include <process_management/app_manager.h>
 #include <sys/cdefs.h>
 

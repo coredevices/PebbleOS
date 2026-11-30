@@ -3,12 +3,12 @@
 
 #include <stdint.h>
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_calculators.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/units.h>
 
 #include <clar.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_calculators.h>
+#include <pebble/services/activity/activity_private.h>
 
 // Fakes
 static uint8_t s_age_years;

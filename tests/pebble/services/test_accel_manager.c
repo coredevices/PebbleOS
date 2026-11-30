@@ -5,7 +5,6 @@
 
 #include <pbl/drivers/accel.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/event_service.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -14,6 +13,7 @@
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
+#include <pebble/services/event_service.h>
 
 // helpers from accel manager
 extern void test_accel_manager_get_subsample_info(AccelManagerState *state, uint16_t *num,

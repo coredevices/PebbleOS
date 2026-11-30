@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/services/blob_db/api.h>
+#include <pebble/services/blob_db/api.h>
 
 void test_db_init(void);
 

@@ -10,11 +10,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/alerts_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
@@ -24,6 +19,11 @@
 #include <applib/ui/day_picker.h>
 #include <applib/ui/menu_layer.h>
 #include <applib/ui/time_range_selection_window.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>

@@ -7,11 +7,12 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/endpoint.h>
-#include <pbl/services/blob_db/sync.h>
-#include <pbl/services/blob_db/util.h>
 #include <pbl/util/list.h>
 #include <pbl/util/misc.h>
+
+#include <pebble/services/blob_db/endpoint.h>
+#include <pebble/services/blob_db/sync.h>
+#include <pebble/services/blob_db/util.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

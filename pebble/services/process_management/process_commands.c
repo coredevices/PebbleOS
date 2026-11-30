@@ -6,9 +6,9 @@
 #include <errno.h>
 #include <inttypes.h>
 
-#include <pbl/services/blob_db/app_db.h>
 #include <pbl/shell/shell.h>
 
+#include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 

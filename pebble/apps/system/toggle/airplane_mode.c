@@ -4,10 +4,10 @@
 #include "airplane_mode.h"
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
 
 #include <applib/app.h>
 #include <applib/ui/action_toggle.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 
 static bool prv_get_state(void *context) {
   return bt_ctl_is_airplane_mode_on();

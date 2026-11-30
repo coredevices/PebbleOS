@@ -8,15 +8,15 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
-#include <pbl/services/vibes/vibe_intensity.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/vibes/vibe_intensity.h>
 #include <shell/prefs_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);

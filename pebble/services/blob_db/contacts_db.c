@@ -6,11 +6,12 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/blob_db/contacts_db.h>
-#include <pbl/services/contacts/contacts.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
+
+#include <pebble/services/blob_db/contacts_db.h>
+#include <pebble/services/contacts/contacts.h>
 
 #define SETTINGS_FILE_NAME "/contactsdb"
 #define SETTINGS_FILE_SIZE (PBL_KIB(30))

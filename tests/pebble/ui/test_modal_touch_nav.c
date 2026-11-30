@@ -5,8 +5,6 @@
 // transitions) the kernel recognizer manager follows the focus, and the kernel touch dispatcher is
 // gated on a focused modal so app gestures never tick the kernel twin.
 
-#include <pbl/services/touch/touch_event.h>
-
 #include <applib/battery_state_service_private.h>
 #include <applib/connection_service_private.h>
 #include <applib/tick_timer_service_private.h>
@@ -22,6 +20,7 @@
 #include <clar.h>
 #include <fff.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/touch/touch_event.h>
 #include <shell/system_theme.h>
 
 // Stubs

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/touch/touch_event.h>
+#include <pebble/services/touch/touch_event.h>
 
 //! Callback for touch events.
 //! @param event The touch event data

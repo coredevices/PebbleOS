@@ -7,17 +7,17 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/voice/voice.h>
-#include <pbl/services/voice_endpoint.h>
-#include <pbl/services/voice_endpoint_private.h>
 #include <pbl/util/generic_attr.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/voice/voice.h>
+#include <pebble/services/voice_endpoint.h>
+#include <pebble/services/voice_endpoint_private.h>
 #include <sys/types.h>
 
 #ifdef CONFIG_SERVICE_MIC_STREAM
-#include <pbl/services/mic_stream.h>
+#include <pebble/services/mic_stream.h>
 #endif
 
 PBL_LOG_MODULE_DEFINE(service_voice_endpoint, CONFIG_SERVICE_VOICE_ENDPOINT_LOG_LEVEL);

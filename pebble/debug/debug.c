@@ -7,11 +7,11 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/util/build_id.h>
 
 #include <kernel/pebble_tasks.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/app_manager.h>
 #include <system/reboot_reason.h>
 #include <system/version.h>

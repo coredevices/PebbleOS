@@ -6,13 +6,13 @@
 #include <pbl/bluetooth/clients/ancs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/notifications/ancs/ancs.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
-#include <pbl/services/phone_call_util.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/notifications/ancs/ancs.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/phone_call_util.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

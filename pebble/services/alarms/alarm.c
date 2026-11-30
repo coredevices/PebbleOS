@@ -12,12 +12,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/alarms/alarm_pin.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/event.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
@@ -26,6 +20,12 @@
 #include <applib/event_service_client.h>
 #include <apps/system_app_ids.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/alarms/alarm_pin.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/event.h>
 #include <process_management/app_install_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_alarms, CONFIG_SERVICE_ALARMS_LOG_LEVEL);

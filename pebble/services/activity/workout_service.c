@@ -6,15 +6,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_calculators.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/workout_service.h>
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/hrm/hrm_manager_private.h>
-#include <pbl/services/time.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
@@ -23,6 +14,15 @@
 #include <apps/system/workout/utils.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_calculators.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/workout_service.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

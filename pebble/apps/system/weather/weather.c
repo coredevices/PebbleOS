@@ -30,10 +30,10 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
 #include <pbl/util/units.h>
 
 #include <applib/app_malloc.h>
+#include <pebble/services/timeline/timeline.h> // UUID_WEATHER_DATA_SOURCE
 
 #define WX_MAX_DAYS 7
 

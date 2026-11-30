@@ -8,10 +8,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/app_inbox_service.h>
 #include <pbl/util/math.h>
 
 #include <applib/app_message/app_message_internal.h>
+#include <pebble/services/app_inbox_service.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 

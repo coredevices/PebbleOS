@@ -6,13 +6,13 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/music_internal.h>
 #include <pbl/util/math.h>
 
 #include <applib/graphics/gtypes.h>
 #include <apps/system/music.h>
 #include <kernel/events.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music_internal.h>
 
 PBL_LOG_MODULE_DEFINE(service_music, CONFIG_SERVICE_MUSIC_LOG_LEVEL);
 

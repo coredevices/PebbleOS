@@ -6,12 +6,12 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_monitor.h>
-#include <pbl/services/firmware_update.h>
 #include <pbl/util/ratio.h>
 #include <pbl/util/testing.h>
 
 #include <kernel/low_power.h>
+#include <pebble/services/battery/battery_monitor.h>
+#include <pebble/services/firmware_update.h>
 
 PBL_LOG_MODULE_DEFINE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 

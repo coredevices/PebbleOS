@@ -5,7 +5,7 @@
 
 #include <stdbool.h>
 
-#include <pbl/services/time.h>
+#include <pebble/services/time.h>
 
 // Timezone storage that survives resets.
 

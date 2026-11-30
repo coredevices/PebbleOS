@@ -8,9 +8,9 @@
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/activity/health_util.h>
 
 #include <applib/app_malloc.h>
+#include <pebble/services/activity/health_util.h>
 
 typedef struct HealthActivityDetailCard {
   int32_t daily_avg;

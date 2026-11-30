@@ -8,11 +8,11 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/activity/activity.h>
 #include <pbl/util/size.h>
 
 #include <applib/app_malloc.h>
 #include <applib/ui/option_menu_window.h>
+#include <pebble/services/activity/activity.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/prefs.h>
 

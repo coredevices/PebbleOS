@@ -4,10 +4,10 @@
 #include <errno.h>
 #include <stdint.h>
 
-#include <pbl/services/blob_db/app_db.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/pebble_process_info.h>
 #include <process_management/process_manager.h>

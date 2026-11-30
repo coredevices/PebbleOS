@@ -10,14 +10,14 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/gateway.h>
-#include <pbl/services/bluetooth/link.h>
 
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 #include <kernel/events.h>
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/gateway.h>
+#include <pebble/services/bluetooth/link.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

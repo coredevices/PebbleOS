@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/activity/activity.h>
+#include <pebble/services/activity/activity.h>
 
 typedef struct {
   int32_t sum;

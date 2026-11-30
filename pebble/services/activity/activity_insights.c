@@ -10,18 +10,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/insights_settings.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/health_layout.h>
-#include <pbl/services/timeline/timeline.h>
-#include <pbl/services/timeline/weather_layout.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/stats.h>
@@ -30,6 +18,18 @@
 #include <pbl/util/units.h>
 
 #include <applib/event_service_client.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/health_layout.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/weather_layout.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);

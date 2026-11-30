@@ -5,10 +5,10 @@
 
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/idle_watchdog.h>
 
 #include <applib/event_service_client.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/idle_watchdog.h>
 
 #define PRF_IDLE_TIMEOUT_MINUTES 10
 static struct pbl_wallclock_work s_is_idle_timer;

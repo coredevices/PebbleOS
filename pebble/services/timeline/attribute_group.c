@@ -3,8 +3,9 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/contacts/attributes_address.h>
-#include <pbl/services/timeline/attribute_group.h>
+
+#include <pebble/services/contacts/attributes_address.h>
+#include <pebble/services/timeline/attribute_group.h>
 
 typedef struct PBL_PACKED {
   uint8_t id;

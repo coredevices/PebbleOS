@@ -5,10 +5,10 @@
 
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/mic_manager.h>
 
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/mic_manager.h>
 #include <popups/mic_banner.h>
 #include <process_management/app_manager.h>
 

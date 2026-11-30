@@ -5,11 +5,11 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/reminder_db.h>
-#include <pbl/services/timeline/reminders.h>
 
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/timeline/reminders.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////
@@ -17,14 +17,13 @@
 // Fakes
 ////////////////////////////////////////////////////////////////
 
-#include <pbl/services/time.h>
-
 #include <fake_cron.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
+#include <pebble/services/time.h>
 static time_t now = 0;
 static int num_events_put = 0;
 

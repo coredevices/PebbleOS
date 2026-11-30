@@ -8,14 +8,14 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/timeline/attribute.h>
 #include <pbl/util/string.h>
 #include <pbl/util/struct.h>
 
 #include <applib/app_malloc.h>
 #include <apps/system/notifications_history.h>
 #include <kernel/events.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/timeline/attribute.h>
 #include <process_management/app_install_manager.h>
 
 typedef struct LauncherAppGlanceNotifications {

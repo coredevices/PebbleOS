@@ -10,10 +10,10 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_file.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/util/build_id.h>
 
+#include <pebble/services/process_management/app_file.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_md.h>
 #include <resource/resource_storage.h>
 

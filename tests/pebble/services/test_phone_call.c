@@ -2,14 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/pp/session.h>
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/phone_call.h>
-#include <pbl/services/phone_call_util.h>
 #include <pbl/util/testing.h>
 
 #include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/phone_call.h>
+#include <pebble/services/phone_call_util.h>
 
 extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
 extern PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context);

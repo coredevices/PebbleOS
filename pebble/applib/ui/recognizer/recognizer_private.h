@@ -9,8 +9,9 @@
 
 #include <stdint.h>
 
-#include <pbl/services/touch/touch_event.h>
 #include <pbl/util/list.h>
+
+#include <pebble/services/touch/touch_event.h>
 
 typedef void (*RecognizerOnRemoveCb)(Recognizer *recognizer, void *context);
 

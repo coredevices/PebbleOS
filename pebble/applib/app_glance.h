@@ -6,8 +6,9 @@
 #include <stdint.h>
 #include <time.h>
 
-#include <pbl/services/app_glances/app_glance_service.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/app_glances/app_glance_service.h>
 
 //! @addtogroup Foundation
 //! @{

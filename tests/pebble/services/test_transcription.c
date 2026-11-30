@@ -3,9 +3,8 @@
 
 #include "test_transcription_example.h"
 
-#include <pbl/services/voice/transcription.h>
-
 #include <clar.h>
+#include <pebble/services/voice/transcription.h>
 
 static int s_count;
 

@@ -5,7 +5,8 @@
 #include <time.h>
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/activity_insights.h>
+
+#include <pebble/services/activity/activity_insights.h>
 
 PBL_WEAK void activity_insights_recalculate_stats(void) {
   return;

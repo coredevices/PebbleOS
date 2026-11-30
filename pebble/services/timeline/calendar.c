@@ -5,10 +5,10 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/calendar.h>
 
 #include <kernel/events.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/calendar.h>
 
 static bool s_event_ongoing = false;
 

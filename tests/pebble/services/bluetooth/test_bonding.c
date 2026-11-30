@@ -8,12 +8,12 @@
 #include <pbl/bluetooth/gap.h>
 #include <pbl/bluetooth/prf_store.h>
 #include <pbl/drivers/rng.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/gateway.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
 #include <fake_spi_flash.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/gateway.h>
 
 #define MAX_BONDS 4
 

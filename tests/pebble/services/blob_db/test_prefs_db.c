@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/blob_db/prefs_db.h>
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
 #include <clar.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/blob_db/prefs_db.h>
 #include <shell/prefs.h>
 #include <shell/prefs_private.h>
 

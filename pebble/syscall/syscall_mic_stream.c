@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/mic_stream.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/mic_stream.h>
 #include <syscall/syscall.h>
 
 PBL_SYSCALL(uint8_t, sys_mic_stream_start, (OUT, uint32_t *, stream_id)) {

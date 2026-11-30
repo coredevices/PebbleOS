@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/notifications/notification_image.h>
 
 #include <applib/graphics/gtypes.h>
 #include <clar.h>
+#include <pebble/services/notifications/notification_image.h>
 
 static const Uuid s_ids[] = {
   UuidMake(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1),

@@ -6,9 +6,10 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/timeline_item_storage.h>
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/blob_db/timeline_item_storage.h>
+#include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

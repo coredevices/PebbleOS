@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/do_not_disturb.h>
+
+#include <pebble/services/notifications/do_not_disturb.h>
 
 bool PBL_WEAK do_not_disturb_is_active(void) {
   return false;

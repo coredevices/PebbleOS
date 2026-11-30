@@ -10,9 +10,9 @@
 
 // Stubs
 //////////////////////////////////////////////////////////
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/time.h>
 #include <stubs_app_state.h>
 
 // Overrides

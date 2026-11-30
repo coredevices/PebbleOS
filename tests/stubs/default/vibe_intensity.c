@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/vibes/vibe_intensity.h>
+
+#include <pebble/services/vibes/vibe_intensity.h>
 
 PBL_WEAK uint8_t get_strength_for_intensity(VibeIntensity intensity) {
   return 0;

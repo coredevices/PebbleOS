@@ -5,13 +5,13 @@
 #include <string.h>
 
 #include <pbl/kernel/work.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
-#include <pbl/services/notifications/ancs/ancs_phone_call.h>
-#include <pbl/services/phone_call_util.h>
 
 #include <applib/graphics/utf8.h>
 #include <kernel/events.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
+#include <pebble/services/notifications/ancs/ancs_phone_call.h>
+#include <pebble/services/phone_call_util.h>
 
 static struct pbl_wallclock_work s_missed_call_work;
 

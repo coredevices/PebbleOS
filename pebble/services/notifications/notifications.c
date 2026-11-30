@@ -3,12 +3,12 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/vibes/vibe_intensity.h>
 #include <pbl/util/bitops.h>
 
 #include <kernel/events.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/vibes/vibe_intensity.h>
 
 static void prv_notification_migration_iterator_callback(TimelineItem *notification,
                                                          SerializedTimelineItemHeader *header,

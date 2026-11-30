@@ -4,8 +4,9 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
-#include <pbl/services/bluetooth/pairability.h>
 #include <pbl/util/byteorder.h>
+
+#include <pebble/services/bluetooth/pairability.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

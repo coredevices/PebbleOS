@@ -12,13 +12,13 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/firmware_update.h>
-#include <pbl/services/put_bytes/put_bytes.h>
 
 #include <kernel/events.h>
 #include <kernel/language_pack_protocol.h>
 #include <kernel/pebble_tasks.h>
 #include <kernel/system_message.h>
+#include <pebble/services/firmware_update.h>
+#include <pebble/services/put_bytes/put_bytes.h>
 #include <system/reboot_reason.h>
 
 void system_message_send(SystemMessageType type) {

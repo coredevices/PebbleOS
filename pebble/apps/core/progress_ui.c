@@ -7,7 +7,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/firmware_update.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -21,6 +20,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/firmware_update.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

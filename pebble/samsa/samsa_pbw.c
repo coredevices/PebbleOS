@@ -16,9 +16,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/blob_db/app_db.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -27,6 +24,9 @@
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
 #include <pbl_arch_posix.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_info.h>

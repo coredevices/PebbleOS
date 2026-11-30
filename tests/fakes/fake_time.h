@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/time.h>
+#include <pebble/services/time.h>
 
 // time
 static time_t s_time = 0;

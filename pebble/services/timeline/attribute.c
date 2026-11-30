@@ -4,9 +4,10 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/attribute_private.h>
 #include <pbl/util/math.h>
+
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/attribute_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

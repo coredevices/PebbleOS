@@ -110,6 +110,7 @@ add_custom_target(pbl_generated_headers)
 
 # FIXME: remove include/pbl once all modules use the prefix
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
+pbl_include_directories(${PBL_BASE}/pebble/include)
 
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
 add_subdirectory(${PBL_BASE}/pebble/services/protobuf_log/proto

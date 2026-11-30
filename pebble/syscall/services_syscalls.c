@@ -4,8 +4,9 @@
 #include <errno.h>
 
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/notifications/notification_storage.h>
+
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/notifications/notification_storage.h>
 
 #ifdef CONFIG_PRESSURE
 #include <pbl/drivers/pressure.h>

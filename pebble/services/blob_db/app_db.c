@@ -9,20 +9,20 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_fetch_endpoint.h>
-#include <pbl/services/blob_db/app_db.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/app_fetch_endpoint.h>
+#include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager_private.h>
 
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
-#include <pbl/services/mic_capture.h>
+#include <pebble/services/mic_capture.h>
 #endif
 #ifdef CONFIG_SERVICE_ACTIVITY
-#include <pbl/services/activity/health_permission.h>
+#include <pebble/services/activity/health_permission.h>
 #endif
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);

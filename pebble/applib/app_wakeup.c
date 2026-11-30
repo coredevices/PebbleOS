@@ -5,12 +5,11 @@
 
 #include <errno.h>
 
-#include <pbl/services/wakeup.h>
-
 #include <applib/app_time32.h>
 #include <applib/app_wakeup.h>
 #include <applib/status.h>
 #include <kernel/events.h>
+#include <pebble/services/wakeup.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

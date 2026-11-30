@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/health_permission.h>
+
+#include <pebble/services/activity/health_permission.h>
 
 PBL_WEAK bool health_permission_allowed(PebbleTask task) {
   return true;

@@ -2,8 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/timeline/layout_layer.h>
-#include <pbl/services/timeline/swap_layer.h>
 
 #include <applib/ui/layer.h>
 #include <applib/ui/property_animation.h>
@@ -15,6 +13,8 @@
 #include <applib/ui/window.h>
 #include <clar.h>
 #include <fake_rtc.h>
+#include <pebble/services/timeline/layout_layer.h>
+#include <pebble/services/timeline/swap_layer.h>
 #include <shell/system_theme.h>
 
 // Stubs

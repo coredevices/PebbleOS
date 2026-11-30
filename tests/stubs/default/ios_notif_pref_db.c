@@ -2,9 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/timeline/item.h>
+
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/timeline/item.h>
 
 PBL_WEAK iOSNotifPrefs *ios_notif_pref_db_get_prefs(const uint8_t *app_id, int length) {
   return nullptr;

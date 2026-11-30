@@ -7,13 +7,13 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/light.h>
 
 #include <applib/ui/dialogs/actionable_dialog.h>
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/light.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>

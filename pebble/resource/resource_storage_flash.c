@@ -10,9 +10,9 @@
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/util/size.h>
 
+#include <pebble/services/process_management/app_storage.h>
 #include <resource/resource_version.auto.h>
 #include <system/bootbits.h>
 

@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/services/protobuf_log/protobuf_log_private.h>
+#include <pebble/services/protobuf_log/protobuf_log_private.h>
 
 #define TMP_FILE    "tmp_protoc_bytes"
 #define TINTIN_PATH "/Users/thoffman/dev/tintin"

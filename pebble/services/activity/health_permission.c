@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/activity/health_permission.h>
-#include <pbl/services/blob_db/app_db.h>
 
+#include <pebble/services/activity/health_permission.h>
+#include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/worker_manager.h>

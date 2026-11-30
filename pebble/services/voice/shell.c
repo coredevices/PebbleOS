@@ -4,8 +4,9 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/services/voice/voice.h>
 #include <pbl/shell/shell.h>
+
+#include <pebble/services/voice/voice.h>
 
 static VoiceSessionId s_session_id = VOICE_SESSION_ID_INVALID;
 

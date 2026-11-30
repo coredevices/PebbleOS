@@ -8,11 +8,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/bluetooth/pairability.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/pairability.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

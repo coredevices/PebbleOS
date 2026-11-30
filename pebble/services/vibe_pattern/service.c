@@ -14,14 +14,14 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/time.h>
-#include <pbl/services/vibe_pattern.h>
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/time.h>
+#include <pebble/services/vibe_pattern.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_vibe_pattern, CONFIG_SERVICE_VIBE_PATTERN_LOG_LEVEL);

@@ -3,8 +3,6 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/compositor/default/compositor_launcher_app_transitions.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -12,6 +10,8 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics_private.h>
 #include <apps/system/launcher/default/launcher.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/compositor/default/compositor_launcher_app_transitions.h>
 
 typedef struct CompositorLauncherAppTransitionData {
   bool app_is_destination;

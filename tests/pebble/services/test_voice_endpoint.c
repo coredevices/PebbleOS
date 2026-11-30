@@ -5,14 +5,13 @@
 #include <string.h>
 #include <time.h>
 
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/voice/transcription.h>
-#include <pbl/services/voice_endpoint.h>
-#include <pbl/services/voice_endpoint_private.h>
-
 #include <clar.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/voice/transcription.h>
+#include <pebble/services/voice_endpoint.h>
+#include <pebble/services/voice_endpoint_private.h>
 
 extern void voice_endpoint_protocol_msg_callback(struct pbl_pp_session *session,
                                                  const uint8_t *data, size_t size);

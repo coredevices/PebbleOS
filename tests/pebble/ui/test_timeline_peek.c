@@ -3,7 +3,6 @@
 
 #include <stdio.h>
 
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/buffer.h>
 #include <pbl/util/hash.h>
 #include <pbl/util/math.h>
@@ -18,6 +17,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
 #include <clar.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek_private.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -25,7 +25,6 @@
 // Fakes
 /////////////////////
 
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_pfs.h>
@@ -33,6 +32,7 @@
 #include <fake_spi_flash.h>
 #include <fixtures/load_test_resources.h>
 #include <fixtures/screen_grid.h>
+#include <pebble/services/time.h>
 
 void clock_get_until_time(char *buffer, int buf_size, time_t timestamp, int max_relative_hrs) {
   snprintf(buffer, buf_size, "In 5 minutes");

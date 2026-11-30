@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/timeline/timeline_resources.h>
 
 #include <applib/ui/option_menu_window.h>
 #include <clar.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>

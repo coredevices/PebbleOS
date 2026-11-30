@@ -7,21 +7,21 @@
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/app_db.h>
-#include <pbl/services/blob_db/app_glance_db.h>
-#include <pbl/services/blob_db/contacts_db.h>
-#include <pbl/services/blob_db/health_db.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/blob_db/notif_db.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/blob_db/prefs_db.h>
-#include <pbl/services/blob_db/reminder_db.h>
-#include <pbl/services/blob_db/settings_blob_db.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/blob_db/weather_db.h>
 
 #include <kernel/events.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/services/blob_db/contacts_db.h>
+#include <pebble/services/blob_db/health_db.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/notif_db.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/prefs_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/blob_db/settings_blob_db.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/blob_db/weather_db.h>
 
 PBL_LOG_MODULE_DEFINE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

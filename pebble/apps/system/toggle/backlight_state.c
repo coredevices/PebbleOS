@@ -4,10 +4,10 @@
 #include "backlight_state.h"
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/light.h>
 
 #include <applib/app.h>
 #include <applib/ui/action_toggle.h>
+#include <pebble/services/light.h>
 #include <shell/prefs.h>
 
 static bool prv_get_state(void *context) {

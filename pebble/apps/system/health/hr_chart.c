@@ -7,8 +7,6 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
@@ -18,6 +16,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/graphics_circle.h>
 #include <applib/graphics/text.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 
 #define BAR_COLOR         PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack)
 #define MARKER_COLOR      BAR_COLOR

@@ -8,12 +8,12 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
 #include <memory.h>
+#include <pebble/services/time.h>
 
 PBL_WEAK const char *string_strip_leading_whitespace(const char *string) {
   const char *result_string = string;

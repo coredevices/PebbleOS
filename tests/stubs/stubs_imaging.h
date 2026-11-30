@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/imaging.h>
+#include <pebble/services/imaging.h>
 
 extern ImagingReceivedHandler s_imaging_received_handlers[ImagingImageTypeCount];
 extern ImagingWillReceiveHandler s_imaging_will_receive_handlers[ImagingImageTypeCount];

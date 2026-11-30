@@ -8,18 +8,18 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/battery_level.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/bluetooth/dis.h>
-#include <pbl/services/bluetooth/gateway.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/bluetooth/pairability.h>
 
 #include <kernel/events.h>
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/battery_level.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/bt_settings.h>
+#include <pebble/services/bluetooth/dis.h>
+#include <pebble/services/bluetooth/gateway.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/bluetooth/pairability.h>
 
 PBL_LOG_MODULE_DEFINE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 

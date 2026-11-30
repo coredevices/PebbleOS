@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/speaker/speaker_service.h>
+#include <pebble/services/speaker/speaker_service.h>
 
 #ifdef CONFIG_SPEAKER
 
@@ -20,15 +20,15 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/do_not_disturb.h>
-#include <pbl/services/speaker/note_sequence.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <kernel/events.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/speaker/note_sequence.h>
 
 PBL_LOG_MODULE_DEFINE(service_speaker, CONFIG_SERVICE_SPEAKER_LOG_LEVEL);
 

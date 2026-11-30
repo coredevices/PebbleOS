@@ -6,9 +6,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/activity/workout_service.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/workout_service.h>
 
 bool workout_data_update(void *data) {
   if (!data) {

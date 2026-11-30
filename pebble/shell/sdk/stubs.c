@@ -4,11 +4,11 @@
 #include <stdlib.h>
 
 #include <pbl/drivers/backlight.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/timeline/peek.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/timeline/peek.h>
 #include <process_management/pebble_process_md.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>

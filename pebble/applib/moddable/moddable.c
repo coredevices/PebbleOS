@@ -5,13 +5,13 @@
 
 #include <pbl/kernel/syscall.h>
 #include <pbl/pp/endpoint.h>
-#include <pbl/services/evented_timer.h>
 
 #include <applib/app.h>
 #include <applib/app_logging.h>
 #include <applib/moddable/moddable.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <logging/logging_private.h>
+#include <pebble/services/evented_timer.h>
 #include <syscall/syscall.h>
 
 #if defined(CONFIG_MODDABLE_XS) && !defined(CONFIG_RECOVERY_FW)

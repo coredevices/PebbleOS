@@ -14,10 +14,10 @@
 #include <applib/touch_service.h>
 #endif
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/light.h>
 #include <pbl/util/size.h>
 
 #include <applib/app_malloc.h>
+#include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 
 #define ICON_EXIT_MS      200

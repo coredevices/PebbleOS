@@ -6,9 +6,9 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/app_fetch_endpoint.h>
 
 #include <clar.h>
+#include <pebble/services/app_fetch_endpoint.h>
 
 // Fakes
 ////////////////////////////////////

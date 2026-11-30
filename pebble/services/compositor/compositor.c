@@ -4,8 +4,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/profiler/profiler.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_display.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
@@ -20,6 +18,8 @@
 #include <kernel/pebble_tasks.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_display.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_manager.h>

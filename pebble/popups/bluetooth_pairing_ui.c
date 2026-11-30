@@ -15,7 +15,6 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/light.h>
 #include <pbl/util/size.h>
 
 #include <applib/fonts/fonts.h>
@@ -30,6 +29,7 @@
 #include <kernel/pebble_tasks.h>
 #include <kernel/ui/modals/modal_manager.h>
 #include <kernel/ui/system_icons.h>
+#include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 
 #ifdef CONFIG_SHELL

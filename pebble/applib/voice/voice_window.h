@@ -5,10 +5,10 @@
 
 #include <stddef.h>
 
-#include <pbl/services/voice_endpoint.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/voice/dictation_session.h>
+#include <pebble/services/voice_endpoint.h>
 
 typedef struct VoiceUiData VoiceWindow;
 

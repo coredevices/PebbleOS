@@ -3,7 +3,6 @@
 
 #include <pbl/drivers/vibe.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/vibe_pattern.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -15,6 +14,7 @@
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
+#include <pebble/services/vibe_pattern.h>
 
 static struct pbl_mutex *s_last_locked_mutex;
 static struct pbl_mutex *s_history_mutex;

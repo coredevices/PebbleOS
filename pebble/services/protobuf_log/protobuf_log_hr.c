@@ -3,13 +3,13 @@
 
 #include <stdint.h>
 
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/protobuf_log/protobuf_log.h>
-#include <pbl/services/protobuf_log/protobuf_log_hr.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
 #include <measurements.pb.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/protobuf_log/protobuf_log.h>
+#include <pebble/services/protobuf_log/protobuf_log_hr.h>
 
 // -----------------------------------------------------------------------------------------
 uint8_t protobuf_log_hr_quality(uint8_t confidence, bool off_wrist) {

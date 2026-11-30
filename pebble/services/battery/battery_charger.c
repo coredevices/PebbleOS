@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/drivers/charger.h>
-#include <pbl/services/battery/battery_charger.h>
 
 #include <kernel/events.h>
+#include <pebble/services/battery/battery_charger.h>
 
 static bool s_charging_forced_disable;
 

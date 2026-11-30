@@ -57,6 +57,7 @@ target_include_directories(pdc2png PRIVATE
   ${PBL_BASE}/include
   ${PBL_BASE}/kernel/arch/posix/include
   ${PBL_BASE}/subsys
+  ${PBL_BASE}/pebble/include
   ${PBL_BASE}/pebble
 )
 

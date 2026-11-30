@@ -6,10 +6,11 @@
 
 #include <pbl/drivers/als.h>
 #include <pbl/kernel/delay.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/light.h>
-#include <pbl/services/time.h>
 #include <pbl/shell/shell.h>
+
+#include <pebble/services/clock.h>
+#include <pebble/services/light.h>
+#include <pebble/services/time.h>
 
 #if defined(CONFIG_BACKLIGHT_SHELL) && defined(CONFIG_BACKLIGHT_HAS_COLOR)
 #include <errno.h>
@@ -25,13 +26,13 @@
 #include <string.h>
 
 #include <pbl/drivers/watchdog.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_display.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/ui/animation_private.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_display.h>
 #include <services/light/als_screen_compensation.h>
 #endif
 

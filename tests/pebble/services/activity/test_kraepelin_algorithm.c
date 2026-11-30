@@ -10,8 +10,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kraepelin/kraepelin.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -19,6 +17,8 @@
 
 #include <applib/accel_service.h>
 #include <clar.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 
 // Stubs
 

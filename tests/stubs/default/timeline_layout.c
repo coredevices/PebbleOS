@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/timeline_layout.h>
+
+#include <pebble/services/timeline/timeline_layout.h>
 
 void PBL_WEAK timeline_layout_init(TimelineLayout *layout, const LayoutLayerConfig *config,
                                    const TimelineLayoutImpl *timeline_layout_impl) {

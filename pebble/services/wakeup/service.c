@@ -10,16 +10,16 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/stationary.h>
-#include <pbl/services/time.h>
-#include <pbl/services/wakeup.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <kernel/event_loop.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/stationary.h>
+#include <pebble/services/time.h>
+#include <pebble/services/wakeup.h>
 #include <popups/wakeup_ui.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>

@@ -10,20 +10,20 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/protobuf_log/protobuf_log.h>
-#include <pbl/services/protobuf_log/protobuf_log_activity_sessions.h>
-#include <pbl/services/protobuf_log/protobuf_log_hr.h>
-#include <pbl/services/protobuf_log/protobuf_log_private.h>
-#include <pbl/services/protobuf_log/protobuf_log_test.h>
-#include <pbl/services/time.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
 #include <applib/data_logging.h>
 #include <clar.h>
 #include <fake_rtc.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/protobuf_log/protobuf_log.h>
+#include <pebble/services/protobuf_log/protobuf_log_activity_sessions.h>
+#include <pebble/services/protobuf_log/protobuf_log_hr.h>
+#include <pebble/services/protobuf_log/protobuf_log_private.h>
+#include <pebble/services/protobuf_log/protobuf_log_test.h>
+#include <pebble/services/time.h>
 
 #define WRITE_TO_FILE 0
 

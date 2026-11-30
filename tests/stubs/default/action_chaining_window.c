@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/action_chaining_window.h>
+
+#include <pebble/services/notifications/action_chaining_window.h>
 
 PBL_WEAK void action_chaining_window_push(WindowStack *window_stack, const char *title,
                                           TimelineItemActionGroup *action_group,

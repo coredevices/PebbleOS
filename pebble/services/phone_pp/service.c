@@ -8,11 +8,11 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/phone_call_util.h>
-#include <pbl/services/phone_pp.h>
 #include <pbl/util/math.h>
 
 #include <kernel/events.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/phone_pp.h>
 
 PBL_LOG_MODULE_DEFINE(service_phone_pp, CONFIG_SERVICE_PHONE_PP_LOG_LEVEL);
 

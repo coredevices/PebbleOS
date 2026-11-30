@@ -6,11 +6,11 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/health_db.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
 #include <fake_settings.h>
+#include <pebble/services/blob_db/health_db.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////

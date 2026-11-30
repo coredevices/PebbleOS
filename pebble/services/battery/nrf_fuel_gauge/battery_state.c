@@ -13,12 +13,12 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/battery/battery_state.h>
 #include <pbl/util/ratio.h>
 
 #include <kernel/events.h>
 #include <nrf_fuel_gauge.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 

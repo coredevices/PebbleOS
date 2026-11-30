@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/activity/activity_private.h>
 
 bool PBL_WEAK activity_tracking_on(void) {
   return true;

@@ -5,11 +5,11 @@
 
 #include <string.h>
 
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/string.h>
 
 #include <applib/app_malloc.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/timeline.h>
 
 static int prv_compare_entries(const NotificationHistoryEntry *a,
                                const NotificationHistoryEntry *b) {

@@ -4,10 +4,10 @@
 #include <pbl/drivers/vibe.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <process_management/app_manager.h>
 #include <syscall/syscall.h>
 

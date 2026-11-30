@@ -14,13 +14,13 @@
 #include <pbl/drivers/als.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/language_pack.h>
-#include <pbl/services/light.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <applib/app_malloc.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/language_pack.h>
+#include <pebble/services/light.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/language_pack.h>
 #include <shell/prefs.h>

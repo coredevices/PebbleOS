@@ -8,10 +8,11 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/weather/weather_service.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/weather/weather_service.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

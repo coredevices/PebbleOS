@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notification_storage_private.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notification_storage_private.h>
 
 // Stubs
 ////////////////////////////////////

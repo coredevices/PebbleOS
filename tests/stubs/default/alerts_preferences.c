@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
+
+#include <pebble/services/notifications/alerts_preferences_private.h>
 
 VibeScoreId PBL_WEAK alerts_preferences_get_vibe_score_for_client(VibeClient client) {
   return VibeScoreId_Invalid;

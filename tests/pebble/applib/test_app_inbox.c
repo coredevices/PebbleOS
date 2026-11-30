@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/app_inbox_service.h>
 #include <pbl/util/list.h>
 
 #include <applib/app_inbox.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/app_inbox_service.h>
 
 extern bool app_inbox_service_has_inbox_for_tag(AppInboxServiceTag tag);
 extern bool app_inbox_service_has_inbox_for_storage(uint8_t *storage);

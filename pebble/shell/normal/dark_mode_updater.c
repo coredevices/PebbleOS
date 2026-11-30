@@ -4,9 +4,9 @@
 #include "dark_mode_updater.h"
 
 #include <pbl/kernel/work.h>
-#include <pbl/services/clock.h>
 
 #include <kernel/events.h>
+#include <pebble/services/clock.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>
 

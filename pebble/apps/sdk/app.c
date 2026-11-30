@@ -5,7 +5,6 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -16,6 +15,7 @@
 #include <apps/system/launcher/launcher.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
+#include <pebble/services/clock.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>

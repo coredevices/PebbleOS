@@ -5,10 +5,10 @@
 
 #include <stdint.h>
 
-#include <pbl/services/speaker/note_sequence.h>
-#include <pbl/services/speaker/speaker_finish_reason.h>
-#include <pbl/services/speaker/speaker_pcm_format.h>
-#include <pbl/services/speaker/track.h>
+#include <pebble/services/speaker/note_sequence.h>
+#include <pebble/services/speaker/speaker_finish_reason.h>
+#include <pebble/services/speaker/speaker_pcm_format.h>
+#include <pebble/services/speaker/track.h>
 
 //! @file speaker.h
 //! @addtogroup UI

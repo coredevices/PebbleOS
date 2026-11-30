@@ -3,13 +3,13 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/graphics/gdraw_command_private.h>
 #include <applib/ui/kino/kino_reel.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <syscall/syscall.h>

@@ -4,8 +4,6 @@
 #include "graph_card.h"
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 #include <pbl/util/time.h>
@@ -15,6 +13,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/text.h>
 #include <applib/platform.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 
 // Compile-time display offset calculations
 #define DISPLAY_Y_OFFSET ((PBL_DISPLAY_HEIGHT - LEGACY_2X_DISP_ROWS) / 2)

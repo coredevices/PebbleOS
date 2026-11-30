@@ -9,12 +9,11 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/weather/weather_service.h>
-#include <pbl/services/weather/weather_service_private.h> // SerializedWeatherAppPrefs
-
 #include <applib/app_malloc.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/weather/weather_service.h>
+#include <pebble/services/weather/weather_service_private.h> // SerializedWeatherAppPrefs
 
 static void prv_fill_from_fw(WxDsForecast *out, const WeatherLocationForecast *f, int index) {
   (void)index;

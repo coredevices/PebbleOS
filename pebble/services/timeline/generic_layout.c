@@ -2,15 +2,15 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/generic_layout.h>
-#include <pbl/services/timeline/timeline_layout.h>
 #include <pbl/util/size.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/ui.h>
 #include <font_resource_keys.auto.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/generic_layout.h>
+#include <pebble/services/timeline/timeline_layout.h>
 
 //////////////////////////////////////////
 //  Card Mode

@@ -4,8 +4,9 @@
 #include <pbl/coredump/coredump.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/get_bytes/get_bytes_private.h>
-#include <pbl/services/get_bytes/get_bytes_storage_coredump.h>
+
+#include <pebble/services/get_bytes/get_bytes_private.h>
+#include <pebble/services/get_bytes/get_bytes_storage_coredump.h>
 
 typedef struct {
   struct pbl_coredump_stored stored;

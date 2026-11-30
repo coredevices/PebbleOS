@@ -11,18 +11,19 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/activity/insights_settings.h>
+
+#include <pebble/services/activity/insights_settings.h>
 #ifdef CONFIG_SERVICE_BLOB_DB
-#include <pbl/services/blob_db/faithful.h>
+#include <pebble/services/blob_db/faithful.h>
 #endif
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/notifications/notification_image.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/string.h>
 
 #include <applib/platform.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/notifications/notification_image.h>
 #include <process_management/pebble_process_md.h>
 #include <resource/resource.h>
 #include <resource/system_resource.h>

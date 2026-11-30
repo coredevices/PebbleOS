@@ -3,9 +3,10 @@
 
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/light.h>
-#include <pbl/services/light_level.h>
+
+#include <pebble/services/clock.h>
+#include <pebble/services/light.h>
+#include <pebble/services/light_level.h>
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
 #include <pbl/drivers/backlight.h>
 #endif
@@ -16,13 +17,13 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
 #include <kernel/low_power.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/time.h>
 #include <services/light/als_screen_compensation.h>
 
 PBL_LOG_MODULE_DEFINE(service_light, CONFIG_SERVICE_LIGHT_LOG_LEVEL);

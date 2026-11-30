@@ -7,9 +7,9 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/put_bytes/put_bytes_storage_internal.h>
 
 #include <clar_asserts.h>
+#include <pebble/services/put_bytes/put_bytes_storage_internal.h>
 
 #define FAKE_STORAGE_MAX_SIZE (512 * 1024)
 

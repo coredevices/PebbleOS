@@ -4,13 +4,13 @@
 #include <stdio.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/timeline/notification_layout.h>
 #include <pbl/util/trig.h>
 
 #include <applib/preferred_content_size.h>
 #include <applib/ui/window_private.h>
 #include <apps/system/settings/notifications_private.h>
 #include <clar.h>
+#include <pebble/services/timeline/notification_layout.h>
 #include <popups/notifications/notification_window.h>
 #include <popups/notifications/notification_window_private.h>
 #include <resource/timeline_resource_ids.auto.h>
@@ -19,8 +19,7 @@
 /////////////////////
 
 // stubs_alerts_preferences.h intentionally omitted; see local replacements below
-#include <pbl/services/notifications/alerts_preferences_private.h>
-
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <stubs_buffer.h>
 #include <stubs_imaging.h>
 

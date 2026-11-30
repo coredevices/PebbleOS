@@ -3,8 +3,6 @@
 
 #include <stdio.h>
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/hrm/hrm_manager.h>
 #include <pbl/util/units.h>
 
 #include <applib/app.h>
@@ -13,6 +11,8 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <apps/system_app_ids.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/hrm/hrm_manager.h>
 #include <process_state/app_state/app_state.h>
 
 #define SPO2_TEST_PERCENT_LEN 12

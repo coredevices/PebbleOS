@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/vibes/vibe_score_info.h>
-
 #include <clar.h>
+#include <pebble/services/vibes/vibe_score_info.h>
 #include <resource/resource_ids.auto.h>
 // stub
 #include <string.h>

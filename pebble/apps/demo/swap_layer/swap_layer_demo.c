@@ -8,9 +8,6 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/timeline/notification_layout.h>
-#include <pbl/services/timeline/swap_layer.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -24,6 +21,9 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_stack.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/swap_layer.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <popups/phone_ui.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

@@ -6,7 +6,6 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/compositor/compositor_transitions.h>
 
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <apps/system/launcher/launcher.h>
@@ -14,6 +13,7 @@
 #include <apps/system_app_ids.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/compositor/compositor_transitions.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>

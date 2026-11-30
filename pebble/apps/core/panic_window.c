@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include <pbl/kernel/reboot.h>
-#include <pbl/services/runlevel.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -15,6 +14,7 @@
 #include <applib/ui/window_private.h>
 #include <kernel/event_loop.h>
 #include <kernel/panic.h>
+#include <pebble/services/runlevel.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 #include <system/reboot_reason.h>

@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 #include <services/clock/tz_storage.h>
 
 void PBL_WEAK clock_get_since_time(char *buffer, int buf_size, time_t timestamp) {

@@ -4,11 +4,11 @@
 #include <errno.h>
 
 #include <pbl/pp/session.h>
-#include <pbl/services/app_session.h>
 #include <pbl/settings/settings.h>
 
 #include <clar.h>
 #include <fff.h>
+#include <pebble/services/app_session.h>
 #include <process_management/pebble_process_md.h>
 
 static const enum pbl_pp_capability s_live_capabilities = (PBL_PP_CAP_INFINITE_LOG_DUMPING);

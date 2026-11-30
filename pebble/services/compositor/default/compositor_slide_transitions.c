@@ -2,9 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/compositor/compositor_private.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/compositor/default/compositor_slide_transitions.h>
 
 #include <applib/graphics/bitblt.h>
 #include <applib/graphics/framebuffer.h>
@@ -13,6 +10,9 @@
 #include <applib/ui/action_bar_layer_private.h>
 #include <applib/ui/animation_interpolate.h>
 #include <apps/system/timeline/common.h>
+#include <pebble/services/compositor/compositor_private.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/compositor/default/compositor_slide_transitions.h>
 #include <popups/timeline/peek.h>
 
 typedef struct {

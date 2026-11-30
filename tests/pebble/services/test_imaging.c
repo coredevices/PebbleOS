@@ -7,11 +7,11 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/imaging.h>
 #include <pbl/util/math.h>
 
 #include <applib/graphics/gtypes.h>
 #include <clar.h>
+#include <pebble/services/imaging.h>
 #include <stubs_pbl_malloc.h>
 
 // Stubs & Fakes

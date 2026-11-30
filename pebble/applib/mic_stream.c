@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/mic_stream.h>
-
 #include <applib/mic_stream.h>
 #include <applib/mic_stream_private.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/mic_stream.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

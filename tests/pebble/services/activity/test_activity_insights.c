@@ -7,20 +7,21 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/insights_settings.h>
 
 #include <clar.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/insights_settings.h>
 
 // Stubs
-#include <pbl/services/time.h>
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/time.h>
 
 bool activity_is_initialized(void) {
   return true;

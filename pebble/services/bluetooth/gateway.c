@@ -6,13 +6,14 @@
 #include <pbl/bluetooth/responsiveness.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/transports/gatt.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/gateway.h>
+
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/gateway.h>
 #if defined(CONFIG_BT_AMS_CLIENT)
-#include <pbl/services/music_ams.h>
+#include <pebble/services/music_ams.h>
 #endif
 #if defined(CONFIG_BT_ANCS_CLIENT)
-#include <pbl/services/notifications/ancs/ancs.h>
+#include <pebble/services/notifications/ancs/ancs.h>
 #endif
 
 #include <kernel/event_loop.h>

@@ -12,9 +12,6 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/battery/battery_state.h>
-#include <pbl/services/notifications/alerts_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
 #include <pbl/util/size.h>
 #include <pbl/util/struct.h>
 
@@ -24,6 +21,9 @@
 #include <applib/graphics/text_resources.h>
 #include <apps/system/timeline/text_node.h>
 #include <kernel/events.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/notifications/alerts_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 

@@ -4,8 +4,9 @@
 #include <errno.h>
 
 #include <pbl/analytics/storage.h>
-#include <pbl/services/data_logging/data_logging_service.h>
 #include <pbl/util/uuid.h>
+
+#include <pebble/services/data_logging/data_logging_service.h>
 
 static DataLoggingSession *s_session;
 

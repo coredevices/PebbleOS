@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/blob_db/util.h>
+
+#include <pebble/services/blob_db/util.h>
 
 void blob_db_util_free_dirty_list(BlobDBDirtyItem *dirty_list) {
   ListNode *head = &dirty_list->node;

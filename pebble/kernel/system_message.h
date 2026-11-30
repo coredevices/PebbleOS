@@ -4,7 +4,8 @@
 #pragma once
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/firmware_update.h>
+
+#include <pebble/services/firmware_update.h>
 
 typedef enum SystemMessageType {
   SysMsgFirmwareAvailable_Deprecated = 0x00,

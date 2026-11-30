@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/workout_service.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/workout_service.h>
 
 bool workout_service_is_workout_ongoing(void);
 

@@ -7,8 +7,8 @@
 #include <pbl/shell/shell.h>
 
 #ifdef CONFIG_TOUCH
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/timeline/item.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/timeline/item.h>
 
 static int prv_cmd_test(const struct pbl_shell *sh, size_t argc, char **argv) {
   AttributeList attr_list = {};

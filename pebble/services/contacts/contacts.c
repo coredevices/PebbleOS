@@ -3,8 +3,9 @@
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/contacts_db.h>
-#include <pbl/services/contacts/contacts.h>
+
+#include <pebble/services/blob_db/contacts_db.h>
+#include <pebble/services/contacts/contacts.h>
 
 static Contact *prv_deserialize_contact(SerializedContact *serialized_contact,
                                         const size_t serialized_contact_data_len) {

@@ -7,10 +7,10 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/persist.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 
+#include <pebble/services/persist.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>
 

@@ -7,9 +7,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/audio_endpoint_private.h>
 #include <pbl/util/circular_buffer.h>
+
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/audio_endpoint_private.h>
 
 PBL_LOG_MODULE_DEFINE(service_audio_endpoint, CONFIG_SERVICE_AUDIO_ENDPOINT_LOG_LEVEL);
 

@@ -1,8 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/idle_watchdog.h>
-
+#include <pebble/services/idle_watchdog.h>
 #include <popups/bluetooth_pairing_ui.h>
 #include <shell/shell_event_loop.h>
 

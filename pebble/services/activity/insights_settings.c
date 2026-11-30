@@ -7,11 +7,12 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/insights_settings.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/insights_settings.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
 

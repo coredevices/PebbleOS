@@ -9,13 +9,14 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/blob_db/sync.h>
-#include <pbl/services/blob_db/sync_util.h>
-#include <pbl/services/timeline/attributes_actions.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/sync.h>
+#include <pebble/services/blob_db/sync_util.h>
+#include <pebble/services/timeline/attributes_actions.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

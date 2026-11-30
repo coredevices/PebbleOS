@@ -13,17 +13,17 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/speaker/speaker_service.h>
-#include <pbl/services/vibes/vibe_client.h>
-#include <pbl/services/vibes/vibe_intensity.h>
-#include <pbl/services/vibes/vibe_score.h>
-#include <pbl/services/vibes/vibe_score_info.h>
 #include <pbl/util/string.h>
 
 #include <applib/app_malloc.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/speaker/speaker_service.h>
+#include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_intensity.h>
+#include <pebble/services/vibes/vibe_score.h>
+#include <pebble/services/vibes/vibe_score_info.h>
 
 typedef enum VibeSettingsRow {
 #ifdef CONFIG_SPEAKER

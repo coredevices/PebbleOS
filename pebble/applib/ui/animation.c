@@ -13,7 +13,6 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/animation_service.h>
 #include <pbl/util/math.h>
 
 #include <applib/app_logging.h>
@@ -21,6 +20,7 @@
 #include <applib/legacy2/ui/animation_legacy2.h>
 #include <applib/legacy2/ui/animation_private_legacy2.h>
 #include <kernel/kernel_applib_state.h>
+#include <pebble/services/animation_service.h>
 #include <process_state/app_state/app_state.h>
 
 #ifdef CONFIG_SHELL

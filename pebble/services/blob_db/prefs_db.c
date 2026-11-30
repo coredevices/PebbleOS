@@ -3,8 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/services/blob_db/prefs_db.h>
-
+#include <pebble/services/blob_db/prefs_db.h>
 #include <process_management/app_install_manager.h>
 #include <shell/prefs_private.h>
 

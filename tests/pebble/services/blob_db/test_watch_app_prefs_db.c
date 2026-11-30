@@ -5,11 +5,11 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/weather/weather_service_private.h>
 #include <pbl/util/uuid.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/weather/weather_service_private.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

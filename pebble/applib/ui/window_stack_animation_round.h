@@ -5,7 +5,7 @@
 
 #include "window_stack_animation.h"
 
-#include <pbl/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor.h>
 
 typedef struct {
   WindowTransitionImplementation implementation;

@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-#include <pbl/services/touch/touch_event.h>
+#include <pebble/services/touch/touch_event.h>
 
 //! @addtogroup UI
 //! @{

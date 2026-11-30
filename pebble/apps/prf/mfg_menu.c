@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include <pbl/kernel/reboot.h>
-#include <pbl/services/bluetooth/pairability.h>
 #include <pbl/util/size.h>
 
 #include <applib/app.h>
@@ -22,6 +21,7 @@
 #include <kernel/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/pairability.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <system/bootbits.h>

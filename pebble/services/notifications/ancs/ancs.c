@@ -16,14 +16,14 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/notifications/ancs/ancs.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
 #include <kernel/event_loop.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/notifications/ancs/ancs.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

@@ -8,15 +8,15 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/pp/protocol.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/weather/weather_service.h>
-#include <pbl/services/weather/weather_service_private.h>
-#include <pbl/services/weather/weather_types.h>
 #include <pbl/util/pstring.h>
 
 #include <applib/event_service_client.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/weather/weather_service.h>
+#include <pebble/services/weather/weather_service_private.h>
+#include <pebble/services/weather/weather_types.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

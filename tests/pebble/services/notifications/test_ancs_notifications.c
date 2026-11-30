@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////

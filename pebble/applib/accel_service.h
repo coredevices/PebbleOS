@@ -4,9 +4,9 @@
 #pragma once
 
 #include <pbl/drivers/imu/units.h>
-#include <pbl/services/accel_manager.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/accel_manager.h>
 
 //! @addtogroup Foundation
 //! @{

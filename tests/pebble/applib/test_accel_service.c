@@ -4,12 +4,11 @@
 #include <limits.h>
 #include <stdint.h>
 
-#include <pbl/services/accel_manager.h>
-
 #include <applib/accel_service.h>
 #include <applib/accel_service_private.h>
 #include <clar.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/accel_manager.h>
 
 // Fakes
 #include <fake_pbl_malloc.h>

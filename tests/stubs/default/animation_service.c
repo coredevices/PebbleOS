@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/animation_service.h>
+
+#include <pebble/services/animation_service.h>
 
 PBL_WEAK void animation_service_cleanup(PebbleTask task) {
 }

@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/item.h>
-#include <pbl/services/timeline/timeline_actions.h>
+
+#include <pebble/services/timeline/item.h>
+#include <pebble/services/timeline/timeline_actions.h>
 
 void PBL_WEAK timeline_actions_add_action_to_root_level(TimelineItemAction *action,
                                                         ActionMenuLevel *root_level) {

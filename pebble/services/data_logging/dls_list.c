@@ -9,11 +9,11 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/data_logging/dls_list.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <kernel/events.h>
+#include <pebble/services/data_logging/dls_list.h>
 #include <process_management/process_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);

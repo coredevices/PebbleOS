@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline.h>
 
 #define TIMELINE_NUM_VISIBLE_ITEMS (2)
 

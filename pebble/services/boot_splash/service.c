@@ -3,7 +3,8 @@
 
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/thread.h>
-#include <pbl/services/boot_splash.h>
+
+#include <pebble/services/boot_splash.h>
 
 #if defined(CONFIG_PBLBOOT) || defined(CONFIG_QEMU) || defined(CONFIG_SOC_POSIX)
 

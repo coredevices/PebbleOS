@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/health_layout.h>
+
+#include <pebble/services/timeline/health_layout.h>
 
 LayoutLayer *PBL_WEAK health_layout_create(const LayoutLayerConfig *config) {
   return nullptr;

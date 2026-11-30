@@ -8,16 +8,16 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/runlevel.h>
-#include <pbl/services/stationary.h>
 #include <pbl/util/size.h>
 
 #include <applib/accel_service_private.h>
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/runlevel.h>
+#include <pebble/services/stationary.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 

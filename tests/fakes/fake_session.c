@@ -11,11 +11,11 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/app_session.h>
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/list.h>
 
 #include <clar_asserts.h>
+#include <pebble/services/app_session.h>
 
 extern void fake_sys_work_callbacks_invoke_pending(void);
 

@@ -3,13 +3,12 @@
 
 #include <stdlib.h>
 
-#include <pbl/services/tick_timer.h>
-
 #include <applib/tick_timer_service.h>
 #include <clar.h>
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
 #include <kernel/events.h>
+#include <pebble/services/tick_timer.h>
 #include <syscall/syscall.h>
 
 // The App task's queue to KernelMain.

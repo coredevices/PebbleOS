@@ -8,13 +8,13 @@
 #include <pbl/cron/cron.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
 #include <pbl/settings/settings.h>
 
 #include <applib/ui/action_toggle.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
 #include <resource/resource.h>
 
 // Stubs
