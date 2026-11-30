@@ -5,6 +5,13 @@ rsource "c/Kconfig"
 
 menu "Libraries"
 
+config AEC
+    bool "Acoustic echo canceller"
+    depends on CPU_HAS_FPU
+    help
+      Takes what a speaker plays out of what a microphone next to it
+      captures.
+
 config KRAEPELIN
     bool "Kraepelin"
     help
