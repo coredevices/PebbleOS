@@ -1,0 +1,45 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config BT_LINK
+    bool "Classic link"
+    depends on NIMBLE_BLE_BREDR
+    depends on SETTINGS
+    select KERNEL_SYS_WORKQ
+    help
+      The connection to a peer over Bluetooth Classic, which the
+      profiles share (pbl/bluetooth/link.h): taking it, going back to
+      the peer when it is lost, and sniff mode. It only needs NimBLE.
+
+if BT_LINK
+
+config BT_LINK_FILE
+    string "File of the last peer"
+    default "/bt_link"
+    help
+      The settings file that holds the address of the peer the device
+      was last connected to, which it goes back to after a restart.
+
+config BT_LINK_DISCOVERABLE_TIMEOUT_S
+    int "Time the device stays discoverable (s)"
+    default 120
+    range 0 3600
+    help
+      How long peers can find the device and pair with it over Bluetooth
+      Classic once that is turned on, after which it turns off by
+      itself. 0 leaves it on until it is turned off.
+
+config BT_LINK_SHELL
+    bool "Shell commands"
+    default SUBSYS_SHELL
+    depends on SHELL
+    select BT_SHELL
+    help
+      The bt link command: show the state of the link, connect to the peer
+      and disconnect from it, and let peers find the device or not.
+
+module = BT_LINK
+module-str = Classic link
+source "subsys/logging/Kconfig.template.log_level"
+
+endif

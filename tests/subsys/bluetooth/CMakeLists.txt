@@ -29,6 +29,44 @@ pbl_clar_test(test_ams_client
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
+pbl_clar_test(test_link
+  SOURCES
+    subsys/bluetooth/link/link.c
+    subsys/bluetooth/link/reconnect.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_MAX_CONNECTIONS=2
+    CONFIG_BT_LINK_DISCOVERABLE_TIMEOUT_S=120
+)
+
+pbl_clar_test(test_link_peer
+  SOURCES
+    subsys/bluetooth/link/peer.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    "CONFIG_BT_LINK_FILE=\"/bt_link\""
+)
+
+pbl_clar_test(test_link_reconnect
+  SOURCES
+    subsys/bluetooth/link/reconnect.c
+)
+
 pbl_clar_test(test_responsiveness
   SOURCES
     subsys/bluetooth/responsiveness.c
