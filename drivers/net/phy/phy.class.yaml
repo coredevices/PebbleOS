@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: net_phy
+type: struct pbl_net_phy
+include: pbl/drivers/net/phy.h
+provides:
+  net_phy: "&{sym}"

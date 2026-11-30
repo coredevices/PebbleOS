@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config NET_PHY_GENERIC
+    bool "Generic IEEE 802.3 PHY"
+    default y
+    depends on DT_HAS_ETHERNET_PHY_IEEE802_3_C22_ENABLED
+    select MDIO
+    help
+      Ethernet PHYs driven through the IEEE 802.3 clause 22 registers
+      alone, with auto-negotiation.

@@ -2,3 +2,4 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_add_subdirectory_ifdef(CONFIG_MDIO mdio)
+pbl_add_subdirectory_ifdef(CONFIG_NET_PHY phy)
