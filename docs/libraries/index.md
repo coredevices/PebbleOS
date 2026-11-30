@@ -11,6 +11,7 @@ application enables it, or when the code that uses it selects it.
 
 c.md
 util.md
+aec.md
 fuel_gauge/index.md
 kraepelin.md
 pdm.md
