@@ -14,6 +14,7 @@ spi_mem.md
 hyperbus.md
 uart.md
 can.md
+mdio.md
 mipi_dbi.md
 mipi_dsi.md
 phy.md

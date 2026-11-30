@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: mdio
+type: struct pbl_mdio
+include: pbl/drivers/net/mdio.h
+provides:
+  mdio: "&{sym}"
