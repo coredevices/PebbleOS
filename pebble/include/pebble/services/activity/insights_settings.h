@@ -91,7 +91,7 @@ typedef struct PBL_PACKED ActivitySummarySettings {
   union {
     /** Activity summary settings. */
     struct PBL_PACKED {
-      /** Minute of the day at which the pin is added. */
+      /** Unused; superseded by activity_prefs_get_activity_summary_minute(). */
       uint16_t trigger_minute;
       /** Step change that causes the pin to be updated. */
       uint16_t update_threshold_steps;
