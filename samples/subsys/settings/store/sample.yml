@@ -17,5 +17,5 @@ integration:
   - qemu_emery
   - stm32h747i_disco/m7
   - nrf52840dk
-  - nrf54l15dk
+  - nrf54l15dk/cpuapp
   - nrf54lm20dk
