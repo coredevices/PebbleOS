@@ -250,6 +250,8 @@ function(pbl_link_firmware)
   if(CMAKE_GENERATOR MATCHES "Ninja")
     get_filename_component(toolchain_root ${CMAKE_C_COMPILER} DIRECTORY)
     get_filename_component(toolchain_root ${toolchain_root} DIRECTORY)
+    execute_process(COMMAND ${CMAKE_C_COMPILER} -dumpmachine
+      OUTPUT_VARIABLE toolchain_target OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
     add_custom_target(sbom
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sbom.py generate
               --ninja ${CMAKE_MAKE_PROGRAM}
@@ -259,6 +261,7 @@ function(pbl_link_firmware)
               --board ${PBL_BOARD_NORMALIZED}
               --variant ${VARIANT}
               --toolchain-root ${toolchain_root}
+              --toolchain-target ${toolchain_target}
               --compiler-version ${CMAKE_C_COMPILER_VERSION}
               --output ${PROJECT_BINARY_DIR}/pebbleos.cdx.json
       DEPENDS pbl_firmware
