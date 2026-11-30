@@ -10,5 +10,5 @@ integration:
   - stm32h747i_disco
   - nrf52840dk
   - nrf52dk
-  - nrf54l15dk
+  - nrf54l15dk/cpuapp
   - nrf54lm20dk

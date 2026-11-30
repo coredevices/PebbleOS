@@ -58,11 +58,11 @@ flowchart TD
    symbol becomes a CMake variable.
 2. **Toolchain.** The bare-metal ARM toolchain comes from the installed
    PebbleOS SDK; boards that do not run on ARM, such as `native_emery`,
-   bring their own `toolchain.cmake`, and so do cores of a board, with
-   `toolchain.<core>.cmake`, such as `cmake/toolchain/riscv.cmake` for a
-   RISC-V core. An image without `CONFIG_XIP` is linked to run from RAM,
-   and its hex to be stored in its flash partition, from where another core
-   copies it.
+   bring their own `toolchain.cmake`, and so do cores of a board, such as
+   the RISC-V `nrf54l15dk/cpuflpr`, with `toolchain.<core>.cmake`, here
+   `cmake/toolchain/riscv.cmake`. An image without `CONFIG_XIP` is linked
+   to run from RAM, and its hex to be stored in its flash partition, from
+   where another core copies it, as the FLPR's is.
 3. **Libraries.** PebbleOS's directories, then the firmware's, are added
    in turn. Each one
    contributes libraries, global include directories, linker script
