@@ -11,6 +11,5 @@ PBL_SYSCALL(void, memory_cache_flush, (VAL, void *, start), (VAL, size_t, size))
     pbl_syscall_verify_user(start, size);
   }
 
-  pbl_dcache_flush_range(start, size);
-  pbl_icache_invalidate_range(start, size);
+  pbl_icache_sync_range(start, size);
 }
