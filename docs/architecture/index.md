@@ -50,7 +50,8 @@ Application
   see {doc}`../development/build_system/applications`.
 
 The public interfaces of each layer live under `include/pbl/`, documented
-in the API reference. Code PebbleOS builds on but does not maintain is
+in the API reference. The Pebble firmware keeps its own headers under
+`pebble/include/pebble/`. Code PebbleOS builds on but does not maintain is
 described in {doc}`../third_party/index`.
 
 ## Configuration

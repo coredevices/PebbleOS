@@ -76,6 +76,7 @@ target_include_directories(pebble_renderer PRIVATE
   "${PEBBLEOS_ROOT}/include/pbl"
   "${PEBBLEOS_ROOT}/kernel/arch/posix/include"
   "${PEBBLEOS_ROOT}/subsys"
+  "${PEBBLEOS_ROOT}/pebble/include"
   "${PEBBLEOS_ROOT}/pebble"
   "${PEBBLEOS_ROOT}/third_party/upng/upng"
   "${PEBBLEOS_ROOT}/tests/fixtures"

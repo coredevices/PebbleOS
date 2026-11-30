@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/alerts_private.h>
+
+#include <pebble/services/notifications/alerts_private.h>
 
 PBL_WEAK AlertMask s_alert_mask;
 

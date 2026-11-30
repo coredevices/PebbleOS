@@ -7,10 +7,10 @@
 #include "process_manager.h"
 
 #include <pbl/kernel/types.h>
-#include <pbl/services/compositor/compositor.h>
 
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/compositor/compositor.h>
 #include <resource/resource.h>
 
 typedef enum {

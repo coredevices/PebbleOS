@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/peek.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/timeline/peek.h>
 #include <popups/timeline/peek.h>
 
 unsigned int PBL_WEAK timeline_peek_get_concurrent_height(unsigned int num_concurrent) {

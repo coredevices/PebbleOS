@@ -19,12 +19,6 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/light.h>
-#include <pbl/services/stationary.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
@@ -42,6 +36,12 @@
 #include <kernel/ui/modals/modal_manager.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/light.h>
+#include <pebble/services/stationary.h>
+#include <pebble/services/time.h>
 #include <process_management/app_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/battery_ui.h>

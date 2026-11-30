@@ -7,9 +7,9 @@
 #include <pbl/bluetooth/addr.h>
 #include <pbl/bluetooth/gap.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/local_id.h>
 
 #include <host/ble_hs.h>
+#include <pebble/services/bluetooth/local_id.h>
 #include <services/gap/ble_svc_gap.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);

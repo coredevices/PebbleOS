@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/hash.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -19,6 +18,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
 #include <clar.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>

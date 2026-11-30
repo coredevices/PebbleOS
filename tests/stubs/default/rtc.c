@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/time.h>
 
+#include <pebble/services/time.h>
 #include <services/clock/rtc_sync.h>
 #include <services/clock/tz_storage.h>
 

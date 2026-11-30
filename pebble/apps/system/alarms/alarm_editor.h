@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include <pbl/services/alarms/alarm.h>
-
 #include <applib/ui/window.h>
+#include <pebble/services/alarms/alarm.h>
 
 typedef enum {
   CREATED,

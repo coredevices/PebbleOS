@@ -20,7 +20,7 @@ from pbl.errors import CommandError
 
 
 class BlobDb(IntEnum):
-    """The firmware's blob DB ids (see pbl/services/blob_db/api.h)."""
+    """The firmware's blob DB ids (see pebble/services/blob_db/api.h)."""
 
     TEST = 0x00
     PINS = 0x01

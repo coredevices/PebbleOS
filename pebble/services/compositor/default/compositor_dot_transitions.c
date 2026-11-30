@@ -3,9 +3,6 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/compositor/compositor_private.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/compositor/default/compositor_dot_transitions.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
@@ -17,6 +14,9 @@
 #include <applib/ui/animation_interpolate.h>
 #include <applib/ui/animation_timing.h>
 #include <apps/system/timeline/common.h>
+#include <pebble/services/compositor/compositor_private.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/compositor/default/compositor_dot_transitions.h>
 
 static CompositorTransitionDirection prv_flip_transition_direction(
     CompositorTransitionDirection direction) {

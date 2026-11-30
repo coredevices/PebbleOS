@@ -16,10 +16,6 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/firmware_update.h>
-#include <pbl/services/process_management/app_storage.h>
-#include <pbl/services/put_bytes/put_bytes.h>
-#include <pbl/services/put_bytes/put_bytes_storage.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
@@ -27,6 +23,10 @@
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
 #include <kernel/system_message.h>
+#include <pebble/services/firmware_update.h>
+#include <pebble/services/process_management/app_storage.h>
+#include <pebble/services/put_bytes/put_bytes.h>
+#include <pebble/services/put_bytes/put_bytes_storage.h>
 #include <resource/resource_storage_file.h>
 #include <system/bootbits.h>
 #include <system/firmware_storage.h>

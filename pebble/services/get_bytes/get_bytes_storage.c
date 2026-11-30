@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/get_bytes/get_bytes_storage.h>
 #include <pbl/util/size.h>
+
+#include <pebble/services/get_bytes/get_bytes_storage.h>
 
 //! Skeleton implementation struct
 typedef struct GetBytesStorageImplementation {
@@ -18,9 +19,9 @@ typedef struct GetBytesStorageImplementation {
 //! List of storage implementations and their functions
 //! If one is not included in PRF, then it is ifdef'ed out.
 
-#include <pbl/services/get_bytes/get_bytes_storage_coredump.h>
-#include <pbl/services/get_bytes/get_bytes_storage_file.h>
-#include <pbl/services/get_bytes/get_bytes_storage_flash.h>
+#include <pebble/services/get_bytes/get_bytes_storage_coredump.h>
+#include <pebble/services/get_bytes/get_bytes_storage_file.h>
+#include <pebble/services/get_bytes/get_bytes_storage_flash.h>
 
 static const GetBytesStorageImplementation s_get_bytes_impls[] = {
 #ifdef CONFIG_COREDUMP

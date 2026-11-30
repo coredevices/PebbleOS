@@ -4,12 +4,12 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
 #include <debug/qemu/serial.h>
 #include <debug/qemu/serial_private.h>
+#include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(qemu_serial, CONFIG_QEMU_SERIAL_LOG_LEVEL);
 

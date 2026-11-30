@@ -11,14 +11,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/kraepelin/activity_algorithm_kraepelin.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/hrm/hrm_manager_private.h>
-#include <pbl/services/protobuf_log/protobuf_log.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
@@ -30,6 +22,14 @@
 #include <applib/health_service_private.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/protobuf_log/protobuf_log.h>
+#include <pebble/services/time.h>
 #include <shell/prefs.h>
 #include <sys/stat.h>
 

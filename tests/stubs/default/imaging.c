@@ -3,7 +3,8 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/imaging.h>
+
+#include <pebble/services/imaging.h>
 
 PBL_WEAK ImagingReceivedHandler s_imaging_received_handlers[ImagingImageTypeCount];
 

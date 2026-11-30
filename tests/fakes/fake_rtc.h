@@ -7,8 +7,8 @@
 #include <time.h>
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/time.h>
 
+#include <pebble/services/time.h>
 #include <services/clock/tz_storage.h>
 
 // Fakes the kernel wall clock and uptime, and the clock service timezone storage.

@@ -6,12 +6,11 @@
 #include "card_view.h"
 #include "data.h"
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/timeline/timeline.h>
-
 #include <applib/app.h>
 #include <applib/app_malloc.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/timeline/timeline.h>
 #include <popups/health_tracking_ui.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

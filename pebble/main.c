@@ -17,11 +17,6 @@
 #include <pbl/logging/backend.h>
 #include <pbl/logging/backend_flash.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/boot_splash.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/prf_update.h>
-#include <pbl/services/services.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <debug/debug.h>
@@ -34,6 +29,11 @@
 #include <kernel/util/task_init.h>
 #include <mfg/mfg_info.h>
 #include <nimble/nimble_port_pebble.h>
+#include <pebble/services/boot_splash.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/prf_update.h>
+#include <pebble/services/services.h>
 #include <process_management/app_throttle.h>
 #include <process_management/process_regions.h>
 #include <resource/resource.h>

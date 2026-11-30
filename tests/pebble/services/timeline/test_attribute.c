@@ -4,11 +4,11 @@
 #include <stdint.h>
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/attributes_actions.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/attributes_actions.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////

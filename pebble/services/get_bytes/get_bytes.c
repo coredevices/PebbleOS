@@ -12,13 +12,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/get_bytes/get_bytes_private.h>
-#include <pbl/services/get_bytes/get_bytes_storage.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/get_bytes/get_bytes_private.h>
+#include <pebble/services/get_bytes/get_bytes_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_get_bytes, CONFIG_SERVICE_GET_BYTES_LOG_LEVEL);
 

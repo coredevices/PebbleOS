@@ -4,14 +4,14 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/app_message/app_message_sender.h>
-#include <pbl/services/app_session.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
 #include <applib/app_message/app_message_internal.h>
 #include <applib/app_outbox.h>
+#include <pebble/services/app_message/app_message_sender.h>
+#include <pebble/services/app_session.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 

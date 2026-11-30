@@ -3,9 +3,6 @@
 
 #include "peek_layer.h"
 
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/timeline/notification_layout.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
@@ -14,6 +11,9 @@
 #include <applib/ui/kino/kino_reel/transform.h>
 #include <applib/ui/kino/kino_reel/unfold.h>
 #include <kernel/ui/kernel_ui.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <shell/system_theme.h>
 
 //! Title text vertically centered position

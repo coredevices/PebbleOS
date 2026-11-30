@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/timeline/health_layout.h>
-#include <pbl/services/timeline/timeline_layout.h>
-
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/timeline/health_layout.h>
+#include <pebble/services/timeline/timeline_layout.h>
 
 //////////////////////////////////////////
 //  Card Mode

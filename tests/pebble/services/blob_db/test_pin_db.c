@@ -3,10 +3,9 @@
 
 #include <stdio.h>
 
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/timeline/timeline.h>
-
 #include <clar.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/timeline/timeline.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

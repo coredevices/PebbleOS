@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/timezone_database.h>
-#include <pbl/services/vibes/vibe_score.h>
 
 #include <clar.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/timezone_database.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_version.auto.h>
@@ -27,8 +27,9 @@
 
 // Stubs
 ////////////////////////////////////
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/time.h>
 
 static bool s_prefs_24h_style;
 

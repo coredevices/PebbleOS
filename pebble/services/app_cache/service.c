@@ -12,9 +12,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/process_management/app_file.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
@@ -22,6 +19,9 @@
 
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/process_management/app_file.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
 #include <shell/normal/quick_launch.h>

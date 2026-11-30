@@ -16,9 +16,9 @@
 #include <apps/prf/mfg_test_menu.h>
 #include <apps/prf/mfg_test_result.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/local_id.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
-#include <services/bluetooth/local_id.h>
 #include <system/version.h>
 
 static const char *prv_color_short_name(WatchInfoColor color) {

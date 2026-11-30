@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/metricgroup.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/metricgroup.h>
 
 MetricGroup *metric_group_create(int max_num_items, size_t max_item_string_size) {
   const size_t max_list_size = PBL_STRING_LIST_SIZE(max_num_items, max_item_string_size);

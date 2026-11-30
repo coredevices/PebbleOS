@@ -23,17 +23,17 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/workout_service.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/workout_service.h>
+#include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
 
 #define TEXT_COLOR       (GColorBlack)

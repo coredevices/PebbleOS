@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/compositor/default/compositor_round_flip_transitions.h>
 #include <pbl/util/trig.h>
 
 #include <applib/graphics/framebuffer.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/compositor/default/compositor_round_flip_transitions.h>
 
 //! Packed so we can squeeze this into a void* as the animation context
 typedef struct PBL_PACKED {

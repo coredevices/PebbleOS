@@ -4,9 +4,9 @@
 #include "app_inbox.h"
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_inbox_service.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/app_inbox_service.h>
 #include <syscall/syscall.h>
 
 AppInbox *app_inbox_create_and_register(size_t buffer_size, uint32_t min_num_messages,

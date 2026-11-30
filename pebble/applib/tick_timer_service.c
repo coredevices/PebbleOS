@@ -9,12 +9,12 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/tick_timer.h>
 
 #include <kernel/events.h>
 #include <kernel/kernel_applib_state.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/tick_timer.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
 #include <syscall/syscall.h>

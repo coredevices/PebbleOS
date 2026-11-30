@@ -6,10 +6,10 @@
 #include <time.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/health_util.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/health_util.h>
 #include <shell/prefs.h>
 
 static void prv_convert_duration_to_hours_and_minutes(int duration_s, int *hours, int *minutes) {

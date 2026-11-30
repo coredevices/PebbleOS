@@ -5,15 +5,15 @@
 #include <pbl/drivers/accel.h>
 #include <pbl/drivers/display.h>
 #include <pbl/drivers/mag.h>
-#include <pbl/services/compositor/compositor_private.h>
-#include <pbl/services/orientation_manager.h>
 
 #include <kernel/events.h>
 #include <kernel/input_buttons.h>
+#include <pebble/services/compositor/compositor_private.h>
+#include <pebble/services/orientation_manager.h>
 #include <process_management/process_manager.h>
 #include <shell/prefs.h>
 #ifdef CONFIG_SERVICE_TOUCH
-#include <pbl/services/touch/touch.h>
+#include <pebble/services/touch/touch.h>
 #endif
 
 void prv_change_orientation(bool rotated) {

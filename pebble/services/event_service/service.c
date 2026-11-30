@@ -10,9 +10,10 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/event_service.h>
+
+#include <pebble/services/event_service.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
-#include <pbl/services/activity/health_permission.h>
+#include <pebble/services/activity/health_permission.h>
 #endif
 
 #include <applib/event_service_client.h>

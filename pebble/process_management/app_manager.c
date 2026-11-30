@@ -14,11 +14,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/app_inbox_service.h>
-#include <pbl/services/app_outbox_service.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/light.h>
-#include <pbl/services/vibe_pattern.h>
 
 #include <applib/app_launch_reason.h>
 #include <applib/app_message/app_message_internal.h>
@@ -30,6 +25,11 @@
 #include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/segment.h>
 #include <kernel/util/task_init.h>
+#include <pebble/services/app_inbox_service.h>
+#include <pebble/services/app_outbox_service.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/light.h>
+#include <pebble/services/vibe_pattern.h>
 #include <popups/mic_banner.h>
 #include <popups/system_obstruction.h>
 #include <popups/timeline/peek.h>
@@ -41,12 +41,12 @@
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 #ifndef CONFIG_RECOVERY_FW
-#include <pbl/services/speaker/speaker_service.h>
+#include <pebble/services/speaker/speaker_service.h>
 #ifdef CONFIG_SERVICE_MIC_STREAM
-#include <pbl/services/mic_stream.h>
+#include <pebble/services/mic_stream.h>
 #endif
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
-#include <pbl/services/mic_capture.h>
+#include <pebble/services/mic_capture.h>
 #endif
 #endif
 #include <pbl/kernel/syscall.h>

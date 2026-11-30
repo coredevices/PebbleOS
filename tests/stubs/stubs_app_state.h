@@ -5,7 +5,6 @@
 
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
-#include <pbl/services/app_glances/app_glance_service.h>
 
 #include <applib/graphics/graphics.h>
 #include <applib/ui/animation_private.h>
@@ -13,6 +12,7 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/window_stack_private.h>
 #include <applib/unobstructed_area_service_private.h>
+#include <pebble/services/app_glances/app_glance_service.h>
 #include <process_state/app_state/app_state.h>
 
 bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_type,

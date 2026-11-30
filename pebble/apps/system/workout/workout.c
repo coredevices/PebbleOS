@@ -12,16 +12,16 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/activity/workout_service.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <applib/ui/preferred_durations.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/workout_service.h>
 #include <popups/health_tracking_ui.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

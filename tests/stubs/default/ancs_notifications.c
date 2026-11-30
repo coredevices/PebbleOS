@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
+
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
 
 PBL_WEAK void ancs_notifications_enable_bulk_action_mode(bool enable) {
 }

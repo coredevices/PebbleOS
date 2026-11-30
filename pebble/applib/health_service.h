@@ -6,9 +6,10 @@
 #include <stdint.h>
 #include <time.h>
 
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/light_level.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/light_level.h>
 
 //! @addtogroup Foundation
 //! @{

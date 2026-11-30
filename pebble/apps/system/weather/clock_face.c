@@ -9,8 +9,7 @@
 
 #include <time.h>
 
-#include <pbl/kernel/types.h>   // PBL_TICK_HZ
-#include <pbl/services/clock.h> // clock_is_24h_style
+#include <pbl/kernel/types.h> // PBL_TICK_HZ
 #include <pbl/util/math.h>
 
 #include <applib/graphics/gdraw_command_image.h>
@@ -18,6 +17,7 @@
 #include <applib/graphics/raw_image.h>
 #include <applib/ui/animation_interpolate.h>
 #include <applib/ui/app_window_stack.h>
+#include <pebble/services/clock.h> // clock_is_24h_style
 #include <syscall/syscall.h>
 
 // ---- Layout ----

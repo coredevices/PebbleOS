@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timezone_database.h>
+
+#include <pebble/services/time.h>
+#include <pebble/services/timezone_database.h>
 
 int PBL_WEAK timezone_database_get_region_count(void) {
   return 0;

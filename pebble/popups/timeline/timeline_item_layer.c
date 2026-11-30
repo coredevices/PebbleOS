@@ -7,8 +7,6 @@
 #include <time.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/timeline/layout_layer.h>
-#include <pbl/services/timeline/timeline_actions.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
@@ -20,6 +18,8 @@
 #include <kernel/pebble_tasks.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/timeline/layout_layer.h>
+#include <pebble/services/timeline/timeline_actions.h>
 #include <process_state/app_state/app_state.h>
 
 ///////////////////////////////////////////////////////////

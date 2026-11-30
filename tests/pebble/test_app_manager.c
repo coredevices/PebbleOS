@@ -4,8 +4,6 @@
 #include <errno.h>
 
 #include <pbl/kernel/heap.h>
-#include <pbl/services/blob_db/app_db.h>
-#include <pbl/services/vibe_pattern.h>
 
 #include <applib/app_comm.h>
 #include <applib/graphics/framebuffer.h>
@@ -14,6 +12,8 @@
 #include <clar.h>
 #include <fff.h>
 #include <kernel/util/segment.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/vibe_pattern.h>
 #include <popups/crashed_ui.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>

@@ -2,13 +2,13 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/insights_settings.h>
 #include <pbl/settings/settings.h>
 
 #include <applib/preferred_content_size.h>
 #include <apps/system_app_ids.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/insights_settings.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/process_manager.h>
 #include <shell/prefs.h>

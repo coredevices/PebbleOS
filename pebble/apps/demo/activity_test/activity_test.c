@@ -7,13 +7,6 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/insights_settings.h>
-#include <pbl/services/activity/kraepelin/activity_algorithm_kraepelin.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -25,8 +18,14 @@
 #include <applib/health_service.h>
 #include <applib/ui/simple_menu_layer.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/time.h>
 #include <process_state/app_state/app_state.h>
-#include <services/activity/activity.h>
 
 // Test the activity API
 typedef struct {

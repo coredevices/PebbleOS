@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/activity/hr_util.h>
-
 #include <clar.h>
+#include <pebble/services/activity/hr_util.h>
 
 void test_hr_util__initialize(void) {
 }

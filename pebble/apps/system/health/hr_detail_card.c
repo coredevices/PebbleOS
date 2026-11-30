@@ -9,12 +9,12 @@
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/activity/health_util.h>
 #include <pbl/util/units.h>
 
 #include <applib/app_malloc.h>
 #include <applib/fonts/codepoint.h>
 #include <applib/platform.h>
+#include <pebble/services/activity/health_util.h>
 #include <shell/system_theme.h>
 
 typedef struct HealthHrDetailCard {

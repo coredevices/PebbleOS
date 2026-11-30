@@ -6,11 +6,11 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_message/app_message_sender.h>
-#include <pbl/services/app_outbox_service.h>
 #include <pbl/util/list.h>
 
 #include <applib/app_message/app_message_internal.h>
+#include <pebble/services/app_message/app_message_sender.h>
+#include <pebble/services/app_outbox_service.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>
 

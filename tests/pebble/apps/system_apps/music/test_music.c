@@ -4,9 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/services/imaging.h>
-#include <pbl/services/music.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/size.h>
 
 #include <applib/fonts/fonts.h>
@@ -14,6 +11,9 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/window_private.h>
 #include <clar.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <shell/system_theme.h>
 
 // Fakes

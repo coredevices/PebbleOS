@@ -4,8 +4,9 @@
 #pragma once
 
 #include <pbl/board.h>
-#include <pbl/services/hrm/hrm_activity_scene.h>
-#include <pbl/services/hrm/hrm_manager.h>
+
+#include <pebble/services/hrm/hrm_activity_scene.h>
+#include <pebble/services/hrm/hrm_manager.h>
 
 /**
  * @defgroup drivers_hrm Heart rate monitor

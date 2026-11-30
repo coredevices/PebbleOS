@@ -11,11 +11,10 @@
 
 #include <stdint.h>
 
-#include <pbl/services/touch/touch_event.h>
-
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/click.h>
 #include <applib/ui/layer.h>
+#include <pebble/services/touch/touch_event.h>
 
 //! Touch-nav routing bridge (per-task).
 //!

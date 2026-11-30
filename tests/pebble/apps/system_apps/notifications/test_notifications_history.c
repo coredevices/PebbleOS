@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Aliaksandr Karnilovich */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/timeline.h>
-
 #include <apps/system/notifications_history.h>
 #include <clar.h>
 #include <fake_pbl_malloc.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/timeline.h>
 
 static NotificationHistory s_history;
 static bool s_dismissal_sync;

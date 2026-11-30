@@ -13,9 +13,6 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/compositor/compositor_transitions.h>
-#include <pbl/services/time.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/uuid.h>
 
@@ -26,6 +23,9 @@
 #include <applib/ui/kino/kino_reel/unfold.h>
 #include <applib/ui/ui.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/compositor/compositor_transitions.h>
+#include <pebble/services/time.h>
 #include <process_management/app_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>

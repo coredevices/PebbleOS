@@ -10,13 +10,13 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/music.h>
 #include <pbl/util/string.h>
 #include <pbl/util/struct.h>
 #include <pbl/util/units.h>
 
 #include <applib/app_malloc.h>
 #include <kernel/events.h>
+#include <pebble/services/music.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 

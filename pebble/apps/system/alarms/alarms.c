@@ -9,9 +9,6 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/units.h>
 
 #include <applib/app.h>
@@ -23,6 +20,9 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/preferred_durations.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/timeline.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>

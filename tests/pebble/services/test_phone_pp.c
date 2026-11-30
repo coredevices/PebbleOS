@@ -2,14 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/pp/session.h>
-#include <pbl/services/phone_call_util.h>
-#include <pbl/services/phone_pp.h>
 
 #include <clar.h>
 #include <fake_events.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
 #include <kernel/events.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/phone_pp.h>
 
 extern void phone_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *iter,
                                         size_t length);

@@ -6,11 +6,11 @@
 
 #include <pbl/bluetooth/clients/ams.h>
 #include <pbl/bluetooth/responsiveness.h>
-#include <pbl/services/music.h>
-#include <pbl/services/music_ams.h>
-#include <pbl/services/music_internal.h>
 
 #include <clar.h>
+#include <pebble/services/music.h>
+#include <pebble/services/music_ams.h>
+#include <pebble/services/music_internal.h>
 
 // Stubs & Fakes
 ///////////////////////////////////////////////////////////

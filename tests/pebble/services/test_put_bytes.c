@@ -9,7 +9,6 @@
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
-#include <pbl/services/put_bytes/put_bytes.h>
 #include <pbl/util/byteorder.h>
 
 #include <clar.h>
@@ -22,6 +21,7 @@
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pebble/services/put_bytes/put_bytes.h>
 #include <system/bootbits.h>
 #include <system/firmware_storage.h>
 

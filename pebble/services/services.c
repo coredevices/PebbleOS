@@ -4,10 +4,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/runlevel.h>
-#include <pbl/services/services.h>
-#include <pbl/services/services_common.h>
-#include <pbl/services/services_normal.h>
+
+#include <pebble/services/runlevel.h>
+#include <pebble/services/services.h>
+#include <pebble/services/services_common.h>
+#include <pebble/services/services_normal.h>
 
 void services_early_init(void) {
 #ifndef CONFIG_RECOVERY_FW

@@ -5,7 +5,8 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/get_bytes/get_bytes_storage_file.h>
+
+#include <pebble/services/get_bytes/get_bytes_storage_file.h>
 
 bool gb_storage_file_setup(GetBytesStorage *storage, GetBytesObjectType object_type,
                            GetBytesStorageInfo *info) {

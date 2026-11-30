@@ -5,7 +5,6 @@
 
 #include <pbl/input/input.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/touch/touch.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -16,6 +15,7 @@
 #include <kernel/events.h>
 #include <kernel/input_buttons.h>
 #include <kernel/remote_input.h>
+#include <pebble/services/touch/touch.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////////////////////////

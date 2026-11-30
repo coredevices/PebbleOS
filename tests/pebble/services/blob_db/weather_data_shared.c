@@ -7,14 +7,14 @@
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/time.h>
-#include <pbl/services/weather/weather_service_private.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
 #include <clar_asserts.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/time.h>
+#include <pebble/services/weather/weather_service_private.h>
 
 #define WEATHER_PREFS_DATA_SIZE        \
   (sizeof(SerializedWeatherAppPrefs) + \

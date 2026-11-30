@@ -8,7 +8,8 @@
 #include <string.h>
 
 #include <pbl/kernel/mpu.h>
-#include <pbl/services/process_management/app_storage.h>
+
+#include <pebble/services/process_management/app_storage.h>
 
 extern const BuiltInResourceData g_builtin_resources[];
 extern const uint32_t g_num_builtin_resources;

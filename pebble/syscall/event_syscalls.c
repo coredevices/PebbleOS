@@ -6,9 +6,9 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/event_service.h>
 
 #include <kernel/kernel_applib_state.h>
+#include <pebble/services/event_service.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_regions.h>
 #include <process_management/worker_manager.h>

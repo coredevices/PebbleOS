@@ -1,12 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/alarm_layout.h>
-#include <pbl/services/timeline/attribute.h>
-
 #include <clar.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/alarm_layout.h>
+#include <pebble/services/timeline/attribute.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////

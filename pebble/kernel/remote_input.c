@@ -19,9 +19,8 @@
 #include <kernel/remote_input.h>
 
 #if defined(CONFIG_SERVICE_TOUCH)
-#include <pbl/services/touch/touch.h>
-
 #include <applib/ui/recognizer/swipe.h>
+#include <pebble/services/touch/touch.h>
 #endif
 
 #include <stdint.h>

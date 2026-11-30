@@ -3,7 +3,6 @@
 
 #include <time.h>
 
-#include <pbl/services/clock.h>
 #include <pbl/util/trig.h>
 
 #include <applib/app.h>
@@ -12,6 +11,7 @@
 #include <applib/tick_timer_service.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/clock.h>
 #include <process_state/app_state/app_state.h>
 
 #if PBL_ROUND

@@ -2,12 +2,12 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/blob_db/contacts_db.h>
-#include <pbl/services/contacts/attributes_address.h>
-#include <pbl/services/contacts/contacts.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/contacts_db.h>
+#include <pebble/services/contacts/attributes_address.h>
+#include <pebble/services/contacts/contacts.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

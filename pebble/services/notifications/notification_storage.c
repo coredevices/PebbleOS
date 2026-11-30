@@ -11,14 +11,14 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notification_storage_private.h>
-#include <pbl/services/timeline/attribute_private.h>
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
 #include <pbl/util/uuid.h>
 
 #include <apps/system/notifications_history.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notification_storage_private.h>
+#include <pebble/services/timeline/attribute_private.h>
 
 PBL_LOG_MODULE_DEFINE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

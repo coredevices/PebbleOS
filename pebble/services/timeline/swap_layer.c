@@ -1,10 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/timeline/layout_layer.h>
-#include <pbl/services/timeline/notification_layout.h>
-#include <pbl/services/timeline/swap_layer.h>
 #include <pbl/util/math.h>
 
 #include <applib/applib_malloc.auto.h>
@@ -14,6 +10,10 @@
 #include <applib/ui/status_bar_layer.h>
 #include <applib/ui/window.h>
 #include <kernel/ui/kernel_ui.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/timeline/layout_layer.h>
+#include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/swap_layer.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>

@@ -5,7 +5,8 @@
 
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/get_bytes/get_bytes_storage.h>
+
+#include <pebble/services/get_bytes/get_bytes_storage.h>
 
 bool gb_storage_flash_setup(GetBytesStorage *storage, GetBytesObjectType object_type,
                             GetBytesStorageInfo *info) {

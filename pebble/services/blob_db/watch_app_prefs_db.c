@@ -7,12 +7,13 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/weather/weather_service_private.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
+
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/weather/weather_service_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

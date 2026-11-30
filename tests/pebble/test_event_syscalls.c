@@ -5,12 +5,12 @@
 #include "stubs_syscall_internal.h"
 
 #include <pbl/kernel/mpu.h>
-#include <pbl/services/event_service.h>
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/event_service.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>
 

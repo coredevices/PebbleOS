@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/notification_image.h>
+
+#include <pebble/services/notifications/notification_image.h>
 
 void PBL_WEAK notification_image_service_init(void) {
 }

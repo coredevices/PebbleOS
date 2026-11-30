@@ -8,10 +8,10 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/persist.h>
 
 #include <applib/persist.h>
 #include <clar.h>
+#include <pebble/services/persist.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/pebble_process_md.h>
 

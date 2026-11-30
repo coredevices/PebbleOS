@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/evented_timer.h>
+
+#include <pebble/services/evented_timer.h>
 
 void PBL_WEAK evented_timer_init(void) {
 }

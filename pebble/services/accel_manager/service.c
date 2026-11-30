@@ -14,14 +14,14 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/vibe_pattern.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/shared_cbuf.h>
 
 #include <kernel/events.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/vibe_pattern.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_accel_manager, CONFIG_SERVICE_ACCEL_MANAGER_LOG_LEVEL);

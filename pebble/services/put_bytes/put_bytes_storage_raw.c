@@ -6,10 +6,10 @@
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/put_bytes/put_bytes.h>
-#include <pbl/services/put_bytes/put_bytes_storage_raw.h>
 #include <pbl/util/math.h>
 
+#include <pebble/services/put_bytes/put_bytes.h>
+#include <pebble/services/put_bytes/put_bytes_storage_raw.h>
 #include <resource/resource_storage_flash.h>
 #include <system/firmware_storage.h>
 

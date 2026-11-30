@@ -8,10 +8,6 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/music.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
@@ -29,6 +25,10 @@
 #include <applib/ui/property_animation.h>
 #include <applib/ui/ui.h>
 #include <kernel/ui/system_icons.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>

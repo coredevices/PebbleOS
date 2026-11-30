@@ -5,10 +5,10 @@
 
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_private.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_private.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);

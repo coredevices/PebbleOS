@@ -2,7 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/bluetooth/bt_settings.h>
 #include <pbl/settings/settings.h>
 
 #include <clar.h>
@@ -10,6 +9,7 @@
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
+#include <pebble/services/bluetooth/bt_settings.h>
 
 void test_bt_settings__initialize(void) {
   fake_spi_flash_init(0, 0x1000000);

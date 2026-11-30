@@ -6,8 +6,9 @@
 #endif
 #ifdef CONFIG_CHARGER_SIM
 #include <pbl/drivers/charger/sim.h>
-#include <pbl/services/battery/battery_curve.h>
-#include <pbl/services/battery/battery_state.h>
+
+#include <pebble/services/battery/battery_curve.h>
+#include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_QEMU
 #include <debug/qemu/settings.h>
 #endif
@@ -24,10 +25,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/hrm/hrm_manager.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -36,6 +33,10 @@
 #include <debug/qemu/serial_private.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/hrm/hrm_manager.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_manager.h>
 #include <shell/system_theme.h>

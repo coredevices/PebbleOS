@@ -5,8 +5,9 @@
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/ecompass.h>
 #include <pbl/util/math.h>
+
+#include <pebble/services/ecompass.h>
 
 PBL_LOG_MODULE_DECLARE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);
 

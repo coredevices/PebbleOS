@@ -6,10 +6,6 @@
 
 #include <pbl/drivers/touch.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/touch/touch.h>
-#include <pbl/services/touch/touch_event.h>
-#include <pbl/services/touch/touch_session.h>
 
 #include <applib/platform.h>
 #include <clar.h>
@@ -17,6 +13,10 @@
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/services/touch/touch_event.h>
+#include <pebble/services/touch/touch_session.h>
 
 // Stubs
 

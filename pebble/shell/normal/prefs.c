@@ -9,17 +9,17 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/language_pack.h>
-#include <pbl/services/light.h>
-#include <pbl/services/touch/touch.h>
-#include <pbl/services/touch/touch_nav_service.h>
 #include <pbl/util/units.h>
 
 #include <applib/graphics/gtypes.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system/toggle/quiet_time.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/language_pack.h>
+#include <pebble/services/light.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/services/touch/touch_nav_service.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_install_manager.h>
 #include <resource/language_pack.h>
@@ -33,22 +33,22 @@
 #include <shell/prefs_private.h>
 #include <shell/system_theme.h>
 #ifdef CONFIG_ORIENTATION_MANAGER
-#include <pbl/services/orientation_manager.h>
+#include <pebble/services/orientation_manager.h>
 #endif
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/stationary.h>
-#include <pbl/services/timeline/peek.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/stationary.h>
+#include <pebble/services/timeline/peek.h>
 
 static PBL_MUTEX_DEFINE(s_mutex);
 

@@ -5,10 +5,10 @@
 
 #include <stdio.h>
 
-#include <pbl/services/clock.h>
 #include <pbl/util/time.h>
 
 #include <applib/ui/option_menu_window.h>
+#include <pebble/services/clock.h>
 #include <shell/system_theme.h>
 
 // ---------------------------------------------------------------------------

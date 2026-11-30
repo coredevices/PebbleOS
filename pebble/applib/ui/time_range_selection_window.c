@@ -6,8 +6,8 @@
 #include "date_time_selection_window_private.h"
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
 
+#include <pebble/services/clock.h>
 #include <process_management/process_manager.h>
 #include <shell/system_theme.h>
 

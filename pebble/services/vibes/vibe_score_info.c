@@ -3,9 +3,9 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
-#include <pbl/services/vibes/vibe_score_info.h>
 #include <pbl/util/size.h>
 
+#include <pebble/services/vibes/vibe_score_info.h>
 #include <resource/resource_ids.auto.h>
 
 typedef enum AlertType {

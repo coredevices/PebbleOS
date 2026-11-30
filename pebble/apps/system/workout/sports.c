@@ -9,14 +9,14 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/size.h>
 
 #include <applib/app.h>
 #include <applib/app_comm.h>
 #include <applib/app_malloc.h>
 #include <applib/app_sync/app_sync.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_private.h>
 #include <process_state/app_state/app_state.h>
 
 enum {

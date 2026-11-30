@@ -6,9 +6,6 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/blob_db/app_db.h>
-#include <pbl/services/mic_capture.h>
-#include <pbl/services/mic_manager.h>
 
 #include <clar.h>
 #include <fake_events.h>
@@ -17,6 +14,9 @@
 #include <fake_settings.h>
 #include <kernel/events.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/mic_capture.h>
+#include <pebble/services/mic_manager.h>
 #include <process_management/app_install_manager_private.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>

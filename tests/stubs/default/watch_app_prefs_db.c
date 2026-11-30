@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
+
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
 
 SerializedSendTextPrefs *watch_app_prefs_get_send_text(void);
 

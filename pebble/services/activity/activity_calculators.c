@@ -3,11 +3,12 @@
 
 #include <stdint.h>
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_calculators.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_calculators.h>
+#include <pebble/services/activity/activity_private.h>
 
 // ------------------------------------------------------------------------------------------------
 // Compute distance (in millimeters) covered by the taking the given number of steps in the given

@@ -9,22 +9,22 @@
 
 #include <pbl/bluetooth/prf_store.h>
 #include <pbl/cron/cron.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/app_session.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/firmware_update.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/light.h>
-#include <pbl/services/poll_remote.h>
-#include <pbl/services/put_bytes/put_bytes.h>
-#include <pbl/services/runlevel_impl.h>
-#include <pbl/services/services_common.h>
-#include <pbl/services/touch/touch.h>
-#include <pbl/services/vibe_pattern.h>
 #include <pbl/util/size.h>
 
 #include <kernel/remote_input.h>
 #include <mfg/mfg_info.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/firmware_update.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/light.h>
+#include <pebble/services/poll_remote.h>
+#include <pebble/services/put_bytes/put_bytes.h>
+#include <pebble/services/runlevel_impl.h>
+#include <pebble/services/services_common.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/services/vibe_pattern.h>
 
 void services_common_init(void) {
   firmware_update_init();

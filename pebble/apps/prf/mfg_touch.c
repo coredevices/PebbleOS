@@ -4,7 +4,6 @@
 #include <stdio.h>
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/light.h>
 #include <pbl/util/math.h>
 
 #include <applib/app.h>
@@ -17,6 +16,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <apps/prf/mfg_test_result.h>
+#include <pebble/services/light.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 

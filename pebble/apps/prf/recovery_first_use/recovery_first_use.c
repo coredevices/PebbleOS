@@ -10,9 +10,6 @@
 
 #include <pbl/bluetooth/gap.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/bluetooth/pairability.h>
 #include <pbl/version.h>
 
 #include <applib/app.h>
@@ -30,6 +27,9 @@
 #include <kernel/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/bluetooth/pairability.h>
 #include <process_state/app_state/app_state.h>
 
 #define QR_URL_BUFFER_SIZE 72

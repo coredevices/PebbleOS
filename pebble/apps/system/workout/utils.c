@@ -8,11 +8,11 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/workout_service.h>
-#include <pbl/services/timeline/timeline.h>
 
 #include <applib/app_malloc.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/workout_service.h>
+#include <pebble/services/timeline/timeline.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 static TimelineItem *prv_create_abandoned_workout_notification(void) {

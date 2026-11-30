@@ -10,16 +10,16 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/blob_db/app_glance_db.h>
-#include <pbl/services/blob_db/app_glance_db_private.h>
-#include <pbl/services/time.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <applib/app_glance.h>
 #include <kernel/events.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/services/blob_db/app_glance_db_private.h>
+#include <pebble/services/time.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 

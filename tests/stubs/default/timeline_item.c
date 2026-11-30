@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/item.h>
+
+#include <pebble/services/timeline/item.h>
 
 void PBL_WEAK timeline_item_destroy(TimelineItem *item) {
 }

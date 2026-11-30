@@ -3,9 +3,8 @@
 
 #include <string.h>
 
-#include <pbl/services/mic_manager.h>
-
 #include <clar.h>
+#include <pebble/services/mic_manager.h>
 #include <services/mic_manager/mic_source.h>
 
 // Fakes

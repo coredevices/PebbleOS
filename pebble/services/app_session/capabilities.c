@@ -3,11 +3,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/app_session.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/app_session.h>
 #include <process_management/app_install_types.h>
 #include <process_management/app_manager.h>
 

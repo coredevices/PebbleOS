@@ -2,10 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/calendar_layout.h>
-#include <pbl/services/timeline/calendar_layout_resources.h>
-#include <pbl/services/timeline/timeline_layout.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
@@ -17,6 +13,10 @@
 #include <applib/graphics/text.h>
 #include <applib/preferred_content_size.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/calendar_layout.h>
+#include <pebble/services/timeline/calendar_layout_resources.h>
+#include <pebble/services/timeline/timeline_layout.h>
 #include <process_state/app_state/app_state.h>
 
 //////////////////////////////////////////

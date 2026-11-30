@@ -4,9 +4,9 @@
 #include <string.h>
 
 #include <pbl/drivers/vibe.h>
-#include <pbl/services/vibes/vibe_score.h>
 
 #include <clar.h>
+#include <pebble/services/vibes/vibe_score.h>
 
 // stub
 

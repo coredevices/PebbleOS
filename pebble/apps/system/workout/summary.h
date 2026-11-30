@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/services/activity/activity.h>
+#include <pebble/services/activity/activity.h>
 
 typedef void (*StartWorkoutCallback)(ActivitySessionType type);
 typedef void (*SelectWorkoutCallback)(ActivitySessionType type);

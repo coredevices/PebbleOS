@@ -5,11 +5,10 @@
 
 #include <string.h>
 
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timezone_database.h>
-
 #include <clar.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timezone_database.h>
 
 //! Find a region ID for the given region name.
 //! @return a valid, matching region ID, or -1 if no region was found

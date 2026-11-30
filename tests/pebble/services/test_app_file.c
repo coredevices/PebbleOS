@@ -5,9 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/services/process_management/app_file.h>
-
 #include <clar.h>
+#include <pebble/services/process_management/app_file.h>
 
 static void assert_file_name(const char *vector, AppInstallId app_id, const char *suffix) {
   char buf[42];

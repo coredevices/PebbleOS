@@ -10,14 +10,14 @@
 #include <pbl/drivers/als.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/light.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <apps/prf/mfg_test_result.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/light.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 

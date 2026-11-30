@@ -6,13 +6,13 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/mic_manager.h>
-#include <pbl/services/mic_stream.h>
-#include <pbl/services/voice/voice_speex.h>
-#include <pbl/services/voice_endpoint.h>
 
 #include <kernel/events.h>
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/mic_manager.h>
+#include <pebble/services/mic_stream.h>
+#include <pebble/services/voice/voice_speex.h>
+#include <pebble/services/voice_endpoint.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 

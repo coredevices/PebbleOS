@@ -4,7 +4,6 @@
 #include "status_bar_layer.h"
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 
@@ -18,6 +17,7 @@
 #include <applib/graphics/utf8.h>
 #include <applib/ui/window_stack.h>
 #include <kernel/ui/kernel_ui.h>
+#include <pebble/services/clock.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/system_theme.h>
 #include <syscall/syscall.h>

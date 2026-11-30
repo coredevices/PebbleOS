@@ -8,15 +8,15 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/blob_db/reminder_db.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/item.h>
-#include <pbl/services/timeline/reminders.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/item.h>
+#include <pebble/services/timeline/reminders.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

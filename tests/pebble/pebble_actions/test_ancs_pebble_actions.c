@@ -5,11 +5,11 @@
 
 #include <pbl/bluetooth/ancs.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/notifications/ancs/ancs_item.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
 
 #include <clar.h>
+#include <pebble/services/notifications/ancs/ancs_item.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 
 // Test Data
 ///////////////////////////////////////////////////////////

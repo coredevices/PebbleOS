@@ -4,12 +4,11 @@
 #include <errno.h>
 #include <setjmp.h>
 
-#include <pbl/services/battery/battery_curve.h>
-#include <pbl/services/battery/battery_monitor.h>
-#include <pbl/services/battery/battery_state.h>
-
 #include <clar.h>
 #include <fff.h>
+#include <pebble/services/battery/battery_curve.h>
+#include <pebble/services/battery/battery_monitor.h>
+#include <pebble/services/battery/battery_state.h>
 
 // Stubs
 ////////////////////////////////////

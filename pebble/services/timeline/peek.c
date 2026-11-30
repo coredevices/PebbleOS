@@ -4,12 +4,12 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/peek.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/peek.h>
+#include <pebble/services/timeline/timeline.h>
 #include <shell/prefs.h>
 
 typedef struct TimelinePeekEventData {

@@ -15,13 +15,13 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/music_ams.h>
-#include <pbl/services/music_internal.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/music_ams.h>
+#include <pebble/services/music_internal.h>
 
 PBL_LOG_MODULE_DECLARE(service_music, CONFIG_SERVICE_MUSIC_LOG_LEVEL);
 

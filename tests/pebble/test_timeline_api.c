@@ -4,13 +4,13 @@
 #include <errno.h>
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/item.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/uuid.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/item.h>
+#include <pebble/services/timeline/timeline.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

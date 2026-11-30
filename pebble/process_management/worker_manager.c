@@ -12,13 +12,13 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/light.h>
-#include <pbl/services/speaker/speaker_service.h>
-#include <pbl/services/vibe_pattern.h>
 
 #include <kernel/pebble_tasks.h>
 #include <kernel/util/segment.h>
 #include <kernel/util/task_init.h>
+#include <pebble/services/light.h>
+#include <pebble/services/speaker/speaker_service.h>
+#include <pebble/services/vibe_pattern.h>
 #include <popups/crashed_ui.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>

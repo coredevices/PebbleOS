@@ -6,10 +6,10 @@
 #include <string.h>
 
 #include <pbl/bluetooth/dis.h>
-#include <pbl/services/bluetooth/dis.h>
 
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/dis.h>
 #include <process_management/pebble_process_info.h>
 #include <system/version.h>
 

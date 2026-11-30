@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/alarms/alarm_pin.h>
+
+#include <pebble/services/alarms/alarm_pin.h>
 
 PBL_WEAK int alarm_pin_add(time_t alarm_time, AlarmId id, AlarmType type, AlarmKind kind,
                            Uuid *uuid_out) {

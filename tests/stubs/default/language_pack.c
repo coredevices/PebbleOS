@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/language_pack.h>
+
+#include <pebble/services/language_pack.h>
 
 void PBL_WEAK language_pack_set_resource(uint32_t resource_id) {
 }

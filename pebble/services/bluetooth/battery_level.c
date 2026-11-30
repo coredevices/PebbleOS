@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/bluetooth/bas.h>
-#include <pbl/services/bluetooth/battery_level.h>
 
 #include <applib/event_service_client.h>
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/bluetooth/battery_level.h>
 #include <syscall/syscall.h>
 
 static EventServiceInfo s_battery_evt;

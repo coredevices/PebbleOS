@@ -60,7 +60,7 @@ endif()
 # the SDK tools expect what they generate.
 set(pebble_bin ${CMAKE_BINARY_DIR}/pebble)
 file(MAKE_DIRECTORY ${pebble_bin})
-pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${pebble_bin})
+pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR} ${pebble_bin})
 
 set(dirs
   shell

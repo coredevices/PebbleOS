@@ -4,8 +4,8 @@
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/process_management/app_file.h>
 
+#include <pebble/services/process_management/app_file.h>
 #include <resource/resource_storage.h>
 
 void app_file_name_make(char *restrict buffer, size_t buffer_len, AppInstallId app_id,

@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/sync.h>
+
+#include <pebble/services/blob_db/sync.h>
 
 PBL_WEAK int blob_db_sync_db(BlobDBId db_id) {
   return 0;

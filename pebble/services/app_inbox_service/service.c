@@ -5,10 +5,10 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_inbox_service.h>
 #include <pbl/util/list.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/app_inbox_service.h>
 #include <process_management/process_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_inbox_service, CONFIG_SERVICE_APP_INBOX_SERVICE_LOG_LEVEL);

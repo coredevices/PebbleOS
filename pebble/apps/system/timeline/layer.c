@@ -12,10 +12,6 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/layout_layer.h>
-#include <pbl/services/timeline/timeline_layout.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/struct.h>
@@ -33,6 +29,10 @@
 #include <applib/ui/window.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/system_icons.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/layout_layer.h>
+#include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek_animations.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

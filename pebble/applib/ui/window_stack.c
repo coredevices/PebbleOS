@@ -12,11 +12,11 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/compositor/compositor.h>
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/ui/recognizer/recognizer_manager.h>
+#include <pebble/services/compositor/compositor.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

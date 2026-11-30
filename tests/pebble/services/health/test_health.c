@@ -3,23 +3,23 @@
 
 #include <stdio.h>
 
-#include <pbl/services/activity/activity.h>
 #include <pbl/util/size.h>
 
 #include <applib/health_service_private.h>
 #include <clar.h>
+#include <pebble/services/activity/activity.h>
 #include <shell/prefs_syscalls.h>
 
 // Stubs
 
 // Fakes
-#include <pbl/services/time.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_pbl_std.h>
 #include <fake_rtc.h>
+#include <pebble/services/time.h>
 
 bool sys_activity_is_initialized(void) {
   return true;

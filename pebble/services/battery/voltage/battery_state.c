@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/battery/battery_state.h>
+
+#include <pebble/services/battery/battery_state.h>
 
 #ifdef CONFIG_CHARGER_SIM
 #include <pbl/drivers/charger/sim.h>
@@ -15,12 +16,12 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/battery/battery_curve.h>
 #include <pbl/util/math.h>
 #include <pbl/util/ratio.h>
 
 #include <kernel/events.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_curve.h>
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 

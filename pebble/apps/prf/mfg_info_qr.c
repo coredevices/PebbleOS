@@ -5,8 +5,6 @@
 #include <stdio.h>
 
 #include <pbl/bluetooth/addr.h>
-#include <pbl/services/battery/battery_state.h>
-#include <pbl/services/bluetooth/local_id.h>
 #include <pbl/util/size.h>
 #include <pbl/version.h>
 
@@ -19,6 +17,8 @@
 #include <applib/ui/window.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/bluetooth/local_id.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 

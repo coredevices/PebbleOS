@@ -13,17 +13,17 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_endpoint.h>
-#include <pbl/services/data_logging/dls_list.h>
-#include <pbl/services/data_logging/dls_storage.h>
-#include <pbl/services/time.h>
 #include <pbl/util/list.h>
 #include <pbl/util/string.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/data_logging.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_endpoint.h>
+#include <pebble/services/data_logging/dls_list.h>
+#include <pebble/services/data_logging/dls_storage.h>
+#include <pebble/services/time.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>

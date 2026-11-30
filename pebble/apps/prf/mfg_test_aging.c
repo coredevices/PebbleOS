@@ -14,10 +14,6 @@
 #include <pbl/drivers/charger.h>
 #include <pbl/drivers/mag.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_state.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/idle_watchdog.h>
-#include <pbl/services/light.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -30,6 +26,10 @@
 #include <applib/ui/vibes.h>
 #include <applib/ui/window.h>
 #include <apps/prf/mfg_test_result.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/idle_watchdog.h>
+#include <pebble/services/light.h>
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>
 #endif

@@ -4,9 +4,9 @@
 #include <errno.h>
 
 #include <pbl/analytics/storage.h>
-#include <pbl/services/data_logging/data_logging_service.h>
 
 #include <clar.h>
+#include <pebble/services/data_logging/data_logging_service.h>
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_storage, analytics_st);
 

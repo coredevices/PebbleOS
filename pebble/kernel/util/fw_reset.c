@@ -6,7 +6,6 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/runlevel.h>
 
 #include <apps/core/progress_ui.h>
 #include <kernel/event_loop.h>
@@ -14,6 +13,7 @@
 #include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/factory_reset.h>
 #include <kernel/util/fw_reset.h>
+#include <pebble/services/runlevel.h>
 #include <process_management/app_manager.h>
 #include <system/bootbits.h>
 #include <system/die.h>

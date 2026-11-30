@@ -5,11 +5,11 @@
 #include <string.h>
 
 #include <pbl/kernel/scratch.h>
-#include <pbl/services/voice/voice_speex.h>
 
 #include <clar.h>
 #include <fake_mutex.h>
 #include <fake_ram.h>
+#include <pebble/services/voice/voice_speex.h>
 #include <stubs_logging.h>
 
 // The encoder state lives on the kernel heap

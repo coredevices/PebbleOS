@@ -3,14 +3,14 @@
 
 #include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/pairability.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/bluetooth/pairability.h>
 
 #include <clar.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/pairability.h>
 
 static size_t s_num_bonds;
 static bool s_running;

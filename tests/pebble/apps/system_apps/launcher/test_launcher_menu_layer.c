@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/app_glances/app_glance_service.h>
-#include <pbl/services/blob_db/app_glance_db.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
@@ -11,6 +9,8 @@
 #include <apps/system/launcher/default/menu_layer.h>
 #include <apps/system/launcher/default/menu_layer_private.h>
 #include <clar.h>
+#include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/blob_db/app_glance_db.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 
@@ -19,14 +19,13 @@ static GContext s_ctx;
 // Fakes
 /////////////////////
 
-#include <pbl/services/timeline/timeline_resources.h>
-
 #include <fake_content_indicator.h>
 #include <fake_pfs.h>
 #include <fake_settings.h>
 #include <fake_spi_flash.h>
 #include <fixtures/load_test_resources.h>
 #include <fixtures/screen_grid.h>
+#include <pebble/services/timeline/timeline_resources.h>
 
 extern const uint16_t g_timeline_resources[][TimelineResourceSizeCount];
 #define TIMELINE_RESOURCE_TEST_FAKE_PNG (9999 | 0x80000000)

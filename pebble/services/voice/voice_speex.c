@@ -9,9 +9,9 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/scratch.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/mic_manager.h>
-#include <pbl/services/voice/voice_speex.h>
 
+#include <pebble/services/mic_manager.h>
+#include <pebble/services/voice/voice_speex.h>
 #include <speex/speex.h>
 #include <speex/speex_bits.h>
 #include <speex/speex_header.h>

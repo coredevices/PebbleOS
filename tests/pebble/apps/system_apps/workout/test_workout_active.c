@@ -4,7 +4,6 @@
 #include "fake_pfs.h"
 #include "test_workout_app_includes.h"
 
-#include <pbl/services/activity/health_util.h>
 #include <pbl/util/units.h>
 
 #include <apps/system/workout/active.h>
@@ -12,6 +11,7 @@
 #include <apps/system/workout/dialog.h>
 #include <apps/system/workout/hr_history.h>
 #include <apps/system/workout/workout.h>
+#include <pebble/services/activity/health_util.h>
 #include <shell/prefs.h>
 
 // Only boards with a heart rate sensor build with CONFIG_HRM.

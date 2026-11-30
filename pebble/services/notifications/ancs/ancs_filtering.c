@@ -6,13 +6,14 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/ancs/ancs_filtering.h>
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/attributes_actions.h>
 #include <pbl/util/pstring.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/ancs/ancs_filtering.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/attributes_actions.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

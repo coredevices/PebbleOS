@@ -3,11 +3,11 @@
 
 #include <string.h>
 
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <clar.h>
 #include <fake_rtc.h>
+#include <pebble/services/time.h>
 
 // 2026-07-01 12:00:00 UTC
 #define SUMMER_UTC ((time_t)1782907200)

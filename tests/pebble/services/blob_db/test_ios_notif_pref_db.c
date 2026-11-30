@@ -4,11 +4,11 @@
 #include <string.h>
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

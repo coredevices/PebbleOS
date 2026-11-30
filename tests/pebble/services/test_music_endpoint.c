@@ -4,15 +4,15 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/music.h>
-#include <pbl/services/music_endpoint.h>
-#include <pbl/services/music_endpoint_types.h>
-#include <pbl/services/music_internal.h>
 #include <pbl/util/size.h>
 
 #include <applib/graphics/gtypes.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/music.h>
+#include <pebble/services/music_endpoint.h>
+#include <pebble/services/music_endpoint_types.h>
+#include <pebble/services/music_internal.h>
 #include <stubs_imaging.h>
 
 // Stubs & Fakes

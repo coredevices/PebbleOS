@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/syscall.h>
-#include <pbl/services/mic_capture.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/mic_capture.h>
 #include <syscall/syscall.h>
 
 PBL_SYSCALL(int32_t, sys_mic_capture_start) {

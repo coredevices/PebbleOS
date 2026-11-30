@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include <pbl/services/compositor/compositor.h>
-
 #include <kernel/events.h>
+#include <pebble/services/compositor/compositor.h>
 
 void watchface_init(void);
 

@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/app_message/app_message_sender.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/app_message/app_message.h>
 #include <applib/app_timer.h>
+#include <pebble/services/app_message/app_message_sender.h>
 
 struct pbl_pp_session;
 

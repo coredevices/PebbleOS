@@ -12,13 +12,13 @@
 #include <math.h>
 
 #include <pbl/kernel/work.h>
-#include <pbl/services/hrm/hrm_manager.h>
 
 #include <gh3x2x_demo_mp.h>
 #include <gh_demo.h>
 #include <gh_demo_inner.h>
 #include <goodix_hba.h>
 #include <kernel/events.h>
+#include <pebble/services/hrm/hrm_manager.h>
 #endif // CONFIG_GH3X2X_ALGO
 
 PBL_LOG_MODULE_DEFINE(driver_hrm_gh3x2x, CONFIG_DRIVER_HRM_LOG_LEVEL);

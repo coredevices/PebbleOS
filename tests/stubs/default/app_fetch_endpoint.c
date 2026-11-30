@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/app_fetch_endpoint.h>
+
+#include <pebble/services/app_fetch_endpoint.h>
 
 bool PBL_WEAK app_fetch_in_progress(void) {
   return false;

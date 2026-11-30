@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/app_outbox_service.h>
-
 #include <applib/app_outbox.h>
 #include <applib/event_service_client.h>
 #include <clar.h>
+#include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);
 extern uint32_t app_outbox_service_max_pending_messages(AppOutboxServiceTag tag);

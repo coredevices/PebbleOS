@@ -6,9 +6,6 @@
 #include <string.h>
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
@@ -23,6 +20,9 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/ui.h>
 #include <apps/system/timeline/text_node.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 

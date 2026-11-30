@@ -7,8 +7,6 @@
 #include <pbl/drivers/hrm.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/hrm/hrm_manager_private.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
@@ -20,7 +18,8 @@
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <services/hrm/hrm_manager.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
 
 // -----------------------------------------------------------------------------
 // PBL_T_STATIC functions

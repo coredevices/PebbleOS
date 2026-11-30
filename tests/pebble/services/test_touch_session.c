@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/touch/touch_session.h>
 
 #include <clar.h>
 #include <fake_rtc.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/touch/touch_session.h>
 
 // Stubs
 

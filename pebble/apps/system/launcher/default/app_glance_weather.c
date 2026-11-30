@@ -10,13 +10,13 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/timeline_resources.h>
-#include <pbl/services/weather/weather_service.h>
-#include <pbl/services/weather/weather_types.h>
 #include <pbl/util/struct.h>
 
 #include <applib/app_malloc.h>
 #include <kernel/events.h>
+#include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/services/weather/weather_service.h>
+#include <pebble/services/weather/weather_types.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 

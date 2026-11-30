@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/timeline_resources.h>
+
+#include <pebble/services/timeline/timeline_resources.h>
 
 PBL_WEAK bool timeline_resources_get_id_system(TimelineResourceId timeline_id,
                                                TimelineResourceSize size, ResAppNum res_app_num,

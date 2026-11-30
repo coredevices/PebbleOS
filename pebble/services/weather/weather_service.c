@@ -7,16 +7,16 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/protocol.h>
-#include <pbl/services/app_session.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/time.h>
-#include <pbl/services/weather/weather_service.h>
-#include <pbl/services/weather/weather_service_private.h>
 #include <pbl/util/units.h>
 
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/time.h>
+#include <pebble/services/weather/weather_service.h>
+#include <pebble/services/weather/weather_service_private.h>
 
 PBL_LOG_MODULE_DEFINE(service_weather, CONFIG_SERVICE_WEATHER_LOG_LEVEL);
 

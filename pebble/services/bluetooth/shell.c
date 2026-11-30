@@ -9,13 +9,13 @@
 #include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/gap.h>
 #include <pbl/bluetooth/prf_store.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/bluetooth/local_id.h>
 #include <pbl/shell/shell.h>
 
 #include <host/ble_store.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/bluetooth/local_id.h>
 
 #ifdef CONFIG_RECOVERY_FW
 extern void factory_reset_set_reason_and_reset(void);

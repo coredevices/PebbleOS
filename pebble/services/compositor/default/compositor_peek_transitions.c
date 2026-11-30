@@ -1,11 +1,10 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/compositor/default/compositor_peek_transitions.h>
-
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/animation_interpolate.h>
+#include <pebble/services/compositor/default/compositor_peek_transitions.h>
 #include <popups/timeline/peek.h>
 #include <popups/timeline/peek_animations.h>
 

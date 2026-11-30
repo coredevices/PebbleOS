@@ -13,8 +13,8 @@
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/poll.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_outbox_service.h>
 
+#include <pebble/services/app_outbox_service.h>
 #include <syscall/syscall.h>
 #include <system/die.h>
 #include <system/reboot_reason.h>

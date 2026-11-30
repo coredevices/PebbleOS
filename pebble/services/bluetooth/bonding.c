@@ -9,13 +9,13 @@
 #include <pbl/bluetooth/prf_store.h>
 #include <pbl/drivers/rng.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/bluetooth_ctl.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/bluetooth/pairability.h>
 #include <pbl/util/size.h>
 
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/bluetooth/pairability.h>
 #include <syscfg/syscfg.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
