@@ -19,6 +19,8 @@ void chat_ds_deinit(void);
 //! The chat the app was opened for, from a notification's "Open chat"; the UI opens it once the
 //! chat list is in. Implemented by chat_ui.c.
 bool chat_ui_open_chat(const char *chat_id);
+// Whether the delivered list holds this chat.
+bool chat_ui_lists_chat(const char *chat_id);
 // Text for the open chat's message bar, sent with its arrow; "" for none.
 void chat_ui_set_draft(const char *text);
 

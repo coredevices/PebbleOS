@@ -570,14 +570,20 @@ static bool prv_open_hinted_chat(bool or_list) {
   bool opened = false;
   if (found || or_list) {
     prv_deliver_chats();
-    opened = chat_ui_open_chat(id) && found;  // "": the list; a chat past the list's newest isn't
+    // "": the list; a chat past the list's newest isn't. A retry tries only once it's listed:
+    // opening closes menus and leaves a search, for nothing if it can't open
+    if (or_list || chat_ui_lists_chat(id)) {
+      opened = chat_ui_open_chat(id) && found;
+    }
     if (opened && s_ds.hint.draft[0]) {
       chat_ui_set_draft(s_ds.hint.draft);
     }
   }
-  if (found) {
-    prv_clear_hint();  // opened, or past the list's newest: the list shows, no more tries
-  } else if (or_list && !s_ds.hint_timer) {
+  if (opened) {
+    prv_clear_hint();
+  } else if ((found || or_list) && !s_ds.hint_timer) {
+    // Not on the watch yet, or past the list's newest: the phone may still be swapping an older
+    // chat out for it (its deletes and inserts arrive apart), so the next db change tries again
     s_ds.hint_timer = app_timer_register(HINT_WAIT_MS, prv_hint_expired, nullptr);
   }
   return opened;
@@ -961,7 +967,7 @@ static void prv_handle_command(const uint8_t *dict, size_t len) {
     prv_forward(dict, len);
   } else if (strcmp(cmd, "archive_chat") == 0 || strcmp(cmd, "mark_unread") == 0 ||
              strcmp(cmd, "mark_read") == 0 || strcmp(cmd, "app_open") == 0 ||
-             strcmp(cmd, "search_chats") == 0) {
+             strcmp(cmd, "search_chats") == 0 || strcmp(cmd, "view_archive") == 0) {
     // The phone does it, then syncs the chats. app_open is a heartbeat: nothing to say if it's lost
     if (!prv_forward(dict, len) && strcmp(cmd, "app_open") != 0) {
       // A passing note: "error" in the list means the account failed to sign in
@@ -1105,12 +1111,13 @@ static void prv_blob_db_event(PebbleEvent *e, void *context) {
 
 // "Open chat" on a notification while the app is already open (in the list or in a chat)
 static void prv_hint_arrived(void) {
+  // One hint is stored, one callback queued per arrival: a later one finds it taken, and keeps the timer
+  if (!chat_service_take_launch_hint(&s_ds.hint)) {
+    return;
+  }
   if (s_ds.hint_timer) {
     app_timer_cancel(s_ds.hint_timer);
     s_ds.hint_timer = nullptr;
-  }
-  if (!chat_service_take_launch_hint(&s_ds.hint)) {
-    return;
   }
   s_ds.has_hint = true;
   prv_open_hinted_chat(true);

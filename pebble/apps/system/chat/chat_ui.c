@@ -423,6 +423,7 @@ typedef enum {
   ActionItemReplyEmojiGrid,
   ActionItemSearch,
   ActionItemShowInbox,
+  ActionItemViewArchive,
   ActionItemFavorite,
   ActionItemOpenChat
 } ActionItem;
@@ -563,6 +564,7 @@ static bool s_native_deferred_edit_draft;  // the keyboard opens on the draft on
 static bool s_list_menu;          // the menu being built is the list's, not a chat's
 static bool s_search_dictation;   // the dictation under way is a search, not a message
 static char s_search_query[40];   // what the list shows results for; "" = the inbox
+static bool s_archive_view;        // the list shows the archived chats, as a filter on the inbox
 static uint8_t s_top_presses;     // Up presses on the first chat
 static int8_t s_fav_focus = -1;   // favourite bubble the buttons are on; -1 = the chats
 static int s_native_deferred_keyboard = -1;
@@ -2136,7 +2138,7 @@ static void header_update_proc(Layer *layer, GContext *ctx) {
                                        on_header);
   // In the chat list, a status ("Connecting...") replaces the title, as in Telegram.
   // Search results are titled with what was searched for
-  const char *idle_title = s_search_query[0] ? s_search_query : "Chat";
+  const char *idle_title = s_search_query[0] ? s_search_query : s_archive_view ? "Archive" : "Chat";
   const char *title = chat ? s_current_chat_title :
                       (s_status_text[0] && strcmp(s_status_text, "Chat") != 0 ? s_status_text : idle_title);
   const char *subtitle = header_has_subtitle() ? s_status_text : NULL;
@@ -2206,7 +2208,7 @@ static uint16_t chat_menu_get_num_rows_callback(MenuLayer *menu_layer, uint16_t 
 #define FAV_ROW_H (CHAT_AVATAR_R * 2 + 24)
 
 static int fav_strip_h(void) {
-  if (s_chat_count == 0 || s_search_query[0] || s_favorite_count == 0) {
+  if (s_chat_count == 0 || s_search_query[0] || s_archive_view || s_favorite_count == 0) {
     return 0;
   }
   return ((s_favorite_count + FAV_COLS - 1) / FAV_COLS) * FAV_ROW_H + 4;
@@ -2372,7 +2374,7 @@ static void chat_menu_draw_row_callback(GContext *ctx, const Layer *cell_layer, 
     }
     int text_y = top + logo_r * 2 + 4;
     const char *headline = s_loading_error ? "Login needs attention" :
-                           (s_bridge_ready ? "No chats yet" : "Chat");
+                           s_archive_view ? "No archived chats" : (s_bridge_ready ? "No chats yet" : "Chat");
     graphics_context_set_text_color(ctx, TG_TEXT);
     graphics_draw_text(ctx, headline, font_bold18(), GRect(safe.origin.x, text_y, safe.size.w, 24),
                        GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter, NULL);
@@ -8341,8 +8343,10 @@ static ActionMenuLevel *native_build_chat_level(void) {
   if (s_list_menu) {
     native_add_child(level, native_create_favorites_level(), "Send Message");
     native_add_action(level, "Search", ActionItemSearch, -1);
-    if (s_search_query[0]) {
+    if (s_search_query[0] || s_archive_view) {
       native_add_action(level, "Show Inbox", ActionItemShowInbox, -1);
+    } else if (network_has_feature(CHAT_NETWORK_BEEPER, "archive")) {
+      native_add_action(level, "View Archive", ActionItemViewArchive, -1);
     }
     return level;
   }
@@ -8768,6 +8772,13 @@ static void native_action_perform(ActionMenu *action_menu, const ActionMenuItem 
     case ActionItemShowInbox:
       end_search();
       break;
+    case ActionItemViewArchive:
+      // Only once the phone has the ask; the app_open beat brings the two back in step if it's lost
+      if (phone_ready() && send_command("view_archive", NULL, "", NULL, NULL)) {
+        s_archive_view = true;
+        show_status("Archive");
+      }
+      break;
     case ActionItemFavorite:
       if (index >= 0 && index < s_favorite_count) {
         app_timer_register(0, open_favorite, (void *)(intptr_t)index);
@@ -8787,9 +8798,10 @@ static void native_action_perform(ActionMenu *action_menu, const ActionMenuItem 
 
 static void show_action_window(ActionMenuMode mode);
 
-// Back from search results to the inbox.
+// Back from search results or the archive to the inbox.
 static void end_search(void) {
   s_search_query[0] = '\0';
+  s_archive_view = false;
   send_command("search_chats", NULL, "", NULL, NULL);
   show_status("Chat");
 }
@@ -8848,6 +8860,7 @@ static void dictation_callback(DictationSession *session, DictationSessionStatus
       for (int n = strlen(s_search_query); n > 0 && strchr(".!? ", s_search_query[n - 1]); n--) {
         s_search_query[n - 1] = '\0';
       }
+      s_archive_view = false;  // a search looks at every chat
       send_command("search_chats", NULL, s_search_query, NULL, NULL);
       show_status("Searching...");
     }
@@ -9170,8 +9183,8 @@ static void main_back_click_handler(ClickRecognizerRef recognizer, void *context
     show_status(s_current_chat_title);
     return;
   }
-  if (s_view_state == ViewStateChatList && s_search_query[0]) {
-    end_search();  // Back leaves the results first, the app next
+  if (s_view_state == ViewStateChatList && (s_search_query[0] || s_archive_view)) {
+    end_search();  // Back leaves the results or the archive first, the app next
     return;
   }
   if (s_view_state == ViewStateChat) {
@@ -10068,8 +10081,8 @@ static void touch_handler(const TouchEvent *event, void *context) {
           touch_abs(dy) < dx / 2) {
         if (full_text) {
           action_back_click_handler(NULL, NULL);
-        } else if (s_view_state == ViewStateChat) {
-          main_back_click_handler(NULL, NULL);
+        } else if (s_view_state == ViewStateChat || s_search_query[0] || s_archive_view) {
+          main_back_click_handler(NULL, NULL);  // in the list: out of the archive or search, to the inbox
         }
         return;
       }
@@ -10121,7 +10134,10 @@ static void click_config_provider(void *context) {
 static AppTimer *s_app_open_timer;
 
 static void app_open_beat(void *data) {
-  send_command_with_status("app_open", NULL, NULL, NULL, NULL, false);
+  // Says what the list shows, so a phone left in another mode (an earlier visit, a lost
+  // command) follows the watch
+  const char *mode = s_archive_view ? "archive" : s_search_query[0] ? "search" : "inbox";
+  send_command_with_status("app_open", NULL, mode, NULL, NULL, false);
   s_app_open_timer = app_timer_register(APP_OPEN_BEAT_MS, app_open_beat, NULL);
 }
 
@@ -10289,9 +10305,13 @@ static void return_to_chat_list(void) {
   s_chat_view_pending = false;
   s_message_transfer_id = 0;
   s_current_chat_id[0] = '\0';
-  if (s_search_query[0]) {
+  if (s_search_query[0] || s_archive_view) {
     end_search();
   }
+}
+
+bool chat_ui_lists_chat(const char *chat_id) {
+  return find_chat_index_by_id(chat_id) >= 0;
 }
 
 bool chat_ui_open_chat(const char *chat_id) {
