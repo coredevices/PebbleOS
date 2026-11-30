@@ -60,7 +60,17 @@ SPEC_KEYS = {
     "masters",
 }
 CHILDREN_KEYS = {"node", "names", "property"}
-CLASS_KEYS = {"class", "type", "include", "provides", "absent", "device", "roles"}
+CLASS_KEYS = {
+    "class",
+    "type",
+    "include",
+    "provides",
+    "absent",
+    "device",
+    "roles",
+    "entries",
+}
+ENTRY_KEYS = {"property", "define", "args", "config"}
 ROLE_KEYS = {"symbol", "include"}
 PINCTRL_KEYS = {"define", "pin", "pinmux", "flags", "values"}
 IDS_KEYS = {"cell", "header", "prefix", "values"}
@@ -179,6 +189,21 @@ def check_keys(error, data, known, what, required=()):
         raise error(f"{what}: missing {sorted(set(required) - data.keys())}")
 
 
+def check_args(error, args):
+    for arg in args:
+        check_keys(error, arg, ARG_KINDS | ARG_OPTIONS, "argument")
+        if len(arg.keys() & ARG_KINDS) != 1:
+            raise error(f"argument {arg}: needs one of {sorted(ARG_KINDS)}")
+        if "default" in arg and arg["default"] is None:
+            raise error(f"argument {arg}: 'default' has no value")
+        if "compatible" in arg and not isinstance(arg.get("values"), dict):
+            raise error(f"argument {arg}: 'compatible' needs 'values'")
+        item = arg.get("item")
+        if isinstance(item, dict):
+            check_keys(error, item, {"define", "args"}, "item", ("define", "args"))
+            check_args(error, item["args"])
+
+
 def header_defines(header, prefix):
     """The numeric defines of a header with a prefix, as {suffix: value}."""
     number = r"\(?\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)?"
@@ -279,20 +304,7 @@ class Spec:
         }
 
     def _check_args(self, args):
-        for arg in args:
-            check_keys(self._error, arg, ARG_KINDS | ARG_OPTIONS, "argument")
-            if len(arg.keys() & ARG_KINDS) != 1:
-                raise self._error(f"argument {arg}: needs one of {sorted(ARG_KINDS)}")
-            if "default" in arg and arg["default"] is None:
-                raise self._error(f"argument {arg}: 'default' has no value")
-            if "compatible" in arg and not isinstance(arg.get("values"), dict):
-                raise self._error(f"argument {arg}: 'compatible' needs 'values'")
-            item = arg.get("item")
-            if isinstance(item, dict):
-                check_keys(
-                    self._error, item, {"define", "args"}, "item", ("define", "args")
-                )
-                self._check_args(item["args"])
+        check_args(self._error, args)
 
     def _load_ids(self, kind, ids, include_dir):
         """The cell and, for each abstract ID of the binding, the number the driver uses."""
@@ -361,6 +373,12 @@ def load_class(path, data):
             raise error(f"role '{role}': not a lowercase C identifier")
         if config is not None and not isinstance(config, str):
             raise error(f"role '{role}': {config!r} is not a Kconfig symbol")
+    entries = data.get("entries", [])
+    if not isinstance(entries, list):
+        raise error("entries: not a list")
+    for entry in entries:
+        check_keys(error, entry, ENTRY_KEYS, "entry", ENTRY_KEYS - {"config"})
+        check_args(error, entry["args"])
     return data
 
 
@@ -800,8 +818,10 @@ class Generator:
             self._define(symbol, dev.node)
         self.instance, self.deps, self.parents = dev.node, [], []
         args = [first, *self._args(dev, spec.args)]
+        entries = self._entries(dev, spec)
         self.instance = None
         self.out.body.append(f"{spec.define}({', '.join(args)});")
+        self.out.body += entries
         for name, symbol in self._class_symbols(dev, spec).items():
             own = device_pointer(spec.class_info[name], symbol)
             if own is None:
@@ -812,6 +832,29 @@ class Generator:
                 self.out.body.append(f"PBL_DEVICE_DEPENDS({deps});")
         if dev.label or spec.singleton:
             self._declare_device(dev, spec)
+
+    def _entries(self, dev, spec):
+        """What the classes of an instance take from the children of its node: a macro per
+        enabled child that has a property, as the hogs of a GPIO controller, with the symbol of
+        the class object, the index of the child and arguments read from it. None without the
+        Kconfig symbol of the entry, if it has one."""
+        lines = []
+        for name, symbol in self._class_symbols(dev, spec).items():
+            for entry in spec.class_info[name].get("entries", []):
+                children = [
+                    child
+                    for child in dev.node.children
+                    if enabled(child) and child.has(entry["property"])
+                ]
+                # Read as data, so not nodes without a driver
+                self.consumed.update(child.path for child in children)
+                if "config" in entry and entry["config"] not in self.config:
+                    continue
+                for index, child in enumerate(children):
+                    values = self._args(Device(child, [], owner=dev), entry["args"])
+                    args = ", ".join([symbol, str(index), *values])
+                    lines.append(f"{entry['define']}({args});")
+        return lines
 
     def _args(self, dev, args):
         """The arguments a node has. An empty list or an absent optional argument ends them, as

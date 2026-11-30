@@ -1908,6 +1908,180 @@ def test_optional_without_an_absent_value_must_come_last():
         dtmap.Spec("acme,mem", OPTIONAL_FIRST, {**CLASSES, "gpio": gpio})
 
 
+ENTRIES_DTS = """/dts-v1/;
+/ {
+    porta: port-a {
+        compatible = "acme,port";
+
+        regulators {
+            compatible = "acme,regulators";
+        };
+
+        reset-hog {
+            gpio-hog;
+            gpios = <3 1>;
+            output-high;
+        };
+
+        detect-hog {
+            compatible = "acme,detect";
+            gpio-hog;
+            gpios = <0 0>;
+            input;
+        };
+
+        spare-hog {
+            gpio-hog;
+            gpios = <4 0>;
+            output-low;
+            status = "disabled";
+        };
+    };
+
+    portb: port-b {
+        compatible = "acme,port";
+
+        strap-hog {
+            gpio-hog;
+            gpios = <7 0>;
+            input;
+        };
+    };
+
+    portc: port-c {
+        compatible = "acme,port";
+    };
+
+    expander: expander {
+        compatible = "acme,expander";
+
+        enable-hog {
+            gpio-hog;
+            gpios = <1 0>;
+            output-high;
+        };
+    };
+};
+"""
+
+ENTRIES_CLASSES = {
+    **CLASSES,
+    "gpio": {
+        **CLASSES["gpio"],
+        "entries": [
+            {
+                "property": "gpio-hog",
+                "define": "HOG_DEFINE",
+                "args": [
+                    {"prop": "gpios", "index": 0},
+                    {"prop": "gpios", "index": 1},
+                    {"flags": {"input": "IN", "output-high": "HIGH"}},
+                ],
+            }
+        ],
+    },
+}
+
+ENTRIES_SPECS = {
+    "acme,port": {
+        "compatible": "acme,port",
+        "config": "PORT",
+        "class": ["gpio", "intc"],
+        "define": "PORT_DEFINE",
+        "symbol": {"gpio": "{sym}", "intc": "{sym}_intc"},
+        "args": [{"name": True}],
+    },
+    "acme,expander": {
+        "compatible": "acme,expander",
+        "config": "EXPANDER",
+        "class": "gpio",
+        "define": "EXPANDER_DEFINE",
+        "symbol": "{sym}_gpio",
+        "args": [],
+    },
+}
+
+
+def entries_generate(tmp_path, config=("PORT", "EXPANDER"), text=ENTRIES_DTS):
+    path, dtb = tmp_path / "e.dts", tmp_path / "e.dtb"
+    path.write_text(text)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    specs = {
+        name: dtmap.Spec(name, data, ENTRIES_CLASSES)
+        for name, data in ENTRIES_SPECS.items()
+    }
+    gen = dtmap.Generator(fdt.load(dtb), specs, set(config))
+    gen.run()
+    return gen
+
+
+def test_class_entries_follow_each_device(tmp_path):
+    gen = entries_generate(tmp_path)
+    assert instances(gen, "acme_port").splitlines()[3:] == [
+        'PORT_DEFINE(dt_porta, "porta");',
+        "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);",
+        "HOG_DEFINE(dt_porta, 1, 0, 0, IN);",
+        'PORT_DEFINE(dt_portb, "portb");',
+        "HOG_DEFINE(dt_portb, 0, 7, 0, IN);",
+        'PORT_DEFINE(dt_portc, "portc");',
+    ]
+
+
+def test_class_entries_take_the_symbol_of_the_class_object(tmp_path):
+    gen = entries_generate(tmp_path)
+    assert instances(gen, "acme_expander").splitlines()[3:] == [
+        "EXPANDER_DEFINE(dt_expander_gpio);",
+        "HOG_DEFINE(dt_expander_gpio, 0, 1, 0, HIGH);",
+    ]
+
+
+def test_class_entries_are_read_as_data(tmp_path):
+    header = entries_generate(tmp_path).header()
+    assert "/port-a/regulators" in header
+    assert "/port-a/detect-hog" not in header
+
+
+def test_no_class_entries_without_the_driver(tmp_path):
+    gen = entries_generate(tmp_path, config=("PORT",))
+    assert "HOG_DEFINE(dt_expander" not in body(gen)
+    assert "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);" in body(gen)
+
+
+def test_class_entries_need_their_symbol(tmp_path, monkeypatch):
+    entry = {**ENTRIES_CLASSES["gpio"]["entries"][0], "config": "HOG"}
+    monkeypatch.setitem(ENTRIES_CLASSES["gpio"], "entries", [entry])
+    gen = entries_generate(tmp_path)
+    assert "HOG_DEFINE" not in body(gen)
+    assert 'PORT_DEFINE(dt_porta, "porta");' in body(gen)
+    # Still read as data
+    assert "/port-a/detect-hog" not in gen.header()
+    gen = entries_generate(tmp_path, config=("PORT", "EXPANDER", "HOG"))
+    assert "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);" in body(gen)
+    assert "HOG_DEFINE(dt_expander_gpio, 0, 1, 0, HIGH);" in body(gen)
+
+
+def test_class_entries_miss_what_an_argument_needs(tmp_path):
+    text = ENTRIES_DTS.replace("gpios = <7 0>;", "")
+    with pytest.raises(DtError, match="/port-b/strap-hog: missing"):
+        entries_generate(tmp_path, text=text)
+
+
+@pytest.mark.parametrize(
+    ("entries", "message"),
+    [
+        ({"property": "gpio-hog"}, "not a list"),
+        ([{"property": "gpio-hog", "define": "HOG_DEFINE"}], "entry"),
+        ([{"property": "p", "define": "D", "args": [{"bogus": 1}]}], "argument"),
+    ],
+)
+def test_class_entries_are_checked(entries, message):
+    with pytest.raises(DtError, match=message):
+        dtmap.load_class("x.class.yaml", {**CLASSES["gpio"], "entries": entries})
+
+
 def test_absent_of_a_kind_the_class_does_not_provide_fails():
     with pytest.raises(
         DtError, match=r"absent: \['irq'\] neither provided nor the class"
