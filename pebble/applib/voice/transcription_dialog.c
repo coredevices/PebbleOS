@@ -100,6 +100,10 @@ static void prv_start_text_animation(TranscriptionDialog *transcription_dialog) 
   // Count the number of codepoints in the message
   *transcription_dialog->zero = transcription_dialog->missing;
 
+  // Show the whole text right away, starting at the top, instead of typing it
+  // out and scrolling to the end.
+  return;
+
   int16_t count = 0;
   int16_t begin = 0;
   utf8_t *cursor = (utf8_t *)dialog->buffer;
