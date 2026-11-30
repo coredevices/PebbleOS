@@ -88,26 +88,8 @@ config FP_SOFTFP_ABI
       than in FPU registers (hard), for binary compatibility with
       soft-float code. Selected by what needs it.
 
-config CPU_HAS_ICACHE
-    bool
-    help
-      L1 instruction cache maintained through the SCB.
-
-config CPU_HAS_DCACHE
-    bool
-    help
-      L1 data cache maintained through the SCB.
-
 config ICACHE_LINE_SIZE
-    int
-    depends on CPU_HAS_ICACHE
     default 32 if CPU_STAR_MC1 || CPU_CORTEX_M7
-    help
-      Instruction cache line size in bytes.
 
 config DCACHE_LINE_SIZE
-    int
-    depends on CPU_HAS_DCACHE
     default 32 if CPU_STAR_MC1 || CPU_CORTEX_M7
-    help
-      Data cache line size in bytes.

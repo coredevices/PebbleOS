@@ -187,6 +187,28 @@ config KERNEL_MPU_REGIONS
       the rest take the static regions. SoCs whose core implements more set
       it in their Kconfig.defconfig.
 
+config CPU_HAS_ICACHE
+    bool
+    help
+      The core has an instruction cache the architecture maintains.
+
+config CPU_HAS_DCACHE
+    bool
+    help
+      The core has a data cache the architecture maintains.
+
+config ICACHE_LINE_SIZE
+    int
+    depends on CPU_HAS_ICACHE
+    help
+      Instruction cache line size in bytes.
+
+config DCACHE_LINE_SIZE
+    int
+    depends on CPU_HAS_DCACHE
+    help
+      Data cache line size in bytes.
+
 config KERNEL_NOCACHE
     bool
     depends on CPU_HAS_DCACHE
