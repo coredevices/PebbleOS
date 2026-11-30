@@ -51,7 +51,7 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
   elseif(EXISTS ${PBL_BASE}/boards/${board_name}/toolchain.cmake)
     set(CMAKE_TOOLCHAIN_FILE ${PBL_BASE}/boards/${board_name}/toolchain.cmake)
   else()
-    set(CMAKE_TOOLCHAIN_FILE ${PBL_BASE}/cmake/toolchain/arm-none-eabi.cmake)
+    set(CMAKE_TOOLCHAIN_FILE ${PBL_BASE}/cmake/toolchain/arm.cmake)
   endif()
 endif()
 
@@ -76,20 +76,16 @@ endforeach()
 
 include(kconfig)
 
-# Build steps that call the toolchain by name -- the native SDK generator
-# asks for arm-none-eabi-gcc -- find it next to the compiler CMake chose, or
-# in the SDK when that compiler is another one.
-get_filename_component(toolchain_bin ${CMAKE_C_COMPILER} DIRECTORY)
-if(CONFIG_REQUIRES_ARM_TOOLCHAIN)
-  find_program(PBL_ARM_GCC arm-none-eabi-gcc HINTS ${PEBBLEOS_SDK_HINTS})
-  if(NOT PBL_ARM_GCC)
-    message(FATAL_ERROR "The build needs the ARM toolchain of the PebbleOS SDK "
-                        "(CONFIG_REQUIRES_ARM_TOOLCHAIN): install the SDK")
-  endif()
-  get_filename_component(arm_bin ${PBL_ARM_GCC} DIRECTORY)
-  set(toolchain_bin ${toolchain_bin}:${arm_bin})
+# Build steps run the tools of the toolchain through CROSS_COMPILE, the
+# firmware's, or the Arm one a build with another compiler needs, such as a
+# native one generating the app SDK.
+if(CONFIG_REQUIRES_ARM_TOOLCHAIN AND NOT CONFIG_ARCH_ARM)
+  include(cross_compile)
+  pbl_find_cross_compile(PBL_ARM_CROSS_COMPILE ${PBL_ARM_TUPLES})
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${PBL_ARM_CROSS_COMPILE})
+else()
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${CROSS_COMPILE})
 endif()
-set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env "PATH=${toolchain_bin}:$ENV{PATH}")
 include(extensions)
 include(platform)
 include(compiler)
