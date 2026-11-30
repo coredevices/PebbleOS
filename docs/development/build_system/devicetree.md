@@ -496,6 +496,34 @@ differs says so with `device`: a template such as `"&{sym}"` for a class whose
 type is the device itself, or `false` for objects that are not devices, as
 pin states.
 
+A class takes what the nodes of its devices have in common with `entries`, so
+that no driver has to: for every device of the class, one call of `define` per
+enabled child of its node that has `property`, with the symbol of the device,
+the index of the child among them and `args` read from the child, as those of
+a `list` item. With `config`, the calls are only made when that Kconfig symbol
+is set. The GPIO class takes the hogs of its ports this way:
+
+```yaml
+entries:
+  - property: gpio-hog
+    config: GPIO_HOG
+    define: PBL_GPIO_HOG_DEFINE
+    args:
+      - prop: gpios
+        index: 0
+      - prop: gpios
+        index: 1
+```
+
+```c
+PBL_GPIO_VENDOR_DEFINE(dt_gpio0, ...);
+PBL_GPIO_HOG_DEFINE(dt_gpio0, 0, 3, 1);
+```
+
+The calls follow the device in the instance file of its driver, so a device
+whose driver is not enabled has none. The children count as read, not as
+nodes without a driver, whether the calls are made or not.
+
 (devicetree-specs)=
 
 ### Specs
