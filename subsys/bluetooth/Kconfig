@@ -56,6 +56,13 @@ endmenu
 
 endif
 
+config BT_SHELL
+    bool
+    default y if BT && SHELL
+    help
+      The bt shell command, which the parts of the subsystem add their
+      commands to.
+
 rsource "adv/Kconfig"
 rsource "clients/Kconfig"
 rsource "services/Kconfig"
