@@ -807,8 +807,8 @@ bool swap_layer_attempt_layer_swap(SwapLayer *swap_layer, ScrollDirection direct
 // A pan drives the content offset live and 1:1 (base captured at pan Start, throttled by the core),
 // clamped to [0, max_scroll]. On liftoff a pull past the clamped edge by more than SWAP_OVERPULL_PX
 // swaps to the neighbouring notification through the same physical-button path
-// (prv_handle_swap_attempt); a normal drag settles. A tap or left swipe emulates SELECT; a right
-// swipe emulates BACK. The notification body may not be loaded when the widget registers, so the
+// (prv_handle_swap_attempt); a normal drag settles. A right swipe emulates BACK; taps and left
+// swipes are inert. The notification body may not be loaded when the widget registers, so the
 // can_start op gates the gesture on a non-NULL current layout (prv_get_current_notification_offset
 // dereferences it), declining the whole gesture until a notification is present.
 ///////////////////////
@@ -1033,8 +1033,8 @@ static void prv_swap_ops_pan_cancel(void *w) {
 }
 
 static void prv_swap_ops_tap(void *w, GPoint point_on_screen) {
-  // A tap on the notification body intentionally does nothing. The action menu is opened by a left
-  // swipe (prv_swap_ops_swipe -> SELECT); a bare tap must not open it by accident. The handler is
+  // A tap on the notification body intentionally does nothing: the action menu is only opened by
+  // the SELECT button, never by touch, so it cannot open by accident. The handler is
   // kept in the vtable (rather than NULL) so the tap gesture is still consumed here instead of
   // leaking to another handler.
   (void)w;
@@ -1048,11 +1048,9 @@ static void prv_swap_ops_swipe(void *w, SwipeDirection dir) {
     return;
   }
   // Called only for horizontal swipes (the unified set masks vertical swipes into pans): swiping
-  // right = BACK, left = SELECT.
+  // right = BACK. A left swipe is inert; mapped to SELECT it opened the action menu too easily.
   if (dir == SwipeDirection_Right) {
     prv_swap_touch_emit(swap_layer, BUTTON_ID_BACK);
-  } else if (dir == SwipeDirection_Left) {
-    prv_swap_touch_emit(swap_layer, BUTTON_ID_SELECT);
   }
 }
 
