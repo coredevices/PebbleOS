@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig ETHERNET
+    bool "Ethernet"
+    select NET_PHY
+    select MCU
+    help
+      Ethernet controller class (pbl/drivers/net/ethernet.h) and its drivers.
+
+if ETHERNET
+
+module = DRIVER_ETHERNET
+module-str = Ethernet
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # ETHERNET
