@@ -4,3 +4,4 @@
 pbl_library()
 pbl_library_sources(analytics.c)
 pbl_iterable_section(analytics)
+pbl_iterable_section(analytics_st UNSORTED)

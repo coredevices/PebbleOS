@@ -155,10 +155,6 @@ int main(void) {
   // Suspend the task watchdog while the rest of the system comes up.
   pbl_task_wdt_suspend(30 * 1000);
 
-#ifdef CONFIG_ANALYTICS
-  pbl_analytics_init();
-#endif
-
   init_drivers();
 
   clock_init();
@@ -215,6 +211,11 @@ int main(void) {
 #endif
 
   services_init();
+
+#ifdef CONFIG_ANALYTICS
+  // After the services its storages use
+  pbl_analytics_init();
+#endif
 
   clear_reset_loop_detection_bits();
 

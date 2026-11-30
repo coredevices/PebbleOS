@@ -15,6 +15,11 @@ add_custom_command(
 )
 add_custom_target(pbl_timezone_fixture DEPENDS ${timezone_fixture})
 
+pbl_clar_test(test_analytics_data_logging
+  SOURCES
+    pebble/services/data_logging/analytics.c
+)
+
 pbl_clar_test(test_language_pack_protocol
   SOURCES pebble/kernel/language_pack_protocol.c
 )

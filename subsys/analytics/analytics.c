@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <pbl/analytics/analytics.h>
+#include <pbl/analytics/storage.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
@@ -13,11 +14,9 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/data_logging/data_logging_service.h>
 #include <pbl/util/build_id.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
-#include <pbl/util/uuid.h>
 
 PBL_LOG_MODULE_DEFINE(analytics, CONFIG_ANALYTICS_LOG_LEVEL);
 
@@ -25,6 +24,7 @@ PBL_LOG_MODULE_DEFINE(analytics, CONFIG_ANALYTICS_LOG_LEVEL);
 #define ANALYTICS_STRING_MAX_LEN 64
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_collector, analytics);
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_storage, analytics_st);
 
 #define HEARTBEAT_RECORD_VERSION 3
 
@@ -234,8 +234,6 @@ static const uint8_t s_string_lens[] = {
 };
 
 static PBL_MUTEX_DEFINE(s_mutex);
-static DataLoggingSession *s_dls_session;
-
 static void prv_heartbeat_timer_cb(struct pbl_work *work);
 
 static PBL_DELAYED_WORK_DEFINE(s_heartbeat_timer, prv_heartbeat_timer_cb);
@@ -325,20 +323,11 @@ static void prv_heartbeat(void) {
   prv_record_metrics(&record, true);
   pbl_mutex_unlock(&s_mutex);
 
-  if (s_dls_session == nullptr) {
-    Uuid system_uuid = UUID_SYSTEM;
-
-    s_dls_session = dls_create(DlsSystemTagAnalyticsNativeHeartbeat, DATA_LOGGING_BYTE_ARRAY,
-                               sizeof(struct native_heartbeat_record), false, false, &system_uuid);
-    if (s_dls_session == nullptr) {
-      PBL_LOG_WRN("Native analytics DLS session unavailable");
-      return;
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_storage, analytics_st, st) {
+    int ret = st->store(&record, sizeof(record));
+    if (ret < 0) {
+      PBL_LOG_WRN("Storage %s failed: %d", st->name, ret);
     }
-  }
-
-  DataLoggingResult result = dls_log(s_dls_session, &record, 1);
-  if (result != DATA_LOGGING_SUCCESS) {
-    PBL_LOG_ERR("Native analytics DLS log failed: %d", result);
   }
 }
 
@@ -359,7 +348,22 @@ static void prv_heartbeat_timer_cb(struct pbl_work *work) {
   pbl_delayed_work_schedule_next(&s_heartbeat_timer, pbl_ms_to_ticks(HEARTBEAT_PERIOD_SEC * 1000));
 }
 
+static void prv_storage_init_sys_work_cb(void *data) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_storage, analytics_st, st) {
+    if (st->init != nullptr) {
+      int ret = st->init(sizeof(struct native_heartbeat_record));
+      if (ret < 0) {
+        PBL_LOG_WRN("Storage %s init failed: %d", st->name, ret);
+      }
+    }
+  }
+}
+
 void pbl_analytics_init(void) {
+  if (!pbl_sys_work_call(prv_storage_init_sys_work_cb, nullptr)) {
+    PBL_LOG_ERR("Storage init not queued");
+  }
+
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_heartbeat_timer,
                               PBL_MSEC(HEARTBEAT_PERIOD_SEC * 1000));
 }
