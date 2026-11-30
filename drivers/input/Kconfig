@@ -3,6 +3,7 @@
 
 menu "Input"
 
+rsource "Kconfig.adbs_a320"
 rsource "Kconfig.adc_keys"
 rsource "Kconfig.gpio_keys"
 rsource "Kconfig.rotary_encoder"
