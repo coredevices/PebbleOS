@@ -13,7 +13,6 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/mcu/interrupts.h>
 #include <pbl/services/accel_manager.h>
 #include <pbl/services/event_service.h>
 #include <pbl/services/imu/units.h>

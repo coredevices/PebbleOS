@@ -13,7 +13,6 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/mcu/interrupts.h>
 #include <pbl/util/size.h>
 
 #include <applib/app_logging.h>
@@ -135,7 +134,7 @@ extern void sys_app_fault(uint32_t lr);
 
   // sys_app_fault suspends this task for KernelMain to reap; only safe with the
   // scheduler running and outside an ISR, else reboot.
-  bool can_kill_safely = !mcu_state_is_isr() && (pbl_kernel_is_running());
+  bool can_kill_safely = !pbl_in_isr() && (pbl_kernel_is_running());
 
   if (pbl_is_user_context() || (process_heap_oom && can_kill_safely)) {
     sys_app_fault(lr);

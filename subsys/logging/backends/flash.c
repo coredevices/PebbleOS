@@ -12,7 +12,6 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/backend.h>
 #include <pbl/logging/logging.h>
-#include <pbl/mcu/interrupts.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/shared_cbuf.h>
 
@@ -176,8 +175,8 @@ static bool write_buffer_locking(const LogBinaryMessage *header, const char *tex
 static void prv_backend_process(const struct pbl_log_backend *backend,
                                 const struct pbl_log_msg *msg) {
   // App messages are not stored, and storing needs the scheduler.
-  if (msg->app_uuid || (msg->flags & PBL_LOG_MSG_FAULT) || pbl_irq_is_locked() ||
-      mcu_state_is_isr() || pbl_sched_is_locked()) {
+  if (msg->app_uuid || (msg->flags & PBL_LOG_MSG_FAULT) || pbl_irq_is_locked() || pbl_in_isr() ||
+      pbl_sched_is_locked()) {
     return;
   }
 

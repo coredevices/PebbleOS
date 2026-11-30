@@ -13,7 +13,6 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
-#include <pbl/mcu/interrupts.h>
 
 #include <kernel.h>
 
@@ -207,7 +206,7 @@ void arch_thread_exit(void) {
 // ---- interrupts -------------------------------------------------------------
 
 bool arch_in_isr(void) {
-  return mcu_state_is_isr();
+  return arm_ipsr_get() != 0U;
 }
 
 // Faults and zero-latency interrupts stay enabled.
@@ -217,7 +216,7 @@ static bool s_heap_locked;
 static uint32_t s_heap_basepri;
 
 void arch_heap_lock(void) {
-  if (mcu_state_are_interrupts_enabled()) {
+  if ((arm_primask_get() & ARM_PRIMASK_PM) == 0U) {
     s_heap_basepri = arm_basepri_get();
     arm_basepri_set(HEAP_LOCK_BASEPRI);
     s_heap_locked = true;

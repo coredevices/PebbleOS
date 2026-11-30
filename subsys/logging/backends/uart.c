@@ -14,7 +14,6 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/backend.h>
 #include <pbl/logging/logging.h>
-#include <pbl/mcu/interrupts.h>
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
@@ -180,7 +179,7 @@ static void prv_backend_process(const struct pbl_log_backend *backend,
   }
 
   if ((msg->flags & PBL_LOG_MSG_ASYNC) &&
-      (pbl_irq_is_locked() || mcu_state_is_isr() || pbl_sched_is_locked())) {
+      (pbl_irq_is_locked() || pbl_in_isr() || pbl_sched_is_locked())) {
     prv_isr_enqueue(msg->level, msg->text);
     return;
   }

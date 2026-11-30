@@ -8,7 +8,6 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/print.h>
 #include <pbl/kernel/sched.h>
-#include <pbl/mcu/interrupts.h>
 
 #include <console/console_private.h>
 
@@ -23,7 +22,7 @@ static PBL_MUTEX_DEFINE(s_tx_lock);
 static char s_last_char = '\n';
 
 static bool prv_can_lock(void) {
-  return !(pbl_irq_is_locked() || mcu_state_is_isr() || !pbl_kernel_is_running() ||
+  return !(pbl_irq_is_locked() || pbl_in_isr() || !pbl_kernel_is_running() ||
            pbl_sched_is_locked());
 }
 

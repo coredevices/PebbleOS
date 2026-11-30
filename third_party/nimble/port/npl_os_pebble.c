@@ -11,7 +11,6 @@
 #include "pbl/kernel/mutex.h"
 #include "pbl/kernel/types.h"
 #include "pbl/kernel/work.h"
-#include "pbl/mcu/interrupts.h"
 #include "pbl/util/math.h"
 #include "pbl/util/misc.h"
 
@@ -27,7 +26,7 @@
 struct ble_npl_event *npl_pebble_eventq_get(struct ble_npl_eventq *evq, ble_npl_time_t tmo) {
   struct ble_npl_event *ev = NULL;
 
-  if (mcu_state_is_isr()) {
+  if (pbl_in_isr()) {
     assert(tmo == 0);
   }
 
@@ -46,7 +45,7 @@ void npl_pebble_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev)
 
   ev->queued = true;
 
-  const bool no_wait = mcu_state_is_isr() || pbl_irq_is_locked();
+  const bool no_wait = pbl_in_isr() || pbl_irq_is_locked();
   int rc = pbl_msgq_put(&evq->q, &ev, no_wait ? PBL_NO_WAIT : PBL_FOREVER);
   assert(rc == 0);
 }
@@ -60,7 +59,7 @@ void npl_pebble_eventq_remove(struct ble_npl_eventq *evq, struct ble_npl_event *
 
   // The queue cannot remove an arbitrary element, so drain it and put back
   // everything but the one being removed.
-  const bool in_isr = mcu_state_is_isr();
+  const bool in_isr = pbl_in_isr();
   if (!in_isr) {
     pbl_irq_lock();
   }
@@ -100,7 +99,7 @@ ble_npl_error_t npl_pebble_mutex_pend(struct ble_npl_mutex *mu, ble_npl_time_t t
     return BLE_NPL_INVALID_PARAM;
   }
 
-  if (mcu_state_is_isr()) {
+  if (pbl_in_isr()) {
     pbl_panic();
   }
 
@@ -131,7 +130,7 @@ ble_npl_error_t npl_pebble_sem_pend(struct ble_npl_sem *sem, ble_npl_time_t time
     return BLE_NPL_INVALID_PARAM;
   }
 
-  if (mcu_state_is_isr()) {
+  if (pbl_in_isr()) {
     assert(timeout == 0);
   }
 

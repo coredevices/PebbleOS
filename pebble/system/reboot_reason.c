@@ -8,7 +8,6 @@
 #include <pbl/kernel/sched.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/mcu/interrupts.h>
 
 #if defined(CONFIG_QEMU) || defined(CONFIG_SOC_POSIX)
 extern void RTC_WriteBackupRegister(uint32_t reg_id, uint32_t value);
@@ -24,7 +23,7 @@ void reboot_reason_set(RebootReason *reason) {
   if (retained_read(REBOOT_REASON_REGISTER_1)) {
     // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
     // != 0)
-    if (!mcu_state_is_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
+    if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
       PBL_LOG_WRN("Reboot reason is already set");
     }
     return;
@@ -39,7 +38,7 @@ void reboot_reason_set(RebootReason *reason) {
   if (retained_read(REBOOT_REASON_REGISTER_1)) {
     // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
     // != 0)
-    if (!mcu_state_is_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
+    if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
       PBL_LOG_WRN("Reboot reason is already set");
     }
     return;
@@ -55,7 +54,7 @@ void reboot_reason_set(RebootReason *reason) {
   if (RTC_ReadBackupRegister(REBOOT_REASON_REGISTER_1)) {
     // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
     // != 0)
-    if (!mcu_state_is_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
+    if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
       PBL_LOG_WRN("Reboot reason is already set");
     }
     return;

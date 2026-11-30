@@ -6,7 +6,6 @@ pbl_library_sources(
   debug.c
   fault.c
   fpu.c
-  interrupts.c
   irq.c
   reset.c
   vector_table.c
