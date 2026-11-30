@@ -9,9 +9,9 @@
 #include <pbl/drivers/rtc/sf32lb.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/services/time.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
+#include <pbl/util/time.h>
 
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_rtc.h>
