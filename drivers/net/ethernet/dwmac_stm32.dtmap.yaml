@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-dwmac
+config: ETH_DWMAC_STM32
+class: eth
+define: PBL_ETH_DWMAC_STM32_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: stmmaceth
+  - clock: mac-clk-tx
+  - clock: mac-clk-rx
+  - reg: 0
+    of: st,syscon
+  - prop: st,syscon
+    index: 1
+  - clock: 0
+    of: st,syscon
+  - string: phy-mode
+    values:
+      mii: DWMAC_MII
+      rmii: DWMAC_RMII
+  - prop: snps,pbl
+    default: 8
+  - flag: snps,no-pbl-x8
+  - phandle: phy-handle
+    as: net_phy
+  - pinctrl: default
+    optional: true

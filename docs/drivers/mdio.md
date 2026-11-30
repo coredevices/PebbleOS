@@ -12,3 +12,8 @@ part of the Ethernet controller, as a child node of it.
 | Kconfig | `CONFIG_MDIO`, selected by the drivers of the PHYs on a bus |
 | API | {apidoc}`API reference <drivers_mdio>` |
 
+## Drivers
+
+| Driver | Compatible | Kconfig |
+| --- | --- | --- |
+| DesignWare Ethernet QoS MDIO | `snps,dwmac-mdio` | `CONFIG_ETH_DWMAC` |

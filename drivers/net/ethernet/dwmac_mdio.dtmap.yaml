@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: snps,dwmac-mdio
+config: ETH_DWMAC
+class: mdio
+define: PBL_MDIO_DWMAC_DEFINE
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - clock: stmmaceth
+    up: true
+  - pinctrl: default
+    up: true
+    optional: true

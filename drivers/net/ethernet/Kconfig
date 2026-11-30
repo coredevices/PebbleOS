@@ -10,6 +10,8 @@ menuconfig ETHERNET
 
 if ETHERNET
 
+rsource "Kconfig.dwmac"
+
 module = DRIVER_ETHERNET
 module-str = Ethernet
 source "subsys/logging/Kconfig.template.log_level"
