@@ -11,6 +11,7 @@ backlight.md
 can.md
 charger.md
 display.md
+ethernet.md
 flash.md
 gpu.md
 led.md

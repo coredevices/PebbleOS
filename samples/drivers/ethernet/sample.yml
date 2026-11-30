@@ -1,0 +1,9 @@
+description: Ethernet link, then broadcast frames sent and the frames received, plugged into a network or a host
+expect:
+  - 'ethernet: address [0-9a-f:]{17}'
+  - 'ethernet: link up'
+  - 'ethernet: sent 5 frames'
+  - 'ethernet: received \d+ frames, \d+ bytes, in 10 s'
+  - 'Sample done'
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]
