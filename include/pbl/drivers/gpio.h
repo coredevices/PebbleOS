@@ -95,6 +95,8 @@ struct pbl_gpio_port_ops {
   int (*get)(const struct pbl_gpio_port *port, uint8_t pin);
   /** Drive a pin. Returns 0 or a negative errno. */
   int (*set)(const struct pbl_gpio_port *port, uint8_t pin, bool level);
+  /** Whether the calls may block, as for a port behind a bus: not from interrupts then. */
+  bool can_sleep;
 };
 
 /** @brief A GPIO controller. */
@@ -168,6 +170,16 @@ struct pbl_gpio {
  */
 static inline bool pbl_gpio_is_connected(const struct pbl_gpio *gpio) {
   return gpio->port != nullptr;
+}
+
+/**
+ * @brief Check whether the calls on a GPIO may block, so must not be made from interrupts.
+ *
+ * @param gpio GPIO.
+ * @return True for a port behind a bus.
+ */
+static inline bool pbl_gpio_can_sleep(const struct pbl_gpio *gpio) {
+  return gpio->port->ops->can_sleep;
 }
 
 /**

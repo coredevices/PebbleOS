@@ -5,5 +5,6 @@ config GPIO_NPM1300
     bool "Nordic nPM1300 GPIO"
     default y
     depends on MFD_NPM1300
+    select GPIO_CAN_SLEEP
     help
       Support for the GPIOs of the Nordic nPM1300 PMIC.
