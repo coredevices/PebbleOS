@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MDIO
+    bool
+    help
+      MDIO bus class (pbl/drivers/net/mdio.h), selected by the drivers of the
+      Ethernet PHYs on an MDIO bus.
