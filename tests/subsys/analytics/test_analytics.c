@@ -4,23 +4,10 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/analytics/backend.h>
 #include <pbl/kernel/heap.h>
-#include <pbl/services/time.h>
 
 #include <clar.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <system/reboot_reason.h>
-#include <system/version.h>
-
-const FirmwareMetadata TINTIN_METADATA = {};
-
-RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
-  return RebootReasonCode_Unknown;
-}
-
-uint32_t time_get_uptime_seconds(void) {
-  return 0;
-}
 
 size_t pbl_heap_min_headroom(const struct pbl_heap *heap) {
   return 0;

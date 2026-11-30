@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/assert.h>
@@ -49,6 +50,11 @@ const FirmwareMetadata TINTIN_METADATA PBL_SECTION(".pbl_fw_version") = {
 
   .metadata_version = FW_METADATA_CURRENT_STRUCT_VERSION,
 };
+
+static void prv_collect_version(void) {
+  PBL_ANALYTICS_SET_STRING(fw_version, TINTIN_METADATA.version_tag);
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_version);
 
 bool version_copy_running_fw_metadata(FirmwareMetadata *out_metadata) {
   if (out_metadata == nullptr) {
