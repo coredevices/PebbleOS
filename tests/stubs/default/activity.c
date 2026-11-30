@@ -40,6 +40,10 @@ ActivityInsightsStyle PBL_WEAK activity_prefs_get_insights_style(void) {
   return ActivityInsightsStyle_Standard;
 }
 
+uint16_t PBL_WEAK activity_prefs_get_activity_summary_minute(void) {
+  return ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+}
+
 ActivitySleepAlgorithm PBL_WEAK activity_prefs_get_sleep_algorithm(void) {
   return ActivitySleepAlgorithm_VanHees;
 }

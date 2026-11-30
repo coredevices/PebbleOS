@@ -198,6 +198,8 @@ typedef struct PBL_PACKED ActivitySpO2Settings {
 #define ACTIVITY_DEFAULT_GENDER ActivityGenderFemale
 /** @brief Default user age, in years. */
 #define ACTIVITY_DEFAULT_AGE_YEARS 30
+/** @brief Default local minute of day for the daily activity summary (20:30). */
+#define ACTIVITY_DEFAULT_SUMMARY_MINUTE ((20 * PBL_MIN_PER_HOUR) + 30)
 
 /** @brief Initializer for the default @ref ActivitySettings. */
 #define ACTIVITY_DEFAULT_PREFERENCES           \
@@ -715,6 +717,21 @@ void activity_prefs_set_insights_style(ActivityInsightsStyle style);
  * @return Style; @ref ActivityInsightsStyle_Standard if the stored value is unknown.
  */
 ActivityInsightsStyle activity_prefs_get_insights_style(void);
+
+/**
+ * @brief Set the local minute of day at which the daily activity summary triggers.
+ *
+ * @param minute Minute of the day, in [0, @ref PBL_MIN_PER_DAY). Out-of-range values are ignored.
+ */
+void activity_prefs_set_activity_summary_minute(uint16_t minute);
+
+/**
+ * @brief Get the local minute of day at which the daily activity summary triggers.
+ *
+ * @return Minute of the day, in [0, @ref PBL_MIN_PER_DAY); @ref ACTIVITY_DEFAULT_SUMMARY_MINUTE
+ * if the stored value is invalid.
+ */
+uint16_t activity_prefs_get_activity_summary_minute(void);
 
 /**
  * @brief Check whether sleep insights are enabled.

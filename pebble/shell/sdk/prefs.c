@@ -212,6 +212,13 @@ ActivityInsightsStyle activity_prefs_get_insights_style(void) {
 void activity_prefs_set_insights_style(ActivityInsightsStyle style) {
 }
 
+uint16_t activity_prefs_get_activity_summary_minute(void) {
+  return ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+}
+
+void activity_prefs_set_activity_summary_minute(uint16_t minute) {
+}
+
 uint8_t activity_prefs_get_health_app_opened_version(void) {
   return 0;
 }
