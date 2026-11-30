@@ -121,6 +121,7 @@ static const char *s_syncable_settings[] = {
   "activityHealthAppOpened",
   "activityWorkoutAppOpened",
   "activityInsightsStyle",
+  "activitySummaryMinute",
   "alarmsAppOpened",
   "hrmPreferences",
   "heartRatePreferences",

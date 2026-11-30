@@ -202,3 +202,48 @@ void test_prefs_db__insights_style_from_phone(void) {
   prv_insert_from_phone("activityInsightsStyle", &unknown, sizeof(unknown));
   cl_assert_equal_i(activity_prefs_get_insights_style(), ActivityInsightsStyle_Standard);
 }
+
+void test_prefs_db__activity_summary_minute_from_phone(void) {
+  cl_assert_equal_i(activity_prefs_get_activity_summary_minute(), ACTIVITY_DEFAULT_SUMMARY_MINUTE);
+
+  const uint16_t valid_minutes[] = {
+    (22 * PBL_MIN_PER_HOUR) + 30,
+    0,
+    PBL_MIN_PER_DAY - 1,
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(valid_minutes); i++) {
+    prv_insert_from_phone("activitySummaryMinute", &valid_minutes[i], sizeof(valid_minutes[i]));
+    cl_assert_equal_i(activity_prefs_get_activity_summary_minute(), valid_minutes[i]);
+  }
+
+  // Out-of-range values fall back to the default, also in the backing store
+  const uint16_t invalid_minutes[] = {
+    PBL_MIN_PER_DAY,
+    UINT16_MAX,
+  };
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(invalid_minutes); i++) {
+    const uint16_t custom = 21 * PBL_MIN_PER_HOUR;
+    prv_insert_from_phone("activitySummaryMinute", &custom, sizeof(custom));
+    prv_insert_from_phone("activitySummaryMinute", &invalid_minutes[i], sizeof(invalid_minutes[i]));
+    cl_assert_equal_i(activity_prefs_get_activity_summary_minute(),
+                      ACTIVITY_DEFAULT_SUMMARY_MINUTE);
+
+    uint16_t stored = 0;
+    cl_assert_equal_i(
+        prefs_db_read((uint8_t *)"activitySummaryMinute", strlen("activitySummaryMinute"),
+                      (uint8_t *)&stored, sizeof(stored)),
+        0);
+    cl_assert_equal_i(stored, ACTIVITY_DEFAULT_SUMMARY_MINUTE);
+  }
+
+  // Direct setter updates the pref and ignores out-of-range values
+  activity_prefs_set_activity_summary_minute(23 * PBL_MIN_PER_HOUR);
+  cl_assert_equal_i(activity_prefs_get_activity_summary_minute(), 23 * PBL_MIN_PER_HOUR);
+  activity_prefs_set_activity_summary_minute(PBL_MIN_PER_DAY);
+  cl_assert_equal_i(activity_prefs_get_activity_summary_minute(), 23 * PBL_MIN_PER_HOUR);
+
+  // Wrong value length is rejected
+  const uint8_t wrong_len = 0;
+  cl_assert(prefs_db_insert((uint8_t *)"activitySummaryMinute", strlen("activitySummaryMinute"),
+                            &wrong_len, sizeof(wrong_len)) < 0);
+}

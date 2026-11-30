@@ -298,6 +298,9 @@ static uint8_t s_activity_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
 #define PREF_KEY_ACTIVITY_INSIGHTS_STYLE "activityInsightsStyle"
 static uint8_t s_activity_insights_style = ActivityInsightsStyle_Standard;
 
+#define PREF_KEY_ACTIVITY_SUMMARY_MINUTE "activitySummaryMinute"
+static uint16_t s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+
 #define PREF_KEY_ALARMS_APP_OPENED "alarmsAppOpened"
 static uint8_t s_alarms_app_opened = 0;
 
@@ -833,6 +836,12 @@ static bool prv_set_s_activity_sleep_algorithm(uint8_t *algorithm) {
 static bool prv_set_s_activity_insights_style(uint8_t *style) {
   s_activity_insights_style = *style;
   return true;
+}
+
+static bool prv_set_s_activity_summary_minute(uint16_t *minute) {
+  const bool valid = *minute < PBL_MIN_PER_DAY;
+  s_activity_summary_minute = valid ? *minute : ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+  return valid;
 }
 
 static bool prv_set_s_alarms_app_opened(uint8_t *version) {
@@ -2224,6 +2233,19 @@ void activity_prefs_set_insights_style(ActivityInsightsStyle style) {
   if ((style < ActivityInsightsStyleCount) && (s_activity_insights_style != (uint8_t)style)) {
     uint8_t value = style;
     prv_pref_set(PREF_KEY_ACTIVITY_INSIGHTS_STYLE, &value, sizeof(value));
+  }
+}
+
+uint16_t activity_prefs_get_activity_summary_minute(void) {
+  if (s_activity_summary_minute >= PBL_MIN_PER_DAY) {
+    return ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+  }
+  return s_activity_summary_minute;
+}
+
+void activity_prefs_set_activity_summary_minute(uint16_t minute) {
+  if ((minute < PBL_MIN_PER_DAY) && (s_activity_summary_minute != minute)) {
+    prv_pref_set(PREF_KEY_ACTIVITY_SUMMARY_MINUTE, &minute, sizeof(minute));
   }
 }
 
