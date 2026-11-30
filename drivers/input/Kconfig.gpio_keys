@@ -7,5 +7,6 @@ config INPUT_GPIO_KEYS
     depends on DT_HAS_GPIO_KEYS_ENABLED
     depends on INPUT
     select GPIO
+    select KERNEL_SYS_WORKQ if GPIO_CAN_SLEEP
     help
       Keys on GPIOs with interrupts, debounced in software.
