@@ -8,6 +8,7 @@
 #include <pbl/device.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/timer.h>
+#include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
 
 /**
@@ -49,6 +50,10 @@ struct pbl_gpio_keys_key {
 struct pbl_gpio_keys_key_state {
   const struct pbl_gpio_keys_key *key;
   struct pbl_timer timer;
+#ifdef CONFIG_GPIO_CAN_SLEEP
+  // Debounces a key on a port that can sleep, instead of the timer
+  struct pbl_delayed_work dwork;
+#endif
   bool pressed;
 };
 /** @endcond */
