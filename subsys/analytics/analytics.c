@@ -8,12 +8,9 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/syscall.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/time.h>
 #include <pbl/util/size.h>
-
-#include <system/reboot_reason.h>
-#include <system/version.h>
 
 #define HEARTBEAT_PERIOD_SEC     3600
 #define ANALYTICS_STRING_MAX_LEN 64
@@ -59,18 +56,7 @@ static void prv_collect_kernel_heap_stats(void) {
 }
 
 static void prv_heartbeat_sys_work_cb(void *data) {
-  static bool s_reboot_reason_counted = false;
-
-  PBL_ANALYTICS_SET_STRING(fw_version, TINTIN_METADATA.version_tag);
-  PBL_ANALYTICS_SET_UNSIGNED(last_reboot_reason, reboot_reason_get_last_reboot_reason());
-  PBL_ANALYTICS_SET_UNSIGNED(uptime_s, time_get_uptime_seconds());
-
-  if (!s_reboot_reason_counted) {
-    s_reboot_reason_counted = true;
-    if (reboot_reason_get_last_reboot_reason() >= RebootReasonCode_Watchdog) {
-      PBL_ANALYTICS_ADD(unexpected_reboot_count, 1);
-    }
-  }
+  PBL_ANALYTICS_SET_UNSIGNED(uptime_s, (uint32_t)(pbl_uptime_ms() / 1000U));
 
   prv_collect_kernel_heap_stats();
 

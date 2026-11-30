@@ -3,6 +3,7 @@
 
 #include "debug.h"
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/coredump/coredump.h>
 #include <pbl/logging/logging.h>
 
@@ -14,6 +15,20 @@ static RebootReasonCode s_last_reboot_reason_code = RebootReasonCode_Unknown;
 RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
   return s_last_reboot_reason_code;
 }
+
+static void prv_collect_reboot_reason(void) {
+  static bool s_counted;
+
+  PBL_ANALYTICS_SET_UNSIGNED(last_reboot_reason, s_last_reboot_reason_code);
+
+  if (!s_counted) {
+    s_counted = true;
+    if (s_last_reboot_reason_code >= RebootReasonCode_Watchdog) {
+      PBL_ANALYTICS_ADD(unexpected_reboot_count, 1);
+    }
+  }
+}
+PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_reboot_reason);
 
 void debug_reboot_reason_print(struct pbl_mcu_reboot_reason mcu_reboot_reason) {
   RebootReason reason;
