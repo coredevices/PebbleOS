@@ -423,9 +423,10 @@ void workout_service_frontend_closed(void) {
       // Still some time left. Set a subscription with an expiration
       s_workout_data.hrm_session =
           sys_hrm_manager_app_subscribe(app_get_app_id(), 1, hr_time_left, HRMFeature_BPM);
-    } else {
+    } else if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
       // No time left. Kill the subscription
       sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
+      s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
     }
 #endif // CONFIG_HRM
 
@@ -481,6 +482,13 @@ bool workout_service_start_workout(ActivitySessionType type) {
     activity_algorithm_enable_activity_tracking(false /* disable */);
 
 #ifdef CONFIG_HRM
+    // Ensure an unbounded 1-second subscription: a previous workout in the same app session may
+    // have set a recovery expiration or already expired/unsubscribed.
+    if (s_workout_data.hrm_session == HRM_INVALID_SESSION_REF ||
+        !sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1, 0)) {
+      s_workout_data.hrm_session =
+          sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
+    }
     // Switch the HR algorithm to a motion-tuned model for this workout type. Auto activity tracking
     // is disabled above, so there's no competing scene source while the workout runs.
     hrm_manager_set_activity_scene(prv_scene_for_workout_type(type));
@@ -581,11 +589,20 @@ bool workout_service_stop_workout(void) {
     activity_algorithm_enable_activity_tracking(true /* enable */);
 
 #ifdef CONFIG_HRM
-    // The workout app holds an unbounded 1-second HR subscription while open. Now that the workout
-    // has ended, start the post-workout recovery countdown immediately so HR sampling drops back to
-    // the user's preferred rate within a bounded window, regardless of when the app actually exits.
-    sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1,
-                                        WORKOUT_ENDED_HR_SUBSCRIPTION_TS_EXPIRE);
+    if (s_workout_data.hrm_session != HRM_INVALID_SESSION_REF) {
+      if (save_session &&
+          activity_prefs_get_hrm_measurement_interval() != HRMonitoringInterval_Disabled) {
+        // The workout app holds an unbounded 1-second HR subscription while open. Now that the
+        // workout has ended, start the post-workout recovery countdown immediately so HR sampling
+        // drops back to the user's preferred rate within a bounded window, regardless of when the
+        // app actually exits.
+        sys_hrm_manager_set_update_interval(s_workout_data.hrm_session, 1,
+                                            WORKOUT_ENDED_HR_SUBSCRIPTION_TS_EXPIRE);
+      } else {
+        sys_hrm_manager_unsubscribe(s_workout_data.hrm_session);
+        s_workout_data.hrm_session = HRM_INVALID_SESSION_REF;
+      }
+    }
     // Back to the general-purpose HR model now that the workout is over.
     hrm_manager_set_activity_scene(HRMActivityScene_Default);
 #endif // CONFIG_HRM
