@@ -15,5 +15,6 @@ aec.md
 fuel_gauge/index.md
 kraepelin.md
 pdm.md
+plc.md
 vanhees.md
 ```

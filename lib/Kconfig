@@ -25,6 +25,11 @@ config PDM
       Decimation of the stream of PDM microphones to PCM, for the audio
       interfaces that capture it raw.
 
+config PLC
+    bool "Packet loss concealment"
+    help
+      Makes up the speech of the packets a stream loses on its way.
+
 config VANHEES
     bool "van Hees"
     help
