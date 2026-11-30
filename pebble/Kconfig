@@ -177,6 +177,7 @@ config MFG
 
 rsource "apps/Kconfig"
 rsource "kernel/Kconfig"
+rsource "samsa/Kconfig"
 rsource "services/Kconfig"
 
 config BOOTLOADER_DFU

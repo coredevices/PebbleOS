@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(thunks ${PROJECT_BINARY_DIR}/subsys/samsa/samsa_thunks.auto.c)
+set(thunks ${PROJECT_BINARY_DIR}/pebble/samsa/samsa_thunks.auto.c)
 add_custom_command(
   OUTPUT ${thunks}
   COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/samsa/generate_thunks.py
