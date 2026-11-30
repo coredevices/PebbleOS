@@ -164,7 +164,8 @@ static void prv_update_state(const struct pbl_can_ipms_canfd *c, uint32_t cr, ui
   struct pbl_can_ipms_canfd_state *state = c->state;
   enum pbl_can_bus_state bus_state = prv_bus_state(cr, ir);
 
-  // Reset clears the bus off flag and the error counters: still bus off until leaving it
+  // Bus off holds the core in reset, where it counts the recovery sequences, then clears the bus
+  // off flag and the error counters: still bus off until leaving it
   if (state->bus_state == PBL_CAN_STATE_BUS_OFF && (cr & CANFD_CR_RESET) != 0U) {
     return;
   }
@@ -175,7 +176,7 @@ static void prv_update_state(const struct pbl_can_ipms_canfd *c, uint32_t cr, ui
 
   state->bus_state = bus_state;
 
-  // Bus off puts the core in reset, dropping the frame; leaving it starts the recovery
+  // Bus off drops the frame; out of reset, the core rejoins once its recovery is done
   if (bus_state == PBL_CAN_STATE_BUS_OFF) {
     prv_tx_complete(c, -ENETDOWN);
     if (!state->manual_recovery) {
@@ -484,8 +485,12 @@ static void prv_abort(const struct pbl_can *can) {
   }
 }
 
+// The recovery may be done already, without a bus off change left to report it
 static int prv_recover(const struct pbl_can *can) {
-  prv_leave_reset(prv_canfd(can));
+  const struct pbl_can_ipms_canfd *c = prv_canfd(can);
+
+  prv_leave_reset(c);
+  prv_update_state(c, prv_read(c, CANFD_CR), prv_read(c, CANFD_IR));
 
   return 0;
 }
