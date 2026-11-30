@@ -248,7 +248,7 @@
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "TranscriptionDialog",
-        "size_3x_padding": 40,
+        "size_3x_padding": 56,
         "size_3x": 1368,
         "dependencies": ["ExpandableDialog"],
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
