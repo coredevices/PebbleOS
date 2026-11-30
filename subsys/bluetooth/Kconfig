@@ -65,6 +65,7 @@ config BT_SHELL
 
 rsource "adv/Kconfig"
 rsource "clients/Kconfig"
+rsource "link/Kconfig"
 rsource "services/Kconfig"
 rsource "prf_store/Kconfig"
 

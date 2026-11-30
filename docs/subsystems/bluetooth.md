@@ -254,6 +254,17 @@ then at 1022.5 ms. The second one is behind
 only advertises to be discovered. A new phone, or the bonded one after it
 deleted its side of the bond, can then always find it.
 
+## Bluetooth Classic
+
+These modules work over Bluetooth Classic, on a controller that has it. They
+do not need `CONFIG_BT`, only NimBLE with its Classic host.
+
+```{toctree}
+:maxdepth: 1
+
+bluetooth/link.md
+```
+
 ## Modules
 
 The {apidoc}`API reference <bluetooth>` documents every Bluetooth module.

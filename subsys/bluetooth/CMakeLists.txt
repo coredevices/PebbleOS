@@ -4,6 +4,7 @@
 pbl_add_subdirectory_ifdef(CONFIG_BT_ADV adv)
 pbl_add_subdirectory_ifdef(CONFIG_BT_GATT_CLIENT clients)
 pbl_add_subdirectory_ifdef(CONFIG_BT_GATT_SERVER services)
+pbl_add_subdirectory_ifdef(CONFIG_BT_LINK link)
 pbl_add_subdirectory_ifdef(CONFIG_BT_SHELL shell)
 pbl_add_subdirectory_ifdef(CONFIG_BT_PRF_STORE prf_store)
 
