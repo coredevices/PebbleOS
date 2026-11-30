@@ -96,6 +96,12 @@ extern const struct pbl_clk_controller pbl_clk_stm32h7;
 #define STM32H7_CLK_DMA1_CK 65
 /** DMA2 clock. */
 #define STM32H7_CLK_DMA2_CK 64
+/** Ethernet MAC receive clock. */
+#define STM32H7_CLK_ETH1RX_CK 60
+/** Ethernet MAC transmit clock. */
+#define STM32H7_CLK_ETH1TX_CK 61
+/** Ethernet MAC bus clock, which also clocks MDIO. */
+#define STM32H7_CLK_ETH1MAC_CK 62
 /** ADC3 bus clock, which also clocks its conversions in synchronous mode. */
 #define STM32H7_CLK_ADC3_CK 128
 /** Hardware semaphore clock. */
