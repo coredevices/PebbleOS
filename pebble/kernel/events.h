@@ -7,6 +7,7 @@
 #include <time.h>
 
 #include <pbl/drivers/battery.h>
+#include <pbl/drivers/imu/units.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/pp/protocol.h>
@@ -14,7 +15,6 @@
 #include <pbl/services/blob_db/api.h>
 #include <pbl/services/bluetooth/bluetooth_ctl.h>
 #include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/imu/units.h>
 #include <pbl/services/music.h>
 #include <pbl/services/notifications/notifications.h>
 #include <pbl/services/put_bytes/put_bytes.h>

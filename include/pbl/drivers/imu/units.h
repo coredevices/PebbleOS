@@ -4,9 +4,9 @@
 #pragma once
 
 /**
- * @defgroup services_imu IMU
- * @ingroup services
- * @brief IMU definitions shared by the motion sensor services.
+ * @defgroup drivers_imu_units IMU units
+ * @ingroup drivers
+ * @brief Axes shared by the motion sensor drivers.
  * @{
  */
 
