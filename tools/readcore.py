@@ -6,7 +6,7 @@ Convert a Pebble core dump to an ELF file.
 Try with something like:
 
 $ ./readcore.py blahblah-coredump.bin blahblah-coredump.elf
-$ arm-none-eabi-gdb firmware_asterix_v4.9.9-core38.elf blahblah-coredump.elf
+$ <cross toolchain>-gdb firmware_asterix_v4.9.9-core38.elf blahblah-coredump.elf
 ...
 (gdb) i thre
 """

@@ -7,6 +7,7 @@ import os
 import string
 
 import sh
+from cross_compile import tool
 
 
 class ApplibType:
@@ -114,7 +115,7 @@ def generate_files(
 
 def _get_sizeof_type(elf_filename, typename):
     def _run_gdb(cmd):
-        running_cmd = sh.arm_none_eabi_gdb(elf_filename, batch=True, nx=True, ex=cmd)
+        running_cmd = sh.Command(tool("gdb"))(elf_filename, batch=True, nx=True, ex=cmd)
         result = str(running_cmd)
 
         # Strip escape sequences if present
@@ -164,7 +165,9 @@ def dump_sizes(json_filename, elf_filename):
         if not t.size_3x or calculated_size == t.size_3x:
             calculated_size_str = str(calculated_size)
         else:
-            calculated_size_str = f"{calculated_size:d} <{calculated_size - t.size_3x:d}>"
+            calculated_size_str = (
+                f"{calculated_size:d} <{calculated_size - t.size_3x:d}>"
+            )
 
         print(
             fmt_str

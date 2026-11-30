@@ -285,8 +285,8 @@ endfunction()
 function(_pebble_finalize)
   set(build ${CMAKE_BINARY_DIR})
   set(timestamp ${build}/pebble/timestamp)
-  # inject_metadata runs the binutils by name.
-  get_filename_component(toolchain_bin ${CMAKE_C_COMPILER} DIRECTORY)
+  # inject_metadata runs the binutils of the toolchain the compiler is from.
+  string(REGEX REPLACE "gcc$" "" cross_compile ${CMAKE_C_COMPILER})
 
   if(PEBBLE_PROJECT_TYPE STREQUAL "package")
     if(NOT TARGET package)
@@ -364,7 +364,7 @@ function(_pebble_finalize)
                 --elf $<TARGET_FILE:${kind}_${p}> --output ${bin}
                 --timestamp ${timestamp} ${has_js} ${has_worker} ${extra}
                 --objcopy ${CMAKE_OBJCOPY}
-                --toolchain-bin ${toolchain_bin}
+                --cross-compile ${cross_compile}
         DEPENDS ${kind}_${p} ${resources} ${_PEBBLE_TOOL}
         COMMENT "Generating ${p} ${kind} binary"
         VERBATIM

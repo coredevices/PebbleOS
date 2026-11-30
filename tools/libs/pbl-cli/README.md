@@ -49,7 +49,7 @@ class Size(PblCommand):
 
     def do_run(self, args, unknown):
         build = self.build_dir()
-        return self.run_cmd(["arm-none-eabi-size", build.elf])
+        return self.run_cmd([build.cache["CMAKE_SIZE"], build.elf])
 ```
 
 `self.build_dir()` returns the configured build (and fails with a useful
