@@ -3,9 +3,15 @@
 
 #include "kernel.h"
 
+#include <errno.h>
+#include <inttypes.h>
 #include <limits.h>
+#include <string.h>
 
 #include <pbl/kernel/idle.h>
+#ifdef CONFIG_SHELL
+#include <pbl/shell/shell.h>
+#endif
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -226,3 +232,78 @@ uint64_t pbl_idle_residency_us(pbl_idle_state_id_t state) {
 
   return us;
 }
+
+#ifdef CONFIG_SHELL
+static bool s_shell_blocks[PBL_IDLE_STATES_MAX];
+
+static int prv_state_find(const struct pbl_shell *sh, const char *name) {
+  for (size_t i = 0; i < pbl_soc_num_idle_states; i++) {
+    if (strcmp(pbl_soc_idle_states[i].name, name) == 0) {
+      return (int)i;
+    }
+  }
+
+  pbl_shell_error(sh, "unknown idle state '%s'", name);
+  return -EINVAL;
+}
+
+static int prv_cmd_states(const struct pbl_shell *sh, size_t argc, char **argv) {
+  for (size_t i = 0; i < pbl_soc_num_idle_states; i++) {
+    pbl_shell_print(sh, "%-10s blocks %3u %10" PRIu32 " ms", pbl_soc_idle_states[i].name,
+                    (unsigned int)s_blocks[i], (uint32_t)(pbl_idle_residency_us(i) / 1000U));
+  }
+  pbl_shell_print(sh, "idle %s", s_disabled ? "off" : "on");
+  return 0;
+}
+
+static int prv_cmd_block(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int state = prv_state_find(sh, argv[1]);
+
+  if (state < 0) {
+    return state;
+  }
+
+  if (!s_shell_blocks[state]) {
+    pbl_idle_state_block(state);
+    s_shell_blocks[state] = true;
+  }
+  return 0;
+}
+
+static int prv_cmd_release(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int state = prv_state_find(sh, argv[1]);
+
+  if (state < 0) {
+    return state;
+  }
+
+  if (s_shell_blocks[state]) {
+    pbl_idle_state_release(state);
+    s_shell_blocks[state] = false;
+  }
+  return 0;
+}
+
+static int prv_cmd_on(const struct pbl_shell *sh, size_t argc, char **argv) {
+  pbl_idle_set_enabled(true);
+  return 0;
+}
+
+static int prv_cmd_off(const struct pbl_shell *sh, size_t argc, char **argv) {
+  pbl_idle_set_enabled(false);
+  return 0;
+}
+
+static const struct pbl_shell_cmd sub_idle[] = {
+  PBL_SHELL_CMD_ARG(block, nullptr, "Keep the CPU out of a state and deeper ones <state>",
+                    prv_cmd_block, 2, 0),
+  PBL_SHELL_CMD_ARG(off, nullptr, "Keep the CPU out of idle", prv_cmd_off, 1, 0),
+  PBL_SHELL_CMD_ARG(on, nullptr, "Let the CPU idle again", prv_cmd_on, 1, 0),
+  PBL_SHELL_CMD_ARG(release, nullptr, "Release a block taken with block <state>", prv_cmd_release,
+                    2, 0),
+  PBL_SHELL_CMD_ARG(states, nullptr, "Show the idle states", prv_cmd_states, 1, 0),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+PBL_SHELL_CMD_REGISTER(idle, sub_idle, "CPU idle states", nullptr);
+#endif
