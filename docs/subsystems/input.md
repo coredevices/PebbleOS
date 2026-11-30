@@ -77,8 +77,8 @@ Injected input goes through the same path as the hardware:
 
 - `input report <key|abs|ges> <code> <value> [sync]` reports any event, and
   `input dump on` logs every event (`CONFIG_INPUT_SHELL`).
-- `button raw <btn> <0|1>` reports a button transition.
-- `button click` / `hold` / `multi` and the remote input endpoint
+- `pebble button raw <btn> <0|1>` reports a button transition.
+- `pebble button click` / `hold` / `multi` and the remote input endpoint
   (`pebble/kernel/remote_input.c`) report their button presses.
 
 Injected touch gestures (`touch_handle_injected_update()`) still go straight

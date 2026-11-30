@@ -50,7 +50,7 @@ APP_START_S = 10.0
 
 
 def _active_app(prompt):
-    for line in prompt("app active"):
+    for line in prompt("pebble app active"):
         if m := re.match(r"app name: (.*)", line):
             return m.group(1)
     return None

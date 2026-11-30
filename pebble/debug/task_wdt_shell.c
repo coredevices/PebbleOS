@@ -57,6 +57,6 @@ static const struct pbl_shell_cmd sub_wdt[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(wdt, sub_wdt, "Task watchdog", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, wdt, sub_wdt, "Task watchdog", nullptr, 0, 0);
 
 #endif

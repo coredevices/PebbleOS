@@ -72,5 +72,5 @@ virtual time; see {doc}`../development/tests/unit` for how to run it.
 
 The QEMU boards carry a real hardware watchdog (the CMSDK APB watchdog,
 driven by `drivers/watchdog/qemu.c`), so both paths can be tried in
-the emulator: `wdt stall main` ends in a core dump, and `wdt stall irq`
+the emulator: `pebble wdt stall main` ends in a core dump, and `pebble wdt stall irq`
 ends in a hardware reset that the next boot reports as a watchdog reset.

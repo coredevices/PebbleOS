@@ -243,5 +243,5 @@ struct pbl_delayed_work *battery_monitor_get_standby_timer(void) {
 #include <pbl/shell/shell.h>
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_battery);
-PBL_SHELL_CMD_REGISTER(battery, sub_battery, "Battery", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, battery, sub_battery, "Battery", nullptr, 0, 0);
 #endif

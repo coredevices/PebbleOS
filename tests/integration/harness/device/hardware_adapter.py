@@ -82,7 +82,7 @@ class HardwareAdapter(DeviceAdapter):
 
     def _is_plugged(self):
         try:
-            lines = self.prompt("battery status")
+            lines = self.prompt("pebble battery status")
         except (PromptError, Unsupported):
             return False
         return any(line.strip() == "plugged: YES" for line in lines)

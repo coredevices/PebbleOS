@@ -59,7 +59,7 @@ read. ARMv8-M cannot let only privileged code write to a region, so all writes
 go through `PBL_KERNEL_READONLY_DATA_SET()` or `pbl_mpu_user_ro_write()`, which lift
 the region around the copy with interrupts masked.
 
-`sys mpu` prints the programmed regions, as does a memory fault.
+`pebble sys mpu` prints the programmed regions, as does a memory fault.
 
 ## Non-cacheable memory
 
@@ -86,7 +86,7 @@ nothing specially, and neither the section nor its MPU slot exists.
 provides. A `struct pbl_heap` can be locked, can report double frees and
 corruption to a handler instead of asserting, and, with
 `CONFIG_MALLOC_INSTRUMENTATION`, records the caller of every block so
-`sys heap` and `pbl heapstats` can attribute it.
+`pebble sys heap` and `pbl heapstats` can attribute it.
 
 The kernel owns one heap, between `_heap_start` and `_heap_end`.
 `pbl/kernel/malloc.h` allocates from it: `pbl_malloc()`, `pbl_zalloc()`,

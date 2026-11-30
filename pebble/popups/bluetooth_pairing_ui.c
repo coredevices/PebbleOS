@@ -736,5 +736,6 @@ static int prv_cmd_pairing(const struct pbl_shell *sh, size_t argc, char **argv)
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_bt, pairing, nullptr, "Show the pairing prompt", prv_cmd_pairing, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, pairing, nullptr, "Show the pairing prompt", prv_cmd_pairing, 0,
+                     0);
 #endif

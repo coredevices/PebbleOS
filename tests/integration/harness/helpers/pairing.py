@@ -53,7 +53,7 @@ class WatchPairing:
             if m := _FIELD.match(line.strip()):
                 fields[m.group(1).lower()] = m.group(2)
         if "state" not in fields:
-            raise PromptError(f"bt pairing: {response}")
+            raise PromptError(f"pebble bt pairing: {response}")
         if fields["state"] == "none":
             return None
         return Prompt(fields["state"], fields.get("device"), fields.get("code"))
@@ -123,7 +123,7 @@ class WatchPairing:
             time.sleep(POLL_S)
 
     def address(self):
-        """The watch's address, as ``bt mac`` prints it."""
+        """The watch's address, as ``pebble bt mac`` prints it."""
         response = self.dut.prompt(self.dut.command("bt_mac"))
         (octets,) = (m.group(1) for line in response if (m := _MAC.match(line.strip())))
         return ":".join(octets[i : i + 2] for i in range(0, 12, 2)).upper()

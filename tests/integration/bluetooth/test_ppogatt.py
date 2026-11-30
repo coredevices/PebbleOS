@@ -180,7 +180,7 @@ def test_dictation_with_late_acks(dut, prompt, watch, phones, ppogatt):
     session = voice.wait_session()
     voice.wait_frames(session, 1)
     time.sleep(DICTATION_S)
-    prompt("voice stop")
+    prompt("pebble voice stop")
     # The watch logs its drops before the stop it queues behind the frames.
     voice.wait_stopped(session)
     voice.send_result(session, ["hello"])

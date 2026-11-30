@@ -1519,5 +1519,5 @@ static int prv_cmd_alarm(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(alarm, nullptr, "Fire an alarm event", prv_cmd_alarm);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, alarm, nullptr, "Fire an alarm event", prv_cmd_alarm, 0, 0);
 #endif

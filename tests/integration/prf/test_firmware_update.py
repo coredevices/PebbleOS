@@ -13,7 +13,7 @@ BOOT_TIMEOUT_S = 120
 
 
 def _running(prompt):
-    return "\n".join(prompt("version")).split("Recovery FW:")[0]
+    return "\n".join(prompt("pebble version")).split("Recovery FW:")[0]
 
 
 @pytest.fixture

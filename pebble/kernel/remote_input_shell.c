@@ -94,7 +94,7 @@ static int prv_cmd_read(const struct pbl_shell *sh, size_t argc, char **argv) {
 }
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_button);
-PBL_SHELL_CMD_REGISTER(button, sub_button, "Buttons", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, button, sub_button, "Buttons", nullptr, 0, 0);
 
 PBL_SHELL_SUBCMD_ADD(sub_button, click, nullptr, "Click a button <btn>", prv_cmd_click, 2, 0);
 PBL_SHELL_SUBCMD_ADD(sub_button, hold, nullptr, "Press a button for a while <btn> <hold_ms>",

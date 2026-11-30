@@ -5,7 +5,7 @@ from harness.helpers.ui import Button
 
 
 def test_version(prompt, build):
-    response = "\n".join(prompt("version"))
+    response = "\n".join(prompt("pebble version"))
     assert "Running FW:" in response
     assert "tag:v" in response
 

@@ -25,7 +25,7 @@ def test_coredump_after_panic(dut):
     from libpebble2.services.getbytes import GetBytesService
 
     try:
-        dut.prompt("sys panic", timeout=2)
+        dut.prompt("pebble sys panic", timeout=2)
     except (WatchTimeout, LinkClosed):
         pass
     dut.disconnect()
@@ -62,7 +62,7 @@ def test_coredump_has_fault_registers(dut):
         pass
 
     try:
-        dut.prompt("sys fault", timeout=2)
+        dut.prompt("pebble sys fault", timeout=2)
     except (WatchTimeout, LinkClosed):
         pass
     dut.disconnect()
