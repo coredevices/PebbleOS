@@ -37,10 +37,9 @@ They run in no particular order, so a collector must not depend on another.
 
 ## Heartbeats
 
-The native backend, `subsys/analytics/native.c`, keeps the current values.
-Each heartbeat it writes them as one packed record to a data logging session,
-which sends it to the phone, and resets them for the next period. Running timers
-keep running across heartbeats.
+Analytics keeps the current values. Each heartbeat it writes them as one packed
+record to a data logging session, which sends it to the phone, and resets them
+for the next period. Running timers keep running across heartbeats.
 
 The record's layout follows `analytics.def`, and it carries the firmware's build
 ID. `tools/analytics_heartbeat_layout.py` extracts the layout from the
