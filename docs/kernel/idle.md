@@ -60,3 +60,6 @@ Interrupts that woke the CPU run once the tick is back.
 The time spent in each state is kept per state
 (`pbl_idle_residency_us()`); `sys cpustats` prints it and the analytics
 report it as `cpu_sleepN_pct`, N being the state index.
+
+The `idle` shell command lists the states with their blocks and residency,
+blocks or releases one (`idle block deepwfi`), and turns idle off and on.
