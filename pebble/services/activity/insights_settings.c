@@ -76,7 +76,7 @@ static PBL_MUTEX_DEFINE(s_insight_settings_mutex);
       .below_avg_threshold = -10,                                                  \
       .fail_threshold = -50,                                                       \
       .activity = {                                                                \
-        .trigger_minute = (20 * PBL_MIN_PER_HOUR) + 30,                            \
+        .trigger_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE,                         \
         .update_threshold_steps = 1000,                                            \
         .update_max_interval_seconds = 30 * PBL_SEC_PER_MIN,                       \
         .show_notification = true,                                                 \

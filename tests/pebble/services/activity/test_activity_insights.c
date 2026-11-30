@@ -73,8 +73,16 @@ typedef struct StaticData {
   int pins_added;
   int pins_removed;
   int notifs_shown;
+  time_t last_pin_timestamp;
+  time_t last_notif_timestamp;
 } StaticData;
 static StaticData s_data = {};
+
+static uint16_t s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+
+uint16_t activity_prefs_get_activity_summary_minute(void) {
+  return s_activity_summary_minute;
+}
 
 bool activity_prefs_activity_insights_are_enabled(void) {
   return true;
@@ -324,6 +332,7 @@ TimelineItem *timeline_item_create_with_attributes(time_t timestamp, uint16_t du
                                                    TimelineItemType type, LayoutId layout,
                                                    AttributeList *attr_list,
                                                    TimelineItemActionGroup *action_group) {
+  s_item.header.timestamp = timestamp;
   uuid_generate(&s_item.header.id);
 
   s_num_captured_metrics = 0;
@@ -364,6 +373,7 @@ void timeline_item_destroy(TimelineItem *item) {
 static Uuid s_last_timeline_id;
 bool timeline_add(TimelineItem *item) {
   s_last_timeline_id = item->header.id;
+  s_data.last_pin_timestamp = item->header.timestamp;
   s_data.pins_added++;
   return true;
 }
@@ -380,6 +390,7 @@ bool timeline_exists(Uuid *id) {
 // =========================================================================================
 // Notification stubs
 void notification_storage_store(TimelineItem *notification) {
+  s_data.last_notif_timestamp = notification->header.timestamp;
   s_data.notifs_shown++;
 }
 
@@ -404,6 +415,7 @@ void test_activity_insights__initialize(void) {
   s_health_app_opened_version = 0;
 
   s_data = (StaticData){};
+  s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1306,4 +1318,93 @@ void test_activity_insights__sleep_pin_duration_bands(void) {
   }
   cl_assert(strcmp(prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Standard),
                    prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Playful)) != 0);
+}
+
+// ---------------------------------------------------------------------------------------
+// Activity summary trigger time tests
+static time_t prv_init_activity_summary_test(void) {
+  prv_use_utc_timezone();
+  prv_set_step_history_avg();
+  activity_insights_init(pbl_realtime());
+  s_data.metric_history[ActivityMetricStepCount][0] = AVERAGE_STEPS;
+  return time_util_get_midnight_of(pbl_realtime());
+}
+
+static void prv_process_minute_at(time_t utc_sec) {
+  pbl_realtime_set(utc_sec);
+  activity_insights_process_minute_data(utc_sec);
+}
+
+void test_activity_insights__activity_summary_default_time(void) {
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN);
+
+  prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
+  cl_assert_equal_i(s_data.pins_added, 0);
+  cl_assert_equal_i(s_data.notifs_shown, 0);
+
+  prv_process_minute_at(trigger_utc);
+  cl_assert_equal_i(s_data.pins_added, 1);
+  cl_assert_equal_i(s_data.notifs_shown, 1);
+  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
+  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
+  const Uuid pin_id = s_last_timeline_id;
+
+  prv_process_minute_at(midnight + (21 * PBL_SEC_PER_HOUR));
+  cl_assert_equal_i(s_data.pins_added, 2);
+  cl_assert(uuid_equal(&pin_id, &s_last_timeline_id));
+  cl_assert_equal_i(s_data.notifs_shown, 1);
+}
+
+void test_activity_insights__activity_summary_custom_time(void) {
+  s_activity_summary_minute = (22 * PBL_MIN_PER_HOUR) + 30;
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
+
+  prv_process_minute_at(midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN));
+  cl_assert_equal_i(s_data.pins_added, 0);
+  cl_assert_equal_i(s_data.notifs_shown, 0);
+
+  prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
+  cl_assert_equal_i(s_data.pins_added, 0);
+  cl_assert_equal_i(s_data.notifs_shown, 0);
+
+  prv_process_minute_at(trigger_utc);
+  cl_assert_equal_i(s_data.pins_added, 1);
+  cl_assert_equal_i(s_data.notifs_shown, 1);
+  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
+  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
+  const Uuid pin_id = s_last_timeline_id;
+
+  prv_process_minute_at(midnight + (23 * PBL_SEC_PER_HOUR));
+  cl_assert_equal_i(s_data.pins_added, 2);
+  cl_assert(uuid_equal(&pin_id, &s_last_timeline_id));
+  cl_assert_equal_i(s_data.notifs_shown, 1);
+}
+
+void test_activity_insights__activity_summary_after_configured_time_no_notif(void) {
+  s_activity_summary_minute = 21 * PBL_MIN_PER_HOUR;
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t expected_pin_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
+
+  prv_process_minute_at(expected_pin_utc + (5 * PBL_SEC_PER_MIN));
+  cl_assert_equal_i(s_data.pins_added, 1);
+  cl_assert_equal_i(s_data.last_pin_timestamp, expected_pin_utc);
+  cl_assert_equal_i(s_data.notifs_shown, 0);
+}
+
+void test_activity_insights__activity_summary_late_night_boundary(void) {
+  s_activity_summary_minute = PBL_MIN_PER_DAY - 1;
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
+
+  prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
+  cl_assert_equal_i(s_data.pins_added, 0);
+  cl_assert_equal_i(s_data.notifs_shown, 0);
+
+  prv_process_minute_at(trigger_utc);
+  cl_assert_equal_i(s_data.pins_added, 1);
+  cl_assert_equal_i(s_data.notifs_shown, 1);
+  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
+  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
 }
