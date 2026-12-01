@@ -13,8 +13,7 @@
     {
       "type": "raw",
       "name": "NO_EVENTS_LARGE",
-      "file": "normal/snowy/images/Pebble_80x80_No_events.pdc",
-      "builtin": true
+      "file": "normal/snowy/images/Pebble_80x80_No_events.pdc"
     },
     {
       "type": "raw",
@@ -45,8 +44,7 @@
     {
       "type": "raw",
       "name": "GENERIC_CONFIRMATION_LARGE",
-      "file": "normal/snowy/images/animated_pdcs/Pebble_80x80_Generic_confirmation.pdc",
-      "builtin": true
+      "file": "normal/snowy/images/animated_pdcs/Pebble_80x80_Generic_confirmation.pdc"
     },
     {
       "type": "raw",
@@ -56,8 +54,7 @@
     {
       "type": "raw",
       "name": "RESULT_MUTE_LARGE",
-      "file": "normal/snowy/images/animated_pdcs/Pebble_80x80_Mute.pdc",
-      "builtin": true
+      "file": "normal/snowy/images/animated_pdcs/Pebble_80x80_Mute.pdc"
     },
     {
       "type": "raw",
