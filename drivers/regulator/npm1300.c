@@ -38,20 +38,21 @@ PBL_LOG_MODULE_DECLARE(driver_regulator, CONFIG_DRIVER_REGULATOR_LOG_LEVEL);
 #define NPM1300_VOUT_MIN_MV  1000U
 #define NPM1300_VOUT_STEP_MV 100U
 
-static const struct pbl_npm1300_regulator *prv_rail(const struct pbl_regulator *reg) {
-  return PBL_CONTAINER_OF(reg, const struct pbl_npm1300_regulator, reg);
+static const struct pbl_regulator_npm1300 *prv_rail(const struct pbl_regulator *reg) {
+  return PBL_CONTAINER_OF(reg, const struct pbl_regulator_npm1300, reg);
 }
 
 static const struct pbl_npm1300 *prv_pmic(const struct pbl_regulator *reg) {
   return pbl_npm1300_from_cell(&reg->dev);
 }
 
-static bool prv_is_buck(const struct pbl_npm1300_regulator *rail) {
-  return (rail->rail == PBL_NPM1300_BUCK1) || (rail->rail == PBL_NPM1300_BUCK2);
+static bool prv_is_buck(const struct pbl_regulator_npm1300 *rail) {
+  return (rail->rail == PBL_REGULATOR_NPM1300_BUCK1) || (rail->rail == PBL_REGULATOR_NPM1300_BUCK2);
 }
 
-static unsigned int prv_index(const struct pbl_npm1300_regulator *rail) {
-  return prv_is_buck(rail) ? (rail->rail - PBL_NPM1300_BUCK1) : (rail->rail - PBL_NPM1300_LDSW1);
+static unsigned int prv_index(const struct pbl_regulator_npm1300 *rail) {
+  return prv_is_buck(rail) ? (rail->rail - PBL_REGULATOR_NPM1300_BUCK1)
+                           : (rail->rail - PBL_REGULATOR_NPM1300_LDSW1);
 }
 
 static uint8_t prv_vout_code(uint16_t mv) {
@@ -177,7 +178,7 @@ static int prv_ldsw_init_locked(const struct pbl_npm1300 *pmic, unsigned int n, 
 }
 
 static int prv_init(const struct pbl_regulator *reg) {
-  const struct pbl_npm1300_regulator *rail = prv_rail(reg);
+  const struct pbl_regulator_npm1300 *rail = prv_rail(reg);
   const struct pbl_npm1300 *pmic = prv_pmic(reg);
   int ret;
 
@@ -197,7 +198,7 @@ static int prv_init(const struct pbl_regulator *reg) {
 }
 
 static int prv_set(const struct pbl_regulator *reg, bool on) {
-  const struct pbl_npm1300_regulator *rail = prv_rail(reg);
+  const struct pbl_regulator_npm1300 *rail = prv_rail(reg);
   unsigned int n = prv_index(rail);
   uint16_t task;
 
@@ -218,7 +219,7 @@ static int prv_disable(const struct pbl_regulator *reg) {
   return prv_set(reg, false);
 }
 
-const struct pbl_regulator_ops pbl_npm1300_regulator_ops = {
+const struct pbl_regulator_ops pbl_regulator_npm1300_ops = {
   .init = prv_init,
   .enable = prv_enable,
   .disable = prv_disable,

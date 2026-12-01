@@ -16,23 +16,23 @@
  */
 
 /** @brief nPM1300 rails. */
-enum pbl_npm1300_rail {
+enum pbl_regulator_npm1300_rail {
   /** BUCK1. */
-  PBL_NPM1300_BUCK1,
+  PBL_REGULATOR_NPM1300_BUCK1,
   /** BUCK2. */
-  PBL_NPM1300_BUCK2,
+  PBL_REGULATOR_NPM1300_BUCK2,
   /** Load switch / LDO 1. */
-  PBL_NPM1300_LDSW1,
+  PBL_REGULATOR_NPM1300_LDSW1,
   /** Load switch / LDO 2. */
-  PBL_NPM1300_LDSW2,
+  PBL_REGULATOR_NPM1300_LDSW2,
 };
 
 /** @brief nPM1300 rail. */
-struct pbl_npm1300_regulator {
+struct pbl_regulator_npm1300 {
   /** Regulator, child of the core. */
   struct pbl_regulator reg;
   /** Rail. */
-  enum pbl_npm1300_rail rail;
+  enum pbl_regulator_npm1300_rail rail;
   /** Output voltage in mV, 1000 to 3300 in 100 mV steps; unused by a load switch. */
   uint16_t voltage_mv;
   /** LDSW rails only: run as an LDO rather than a load switch. */
@@ -40,7 +40,7 @@ struct pbl_npm1300_regulator {
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_regulator_ops pbl_npm1300_regulator_ops;
+extern const struct pbl_regulator_ops pbl_regulator_npm1300_ops;
 /** @endcond */
 
 /**
@@ -49,17 +49,17 @@ extern const struct pbl_regulator_ops pbl_npm1300_regulator_ops;
  * @param sym Symbol of the rail; the regulator is @c sym.reg.
  * @param _name Name.
  * @param _pmic Core, a struct pbl_npm1300.
- * @param _rail Rail, an @ref pbl_npm1300_rail.
+ * @param _rail Rail, an @ref pbl_regulator_npm1300_rail.
  * @param _voltage_uv Output voltage in uV.
  * @param _ldo LDSW rails only: run as an LDO.
  * @param _enable_time_us Time from switching on until the rail is up, in microseconds.
  * @param _always_on Switched on at init and never off.
  */
-#define PBL_NPM1300_REGULATOR_DEFINE(sym, _name, _pmic, _rail, _voltage_uv, _ldo, _enable_time_us, \
+#define PBL_REGULATOR_NPM1300_DEFINE(sym, _name, _pmic, _rail, _voltage_uv, _ldo, _enable_time_us, \
                                      _always_on)                                                   \
   PBL_REGULATOR_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_npm1300_regulator, struct pbl_regulator, reg) {              \
-    .reg = PBL_REGULATOR_INIT(sym, _name, &(_pmic)->dev, &pbl_npm1300_regulator_ops,               \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_regulator_npm1300, struct pbl_regulator, reg) {              \
+    .reg = PBL_REGULATOR_INIT(sym, _name, &(_pmic)->dev, &pbl_regulator_npm1300_ops,               \
                               _enable_time_us, _always_on),                                        \
     .rail = (_rail), .voltage_mv = (_voltage_uv) / 1000, .ldo = (_ldo),                            \
   }
