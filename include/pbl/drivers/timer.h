@@ -130,6 +130,76 @@ extern const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE;
 extern const struct pbl_clockevent *const SYSTEM_CLOCKEVENT;
 
 /**
+ * @brief Bring a clock source up.
+ *
+ * @param cs Clock source.
+ * @return 0 on success, or a negative errno.
+ */
+static inline int pbl_clocksource_init(const struct pbl_clocksource *cs) {
+  return pbl_device_init(&cs->dev);
+}
+
+/**
+ * @brief Read the counter of a clock source.
+ *
+ * @param cs Clock source.
+ * @return Counter value, within pbl_clocksource_get_mask().
+ */
+static inline uint32_t pbl_clocksource_read(const struct pbl_clocksource *cs) {
+  return cs->ops->read(cs);
+}
+
+/**
+ * @brief Get the mask of the counter bits of a clock source.
+ *
+ * @param cs Clock source.
+ * @return Mask, the counter wrapping past it.
+ */
+static inline uint32_t pbl_clocksource_get_mask(const struct pbl_clocksource *cs) {
+  return cs->mask;
+}
+
+/**
+ * @brief Bring a clock event device up.
+ *
+ * @param ce Clock event device.
+ * @return 0 on success, or a negative errno.
+ */
+static inline int pbl_clockevent_init(const struct pbl_clockevent *ce) {
+  return pbl_device_init(&ce->dev);
+}
+
+/**
+ * @brief Raise the event of a clock event device once, a number of its cycles from now.
+ *
+ * @param ce Clock event device.
+ * @param delta Cycles, from pbl_clockevent_get_min_delta() to pbl_clockevent_get_max_delta().
+ */
+static inline void pbl_clockevent_set_next(const struct pbl_clockevent *ce, uint32_t delta) {
+  ce->ops->set_next(ce, delta);
+}
+
+/**
+ * @brief Get the shortest delay of a clock event device.
+ *
+ * @param ce Clock event device.
+ * @return Delay, in cycles.
+ */
+static inline uint32_t pbl_clockevent_get_min_delta(const struct pbl_clockevent *ce) {
+  return ce->min_delta;
+}
+
+/**
+ * @brief Get the longest delay of a clock event device.
+ *
+ * @param ce Clock event device.
+ * @return Delay, in cycles.
+ */
+static inline uint32_t pbl_clockevent_get_max_delta(const struct pbl_clockevent *ce) {
+  return ce->max_delta;
+}
+
+/**
  * @brief Set the rate of a clock source.
  *
  * Called by the driver from its init, and again whenever the rate changes, for instance after a
