@@ -10,6 +10,8 @@ config CPU_CORTEX_M
     bool
     select ARCH_ARM
     select ARCH_HAS_COREDUMP
+    select ARCH_HAS_CPU_EVENTS
+    select ARCH_HAS_CPU_IDLE_DEEP
     select ARCH_HAS_DEBUGGER_DETECT
     select ARCH_HAS_ICACHE_SYNC
     select ARCH_HAS_IRQ_WINDOW
