@@ -16,3 +16,4 @@ mic: mic
 gpu: dma2d
 watchdog: iwdg
 rng: rng
+crc: crc

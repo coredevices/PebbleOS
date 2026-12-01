@@ -13,18 +13,21 @@ static bool s_hw_available;
 static unsigned int s_hw_calls;
 static size_t s_hw_bytes;
 
-size_t pbl_crc_hw_crc32(uint32_t *crc, const void *data, size_t len) {
+const struct pbl_crc *const CRC = nullptr;
+
+size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len) {
   s_hw_calls++;
   if (!s_hw_available) {
     return 0;
   }
   const size_t done = (len / 2) & ~(size_t)3;
-  *crc = ref_crc32(*crc, data, done);
+  *value = ref_crc32(*value, data, done);
   s_hw_bytes += done;
   return done;
 }
 
-size_t pbl_crc_hw_crc32_legacy(uint32_t *reg, const void *data, size_t len) {
+size_t pbl_crc_crc32_legacy(const struct pbl_crc *crc, uint32_t *reg, const void *data,
+                            size_t len) {
   s_hw_calls++;
   if (!s_hw_available) {
     return 0;
