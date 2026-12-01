@@ -27,4 +27,4 @@ int pbl_timer_qemu_init(const struct pbl_device *dev) {
   return 0;
 }
 
-#include PBL_DT_INSTANCES(qemu_pebble_rtc)
+#include PBL_DT_INSTANCES(qemu_pebble_rtc_clocksource)

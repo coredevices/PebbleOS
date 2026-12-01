@@ -4,6 +4,7 @@
 compatible: qemu,pebble-rtc
 config: TIMER_QEMU
 class: clocksource
+symbol: "{sym}_cs"
 define: PBL_TIMER_QEMU_DEFINE
 args:
   - name: true
