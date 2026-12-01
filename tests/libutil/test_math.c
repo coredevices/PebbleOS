@@ -95,17 +95,17 @@ void test_math__ceil_log_two(void) {
 }
 
 void test_math__sign_extend(void) {
-  cl_assert_equal_i(sign_extend(0, 32), 0);
-  cl_assert_equal_i(sign_extend(0, 3), 0);
+  cl_assert_equal_i(pbl_sign_extend(0, 32), 0);
+  cl_assert_equal_i(pbl_sign_extend(0, 3), 0);
 
-  cl_assert_equal_i(sign_extend(1, 32), 1);
-  cl_assert_equal_i(sign_extend(1, 3), 1);
+  cl_assert_equal_i(pbl_sign_extend(1, 32), 1);
+  cl_assert_equal_i(pbl_sign_extend(1, 3), 1);
 
-  cl_assert_equal_i(sign_extend(-1, 32), -1);
-  cl_assert_equal_i(sign_extend(-1, 3), -1);
+  cl_assert_equal_i(pbl_sign_extend(-1, 32), -1);
+  cl_assert_equal_i(pbl_sign_extend(-1, 3), -1);
 
-  cl_assert_equal_i(sign_extend(7, 32), 7);
-  cl_assert_equal_i(sign_extend(7, 3), -1);
+  cl_assert_equal_i(pbl_sign_extend(7, 32), 7);
+  cl_assert_equal_i(pbl_sign_extend(7, 3), -1);
 }
 
 void test_math__serial_distance32(void) {
