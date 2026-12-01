@@ -432,12 +432,6 @@ static int prv_init(const struct pbl_charger *charger) {
     return ret;
   }
 
-  ret = pbl_device_init(&chg->irq.intc->dev);
-  if (ret != 0) {
-    PBL_LOG_ERR("Interrupt controller unavailable");
-    return ret;
-  }
-
   ret = pbl_intc_request(&chg->irq, prv_npm1300_interrupt_handler, (void *)chg);
   if (ret != 0) {
     PBL_LOG_ERR("Could not request the interrupt (%d)", ret);

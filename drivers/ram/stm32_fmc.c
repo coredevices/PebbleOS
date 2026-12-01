@@ -152,11 +152,6 @@ static int prv_init(const struct pbl_ram *ram) {
     return -EINVAL;
   }
 
-  ret = pbl_device_init(&fmc->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&fmc->clk);
   if (ret != 0) {
     return ret;

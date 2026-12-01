@@ -559,10 +559,6 @@ static int prv_init(const struct pbl_gpu *gpu) {
   const struct pbl_gpu_sf32lb57_epic *epic = prv_epic(gpu);
   int ret;
 
-  if (pbl_device_init(&epic->clk.ctrl->dev) != 0 || pbl_device_init(&epic->rst.ctrl->dev) != 0) {
-    return -ENODEV;
-  }
-
   ret = pbl_clk_enable(&epic->clk);
   if (ret != 0) {
     return ret;

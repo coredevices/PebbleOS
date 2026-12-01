@@ -253,11 +253,6 @@ int pbl_dma_stm32h7_init(const struct pbl_device *dev) {
   int ret;
 
   for (uint32_t i = 0U; i < PBL_ARRAY_SIZE(dmac->clk); i++) {
-    ret = pbl_device_init(&dmac->clk[i].ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
-
     ret = pbl_clk_enable(&dmac->clk[i]);
     if (ret != 0) {
       return ret;

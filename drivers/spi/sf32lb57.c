@@ -54,21 +54,11 @@ static int prv_init(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_sf32lb57 *spi = prv_spi(bus);
   int ret;
 
-  ret = pbl_device_init(&spi->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   if (spi->dma_tx != nullptr) {
     const struct pbl_dma_slave_config cfg = {
       .dst_addr = spi->base + SF32LB57_SPI_DATA_OFFSET,
       .dst_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
     };
-
-    ret = pbl_device_init(&spi->dma_tx->ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
 
     ret = pbl_dma_slave_config(spi->dma_tx, &cfg);
     if (ret != 0) {

@@ -80,12 +80,6 @@ static int prv_set_brightness(const struct pbl_panel_co5300 *co5300, uint8_t bri
 int pbl_panel_co5300_init(const struct pbl_device *dev) {
   const struct pbl_panel_co5300 *co5300 =
       PBL_CONTAINER_OF(dev, const struct pbl_panel_co5300, panel.dev);
-  int ret;
-
-  ret = pbl_device_init(&co5300->reset.port->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   return pbl_gpio_configure(&co5300->reset, PBL_GPIO_OUTPUT_ACTIVE);
 }

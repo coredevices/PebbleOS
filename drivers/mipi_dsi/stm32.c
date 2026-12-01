@@ -373,11 +373,6 @@ int pbl_mipi_dsi_stm32_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_mipi_dsi_stm32, host.dev);
   int ret;
 
-  ret = pbl_device_init(&dsi->pclk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&dsi->pclk);
   if (ret != 0) {
     return ret;

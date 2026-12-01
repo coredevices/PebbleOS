@@ -229,11 +229,6 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev) {
   uint32_t prer;
   int ret;
 
-  ret = pbl_device_init(&rtc->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&rtc->pclk);
   if (ret != 0) {
     return ret;

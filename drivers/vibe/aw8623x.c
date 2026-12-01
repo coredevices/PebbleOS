@@ -198,11 +198,6 @@ static int prv_init(const struct pbl_vibe *vibe) {
   int ret;
 
   if (dev->supply != nullptr) {
-    ret = pbl_device_init(&dev->supply->dev);
-    if (ret != 0) {
-      return ret;
-    }
-
     ret = pbl_regulator_enable(dev->supply);
     if (ret != 0) {
       return ret;

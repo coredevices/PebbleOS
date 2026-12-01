@@ -61,13 +61,6 @@ static void prv_edge(void *arg) {
 }
 
 static int prv_line_init(const struct pbl_gpio *gpio) {
-  int ret;
-
-  ret = pbl_device_init(&gpio->port->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   return pbl_gpio_configure(gpio, PBL_GPIO_INPUT);
 }
 
@@ -76,11 +69,6 @@ static int prv_line_irq(const struct pbl_input_rotary_encoder *enc, const struct
   int ret;
 
   ret = pbl_gpio_to_irq(gpio, PBL_IRQ_TYPE_EDGE_BOTH, &irq);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&irq.intc->dev);
   if (ret != 0) {
     return ret;
   }

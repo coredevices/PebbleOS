@@ -388,11 +388,6 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
     return -EINVAL;
   }
 
-  ret = pbl_device_init(&i2c->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_get_rate(&i2c->clk, &rate_mhz);
   if (ret != 0) {
     return ret;
@@ -410,11 +405,6 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
       .src_addr = i2c->base + SF32LB52_I2C_FIFO_OFFSET,
       .src_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
     };
-
-    ret = pbl_device_init(&i2c->dma->ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
 
     ret = pbl_dma_slave_config(i2c->dma, &cfg);
     if (ret != 0) {

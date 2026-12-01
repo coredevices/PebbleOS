@@ -63,7 +63,7 @@ static int prv_early_init(const struct pbl_uart *uart) {
   const struct pbl_uart_stm32 *usart = prv_stm32(uart);
   int ret;
 
-  ret = pbl_device_init(&usart->clk.ctrl->dev);
+  ret = pbl_clk_init(&usart->clk);
   if (ret != 0) {
     return ret;
   }
@@ -106,11 +106,6 @@ static int prv_init(const struct pbl_uart *uart) {
       .src_addr = prv_reg(usart, STM32H7_USART_RDR_OFFSET),
       .src_addr_width = PBL_DMA_SLAVE_BUSWIDTH_1_BYTE,
     };
-
-    ret = pbl_device_init(&usart->rx_dma->ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
 
     ret = pbl_dma_slave_config(usart->rx_dma, &cfg);
     if (ret != 0) {

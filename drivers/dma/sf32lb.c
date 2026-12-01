@@ -179,11 +179,6 @@ void pbl_dma_sf32lb_irq_handler(const struct pbl_dma_sf32lb_chan_irq *irq) {
 
 int pbl_dma_sf32lb_init(const struct pbl_device *dev) {
   const struct pbl_dma_sf32lb *dmac = PBL_CONTAINER_OF(dev, const struct pbl_dma_sf32lb, ctrl.dev);
-  int ret = pbl_device_init(&dmac->clk.ctrl->dev);
-
-  if (ret != 0) {
-    return ret;
-  }
 
   return pbl_clk_enable(&dmac->clk);
 }

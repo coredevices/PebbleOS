@@ -316,12 +316,6 @@ static void prv_abort(const struct pbl_gpu *gpu) {
 
 static int prv_init(const struct pbl_gpu *gpu) {
   const struct pbl_gpu_stm32_dma2d *dma2d = prv_dma2d(gpu);
-  int ret;
-
-  ret = pbl_device_init(&dma2d->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   pbl_irq_enable(dma2d->irq);
 

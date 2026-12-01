@@ -16,30 +16,19 @@ static const struct pbl_phy_usb_nop *prv_nop(const struct pbl_phy *phy) {
   return PBL_CONTAINER_OF(phy, const struct pbl_phy_usb_nop, phy);
 }
 
-static int prv_init(const struct pbl_phy *phy) {
-  const struct pbl_phy_usb_nop *nop = prv_nop(phy);
-
-  if (nop->clk.ctrl == nullptr) {
-    return 0;
-  }
-
-  return pbl_device_init(&nop->clk.ctrl->dev);
-}
-
 static int prv_power_on(const struct pbl_phy *phy) {
   const struct pbl_phy_usb_nop *nop = prv_nop(phy);
 
-  return nop->clk.ctrl == nullptr ? 0 : pbl_clk_enable(&nop->clk);
+  return !pbl_clk_is_connected(&nop->clk) ? 0 : pbl_clk_enable(&nop->clk);
 }
 
 static int prv_power_off(const struct pbl_phy *phy) {
   const struct pbl_phy_usb_nop *nop = prv_nop(phy);
 
-  return nop->clk.ctrl == nullptr ? 0 : pbl_clk_disable(&nop->clk);
+  return !pbl_clk_is_connected(&nop->clk) ? 0 : pbl_clk_disable(&nop->clk);
 }
 
 static const struct pbl_phy_ops s_ops = {
-  .init = prv_init,
   .power_on = prv_power_on,
   .power_off = prv_power_off,
 };

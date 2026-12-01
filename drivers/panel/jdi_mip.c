@@ -45,11 +45,6 @@ int pbl_panel_jdi_mip_init(const struct pbl_device *dev) {
   const struct pbl_panel_jdi_mip *jdi =
       PBL_CONTAINER_OF(dev, const struct pbl_panel_jdi_mip, panel.dev);
 
-  if (pbl_device_init(&jdi->vddp->dev) != 0 || pbl_device_init(&jdi->vlcd->dev) != 0 ||
-      pbl_device_init(&jdi->vcom.ctrl->dev) != 0) {
-    return -ENODEV;
-  }
-
   jdi->state->off_ms = pbl_uptime_ms();
 
   return 0;

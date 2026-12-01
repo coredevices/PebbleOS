@@ -373,20 +373,9 @@ const struct pbl_rproc_ops pbl_rproc_sf32lb_ops = {
 int pbl_rproc_sf32lb_init(const struct pbl_device *dev) {
   const struct pbl_rproc_sf32lb *lcpu =
       PBL_CONTAINER_OF(dev, const struct pbl_rproc_sf32lb, rproc.dev);
-  int ret;
 
   if (lcpu->mem.size == 0U || lcpu->sram.size < LCPU_EM_OFFSET + LCPU_EM_SIZE) {
     return -EINVAL;
-  }
-
-  ret = pbl_device_init(&lcpu->tx_chan.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&lcpu->rx_chan.ctrl->dev);
-  if (ret != 0) {
-    return ret;
   }
 
 #ifdef CONFIG_SOC_SF32LB57

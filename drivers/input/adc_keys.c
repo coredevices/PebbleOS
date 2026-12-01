@@ -79,16 +79,6 @@ int pbl_input_adc_keys_init(const struct pbl_device *dev) {
   struct pbl_input_adc_keys_state *state = keys->state;
   int ret;
 
-  ret = pbl_device_init(&keys->channel.adc->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&keys->irq.intc->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_pinctrl_select_state(&keys->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0 && ret != -ENOENT) {
     return ret;

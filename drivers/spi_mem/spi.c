@@ -17,12 +17,6 @@ static const struct pbl_spi_mem_spi *prv_mem(const struct pbl_spi_mem *mem) {
 
 static int prv_init(const struct pbl_spi_mem *mem) {
   const struct pbl_spi_mem_spi *spi = prv_mem(mem);
-  int ret;
-
-  ret = pbl_device_init(&spi->dev.bus->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   return pbl_spi_setup(&spi->dev);
 }
