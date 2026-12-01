@@ -188,6 +188,8 @@ void test_net_udp__initialize(void) {
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__udp_reset();
+  pbl_net__tcp_reset();
+  pbl_net__sock_reset();
   cl_assert_equal_i(pbl_net__random_init(), 0);
   s_nif.ipv4_set = true;
   s_nif.ipv4_addr = s_our_ip;
@@ -383,7 +385,8 @@ void test_net_udp__connected_takes_its_peer_only(void) {
   prv_learn_peer4();
   cl_assert_equal_i(
       pbl_net_connect(
-          s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = 5000U, .ipv4 = s_peer_ip}),
+          s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = 5000U, .ipv4 = s_peer_ip},
+          PBL_NO_WAIT),
       0);
 
   net_test_rx(f, prv_udp4(f, &s_peer_ip, &s_our_ip, 5001U, 7U, "other", 5U, false));
@@ -395,7 +398,7 @@ void test_net_udp__connected_takes_its_peer_only(void) {
   cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), 4);
 
   s_num_tx = 0;
-  cl_assert_equal_i(pbl_net_sendto(s, "x", 1U, nullptr), 0);
+  cl_assert_equal_i(pbl_net_sendto(s, "x", 1U, nullptr), 1);
   cl_assert_equal_i(s_num_tx, 1);
   cl_assert_equal_i(pbl_get_be16(&s_tx[0][ETH_LEN + IP4_LEN + 2]), 5000U);
 }
@@ -432,7 +435,7 @@ void test_net_udp__sent(void) {
 
   prv_learn_peer4();
   cl_assert_equal_i(pbl_net_sendto(s, "hello", 5U, nullptr), -EDESTADDRREQ);
-  cl_assert_equal_i(pbl_net_sendto(s, "hello", 5U, &to), 0);
+  cl_assert_equal_i(pbl_net_sendto(s, "hello", 5U, &to), 5);
 
   cl_assert_equal_i(s_num_tx, 1);
   cl_assert_equal_i(s_tx_flags[0], 0U);
@@ -447,7 +450,7 @@ void test_net_udp__sent(void) {
 
   // The largest datagram that is not fragmented
   cl_assert_equal_i(pbl_net_sendto(s, big, sizeof(big), &to), -EMSGSIZE);
-  cl_assert_equal_i(pbl_net_sendto(s, big, sizeof(big) - 1U, &to), 0);
+  cl_assert_equal_i(pbl_net_sendto(s, big, sizeof(big) - 1U, &to), (int)sizeof(big) - 1);
 
   cl_assert_equal_i(pbl_net_sendto(s, "x", 1U,
                                    &(struct pbl_net_sockaddr){
@@ -473,7 +476,7 @@ void test_net_udp__sent_offloaded(void) {
 
   s_nif.tx_csum = true;
   prv_learn_peer4();
-  cl_assert_equal_i(pbl_net_sendto(s, "hello", 5U, &to), 0);
+  cl_assert_equal_i(pbl_net_sendto(s, "hello", 5U, &to), 5);
 
   cl_assert_equal_i(s_num_tx, 1);
   cl_assert(s_tx_flags[0] & PBL_NET__BUF_TX_CSUM);
@@ -503,7 +506,7 @@ void test_net_udp__ipv6(void) {
   cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), -EAGAIN);
 
   // Sent with the link-local source and a right checksum
-  cl_assert_equal_i(pbl_net_sendto(s, "hey", 3U, &to), 0);
+  cl_assert_equal_i(pbl_net_sendto(s, "hey", 3U, &to), 3);
   cl_assert_equal_i(s_num_tx, 1);
   cl_assert_equal_i(ip[6], PBL_NET__IP_PROTO_UDP);
   memcpy(src.b, &ip[8], 16);
