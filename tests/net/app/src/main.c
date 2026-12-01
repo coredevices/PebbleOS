@@ -1,7 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/msgq.h>
@@ -13,14 +15,27 @@
 #define MAX_ADDRS 8U
 #define ECHO_PORT 7U
 
+// Services for the tests: UDP and TCP echo on port 7 over both families, and, for a datagram
+// "connect PORT" to port 7, a TCP connection back to its sender, which sends a greeting and
+// closes.
+
+enum kind {
+  KIND_NONE,
+  KIND_UDP,
+  KIND_LISTENER,
+  KIND_STREAM,
+};
+
 static const struct pbl_net_ipv4_config s_cfg = {
   .addr = {{192, 0, 2, 2}},
   .prefix_len = 24,
 };
 
-// Which socket has datagrams waiting
-static PBL_MSGQ_DEFINE(s_ready, sizeof(int), 4);
-static int s_socks[2];
+// Which socket something happened on
+static PBL_MSGQ_DEFINE(s_ready, sizeof(int), CONFIG_NET_SOCKETS * 2);
+static int s_ids[CONFIG_NET_SOCKETS];
+static uint8_t s_kinds[CONFIG_NET_SOCKETS];
+static uint8_t s_buf[2048];
 
 static void prv_print_ipv6(const struct pbl_net_ipv6_addr *addrs, size_t n) {
   printf("net: ipv6");
@@ -32,8 +47,15 @@ static void prv_print_ipv6(const struct pbl_net_ipv6_addr *addrs, size_t n) {
   printf("\n");
 }
 
-static int prv_echo_socket(enum pbl_net_family family, const int *id) {
-  int s = pbl_net_socket(family, PBL_NET_DGRAM);
+static void prv_track(int s, enum kind kind) {
+  s_kinds[s] = (uint8_t)kind;
+  (void)pbl_net_set_notify(s, &s_ready, &s_ids[s]);
+  // Something may have come before
+  (void)pbl_msgq_put(&s_ready, &s_ids[s], PBL_NO_WAIT);
+}
+
+static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type) {
+  int s = pbl_net_socket(family, type);
   int ret;
 
   if (s < 0) {
@@ -41,32 +63,95 @@ static int prv_echo_socket(enum pbl_net_family family, const int *id) {
   }
 
   ret = pbl_net_bind(s, &(struct pbl_net_sockaddr){.family = (uint8_t)family, .port = ECHO_PORT});
-  if (ret == 0) {
-    ret = pbl_net_set_notify(s, &s_ready, id);
+  if (ret == 0 && type == PBL_NET_STREAM) {
+    ret = pbl_net_listen(s, 4);
+  }
+  if (ret != 0) {
+    return ret;
   }
 
-  return ret == 0 ? s : ret;
+  prv_track(s, type == PBL_NET_DGRAM ? KIND_UDP : KIND_LISTENER);
+
+  return s;
 }
 
-static void prv_echo(int s) {
-  static uint8_t buf[1500];
+static void prv_connect_back(const struct pbl_net_sockaddr *from, const char *cmd) {
+  static const char greeting[] = "hello from the stack\n";
+  struct pbl_net_sockaddr to = *from;
+  int s, ret;
+
+  to.port = (uint16_t)atoi(&cmd[8]);
+  s = pbl_net_socket((enum pbl_net_family)to.family, PBL_NET_STREAM);
+  if (s < 0) {
+    return;
+  }
+
+  ret = pbl_net_connect(s, &to, PBL_SEC(5));
+  if (ret == 0) {
+    (void)pbl_net_send(s, greeting, sizeof(greeting) - 1U, PBL_SEC(5));
+  }
+  printf("net: connect back %d\n", ret);
+  (void)pbl_net_close(s);
+}
+
+static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
 
-  while ((len = pbl_net_recvfrom(s, buf, sizeof(buf), &from, PBL_NO_WAIT)) >= 0) {
-    (void)pbl_net_sendto(s, buf, (size_t)len, &from);
+  while ((len = pbl_net_recvfrom(s, s_buf, sizeof(s_buf) - 1U, &from, PBL_NO_WAIT)) >= 0) {
+    if (len > 8 && memcmp(s_buf, "connect ", 8) == 0) {
+      s_buf[len] = '\0';
+      prv_connect_back(&from, (const char *)s_buf);
+    } else {
+      (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
+    }
   }
 }
 
-// Up until killed: a UDP echo service on both families, and the IPv6 addresses printed whenever
-// they change
+static void prv_accept(int s) {
+  int c;
+
+  while ((c = pbl_net_accept(s, nullptr, PBL_NO_WAIT)) >= 0) {
+    prv_track(c, KIND_STREAM);
+  }
+}
+
+static void prv_stream(int s) {
+  int len;
+
+  while ((len = pbl_net_recv(s, s_buf, sizeof(s_buf), PBL_NO_WAIT)) > 0) {
+    for (int off = 0; off < len;) {
+      int n = pbl_net_send(s, &s_buf[off], (size_t)(len - off), PBL_SEC(5));
+
+      if (n < 0) {
+        len = n;
+        break;
+      }
+      off += n;
+    }
+    if (len < 0) {
+      break;
+    }
+  }
+
+  // The end of the stream, or an error
+  if (len != -EAGAIN) {
+    s_kinds[s] = KIND_NONE;
+    (void)pbl_net_close(s);
+  }
+}
+
+// Up until killed, printing the IPv6 addresses whenever they change
 int main(void) {
-  static const int ids[2] = {0, 1};
   struct pbl_net_ipv6_addr addrs[MAX_ADDRS];
   struct pbl_net_ipv6_addr last[MAX_ADDRS];
   size_t n_last = SIZE_MAX;
   size_t n;
   int ret;
+
+  for (int i = 0; i < CONFIG_NET_SOCKETS; i++) {
+    s_ids[i] = i;
+  }
 
   ret = pbl_net_init();
   if (ret != 0) {
@@ -80,10 +165,9 @@ int main(void) {
     return ret;
   }
 
-  s_socks[0] = prv_echo_socket(PBL_NET_IPV4, &ids[0]);
-  s_socks[1] = prv_echo_socket(PBL_NET_IPV6, &ids[1]);
-  if (s_socks[0] < 0 || s_socks[1] < 0) {
-    printf("net: echo failed (%d, %d)\n", s_socks[0], s_socks[1]);
+  if (prv_open(PBL_NET_IPV4, PBL_NET_DGRAM) < 0 || prv_open(PBL_NET_IPV6, PBL_NET_DGRAM) < 0 ||
+      prv_open(PBL_NET_IPV4, PBL_NET_STREAM) < 0 || prv_open(PBL_NET_IPV6, PBL_NET_STREAM) < 0) {
+    printf("net: services failed\n");
     return -1;
   }
 
@@ -94,7 +178,19 @@ int main(void) {
     int id;
 
     if (pbl_msgq_get(&s_ready, &id, PBL_MSEC(POLL_MS)) == 0) {
-      prv_echo(s_socks[id]);
+      switch (s_kinds[id]) {
+        case KIND_UDP:
+          prv_udp(id);
+          break;
+        case KIND_LISTENER:
+          prv_accept(id);
+          break;
+        case KIND_STREAM:
+          prv_stream(id);
+          break;
+        default:
+          break;
+      }
     }
 
     n = pbl_net_get_ipv6(addrs, MAX_ADDRS);

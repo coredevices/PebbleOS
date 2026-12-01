@@ -365,6 +365,11 @@ void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
       return;
     }
 
+    if (next == PBL_NET__IP_PROTO_TCP) {
+      pbl_net__tcp6_input(nif, b, &info);
+      return;
+    }
+
     if ((next == PBL_NET__IP_PROTO_HOPOPT && n != 0U) ||
         (next != PBL_NET__IP_PROTO_HOPOPT && next != PROTO_DSTOPTS && next != PROTO_ROUTING)) {
       break;

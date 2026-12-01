@@ -26,8 +26,9 @@ kept in a Docker volume between runs.
 Each test creates the `tap0` interface, with `192.0.2.1/24` on the host side,
 and starts the stack on it with the `-e` option of the native build (see
 {doc}`../emulation/native_simulator`). The test application takes
-`192.0.2.2/24`, runs a UDP echo service on port 7 over both families, and
-prints its IPv6 addresses whenever they change, which the tests wait on. The stack's MAC address is derived from the interface name.
+`192.0.2.2/24`, runs UDP and TCP echo services on port 7 over both families,
+connects back over TCP to the port a datagram `connect PORT` names, and prints
+its IPv6 addresses whenever they change, which the tests wait on. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
 need a router run `radvd` on it, advertising `2001:db8:1::/64`.

@@ -18,6 +18,7 @@ pbl_library_sources(
   ping.c
   random.c
   socket.c
+  tcp.c
   udp.c
 )
 pbl_library_sources_ifdef(CONFIG_NET_SHELL shell.c)

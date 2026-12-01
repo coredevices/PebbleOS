@@ -23,6 +23,7 @@
 #define PBL_NET__IPV6_HDR_LEN    40U
 #define PBL_NET__IP_PROTO_HOPOPT 0U
 #define PBL_NET__IP_PROTO_ICMP   1U
+#define PBL_NET__IP_PROTO_TCP    6U
 #define PBL_NET__IP_PROTO_UDP    17U
 #define PBL_NET__IP_PROTO_ICMPV6 58U
 #define PBL_NET__UDP_HDR_LEN     8U
@@ -164,6 +165,10 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
                          const struct pbl_net_ipv4_addr *dst);
 bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
                                 const struct pbl_net_ipv4_addr *addr);
+// The checksum of an upper layer packet, with the pseudo-header.
+uint16_t pbl_net__ipv4_cksum(const struct pbl_net_ipv4_addr *src,
+                             const struct pbl_net_ipv4_addr *dst, uint8_t proto, const void *data,
+                             size_t len);
 
 // ICMPv4
 void pbl_net__icmpv4_reset(void);
@@ -269,9 +274,20 @@ void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 void pbl_net__mld_join(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr);
 void pbl_net__mld_tick(struct pbl_net__if *nif);
 
-// UDP and its sockets
+// Sockets: descriptors of the API, over UDP sockets and TCP connections
+
+// Something changed for socket @p fd: data or room, a connection, an error. Provided by the
+// socket layer.
+void pbl_net__sock_event(int fd);
+// Whether the last message for socket @p fd could not be posted, its queue full.
+bool pbl_net__sock_missed(int fd);
+void pbl_net__sock_reset(void);
+
+// UDP
 struct pbl_net__sock {
   bool used;
+  // Socket descriptor
+  int8_t fd;
   bool connected;
   uint8_t family;
   // Bound once the port is set; the address may stay any
@@ -289,27 +305,145 @@ struct pbl_net__dgram {
   uint16_t len;
 };
 
-extern struct pbl_net__sock pbl_net__socks[CONFIG_NET_SOCKETS];
+extern struct pbl_net__sock pbl_net__socks[CONFIG_NET_UDP_SOCKETS];
 
 void pbl_net__udp_reset(void);
 void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv4_info *ip);
 void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv6_info *ip);
-// Returns a free socket of @p family, or -EMFILE.
-int pbl_net__udp_open(uint8_t family);
+// Returns a free socket of @p family for descriptor @p fd, or -EMFILE.
+int pbl_net__udp_open(uint8_t family, int fd);
 void pbl_net__udp_close(struct pbl_net__sock *sk);
 // As pbl_net_bind(), a port of 0 picking one.
 int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
                       const struct pbl_net_sockaddr *addr);
-// As pbl_net_sendto(), @p to given.
+// As pbl_net_sendto(), @p to given: the length sent, or a negative errno.
 int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const void *data,
                       size_t len, const struct pbl_net_sockaddr *to);
 // Takes the next datagram: its length, -EAGAIN without one, or -EMSGSIZE if it does not fit.
 int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
                       struct pbl_net_sockaddr *from);
-// Datagrams are waiting for @p sk where none were, or the last message was missed. Provided by
-// the socket layer.
-void pbl_net__sock_ready(struct pbl_net__sock *sk);
-// Whether the last message for @p sk could not be posted, its queue full.
-bool pbl_net__sock_missed(const struct pbl_net__sock *sk);
+
+// TCP
+enum pbl_net__tcp_state {
+  PBL_NET__TCP_FREE,
+  // Done, kept for its socket to see how it ended
+  PBL_NET__TCP_CLOSED,
+  PBL_NET__TCP_LISTEN,
+  PBL_NET__TCP_SYN_SENT,
+  PBL_NET__TCP_SYN_RCVD,
+  PBL_NET__TCP_ESTABLISHED,
+  PBL_NET__TCP_FIN_WAIT_1,
+  PBL_NET__TCP_FIN_WAIT_2,
+  PBL_NET__TCP_CLOSE_WAIT,
+  PBL_NET__TCP_CLOSING,
+  PBL_NET__TCP_LAST_ACK,
+  PBL_NET__TCP_TIME_WAIT,
+};
+
+// Out-of-order data waiting in the receive buffer, as ranges past what is in order
+#define PBL_NET__TCP_HOLES 4U
+
+struct pbl_net__tcp_range {
+  uint32_t start;
+  uint32_t end;
+};
+
+struct pbl_net__tcp_conn {
+  uint8_t state;
+  uint8_t family;
+  // Socket descriptor, or -1 for a connection no socket has: closed, or waiting to be accepted
+  int8_t fd;
+  // Listener of a connection not accepted yet, or -1
+  int8_t listener;
+  uint8_t backlog;
+  // Error the socket gets: -ECONNRESET, -ECONNREFUSED or -ETIMEDOUT
+  int8_t err;
+  bool fin_queued;
+  bool fin_sent;
+  bool fin_received;
+  bool ack_now;
+  bool wscale_ok;
+  bool rtt_timing;
+  bool in_recovery;
+  uint8_t snd_wscale;
+  uint8_t retries;
+  uint8_t dupacks;
+  uint8_t unacked_segs;
+  uint16_t mss;
+  struct pbl_net_sockaddr local;
+  struct pbl_net_sockaddr remote;
+
+  uint32_t iss;
+  uint32_t snd_una;
+  uint32_t snd_nxt;
+  uint32_t snd_max;
+  uint32_t snd_wnd;
+  uint32_t max_snd_wnd;
+  uint32_t snd_wl1;
+  uint32_t snd_wl2;
+  uint32_t cwnd;
+  uint32_t ssthresh;
+  uint32_t recover;
+  uint32_t rtt_seq;
+  uint32_t srtt_ms;
+  uint32_t rttvar_ms;
+  uint32_t rto_ms;
+
+  uint32_t irs;
+  uint32_t rcv_nxt;
+  // Right edge of the window advertised, never moved back
+  uint32_t rcv_adv;
+
+  // Deadlines in stack milliseconds, 0 when off
+  uint64_t rtt_start_ms;
+  uint64_t rto_at;
+  uint64_t delack_at;
+  uint64_t persist_at;
+  uint64_t persist_until;
+  uint64_t timewait_at;
+
+  // Bytes from snd_una on, sent or not
+  uint8_t tx[CONFIG_NET_TCP_TX_BYTES];
+  size_t tx_head;
+  size_t tx_len;
+  // Bytes in order from the application's next read on, then room for those out of order
+  uint8_t rx[CONFIG_NET_TCP_RX_BYTES];
+  size_t rx_head;
+  size_t rx_len;
+  struct pbl_net__tcp_range ooo[PBL_NET__TCP_HOLES];
+  uint8_t num_ooo;
+};
+
+extern struct pbl_net__tcp_conn pbl_net__tcp_conns[CONFIG_NET_TCP_CONNS];
+
+void pbl_net__tcp_reset(void);
+void pbl_net__tcp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                         const struct pbl_net__ipv4_info *ip);
+void pbl_net__tcp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                         const struct pbl_net__ipv6_info *ip);
+// Runs the timers of the connections. Returns whether any is armed.
+bool pbl_net__tcp_tick(struct pbl_net__if *nif);
+// Asks for pbl_net__tcp_tick() to run soon, a timer being armed. Provided by the core.
+void pbl_net__tcp_kick(void);
+
+// The API of a connection, as the socket layer calls it: conn is its index.
+// Returns a free connection of @p family for descriptor @p fd, or -EMFILE.
+int pbl_net__tcp_open(uint8_t family, int fd);
+int pbl_net__tcp_bind(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr);
+int pbl_net__tcp_listen(struct pbl_net__if *nif, int conn, int backlog);
+// Hands an established connection of listener @p conn to descriptor @p fd: its index, or -EAGAIN.
+int pbl_net__tcp_accept(int conn, int fd, struct pbl_net_sockaddr *from);
+// Starts connecting: 0, or a negative errno.
+int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr);
+// 0 once established, -EINPROGRESS while connecting, or the error it ended with.
+int pbl_net__tcp_status(int conn);
+// Bytes queued, or a negative errno: -EAGAIN without room.
+int pbl_net__tcp_send(struct pbl_net__if *nif, int conn, const void *data, size_t len);
+// Bytes read, 0 at the end of the stream, or a negative errno: -EAGAIN without data.
+int pbl_net__tcp_recv(struct pbl_net__if *nif, int conn, void *buf, size_t len);
+int pbl_net__tcp_shutdown(struct pbl_net__if *nif, int conn);
+// Gives the connection up: it finishes on its own, or is reset with data left unread.
+void pbl_net__tcp_close(struct pbl_net__if *nif, int conn);
+int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);

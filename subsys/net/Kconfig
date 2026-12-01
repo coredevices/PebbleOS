@@ -65,10 +65,17 @@ config NET_IPV6_PREFIXES
 
 config NET_SOCKETS
     int "Sockets"
-    default 4
+    default 6
     range 1 32
     help
-      Sockets open at once.
+      Sockets open at once, of any type.
+
+config NET_UDP_SOCKETS
+    int "UDP sockets"
+    default 2
+    range 1 32
+    help
+      Datagram sockets open at once, each with its receive buffer.
 
 config NET_UDP_RX_BYTES
     int "Socket receive buffer size in bytes"
@@ -78,6 +85,30 @@ config NET_UDP_RX_BYTES
       Room each socket has for the datagrams waiting to be received,
       with some bytes of bookkeeping each. Datagrams that find none are
       dropped.
+
+config NET_TCP_CONNS
+    int "TCP connections"
+    default 4
+    range 2 32
+    help
+      TCP connections at once, listening sockets, connections waiting
+      to be accepted and connections closing on their own among them.
+      Each has a send and a receive buffer.
+
+config NET_TCP_TX_BYTES
+    int "TCP send buffer size in bytes"
+    default 4096
+    range 536 65535
+    help
+      Data a connection holds until its peer acknowledges it.
+
+config NET_TCP_RX_BYTES
+    int "TCP receive buffer size in bytes"
+    default 4096
+    range 536 65535
+    help
+      Data a connection holds until it is read: the most the peer may
+      send ahead.
 
 config NET_THREAD_PRIO
     int "Thread priority"
