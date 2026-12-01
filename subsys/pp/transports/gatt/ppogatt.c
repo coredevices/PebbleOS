@@ -1251,8 +1251,6 @@ static void prv_forward_event_main_cb(void *data) {
         if (event->instance + 1 < FORWARD_SERVICES_MAX) {
           prv_forward_discover(event->instance + 1);
         }
-      } else {
-        pbl_bt_gattc_service_stop(&s_forward_services[event->instance]);
       }
       break;
     case ForwardEventSubscribed:
@@ -1370,11 +1368,10 @@ static void prv_forward_restart(void) {
 
 void pbl_pp_gatt_handle_services_changed(void) {
   PBL_ASSERTN(pbl_pp_main_is_current());
-  // A service that is where it was keeps its session.
+  // A service that is where it was keeps its session. One that is not there is still looked for,
+  // up to the first that never was: the one before it is found first.
   for (int i = 0; i < FORWARD_SERVICES_MAX; i++) {
     if (pbl_bt_gattc_service_rediscover(&s_forward_services[i]) == -ENOTCONN) {
-      // The first that was not there: it may be now.
-      prv_forward_discover(i);
       break;
     }
   }
