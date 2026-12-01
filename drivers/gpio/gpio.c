@@ -54,6 +54,10 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
 }
 #endif
 
+int pbl_gpio_init(const struct pbl_gpio *gpio) {
+  return pbl_device_init(&gpio->port->dev) == 0 ? 0 : -ENODEV;
+}
+
 int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
   PBL_ASSERTN(pbl_device_is_ready(&gpio->port->dev));
 
