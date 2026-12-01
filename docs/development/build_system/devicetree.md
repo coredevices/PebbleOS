@@ -346,6 +346,7 @@ class header, as `SPEAKER`:
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |
+| `soc_uid` | `nvmem` | `NVMEM_SOC_UID` |
 
 A board gives each role it has a device in `boards/<board>/roles.yml`, and
 a revision changes them in `roles.<revision>.yml`, then a core in

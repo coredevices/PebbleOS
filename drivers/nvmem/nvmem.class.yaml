@@ -6,3 +6,8 @@ type: struct pbl_nvmem
 include: pbl/drivers/nvmem.h
 provides:
   nvmem-cell: "PBL_NVMEM_CELL(&{sym}, {0}, {1})"
+roles:
+  soc_uid:
+    config: NVMEM_SOC_UID
+    reference: nvmem-cell
+    type: struct pbl_nvmem_cell

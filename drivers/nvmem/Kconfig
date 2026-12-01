@@ -13,6 +13,13 @@ rsource "Kconfig.sf32lb"
 rsource "Kconfig.nrf_ficr"
 rsource "Kconfig.stm32_romem"
 
+config NVMEM_SOC_UID
+    bool "SoC unique ID"
+    default y
+    depends on SOC_HAS_UNIQUE_ID
+    help
+      The unique ID of the SoC, SOC_UID, the cell of the soc_uid role.
+
 config NVMEM_SHELL
     bool "Non-volatile memory shell commands"
     default DRIVER_SHELL

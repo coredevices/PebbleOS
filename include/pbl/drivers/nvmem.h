@@ -118,6 +118,9 @@ struct pbl_nvmem_cell {
  */
 int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len);
 
+/** @brief Unique ID of the SoC. */
+extern const struct pbl_nvmem_cell *const SOC_UID;
+
 /**
  * @brief Read raw bytes from a memory.
  *
