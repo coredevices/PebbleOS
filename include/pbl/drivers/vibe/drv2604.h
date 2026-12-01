@@ -13,7 +13,7 @@
  * @brief TI DRV2604 @ref drivers_vibe driver, driving an LRA in real-time playback mode.
  *
  * @code{.c}
- * PBL_DRV2604_DEFINE(s_drv2604, &s_i2c, 0x5A, PBL_GPIO(&dt_gpio0, 2, 0));
+ * PBL_VIBE_DRV2604_DEFINE(s_drv2604, &s_i2c, 0x5A, PBL_GPIO(&dt_gpio0, 2, 0));
  *
  * const struct pbl_vibe *const VIBE = &s_drv2604;
  * @endcode
@@ -21,7 +21,7 @@
  */
 
 /** @brief DRV2604 haptic driver. */
-struct pbl_drv2604 {
+struct pbl_vibe_drv2604 {
   /** Vibration motor, child of the I2C bus. */
   struct pbl_vibe vibe;
   /** I2C device. */
@@ -31,7 +31,7 @@ struct pbl_drv2604 {
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_vibe_ops pbl_drv2604_ops;
+extern const struct pbl_vibe_ops pbl_vibe_drv2604_ops;
 /** @endcond */
 
 /**
@@ -42,11 +42,11 @@ extern const struct pbl_vibe_ops pbl_drv2604_ops;
  * @param _addr 7-bit I2C address.
  * @param _enable Enable line (struct pbl_gpio).
  */
-#define PBL_DRV2604_DEFINE(sym, _bus, _addr, _enable)                                         \
-  PBL_VIBE_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_drv2604, struct pbl_vibe, vibe) {                       \
-    .vibe = PBL_VIBE_INIT(sym, "drv2604", &(_bus)->dev, &pbl_drv2604_ops, VIBE_STRENGTH_MIN), \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,                                       \
+#define PBL_VIBE_DRV2604_DEFINE(sym, _bus, _addr, _enable)                                         \
+  PBL_VIBE_STATE_DEFINE(sym);                                                                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_vibe_drv2604, struct pbl_vibe, vibe) {                       \
+    .vibe = PBL_VIBE_INIT(sym, "drv2604", &(_bus)->dev, &pbl_vibe_drv2604_ops, VIBE_STRENGTH_MIN), \
+    .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,                                            \
   }
 
 /** @} */

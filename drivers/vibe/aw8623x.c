@@ -73,11 +73,11 @@ PBL_LOG_MODULE_DECLARE(driver_vibe, CONFIG_DRIVER_VIBE_LOG_LEVEL);
 
 #define AW8623X_LRA_F0_HZ 235U
 
-static const struct pbl_aw8623x *prv_get(const struct pbl_vibe *vibe) {
-  return PBL_CONTAINER_OF(vibe, const struct pbl_aw8623x, vibe);
+static const struct pbl_vibe_aw8623x *prv_get(const struct pbl_vibe *vibe) {
+  return PBL_CONTAINER_OF(vibe, const struct pbl_vibe_aw8623x, vibe);
 }
 
-static int prv_read_register(const struct pbl_aw8623x *dev, uint8_t reg, uint8_t *val) {
+static int prv_read_register(const struct pbl_vibe_aw8623x *dev, uint8_t reg, uint8_t *val) {
   int ret;
 
   ret = pbl_i2c_reg_read_byte(&dev->i2c, reg, val);
@@ -85,7 +85,7 @@ static int prv_read_register(const struct pbl_aw8623x *dev, uint8_t reg, uint8_t
   return ret;
 }
 
-static int prv_write_register(const struct pbl_aw8623x *dev, uint8_t reg, uint8_t val) {
+static int prv_write_register(const struct pbl_vibe_aw8623x *dev, uint8_t reg, uint8_t val) {
   int ret;
 
   ret = pbl_i2c_reg_write_byte(&dev->i2c, reg, val);
@@ -93,7 +93,7 @@ static int prv_write_register(const struct pbl_aw8623x *dev, uint8_t reg, uint8_
   return ret;
 }
 
-static int prv_set_standby(const struct pbl_aw8623x *dev, bool standby) {
+static int prv_set_standby(const struct pbl_vibe_aw8623x *dev, bool standby) {
   uint8_t val;
   int ret;
 
@@ -107,7 +107,7 @@ static int prv_set_standby(const struct pbl_aw8623x *dev, bool standby) {
   return prv_write_register(dev, AW8623X_SYSCTRL2, val);
 }
 
-static int prv_wait_for_standby(const struct pbl_aw8623x *dev) {
+static int prv_wait_for_standby(const struct pbl_vibe_aw8623x *dev) {
   uint8_t val;
   int ret;
 
@@ -127,7 +127,7 @@ static int prv_wait_for_standby(const struct pbl_aw8623x *dev) {
   return -ETIMEDOUT;
 }
 
-static int prv_set_strength(const struct pbl_aw8623x *dev, uint8_t strength) {
+static int prv_set_strength(const struct pbl_vibe_aw8623x *dev, uint8_t strength) {
   const uint8_t scale = ((uint16_t)strength * AW8623X_CONTCFG7_DRV2_LVL_MAX) / 100U;
   int ret;
 
@@ -142,7 +142,7 @@ static int prv_set_strength(const struct pbl_aw8623x *dev, uint8_t strength) {
                             PBL_FIELD_PREP(AW8623X_CONTCFG7_DRV2_LVL_MASK, scale));
 }
 
-static int prv_probe(const struct pbl_aw8623x *dev) {
+static int prv_probe(const struct pbl_vibe_aw8623x *dev) {
   uint8_t val;
   int ret;
 
@@ -194,7 +194,7 @@ static int prv_probe(const struct pbl_aw8623x *dev) {
 }
 
 static int prv_init(const struct pbl_vibe *vibe) {
-  const struct pbl_aw8623x *dev = prv_get(vibe);
+  const struct pbl_vibe_aw8623x *dev = prv_get(vibe);
   int ret;
 
   if (dev->supply != nullptr) {
@@ -218,7 +218,7 @@ static int prv_init(const struct pbl_vibe *vibe) {
 }
 
 static int prv_start(const struct pbl_vibe *vibe, int8_t strength) {
-  const struct pbl_aw8623x *dev = prv_get(vibe);
+  const struct pbl_vibe_aw8623x *dev = prv_get(vibe);
   int ret;
 
   dev->state->strength = (strength < 0) ? -strength : strength;
@@ -248,7 +248,7 @@ static int prv_start(const struct pbl_vibe *vibe, int8_t strength) {
 }
 
 static int prv_stop(const struct pbl_vibe *vibe) {
-  const struct pbl_aw8623x *dev = prv_get(vibe);
+  const struct pbl_vibe_aw8623x *dev = prv_get(vibe);
   int ret;
 
   ret = prv_write_register(dev, AW8623X_PLAYCFG4, AW8623X_PLAYCFG4_STOP);
@@ -274,7 +274,7 @@ static int prv_stop(const struct pbl_vibe *vibe) {
   return prv_init(vibe);
 }
 
-const struct pbl_vibe_ops pbl_aw8623x_ops = {
+const struct pbl_vibe_ops pbl_vibe_aw8623x_ops = {
   .init = prv_init,
   .start = prv_start,
   .stop = prv_stop,
