@@ -6,7 +6,7 @@
 #include <pbl/input/input.h>
 #include <pbl/util/misc.h>
 
-static void prv_report(struct pbl_gpio_keys_key_state *state) {
+static void prv_report(struct pbl_input_gpio_keys_key_state *state) {
   int pressed = pbl_gpio_get(&state->key->gpio);
 
   if (pressed < 0 || (pressed != 0) == state->pressed) {
@@ -18,17 +18,17 @@ static void prv_report(struct pbl_gpio_keys_key_state *state) {
 }
 
 static void prv_debounced(struct pbl_timer *timer) {
-  prv_report(PBL_CONTAINER_OF(timer, struct pbl_gpio_keys_key_state, timer));
+  prv_report(PBL_CONTAINER_OF(timer, struct pbl_input_gpio_keys_key_state, timer));
 }
 
 #ifdef CONFIG_GPIO_CAN_SLEEP
 static void prv_debounced_work(struct pbl_work *work) {
-  prv_report(PBL_CONTAINER_OF(work, struct pbl_gpio_keys_key_state, dwork.work));
+  prv_report(PBL_CONTAINER_OF(work, struct pbl_input_gpio_keys_key_state, dwork.work));
 }
 #endif
 
 static void prv_edge(void *arg) {
-  struct pbl_gpio_keys_key_state *state = arg;
+  struct pbl_input_gpio_keys_key_state *state = arg;
   pbl_timeout_t delay = PBL_MSEC(state->key->debounce_interval_ms);
 
 #ifdef CONFIG_GPIO_CAN_SLEEP
@@ -41,8 +41,8 @@ static void prv_edge(void *arg) {
   pbl_timer_start(&state->timer, delay);
 }
 
-static int prv_key_init(const struct pbl_gpio_keys_key *key,
-                        struct pbl_gpio_keys_key_state *state) {
+static int prv_key_init(const struct pbl_input_gpio_keys_key *key,
+                        struct pbl_input_gpio_keys_key_state *state) {
   struct pbl_irq_spec irq;
   int ret;
 
@@ -98,8 +98,9 @@ static int prv_key_init(const struct pbl_gpio_keys_key *key,
   return 0;
 }
 
-int pbl_gpio_keys_init(const struct pbl_device *dev) {
-  const struct pbl_gpio_keys *keys = PBL_CONTAINER_OF(dev, const struct pbl_gpio_keys, dev);
+int pbl_input_gpio_keys_init(const struct pbl_device *dev) {
+  const struct pbl_input_gpio_keys *keys =
+      PBL_CONTAINER_OF(dev, const struct pbl_input_gpio_keys, dev);
   int ret;
 
   for (uint8_t i = 0U; i < keys->num_keys; i++) {

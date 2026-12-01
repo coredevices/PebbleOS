@@ -450,7 +450,7 @@ static int prv_start(const struct pbl_spi_mem *mem) {
   // The clocks of a memory the firmware runs from that states its highest clock wait for its
   // read operation: it may not take a faster bus with the one it boots with
   if (!prv_clock_late(mem)) {
-    ret = pbl_sf32lb_mpi_prepare(mpi->mpi);
+    ret = pbl_memc_sf32lb_mpi_prepare(mpi->mpi);
     if (ret != 0) {
       return ret;
     }
@@ -634,7 +634,7 @@ static int prv_dirmap_create(const struct pbl_spi_mem *mem, struct pbl_spi_mem_d
       return ret;
     }
 
-    ret = pbl_sf32lb_mpi_prepare(mpi->mpi);
+    ret = pbl_memc_sf32lb_mpi_prepare(mpi->mpi);
     if (ret != 0) {
       return ret;
     }

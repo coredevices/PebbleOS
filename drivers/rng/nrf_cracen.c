@@ -105,11 +105,11 @@ static int prv_read_word(const struct pbl_rng *rng, uint32_t *word) {
 
   if (state->count == 0U) {
     ret = -EIO;
-    pbl_nrf_cracen_enable(cracen_rng->cracen, CRACEN_ENABLE_RNG);
+    pbl_mfd_nrf_cracen_enable(cracen_rng->cracen, CRACEN_ENABLE_RNG);
     for (uint32_t attempt = 0U; attempt < ATTEMPTS && ret != 0; attempt++) {
       ret = prv_fill(cracen_rng);
     }
-    pbl_nrf_cracen_disable(cracen_rng->cracen, CRACEN_ENABLE_RNG);
+    pbl_mfd_nrf_cracen_disable(cracen_rng->cracen, CRACEN_ENABLE_RNG);
   }
 
   if (ret == 0) {

@@ -25,24 +25,24 @@
 // Low line for over 280 us at up to 2.85 MHz
 #define WS2812B_RESET_LEN 100U
 
-struct pbl_ws2812b_state {
+struct pbl_led_ws2812b_state {
   uint8_t buf[WS2812B_DATA_LEN + WS2812B_RESET_LEN];
 };
 /** @endcond */
 
 /** @brief WS2812B. */
-struct pbl_ws2812b {
+struct pbl_led_ws2812b {
   /** LED, child of the SPI bus. */
   struct pbl_led led;
   /** SPI device. */
   struct pbl_spi_dev spi;
   /** Runtime state. */
-  struct pbl_ws2812b_state *state;
+  struct pbl_led_ws2812b_state *state;
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_led_ops pbl_ws2812b_ops;
-int pbl_ws2812b_init(const struct pbl_device *dev);
+extern const struct pbl_led_ops pbl_led_ws2812b_ops;
+int pbl_led_ws2812b_init(const struct pbl_device *dev);
 /** @endcond */
 
 /**
@@ -53,12 +53,12 @@ int pbl_ws2812b_init(const struct pbl_device *dev);
  * @param _cs Chip select index, an unconnected one.
  * @param _max_hz SPI clock, 2.105 MHz to 2.85 MHz.
  */
-#define PBL_WS2812B_DEFINE(sym, _bus, _cs, _max_hz)                                        \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                            \
-  static struct pbl_ws2812b_state sym##_ws2812b_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_ws2812b, struct pbl_led, led) {                      \
-    .led = PBL_LED_INIT(sym, "ws2812b", pbl_ws2812b_init, &(_bus)->dev, &pbl_ws2812b_ops), \
-    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, PBL_SPI_MODE_0), .state = &sym##_ws2812b_state, \
+#define PBL_LED_WS2812B_DEFINE(sym, _bus, _cs, _max_hz)                                            \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
+  static struct pbl_led_ws2812b_state sym##_ws2812b_state;                                         \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_led_ws2812b, struct pbl_led, led) {                          \
+    .led = PBL_LED_INIT(sym, "ws2812b", pbl_led_ws2812b_init, &(_bus)->dev, &pbl_led_ws2812b_ops), \
+    .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, PBL_SPI_MODE_0), .state = &sym##_ws2812b_state,         \
   }
 
 /** @} */

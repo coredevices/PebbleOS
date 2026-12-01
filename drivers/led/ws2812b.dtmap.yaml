@@ -4,7 +4,7 @@
 compatible: worldsemi,ws2812b
 config: LED_WS2812B
 class: led
-define: PBL_WS2812B_DEFINE
+define: PBL_LED_WS2812B_DEFINE
 children:
   names:
     multi-led: 0

@@ -17,7 +17,7 @@ static const int8_t s_transition[16] = {
   0, 1, 0, -1, -1, 0, 1, 0, 0, -1, 0, 1, 1, 0, -1, 0,
 };
 
-static int prv_read(const struct pbl_rotary_encoder *enc) {
+static int prv_read(const struct pbl_input_rotary_encoder *enc) {
   int a = pbl_gpio_get(&enc->a);
   int b = pbl_gpio_get(&enc->b);
 
@@ -34,8 +34,8 @@ static int prv_read(const struct pbl_rotary_encoder *enc) {
 }
 
 static void prv_edge(void *arg) {
-  const struct pbl_rotary_encoder *enc = arg;
-  struct pbl_rotary_encoder_state *state = enc->state;
+  const struct pbl_input_rotary_encoder *enc = arg;
+  struct pbl_input_rotary_encoder_state *state = enc->state;
   int quarters = QUARTERS_PER_PERIOD / enc->steps_per_period;
   int cur = prv_read(enc);
   int steps;
@@ -71,7 +71,7 @@ static int prv_line_init(const struct pbl_gpio *gpio) {
   return pbl_gpio_configure(gpio, PBL_GPIO_INPUT);
 }
 
-static int prv_line_irq(const struct pbl_rotary_encoder *enc, const struct pbl_gpio *gpio) {
+static int prv_line_irq(const struct pbl_input_rotary_encoder *enc, const struct pbl_gpio *gpio) {
   struct pbl_irq_spec irq;
   int ret;
 
@@ -100,9 +100,9 @@ static int prv_line_irq(const struct pbl_rotary_encoder *enc, const struct pbl_g
   return pbl_intc_enable(&irq);
 }
 
-int pbl_rotary_encoder_init(const struct pbl_device *dev) {
-  const struct pbl_rotary_encoder *enc =
-      PBL_CONTAINER_OF(dev, const struct pbl_rotary_encoder, dev);
+int pbl_input_rotary_encoder_init(const struct pbl_device *dev) {
+  const struct pbl_input_rotary_encoder *enc =
+      PBL_CONTAINER_OF(dev, const struct pbl_input_rotary_encoder, dev);
   int ret;
 
   if (enc->steps_per_period != 1U && enc->steps_per_period != 2U && enc->steps_per_period != 4U) {

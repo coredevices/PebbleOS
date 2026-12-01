@@ -209,12 +209,12 @@ struct prv_reg_val {
   uint8_t val;
 };
 
-static int prv_write_seq(const struct pbl_npm1300 *pmic, const struct prv_reg_val *seq,
+static int prv_write_seq(const struct pbl_mfd_npm1300 *pmic, const struct prv_reg_val *seq,
                          size_t len) {
   int ret;
 
   for (size_t i = 0U; i < len; i++) {
-    ret = pbl_npm1300_write(pmic, seq[i].reg, seq[i].val);
+    ret = pbl_mfd_npm1300_write(pmic, seq[i].reg, seq[i].val);
     if (ret != 0) {
       return ret;
     }
@@ -228,11 +228,11 @@ static const struct pbl_charger_npm1300 *prv_chg(const struct pbl_charger *charg
 }
 
 static int prv_read_register(const struct pbl_charger_npm1300 *chg, uint16_t reg, uint8_t *val) {
-  return pbl_npm1300_read(pbl_npm1300_from_cell(&chg->charger.dev), reg, val);
+  return pbl_mfd_npm1300_read(pbl_mfd_npm1300_from_cell(&chg->charger.dev), reg, val);
 }
 
 static int prv_write_register(const struct pbl_charger_npm1300 *chg, uint16_t reg, uint8_t val) {
-  return pbl_npm1300_write(pbl_npm1300_from_cell(&chg->charger.dev), reg, val);
+  return pbl_mfd_npm1300_write(pbl_mfd_npm1300_from_cell(&chg->charger.dev), reg, val);
 }
 
 static int prv_vbus_present(const struct pbl_charger_npm1300 *chg, bool *present) {
@@ -318,7 +318,7 @@ static int prv_set_dischg_limit_ma(const struct pbl_charger_npm1300 *chg, uint32
 
 static int prv_init(const struct pbl_charger *charger) {
   const struct pbl_charger_npm1300 *chg = prv_chg(charger);
-  const struct pbl_npm1300 *pmic = pbl_npm1300_from_cell(&charger->dev);
+  const struct pbl_mfd_npm1300 *pmic = pbl_mfd_npm1300_from_cell(&charger->dev);
   const struct pbl_charger_npm1300_config *cfg = &chg->cfg;
   const struct pbl_battery *battery = chg->battery;
   uint32_t chg_current_ma = battery->constant_charge_current_ua / 1000U;
@@ -402,8 +402,8 @@ static int prv_init(const struct pbl_charger *charger) {
   }
 
   if (cfg->vbus_current_startup != 0) {
-    ret = pbl_npm1300_write(pmic, NPM1300_VBUSINILIMSTARTUP,
-                            cfg->vbus_current_startup / NPM1300_VBUS_CURRENT_DIVISOR);
+    ret = pbl_mfd_npm1300_write(pmic, NPM1300_VBUSINILIMSTARTUP,
+                                cfg->vbus_current_startup / NPM1300_VBUS_CURRENT_DIVISOR);
     if (ret != 0) {
       PBL_LOG_ERR("VBUS startup current limit setup failed (%d)", ret);
       return ret;
@@ -643,7 +643,7 @@ static int prv_enable(const struct pbl_charger *charger, bool enable) {
 }
 
 static int prv_set_dischg_limit_ma(const struct pbl_charger_npm1300 *chg, uint32_t ma) {
-  const struct pbl_npm1300 *pmic = pbl_npm1300_from_cell(&chg->charger.dev);
+  const struct pbl_mfd_npm1300 *pmic = pbl_mfd_npm1300_from_cell(&chg->charger.dev);
   uint8_t msb;
   uint8_t lsb;
   int ret;
@@ -663,12 +663,12 @@ static int prv_set_dischg_limit_ma(const struct pbl_charger_npm1300 *chg, uint32
     return -EINVAL;
   }
 
-  pbl_npm1300_lock(pmic);
-  ret = pbl_npm1300_write(pmic, NPM1300_BCHGISETDISCHARGEMSB, msb);
+  pbl_mfd_npm1300_lock(pmic);
+  ret = pbl_mfd_npm1300_write(pmic, NPM1300_BCHGISETDISCHARGEMSB, msb);
   if (ret == 0) {
-    ret = pbl_npm1300_write(pmic, NPM1300_BCHGISETDISCHARGELSB, lsb);
+    ret = pbl_mfd_npm1300_write(pmic, NPM1300_BCHGISETDISCHARGELSB, lsb);
   }
-  pbl_npm1300_unlock(pmic);
+  pbl_mfd_npm1300_unlock(pmic);
   if (ret != 0) {
     return ret;
   }

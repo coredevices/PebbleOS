@@ -4,7 +4,7 @@
 compatible: adc-keys-irq
 config: INPUT_ADC_KEYS
 class: input
-define: PBL_ADC_KEYS_DEFINE
+define: PBL_INPUT_ADC_KEYS_DEFINE
 args:
   - name: true
   - io-channel: buttons
@@ -14,7 +14,7 @@ args:
     optional: true
   - list: []
     item:
-      define: PBL_ADC_KEYS_KEY
+      define: PBL_INPUT_ADC_KEYS_KEY
       args:
         - string: label
           default: '""'

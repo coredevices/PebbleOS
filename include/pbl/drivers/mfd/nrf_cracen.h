@@ -12,14 +12,14 @@
  * @ingroup drivers
  * @brief Core of the CRACEN crypto accelerator.
  *
- * The core is a struct pbl_nrf_cracen device. It turns the parts of the accelerator on and off
+ * The core is a struct pbl_mfd_nrf_cracen device. It turns the parts of the accelerator on and off
  * for its users: the random number generator (@ref drivers_rng) and the cipher and hash engine
  * (@ref drivers_crypto).
  * @{
  */
 
 /** @brief CRACEN. */
-struct pbl_nrf_cracen {
+struct pbl_mfd_nrf_cracen {
   /** Device. */
   struct pbl_device dev;
   /** Wrapper registers. */
@@ -29,7 +29,7 @@ struct pbl_nrf_cracen {
 };
 
 /** @brief The CRACEN of the SoC. */
-extern const struct pbl_nrf_cracen pbl_nrf_cracen;
+extern const struct pbl_mfd_nrf_cracen pbl_mfd_nrf_cracen;
 
 /**
  * @brief Turn parts of the accelerator on.
@@ -37,7 +37,7 @@ extern const struct pbl_nrf_cracen pbl_nrf_cracen;
  * @param cracen CRACEN.
  * @param parts CRACEN_ENABLE_* bits.
  */
-void pbl_nrf_cracen_enable(const struct pbl_nrf_cracen *cracen, uint32_t parts);
+void pbl_mfd_nrf_cracen_enable(const struct pbl_mfd_nrf_cracen *cracen, uint32_t parts);
 
 /**
  * @brief Turn parts of the accelerator off.
@@ -45,10 +45,10 @@ void pbl_nrf_cracen_enable(const struct pbl_nrf_cracen *cracen, uint32_t parts);
  * @param cracen CRACEN.
  * @param parts CRACEN_ENABLE_* bits.
  */
-void pbl_nrf_cracen_disable(const struct pbl_nrf_cracen *cracen, uint32_t parts);
+void pbl_mfd_nrf_cracen_disable(const struct pbl_mfd_nrf_cracen *cracen, uint32_t parts);
 
 /** @cond INTERNAL_HIDDEN */
-int pbl_nrf_cracen_init(const struct pbl_device *dev);
+int pbl_mfd_nrf_cracen_init(const struct pbl_device *dev);
 /** @endcond */
 
 /**
@@ -59,13 +59,13 @@ int pbl_nrf_cracen_init(const struct pbl_device *dev);
  * @param _wrapper Wrapper registers.
  * @param _core Engine registers.
  */
-#define PBL_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)            \
-  PBL_DEVICE_STATE_DEFINE(sym);                                       \
-  const struct pbl_nrf_cracen sym = {                                 \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_nrf_cracen_init, nullptr), \
-    .wrapper = (_wrapper),                                            \
-    .core = (_core),                                                  \
-  };                                                                  \
+#define PBL_MFD_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)            \
+  PBL_DEVICE_STATE_DEFINE(sym);                                           \
+  const struct pbl_mfd_nrf_cracen sym = {                                 \
+    .dev = PBL_DEVICE_INIT(sym, _name, pbl_mfd_nrf_cracen_init, nullptr), \
+    .wrapper = (_wrapper),                                                \
+    .core = (_core),                                                      \
+  };                                                                      \
   PBL_DEVICE_REGISTER(sym, &sym.dev)
 
 /** @} */

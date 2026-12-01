@@ -34,7 +34,7 @@ struct pbl_rng_nrf_cracen {
   /** Runtime state. */
   struct pbl_rng_nrf_cracen_state *state;
   /** CRACEN core. */
-  const struct pbl_nrf_cracen *cracen;
+  const struct pbl_mfd_nrf_cracen *cracen;
 };
 
 /** @cond INTERNAL_HIDDEN */

@@ -4,11 +4,11 @@
 compatible: sifli,sf32lb52-pmuc
 config: REGULATOR_SF32LB52_PMUC
 class: regulator
-define: PBL_SF32LB52_PMUC_REGULATOR_DEFINE
+define: PBL_REGULATOR_SF32LB52_PMUC_DEFINE
 children:
   node: regulators
   names:
-    LDO18: PBL_SF32LB52_PMUC_LDO18
+    LDO18: PBL_REGULATOR_SF32LB52_PMUC_LDO18
 args:
   - string: regulator-name
   - reg: 0

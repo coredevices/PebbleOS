@@ -8,7 +8,7 @@ symbol:
   input: "{sym}"
   gpio: "{sym}_gpio"
   intc: "{sym}_intc"
-define: PBL_TCA8418_DEFINE
+define: PBL_INPUT_TCA8418_DEFINE
 args:
   - parent: i2c
   - reg: 0
