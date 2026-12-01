@@ -9,6 +9,7 @@
 
 #include <errno.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -39,17 +40,20 @@
 
 #define CFG_TX_CSUM  0x01U
 #define CFG_LL_READY 0x02U
+#define CFG_DHCP     0x04U
 
 #define ETH_HDR_LEN   14U
 #define MAX_EXT_HDRS  4U
 #define PROTO_DSTOPTS 60U
 #define PROTO_ROUTING 43U
 
-#define CHECK(cond) \
-  do {              \
-    if (!(cond)) {  \
-      abort();      \
-    }               \
+// A finding: what failed, then a crash for the fuzzer to keep the input
+#define CHECK(cond)                                                            \
+  do {                                                                         \
+    if (!(cond)) {                                                             \
+      fprintf(stderr, "%s:%d: check failed: %s\n", __FILE__, __LINE__, #cond); \
+      abort();                                                                 \
+    }                                                                          \
   } while (0)
 
 #define ECHO_PORT 7U
@@ -70,6 +74,10 @@ static bool s_have_last;
 static uint32_t s_last_seq;
 static uint32_t s_last_next;
 static uint32_t s_last_ack;
+
+// The transaction of the last DHCP message sent, for replies to follow
+static bool s_have_dhcp;
+static uint32_t s_dhcp_xid;
 static uint32_t s_rng;
 
 static const uint8_t s_our_mac[PBL_NET__MAC_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
@@ -96,6 +104,10 @@ int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
 
 uint64_t pbl_uptime_ticks(void) {
   return s_now_ms;
+}
+
+pbl_tick_t pbl_ms_to_ticks(uint32_t ms) {
+  return ms;
 }
 
 struct pbl_net__if *pbl_net__lock(void) {
@@ -290,6 +302,12 @@ static void prv_check_tx(const uint8_t *f, size_t len, bool offloaded) {
     } else if (f[9] == PBL_NET__IP_PROTO_UDP) {
       const uint8_t *udp = &f[PBL_NET__IPV4_HDR_LEN];
 
+      if (len >= PBL_NET__IPV4_HDR_LEN + PBL_NET__UDP_HDR_LEN + 8U &&
+          pbl_get_be16(&udp[0]) == 68U) {
+        s_have_dhcp = true;
+        s_dhcp_xid = pbl_get_be32(&udp[PBL_NET__UDP_HDR_LEN + 4U]);
+      }
+
       CHECK(len >= PBL_NET__IPV4_HDR_LEN + PBL_NET__UDP_HDR_LEN);
       CHECK(pbl_get_be16(&udp[4]) == len - PBL_NET__IPV4_HDR_LEN);
       if (offloaded) {
@@ -363,16 +381,17 @@ static void prv_tick(uint32_t ms) {
   pbl_net__arp_tick(&s_nif);
   pbl_net__nd_tick(&s_nif);
   pbl_net__mld_tick(&s_nif);
+  pbl_net__dhcp_tick(&s_nif);
   (void)pbl_net__tcp_tick(&s_nif);
 }
 
 // Sets the sequence and acknowledgment numbers of a TCP segment in @p f as the peer of the last
-// segment sent would
-static void prv_follow_tcp(uint8_t *f, size_t len) {
+// segment sent would, or the transaction of a DHCP reply as the server of the last request
+static void prv_follow(uint8_t *f, size_t len) {
   size_t off;
   uint8_t proto;
 
-  if (!s_have_last || len < ETH_HDR_LEN) {
+  if (len < ETH_HDR_LEN) {
     return;
   }
 
@@ -390,7 +409,19 @@ static void prv_follow_tcp(uint8_t *f, size_t len) {
     return;
   }
 
+  // A DHCP reply takes the transaction and hardware address of the last request
+  if (proto == PBL_NET__IP_PROTO_UDP && s_have_dhcp && off + PBL_NET__UDP_HDR_LEN + 34U <= len &&
+      pbl_get_be16(&f[off + 2U]) == 68U) {
+    pbl_put_be32(s_dhcp_xid, &f[off + PBL_NET__UDP_HDR_LEN + 4U]);
+    memcpy(&f[off + PBL_NET__UDP_HDR_LEN + 28U], s_our_mac, PBL_NET__MAC_LEN);
+    return;
+  }
+
   if (proto != PBL_NET__IP_PROTO_TCP || off + 20U > len) {
+    return;
+  }
+
+  if (!s_have_last) {
     return;
   }
 
@@ -414,7 +445,7 @@ static void prv_rx(const uint8_t *data, size_t len, uint8_t op) {
 
   memcpy(p, data, len);
   if (op == OP_TCP_FRAME) {
-    prv_follow_tcp(p, len);
+    prv_follow(p, len);
   }
   if (op != OP_FRAME) {
     prv_fix_checksums(p, len);
@@ -500,6 +531,13 @@ static void prv_setup(uint8_t cfg) {
   CHECK(pbl_net_listen(s_listen[1], 2) == 0);
   s_num_streams = 0U;
   s_have_last = false;
+  s_have_dhcp = false;
+  pbl_net__dhcp_reset();
+  pbl_net__dns_reset();
+  if ((cfg & CFG_DHCP) != 0U) {
+    s_nif.ipv4_set = false;
+    pbl_net__dhcp_start(&s_nif);
+  }
 
   // Past the duplicate address check, or left in it for the input to disturb
   if ((cfg & CFG_LL_READY) != 0U) {

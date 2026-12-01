@@ -6,6 +6,8 @@ pbl_library_sources(
   arp.c
   buf.c
   cksum.c
+  dhcpv4.c
+  dns.c
   core.c
   eth.c
   icmpv4.c

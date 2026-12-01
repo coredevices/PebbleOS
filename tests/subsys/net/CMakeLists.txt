@@ -15,6 +15,8 @@ set(net_defines
   CONFIG_NET_TCP_CONNS=3
   CONFIG_NET_TCP_TX_BYTES=2048
   CONFIG_NET_TCP_RX_BYTES=2048
+  CONFIG_NET_DNS_SERVERS=3
+  CONFIG_NET_DNS_CACHE=2
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
@@ -23,6 +25,8 @@ set(net_stack_sources
   subsys/net/arp.c
   subsys/net/buf.c
   subsys/net/cksum.c
+  subsys/net/dhcpv4.c
+  subsys/net/dns.c
   subsys/net/eth.c
   subsys/net/icmpv4.c
   subsys/net/icmpv6.c
@@ -86,6 +90,24 @@ pbl_clar_test(test_net_udp
 )
 
 pbl_clar_test(test_net_tcp
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_dhcp
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_dns
   SOURCES
     ${net_stack_sources}
   INCLUDES

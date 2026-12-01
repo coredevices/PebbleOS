@@ -95,13 +95,13 @@ static void net_test_setup(void) {
   s_nif.link_up = true;
 }
 
-static void net_test_assert_no_leak(void) {
+[[maybe_unused]] static void net_test_assert_no_leak(void) {
   cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_RX), CONFIG_NET_BUF_RX_COUNT);
   cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
 }
 
 // Feeds a frame in, as the driver would
-static void net_test_rx(const void *frame, size_t len) {
+[[maybe_unused]] static void net_test_rx(const void *frame, size_t len) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
 
   cl_assert(b != nullptr);
@@ -110,7 +110,8 @@ static void net_test_rx(const void *frame, size_t len) {
   pbl_net__eth_input(&s_nif, b);
 }
 
-static size_t net_test_eth(uint8_t *f, const uint8_t *dst, const uint8_t *src, uint16_t type) {
+[[maybe_unused]] static size_t net_test_eth(uint8_t *f, const uint8_t *dst, const uint8_t *src,
+                                            uint16_t type) {
   memcpy(f, dst, 6);
   memcpy(&f[6], src, 6);
   pbl_put_be16(type, &f[12]);

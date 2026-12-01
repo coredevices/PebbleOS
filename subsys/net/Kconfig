@@ -110,6 +110,22 @@ config NET_TCP_RX_BYTES
       Data a connection holds until it is read: the most the peer may
       send ahead.
 
+config NET_DNS_SERVERS
+    int "DNS servers"
+    default 4
+    range 1 8
+    help
+      DNS servers kept, set by hand, given by DHCP or advertised by
+      routers.
+
+config NET_DNS_CACHE
+    int "DNS cache entries"
+    default 4
+    range 0 32
+    help
+      Names whose addresses are kept, for as long as their records say,
+      an hour at most.
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

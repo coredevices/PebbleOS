@@ -50,7 +50,10 @@ jobs:
         run: tests/net/run.sh -v
 
       - name: Fuzz the receive path
-        run: tests/fuzz/net/run.sh 300
+        run: tests/fuzz/net/run.sh 240
+
+      - name: Fuzz the DNS parser
+        run: tests/fuzz/net/run.sh dns 60
 
       - name: Store the failing fuzz inputs
         if: failure()

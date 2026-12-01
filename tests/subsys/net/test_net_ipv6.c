@@ -4,6 +4,8 @@
 #include "net_test.h"
 #include "random.h"
 
+#include <pbl/net/dns.h>
+
 #define ETH_LEN 14U
 #define IP6_LEN 40U
 
@@ -1038,4 +1040,33 @@ void test_net_ipv6__ping_needs_an_address(void) {
   cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 1U, 8U, prv_replied), -EADDRNOTAVAIL);
   prv_ready();
   cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 1U, 1453U, prv_replied), -EMSGSIZE);
+}
+
+void test_net_ipv6__dns_servers_advertised(void) {
+  static const uint8_t server[16] = {0x20, 0x01, 0x0D, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x53};
+  struct pbl_net_sockaddr out[4];
+  uint8_t f[256], msg[128], mac[6];
+  size_t n;
+
+  prv_ready();
+  pbl_net__dns_reset();
+
+  // An RDNSS option of the server and a multicast address, which is not taken
+  n = prv_ra(msg, 1800U, s_prefix, 64U, PIO_L | PIO_A, 3600U, 1800U);
+  msg[n] = 25U;
+  msg[n + 1] = 5U;
+  pbl_put_be32(600U, &msg[n + 4]);
+  memcpy(&msg[n + 8], server, 16);
+  memcpy(&msg[n + 24], s_all_nodes.b, 16);
+  n += 40U;
+  prv_mcast_mac(&s_all_nodes, mac);
+  net_test_rx(f, prv_icmp6(f, mac, s_gw_mac, &s_router_ll, &s_all_nodes, 255U, msg, n));
+
+  cl_assert_equal_i(pbl_net_get_dns(out, 4), 1);
+  cl_assert(memcmp(out[0].ipv6.b, server, 16) == 0);
+
+  // A lifetime of 0 takes them away
+  pbl_put_be32(0U, &msg[56 + 4]);
+  net_test_rx(f, prv_icmp6(f, mac, s_gw_mac, &s_router_ll, &s_all_nodes, 255U, msg, n));
+  cl_assert_equal_i(pbl_net_get_dns(out, 4), 0);
 }

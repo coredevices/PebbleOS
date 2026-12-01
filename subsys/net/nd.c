@@ -25,6 +25,7 @@ PBL_LOG_MODULE_DECLARE(net, CONFIG_NET_LOG_LEVEL);
 #define OPT_TLLAO  2U
 #define OPT_PREFIX 3U
 #define OPT_MTU    5U
+#define OPT_RDNSS  25U
 
 #define NA_FLAG_ROUTER    0x80000000U
 #define NA_FLAG_SOLICITED 0x40000000U
@@ -586,6 +587,29 @@ static void prv_router_update(const struct pbl_net_ipv6_addr *ip, uint16_t lifet
   }
 }
 
+// DNS servers of a router (RFC 8106): those that could be ours, for the lifetime given, 0 taking
+// them away
+static void prv_rdnss_opt(struct pbl_net__if *nif, struct pbl_net__rd *body) {
+  struct pbl_net_sockaddr servers[CONFIG_NET_DNS_SERVERS];
+  uint32_t lifetime_s;
+  size_t n = 0U;
+
+  (void)pbl_net__rd_skip(body, 2U);
+  lifetime_s = pbl_net__rd_be32(body);
+
+  while (pbl_net__rd_left(body) >= PBL_NET__IPV6_ADDR_LEN && n < PBL_ARRAY_SIZE(servers)) {
+    struct pbl_net_ipv6_addr a;
+
+    memcpy(a.b, pbl_net__rd_bytes(body, PBL_NET__IPV6_ADDR_LEN), sizeof(a.b));
+    if (!pbl_net__ipv6_is_unspecified(&a) && !pbl_net__ipv6_is_mcast(&a) &&
+        !(a.b[0] == 0U && a.b[15] == 1U && a.b[14] == 0U)) {
+      servers[n++] = (struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = a};
+    }
+  }
+
+  pbl_net__dns_set_servers(nif, PBL_NET__DNS_RDNSS, servers, lifetime_s == 0U ? 0U : n, lifetime_s);
+}
+
 static void prv_ra_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
                          const struct pbl_net__ipv6_info *ip) {
   uint8_t cur_hop_limit = pbl_net__rd_u8(rd);
@@ -618,6 +642,9 @@ static void prv_ra_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
   while (prv_next_opt(&opts, &type, &body)) {
     if (type == OPT_PREFIX && pbl_net__rd_left(&body) == PIO_LEN) {
       prv_prefix_opt(nif, &body);
+    } else if (type == OPT_RDNSS && pbl_net__rd_left(&body) >= 6U + PBL_NET__IPV6_ADDR_LEN &&
+               (pbl_net__rd_left(&body) - 6U) % PBL_NET__IPV6_ADDR_LEN == 0U) {
+      prv_rdnss_opt(nif, &body);
     } else if (type == OPT_MTU && pbl_net__rd_left(&body) == 6U) {
       uint32_t mtu;
 

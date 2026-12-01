@@ -10,6 +10,11 @@ from pathlib import Path
 
 from scapy.all import (
     ARP,
+    BOOTP,
+    DHCP,
+    DNS,
+    DNSQR,
+    DNSRR,
     ICMP,
     IP,
     TCP,
@@ -32,7 +37,7 @@ from scapy.all import (
 )
 
 OP_FRAME, OP_FIXED_FRAME, OP_TIME, OP_TCP_FRAME = 0, 1, 2, 3
-CFG_TX_CSUM, CFG_LL_READY = 0x01, 0x02
+CFG_TX_CSUM, CFG_LL_READY, CFG_DHCP = 0x01, 0x02, 0x04
 
 OURS = "02:00:00:00:00:01"
 PEER = "02:00:00:00:00:02"
@@ -82,6 +87,69 @@ def tcp4(flags, payload=b"", **kw):
         / payload
     )
 
+
+def dhcp_reply(kind):
+    return (
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / IP(src="192.0.2.1", dst="255.255.255.255")
+        / UDP(sport=67, dport=68)
+        / BOOTP(op=2, yiaddr="192.0.2.50", chaddr=bytes.fromhex("020000000001"))
+        / DHCP(
+            options=[
+                ("message-type", kind),
+                ("server_id", "192.0.2.1"),
+                ("subnet_mask", "255.255.255.0"),
+                ("router", "192.0.2.1"),
+                ("name_server", "192.0.2.1"),
+                ("lease_time", 120),
+                "end",
+            ]
+        )
+    )
+
+
+# Seeds of the receive path started with DHCP
+DHCP_SEEDS = {
+    "dhcp_lease": time(60)
+    + follow(dhcp_reply("offer"))
+    + follow(dhcp_reply("ack"))
+    + time(255)
+    + time(255),
+    "dhcp_nak": time(60)
+    + follow(dhcp_reply("offer"))
+    + follow(dhcp_reply("nak"))
+    + time(255),
+}
+
+# Responses to a query of www.example.com, the ID first, for the DNS parser
+DNS_SEEDS = {
+    "a": DNS(
+        id=0x1001,
+        qr=1,
+        rd=1,
+        ra=1,
+        qd=DNSQR(qname="www.example.com", qtype="A"),
+        an=DNSRR(rrname="www.example.com", type="A", ttl=300, rdata="192.0.2.1"),
+    ),
+    "aaaa": DNS(
+        id=0x1003,
+        qr=1,
+        qd=DNSQR(qname="www.example.com", qtype="AAAA"),
+        an=DNSRR(rrname="www.example.com", type="AAAA", ttl=300, rdata="2001:db8::1"),
+    ),
+    "cname": DNS(
+        id=0x1001,
+        qr=1,
+        qd=DNSQR(qname="www.example.com", qtype="A"),
+        an=DNSRR(
+            rrname="www.example.com", type="CNAME", ttl=60, rdata="alias.example.com"
+        )
+        / DNSRR(rrname="alias.example.com", type="A", ttl=60, rdata="192.0.2.2"),
+    ),
+    "nxdomain": DNS(
+        id=0x1001, qr=1, rcode=3, qd=DNSQR(qname="www.example.com", qtype="A")
+    ),
+}
 
 SEEDS = {
     "tcp_session": ARP_REQ
@@ -250,11 +318,17 @@ SEEDS = {
 
 
 def main():
-    out = Path(sys.argv[1])
+    out = Path(sys.argv[-1])
     out.mkdir(parents=True, exist_ok=True)
+    if "--dns" in sys.argv:
+        for name, msg in DNS_SEEDS.items():
+            (out / name).write_bytes(bytes(msg))
+        return
     for name, ops in SEEDS.items():
         for cfg in (0, CFG_LL_READY, CFG_LL_READY | CFG_TX_CSUM):
             (out / f"{name}_{cfg}").write_bytes(bytes([cfg]) + ops)
+    for name, ops in DHCP_SEEDS.items():
+        (out / name).write_bytes(bytes([CFG_DHCP | CFG_LL_READY]) + ops)
 
 
 if __name__ == "__main__":

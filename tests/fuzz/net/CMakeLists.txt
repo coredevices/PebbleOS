@@ -14,6 +14,8 @@ add_executable(fuzz_net_rx
   ${base}/subsys/net/arp.c
   ${base}/subsys/net/buf.c
   ${base}/subsys/net/cksum.c
+  ${base}/subsys/net/dhcpv4.c
+  ${base}/subsys/net/dns.c
   ${base}/subsys/net/eth.c
   ${base}/subsys/net/icmpv4.c
   ${base}/subsys/net/icmpv6.c
@@ -50,6 +52,8 @@ target_compile_definitions(fuzz_net_rx PRIVATE
   CONFIG_NET_TCP_CONNS=5
   CONFIG_NET_TCP_TX_BYTES=2048
   CONFIG_NET_TCP_RX_BYTES=2048
+  CONFIG_NET_DNS_SERVERS=3
+  CONFIG_NET_DNS_CACHE=2
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
@@ -57,3 +61,18 @@ target_compile_definitions(fuzz_net_rx PRIVATE
 set(sanitizers -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all)
 target_compile_options(fuzz_net_rx PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
 target_link_options(fuzz_net_rx PRIVATE ${sanitizers})
+
+add_executable(fuzz_dns
+  fuzz_dns.c
+  ${base}/subsys/net/cksum.c
+  ${base}/subsys/net/dns.c
+)
+target_include_directories(fuzz_dns PRIVATE
+  ${base}/subsys/net
+  ${base}/include
+  ${base}/kernel/arch/posix/include
+)
+get_target_property(net_defines fuzz_net_rx COMPILE_DEFINITIONS)
+target_compile_definitions(fuzz_dns PRIVATE ${net_defines})
+target_compile_options(fuzz_dns PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
+target_link_options(fuzz_dns PRIVATE ${sanitizers})

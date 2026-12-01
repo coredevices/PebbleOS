@@ -7,17 +7,20 @@
 #include <string.h>
 
 #include <pbl/kernel/msgq.h>
+#include <pbl/net/dns.h>
 #include <pbl/net/net.h>
 #include <pbl/net/socket.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/size.h>
 
 #define POLL_MS   100U
 #define MAX_ADDRS 8U
 #define ECHO_PORT 7U
 
-// Services for the tests: UDP and TCP echo on port 7 over both families, and, for a datagram
-// "connect PORT" to port 7, a TCP connection back to its sender, which sends a greeting and
-// closes.
+// Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
+// datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
+// greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
+// addresses of the name, or the error.
 
 enum kind {
   KIND_NONE,
@@ -94,14 +97,56 @@ static void prv_connect_back(const struct pbl_net_sockaddr *from, const char *cm
   (void)pbl_net_close(s);
 }
 
+static size_t prv_format(char *out, size_t room, const struct pbl_net_sockaddr *a) {
+  size_t n = 0U;
+
+  if (a->family == PBL_NET_IPV4) {
+    return (size_t)snprintf(out, room, " %u.%u.%u.%u", a->ipv4.b[0], a->ipv4.b[1], a->ipv4.b[2],
+                            a->ipv4.b[3]);
+  }
+
+  for (size_t j = 0U; j < sizeof(a->ipv6.b) && n < room; j += 2U) {
+    n += (size_t)snprintf(&out[n], room - n, "%s%x", j == 0U ? " " : ":",
+                          pbl_get_be16(&a->ipv6.b[j]));
+  }
+
+  return n;
+}
+
+static void prv_resolve(int s, const struct pbl_net_sockaddr *from, char *cmd) {
+  struct pbl_net_sockaddr addrs[4];
+  char *family = strrchr(cmd, ' ');
+  char reply[256];
+  size_t n;
+  int ret;
+
+  if (family == nullptr || family == &cmd[7]) {
+    return;
+  }
+  *family++ = '\0';
+
+  ret = pbl_net_resolve(&cmd[8], family[0] == '6' ? PBL_NET_IPV6 : PBL_NET_IPV4, addrs, 4,
+                        PBL_SEC(5));
+  n = (size_t)snprintf(reply, sizeof(reply), "%d", ret);
+  for (int i = 0; i < ret && n < sizeof(reply); i++) {
+    n += prv_format(&reply[n], sizeof(reply) - n, &addrs[i]);
+  }
+
+  (void)pbl_net_sendto(s, reply, PBL_MIN(n, sizeof(reply) - 1U), from);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
 
   while ((len = pbl_net_recvfrom(s, s_buf, sizeof(s_buf) - 1U, &from, PBL_NO_WAIT)) >= 0) {
+    s_buf[len] = '\0';
     if (len > 8 && memcmp(s_buf, "connect ", 8) == 0) {
-      s_buf[len] = '\0';
       prv_connect_back(&from, (const char *)s_buf);
+    } else if (len == 4 && memcmp(s_buf, "dhcp", 4) == 0) {
+      printf("net: dhcp %d\n", pbl_net_dhcp_start());
+    } else if (len > 8 && memcmp(s_buf, "resolve ", 8) == 0) {
+      prv_resolve(s, &from, (char *)s_buf);
     } else {
       (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     }
@@ -145,6 +190,7 @@ static void prv_stream(int s) {
 int main(void) {
   struct pbl_net_ipv6_addr addrs[MAX_ADDRS];
   struct pbl_net_ipv6_addr last[MAX_ADDRS];
+  struct pbl_net_ipv4_config cfg, last_cfg = {0};
   size_t n_last = SIZE_MAX;
   size_t n;
   int ret;
@@ -171,9 +217,6 @@ int main(void) {
     return -1;
   }
 
-  printf("net: ipv4 %u.%u.%u.%u/%u\n", s_cfg.addr.b[0], s_cfg.addr.b[1], s_cfg.addr.b[2],
-         s_cfg.addr.b[3], s_cfg.prefix_len);
-
   for (;;) {
     int id;
 
@@ -191,6 +234,16 @@ int main(void) {
         default:
           break;
       }
+    }
+
+    // The IPv4 configuration whenever it changes, none as 0.0.0.0/0
+    if (pbl_net_get_ipv4(&cfg) != 0) {
+      cfg = (struct pbl_net_ipv4_config){0};
+    }
+    if (memcmp(&cfg, &last_cfg, sizeof(cfg)) != 0) {
+      printf("net: ipv4 %u.%u.%u.%u/%u\n", cfg.addr.b[0], cfg.addr.b[1], cfg.addr.b[2],
+             cfg.addr.b[3], cfg.prefix_len);
+      last_cfg = cfg;
     }
 
     n = pbl_net_get_ipv6(addrs, MAX_ADDRS);
