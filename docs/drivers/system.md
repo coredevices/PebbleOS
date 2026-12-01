@@ -8,6 +8,7 @@ SoC information, other processors, chips bundling several functions, and hardwar
 socinfo.md
 remoteproc.md
 mfd.md
+syscon.md
 rng.md
 crc/index.md
 crypto/index.md

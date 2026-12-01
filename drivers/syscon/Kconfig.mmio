@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SYSCON_MMIO
+    bool "Memory-mapped system controller"
+    default y
+    depends on DT_HAS_SYSCON_ENABLED || DT_HAS_SIFLI_SF32LB52_PMUC_ENABLED || \
+               DT_HAS_SIFLI_SF32LB57_PMUC_ENABLED
+    help
+      Support for system controllers whose registers are memory-mapped.

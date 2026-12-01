@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig SYSCON
+    bool "System controller"
+    help
+      System controller class (pbl/drivers/syscon.h) and its drivers.
+
+if SYSCON
+
+rsource "Kconfig.mmio"
+
+endif # SYSCON
