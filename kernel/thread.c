@@ -99,9 +99,11 @@ void pbl_thread_abort(struct pbl_thread *t) {
   unsigned int key = arch_irq_lock();
   bool self = (t == nullptr || t == pbl_cur);
   sched_thread_remove(self ? pbl_cur : t);
+#ifdef CONFIG_ARCH_HAS_THREAD_ABORTED
   if (!self) {
     arch_thread_aborted(t);
   }
+#endif
   arch_irq_unlock(key);
   if (self) {
     // The switch requested above takes over; this never returns.

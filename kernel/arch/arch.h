@@ -59,7 +59,8 @@ void arch_switch_request(void);
 //! Ends the calling thread; never returns.
 [[noreturn]] void arch_thread_exit(void);
 
-//! Another thread has been aborted and will never be switched to again.
+//! Another thread has been aborted and will never be switched to again, with
+//! CONFIG_ARCH_HAS_THREAD_ABORTED.
 void arch_thread_aborted(struct pbl_thread *t);
 
 bool arch_in_isr(void);

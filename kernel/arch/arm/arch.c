@@ -193,10 +193,6 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
 }
 #endif
 
-void arch_thread_aborted(struct pbl_thread *t) {
-  (void)t;
-}
-
 void arch_thread_exit(void) {
   // The switch requested by the abort takes over as soon as we get here.
   for (;;) {
