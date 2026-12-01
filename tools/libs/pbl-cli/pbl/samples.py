@@ -21,8 +21,7 @@ A sample is a directory with a ``sample.yml`` next to its ``CMakeLists.txt``:
     addons:
       - sifli_lcm_1p85
     integration:
-      - qemu_emery
-      - obelix@pvt
+      - "*"
     build_only: true
 
 ``expect`` is what makes the sample a test: the lines its console has to
@@ -39,8 +38,13 @@ have revisions: with ``--integration`` it is built and run on each of those,
 and a sample naming none is an error. With ``build_only`` it is only built.
 ``boards``, ``skip`` and ``integration`` name a board, its core or variant as
 ``board/core`` or ``board/variant``, or both as ``board/core/variant``.
+
+Their entries can be shell patterns, as ``*`` or ``nrf*``. In ``integration``
+a pattern names every board, with its revisions, cores and variants, that
+matches it, leaving out those the sample is not for or that lack its roles.
 """
 
+import fnmatch
 import os
 import queue
 import re
@@ -101,13 +105,18 @@ class Sample:
     def supports(self, board):
         """Whether the sample is for ``board``, given as ``name[@revision][/core][/variant]``."""
         names = self._names(board)
-        if any(name in self.skip for name in names):
+        if _matches(self.skip, names):
             return False
-        return not self.boards or any(name in self.boards for name in names)
+        return not self.boards or _matches(self.boards, names)
 
     def integrates(self, board):
-        """Whether ``board`` is one to check the sample on in integration mode."""
-        return any(_names_board(entry, board) for entry in self.integration)
+        """Whether ``board`` is one the sample's integration entries, other than
+        patterns, name."""
+        return any(
+            _names_board(entry, board)
+            for entry in self.integration
+            if not _is_pattern(entry)
+        )
 
     def addons_for(self, board):
         """The add-ons plugged into ``board``, given as ``name[@revision][/core]``."""
@@ -143,6 +152,14 @@ class Sample:
         return [role for role in self.roles if role not in have]
 
 
+def _is_pattern(entry):
+    return any(c in entry for c in "*?[")
+
+
+def _matches(entries, names):
+    return any(fnmatch.fnmatchcase(n, e) for e in entries for n in names)
+
+
 def _names_board(entry, board):
     """Whether an entry of a board list, ``name[@revision][/core][/variant]``, names ``board``:
     an entry naming a board alone, or without its revision, core or variant, names them all."""
@@ -165,26 +182,55 @@ def _targets(entry, cores):
     return [f"{entry}/{core}" for core in names] or [entry]
 
 
-def plan(found, board=None, integration=False, cores=lambda name: []):
+def _pattern_targets(sample, targets, available):
+    """The ``targets`` the integration patterns of ``sample`` name."""
+    named = []
+    for entry in sample.integration:
+        if not _is_pattern(entry):
+            continue
+        matching = [t for t in targets if fnmatch.fnmatchcase(t, entry)]
+        if not matching:
+            raise SampleError(
+                f"{sample.name}: integration pattern {entry} matches no board"
+            )
+        named += [t for t in matching if t not in named]
+    return [t for t in named if sample.supports(t) and available(sample, t)]
+
+
+def plan(
+    found,
+    board=None,
+    integration=False,
+    cores=lambda name: [],
+    boards=(),
+    available=lambda sample, board: True,
+):
     """The (board, sample) pairs to build, by board, in sample order within a board.
 
     Without ``integration`` every sample is for ``board``. With it, each sample is for each of
     its integration boards, an entry naming a board with cores, ``cores(name)``, standing for
-    each of them, and ``board``, if given, keeps only those naming it.
+    each of them, and ``board``, if given, keeps only those naming it. A pattern stands for
+    the ``boards``, as ``name[@revision][/core][/variant]``, matching it that the sample is
+    for and that are ``available(sample, board)``.
     """
     if not integration:
         return [(board, sample) for sample in found]
-    missing = [sample.name for sample in found if not sample.integration]
-    if missing:
-        raise SampleError(f"samples naming no integration board: {', '.join(missing)}")
     pairs = []
+    missing = []
     for sample in found:
-        if board is not None:
-            if sample.integrates(board):
+        named = _pattern_targets(sample, boards, available)
+        explicit = [e for e in sample.integration if not _is_pattern(e)]
+        if not named and not explicit:
+            missing.append(sample.name)
+        elif board is not None:
+            if sample.integrates(board) or any(_names_board(t, board) for t in named):
                 pairs.append((board, sample))
         else:
-            for entry in sample.integration:
+            for entry in explicit:
                 pairs += [(target, sample) for target in _targets(entry, cores)]
+            pairs += [(target, sample) for target in named]
+    if missing:
+        raise SampleError(f"samples naming no integration board: {', '.join(missing)}")
     return sorted(pairs, key=lambda pair: pair[0])
 
 
@@ -279,7 +325,9 @@ def load(path, name=None):
         integration=tuple(lists["integration"]),
         build_only=build_only,
     )
-    unsupported = [b for b in sample.integration if not sample.supports(b)]
+    unsupported = [
+        b for b in sample.integration if not _is_pattern(b) and not sample.supports(b)
+    ]
     if unsupported:
         raise SampleError(
             f"invalid {manifest}: integration boards it is not for: "
