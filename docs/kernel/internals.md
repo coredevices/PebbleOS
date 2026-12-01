@@ -16,7 +16,7 @@ sem.c          counting semaphore
 msgq.c         message queue
 poll.c         poll group
 irq.c          nestable interrupt lock
-debug.c        thread walk, saved registers, stack and run-time stats
+debug.c        thread walk, saved PC and return address, stack and run-time stats
 kernel.h       the interface between the objects, the scheduler and the arch
 arch/arch.h    what an arch must provide
 arch/arm/      Cortex-M port: context switch, SVC, MPU, idle

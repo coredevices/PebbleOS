@@ -44,7 +44,7 @@ PBL_COREDUMP_REGION_DEFINE(nvic_iabr, (const void *)ARM_NVIC_IABR(0), ARCH_NVIC_
  * handler's own address.
  */
 static struct PBL_PACKED PBL_ALIGNED(4) {
-  uint32_t core_reg[PBL_THREAD_REG_COUNT];
+  uint32_t core_reg[PBL_COREDUMP_NUM_REGISTERS];
   struct pbl_coredump_extra_regs extra_reg;
 } s_saved_registers;
 
@@ -93,7 +93,7 @@ void PBL_NAKED NMI_Handler(void) {
       "  mov sp, r0                   \n"
       "  b arch_coredump_handler_c    \n"
       :
-      : [s_saved_registers] "i"(&s_saved_registers.core_reg[PBL_THREAD_REG_R4]),
+      : [s_saved_registers] "i"(&s_saved_registers.core_reg[PBL_COREDUMP_REG_R4]),
         [stack] "i"(s_stack), [stack_top] "i"(&s_stack[sizeof(s_stack)])
       : "r0", "r1", "r2", "r3", "cc");
 }
@@ -105,22 +105,23 @@ PBL_EXTERNALLY_VISIBLE void arch_coredump_handler_c(void) {
   arch_writel(arch_readl(ARM_SCB_CCR) & ~ARM_SCB_CCR_STKOFHFNMIGN, ARM_SCB_CCR);
 #endif
 
-  uint32_t *process_sp = (uint32_t *)(RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_THREAD_REG_LR])
-                                          ? s_saved_registers.extra_reg.psp
-                                          : s_saved_registers.extra_reg.msp);
-  s_saved_registers.core_reg[PBL_THREAD_REG_R0] = process_sp[0];
-  s_saved_registers.core_reg[PBL_THREAD_REG_R1] = process_sp[1];
-  s_saved_registers.core_reg[PBL_THREAD_REG_R2] = process_sp[2];
-  s_saved_registers.core_reg[PBL_THREAD_REG_R3] = process_sp[3];
-  s_saved_registers.core_reg[PBL_THREAD_REG_R12] = process_sp[4];
+  uint32_t *process_sp =
+      (uint32_t *)(RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_COREDUMP_REG_LR])
+                       ? s_saved_registers.extra_reg.psp
+                       : s_saved_registers.extra_reg.msp);
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_R0] = process_sp[0];
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_R1] = process_sp[1];
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_R2] = process_sp[2];
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_R3] = process_sp[3];
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_R12] = process_sp[4];
   // Make it look like the processor had halted at the start of the handler.
-  s_saved_registers.core_reg[PBL_THREAD_REG_PC] = (uint32_t)NMI_Handler;
+  s_saved_registers.core_reg[PBL_COREDUMP_REG_PC] = (uint32_t)NMI_Handler;
   s_saved_registers.extra_reg.primask = arm_primask_get();
   s_saved_registers.extra_reg.basepri = arm_basepri_get();
   s_saved_registers.extra_reg.faultmask = arm_faultmask_get();
   s_saved_registers.extra_reg.control = arm_control_get();
 
-  if (!RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_THREAD_REG_LR])) {
+  if (!RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_COREDUMP_REG_LR])) {
     const uint32_t exception = process_sp[7] & IPSR_MASK;
 
     s_in_fault_handler = exception >= IPSR_HARD_FAULT && exception <= IPSR_USAGE_FAULT;
@@ -129,32 +130,32 @@ PBL_EXTERNALLY_VISIBLE void arch_coredump_handler_c(void) {
   pbl_coredump_arch_handler();
 }
 
-static void prv_fault_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
+static void prv_fault_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   const uint32_t exc_return = arch_coredump_fault.exc_return;
   const uint32_t sp =
       RETURNS_TO_PSP(exc_return) ? arch_coredump_fault.psp : arch_coredump_fault.msp;
 
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
     regs[i] = REG_UNKNOWN;
   }
   for (int i = 0; i < 8; i++) {
-    regs[PBL_THREAD_REG_R4 + i] = arch_coredump_fault.r4_r11[i];
+    regs[PBL_COREDUMP_REG_R4 + i] = arch_coredump_fault.r4_r11[i];
   }
-  regs[PBL_THREAD_REG_SP] = sp;
+  regs[PBL_COREDUMP_REG_SP] = sp;
 
   if (arch_coredump_fault.cfsr & CFSR_STACKING_ERRORS) {
     return;
   }
 
   const uint32_t *frame = (const uint32_t *)sp;
-  regs[PBL_THREAD_REG_R0] = frame[0];
-  regs[PBL_THREAD_REG_R1] = frame[1];
-  regs[PBL_THREAD_REG_R2] = frame[2];
-  regs[PBL_THREAD_REG_R3] = frame[3];
-  regs[PBL_THREAD_REG_R12] = frame[4];
-  regs[PBL_THREAD_REG_LR] = frame[5];
-  regs[PBL_THREAD_REG_PC] = frame[6];
-  regs[PBL_THREAD_REG_XPSR] = frame[7];
+  regs[PBL_COREDUMP_REG_R0] = frame[0];
+  regs[PBL_COREDUMP_REG_R1] = frame[1];
+  regs[PBL_COREDUMP_REG_R2] = frame[2];
+  regs[PBL_COREDUMP_REG_R3] = frame[3];
+  regs[PBL_COREDUMP_REG_R12] = frame[4];
+  regs[PBL_COREDUMP_REG_LR] = frame[5];
+  regs[PBL_COREDUMP_REG_PC] = frame[6];
+  regs[PBL_COREDUMP_REG_XPSR] = frame[7];
 
   uint32_t words = FRAME_WORDS;
   if (!(exc_return & EXC_RETURN_NO_FP)) {
@@ -163,15 +164,15 @@ static void prv_fault_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
   if (frame[7] & XPSR_STACK_PADDING) {
     words++;
   }
-  regs[PBL_THREAD_REG_SP] = (uint32_t)&frame[words];
+  regs[PBL_COREDUMP_REG_SP] = (uint32_t)&frame[words];
 }
 
-void arch_coredump_thread_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  if (RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_THREAD_REG_LR])) {
-    for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+void arch_coredump_thread_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
+  if (RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_COREDUMP_REG_LR])) {
+    for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
       regs[i] = s_saved_registers.core_reg[i];
     }
-    regs[PBL_THREAD_REG_SP] = s_saved_registers.extra_reg.psp;
+    regs[PBL_COREDUMP_REG_SP] = s_saved_registers.extra_reg.psp;
     return;
   }
 
@@ -182,30 +183,30 @@ void arch_coredump_thread_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
 
   // The thread was interrupted by an exception: only what is stacked on the PSP is known, and SP
   // is off if FP registers were stacked, which only the outermost EXC_RETURN can tell.
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
     regs[i] = REG_UNKNOWN;
   }
   const uint32_t *sp = (const uint32_t *)s_saved_registers.extra_reg.psp;
-  regs[PBL_THREAD_REG_R0] = sp[0];
-  regs[PBL_THREAD_REG_R1] = sp[1];
-  regs[PBL_THREAD_REG_R2] = sp[2];
-  regs[PBL_THREAD_REG_R3] = sp[3];
-  regs[PBL_THREAD_REG_R12] = sp[4];
-  regs[PBL_THREAD_REG_LR] = sp[5];
-  regs[PBL_THREAD_REG_PC] = sp[6];
-  regs[PBL_THREAD_REG_XPSR] = sp[7];
-  regs[PBL_THREAD_REG_SP] = (uint32_t)&sp[(sp[7] & XPSR_STACK_PADDING) ? 9 : 8];
+  regs[PBL_COREDUMP_REG_R0] = sp[0];
+  regs[PBL_COREDUMP_REG_R1] = sp[1];
+  regs[PBL_COREDUMP_REG_R2] = sp[2];
+  regs[PBL_COREDUMP_REG_R3] = sp[3];
+  regs[PBL_COREDUMP_REG_R12] = sp[4];
+  regs[PBL_COREDUMP_REG_LR] = sp[5];
+  regs[PBL_COREDUMP_REG_PC] = sp[6];
+  regs[PBL_COREDUMP_REG_XPSR] = sp[7];
+  regs[PBL_COREDUMP_REG_SP] = (uint32_t)&sp[(sp[7] & XPSR_STACK_PADDING) ? 9 : 8];
 }
 
-bool arch_coredump_exception_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  if (RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_THREAD_REG_LR])) {
+bool arch_coredump_exception_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
+  if (RETURNS_TO_PSP(s_saved_registers.core_reg[PBL_COREDUMP_REG_LR])) {
     return false;
   }
   if (s_in_fault_handler && !RETURNS_TO_PSP(arch_coredump_fault.exc_return)) {
     prv_fault_regs(regs);
     return true;
   }
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
     regs[i] = s_saved_registers.core_reg[i];
   }
   return true;
