@@ -1,11 +1,11 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/devicetree.h>
 #include <pbl/drivers/rtc.h>
 #include <pbl/drivers/rtc/qemu.h>
 #include <pbl/kernel/mmio.h>
-
-#include <devicetree/regs.h>
+#include <pbl/util/misc.h>
 
 #define RTC_TIME_LO_OFFSET 0x00U
 #define RTC_CTRL_OFFSET    0x0CU
@@ -15,44 +15,49 @@
 
 #define RTC_BACKUP_REGS 16U
 
+static inline uintptr_t prv_base(const struct pbl_rtc *rtc) {
+  return PBL_CONTAINER_OF(rtc, const struct pbl_rtc_qemu, rtc)->base;
+}
+
+// The backup registers are those of the board's RTC
 void RTC_WriteBackupRegister(uint32_t reg_id, uint32_t value) {
   if (reg_id < RTC_BACKUP_REGS) {
-    pbl_writel(value, PBL_DT_REG_RTC + RTC_BACKUP_OFFSET + reg_id * 4U);
+    pbl_writel(value, prv_base(RTC) + RTC_BACKUP_OFFSET + reg_id * 4U);
   }
 }
 
 uint32_t RTC_ReadBackupRegister(uint32_t reg_id) {
   if (reg_id < RTC_BACKUP_REGS) {
-    return pbl_readl(PBL_DT_REG_RTC + RTC_BACKUP_OFFSET + reg_id * 4U);
+    return pbl_readl(prv_base(RTC) + RTC_BACKUP_OFFSET + reg_id * 4U);
   }
   return 0U;
 }
 
 static int prv_get_time(const struct pbl_rtc *rtc, time_t *t) {
-  *t = (time_t)pbl_readl(PBL_DT_REG_RTC + RTC_TIME_LO_OFFSET);
+  *t = (time_t)pbl_readl(prv_base(rtc) + RTC_TIME_LO_OFFSET);
 
   return 0;
 }
 
 static int prv_set_time(const struct pbl_rtc *rtc, time_t t) {
-  pbl_writel((uint32_t)t, PBL_DT_REG_RTC + RTC_TIME_LO_OFFSET);
+  pbl_writel((uint32_t)t, prv_base(rtc) + RTC_TIME_LO_OFFSET);
 
   return 0;
 }
 
-static int prv_init(const struct pbl_device *dev) {
+int pbl_rtc_qemu_init(const struct pbl_device *dev) {
+  uintptr_t base = prv_base(PBL_CONTAINER_OF(dev, const struct pbl_rtc, dev));
+
   // Clear a pending alarm, then disable it.
-  pbl_writel(RTC_CTRL_ALARM_IE, PBL_DT_REG_RTC + RTC_CTRL_OFFSET);
-  pbl_writel(0U, PBL_DT_REG_RTC + RTC_CTRL_OFFSET);
+  pbl_writel(RTC_CTRL_ALARM_IE, base + RTC_CTRL_OFFSET);
+  pbl_writel(0U, base + RTC_CTRL_OFFSET);
 
   return 0;
 }
 
-static const struct pbl_rtc_ops s_ops = {
+const struct pbl_rtc_ops pbl_rtc_qemu_ops = {
   .get_time = prv_get_time,
   .set_time = prv_set_time,
 };
 
-PBL_DEVICE_STATE_DEFINE(pbl_rtc_qemu);
-const struct pbl_rtc pbl_rtc_qemu = PBL_RTC_INIT(pbl_rtc_qemu, "rtc", prv_init, nullptr, &s_ops);
-PBL_DEVICE_REGISTER(pbl_rtc_qemu, &pbl_rtc_qemu.dev);
+#include PBL_DT_INSTANCES(qemu_pebble_rtc_rtc)
