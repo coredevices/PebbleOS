@@ -8,3 +8,4 @@ die_temp: temp
 udc: usbd
 watchdog: wdt
 rng: rng
+socinfo: ficr

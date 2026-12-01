@@ -17,3 +17,4 @@ battery: battery
 charger: pmic
 watchdog: wdt
 rng: rng
+socinfo: ficr

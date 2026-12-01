@@ -22,3 +22,4 @@ watchdog: wdt1
 rng: trng
 crc: crc1
 crypto: crypto
+socinfo: efuse

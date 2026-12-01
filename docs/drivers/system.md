@@ -6,6 +6,7 @@ SoC information, other processors, chips bundling several functions, and hardwar
 :maxdepth: 1
 
 mcu.md
+socinfo.md
 remoteproc.md
 mfd.md
 rng.md
