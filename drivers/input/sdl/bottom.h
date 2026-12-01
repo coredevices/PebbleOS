@@ -11,4 +11,4 @@ enum {
 };
 
 //! A key was pressed or released. Called by the bottom, on the main thread.
-void input_sdl_key_changed(int key, bool pressed);
+void pbl_input_sdl__key_changed(int key, bool pressed);

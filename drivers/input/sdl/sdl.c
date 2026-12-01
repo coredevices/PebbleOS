@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "input_sdl_bottom.h"
+#include "bottom.h"
 
 #include <pbl/device.h>
 #include <pbl/input/input.h>
@@ -30,7 +30,7 @@ static void prv_key_isr(void *arg) {
   }
 }
 
-void input_sdl_key_changed(int key, bool pressed) {
+void pbl_input_sdl__key_changed(int key, bool pressed) {
   struct prv_key_event e = {.key = key, .pressed = pressed};
   pbl_posix_irq_run(prv_key_isr, &e);
 }

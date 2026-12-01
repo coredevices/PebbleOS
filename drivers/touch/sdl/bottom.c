@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "touch_sdl_bottom.h"
+#include "bottom.h"
 
 #include <posix_host.h>
 #include <sdl_bottom.h>
@@ -25,14 +25,14 @@ static float s_scroll_x;
 static float s_scroll_y;
 static uint64_t s_scroll_last_us;
 
-void touch_sdl_bottom_init(int width, int height) {
+void pbl_touch_sdl__bottom_init(int width, int height) {
   s_width = width;
   s_height = height;
 }
 
 static void prv_scroll_release(void) {
   s_scrolling = false;
-  touch_sdl_changed(false, (int)s_scroll_x, (int)s_scroll_y);
+  pbl_touch_sdl__changed(false, (int)s_scroll_x, (int)s_scroll_y);
 }
 
 static void prv_scroll(float dx, float dy) {
@@ -43,7 +43,7 @@ static void prv_scroll(float dx, float dy) {
     s_scrolling = true;
     s_scroll_x = s_mouse_x;
     s_scroll_y = s_mouse_y;
-    touch_sdl_changed(true, s_mouse_x, s_mouse_y);
+    pbl_touch_sdl__changed(true, s_mouse_x, s_mouse_y);
   }
 
   // The finger follows the content, as with natural scrolling; SDL reports
@@ -57,13 +57,13 @@ static void prv_scroll(float dx, float dy) {
     s_scrolling = true;
     x = s_mouse_x - dx * SCROLL_PX_PER_UNIT;
     y = s_mouse_y + dy * SCROLL_PX_PER_UNIT;
-    touch_sdl_changed(true, s_mouse_x, s_mouse_y);
+    pbl_touch_sdl__changed(true, s_mouse_x, s_mouse_y);
   }
 
   s_scroll_x = x;
   s_scroll_y = y;
   s_scroll_last_us = posix_host_monotonic_us();
-  touch_sdl_changed(true, (int)x, (int)y);
+  pbl_touch_sdl__changed(true, (int)x, (int)y);
 }
 
 static void prv_handle_event(const SDL_Event *event) {
@@ -74,13 +74,13 @@ static void prv_handle_event(const SDL_Event *event) {
         prv_scroll_release();
       }
       s_pressed = (event->type == SDL_MOUSEBUTTONDOWN);
-      touch_sdl_changed(s_pressed, event->button.x, event->button.y);
+      pbl_touch_sdl__changed(s_pressed, event->button.x, event->button.y);
       break;
     case SDL_MOUSEMOTION:
       s_mouse_x = event->motion.x;
       s_mouse_y = event->motion.y;
       if (s_pressed) {
-        touch_sdl_changed(true, event->motion.x, event->motion.y);
+        pbl_touch_sdl__changed(true, event->motion.x, event->motion.y);
       }
       break;
     case SDL_MOUSEWHEEL:
