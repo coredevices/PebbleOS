@@ -5,30 +5,17 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/gpio/nrf5.h>
-#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
 
 #include <hardware/nrf52_gpio.h>
-#include <hardware/nrf52_gpiote.h>
 
 #define MAX_PORTS 2U
 
-#define CHANNEL_FREE     0xffU
-#define CHANNEL_RESERVED 0xfeU
-
-// Absolute pin of each GPIOTE channel
-static uint8_t s_channels[NRF52_GPIOTE_NUM_CHANNELS] = {
-  [0 ... NRF52_GPIOTE_NUM_CHANNELS - 1] = CHANNEL_FREE,
-};
-
-// Interrupt controller of each port, for the shared GPIOTE interrupt
-static const struct pbl_intc *s_intcs[MAX_PORTS];
 static const struct pbl_gpio_nrf5 *s_ports[MAX_PORTS];
 // Pins of each port that wake the system from System OFF when high, when low, or both for a change
 static uint32_t s_wake_high[MAX_PORTS];
 static uint32_t s_wake_low[MAX_PORTS];
-static uintptr_t s_gpiote;
 
 static const struct pbl_gpio_nrf5 *prv_port(const struct pbl_gpio_port *port) {
   return PBL_CONTAINER_OF(port, const struct pbl_gpio_nrf5, port);
@@ -44,14 +31,6 @@ static inline void prv_putreg(const struct pbl_gpio_nrf5 *gpio, uint32_t offset,
 
 static inline uint32_t prv_getreg(const struct pbl_gpio_nrf5 *gpio, uint32_t offset) {
   return pbl_readl(gpio->base + offset);
-}
-
-static inline uint32_t prv_gpiote_getreg(uint32_t offset) {
-  return pbl_readl(s_gpiote + offset);
-}
-
-static inline void prv_gpiote_putreg(uint32_t offset, uint32_t value) {
-  pbl_writel(value, s_gpiote + offset);
 }
 
 static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
@@ -106,112 +85,18 @@ const struct pbl_gpio_port_ops pbl_gpio_nrf5_port_ops = {
   .set = prv_set,
 };
 
-static int prv_channel_find(uint8_t abs_pin) {
-  for (uint32_t ch = 0U; ch < NRF52_GPIOTE_NUM_CHANNELS; ch++) {
-    if (s_channels[ch] == abs_pin) {
-      return (int)ch;
-    }
-  }
-
-  return -ENOENT;
-}
-
-static int prv_channel_alloc(uint8_t owner) {
-  int ch = prv_channel_find(CHANNEL_FREE);
-
-  if (ch < 0) {
-    return -ENOMEM;
-  }
-
-  s_channels[ch] = owner;
-
-  return ch;
-}
-
-int pbl_gpio_nrf5_gpiote_alloc(uint8_t *channel) {
-  int ch;
-
-  pbl_irq_lock();
-  ch = prv_channel_alloc(CHANNEL_RESERVED);
-  pbl_irq_unlock();
-
-  if (ch < 0) {
-    return ch;
-  }
-
-  *channel = (uint8_t)ch;
-
-  return 0;
-}
-
-// The channel of a pin stays allocated from the line's request until it is freed
 static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
   const struct pbl_gpio_nrf5 *gpio = prv_intc_port(intc);
-  uint8_t abs_pin = (uint8_t)(gpio->index * 32U + hwirq);
-  uint32_t polarity;
-  int ch;
 
-  switch (type) {
-    case PBL_IRQ_TYPE_EDGE_RISING:
-      polarity = GPIOTE_CONFIG_POLARITY_LOTOHI;
-      break;
-    case PBL_IRQ_TYPE_EDGE_FALLING:
-      polarity = GPIOTE_CONFIG_POLARITY_HITOLO;
-      break;
-    case PBL_IRQ_TYPE_EDGE_BOTH:
-      polarity = GPIOTE_CONFIG_POLARITY_TOGGLE;
-      break;
-    default:
-      return -ENOTSUP;
-  }
-
-  ch = prv_channel_find(abs_pin);
-  if (ch < 0) {
-    ch = prv_channel_alloc(abs_pin);
-    if (ch < 0) {
-      return ch;
-    }
-  }
-
-  prv_gpiote_putreg(NRF52_GPIOTE_CONFIG_OFFSET(ch),
-                    PBL_FIELD_PREP(GPIOTE_CONFIG_PSEL_MASK, hwirq) |
-                        (gpio->index != 0U ? GPIOTE_CONFIG_PORT : 0U) |
-                        PBL_FIELD_PREP(GPIOTE_CONFIG_POLARITY_MASK, polarity));
-
-  return 0;
+  return pbl_gpio_nrf5_gpiote_configure(gpio->gpiote, intc, hwirq, gpio->index * 32U + hwirq, type);
 }
 
 static int prv_intc_enable(const struct pbl_intc *intc, uint32_t hwirq) {
-  const struct pbl_gpio_nrf5 *gpio = prv_intc_port(intc);
-  int ch = prv_channel_find((uint8_t)(gpio->index * 32U + hwirq));
-
-  if (ch < 0) {
-    return -EINVAL;
-  }
-
-  prv_gpiote_putreg(NRF52_GPIOTE_EVENTS_IN_OFFSET(ch), 0U);
-  pbl_modifyl(GPIOTE_CONFIG_MODE_MASK,
-              PBL_FIELD_PREP(GPIOTE_CONFIG_MODE_MASK, GPIOTE_CONFIG_MODE_EVENT),
-              s_gpiote + NRF52_GPIOTE_CONFIG_OFFSET(ch));
-  prv_gpiote_putreg(NRF52_GPIOTE_INTENSET_OFFSET, GPIOTE_INT_IN(ch));
-
-  return 0;
+  return pbl_gpio_nrf5_gpiote_enable(prv_intc_port(intc)->gpiote, intc, hwirq);
 }
 
-// Event mode keeps the input sensed, so a disabled line also leaves it
 static int prv_intc_disable(const struct pbl_intc *intc, uint32_t hwirq) {
-  const struct pbl_gpio_nrf5 *gpio = prv_intc_port(intc);
-  int ch = prv_channel_find((uint8_t)(gpio->index * 32U + hwirq));
-
-  if (ch < 0) {
-    return -EINVAL;
-  }
-
-  prv_gpiote_putreg(NRF52_GPIOTE_INTENCLR_OFFSET, GPIOTE_INT_IN(ch));
-  pbl_modifyl(GPIOTE_CONFIG_MODE_MASK, 0U, s_gpiote + NRF52_GPIOTE_CONFIG_OFFSET(ch));
-  prv_gpiote_putreg(NRF52_GPIOTE_EVENTS_IN_OFFSET(ch), 0U);
-
-  return 0;
+  return pbl_gpio_nrf5_gpiote_disable(prv_intc_port(intc)->gpiote, intc, hwirq);
 }
 
 static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
@@ -229,19 +114,12 @@ static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32
   return 0;
 }
 
-// GPIOTE has few channels, so one a line no longer needs goes back to the others
 static void prv_intc_free(const struct pbl_intc *intc, uint32_t hwirq) {
   const struct pbl_gpio_nrf5 *gpio = prv_intc_port(intc);
-  int ch = prv_channel_find((uint8_t)(gpio->index * 32U + hwirq));
 
   s_wake_high[gpio->index] &= ~PBL_BIT(hwirq);
   s_wake_low[gpio->index] &= ~PBL_BIT(hwirq);
-  if (ch < 0) {
-    return;
-  }
-
-  prv_gpiote_putreg(NRF52_GPIOTE_CONFIG_OFFSET(ch), 0U);
-  s_channels[ch] = CHANNEL_FREE;
+  pbl_gpio_nrf5_gpiote_free(gpio->gpiote, intc, hwirq);
 }
 
 const struct pbl_intc_ops pbl_gpio_nrf5_intc_ops = {
@@ -264,17 +142,13 @@ static void prv_arm_wake(enum pbl_sys_off_mode mode, void *user_data) {
     }
 
     for (uint32_t pin = 0U; pin < 32U; pin++) {
-      int ch;
       bool high;
 
       if ((pins & PBL_BIT(pin)) == 0U) {
         continue;
       }
 
-      ch = prv_channel_find((uint8_t)(index * 32U + pin));
-      if (ch >= 0) {
-        prv_gpiote_putreg(NRF52_GPIOTE_CONFIG_OFFSET(ch), 0U);
-      }
+      pbl_gpio_nrf5_gpiote_free(gpio->gpiote, gpio->port.intc, pin);
 
       if ((s_wake_low[index] & PBL_BIT(pin)) == 0U) {
         high = true;
@@ -296,28 +170,6 @@ static void prv_arm_wake(enum pbl_sys_off_mode mode, void *user_data) {
 PBL_SYS_OFF_HANDLER_DEFINE(gpio_nrf5_wake, PBL_SYS_OFF_POWER_OFF, PBL_SYS_OFF_PRIO_LOW,
                            prv_arm_wake, nullptr);
 
-static void prv_gpiote_irq_handler(void) {
-  uint32_t inten = prv_gpiote_getreg(NRF52_GPIOTE_INTENSET_OFFSET);
-
-  for (uint32_t ch = 0U; ch < NRF52_GPIOTE_NUM_CHANNELS; ch++) {
-    uint8_t abs_pin = s_channels[ch];
-
-    if ((inten & GPIOTE_INT_IN(ch)) == 0U ||
-        prv_gpiote_getreg(NRF52_GPIOTE_EVENTS_IN_OFFSET(ch)) == 0U) {
-      continue;
-    }
-
-    prv_gpiote_putreg(NRF52_GPIOTE_EVENTS_IN_OFFSET(ch), 0U);
-    (void)prv_gpiote_getreg(NRF52_GPIOTE_EVENTS_IN_OFFSET(ch));
-
-    if (s_intcs[abs_pin / 32U] != nullptr) {
-      pbl_intc_dispatch(s_intcs[abs_pin / 32U], abs_pin % 32U);
-    }
-  }
-}
-
-PBL_IRQ_CONNECT(GPIOTE, CONFIG_GPIO_NRF5_IRQ_PRIO, prv_gpiote_irq_handler, , 0);
-
 int pbl_gpio_nrf5_init(const struct pbl_device *dev) {
   const struct pbl_gpio_nrf5 *gpio =
       prv_port(PBL_CONTAINER_OF(dev, const struct pbl_gpio_port, dev));
@@ -326,11 +178,7 @@ int pbl_gpio_nrf5_init(const struct pbl_device *dev) {
     return -EINVAL;
   }
 
-  s_intcs[gpio->index] = gpio->port.intc;
   s_ports[gpio->index] = gpio;
-  s_gpiote = gpio->gpiote;
-
-  pbl_irq_enable(PBL_IRQN(GPIOTE));
 
   return 0;
 }
