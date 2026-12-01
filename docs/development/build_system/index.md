@@ -58,7 +58,9 @@ flowchart TD
    symbol becomes a CMake variable.
 2. **Toolchain.** The bare-metal ARM toolchain comes from the installed
    PebbleOS SDK; boards that do not run on ARM, such as `native_emery`,
-   bring their own `toolchain.cmake`.
+   bring their own `toolchain.cmake`, and so do cores of a board, with
+   `toolchain.<core>.cmake`, such as `cmake/toolchain/riscv.cmake` for a
+   RISC-V core.
 3. **Libraries.** PebbleOS's directories, then the firmware's, are added
    in turn. Each one
    contributes libraries, global include directories, linker script
@@ -110,7 +112,8 @@ from `-DCROSS_COMPILE=<prefix>` or the environment, a prefix without a
 directory being looked up on `PATH`. Otherwise it takes the first target
 tuple whose `gcc` it finds, in the SDK, then on `PATH`: for Arm, the SDK's
 `arm-pebbleos-eabi`, then `arm-none-eabi`, as Arm's own toolchain and the
-distributions' packages name it. An external toolchain needs no SDK, though
+distributions' packages name it; for RISC-V, the SDK's
+`riscv64-pebbleos-elf`, then `riscv64-unknown-elf` and `riscv-none-elf`. An external toolchain needs no SDK, though
 it has to provide picolibc or the build compiles picolibc from source.
 
 The prefix is cached as a full path, with the tools CMake uses
@@ -137,7 +140,7 @@ cmake/PebbleOSConfig.cmake
                       find_package(PebbleOS), for applications
 samples/              applications other than the firmware, each showing
                       one part of PebbleOS
-cmake/toolchain/      the bare-metal ARM and host toolchains
+cmake/toolchain/      the bare-metal ARM and RISC-V, and host toolchains
 tools/cmake/          the generators the build shells out to
 ```
 

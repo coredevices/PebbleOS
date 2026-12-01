@@ -14,6 +14,7 @@ include_guard(GLOBAL)
 include(${CMAKE_CURRENT_LIST_DIR}/pebbleos_sdk.cmake)
 
 set(PBL_ARM_TUPLES arm-pebbleos-eabi arm-none-eabi)
+set(PBL_RISCV_TUPLES riscv64-pebbleos-elf riscv64-unknown-elf riscv-none-elf)
 
 function(pbl_find_cross_compile var)
   if(${var})
