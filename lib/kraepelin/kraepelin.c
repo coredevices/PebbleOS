@@ -792,7 +792,7 @@ static uint32_t prv_compute_signal_energy(int16_t *d, int16_t d_len, uint16_t wa
   // Include the 5th harmonic of the arm
   uint32_t arm_5_energy = 0;
   uint16_t arm_5_hz = prv_max_mag(d, (2 * walk_hz) + arm_hz - 1, (2 * walk_hz) + arm_hz + 1,
-                                  false /*favor_low*/, false /*inc_adjacent*/, &arm_3_energy);
+                                  false /*favor_low*/, false /*inc_adjacent*/, &arm_5_energy);
 
   // Include the 3rd harmonic of the walking frequency
   uint32_t walk_3_energy;
@@ -964,10 +964,10 @@ static bool prv_is_stepping(struct pbl_kraepelin *state, uint16_t max_mag_hz, ui
 
   // -------------------------------------------------------------------
   // Our min score and vmc thresholds for full stepping epochs and partial epochs
-  const uint16_t k_min_score = 15;
+  const uint16_t k_min_score = 17;
   const uint16_t k_min_vmc = 135;
 
-  const uint16_t k_partial_min_score = 9;
+  const uint16_t k_partial_min_score = 11;
   const uint16_t k_partial_min_vmc = 120;
 
   // If the frequency is high (close to running speed), insure that the VMC is also high.
@@ -976,10 +976,10 @@ static bool prv_is_stepping(struct pbl_kraepelin *state, uint16_t max_mag_hz, ui
   static const uint32_t k_high_step_freq_vmc = 1000;
 
   // Ignore if we have too much high frequency component (probably driving)
-  static const int16_t k_score_high_freq_max = 120;
+  static const int16_t k_score_high_freq_max = 107;
 
   // Ignore if we have too much low frequency component (probably something like washing up)
-  static const int16_t k_score_low_freq_max = 145;
+  static const int16_t k_score_low_freq_max = 128;
 
   // Ignore if total energy is lower than this
   static const int32_t k_min_total_energy = 1000;
