@@ -72,6 +72,9 @@ CLASS_KEYS = {
 }
 ENTRY_KEYS = {"property", "define", "args", "config"}
 ROLE_KEYS = {"symbol", "include"}
+# A role that is a reference to a node rather than a device, as an nvmem cell
+CLASS_ROLE_KEYS = {"config", "reference", "type"}
+ROLE_REFERENCES = {"nvmem-cell"}
 PINCTRL_KEYS = {"define", "pin", "pinmux", "flags", "values"}
 IDS_KEYS = {"cell", "header", "prefix", "values"}
 IDS_VALUES_KEYS = {"header", "prefix"}
@@ -371,6 +374,17 @@ def load_class(path, data):
     for role, config in roles.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]*", str(role)):
             raise error(f"role '{role}': not a lowercase C identifier")
+        if isinstance(config, dict):
+            check_keys(
+                error, config, CLASS_ROLE_KEYS, f"role '{role}'", ("reference", "type")
+            )
+            if config["reference"] not in ROLE_REFERENCES:
+                raise error(f"role '{role}': no references of '{config['reference']}'")
+            if config["reference"] not in data.get("provides", {}):
+                raise error(
+                    f"role '{role}': the class provides no '{config['reference']}'"
+                )
+            config = config.get("config")
         if config is not None and not isinstance(config, str):
             raise error(f"role '{role}': {config!r} is not a Kconfig symbol")
     entries = data.get("entries", [])
@@ -394,7 +408,8 @@ def load_classes(srcdir, appdir=None):
 
 
 def load_roles(classes):
-    """The class of each role, and the Kconfig symbol needing it, as {role: (class, config)}."""
+    """The class of each role, and the Kconfig symbol needing it, as {role: (class, config)}. A
+    role that is a reference has its class entry, with the symbol under config, as config."""
     roles = {}
     for cls in classes.values():
         for role, config in cls.get("roles", {}).items():
@@ -1471,14 +1486,7 @@ class Generator:
             if index >= len(phandles):
                 raise src.error(f"no nvmem cell {index}")
             cell = self.tree.phandle(phandles[index], f"{node.path}: 'nvmem-cells'")
-            cells = cell.u32s("reg") if cell.has("reg") else []
-            if len(cells) != 2:
-                raise src.error(f"{cell.path}: 'reg' must be one offset and size")
-            # The device of the cell, through the layout of its cells
-            provider = cell.parent
-            if "fixed-layout" in provider.compatibles:
-                provider = provider.parent
-            return self._provided(src, provider, "nvmem-cell", cells)
+            return self._nvmem_cell(src, cell)
         if kind == "supply":
             prop = f"{key}-supply"
             if not node.has(prop):
@@ -1526,6 +1534,25 @@ class Generator:
                 return None
             return self._pinctrl(src, key)
         raise AssertionError(kind)
+
+    def _nvmem_cell(self, src, cell):
+        cells = cell.u32s("reg") if cell.has("reg") else []
+        if len(cells) != 2:
+            raise src.error(f"{cell.path}: 'reg' must be one offset and size")
+        # The device of the cell, through the layout of its cells
+        provider = cell.parent
+        if "fixed-layout" in provider.compatibles:
+            provider = provider.parent
+        return self._provided(src, provider, "nvmem-cell", cells)
+
+    def reference(self, node, kind):
+        """A reference to a node, as an nvmem cell, for a role: its C value and includes."""
+        out, self.out = self.out, Output()
+        try:
+            value = {"nvmem-cell": self._nvmem_cell}[kind](Device(node, []), node)
+            return value, self.out.includes
+        finally:
+            self.out = out
 
     def _unconnected(self, src, prop):
         if "gpio" not in self.absent:
@@ -1907,11 +1934,27 @@ def roles_source(gen, roles, chosen, config):
         if role not in roles:
             raise DtError(f"unknown role '{role}', not one of {sorted(roles)}")
         cls, needed_by = roles[role]
+        reference = None
+        if isinstance(needed_by, dict):
+            reference, needed_by = needed_by, needed_by.get("config")
         if needed_by is not None and needed_by not in config:
             continue
         if isinstance(device, dict):
             target = device["symbol"]
             includes.update(as_list(device.get("include", [])))
+        elif reference is not None:
+            nodes = gen.tree.nodes() if gen.tree is not None else []
+            node = next((n for n in nodes if device in n.labels), None)
+            if node is None:
+                raise DtError(f"role '{role}': no node is labelled '{device}'")
+            value, needed = gen.reference(node, reference["reference"])
+            includes.update(needed)
+            includes.add(cls["include"])
+            lines.append(f"static const {reference['type']} s_{role} = {value};")
+            lines.append(
+                f"const {reference['type']} *const {role.upper()} = &s_{role};"
+            )
+            continue
         else:
             if device not in labels:
                 raise DtError(f"role '{role}': no node is labelled '{device}'")
@@ -1928,6 +1971,8 @@ def roles_source(gen, roles, chosen, config):
         includes.add(cls["include"])
         lines.append(f"const {cls['type']} *const {role.upper()} = {target};")
     for role, (_, needed_by) in sorted(roles.items()):
+        if isinstance(needed_by, dict):
+            needed_by = needed_by.get("config")
         if needed_by in config and role not in chosen:
             raise DtError(
                 f"role '{role}' has no device, and CONFIG_{needed_by} needs it"

@@ -3579,6 +3579,72 @@ def test_bad_nvmem_cells_fail(tmp_path, cal, names, message):
         )
 
 
+NVMEM_ROLES = {
+    "uid": (
+        NVMEM_CLASSES["nvmem"],
+        {"config": "UID", "reference": "nvmem-cell", "type": "struct nvmem_cell"},
+    ),
+}
+
+
+def nvmem_roles_c(tmp_path, chosen, config=("EFUSE", "UID"), efuse=""):
+    text = NVMEM_DTS % {"cal": "0x24 0x8", "names": '"id", "calibration"'}
+    text = text.replace(
+        'compatible = "acme,efuse";', f'compatible = "acme,efuse";{efuse}'
+    )
+    gen = generate_with(tmp_path, text, NVMEM_SPECS, NVMEM_CLASSES)
+    return dtmap.roles_source(gen, NVMEM_ROLES, chosen, set(config))
+
+
+def test_roles_of_nvmem_cells(tmp_path):
+    source = nvmem_roles_c(tmp_path, {"uid": "id"})
+    assert "#include <nvmem.h>" in source
+    assert "#include <devicetree/devices.h>" in source
+    assert (
+        "static const struct nvmem_cell s_uid = NVMEM_CELL(&dt_efuse, 0, 8);" in source
+    )
+    assert "const struct nvmem_cell *const UID = &s_uid;" in source
+
+
+def test_roles_of_nvmem_cells_of_disabled_symbols_are_left_out(tmp_path):
+    assert "UID" not in nvmem_roles_c(tmp_path, {"uid": "id"}, config=("EFUSE",))
+
+
+def test_needed_nvmem_cell_role_without_a_cell_fails(tmp_path):
+    with pytest.raises(DtError, match="role 'uid' has no device, and CONFIG_UID"):
+        nvmem_roles_c(tmp_path, {})
+    with pytest.raises(DtError, match="role 'uid': no node is labelled 'nope'"):
+        nvmem_roles_c(tmp_path, {"uid": "nope"})
+
+
+def test_nvmem_cell_role_of_a_disabled_memory_fails(tmp_path):
+    with pytest.raises(DtError, match="which is disabled"):
+        nvmem_roles_c(tmp_path, {"uid": "id"}, efuse='status = "disabled";')
+
+
+@pytest.mark.parametrize(
+    "role, message",
+    [
+        ({"reference": "clock", "type": "struct clk"}, "no references of 'clock'"),
+        ({"reference": "nvmem-cell"}, "type"),
+        ({"reference": "nvmem-cell", "type": "t", "other": 1}, "other"),
+    ],
+)
+def test_bad_reference_roles_fail(role, message):
+    data = {**NVMEM_CLASSES["nvmem"], "roles": {"uid": role}}
+    with pytest.raises(DtError, match=message):
+        dtmap.load_class("nvmem.class.yaml", data)
+
+
+def test_reference_roles_need_the_class_to_provide_it():
+    data = {
+        **NVMEM_CLASSES["adc"],
+        "roles": {"uid": {"reference": "nvmem-cell", "type": "struct nvmem_cell"}},
+    }
+    with pytest.raises(DtError, match="the class provides no 'nvmem-cell'"):
+        dtmap.load_class("adc.class.yaml", data)
+
+
 NEXUS_DTS = """
 /dts-v1/;
 / {

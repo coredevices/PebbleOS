@@ -379,6 +379,28 @@ const struct pbl_accel *const ACCEL = &dt_lsm6dso;
 An enabled symbol whose role has no device, or a device with no driver, fails
 the build. A role no symbol needs is left out when its device has no driver.
 
+A role can also be a reference to a node, for code needing an nvmem cell
+rather than a device. The class gives the kind of reference, one it
+provides, and the C type of its value:
+
+```yaml
+roles:
+  soc_uid:
+    config: NVMEM_SOC_UID
+    reference: nvmem-cell
+    type: struct pbl_nvmem_cell
+```
+
+The board gives the label of the node, here a cell of an nvmem layout, and
+`roles.c` defines the reference to it:
+
+```c
+static const struct pbl_nvmem_cell s_soc_uid = PBL_NVMEM_CELL(&dt_efuse, 0, 16);
+const struct pbl_nvmem_cell *const SOC_UID = &s_soc_uid;
+```
+
+Only nvmem cells can be roles this way.
+
 (devicetree-addons)=
 
 ### Add-ons
