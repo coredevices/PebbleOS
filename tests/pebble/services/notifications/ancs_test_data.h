@@ -5,7 +5,17 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/services/timeline/notification_layout.h>
 #include <resource/timeline_resource_ids.auto.h>
+
+// Known apps keep their display name only on displays that show it in the banner title
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+#define KNOWN_APP_NAME(name) {.id = AttributeIdAppName, .cstring = (name)},
+#define KNOWN_APP_NAME_COUNT 1
+#else
+#define KNOWN_APP_NAME(name)
+#define KNOWN_APP_NAME_COUNT 0
+#endif
 
 // Chunked dictionary 1/2 sent by ANCS (w/header)
 // 00 97 00 00 00 00 13 00  63 6f 6d 2e 61 70 70 6c   ........ com.appl
@@ -207,12 +217,13 @@ static TimelineItem s_message_parsed_item = {
        .ancs_notif = 1},
   .attr_list =
       (AttributeList){
-        .num_attributes = 6,
+        .num_attributes = 6 + KNOWN_APP_NAME_COUNT,
         .attributes =
-            (Attribute[6]){
+            (Attribute[6 + KNOWN_APP_NAME_COUNT]){
               {.id = AttributeIdSender, .cstring = "Francois Baldassari"},
               {.id = AttributeIdTitle, .cstring = "Francois Baldassari"},
-              {.id = AttributeIdBody, .cstring = "this is a test notification"},
+              KNOWN_APP_NAME(
+                  "Messages"){.id = AttributeIdBody, .cstring = "this is a test notification"},
               {.id = AttributeIdiOSAppIdentifier, .cstring = "com.apple.MobileSMS"},
               {.id = AttributeIdIconTiny, .uint32 = TIMELINE_RESOURCE_GENERIC_SMS},
               {.id = AttributeIdBgColor, .uint8 = GColorIslamicGreenARGB8}
@@ -502,10 +513,11 @@ static TimelineItem s_app_name_title_parsed_item = {
        .ancs_notif = 1},
   .attr_list =
       (AttributeList){
-        .num_attributes = 4,
+        .num_attributes = 4 + KNOWN_APP_NAME_COUNT,
         .attributes =
-            (Attribute[4]){
-              {.id = AttributeIdBody, .cstring = "this is a test notification"},
+            (Attribute[4 + KNOWN_APP_NAME_COUNT]){
+              KNOWN_APP_NAME(
+                  "Messages"){.id = AttributeIdBody, .cstring = "this is a test notification"},
               {.id = AttributeIdiOSAppIdentifier, .cstring = "com.apple.MobileSMS"},
               {.id = AttributeIdIconTiny, .uint32 = TIMELINE_RESOURCE_GENERIC_SMS},
               {.id = AttributeIdBgColor, .uint8 = GColorIslamicGreenARGB8},
@@ -681,11 +693,12 @@ static TimelineItem s_mms_no_caption_parsed_item = {
        .ancs_notif = 1},
   .attr_list =
       (AttributeList){
-        .num_attributes = 5,
+        .num_attributes = 5 + KNOWN_APP_NAME_COUNT,
         .attributes =
-            (Attribute[5]){
+            (Attribute[5 + KNOWN_APP_NAME_COUNT]){
               {.id = AttributeIdSender, .cstring = "Huy Tran"},
-              {.id = AttributeIdBody, .cstring = "Huy Tran sent an attachment 🎁"},
+              KNOWN_APP_NAME(
+                  "Messages"){.id = AttributeIdBody, .cstring = "Huy Tran sent an attachment 🎁"},
               {.id = AttributeIdiOSAppIdentifier, .cstring = "com.apple.MobileSMS"},
               {.id = AttributeIdIconTiny, .uint32 = TIMELINE_RESOURCE_GENERIC_SMS},
               {.id = AttributeIdBgColor, .uint8 = GColorIslamicGreenARGB8}
@@ -737,12 +750,14 @@ static TimelineItem s_mms_with_caption_parsed_item = {
        .ancs_notif = 1},
   .attr_list =
       (AttributeList){
-        .num_attributes = 5,
+        .num_attributes = 5 + KNOWN_APP_NAME_COUNT,
         .attributes =
-            (Attribute[5]){
+            (Attribute[5 + KNOWN_APP_NAME_COUNT]){
               {.id = AttributeIdSender, .cstring = "Huy Tran"},
-              {.id = AttributeIdBody,
-               .cstring = "Huy Tran sent an attachment 🎁\n\"Check this out!\""},
+              KNOWN_APP_NAME("Messages"){
+                .id = AttributeIdBody,
+                .cstring = "Huy Tran sent an attachment 🎁\n\"Check this out!\""
+              },
               {.id = AttributeIdiOSAppIdentifier, .cstring = "com.apple.MobileSMS"},
               {.id = AttributeIdIconTiny, .uint32 = TIMELINE_RESOURCE_GENERIC_SMS},
               {.id = AttributeIdBgColor, .uint8 = GColorIslamicGreenARGB8}
