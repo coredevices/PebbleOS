@@ -131,11 +131,25 @@ static void prv_free(const struct pbl_intc *intc, uint32_t hwirq) {
   prv_set(exti->state->missed, hwirq, false);
 }
 
+// A direct line passes the interrupt of its peripheral through, raised at the NVIC
+static int prv_trigger(const struct pbl_intc *intc, uint32_t hwirq) {
+  const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
+
+  if ((exti->state->direct[hwirq / 32U] & PBL_BIT(hwirq % 32U)) == 0U) {
+    return -ENOTSUP;
+  }
+
+  pbl_irq_set_pending(exti->parents[hwirq]);
+
+  return 0;
+}
+
 const struct pbl_intc_ops pbl_intc_stm32_exti_ops = {
   .configure = prv_configure,
   .enable = prv_enable,
   .disable = prv_disable,
   .free = prv_free,
+  .trigger = prv_trigger,
 };
 
 void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {
