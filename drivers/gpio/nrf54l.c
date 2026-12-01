@@ -9,6 +9,7 @@
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/util/bits.h>
+#include <pbl/util/misc.h>
 
 #include <hardware/nrf54l_gpio.h>
 

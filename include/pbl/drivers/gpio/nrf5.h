@@ -8,7 +8,6 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/util/misc.h>
 
 /**
  * @defgroup drivers_gpio_nrf5 nRF5 GPIO
@@ -31,18 +30,6 @@ struct pbl_gpio_nrf5 {
   /** GPIOTE the pins interrupt through. */
   const struct pbl_gpio_nrf5_gpiote *gpiote;
 };
-
-/**
- * @brief Absolute pin number of a pin, as nrfx takes it.
- *
- * @param gpio Pin on an nRF5 port.
- * @return Absolute pin number.
- */
-static inline uint32_t pbl_gpio_nrf5_pin(const struct pbl_gpio *gpio) {
-  const struct pbl_gpio_nrf5 *port = PBL_CONTAINER_OF(gpio->port, const struct pbl_gpio_nrf5, port);
-
-  return (port->index * 32U) + gpio->pin;
-}
 
 /** @brief Pin select value of pin @p _pin of port @p _port, as the peripherals take it. */
 #define PBL_GPIO_NRF5_PSEL(_port, _pin) (((uint32_t)(_port) * 32U) + (uint32_t)(_pin))

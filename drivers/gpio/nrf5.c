@@ -7,6 +7,7 @@
 #include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
+#include <pbl/util/misc.h>
 
 #include <hardware/nrf52_gpio.h>
 
