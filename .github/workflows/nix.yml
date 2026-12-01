@@ -62,7 +62,9 @@ jobs:
         run: |
           nix develop --command bash -c '
             set -ex
-            arm-none-eabi-gcc --version
+            arm-pebbleos-eabi-gcc --version
+            riscv64-pebbleos-elf-gcc --version
+            arm-pebbleos-eabi-gdb -nx -batch -ex "python print(1)"
             qemu-pebble --version
             sftool --version
           '
