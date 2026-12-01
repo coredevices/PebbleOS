@@ -4,7 +4,7 @@
 compatible: sifli,sf32lb52-mpi
 config: MEMC_SF32LB_MPI
 class: sf32lb_mpi
-define: PBL_SF32LB_MPI_DEFINE
+define: PBL_MEMC_SF32LB_MPI_DEFINE
 args:
   - name: true
   - reg: mpi
