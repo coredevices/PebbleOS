@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "input_sdl_bottom.h"
+#include "bottom.h"
 
 #include <sdl_bottom.h>
 
@@ -38,7 +38,7 @@ static void prv_handle_event(const SDL_Event *event) {
   }
   const int key = prv_sdl_key_to_key(event->key.keysym.sym);
   if (key >= 0) {
-    input_sdl_key_changed(key, event->type == SDL_KEYDOWN);
+    pbl_input_sdl__key_changed(key, event->type == SDL_KEYDOWN);
   }
 }
 
