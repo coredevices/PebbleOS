@@ -3,8 +3,7 @@
 
 compatible: st,stm32-rng
 config: RNG_STM32
-class: device
-symbol: pbl_rng_stm32
+class: rng
 define: PBL_RNG_STM32_DEFINE
 args:
   - name: true

@@ -1,7 +1,7 @@
 # RNG: Random words
 
 This sample prints a few words from the hardware random number generator with
-`rng_rand()`, then draws a thousand more and counts how many repeat the one
+`pbl_rng_read()`, then draws a thousand more and counts how many repeat the one
 before and how many of their bits are set: about 500 per mille, with no
 repeats, from a good source.
 

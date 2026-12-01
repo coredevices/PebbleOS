@@ -10,7 +10,7 @@
 
 void task_init(void) {
   uint32_t seed;
-  if (rng_rand(&seed) != 0) {
+  if (pbl_rng_read(RNG, &seed, sizeof(seed)) != 0) {
     // Fallback, time XOR'd with an approximation of the current stack pointer:
     seed = pbl_realtime() ^ (uintptr_t)&seed;
   }

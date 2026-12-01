@@ -342,6 +342,7 @@ class header, as `SPEAKER`:
 | `mic` | `audio` | `MIC` |
 | `speaker` | `audio` | `SPEAKER` |
 | `die_temp` | `temp` | `TEMP` |
+| `rng` | `rng` | `RNG` |
 | `rtc` | `rtc` | `RTC` |
 | `watchdog` | `watchdog` | `WATCHDOG` |
 | `battery` | `battery` | |

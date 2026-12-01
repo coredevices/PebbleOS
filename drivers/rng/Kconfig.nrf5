@@ -3,8 +3,7 @@
 
 config RNG_NRF5
     bool "Nordic nRF5"
-    default y
-    depends on SOC_NRF52
+    default DT_HAS_NORDIC_NRF52832_RNG_ENABLED
     help
       Support for the Nordic nRF5 RNG.
 

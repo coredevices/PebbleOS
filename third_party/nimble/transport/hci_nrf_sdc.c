@@ -297,15 +297,7 @@ static void prv_fault(const char *file, const uint32_t line) {
 }
 
 static void prv_rand(uint8_t *buf, uint8_t len) {
-  while (len > 0U) {
-    uint32_t word;
-    const uint8_t n = (len < sizeof(word)) ? len : sizeof(word);
-
-    PBL_ASSERTN(rng_rand(&word) == 0);
-    memcpy(buf, &word, n);
-    buf += n;
-    len -= n;
-  }
+  PBL_ASSERTN(pbl_rng_read(RNG, buf, len) == 0);
 }
 
 static int32_t prv_cfg(uint8_t type, const sdc_cfg_t *cfg) {

@@ -12,3 +12,4 @@ can_bus: can1
 mic: mic
 speaker: speaker
 watchdog: iwdt
+rng: trng
