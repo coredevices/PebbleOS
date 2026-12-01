@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "touch_sdl_bottom.h"
+#include "bottom.h"
 
 #include <pbl/drivers/touch.h>
 #include <pbl/drivers/touch/sdl.h>
@@ -42,14 +42,14 @@ static void prv_touch_isr(void *arg) {
   s_work_pending = pbl_sys_work_call_from_isr(prv_work, nullptr);
 }
 
-void touch_sdl_changed(bool pressed, int x, int y) {
+void pbl_touch_sdl__changed(bool pressed, int x, int y) {
   struct prv_touch_event e = {.pressed = pressed, .x = x, .y = y};
 
   pbl_posix_irq_run(prv_touch_isr, &e);
 }
 
 static int prv_init(const struct pbl_touch *touch) {
-  touch_sdl_bottom_init(CONFIG_TOUCH_SDL_SIZE_X, CONFIG_TOUCH_SDL_SIZE_Y);
+  pbl_touch_sdl__bottom_init(CONFIG_TOUCH_SDL_SIZE_X, CONFIG_TOUCH_SDL_SIZE_Y);
 
   return 0;
 }
