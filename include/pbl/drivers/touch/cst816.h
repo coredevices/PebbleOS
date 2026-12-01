@@ -24,8 +24,8 @@
  */
 
 /** @cond INTERNAL_HIDDEN */
-struct pbl_cst816_state {
-  const struct pbl_cst816 *cst;
+struct pbl_touch_cst816_state {
+  const struct pbl_touch_cst816 *cst;
   struct pbl_work work;
   uint64_t last_irq_ticks;
   bool enabled;
@@ -35,11 +35,11 @@ struct pbl_cst816_state {
 /** @endcond */
 
 /** @brief CST816. */
-struct pbl_cst816 {
+struct pbl_touch_cst816 {
   /** Touchscreen, child of the I2C bus. */
   struct pbl_touch touch;
   /** Driver state. */
-  struct pbl_cst816_state *state;
+  struct pbl_touch_cst816_state *state;
   /** I2C device in normal operation. */
   struct pbl_i2c_dev i2c;
   /** I2C device of the bootloader, used to update the firmware. */
@@ -53,10 +53,10 @@ struct pbl_cst816 {
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_touch_ops pbl_cst816_ops;
+extern const struct pbl_touch_ops pbl_touch_cst816_ops;
 
 /** I2C address of the bootloader. */
-#define PBL_CST816_BOOT_ADDR 0x6AU
+#define PBL_TOUCH_CST816_BOOT_ADDR 0x6AU
 /** @endcond */
 
 /**
@@ -71,15 +71,15 @@ extern const struct pbl_touch_ops pbl_cst816_ops;
  * @param _size_y Number of Y coordinates it reports.
  * @param _pinctrl Default pin state, for the interrupt line, or NULL.
  */
-#define PBL_CST816_DEFINE(sym, _bus, _addr, _irq, _reset, _size_x, _size_y, _pinctrl)          \
-  PBL_TOUCH_STATE_DEFINE(sym);                                                                 \
-  static struct pbl_cst816_state sym##_cst816_state;                                           \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_cst816, struct pbl_touch, touch) {                       \
-    .touch = PBL_TOUCH_INIT(sym, "cst816", &(_bus)->dev, &pbl_cst816_ops, .size_x = (_size_x), \
-                            .size_y = (_size_y)),                                              \
-    .state = &sym##_cst816_state, .i2c = PBL_I2C_DEV(_bus, _addr),                             \
-    .i2c_boot = PBL_I2C_DEV(_bus, PBL_CST816_BOOT_ADDR), .irq = _irq, .reset = _reset,         \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                              \
+#define PBL_TOUCH_CST816_DEFINE(sym, _bus, _addr, _irq, _reset, _size_x, _size_y, _pinctrl)  \
+  PBL_TOUCH_STATE_DEFINE(sym);                                                               \
+  static struct pbl_touch_cst816_state sym##_cst816_state;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_cst816, struct pbl_touch, touch) {               \
+    .touch = PBL_TOUCH_INIT(sym, "cst816", &(_bus)->dev, &pbl_touch_cst816_ops,              \
+                            .size_x = (_size_x), .size_y = (_size_y)),                       \
+    .state = &sym##_cst816_state, .i2c = PBL_I2C_DEV(_bus, _addr),                           \
+    .i2c_boot = PBL_I2C_DEV(_bus, PBL_TOUCH_CST816_BOOT_ADDR), .irq = _irq, .reset = _reset, \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                            \
   }
 
 /** @} */

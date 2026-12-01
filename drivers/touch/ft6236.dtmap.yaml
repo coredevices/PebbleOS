@@ -4,7 +4,7 @@
 compatible: focaltech,ft6236
 config: TOUCH_FT6236
 class: touch
-define: PBL_FT6236_DEFINE
+define: PBL_TOUCH_FT6236_DEFINE
 args:
   - parent: i2c
   - reg: 0
