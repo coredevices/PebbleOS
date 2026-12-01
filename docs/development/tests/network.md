@@ -31,3 +31,34 @@ tests wait on. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
 need a router run `radvd` on it, advertising `2001:db8:1::/64`.
+
+## Fuzzing
+
+`tests/fuzz/net` runs the receive path of the stack under
+[libFuzzer](https://llvm.org/docs/LibFuzzer.html), with the address and
+undefined behaviour sanitizers, in the same container:
+
+```shell
+tests/fuzz/net/run.sh 600
+```
+
+The first argument is how long to fuzz, in seconds, 60 by default; the others
+go to libFuzzer. The harness feeds the stack frames and the passing of time,
+with a deterministic clock and random numbers, on an interface configured as
+the tests' with a link-local address either checked or still being checked,
+and with checksum offload or without. Frames may have their IP length and
+checksums made right first, so that mutations reach past them.
+
+Each input fails on a sanitizer error or a failed assertion in the stack, on
+a frame the stack sends that is malformed or whose checksums are wrong, or on
+a packet buffer not given back once the stack's state is reset.
+`tests/fuzz/net/seeds.py` writes the seeds, a frame or two of each protocol
+the stack takes. The corpus grows in `build/fuzz-net/corpus`, and failing
+inputs land in `build/fuzz-net/artifacts`. Given files, the script replays
+them instead:
+
+```shell
+tests/fuzz/net/run.sh build/fuzz-net/artifacts/crash-…
+```
+
+CI fuzzes for five minutes on every change to the stack.
