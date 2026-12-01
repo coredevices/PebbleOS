@@ -8,7 +8,6 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/gpio/nrf54l_gpiote.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/util/misc.h>
 
 /**
  * @defgroup drivers_gpio_nrf54l nRF54L GPIO
@@ -41,19 +40,6 @@ struct pbl_gpio_nrf54l {
   /** GPIOTE the pins interrupt through, or nullptr without one. */
   const struct pbl_gpio_nrf54l_gpiote *gpiote;
 };
-
-/**
- * @brief Pin select value of a pin, as the peripherals take it.
- *
- * @param gpio Pin on an nRF54L port.
- * @return Pin select value.
- */
-static inline uint32_t pbl_gpio_nrf54l_psel(const struct pbl_gpio *gpio) {
-  const struct pbl_gpio_nrf54l *port =
-      PBL_CONTAINER_OF(gpio->port, const struct pbl_gpio_nrf54l, port);
-
-  return ((uint32_t)port->index << 5) | gpio->pin;
-}
 
 /** @brief Pin select value of pin @p _pin of port @p _port, as the peripherals take it. */
 #define PBL_GPIO_NRF54L_PSEL(_port, _pin) (((uint32_t)(_port) << 5) | (uint32_t)(_pin))
