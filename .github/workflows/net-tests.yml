@@ -1,0 +1,57 @@
+name: Network tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main, '*-branch']
+
+jobs:
+  changes-net:
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+    outputs:
+      should-run: ${{ github.event_name == 'push' || steps.filter.outputs.src == 'true' }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        if: github.event_name == 'pull_request'
+        id: filter
+        with:
+          filters: |
+            src:
+              - '.github/workflows/net-tests.yml'
+              - 'boards/native_*/**'
+              - 'cmake/**'
+              - 'drivers/net/ethernet/**'
+              - 'drivers/net/phy/**'
+              - 'include/pbl/drivers/ethernet*'
+              - 'include/pbl/net/**'
+              - 'kernel/**'
+              - 'soc/native/**'
+              - 'subsys/net/**'
+              - 'tests/net/**'
+
+  net-tests:
+    needs: changes-net
+    if: needs.changes-net.outputs.should-run == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+
+      - name: Run the network tests
+        run: tests/net/run.sh -v
+
+  net-tests-status:
+    needs: [changes-net, net-tests]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - if: needs.net-tests.result == 'failure' || needs.net-tests.result == 'cancelled'
+        run: exit 1
