@@ -21,6 +21,8 @@ struct discovery {
   uint8_t instance;
   uint8_t num_instances;
   pbl_bt_gattc_discover_cb_t cb;
+  /* Called when it goes to the peer, if not null. */
+  void (*started)(void *arg);
   void *arg;
   uint16_t start_handle;
   uint16_t end_handle;
@@ -165,6 +167,10 @@ static int prv_start(void *ctx) {
   struct discovery *d = ctx;
   int rc;
 
+  if (d->started != nullptr) {
+    d->started(d->arg);
+  }
+
   rc = ble_gattc_disc_svc_by_uuid(d->conn_handle, d->svc_uuid, prv_svc_cb, d);
   if (rc != 0) {
     d->cb(d->conn_handle, prv_status(rc), d->chrs, d->arg);
@@ -191,9 +197,9 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
   return 0;
 }
 
-int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint8_t instance,
-                          const ble_uuid_t *const *chr_uuids, uint8_t num_chrs,
-                          pbl_bt_gattc_discover_cb_t cb, void *arg) {
+static int prv_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint8_t instance,
+                        const ble_uuid_t *const *chr_uuids, uint8_t num_chrs,
+                        pbl_bt_gattc_discover_cb_t cb, void (*started)(void *arg), void *arg) {
   struct discovery *d;
   int rc;
 
@@ -214,6 +220,7 @@ int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint
   d->num_chrs = num_chrs;
   d->instance = instance;
   d->cb = cb;
+  d->started = started;
   d->arg = arg;
 
   rc = pbl_bt__gattc_op_queue_push(prv_start, d);
@@ -222,6 +229,12 @@ int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint
   }
 
   return rc;
+}
+
+int pbl_bt_gattc_discover(uint16_t conn_handle, const ble_uuid_t *svc_uuid, uint8_t instance,
+                          const ble_uuid_t *const *chr_uuids, uint8_t num_chrs,
+                          pbl_bt_gattc_discover_cb_t cb, void *arg) {
+  return prv_discover(conn_handle, svc_uuid, instance, chr_uuids, num_chrs, cb, nullptr, arg);
 }
 
 static PBL_MUTEX_DEFINE(s_service_lock);
@@ -324,6 +337,7 @@ int pbl_bt_gattc_service_start(struct pbl_bt_gattc_service *svc, uint16_t conn_h
   svc->started = true;
   svc->conn_handle = conn_handle;
   svc->cb = cb;
+  svc->rediscovery_queued = false;
   memset(svc->chrs, 0, svc->num_chrs * sizeof(svc->chrs[0]));
   svc->session++;
   *op = (struct service_op){.svc = svc, .generation = ++svc->generation};
@@ -375,10 +389,21 @@ static void prv_service_rediscovered(uint16_t conn_handle, int status,
   }
 }
 
+/* From now on, what changes is not seen by the rediscovery: another one is needed for it. */
+static void prv_rediscovery_started(void *arg) {
+  const struct service_op *op = arg;
+  struct pbl_bt_gattc_service *svc = op->svc;
+
+  pbl_mutex_lock(&s_service_lock, PBL_FOREVER);
+  if (svc->session == op->session) {
+    svc->rediscovery_queued = false;
+  }
+  pbl_mutex_unlock(&s_service_lock);
+}
+
 int pbl_bt_gattc_service_rediscover(struct pbl_bt_gattc_service *svc) {
   struct service_op *op;
   uint16_t conn_handle;
-  bool started;
   int rc;
 
   op = pbl_malloc(sizeof(*op));
@@ -387,19 +412,26 @@ int pbl_bt_gattc_service_rediscover(struct pbl_bt_gattc_service *svc) {
   }
 
   pbl_mutex_lock(&s_service_lock, PBL_FOREVER);
-  started = svc->started;
+  if (!svc->started) {
+    pbl_mutex_unlock(&s_service_lock);
+    pbl_free(op);
+    return -ENOTCONN;
+  }
+  /* The one that has not started yet sees this change too. */
+  if (svc->rediscovery_queued) {
+    pbl_mutex_unlock(&s_service_lock);
+    pbl_free(op);
+    return 0;
+  }
+  svc->rediscovery_queued = true;
   conn_handle = svc->conn_handle;
   *op = (struct service_op){.svc = svc, .session = svc->session};
   pbl_mutex_unlock(&s_service_lock);
 
-  if (!started) {
-    pbl_free(op);
-    return -ENOTCONN;
-  }
-
-  rc = pbl_bt_gattc_discover(conn_handle, svc->svc_uuid, svc->instance, svc->chr_uuids,
-                             svc->num_chrs, prv_service_rediscovered, op);
+  rc = prv_discover(conn_handle, svc->svc_uuid, svc->instance, svc->chr_uuids, svc->num_chrs,
+                    prv_service_rediscovered, prv_rediscovery_started, op);
   if (rc != 0) {
+    prv_rediscovery_started(op);
     pbl_free(op);
   }
 

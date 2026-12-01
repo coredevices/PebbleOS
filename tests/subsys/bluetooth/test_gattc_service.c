@@ -304,8 +304,28 @@ void test_gattc_service__rediscover_gone_drops_what_was_asked(void) {
   cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), -ENOTCONN);
 }
 
-void test_gattc_service__rediscover_twice_reports_both(void) {
+void test_gattc_service__rediscover_queued_twice_looks_once(void) {
+  /* A burst of Service Changed indications. */
+  for (int i = 0; i < 4; i++) {
+    cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  }
+  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+
+  prv_answer_discovery(0x10);
+  cl_assert_equal_i(s_num_discovered, 1);
+
+  /* What was asked after the burst waits for one discovery only. */
+  cl_assert_equal_i(prv_answer_write(), 0x15);
+  cl_assert(s_svc_cb == nullptr);
+  cl_assert_equal_i(s_num_written, 1);
+}
+
+void test_gattc_service__rediscover_while_looking_looks_again(void) {
   cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  prv_run_queue();
+  cl_assert(s_svc_cb != nullptr);
+
+  /* The one that runs may have seen the services before they changed. */
   cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
 
   prv_answer_discovery(0x20);
@@ -331,4 +351,24 @@ void test_gattc_service__rediscovery_from_before_a_restart_is_dropped(void) {
   cl_assert_equal_i(s_num_discovered, 2);
   cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
   cl_assert_equal_i(prv_answer_write(), 0x15);
+}
+
+void test_gattc_service__rediscover_after_a_restart_is_not_merged_into_one_from_before(void) {
+  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+
+  pbl_bt_gattc_service_stop(&s_svc);
+  cl_assert_equal_i(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
+  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+
+  /* From before the restart: dropped. */
+  prv_answer_discovery(0x20);
+  cl_assert_equal_i(s_num_discovered, 1);
+
+  prv_answer_discovery(0x10);
+  cl_assert_equal_i(s_num_discovered, 2);
+
+  prv_answer_discovery(0x30);
+  cl_assert_equal_i(s_num_discovered, 3);
+  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  cl_assert_equal_i(prv_answer_write(), 0x35);
 }
