@@ -1,0 +1,180 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+import ipaddress
+import os
+import re
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from scapy.all import AsyncSniffer, conf, get_if_hwaddr
+
+IFNAME = "tap0"
+HOST_IPV4 = "192.0.2.1"
+DUT_IPV4 = "192.0.2.2"
+PREFIX = "2001:db8:1::"
+
+conf.verb = 0
+
+BASE = Path(__file__).resolve().parents[2]
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--build-dir", default=os.environ.get("NET_TEST_BUILD", "/tmp/net-test")
+    )
+    parser.addoption("--board", default="native")
+
+
+def _sh(*cmd, check=True):
+    r = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if check and r.returncode != 0:
+        pytest.fail(f"{' '.join(cmd)} failed:\n{r.stdout}{r.stderr}", pytrace=False)
+    return r
+
+
+@pytest.fixture(scope="session")
+def firmware(pytestconfig):
+    build = Path(pytestconfig.getoption("--build-dir"))
+    _sh(
+        "cmake",
+        "-G",
+        "Ninja",
+        "-S",
+        str(BASE / "tests/net/app"),
+        "-B",
+        str(build),
+        f"-DBOARD={pytestconfig.getoption('--board')}",
+        "-DCONFIG_ASAN=y",
+        "-DCONFIG_UBSAN=y",
+    )
+    _sh("ninja", "-C", str(build))
+    return build / "pebbleos"
+
+
+@pytest.fixture
+def link():
+    """The host end: a TAP interface with the host stack on it, removed afterwards."""
+    _sh("ip", "tuntap", "add", IFNAME, "mode", "tap")
+    _sh("ip", "addr", "add", f"{HOST_IPV4}/24", "dev", IFNAME)
+    _sh("ip", "link", "set", IFNAME, "up")
+    conf.ifaces.reload()
+    yield Link(IFNAME)
+    _sh("ip", "link", "del", IFNAME, check=False)
+
+
+class Link:
+    def __init__(self, ifname):
+        self.ifname = ifname
+        self.mac = get_if_hwaddr(ifname)
+
+    def ll(self):
+        """The host's link-local address, once it has one."""
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            out = _sh(
+                "ip", "-6", "-o", "addr", "show", "dev", self.ifname, "scope", "link"
+            ).stdout
+            m = re.search(r"inet6 (fe80::[0-9a-f:]+)/64", out)
+            if m and "tentative" not in out:
+                return m.group(1)
+            time.sleep(0.1)
+        raise TimeoutError("host link-local address")
+
+    def sniff(self, **kwargs):
+        s = AsyncSniffer(iface=self.ifname, **kwargs)
+        s.start()
+        time.sleep(0.3)
+        return s
+
+
+class Dut:
+    """The stack under test: a native build on the TAP interface."""
+
+    def __init__(self, exe, ifname):
+        self._cond = threading.Condition()
+        self.log = []
+        self.addrs = None
+        self.proc = subprocess.Popen(
+            [str(exe), "-e", ifname],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            cwd=exe.parent,
+        )
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self):
+        for line in self.proc.stdout:
+            line = line.rstrip("\n")
+            with self._cond:
+                self.log.append(line)
+                m = re.search(r"net: ipv6(.*)$", line)
+                if m:
+                    self.addrs = [_compress(a) for a in m.group(1).split()]
+                self._cond.notify_all()
+
+    def _wait(self, check, timeout, what):
+        with self._cond:
+            if not self._cond.wait_for(check, timeout):
+                raise TimeoutError(f"{what} not seen; console:\n" + "\n".join(self.log))
+            return check()
+
+    def expect(self, pattern, timeout=10):
+        """Waits for a console line matching ``pattern``, returning its match."""
+        return self._wait(
+            lambda: next(filter(None, (re.search(pattern, l) for l in self.log)), None),
+            timeout,
+            repr(pattern),
+        )
+
+    def ipv6(self, want=lambda addrs: len(addrs) > 0, timeout=10):
+        """Waits for the IPv6 addresses to satisfy ``want``, returning them."""
+        return self._wait(
+            lambda: self.addrs if self.addrs is not None and want(self.addrs) else None,
+            timeout,
+            "IPv6 addresses",
+        )
+
+    def stop(self):
+        self.proc.terminate()
+        try:
+            self.proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+        assert self.proc.returncode in (0, -15), f"exited with {self.proc.returncode}"
+
+
+def _compress(addr):
+    return str(ipaddress.IPv6Address(addr))
+
+
+@pytest.fixture
+def start_dut(firmware, link):
+    """Starts the stack under test, for tests that set up the link first."""
+    started = []
+
+    def start():
+        d = Dut(firmware, link.ifname)
+        started.append(d)
+        d.expect(r"net: ipv4 ")
+        # The link-local address comes once the link is up
+        d.ipv6()
+        return d
+
+    yield start
+    for d in started:
+        d.stop()
+
+
+@pytest.fixture
+def dut(start_dut):
+    return start_dut()
+
+
+def run(*cmd, check=True):
+    return _sh(*cmd, check=check)
