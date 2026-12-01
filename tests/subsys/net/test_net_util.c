@@ -154,3 +154,26 @@ void test_net_util__random_init_needs_the_rng(void) {
   cl_assert(pbl_net__keyed_hash("a", 1U) == pbl_net__keyed_hash("a", 1U));
   cl_assert(pbl_net__keyed_hash("a", 1U) != pbl_net__keyed_hash("b", 1U));
 }
+
+void test_net_util__parked_at_most_half_the_tx_pool(void) {
+  struct pbl_net__buf *b[CONFIG_NET_BUF_TX_COUNT];
+
+  for (size_t i = 0; i < CONFIG_NET_BUF_TX_COUNT; i++) {
+    b[i] = pbl_net__buf_alloc(PBL_NET__BUF_TX, 0U);
+  }
+
+  for (size_t i = 0; i < PBL_NET__BUF_MAX_PARKED; i++) {
+    cl_assert(pbl_net__buf_park(b[i]));
+  }
+  cl_assert(pbl_net__buf_park(b[0]));
+  cl_assert(!pbl_net__buf_park(b[PBL_NET__BUF_MAX_PARKED]));
+
+  // Freed, it makes room
+  pbl_net__buf_free(b[0]);
+  cl_assert(pbl_net__buf_park(b[PBL_NET__BUF_MAX_PARKED]));
+
+  for (size_t i = 1; i < CONFIG_NET_BUF_TX_COUNT; i++) {
+    pbl_net__buf_free(b[i]);
+  }
+  cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
+}

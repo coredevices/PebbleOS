@@ -1,0 +1,149 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "cksum.h"
+#include "net_private.h"
+#include "random.h"
+#include "rd.h"
+
+#include <errno.h>
+#include <string.h>
+
+#define IPV4_VERSION   4U
+#define IPV4_FLAG_DF   0x4000U
+#define IPV4_FLAG_MF   0x2000U
+#define IPV4_FRAG_MASK 0x1FFFU
+#define IPV4_TTL       64U
+
+static bool prv_eq(const struct pbl_net_ipv4_addr *a, const struct pbl_net_ipv4_addr *b) {
+  return memcmp(a->b, b->b, sizeof(a->b)) == 0;
+}
+
+static bool prv_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr) {
+  for (size_t i = 0U; i < sizeof(addr->b); i++) {
+    if ((addr->b[i] & nif->ipv4_mask.b[i]) != (nif->ipv4_addr.b[i] & nif->ipv4_mask.b[i])) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
+                                const struct pbl_net_ipv4_addr *addr) {
+  bool host_all_ones = true;
+  bool limited = true;
+
+  for (size_t i = 0U; i < sizeof(addr->b); i++) {
+    limited = limited && addr->b[i] == 0xFFU;
+    host_all_ones = host_all_ones && (addr->b[i] | nif->ipv4_mask.b[i]) == 0xFFU;
+  }
+
+  return limited || (nif->ipv4_set && host_all_ones && prv_on_link(nif, addr));
+}
+
+// Sources that cannot send to us: unspecified, loopback, multicast, broadcast and reserved
+static bool prv_martian_src(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *src) {
+  return src->b[0] == 0U || src->b[0] == 127U || src->b[0] >= 224U ||
+         pbl_net__ipv4_is_broadcast(nif, src) || (nif->ipv4_set && prv_eq(src, &nif->ipv4_addr));
+}
+
+void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
+  struct pbl_net__rd rd = pbl_net__rd(pbl_net__buf_data(b), b->len);
+  uint8_t vihl = pbl_net__rd_u8(&rd);
+  size_t hdr_len = (size_t)(vihl & 0x0FU) * 4U;
+  struct pbl_net__ipv4_info info;
+  uint16_t total_len, frag;
+
+  (void)pbl_net__rd_u8(&rd);
+  total_len = pbl_net__rd_be16(&rd);
+  (void)pbl_net__rd_be16(&rd);
+  frag = pbl_net__rd_be16(&rd);
+  (void)pbl_net__rd_u8(&rd);
+  info.proto = pbl_net__rd_u8(&rd);
+  (void)pbl_net__rd_be16(&rd);
+  const uint8_t *src = pbl_net__rd_bytes(&rd, 4U);
+  const uint8_t *dst = pbl_net__rd_bytes(&rd, 4U);
+
+  // Options are not taken, nor fragments: no reassembly to exhaust
+  if (!pbl_net__rd_ok(&rd) || (vihl >> 4) != IPV4_VERSION || hdr_len != PBL_NET__IPV4_HDR_LEN ||
+      total_len < hdr_len || total_len > b->len || (frag & (IPV4_FLAG_MF | IPV4_FRAG_MASK)) != 0U ||
+      pbl_net__cksum_finish(pbl_net__cksum_add(0U, pbl_net__buf_data(b), hdr_len)) != 0U) {
+    goto drop;
+  }
+
+  memcpy(info.src.b, src, sizeof(info.src.b));
+  memcpy(info.dst.b, dst, sizeof(info.dst.b));
+
+  if (prv_martian_src(nif, &info.src)) {
+    goto drop;
+  }
+
+  info.to_us = nif->ipv4_set && prv_eq(&info.dst, &nif->ipv4_addr);
+  if (!info.to_us && !pbl_net__ipv4_is_broadcast(nif, &info.dst)) {
+    goto drop;
+  }
+
+  // Link layer padding goes, then the header
+  (void)pbl_net__buf_trim(b, total_len);
+  (void)pbl_net__buf_pull(b, hdr_len);
+
+  switch (info.proto) {
+    case PBL_NET__IP_PROTO_ICMP:
+      pbl_net__icmpv4_input(nif, b, &info);
+      return;
+    default:
+      break;
+  }
+
+drop:
+  nif->stats.rx_dropped++;
+  pbl_net__buf_free(b);
+}
+
+int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                         const struct pbl_net_ipv4_addr *dst) {
+  const struct pbl_net_ipv4_addr *next_hop = dst;
+  size_t total_len = (size_t)b->len + PBL_NET__IPV4_HDR_LEN;
+  uint32_t id;
+  uint8_t *h;
+
+  if (!nif->ipv4_set || total_len > nif->mtu || pbl_net__random_u32(&id) != 0) {
+    nif->stats.tx_dropped++;
+    pbl_net__buf_free(b);
+    return !nif->ipv4_set ? -EADDRNOTAVAIL : -EMSGSIZE;
+  }
+
+  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
+    if (nif->ipv4_gw.b[0] == 0U) {
+      nif->stats.tx_dropped++;
+      pbl_net__buf_free(b);
+      return -ENETUNREACH;
+    }
+    next_hop = &nif->ipv4_gw;
+  }
+
+  h = pbl_net__buf_push(b, PBL_NET__IPV4_HDR_LEN);
+  if (h == nullptr) {
+    nif->stats.tx_dropped++;
+    pbl_net__buf_free(b);
+    return -EMSGSIZE;
+  }
+
+  // Never fragmented: the ID only has to differ between packets
+  h[0] = (IPV4_VERSION << 4) | (PBL_NET__IPV4_HDR_LEN / 4U);
+  h[1] = 0U;
+  pbl_put_be16((uint16_t)total_len, &h[2]);
+  pbl_put_be16((uint16_t)id, &h[4]);
+  pbl_put_be16(IPV4_FLAG_DF, &h[6]);
+  h[8] = IPV4_TTL;
+  h[9] = proto;
+  pbl_put_be16(0U, &h[10]);
+  memcpy(&h[12], nif->ipv4_addr.b, 4U);
+  memcpy(&h[16], dst->b, 4U);
+  if ((b->flags & PBL_NET__BUF_TX_CSUM) == 0U) {
+    pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, h, PBL_NET__IPV4_HDR_LEN)), &h[10]);
+  }
+
+  return pbl_net__arp_output(nif, b, next_hop);
+}

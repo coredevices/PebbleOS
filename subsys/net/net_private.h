@@ -44,6 +44,8 @@ struct pbl_net__if {
   void *ctx;
   uint8_t mac[PBL_NET__MAC_LEN];
   uint16_t mtu;
+  // The controller inserts the checksums of IP packets without extension headers
+  bool tx_csum;
   bool link_up;
   bool ipv4_set;
   struct pbl_net_ipv4_addr ipv4_addr;
@@ -51,6 +53,18 @@ struct pbl_net__if {
   struct pbl_net_ipv4_addr ipv4_gw;
   struct pbl_net__stats stats;
 };
+
+// Whether the controller inserts the checksums of @p b, an IP packet without extension headers,
+// marked so: its checksum fields are then left zero.
+static inline bool pbl_net__tx_csum(const struct pbl_net__if *nif, struct pbl_net__buf *b) {
+  if (!nif->tx_csum) {
+    return false;
+  }
+
+  b->flags |= PBL_NET__BUF_TX_CSUM;
+
+  return true;
+}
 
 // Monotonic time of the stack, in milliseconds.
 uint64_t pbl_net__now_ms(void);

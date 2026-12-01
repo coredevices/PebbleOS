@@ -17,6 +17,7 @@ static struct pbl_net__buf s_rx[CONFIG_NET_BUF_RX_COUNT];
 static struct pbl_net__buf s_tx[CONFIG_NET_BUF_TX_COUNT];
 static struct pbl_net__buf *s_free[2];
 static size_t s_available[2];
+static size_t s_parked;
 
 static void prv_fill(enum pbl_net__buf_pool pool, struct pbl_net__buf *bufs, size_t n) {
   s_free[pool] = nullptr;
@@ -24,6 +25,7 @@ static void prv_fill(enum pbl_net__buf_pool pool, struct pbl_net__buf *bufs, siz
 
   for (size_t i = 0U; i < n; i++) {
     bufs[i].pool = (uint8_t)pool;
+    bufs[i].flags = 0U;
     pbl_net__buf_free(&bufs[i]);
   }
 }
@@ -31,6 +33,7 @@ static void prv_fill(enum pbl_net__buf_pool pool, struct pbl_net__buf *bufs, siz
 void pbl_net__buf_init(void) {
   prv_fill(PBL_NET__BUF_RX, s_rx, PBL_ARRAY_SIZE(s_rx));
   prv_fill(PBL_NET__BUF_TX, s_tx, PBL_ARRAY_SIZE(s_tx));
+  s_parked = 0U;
 }
 
 struct pbl_net__buf *pbl_net__buf_alloc(enum pbl_net__buf_pool pool, size_t headroom) {
@@ -46,6 +49,7 @@ struct pbl_net__buf *pbl_net__buf_alloc(enum pbl_net__buf_pool pool, size_t head
   b->next = nullptr;
   b->off = (uint16_t)headroom;
   b->len = 0U;
+  b->flags = 0U;
 
   return b;
 }
@@ -57,6 +61,11 @@ void pbl_net__buf_free(struct pbl_net__buf *b) {
 
   PBL_ASSERTN(b->pool <= PBL_NET__BUF_TX);
 
+  if ((b->flags & PBL_NET__BUF_PARKED) != 0U) {
+    b->flags &= (uint8_t)~PBL_NET__BUF_PARKED;
+    s_parked--;
+  }
+
   b->next = s_free[b->pool];
   s_free[b->pool] = b;
   s_available[b->pool]++;
@@ -64,6 +73,20 @@ void pbl_net__buf_free(struct pbl_net__buf *b) {
 
 size_t pbl_net__buf_available(enum pbl_net__buf_pool pool) {
   return s_available[pool];
+}
+
+bool pbl_net__buf_park(struct pbl_net__buf *b) {
+  if ((b->flags & PBL_NET__BUF_PARKED) != 0U) {
+    return true;
+  }
+  if (s_parked >= PBL_NET__BUF_MAX_PARKED) {
+    return false;
+  }
+
+  b->flags |= PBL_NET__BUF_PARKED;
+  s_parked++;
+
+  return true;
 }
 
 uint8_t *pbl_net__buf_push(struct pbl_net__buf *b, size_t n) {

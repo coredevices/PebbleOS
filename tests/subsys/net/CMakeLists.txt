@@ -19,3 +19,18 @@ pbl_clar_test(test_net_util
     ${net_defines}
 )
 
+pbl_clar_test(test_net_ipv4
+  SOURCES
+    subsys/net/arp.c
+    subsys/net/buf.c
+    subsys/net/cksum.c
+    subsys/net/eth.c
+    subsys/net/icmpv4.c
+    subsys/net/ipv4.c
+    subsys/net/random.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_ARP_ENTRIES=4
+)
