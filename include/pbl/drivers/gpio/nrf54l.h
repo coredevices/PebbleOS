@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/nrf54l_gpiote.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/kernel/irq.h>
 #include <pbl/util/misc.h>
 
 /**
@@ -20,13 +20,8 @@
  * @{
  */
 
-/** @brief Channels of a GPIOTE. */
-#define PBL_GPIO_NRF54L_GPIOTE_CHANNELS 8U
-
 /** @cond INTERNAL_HIDDEN */
 struct pbl_gpio_nrf54l_state {
-  // Pin of each GPIOTE channel
-  uint8_t channels[PBL_GPIO_NRF54L_GPIOTE_CHANNELS];
   // Pins that wake the system from System OFF when high, when low, or both for a change
   uint32_t wake_high;
   uint32_t wake_low;
@@ -43,12 +38,8 @@ struct pbl_gpio_nrf54l {
   uintptr_t base;
   /** Port number. */
   uint8_t index;
-  /** Registers of the GPIOTE, or 0 without one. */
-  uintptr_t gpiote;
-  /** Interrupt line of the GPIOTE. */
-  pbl_irq_t irq;
-  /** Number of channels of the GPIOTE. */
-  uint8_t num_channels;
+  /** GPIOTE the pins interrupt through, or nullptr without one. */
+  const struct pbl_gpio_nrf54l_gpiote *gpiote;
 };
 
 /**
@@ -73,12 +64,8 @@ struct pbl_gpio_nrf54l_intc {
 extern const struct pbl_gpio_port_ops pbl_gpio_nrf54l_port_ops;
 extern const struct pbl_intc_ops pbl_gpio_nrf54l_intc_ops;
 int pbl_gpio_nrf54l_init(const struct pbl_device *dev);
-void pbl_gpio_nrf54l_irq_handler(const struct pbl_gpio_nrf54l *gpio);
 
-#define PBL_GPIO_NRF54L__FIRST(_a, ...)              _a
-#define PBL_GPIO_NRF54L__GPIOTE(_gpiote, _irq, _nch) _gpiote
-#define PBL_GPIO_NRF54L__IRQ(_gpiote, _irq, _nch)    _irq
-#define PBL_GPIO_NRF54L__NCH(_gpiote, _irq, _nch)    _nch
+#define PBL_GPIO_NRF54L__FIRST(_a, ...) _a
 /** @endcond */
 
 /**
@@ -89,7 +76,7 @@ void pbl_gpio_nrf54l_irq_handler(const struct pbl_gpio_nrf54l *gpio);
  * @param _base Registers.
  * @param _index Port number.
  * @param _num_pins Number of pins.
- * @param ... Registers, interrupt line and number of channels of the GPIOTE, if the port has one.
+ * @param ... GPIOTE the pins interrupt through, if the port has one.
  */
 #define PBL_GPIO_NRF54L_DEFINE(sym, _name, _base, _index, _num_pins, ...)                         \
   __VA_OPT__(extern const struct pbl_intc sym##_intc;)                                            \
@@ -102,17 +89,13 @@ void pbl_gpio_nrf54l_irq_handler(const struct pbl_gpio_nrf54l *gpio);
     .state = &sym##_nrf54l_state,                                                                 \
     .base = (_base),                                                                              \
     .index = (_index),                                                                            \
-    __VA_OPT__(.gpiote = PBL_GPIO_NRF54L__GPIOTE(__VA_ARGS__),                                    \
-               .irq = PBL_GPIO_NRF54L__IRQ(__VA_ARGS__),                                          \
-               .num_channels = PBL_GPIO_NRF54L__NCH(__VA_ARGS__), )                               \
+    __VA_OPT__(.gpiote = (__VA_ARGS__), )                                                         \
   };                                                                                              \
   __VA_OPT__(PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                        \
              PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf54l_intc, struct pbl_intc, intc){ \
                .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,    \
                                      &pbl_gpio_nrf54l_intc_ops),                                  \
                .port = &sym##_inst,                                                               \
-             };                                                                                   \
-             PBL_IRQ_CONNECT_NUM(PBL_GPIO_NRF54L__IRQ(__VA_ARGS__), CONFIG_GPIO_NRF54L_IRQ_PRIO,  \
-                                 pbl_gpio_nrf54l_irq_handler, &sym##_inst, 0))
+             })
 
 /** @} */

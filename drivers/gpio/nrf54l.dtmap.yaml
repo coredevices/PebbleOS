@@ -14,12 +14,6 @@ args:
   - prop: nordic,port
   - prop: ngpios
     default: 32
-  - reg: 0
-    of: nordic,gpiote
-    optional: true
-  - irq: 0
-    of: nordic,gpiote
-    optional: true
-  - prop: nordic,num-channels
-    of: nordic,gpiote
+  - phandle: nordic,gpiote
+    as: nrf54l_gpiote
     optional: true
