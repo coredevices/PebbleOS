@@ -6,7 +6,7 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/spi_mem.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sem.h>
@@ -54,12 +54,12 @@ struct pbl_spi_mem_nrf5_qspi {
   pbl_irq_t irq;
   /** Clock frequency, in Hz. */
   uint32_t freq_hz;
-  /** SCK pin. */
-  struct pbl_gpio sck;
-  /** CSN pin. */
-  struct pbl_gpio csn;
-  /** IO0 to IO3 pins. */
-  struct pbl_gpio io[4];
+  /** SCK pin select value. */
+  uint32_t sck_psel;
+  /** CSN pin select value. */
+  uint32_t csn_psel;
+  /** IO0 to IO3 pin select values. */
+  uint32_t io_psel[4];
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -74,12 +74,12 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
  * @param _base Registers.
  * @param _irq Interrupt line.
  * @param _freq_hz Clock frequency, in Hz: 2 to 32 MHz.
- * @param _sck SCK pin, from PBL_GPIO().
- * @param _csn CSN pin, from PBL_GPIO().
- * @param _io0 IO0 pin, from PBL_GPIO().
- * @param _io1 IO1 pin, from PBL_GPIO().
- * @param _io2 IO2 pin, from PBL_GPIO().
- * @param _io3 IO3 pin, from PBL_GPIO().
+ * @param _sck SCK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _csn CSN pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _io0 IO0 pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _io1 IO1 pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _io2 IO2 pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _io3 IO3 pin select value, from PBL_GPIO_NRF5_PSEL().
  */
 #define PBL_SPI_MEM_NRF5_QSPI_DEFINE(sym, _name, _base, _irq, _freq_hz, _sck, _csn, _io0, _io1,   \
                                      _io2, _io3)                                                  \
@@ -91,9 +91,9 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
     .base = (_base),                                                                              \
     .irq = (_irq),                                                                                \
     .freq_hz = (_freq_hz),                                                                        \
-    .sck = _sck,                                                                                  \
-    .csn = _csn,                                                                                  \
-    .io = {_io0, _io1, _io2, _io3},                                                               \
+    .sck_psel = (_sck),                                                                           \
+    .csn_psel = (_csn),                                                                           \
+    .io_psel = {(_io0), (_io1), (_io2), (_io3)},                                                  \
   };                                                                                              \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_SPI_MEM_NRF5_QSPI_IRQ_PRIO, pbl_spi_mem_nrf5_qspi_irq_handler, \
                       &sym##_inst, 0)

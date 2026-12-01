@@ -14,10 +14,18 @@ args:
       nordic,nrf52840-spim3: true
     default: false
   - gpio: sck
+  - gpio: sck
+    as: psel
   - gpio: mosi
     optional: true
+  - gpio: mosi
+    as: psel
+    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
   - gpio: miso
     optional: true
+  - gpio: miso
+    as: psel
+    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
   - gpio: cs
     all: true
     optional: true

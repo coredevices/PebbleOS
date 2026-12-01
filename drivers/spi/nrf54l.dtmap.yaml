@@ -12,10 +12,18 @@ args:
   - prop: clock-frequency
   - prop: max-frequency
   - gpio: sck
+  - gpio: sck
+    as: psel
   - gpio: mosi
     optional: true
+  - gpio: mosi
+    as: psel
+    default: PBL_GPIO_NRF54L_PSEL_DISCONNECTED
   - gpio: miso
     optional: true
+  - gpio: miso
+    as: psel
+    default: PBL_GPIO_NRF54L_PSEL_DISCONNECTED
   - gpio: cs
     all: true
     optional: true

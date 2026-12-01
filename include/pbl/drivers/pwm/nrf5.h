@@ -42,6 +42,8 @@ struct pbl_pwm_nrf5 {
   struct pbl_pwm_nrf5_state *state;
   /** Output of each channel; unconnected channels cannot be used. */
   struct pbl_gpio out[4];
+  /** Pin select value of each connected output. */
+  uint32_t out_psel[4];
   /** Registers. */
   uintptr_t base;
 };
@@ -52,19 +54,27 @@ int pbl_pwm_nrf5_init(const struct pbl_device *dev);
 /** @endcond */
 
 /**
+ * @brief Pin select values of the outputs of channels 0 to 3.
+ *
+ * @param ... Pin select values, from PBL_GPIO_NRF5_PSEL().
+ */
+#define PBL_PWM_NRF5_PSELS(...) {__VA_ARGS__}
+
+/**
  * @brief Define an nRF5 PWM controller.
  *
  * @param sym Symbol of the controller.
  * @param _name Name.
  * @param _base Registers.
+ * @param _psels Pin select values of the outputs, from PBL_PWM_NRF5_PSELS().
  * @param ... Outputs of channels 0 to 3, from PBL_GPIO().
  */
-#define PBL_PWM_NRF5_DEFINE(sym, _name, _base, ...)                                             \
+#define PBL_PWM_NRF5_DEFINE(sym, _name, _base, _psels, ...)                                     \
   PBL_PWM_CONTROLLER_STATE_DEFINE(sym, 4);                                                      \
   static struct pbl_pwm_nrf5_state sym##_nrf5_state;                                            \
   PBL_DEVICE_INSTANCE(sym, struct pbl_pwm_nrf5, struct pbl_pwm_controller, ctrl) {              \
     .ctrl = PBL_PWM_CONTROLLER_INIT(sym, _name, pbl_pwm_nrf5_init, nullptr, &pbl_pwm_nrf5_ops), \
-    .state = &sym##_nrf5_state, .out = {__VA_ARGS__}, .base = (_base),                          \
+    .state = &sym##_nrf5_state, .out = {__VA_ARGS__}, .out_psel = _psels, .base = (_base),      \
   }
 
 /** @} */

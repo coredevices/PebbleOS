@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf54l.h>
 #include <pbl/drivers/uart/nrf54l.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -61,8 +60,11 @@ static void prv_event_wait(const struct pbl_uart_nrf54l *uarte, uint32_t offset)
 }
 
 static int prv_pin_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  if (pbl_device_init(&gpio->port->dev) != 0) {
-    return -ENODEV;
+  int ret;
+
+  ret = pbl_gpio_init(gpio);
+  if (ret != 0) {
+    return ret;
   }
 
   return pbl_gpio_configure(gpio, flags);
@@ -78,7 +80,7 @@ static int prv_early_init(const struct pbl_uart *uart) {
   }
 
   prv_putreg(uarte, NRF54L_UARTE_ENABLE_OFFSET, UARTE_ENABLE_DISABLED);
-  prv_putreg(uarte, NRF54L_UARTE_PSEL_TXD_OFFSET, pbl_gpio_nrf54l_psel(&uarte->tx));
+  prv_putreg(uarte, NRF54L_UARTE_PSEL_TXD_OFFSET, uarte->tx_psel);
   prv_putreg(uarte, NRF54L_UARTE_PSEL_RXD_OFFSET, UARTE_PSEL_DISCONNECTED);
   prv_putreg(uarte, NRF54L_UARTE_PSEL_RTS_OFFSET, UARTE_PSEL_DISCONNECTED);
   prv_putreg(uarte, NRF54L_UARTE_PSEL_CTS_OFFSET, UARTE_PSEL_DISCONNECTED);
@@ -192,7 +194,7 @@ static int prv_rx_enable(const struct pbl_uart *uart) {
     }
 
     prv_putreg(uarte, NRF54L_UARTE_ENABLE_OFFSET, UARTE_ENABLE_DISABLED);
-    prv_putreg(uarte, NRF54L_UARTE_PSEL_RXD_OFFSET, pbl_gpio_nrf54l_psel(&uarte->rx));
+    prv_putreg(uarte, NRF54L_UARTE_PSEL_RXD_OFFSET, uarte->rx_psel);
     prv_putreg(uarte, NRF54L_UARTE_ENABLE_OFFSET, UARTE_ENABLE_ENABLED);
   }
 

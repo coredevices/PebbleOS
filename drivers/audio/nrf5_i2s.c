@@ -6,7 +6,6 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/audio/nrf5.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
@@ -178,13 +177,8 @@ static int prv_init(const struct pbl_audio_dai *dai) {
   int ret;
 
   if (prv_card(i2s)->link->codec == nullptr ||
-      (i2s->sdout.port == nullptr && i2s->sdin.port == nullptr)) {
+      (!pbl_gpio_is_connected(&i2s->sdout) && !pbl_gpio_is_connected(&i2s->sdin))) {
     return -EINVAL;
-  }
-
-  if (pbl_device_init(&i2s->sck.port->dev) != 0 || pbl_device_init(&i2s->lrck.port->dev) != 0 ||
-      pbl_device_init(&i2s->mck.port->dev) != 0) {
-    return -ENODEV;
   }
 
   ret = prv_clocks_configure(i2s, true);
@@ -197,11 +191,7 @@ static int prv_init(const struct pbl_audio_dai *dai) {
     return ret;
   }
 
-  if (i2s->sdout.port != nullptr) {
-    if (pbl_device_init(&i2s->sdout.port->dev) != 0) {
-      return -ENODEV;
-    }
-
+  if (pbl_gpio_is_connected(&i2s->sdout)) {
     ret = pbl_gpio_configure(&i2s->sdout, PBL_GPIO_OUTPUT_LOW);
     if (ret != 0) {
       return ret;
@@ -209,11 +199,7 @@ static int prv_init(const struct pbl_audio_dai *dai) {
   }
 
   // The codec leaves its data output floating when not recording
-  if (i2s->sdin.port != nullptr) {
-    if (pbl_device_init(&i2s->sdin.port->dev) != 0) {
-      return -ENODEV;
-    }
-
+  if (pbl_gpio_is_connected(&i2s->sdin)) {
     ret = pbl_gpio_configure(&i2s->sdin, PBL_GPIO_INPUT | PBL_GPIO_PULL_DOWN);
     if (ret != 0) {
       return ret;
@@ -228,7 +214,7 @@ static int prv_init(const struct pbl_audio_dai *dai) {
 // A direction needs its data pin
 static void prv_get_caps(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
                          struct pbl_audio_caps *caps) {
-  if (prv_data_pin(prv_dev(dai), dir)->port == nullptr) {
+  if (!pbl_gpio_is_connected(prv_data_pin(prv_dev(dai), dir))) {
     return;
   }
 
@@ -267,13 +253,11 @@ static void prv_hw_run(const struct pbl_audio_nrf5_i2s *i2s, uint8_t dirs, bool 
   const bool rx = (dirs & PBL_BIT(PBL_AUDIO_CAPTURE)) != 0U;
   uint32_t inten = 0U;
 
-  prv_putreg(i2s, NRF52_I2S_PSEL_MCK_OFFSET, pbl_gpio_nrf5_pin(&i2s->mck));
-  prv_putreg(i2s, NRF52_I2S_PSEL_SCK_OFFSET, pbl_gpio_nrf5_pin(&i2s->sck));
-  prv_putreg(i2s, NRF52_I2S_PSEL_LRCK_OFFSET, pbl_gpio_nrf5_pin(&i2s->lrck));
-  prv_putreg(i2s, NRF52_I2S_PSEL_SDIN_OFFSET,
-             rx ? pbl_gpio_nrf5_pin(&i2s->sdin) : I2S_PSEL_DISCONNECTED);
-  prv_putreg(i2s, NRF52_I2S_PSEL_SDOUT_OFFSET,
-             tx ? pbl_gpio_nrf5_pin(&i2s->sdout) : I2S_PSEL_DISCONNECTED);
+  prv_putreg(i2s, NRF52_I2S_PSEL_MCK_OFFSET, i2s->mck_psel);
+  prv_putreg(i2s, NRF52_I2S_PSEL_SCK_OFFSET, i2s->sck_psel);
+  prv_putreg(i2s, NRF52_I2S_PSEL_LRCK_OFFSET, i2s->lrck_psel);
+  prv_putreg(i2s, NRF52_I2S_PSEL_SDIN_OFFSET, rx ? i2s->sdin_psel : I2S_PSEL_DISCONNECTED);
+  prv_putreg(i2s, NRF52_I2S_PSEL_SDOUT_OFFSET, tx ? i2s->sdout_psel : I2S_PSEL_DISCONNECTED);
 
   prv_putreg(i2s, NRF52_I2S_CONFIG_MODE_OFFSET,
              prv_slave(i2s) ? I2S_CONFIG_MODE_SLAVE : I2S_CONFIG_MODE_MASTER);
