@@ -3,15 +3,15 @@
 
 menuconfig ETHERNET
     bool "Ethernet"
-    depends on SOC_HAS_UNIQUE_ID
     select NET_PHY
-    select SOCINFO
+    select SOCINFO if SOC_HAS_UNIQUE_ID
     help
       Ethernet controller class (pbl/drivers/net/ethernet.h) and its drivers.
 
 if ETHERNET
 
 rsource "Kconfig.dwmac"
+rsource "Kconfig.tap"
 
 module = DRIVER_ETHERNET
 module-str = Ethernet
