@@ -50,10 +50,14 @@ static void prv_run(enum pbl_sys_off_mode mode) {
 
 [[noreturn]] static void prv_reset(void) {
   pbl_irq_lock();
-#ifdef CONFIG_SOC_HAS_RESET
+#if defined(CONFIG_SOC_HAS_RESET)
   pbl_soc_reset();
-#else
+#elif defined(CONFIG_ARCH_HAS_RESET)
   arch_reset();
+#else
+  // Nothing can reset: stop here
+  for (;;) {
+  }
 #endif
 }
 

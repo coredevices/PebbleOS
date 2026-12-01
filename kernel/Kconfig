@@ -290,6 +290,13 @@ config KERNEL_MUTEX_LOCK_LR
       pbl_mutex::lock_lr, to find who holds a mutex from a debugger or a
       core dump.
 
+config ARCH_HAS_RESET
+    bool
+    help
+      The architecture can reset the core and its peripherals,
+      arch_reset(), which the kernel uses when the SoC has no reset of
+      its own.
+
 config ARCH_HAS_DEBUGGER_DETECT
     bool
     help
