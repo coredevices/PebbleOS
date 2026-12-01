@@ -4,7 +4,7 @@
 compatible: nordic,npm1300
 config: GPIO_NPM1300
 class: gpio
-define: PBL_NPM1300_GPIO_DEFINE
+define: PBL_GPIO_NPM1300_DEFINE
 symbol: "{sym}_gpio"
 args:
   - self: npm1300

@@ -18,8 +18,8 @@
 #define NPM1300_GPIO_MODE_OUTPUT_HIGH 8U
 #define NPM1300_GPIO_MODE_OUTPUT_LOW  9U
 
-static const struct pbl_npm1300_gpio *prv_gpio(const struct pbl_gpio_port *port) {
-  return PBL_CONTAINER_OF(port, const struct pbl_npm1300_gpio, port);
+static const struct pbl_gpio_npm1300 *prv_gpio(const struct pbl_gpio_port *port) {
+  return PBL_CONTAINER_OF(port, const struct pbl_gpio_npm1300, port);
 }
 
 static const struct pbl_npm1300 *prv_pmic(const struct pbl_gpio_port *port) {
@@ -71,7 +71,7 @@ static int prv_mode(const struct pbl_npm1300 *pmic, uint8_t pin, uint32_t flags,
 
 static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
   const struct pbl_npm1300 *pmic = prv_pmic(port);
-  struct pbl_npm1300_gpio_state *state = prv_gpio(port)->state;
+  struct pbl_gpio_npm1300_state *state = prv_gpio(port)->state;
   bool pullup = (flags & PBL_GPIO_PULL_UP) != 0U;
   uint8_t mode;
   int ret;
@@ -139,7 +139,7 @@ static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
 
 static int prv_set_locked(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
   const struct pbl_npm1300 *pmic = prv_pmic(port);
-  struct pbl_npm1300_gpio_state *state = prv_gpio(port)->state;
+  struct pbl_gpio_npm1300_state *state = prv_gpio(port)->state;
   int ret;
 
   ret = prv_write(pmic, NPM1300_GPIO_MODE, pin,
@@ -171,7 +171,7 @@ static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
   return ret;
 }
 
-const struct pbl_gpio_port_ops pbl_npm1300_gpio_ops = {
+const struct pbl_gpio_port_ops pbl_gpio_npm1300_ops = {
   .configure = prv_configure,
   .get = prv_get,
   .set = prv_set,

@@ -22,21 +22,21 @@
 #define NPM1300_GPIO_NUM_PINS 5U
 
 /** @cond INTERNAL_HIDDEN */
-struct pbl_npm1300_gpio_state {
+struct pbl_gpio_npm1300_state {
   uint8_t pullup_mask;
 };
 /** @endcond */
 
 /** @brief nPM1300 GPIO port. */
-struct pbl_npm1300_gpio {
+struct pbl_gpio_npm1300 {
   /** GPIO port, child of the core. */
   struct pbl_gpio_port port;
   /** Runtime state. */
-  struct pbl_npm1300_gpio_state *state;
+  struct pbl_gpio_npm1300_state *state;
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_gpio_port_ops pbl_npm1300_gpio_ops;
+extern const struct pbl_gpio_port_ops pbl_gpio_npm1300_ops;
 /** @endcond */
 
 /**
@@ -47,11 +47,11 @@ extern const struct pbl_gpio_port_ops pbl_npm1300_gpio_ops;
  * @param sym Symbol of the port.
  * @param _pmic Core, a struct pbl_npm1300.
  */
-#define PBL_NPM1300_GPIO_DEFINE(sym, _pmic)                                                        \
+#define PBL_GPIO_NPM1300_DEFINE(sym, _pmic)                                                        \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
-  static struct pbl_npm1300_gpio_state sym##_npm1300_gpio_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_npm1300_gpio, struct pbl_gpio_port, port) {                  \
-    .port = PBL_GPIO_PORT_INIT(sym, "npm1300_gpio", nullptr, &(_pmic)->dev, &pbl_npm1300_gpio_ops, \
+  static struct pbl_gpio_npm1300_state sym##_npm1300_gpio_state;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_npm1300, struct pbl_gpio_port, port) {                  \
+    .port = PBL_GPIO_PORT_INIT(sym, "npm1300_gpio", nullptr, &(_pmic)->dev, &pbl_gpio_npm1300_ops, \
                                NPM1300_GPIO_NUM_PINS, nullptr),                                    \
     .state = &sym##_npm1300_gpio_state,                                                            \
   }
