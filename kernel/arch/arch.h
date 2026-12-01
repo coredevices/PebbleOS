@@ -77,5 +77,5 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
 //! timeout is already due, PBL_TICK_FOREVER when none is pending).
 void arch_idle(pbl_tick_t max_ticks);
 
-//! Resets the core and its peripherals; called with interrupts locked.
+//! Resets the core and its peripherals, with CONFIG_ARCH_HAS_RESET; called with interrupts locked.
 [[noreturn]] void arch_reset(void);

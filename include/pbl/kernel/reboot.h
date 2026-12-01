@@ -18,7 +18,7 @@
  * handlers end the system; one that returns has declined or failed, and the next one runs. If none
  * ends the system, the kernel powers the SoC off with pbl_soc_power_off() when the SoC selects
  * @c CONFIG_SOC_HAS_POWER_OFF, or resets it with pbl_soc_reset() when it selects
- * @c CONFIG_SOC_HAS_RESET, else with the architecture's reset.
+ * @c CONFIG_SOC_HAS_RESET, else with the architecture's reset, if it has one, or stops.
  *
  * Prepare handlers only run on the first request made from a thread with interrupts and the
  * scheduler unlocked; otherwise, or when a handler requests a reboot itself, they are skipped.
