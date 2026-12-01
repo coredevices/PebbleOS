@@ -2,9 +2,10 @@
 
 `drivers/crypto/nrf_cracen.c` (`CONFIG_CRYPTO_NRF_CRACEN`, default on the
 nRF54L) drives the cipher and hash engine of the CRACEN for SHA-256 and
-AES-128/192/256 in ECB mode. The CRACEN core (`CONFIG_MFD_NRF_CRACEN`) turns
-the engine on for each request, and the random number generator of the same
-block on for {doc}`its driver <../rng>`.
+AES-128/192/256 in ECB mode, as a cell of the CRACEN core
+(`CONFIG_MFD_NRF_CRACEN`), which turns the engine on for each request, and
+the random number generator of the same block on for
+{doc}`its driver <../rng>`.
 
 The engine reads and writes memory through its own scatter-gather DMA. The
 driver copies data, the key and the chaining value through buffers in RAM,

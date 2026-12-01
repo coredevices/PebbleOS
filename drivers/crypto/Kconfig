@@ -5,7 +5,7 @@ menuconfig CRYPTO_HW
     bool "Hardware crypto accelerators"
     depends on CRYPTO
     help
-      Drivers of hardware hash and cipher engines (pbl/drivers/crypto.h),
+      Crypto engine class (pbl/drivers/crypto.h) and its drivers,
       which the crypto subsystem uses instead of computing in software.
 
 if CRYPTO_HW

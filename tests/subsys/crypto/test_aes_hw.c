@@ -36,13 +36,15 @@ static size_t prv_hw(bool encrypt, const uint8_t *key, size_t key_len, uint8_t *
   return done;
 }
 
-size_t pbl_crypto_hw_aes_ecb_encrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
+const struct pbl_crypto *const CRYPTO = nullptr;
+
+size_t pbl_crypto_aes_ecb_encrypt(const struct pbl_crypto *crypto, const uint8_t *key,
+                                  size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   return prv_hw(true, key, key_len, out, in, nblocks);
 }
 
-size_t pbl_crypto_hw_aes_ecb_decrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
+size_t pbl_crypto_aes_ecb_decrypt(const struct pbl_crypto *crypto, const uint8_t *key,
+                                  size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   return prv_hw(false, key, key_len, out, in, nblocks);
 }
 

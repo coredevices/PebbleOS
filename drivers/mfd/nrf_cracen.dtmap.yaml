@@ -8,6 +8,9 @@ config: MFD_NRF_CRACEN
 class: device
 symbol: pbl_nrf_cracen
 define: PBL_NRF_CRACEN_DEFINE
+header: pbl/drivers/mfd/nrf_cracen.h
+provides:
+  nrf_cracen: "&{sym}_inst"
 args:
   - name: true
   - reg: wrapper

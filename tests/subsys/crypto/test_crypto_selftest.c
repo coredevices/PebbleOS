@@ -35,7 +35,10 @@ static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t 
   return nblocks;
 }
 
-size_t pbl_crypto_hw_sha256_blocks(uint32_t state[8], const void *data, size_t nblocks) {
+const struct pbl_crypto *const CRYPTO = nullptr;
+
+size_t pbl_crypto_sha256_blocks(const struct pbl_crypto *crypto, uint32_t state[8],
+                                const void *data, size_t nblocks) {
   s_sha256_calls++;
 #if defined(FAKE_HW_absent)
   return 0;
@@ -47,13 +50,13 @@ size_t pbl_crypto_hw_sha256_blocks(uint32_t state[8], const void *data, size_t n
   return nblocks;
 }
 
-size_t pbl_crypto_hw_aes_ecb_encrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
+size_t pbl_crypto_aes_ecb_encrypt(const struct pbl_crypto *crypto, const uint8_t *key,
+                                  size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   return prv_aes(true, key, key_len, out, in, nblocks);
 }
 
-size_t pbl_crypto_hw_aes_ecb_decrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
+size_t pbl_crypto_aes_ecb_decrypt(const struct pbl_crypto *crypto, const uint8_t *key,
+                                  size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   return prv_aes(false, key, key_len, out, in, nblocks);
 }
 

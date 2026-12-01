@@ -18,7 +18,7 @@ and decide when to hand work to hardware:
 ```{mermaid}
 flowchart TD
   api["pbl_sha256_update() / pbl_aes_ecb_encrypt()<br/>subsys/crypto"]
-  hw["pbl_crypto_hw_*()<br/>driver, optional"]
+  hw["pbl_crypto_*()<br/>crypto role, optional"]
   sw["mbedTLS"]
   api -- "len ≥ CONFIG_CRYPTO_*_HW_MIN_LEN" --> hw
   api -- "remainder" --> sw
