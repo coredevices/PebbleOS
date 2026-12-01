@@ -14,6 +14,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/net/net.h>
+#include <pbl/util/size.h>
 
 PBL_LOG_MODULE_DEFINE(net, CONFIG_NET_LOG_LEVEL);
 
@@ -56,8 +57,18 @@ static int prv_eth_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   return ret;
 }
 
+static void prv_eth_set_filter(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
+                               size_t num_mcast) {
+  int ret = pbl_eth_set_filter(nif->ctx, 0U, mcast, num_mcast);
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Multicast filter failed (%d)", ret);
+  }
+}
+
 static const struct pbl_net__if_ops s_eth_ops = {
   .send = prv_eth_send,
+  .set_filter = prv_eth_set_filter,
 };
 
 static void prv_rx_work(struct pbl_work *work) {
@@ -102,6 +113,8 @@ static void prv_rx_work(struct pbl_work *work) {
 static void prv_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__arp_tick(&s_if);
+  pbl_net__nd_tick(&s_if);
+  pbl_net__mld_tick(&s_if);
   pbl_mutex_unlock(&s_lock);
 
   pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));
@@ -114,6 +127,10 @@ static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
 static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_if.link_up = up;
+  // The link may be another one now: addresses are checked again, routers found again
+  if (up) {
+    pbl_net__ipv6_link_up(&s_if);
+  }
   pbl_mutex_unlock(&s_lock);
 
   PBL_LOG_DBG("Link %s", up ? "up" : "down");
@@ -149,6 +166,7 @@ int pbl_net_init(void) {
   pbl_net__buf_init();
   pbl_net__arp_reset();
   pbl_net__icmpv4_reset();
+  pbl_net__icmpv6_reset();
 
   pbl_eth_get_addr(ETHERNET, mac);
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
@@ -260,4 +278,23 @@ int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg) {
   pbl_mutex_unlock(&s_lock);
 
   return ret;
+}
+
+size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max) {
+  size_t n = 0U;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_if.ipv6_addrs) && n < max; i++) {
+    const struct pbl_net__ipv6_ifaddr *ifa = &s_if.ipv6_addrs[i];
+
+    if (s_if.link_up && (ifa->state == PBL_NET__IPV6_ADDR_PREFERRED ||
+                         ifa->state == PBL_NET__IPV6_ADDR_DEPRECATED)) {
+      addrs[n++] = ifa->addr;
+    }
+  }
+
+  pbl_mutex_unlock(&s_lock);
+
+  return n;
 }

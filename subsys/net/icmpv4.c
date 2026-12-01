@@ -3,6 +3,7 @@
 
 #include "cksum.h"
 #include "net_private.h"
+#include "rate.h"
 #include "rd.h"
 
 #include <string.h>
@@ -11,34 +12,13 @@
 #define ICMP_ECHO_REQUEST 8U
 #define ICMP_HDR_LEN      8U
 
-// Replies a second, with a burst: a flood of requests costs a bounded number of replies
 #define RATE_PER_S 100U
 #define BURST      20U
 
-static uint32_t s_tokens;
-static uint64_t s_refill_ms;
+static struct pbl_net__rate s_rate;
 
 void pbl_net__icmpv4_reset(void) {
-  s_tokens = BURST;
-  s_refill_ms = pbl_net__now_ms();
-}
-
-static bool prv_take_token(void) {
-  uint64_t now = pbl_net__now_ms();
-  uint64_t add = (now - s_refill_ms) * RATE_PER_S / 1000U;
-
-  if (add > 0U) {
-    s_tokens = (uint32_t)(s_tokens + add > BURST ? BURST : s_tokens + add);
-    s_refill_ms = now;
-  }
-
-  if (s_tokens == 0U) {
-    return false;
-  }
-
-  s_tokens--;
-
-  return true;
+  pbl_net__rate_init(&s_rate, BURST);
 }
 
 static void prv_echo_reply(struct pbl_net__if *nif, const struct pbl_net__buf *req,
@@ -46,7 +26,7 @@ static void prv_echo_reply(struct pbl_net__if *nif, const struct pbl_net__buf *r
   struct pbl_net__buf *b;
   uint8_t *p;
 
-  if (!prv_take_token()) {
+  if (!pbl_net__rate_take(&s_rate, RATE_PER_S, BURST)) {
     return;
   }
 

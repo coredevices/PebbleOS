@@ -19,7 +19,17 @@ void pbl_net__if_init(struct pbl_net__if *nif, const struct pbl_net__if_ops *ops
   memcpy(nif->mac, mac, PBL_NET__MAC_LEN);
 }
 
-// Frames for us, or broadcast; never from a multicast source or from ourselves
+// For us, broadcast, or IPv6 multicast, whose groups IPv6 checks
+static bool prv_accept(const struct pbl_net__if *nif, const uint8_t *dst, uint16_t type) {
+  if (!prv_is_multicast(dst)) {
+    return memcmp(dst, nif->mac, PBL_NET__MAC_LEN) == 0;
+  }
+
+  return memcmp(dst, s_broadcast, PBL_NET__MAC_LEN) == 0 ||
+         (type == PBL_NET__ETHERTYPE_IPV6 && dst[0] == 0x33U && dst[1] == 0x33U);
+}
+
+// Never from a multicast source or from ourselves
 void pbl_net__eth_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   struct pbl_net__rd rd = pbl_net__rd(pbl_net__buf_data(b), b->len);
   const uint8_t *dst = pbl_net__rd_bytes(&rd, PBL_NET__MAC_LEN);
@@ -27,9 +37,7 @@ void pbl_net__eth_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   uint16_t type = pbl_net__rd_be16(&rd);
 
   if (!pbl_net__rd_ok(&rd) || prv_is_multicast(src) ||
-      memcmp(src, nif->mac, PBL_NET__MAC_LEN) == 0 ||
-      (memcmp(dst, nif->mac, PBL_NET__MAC_LEN) != 0 &&
-       memcmp(dst, s_broadcast, PBL_NET__MAC_LEN) != 0)) {
+      memcmp(src, nif->mac, PBL_NET__MAC_LEN) == 0 || !prv_accept(nif, dst, type)) {
     nif->stats.rx_dropped++;
     pbl_net__buf_free(b);
     return;
@@ -43,6 +51,9 @@ void pbl_net__eth_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
       break;
     case PBL_NET__ETHERTYPE_ARP:
       pbl_net__arp_input(nif, b);
+      break;
+    case PBL_NET__ETHERTYPE_IPV6:
+      pbl_net__ipv6_input(nif, b);
       break;
     default:
       nif->stats.rx_dropped++;

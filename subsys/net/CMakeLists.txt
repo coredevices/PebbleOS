@@ -9,6 +9,10 @@ pbl_library_sources(
   core.c
   eth.c
   icmpv4.c
+  icmpv6.c
   ipv4.c
+  ipv6.c
+  mld.c
+  nd.c
   random.c
 )

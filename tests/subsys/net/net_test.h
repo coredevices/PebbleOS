@@ -61,10 +61,24 @@ static int prv_capture(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   return 0;
 }
 
-static const struct pbl_net__if_ops s_capture_ops = {.send = prv_capture};
+static uint8_t s_filter[CONFIG_NET_IPV6_ADDRS + 1][PBL_NET__MAC_LEN];
+static size_t s_num_filter;
+
+static void prv_set_filter(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
+                           size_t num_mcast) {
+  cl_assert(num_mcast <= CONFIG_NET_IPV6_ADDRS + 1);
+  memcpy(s_filter, mcast, num_mcast * PBL_NET__MAC_LEN);
+  s_num_filter = num_mcast;
+}
+
+static const struct pbl_net__if_ops s_capture_ops = {
+  .send = prv_capture,
+  .set_filter = prv_set_filter,
+};
 
 static void net_test_setup(void) {
   s_num_tx = 0;
+  s_num_filter = 0;
   s_now_ms = 1000U;
   pbl_net__buf_init();
   pbl_net__if_init(&s_nif, &s_capture_ops, nullptr, s_our_mac, 1500U);
