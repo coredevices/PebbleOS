@@ -40,7 +40,7 @@ pbl_test_module(resources
     pebble/resource/resource_storage_file.c
     pebble/resource/resource_storage_flash.c
     pebble/services/process_management/app_file.c
-    drivers/flash/flash_crc.c
+    drivers/flash/crc.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fixtures/resources/pfs_resource_table.c
 )
