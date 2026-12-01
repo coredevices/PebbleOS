@@ -1,0 +1,8 @@
+description: A UDP echo service on port 7, over IPv4 and IPv6, for a minute
+expect:
+  - 'net: echo on port 7'
+  - 'net: echoed \d+ datagrams'
+  - 'Sample done'
+timeout: 70
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]
