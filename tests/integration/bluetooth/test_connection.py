@@ -6,18 +6,23 @@ connected, takes it back without asking after the phone leaves, the link
 drops or the watch restarts, and lets it go in airplane mode or when it is
 forgotten."""
 
+import logging
 import struct
 import time
 
 import pytest
 from harness.ble import (
+    FORWARD,
     PAIRING_SERVICE,
     TRIGGER_PAIRING_CHARACTERISTIC,
     ParameterRequest,
 )
 from harness.errors import HarnessError, WatchTimeout
 from harness.helpers.pairing import CONFIRM, FAILED, SUCCESS
+from harness.helpers.phone import IOS
 from harness.helpers.ui import Ui
+
+logger = logging.getLogger(__name__)
 
 pytestmark = pytest.mark.integration_boards("qemu_emery", "getafix@dvt2")
 BOTH = pytest.mark.variants("normal", "prf")
@@ -26,6 +31,10 @@ OTHER_PHONE_ADDRESS = "F0:BB:1E:00:00:02"
 OTHER_PHONE_NAME = "pbl-itest-2"
 SESSION_OPENED = r"PPoGATT Session is opened"
 SESSION_CLOSED = r"Session event: is_open=0"
+SESSION_REOPEN_S = 30
+# The services the watch looks for on an iPhone: PPoGATT, the next instance
+# of it, ANCS and AMS.
+IPHONE_SERVICES = ("PPoGATT", "PPoGATT 2", "ANCS", "AMS")
 
 ATT_INVALID_ATTRIBUTE_LENGTH = 0x0D
 TRIGGER_NO_SECURITY_REQUEST = 0x02
@@ -123,6 +132,43 @@ def test_session_survives_rediscovery(dut, watch, phones, ppogatt):
     dut.wait_for_log(r"Service Changed: looking for the services again", 15, since)
     assert phone.watch_version() is not None
     assert dut.logs.find(SESSION_CLOSED, since) is None
+
+
+def test_session_reopens_after_app_publishes_again(dut, watch, phones):
+    """An iPhone's app that comes back publishes its services again, at
+    other handles, and the watch hears of each removal and addition through
+    Service Changed. The read of the new PPoGATT service's meta waits for
+    the watch to look for each of its services at most twice, the look
+    under way when the changes came and one after them, not once per
+    change."""
+    phone = phones(os=IOS, ppogatt=FORWARD, app_services=1).connect()
+    watch.close_success()
+    link = phone.link
+    link.wait_service_changed_subscribed()
+    since = dut.logs.mark()
+    first = len(link.att_requests)
+    start = time.monotonic()
+    link.republish()
+    dut.wait_for_log(SESSION_OPENED, SESSION_REOPEN_S, since)
+
+    requests = link.att_requests[first:]
+    meta = next(
+        i
+        for i, (_, name, handle) in enumerate(requests)
+        if name == "ATT_READ_REQUEST" and handle == link.forward_meta_handle
+    )
+    # Each discovery looks for its service from the first handle on.
+    discoveries = sum(
+        name == "ATT_FIND_BY_TYPE_VALUE_REQUEST" and handle == 1
+        for _, name, handle in requests[:meta]
+    )
+    logger.info(
+        "meta read %.2f s after publishing, %d requests and %d discoveries before it",
+        requests[meta][0] - start,
+        meta,
+        discoveries,
+    )
+    assert discoveries <= 2 * len(IPHONE_SERVICES), f"{discoveries} discoveries"
 
 
 @BOTH
