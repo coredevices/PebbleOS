@@ -154,6 +154,10 @@ static int prv_get_rate(const struct pbl_clk *clk, uint64_t *rate_mhz, uint8_t d
   return ctrl->ops->get_rate(ctrl, clk->id, parent_mhz, rate_mhz);
 }
 
+int pbl_clk_init(const struct pbl_clk *clk) {
+  return pbl_device_init(&clk->ctrl->dev) == 0 ? 0 : -ENODEV;
+}
+
 int pbl_clk_enable(const struct pbl_clk *clk) {
   int ret;
 
