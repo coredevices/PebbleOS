@@ -50,6 +50,16 @@
 		ficr: ficr@10000000 {
 			compatible = "nordic,nrf52832-ficr";
 			reg = <0x10000000 0x1000>;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				ficr_deviceid: deviceid@60 {
+					reg = <0x60 0x8>;
+				};
+			};
 		};
 
 		uicr: uicr@10001000 {
