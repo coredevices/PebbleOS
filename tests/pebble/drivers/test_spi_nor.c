@@ -1027,6 +1027,24 @@ void test_spi_nor__otp_spans_regions_and_pages(void) {
   cl_assert_equal_i(s_sec[2][0], data[300]);
 }
 
+void test_spi_nor__otp_cell(void) {
+  const struct pbl_flash *flash = prv_init(&s_nor_lq);
+  const struct pbl_flash_otp_cell *cell = pbl_flash_otp_cell_get(flash, "serial-number");
+  char back[33];
+  bool locked;
+
+  cl_assert(cell != nullptr);
+  cl_assert_equal_i(pbl_flash_otp_cell_get_size(cell), 32);
+
+  cl_assert_equal_i(pbl_flash_otp_cell_write(flash, cell, "ABC", 4U), 0);
+  cl_assert_equal_i(pbl_flash_otp_cell_read(flash, cell, back, 32U), 0);
+  cl_assert_equal_s(back, "ABC");
+
+  cl_assert_equal_i(pbl_flash_otp_cell_read(flash, cell, back, 31U), -EINVAL);
+  cl_assert_equal_i(pbl_flash_otp_cell_write(flash, cell, back, sizeof(back)), -EINVAL);
+  cl_assert_equal_i(pbl_flash_otp_cell_is_locked(flash, cell, &locked), 0);
+}
+
 void test_spi_nor__otp_in_short_instructions(void) {
   const struct pbl_flash *flash;
   uint8_t data[40];
