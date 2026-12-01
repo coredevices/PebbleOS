@@ -5,7 +5,6 @@ config SOC_NRF54L
     bool
     select SOC_FAMILY_NRF
     select NVMEM if SOC_NRF54L_CPUAPP
-    select TIMER_NRF_GRTC
     help
       Nordic nRF54L series, selected by its lines.
 

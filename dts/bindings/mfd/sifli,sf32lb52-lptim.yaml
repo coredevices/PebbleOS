@@ -57,6 +57,26 @@ properties:
       - compatible
       - "#pwm-cells"
 
+  timer:
+    type: object
+    additionalProperties: false
+    description:
+      Clock source and clock event device, counting the low-power clock and
+      waking the CPU up on its compare match.
+
+    properties:
+      compatible:
+        oneOf:
+          - const: sifli,sf32lb52-lptim-timer
+          - items:
+              - const: sifli,sf32lb57-lptim-timer
+              - const: sifli,sf32lb52-lptim-timer
+
+      status: true
+
+    required:
+      - compatible
+
 required:
   - compatible
   - reg
@@ -76,5 +96,9 @@ examples:
         pwm {
             compatible = "sifli,sf32lb52-lptim-pwm";
             #pwm-cells = <3>;
+        };
+
+        timer {
+            compatible = "sifli,sf32lb52-lptim-timer";
         };
     };

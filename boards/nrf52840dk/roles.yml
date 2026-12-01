@@ -9,3 +9,5 @@ udc: usbd
 watchdog: wdt
 rng: rng
 socinfo: ficr
+system_clocksource: rtc1_timer
+system_clockevent: rtc1_timer

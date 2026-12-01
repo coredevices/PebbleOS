@@ -846,9 +846,8 @@ the scratch heap leaves those in the external RAM out.
 
 ## Registers before devices
 
-Code that runs before any device is up, as the SoC's early init, its reset
-path or the kernel timer, takes the registers of the blocks it touches from
-the tree too. A `*.regs.yaml` next to it names their labels, and the Kconfig
+Code that runs before any device is up, as the SoC's early init or its reset
+path, takes the registers of the blocks it touches from the tree too. A `*.regs.yaml` next to it names their labels, and the Kconfig
 symbol of that code:
 
 ```yaml

@@ -14,3 +14,5 @@ speaker: speaker
 watchdog: iwdt
 rng: trng
 socinfo: efuse
+system_clocksource: lptim1_timer
+system_clockevent: lptim1_timer

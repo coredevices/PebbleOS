@@ -468,6 +468,11 @@
 				#pwm-cells = <3>;
 				status = "disabled";
 			};
+
+			lptim1_timer: timer {
+				compatible = "sifli,sf32lb52-lptim-timer";
+				status = "disabled";
+			};
 		};
 
 		lptim2: timer@500c2000 {
@@ -480,6 +485,11 @@
 			lptim2_pwm: pwm {
 				compatible = "sifli,sf32lb52-lptim-pwm";
 				#pwm-cells = <3>;
+				status = "disabled";
+			};
+
+			lptim2_timer: timer {
+				compatible = "sifli,sf32lb52-lptim-timer";
 				status = "disabled";
 			};
 		};

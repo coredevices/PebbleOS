@@ -135,6 +135,16 @@ struct pbl_clk {
 #define PBL_CLK_NONE PBL_CLK(nullptr, 0)
 
 /**
+ * @brief Check whether a clock reference has a clock.
+ *
+ * @param clk Clock.
+ * @return false for @ref PBL_CLK_NONE.
+ */
+static inline bool pbl_clk_is_connected(const struct pbl_clk *clk) {
+  return clk->ctrl != nullptr;
+}
+
+/**
  * @brief Check whether two clock references name the same clock.
  *
  * @param a Clock.

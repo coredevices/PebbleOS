@@ -101,7 +101,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer1_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
@@ -136,7 +136,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer2_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
@@ -390,8 +390,12 @@
 				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
 				// 42: MDIOS wakeup
 				<&nvic 119>,
-				// 43 to 54
-				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				// 43 to 46
+				<0>, <0>, <0>, <0>,
+				// 47 and 48: LPTIM1 and LPTIM2
+				<&nvic 93>, <&nvic 138>,
+				// 49 to 54
+				<0>, <0>, <0>, <0>, <0>, <0>,
 				// 55 to 60: the wakeup pins
 				<&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>,
 				// 61 to 76

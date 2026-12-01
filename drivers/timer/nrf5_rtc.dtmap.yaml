@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nordic,nrf52832-rtc-timer
+config: TIMER_NRF5_RTC
+class: [clocksource, clockevent]
+define: PBL_TIMER_NRF5_RTC_DEFINE
+symbol:
+  clocksource: "{sym}_cs"
+  clockevent: "{sym}_ce"
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - irq: 0
+    up: true
+  - clock: 0
+    up: true
