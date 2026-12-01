@@ -45,7 +45,7 @@ extern const struct pbl_gpio_port_ops pbl_gpio_npm1300_ops;
  * Pins are then referenced with @c PBL_GPIO(&sym.port, pin, flags).
  *
  * @param sym Symbol of the port.
- * @param _pmic Core, a struct pbl_npm1300.
+ * @param _pmic Core, a struct pbl_mfd_npm1300.
  */
 #define PBL_GPIO_NPM1300_DEFINE(sym, _pmic)                                                        \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \

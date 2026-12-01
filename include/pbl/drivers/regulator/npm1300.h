@@ -48,7 +48,7 @@ extern const struct pbl_regulator_ops pbl_regulator_npm1300_ops;
  *
  * @param sym Symbol of the rail; the regulator is @c sym.reg.
  * @param _name Name.
- * @param _pmic Core, a struct pbl_npm1300.
+ * @param _pmic Core, a struct pbl_mfd_npm1300.
  * @param _rail Rail, an @ref pbl_regulator_npm1300_rail.
  * @param _voltage_uv Output voltage in uV.
  * @param _ldo LDSW rails only: run as an LDO.

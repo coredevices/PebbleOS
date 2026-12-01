@@ -22,19 +22,22 @@ static const struct pbl_gpio_npm1300 *prv_gpio(const struct pbl_gpio_port *port)
   return PBL_CONTAINER_OF(port, const struct pbl_gpio_npm1300, port);
 }
 
-static const struct pbl_npm1300 *prv_pmic(const struct pbl_gpio_port *port) {
-  return pbl_npm1300_from_cell(&port->dev);
+static const struct pbl_mfd_npm1300 *prv_pmic(const struct pbl_gpio_port *port) {
+  return pbl_mfd_npm1300_from_cell(&port->dev);
 }
 
-static int prv_read(const struct pbl_npm1300 *pmic, uint16_t offset, uint8_t pin, uint8_t *val) {
-  return pbl_npm1300_read(pmic, NPM1300_GPIO_BASE + offset + pin, val);
+static int prv_read(const struct pbl_mfd_npm1300 *pmic, uint16_t offset, uint8_t pin,
+                    uint8_t *val) {
+  return pbl_mfd_npm1300_read(pmic, NPM1300_GPIO_BASE + offset + pin, val);
 }
 
-static int prv_write(const struct pbl_npm1300 *pmic, uint16_t offset, uint8_t pin, uint8_t val) {
-  return pbl_npm1300_write(pmic, NPM1300_GPIO_BASE + offset + pin, val);
+static int prv_write(const struct pbl_mfd_npm1300 *pmic, uint16_t offset, uint8_t pin,
+                     uint8_t val) {
+  return pbl_mfd_npm1300_write(pmic, NPM1300_GPIO_BASE + offset + pin, val);
 }
 
-static int prv_mode(const struct pbl_npm1300 *pmic, uint8_t pin, uint32_t flags, uint8_t *mode) {
+static int prv_mode(const struct pbl_mfd_npm1300 *pmic, uint8_t pin, uint32_t flags,
+                    uint8_t *mode) {
   int ret;
 
   if (flags & PBL_GPIO_OUTPUT) {
@@ -70,7 +73,7 @@ static int prv_mode(const struct pbl_npm1300 *pmic, uint8_t pin, uint32_t flags,
 }
 
 static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
-  const struct pbl_npm1300 *pmic = prv_pmic(port);
+  const struct pbl_mfd_npm1300 *pmic = prv_pmic(port);
   struct pbl_gpio_npm1300_state *state = prv_gpio(port)->state;
   bool pullup = (flags & PBL_GPIO_PULL_UP) != 0U;
   uint8_t mode;
@@ -107,16 +110,16 @@ static int prv_configure_locked(const struct pbl_gpio_port *port, uint8_t pin, u
 }
 
 static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
-  const struct pbl_npm1300 *pmic = prv_pmic(port);
+  const struct pbl_mfd_npm1300 *pmic = prv_pmic(port);
   int ret;
 
   if (pin >= NPM1300_GPIO_NUM_PINS) {
     return -EINVAL;
   }
 
-  pbl_npm1300_lock(pmic);
+  pbl_mfd_npm1300_lock(pmic);
   ret = prv_configure_locked(port, pin, flags);
-  pbl_npm1300_unlock(pmic);
+  pbl_mfd_npm1300_unlock(pmic);
 
   return ret;
 }
@@ -129,7 +132,7 @@ static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
     return -EINVAL;
   }
 
-  ret = pbl_npm1300_read(prv_pmic(port), NPM1300_GPIO_BASE + NPM1300_GPIO_STATUS, &status);
+  ret = pbl_mfd_npm1300_read(prv_pmic(port), NPM1300_GPIO_BASE + NPM1300_GPIO_STATUS, &status);
   if (ret != 0) {
     return ret;
   }
@@ -138,7 +141,7 @@ static int prv_get(const struct pbl_gpio_port *port, uint8_t pin) {
 }
 
 static int prv_set_locked(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
-  const struct pbl_npm1300 *pmic = prv_pmic(port);
+  const struct pbl_mfd_npm1300 *pmic = prv_pmic(port);
   struct pbl_gpio_npm1300_state *state = prv_gpio(port)->state;
   int ret;
 
@@ -157,16 +160,16 @@ static int prv_set_locked(const struct pbl_gpio_port *port, uint8_t pin, bool le
 }
 
 static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
-  const struct pbl_npm1300 *pmic = prv_pmic(port);
+  const struct pbl_mfd_npm1300 *pmic = prv_pmic(port);
   int ret;
 
   if (pin >= NPM1300_GPIO_NUM_PINS) {
     return -EINVAL;
   }
 
-  pbl_npm1300_lock(pmic);
+  pbl_mfd_npm1300_lock(pmic);
   ret = prv_set_locked(port, pin, level);
-  pbl_npm1300_unlock(pmic);
+  pbl_mfd_npm1300_unlock(pmic);
 
   return ret;
 }

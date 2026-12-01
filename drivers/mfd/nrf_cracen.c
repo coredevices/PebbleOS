@@ -12,7 +12,7 @@
 
 #include <hardware/nrf54l_cracen.h>
 
-void pbl_nrf_cracen_enable(const struct pbl_nrf_cracen *cracen, uint32_t parts) {
+void pbl_mfd_nrf_cracen_enable(const struct pbl_mfd_nrf_cracen *cracen, uint32_t parts) {
   const uintptr_t reg = cracen->wrapper + NRF54L_CRACEN_ENABLE_OFFSET;
 
   pbl_irq_lock();
@@ -20,7 +20,7 @@ void pbl_nrf_cracen_enable(const struct pbl_nrf_cracen *cracen, uint32_t parts) 
   pbl_irq_unlock();
 }
 
-void pbl_nrf_cracen_disable(const struct pbl_nrf_cracen *cracen, uint32_t parts) {
+void pbl_mfd_nrf_cracen_disable(const struct pbl_mfd_nrf_cracen *cracen, uint32_t parts) {
   const uintptr_t reg = cracen->wrapper + NRF54L_CRACEN_ENABLE_OFFSET;
 
   pbl_irq_lock();
@@ -28,8 +28,9 @@ void pbl_nrf_cracen_disable(const struct pbl_nrf_cracen *cracen, uint32_t parts)
   pbl_irq_unlock();
 }
 
-int pbl_nrf_cracen_init(const struct pbl_device *dev) {
-  const struct pbl_nrf_cracen *cracen = PBL_CONTAINER_OF(dev, const struct pbl_nrf_cracen, dev);
+int pbl_mfd_nrf_cracen_init(const struct pbl_device *dev) {
+  const struct pbl_mfd_nrf_cracen *cracen =
+      PBL_CONTAINER_OF(dev, const struct pbl_mfd_nrf_cracen, dev);
 
   pbl_writel(0U, cracen->wrapper + NRF54L_CRACEN_ENABLE_OFFSET);
 

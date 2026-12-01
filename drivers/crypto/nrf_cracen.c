@@ -36,7 +36,7 @@
 #define AES_TAG(x)  (CRACEN_DMA_TAG_ENGINE_AES | (x))
 #define HASH_TAG(x) (CRACEN_DMA_TAG_ENGINE_HASH | (x))
 
-static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen_inst;
+static const struct pbl_mfd_nrf_cracen *const s_cracen = &pbl_mfd_nrf_cracen_inst;
 
 // The engine masters the bus: what it reads and writes goes through RAM, used with interrupts
 // locked.
@@ -66,7 +66,7 @@ static void prv_desc(struct nrf54l_cracen_dma_desc *desc, const void *addr, size
 static int prv_run(void) {
   int ret;
 
-  pbl_nrf_cracen_enable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_mfd_nrf_cracen_enable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
   prv_putreg(NRF54L_CRACEN_DMA_INTSTATCLR_OFFSET, UINT32_MAX);
   prv_putreg(NRF54L_CRACEN_DMA_FETCHADDRLSB_OFFSET, (uint32_t)(uintptr_t)s_in);
@@ -90,7 +90,7 @@ static int prv_run(void) {
       (prv_getreg(NRF54L_CRACEN_DMA_STATUS_OFFSET) & CRACEN_DMA_STATUS_SOFTRSTBUSY) == 0U, 0,
       TIMEOUT_US);
 
-  pbl_nrf_cracen_disable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_mfd_nrf_cracen_disable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
   return ret;
 }

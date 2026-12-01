@@ -29,7 +29,7 @@ PBL_LOG_MODULE_DEFINE(driver_rng_nrf_cracen, CONFIG_DRIVER_RNG_LOG_LEVEL);
 #define TIMEOUT_US 100000U
 #define ATTEMPTS   3U
 
-static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen_inst;
+static const struct pbl_mfd_nrf_cracen *const s_cracen = &pbl_mfd_nrf_cracen_inst;
 
 static uint32_t s_cache[CACHE_WORDS];
 static uint32_t s_count;
@@ -104,11 +104,11 @@ int rng_rand(uint32_t *rand_out) {
 
   if (s_count == 0U) {
     ret = -EIO;
-    pbl_nrf_cracen_enable(s_cracen, CRACEN_ENABLE_RNG);
+    pbl_mfd_nrf_cracen_enable(s_cracen, CRACEN_ENABLE_RNG);
     for (uint32_t attempt = 0U; attempt < ATTEMPTS && ret != 0; attempt++) {
       ret = prv_fill();
     }
-    pbl_nrf_cracen_disable(s_cracen, CRACEN_ENABLE_RNG);
+    pbl_mfd_nrf_cracen_disable(s_cracen, CRACEN_ENABLE_RNG);
   }
 
   if (ret == 0) {
