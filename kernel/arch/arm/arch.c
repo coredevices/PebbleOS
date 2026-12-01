@@ -502,7 +502,7 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
     *regs = (struct pbl_thread_saved_regs){
       .pc = frame[6],
       .lr = frame[5],
-      .control = arm_control_get()
+      .unprivileged = (arm_control_get() & ARM_CONTROL_NPRIV) != 0U,
     };
     return;
   }
@@ -511,7 +511,11 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
   if (prv_fp_active(ctx->exc_return)) {
     hw += NUM_EXTRA_FP_REGS;
   }
-  *regs = (struct pbl_thread_saved_regs){.pc = hw[6], .lr = hw[5], .control = ctx->control};
+  *regs = (struct pbl_thread_saved_regs){
+    .pc = hw[6],
+    .lr = hw[5],
+    .unprivileged = (ctx->control & ARM_CONTROL_NPRIV) != 0U
+  };
 }
 
 void arch_coredump_saved_regs(const struct pbl_thread *t,

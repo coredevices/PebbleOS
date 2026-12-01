@@ -3,6 +3,6 @@
 
 #pragma once
 
-#include <stdint.h>
+#include <stdbool.h>
 
-void stub_control_reg(uint32_t reg);
+void stub_thread_unprivileged(bool unprivileged);
