@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <pbl/drivers/mcu.h>
+#include <pbl/drivers/nvmem.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
@@ -258,16 +258,19 @@ static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv)
   char hw_version[MFG_HW_VERSION_SIZE + 1];
   mfg_info_get_hw_version(hw_version, sizeof(hw_version));
 
+#if defined(CONFIG_NVMEM_SOC_UID)
   uint8_t mcu_serial[32];
-  size_t mcu_serial_size = sizeof(mcu_serial);
-  int err = mcu_get_serial(mcu_serial, &mcu_serial_size);
+  int err = pbl_nvmem_cell_read(SOC_UID, mcu_serial, sizeof(mcu_serial));
   if (err != 0) {
     pbl_shell_print(sh, "MCU Serial: N/A (%d)", err);
   } else {
     char serial_str[sizeof(mcu_serial) * 2 + 1];
-    byte_stream_to_hex_string(serial_str, sizeof(serial_str), mcu_serial, mcu_serial_size, false);
+    byte_stream_to_hex_string(serial_str, sizeof(serial_str), mcu_serial, SOC_UID->bytes, false);
     pbl_shell_print(sh, "MCU Serial: %s", serial_str);
   }
+#else
+  pbl_shell_print(sh, "MCU Serial: N/A");
+#endif
 
   pbl_shell_print(sh, "Boot:0x%08" PRIx32, boot_version_read());
   pbl_shell_print(sh, "HW:%s", hw_version);

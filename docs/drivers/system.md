@@ -1,11 +1,10 @@
 # System
 
-SoC information, other processors, chips bundling several functions, and hardware accelerators and entropy sources.
+Other processors, chips bundling several functions, and hardware accelerators and entropy sources.
 
 ```{toctree}
 :maxdepth: 1
 
-mcu.md
 remoteproc.md
 mfd.md
 rng.md

@@ -63,7 +63,8 @@ config USB_DEVICE_SERIAL_NUMBER
     bool "Serial number"
     default y
     depends on SOC_HAS_UNIQUE_ID
-    select MCU
+    select NVMEM
+    select NVMEM_SOC_UID
     help
       A serial number string, the unique ID of the SoC folded to 48 bits,
       in hexadecimal, so that hosts tell devices apart and keep their

@@ -40,8 +40,8 @@ config SOC_HAS_POWER_OFF
 config SOC_HAS_UNIQUE_ID
     bool
     help
-      The SoC has a unique ID, which its MCU information driver reads
-      (pbl/drivers/mcu.h).
+      The SoC has a unique ID, an nvmem cell boards give as the soc_uid
+      role (pbl/drivers/nvmem.h).
 
 config SOC
     string

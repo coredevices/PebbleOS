@@ -63,8 +63,8 @@ on an endpoint already disabled. Only then is the function told, with
 | `CONFIG_USB_DEVICE_THREAD_PRIO` | `4` | Priority of the stack's thread |
 | `CONFIG_USB_DEVICE_THREAD_STACK_SIZE` | `2048` | Stack size of the stack's thread |
 
-The serial number is the unique ID of the SoC, from `mcu_get_serial()`
-({doc}`../drivers/mcu`), folded to 48 bits by XOR and written as 12 uppercase
+The serial number is the unique ID of the SoC, the `SOC_UID` cell
+({doc}`../drivers/nvmem`), folded to 48 bits by XOR and written as 12 uppercase
 hexadecimal digits, so that a host tells devices apart and names each the same
 every time it connects: macOS names the serial port
 `/dev/cu.usbmodem<serial><n>` instead of after the USB port it is plugged in,
