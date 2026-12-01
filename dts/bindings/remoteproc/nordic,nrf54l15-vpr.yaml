@@ -18,7 +18,11 @@ description:
 
 properties:
   compatible:
-    const: nordic,nrf54l15-vpr
+    oneOf:
+      - const: nordic,nrf54l15-vpr
+      - items:
+          - const: nordic,nrf54lm20a-vpr
+          - const: nordic,nrf54l15-vpr
 
   reg:
     maxItems: 1
