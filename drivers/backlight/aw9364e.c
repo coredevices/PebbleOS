@@ -26,14 +26,15 @@
 #define AW9364E_MAX_PULSES  16U
 #define AW9364E_OFF_TIME_US 2600U
 
-static const struct pbl_aw9364e *prv_get(const struct pbl_backlight *bl) {
-  return PBL_CONTAINER_OF(bl, const struct pbl_aw9364e, backlight);
+static const struct pbl_backlight_aw9364e *prv_get(const struct pbl_backlight *bl) {
+  return PBL_CONTAINER_OF(bl, const struct pbl_backlight_aw9364e, backlight);
 }
 
 //! Emit dimming pulses. A low period stretched past 500us puts the chip in
 //! undefined territory (past 2.5ms it shuts down), so the train runs with
 //! the scheduler and most interrupts masked; worst case is ~55us.
-static void prv_send_pulses(const struct pbl_aw9364e *dev, uint8_t count, bool from_shutdown) {
+static void prv_send_pulses(const struct pbl_backlight_aw9364e *dev, uint8_t count,
+                            bool from_shutdown) {
   pbl_irq_lock();
   for (uint8_t i = 0U; i < count; i++) {
     (void)pbl_gpio_set(&dev->enable, false);
@@ -59,9 +60,9 @@ static uint8_t prv_get_level(const struct pbl_backlight *bl, uint8_t brightness)
 }
 
 static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness) {
-  const struct pbl_aw9364e *dev = prv_get(bl);
+  const struct pbl_backlight_aw9364e *dev = prv_get(bl);
   const uint8_t pulse_count = prv_get_level(bl, brightness);
-  struct pbl_aw9364e_state *state = dev->state;
+  struct pbl_backlight_aw9364e_state *state = dev->state;
 
   if (pulse_count == 0U) {
     // The LED keeps driving until EN has been low for 2.5ms. Wait that out so
@@ -95,7 +96,7 @@ static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness
 
 // No refresh: re-applying the state needs a 2.5ms shutdown, which would
 // visibly blink the backlight on every wake with unchanged brightness.
-const struct pbl_backlight_ops pbl_aw9364e_ops = {
+const struct pbl_backlight_ops pbl_backlight_aw9364e_ops = {
   .init = prv_init,
   .set_brightness = prv_set_brightness,
   .get_level = prv_get_level,

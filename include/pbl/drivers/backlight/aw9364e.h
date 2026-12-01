@@ -19,23 +19,23 @@
  */
 
 /** @brief AW9364E driver state, owned by the driver. */
-struct pbl_aw9364e_state {
+struct pbl_backlight_aw9364e_state {
   /** Pulse count latched by the chip, 0 if shut down. */
   uint8_t pulse_count;
 };
 
 /** @brief AW9364E LED driver. */
-struct pbl_aw9364e {
+struct pbl_backlight_aw9364e {
   /** Backlight. */
   struct pbl_backlight backlight;
   /** Driver state. */
-  struct pbl_aw9364e_state *state;
+  struct pbl_backlight_aw9364e_state *state;
   /** Enable line, also used for the dimming pulses. */
   struct pbl_gpio enable;
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_backlight_ops pbl_aw9364e_ops;
+extern const struct pbl_backlight_ops pbl_backlight_aw9364e_ops;
 /** @endcond */
 
 /**
@@ -44,12 +44,12 @@ extern const struct pbl_backlight_ops pbl_aw9364e_ops;
  * @param sym Symbol of the instance; the backlight is @c sym.backlight.
  * @param _enable Enable line (struct pbl_gpio).
  */
-#define PBL_AW9364E_DEFINE(sym, _enable)                                          \
-  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                \
-  static struct pbl_aw9364e_state sym##_aw9364e_state;                            \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_aw9364e, struct pbl_backlight, backlight) { \
-    .backlight = PBL_BACKLIGHT_INIT(sym, "aw9364e", nullptr, &pbl_aw9364e_ops),   \
-    .state = &sym##_aw9364e_state, .enable = _enable,                             \
+#define PBL_BACKLIGHT_AW9364E_DEFINE(sym, _enable)                                          \
+  PBL_BACKLIGHT_STATE_DEFINE(sym);                                                          \
+  static struct pbl_backlight_aw9364e_state sym##_aw9364e_state;                            \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_backlight_aw9364e, struct pbl_backlight, backlight) { \
+    .backlight = PBL_BACKLIGHT_INIT(sym, "aw9364e", nullptr, &pbl_backlight_aw9364e_ops),   \
+    .state = &sym##_aw9364e_state, .enable = _enable,                                       \
   }
 
 /** @} */
