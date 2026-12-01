@@ -5,5 +5,8 @@ expect:
   - 'mag: x=-?\d+ y=-?\d+ z=-?\d+ mG, \d+ samples so far'
   - 'mag: \d+ samples'
   - 'Sample done'
-roles: [mag]
-integration: [qemu_emery, asterix]
+roles:
+  - mag
+integration:
+  - qemu_emery
+  - asterix

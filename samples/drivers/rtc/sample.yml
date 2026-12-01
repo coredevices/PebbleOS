@@ -6,5 +6,9 @@ expect:
   - 'rtc: 2 s later it counted on: yes'
   - 'rtc: restored'
   - 'Sample done'
-roles: [rtc]
-integration: [qemu_emery, obelix@pvt, stm32h747i_disco/m7]
+roles:
+  - rtc
+integration:
+  - qemu_emery
+  - obelix@pvt
+  - stm32h747i_disco/m7

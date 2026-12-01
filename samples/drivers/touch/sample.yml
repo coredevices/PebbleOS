@@ -6,5 +6,8 @@ expect:
   - 'touch: enabled after disable: no'
   - 'Sample done'
 timeout: 20
-roles: [touch]
-integration: [qemu_emery, obelix@pvt]
+roles:
+  - touch
+integration:
+  - qemu_emery
+  - obelix@pvt

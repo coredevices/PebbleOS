@@ -5,6 +5,8 @@ expect:
   - 'lvgl: \d+ clicks'
   - 'Sample done'
 timeout: 45
-roles: [display]
-integration: [qemu_emery]
+roles:
+  - display
+integration:
+  - qemu_emery
 build_only: true

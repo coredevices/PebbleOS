@@ -9,5 +9,11 @@ expect:
   - 'fs: listed sample-greeting, 13 bytes'
   - 'fs: after removing it, stat returns -ENOENT'
   - 'Sample done'
-roles: [flash]
-integration: [qemu_emery, stm32h747i_disco/m7, nrf52840dk, nrf54l15dk, nrf54lm20dk]
+roles:
+  - flash
+integration:
+  - qemu_emery
+  - stm32h747i_disco/m7
+  - nrf52840dk
+  - nrf54l15dk
+  - nrf54lm20dk

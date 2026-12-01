@@ -8,5 +8,9 @@ expect:
   - 'charger: charging disabled'
   - 'Sample done'
 timeout: 40
-roles: [charger]
-integration: [qemu_emery, asterix, obelix@pvt]
+roles:
+  - charger
+integration:
+  - qemu_emery
+  - asterix
+  - obelix@pvt

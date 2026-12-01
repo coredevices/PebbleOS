@@ -11,18 +11,27 @@ heartbeat:
   producer: 100
 
 cia402:
-  modes: [pv, csv]
+  modes:
+    - pv
+    - csv
 
 rpdos:
-  - mapping: [controlword, modes_of_operation]
+  - mapping:
+      - controlword
+      - modes_of_operation
   # Applied on SYNC
   - transmission: 1
-    mapping: [target_velocity]
+    mapping:
+      - target_velocity
 
 tpdos:
   - transmission: 254
     inhibit: 10
-    mapping: [statusword, modes_of_operation_display]
+    mapping:
+      - statusword
+      - modes_of_operation_display
   # Sampled on SYNC
   - transmission: 1
-    mapping: [statusword, velocity_actual_value]
+    mapping:
+      - statusword
+      - velocity_actual_value
