@@ -556,6 +556,50 @@ int pbl_flash_otp_erase(const struct pbl_flash *flash, uint8_t region);
 const struct pbl_flash_otp_cell *pbl_flash_otp_cell_get(const struct pbl_flash *flash,
                                                         const char *name);
 
+/**
+ * @brief Get the size of an OTP cell.
+ *
+ * @param cell Cell.
+ * @return Size of the cell, in bytes.
+ */
+size_t pbl_flash_otp_cell_get_size(const struct pbl_flash_otp_cell *cell);
+
+/**
+ * @brief Read an OTP cell.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param[out] buf Data.
+ * @param len Size of @p buf in bytes, at least the size of the cell.
+ * @return 0, @c -EINVAL if @p buf is too small, or another negative errno.
+ */
+int pbl_flash_otp_cell_read(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                            void *buf, size_t len);
+
+/**
+ * @brief Program the start of an OTP cell.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param buf Data.
+ * @param len Number of bytes, at most the size of the cell.
+ * @return 0, @c -EINVAL if @p len exceeds the cell, @c -EROFS if it is locked, or another
+ * negative errno.
+ */
+int pbl_flash_otp_cell_write(const struct pbl_flash *flash, const struct pbl_flash_otp_cell *cell,
+                             const void *buf, size_t len);
+
+/**
+ * @brief Check whether an OTP cell is locked, every region it spans being locked.
+ *
+ * @param flash Flash.
+ * @param cell Cell.
+ * @param[out] locked Lock state.
+ * @return 0 or a negative errno.
+ */
+int pbl_flash_otp_cell_is_locked(const struct pbl_flash *flash,
+                                 const struct pbl_flash_otp_cell *cell, bool *locked);
+
 /** @} */
 
 /** @} */
