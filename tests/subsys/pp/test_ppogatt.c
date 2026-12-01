@@ -519,7 +519,9 @@ static void prv_discover_system_service(void) {
                                   (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
   cl_assert_equal_b(ppogatt_has_client(), true);
   cl_assert(s_started[0] != nullptr);
-  cl_assert(s_started[1] == nullptr);
+  /* Not there: still looked for. */
+  cl_assert(s_started[1] != nullptr);
+  cl_assert(s_started[2] == nullptr);
 }
 
 void test_ppogatt__services_changed_keeps_the_client_of_a_service_that_did_not_move(void) {
@@ -527,20 +529,23 @@ void test_ppogatt__services_changed_keeps_the_client_of_a_service_that_did_not_m
 
   pbl_pp_gatt_handle_services_changed();
 
-  cl_assert_equal_i(s_num_rediscoveries, 1);
+  cl_assert_equal_i(s_num_rediscoveries, 2);
   cl_assert_equal_i(ppogatt_client_count(), 1);
   cl_assert_equal_b(ppogatt_has_client(), true);
 }
 
-void test_ppogatt__services_changed_looks_for_the_first_service_that_was_not_there(void) {
+void test_ppogatt__services_changed_looks_again_for_the_service_that_was_not_there(void) {
   prv_discover_system_service();
 
+  /* Looked for again, not started over: a burst of changes looks for it once. */
   pbl_pp_gatt_handle_services_changed();
-  cl_assert(s_started[1] != nullptr);
+  cl_assert_equal_i(s_num_rediscoveries, 2);
+  cl_assert(s_started[2] == nullptr);
 
   prv_service_discovered(1, 0);
   cl_assert_equal_i(ppogatt_client_count(), 2);
   cl_assert_equal_b(ppogatt_has_client(), true);
+  cl_assert(s_started[2] != nullptr);
 }
 
 void test_ppogatt__services_changed_starts_over_with_a_service_that_moved(void) {
@@ -561,7 +566,22 @@ void test_ppogatt__services_changed_deletes_the_client_of_a_service_that_is_gone
   prv_service_discovered(0, -ENOENT);
 
   cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert(s_started[0] == nullptr);
+  cl_assert(s_started[0] != nullptr);
+}
+
+void test_ppogatt__services_changed_finds_a_service_that_comes_back(void) {
+  prv_discover_system_service();
+
+  pbl_pp_gatt_handle_services_changed();
+  prv_service_discovered(0, -ENOENT);
+
+  /* The app publishes it again. */
+  pbl_pp_gatt_handle_services_changed();
+  cl_assert_equal_i(s_num_rediscoveries, 4);
+  prv_service_discovered(0, 0);
+  cl_assert_equal_i(ppogatt_client_count(), 1);
+  // A new client, yet to read what the service is for:
+  cl_assert_equal_b(ppogatt_has_client(), false);
 }
 
 void test_ppogatt__handle_subscribe_to_unknown_characteristic(void) {
