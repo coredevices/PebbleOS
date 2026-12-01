@@ -56,6 +56,20 @@ uint64_t pbl_net__now_ms(void) {
   return pbl_uptime_ms();
 }
 
+struct pbl_net__if *pbl_net__lock(void) {
+  if (!s_started) {
+    return nullptr;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  return &s_if;
+}
+
+void pbl_net__unlock(void) {
+  pbl_mutex_unlock(&s_lock);
+}
+
 static int prv_eth_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   const struct pbl_eth_buf frame = {pbl_net__buf_data(b), b->len};
   int ret;
@@ -185,6 +199,7 @@ int pbl_net_init(void) {
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__ping_reset();
+  pbl_net__udp_reset();
 
   pbl_eth_get_addr(ETHERNET, mac);
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);

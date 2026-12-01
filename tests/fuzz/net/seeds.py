@@ -12,6 +12,7 @@ from scapy.all import (
     ARP,
     ICMP,
     IP,
+    UDP,
     Ether,
     ICMPv6EchoRequest,
     ICMPv6MLQuery2,
@@ -88,6 +89,40 @@ SEEDS = {
         Ether(src=PEER, dst=OURS)
         / IP(src=PEER_IP, dst=OUR_IP, options=b"\x94\x04\x00\x00")
         / ICMP()
+    ),
+    "udp_echo": frame(
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / ARP(op=1, hwsrc=PEER, psrc=PEER_IP, pdst=OUR_IP)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / UDP(sport=5000, dport=7)
+        / b"echo"
+    ),
+    "udp_unreachable": frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / UDP(sport=5000, dport=9)
+        / b"nobody"
+    ),
+    "udp_broadcast": frame(
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / IP(src=PEER_IP, dst="192.0.2.255")
+        / UDP(sport=5000, dport=7)
+        / b"all"
+    ),
+    "udp6_echo": frame(
+        mcast("ff020000000000000000000000000001")
+        / IPv6(src=PEER_LL, dst="ff02::1")
+        / UDP(sport=5000, dport=7)
+        / b"echo"
+    )
+    + frame(
+        mcast("ff0200000000000000000001ff000001")
+        / IPv6(src=PEER_LL, dst=solicited("00:1"), hlim=255)
+        / ICMPv6ND_NS(tgt="fe80::1")
+        / ICMPv6NDOptSrcLLAddr(lladdr=PEER)
     ),
     "router_advertisement": frame(
         mcast("ff020000000000000000000000000001")

@@ -63,6 +63,22 @@ config NET_IPV6_PREFIXES
     default 4
     range 1 16
 
+config NET_SOCKETS
+    int "Sockets"
+    default 4
+    range 1 32
+    help
+      Sockets open at once.
+
+config NET_UDP_RX_BYTES
+    int "Socket receive buffer size in bytes"
+    default 4096
+    range 1536 65536
+    help
+      Room each socket has for the datagrams waiting to be received,
+      with some bytes of bookkeeping each. Datagrams that find none are
+      dropped.
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3
