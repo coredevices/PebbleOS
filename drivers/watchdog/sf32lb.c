@@ -60,11 +60,6 @@ static int prv_init(const struct pbl_watchdog *wdt) {
   uint32_t val;
   int ret;
 
-  ret = pbl_device_init(&sf32lb->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&sf32lb->clk);
   if (ret != 0) {
     return ret;

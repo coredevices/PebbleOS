@@ -132,7 +132,7 @@ static int prv_start(const struct pbl_rproc *rproc) {
 static void prv_shutdown(const struct pbl_rproc_stm32h7_cm4 *cm4, bool wait) {
   struct pbl_rproc_stm32h7_cm4_state *st = cm4->state;
 
-  if (!st->booted || st->shutdown_sent || cm4->shutdown.ctrl == nullptr) {
+  if (!st->booted || st->shutdown_sent || !pbl_mbox_chan_is_connected(&cm4->shutdown)) {
     return;
   }
 
@@ -172,14 +172,14 @@ static int prv_init(const struct pbl_device *dev) {
 
   pbl_sem_init(&cm4->state->acked, 0U, 1U);
 
-  if (cm4->shutdown.ctrl != nullptr) {
+  if (pbl_mbox_chan_is_connected(&cm4->shutdown)) {
     ret = pbl_mbox_request(&cm4->shutdown, &cm4->cl);
     if (ret != 0) {
       return ret;
     }
   }
 
-  if (cm4->clocks.ctrl != nullptr) {
+  if (pbl_mbox_chan_is_connected(&cm4->clocks)) {
     ret = pbl_mbox_request(&cm4->clocks, &cm4->clocks_cl);
     if (ret != 0) {
       return ret;

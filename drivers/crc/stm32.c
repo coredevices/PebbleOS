@@ -114,11 +114,6 @@ static int prv_init(const struct pbl_crc *crc) {
   const struct pbl_crc_stm32 *unit = PBL_CONTAINER_OF(crc, const struct pbl_crc_stm32, crc);
   int ret;
 
-  ret = pbl_device_init(&unit->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = prv_check(unit, ALGO_CRC32, 0, 0x68c4f033U);
   if (ret != 0) {
     return ret;

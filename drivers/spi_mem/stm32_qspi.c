@@ -143,11 +143,6 @@ static int prv_init(const struct pbl_spi_mem *mem) {
   uint32_t prescaler;
   int ret;
 
-  ret = pbl_device_init(&qspi->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&qspi->clk);
   if (ret != 0) {
     return ret;

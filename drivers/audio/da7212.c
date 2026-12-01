@@ -246,11 +246,6 @@ int pbl_audio_da7212_init(const struct pbl_device *dev) {
     return -EINVAL;
   }
 
-  ret = pbl_device_init(&da7212->vdd->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = prv_recover(da7212);
   if (ret != 0) {
     return ret;

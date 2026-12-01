@@ -174,11 +174,6 @@ int pbl_input_tca8418_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  ret = pbl_device_init(&tca->irq.intc->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_intc_request(&tca->irq, prv_isr, (void *)tca);
   if (ret != 0) {
     return ret;

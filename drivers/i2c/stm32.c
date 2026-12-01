@@ -252,11 +252,6 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
     return -EINVAL;
   }
 
-  ret = pbl_device_init(&i2c->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_get_rate(&i2c->clk, &rate_mhz);
   if (ret != 0) {
     return ret;

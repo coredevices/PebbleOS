@@ -23,7 +23,7 @@ static int prv_init(const struct pbl_backlight *bl) {
     }
   }
 
-  return pbl_device_init(&dev->pwm.ctrl->dev);
+  return 0;
 }
 
 static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness) {

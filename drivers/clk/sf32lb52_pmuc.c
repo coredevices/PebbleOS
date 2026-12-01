@@ -224,7 +224,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
 
   switch (id) {
     case SF32LB52_CLK_LXT32:
-      if (pmuc->lxt32.ctrl == nullptr) {
+      if (!pbl_clk_is_connected(&pmuc->lxt32)) {
         return -ENOENT;
       }
       *parent = pmuc->lxt32;

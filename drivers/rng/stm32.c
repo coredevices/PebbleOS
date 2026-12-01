@@ -69,11 +69,6 @@ static int prv_init(const struct pbl_rng *rng) {
   const struct pbl_rng_stm32 *stm32 = PBL_CONTAINER_OF(rng, const struct pbl_rng_stm32, rng);
   int ret;
 
-  ret = pbl_device_init(&stm32->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&stm32->clk);
   if (ret != 0) {
     return ret;

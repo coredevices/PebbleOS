@@ -284,11 +284,6 @@ static int prv_init(const struct pbl_display *disp) {
     return ret;
   }
 
-  ret = pbl_device_init(&ltdc->bridge->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = prv_set_rotated(disp, false);
   if (ret != 0) {
     return ret;
@@ -296,11 +291,6 @@ static int prv_init(const struct pbl_display *disp) {
 
   if (disp->props.width > panel->timing->hactive || disp->props.height > panel->timing->vactive) {
     return -ENOTSUP;
-  }
-
-  ret = pbl_device_init(&ltdc->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   ret = pbl_clk_enable(&ltdc->clk);

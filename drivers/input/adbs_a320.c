@@ -79,15 +79,8 @@ static void prv_isr(void *arg) {
 }
 
 static int prv_gpio_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  int ret;
-
   if (!pbl_gpio_is_connected(gpio)) {
     return 0;
-  }
-
-  ret = pbl_device_init(&gpio->port->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   return pbl_gpio_configure(gpio, flags);
@@ -139,11 +132,6 @@ int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   }
 
   ret = prv_gpio_init(&ofn->motion, PBL_GPIO_INPUT);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&ofn->irq.intc->dev);
   if (ret != 0) {
     return ret;
   }

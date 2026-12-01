@@ -604,12 +604,6 @@ static int prv_init(const struct pbl_udc *udc) {
   const struct pbl_udc_nrf5 *u = prv_nrf5(udc);
   const uint32_t usb_events =
       POWER_INTEN_USBDETECTED | POWER_INTEN_USBREMOVED | POWER_INTEN_USBPWRRDY;
-  int ret;
-
-  ret = pbl_device_init(&u->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   prv_putreg(u, NRF52_USBD_INTEN_OFFSET, 0U);
   prv_putreg(u, NRF52_USBD_ENABLE_OFFSET, 0U);

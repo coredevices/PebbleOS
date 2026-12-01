@@ -46,22 +46,12 @@ static int prv_key_init(const struct pbl_input_gpio_keys_key *key,
   struct pbl_irq_spec irq;
   int ret;
 
-  ret = pbl_device_init(&key->gpio.port->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_gpio_configure(&key->gpio, PBL_GPIO_INPUT);
   if (ret != 0) {
     return ret;
   }
 
   ret = pbl_gpio_to_irq(&key->gpio, PBL_IRQ_TYPE_EDGE_BOTH, &irq);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&irq.intc->dev);
   if (ret != 0) {
     return ret;
   }

@@ -136,21 +136,10 @@ static void prv_pdm_done(void *arg, int status) {
 
 static int prv_init(const struct pbl_audio_dai *dai) {
   const struct pbl_audio_stm32_sai *sai = prv_dev(dai);
-  int ret;
 
   // Capture is of PDM microphones only
   if (prv_capture(sai) && (pbl_audio_dai_card(dai)->link->fmt & PBL_AUDIO_FMT_PDM) == 0U) {
     return -ENOTSUP;
-  }
-
-  ret = pbl_device_init(&sai->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&sai->dma->ctrl->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   return pbl_pinctrl_select_state(sai->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
