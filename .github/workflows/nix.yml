@@ -68,7 +68,7 @@ jobs:
           '
 
       - name: Configure
-        run: nix develop --command pbl configure --board asterix
+        run: nix develop --command pbl configure --board asterix -DCONFIG_RELEASE=y
 
       - name: Build
         run: nix develop --command pbl build
