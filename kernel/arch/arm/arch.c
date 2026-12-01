@@ -453,9 +453,8 @@ void arch_early_init(void) {
   arm_dsb();
   arm_isb();
 #endif
-}
 
-void arch_init(void) {
+  // The configurable faults, rather than all escalating to a HardFault
   arm_shpr_set(ARM_EXC_MEMMANAGE, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
   arm_shpr_set(ARM_EXC_BUSFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
   arm_shpr_set(ARM_EXC_USAGEFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);

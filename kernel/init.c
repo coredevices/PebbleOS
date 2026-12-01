@@ -40,7 +40,6 @@ void kernel_init(int (*entry)(void)) {
   arch_early_init();
   pbl_soc_early_init();
   pbl_irq_init();
-  arch_init();
   pbl_malloc_init();
 #ifdef CONFIG_CONSOLE
   pbl_console_early_init();
