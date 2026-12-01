@@ -91,7 +91,7 @@ int pbl_mbox_sf32lb_init(const struct pbl_device *dev) {
   const struct pbl_mbox_sf32lb *mbox =
       PBL_CONTAINER_OF(dev, const struct pbl_mbox_sf32lb, ctrl.dev);
 
-  if (mbox->clk.ctrl == nullptr) {
+  if (!pbl_clk_is_connected(&mbox->clk)) {
     return 0;
   }
 
