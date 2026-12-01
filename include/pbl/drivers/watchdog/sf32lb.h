@@ -5,13 +5,13 @@
 
 #include <stdint.h>
 
-#include <pbl/device.h>
 #include <pbl/drivers/clk.h>
+#include <pbl/drivers/watchdog.h>
 
 /**
  * @defgroup drivers_watchdog_sf32lb SiFli SF32LB watchdog
  * @ingroup drivers_watchdog
- * @brief WDT1 of the SF32LB52, behind the @ref drivers_watchdog functions.
+ * @brief WDT1 of the SF32LB52 and IWDT of the SF32LB57.
  *
  * The device starts the watchdog when it comes up, with a timeout of
  * @c CONFIG_WATCHDOG_TIMEOUT_MS at the rate of its clock. Until then, the watchdog the
@@ -19,10 +19,18 @@
  * @{
  */
 
+/** @brief Driver state. */
+struct pbl_watchdog_sf32lb_state {
+  /** Counts per timeout, at the rate of the clock. */
+  uint32_t reload;
+};
+
 /** @brief Watchdog device. */
 struct pbl_watchdog_sf32lb {
-  /** Device. */
-  struct pbl_device dev;
+  /** Watchdog. */
+  struct pbl_watchdog wdt;
+  /** Driver state. */
+  struct pbl_watchdog_sf32lb_state *state;
   /** Registers. */
   uintptr_t base;
   /** Clock. */
@@ -32,7 +40,7 @@ struct pbl_watchdog_sf32lb {
 };
 
 /** @cond INTERNAL_HIDDEN */
-int pbl_watchdog_sf32lb_init(const struct pbl_device *dev);
+extern const struct pbl_watchdog_ops pbl_watchdog_sf32lb_ops;
 /** @endcond */
 
 /**
@@ -44,11 +52,12 @@ int pbl_watchdog_sf32lb_init(const struct pbl_device *dev);
  * @param _clk Clock, from PBL_CLK().
  * @param _cfg HPSYS configuration registers.
  */
-#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _cfg)                           \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                             \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_watchdog_sf32lb) {                                \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_watchdog_sf32lb_init, nullptr), .base = (_base), \
-    .clk = _clk, .cfg = (_cfg),                                                             \
+#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _cfg)                  \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                  \
+  static struct pbl_watchdog_sf32lb_state sym##_sf32lb_state;                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_sf32lb, struct pbl_watchdog, wdt) { \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_sf32lb_ops),       \
+    .state = &sym##_sf32lb_state, .base = (_base), .clk = _clk, .cfg = (_cfg),     \
   }
 
 /** @} */

@@ -3,8 +3,7 @@
 
 compatible: sifli,sf32lb52-wdt
 config: WATCHDOG_SF32LB
-class: device
-symbol: pbl_watchdog_sf32lb
+class: watchdog
 define: PBL_WATCHDOG_SF32LB_DEFINE
 args:
   - name: true

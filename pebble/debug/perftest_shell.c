@@ -58,7 +58,9 @@ static int prv_perftest_line(const struct pbl_shell *sh, const char *do_aa, cons
     return -EINVAL;
   }
 
-  watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 
   GContext *ctx = prv_perftest_get_context();
 
@@ -232,7 +234,9 @@ static void prv_perftest_text_main(void *data) {
 
   for (int i = 0; i < PERFTEST_TEXT_ITERATIONS; i++) {
     // Sometimes this loop takes long enough that we end up watchdogging
-    watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+    (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     pbl_task_wdt_feed_all();
 
     GContext *ctx = prv_perftest_get_context();
@@ -283,7 +287,9 @@ static int prv_perftest_text(const struct pbl_shell *sh, const char *string_type
   launcher_task_add_callback(prv_perftest_text_main, nullptr);
   while (s_perftest_text_running) {
     pbl_thread_yield();
-    watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+    (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     pbl_task_wdt_feed_all();
   }
 

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_library()
+pbl_library_sources(watchdog.c)
 pbl_library_sources_ifdef(CONFIG_WATCHDOG_QEMU qemu.c)
 pbl_library_sources_ifdef(CONFIG_WATCHDOG_NRF5 nrf5.c)
 pbl_library_sources_ifdef(CONFIG_WATCHDOG_SF32LB sf32lb.c)

@@ -54,7 +54,9 @@ void pbl_log(uint8_t log_level, const char *src_filename, int src_line_number, c
              ...) {
 }
 
-FAKE_VOID_FUNC(watchdog_feed);
+FAKE_VALUE_FUNC(int, pbl_watchdog_feed, const struct pbl_watchdog *);
+
+const struct pbl_watchdog *const WATCHDOG = nullptr;
 
 void pbl_task_wdt_stalled(const struct pbl_task_wdt_stall *stall) {
   s_stall = *stall;
@@ -105,7 +107,7 @@ void test_task_wdt__initialize(void) {
   memset(s_threads, 0, sizeof(s_threads));
   memset(&s_stall, 0, sizeof(s_stall));
   s_stalled = false;
-  RESET_FAKE(watchdog_feed);
+  RESET_FAKE(pbl_watchdog_feed);
   s_callbacks = 0;
   s_callback_channel = -1;
   s_first_callback_ms = 0;
@@ -138,7 +140,7 @@ void test_task_wdt__fed_channel_never_expires(void) {
   cl_assert(!s_reset);
   // Ten half-timeouts of feeding is 10 s: the hardware watchdog got fed
   // once per check period throughout.
-  cl_assert(watchdog_feed_fake.call_count >= 10 * (TIMEOUT_MS / 2) / PERIOD_MS - 1);
+  cl_assert(pbl_watchdog_feed_fake.call_count >= 10 * (TIMEOUT_MS / 2) / PERIOD_MS - 1);
 }
 
 static int s_work;

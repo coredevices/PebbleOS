@@ -14,3 +14,4 @@ backlight: panel
 speaker: speaker
 mic: mic
 gpu: dma2d
+watchdog: iwdg
