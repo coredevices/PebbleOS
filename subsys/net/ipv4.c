@@ -52,7 +52,7 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   struct pbl_net__rd rd = pbl_net__rd(pbl_net__buf_data(b), b->len);
   uint8_t vihl = pbl_net__rd_u8(&rd);
   size_t hdr_len = (size_t)(vihl & 0x0FU) * 4U;
-  struct pbl_net__ipv4_info info;
+  struct pbl_net__ipv4_info info = {0};
   uint16_t total_len, frag;
 
   (void)pbl_net__rd_u8(&rd);
@@ -86,11 +86,16 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
 
   // Link layer padding goes, then the header
   (void)pbl_net__buf_trim(b, total_len);
+  info.pkt = pbl_net__buf_data(b);
+  info.pkt_len = total_len;
   (void)pbl_net__buf_pull(b, hdr_len);
 
   switch (info.proto) {
     case PBL_NET__IP_PROTO_ICMP:
       pbl_net__icmpv4_input(nif, b, &info);
+      return;
+    case PBL_NET__IP_PROTO_UDP:
+      pbl_net__udp4_input(nif, b, &info);
       return;
     default:
       break;

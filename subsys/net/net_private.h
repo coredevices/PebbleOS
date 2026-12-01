@@ -10,6 +10,7 @@
 #include <stdint.h>
 
 #include <pbl/net/net.h>
+#include <pbl/net/socket.h>
 
 #define PBL_NET__MAC_LEN 6U
 
@@ -22,7 +23,9 @@
 #define PBL_NET__IPV6_HDR_LEN    40U
 #define PBL_NET__IP_PROTO_HOPOPT 0U
 #define PBL_NET__IP_PROTO_ICMP   1U
+#define PBL_NET__IP_PROTO_UDP    17U
 #define PBL_NET__IP_PROTO_ICMPV6 58U
+#define PBL_NET__UDP_HDR_LEN     8U
 
 #define PBL_NET__IPV6_MIN_MTU  1280U
 #define PBL_NET__IPV6_ADDR_LEN 16U
@@ -107,6 +110,11 @@ static inline bool pbl_net__tx_csum(const struct pbl_net__if *nif, struct pbl_ne
 // Monotonic time of the stack, in milliseconds.
 uint64_t pbl_net__now_ms(void);
 
+// Takes the stack's lock, under which all its state is: returns the interface, or NULL without
+// taking it before the stack starts.
+struct pbl_net__if *pbl_net__lock(void);
+void pbl_net__unlock(void);
+
 // Sets up an interface, down, without addresses.
 void pbl_net__if_init(struct pbl_net__if *nif, const struct pbl_net__if_ops *ops, void *ctx,
                       const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
@@ -146,6 +154,9 @@ struct pbl_net__ipv4_info {
   struct pbl_net_ipv4_addr dst;
   uint8_t proto;
   bool to_us;
+  // The packet from its header, for errors that quote it
+  const uint8_t *pkt;
+  size_t pkt_len;
 };
 
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
@@ -158,6 +169,11 @@ bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
 void pbl_net__icmpv4_reset(void);
 void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                            const struct pbl_net__ipv4_info *ip);
+// Answers the packet of @p ip with a destination unreachable error of @p code, if it may be.
+void pbl_net__icmpv4_unreachable(struct pbl_net__if *nif, const struct pbl_net__ipv4_info *ip,
+                                 uint8_t code);
+
+#define PBL_NET__ICMP_UNREACH_PORT 3U
 
 // IPv6
 struct pbl_net__ipv6_info {
@@ -167,6 +183,9 @@ struct pbl_net__ipv6_info {
   // Sent to a group, not to one of our addresses
   bool mcast;
   bool router_alert;
+  // The packet from its header, for errors that quote it
+  const uint8_t *pkt;
+  size_t pkt_len;
 };
 
 bool pbl_net__ipv6_is_unspecified(const struct pbl_net_ipv6_addr *a);
@@ -212,6 +231,11 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
 void pbl_net__icmpv6_reset(void);
 void pbl_net__icmpv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                            const struct pbl_net__ipv6_info *ip);
+// Answers the packet of @p ip with a destination unreachable error of @p code, if it may be.
+void pbl_net__icmpv6_unreachable(struct pbl_net__if *nif, const struct pbl_net__ipv6_info *ip,
+                                 uint8_t code);
+
+#define PBL_NET__ICMPV6_UNREACH_PORT 4U
 
 // Neighbor discovery and address autoconfiguration
 void pbl_net__nd_reset(void);
@@ -244,3 +268,48 @@ void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 // Announces the group of @p addr, just joined.
 void pbl_net__mld_join(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr);
 void pbl_net__mld_tick(struct pbl_net__if *nif);
+
+// UDP and its sockets
+struct pbl_net__sock {
+  bool used;
+  bool connected;
+  uint8_t family;
+  // Bound once the port is set; the address may stay any
+  struct pbl_net_sockaddr local;
+  struct pbl_net_sockaddr peer;
+  // Datagrams waiting, each a struct pbl_net__dgram then its payload, wrapping around
+  uint8_t ring[CONFIG_NET_UDP_RX_BYTES];
+  size_t ring_head;
+  size_t ring_used;
+  uint32_t rx_dropped;
+};
+
+struct pbl_net__dgram {
+  struct pbl_net_sockaddr from;
+  uint16_t len;
+};
+
+extern struct pbl_net__sock pbl_net__socks[CONFIG_NET_SOCKETS];
+
+void pbl_net__udp_reset(void);
+void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                         const struct pbl_net__ipv4_info *ip);
+void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                         const struct pbl_net__ipv6_info *ip);
+// Returns a free socket of @p family, or -EMFILE.
+int pbl_net__udp_open(uint8_t family);
+void pbl_net__udp_close(struct pbl_net__sock *sk);
+// As pbl_net_bind(), a port of 0 picking one.
+int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
+                      const struct pbl_net_sockaddr *addr);
+// As pbl_net_sendto(), @p to given.
+int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const void *data,
+                      size_t len, const struct pbl_net_sockaddr *to);
+// Takes the next datagram: its length, -EAGAIN without one, or -EMSGSIZE if it does not fit.
+int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
+                      struct pbl_net_sockaddr *from);
+// Datagrams are waiting for @p sk where none were, or the last message was missed. Provided by
+// the socket layer.
+void pbl_net__sock_ready(struct pbl_net__sock *sk);
+// Whether the last message for @p sk could not be posted, its queue full.
+bool pbl_net__sock_missed(const struct pbl_net__sock *sk);
