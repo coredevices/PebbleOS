@@ -72,7 +72,6 @@ void arch_heap_lock(void);
 void arch_heap_unlock(void);
 
 void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs);
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]);
 
 //! Idle-thread hook: nothing is runnable for up to @p max_ticks (0 when a
 //! timeout is already due, PBL_TICK_FOREVER when none is pending).

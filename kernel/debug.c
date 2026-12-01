@@ -17,9 +17,6 @@ void pbl_thread_foreach(pbl_thread_info_fn fn, void *ctx) {
       .id = (uintptr_t)t,
       .current = (t == pbl_cur),
     };
-    if (!info.current) {
-      arch_thread_info_regs(t, info.regs);
-    }
     fn(&info, ctx);
   }
 }

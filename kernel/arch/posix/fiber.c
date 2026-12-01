@@ -191,10 +191,6 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
   *regs = (struct pbl_thread_saved_regs){};
 }
 
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  memset(regs, 0, sizeof(uint32_t) * PBL_THREAD_REG_COUNT);
-}
-
 void arch_idle(pbl_tick_t max_ticks) {
   if (sched_idle_confirm()) {
     idle_enter(max_ticks);
