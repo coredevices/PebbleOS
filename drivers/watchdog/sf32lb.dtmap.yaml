@@ -9,5 +9,7 @@ args:
   - name: true
   - reg: 0
   - clock: 0
-  - reg: 0
-    of: sifli,hpsys-cfg
+  - phandle: sifli,pmuc
+    as: syscon
+  - phandle: sifli,hpsys-cfg
+    as: syscon

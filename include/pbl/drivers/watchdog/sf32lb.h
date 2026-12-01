@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
+#include <pbl/drivers/syscon.h>
 #include <pbl/drivers/watchdog.h>
 
 /**
@@ -35,8 +36,10 @@ struct pbl_watchdog_sf32lb {
   uintptr_t base;
   /** Clock. */
   struct pbl_clk clk;
-  /** HPSYS configuration registers, routing the watchdog to the reboot, 0 if unused. */
-  uintptr_t cfg;
+  /** PMUC, routing the watchdog to the reset. */
+  const struct pbl_syscon *pmuc;
+  /** HPSYS configuration, routing the watchdog to the reboot, NULL if unused. */
+  const struct pbl_syscon *cfg;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -50,14 +53,15 @@ extern const struct pbl_watchdog_ops pbl_watchdog_sf32lb_ops;
  * @param _name Name.
  * @param _base Registers.
  * @param _clk Clock, from PBL_CLK().
- * @param _cfg HPSYS configuration registers.
+ * @param _pmuc PMUC.
+ * @param _cfg HPSYS configuration, or NULL.
  */
-#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _cfg)                  \
-  PBL_WATCHDOG_STATE_DEFINE(sym);                                                  \
-  static struct pbl_watchdog_sf32lb_state sym##_sf32lb_state;                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_sf32lb, struct pbl_watchdog, wdt) { \
-    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_sf32lb_ops),       \
-    .state = &sym##_sf32lb_state, .base = (_base), .clk = _clk, .cfg = (_cfg),     \
+#define PBL_WATCHDOG_SF32LB_DEFINE(sym, _name, _base, _clk, _pmuc, _cfg)                        \
+  PBL_WATCHDOG_STATE_DEFINE(sym);                                                               \
+  static struct pbl_watchdog_sf32lb_state sym##_sf32lb_state;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_watchdog_sf32lb, struct pbl_watchdog, wdt) {              \
+    .wdt = PBL_WATCHDOG_INIT(sym, _name, nullptr, &pbl_watchdog_sf32lb_ops),                    \
+    .state = &sym##_sf32lb_state, .base = (_base), .clk = _clk, .pmuc = (_pmuc), .cfg = (_cfg), \
   }
 
 /** @} */
