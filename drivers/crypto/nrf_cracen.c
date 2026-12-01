@@ -4,8 +4,9 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/device.h>
+#include <pbl/devicetree.h>
 #include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/nrf_cracen.h>
 #include <pbl/drivers/mfd/nrf_cracen.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/compiler.h>
@@ -13,6 +14,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/misc.h>
 
 #include <hardware/nrf54l_cracen.h>
 
@@ -36,8 +38,6 @@
 #define AES_TAG(x)  (CRACEN_DMA_TAG_ENGINE_AES | (x))
 #define HASH_TAG(x) (CRACEN_DMA_TAG_ENGINE_HASH | (x))
 
-static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen;
-
 // The engine masters the bus: what it reads and writes goes through RAM, used with interrupts
 // locked.
 static uint8_t s_buf[BURST_LEN] PBL_ALIGNED(4);
@@ -47,12 +47,13 @@ static uint32_t s_config;
 static struct nrf54l_cracen_dma_desc s_in[3];
 static struct nrf54l_cracen_dma_desc s_out;
 
-static inline uint32_t prv_getreg(uint32_t offset) {
-  return pbl_readl(s_cracen->core + offset);
+static inline uint32_t prv_getreg(const struct pbl_nrf_cracen *cracen, uint32_t offset) {
+  return pbl_readl(cracen->core + offset);
 }
 
-static inline void prv_putreg(uint32_t offset, uint32_t value) {
-  pbl_writel(value, s_cracen->core + offset);
+static inline void prv_putreg(const struct pbl_nrf_cracen *cracen, uint32_t offset,
+                              uint32_t value) {
+  pbl_writel(value, cracen->core + offset);
 }
 
 static void prv_desc(struct nrf54l_cracen_dma_desc *desc, const void *addr, size_t len,
@@ -63,39 +64,41 @@ static void prv_desc(struct nrf54l_cracen_dma_desc *desc, const void *addr, size
   desc->tag = tag;
 }
 
-static int prv_run(void) {
+static int prv_run(const struct pbl_nrf_cracen *cracen) {
   int ret;
 
-  pbl_nrf_cracen_enable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_nrf_cracen_enable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
-  prv_putreg(NRF54L_CRACEN_DMA_INTSTATCLR_OFFSET, UINT32_MAX);
-  prv_putreg(NRF54L_CRACEN_DMA_FETCHADDRLSB_OFFSET, (uint32_t)(uintptr_t)s_in);
-  prv_putreg(NRF54L_CRACEN_DMA_PUSHADDRLSB_OFFSET, (uint32_t)(uintptr_t)&s_out);
-  prv_putreg(NRF54L_CRACEN_DMA_CONFIG_OFFSET,
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_INTSTATCLR_OFFSET, UINT32_MAX);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_FETCHADDRLSB_OFFSET, (uint32_t)(uintptr_t)s_in);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_PUSHADDRLSB_OFFSET, (uint32_t)(uintptr_t)&s_out);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_CONFIG_OFFSET,
              CRACEN_DMA_CONFIG_FETCHCTRLINDIRECT | CRACEN_DMA_CONFIG_PUSHCTRLINDIRECT);
   pbl_wmb();
-  prv_putreg(NRF54L_CRACEN_DMA_START_OFFSET, CRACEN_DMA_START_FETCH | CRACEN_DMA_START_PUSH);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_START_OFFSET,
+             CRACEN_DMA_START_FETCH | CRACEN_DMA_START_PUSH);
 
-  ret = PBL_POLL_BUSY_US((prv_getreg(NRF54L_CRACEN_DMA_STATUS_OFFSET) & DMA_BUSY) == 0U, 0,
+  ret = PBL_POLL_BUSY_US((prv_getreg(cracen, NRF54L_CRACEN_DMA_STATUS_OFFSET) & DMA_BUSY) == 0U, 0,
                          TIMEOUT_US);
-  if ((ret == 0) && ((prv_getreg(NRF54L_CRACEN_DMA_INTSTATRAW_OFFSET) &
+  if ((ret == 0) && ((prv_getreg(cracen, NRF54L_CRACEN_DMA_INTSTATRAW_OFFSET) &
                       (CRACEN_DMA_INT_FETCH_ERROR | CRACEN_DMA_INT_PUSH_ERROR)) != 0U)) {
     ret = -EIO;
   }
   pbl_rmb();
 
-  prv_putreg(NRF54L_CRACEN_DMA_CONFIG_OFFSET, CRACEN_DMA_CONFIG_SOFTRST);
-  prv_putreg(NRF54L_CRACEN_DMA_CONFIG_OFFSET, 0U);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_CONFIG_OFFSET, CRACEN_DMA_CONFIG_SOFTRST);
+  prv_putreg(cracen, NRF54L_CRACEN_DMA_CONFIG_OFFSET, 0U);
   (void)PBL_POLL_BUSY_US(
-      (prv_getreg(NRF54L_CRACEN_DMA_STATUS_OFFSET) & CRACEN_DMA_STATUS_SOFTRSTBUSY) == 0U, 0,
-      TIMEOUT_US);
+      (prv_getreg(cracen, NRF54L_CRACEN_DMA_STATUS_OFFSET) & CRACEN_DMA_STATUS_SOFTRSTBUSY) == 0U,
+      0, TIMEOUT_US);
 
-  pbl_nrf_cracen_disable(s_cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_nrf_cracen_disable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
   return ret;
 }
 
-static int prv_sha256_burst(uint32_t state[8], const uint8_t *data, size_t nblocks) {
+static int prv_sha256_burst(const struct pbl_nrf_cracen *cracen, uint32_t state[8],
+                            const uint8_t *data, size_t nblocks) {
   const size_t len = nblocks * SHA256_BLOCK_SIZE;
   int ret;
 
@@ -114,7 +117,7 @@ static int prv_sha256_burst(uint32_t state[8], const uint8_t *data, size_t nbloc
            CRACEN_DMA_DESC_STOP);
   prv_desc(&s_out, s_state, sizeof(s_state), CRACEN_DMA_TAG_LAST, CRACEN_DMA_DESC_STOP);
 
-  ret = prv_run();
+  ret = prv_run(cracen);
   if (ret != 0) {
     return ret;
   }
@@ -126,7 +129,8 @@ static int prv_sha256_burst(uint32_t state[8], const uint8_t *data, size_t nbloc
   return 0;
 }
 
-static size_t prv_sha256(uint32_t state[8], const uint8_t *data, size_t nblocks) {
+static size_t prv_sha256(const struct pbl_nrf_cracen *cracen, uint32_t state[8],
+                         const uint8_t *data, size_t nblocks) {
   size_t done = 0;
 
   while (done < nblocks) {
@@ -135,7 +139,7 @@ static size_t prv_sha256(uint32_t state[8], const uint8_t *data, size_t nblocks)
     int ret;
 
     pbl_irq_lock();
-    ret = prv_sha256_burst(state, &data[done * SHA256_BLOCK_SIZE], burst);
+    ret = prv_sha256_burst(cracen, state, &data[done * SHA256_BLOCK_SIZE], burst);
     pbl_irq_unlock();
 
     if (ret != 0) {
@@ -148,8 +152,8 @@ static size_t prv_sha256(uint32_t state[8], const uint8_t *data, size_t nblocks)
   return done;
 }
 
-static int prv_aes_burst(uint32_t config, const uint8_t *key, size_t key_len, uint8_t *out,
-                         const uint8_t *in, size_t nblocks) {
+static int prv_aes_burst(const struct pbl_nrf_cracen *cracen, uint32_t config, const uint8_t *key,
+                         size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   const size_t len = nblocks * AES_BLOCK_SIZE;
   int ret;
 
@@ -164,7 +168,7 @@ static int prv_aes_burst(uint32_t config, const uint8_t *key, size_t key_len, ui
   prv_desc(&s_in[2], s_buf, len, AES_TAG(CRACEN_DMA_TAG_LAST), CRACEN_DMA_DESC_STOP);
   prv_desc(&s_out, &s_buf[AES_OUT_OFFSET], len, CRACEN_DMA_TAG_LAST, CRACEN_DMA_DESC_STOP);
 
-  ret = prv_run();
+  ret = prv_run(cracen);
   if (ret == 0) {
     memcpy(out, &s_buf[AES_OUT_OFFSET], len);
   }
@@ -174,8 +178,8 @@ static int prv_aes_burst(uint32_t config, const uint8_t *key, size_t key_len, ui
   return ret;
 }
 
-static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t *out,
-                      const uint8_t *in, size_t nblocks) {
+static size_t prv_aes(const struct pbl_nrf_cracen *cracen, bool encrypt, const uint8_t *key,
+                      size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   const uint32_t config = CRACEN_AES_CONFIG_MODE_ECB | (encrypt ? 0U : CRACEN_AES_CONFIG_DECRYPT);
   size_t done = 0;
 
@@ -189,7 +193,7 @@ static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t 
     int ret;
 
     pbl_irq_lock();
-    ret = prv_aes_burst(config, key, key_len, &out[offset], &in[offset], burst);
+    ret = prv_aes_burst(cracen, config, key, key_len, &out[offset], &in[offset], burst);
     pbl_irq_unlock();
 
     if (ret != 0) {
@@ -202,20 +206,25 @@ static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t 
   return done;
 }
 
-static bool prv_ready(void) {
-  return pbl_device_is_ready(&s_cracen->dev);
+static size_t prv_sha256_blocks(const struct pbl_crypto *crypto, uint32_t state[8],
+                                const void *data, size_t nblocks) {
+  const struct pbl_crypto_nrf_cracen *engine =
+      PBL_CONTAINER_OF(crypto, const struct pbl_crypto_nrf_cracen, crypto);
+
+  return prv_sha256(engine->cracen, state, data, nblocks);
 }
 
-size_t pbl_crypto_hw_sha256_blocks(uint32_t state[8], const void *data, size_t nblocks) {
-  return prv_ready() ? prv_sha256(state, data, nblocks) : 0;
+static size_t prv_aes_ecb(const struct pbl_crypto *crypto, bool encrypt, const uint8_t *key,
+                          size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
+  const struct pbl_crypto_nrf_cracen *engine =
+      PBL_CONTAINER_OF(crypto, const struct pbl_crypto_nrf_cracen, crypto);
+
+  return prv_aes(engine->cracen, encrypt, key, key_len, out, in, nblocks);
 }
 
-size_t pbl_crypto_hw_aes_ecb_encrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
-  return prv_ready() ? prv_aes(true, key, key_len, out, in, nblocks) : 0;
-}
+const struct pbl_crypto_ops pbl_crypto_nrf_cracen_ops = {
+  .sha256_blocks = prv_sha256_blocks,
+  .aes_ecb = prv_aes_ecb,
+};
 
-size_t pbl_crypto_hw_aes_ecb_decrypt(const uint8_t *key, size_t key_len, uint8_t *out,
-                                     const uint8_t *in, size_t nblocks) {
-  return prv_ready() ? prv_aes(false, key, key_len, out, in, nblocks) : 0;
-}
+#include PBL_DT_INSTANCES(nordic_nrf54l15_cracen_crypto)

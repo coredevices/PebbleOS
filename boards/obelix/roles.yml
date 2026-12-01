@@ -21,3 +21,4 @@ bt_controller: lcpu
 watchdog: wdt1
 rng: trng
 crc: crc1
+crypto: crypto

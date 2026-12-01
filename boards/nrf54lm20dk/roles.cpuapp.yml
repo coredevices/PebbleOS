@@ -6,3 +6,4 @@ status_led: led0
 flash: flash0
 udc: usbhs
 rng: cracen
+crypto: cracen
