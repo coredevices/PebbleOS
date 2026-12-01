@@ -38,6 +38,10 @@ bool applib_resource_munmap_all();
 void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size_t offset,
                                    size_t length, bool used_aligned);
 
+//! Like applib_resource_mmap_or_load(), but returns NULL when out of memory, in any context.
+void *applib_resource_mmap_or_load_try(ResAppNum app_num, uint32_t resource_id, size_t offset,
+                                       size_t length, bool used_aligned);
+
 //! Updates reference counters if bytes is memory-mapped,
 //! alternatively it deallocates the data bytes points to.
 void applib_resource_munmap_or_free(void *bytes);
