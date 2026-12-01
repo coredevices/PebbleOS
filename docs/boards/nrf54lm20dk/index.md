@@ -19,7 +19,7 @@ runs on its Arm application core, as secure code.
 - **SoC**: [Nordic nRF54LM20A](https://www.nordicsemi.com/Products/nRF54LM20A),
   with an Arm Cortex-M33 with FPU at 128 MHz, a RISC-V coprocessor, an
   integrated Bluetooth Low Energy radio, a high-speed USB controller,
-  2036 KiB RRAM and 512 KiB RAM
+  2036 KiB RRAM and 511 KiB RAM
 - **Clocks**: 32 MHz and 32.768 kHz crystals, on the internal load
   capacitors
 - **Power**: VREGMAIN runs from its DC/DC converter, whose inductor is fitted
