@@ -99,11 +99,11 @@ static const struct w1160_reg_val s_config[] = {
   {W1160_SAMPLE_SLOW2_REG, W1160_SLOW_ST_CONFIG2},
 };
 
-static const struct pbl_w1160 *prv_get(const struct pbl_als *als) {
-  return PBL_CONTAINER_OF(als, const struct pbl_w1160, als);
+static const struct pbl_als_w1160 *prv_get(const struct pbl_als *als) {
+  return PBL_CONTAINER_OF(als, const struct pbl_als_w1160, als);
 }
 
-static int prv_read_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t *val) {
+static int prv_read_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint8_t *val) {
   int ret;
 
   ret = pbl_i2c_reg_read_byte(&dev->i2c, reg, val);
@@ -114,7 +114,7 @@ static int prv_read_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t *
   return ret;
 }
 
-static int prv_write_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t val) {
+static int prv_write_register(const struct pbl_als_w1160 *dev, uint8_t reg, uint8_t val) {
   int ret;
 
   ret = pbl_i2c_reg_write_byte(&dev->i2c, reg, val);
@@ -125,7 +125,7 @@ static int prv_write_register(const struct pbl_w1160 *dev, uint8_t reg, uint8_t 
   return ret;
 }
 
-static int prv_read_data(const struct pbl_w1160 *dev, uint16_t *level) {
+static int prv_read_data(const struct pbl_als_w1160 *dev, uint16_t *level) {
   uint8_t hi;
   uint8_t lo;
   int ret;
@@ -146,7 +146,7 @@ static int prv_read_data(const struct pbl_w1160 *dev, uint16_t *level) {
 }
 
 // True once DATA_ALS is ready, or when the flag read fails
-static bool prv_data_ready(const struct pbl_w1160 *dev, int *ret) {
+static bool prv_data_ready(const struct pbl_als_w1160 *dev, int *ret) {
   uint8_t flag;
 
   *ret = prv_read_register(dev, W1160_FLAG1_REG, &flag);
@@ -155,7 +155,7 @@ static bool prv_data_ready(const struct pbl_w1160 *dev, int *ret) {
 }
 
 // Wait for FLG_ALS_DR, then read DATA_ALS. Sampling must be enabled.
-static int prv_read_data_polled(const struct pbl_w1160 *dev, uint16_t *level) {
+static int prv_read_data_polled(const struct pbl_als_w1160 *dev, uint16_t *level) {
   int read_ret;
   int ret;
 
@@ -174,14 +174,14 @@ static int prv_read_data_polled(const struct pbl_w1160 *dev, uint16_t *level) {
 }
 
 // Sampling has been on long enough for DATA_ALS to hold a real sample
-static bool prv_sampling_has_settled(const struct pbl_w1160 *dev) {
+static bool prv_sampling_has_settled(const struct pbl_als_w1160 *dev) {
   const uint64_t elapsed = pbl_uptime_ticks() - dev->state->sampling_started_ticks;
 
   return elapsed >= ((uint64_t)W1160_SETTLE_AFTER_ENABLE_MS * PBL_TICK_HZ / 1000U);
 }
 
-static int prv_read_cached(const struct pbl_w1160 *dev, uint32_t *level, bool polled) {
-  struct pbl_w1160_state *state = dev->state;
+static int prv_read_cached(const struct pbl_als_w1160 *dev, uint32_t *level, bool polled) {
+  struct pbl_als_w1160_state *state = dev->state;
   uint16_t val;
   int ret;
 
@@ -197,7 +197,7 @@ static int prv_read_cached(const struct pbl_w1160 *dev, uint32_t *level, bool po
   return 0;
 }
 
-static int prv_read_oneshot(const struct pbl_w1160 *dev, uint32_t *level) {
+static int prv_read_oneshot(const struct pbl_als_w1160 *dev, uint32_t *level) {
   int ret;
   int ret_dis;
 
@@ -216,7 +216,7 @@ static int prv_read_oneshot(const struct pbl_w1160 *dev, uint32_t *level) {
   return ret_dis;
 }
 
-static int prv_probe(const struct pbl_w1160 *dev) {
+static int prv_probe(const struct pbl_als_w1160 *dev) {
   uint8_t chip_id;
   int ret;
 
@@ -243,7 +243,7 @@ static int prv_probe(const struct pbl_w1160 *dev) {
 }
 
 static int prv_init(const struct pbl_als *als) {
-  const struct pbl_w1160 *dev = prv_get(als);
+  const struct pbl_als_w1160 *dev = prv_get(als);
   int ret;
 
   if (dev->supply != nullptr) {
@@ -267,8 +267,8 @@ static int prv_init(const struct pbl_als *als) {
 }
 
 static int prv_read(const struct pbl_als *als, uint32_t *level) {
-  const struct pbl_w1160 *dev = prv_get(als);
-  struct pbl_w1160_state *state = dev->state;
+  const struct pbl_als_w1160 *dev = prv_get(als);
+  struct pbl_als_w1160_state *state = dev->state;
 
   if (!state->active) {
     return prv_read_oneshot(dev, level);
@@ -291,8 +291,8 @@ static int prv_read(const struct pbl_als *als, uint32_t *level) {
 }
 
 static int prv_set_state(const struct pbl_als *als, bool active, bool sampling) {
-  const struct pbl_w1160 *dev = prv_get(als);
-  struct pbl_w1160_state *state = dev->state;
+  const struct pbl_als_w1160 *dev = prv_get(als);
+  struct pbl_als_w1160_state *state = dev->state;
   int ret;
 
   // A new window must not reuse a sample from an earlier one-shot
@@ -323,7 +323,7 @@ static int prv_set_state(const struct pbl_als *als, bool active, bool sampling) 
   return 0;
 }
 
-const struct pbl_als_ops pbl_w1160_ops = {
+const struct pbl_als_ops pbl_als_w1160_ops = {
   .init = prv_init,
   .read = prv_read,
   .set_state = prv_set_state,

@@ -58,7 +58,7 @@ extern const struct pbl_charger_ops pbl_charger_npm1300_ops;
  * @brief Define the charger of an nPM1300.
  *
  * @param sym Symbol of the charger.
- * @param _pmic PMIC, a struct pbl_npm1300.
+ * @param _pmic PMIC, a struct pbl_mfd_npm1300.
  * @param _irq Interrupt of the PMIC, from its GPIO1, a struct pbl_irq_spec.
  * @param _battery Battery, a struct pbl_battery.
  * @param _vterm_reduced_uv Charge termination voltage in the warm and cool regions, in uV.

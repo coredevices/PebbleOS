@@ -64,11 +64,11 @@ PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
  * one is a sleep to awake transition. */
 #define CST816_WAKE_SPACING_MS 2000
 
-static inline const struct pbl_cst816 *prv_from_touch(const struct pbl_touch *touch) {
-  return PBL_CONTAINER_OF(touch, const struct pbl_cst816, touch);
+static inline const struct pbl_touch_cst816 *prv_from_touch(const struct pbl_touch *touch) {
+  return PBL_CONTAINER_OF(touch, const struct pbl_touch_cst816, touch);
 }
 
-static int prv_read(const struct pbl_cst816 *cst, uint8_t reg, uint8_t *buf, uint32_t len) {
+static int prv_read(const struct pbl_touch_cst816 *cst, uint8_t reg, uint8_t *buf, uint32_t len) {
   int ret;
 
   ret = pbl_i2c_write(&cst->i2c, &reg, sizeof(reg));
@@ -79,13 +79,14 @@ static int prv_read(const struct pbl_cst816 *cst, uint8_t reg, uint8_t *buf, uin
   return pbl_i2c_read(&cst->i2c, buf, len);
 }
 
-static int prv_write(const struct pbl_cst816 *cst, uint8_t reg, uint8_t val) {
+static int prv_write(const struct pbl_touch_cst816 *cst, uint8_t reg, uint8_t val) {
   const uint8_t buf[] = {reg, val};
 
   return pbl_i2c_write(&cst->i2c, buf, sizeof(buf));
 }
 
-static int prv_boot_read(const struct pbl_cst816 *cst, uint16_t reg, uint8_t *buf, uint32_t len) {
+static int prv_boot_read(const struct pbl_touch_cst816 *cst, uint16_t reg, uint8_t *buf,
+                         uint32_t len) {
   uint8_t addr[2];
   int ret;
 
@@ -98,7 +99,7 @@ static int prv_boot_read(const struct pbl_cst816 *cst, uint16_t reg, uint8_t *bu
   return pbl_i2c_read(&cst->i2c_boot, buf, len);
 }
 
-static int prv_boot_write(const struct pbl_cst816 *cst, uint16_t reg, const uint8_t *data,
+static int prv_boot_write(const struct pbl_touch_cst816 *cst, uint16_t reg, const uint8_t *data,
                           uint32_t len) {
   uint8_t buf[sizeof(reg) + CST816_FW_PAGE_SIZE];
 
@@ -112,11 +113,11 @@ static int prv_boot_write(const struct pbl_cst816 *cst, uint16_t reg, const uint
   return pbl_i2c_write(&cst->i2c_boot, buf, sizeof(reg) + len);
 }
 
-static int prv_boot_write_byte(const struct pbl_cst816 *cst, uint16_t reg, uint8_t val) {
+static int prv_boot_write_byte(const struct pbl_touch_cst816 *cst, uint16_t reg, uint8_t val) {
   return prv_boot_write(cst, reg, &val, sizeof(val));
 }
 
-static int prv_hw_reset(const struct pbl_cst816 *cst, uint32_t release_delay_ms) {
+static int prv_hw_reset(const struct pbl_touch_cst816 *cst, uint32_t release_delay_ms) {
   int ret;
 
   ret = pbl_gpio_set(&cst->reset, true);
@@ -136,7 +137,7 @@ static int prv_hw_reset(const struct pbl_cst816 *cst, uint32_t release_delay_ms)
   return 0;
 }
 
-static int prv_enter_bootmode(const struct pbl_cst816 *cst) {
+static int prv_enter_bootmode(const struct pbl_touch_cst816 *cst) {
   uint8_t flag;
   int ret;
 
@@ -162,7 +163,7 @@ static int prv_enter_bootmode(const struct pbl_cst816 *cst) {
   return -ENODEV;
 }
 
-static int prv_read_checksum(const struct pbl_cst816 *cst, uint16_t *checksum) {
+static int prv_read_checksum(const struct pbl_touch_cst816 *cst, uint16_t *checksum) {
   uint8_t data[sizeof(*checksum)];
   int ret;
 
@@ -183,7 +184,7 @@ static int prv_read_checksum(const struct pbl_cst816 *cst, uint16_t *checksum) {
   return 0;
 }
 
-static int prv_wait_page_ready(const struct pbl_cst816 *cst) {
+static int prv_wait_page_ready(const struct pbl_touch_cst816 *cst) {
   uint8_t state;
   int ret;
 
@@ -200,7 +201,7 @@ static int prv_wait_page_ready(const struct pbl_cst816 *cst) {
   return -ETIMEDOUT;
 }
 
-static int prv_fw_update(const struct pbl_cst816 *cst) {
+static int prv_fw_update(const struct pbl_touch_cst816 *cst) {
   uint16_t start_addr = pbl_get_le16(&app_bin[0]);
   uint16_t length = pbl_get_le16(&app_bin[2]);
   const uint16_t checksum = pbl_get_le16(&app_bin[4]);
@@ -264,7 +265,7 @@ static int prv_fw_update(const struct pbl_cst816 *cst) {
   return prv_hw_reset(cst, CST816_POR_DELAY_TIME_MS);
 }
 
-static int prv_update_if_needed(const struct pbl_cst816 *cst) {
+static int prv_update_if_needed(const struct pbl_touch_cst816 *cst) {
   const uint8_t target_version = app_bin[sizeof(app_bin) + CST816_FW_VER_INFO_INDEX];
   uint8_t chip_id;
   uint8_t version;
@@ -292,7 +293,7 @@ static int prv_update_if_needed(const struct pbl_cst816 *cst) {
   return prv_fw_update(cst);
 }
 
-static void prv_count_irq(struct pbl_cst816_state *state) {
+static void prv_count_irq(struct pbl_touch_cst816_state *state) {
   const uint64_t now = pbl_uptime_ticks();
   const uint64_t wake_spacing = pbl_ms_to_ticks(CST816_WAKE_SPACING_MS);
   const uint64_t gap = now - state->last_irq_ticks;
@@ -309,8 +310,8 @@ static void prv_count_irq(struct pbl_cst816_state *state) {
   state->last_irq_ticks = now;
 }
 
-static int prv_wake(const struct pbl_cst816 *cst) {
-  struct pbl_cst816_state *state = cst->state;
+static int prv_wake(const struct pbl_touch_cst816 *cst) {
+  struct pbl_touch_cst816_state *state = cst->state;
   int ret;
 
   ret = prv_hw_reset(cst, CST816_POR_DELAY_TIME_MS);
@@ -324,8 +325,9 @@ static int prv_wake(const struct pbl_cst816 *cst) {
 }
 
 static void prv_work(struct pbl_work *work) {
-  struct pbl_cst816_state *state = PBL_CONTAINER_OF(work, struct pbl_cst816_state, work);
-  const struct pbl_cst816 *cst = state->cst;
+  struct pbl_touch_cst816_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_touch_cst816_state, work);
+  const struct pbl_touch_cst816 *cst = state->cst;
   uint8_t data[CST816_TOUCH_DATA_SIZE];
   uint16_t gesture_code = 0U;
   bool report_gesture = false;
@@ -413,14 +415,14 @@ static void prv_work(struct pbl_work *work) {
 }
 
 static void prv_irq_handler(void *arg) {
-  const struct pbl_cst816 *cst = arg;
-  struct pbl_cst816_state *state = cst->state;
+  const struct pbl_touch_cst816 *cst = arg;
+  struct pbl_touch_cst816_state *state = cst->state;
 
   pbl_work_submit_boosted(&pbl_sys_workq, &state->work);
 }
 
-static int prv_sleep(const struct pbl_cst816 *cst, bool awake) {
-  struct pbl_cst816_state *state = cst->state;
+static int prv_sleep(const struct pbl_touch_cst816 *cst, bool awake) {
+  struct pbl_touch_cst816_state *state = cst->state;
   int ret;
 
   state->enabled = false;
@@ -442,8 +444,8 @@ static int prv_sleep(const struct pbl_cst816 *cst, bool awake) {
 }
 
 static int prv_init(const struct pbl_touch *touch) {
-  const struct pbl_cst816 *cst = prv_from_touch(touch);
-  struct pbl_cst816_state *state = cst->state;
+  const struct pbl_touch_cst816 *cst = prv_from_touch(touch);
+  struct pbl_touch_cst816_state *state = cst->state;
 
   state->cst = cst;
   pbl_work_init(&state->work, prv_work);
@@ -488,8 +490,8 @@ static int prv_init(const struct pbl_touch *touch) {
 }
 
 static int prv_enable(const struct pbl_touch *touch) {
-  const struct pbl_cst816 *cst = prv_from_touch(touch);
-  struct pbl_cst816_state *state = cst->state;
+  const struct pbl_touch_cst816 *cst = prv_from_touch(touch);
+  struct pbl_touch_cst816_state *state = cst->state;
   int ret;
 
   ret = prv_wake(cst);
@@ -506,7 +508,7 @@ static int prv_disable(const struct pbl_touch *touch) {
   return prv_sleep(prv_from_touch(touch), false);
 }
 
-const struct pbl_touch_ops pbl_cst816_ops = {
+const struct pbl_touch_ops pbl_touch_cst816_ops = {
   .init = prv_init,
   .enable = prv_enable,
   .disable = prv_disable,

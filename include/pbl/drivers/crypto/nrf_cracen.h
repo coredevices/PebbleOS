@@ -18,7 +18,7 @@ struct pbl_crypto_nrf_cracen {
   /** Crypto engine, child of the CRACEN core. */
   struct pbl_crypto crypto;
   /** CRACEN core. */
-  const struct pbl_nrf_cracen *cracen;
+  const struct pbl_mfd_nrf_cracen *cracen;
 };
 
 /** @cond INTERNAL_HIDDEN */

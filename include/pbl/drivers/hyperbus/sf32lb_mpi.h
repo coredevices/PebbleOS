@@ -34,7 +34,7 @@ struct pbl_hyperbus_sf32lb_mpi {
   /** Controller. */
   struct pbl_hyperbus bus;
   /** Core of the MPI. */
-  const struct pbl_sf32lb_mpi *mpi;
+  const struct pbl_memc_sf32lb_mpi *mpi;
   /** Runtime data. */
   struct pbl_hyperbus_sf32lb_mpi_data *data;
 };
@@ -48,7 +48,7 @@ extern const struct pbl_hyperbus_ops pbl_hyperbus_sf32lb_mpi_ops;
  *
  * @param sym Symbol of the controller.
  * @param _name Name.
- * @param _mpi Core of the MPI, from PBL_SF32LB_MPI_DEFINE().
+ * @param _mpi Core of the MPI, from PBL_MEMC_SF32LB_MPI_DEFINE().
  */
 #define PBL_HYPERBUS_SF32LB_MPI_DEFINE(sym, _name, _mpi)                               \
   PBL_DEVICE_STATE_DEFINE(sym);                                                        \

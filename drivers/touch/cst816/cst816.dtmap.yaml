@@ -4,7 +4,7 @@
 compatible: hynitron,cst816s
 config: TOUCH_CST816
 class: touch
-define: PBL_CST816_DEFINE
+define: PBL_TOUCH_CST816_DEFINE
 args:
   - parent: i2c
   - reg: 0

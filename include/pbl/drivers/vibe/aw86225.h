@@ -22,7 +22,7 @@
  */
 
 /** @brief AW86225 driver state, owned by the driver. */
-struct pbl_aw86225_state {
+struct pbl_vibe_aw86225_state {
   /** Drive strength, 0 to @ref VIBE_STRENGTH_MAX. */
   uint8_t strength;
   /** Resonant frequency trim. */
@@ -36,11 +36,11 @@ struct pbl_aw86225_state {
 };
 
 /** @brief AW86225 haptic driver. */
-struct pbl_aw86225 {
+struct pbl_vibe_aw86225 {
   /** Vibration motor, child of the I2C bus. */
   struct pbl_vibe vibe;
   /** Driver state. */
-  struct pbl_aw86225_state *state;
+  struct pbl_vibe_aw86225_state *state;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
   /** Reset line, active while the chip is held in reset. */
@@ -59,11 +59,11 @@ struct pbl_aw86225 {
 
 /** @cond INTERNAL_HIDDEN */
 /** Output of a full-scale sample, in mV, given the output gain in percent. */
-#define PBL_AW86225_FULL_SCALE_MV(gain_percent) (4200U * (gain_percent) / 100U)
+#define PBL_VIBE_AW86225_FULL_SCALE_MV(gain_percent) (4200U * (gain_percent) / 100U)
 /** @endcond */
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_vibe_ops pbl_aw86225_ops;
+extern const struct pbl_vibe_ops pbl_vibe_aw86225_ops;
 /** @endcond */
 
 /**
@@ -80,18 +80,19 @@ extern const struct pbl_vibe_ops pbl_aw86225_ops;
  *        100; 100 applies no correction.
  * @param _supply Supply, or NULL.
  */
-#define PBL_AW86225_DEFINE(sym, _bus, _addr, _reset, _f0_hz, _f0_tolerance_hz, _rated_uv,        \
-                           _gain_percent, _supply)                                               \
-  static_assert((_gain_percent) >= 50 && (_gain_percent) <= 100, "output gain of 50 to 100%");   \
-  static_assert((_rated_uv) / 1000U * 1414U / 1000U <= PBL_AW86225_FULL_SCALE_MV(_gain_percent), \
-                "rated voltage exceeds the full-scale output");                                  \
-  PBL_VIBE_STATE_DEFINE(sym);                                                                    \
-  static struct pbl_aw86225_state sym##_aw86225_state = {.strength = VIBE_STRENGTH_MAX};         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_aw86225, struct pbl_vibe, vibe) {                          \
-    .vibe = PBL_VIBE_INIT(sym, "aw86225", &(_bus)->dev, &pbl_aw86225_ops, VIBE_STRENGTH_OFF),    \
-    .state = &sym##_aw86225_state, .i2c = PBL_I2C_DEV(_bus, _addr), .reset = _reset,             \
-    .f0_hz = (_f0_hz), .f0_tolerance_hz = (_f0_tolerance_hz), .rated_mv = (_rated_uv) / 1000U,   \
-    .gain_percent = (_gain_percent), .supply = (_supply),                                        \
+#define PBL_VIBE_AW86225_DEFINE(sym, _bus, _addr, _reset, _f0_hz, _f0_tolerance_hz, _rated_uv,     \
+                                _gain_percent, _supply)                                            \
+  static_assert((_gain_percent) >= 50 && (_gain_percent) <= 100, "output gain of 50 to 100%");     \
+  static_assert(                                                                                   \
+      (_rated_uv) / 1000U * 1414U / 1000U <= PBL_VIBE_AW86225_FULL_SCALE_MV(_gain_percent),        \
+      "rated voltage exceeds the full-scale output");                                              \
+  PBL_VIBE_STATE_DEFINE(sym);                                                                      \
+  static struct pbl_vibe_aw86225_state sym##_aw86225_state = {.strength = VIBE_STRENGTH_MAX};      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_vibe_aw86225, struct pbl_vibe, vibe) {                       \
+    .vibe = PBL_VIBE_INIT(sym, "aw86225", &(_bus)->dev, &pbl_vibe_aw86225_ops, VIBE_STRENGTH_OFF), \
+    .state = &sym##_aw86225_state, .i2c = PBL_I2C_DEV(_bus, _addr), .reset = _reset,               \
+    .f0_hz = (_f0_hz), .f0_tolerance_hz = (_f0_tolerance_hz), .rated_mv = (_rated_uv) / 1000U,     \
+    .gain_percent = (_gain_percent), .supply = (_supply),                                          \
   }
 
 /** @} */

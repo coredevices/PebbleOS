@@ -47,11 +47,11 @@ static uint32_t s_config;
 static struct nrf54l_cracen_dma_desc s_in[3];
 static struct nrf54l_cracen_dma_desc s_out;
 
-static inline uint32_t prv_getreg(const struct pbl_nrf_cracen *cracen, uint32_t offset) {
+static inline uint32_t prv_getreg(const struct pbl_mfd_nrf_cracen *cracen, uint32_t offset) {
   return pbl_readl(cracen->core + offset);
 }
 
-static inline void prv_putreg(const struct pbl_nrf_cracen *cracen, uint32_t offset,
+static inline void prv_putreg(const struct pbl_mfd_nrf_cracen *cracen, uint32_t offset,
                               uint32_t value) {
   pbl_writel(value, cracen->core + offset);
 }
@@ -64,10 +64,10 @@ static void prv_desc(struct nrf54l_cracen_dma_desc *desc, const void *addr, size
   desc->tag = tag;
 }
 
-static int prv_run(const struct pbl_nrf_cracen *cracen) {
+static int prv_run(const struct pbl_mfd_nrf_cracen *cracen) {
   int ret;
 
-  pbl_nrf_cracen_enable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_mfd_nrf_cracen_enable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
   prv_putreg(cracen, NRF54L_CRACEN_DMA_INTSTATCLR_OFFSET, UINT32_MAX);
   prv_putreg(cracen, NRF54L_CRACEN_DMA_FETCHADDRLSB_OFFSET, (uint32_t)(uintptr_t)s_in);
@@ -92,12 +92,12 @@ static int prv_run(const struct pbl_nrf_cracen *cracen) {
       (prv_getreg(cracen, NRF54L_CRACEN_DMA_STATUS_OFFSET) & CRACEN_DMA_STATUS_SOFTRSTBUSY) == 0U,
       0, TIMEOUT_US);
 
-  pbl_nrf_cracen_disable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
+  pbl_mfd_nrf_cracen_disable(cracen, CRACEN_ENABLE_CRYPTOMASTER);
 
   return ret;
 }
 
-static int prv_sha256_burst(const struct pbl_nrf_cracen *cracen, uint32_t state[8],
+static int prv_sha256_burst(const struct pbl_mfd_nrf_cracen *cracen, uint32_t state[8],
                             const uint8_t *data, size_t nblocks) {
   const size_t len = nblocks * SHA256_BLOCK_SIZE;
   int ret;
@@ -129,7 +129,7 @@ static int prv_sha256_burst(const struct pbl_nrf_cracen *cracen, uint32_t state[
   return 0;
 }
 
-static size_t prv_sha256(const struct pbl_nrf_cracen *cracen, uint32_t state[8],
+static size_t prv_sha256(const struct pbl_mfd_nrf_cracen *cracen, uint32_t state[8],
                          const uint8_t *data, size_t nblocks) {
   size_t done = 0;
 
@@ -152,8 +152,9 @@ static size_t prv_sha256(const struct pbl_nrf_cracen *cracen, uint32_t state[8],
   return done;
 }
 
-static int prv_aes_burst(const struct pbl_nrf_cracen *cracen, uint32_t config, const uint8_t *key,
-                         size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
+static int prv_aes_burst(const struct pbl_mfd_nrf_cracen *cracen, uint32_t config,
+                         const uint8_t *key, size_t key_len, uint8_t *out, const uint8_t *in,
+                         size_t nblocks) {
   const size_t len = nblocks * AES_BLOCK_SIZE;
   int ret;
 
@@ -178,7 +179,7 @@ static int prv_aes_burst(const struct pbl_nrf_cracen *cracen, uint32_t config, c
   return ret;
 }
 
-static size_t prv_aes(const struct pbl_nrf_cracen *cracen, bool encrypt, const uint8_t *key,
+static size_t prv_aes(const struct pbl_mfd_nrf_cracen *cracen, bool encrypt, const uint8_t *key,
                       size_t key_len, uint8_t *out, const uint8_t *in, size_t nblocks) {
   const uint32_t config = CRACEN_AES_CONFIG_MODE_ECB | (encrypt ? 0U : CRACEN_AES_CONFIG_DECRYPT);
   size_t done = 0;

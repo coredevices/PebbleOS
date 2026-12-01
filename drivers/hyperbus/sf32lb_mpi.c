@@ -109,7 +109,7 @@ static uint16_t prv_swap(uint16_t val) {
   return (uint16_t)((val << 8) | (val >> 8));
 }
 
-static int prv_clk_rate(const struct pbl_sf32lb_mpi *mpi, uint32_t *rate_hz) {
+static int prv_clk_rate(const struct pbl_memc_sf32lb_mpi *mpi, uint32_t *rate_hz) {
   uint64_t rate_mhz;
   int ret;
 
@@ -123,11 +123,11 @@ static int prv_clk_rate(const struct pbl_sf32lb_mpi *mpi, uint32_t *rate_hz) {
 }
 
 static int prv_enable(const struct pbl_hyperbus *bus) {
-  const struct pbl_sf32lb_mpi *mpi = prv_hb(bus)->mpi;
+  const struct pbl_memc_sf32lb_mpi *mpi = prv_hb(bus)->mpi;
   const uintptr_t base = mpi->base;
   int ret;
 
-  ret = pbl_sf32lb_mpi_prepare(mpi);
+  ret = pbl_memc_sf32lb_mpi_prepare(mpi);
   if (ret != 0) {
     return ret;
   }
@@ -245,7 +245,7 @@ static uint32_t prv_cycles(uint32_t ns, uint32_t rate_hz) {
 static int prv_configure(const struct pbl_hyperbus *bus, const struct pbl_hyperbus_config *cfg,
                          uintptr_t *mem_base) {
   const struct pbl_hyperbus_sf32lb_mpi *hb = prv_hb(bus);
-  const struct pbl_sf32lb_mpi *mpi = hb->mpi;
+  const struct pbl_memc_sf32lb_mpi *mpi = hb->mpi;
   const uintptr_t base = mpi->base;
   uint32_t rate_hz;
   uint32_t cs_low_max;

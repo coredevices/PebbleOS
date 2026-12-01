@@ -4,7 +4,7 @@
 compatible: avago,adbs-a320
 config: INPUT_ADBS_A320
 class: input
-define: PBL_ADBS_A320_DEFINE
+define: PBL_INPUT_ADBS_A320_DEFINE
 args:
   - parent: i2c
   - reg: 0

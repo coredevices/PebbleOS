@@ -6,8 +6,8 @@ compatible:
   - nordic,nrf54lm20a-cracen
 config: MFD_NRF_CRACEN
 class: nrf_cracen
-symbol: pbl_nrf_cracen
-define: PBL_NRF_CRACEN_DEFINE
+symbol: pbl_mfd_nrf_cracen
+define: PBL_MFD_NRF_CRACEN_DEFINE
 args:
   - name: true
   - reg: wrapper

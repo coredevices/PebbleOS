@@ -28,11 +28,11 @@ PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
 // TD_STATUS, then XH, XL, YH and YL of the first contact
 #define FT6236_DATA_SIZE 5U
 
-static inline const struct pbl_ft6236 *prv_from_touch(const struct pbl_touch *touch) {
-  return PBL_CONTAINER_OF(touch, const struct pbl_ft6236, touch);
+static inline const struct pbl_touch_ft6236 *prv_from_touch(const struct pbl_touch *touch) {
+  return PBL_CONTAINER_OF(touch, const struct pbl_touch_ft6236, touch);
 }
 
-static int prv_read(const struct pbl_ft6236 *ft, uint8_t reg, uint8_t *buf, uint32_t len) {
+static int prv_read(const struct pbl_touch_ft6236 *ft, uint8_t reg, uint8_t *buf, uint32_t len) {
   int ret;
 
   ret = pbl_i2c_write(&ft->i2c, &reg, sizeof(reg));
@@ -43,14 +43,14 @@ static int prv_read(const struct pbl_ft6236 *ft, uint8_t reg, uint8_t *buf, uint
   return pbl_i2c_read(&ft->i2c, buf, len);
 }
 
-static int prv_write(const struct pbl_ft6236 *ft, uint8_t reg, uint8_t val) {
+static int prv_write(const struct pbl_touch_ft6236 *ft, uint8_t reg, uint8_t val) {
   const uint8_t buf[] = {reg, val};
 
   return pbl_i2c_write(&ft->i2c, buf, sizeof(buf));
 }
 
 // Without a reset line of its own, the chip is reset with the board, and was given time then
-static int prv_hw_reset(const struct pbl_ft6236 *ft) {
+static int prv_hw_reset(const struct pbl_touch_ft6236 *ft) {
   int ret;
 
   if (!pbl_gpio_is_connected(&ft->reset)) {
@@ -74,7 +74,7 @@ static int prv_hw_reset(const struct pbl_ft6236 *ft) {
   return 0;
 }
 
-static int prv_wake(const struct pbl_ft6236 *ft) {
+static int prv_wake(const struct pbl_touch_ft6236 *ft) {
   int ret;
 
   ret = prv_hw_reset(ft);
@@ -91,8 +91,9 @@ static int prv_wake(const struct pbl_ft6236 *ft) {
 }
 
 static void prv_work(struct pbl_work *work) {
-  struct pbl_ft6236_state *state = PBL_CONTAINER_OF(work, struct pbl_ft6236_state, work);
-  const struct pbl_ft6236 *ft = state->ft;
+  struct pbl_touch_ft6236_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_touch_ft6236_state, work);
+  const struct pbl_touch_ft6236 *ft = state->ft;
   uint8_t data[FT6236_DATA_SIZE];
   uint16_t x;
   uint16_t y;
@@ -129,12 +130,12 @@ static void prv_work(struct pbl_work *work) {
 }
 
 static void prv_irq_handler(void *arg) {
-  const struct pbl_ft6236 *ft = arg;
+  const struct pbl_touch_ft6236 *ft = arg;
 
   pbl_work_submit_boosted(&pbl_sys_workq, &ft->state->work);
 }
 
-static int prv_sleep(const struct pbl_ft6236 *ft) {
+static int prv_sleep(const struct pbl_touch_ft6236 *ft) {
   int ret;
 
   ft->state->enabled = false;
@@ -153,8 +154,8 @@ static int prv_sleep(const struct pbl_ft6236 *ft) {
 }
 
 static int prv_init(const struct pbl_touch *touch) {
-  const struct pbl_ft6236 *ft = prv_from_touch(touch);
-  struct pbl_ft6236_state *state = ft->state;
+  const struct pbl_touch_ft6236 *ft = prv_from_touch(touch);
+  struct pbl_touch_ft6236_state *state = ft->state;
   uint8_t id[4];
   int ret;
 
@@ -206,7 +207,7 @@ static int prv_init(const struct pbl_touch *touch) {
 }
 
 static int prv_enable(const struct pbl_touch *touch) {
-  const struct pbl_ft6236 *ft = prv_from_touch(touch);
+  const struct pbl_touch_ft6236 *ft = prv_from_touch(touch);
   int ret;
 
   ret = prv_wake(ft);
@@ -223,7 +224,7 @@ static int prv_disable(const struct pbl_touch *touch) {
   return prv_sleep(prv_from_touch(touch));
 }
 
-const struct pbl_touch_ops pbl_ft6236_ops = {
+const struct pbl_touch_ops pbl_touch_ft6236_ops = {
   .init = prv_init,
   .enable = prv_enable,
   .disable = prv_disable,
