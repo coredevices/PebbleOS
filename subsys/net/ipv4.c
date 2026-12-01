@@ -124,32 +124,19 @@ uint16_t pbl_net__ipv4_cksum(const struct pbl_net_ipv4_addr *src,
   return pbl_net__cksum_finish(sum);
 }
 
-int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
-                         const struct pbl_net_ipv4_addr *dst) {
-  const struct pbl_net_ipv4_addr *next_hop = dst;
+// Pushes the header of a packet from @p src to @p dst
+static int prv_header(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                      const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst) {
   size_t total_len = (size_t)b->len + PBL_NET__IPV4_HDR_LEN;
   uint32_t id;
   uint8_t *h;
 
-  if (!nif->ipv4_set || total_len > nif->mtu || pbl_net__random_u32(&id) != 0) {
-    nif->stats.tx_dropped++;
-    pbl_net__buf_free(b);
-    return !nif->ipv4_set ? -EADDRNOTAVAIL : -EMSGSIZE;
-  }
-
-  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
-    if (nif->ipv4_gw.b[0] == 0U) {
-      nif->stats.tx_dropped++;
-      pbl_net__buf_free(b);
-      return -ENETUNREACH;
-    }
-    next_hop = &nif->ipv4_gw;
+  if (total_len > nif->mtu || pbl_net__random_u32(&id) != 0) {
+    return -EMSGSIZE;
   }
 
   h = pbl_net__buf_push(b, PBL_NET__IPV4_HDR_LEN);
   if (h == nullptr) {
-    nif->stats.tx_dropped++;
-    pbl_net__buf_free(b);
     return -EMSGSIZE;
   }
 
@@ -162,11 +149,57 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   h[8] = IPV4_TTL;
   h[9] = proto;
   pbl_put_be16(0U, &h[10]);
-  memcpy(&h[12], nif->ipv4_addr.b, 4U);
+  memcpy(&h[12], src->b, 4U);
   memcpy(&h[16], dst->b, 4U);
   if ((b->flags & PBL_NET__BUF_TX_CSUM) == 0U) {
     pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, h, PBL_NET__IPV4_HDR_LEN)), &h[10]);
   }
 
+  return 0;
+}
+
+int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                         const struct pbl_net_ipv4_addr *dst) {
+  const struct pbl_net_ipv4_addr *next_hop = dst;
+  int ret;
+
+  if (!nif->ipv4_set) {
+    nif->stats.tx_dropped++;
+    pbl_net__buf_free(b);
+    return -EADDRNOTAVAIL;
+  }
+
+  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
+    if (nif->ipv4_gw.b[0] == 0U) {
+      nif->stats.tx_dropped++;
+      pbl_net__buf_free(b);
+      return -ENETUNREACH;
+    }
+    next_hop = &nif->ipv4_gw;
+  }
+
+  ret = prv_header(nif, b, proto, &nif->ipv4_addr, dst);
+  if (ret != 0) {
+    nif->stats.tx_dropped++;
+    pbl_net__buf_free(b);
+    return ret;
+  }
+
   return pbl_net__arp_output(nif, b, next_hop);
+}
+
+int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                                      uint8_t proto) {
+  static const uint8_t broadcast[PBL_NET__MAC_LEN] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  int ret;
+
+  ret = prv_header(nif, b, proto, &(struct pbl_net_ipv4_addr){0},
+                   &(struct pbl_net_ipv4_addr){{0xFF, 0xFF, 0xFF, 0xFF}});
+  if (ret != 0) {
+    nif->stats.tx_dropped++;
+    pbl_net__buf_free(b);
+    return ret;
+  }
+
+  return pbl_net__eth_output(nif, b, broadcast, PBL_NET__ETHERTYPE_IPV4);
 }

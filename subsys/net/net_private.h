@@ -75,6 +75,21 @@ struct pbl_net__ipv6_ifaddr {
   uint64_t valid_until_ms;
 };
 
+enum pbl_net__dns_source {
+  PBL_NET__DNS_NONE,
+  PBL_NET__DNS_STATIC,
+  PBL_NET__DNS_DHCP,
+  PBL_NET__DNS_RDNSS,
+};
+
+// A DNS server, where it came from, until when
+struct pbl_net__dns_server {
+  struct pbl_net_sockaddr addr;
+  uint8_t source;
+  // UINT64_MAX for ever
+  uint64_t until_ms;
+};
+
 struct pbl_net__if {
   const struct pbl_net__if_ops *ops;
   void *ctx;
@@ -93,6 +108,8 @@ struct pbl_net__if {
   struct pbl_net__ipv6_ifaddr ipv6_addrs[CONFIG_NET_IPV6_ADDRS];
   uint8_t ipv6_hop_limit;
   uint16_t ipv6_mtu;
+  // Static ones first, then from DHCP, then from router advertisements
+  struct pbl_net__dns_server dns[CONFIG_NET_DNS_SERVERS];
   struct pbl_net__stats stats;
 };
 
@@ -165,6 +182,9 @@ struct pbl_net__ipv4_info {
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *dst);
+// Sends @p b from no address to all hosts on the link, as DHCP does before it has one.
+int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                                      uint8_t proto);
 bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
                                 const struct pbl_net_ipv4_addr *addr);
 // The checksum of an upper layer packet, with the pseudo-header.
@@ -449,3 +469,38 @@ int pbl_net__tcp_shutdown(struct pbl_net__if *nif, int conn);
 // Gives the connection up: it finishes on its own, or is reset with data left unread.
 void pbl_net__tcp_close(struct pbl_net__if *nif, int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
+
+// DHCPv4 client
+void pbl_net__dhcp_reset(void);
+// Starts the client from the beginning, or stops it, giving the address up.
+void pbl_net__dhcp_start(struct pbl_net__if *nif);
+void pbl_net__dhcp_stop(struct pbl_net__if *nif);
+bool pbl_net__dhcp_running(void);
+// The link came up: the client starts over, as the link may be another one.
+void pbl_net__dhcp_link_up(struct pbl_net__if *nif);
+// A message from a server: the UDP payload of a datagram from port 67 to 68.
+void pbl_net__dhcp_input(struct pbl_net__if *nif, const uint8_t *data, size_t len);
+// An ARP packet from another host, for the conflict check of an offered address.
+void pbl_net__dhcp_arp(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *spa,
+                       const struct pbl_net_ipv4_addr *tpa, bool request);
+void pbl_net__dhcp_tick(struct pbl_net__if *nif);
+
+// DNS
+#define PBL_NET__DNS_NAME_MAX  255U
+#define PBL_NET__DNS_TYPE_A    1U
+#define PBL_NET__DNS_TYPE_AAAA 28U
+
+void pbl_net__dns_reset(void);
+// Replaces the servers of @p source with @p n of @p addrs, for @p lifetime_s seconds or
+// UINT32_MAX for ever; none removes them.
+void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
+                              const struct pbl_net_sockaddr *addrs, size_t n, uint32_t lifetime_s);
+// @p name as a DNS name on the wire, lowercase: its length, or -EINVAL for a name that cannot be.
+int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX]);
+// Takes the response @p msg to query @p id for @p qname of @p qtype: the number of addresses
+// written to @p addrs, their TTL in @p ttl_s, -ENOENT for no such name or no address of the
+// type, -EAGAIN for a server failure, or -EBADMSG for a message that is malformed or not the
+// answer to the query.
+int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_t *qname,
+                       size_t qname_len, uint16_t qtype, struct pbl_net_sockaddr *addrs, size_t max,
+                       uint32_t *ttl_s);

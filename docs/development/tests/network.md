@@ -27,8 +27,11 @@ Each test creates the `tap0` interface, with `192.0.2.1/24` on the host side,
 and starts the stack on it with the `-e` option of the native build (see
 {doc}`../emulation/native_simulator`). The test application takes
 `192.0.2.2/24`, runs UDP and TCP echo services on port 7 over both families,
-connects back over TCP to the port a datagram `connect PORT` names, and prints
-its IPv6 addresses whenever they change, which the tests wait on. The stack's MAC address is derived from the interface name.
+connects back over TCP to the port a datagram `connect PORT` names, takes its
+IPv4 configuration from DHCP on a datagram `dhcp`, resolves the name of a
+datagram `resolve NAME 4|6`, and prints its IPv4 configuration and IPv6
+addresses whenever they change, which the tests wait on. `dnsmasq` serves DHCP
+and DNS for the tests of those. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
 need a router run `radvd` on it, advertising `2001:db8:1::/64`.
@@ -61,5 +64,8 @@ them instead:
 ```shell
 tests/fuzz/net/run.sh build/fuzz-net/artifacts/crash-…
 ```
+
+`tests/fuzz/net/run.sh dns` fuzzes the DNS response parser instead, on its
+own, faster than through the receive path.
 
 CI fuzzes for five minutes on every change to the stack.

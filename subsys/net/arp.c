@@ -164,6 +164,11 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(spa.b, spa_b, sizeof(spa.b));
   memcpy(tpa.b, tpa_b, sizeof(tpa.b));
 
+  // Others than us using or probing an address DHCP offered
+  if (memcmp(sha, nif->mac, PBL_NET__MAC_LEN) != 0) {
+    pbl_net__dhcp_arp(nif, &spa, &tpa, op == ARP_OP_REQUEST);
+  }
+
   if (pbl_net__ipv4ll_arp_input(nif, op == ARP_OP_REQUEST, sha, &spa, &tpa)) {
     goto drop;
   }

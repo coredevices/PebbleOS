@@ -14,6 +14,9 @@
 // UDP (RFC 768) and the sockets on it. A datagram is taken only whole, its length that of the IP
 // payload and its checksum right; IPv6 ones must have one (RFC 8200).
 
+#define PORT_DHCP_SERVER 67U
+#define PORT_DHCP_CLIENT 68U
+
 #define PORT_DYNAMIC_FIRST 49152U
 #define PORT_DYNAMIC_COUNT 16384U
 
@@ -290,6 +293,13 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
   data = prv_parse(b, &src, &dst, &len);
   if (data == nullptr) {
     nif->stats.rx_dropped++;
+    pbl_net__buf_free(b);
+    return;
+  }
+
+  // Replies of DHCP servers, which come before we have an address
+  if (dst.port == PORT_DHCP_CLIENT && src.port == PORT_DHCP_SERVER && pbl_net__dhcp_running()) {
+    pbl_net__dhcp_input(nif, data, len);
     pbl_net__buf_free(b);
     return;
   }

@@ -9,7 +9,7 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      clang libclang-rt-dev cmake ninja-build pkg-config libsdl2-dev device-tree-compiler git \
+      clang libclang-rt-dev llvm cmake ninja-build pkg-config libsdl2-dev device-tree-compiler git \
       python3 python3-venv \
       iproute2 iputils-ping ndisc6 tcpdump radvd dnsmasq netcat-openbsd iperf3 \
     && rm -rf /var/lib/apt/lists/*
