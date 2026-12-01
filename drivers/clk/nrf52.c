@@ -123,4 +123,4 @@ const struct pbl_clk_controller_ops pbl_clk_nrf52_ops = {
   .get_parent = prv_get_parent,
 };
 
-#include PBL_DT_INSTANCES(nordic_nrf52832_clock)
+#include PBL_DT_INSTANCES(nordic_nrf52832_clock_clk)

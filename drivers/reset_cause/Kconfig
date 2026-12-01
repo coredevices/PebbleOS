@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig RESET_CAUSE
+    bool "Reset cause"
+    help
+      Reset cause class (pbl/drivers/reset_cause.h) and its drivers.
+
+if RESET_CAUSE
+
+rsource "Kconfig.nrf52_power"
+rsource "Kconfig.sf32lb_pmuc"
+rsource "Kconfig.stm32h7_rcc"
+rsource "Kconfig.qemu"
+
+endif # RESET_CAUSE

@@ -5,3 +5,4 @@ console_uart: uart8
 status_led: led_orange
 system_clocksource: lptimer2_timer
 system_clockevent: lptimer2_timer
+reset_cause: rcc
