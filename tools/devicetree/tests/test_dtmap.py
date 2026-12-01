@@ -460,6 +460,53 @@ def test_one_node_several_class_objects(tmp_path):
     assert "extern const struct intc dt_gpio3_intc;" in gen.header()
 
 
+def test_reference_as_what_its_provider_gives(tmp_path):
+    port = {**GPIO_PORT, "provides": {"psel": "PSEL({prop:acme,port}, {0})"}}
+    data = {
+        **SPECS["acme,bus"],
+        "args": [
+            {"gpio": "scl"},
+            {"gpio": "scl", "as": "psel"},
+            {"gpio": "sda", "as": "psel", "default": "NC"},
+        ],
+    }
+    dts = DTS.replace(
+        "    bus: bus@2000 {",
+        GPIO_NODE.replace(
+            "#gpio-cells = <2>;", "#gpio-cells = <2>;\n        acme,port = <2>;"
+        )
+        + "    bus: bus@2000 {",
+    ).replace("clock-frequency = <400>;", "scl-gpios = <&gpio3 25 16>;")
+    gen = generate(
+        tmp_path,
+        specs={
+            "acme,gpio": spec("acme,gpio", port),
+            "acme,bus": spec("acme,bus", data),
+        },
+        dts=dts,
+    )
+    assert "BUS_DT_DEFINE(dt_bus, PIN(&dt_gpio3, 25, 16), PSEL(2, 25), NC);" in body(
+        gen
+    )
+
+
+def test_provider_property_must_exist(tmp_path):
+    port = {**GPIO_PORT, "provides": {"psel": "PSEL({prop:acme,port}, {0})"}}
+    data = {**SPECS["acme,bus"], "args": [{"gpio": "scl", "as": "psel"}]}
+    dts = DTS.replace("    bus: bus@2000 {", GPIO_NODE + "    bus: bus@2000 {").replace(
+        "clock-frequency = <400>;", "scl-gpios = <&gpio3 25 16>;"
+    )
+    with pytest.raises(DtError, match="has no 'acme,port'"):
+        generate(
+            tmp_path,
+            specs={
+                "acme,gpio": spec("acme,gpio", port),
+                "acme,bus": spec("acme,bus", data),
+            },
+            dts=dts,
+        )
+
+
 @pytest.mark.parametrize(
     "symbol",
     [{"gpio": "{sym}"}, {"gpio": "{sym}", "intc": "fixed"}],

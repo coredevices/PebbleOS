@@ -492,8 +492,9 @@ absent:
 ```
 
 A `provides` template turns a reference from another node into C: `{sym}` is
-the symbol of the referenced device, and `{0}`, `{1}`, ... the cells of the
-specifier. Instance files include only class headers, so drivers do not need
+the symbol of the referenced device, `{0}`, `{1}`, ... the cells of the
+specifier, and `{prop:<property>}` a one-cell property of the referenced node,
+as the number of a port its pins are selected by. Instance files include only class headers, so drivers do not need
 to know each other. `absent` gives, for a kind the class provides or for the
 class itself, the C of no reference: what an `optional` argument a node lacks
 stands for, and an entry with a 0 phandle in a list, as a chip select without
@@ -592,7 +593,7 @@ An argument takes its value from one place:
 | `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack, as is an `optional` clock whose controller is `reserved`, controlled by another image |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
-| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name |
+| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name; with `as`, what else the port provides for the pin, as the value a peripheral selects it by |
 | `supply: <name>` | The regulator of `<name>-supply` |
 | `nvmem-cell: <name>` | A cell of `nvmem-cells`, by index or by name; `true` for a cell of the node's own, reached with `child`, as the unique ID in an eFuse |
 | `pinctrl: <state>` | A pin control state, by name |

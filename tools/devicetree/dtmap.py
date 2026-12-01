@@ -944,6 +944,13 @@ class Generator:
 
         def field(match):
             key = match.group(1)
+            if key.startswith("prop:"):
+                prop = key[len("prop:") :]
+                if not node.has(prop):
+                    raise consumer.error(
+                        f"'{kind}' from {node.path}, which has no '{prop}'"
+                    )
+                return str(node.u32(prop))
             if key == "sym":
                 if symbol is None:
                     raise consumer.error(
@@ -955,7 +962,7 @@ class Generator:
                 raise consumer.error(f"'{kind}' from {node.path} lacks cell {key}")
             return str(cells[int(key)])
 
-        return re.sub(r"\{(sym|\d+)\}", field, template)
+        return re.sub(r"\{(sym|\d+|prop:[^}]+)\}", field, template)
 
     def _phandles(self, dev, prop, cells_prop, empty=False):
         """The entries of a phandle list. With empty, a 0 phandle is an entry left empty."""
@@ -1560,20 +1567,21 @@ class Generator:
                 return None
             # A 0 phandle is a line left unconnected, as a chip select without a GPIO
             entries = self._phandles(src, prop, "#gpio-cells", empty=True)
+            provided = arg.get("as", "gpio")
             if arg.get("all"):
                 return ", ".join(
-                    self._unconnected(src, prop)
+                    self._unconnected(src, prop, provided)
                     if entry is None
-                    else self._provided(src, entry[0], "gpio", entry[1])
+                    else self._provided(src, entry[0], provided, entry[1])
                     for entry in entries
                 )
             index = arg.get("index", 0)
             if index >= len(entries):
                 raise src.error(f"no entry {index} in '{prop}'")
             if entries[index] is None:
-                return self._unconnected(src, prop)
+                return self._unconnected(src, prop, provided)
             target, cells = entries[index]
-            return self._provided(src, target, "gpio", cells)
+            return self._provided(src, target, provided, cells)
         if kind == "pinctrl":
             if not node.has("pinctrl-names"):
                 return None
@@ -1583,12 +1591,12 @@ class Generator:
             return self._pinctrl(src, key)
         raise AssertionError(kind)
 
-    def _unconnected(self, src, prop):
-        if "gpio" not in self.absent:
+    def _unconnected(self, src, prop, kind):
+        if kind not in self.absent:
             raise src.error(
-                f"a 0 phandle in '{prop}', but no class has an absent 'gpio'"
+                f"a 0 phandle in '{prop}', but no class has an absent '{kind}'"
             )
-        return self.absent["gpio"]
+        return self.absent[kind]
 
     @staticmethod
     def _may_lack(arg):
