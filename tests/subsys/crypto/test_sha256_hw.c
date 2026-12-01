@@ -60,7 +60,10 @@ static void prv_ref_block(uint32_t h[8], const uint8_t *p) {
   h[7] += hh;
 }
 
-size_t pbl_crypto_hw_sha256_blocks(uint32_t state[8], const void *data, size_t nblocks) {
+const struct pbl_crypto *const CRYPTO = nullptr;
+
+size_t pbl_crypto_sha256_blocks(const struct pbl_crypto *crypto, uint32_t state[8],
+                                const void *data, size_t nblocks) {
   s_hw_calls++;
   if (!s_hw_available) {
     return 0;

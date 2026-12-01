@@ -42,7 +42,7 @@ static bool prv_hw_usable(void) {
 static void prv_blocks(uint32_t state[8], const uint8_t *data, size_t nblocks) {
 #if defined(CONFIG_CRYPTO_SHA256_HW_ACCEL)
   if ((nblocks * PBL_SHA256_BLOCK_SIZE >= CONFIG_CRYPTO_SHA256_HW_MIN_LEN) && prv_hw_usable()) {
-    const size_t done = pbl_crypto_hw_sha256_blocks(state, data, nblocks);
+    const size_t done = pbl_crypto_sha256_blocks(CRYPTO, state, data, nblocks);
     data += done * PBL_SHA256_BLOCK_SIZE;
     nblocks -= done;
   }

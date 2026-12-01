@@ -13,8 +13,8 @@ if CRYPTO
 config CRYPTO_SHA256_HW_ACCEL
     bool
     help
-      Selected by drivers implementing pbl_crypto_hw_sha256_blocks()
-      from pbl/drivers/crypto.h.
+      Selected by the drivers of crypto engines (pbl/drivers/crypto.h)
+      implementing SHA-256.
 
 config CRYPTO_SHA256_HW_MIN_LEN
     int "Minimum length to hash in hardware"
@@ -27,8 +27,8 @@ config CRYPTO_SHA256_HW_MIN_LEN
 config CRYPTO_AES_HW_ACCEL
     bool
     help
-      Selected by drivers implementing pbl_crypto_hw_aes_ecb_encrypt()
-      and pbl_crypto_hw_aes_ecb_decrypt() from pbl/drivers/crypto.h.
+      Selected by the drivers of crypto engines (pbl/drivers/crypto.h)
+      implementing AES.
 
 config CRYPTO_AES_HW_MIN_LEN
     int "Minimum length to encrypt or decrypt in hardware"
