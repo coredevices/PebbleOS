@@ -8,9 +8,14 @@ define: PBL_GPIO_NRF5_DEFINE
 symbol:
   gpio: "{sym}"
   intc: "{sym}_intc"
+header: pbl/drivers/gpio/nrf5.h
+provides:
+  # Cells are <pin flags>: the pin select value peripherals route the pin by
+  psel: "PBL_GPIO_NRF5_PSEL({prop:nordic,port}, {0})"
 args:
   - name: true
   - reg: 0
+  - prop: nordic,port
   - phandle: nordic,gpiote
     as: nrf5_gpiote
   - prop: ngpios

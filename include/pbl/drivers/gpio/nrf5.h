@@ -26,7 +26,7 @@ struct pbl_gpio_nrf5 {
   struct pbl_gpio_port port;
   /** Register base address. */
   uintptr_t base;
-  /** Port index. */
+  /** Port number. */
   uint8_t index;
   /** GPIOTE the pins interrupt through. */
   const struct pbl_gpio_nrf5_gpiote *gpiote;
@@ -44,10 +44,13 @@ static inline uint32_t pbl_gpio_nrf5_pin(const struct pbl_gpio *gpio) {
   return (port->index * 32U) + gpio->pin;
 }
 
-/** @cond INTERNAL_HIDDEN */
-// The ports share a 4 KiB peripheral, each at its number times 0x300
-#define PBL_GPIO_NRF5__INDEX(_base) (((_base) & 0xFFFU) / 0x300U)
+/** @brief Pin select value of pin @p _pin of port @p _port, as the peripherals take it. */
+#define PBL_GPIO_NRF5_PSEL(_port, _pin) (((uint32_t)(_port) * 32U) + (uint32_t)(_pin))
 
+/** @brief Pin select value of a signal left disconnected. */
+#define PBL_GPIO_NRF5_PSEL_DISCONNECTED 0xFFFFFFFFU
+
+/** @cond INTERNAL_HIDDEN */
 struct pbl_gpio_nrf5_intc {
   struct pbl_intc intc;
   const struct pbl_gpio_nrf5 *port;
@@ -64,10 +67,11 @@ int pbl_gpio_nrf5_init(const struct pbl_device *dev);
  * @param sym Symbol of the port, a struct pbl_gpio_port.
  * @param _name Name.
  * @param _base Registers.
+ * @param _index Port number.
  * @param _gpiote GPIOTE the pins interrupt through.
  * @param _num_pins Number of pins.
  */
-#define PBL_GPIO_NRF5_DEFINE(sym, _name, _base, _gpiote, _num_pins)                              \
+#define PBL_GPIO_NRF5_DEFINE(sym, _name, _base, _index, _gpiote, _num_pins)                      \
   extern const struct pbl_intc sym##_intc;                                                       \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
   PBL_INTC_STATE_DEFINE(sym##_intc, _num_pins);                                                  \
@@ -75,7 +79,7 @@ int pbl_gpio_nrf5_init(const struct pbl_device *dev);
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_nrf5_init, nullptr, &pbl_gpio_nrf5_port_ops, \
                                _num_pins, &sym##_intc),                                          \
     .base = (_base),                                                                             \
-    .index = PBL_GPIO_NRF5__INDEX(_base),                                                        \
+    .index = (_index),                                                                           \
     .gpiote = (_gpiote),                                                                         \
   };                                                                                             \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_nrf5_intc, struct pbl_intc, intc) {            \

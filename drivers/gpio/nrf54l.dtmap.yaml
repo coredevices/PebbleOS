@@ -8,6 +8,10 @@ define: PBL_GPIO_NRF54L_DEFINE
 symbol:
   gpio: "{sym}"
   intc: "{sym}_intc"
+header: pbl/drivers/gpio/nrf54l.h
+provides:
+  # Cells are <pin flags>: the pin select value peripherals route the pin by
+  psel: "PBL_GPIO_NRF54L_PSEL({prop:nordic,port}, {0})"
 args:
   - name: true
   - reg: 0
