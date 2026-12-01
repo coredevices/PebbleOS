@@ -41,10 +41,15 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: HPSYS configuration block, routing the watchdog to the reboot.
 
+  sifli,pmuc:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: PMUC, routing the watchdog to the reset.
+
 required:
   - compatible
   - reg
   - clocks
+  - sifli,pmuc
 
 unevaluatedProperties: false
 
@@ -55,4 +60,5 @@ examples:
         reg = <0x50094000 0x1000>;
         clocks = <&pmuc 5>;
         sifli,hpsys-cfg = <&hpsys_cfg>;
+        sifli,pmuc = <&pmuc>;
     };

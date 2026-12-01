@@ -5,13 +5,12 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/syscon.h>
 #include <pbl/drivers/watchdog.h>
 #include <pbl/drivers/watchdog/sf32lb.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>
-
-#include <devicetree/regs.h>
 
 #ifdef CONFIG_SOC_SF32LB57
 #include <hardware/sf32lb57_pmuc.h>
@@ -91,10 +90,21 @@ static int prv_init(const struct pbl_watchdog *wdt) {
 
 #ifdef CONFIG_SOC_SF32LB57
   // Only the IWDT resets the system
-  pbl_modifyl(0U, PMUC_WER_IWDT, PBL_DT_REG_PMUC + PMUC(WER));
+  ret = pbl_syscon_update_bits(sf32lb->pmuc, PMUC(WER), PMUC_WER_IWDT, PMUC_WER_IWDT);
+  if (ret != 0) {
+    return ret;
+  }
 #else
-  pbl_modifyl(0U, PMUC_WER_WDT1, PBL_DT_REG_PMUC + PMUC(WER));
-  pbl_modifyl(0U, HPSYS_CFG_SYSCR_WDT1_REBOOT, sf32lb->cfg + SF32LB52_HPSYS_CFG_SYSCR_OFFSET);
+  ret = pbl_syscon_update_bits(sf32lb->pmuc, PMUC(WER), PMUC_WER_WDT1, PMUC_WER_WDT1);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_syscon_update_bits(sf32lb->cfg, SF32LB52_HPSYS_CFG_SYSCR_OFFSET,
+                               HPSYS_CFG_SYSCR_WDT1_REBOOT, HPSYS_CFG_SYSCR_WDT1_REBOOT);
+  if (ret != 0) {
+    return ret;
+  }
 #endif
 
   return prv_start(wdt);
