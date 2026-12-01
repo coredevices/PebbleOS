@@ -6,7 +6,6 @@
 #include <string.h>
 
 #include <pbl/drivers/flash/spi_nor.h>
-#include <pbl/drivers/otp.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -1158,7 +1157,6 @@ void test_spi_nor__otp_cells(void) {
 static void prv_check_slot_addresses(const struct pbl_flash *flash, uint32_t first_reg,
                                      uint8_t lb_bit) {
   static const char *const names[] = {"hw-version", "serial-number", "pcba-serial-number"};
-  static const uint8_t slots[] = {OTP_HWVER, OTP_SERIAL, OTP_PCBA_SERIAL};
   struct pbl_flash_otp_info info;
 
   cl_assert_equal_i(pbl_flash_otp_get_info(flash, &info), 0);
@@ -1166,7 +1164,7 @@ static void prv_check_slot_addresses(const struct pbl_flash *flash, uint32_t fir
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(names); i++) {
     const struct pbl_flash_otp_cell *cell = pbl_flash_otp_cell_get(flash, names[i]);
     uint8_t byte = (uint8_t)(0x10U + i);
-    uint32_t phys = (first_reg << 12) + (slots[i] * 32U);
+    uint32_t phys = (first_reg << 12) + (i * 32U);
     bool locked;
 
     cl_assert(cell != nullptr);
@@ -1226,24 +1224,6 @@ void test_spi_nor__soc_config_addresses_gd25q256e(void) {
                 cells[i].phys + cells[i].len <= cells[j].phys);
     }
   }
-}
-
-void test_spi_nor__otp_slots(void) {
-  prv_reset(CHIP_GD25Q256E);
-  prv_init(&s_nor_q);
-
-  cl_assert_equal_i(otp_write_slot(OTP_SERIAL, "Q123456789AB"), 0);
-  cl_assert_equal_s((const char *)&s_sec[1][0x20], "Q123456789AB");
-  cl_assert_equal_s(otp_get_slot(OTP_SERIAL), "Q123456789AB");
-  cl_assert_equal_i(otp_write_slot(OTP_SERIAL, "X"), -EEXIST);
-  cl_assert_equal_i(otp_write_slot(OTP_HWVER, "0123456789012345678901234567890123"), -EINVAL);
-  cl_assert(!otp_is_locked(OTP_SERIAL));
-
-  s_sr2 |= PBL_BIT(3);
-  cl_assert(otp_is_locked(OTP_SERIAL));
-  // The lock covers the whole region, but a cell never written holds no value
-  cl_assert(!otp_is_locked(OTP_PCBA_SERIAL));
-  cl_assert(otp_get_slot(OTP_PCBA_SERIAL) == nullptr);
 }
 
 // Two parts in parallel: each unit spans both, and their OTP areas are not one

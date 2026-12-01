@@ -6,8 +6,6 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/otp.h>
-
 // These sizes represent the number of characters in the version
 // strings and serial numbers. To store these, one additional byte is
 // needed to store the null-terminator.
@@ -27,21 +25,15 @@ typedef enum MfgSerialsResult {
   MfgSerialsResultFailNoMoreSpace,
 } MfgSerialsResult;
 
-//! Writes a new final assembly serial number to OTP.
-//! There are 3 slots for serial numbers. The last written one is returned
-//! from the \ref mfg_get_serial_number() function.
+//! Writes the final assembly serial number to the flash OTP area, once.
 //! @param serial The serial number (zero-terminated string) to be written
-//! @param serial_size The length of the buffer in bytes including terminating
-//! zero. Must be 13.
-//! @param[out] out_index Will contain the OTP index that was used to write the
-//! serial number, if the return value was MfgSerialsResultSuccess.
-//! @return MfgSerialsResultSuccess if the write was successful or
-//! MfgSerialsResultFailNoMoreSpace if all 3 slots were taken already, or
-//! MfgSerialsResultFailIncorrectLength if the serial_size was not 13.
-MfgSerialsResult mfg_write_serial_number(const char *serial, size_t serial_size,
-                                         uint8_t *out_index);
+//! @param serial_size The length of the serial number, without the terminating zero. Must be
+//! MFG_SERIAL_NUMBER_SIZE.
+//! @return MfgSerialsResultSuccess if the write was successful,
+//! MfgSerialsResultFailNoMoreSpace if a serial number was written already or the write failed,
+//! or MfgSerialsResultFailIncorrectLength if serial_size is wrong.
+MfgSerialsResult mfg_write_serial_number(const char *serial, size_t serial_size);
 
-MfgSerialsResult mfg_write_pcba_serial_number(const char *serial, size_t serial_size,
-                                              uint8_t *out_index);
+MfgSerialsResult mfg_write_pcba_serial_number(const char *serial, size_t serial_size);
 
-MfgSerialsResult mfg_write_hw_version(const char *hwver, size_t hwver_size, uint8_t *out_index);
+MfgSerialsResult mfg_write_hw_version(const char *hwver, size_t hwver_size);

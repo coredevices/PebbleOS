@@ -1,131 +1,141 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <signal.h>
+#include <errno.h>
+#include <string.h>
 
-#include <pbl/drivers/otp.h>
+#include <pbl/drivers/flash.h>
 
 #include <clar.h>
-#include <fake_otp.h>
 #include <mfg/mfg_serials.h>
 
+#define REGION_LEN 256U
+#define CELL_LEN   32U
+
+// Fakes
+//////////////////////////////////////////////////////////
+
+static const struct pbl_flash s_flash;
+const struct pbl_flash *const FLASH = &s_flash;
+
+// The three cells share region 0
+static const struct pbl_flash_otp_cell s_cells[] = {
+  {.name = "hw-version", .offset = 0U, .len = CELL_LEN},
+  {.name = "serial-number", .offset = CELL_LEN, .len = CELL_LEN},
+  {.name = "pcba-serial-number", .offset = 2U * CELL_LEN, .len = CELL_LEN},
+};
+
+static uint8_t s_otp[REGION_LEN];
+static bool s_locked;
+
+const struct pbl_flash_otp_cell *pbl_flash_otp_cell_get(const struct pbl_flash *flash,
+                                                        const char *name) {
+  for (size_t i = 0U; i < sizeof(s_cells) / sizeof(s_cells[0]); i++) {
+    if (strcmp(s_cells[i].name, name) == 0) {
+      return &s_cells[i];
+    }
+  }
+
+  return nullptr;
+}
+
+int pbl_flash_otp_get_info(const struct pbl_flash *flash, struct pbl_flash_otp_info *info) {
+  *info = (struct pbl_flash_otp_info){.region_len = REGION_LEN, .n_regions = 1U};
+  return 0;
+}
+
+int pbl_flash_otp_read(const struct pbl_flash *flash, uint32_t offs, void *buf, size_t len) {
+  memcpy(buf, &s_otp[offs], len);
+  return 0;
+}
+
+int pbl_flash_otp_write(const struct pbl_flash *flash, uint32_t offs, const void *buf, size_t len) {
+  if (s_locked) {
+    return -EROFS;
+  }
+
+  for (size_t i = 0U; i < len; i++) {
+    s_otp[offs + i] &= ((const uint8_t *)buf)[i];
+  }
+  return 0;
+}
+
+int pbl_flash_otp_is_locked(const struct pbl_flash *flash, uint8_t region, bool *locked) {
+  cl_assert_equal_i(region, 0);
+  *locked = s_locked;
+  return 0;
+}
+
 // Tests
-/////////////////////////////////////////////
+//////////////////////////////////////////////////////////
 
 void test_mfg_serials__initialize(void) {
-  fake_otp_reset();
+  memset(s_otp, 0xff, sizeof(s_otp));
+  s_locked = false;
 }
 
-void test_mfg_serials__cleanup(void) {
+void test_mfg_serials__blank(void) {
+  cl_assert_equal_s(mfg_get_hw_version(), "XXXXXXXX");
+  cl_assert_equal_s(mfg_get_serial_number(), "XXXXXXXXXXXX");
+  cl_assert_equal_s(mfg_get_pcba_serial_number(), "XXXXXXXXXXXX");
 }
 
-void test_mfg_serials__hw_version(void) {
-  const char *hw_version;
-  uint8_t index;
+void test_mfg_serials__written_and_locked(void) {
+  cl_assert_equal_i(mfg_write_hw_version("ABCDEFG", 7), MfgSerialsResultSuccess);
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJKL", 12), MfgSerialsResultSuccess);
+  cl_assert_equal_i(mfg_write_pcba_serial_number("01234567901", 11), MfgSerialsResultSuccess);
+  cl_assert_equal_s((const char *)&s_otp[CELL_LEN], "ABCDEFGHIJKL");
+  s_locked = true;
 
-  // Initially, bunch of XXs:
-  hw_version = mfg_get_hw_version();
-  cl_assert(strcmp(hw_version, "XXXXXXXX") == 0);
-
-  // Test writing & reading back:
-  const char *written_hw_version1 = "ABCDEFG";
-  mfg_write_hw_version(written_hw_version1, strlen(written_hw_version1), &index);
-  hw_version = mfg_get_hw_version();
-  cl_assert(strcmp(written_hw_version1, hw_version) == 0);
+  cl_assert_equal_s(mfg_get_hw_version(), "ABCDEFG");
+  cl_assert_equal_s(mfg_get_serial_number(), "ABCDEFGHIJKL");
+  cl_assert_equal_s(mfg_get_pcba_serial_number(), "01234567901");
 }
 
-void test_mfg_serials__serial_number(void) {
-  const char *serial;
-  uint8_t index;
+void test_mfg_serials__unlocked_region_is_not_set(void) {
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJKL", 12), MfgSerialsResultSuccess);
 
-  // Initially, bunch of XXs:
-  serial = mfg_get_serial_number();
-  cl_assert_equal_s(serial, "XXXXXXXXXXXX");
-
-  // Test writing & reading back:
-  const char *written_serial1 = "ABCDEFGHIJKL";
-  mfg_write_serial_number(written_serial1, strlen(written_serial1), &index);
-  serial = mfg_get_serial_number();
-  cl_assert_equal_s(written_serial1, serial);
+  cl_assert_equal_s(mfg_get_serial_number(), "XXXXXXXXXXXX");
 }
 
-void test_mfg_serials__pcba_serial_number(void) {
-  const char *pcba_serial;
-  uint8_t index;
+void test_mfg_serials__blank_cell_of_locked_region_is_not_set(void) {
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJKL", 12), MfgSerialsResultSuccess);
+  s_locked = true;
 
-  // Initially, bunch of XXs:
-  pcba_serial = mfg_get_pcba_serial_number();
-  cl_assert_equal_s(pcba_serial, "XXXXXXXXXXXX");
-
-  // Test writing & reading back:
-  const char *written_pcba_serial1 = "01234567901";
-  mfg_write_pcba_serial_number(written_pcba_serial1, strlen(written_pcba_serial1), &index);
-  pcba_serial = mfg_get_pcba_serial_number();
-  cl_assert_equal_s(written_pcba_serial1, pcba_serial);
-
-  // Reject overly long writes; original preserved.
-  const char *written_pcba_serial_long = "abcdefghijkxyz";
-  mfg_write_pcba_serial_number(written_pcba_serial_long, strlen(written_pcba_serial_long), &index);
-  pcba_serial = mfg_get_pcba_serial_number();
-  cl_assert_equal_s(written_pcba_serial1, pcba_serial);
-
-  // OTP_PCBA_SERIAL only has one slot, so subsequent valid writes also fail
-  // and the original value is preserved.
-  const char *written_pcba_serial2 = "abcdefghijkx";
-  mfg_write_pcba_serial_number(written_pcba_serial2, strlen(written_pcba_serial2), &index);
-  pcba_serial = mfg_get_pcba_serial_number();
-  cl_assert_equal_s(written_pcba_serial1, pcba_serial);
+  cl_assert_equal_s(mfg_get_hw_version(), "XXXXXXXX");
+  cl_assert_equal_s(mfg_get_pcba_serial_number(), "XXXXXXXXXXXX");
 }
 
-void test_mfg_serials__serial_number_fails(void) {
-  const char *sn;
-  // Left alone by failed writes
-  uint8_t index = 0;
-  MfgSerialsResult r;
+void test_mfg_serials__unterminated_cell_is_not_set(void) {
+  memset(&s_otp[CELL_LEN], 'A', CELL_LEN);
+  s_locked = true;
 
-  // Initially, return bunch of XXs:
-  sn = mfg_get_serial_number();
-  cl_assert_equal_s(sn, "XXXXXXXXXXXX");
-
-  // String too long:
-  const char *long_sn = "ABCDEFGHIJKLM";
-  r = mfg_write_serial_number(long_sn, strlen(long_sn), &index);
-  sn = mfg_get_serial_number();
-  cl_assert_equal_i(index, 0);
-  cl_assert_equal_i(r, MfgSerialsResultFailIncorrectLength);
-  cl_assert_equal_s(sn, "XXXXXXXXXXXX");
-
-  // String too short:
-  const char *short_sn = "ABCDEFGHIJK";
-  r = mfg_write_serial_number(short_sn, strlen(short_sn), &index);
-  sn = mfg_get_serial_number();
-  cl_assert_equal_i(index, 0);
-  cl_assert_equal_i(r, MfgSerialsResultFailIncorrectLength);
-  cl_assert_equal_s(sn, "XXXXXXXXXXXX");
+  cl_assert_equal_s(mfg_get_serial_number(), "XXXXXXXXXXXX");
 }
 
-void test_mfg_serials__serial_numbers(void) {
-  const char *sn;
-  uint8_t index;
-  MfgSerialsResult r;
+void test_mfg_serials__written_once(void) {
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJKL", 12), MfgSerialsResultSuccess);
+  cl_assert_equal_i(mfg_write_serial_number("012345678901", 12), MfgSerialsResultFailNoMoreSpace);
+  cl_assert_equal_i(mfg_write_pcba_serial_number("01234567901", 11), MfgSerialsResultSuccess);
+  cl_assert_equal_i(mfg_write_pcba_serial_number("abcdefghijkx", 12),
+                    MfgSerialsResultFailNoMoreSpace);
+  s_locked = true;
 
-  // Initially, return bunch of XXs:
-  sn = mfg_get_serial_number();
-  cl_assert_equal_s(sn, "XXXXXXXXXXXX");
+  cl_assert_equal_s(mfg_get_serial_number(), "ABCDEFGHIJKL");
+  cl_assert_equal_s(mfg_get_pcba_serial_number(), "01234567901");
+}
 
-  // First time:
-  const char *first_sn = "ABCDEFGHIJKL";
-  r = mfg_write_serial_number(first_sn, strlen(first_sn), &index);
-  sn = mfg_get_serial_number();
-  cl_assert_equal_i(index, OTP_SERIAL);
-  cl_assert_equal_i(r, MfgSerialsResultSuccess);
-  cl_assert_equal_s(sn, first_sn);
+void test_mfg_serials__lengths(void) {
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJKLM", 13),
+                    MfgSerialsResultFailIncorrectLength);
+  cl_assert_equal_i(mfg_write_serial_number("ABCDEFGHIJK", 11),
+                    MfgSerialsResultFailIncorrectLength);
+  cl_assert_equal_i(mfg_write_pcba_serial_number("abcdefghijkxyz", 14),
+                    MfgSerialsResultFailIncorrectLength);
+  cl_assert_equal_i(mfg_write_hw_version("0123456789", 10), MfgSerialsResultFailIncorrectLength);
+  s_locked = true;
 
-  // OTP_SERIAL only has one slot, so subsequent writes fail and the original
-  // value is preserved.
-  const char *second_sn = "012345678901";
-  r = mfg_write_serial_number(second_sn, strlen(second_sn), &index);
-  cl_assert_equal_i(r, MfgSerialsResultFailNoMoreSpace);
-  sn = mfg_get_serial_number();
-  cl_assert_equal_s(sn, first_sn);
+  cl_assert_equal_s(mfg_get_serial_number(), "XXXXXXXXXXXX");
+  cl_assert_equal_s(mfg_get_pcba_serial_number(), "XXXXXXXXXXXX");
+  cl_assert_equal_s(mfg_get_hw_version(), "XXXXXXXX");
 }
