@@ -23,4 +23,14 @@ config SOC_NRF54LM20A_CPUAPP
     select SOC_NRF54LM20A
     select SOC_NRF54L_CPUAPP
     help
-      The secure Cortex-M33 of the nRF54LM20A.
+      The secure Cortex-M33 of the nRF54LM20A, which sets up the supply
+      and the clocks and starts the FLPR.
+
+config SOC_NRF54LM20A_CPUFLPR
+    bool "Nordic nRF54LM20A, FLPR"
+    select SOC_NRF54LM20A
+    select SOC_NRF54L_CPUFLPR
+    help
+      The fast lightweight peripheral processor of the nRF54LM20A, a VPR
+      RISC-V core, which runs once the application core starts it, and
+      leaves the supply and the clocks to it.

@@ -16,8 +16,9 @@ config FLASH_SIZE
 config TIMER_NRF_GRTC_COMPARE_CHANNEL
     default 3 if SOC_NRF54L_CPUFLPR
 
+# The FLPR's CLIC has the lines of the nRF54L15's
 config NUM_IRQS
-    default 290 if SOC_NRF54LM20A
+    default 290 if SOC_NRF54LM20A_CPUAPP
     default 270
 
 endif # SOC_NRF54L
