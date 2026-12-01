@@ -76,9 +76,6 @@ void arch_early_init(void) {
   pbl_cycles_per_sec_set(1000000000U);
 }
 
-void arch_init(void) {
-}
-
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   struct posix_thread *pt = calloc(1, sizeof(*pt));
   PBL_ASSERTN(pt != nullptr);

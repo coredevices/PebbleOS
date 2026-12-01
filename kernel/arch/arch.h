@@ -19,11 +19,8 @@ extern struct pbl_thread *pbl_cur;
 //! Sets pbl_cur outside of a context switch.
 void arch_cur_set(struct pbl_thread *t);
 
-//! First arch setup, before the SoC's: FPU access and caches.
+//! First arch setup, before the SoC's, e.g. FPU access, caches and fault exceptions.
 void arch_early_init(void);
-
-//! Early arch setup, before main(): fault exceptions.
-void arch_init(void);
 
 //! Builds the initial context so that the first switch to @p t runs
 //! @p entry(@p arg) on the thread's stack.
