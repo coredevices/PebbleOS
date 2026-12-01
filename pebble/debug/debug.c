@@ -16,7 +16,7 @@
 #include <system/reboot_reason.h>
 #include <system/version.h>
 
-void debug_init(struct pbl_mcu_reboot_reason mcu_reboot_reason) {
+void debug_init(pbl_reset_cause_t reset_causes) {
   PBL_LOG_ALWAYS("Platform: %u, hw: %s, sn: %s", TINTIN_METADATA.hw_platform, mfg_get_hw_version(),
                  mfg_get_serial_number());
 
@@ -25,7 +25,7 @@ void debug_init(struct pbl_mcu_reboot_reason mcu_reboot_reason) {
   version_copy_current_build_id_hex_string(build_id_string, 64);
   PBL_LOG_ALWAYS("BUILD ID: %s", build_id_string);
 
-  debug_reboot_reason_print(mcu_reboot_reason);
+  debug_reboot_reason_print(reset_causes);
 }
 
 void debug_print_last_launched_app(void) {

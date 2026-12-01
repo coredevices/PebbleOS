@@ -1,7 +1,8 @@
 # Watchdog
 
-A hardware watchdog resets the system unless it is fed in time, and reports
-the cause of the last reset. The device starts it when it comes up.
+A hardware watchdog resets the system unless it is fed in time. The device
+starts it when it comes up. The cause of the last reset comes from the
+[reset cause](reset_cause.md) of the board.
 
 | | |
 | --- | --- |

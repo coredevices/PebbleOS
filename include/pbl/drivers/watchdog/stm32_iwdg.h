@@ -15,8 +15,7 @@
  *
  * The device starts the watchdog when it comes up, with a timeout of
  * @c CONFIG_WATCHDOG_TIMEOUT_MS at the rate of its clock. Nothing stops it once started but a
- * reset; a debugger freezes it while the CPU is halted. The reset flags come from the RCC that
- * clocks it.
+ * reset; a debugger freezes it while the CPU is halted.
  * @{
  */
 
