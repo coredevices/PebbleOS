@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "cksum.h"
 #include "net_private.h"
 #include "random.h"
 #include "rd.h"
@@ -22,7 +21,7 @@ static_assert(CONFIG_NET_UDP_RX_BYTES >= sizeof(struct pbl_net__dgram) + PBL_NET
                                              PBL_NET__IPV4_HDR_LEN - PBL_NET__UDP_HDR_LEN,
               "socket buffer holds a datagram");
 
-struct pbl_net__sock pbl_net__socks[CONFIG_NET_SOCKETS];
+struct pbl_net__sock pbl_net__socks[CONFIG_NET_UDP_SOCKETS];
 
 void pbl_net__udp_reset(void) {
   memset(pbl_net__socks, 0, sizeof(pbl_net__socks));
@@ -52,22 +51,11 @@ static bool prv_addr_eq(const struct pbl_net_sockaddr *a, const struct pbl_net_s
 
 static uint16_t prv_cksum(const struct pbl_net_sockaddr *src, const struct pbl_net_sockaddr *dst,
                           const uint8_t *data, size_t len) {
-  uint8_t tail[4];
-  uint32_t sum;
-
   if (src->family == PBL_NET_IPV6) {
     return pbl_net__ipv6_cksum(&src->ipv6, &dst->ipv6, PBL_NET__IP_PROTO_UDP, data, len);
   }
 
-  tail[0] = 0U;
-  tail[1] = PBL_NET__IP_PROTO_UDP;
-  pbl_put_be16((uint16_t)len, &tail[2]);
-  sum = pbl_net__cksum_add(0U, src->ipv4.b, sizeof(src->ipv4.b));
-  sum = pbl_net__cksum_add(sum, dst->ipv4.b, sizeof(dst->ipv4.b));
-  sum = pbl_net__cksum_add(sum, tail, sizeof(tail));
-  sum = pbl_net__cksum_add(sum, data, len);
-
-  return pbl_net__cksum_finish(sum);
+  return pbl_net__ipv4_cksum(&src->ipv4, &dst->ipv4, PBL_NET__IP_PROTO_UDP, data, len);
 }
 
 /* Socket buffers */
@@ -109,8 +97,8 @@ static void prv_deliver(struct pbl_net__sock *sk, const struct pbl_net_sockaddr 
   prv_ring_write(sk, &hdr, sizeof(hdr));
   prv_ring_write(sk, data, len);
 
-  if (was_empty || pbl_net__sock_missed(sk)) {
-    pbl_net__sock_ready(sk);
+  if (was_empty || pbl_net__sock_missed(sk->fd)) {
+    pbl_net__sock_event(sk->fd);
   }
 }
 
@@ -143,7 +131,7 @@ void pbl_net__udp_close(struct pbl_net__sock *sk) {
   memset(sk, 0, sizeof(*sk));
 }
 
-int pbl_net__udp_open(uint8_t family) {
+int pbl_net__udp_open(uint8_t family, int fd) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__socks); i++) {
     struct pbl_net__sock *sk = &pbl_net__socks[i];
 
@@ -151,6 +139,7 @@ int pbl_net__udp_open(uint8_t family) {
     if (!sk->used) {
       pbl_net__udp_close(sk);
       sk->used = true;
+      sk->fd = (int8_t)fd;
       sk->family = family;
       sk->local.family = family;
       sk->peer.family = family;
@@ -420,8 +409,10 @@ int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const v
   }
 
   if (sk->family == PBL_NET_IPV4) {
-    return pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &to->ipv4);
+    ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &to->ipv4);
+  } else {
+    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, 0U, nullptr);
   }
 
-  return pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, 0U, nullptr);
+  return ret == 0 ? (int)len : ret;
 }

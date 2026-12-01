@@ -97,6 +97,9 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
     case PBL_NET__IP_PROTO_UDP:
       pbl_net__udp4_input(nif, b, &info);
       return;
+    case PBL_NET__IP_PROTO_TCP:
+      pbl_net__tcp4_input(nif, b, &info);
+      return;
     default:
       break;
   }
@@ -104,6 +107,21 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
 drop:
   nif->stats.rx_dropped++;
   pbl_net__buf_free(b);
+}
+
+uint16_t pbl_net__ipv4_cksum(const struct pbl_net_ipv4_addr *src,
+                             const struct pbl_net_ipv4_addr *dst, uint8_t proto, const void *data,
+                             size_t len) {
+  uint8_t tail[4] = {0U, proto};
+  uint32_t sum;
+
+  pbl_put_be16((uint16_t)len, &tail[2]);
+  sum = pbl_net__cksum_add(0U, src->b, sizeof(src->b));
+  sum = pbl_net__cksum_add(sum, dst->b, sizeof(dst->b));
+  sum = pbl_net__cksum_add(sum, tail, sizeof(tail));
+  sum = pbl_net__cksum_add(sum, data, len);
+
+  return pbl_net__cksum_finish(sum);
 }
 
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
