@@ -55,14 +55,14 @@ void pbl_thread_foreach(pbl_thread_info_fn fn, void *ctx);
 struct pbl_thread_saved_regs {
   /** Program counter. */
   uintptr_t pc;
-  /** Link register. */
+  /** Return address. */
   uintptr_t lr;
-  /** CONTROL register. */
-  uint32_t control;
+  /** The thread ran unprivileged. */
+  bool unprivileged;
 };
 
 /**
- * @brief Read the saved PC, LR and CONTROL of a thread.
+ * @brief Read where a thread is: its saved PC and return address, and whether it ran unprivileged.
  *
  * Called from an ISR for the interrupted thread, it reads the live exception frame instead, so
  * the result is where that thread actually is.

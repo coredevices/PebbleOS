@@ -78,7 +78,7 @@ static bool prv_force_stop_task_if_unprivileged(ProcessContext *context) {
 
   struct pbl_thread_saved_regs regs;
   pbl_thread_saved_regs(context->task_handle, &regs);
-  if ((regs.control & 0x1) == 0) {
+  if (!regs.unprivileged) {
     // We're priviledged, it's not safe to just kill the app task.
     pbl_thread_resume(context->task_handle);
     return false;
