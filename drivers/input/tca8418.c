@@ -40,7 +40,7 @@
 #define MATRIX_COL(entry)  (((entry) >> 16) & 0xFFU)
 #define MATRIX_CODE(entry) ((entry) & 0xFFFFU)
 
-static uint16_t prv_code(const struct pbl_tca8418 *tca, uint8_t row, uint8_t col) {
+static uint16_t prv_code(const struct pbl_input_tca8418 *tca, uint8_t row, uint8_t col) {
   for (uint8_t i = 0U; i < tca->keymap_len; i++) {
     uint32_t entry = tca->keymap[i];
 
@@ -52,13 +52,13 @@ static uint16_t prv_code(const struct pbl_tca8418 *tca, uint8_t row, uint8_t col
   return PBL_INPUT_KEY_UNKNOWN;
 }
 
-static void prv_report(const struct pbl_tca8418 *tca, uint8_t event) {
+static void prv_report(const struct pbl_input_tca8418 *tca, uint8_t event) {
   uint8_t key = PBL_FIELD_GET(TCA8418_EVENT_KEY, event);
   uint8_t row;
   uint8_t col;
 
   // The handler reads the level: both edges are events
-  if (key >= TCA8418_KEY_GPI && key < TCA8418_KEY_GPI + PBL_TCA8418_NUM_PINS) {
+  if (key >= TCA8418_KEY_GPI && key < TCA8418_KEY_GPI + PBL_INPUT_TCA8418_NUM_PINS) {
     if ((tca->state->gpi_enabled & PBL_BIT(key - TCA8418_KEY_GPI)) != 0U) {
       pbl_intc_dispatch(tca->intc, key - TCA8418_KEY_GPI);
     }
@@ -76,7 +76,7 @@ static void prv_report(const struct pbl_tca8418 *tca, uint8_t event) {
   pbl_input_report_key(prv_code(tca, row, col), (event & TCA8418_EVENT_PRESS) != 0U, true);
 }
 
-static int prv_drain(const struct pbl_tca8418 *tca) {
+static int prv_drain(const struct pbl_input_tca8418 *tca) {
   uint8_t count;
   uint8_t event;
   int ret;
@@ -103,7 +103,7 @@ static int prv_drain(const struct pbl_tca8418 *tca) {
   return pbl_i2c_reg_write_byte(&tca->i2c, TCA8418_INT_STAT, TCA8418_INT_STAT_ALL);
 }
 
-static int prv_write_banks(const struct pbl_tca8418 *tca, uint8_t reg, uint32_t bits) {
+static int prv_write_banks(const struct pbl_input_tca8418 *tca, uint8_t reg, uint32_t bits) {
   for (uint8_t bank = 0U; bank < 3U; bank++) {
     int ret = pbl_i2c_reg_write_byte(&tca->i2c, reg + bank, (uint8_t)(bits >> (bank * 8U)));
 
@@ -116,8 +116,8 @@ static int prv_write_banks(const struct pbl_tca8418 *tca, uint8_t reg, uint32_t 
 }
 
 // Puts the events of the enabled GPIO interrupts in the FIFO, from outside the interrupt lock
-static int prv_sync_gpi(const struct pbl_tca8418 *tca) {
-  struct pbl_tca8418_state *state = tca->state;
+static int prv_sync_gpi(const struct pbl_input_tca8418 *tca) {
+  struct pbl_input_tca8418_state *state = tca->state;
   uint32_t enabled = state->gpi_enabled;
   int ret;
 
@@ -134,7 +134,8 @@ static int prv_sync_gpi(const struct pbl_tca8418 *tca) {
 }
 
 static void prv_work(struct pbl_work *work) {
-  struct pbl_tca8418_state *state = PBL_CONTAINER_OF(work, struct pbl_tca8418_state, work);
+  struct pbl_input_tca8418_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_input_tca8418_state, work);
 
   pbl_mutex_lock(&state->lock, PBL_FOREVER);
   (void)prv_sync_gpi(state->tca);
@@ -144,13 +145,13 @@ static void prv_work(struct pbl_work *work) {
 }
 
 static void prv_isr(void *arg) {
-  const struct pbl_tca8418 *tca = arg;
+  const struct pbl_input_tca8418 *tca = arg;
 
   (void)pbl_work_submit(&pbl_sys_workq, &tca->state->work);
 }
 
-int pbl_tca8418_init(const struct pbl_device *dev) {
-  const struct pbl_tca8418 *tca = PBL_CONTAINER_OF(dev, const struct pbl_tca8418, dev);
+int pbl_input_tca8418_init(const struct pbl_device *dev) {
+  const struct pbl_input_tca8418 *tca = PBL_CONTAINER_OF(dev, const struct pbl_input_tca8418, dev);
   uint32_t keypad = (PBL_BIT(tca->num_rows) - 1U) | ((PBL_BIT(tca->num_cols) - 1U) << 8);
   int ret;
 
@@ -192,26 +193,26 @@ int pbl_tca8418_init(const struct pbl_device *dev) {
   return prv_drain(tca);
 }
 
-static bool prv_is_gpio(const struct pbl_tca8418 *tca, uint8_t pin) {
+static bool prv_is_gpio(const struct pbl_input_tca8418 *tca, uint8_t pin) {
   if (pin < 8U) {
     return pin >= tca->num_rows;
   }
 
-  return pin < PBL_TCA8418_NUM_PINS && (pin - 8U) >= tca->num_cols;
+  return pin < PBL_INPUT_TCA8418_NUM_PINS && (pin - 8U) >= tca->num_cols;
 }
 
-static int prv_update(const struct pbl_tca8418 *tca, uint8_t reg, uint8_t pin, bool set) {
+static int prv_update(const struct pbl_input_tca8418 *tca, uint8_t reg, uint8_t pin, bool set) {
   uint8_t bit = (uint8_t)PBL_BIT(pin % 8U);
 
   return pbl_i2c_reg_update_byte(&tca->i2c, reg + pin / 8U, bit, set ? bit : 0U);
 }
 
-static const struct pbl_tca8418 *prv_port_tca(const struct pbl_gpio_port *port) {
-  return PBL_CONTAINER_OF(port, const struct pbl_tca8418_gpio, port)->tca;
+static const struct pbl_input_tca8418 *prv_port_tca(const struct pbl_gpio_port *port) {
+  return PBL_CONTAINER_OF(port, const struct pbl_input_tca8418_gpio, port)->tca;
 }
 
 static int prv_gpio_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
-  const struct pbl_tca8418 *tca = prv_port_tca(port);
+  const struct pbl_input_tca8418 *tca = prv_port_tca(port);
   bool output = (flags & PBL_GPIO_OUTPUT) != 0U;
   int ret;
 
@@ -245,7 +246,7 @@ static int prv_gpio_configure(const struct pbl_gpio_port *port, uint8_t pin, uin
 }
 
 static int prv_gpio_get(const struct pbl_gpio_port *port, uint8_t pin) {
-  const struct pbl_tca8418 *tca = prv_port_tca(port);
+  const struct pbl_input_tca8418 *tca = prv_port_tca(port);
   uint8_t val;
   int ret;
 
@@ -262,7 +263,7 @@ static int prv_gpio_get(const struct pbl_gpio_port *port, uint8_t pin) {
 }
 
 static int prv_gpio_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
-  const struct pbl_tca8418 *tca = prv_port_tca(port);
+  const struct pbl_input_tca8418 *tca = prv_port_tca(port);
   int ret;
 
   if (!prv_is_gpio(tca, pin)) {
@@ -276,20 +277,20 @@ static int prv_gpio_set(const struct pbl_gpio_port *port, uint8_t pin, bool leve
   return ret;
 }
 
-const struct pbl_gpio_port_ops pbl_tca8418_gpio_ops = {
+const struct pbl_gpio_port_ops pbl_input_tca8418_gpio_ops = {
   .configure = prv_gpio_configure,
   .get = prv_gpio_get,
   .set = prv_gpio_set,
   .can_sleep = true,
 };
 
-static const struct pbl_tca8418 *prv_intc_tca(const struct pbl_intc *intc) {
-  return PBL_CONTAINER_OF(intc, const struct pbl_tca8418_intc, intc)->tca;
+static const struct pbl_input_tca8418 *prv_intc_tca(const struct pbl_intc *intc) {
+  return PBL_CONTAINER_OF(intc, const struct pbl_input_tca8418_intc, intc)->tca;
 }
 
 // The FIFO has both edges of a pin
 static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
-  if (hwirq >= PBL_TCA8418_NUM_PINS || !prv_is_gpio(prv_intc_tca(intc), (uint8_t)hwirq)) {
+  if (hwirq >= PBL_INPUT_TCA8418_NUM_PINS || !prv_is_gpio(prv_intc_tca(intc), (uint8_t)hwirq)) {
     return -EINVAL;
   }
 
@@ -298,7 +299,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
 
 // Called with interrupts locked: GPI_EM is written by the work
 static int prv_intc_enable(const struct pbl_intc *intc, uint32_t hwirq) {
-  const struct pbl_tca8418 *tca = prv_intc_tca(intc);
+  const struct pbl_input_tca8418 *tca = prv_intc_tca(intc);
 
   tca->state->gpi_enabled |= PBL_BIT(hwirq);
   (void)pbl_work_submit(&pbl_sys_workq, &tca->state->work);
@@ -307,7 +308,7 @@ static int prv_intc_enable(const struct pbl_intc *intc, uint32_t hwirq) {
 }
 
 static int prv_intc_disable(const struct pbl_intc *intc, uint32_t hwirq) {
-  const struct pbl_tca8418 *tca = prv_intc_tca(intc);
+  const struct pbl_input_tca8418 *tca = prv_intc_tca(intc);
 
   tca->state->gpi_enabled &= ~PBL_BIT(hwirq);
   (void)pbl_work_submit(&pbl_sys_workq, &tca->state->work);
@@ -315,7 +316,7 @@ static int prv_intc_disable(const struct pbl_intc *intc, uint32_t hwirq) {
   return 0;
 }
 
-const struct pbl_intc_ops pbl_tca8418_intc_ops = {
+const struct pbl_intc_ops pbl_input_tca8418_intc_ops = {
   .configure = prv_intc_configure,
   .enable = prv_intc_enable,
   .disable = prv_intc_disable,

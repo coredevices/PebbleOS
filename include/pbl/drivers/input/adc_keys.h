@@ -24,7 +24,7 @@
  */
 
 /** @brief A key. */
-struct pbl_adc_keys_key {
+struct pbl_input_adc_keys_key {
   /** Name, @c label. */
   const char *label;
   /** @ref PBL_INPUT_EV_KEY code, @c linux,code. */
@@ -34,19 +34,19 @@ struct pbl_adc_keys_key {
 };
 
 /** @brief Runtime state. */
-struct pbl_adc_keys_state {
+struct pbl_input_adc_keys_state {
   /** Read of the channel. */
   struct pbl_delayed_work scan;
   /** Keys. */
-  const struct pbl_adc_keys *keys;
+  const struct pbl_input_adc_keys *keys;
   /** Key pressed, NULL if none. */
-  const struct pbl_adc_keys_key *pressed;
+  const struct pbl_input_adc_keys_key *pressed;
   /** Failed reads in a row since the last edge. */
   uint8_t failures;
 };
 
 /** @brief ADC keys. */
-struct pbl_adc_keys {
+struct pbl_input_adc_keys {
   /** Device. */
   struct pbl_device dev;
   /** Channel, @c io-channels. */
@@ -58,29 +58,29 @@ struct pbl_adc_keys {
   /** Pad of the line, if the board sets it up, @c pinctrl-0. */
   struct pbl_pinctrl pinctrl;
   /** Keys. */
-  const struct pbl_adc_keys_key *keys;
+  const struct pbl_input_adc_keys_key *keys;
   /** Number of keys. */
   uint8_t num_keys;
   /** Runtime state. */
-  struct pbl_adc_keys_state *state;
+  struct pbl_input_adc_keys_state *state;
 };
 
 /** @cond INTERNAL_HIDDEN */
-int pbl_adc_keys_init(const struct pbl_device *dev);
+int pbl_input_adc_keys_init(const struct pbl_device *dev);
 
-#define PBL_ADC_KEYS_KEY(_label, _code, _press_uv) \
-  {                                                \
-    .label = (_label),                             \
-    .code = (_code),                               \
-    .press_uv = (_press_uv),                       \
+#define PBL_INPUT_ADC_KEYS_KEY(_label, _code, _press_uv) \
+  {                                                      \
+    .label = (_label),                                   \
+    .code = (_code),                                     \
+    .press_uv = (_press_uv),                             \
   }
 
-#define PBL_ADC_KEYS_DEFINE(sym, _name, _channel, _keyup_uv, _irq, _pins, ...)                  \
-  static const struct pbl_adc_keys_key sym##_keys[] = {__VA_ARGS__};                            \
-  static struct pbl_adc_keys_state sym##_adc_keys_state;                                        \
+#define PBL_INPUT_ADC_KEYS_DEFINE(sym, _name, _channel, _keyup_uv, _irq, _pins, ...)            \
+  static const struct pbl_input_adc_keys_key sym##_keys[] = {__VA_ARGS__};                      \
+  static struct pbl_input_adc_keys_state sym##_adc_keys_state;                                  \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_adc_keys) {                                           \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_adc_keys_init, nullptr), .channel = _channel,        \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adc_keys) {                                     \
+    .dev = PBL_DEVICE_INIT(sym, _name, pbl_input_adc_keys_init, nullptr), .channel = _channel,  \
     .keyup_uv = (_keyup_uv), .irq = _irq, .pinctrl = PBL_PINCTRL(_pins, nullptr, 0U),           \
     .keys = sym##_keys, .num_keys = PBL_ARRAY_SIZE(sym##_keys), .state = &sym##_adc_keys_state, \
   }
