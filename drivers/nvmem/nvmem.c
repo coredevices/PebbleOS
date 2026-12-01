@@ -28,3 +28,7 @@ int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len
 
   return pbl_nvmem_device_read(cell->nvmem, cell->offset, cell->bytes, buf);
 }
+
+size_t pbl_nvmem_cell_get_size(const struct pbl_nvmem_cell *cell) {
+  return cell->bytes;
+}
