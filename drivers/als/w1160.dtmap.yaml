@@ -4,7 +4,7 @@
 compatible: sensortek,w1160
 config: ALS_W1160
 class: als
-define: PBL_W1160_DEFINE
+define: PBL_ALS_W1160_DEFINE
 args:
   - parent: i2c
   - reg: 0

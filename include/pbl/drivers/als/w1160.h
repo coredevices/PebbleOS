@@ -21,7 +21,7 @@
  */
 
 /** @brief W1160 driver state, owned by the driver. */
-struct pbl_w1160_state {
+struct pbl_als_w1160_state {
   /** Primed. */
   bool active;
   /** Continuous sampling enabled. */
@@ -35,11 +35,11 @@ struct pbl_w1160_state {
 };
 
 /** @brief W1160 ambient light sensor. */
-struct pbl_w1160 {
+struct pbl_als_w1160 {
   /** Ambient light sensor, child of the I2C bus. */
   struct pbl_als als;
   /** Driver state. */
-  struct pbl_w1160_state *state;
+  struct pbl_als_w1160_state *state;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
   /** Supply, or NULL. */
@@ -47,7 +47,7 @@ struct pbl_w1160 {
 };
 
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_als_ops pbl_w1160_ops;
+extern const struct pbl_als_ops pbl_als_w1160_ops;
 /** @endcond */
 
 /**
@@ -60,12 +60,12 @@ extern const struct pbl_als_ops pbl_w1160_ops;
  * @param _den Denominator of the lux per count.
  * @param _supply Supply, or NULL.
  */
-#define PBL_W1160_DEFINE(sym, _bus, _addr, _num, _den, _supply)                        \
+#define PBL_ALS_W1160_DEFINE(sym, _bus, _addr, _num, _den, _supply)                    \
   PBL_ALS_STATE_DEFINE(sym);                                                           \
-  static struct pbl_w1160_state sym##_w1160_state;                                     \
+  static struct pbl_als_w1160_state sym##_w1160_state;                                 \
   static const struct pbl_als_scale sym##_scale = {.num = (_num), .den = (_den)};      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_w1160, struct pbl_als, als) {                    \
-    .als = PBL_ALS_INIT(sym, "w1160", &(_bus)->dev, &pbl_w1160_ops, &sym##_scale),     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_als_w1160, struct pbl_als, als) {                \
+    .als = PBL_ALS_INIT(sym, "w1160", &(_bus)->dev, &pbl_als_w1160_ops, &sym##_scale), \
     .state = &sym##_w1160_state, .i2c = PBL_I2C_DEV(_bus, _addr), .supply = (_supply), \
   }
 
