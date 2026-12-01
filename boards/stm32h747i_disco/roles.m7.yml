@@ -18,3 +18,5 @@ watchdog: iwdg
 rng: rng
 crc: crc
 socinfo: romem
+system_clocksource: lptimer1_timer
+system_clockevent: lptimer1_timer

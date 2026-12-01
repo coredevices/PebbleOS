@@ -6,7 +6,6 @@
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
-#include <pbl/soc/st/exti.h>
 #include <pbl/util/bits.h>
 
 #include <devicetree/regs.h>
@@ -28,10 +27,6 @@ static uint32_t prv_ahb_div(uint32_t pre) {
   return 1U << (pre + (pre >= 4U ? 2U : 1U));
 }
 #endif
-
-void pbl_soc_stm32h7_wakeup_enable(uint32_t line) {
-  pbl_modifyl(0U, PBL_BIT(line % 32U), PBL_DT_REG_EXTI + STM32H7_EXTI_CORE_IMR_OFFSET(line));
-}
 
 void pbl_soc_early_init(void) {
   // Lines left unmasked wake this core too, for the interrupts of the other core: it would never

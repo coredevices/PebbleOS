@@ -63,6 +63,22 @@ properties:
       - gpios
       - nordic,gpiote
 
+  timer:
+    type: object
+    additionalProperties: false
+    description:
+      Clock source and clock event device, counting the low-frequency clock
+      and raising its compare events.
+
+    properties:
+      compatible:
+        const: nordic,nrf52832-rtc-timer
+
+      status: true
+
+    required:
+      - compatible
+
 required:
   - compatible
   - reg
@@ -84,5 +100,9 @@ examples:
             #pwm-cells = <3>;
             gpios = <&gpio1 15 0>;
             nordic,gpiote = <&gpiote>;
+        };
+
+        timer {
+            compatible = "nordic,nrf52832-rtc-timer";
         };
     };

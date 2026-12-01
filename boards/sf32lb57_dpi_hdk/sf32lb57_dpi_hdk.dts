@@ -142,7 +142,12 @@ lcd_qspi_i2c: &i2c1 {
 	status = "okay";
 };
 
+// The system timer, which keeps running in deep sleep
 &lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
 	status = "okay";
 };
 

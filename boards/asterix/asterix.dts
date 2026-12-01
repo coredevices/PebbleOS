@@ -286,6 +286,15 @@
 	status = "okay";
 };
 
+// The system timer, which keeps running in every sleep mode
+&rtc1 {
+	status = "okay";
+};
+
+&rtc1_timer {
+	status = "okay";
+};
+
 &rtc2 {
 	status = "okay";
 };

@@ -2,3 +2,5 @@
 # SPDX-License-Identifier: Apache-2.0
 
 console_uart: uart30
+system_clocksource: grtc
+system_clockevent: grtc

@@ -8,3 +8,5 @@ udc: usbhs
 rng: cracen
 crypto: cracen
 socinfo: ficr
+system_clocksource: grtc
+system_clockevent: grtc

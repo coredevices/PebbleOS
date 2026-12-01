@@ -167,6 +167,11 @@
 				nordic,gpiote = <&gpiote>;
 				status = "disabled";
 			};
+
+			rtc0_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
+				status = "disabled";
+			};
 		};
 
 		temp: thermal-sensor@4000c000 {
@@ -199,6 +204,11 @@
 				compatible = "nordic,nrf52832-rtc-pwm";
 				#pwm-cells = <3>;
 				nordic,gpiote = <&gpiote>;
+				status = "disabled";
+			};
+
+			rtc1_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
 				status = "disabled";
 			};
 		};
@@ -286,6 +296,11 @@
 				compatible = "nordic,nrf52832-rtc-pwm";
 				#pwm-cells = <3>;
 				nordic,gpiote = <&gpiote>;
+				status = "disabled";
+			};
+
+			rtc2_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
 				status = "disabled";
 			};
 		};

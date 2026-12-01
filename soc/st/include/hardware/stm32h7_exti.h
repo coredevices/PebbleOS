@@ -64,15 +64,6 @@
 #define STM32H7_EXTI_OTHER_IMR_OFFSET(line) \
   (STM32H7_EXTI_OTHER_IMR1_OFFSET + ((line) / 32U) * 0x10U)
 
-/* The NVIC interrupt of the lines a device interrupts through */
-#define STM32H7_EXTI_IRQ(line)  STM32H7_EXTI_IRQ_(line)
-#define STM32H7_EXTI_IRQ_(line) STM32H7_EXTI_LINE##line##_IRQ
-#define STM32H7_EXTI_LINE17_IRQ 41
-#define STM32H7_EXTI_LINE47_IRQ 93
-#define STM32H7_EXTI_LINE48_IRQ 138
-#define STM32H7_EXTI_LINE77_IRQ 125
-#define STM32H7_EXTI_LINE78_IRQ 126
-
 /* Lines 55 to 60, of the PWR wakeup pins, in the second set of registers */
 #define EXTI_LINES2_WKUP PBL_GENMASK(28, 23)
 

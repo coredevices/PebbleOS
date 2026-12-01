@@ -33,3 +33,5 @@ watchdog: wdog
 rng:
   symbol: QEMU_RNG
   include: pbl/drivers/rng/qemu.h
+system_clocksource: rtc
+system_clockevent: systick
