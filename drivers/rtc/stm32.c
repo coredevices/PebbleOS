@@ -13,7 +13,6 @@
 #include <pbl/util/units.h>
 
 #include <hardware/stm32_rtc.h>
-#include <hardware/stm32h7_exti.h>
 
 // The asynchronous prescaler at its largest, for the least power
 #define PREDIV_A 127U
@@ -43,14 +42,14 @@ static uint8_t prv_bcd(uint32_t tens, uint32_t units) {
 // LSE, once their own protection is lifted. The alarm interrupt, which locks them again when it is
 // done, stays masked until then.
 static void prv_unlock(const struct pbl_rtc_stm32 *rtc) {
-  pbl_irq_disable(rtc->irq);
+  (void)pbl_intc_disable(&rtc->irq);
   prv_putreg(rtc, STM32_RTC_WPR_OFFSET, RTC_WPR_KEY1);
   prv_putreg(rtc, STM32_RTC_WPR_OFFSET, RTC_WPR_KEY2);
 }
 
 static void prv_lock(const struct pbl_rtc_stm32 *rtc) {
   prv_putreg(rtc, STM32_RTC_WPR_OFFSET, RTC_WPR_LOCK);
-  pbl_irq_enable(rtc->irq);
+  (void)pbl_intc_enable(&rtc->irq);
 }
 
 static int prv_enter_init(const struct pbl_rtc_stm32 *rtc) {
@@ -193,10 +192,10 @@ static int prv_cancel_alarm(const struct pbl_rtc *dev) {
 }
 
 // The alarm fires once
-void pbl_rtc_stm32_isr(const struct pbl_rtc_stm32 *rtc) {
+static void prv_alarm_isr(void *arg) {
+  const struct pbl_rtc_stm32 *rtc = arg;
   struct pbl_rtc_stm32_state *st = rtc->state;
 
-  pbl_writel(PBL_BIT(rtc->exti_line), rtc->exti + STM32H7_EXTI_CORE_PR1_OFFSET);
   if ((prv_getreg(rtc, STM32_RTC_ISR_OFFSET) & RTC_ISR_ALRAF) == 0U) {
     return;
   }
@@ -211,21 +210,15 @@ void pbl_rtc_stm32_isr(const struct pbl_rtc_stm32 *rtc) {
   }
 }
 
-// The alarms interrupt through their EXTI line, on the rising edge of the alarm flag
 static int prv_alarm_irq_init(const struct pbl_rtc_stm32 *rtc) {
   int ret;
 
-  ret = pbl_hwspinlock_lock(&rtc->exti_hwlock);
+  ret = pbl_intc_request(&rtc->irq, prv_alarm_isr, (void *)rtc);
   if (ret != 0) {
     return ret;
   }
-  pbl_modifyl(0U, PBL_BIT(rtc->exti_line), rtc->exti + STM32H7_EXTI_RTSR1_OFFSET);
-  pbl_hwspinlock_unlock(&rtc->exti_hwlock);
 
-  pbl_modifyl(0U, PBL_BIT(rtc->exti_line), rtc->exti + STM32H7_EXTI_CORE_IMR1_OFFSET);
-  pbl_irq_enable(rtc->irq);
-
-  return 0;
+  return pbl_intc_enable(&rtc->irq);
 }
 
 // The calendar keeps counting across resets: it is only set up when its prescaler does not match

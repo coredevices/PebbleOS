@@ -28,5 +28,5 @@ holder stopped with it.
 
 | Driver | Shares |
 | --- | --- |
-| STM32 pin controller and GPIO | Port registers, between the cores of an STM32H747 |
-| STM32 GPIO and RTC | EXTI triggers and their routing in the SYSCFG, between the cores of an STM32H747 |
+| STM32 pin controller and GPIO | Port registers and their routing to the EXTI in the SYSCFG, between the cores of an STM32H747 |
+| STM32H7 EXTI | Triggers and masks of its lines, between the cores of an STM32H747 |

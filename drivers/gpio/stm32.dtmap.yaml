@@ -14,8 +14,8 @@ args:
   - name: true
   - reg: 0
   - clock: 0
-  - reg: 0
-    of: interrupt-parent
+  - phandle: interrupt-parent
+    as: intc
     up: true
   - reg: 0
     of: st,syscfg
@@ -24,9 +24,5 @@ args:
     of: st,syscfg
     up: true
   - hwlock: 0
-    up: true
-    optional: true
-  - hwlock: 0
-    of: interrupt-parent
     up: true
     optional: true
