@@ -24,7 +24,7 @@ work to hardware:
 ```{mermaid}
 flowchart TD
   api["pbl_crc32() / pbl_crc32_legacy_update()<br/>subsys/crc"]
-  hw["pbl_crc_hw_*()<br/>driver, optional"]
+  hw["pbl_crc_*()<br/>CRC role, optional"]
   sw["Software<br/>nybble-wide tables"]
   api -- "len ≥ CONFIG_CRC_HW_MIN_LEN" --> hw
   api -- "remainder" --> sw

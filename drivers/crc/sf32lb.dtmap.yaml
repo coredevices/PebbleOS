@@ -3,8 +3,7 @@
 
 compatible: sifli,sf32lb52-crc
 config: CRC_SF32LB
-class: device
-symbol: pbl_crc_sf32lb
+class: crc
 define: PBL_CRC_SF32LB_DEFINE
 args:
   - name: true

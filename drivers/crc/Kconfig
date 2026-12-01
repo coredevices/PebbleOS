@@ -5,10 +5,14 @@ menuconfig CRC_HW
     bool "Hardware CRC units"
     depends on CRC
     help
-      Drivers of hardware CRC units (pbl/drivers/crc.h), which the CRC
+      CRC unit class (pbl/drivers/crc.h) and its drivers, which the CRC
       subsystem uses instead of computing in software.
 
 if CRC_HW
+
+module = DRIVER_CRC
+module-str = CRC
+source "subsys/logging/Kconfig.template.log_level"
 
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
