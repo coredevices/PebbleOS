@@ -33,11 +33,3 @@ static inline unsigned int arch_irq_disable_all(void) {
 static inline void arch_irq_restore_all(unsigned int key) {
   (void)key;
 }
-
-static inline bool arch_irq_window_pending(unsigned int key) {
-  (void)key;
-  return false;
-}
-
-static inline void arch_irq_window(void) {
-}
