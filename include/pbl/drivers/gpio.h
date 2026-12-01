@@ -125,22 +125,12 @@ struct pbl_gpio_port {
   uint8_t num_pins;
   /** Interrupt controller of the pins, NULL if the port cannot interrupt. */
   const struct pbl_intc *intc;
-#ifdef CONFIG_GPIO_HOG
   /** Driver init function, or NULL, called before the hogs are configured. */
   int (*init)(const struct pbl_device *dev);
-#endif
 };
 
 /** @cond INTERNAL_HIDDEN */
-#ifdef CONFIG_GPIO_HOG
 int pbl_gpio_port_dev_init(const struct pbl_device *dev);
-
-#define PBL_GPIO__DEV_INIT(_init)    pbl_gpio_port_dev_init
-#define PBL_GPIO__DRIVER_INIT(_init) .init = (_init),
-#else
-#define PBL_GPIO__DEV_INIT(_init) _init
-#define PBL_GPIO__DRIVER_INIT(_init)
-#endif
 /** @endcond */
 
 /**
@@ -154,13 +144,14 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev);
  * @param _num_pins Number of pins.
  * @param _intc Interrupt controller of the pins, or NULL.
  */
-#define PBL_GPIO_PORT_INIT(sym, _name, _init, _parent, _ops, _num_pins, _intc)   \
-  {                                                                              \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, PBL_GPIO__DEV_INIT(_init), _parent, \
-                                 &pbl_gpio_port_class),                          \
-    .ops = (_ops),                                                               \
-    .num_pins = (_num_pins),                                                     \
-    PBL_GPIO__DRIVER_INIT(_init).intc = (_intc),                                 \
+#define PBL_GPIO_PORT_INIT(sym, _name, _init, _parent, _ops, _num_pins, _intc)                    \
+  {                                                                                               \
+    .dev =                                                                                        \
+        PBL_DEVICE_INIT_CLASS(sym, _name, pbl_gpio_port_dev_init, _parent, &pbl_gpio_port_class), \
+    .ops = (_ops),                                                                                \
+    .num_pins = (_num_pins),                                                                      \
+    .intc = (_intc),                                                                              \
+    .init = (_init),                                                                              \
   }
 
 /**
