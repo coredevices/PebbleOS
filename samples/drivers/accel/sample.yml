@@ -5,5 +5,8 @@ expect:
   - 'accel: x=-?\d+ y=-?\d+ z=-?\d+ mg, \d+ samples so far'
   - 'accel: \d+ samples, \d+ shakes, \d+ double taps'
   - 'Sample done'
-roles: [accel]
-integration: [qemu_emery, asterix]
+roles:
+  - accel
+integration:
+  - qemu_emery
+  - asterix

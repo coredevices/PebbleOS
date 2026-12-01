@@ -3,6 +3,8 @@ expect:
   - 'lvgl: \d+\.\d+\.\d+, showing for 5 s'
   - 'Sample done'
 timeout: 20
-roles: [display]
-integration: [qemu_emery]
+roles:
+  - display
+integration:
+  - qemu_emery
 build_only: true

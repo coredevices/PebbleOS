@@ -6,5 +6,12 @@ expect:
   - 'temp: -?\d+\.\d+ C'
   - 'temp: -?\d+\.\d+ C'
   - 'Sample done'
-roles: [die_temp]
-integration: [qemu_emery, asterix, obelix@pvt, stm32h747i_disco/m7, nrf52840dk, nrf52dk]
+roles:
+  - die_temp
+integration:
+  - qemu_emery
+  - asterix
+  - obelix@pvt
+  - stm32h747i_disco/m7
+  - nrf52840dk
+  - nrf52dk
