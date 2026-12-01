@@ -29,7 +29,7 @@ PBL_LOG_MODULE_DEFINE(driver_rng_nrf_cracen, CONFIG_DRIVER_RNG_LOG_LEVEL);
 #define TIMEOUT_US 100000U
 #define ATTEMPTS   3U
 
-static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen_inst;
+static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen;
 
 static uint32_t s_cache[CACHE_WORDS];
 static uint32_t s_count;
