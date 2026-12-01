@@ -78,6 +78,8 @@ struct pbl_intc_ops {
   int (*set_wake)(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type);
   /** Release what configure() took for a disabled line, and its wake setting. Optional. */
   void (*free)(const struct pbl_intc *intc, uint32_t hwirq);
+  /** Raise a line by software. Optional. Returns 0, @c -ENOTSUP or a negative errno. */
+  int (*trigger)(const struct pbl_intc *intc, uint32_t hwirq);
 };
 
 /** @brief Runtime state of a line. */
@@ -212,6 +214,17 @@ int pbl_intc_disable(const struct pbl_irq_spec *spec);
  * controller cannot wake the system on it, or another negative errno.
  */
 int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type);
+
+/**
+ * @brief Raise a requested line by software, as if the device behind it had.
+ *
+ * The handler runs from the interrupt of the line, once enabled.
+ *
+ * @param spec Requested line.
+ * @return 0, @c -EINVAL if the line is not requested, @c -ENOTSUP if the controller cannot raise
+ * it, or another negative errno.
+ */
+int pbl_intc_trigger(const struct pbl_irq_spec *spec);
 
 /**
  * @brief Run the handler of a pending line, for the controller driver.
