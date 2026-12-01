@@ -17,10 +17,10 @@
  * cycles, once: the kernel programs it for the next tick while threads run, and for the next
  * timeout when the CPU idles. Drivers know nothing about ticks.
  *
- * The system clock source and clock event device are @ref pbl_system_clocksource and
- * @ref pbl_system_clockevent, defined by the timer drivers of the SoC; one device may provide
- * both. The kernel initializes them when the scheduler starts, or earlier through
- * pbl_device_init(). Both must keep running in every idle state the SoC enters.
+ * The system clock source and clock event device are the roles @ref SYSTEM_CLOCKSOURCE and
+ * @ref SYSTEM_CLOCKEVENT, which the board gives; one timer may provide both. The kernel
+ * initializes them when the scheduler starts, or earlier through pbl_device_init(). Both must
+ * keep running in every idle state the SoC enters.
  *
  * @code{.c}
  * static uint32_t prv_read(const struct pbl_clocksource *cs) {
@@ -123,11 +123,11 @@ extern const struct pbl_device_class pbl_clocksource_class;
 extern const struct pbl_device_class pbl_clockevent_class;
 /** @endcond */
 
-/** @brief The system clock source, defined by the SoC's timer driver. */
-extern const struct pbl_clocksource *const pbl_system_clocksource;
+/** @brief The system clock source. */
+extern const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE;
 
-/** @brief The system clock event device, defined by the SoC's timer driver. */
-extern const struct pbl_clockevent *const pbl_system_clockevent;
+/** @brief The system clock event device. */
+extern const struct pbl_clockevent *const SYSTEM_CLOCKEVENT;
 
 /**
  * @brief Set the rate of a clock source.

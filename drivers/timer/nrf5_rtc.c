@@ -60,8 +60,8 @@ PBL_DEVICE_STATE_DEFINE(s_rtc1_ce);
 static const struct pbl_clockevent s_rtc1_ce = PBL_CLOCKEVENT_INIT(
     s_rtc1_ce, "rtc1", prv_init, nullptr, &s_ce_ops, MIN_DELTA, RTC_COUNTER_MASK / 2U);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_rtc1_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_rtc1_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_rtc1_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_rtc1_ce;
 
 static void prv_isr(void) {
   if (prv_getreg(NRF52_RTC_EVENTS_COMPARE_OFFSET(CC_EVENT)) == 0U) {

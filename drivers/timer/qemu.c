@@ -23,7 +23,7 @@ PBL_DEVICE_STATE_DEFINE(s_rtc_counter);
 static const struct pbl_clocksource s_rtc_counter =
     PBL_CLOCKSOURCE_INIT(s_rtc_counter, "rtc-counter", prv_init, nullptr, &s_ops, 32);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_rtc_counter;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_rtc_counter;
 
 static int prv_init(const struct pbl_device *dev) {
   pbl_clocksource_set_hz(&s_rtc_counter, RTC_TICKS_HZ);

@@ -78,8 +78,8 @@ PBL_DEVICE_STATE_DEFINE(s_lptim1_ce);
 static const struct pbl_clockevent s_lptim1_ce = PBL_CLOCKEVENT_INIT(
     s_lptim1_ce, "lptim1", prv_init, nullptr, &s_ce_ops, MIN_DELTA, LPTIM_ARR_MASK / 2U);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_lptim1_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_lptim1_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_lptim1_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_lptim1_ce;
 
 // Follows the clk_rtc calibration.
 static void prv_rate_changed(struct pbl_clk_notifier *nb, uint64_t rate_mhz) {
