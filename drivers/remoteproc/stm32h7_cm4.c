@@ -187,7 +187,7 @@ static int prv_init(const struct pbl_device *dev) {
   }
 
   if (cm4->auto_boot) {
-    ret = prv_start(&cm4->rproc);
+    ret = pbl_rproc_auto_boot(&cm4->rproc);
     if (ret != 0 && ret != -ENOENT) {
       return ret;
     }
