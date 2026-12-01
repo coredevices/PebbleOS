@@ -1464,13 +1464,17 @@ class Generator:
             target, cells = entries[index]
             return self._provided(src, target, "io-channel", cells)
         if kind == "nvmem-cell":
-            if not node.has("nvmem-cells"):
+            if key is True:
+                # A cell of the node's own, reached with 'child', as the unique ID of an eFuse
+                cell = node
+            elif not node.has("nvmem-cells"):
                 return None
-            index = self._index(src, key, "nvmem-cell-names")
-            phandles = node.u32s("nvmem-cells")
-            if index >= len(phandles):
-                raise src.error(f"no nvmem cell {index}")
-            cell = self.tree.phandle(phandles[index], f"{node.path}: 'nvmem-cells'")
+            else:
+                index = self._index(src, key, "nvmem-cell-names")
+                phandles = node.u32s("nvmem-cells")
+                if index >= len(phandles):
+                    raise src.error(f"no nvmem cell {index}")
+                cell = self.tree.phandle(phandles[index], f"{node.path}: 'nvmem-cells'")
             cells = cell.u32s("reg") if cell.has("reg") else []
             if len(cells) != 2:
                 raise src.error(f"{cell.path}: 'reg' must be one offset and size")
