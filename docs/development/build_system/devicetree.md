@@ -589,6 +589,7 @@ An argument takes its value from one place:
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
 | `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name |
 | `supply: <name>` | The regulator of `<name>-supply` |
+| `nvmem-cell: <name>` | A cell of `nvmem-cells`, by index or by name; `true` for a cell of the node's own, reached with `child`, as the unique ID in an eFuse |
 | `pinctrl: <state>` | A pin control state, by name |
 | `prop`, `string`, `strings` | A property, as a number, a string or a list of strings; with `item`, a `prop` is a table whose rows of `cells` cells are each formatted by `item`, as the OCV points of a battery |
 | `flag: <property>` | `true` when a boolean property is present |

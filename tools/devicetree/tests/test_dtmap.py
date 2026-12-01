@@ -3579,6 +3579,77 @@ def test_bad_nvmem_cells_fail(tmp_path, cal, names, message):
         )
 
 
+OWN_CELL_DTS = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+
+    efuse: efuse@1000 {
+        compatible = "acme,efuse";
+        reg = <0x1000 0x100>;
+
+        nvmem-layout {
+            compatible = "fixed-layout";
+            #address-cells = <1>;
+            #size-cells = <1>;
+
+            %(cell)s@8 {
+                reg = <0x8 0x10>;
+            };
+        };
+    };
+};
+"""
+
+OWN_CELL_SPECS = [
+    NVMEM_SPECS["acme,efuse"],
+    {
+        "compatible": "acme,efuse",
+        "config": "SOCINFO",
+        "class": "socinfo",
+        "symbol": "{sym}_socinfo",
+        "define": "SOCINFO_DEFINE",
+        "args": [{"nvmem-cell": True, "child": "nvmem-layout/unique-id"}],
+    },
+]
+
+OWN_CELL_CLASSES = {
+    **NVMEM_CLASSES,
+    "socinfo": {"class": "socinfo", "type": "struct socinfo", "include": "socinfo.h"},
+}
+
+
+def own_cell_generate(tmp_path, cell):
+    path, dtb = tmp_path / "t.dts", tmp_path / "t.dtb"
+    path.write_text(OWN_CELL_DTS % {"cell": cell})
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    group = [
+        dtmap.Spec(f"s{i}", s, OWN_CELL_CLASSES) for i, s in enumerate(OWN_CELL_SPECS)
+    ]
+    for s in group:
+        s.file = f"acme_efuse_{s.classes[0]}"
+    gen = dtmap.Generator(fdt.load(dtb), {"acme,efuse": group}, {"EFUSE", "SOCINFO"})
+    gen.run()
+    return gen
+
+
+def test_nvmem_cell_of_the_node_itself(tmp_path):
+    gen = own_cell_generate(tmp_path, "unique-id")
+    assert (
+        "SOCINFO_DEFINE(dt_efuse_socinfo, NVMEM_CELL(&dt_efuse, 8, 16));"
+        in instances(gen, "acme_efuse_socinfo")
+    )
+    assert "EFUSE_DEFINE(dt_efuse, 0x1000);" in instances(gen, "acme_efuse_nvmem")
+
+
+def test_nvmem_cell_of_the_node_itself_missing(tmp_path):
+    with pytest.raises(DtError, match="nvmem-cell"):
+        own_cell_generate(tmp_path, "other")
+
+
 NEXUS_DTS = """
 /dts-v1/;
 / {
