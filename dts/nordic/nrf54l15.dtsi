@@ -33,19 +33,23 @@
 		ficr: ficr@ffc000 {
 			compatible = "nordic,nrf54l15-ficr";
 			reg = <0xffc000 0x1000>;
-			#address-cells = <1>;
-			#size-cells = <1>;
 
-			ficr_deviceid: deviceid@304 {
-				reg = <0x304 0x8>;
-			};
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
 
-			ficr_xosc32mtrim: xosc32mtrim@620 {
-				reg = <0x620 0x4>;
-			};
+				ficr_unique_id: unique-id@304 {
+					reg = <0x304 0x8>;
+				};
 
-			ficr_xosc32ktrim: xosc32ktrim@624 {
-				reg = <0x624 0x4>;
+				ficr_xosc32mtrim: xosc32mtrim@620 {
+					reg = <0x620 0x4>;
+				};
+
+				ficr_xosc32ktrim: xosc32ktrim@624 {
+					reg = <0x624 0x4>;
+				};
 			};
 		};
 
