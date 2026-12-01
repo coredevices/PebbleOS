@@ -585,6 +585,7 @@ An argument takes its value from one place:
 | `size: <index or name>` | Size of a `reg` entry |
 | `memory: <property>` | The RAM the region this phandle property points to is in, absent when it is no device; see [](#devicetree-reserved-memory) |
 | `irq: <index or name>` | An interrupt, from `interrupts` or `interrupts-extended` |
+| `irqs: true` | Every interrupt, in order, `default` standing for an empty entry of `interrupts-extended`, as the parent interrupt of each line of a controller. With `item`, a template formatted once per distinct interrupt with `{sym}`, the instance, `{irq}`, the interrupt, and `{mask}`, the 32-bit words of the mask of the entries it is, as the parent interrupts a controller connects |
 | `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
@@ -609,7 +610,7 @@ with these options:
 | Option | Meaning |
 | --- | --- |
 | `default` | Value when the node does not have it; without one, the build fails |
-| `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments and `prop` tables are variadic too, so they come last |
+| `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments, `prop` tables and `irqs` without `item` are variadic too, so they come last |
 | `variadic` | With `optional`, leave the argument out even when its class has an `absent` value, for a macro whose variadic tail means something by its presence, as a receive DMA channel that also gets a buffer |
 | `index` | Which cell of a `prop`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
