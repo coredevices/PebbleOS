@@ -17,4 +17,4 @@ integration:
   - stm32h747i_disco/m7
   - nrf52840dk
   - nrf54l15dk/cpuapp
-  - nrf54lm20dk
+  - nrf54lm20dk/cpuapp

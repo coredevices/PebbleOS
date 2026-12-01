@@ -1,0 +1,67 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+// The kit as the application core runs it: the clocks, UARTE20 for its console, the external flash,
+// USB, and the FLPR, which it copies to the top of the SRAM and starts
+
+#include "nordic/nrf54lm20a.dtsi"
+#include "nordic/nrf54lm20a_cpuapp.dtsi"
+#include "nrf54lm20dk.dtsi"
+
+/ {
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		// The FLPR's, which it runs from
+		cpuflpr_sram: memory@20067c00 {
+			reg = <0x20067c00 0x18000>;
+			no-map;
+		};
+	};
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x1e5000>;
+		};
+
+		cpuflpr_code: partition@1e5000 {
+			label = "cpuflpr-code";
+			reg = <0x1e5000 0x18000>;
+		};
+	};
+};
+
+&cpuflpr_vpr {
+	nordic,firmware = <&cpuflpr_code>;
+	memory-region = <&cpuflpr_sram>;
+	nordic,auto-boot;
+	status = "okay";
+};
+
+&uart20 {
+	status = "okay";
+};
+
+&spi00 {
+	status = "okay";
+};
+
+// The nRF USB connector
+&usbhs {
+	status = "okay";
+};
+
+&usbhs_phy {
+	status = "okay";
+};

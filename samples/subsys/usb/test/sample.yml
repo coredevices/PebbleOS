@@ -5,4 +5,4 @@ roles:
   - udc
 integration:
   - sf32lb57_dpi_hdk
-  - nrf54lm20dk
+  - nrf54lm20dk/cpuapp
