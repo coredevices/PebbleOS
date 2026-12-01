@@ -29,7 +29,7 @@ struct pbl_nrf_cracen {
 };
 
 /** @brief The CRACEN of the SoC. */
-extern const struct pbl_nrf_cracen pbl_nrf_cracen_inst;
+extern const struct pbl_nrf_cracen pbl_nrf_cracen;
 
 /**
  * @brief Turn parts of the accelerator on.
@@ -59,11 +59,13 @@ int pbl_nrf_cracen_init(const struct pbl_device *dev);
  * @param _wrapper Wrapper registers.
  * @param _core Engine registers.
  */
-#define PBL_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)                                   \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                              \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_nrf_cracen) {                                      \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_nrf_cracen_init, nullptr), .wrapper = (_wrapper), \
-    .core = (_core),                                                                         \
-  }
+#define PBL_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)            \
+  PBL_DEVICE_STATE_DEFINE(sym);                                       \
+  const struct pbl_nrf_cracen sym = {                                 \
+    .dev = PBL_DEVICE_INIT(sym, _name, pbl_nrf_cracen_init, nullptr), \
+    .wrapper = (_wrapper),                                            \
+    .core = (_core),                                                  \
+  };                                                                  \
+  PBL_DEVICE_REGISTER(sym, &sym.dev)
 
 /** @} */
