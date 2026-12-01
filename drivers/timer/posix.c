@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/posix.h>
 
 #include <pbl_arch_posix.h>
 #include <posix_host.h>
@@ -27,11 +27,10 @@ static const struct pbl_clocksource_ops s_cs_ops = {
   .read = prv_read,
 };
 
-PBL_DEVICE_STATE_DEFINE(s_host_cs);
-static const struct pbl_clocksource s_host_cs =
-    PBL_CLOCKSOURCE_INIT(s_host_cs, "host", prv_cs_init, nullptr, &s_cs_ops, 32);
-
-const struct pbl_clocksource *const pbl_system_clocksource = &s_host_cs;
+PBL_DEVICE_STATE_DEFINE(pbl_timer_posix_cs);
+const struct pbl_clocksource pbl_timer_posix_cs =
+    PBL_CLOCKSOURCE_INIT(pbl_timer_posix_cs, "host", prv_cs_init, nullptr, &s_cs_ops, 32);
+PBL_DEVICE_REGISTER(pbl_timer_posix_cs, &pbl_timer_posix_cs.dev);
 
 #ifndef CONFIG_ARCH_POSIX_FIBERS
 static pthread_cond_t s_cond = PTHREAD_COND_INITIALIZER;
@@ -59,14 +58,13 @@ static const struct pbl_clockevent_ops s_ce_ops = {
   .shutdown = prv_shutdown,
 };
 
-PBL_DEVICE_STATE_DEFINE(s_host_ce);
-static const struct pbl_clockevent s_host_ce =
-    PBL_CLOCKEVENT_INIT(s_host_ce, "host", prv_ce_init, nullptr, &s_ce_ops, 1U, UINT32_MAX);
-
-const struct pbl_clockevent *const pbl_system_clockevent = &s_host_ce;
+PBL_DEVICE_STATE_DEFINE(pbl_timer_posix_ce);
+const struct pbl_clockevent pbl_timer_posix_ce = PBL_CLOCKEVENT_INIT(
+    pbl_timer_posix_ce, "host", prv_ce_init, nullptr, &s_ce_ops, 1U, UINT32_MAX);
+PBL_DEVICE_REGISTER(pbl_timer_posix_ce, &pbl_timer_posix_ce.dev);
 
 static void prv_isr(void *arg) {
-  pbl_clockevent_handler(&s_host_ce);
+  pbl_clockevent_handler(&pbl_timer_posix_ce);
 }
 
 // Takes the pending event if it is due.
@@ -137,13 +135,13 @@ static void prv_start(void) {
 #endif
 
 static int prv_cs_init(const struct pbl_device *dev) {
-  pbl_clocksource_set_hz(&s_host_cs, HOST_HZ);
+  pbl_clocksource_set_hz(&pbl_timer_posix_cs, HOST_HZ);
 
   return 0;
 }
 
 static int prv_ce_init(const struct pbl_device *dev) {
-  pbl_clockevent_set_hz(&s_host_ce, HOST_HZ);
+  pbl_clockevent_set_hz(&pbl_timer_posix_ce, HOST_HZ);
   prv_start();
 
   return 0;

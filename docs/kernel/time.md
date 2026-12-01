@@ -6,8 +6,8 @@ reads them and the CPU cycle counter; `pbl/kernel/delay.h` waits on them.
 
 ## System timer
 
-Two devices from `pbl/drivers/timer.h` keep time, defined by the SoC's timer
-driver as `pbl_system_clocksource` and `pbl_system_clockevent`:
+Two devices from `pbl/drivers/timer.h` keep time, the roles
+`SYSTEM_CLOCKSOURCE` and `SYSTEM_CLOCKEVENT` the board gives:
 
 - The clock source is a free-running counter. The kernel extends it to 64
   bits and converts it to ticks in fixed point, so its rate need not divide

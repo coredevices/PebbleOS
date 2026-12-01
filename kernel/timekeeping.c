@@ -109,7 +109,7 @@ static void prv_program(uint64_t ticks) {
 void pbl_clocksource_set_mhz(const struct pbl_clocksource *cs, uint64_t mhz) {
   PBL_ASSERTN(mhz != 0U);
 
-  if (cs != pbl_system_clocksource) {
+  if (cs != SYSTEM_CLOCKSOURCE) {
     return;
   }
 
@@ -130,7 +130,7 @@ void pbl_clocksource_set_hz(const struct pbl_clocksource *cs, uint32_t hz) {
 void pbl_clockevent_set_hz(const struct pbl_clockevent *ce, uint32_t hz) {
   PBL_ASSERTN(hz != 0U);
 
-  if (ce != pbl_system_clockevent) {
+  if (ce != SYSTEM_CLOCKEVENT) {
     return;
   }
 
@@ -159,8 +159,8 @@ void pbl_clockevent_handler(const struct pbl_clockevent *ce) {
 void timekeeping_start(void) {
   int ret;
 
-  s_cs = pbl_system_clocksource;
-  s_ce = pbl_system_clockevent;
+  s_cs = SYSTEM_CLOCKSOURCE;
+  s_ce = SYSTEM_CLOCKEVENT;
 
   ret = pbl_device_init(&s_cs->dev);
   PBL_ASSERTN(ret == 0);

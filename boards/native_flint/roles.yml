@@ -43,3 +43,9 @@ charger:
 rng:
   symbol: POSIX_RNG
   include: pbl/drivers/rng/posix.h
+system_clocksource:
+  symbol: POSIX_CLOCKSOURCE
+  include: pbl/drivers/timer/posix.h
+system_clockevent:
+  symbol: POSIX_CLOCKEVENT
+  include: pbl/drivers/timer/posix.h

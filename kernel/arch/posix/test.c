@@ -58,8 +58,8 @@ PBL_DEVICE_STATE_DEFINE(s_fake_ce);
 static const struct pbl_clockevent s_fake_ce = PBL_CLOCKEVENT_INIT(
     s_fake_ce, "fake", prv_fake_ce_init, nullptr, &s_fake_ce_ops, 1, UINT32_MAX);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_fake_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_fake_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_fake_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_fake_ce;
 
 static int prv_fake_cs_init(const struct pbl_device *dev) {
   pbl_clocksource_set_hz(&s_fake_cs, PBL_TICK_HZ);

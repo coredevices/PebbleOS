@@ -43,8 +43,8 @@ PBL_DEVICE_STATE_DEFINE(s_ce);
 static const struct pbl_clockevent s_ce =
     PBL_CLOCKEVENT_INIT(s_ce, "ce", prv_ce_init, nullptr, &s_ce_ops, 1, UINT32_MAX);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_ce;
 
 static int prv_cs_init(const struct pbl_device *dev) {
   pbl_clocksource_set_hz(&s_cs, PBL_TICK_HZ * CYCLES_PER_TICK);

@@ -121,8 +121,8 @@ PBL_DEVICE_STATE_DEFINE(s_lptim_ce);
 static const struct pbl_clockevent s_lptim_ce = PBL_CLOCKEVENT_INIT(
     s_lptim_ce, "lptim", prv_init, nullptr, &s_ce_ops, MIN_DELTA, LPTIM_CNT_MASK / 2U);
 
-const struct pbl_clocksource *const pbl_system_clocksource = &s_lptim_cs;
-const struct pbl_clockevent *const pbl_system_clockevent = &s_lptim_ce;
+const struct pbl_clocksource *const SYSTEM_CLOCKSOURCE = &s_lptim_cs;
+const struct pbl_clockevent *const SYSTEM_CLOCKEVENT = &s_lptim_ce;
 
 static void prv_isr(void) {
   if ((prv_getreg(STM32_LPTIM_ISR_OFFSET) & LPTIM_ISR_CMPM) != 0U) {
