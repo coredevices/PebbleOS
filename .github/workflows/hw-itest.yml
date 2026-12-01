@@ -182,11 +182,12 @@ jobs:
 
       - name: Set up sftool
         if: matrix.watch != 'asterix'
+        shell: bash
         run: |
           version=$(cat SDK_VERSION)
           sdk="$HOME/.cache/hw-itest/pebbleos-sdk-$version"
           if [ ! -x "$sdk/sftool/sftool" ]; then
-            curl -LsSf "https://github.com/coredevices/PebbleOS-SDK/releases/download/v$version/pebbleos-sdk-installer.sh" |
+            curl -LsSf --retry 5 --retry-all-errors "https://github.com/coredevices/PebbleOS-SDK/releases/download/v$version/pebbleos-sdk-installer.sh" |
               sh -s -- --version "$version" --prefix "$sdk" --defaults --force
           fi
           echo "$sdk/sftool" >> "$GITHUB_PATH"
