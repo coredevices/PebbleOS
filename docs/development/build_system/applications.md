@@ -29,7 +29,7 @@ target_sources(app PRIVATE src/main.c)
 #include <stdio.h>
 
 int main(void) {
-  printf("Hello World! %s\n", CONFIG_BOARD);
+  printf("Hello World! %s\n", CONFIG_BOARD_TARGET);
 
   return 0;
 }

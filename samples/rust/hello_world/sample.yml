@@ -1,6 +1,6 @@
 description: Smallest application in Rust, which prints a message from main()
 expect:
-  - 'Hello World! \w+'
+  - 'Hello World! \S+'
 integration:
   - qemu_emery
   - qemu_flint
