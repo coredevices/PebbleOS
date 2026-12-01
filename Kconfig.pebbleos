@@ -158,8 +158,8 @@ config BOARD_PARTITIONS_SINGLE_SLOT
       The board uses the flash partitions of include/pbl/board/partitions_single_slot.h.
 
 # Source the active board's Kconfig and its per-board defaults; kconfig.py
-# exports $(BOARD), $(BOARD_REVISION), $(BOARD_CORE) and $(BOARD_VARIANT) from
-# the --board argument.
+# exports $(BOARD), $(BOARD_REVISION), $(BOARD_CORE), $(BOARD_VARIANT) and
+# $(BOARD_TARGET) from the --board argument.
 rsource "boards/$(BOARD)/Kconfig"
 osource "boards/$(BOARD)/Kconfig.$(BOARD_REVISION)"
 osource "boards/$(BOARD)/Kconfig.$(BOARD_CORE)"
@@ -176,6 +176,13 @@ config BOARD
     default "$(BOARD)"
     help
       Name of the board.
+
+config BOARD_TARGET
+    string
+    default "$(BOARD_TARGET)"
+    help
+      Board the image is built for, with its revision, core and variant,
+      as BOARD[@REVISION][/CORE][/VARIANT]: e.g. nrf54l15dk/cpuapp.
 
 config BOARD_HEADER
     string
