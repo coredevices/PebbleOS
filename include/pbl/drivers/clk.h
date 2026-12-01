@@ -145,6 +145,15 @@ static inline bool pbl_clk_is_connected(const struct pbl_clk *clk) {
 }
 
 /**
+ * @brief Bring up the controller of a clock, for a user that runs before the devices are
+ * initialized.
+ *
+ * @param clk Clock.
+ * @return 0, or @c -ENODEV if the controller failed to come up.
+ */
+int pbl_clk_init(const struct pbl_clk *clk);
+
+/**
  * @brief Check whether two clock references name the same clock.
  *
  * @param a Clock.
