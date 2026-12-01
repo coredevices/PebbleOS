@@ -809,6 +809,27 @@ def test_interrupts_extended_and_names(tmp_path):
         generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
 
 
+def test_irqs_list_every_interrupt(tmp_path):
+    dts = DTS.replace(
+        "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
+        "        interrupts-extended = <&ctrl 5>, <0>, <&ctrl 7>, <&ctrl 5>;",
+    )
+    args = [
+        {"irqs": True, "item": "PARENT({sym}, {irq}, {mask})"},
+        {"irqs": True, "default": "NONE"},
+    ]
+    data = {**SPECS["acme,bus"], "args": args}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+    assert (
+        "BUS_DT_DEFINE(dt_bus, PARENT(dt_bus, IRQ(&acme_intc, 5), 0x9) "
+        "PARENT(dt_bus, IRQ(&acme_intc, 7), 0x4), IRQ(&acme_intc, 5), NONE, "
+        "IRQ(&acme_intc, 7), IRQ(&acme_intc, 5));"
+    ) in body(gen)
+    data = {**SPECS["acme,bus"], "args": [{"irqs": True}]}
+    with pytest.raises(DtError, match="needs 'default'"):
+        generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+
+
 @pytest.mark.parametrize("spi_status, fails", [("disabled", False), ("okay", True)])
 def test_one_function_per_shared_block(tmp_path, spi_status, fails):
     dts = tmp_path / "shared.dts"

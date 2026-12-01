@@ -82,6 +82,7 @@ ARG_KINDS = {
     "prop",
     "strings",
     "irq",
+    "irqs",
     "clock",
     "assigned-clocks",
     "dma",
@@ -284,6 +285,7 @@ class Spec:
             (bool(arg.get("optional")) and absent_value(self.absent, arg) is None)
             or "list" in arg
             or ("prop" in arg and "item" in arg)
+            or ("irqs" in arg and "item" not in arg)
             for arg in self.args
         ]
         if any(trailing[i] and not all(trailing[i:]) for i in range(len(trailing))):
@@ -633,6 +635,7 @@ class Generator:
         self.symbols = {}
         # While an instance is generated: its node, and what it needs first
         self.instance = None
+        self.instance_sym = None
         self.deps = []
         self.parents = []
         self.needs = {}
@@ -817,9 +820,10 @@ class Generator:
         for symbol in self._class_symbols(dev, spec).values():
             self._define(symbol, dev.node)
         self.instance, self.deps, self.parents = dev.node, [], []
+        self.instance_sym = first
         args = [first, *self._args(dev, spec.args)]
         entries = self._entries(dev, spec)
-        self.instance = None
+        self.instance, self.instance_sym = None, None
         self.out.body.append(f"{spec.define}({', '.join(args)});")
         self.out.body += entries
         for name, symbol in self._class_symbols(dev, spec).items():
@@ -981,14 +985,13 @@ class Generator:
             raise dev.error(f"no '{key}' in '{names_prop}'")
         return names.index(key)
 
-    def _interrupt(self, dev, key, kind):
-        index = self._index(dev, key, "interrupt-names")
+    def _interrupt_entries(self, dev):
+        """The parent and specifier of each interrupt, None for an empty entry of
+        interrupts-extended."""
         if dev.node.has("interrupts-extended"):
-            entries = self._phandles(dev, "interrupts-extended", "#interrupt-cells")
-            if index >= len(entries):
-                raise dev.error(f"no interrupt {index}")
-            target, cells = entries[index]
-            return self._provided(dev, target, kind, cells)
+            return self._phandles(
+                dev, "interrupts-extended", "#interrupt-cells", empty=True
+            )
         node = dev.node
         while node is not None and not node.has("interrupt-parent"):
             node = node.parent
@@ -997,11 +1000,53 @@ class Generator:
         parent = self.tree.phandle(node.u32("interrupt-parent"), dev.node.path)
         count = parent.u32("#interrupt-cells")
         cells = dev.node.u32s("interrupts")
-        entry = cells[index * count : (index + 1) * count]
-        if len(entry) != count:
+        if count == 0 or len(cells) % count:
+            raise dev.error(f"'interrupts' is not entries of {count} cells")
+        return [
+            map_specifier(self.tree, parent, cells[i : i + count], "interrupt")
+            for i in range(0, len(cells), count)
+        ]
+
+    def _interrupt(self, dev, key, kind):
+        index = self._index(dev, key, "interrupt-names")
+        entries = self._interrupt_entries(dev)
+        if index >= len(entries) or entries[index] is None:
             raise dev.error(f"no interrupt {index}")
-        parent, entry = map_specifier(self.tree, parent, entry, "interrupt")
-        return self._provided(dev, parent, kind, entry)
+        target, cells = entries[index]
+        return self._provided(dev, target, kind, cells)
+
+    def _interrupts(self, dev, arg):
+        """Every interrupt, in order, the empty entries of interrupts-extended as the default.
+        With an item, one per distinct interrupt instead, with the mask of the entries it serves,
+        as the lines of a controller that share an interrupt of its parent."""
+        kind = arg.get("as", "irq")
+        values = [
+            None if entry is None else self._provided(dev, entry[0], kind, entry[1])
+            for entry in self._interrupt_entries(dev)
+        ]
+        if "item" not in arg:
+            if None in values and "default" not in arg:
+                raise dev.error(f"{arg}: an empty interrupt needs 'default'")
+            empty = ", ".join(c_value(item) for item in as_list(arg.get("default")))
+            return ", ".join(empty if value is None else value for value in values)
+        served = {}
+        for index, value in enumerate(values):
+            if value is not None:
+                served.setdefault(value, []).append(index)
+        words = (len(values) + 31) // 32
+        items = []
+        for value, indexes in served.items():
+            mask = [0] * words
+            for index in indexes:
+                mask[index // 32] |= 1 << (index % 32)
+            items.append(
+                arg["item"].format(
+                    sym=self.instance_sym,
+                    irq=value,
+                    mask=", ".join(f"{word:#x}" for word in mask),
+                )
+            )
+        return " ".join(items)
 
     def _translate(self, dev, address):
         """A reg address as the CPU sees it, through the ranges of the buses above."""
@@ -1364,6 +1409,10 @@ class Generator:
             if not (node.has("interrupts") or node.has("interrupts-extended")):
                 return None
             return self._interrupt(src, key, arg.get("as", "irq"))
+        if kind == "irqs":
+            if not (node.has("interrupts") or node.has("interrupts-extended")):
+                return None
+            return self._interrupts(src, arg)
         if kind == "clock":
             if not node.has("clocks"):
                 return None
