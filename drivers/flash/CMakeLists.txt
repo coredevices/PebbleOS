@@ -3,7 +3,7 @@
 
 pbl_library()
 pbl_library_sources(flash.c)
-pbl_library_sources_ifdef(CONFIG_FLASH_CRC flash_crc.c)
+pbl_library_sources_ifdef(CONFIG_FLASH_CRC crc.c)
 pbl_library_sources_ifdef(CONFIG_FLASH_OTP otp.c)
 pbl_library_sources_ifdef(CONFIG_FLASH_SPI_NOR spi_nor.c)
 if(CONFIG_FLASH_SPI_NOR)
