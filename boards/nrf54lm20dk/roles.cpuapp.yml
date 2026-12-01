@@ -7,3 +7,4 @@ flash: flash0
 udc: usbhs
 rng: cracen
 crypto: cracen
+socinfo: ficr

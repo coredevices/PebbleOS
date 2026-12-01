@@ -6,3 +6,4 @@ status_led: led1
 die_temp: temp
 watchdog: wdt
 rng: rng
+socinfo: ficr

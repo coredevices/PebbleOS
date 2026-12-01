@@ -160,5 +160,5 @@ const struct pbl_nvmem_ops pbl_nvmem_sf32lb_ops = {
   .reg_read = prv_reg_read,
 };
 
-#include PBL_DT_INSTANCES(sifli_sf32lb52_efuse)
-#include PBL_DT_INSTANCES(sifli_sf32lb57_efuse)
+#include PBL_DT_INSTANCES(sifli_sf32lb52_efuse_nvmem)
+#include PBL_DT_INSTANCES(sifli_sf32lb57_efuse_nvmem)

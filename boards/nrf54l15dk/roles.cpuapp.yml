@@ -6,3 +6,4 @@ status_led: led0
 flash: flash0
 rng: cracen
 crypto: cracen
+socinfo: ficr

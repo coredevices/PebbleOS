@@ -13,3 +13,4 @@ mic: mic
 speaker: speaker
 watchdog: iwdt
 rng: trng
+socinfo: efuse
