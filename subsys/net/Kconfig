@@ -39,6 +39,30 @@ config NET_ARP_ENTRIES
     default 8
     range 2 64
 
+config NET_IPV6_ADDRS
+    int "IPv6 addresses"
+    default 4
+    range 2 16
+    help
+      Addresses of the interface: the link-local one and one per prefix
+      routers advertise for autoconfiguration. Prefixes past them are not
+      taken.
+
+config NET_IPV6_NEIGHBORS
+    int "IPv6 neighbor cache entries"
+    default 8
+    range 2 64
+
+config NET_IPV6_ROUTERS
+    int "IPv6 default routers"
+    default 2
+    range 1 8
+
+config NET_IPV6_PREFIXES
+    int "IPv6 on-link prefixes"
+    default 4
+    range 1 16
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /**
@@ -13,6 +14,9 @@
  *
  * The stack runs on a thread of its own, over the board's Ethernet controller. pbl_net_init()
  * starts it; the interface comes up with the link. Addresses are kept as bytes in network order.
+ *
+ * IPv4 is configured by the caller. IPv6 configures itself whenever the link comes up: a
+ * link-local address, then one per prefix routers advertise, each checked for duplicates first.
  *
  * @code{.c}
  * const struct pbl_net_ipv4_config cfg = {
@@ -31,6 +35,12 @@
 struct pbl_net_ipv4_addr {
   /** Bytes. */
   uint8_t b[4];
+};
+
+/** @brief IPv6 address, in network order. */
+struct pbl_net_ipv6_addr {
+  /** Bytes. */
+  uint8_t b[16];
 };
 
 /** @brief IPv4 configuration of the interface. */
@@ -67,5 +77,17 @@ int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg);
  * @return 0, or @c -EADDRNOTAVAIL without one.
  */
 int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg);
+
+/**
+ * @brief Get the IPv6 addresses of the interface.
+ *
+ * Only addresses checked for duplicates are given: the link-local one first, then those from
+ * router advertisements.
+ *
+ * @param[out] addrs Addresses.
+ * @param max Room in @p addrs.
+ * @return Number of addresses written.
+ */
+size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max);
 
 /** @} */

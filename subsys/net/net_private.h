@@ -6,6 +6,7 @@
 #include "buf.h"
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/net/net.h>
@@ -16,9 +17,15 @@
 #define PBL_NET__ETHERTYPE_ARP  0x0806U
 #define PBL_NET__ETHERTYPE_IPV6 0x86DDU
 
-#define PBL_NET__ETH_HDR_LEN   14U
-#define PBL_NET__IPV4_HDR_LEN  20U
-#define PBL_NET__IP_PROTO_ICMP 1U
+#define PBL_NET__ETH_HDR_LEN     14U
+#define PBL_NET__IPV4_HDR_LEN    20U
+#define PBL_NET__IPV6_HDR_LEN    40U
+#define PBL_NET__IP_PROTO_HOPOPT 0U
+#define PBL_NET__IP_PROTO_ICMP   1U
+#define PBL_NET__IP_PROTO_ICMPV6 58U
+
+#define PBL_NET__IPV6_MIN_MTU  1280U
+#define PBL_NET__IPV6_ADDR_LEN 16U
 
 #define PBL_NET__MTU 1500U
 
@@ -31,12 +38,37 @@ struct pbl_net__if;
 struct pbl_net__if_ops {
   // Sends a frame; takes the buffer, sent or not. Returns 0 or a negative errno.
   int (*send)(struct pbl_net__if *nif, struct pbl_net__buf *b);
+  // Lets the multicast frames to @p mcast through, besides unicast and broadcast ones.
+  void (*set_filter)(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
+                     size_t num_mcast);
 };
 
 struct pbl_net__stats {
   uint32_t rx_dropped;
   uint32_t tx_dropped;
   uint32_t arp_conflicts;
+  uint32_t dad_failures;
+};
+
+enum pbl_net__ipv6_addr_state {
+  PBL_NET__IPV6_ADDR_FREE,
+  // Being checked for duplicates: not used yet
+  PBL_NET__IPV6_ADDR_TENTATIVE,
+  PBL_NET__IPV6_ADDR_PREFERRED,
+  // Past its preferred lifetime: kept for traffic already using it
+  PBL_NET__IPV6_ADDR_DEPRECATED,
+};
+
+// An address of the interface, all with 64-bit prefixes and interface IDs of RFC 7217
+struct pbl_net__ipv6_ifaddr {
+  struct pbl_net_ipv6_addr addr;
+  uint8_t state;
+  uint8_t dad_counter;
+  bool dad_sent;
+  uint64_t dad_ms;
+  // UINT64_MAX for ever
+  uint64_t preferred_until_ms;
+  uint64_t valid_until_ms;
 };
 
 struct pbl_net__if {
@@ -51,6 +83,10 @@ struct pbl_net__if {
   struct pbl_net_ipv4_addr ipv4_addr;
   struct pbl_net_ipv4_addr ipv4_mask;
   struct pbl_net_ipv4_addr ipv4_gw;
+  // Link-local first, when there is one
+  struct pbl_net__ipv6_ifaddr ipv6_addrs[CONFIG_NET_IPV6_ADDRS];
+  uint8_t ipv6_hop_limit;
+  uint16_t ipv6_mtu;
   struct pbl_net__stats stats;
 };
 
@@ -103,3 +139,76 @@ bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
 void pbl_net__icmpv4_reset(void);
 void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                            const struct pbl_net__ipv4_info *ip);
+
+// IPv6
+struct pbl_net__ipv6_info {
+  struct pbl_net_ipv6_addr src;
+  struct pbl_net_ipv6_addr dst;
+  uint8_t hop_limit;
+  // Sent to a group, not to one of our addresses
+  bool mcast;
+  bool router_alert;
+};
+
+bool pbl_net__ipv6_is_unspecified(const struct pbl_net_ipv6_addr *a);
+bool pbl_net__ipv6_is_mcast(const struct pbl_net_ipv6_addr *a);
+bool pbl_net__ipv6_is_link_local(const struct pbl_net_ipv6_addr *a);
+bool pbl_net__ipv6_eq(const struct pbl_net_ipv6_addr *a, const struct pbl_net_ipv6_addr *b);
+void pbl_net__ipv6_solicited_node(const struct pbl_net_ipv6_addr *a, struct pbl_net_ipv6_addr *g);
+
+// Clears the addresses and starts over with a new link-local one.
+void pbl_net__ipv6_link_up(struct pbl_net__if *nif);
+// Takes a tentative address, with lifetimes in seconds, UINT32_MAX for ever. Returns NULL when
+// all slots are taken.
+struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_add_addr(struct pbl_net__if *nif,
+                                                    const struct pbl_net_ipv6_addr *addr,
+                                                    uint8_t dad_counter, uint32_t preferred_s,
+                                                    uint32_t valid_s);
+void pbl_net__ipv6_del_addr(struct pbl_net__if *nif, struct pbl_net__ipv6_ifaddr *ifa);
+// One of our addresses, in any state.
+struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_find_addr(struct pbl_net__if *nif,
+                                                     const struct pbl_net_ipv6_addr *addr);
+// The link-local address once it is no longer tentative.
+const struct pbl_net_ipv6_addr *pbl_net__ipv6_link_local(const struct pbl_net__if *nif);
+// The address of @p prefix and interface ID derived for it: the same for the same prefix,
+// interface and DAD counter, unknown off the device. Returns false for a reserved ID.
+bool pbl_net__ipv6_make_addr(const struct pbl_net__if *nif, const uint8_t prefix[8],
+                             uint8_t dad_counter, struct pbl_net_ipv6_addr *addr);
+// Returns 0, or -EADDRNOTAVAIL without an address to reach @p dst from.
+int pbl_net__ipv6_select_src(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst,
+                             struct pbl_net_ipv6_addr *src);
+// The checksum of an upper layer packet, with the pseudo-header.
+uint16_t pbl_net__ipv6_cksum(const struct pbl_net_ipv6_addr *src,
+                             const struct pbl_net_ipv6_addr *dst, uint8_t proto, const void *data,
+                             size_t len);
+
+void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
+// Sends @p b, the payload behind the header: @p proto is its first header. A @p hop_limit of 0
+// takes the interface's. A @p next_hop is on the link, else the route to @p dst gives it.
+int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                         const struct pbl_net_ipv6_addr *src, const struct pbl_net_ipv6_addr *dst,
+                         uint8_t hop_limit, const struct pbl_net_ipv6_addr *next_hop);
+
+// ICMPv6
+void pbl_net__icmpv6_reset(void);
+void pbl_net__icmpv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                           const struct pbl_net__ipv6_info *ip);
+
+// Neighbor discovery and address autoconfiguration
+void pbl_net__nd_reset(void);
+void pbl_net__nd_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                       const struct pbl_net__ipv6_info *ip);
+// Returns 0, or -ENETUNREACH without a route.
+int pbl_net__nd_next_hop(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst,
+                         struct pbl_net_ipv6_addr *next_hop);
+int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                       const struct pbl_net_ipv6_addr *next_hop);
+void pbl_net__nd_tick(struct pbl_net__if *nif);
+
+// Multicast listener discovery
+void pbl_net__mld_reset(void);
+void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                        const struct pbl_net__ipv6_info *ip);
+// Announces the group of @p addr, just joined.
+void pbl_net__mld_join(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr);
+void pbl_net__mld_tick(struct pbl_net__if *nif);
