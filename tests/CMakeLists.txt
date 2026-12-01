@@ -214,8 +214,8 @@ file(GLOB_RECURSE pbl_test_dirs CONFIGURE_DEPENDS
 list(SORT pbl_test_dirs)
 foreach(list_file ${pbl_test_dirs})
   get_filename_component(dir ${list_file} DIRECTORY)
-  # The network tests build a native application of their own
-  if(NOT dir STREQUAL "vendor/duma" AND NOT dir MATCHES "^net/")
+  # The network tests and the fuzzers build programs of their own
+  if(NOT dir STREQUAL "vendor/duma" AND NOT dir MATCHES "^(net|fuzz)/")
     add_subdirectory(${dir})
   endif()
 endforeach()

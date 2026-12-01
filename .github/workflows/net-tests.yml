@@ -31,6 +31,7 @@ jobs:
               - 'soc/native/**'
               - 'subsys/net/**'
               - 'tests/net/**'
+              - 'tests/fuzz/net/**'
 
   net-tests:
     needs: changes-net
@@ -47,6 +48,17 @@ jobs:
 
       - name: Run the network tests
         run: tests/net/run.sh -v
+
+      - name: Fuzz the receive path
+        run: tests/fuzz/net/run.sh 300
+
+      - name: Store the failing fuzz inputs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-net-artifacts
+          path: build/fuzz-net/artifacts
+          if-no-files-found: ignore
 
   net-tests-status:
     needs: [changes-net, net-tests]

@@ -1,0 +1,50 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The network stack's receive path under libFuzzer, with the address and undefined behaviour
+# sanitizers. Needs clang with its fuzzer runtime. See docs/development/tests/network.md.
+
+cmake_minimum_required(VERSION 3.20)
+project(fuzz_net C)
+
+set(base ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
+
+add_executable(fuzz_net_rx
+  fuzz_net_rx.c
+  ${base}/subsys/net/arp.c
+  ${base}/subsys/net/buf.c
+  ${base}/subsys/net/cksum.c
+  ${base}/subsys/net/eth.c
+  ${base}/subsys/net/icmpv4.c
+  ${base}/subsys/net/icmpv6.c
+  ${base}/subsys/net/ipv4.c
+  ${base}/subsys/net/ipv4ll.c
+  ${base}/subsys/net/ipv6.c
+  ${base}/subsys/net/mld.c
+  ${base}/subsys/net/nd.c
+  ${base}/subsys/net/ping.c
+  ${base}/subsys/net/random.c
+)
+
+target_include_directories(fuzz_net_rx PRIVATE
+  ${base}/subsys/net
+  ${base}/include
+  ${base}/kernel/arch/posix/include
+)
+
+# Small tables, so that fuzzing fills and evicts them
+target_compile_definitions(fuzz_net_rx PRIVATE
+  CONFIG_NET_BUF_SIZE=1568
+  CONFIG_NET_BUF_RX_COUNT=4
+  CONFIG_NET_BUF_TX_COUNT=3
+  CONFIG_NET_ARP_ENTRIES=4
+  CONFIG_NET_IPV6_ADDRS=3
+  CONFIG_NET_IPV6_NEIGHBORS=3
+  CONFIG_NET_IPV6_ROUTERS=2
+  CONFIG_NET_IPV6_PREFIXES=2
+  CONFIG_NET_LOG_LEVEL=0
+)
+
+set(sanitizers -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all)
+target_compile_options(fuzz_net_rx PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
+target_link_options(fuzz_net_rx PRIVATE ${sanitizers})
