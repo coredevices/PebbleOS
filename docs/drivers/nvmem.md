@@ -17,3 +17,4 @@ devicetree `nvmem-cells` entry.
 | --- | --- | --- |
 | Nordic nRF FICR | `nordic,nrf52832-ficr`, `nordic,nrf54l15-ficr` | `CONFIG_NVMEM_NRF_FICR` |
 | SiFli SF32LB eFuse | `sifli,sf32lb57-efuse`, `sifli,sf32lb52-efuse` | `CONFIG_NVMEM_SF32LB` |
+| STM32 factory data | `st,stm32f4-otp` | `CONFIG_NVMEM_STM32_ROMEM` |
