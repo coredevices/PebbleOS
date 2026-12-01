@@ -3,8 +3,8 @@
 
 #pragma once
 
-#include <pbl/drivers/mcu_reboot_reason.h>
+#include <pbl/drivers/reset_cause.h>
 
-void debug_init(struct pbl_mcu_reboot_reason reason);
+void debug_init(pbl_reset_cause_t reset_causes);
 
 void debug_print_last_launched_app(void);

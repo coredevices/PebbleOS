@@ -5,7 +5,6 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/clk/stm32h7.h>
 #include <pbl/drivers/watchdog.h>
 #include <pbl/drivers/watchdog/stm32_iwdg.h>
 #include <pbl/kernel/delay.h>
@@ -14,7 +13,6 @@
 #include <pbl/util/misc.h>
 
 #include <hardware/stm32_iwdg.h>
-#include <hardware/stm32h7_rcc.h>
 
 // The prescaler and reload take up to 5 LSI cycles, about 160 us, to reach the counter domain
 #define UPDATE_TIMEOUT_US 1000U
@@ -73,26 +71,9 @@ static int prv_feed(const struct pbl_watchdog *wdt) {
   return 0;
 }
 
-static int prv_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
-  uint32_t rsr = pbl_clk_stm32h7_reset_flags(prv_iwdg(wdt)->clk.ctrl, true);
-
-  *cause = (struct pbl_mcu_reboot_reason){
-    .brown_out_reset = (rsr & RCC_RSR_BORRSTF) != 0U,
-    .pin_reset = (rsr & RCC_RSR_PINRSTF) != 0U,
-    .power_on_reset = (rsr & RCC_RSR_PORRSTF) != 0U,
-    .software_reset = (rsr & RCC_RSR_SFT1RSTF) != 0U,
-    .independent_watchdog_reset = (rsr & RCC_RSR_IWDG1RSTF) != 0U,
-    .window_watchdog_reset = (rsr & RCC_RSR_WWDG1RSTF) != 0U,
-    .low_power_manager_reset = (rsr & RCC_RSR_LPWR1RSTF) != 0U,
-  };
-
-  return 0;
-}
-
 const struct pbl_watchdog_ops pbl_watchdog_stm32_iwdg_ops = {
   .init = prv_init,
   .feed = prv_feed,
-  .reset_cause = prv_reset_cause,
 };
 
 #include PBL_DT_INSTANCES(st_stm32_iwdg)

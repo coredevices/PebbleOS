@@ -30,7 +30,7 @@ static void prv_collect_reboot_reason(void) {
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_reboot_reason);
 
-void debug_reboot_reason_print(struct pbl_mcu_reboot_reason mcu_reboot_reason) {
+void debug_reboot_reason_print(pbl_reset_cause_t reset_causes) {
   RebootReason reason;
   reboot_reason_get(&reason);
   s_last_reboot_reason_code = reason.code;
@@ -160,7 +160,7 @@ void debug_reboot_reason_print(struct pbl_mcu_reboot_reason mcu_reboot_reason) {
   }
 #endif
 
-  PBL_LOG_INFO("MCU reset reason mask: 0x%x", (int)mcu_reboot_reason.reset_mask);
+  PBL_LOG_INFO("Reset causes: 0x%x", (unsigned int)reset_causes);
 
   // Core dumps always get an alert display, since the user asked for it.
   if (reason.code == RebootReasonCode_ForcedCoreDump) {

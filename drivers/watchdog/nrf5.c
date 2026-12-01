@@ -10,17 +10,7 @@
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>
 
-#include <devicetree/regs.h>
-#include <hardware/nrf52_power.h>
 #include <hardware/nrf52_wdt.h>
-
-static inline uint32_t prv_power_getreg(uint32_t offset) {
-  return pbl_readl(PBL_DT_REG_CLOCK + offset);
-}
-
-static inline void prv_power_putreg(uint32_t offset, uint32_t value) {
-  pbl_writel(value, PBL_DT_REG_CLOCK + offset);
-}
 
 static inline const struct pbl_watchdog_nrf5 *prv_nrf5(const struct pbl_watchdog *wdt) {
   return PBL_CONTAINER_OF(wdt, const struct pbl_watchdog_nrf5, wdt);
@@ -71,29 +61,11 @@ static int prv_set_callback(const struct pbl_watchdog *wdt, pbl_watchdog_callbac
   return 0;
 }
 
-static int prv_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
-  uint32_t reason = prv_power_getreg(NRF52_POWER_RESETREAS_OFFSET);
-
-  (void)wdt;
-
-  prv_power_putreg(NRF52_POWER_RESETREAS_OFFSET, 0xffffffffU);
-
-  *cause = (struct pbl_mcu_reboot_reason){
-    .pin_reset = (reason & POWER_RESETREAS_RESETPIN) != 0U,
-    .power_on_reset = (reason & POWER_RESETREAS_VBUS) != 0U,
-    .software_reset = (reason & POWER_RESETREAS_SREQ) != 0U,
-    .independent_watchdog_reset = (reason & POWER_RESETREAS_DOG) != 0U,
-  };
-
-  return 0;
-}
-
 const struct pbl_watchdog_ops pbl_watchdog_nrf5_ops = {
   .init = prv_init,
   .feed = prv_feed,
   .is_running = prv_is_running,
   .set_callback = prv_set_callback,
-  .reset_cause = prv_reset_cause,
 };
 
 #include PBL_DT_INSTANCES(nordic_nrf52832_wdt)

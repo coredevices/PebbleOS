@@ -9,8 +9,6 @@
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>
 
-#include <devicetree/regs.h>
-
 // ARM CMSDK APB watchdog, clocked from the 1 MHz reference clock. The first
 // expiry raises the timeout line, the second resets the machine, so the load
 // value is half the timeout.
@@ -24,13 +22,6 @@
 #define WDOG_UNLOCK        0x1ACCE551U
 
 #define WDOG_CLK_HZ 1000000U
-
-// Reset reason latch in the system controller (write 1 to clear).
-#define SYSCTRL_RESET_REASON (PBL_DT_REG_SYSCTRL + 0x14U)
-
-#define RESET_REASON_POR  (1U << 0)
-#define RESET_REASON_SOFT (1U << 1)
-#define RESET_REASON_WDOG (1U << 2)
 
 static inline uintptr_t prv_base(const struct pbl_watchdog *wdt) {
   return PBL_CONTAINER_OF(wdt, const struct pbl_watchdog_qemu, wdt)->base;
@@ -62,28 +53,11 @@ static int prv_feed(const struct pbl_watchdog *wdt) {
   return 0;
 }
 
-static int prv_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
-  uint32_t reason = pbl_readl(SYSCTRL_RESET_REASON);
-
-  (void)wdt;
-
-  pbl_writel(reason, SYSCTRL_RESET_REASON);
-
-  *cause = (struct pbl_mcu_reboot_reason){
-    .power_on_reset = (reason & RESET_REASON_POR) != 0U,
-    .software_reset = (reason & RESET_REASON_SOFT) != 0U,
-    .independent_watchdog_reset = (reason & RESET_REASON_WDOG) != 0U,
-  };
-
-  return 0;
-}
-
 const struct pbl_watchdog_ops pbl_watchdog_qemu_ops = {
   .init = prv_init,
   .feed = prv_feed,
   .start = prv_start,
   .stop = prv_stop,
-  .reset_cause = prv_reset_cause,
 };
 
 #include PBL_DT_INSTANCES(qemu_pebble_wdog)

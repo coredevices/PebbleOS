@@ -64,15 +64,3 @@ int pbl_watchdog_set_callback(const struct pbl_watchdog *wdt, pbl_watchdog_callb
 
   return wdt->ops->set_callback(wdt, cb, arg);
 }
-
-int pbl_watchdog_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
-  if (!pbl_device_is_ready(&wdt->dev)) {
-    return -ENODEV;
-  }
-
-  if (wdt->ops->reset_cause == nullptr) {
-    return -ENOTSUP;
-  }
-
-  return wdt->ops->reset_cause(wdt, cause);
-}

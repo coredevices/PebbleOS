@@ -6,12 +6,11 @@
 #include <stdbool.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/mcu_reboot_reason.h>
 
 /**
  * @defgroup drivers_watchdog Watchdog
  * @ingroup drivers
- * @brief Hardware watchdog and reset cause.
+ * @brief Hardware watchdog.
  *
  * A watchdog device starts counting when it comes up, and resets the system unless it is fed
  * in time.
@@ -49,8 +48,6 @@ struct pbl_watchdog_ops {
   int (*stop)(const struct pbl_watchdog *wdt);
   /** Optional. Subscribe to the watchdog expiring. */
   int (*set_callback)(const struct pbl_watchdog *wdt, pbl_watchdog_callback_t cb, void *arg);
-  /** Optional. Read and clear the cause of the last reset. */
-  int (*reset_cause)(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause);
 };
 
 /** @brief Watchdog device. */
@@ -137,16 +134,5 @@ int pbl_watchdog_stop(const struct pbl_watchdog *wdt);
  */
 int pbl_watchdog_set_callback(const struct pbl_watchdog *wdt, pbl_watchdog_callback_t cb,
                               void *arg);
-
-/**
- * @brief Read and clear the cause of the last reset.
- *
- * @param wdt Watchdog.
- * @param[out] cause Reset cause, causes the hardware cannot report left clear.
- * @retval 0 Read.
- * @retval -ENODEV The watchdog is not ready.
- * @retval -ENOTSUP The hardware does not report the reset cause.
- */
-int pbl_watchdog_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause);
 
 /** @} */
