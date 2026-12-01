@@ -25,9 +25,10 @@
  * @c CONFIG_SPI_NRF5_IRQ_PRIO:
  *
  * @code{.c}
- * PBL_SPI_NRF5_DEFINE(s_spi3, "spi3", 0x4002f000, PBL_SOC_IRQN_SPIM3,
- *                     PBL_GPIO(&dt_gpio0, 6, 0), PBL_GPIO(&dt_gpio0, 8, 0), PBL_GPIO_NONE,
- *                     PBL_GPIO(&dt_gpio1, 3, 0));
+ * PBL_SPI_NRF5_DEFINE(s_spi3, "spi3", 0x4002f000, PBL_SOC_IRQN_SPIM3, true,
+ *                     PBL_GPIO(&dt_gpio0, 6, 0), PBL_GPIO_NRF5_PSEL(0, 6),
+ *                     PBL_GPIO(&dt_gpio0, 8, 0), PBL_GPIO_NRF5_PSEL(0, 8),
+ *                     PBL_GPIO_NONE, PBL_GPIO_NRF5_PSEL_DISCONNECTED, PBL_GPIO(&dt_gpio1, 3, 0));
  * @endcode
  * @{
  */
@@ -44,10 +45,16 @@ struct pbl_spi_nrf5 {
   bool spim3;
   /** SCK pin. */
   struct pbl_gpio sck;
+  /** SCK pin select value. */
+  uint32_t sck_psel;
   /** MOSI pin, or unconnected. */
   struct pbl_gpio mosi;
+  /** MOSI pin select value. */
+  uint32_t mosi_psel;
   /** MISO pin, or unconnected. */
   struct pbl_gpio miso;
+  /** MISO pin select value. */
+  uint32_t miso_psel;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -63,21 +70,28 @@ extern const struct pbl_spi_bus_ops pbl_spi_nrf5_ops;
  * @param _irq Interrupt line.
  * @param _spim3 Whether it is SPIM3, which runs up to 32 MHz.
  * @param _sck SCK pin, from PBL_GPIO().
+ * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _mosi MOSI pin, from PBL_GPIO(), or unconnected.
+ * @param _mosi_psel MOSI pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _miso MISO pin, from PBL_GPIO(), or unconnected.
+ * @param _miso_psel MISO pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param ... Chip select pins, from PBL_GPIO(), by chip select number.
  */
-#define PBL_SPI_NRF5_DEFINE(sym, _name, _base, _irq, _spim3, _sck, _mosi, _miso, ...) \
-  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                         \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_nrf5, struct pbl_spi_bus, bus){             \
-    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_nrf5_ops),                  \
-    .base = (_base),                                                                  \
-    .irq = (_irq),                                                                    \
-    .spim3 = (_spim3),                                                                \
-    .sck = _sck,                                                                      \
-    .mosi = _mosi,                                                                    \
-    .miso = _miso,                                                                    \
-  };                                                                                  \
+#define PBL_SPI_NRF5_DEFINE(sym, _name, _base, _irq, _spim3, _sck, _sck_psel, _mosi, _mosi_psel, \
+                            _miso, _miso_psel, ...)                                              \
+  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_nrf5, struct pbl_spi_bus, bus){                        \
+    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_nrf5_ops),                             \
+    .base = (_base),                                                                             \
+    .irq = (_irq),                                                                               \
+    .spim3 = (_spim3),                                                                           \
+    .sck = _sck,                                                                                 \
+    .sck_psel = (_sck_psel),                                                                     \
+    .mosi = _mosi,                                                                               \
+    .mosi_psel = (_mosi_psel),                                                                   \
+    .miso = _miso,                                                                               \
+    .miso_psel = (_miso_psel),                                                                   \
+  };                                                                                             \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_SPI_NRF5_IRQ_PRIO, pbl_spi_nrf5_irq_handler, &sym##_inst, 0)
 
 /**

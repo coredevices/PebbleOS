@@ -14,3 +14,5 @@ args:
   - clock: 0
     up: true
   - gpio: ""
+  - gpio: ""
+    as: psel

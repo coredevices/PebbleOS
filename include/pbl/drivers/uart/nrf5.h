@@ -24,7 +24,8 @@
  *
  * @code{.c}
  * PBL_UART_NRF5_DEFINE(s_uart0, "uart0", 0x40002000, PBL_SOC_IRQN_UART0_UARTE0, 1000000,
- *                      PBL_GPIO(&dt_gpio0, 27, 0), PBL_GPIO(&dt_gpio0, 5, 0), 0x4000a000);
+ *                      PBL_GPIO(&dt_gpio0, 27, 0), PBL_GPIO_NRF5_PSEL(0, 27),
+ *                      PBL_GPIO(&dt_gpio0, 5, 0), PBL_GPIO_NRF5_PSEL(0, 5), 0x4000a000);
  * @endcode
  * @{
  */
@@ -51,6 +52,10 @@ struct pbl_uart_nrf5 {
   struct pbl_gpio tx;
   /** RX pin. */
   struct pbl_gpio rx;
+  /** TX pin select value. */
+  uint32_t tx_psel;
+  /** RX pin select value. */
+  uint32_t rx_psel;
   /** Registers. */
   uintptr_t base;
   /** Interrupt line. */
@@ -72,21 +77,26 @@ extern const struct pbl_uart_ops pbl_uart_nrf5_ops;
  * @param _irq Interrupt line.
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _tx TX pin, from PBL_GPIO().
+ * @param _tx_psel TX pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _rx RX pin, from PBL_GPIO().
+ * @param _rx_psel RX pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _timer Registers of the TIMER counting received bytes.
  */
-#define PBL_UART_NRF5_DEFINE(sym, _name, _base, _irq, _baudrate, _tx, _rx, _timer) \
-  PBL_UART_STATE_DEFINE(sym);                                                      \
-  static struct pbl_uart_nrf5_state sym##_nrf5_state;                              \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_nrf5, struct pbl_uart, uart){           \
-    .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_nrf5_ops, _baudrate),     \
-    .state = &sym##_nrf5_state,                                                    \
-    .base = (_base),                                                               \
-    .irq = (_irq),                                                                 \
-    .tx = _tx,                                                                     \
-    .rx = _rx,                                                                     \
-    .timer = (_timer),                                                             \
-  };                                                                               \
+#define PBL_UART_NRF5_DEFINE(sym, _name, _base, _irq, _baudrate, _tx, _tx_psel, _rx, _rx_psel, \
+                             _timer)                                                           \
+  PBL_UART_STATE_DEFINE(sym);                                                                  \
+  static struct pbl_uart_nrf5_state sym##_nrf5_state;                                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_uart_nrf5, struct pbl_uart, uart){                       \
+    .uart = PBL_UART_INIT(sym, _name, nullptr, &pbl_uart_nrf5_ops, _baudrate),                 \
+    .state = &sym##_nrf5_state,                                                                \
+    .base = (_base),                                                                           \
+    .irq = (_irq),                                                                             \
+    .tx = _tx,                                                                                 \
+    .tx_psel = (_tx_psel),                                                                     \
+    .rx = _rx,                                                                                 \
+    .rx_psel = (_rx_psel),                                                                     \
+    .timer = (_timer),                                                                         \
+  };                                                                                           \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_UART_NRF5_IRQ_PRIO, pbl_uart_nrf5_irq_handler, &sym##_inst, 0)
 
 /**

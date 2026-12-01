@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
+#include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/pwm/nrf5_rtc.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/soc/nrf/ppi.h>
@@ -90,12 +90,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_pwm_nrf5_rtc, ctrl.dev);
   struct pbl_pwm_nrf5_rtc_state *st = pwm->state;
   uint64_t rate_mhz;
-  uint32_t pin;
   int ret;
-
-  if (pbl_device_init(&pwm->out.port->dev) != 0) {
-    return -ENODEV;
-  }
 
   ret = pbl_clk_get_rate(&pwm->lfclk, &rate_mhz);
   if (ret != 0) {
@@ -128,8 +123,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  pin = pbl_gpio_nrf5_pin(&pwm->out);
-  pbl_gpio_nrf5_gpiote_task_configure(pwm->gpiote, st->gpiote_ch, pin);
+  pbl_gpio_nrf5_gpiote_task_configure(pwm->gpiote, st->gpiote_ch, pwm->out_psel);
 
   pbl_writel(1U, prv_rtc_reg(pwm, NRF52_RTC_TASKS_STOP_OFFSET));
   pbl_writel(0U, prv_rtc_reg(pwm, NRF52_RTC_PRESCALER_OFFSET));

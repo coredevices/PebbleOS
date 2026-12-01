@@ -12,12 +12,18 @@ args:
   - prop: spi-max-frequency
     child: 0
   - gpio: sck
+    as: psel
   - gpio: cs
+    as: psel
   - gpio: io
+    as: psel
     index: 0
   - gpio: io
+    as: psel
     index: 1
   - gpio: io
+    as: psel
     index: 2
   - gpio: io
+    as: psel
     index: 3
