@@ -420,14 +420,14 @@
   // Sunlight: the colors as a watch's panel shows them in sunlight, from
   // ?sunlight, the button or L.
   function enableSunlight() {
-    if (!Module._display_sdl_bottom_set_sunlight) return;
+    if (!Module._pbl_display_sdl__bottom_set_sunlight) return;
     const button = $('sunlight');
     const sync = () =>
-      button.setAttribute('aria-pressed', String(!!Module._display_sdl_bottom_sunlight()));
-    if (params.has('sunlight')) Module._display_sdl_bottom_set_sunlight(true);
+      button.setAttribute('aria-pressed', String(!!Module._pbl_display_sdl__bottom_sunlight()));
+    if (params.has('sunlight')) Module._pbl_display_sdl__bottom_set_sunlight(true);
     button.hidden = false;
     button.addEventListener('click', () => {
-      Module._display_sdl_bottom_set_sunlight(!Module._display_sdl_bottom_sunlight());
+      Module._pbl_display_sdl__bottom_set_sunlight(!Module._pbl_display_sdl__bottom_sunlight());
       sync();
       if (!embedded) canvas.focus();
     });

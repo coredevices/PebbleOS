@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "display_sdl_bottom.h"
+#include "bottom.h"
 
 #include <errno.h>
 #include <string.h>
@@ -17,7 +17,7 @@ static bool s_enabled;
 
 static void prv_flush(const struct pbl_display *disp) {
   if (s_enabled) {
-    display_sdl_bottom_update(s_fb);
+    pbl_display_sdl__bottom_update(s_fb);
   }
 }
 
@@ -29,7 +29,7 @@ static int prv_init(const struct pbl_display *disp) {
   }
 
   // The window shows the display described here, round mask included
-  display_sdl_bottom_set_geometry(props->width, props->height, props->round_mask);
+  pbl_display_sdl__bottom_set_geometry(props->width, props->height, props->round_mask);
   s_enabled = true;
 
   return 0;

@@ -9,13 +9,13 @@
 //! Sets the display shown: @p width x @p height pixels, and for a round display @p mask, the
 //! pixels hidden at each end of every row of its top half, mirrored in the bottom half, or
 //! nullptr. Before the first frame.
-void display_sdl_bottom_set_geometry(int width, int height, const uint8_t *mask);
+void pbl_display_sdl__bottom_set_geometry(int width, int height, const uint8_t *mask);
 
 //! Shows a frame of 8-bit ARGB2222 pixels, of the size set. Any thread.
-void display_sdl_bottom_update(const uint8_t *fb);
+void pbl_display_sdl__bottom_update(const uint8_t *fb);
 
 //! Shows the colors as a watch's panel does in sunlight. Main thread.
-void display_sdl_bottom_set_sunlight(bool sunlight);
+void pbl_display_sdl__bottom_set_sunlight(bool sunlight);
 
 //! Whether the colors are shown as in sunlight.
-bool display_sdl_bottom_sunlight(void);
+bool pbl_display_sdl__bottom_sunlight(void);

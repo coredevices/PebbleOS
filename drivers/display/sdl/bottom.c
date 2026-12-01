@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "display_sdl_bottom.h"
+#include "bottom.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -77,7 +77,7 @@ static void prv_convert(void) {
   s_dirty = true;
 }
 
-void display_sdl_bottom_set_geometry(int width, int height, const uint8_t *mask) {
+void pbl_display_sdl__bottom_set_geometry(int width, int height, const uint8_t *mask) {
   pthread_mutex_lock(&s_lock);
   s_width = width;
   s_height = height;
@@ -94,7 +94,7 @@ void display_sdl_bottom_set_geometry(int width, int height, const uint8_t *mask)
   pthread_mutex_unlock(&s_lock);
 }
 
-void display_sdl_bottom_update(const uint8_t *fb) {
+void pbl_display_sdl__bottom_update(const uint8_t *fb) {
   pthread_mutex_lock(&s_lock);
   memcpy(s_raw, fb, s_width * s_height);
   prv_convert();
@@ -106,7 +106,7 @@ void display_sdl_bottom_update(const uint8_t *fb) {
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE
 #endif
-void display_sdl_bottom_set_sunlight(bool sunlight) {
+void pbl_display_sdl__bottom_set_sunlight(bool sunlight) {
   pthread_mutex_lock(&s_lock);
   s_sunlight = sunlight;
   if (s_fb != nullptr) {
@@ -118,7 +118,7 @@ void display_sdl_bottom_set_sunlight(bool sunlight) {
 #ifdef __EMSCRIPTEN__
 EMSCRIPTEN_KEEPALIVE
 #endif
-bool display_sdl_bottom_sunlight(void) {
+bool pbl_display_sdl__bottom_sunlight(void) {
   return s_sunlight;
 }
 
@@ -168,7 +168,7 @@ POSIX_HOST_HOOK(.poll = prv_poll, .exit = prv_exit)
 static void prv_handle_event(const SDL_Event *event) {
   if (event->type == SDL_KEYDOWN && !event->key.repeat && event->key.keysym.sym == SDLK_l &&
       !(event->key.keysym.mod & (KMOD_CTRL | KMOD_GUI | KMOD_ALT))) {
-    display_sdl_bottom_set_sunlight(!s_sunlight);
+    pbl_display_sdl__bottom_set_sunlight(!s_sunlight);
   }
 }
 
