@@ -245,6 +245,14 @@ static inline bool pbl_gpio_can_sleep(const struct pbl_gpio *gpio) {
 }
 
 /**
+ * @brief Bring up the port of a pin, for a user that runs before the devices are initialized.
+ *
+ * @param gpio Pin.
+ * @return 0, or @c -ENODEV if the port failed to come up.
+ */
+int pbl_gpio_init(const struct pbl_gpio *gpio);
+
+/**
  * @brief Configure a pin.
  *
  * @param gpio Pin, on a ready port.
