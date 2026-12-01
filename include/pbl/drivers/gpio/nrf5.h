@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/util/misc.h>
 
@@ -15,7 +16,7 @@
  * @brief @ref drivers_gpio ports of the nRF5 SoCs.
  *
  * Each port carries an @ref drivers_intc controller whose lines are the pins, backed by the GPIOTE
- * IN channels shared by all ports. Lines are edge triggered only.
+ * IN channels of the @ref drivers_gpio_nrf5_gpiote all ports share. Lines are edge triggered only.
  * @{
  */
 
@@ -27,8 +28,8 @@ struct pbl_gpio_nrf5 {
   uintptr_t base;
   /** Port index. */
   uint8_t index;
-  /** Registers of the GPIOTE. */
-  uintptr_t gpiote;
+  /** GPIOTE the pins interrupt through. */
+  const struct pbl_gpio_nrf5_gpiote *gpiote;
 };
 
 /**
@@ -42,14 +43,6 @@ static inline uint32_t pbl_gpio_nrf5_pin(const struct pbl_gpio *gpio) {
 
   return (port->index * 32U) + gpio->pin;
 }
-
-/**
- * @brief Allocate a GPIOTE channel for use outside of the interrupt controllers.
- *
- * @param[out] channel Allocated channel.
- * @return 0 or @c -ENOMEM if all channels are in use.
- */
-int pbl_gpio_nrf5_gpiote_alloc(uint8_t *channel);
 
 /** @cond INTERNAL_HIDDEN */
 // The ports share a 4 KiB peripheral, each at its number times 0x300
@@ -71,7 +64,7 @@ int pbl_gpio_nrf5_init(const struct pbl_device *dev);
  * @param sym Symbol of the port, a struct pbl_gpio_port.
  * @param _name Name.
  * @param _base Registers.
- * @param _gpiote Registers of the GPIOTE.
+ * @param _gpiote GPIOTE the pins interrupt through.
  * @param _num_pins Number of pins.
  */
 #define PBL_GPIO_NRF5_DEFINE(sym, _name, _base, _gpiote, _num_pins)                              \

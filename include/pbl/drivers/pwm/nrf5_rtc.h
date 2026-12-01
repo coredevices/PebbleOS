@@ -7,6 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/pwm.h>
 
 /**
@@ -45,8 +46,8 @@ struct pbl_pwm_nrf5_rtc {
   struct pbl_gpio out;
   /** Registers of an RTC not used by anything else. */
   uintptr_t base;
-  /** Registers of the GPIOTE. */
-  uintptr_t gpiote;
+  /** GPIOTE driving the output. */
+  const struct pbl_gpio_nrf5_gpiote *gpiote;
   /** LFCLK, which the RTC counts. */
   struct pbl_clk lfclk;
 };
@@ -62,7 +63,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev);
  * @param sym Symbol of the controller.
  * @param _name Name.
  * @param _base Registers of an RTC not used by anything else.
- * @param _gpiote Registers of the GPIOTE.
+ * @param _gpiote GPIOTE driving the output.
  * @param _lfclk LFCLK, from PBL_CLK().
  * @param _out Output, from PBL_GPIO().
  */
