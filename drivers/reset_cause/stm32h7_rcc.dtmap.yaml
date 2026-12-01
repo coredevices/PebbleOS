@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32h743-rcc
+config: RESET_CAUSE_STM32H7_RCC
+class: reset_cause
+symbol: "{sym}_reset_cause"
+define: PBL_RESET_CAUSE_STM32H7_RCC_DEFINE
+args:
+  - name: true
+  - reg: 0

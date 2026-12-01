@@ -35,3 +35,4 @@ rng:
   include: pbl/drivers/rng/qemu.h
 system_clocksource: rtc
 system_clockevent: systick
+reset_cause: sysctrl

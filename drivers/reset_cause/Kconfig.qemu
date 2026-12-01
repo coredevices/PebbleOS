@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RESET_CAUSE_QEMU
+    bool "QEMU"
+    default y
+    depends on DT_HAS_QEMU_PEBBLE_SYSCTRL_ENABLED
+    help
+      Support for the reset reason of the QEMU Pebble system controller.

@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qemu,pebble-sysctrl
+config: RESET_CAUSE_QEMU
+class: reset_cause
+define: PBL_RESET_CAUSE_QEMU_DEFINE
+args:
+  - name: true
+  - reg: 0

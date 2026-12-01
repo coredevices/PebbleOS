@@ -345,6 +345,7 @@ class header, as `SPEAKER`:
 | `rng` | `rng` | `RNG` |
 | `rtc` | `rtc` | `RTC` |
 | `watchdog` | `watchdog` | `WATCHDOG` |
+| `reset_cause` | `reset_cause` | `RESET_CAUSE` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |
