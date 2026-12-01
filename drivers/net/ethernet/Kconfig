@@ -3,8 +3,9 @@
 
 menuconfig ETHERNET
     bool "Ethernet"
+    depends on SOC_HAS_UNIQUE_ID
     select NET_PHY
-    select MCU
+    select SOCINFO
     help
       Ethernet controller class (pbl/drivers/net/ethernet.h) and its drivers.
 

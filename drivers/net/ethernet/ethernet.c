@@ -4,8 +4,8 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/mcu.h>
 #include <pbl/drivers/net/ethernet.h>
+#include <pbl/drivers/socinfo.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
@@ -44,11 +44,11 @@ static bool prv_addr_is_zero(const uint8_t addr[PBL_ETH_ADDR_LEN]) {
 static int prv_derive_addr(uint8_t addr[PBL_ETH_ADDR_LEN]) {
   static const char salt[] = "pbl-eth";
   uint8_t uid[UID_MAX_SIZE];
-  size_t uid_len = sizeof(uid);
+  size_t uid_len = pbl_socinfo_get_unique_id_size(SOCINFO);
   uint32_t h0, h1;
   int ret;
 
-  ret = mcu_get_serial(uid, &uid_len);
+  ret = pbl_socinfo_get_unique_id(SOCINFO, uid, sizeof(uid));
   if (ret != 0) {
     return ret;
   }
