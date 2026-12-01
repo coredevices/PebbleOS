@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "uart_posix_bottom.h"
+#include "bottom.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -42,10 +42,12 @@ struct channel {
   atomic_int client_fd;
 };
 
-static struct channel s_channels[UART_POSIX_NUM_CHANNELS] = {
-  [UART_POSIX_CONSOLE] = {.listen_fd = -1, .client_fd = -1},
-  [UART_POSIX_QEMU] = {.flow_control = true, .listen_fd = -1, .client_fd = -1},
-  [UART_POSIX_BT_HCI] = {.connect = true, .flow_control = true, .listen_fd = -1, .client_fd = -1},
+static struct channel s_channels[PBL_UART_POSIX__NUM_CHANNELS] = {
+  [PBL_UART_POSIX__CONSOLE] = {.listen_fd = -1, .client_fd = -1},
+  [PBL_UART_POSIX__QEMU] = {.flow_control = true, .listen_fd = -1, .client_fd = -1},
+  [PBL_UART_POSIX__BT_HCI] = {
+    .connect = true, .flow_control = true, .listen_fd = -1, .client_fd = -1
+  },
 };
 
 // The console keeps the terminal when it is also served on a TCP port.
@@ -91,7 +93,7 @@ static void *prv_terminal_thread(void *arg) {
       posix_host_quit();
       continue;
     }
-    uart_posix_rx(UART_POSIX_CONSOLE, c);
+    pbl_uart_posix__rx(PBL_UART_POSIX__CONSOLE, c);
   }
   return nullptr;
 }
@@ -103,23 +105,23 @@ static void prv_socket_options(int fd) {
 #endif
 }
 
-static void prv_receive(enum uart_posix_channel id, int fd) {
+static void prv_receive(enum pbl_uart_posix__channel id, int fd) {
   struct channel *channel = &s_channels[id];
   uint8_t buf[256];
   ssize_t n;
   while ((n = read(fd, buf, sizeof(buf))) > 0) {
     for (ssize_t i = 0; i < n; i++) {
-      while (channel->flow_control && !uart_posix_rx_enabled(id)) {
+      while (channel->flow_control && !pbl_uart_posix__rx_enabled(id)) {
         usleep(RX_HOLD_POLL_US);
       }
-      uart_posix_rx(id, buf[i]);
+      pbl_uart_posix__rx(id, buf[i]);
     }
   }
 }
 
 // One client at a time, as QEMU's TCP serial ports.
 static void *prv_tcp_thread(void *arg) {
-  const enum uart_posix_channel id = (enum uart_posix_channel)(intptr_t)arg;
+  const enum pbl_uart_posix__channel id = (enum pbl_uart_posix__channel)(intptr_t)arg;
   struct channel *channel = &s_channels[id];
   for (;;) {
     int fd = accept(channel->listen_fd, nullptr, nullptr);
@@ -137,7 +139,7 @@ static void *prv_tcp_thread(void *arg) {
 
 // A connected port or an opened device: when it closes, the UART is cut off.
 static void *prv_peer_thread(void *arg) {
-  const enum uart_posix_channel id = (enum uart_posix_channel)(intptr_t)arg;
+  const enum pbl_uart_posix__channel id = (enum pbl_uart_posix__channel)(intptr_t)arg;
   struct channel *channel = &s_channels[id];
   prv_receive(id, atomic_load(&channel->client_fd));
   fprintf(stderr, "uart%d: peer closed\n", (int)id);
@@ -181,7 +183,7 @@ static int prv_serial_open(const char *path) {
   return fd;
 }
 
-static void prv_tcp_listen(enum uart_posix_channel id) {
+static void prv_tcp_listen(enum pbl_uart_posix__channel id) {
   struct channel *channel = &s_channels[id];
   int fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) {
@@ -208,7 +210,7 @@ static void prv_start_thread(void *(*fn)(void *), void *arg) {
   pthread_detach(tid);
 }
 
-void uart_posix_bottom_start(enum uart_posix_channel id) {
+void pbl_uart_posix__bottom_start(enum pbl_uart_posix__channel id) {
   struct channel *channel = &s_channels[id];
   if (channel->device != nullptr || (channel->connect && channel->port != 0)) {
     const int fd =
@@ -221,7 +223,7 @@ void uart_posix_bottom_start(enum uart_posix_channel id) {
   }
 #ifndef __EMSCRIPTEN__
   // A page has no terminal to read.
-  if (id == UART_POSIX_CONSOLE && (channel->port == 0 || s_console_terminal)) {
+  if (id == PBL_UART_POSIX__CONSOLE && (channel->port == 0 || s_console_terminal)) {
     prv_terminal_raw();
     prv_start_thread(prv_terminal_thread, nullptr);
   }
@@ -231,7 +233,7 @@ void uart_posix_bottom_start(enum uart_posix_channel id) {
 #ifdef __EMSCRIPTEN__
 // A browser has no sockets, so the page is the other end of the console and
 // of the QEMU serial protocol: the firmware's bytes go to Module.onUartTx,
-// and the page's come in through uart_posix_rx_from_page, fed to the UART on
+// and the page's come in through pbl_uart_posix__rx_from_page, fed to the UART on
 // the main loop, as an installed .pbw is. They wait there while the UART
 // cannot take them, as a TCP peer's wait in the socket.
 #define PAGE_RX_MAX (64 * 1024)
@@ -249,15 +251,15 @@ struct page_rx {
   size_t len;
 };
 
-static struct page_rx s_page_rx[UART_POSIX_NUM_CHANNELS];
+static struct page_rx s_page_rx[PBL_UART_POSIX__NUM_CHANNELS];
 
 static bool prv_page_channel(int id) {
-  return id == UART_POSIX_CONSOLE || id == UART_POSIX_QEMU;
+  return id == PBL_UART_POSIX__CONSOLE || id == PBL_UART_POSIX__QEMU;
 }
 
 //! The page puts its bytes in Module.uartRx and hands them over; past what
 //! can wait, they are dropped.
-EMSCRIPTEN_KEEPALIVE void uart_posix_rx_from_page(int id, size_t len) {
+EMSCRIPTEN_KEEPALIVE void pbl_uart_posix__rx_from_page(int id, size_t len) {
   if (!prv_page_channel(id)) {
     return;
   }
@@ -273,10 +275,10 @@ EMSCRIPTEN_KEEPALIVE void uart_posix_rx_from_page(int id, size_t len) {
 }
 
 static void prv_page_rx_poll(void) {
-  for (int id = 0; id < UART_POSIX_NUM_CHANNELS; id++) {
+  for (int id = 0; id < PBL_UART_POSIX__NUM_CHANNELS; id++) {
     struct page_rx *rx = &s_page_rx[id];
-    while (rx->len && uart_posix_rx_enabled(id)) {
-      uart_posix_rx(id, rx->data[rx->head++]);
+    while (rx->len && pbl_uart_posix__rx_enabled(id)) {
+      pbl_uart_posix__rx(id, rx->data[rx->head++]);
       rx->len--;
     }
   }
@@ -285,10 +287,10 @@ static void prv_page_rx_poll(void) {
 POSIX_HOST_HOOK(.poll = prv_page_rx_poll)
 #endif
 
-void uart_posix_bottom_write(enum uart_posix_channel id, uint8_t c) {
+void pbl_uart_posix__bottom_write(enum pbl_uart_posix__channel id, uint8_t c) {
   struct channel *channel = &s_channels[id];
   // The console always reaches stdout, so that a log of the process has it.
-  if (id == UART_POSIX_CONSOLE) {
+  if (id == PBL_UART_POSIX__CONSOLE) {
     (void)write(STDOUT_FILENO, &c, 1);
   }
 #ifdef __EMSCRIPTEN__
@@ -309,7 +311,7 @@ void uart_posix_bottom_write(enum uart_posix_channel id, uint8_t c) {
 }
 
 static void prv_set_console_port(const char *value) {
-  s_channels[UART_POSIX_CONSOLE].port = atoi(value);
+  s_channels[PBL_UART_POSIX__CONSOLE].port = atoi(value);
 }
 
 static void prv_set_console_shared_port(const char *value) {
@@ -318,14 +320,14 @@ static void prv_set_console_shared_port(const char *value) {
 }
 
 static void prv_set_qemu_port(const char *value) {
-  s_channels[UART_POSIX_QEMU].port = atoi(value);
+  s_channels[PBL_UART_POSIX__QEMU].port = atoi(value);
 }
 
 static void prv_set_bt_hci(const char *value) {
   if (value[0] == '/') {
-    s_channels[UART_POSIX_BT_HCI].device = value;
+    s_channels[PBL_UART_POSIX__BT_HCI].device = value;
   } else {
-    s_channels[UART_POSIX_BT_HCI].port = atoi(value);
+    s_channels[PBL_UART_POSIX__BT_HCI].port = atoi(value);
   }
 }
 

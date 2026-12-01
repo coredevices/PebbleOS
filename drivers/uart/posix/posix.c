@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "uart_posix_bottom.h"
+#include "bottom.h"
 
 #include <errno.h>
 #include <stdatomic.h>
@@ -12,11 +12,11 @@
 
 #include <pbl_arch_posix.h>
 
-static_assert(PBL_UART_POSIX_CONSOLE == UART_POSIX_CONSOLE);
-static_assert(PBL_UART_POSIX_QEMU == UART_POSIX_QEMU);
-static_assert(PBL_UART_POSIX_BT_HCI == UART_POSIX_BT_HCI);
+static_assert(PBL_UART_POSIX_CONSOLE == PBL_UART_POSIX__CONSOLE);
+static_assert(PBL_UART_POSIX_QEMU == PBL_UART_POSIX__QEMU);
+static_assert(PBL_UART_POSIX_BT_HCI == PBL_UART_POSIX__BT_HCI);
 
-static const struct pbl_uart *s_devices[UART_POSIX_NUM_CHANNELS];
+static const struct pbl_uart *s_devices[PBL_UART_POSIX__NUM_CHANNELS];
 
 struct rx {
   const struct pbl_uart *uart;
@@ -33,13 +33,13 @@ static void prv_rx_isr(void *arg) {
   (void)pbl_uart_receive(rx->uart, rx->c);
 }
 
-bool uart_posix_rx_enabled(enum uart_posix_channel channel) {
+bool pbl_uart_posix__rx_enabled(enum pbl_uart_posix__channel channel) {
   const struct pbl_uart *uart = s_devices[channel];
 
   return uart != nullptr && atomic_load_explicit(&uart->state->rx_enabled, memory_order_relaxed);
 }
 
-void uart_posix_rx(enum uart_posix_channel channel, uint8_t c) {
+void pbl_uart_posix__rx(enum pbl_uart_posix__channel channel, uint8_t c) {
   struct rx rx = {.uart = s_devices[channel], .c = c};
 
   if (rx.uart != nullptr) {
@@ -50,12 +50,12 @@ void uart_posix_rx(enum uart_posix_channel channel, uint8_t c) {
 static int prv_init(const struct pbl_uart *uart) {
   uint8_t channel = prv_posix(uart)->channel;
 
-  if (channel >= UART_POSIX_NUM_CHANNELS || s_devices[channel] != nullptr) {
+  if (channel >= PBL_UART_POSIX__NUM_CHANNELS || s_devices[channel] != nullptr) {
     return -EINVAL;
   }
 
   s_devices[channel] = uart;
-  uart_posix_bottom_start((enum uart_posix_channel)channel);
+  pbl_uart_posix__bottom_start((enum pbl_uart_posix__channel)channel);
 
   return 0;
 }
@@ -74,7 +74,7 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
 }
 
 static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
-  uart_posix_bottom_write((enum uart_posix_channel)prv_posix(uart)->channel, c);
+  pbl_uart_posix__bottom_write((enum pbl_uart_posix__channel)prv_posix(uart)->channel, c);
 }
 
 // The bottom half polls the class state to hold bytes back

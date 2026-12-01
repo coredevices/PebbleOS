@@ -503,7 +503,7 @@
   // takes messages; the firmware may still be booting, and holds the bytes
   // until it is up.
   function enableSerial() {
-    if (!params.has('serial') || parent === window || !Module._uart_posix_rx_from_page) return;
+    if (!params.has('serial') || parent === window || !Module._pbl_uart_posix__rx_from_page) return;
     const UART_CONSOLE = 0, UART_QEMU = 1;
     const channels = { [UART_CONSOLE]: 'pblConsole', [UART_QEMU]: 'pblSerial' };
     const tx = { [UART_CONSOLE]: [], [UART_QEMU]: [] };
@@ -519,7 +519,7 @@
     };
     const rx = (id, bytes) => {
       Module.uartRx = bytes;
-      Module._uart_posix_rx_from_page(id, bytes.length);
+      Module._pbl_uart_posix__rx_from_page(id, bytes.length);
       Module.uartRx = null;
     };
     window.addEventListener('message', (e) => {
