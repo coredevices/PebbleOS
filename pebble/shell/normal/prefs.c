@@ -9,17 +9,17 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/language_pack.h>
-#include <pbl/services/light.h>
-#include <pbl/services/touch/touch.h>
-#include <pbl/services/touch/touch_nav_service.h>
 #include <pbl/util/units.h>
 
 #include <applib/graphics/gtypes.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system/toggle/quiet_time.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/language_pack.h>
+#include <pebble/services/light.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/services/touch/touch_nav_service.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_install_manager.h>
 #include <resource/language_pack.h>
@@ -33,22 +33,22 @@
 #include <shell/prefs_private.h>
 #include <shell/system_theme.h>
 #ifdef CONFIG_ORIENTATION_MANAGER
-#include <pbl/services/orientation_manager.h>
+#include <pebble/services/orientation_manager.h>
 #endif
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/stationary.h>
-#include <pbl/services/timeline/peek.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/stationary.h>
+#include <pebble/services/timeline/peek.h>
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
@@ -297,6 +297,9 @@ static uint8_t s_activity_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
 
 #define PREF_KEY_ACTIVITY_INSIGHTS_STYLE "activityInsightsStyle"
 static uint8_t s_activity_insights_style = ActivityInsightsStyle_Standard;
+
+#define PREF_KEY_ACTIVITY_SUMMARY_MINUTE "activitySummaryMinute"
+static uint16_t s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
 
 #define PREF_KEY_ALARMS_APP_OPENED "alarmsAppOpened"
 static uint8_t s_alarms_app_opened = 0;
@@ -833,6 +836,12 @@ static bool prv_set_s_activity_sleep_algorithm(uint8_t *algorithm) {
 static bool prv_set_s_activity_insights_style(uint8_t *style) {
   s_activity_insights_style = *style;
   return true;
+}
+
+static bool prv_set_s_activity_summary_minute(uint16_t *minute) {
+  const bool valid = *minute < PBL_MIN_PER_DAY;
+  s_activity_summary_minute = valid ? *minute : ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+  return valid;
 }
 
 static bool prv_set_s_alarms_app_opened(uint8_t *version) {
@@ -2224,6 +2233,19 @@ void activity_prefs_set_insights_style(ActivityInsightsStyle style) {
   if ((style < ActivityInsightsStyleCount) && (s_activity_insights_style != (uint8_t)style)) {
     uint8_t value = style;
     prv_pref_set(PREF_KEY_ACTIVITY_INSIGHTS_STYLE, &value, sizeof(value));
+  }
+}
+
+uint16_t activity_prefs_get_activity_summary_minute(void) {
+  if (s_activity_summary_minute >= PBL_MIN_PER_DAY) {
+    return ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+  }
+  return s_activity_summary_minute;
+}
+
+void activity_prefs_set_activity_summary_minute(uint16_t minute) {
+  if ((minute < PBL_MIN_PER_DAY) && (s_activity_summary_minute != minute)) {
+    prv_pref_set(PREF_KEY_ACTIVITY_SUMMARY_MINUTE, &minute, sizeof(minute));
   }
 }
 

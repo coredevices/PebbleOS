@@ -4,12 +4,12 @@
 #include "fake_pfs.h"
 #include "test_health_app_includes.h"
 
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <apps/system/health/data.h>
 #include <apps/system/health/data_private.h>
 #include <apps/system/health/sleep_summary_card.h>
+#include <pebble/services/time.h>
 
 // Setup and Teardown
 ////////////////////////////////////

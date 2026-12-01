@@ -217,10 +217,10 @@ def test_installed_app(prompt, phone, blobdb):
         Status.SUCCESS
     )
     try:
-        assert any(name in line for line in prompt("app list"))
+        assert any(name in line for line in prompt("pebble app list"))
     finally:
         assert blobdb.delete(Database.APPS, app_uuid) == Status.SUCCESS
-    assert not any(name in line for line in prompt("app list"))
+    assert not any(name in line for line in prompt("pebble app list"))
 
 
 def _glance(creation_time, subtitle):

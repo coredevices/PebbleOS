@@ -9,11 +9,13 @@
 
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/dis.h>
 #include <process_management/pebble_process_info.h>
 #include <system/version.h>
 
 static_assert(PBL_BT_DIS_MODEL_NUMBER_LEN >= MFG_HW_VERSION_SIZE + 1, "Size mismatch");
-static_assert(PBL_BT_DIS_MANUFACTURER_LEN >= sizeof(CONFIG_BT_VENDOR_NAME), "Size mismatch");
+static_assert(PBL_BT_DIS_MANUFACTURER_LEN >= sizeof(CONFIG_SERVICE_BLUETOOTH_VENDOR_NAME),
+              "Size mismatch");
 static_assert(PBL_BT_DIS_SERIAL_NUMBER_LEN >= MFG_SERIAL_NUMBER_SIZE + 1, "Size mismatch");
 static_assert(PBL_BT_DIS_FW_REVISION_LEN >= sizeof(TINTIN_METADATA.version_tag), "Size mismatch");
 
@@ -22,7 +24,7 @@ static void prv_set_model_number(struct pbl_bt_dis_info *info) {
 }
 
 static void prv_set_manufacturer_name(struct pbl_bt_dis_info *info) {
-  strncpy(info->manufacturer, CONFIG_BT_VENDOR_NAME, PBL_BT_DIS_MANUFACTURER_LEN);
+  strncpy(info->manufacturer, CONFIG_SERVICE_BLUETOOTH_VENDOR_NAME, PBL_BT_DIS_MANUFACTURER_LEN);
 }
 
 static void prv_set_serial_number(struct pbl_bt_dis_info *info) {
@@ -41,10 +43,14 @@ static void prv_set_software_revision(struct pbl_bt_dis_info *info) {
   strncpy(info->sw_revision, sdk_version, PBL_BT_DIS_SW_REVISION_LEN);
 }
 
-void dis_get_info(struct pbl_bt_dis_info *info) {
-  prv_set_model_number(info);
-  prv_set_manufacturer_name(info);
-  prv_set_serial_number(info);
-  prv_set_firmware_revision(info);
-  prv_set_software_revision(info);
+void bt_dis_init(void) {
+  static struct pbl_bt_dis_info s_info;
+
+  prv_set_model_number(&s_info);
+  prv_set_manufacturer_name(&s_info);
+  prv_set_serial_number(&s_info);
+  prv_set_firmware_revision(&s_info);
+  prv_set_software_revision(&s_info);
+
+  pbl_bt_dis_set_info(&s_info);
 }

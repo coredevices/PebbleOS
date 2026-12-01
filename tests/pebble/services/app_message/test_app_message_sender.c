@@ -5,9 +5,6 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/app_message/app_message_sender.h>
-#include <pbl/services/app_outbox_service.h>
-#include <pbl/services/app_session.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 
@@ -15,6 +12,9 @@
 #include <applib/app_message/app_message_internal.h>
 #include <clar.h>
 #include <fff.h>
+#include <pebble/services/app_message/app_message_sender.h>
+#include <pebble/services/app_outbox_service.h>
+#include <pebble/services/app_session.h>
 #include <pp/pp_private.h>
 #include <process_management/app_install_manager.h>
 

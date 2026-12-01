@@ -6,14 +6,14 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/app_glances/app_glance_service.h>
-#include <pbl/services/blob_db/app_glance_db.h>
-#include <pbl/services/blob_db/app_glance_db_private.h>
 #include <pbl/util/uuid.h>
 
 #include <applib/app_glance.h>
 #include <clar.h>
 #include <fff.h>
+#include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/services/blob_db/app_glance_db_private.h>
 #include <resource/resource_ids.auto.h>
 
 // Fakes

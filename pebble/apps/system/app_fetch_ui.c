@@ -9,9 +9,6 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_fetch_endpoint.h>
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/compositor/compositor_transitions.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -19,6 +16,9 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/progress_window.h>
 #include <applib/ui/ui.h>
+#include <pebble/services/app_fetch_endpoint.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/compositor/compositor_transitions.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/worker_manager.h>
 #include <process_state/app_state/app_state.h>

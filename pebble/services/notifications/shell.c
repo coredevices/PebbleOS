@@ -7,8 +7,8 @@
 #include <pbl/shell/shell.h>
 
 #ifdef CONFIG_TOUCH
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/timeline/item.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/timeline/item.h>
 
 static int prv_cmd_test(const struct pbl_shell *sh, size_t argc, char **argv) {
   AttributeList attr_list = {};
@@ -16,7 +16,7 @@ static int prv_cmd_test(const struct pbl_shell *sh, size_t argc, char **argv) {
   attribute_list_add_cstring(
       &attr_list, AttributeIdBody,
       "Swipe up/down to scroll this body. Line 2. Line 3. Line 4. Line 5. Line 6. Line 7. Line 8. "
-      "Line 9. Line 10. Line 11. Line 12. Line 13. Line 14. Swipe left=BACK, right=SELECT.");
+      "Line 9. Line 10. Line 11. Line 12. Line 13. Line 14. Swipe right=BACK.");
 
   AttributeList dismiss_attr = {};
   attribute_list_add_cstring(&dismiss_attr, AttributeIdTitle, "Dismiss");
@@ -41,7 +41,7 @@ static int prv_cmd_test(const struct pbl_shell *sh, size_t argc, char **argv) {
 #endif
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_notif);
-PBL_SHELL_CMD_REGISTER(notif, sub_notif, "Notifications", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, notif, sub_notif, "Notifications", nullptr, 0, 0);
 
 #ifdef CONFIG_TOUCH
 PBL_SHELL_SUBCMD_ADD(sub_notif, test, nullptr, "Add a long scrollable test notification",

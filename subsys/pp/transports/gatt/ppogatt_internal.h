@@ -9,16 +9,35 @@
 #include <pbl/pp/transports/gatt.h>
 #include <pbl/util/uuid.h>
 
+//! Service of the forward role, hosted by the phone, and its characteristics. They are 32-bit
+//! values expanded with PPOGATT_UUID128_INIT().
+#define PPOGATT_SERVICE_UUID             (0x10000000)
+#define PPOGATT_DATA_CHARACTERISTIC_UUID (0x10000001)
+#define PPOGATT_META_CHARACTERISTIC_UUID (0x10000002)
+// 0x30000003 to 0x30000006 are taken: an earlier service hosted by the device used them.
+//! Service of the reversed role, hosted by the device: the phone writes one characteristic and
+//! is notified of the other. There is no meta characteristic, 0x40000002 is reserved for one.
+#define PPOGATT_REVERSED_SERVICE_UUID                (0x40000000)
+#define PPOGATT_REVERSED_DATA_CHARACTERISTIC_UUID    (0x40000001)
+#define PPOGATT_REVERSED_DATA_WR_CHARACTERISTIC_UUID (0x40000003)
+
+//! Initializer of a ble_uuid128_t: a 32-bit UUID expanded with the base UUID,
+//! XXXXXXXX-328E-0FBB-C642-1AA6699BDADA.
+#define PPOGATT_UUID128_INIT(u)                                                            \
+  BLE_UUID128_INIT(0xDA, 0xDA, 0x9B, 0x69, 0xA6, 0x1A, 0x42, 0xC6, 0xBB, 0x0F, 0x8E, 0x32, \
+                   (u) & 0xff, ((u) >> 8) & 0xff, ((u) >> 16) & 0xff, ((u) >> 24) & 0xff)
+
 //! The largest ATT MTU: what the host stack is configured to prefer.
-#define PPOGATT_MTU_MAX                   (247)
-#define PPOGATT_V1_DESIRED_RX_WINDOW_SIZE (4500 / (PPOGATT_MTU_MAX - 3))
+#define PPOGATT_MTU_MAX                (247)
+#define PPOGATT_DESIRED_RX_WINDOW_SIZE (4500 / (PPOGATT_MTU_MAX - 3))
 //! The smallest ATT MTU: anything below means that the connection is gone.
-#define PPOGATT_MTU_MIN                    (23)
-#define PPOGATT_MIN_VERSION                (0x00)
-#define PPOGATT_MAX_VERSION                (0x01)
-#define PPOGATT_SN_BITS                    (5)
-#define PPOGATT_SN_MOD_DIV                 (1 << PPOGATT_SN_BITS)
-#define PPOGATT_V0_WINDOW_SIZE             (4)
+#define PPOGATT_MTU_MIN (23)
+//! The one version spoken.
+#define PPOGATT_VERSION    (0x01)
+#define PPOGATT_SN_BITS    (5)
+#define PPOGATT_SN_MOD_DIV (1 << PPOGATT_SN_BITS)
+//! Window used when the phone does not tell its own.
+#define PPOGATT_FALLBACK_WINDOW_SIZE       (4)
 #define PPOGATT_TIMEOUT_TICK_INTERVAL_SECS (2)
 //! Effective timeout: between 5 - 6 secs, because packet could be sent out just before the
 //! timer tick is about to fire.
@@ -93,16 +112,10 @@ typedef struct PBL_PACKED {
 typedef struct PBL_PACKED {
   uint8_t ppogatt_max_rx_window;
   uint8_t ppogatt_max_tx_window;
-} PPoGATTResetCompleteClientIDPayloadV1;
-
-typedef struct PBL_PACKED {
-  uint8_t ppogatt_min_version;
-  uint8_t ppogatt_max_version;
-  Uuid app_uuid;
-} PPoGATTMetaV0;
+} PPoGATTResetCompleteClientIDPayload;
 
 typedef enum {
-  PPoGATTSessionType_InferredFromUuid = 0x00,
+  PPoGATTSessionType_System = 0x00,
   PPoGATTSessionType_Hybrid = 0x01,
   PPoGATTSessionTypeCount,
 } PPoGATTSessionType;
@@ -112,4 +125,17 @@ typedef struct PBL_PACKED {
   uint8_t ppogatt_max_version;
   Uuid app_uuid;
   PPoGATTSessionType pp_session_type : 8;
-} PPoGATTMetaV1;
+} PPoGATTMeta;
+
+//! The reversed service, where the phone is the client (CONFIG_PP_TRANSPORT_GATT_REVERSED).
+
+//! Notify a packet to the phone.
+//! @return 0, -ENOMEM if there is no buffer for it now, -ENOTCONN if the connection is gone,
+//! another negative errno otherwise.
+int ppogatt_reversed_service_notify(uint16_t conn_handle, const uint8_t *buf, uint16_t len);
+
+//! What the service reports, on the NimBLE host task.
+void ppogatt_reversed_service_subscribed(uint16_t conn_handle);
+void ppogatt_reversed_service_unsubscribed(uint16_t conn_handle);
+//! @param buf The packet, on the kernel heap: freed by the callee.
+void ppogatt_reversed_service_data_written(uint16_t conn_handle, uint8_t *buf, uint16_t len);

@@ -8,12 +8,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/timeline/actions_endpoint.h>
-#include <pbl/services/timeline/attributes_actions.h>
-#include <pbl/services/timeline/timeline_actions.h>
 #include <pbl/util/testing.h>
+
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/timeline/actions_endpoint.h>
+#include <pebble/services/timeline/attributes_actions.h>
+#include <pebble/services/timeline/timeline_actions.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 
@@ -236,5 +237,5 @@ void timeline_action_endpoint_protocol_msg_callback(struct pbl_pp_session *sessi
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_TIMELINE_ACTION, PBL_PP_ACCESS_PRIVATE,
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_TIMELINE_ACTION,
                        timeline_action_endpoint_protocol_msg_callback);

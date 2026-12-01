@@ -11,8 +11,6 @@
 #include <pbl/drivers/watchdog.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/profiler/profiler.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_private.h>
 #include <pbl/shell/shell.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/math.h>
@@ -23,6 +21,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_private.h>
 
 PBL_PROFILER_NODE_DECLARE(text_render_flash);
 
@@ -323,6 +323,7 @@ static const struct pbl_shell_cmd sub_perftest[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(perftest, sub_perftest, "Drawing performance tests", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, perftest, sub_perftest, "Drawing performance tests", nullptr, 0,
+                     0);
 
 #endif

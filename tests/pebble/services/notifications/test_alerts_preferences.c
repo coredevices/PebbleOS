@@ -4,13 +4,13 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
 #include <clar.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <shell/prefs_private.h>
 
 #define NOTIF_PREFS_FILE_NAME         "/notifpref"

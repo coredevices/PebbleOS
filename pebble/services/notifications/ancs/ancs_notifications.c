@@ -10,24 +10,25 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/chat_db.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/blob_db/reminder_db.h>
-#include <pbl/services/notifications/ancs/ancs_filtering.h>
-#include <pbl/services/notifications/ancs/ancs_item.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
-#include <pbl/services/notifications/ancs/ancs_phone_call.h>
-#include <pbl/services/notifications/ancs/nexmo.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/timeline.h>
-#include <pbl/services/timeline/timeline_resources.h>
+#include <pebble/services/blob_db/chat_db.h>
 #include <pbl/util/math.h>
 #include <pbl/util/pstring.h>
+
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/notifications/ancs/ancs_filtering.h>
+#include <pebble/services/notifications/ancs/ancs_item.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
+#include <pebble/services/notifications/ancs/ancs_phone_call.h>
+#include <pebble/services/notifications/ancs/nexmo.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline_resources.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

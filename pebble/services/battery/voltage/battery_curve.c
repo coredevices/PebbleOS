@@ -2,10 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_curve.h>
 #include <pbl/util/math.h>
 #include <pbl/util/ratio.h>
 #include <pbl/util/size.h>
+
+#include <pebble/services/battery/battery_curve.h>
 
 typedef struct VoltagePoint {
   uint8_t percent;

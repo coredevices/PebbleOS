@@ -1,8 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/idle_watchdog.h>
-
+#include <pebble/services/idle_watchdog.h>
 #include <popups/bluetooth_pairing_ui.h>
 #include <shell/shell_event_loop.h>
 
@@ -13,7 +12,7 @@ void shell_event_loop_init(void) {
 
 void shell_event_loop_handle_event(PebbleEvent *e) {
   switch (e->type) {
-    case PBL_BT_PEBBLE_PAIRING_EVENT:
+    case PEBBLE_BT_PAIRING_EVENT:
       bluetooth_pairing_ui_handle_event(&e->bluetooth.pair);
       return;
 

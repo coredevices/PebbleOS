@@ -8,15 +8,15 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/pp/protocol.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/weather/weather_service.h>
-#include <pbl/services/weather/weather_service_private.h>
-#include <pbl/services/weather/weather_types.h>
 #include <pbl/util/pstring.h>
 
 #include <applib/event_service_client.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/weather/weather_service.h>
+#include <pebble/services/weather/weather_service_private.h>
+#include <pebble/services/weather/weather_types.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////
@@ -38,7 +38,7 @@ void event_service_client_subscribe(EventServiceInfo *service_info) {
 void event_service_client_unsubscribe(EventServiceInfo *service_info) {
 }
 
-void bt_settings_get_capabilities(struct pbl_pp_capabilities *capabilities) {
+void app_session_get_system_capabilities(struct pbl_pp_capabilities *capabilities) {
   capabilities->weather_app_support = 1;
 }
 

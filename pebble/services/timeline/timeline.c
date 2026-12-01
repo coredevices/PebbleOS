@@ -10,18 +10,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/blob_db/reminder_db.h>
 #include <pbl/services/chat/chat_service.h>
-#include <pbl/services/notifications/ancs/ancs.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/phone_call_util.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/actions_endpoint.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -34,6 +23,17 @@
 #include <apps/system/timeline/timeline.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/notifications/ancs/ancs.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/actions_endpoint.h>
+#include <pebble/services/timeline/timeline.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <shell/system_app_ids.auto.h>
@@ -188,7 +188,7 @@ static void prv_remove_node(TimelineNode **head, TimelineNode *node) {
 static int prv_num_nodes_for_serialized_item(CommonTimelineItemHeader *header) {
   int num_days;
   if (header->all_day) {
-    num_days = header->duration ? (header->duration + PBL_MIN_PER_DAY - 1) / PBL_MIN_PER_DAY : 1;
+    num_days = header->duration ? PBL_DIV_ROUND_UP(header->duration, PBL_MIN_PER_DAY) : 1;
   } else {
     // The span is the time between 0:00 on the first day of the event
     // and 24:00 on the last day of the event

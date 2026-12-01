@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/api.h>
 
 #include <kernel/events.h>
+#include <pebble/services/blob_db/api.h>
 
 int PBL_WEAK blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
   return 0;

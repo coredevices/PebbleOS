@@ -106,6 +106,8 @@ struct pbl_mpu_region {
  * @return 0 on success.
  * @retval -ENOSPC No slot is left.
  * @retval -EINVAL The region overlaps another static region.
+ *
+ * Needs @c CONFIG_MPU.
  */
 int pbl_mpu_region_add(const struct pbl_mpu_region *region);
 
@@ -138,6 +140,8 @@ extern const size_t pbl_soc_num_mpu_regions;
  * @param start Lowest address of the range.
  * @param end End of the range, exclusive.
  * @return true if the range overlaps the ISR stack guard or one of the running thread.
+ *
+ * Needs @c CONFIG_MPU.
  */
 bool pbl_mpu_region_is_stack_guard(uintptr_t start, uintptr_t end);
 
@@ -190,6 +194,8 @@ bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const 
  *
  * @param print Called with each line.
  * @param ctx Passed to @p print.
+ *
+ * Needs @c CONFIG_MPU.
  */
 void pbl_mpu_regions_print(void (*print)(void *ctx, const char *line), void *ctx);
 

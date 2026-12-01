@@ -8,8 +8,6 @@
 #include "progress.h"
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -18,6 +16,8 @@
 #include <applib/platform.h>
 #include <applib/ui/kino/kino_reel.h>
 #include <apps/system/timeline/text_node.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
 

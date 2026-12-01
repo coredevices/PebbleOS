@@ -7,7 +7,6 @@
 #include <pbl/drivers/mag.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/evented_timer.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -15,6 +14,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <apps/prf/mfg_test_result.h>
+#include <pebble/services/evented_timer.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 

@@ -9,9 +9,9 @@
 #include <stdint.h>
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/timeline/timeline_layout.h>
 
 #include <applib/graphics/graphics.h>
+#include <pebble/services/timeline/timeline_layout.h>
 
 #define TIMELINE_FAT_PIN_SIZE (timeline_layer_get_fat_pin_height())
 #define SIDEBAR_WIDTH         (timeline_layer_get_ideal_sidebar_width())

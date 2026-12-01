@@ -3,7 +3,6 @@
 
 #include <string.h>
 
-#include <pbl/bluetooth/types.h>
 #include <pbl/drivers/mcu.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
@@ -12,16 +11,19 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/activity/insights_settings.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/notifications/notification_image.h>
+
+#include <pebble/services/activity/insights_settings.h>
+#ifdef CONFIG_SERVICE_BLOB_DB
+#include <pebble/services/blob_db/faithful.h>
+#endif
 #include <pbl/util/byteorder.h>
 #include <pbl/util/string.h>
 
 #include <applib/platform.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/notifications/notification_image.h>
 #include <process_management/pebble_process_md.h>
 #include <resource/resource.h>
 #include <resource/system_resource.h>
@@ -45,7 +47,7 @@ struct PBL_PACKED VersionsMessage {
   uint32_t boot_version;
   char hw_version[MFG_HW_VERSION_SIZE];
   char serial_number[MFG_SERIAL_NUMBER_SIZE];
-  struct pbl_bt_addr device_address;
+  uint8_t device_address[6];
   ResourceVersion system_resources_version;
   char iso_locale[PBL_I18N_LOCALE_LEN];
   uint16_t lang_version;
@@ -163,12 +165,16 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
 #ifndef CONFIG_RECOVERY_FW
   versions_msg.capabilities.multiple_language_packs_support = 1;
 #endif
-  bt_local_id_copy_address(&versions_msg.device_address);
+  bt_local_id_copy_address(versions_msg.device_address);
 
   versions_msg.system_resources_version = resource_get_system_version();
   resource_version_to_network_endian(&versions_msg.system_resources_version);
 
-  versions_msg.is_unfaithful = bt_settings_is_unfaithful();
+#ifdef CONFIG_SERVICE_BLOB_DB
+  versions_msg.is_unfaithful = !blob_db_is_faithful();
+#else
+  versions_msg.is_unfaithful = true;
+#endif
 #if !defined(CONFIG_RECOVERY_FW)
   versions_msg.activity_insights_version = pbl_be16_make(activity_insights_settings_get_version());
 #endif
@@ -211,8 +217,7 @@ void system_version_protocol_msg_callback(struct pbl_pp_session *session, const 
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_SYSTEM_VERSION, PBL_PP_ACCESS_ANY,
-                            system_version_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_SYSTEM_VERSION, system_version_protocol_msg_callback);
 
 #ifdef CONFIG_SHELL
 static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -278,5 +283,6 @@ static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv)
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(version, nullptr, "Show firmware and hardware versions", prv_cmd_version);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, version, nullptr, "Show firmware and hardware versions",
+                     prv_cmd_version, 0, 0);
 #endif

@@ -3,9 +3,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/timeline/timeline_layout.h>
-#include <pbl/services/timeline/weather_layout.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
@@ -15,6 +12,9 @@
 #include <applib/ui/ui.h>
 #include <apps/system/timeline/text_node.h>
 #include <font_resource_keys.auto.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/timeline/timeline_layout.h>
+#include <pebble/services/timeline/weather_layout.h>
 
 #define WEATHER_CARD_TITLE_LENGTH 30 // We're limited to one line for this layout
 

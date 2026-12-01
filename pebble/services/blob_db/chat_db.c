@@ -7,7 +7,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/blob_db/chat_db.h>
+#include <pebble/services/blob_db/chat_db.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 

@@ -10,18 +10,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_insights.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/activity/hr_util.h>
-#include <pbl/services/activity/insights_settings.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/health_layout.h>
-#include <pbl/services/timeline/timeline.h>
-#include <pbl/services/timeline/weather_layout.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/stats.h>
@@ -30,6 +18,18 @@
 #include <pbl/util/units.h>
 
 #include <applib/event_service_client.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_insights.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/health_layout.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/weather_layout.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
@@ -1729,11 +1729,10 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
 
   // Make sure it's not before the trigger time and the pin hasn't already been removed
   const int minute_of_day = time_util_get_minute_of_day(now_utc);
-  if ((minute_of_day < s_activity_summary_settings.summary.activity.trigger_minute) ||
-      s_activity_pin_state.removed) {
-    PBL_LOG_DBG("Not adding activity pin - before trigger time (%d < %d) or removed (%d)",
-                minute_of_day, s_activity_summary_settings.summary.activity.trigger_minute,
-                s_activity_pin_state.removed);
+  const uint16_t trigger_minute = activity_prefs_get_activity_summary_minute();
+  if ((minute_of_day < trigger_minute) || s_activity_pin_state.removed) {
+    PBL_LOG_DBG("Not adding activity pin - before trigger time (%d < %" PRIu16 ") or removed (%d)",
+                minute_of_day, trigger_minute, s_activity_pin_state.removed);
     return;
   }
 
@@ -1761,8 +1760,7 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
   ActivityScalarStore total_steps_avg = prv_cur_step_avg(now_utc, minute_of_day);
 
   const time_t pin_time_utc =
-      time_util_get_midnight_of(now_utc) +
-      (s_activity_summary_settings.summary.activity.trigger_minute * PBL_SEC_PER_MIN);
+      time_util_get_midnight_of(now_utc) + (trigger_minute * PBL_SEC_PER_MIN);
 
   if (prv_push_activity_summary_pin(now_utc, pin_time_utc, minute_of_day, steps, total_steps_avg,
                                     &s_activity_pin_state.uuid)) {
@@ -1774,8 +1772,7 @@ static PBL_NOINLINE void prv_do_activity_summary(time_t now_utc) {
                    sizeof(activity_pin_last_state));
 
     // Trigger a notification to go with the new pin (only if we're at the trigger time)
-    if (activity_prefs_activity_insights_are_enabled() &&
-        (minute_of_day == s_activity_summary_settings.summary.activity.trigger_minute) &&
+    if (activity_prefs_activity_insights_are_enabled() && (minute_of_day == trigger_minute) &&
         s_activity_summary_settings.summary.activity.show_notification) {
       prv_push_activity_summary_notification(pin_time_utc, steps, total_steps_avg, VARIANT_RANDOM);
     }

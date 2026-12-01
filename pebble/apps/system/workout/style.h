@@ -3,12 +3,11 @@
 
 #pragma once
 
-#include <pbl/services/activity/activity.h>
-
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/animation.h>
 #include <applib/ui/kino/kino_reel.h>
+#include <pebble/services/activity/activity.h>
 
 static inline GColor workout_activity_color(ActivitySessionType type) {
   return PBL_IF_COLOR_ELSE(type == ActivitySessionType_Run    ? GColorChromeYellow

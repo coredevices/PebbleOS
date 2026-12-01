@@ -8,10 +8,10 @@
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/imu/mmc5603nj/mmc5603nj.h>
 #include <pbl/drivers/imu/mmc5603nj/registers.h>
+#include <pbl/drivers/imu/units.h>
 #include <pbl/drivers/mag.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/imu/units.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>

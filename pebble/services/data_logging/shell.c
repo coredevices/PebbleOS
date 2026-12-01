@@ -4,9 +4,10 @@
 #if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
 #include <inttypes.h>
 
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_list.h>
 #include <pbl/shell/shell.h>
+
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_list.h>
 
 static bool prv_list_cb(DataLoggingSession *session, void *data) {
   const struct pbl_shell *sh = data;
@@ -40,5 +41,5 @@ static const struct pbl_shell_cmd sub_dls[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(dls, sub_dls, "Data logging", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, dls, sub_dls, "Data logging", nullptr, 0, 0);
 #endif

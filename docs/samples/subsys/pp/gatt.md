@@ -36,9 +36,9 @@ made-up serial number, and leaves the connection as the phone set it.
 
 ## Bluetooth
 
-The sample handles the GAP events of its connection itself, and so hands the
-notifications it receives to the listeners with `pbl_bt_gattc_notify_rx()`,
-which is how the transport gets the data of the phone.
+The sample advertises with `pbl/bluetooth/adv.h`: one advertisement, on air
+whenever there is no connection, at 100 ms for a minute and at 1 s from then
+on.
 
 The bond is kept by NimBLE's config store in RAM, its default without
 settings: it is lost when the watch resets, and the phone, which keeps its

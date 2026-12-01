@@ -4,7 +4,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/mpu.h>
-#include <pbl/services/touch/touch.h>
 
 #include <applib/app_message/app_message_internal.h>
 #include <applib/event_service_client.h>
@@ -22,6 +21,7 @@
 #include <applib/ui/recognizer/touch_nav.h>
 #include <applib/ui/window_stack.h>
 #include <kernel/util/segment.h>
+#include <pebble/services/touch/touch.h>
 #include <process_management/app_install_types.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_loader.h>

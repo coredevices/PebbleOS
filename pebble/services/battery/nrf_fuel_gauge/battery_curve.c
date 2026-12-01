@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/battery/battery_curve.h>
+#include <pebble/services/battery/battery_curve.h>
 
 uint32_t battery_curve_get_percent_remaining(uint32_t hours) {
   return ((hours * 100) / CONFIG_SERVICE_BATTERY_CAPACITY_HOURS) +

@@ -11,9 +11,9 @@
 #include <pbl/fs/fs.h>
 #include <pbl/loader/loader.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_storage.h>
 
 #include <kernel/util/segment.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_loader.h>
 #include <process_management/process_runtime.h>

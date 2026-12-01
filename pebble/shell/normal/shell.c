@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/compositor/compositor_transitions.h>
 
 #include <apps/system_app_ids.h>
+#include <pebble/services/compositor/compositor_transitions.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_install_types.h>
 #include <process_management/app_manager.h>

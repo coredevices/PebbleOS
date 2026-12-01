@@ -20,7 +20,7 @@ BACKLIGHT_SAMPLE_S = 0.05
 
 
 def test_runs_recovery_firmware(prompt):
-    running = "\n".join(prompt("version")).split("Recovery FW:")[0]
+    running = "\n".join(prompt("pebble version")).split("Recovery FW:")[0]
     assert "recov:1" in running, running
 
 

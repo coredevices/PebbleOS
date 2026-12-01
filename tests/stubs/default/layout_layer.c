@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/layout_layer.h>
+
+#include <pebble/services/timeline/layout_layer.h>
 
 PBL_WEAK LayoutLayer *layout_create(LayoutId id, const LayoutLayerConfig *config) {
   return nullptr;

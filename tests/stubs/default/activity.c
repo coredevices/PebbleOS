@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/activity/activity_private.h>
 
 bool PBL_WEAK activity_tracking_on(void) {
   return true;
@@ -37,6 +38,10 @@ bool PBL_WEAK activity_prefs_tracking_is_enabled(void) {
 
 ActivityInsightsStyle PBL_WEAK activity_prefs_get_insights_style(void) {
   return ActivityInsightsStyle_Standard;
+}
+
+uint16_t PBL_WEAK activity_prefs_get_activity_summary_minute(void) {
+  return ACTIVITY_DEFAULT_SUMMARY_MINUTE;
 }
 
 ActivitySleepAlgorithm PBL_WEAK activity_prefs_get_sleep_algorithm(void) {

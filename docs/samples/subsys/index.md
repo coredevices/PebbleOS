@@ -6,6 +6,8 @@ Samples of the {doc}`subsystems <../../subsystems/index>`, in `samples/subsys`.
 :maxdepth: 1
 
 bluetooth/ios_clients.md
+canopen/device.md
+canopen/drive.md
 crc/checksums.md
 crypto/sha256.md
 crypto/aes.md
@@ -23,6 +25,7 @@ usb/cdc_acm.md
 usb/cdc_acm_dual.md
 usb/dfu.md
 usb/loopback.md
+usb/remote_wakeup.md
 usb/test.md
 usb/webusb.md
 ```

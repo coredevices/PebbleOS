@@ -2,9 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/vibe_pattern.h>
-#include <pbl/services/vibes/vibe_intensity.h>
+
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/vibe_pattern.h>
+#include <pebble/services/vibes/vibe_intensity.h>
 
 uint8_t get_strength_for_intensity(VibeIntensity intensity) {
   switch (intensity) {

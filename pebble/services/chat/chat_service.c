@@ -10,7 +10,7 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/chat_db.h>
+#include <pebble/services/blob_db/chat_db.h>
 #include <pbl/services/chat/chat_service.h>
 
 #include <applib/dict.h>
@@ -117,7 +117,7 @@ static void prv_handle_packet(struct pbl_pp_session *session, const uint8_t *dat
 }
 
 #ifndef CONFIG_RECOVERY_FW
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CHAT, PBL_PP_ACCESS_PRIVATE, prv_handle_packet);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CHAT, prv_handle_packet);
 #endif
 
 void chat_service_set_handler(ChatServiceHandler handler) {

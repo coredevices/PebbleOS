@@ -3,7 +3,8 @@
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/sync_util.h>
+
+#include <pebble/services/blob_db/sync_util.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 

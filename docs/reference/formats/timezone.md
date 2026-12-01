@@ -6,7 +6,7 @@ The firmware's timezone list is a binary resource
 `tools/timezones.py`, wired into the resource build by
 `tools/cmake/resources.py`. It is read by
 `pebble/services/timezone_database/service.c`; the DST-rule struct is
-`TimezoneDSTRule` in `include/pbl/services/timezone_database.h`.
+`TimezoneDSTRule` in `pebble/include/pebble/services/timezone_database.h`.
 
 Layout (little-endian): a 6-byte header, then region records, DST rules
 and link records.

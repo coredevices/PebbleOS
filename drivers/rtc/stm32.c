@@ -10,6 +10,7 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/time.h>
+#include <pbl/util/units.h>
 
 #include <hardware/stm32_rtc.h>
 #include <hardware/stm32h7_exti.h>
@@ -18,9 +19,6 @@
 #define PREDIV_A 127U
 
 #define INIT_TIMEOUT_US 100000U
-
-// Clock rates are in mHz
-#define MHZ_PER_HZ 1000ULL
 
 // The alarm matches the day of the month, the same in each of the next 28 days at most
 #define ALARM_MAX_S (28 * 24 * 60 * 60)
@@ -214,10 +212,20 @@ void pbl_rtc_stm32_isr(const struct pbl_rtc_stm32 *rtc) {
 }
 
 // The alarms interrupt through their EXTI line, on the rising edge of the alarm flag
-static void prv_alarm_irq_init(const struct pbl_rtc_stm32 *rtc) {
+static int prv_alarm_irq_init(const struct pbl_rtc_stm32 *rtc) {
+  int ret;
+
+  ret = pbl_hwspinlock_lock(&rtc->exti_hwlock);
+  if (ret != 0) {
+    return ret;
+  }
   pbl_modifyl(0U, PBL_BIT(rtc->exti_line), rtc->exti + STM32H7_EXTI_RTSR1_OFFSET);
+  pbl_hwspinlock_unlock(&rtc->exti_hwlock);
+
   pbl_modifyl(0U, PBL_BIT(rtc->exti_line), rtc->exti + STM32H7_EXTI_CORE_IMR1_OFFSET);
   pbl_irq_enable(rtc->irq);
+
+  return 0;
 }
 
 // The calendar keeps counting across resets: it is only set up when its prescaler does not match
@@ -250,8 +258,11 @@ int pbl_rtc_stm32_init(const struct pbl_device *dev) {
 
   prer = PBL_FIELD_PREP(RTC_PRER_PREDIV_A_MASK, PREDIV_A) |
          PBL_FIELD_PREP(RTC_PRER_PREDIV_S_MASK,
-                        (uint32_t)(rate_mhz / MHZ_PER_HZ / (PREDIV_A + 1U)) - 1U);
-  prv_alarm_irq_init(rtc);
+                        (uint32_t)(rate_mhz / PBL_MILLIHZ_PER_HZ / (PREDIV_A + 1U)) - 1U);
+  ret = prv_alarm_irq_init(rtc);
+  if (ret != 0) {
+    return ret;
+  }
 
   if (prv_getreg(rtc, STM32_RTC_PRER_OFFSET) == prer &&
       (prv_getreg(rtc, STM32_RTC_CR_OFFSET) & RTC_CR_BYPSHAD) != 0U &&

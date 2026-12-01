@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/app_inbox_service.h>
-#include <pbl/services/app_outbox_service.h>
-#include <pbl/services/compositor/compositor.h>
-
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/app_inbox_service.h>
+#include <pebble/services/app_outbox_service.h>
+#include <pebble/services/compositor/compositor.h>
 #include <popups/mic_banner.h>
 #include <popups/notifications/notification_window.h>
 #include <popups/timeline/peek.h>

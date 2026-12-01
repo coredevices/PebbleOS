@@ -14,13 +14,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/app_session.h>
-#include <pbl/services/blob_db/app_db.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/persist.h>
-#include <pbl/services/process_management/app_storage.h>
-#include <pbl/services/time.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/circular_cache.h>
 #include <pbl/util/size.h>
@@ -31,6 +24,13 @@
 #include <apps/system_app_registry.h>
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/app_db.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/persist.h>
+#include <pebble/services/process_management/app_storage.h>
+#include <pebble/services/time.h>
 #include <resource/resource.h>
 
 typedef struct PBL_PACKED RecentApp {

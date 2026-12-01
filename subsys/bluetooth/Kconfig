@@ -6,43 +6,59 @@ menu "Bluetooth"
 config BT
     bool "Bluetooth"
     select BT_GATT_CLIENT
+    select BT_GATT_SERVER
     select KERNEL_SYS_WORKQ
     select NIMBLE
     select NIMBLE_STORE_CONFIG
-    select TASK_WDT
     help
       The Bluetooth subsystem: the pbl_bt API, implemented on the NimBLE
       host.
 
 if BT
 
-config BT_VENDOR_ID
-    hex "Vendor ID"
-    default 0x0EEA
-    help
-      Company identifier in the manufacturer data of advertisements.
-
-config BT_VENDOR_NAME
-    string "Vendor name"
-    default "Core Devices LLC"
-    help
-      Manufacturer name in the Device Information Service.
-
 module = BT
 module-str = Bluetooth
 source "subsys/logging/Kconfig.template.log_level"
 
-config BT_REPEAT_PAIRING_ALWAYS
-    bool "Always accept repeat pairing"
+config BT_HOST_RESET_PANIC
+    bool "Panic when the host resets"
+    default y if NIMBLE_HCI_SF32LB
     help
-      Forget the keys of a bonded peer that pairs again and accept it, even
-      without secure connections and user confirmation. For firmware with
-      no other way to forget a pairing.
+      Stop the system when the NimBLE host resets, which it does when the
+      controller stops answering. For controllers that only a reboot
+      recovers, and whose state a core dump captures.
 
-rsource "services/Kconfig"
+menu "Response time"
+
+config BT_RESPONSE_TIME_MAX_INTERVAL_MIN_MS
+    int "Slowest response: minimum connection interval (ms)"
+    default 45
+
+config BT_RESPONSE_TIME_MAX_INTERVAL_MAX_MS
+    int "Slowest response: maximum connection interval (ms)"
+    default 60
+
+config BT_RESPONSE_TIME_MAX_LATENCY
+    int "Slowest response: peripheral latency"
+    default 4
+
+config BT_RESPONSE_TIME_MIN_INTERVAL_MS
+    int "Fastest response: connection interval (ms)"
+    default 15
+
+config BT_RESPONSE_TIME_SUPERVISION_TIMEOUT_MS
+    int "Supervision timeout (ms)"
+    default 6000
+    help
+      Asked for with every response time (pbl/bluetooth/responsiveness.h).
+
+endmenu
 
 endif
 
+rsource "adv/Kconfig"
 rsource "clients/Kconfig"
+rsource "services/Kconfig"
+rsource "prf_store/Kconfig"
 
 endmenu

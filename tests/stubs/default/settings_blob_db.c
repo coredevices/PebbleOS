@@ -4,7 +4,8 @@
 #include <errno.h>
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/api.h>
+
+#include <pebble/services/blob_db/api.h>
 
 PBL_WEAK void settings_blob_db_init(void) {
 }

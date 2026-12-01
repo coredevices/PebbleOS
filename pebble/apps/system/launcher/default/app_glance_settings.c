@@ -12,9 +12,6 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/battery/battery_state.h>
-#include <pbl/services/notifications/alerts_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
 #include <pbl/util/size.h>
 #include <pbl/util/struct.h>
 
@@ -24,6 +21,9 @@
 #include <applib/graphics/text_resources.h>
 #include <apps/system/timeline/text_node.h>
 #include <kernel/events.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/notifications/alerts_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 
@@ -342,7 +342,7 @@ static void prv_event_handler(PebbleEvent *event, void *context) {
             event->bluetooth.comm_session_event.is_open;
       }
       break;
-    case PBL_BT_PEBBLE_STATE_EVENT:
+    case PEBBLE_BT_STATE_EVENT:
       settings_glance->glance_state.is_airplane_mode_enabled = bt_ctl_is_airplane_mode_on();
       break;
     case PEBBLE_DO_NOT_DISTURB_EVENT:
@@ -416,7 +416,7 @@ LauncherAppGlance *launcher_app_glance_settings_create(const AppMenuNode *node) 
                          PEBBLE_BATTERY_STATE_CHANGE_EVENT, structured_glance);
   prv_subscribe_to_event(&settings_glance->pebble_app_event_info, PEBBLE_COMM_SESSION_EVENT,
                          structured_glance);
-  prv_subscribe_to_event(&settings_glance->airplane_mode_event_info, PBL_BT_PEBBLE_STATE_EVENT,
+  prv_subscribe_to_event(&settings_glance->airplane_mode_event_info, PEBBLE_BT_STATE_EVENT,
                          structured_glance);
   prv_subscribe_to_event(&settings_glance->quiet_time_event_info, PEBBLE_DO_NOT_DISTURB_EVENT,
                          structured_glance);

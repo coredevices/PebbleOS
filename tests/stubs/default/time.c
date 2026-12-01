@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/time.h>
+
+#include <pebble/services/time.h>
 
 time_t PBL_WEAK time_util_get_midnight_of(time_t ts) {
   return 0;

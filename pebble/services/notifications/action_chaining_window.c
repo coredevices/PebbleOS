@@ -2,9 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/notifications/action_chaining_window.h>
 
 #include <applib/ui/ui.h>
+#include <pebble/services/notifications/action_chaining_window.h>
 
 typedef struct {
   Window window;

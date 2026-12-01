@@ -7,9 +7,10 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DEFINE(cron, CONFIG_CRON_LOG_LEVEL);
 

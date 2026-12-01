@@ -6,10 +6,11 @@
 
 #include <pbl/drivers/als.h>
 #include <pbl/kernel/delay.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/light.h>
-#include <pbl/services/time.h>
 #include <pbl/shell/shell.h>
+
+#include <pebble/services/clock.h>
+#include <pebble/services/light.h>
+#include <pebble/services/time.h>
 
 #if defined(CONFIG_BACKLIGHT_SHELL) && defined(CONFIG_BACKLIGHT_HAS_COLOR)
 #include <errno.h>
@@ -25,18 +26,18 @@
 #include <string.h>
 
 #include <pbl/drivers/watchdog.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_display.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/ui/animation_private.h>
 #include <kernel/event_loop.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_display.h>
 #include <services/light/als_screen_compensation.h>
 #endif
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_als);
-PBL_SHELL_CMD_REGISTER(als, sub_als, "Ambient light sensor", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, als, sub_als, "Ambient light sensor", nullptr, 0, 0);
 
 static int prv_cmd_als_read(const struct pbl_shell *sh, size_t argc, char **argv) {
   uint32_t level;
@@ -59,6 +60,9 @@ PBL_SHELL_SUBCMD_ADD(sub_als, read, nullptr, "Read the raw light level", prv_cmd
 #define ALS_LUX_SETTLE_MS (250)
 
 #ifdef CONFIG_BACKLIGHT_SHELL
+PBL_SHELL_SUBCMD_SET_CREATE(sub_pebble_backlight);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, backlight, sub_pebble_backlight, "Backlight", nullptr, 0, 0);
+
 static int prv_cmd_backlight_test(const struct pbl_shell *sh, size_t argc, char **argv) {
 #if defined(CONFIG_ALS_SCREEN_COMPENSATION)
   // Print raw, region luminance, and the corrected value to sanity-check the
@@ -80,7 +84,7 @@ static int prv_cmd_backlight_test(const struct pbl_shell *sh, size_t argc, char 
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_backlight, test, nullptr, "Turn the light on and print its state",
+PBL_SHELL_SUBCMD_ADD(sub_pebble_backlight, test, nullptr, "Turn the light on and print its state",
                      prv_cmd_backlight_test, 0, 0);
 #endif
 
@@ -121,7 +125,7 @@ static int prv_cmd_backlight_day_night(const struct pbl_shell *sh, size_t argc, 
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_backlight, daynight, nullptr,
+PBL_SHELL_SUBCMD_ADD(sub_pebble_backlight, daynight, nullptr,
                      "Test the day/night color switch <start|status|off>",
                      prv_cmd_backlight_day_night, 2, 0);
 #endif

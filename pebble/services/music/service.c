@@ -6,13 +6,13 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/music_internal.h>
 #include <pbl/util/math.h>
 
 #include <applib/graphics/gtypes.h>
 #include <apps/system/music.h>
 #include <kernel/events.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music_internal.h>
 
 PBL_LOG_MODULE_DEFINE(service_music, CONFIG_SERVICE_MUSIC_LOG_LEVEL);
 
@@ -525,14 +525,6 @@ void music_command_send(MusicCommand command) {
   }
 }
 
-void music_request_reduced_latency(bool reduced_latency) {
-  const off_t o = offsetof(typeof(*s_music_ctx.implementation), request_reduced_latency);
-  void (*request_reduced_latency)(bool) = prv_implementation_function_for_offset(o);
-  if (request_reduced_latency) {
-    request_reduced_latency(reduced_latency);
-  }
-}
-
 void music_request_low_latency_for_period(uint32_t period_ms) {
   const off_t o = offsetof(typeof(*s_music_ctx.implementation), request_low_latency_for_period);
   void (*request_low_latency_for_period)(uint32_t) = prv_implementation_function_for_offset(o);
@@ -715,5 +707,6 @@ static int prv_cmd_music(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(music, nullptr, "Show what the music player plays", prv_cmd_music);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, music, nullptr, "Show what the music player plays", prv_cmd_music,
+                     0, 0);
 #endif

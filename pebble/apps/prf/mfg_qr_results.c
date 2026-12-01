@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/bluetooth/types.h>
+#include <pbl/bluetooth/addr.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -16,9 +16,9 @@
 #include <apps/prf/mfg_test_menu.h>
 #include <apps/prf/mfg_test_result.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/local_id.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
-#include <services/bluetooth/local_id.h>
 #include <system/version.h>
 
 static const char *prv_color_short_name(WatchInfoColor color) {
@@ -157,7 +157,7 @@ static void prv_handle_init(void) {
   // Start with serial number, Bluetooth MAC address, firmware version,
   // and current battery percentage.
   char mac[PBL_BT_ADDR_FMT_BUFFER_SIZE];
-  bt_local_id_copy_address_mac_string(mac);
+  bt_local_id_copy_address_string(mac);
   BatteryChargeState charge = battery_state_service_peek();
   snprintf(data->qr_buffer, sizeof(data->qr_buffer), "%s;%s;%s;%" PRIu8, mfg_get_serial_number(),
            mac, TINTIN_METADATA.version_tag, charge.charge_percent);

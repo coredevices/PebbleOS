@@ -71,7 +71,6 @@ if(PEBBLEOS_SDK_ROOT)
   endif()
   message(STATUS "PebbleOS SDK: ${PEBBLEOS_SDK_ROOT} (${label})")
   set(PEBBLEOS_SDK_HINTS
-    ${PEBBLEOS_SDK_ROOT}/arm-none-eabi/bin
     ${PEBBLEOS_SDK_ROOT}/qemu/bin
     ${PEBBLEOS_SDK_ROOT}/sftool
   )
@@ -86,5 +85,3 @@ find_program(PBL_QEMU qemu-pebble HINTS ${PEBBLEOS_SDK_HINTS}
   DOC "Pebble QEMU, for 'pbl run'")
 find_program(PBL_SFTOOL sftool HINTS ${PEBBLEOS_SDK_HINTS}
   DOC "SiFli flash tool, for 'pbl run'")
-find_program(PBL_GDB NAMES pebble-gdb arm-none-eabi-gdb-py arm-none-eabi-gdb
-  HINTS ${PEBBLEOS_SDK_HINTS} DOC "ARM gdb, for 'pbl debug'")

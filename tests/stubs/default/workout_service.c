@@ -2,10 +2,10 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/hr_util.h>
 
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/hr_util.h>
 
 PBL_WEAK void workout_service_init(void) {
 }

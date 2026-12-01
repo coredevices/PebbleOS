@@ -8,8 +8,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/battery/battery_curve.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
@@ -22,6 +20,8 @@
 #include <applib/ui/ui.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/battery/battery_curve.h>
+#include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
 
 typedef void (*DialogUpdateFn)(Dialog *, void *);

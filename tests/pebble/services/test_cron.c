@@ -2,7 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/cron/cron.h>
-#include <pbl/services/time.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
@@ -10,6 +9,7 @@
 #include <fake_rtc.h>
 #include <fake_work.h>
 #include <fff.h>
+#include <pebble/services/time.h>
 
 static uint32_t prv_wakeup_timeout_ms(void) {
   return fake_work_timeout_ms(fake_work_get_next());

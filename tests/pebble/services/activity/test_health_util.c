@@ -1,9 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/activity/health_util.h>
-
 #include <clar.h>
+#include <pebble/services/activity/health_util.h>
 #include <shell/prefs.h>
 
 UnitsDistance shell_prefs_get_units_distance(void) {

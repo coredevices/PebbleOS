@@ -12,10 +12,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#ifdef CONFIG_SHELL
-#include <pbl/shell/shell.h>
-#endif
-
 #include <devicetree/idle_states.h>
 #include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_aon.h>
@@ -25,7 +21,7 @@
 // Settling time after waking up from deep sleep
 #define DEEPSLEEP_EXIT_NOPS 10
 
-static uint32_t s_enabled[(CONFIG_NUM_IRQS + 31) / 32];
+static uint32_t s_enabled[PBL_DIV_ROUND_UP(CONFIG_NUM_IRQS, 32)];
 
 // Leave AON as the only wakeup source, the other handlers run from flash
 static void prv_irqs_aon_only(void) {
@@ -128,24 +124,3 @@ PBL_IRQ_DIRECT(AON, 0, PBL_IRQ_ZERO_LATENCY) {
   status = pbl_readl(HPSYS_AON(WSR)) & ~HPSYS_AON_WSR_PIN_ALL;
   pbl_writel(status | HPSYS_AON_WCR_AON, HPSYS_AON(WCR));
 }
-
-#ifdef CONFIG_SHELL
-static bool s_force_wfi;
-
-static int prv_cmd_wfi(const struct pbl_shell *sh, size_t argc, char **argv) {
-  bool force = argv[1][0] == '1';
-
-  if (force && !s_force_wfi) {
-    pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPWFI);
-  } else if (!force && s_force_wfi) {
-    pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPWFI);
-  }
-  s_force_wfi = force;
-
-  pbl_shell_print(sh, "WFI forced %s (deep WFI and deep sleep %s)", force ? "ON" : "OFF",
-                  force ? "disabled" : "allowed");
-  return 0;
-}
-
-PBL_SHELL_SUBCMD_ADD(sub_sys, wfi, nullptr, "Force plain WFI when idle <0|1>", prv_cmd_wfi, 2, 0);
-#endif

@@ -3,7 +3,8 @@
 
 #include <pbl/bluetooth/ancs.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/notifications/ancs/nexmo.h>
+
+#include <pebble/services/notifications/ancs/nexmo.h>
 
 PBL_WEAK bool nexmo_is_reauth_sms(const struct pbl_bt_ancs_attr *app_id,
                                   const struct pbl_bt_ancs_attr *message) {

@@ -9,14 +9,14 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_private.h>
 #include <pbl/util/size.h>
 
 #include <applib/app.h>
 #include <applib/app_comm.h>
 #include <applib/app_malloc.h>
 #include <applib/app_sync/app_sync.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_private.h>
 #include <process_state/app_state/app_state.h>
 
 enum {
@@ -312,9 +312,6 @@ static void prv_init(void) {
   data->pace_speed_metric = DEFAULT_PACE_SPEED_METRIC;
   prv_update_scrollable_metrics(data);
   workout_active_window_push(data->active_window);
-
-  // overall reduce the sniff-mode latency at the expense of some power...
-  app_comm_set_sniff_interval(SNIFF_INTERVAL_REDUCED);
 
   health_service_set_heart_rate_sample_period(1 /* interval_s */);
   health_service_events_subscribe(prv_health_service_event_handler, data);

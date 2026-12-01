@@ -54,6 +54,7 @@ CLASSES = {
         "type": "struct port",
         "include": "gpio.h",
         "provides": {"gpio": "PIN(&{sym}, {0}, {1})"},
+        "absent": {"gpio": "NO_PIN"},
     },
 }
 
@@ -343,6 +344,12 @@ def test_default_used_when_absent(tmp_path):
     data = {**SPECS["acme,bus"], "args": [{"prop": "absent", "default": 100}]}
     gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)})
     assert "BUS_DT_DEFINE(dt_bus, 100);" in body(gen)
+
+
+def test_missing_pin_state_takes_the_default(tmp_path):
+    data = {**SPECS["acme,bus"], "args": [{"pinctrl": "sleep", "default": "nullptr"}]}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)})
+    assert "BUS_DT_DEFINE(dt_bus, nullptr);" in body(gen)
 
 
 def test_required_arg_missing_fails(tmp_path):
@@ -1176,6 +1183,16 @@ def test_reg_sizes_and_child_properties(tmp_path):
     assert "MEM_DEFINE(dt_mem, 0x2000, 0x80000000, 0x2000000, 8000000);" in body(gen)
 
 
+def test_child_by_its_name_without_unit_address(tmp_path):
+    arg = LIST_SPECS["acme,mem"]["args"][3]
+    arg["child"] = "flash"
+    try:
+        gen = list_generate(tmp_path)
+    finally:
+        arg["child"] = 0
+    assert "MEM_DEFINE(dt_mem, 0x2000, 0x80000000, 0x2000000, 8000000);" in body(gen)
+
+
 def test_children_become_a_list(tmp_path):
     gen = list_generate(tmp_path)
     assert (
@@ -1471,7 +1488,7 @@ def test_disabled_remote_fails(tmp_path):
         # A 0 phandle leaves a chip select without a GPIO
         (
             "<&gpio 1 0>, <0>, <&gpio 2 1>",
-            "PIN(&dt_gpio, 1, 0), PBL_GPIO(nullptr, 0, 0), PIN(&dt_gpio, 2, 1)",
+            "PIN(&dt_gpio, 1, 0), NO_PIN, PIN(&dt_gpio, 2, 1)",
         ),
     ],
 )
@@ -1865,17 +1882,245 @@ OPTIONAL_ARGS = [
 ]
 
 
-def test_argument_after_an_absent_optional_fails(tmp_path):
-    with pytest.raises(DtError, match=r"/bus@2000/sensor@30: has what .*enable"):
-        sensor_generate(tmp_path, OPTIONAL_ARGS, "enable-gpios = <&gpio 5 0>;")
-
-
-def test_trailing_optionals_may_be_absent(tmp_path):
-    gen = sensor_generate(tmp_path, OPTIONAL_ARGS, "reset-gpios = <&gpio 5 0>;")
-    assert "SENSOR_DT_DEFINE(dt_sensor, 0x30, PIN(&dt_gpio, 5, 0));" in body(gen)
-    assert "SENSOR_DT_DEFINE(dt_sensor, 0x30);" in body(
+def test_absent_optional_is_the_absent_value_of_its_class(tmp_path):
+    gen = sensor_generate(tmp_path, OPTIONAL_ARGS, "enable-gpios = <&gpio 5 0>;")
+    assert "SENSOR_DT_DEFINE(dt_sensor, 0x30, NO_PIN, PIN(&dt_gpio, 5, 0));" in body(
+        gen
+    )
+    assert "SENSOR_DT_DEFINE(dt_sensor, 0x30, NO_PIN, NO_PIN);" in body(
         sensor_generate(tmp_path, OPTIONAL_ARGS)
     )
+
+
+OPTIONAL_FIRST = {
+    **LIST_SPECS["acme,mem"],
+    "args": [{"gpio": "reset", "optional": True}, {"reg": 0}],
+}
+
+
+def test_optional_with_an_absent_value_may_come_first():
+    spec("acme,mem", OPTIONAL_FIRST)
+
+
+def test_optional_without_an_absent_value_must_come_last():
+    gpio = {k: v for k, v in CLASSES["gpio"].items() if k != "absent"}
+    with pytest.raises(DtError, match="must come last"):
+        dtmap.Spec("acme,mem", OPTIONAL_FIRST, {**CLASSES, "gpio": gpio})
+
+
+ENTRIES_DTS = """/dts-v1/;
+/ {
+    porta: port-a {
+        compatible = "acme,port";
+
+        regulators {
+            compatible = "acme,regulators";
+        };
+
+        reset-hog {
+            gpio-hog;
+            gpios = <3 1>;
+            output-high;
+        };
+
+        detect-hog {
+            compatible = "acme,detect";
+            gpio-hog;
+            gpios = <0 0>;
+            input;
+        };
+
+        spare-hog {
+            gpio-hog;
+            gpios = <4 0>;
+            output-low;
+            status = "disabled";
+        };
+    };
+
+    portb: port-b {
+        compatible = "acme,port";
+
+        strap-hog {
+            gpio-hog;
+            gpios = <7 0>;
+            input;
+        };
+    };
+
+    portc: port-c {
+        compatible = "acme,port";
+    };
+
+    expander: expander {
+        compatible = "acme,expander";
+
+        enable-hog {
+            gpio-hog;
+            gpios = <1 0>;
+            output-high;
+        };
+    };
+};
+"""
+
+ENTRIES_CLASSES = {
+    **CLASSES,
+    "gpio": {
+        **CLASSES["gpio"],
+        "entries": [
+            {
+                "property": "gpio-hog",
+                "define": "HOG_DEFINE",
+                "args": [
+                    {"prop": "gpios", "index": 0},
+                    {"prop": "gpios", "index": 1},
+                    {"flags": {"input": "IN", "output-high": "HIGH"}},
+                ],
+            }
+        ],
+    },
+}
+
+ENTRIES_SPECS = {
+    "acme,port": {
+        "compatible": "acme,port",
+        "config": "PORT",
+        "class": ["gpio", "intc"],
+        "define": "PORT_DEFINE",
+        "symbol": {"gpio": "{sym}", "intc": "{sym}_intc"},
+        "args": [{"name": True}],
+    },
+    "acme,expander": {
+        "compatible": "acme,expander",
+        "config": "EXPANDER",
+        "class": "gpio",
+        "define": "EXPANDER_DEFINE",
+        "symbol": "{sym}_gpio",
+        "args": [],
+    },
+}
+
+
+def entries_generate(tmp_path, config=("PORT", "EXPANDER"), text=ENTRIES_DTS):
+    path, dtb = tmp_path / "e.dts", tmp_path / "e.dtb"
+    path.write_text(text)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    specs = {
+        name: dtmap.Spec(name, data, ENTRIES_CLASSES)
+        for name, data in ENTRIES_SPECS.items()
+    }
+    gen = dtmap.Generator(fdt.load(dtb), specs, set(config))
+    gen.run()
+    return gen
+
+
+def test_class_entries_follow_each_device(tmp_path):
+    gen = entries_generate(tmp_path)
+    assert instances(gen, "acme_port").splitlines()[3:] == [
+        'PORT_DEFINE(dt_porta, "porta");',
+        "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);",
+        "HOG_DEFINE(dt_porta, 1, 0, 0, IN);",
+        'PORT_DEFINE(dt_portb, "portb");',
+        "HOG_DEFINE(dt_portb, 0, 7, 0, IN);",
+        'PORT_DEFINE(dt_portc, "portc");',
+    ]
+
+
+def test_class_entries_take_the_symbol_of_the_class_object(tmp_path):
+    gen = entries_generate(tmp_path)
+    assert instances(gen, "acme_expander").splitlines()[3:] == [
+        "EXPANDER_DEFINE(dt_expander_gpio);",
+        "HOG_DEFINE(dt_expander_gpio, 0, 1, 0, HIGH);",
+    ]
+
+
+def test_class_entries_are_read_as_data(tmp_path):
+    header = entries_generate(tmp_path).header()
+    assert "/port-a/regulators" in header
+    assert "/port-a/detect-hog" not in header
+
+
+def test_no_class_entries_without_the_driver(tmp_path):
+    gen = entries_generate(tmp_path, config=("PORT",))
+    assert "HOG_DEFINE(dt_expander" not in body(gen)
+    assert "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);" in body(gen)
+
+
+def test_class_entries_need_their_symbol(tmp_path, monkeypatch):
+    entry = {**ENTRIES_CLASSES["gpio"]["entries"][0], "config": "HOG"}
+    monkeypatch.setitem(ENTRIES_CLASSES["gpio"], "entries", [entry])
+    gen = entries_generate(tmp_path)
+    assert "HOG_DEFINE" not in body(gen)
+    assert 'PORT_DEFINE(dt_porta, "porta");' in body(gen)
+    # Still read as data
+    assert "/port-a/detect-hog" not in gen.header()
+    gen = entries_generate(tmp_path, config=("PORT", "EXPANDER", "HOG"))
+    assert "HOG_DEFINE(dt_porta, 0, 3, 1, HIGH);" in body(gen)
+    assert "HOG_DEFINE(dt_expander_gpio, 0, 1, 0, HIGH);" in body(gen)
+
+
+def test_class_entries_miss_what_an_argument_needs(tmp_path):
+    text = ENTRIES_DTS.replace("gpios = <7 0>;", "")
+    with pytest.raises(DtError, match="/port-b/strap-hog: missing"):
+        entries_generate(tmp_path, text=text)
+
+
+@pytest.mark.parametrize(
+    ("entries", "message"),
+    [
+        ({"property": "gpio-hog"}, "not a list"),
+        ([{"property": "gpio-hog", "define": "HOG_DEFINE"}], "entry"),
+        ([{"property": "p", "define": "D", "args": [{"bogus": 1}]}], "argument"),
+    ],
+)
+def test_class_entries_are_checked(entries, message):
+    with pytest.raises(DtError, match=message):
+        dtmap.load_class("x.class.yaml", {**CLASSES["gpio"], "entries": entries})
+
+
+def test_absent_of_a_kind_the_class_does_not_provide_fails():
+    with pytest.raises(
+        DtError, match=r"absent: \['irq'\] neither provided nor the class"
+    ):
+        dtmap.load_class(
+            "x.class.yaml", {**CLASSES["gpio"], "absent": {"irq": "NO_IRQ"}}
+        )
+
+
+def test_absent_of_the_class_itself():
+    data = {"class": "pin", "type": "struct pin", "include": "pin.h"}
+    dtmap.load_class("x.class.yaml", {**data, "absent": {"pin": "nullptr"}})
+
+
+@pytest.mark.parametrize(
+    ("arg", "expected"),
+    [
+        ({"supply": "vdd"}, "NO_REG"),
+        ({"memory": "memory-region"}, "NO_RAM"),
+        ({"self": "codec"}, "NO_CODEC"),
+        ({"phandle": "vbus-charger", "as": "charger"}, "NO_CHARGER"),
+        ({"dma": "rx", "variadic": True}, None),
+    ],
+)
+def test_absent_value_of_what_an_argument_refers_to(arg, expected):
+    absent = {
+        "regulator": "NO_REG",
+        "ram": "NO_RAM",
+        "codec": "NO_CODEC",
+        "charger": "NO_CHARGER",
+        "dma": "NO_DMA",
+    }
+    assert dtmap.absent_value(absent, {**arg, "optional": True}) == expected
+
+
+def test_classes_disagreeing_on_an_absent_value_fail():
+    other = {**CLASSES["gpio"], "class": "gpio2", "absent": {"gpio": "NONE"}}
+    with pytest.raises(DtError, match="another class has absent 'gpio'"):
+        dtmap.absent_values({**CLASSES, "gpio2": other})
 
 
 def test_first_compatible_with_an_enabled_driver_binds(tmp_path):
@@ -1909,6 +2154,34 @@ def test_self_does_not_climb_past_a_disabled_driver(tmp_path):
         sensor_generate(tmp_path, args, sensor, extra=extra)
     gen = sensor_generate(tmp_path, args, sensor, extra=extra, config=(*ALL, "OTHER"))
     assert "SENSOR_DT_DEFINE(dt_sensor, &dt_other);" in body(gen)
+
+
+def test_self_of_passes_the_specifier(tmp_path):
+    other = {
+        "compatible": "acme,other",
+        "config": "OTHER",
+        "class": "sensor",
+        "define": "OTHER_DEFINE",
+        "provides": {"bus": "PORT(&{sym}, {0})"},
+        "args": [],
+    }
+    sensor = (
+        "link = <&other 1>;\n};\n"
+        'other: other@40 { compatible = "acme,other"; reg = <0x40>; #link-cells = <1>;'
+    )
+    extra = {"acme,other": spec("acme,other", other)}
+    args = [{"self": "bus", "of": "link"}]
+    config = (*ALL, "OTHER")
+    gen = sensor_generate(tmp_path, args, sensor, extra=extra, config=config)
+    assert "SENSOR_DT_DEFINE(dt_sensor, PORT(&dt_other, 1));" in body(gen)
+    with pytest.raises(DtError, match="'link': .*/other@40 takes 1 cells"):
+        sensor_generate(
+            tmp_path,
+            args,
+            sensor.replace("<&other 1>", "<&other>"),
+            extra=extra,
+            config=config,
+        )
 
 
 def test_disabled_partitions_are_left_out(tmp_path):
@@ -1953,6 +2226,16 @@ def test_dma_without_names_fails(tmp_path):
     specs = {"acme,bus": spec("acme,bus", data)}
     with pytest.raises(DtError, match="/bus@2000: no 'dma-names'"):
         generate(tmp_path, specs=specs, bus="dmas = <&ctrl 1>;")
+
+
+def test_dma_missing_from_names_is_absent(tmp_path):
+    bus = 'dmas = <&ctrl 1>;\n            dma-names = "tx";'
+    data = {**SPECS["acme,bus"], "args": [{"dma": "rx", "default": "nullptr"}]}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, bus=bus)
+    assert re.search(r"BUS_DT_DEFINE\(dt_bus, nullptr\);", body(gen))
+    data = {**SPECS["acme,bus"], "args": [{"dma": "rx"}]}
+    with pytest.raises(DtError, match="/bus@2000: missing what"):
+        generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, bus=bus)
 
 
 def test_boolean_defaults_and_values_are_c(tmp_path):
@@ -2548,6 +2831,195 @@ def test_entry_of_a_phandle_list(tmp_path):
     loaded = {name: dtmap.Spec(name, data, classes) for name, data in specs.items()}
     with pytest.raises(DtError, match="'dma-masters' has no entry 2"):
         dtmap.Generator(fdt.load(dtb), loaded, {"MUX"}).run()
+
+
+def test_entry_steps_over_the_cells_of_each_target(tmp_path):
+    classes = {
+        **CLASSES,
+        "dma": {"class": "dma", "type": "struct dma", "include": "dma.h"},
+    }
+    dts = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    dma1: dma@1000 {
+        compatible = "acme,dma";
+        reg = <0x1000 0x100>;
+        #dma-masters-cells = <1>;
+    };
+    dma2: dma@2000 {
+        compatible = "acme,dma";
+        reg = <0x2000 0x100>;
+        #dma-masters-cells = <1>;
+    };
+    mux: mux@3000 {
+        compatible = "acme,mux";
+        reg = <0x3000 0x100>;
+        dma-masters = <&dma1 1>, <&dma2 0>;
+    };
+};
+"""
+    specs = {
+        "acme,mux": {
+            "compatible": "acme,mux",
+            "config": "MUX",
+            "class": "dma",
+            "define": "MUX",
+            "args": [
+                {"reg": 0},
+                {"reg": 0, "of": "dma-masters", "entry": 1},
+            ],
+        },
+    }
+    path, dtb = tmp_path / "mux.dts", tmp_path / "mux.dtb"
+    path.write_text(dts)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = {name: dtmap.Spec(name, data, classes) for name, data in specs.items()}
+    gen = dtmap.Generator(fdt.load(dtb), loaded, {"MUX"})
+    gen.run()
+    assert "MUX(dt_mux, 0x3000, 0x2000);" in body(gen)
+
+    specs["acme,mux"]["args"][1]["entry"] = 2
+    loaded = {name: dtmap.Spec(name, data, classes) for name, data in specs.items()}
+    with pytest.raises(DtError, match="'dma-masters' has no entry 2"):
+        dtmap.Generator(fdt.load(dtb), loaded, {"MUX"}).run()
+
+
+def test_router_driver_bound_by_its_masters(tmp_path):
+    classes = {
+        **CLASSES,
+        "dma": {"class": "dma", "type": "struct dma", "include": "dma.h"},
+    }
+    dts = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    dma1: dma@1000 {
+        compatible = "acme,dma";
+        reg = <0x1000 0x100>;
+    };
+    bdma: dma@2000 {
+        compatible = "acme,bdma";
+        reg = <0x2000 0x100>;
+    };
+    mux1: mux@3000 {
+        compatible = "acme,mux";
+        reg = <0x3000 0x100>;
+        dma-masters = <&dma1>;
+    };
+    mux2: mux@4000 {
+        compatible = "acme,mux";
+        reg = <0x4000 0x100>;
+        dma-masters = <&bdma>;
+    };
+};
+"""
+    group = [
+        {
+            "compatible": "acme,mux",
+            "config": "MUX",
+            "class": "dma",
+            "define": define,
+            "masters": master,
+            "args": [{"reg": 0}],
+        }
+        for define, master in (("MUX", "acme,dma"), ("BMUX", "acme,bdma"))
+    ]
+    path, dtb = tmp_path / "mux.dts", tmp_path / "mux.dtb"
+    path.write_text(dts)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = [dtmap.Spec(f"m{i}", data, classes) for i, data in enumerate(group)]
+    loaded[0].file = "acme_mux_dma_acme_dma"
+    loaded[1].file = "acme_mux_dma_acme_bdma"
+    gen = dtmap.Generator(fdt.load(dtb), {"acme,mux": loaded}, {"MUX"})
+    gen.run()
+    assert "MUX(dt_mux1, 0x3000);" in instances(gen, "acme_mux_dma_acme_dma")
+    assert "BMUX(dt_mux2, 0x4000);" in instances(gen, "acme_mux_dma_acme_bdma")
+    assert "\nMUX(dt_mux2" not in "\n" + body(gen)
+    assert "acme,bdma" in dtmap.kconfig_compatibles({"acme,mux": loaded})
+
+
+def test_from_the_node_pointing_here(tmp_path):
+    classes = {
+        **CLASSES,
+        "ram": {
+            "class": "ram",
+            "type": "struct ram",
+            "include": "ram.h",
+            "provides": {"ram": "&{sym}"},
+        },
+        "disp": {"class": "disp", "type": "struct disp", "include": "disp.h"},
+    }
+    dts = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        fb_mem: framebuffer@70000000 {
+            reg = <0x70000000 0x1000>;
+        };
+    };
+    framebuffer {
+        compatible = "simple-framebuffer";
+        memory-region = <&fb_mem>;
+        width = <32>;
+        display = <&lcd>;
+    };
+    fmc: memc@1000 {
+        compatible = "acme,memc";
+        reg = <0x1000 0x100>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+        sdram@70000000 {
+            reg = <0x70000000 0x100000>;
+        };
+    };
+    lcd: lcd@2000 {
+        compatible = "acme,lcd";
+        reg = <0x2000 0x100>;
+    };
+};
+"""
+    specs = {
+        "acme,memc": {
+            "compatible": "acme,memc",
+            "config": "MEMC",
+            "class": "ram",
+            "define": "MEMC",
+        },
+        "acme,lcd": {
+            "compatible": "acme,lcd",
+            "config": "LCD",
+            "class": "disp",
+            "define": "LCD",
+            "args": [
+                {"prop": "width", "from": "display"},
+                {"reg": 0, "from": "display", "of": "memory-region"},
+                {"memory": "memory-region", "from": "display"},
+                {"prop": "height", "from": "display", "default": 0},
+            ],
+        },
+    }
+    path, dtb = tmp_path / "fb.dts", tmp_path / "fb.dtb"
+    path.write_text(dts)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = {name: dtmap.Spec(name, data, classes) for name, data in specs.items()}
+    gen = dtmap.Generator(fdt.load(dtb), loaded, {"MEMC", "LCD"})
+    gen.run()
+    assert "LCD(dt_lcd, 32, 0x70000000, &dt_fmc, 0);" in body(gen)
 
 
 REGS_DTS = """/dts-v1/;
@@ -3274,6 +3746,87 @@ def test_consumers_size_a_provider(tmp_path):
     out = instances(gen, "acme_mailbox")
     assert "MBOX_DEFINE(dt_mb1, 0x1000, 4);" in out
     assert "MBOX_DEFINE(dt_mb2, 0x2000, 2);" in out
+
+
+HWLOCK_DTS = """
+/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    hsem: hwspinlock@1000 {
+        compatible = "acme,hwspinlock";
+        reg = <0x1000 0x100>;
+        #hwlock-cells = <1>;
+    };
+    pinctrl@2000 {
+        compatible = "acme,pinctrl";
+        reg = <0x2000 0x100>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        hwlocks = <&hsem 2>;
+        gpio@2000 {
+            compatible = "acme,gpio";
+            reg = <0x2000 0x40>;
+        };
+    };
+    pinctrl@3000 {
+        compatible = "acme,pinctrl";
+        reg = <0x3000 0x100>;
+    };
+};
+"""
+
+
+def test_hwlocks_of_a_node_and_of_its_parent(tmp_path):
+    path, dtb = tmp_path / "h.dts", tmp_path / "h.dtb"
+    path.write_text(HWLOCK_DTS)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    classes = {
+        **CLASSES,
+        "hwspinlock": {
+            "class": "hwspinlock",
+            "type": "struct hwspinlock",
+            "include": "hwspinlock.h",
+            "provides": {"hwlock": "HWLOCK(&{sym}, {0})"},
+        },
+    }
+    raw = {
+        "acme,hwspinlock": {
+            "compatible": "acme,hwspinlock",
+            "config": "HWLOCK",
+            "class": "hwspinlock",
+            "define": "HWLOCK_DEFINE",
+            "args": [{"reg": 0}],
+        },
+        "acme,pinctrl": {
+            "compatible": "acme,pinctrl",
+            "config": "PINCTRL",
+            "class": "pinctrl",
+            "define": "PINCTRL_DEFINE",
+            "args": [{"reg": 0}, {"hwlock": 0, "default": "NONE"}],
+        },
+        "acme,gpio": {
+            "compatible": "acme,gpio",
+            "config": "GPIO",
+            "class": "gpio",
+            "define": "GPIO_DEFINE",
+            "args": [{"reg": 0}, {"hwlock": 0, "up": True, "default": "NONE"}],
+        },
+    }
+    specs = {name: dtmap.Spec(name, data, classes) for name, data in raw.items()}
+    gen = dtmap.Generator(fdt.load(dtb), specs, {"HWLOCK", "PINCTRL", "GPIO"})
+    gen.run()
+    out = instances(gen, "acme_pinctrl")
+    assert "PINCTRL_DEFINE(dt_node_pinctrl_2000, 0x2000, HWLOCK(&dt_hsem, 2));" in out
+    assert "&dt_node_pinctrl_2000.dev, &dt_hsem.dev);" in out
+    assert "PINCTRL_DEFINE(dt_node_pinctrl_3000, 0x3000, NONE);" in out
+    assert (
+        "GPIO_DEFINE(dt_node_pinctrl_2000_gpio_2000, 0x2000, HWLOCK(&dt_hsem, 2));"
+        in instances(gen, "acme_gpio")
+    )
 
 
 DMA_DTS = """

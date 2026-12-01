@@ -7,17 +7,17 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/voice/voice.h>
-#include <pbl/services/voice_endpoint.h>
-#include <pbl/services/voice_endpoint_private.h>
 #include <pbl/util/generic_attr.h>
 #include <pbl/util/uuid.h>
 
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/voice/voice.h>
+#include <pebble/services/voice_endpoint.h>
+#include <pebble/services/voice_endpoint_private.h>
 #include <sys/types.h>
 
 #ifdef CONFIG_SERVICE_MIC_STREAM
-#include <pbl/services/mic_stream.h>
+#include <pebble/services/mic_stream.h>
 #endif
 
 PBL_LOG_MODULE_DEFINE(service_voice_endpoint, CONFIG_SERVICE_VOICE_ENDPOINT_LOG_LEVEL);
@@ -224,8 +224,7 @@ void voice_endpoint_protocol_msg_callback(struct pbl_pp_session *session, const 
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_VOICE, PBL_PP_ACCESS_PRIVATE,
-                       voice_endpoint_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_VOICE, voice_endpoint_protocol_msg_callback);
 #else
 void voice_endpoint_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
                                           size_t size) {

@@ -9,8 +9,8 @@
 
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/language_pack.h>
 
+#include <pebble/services/language_pack.h>
 #include <resource/language_pack.h>
 #include <shell/prefs.h>
 

@@ -1,9 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_private.h>
-
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcontext.h>
 #include <applib/graphics/gtypes.h>
@@ -11,6 +8,8 @@
 #include <fff.h>
 #include <kernel/events.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_private.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

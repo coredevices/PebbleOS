@@ -3,10 +3,10 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/light.h>
-#include <pbl/services/touch/touch_session.h>
 
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/light.h>
+#include <pebble/services/touch/touch_session.h>
 #include <process_management/app_manager.h>
 #include <shell/prefs.h>
 

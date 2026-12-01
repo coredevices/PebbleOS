@@ -7,7 +7,6 @@
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
 #include <pbl/kernel/assert.h>
-#include <pbl/services/light.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -15,6 +14,7 @@
 #include <clar.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
+#include <pebble/services/light.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

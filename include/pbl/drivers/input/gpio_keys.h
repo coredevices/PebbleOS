@@ -8,6 +8,7 @@
 #include <pbl/device.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/timer.h>
+#include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
 
 /**
@@ -18,7 +19,7 @@
  * Each edge of a key restarts its debounce timer; when the timer expires the key is read and, if
  * it changed, reported. A key must therefore be stable for its debounce interval to be reported.
  * Keys held at initialization are reported once their debounce interval has elapsed. Keys marked
- * as wake sources wake the system from power-off.
+ * as wake sources wake the system from power-off when pressed, at once if held at power-off.
  *
  * The configuration follows the devicetree gpio-keys binding, one key per child node:
  *
@@ -49,6 +50,10 @@ struct pbl_gpio_keys_key {
 struct pbl_gpio_keys_key_state {
   const struct pbl_gpio_keys_key *key;
   struct pbl_timer timer;
+#ifdef CONFIG_GPIO_CAN_SLEEP
+  // Debounces a key on a port that can sleep, instead of the timer
+  struct pbl_delayed_work dwork;
+#endif
   bool pressed;
 };
 /** @endcond */

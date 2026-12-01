@@ -6,8 +6,9 @@
 #include <stdint.h>
 #include <time.h>
 
-#include <pbl/services/wakeup.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/wakeup.h>
 
 //! @addtogroup Foundation
 //! @{

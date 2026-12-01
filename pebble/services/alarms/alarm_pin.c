@@ -5,11 +5,12 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/alarms/alarm_pin.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/timeline/attribute.h>
-#include <pbl/services/timeline/timeline.h>
-#include <pbl/services/timeline/timeline_resources.h>
+
+#include <pebble/services/alarms/alarm_pin.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline_resources.h>
 
 #define ALARM_PIN_REMOVE_BATCH_SIZE 8
 

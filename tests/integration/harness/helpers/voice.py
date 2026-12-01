@@ -40,7 +40,7 @@ def start(prompt, kind="dictation", timeout=0.0):
     """Start a session, retrying for ``timeout`` while one is in progress."""
     deadline = time.monotonic() + timeout
     while True:
-        lines = prompt(f"voice start {kind}")
+        lines = prompt(f"pebble voice start {kind}")
         if any("started" in line for line in lines):
             return
         if time.monotonic() > deadline:
@@ -56,7 +56,7 @@ def assert_session_ends(prompt, voice):
     since = len(voice.sessions)
     start(prompt, timeout=SESSION_END_S)
     voice.wait_frames(voice.wait_session(since=since), 1)
-    prompt("voice cancel")
+    prompt("pebble voice cancel")
 
 
 @dataclass

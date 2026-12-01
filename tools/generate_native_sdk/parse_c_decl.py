@@ -22,6 +22,9 @@ def add_clang_compat_module_to_sys_path_if_needed():
 add_clang_compat_module_to_sys_path_if_needed()
 import clang.cindex
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from cross_compile import tool
+
 logger = logging.getLogger(__name__)
 
 
@@ -79,7 +82,6 @@ def load_library():
             subprocess.check_output(["llvm-config", "--libdir"]).decode("utf8").strip()
         )
         clang.cindex.conf.set_library_path(libclang_path)
-
 
 
 def do_libclang_setup():
@@ -218,6 +220,7 @@ def parse_file(
         f"-I{root_dir}/include",
         f"-I{root_dir}/subsys",
         f"-I{root_dir}/pebble",
+        f"-I{root_dir}/pebble/include",
         f"-I{root_dir}/boards",
         f"-I{root_dir}/third_party/upng/upng",
         f"-I{root_dir}/build/pebble",
@@ -238,7 +241,9 @@ def parse_file(
     cmd = ["clang"] + ["-dM", "-E", "-"]
     try:
         out = (
-            subprocess.check_output(cmd, stdin=subprocess.DEVNULL).decode("utf8").strip()
+            subprocess.check_output(cmd, stdin=subprocess.DEVNULL)
+            .decode("utf8")
+            .strip()
         )
         if not isinstance(out, str):
             out = out.decode(sys.stdout.encoding or "iso8859-1")
@@ -256,16 +261,14 @@ def parse_file(
     # Use the libc headers from the ARM toolchain. -print-sysroot resolves
     # the real toolchain location even when the driver is reached through a
     # symlink (e.g. the nix devShell's flat bin/), unlike a path derived
-    # from `which arm-none-eabi-gcc`.
+    # from where gcc is.
     sysroot = (
-        subprocess.check_output(["arm-none-eabi-gcc", "-print-sysroot"])
-        .decode("utf8")
-        .strip()
+        subprocess.check_output([tool("gcc"), "-print-sysroot"]).decode("utf8").strip()
     )
     args.append("-I{}".format(os.path.join(sysroot, "include")))
 
-    # Find the arm-none-eabi-gcc libgcc path including stdbool.h
-    cmd = ["arm-none-eabi-gcc"] + ["-E", "-v", "-xc", "-"]
+    # Find the libgcc path including stdbool.h
+    cmd = [tool("gcc"), "-E", "-v", "-xc", "-"]
     try:
         out = (
             subprocess.check_output(
@@ -281,7 +284,7 @@ def parse_file(
             ].strip()
             args.append(f"-I{libgcc_include_path}")
     except (OSError, subprocess.CalledProcessError) as err:
-        print(f"Could not run arm-none-eabi-gcc path detection {err!r}")
+        print(f"Could not run {tool('gcc')} path detection {err!r}")
 
     if not os.path.isfile(filename):
         raise RuntimeError("Invalid filename: " + filename)

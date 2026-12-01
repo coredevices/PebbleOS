@@ -9,7 +9,6 @@
 
 #include <pbl/bluetooth/ams.h>
 #include <pbl/bluetooth/ancs.h>
-#include <pbl/bluetooth/clients/gatt.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
 #include <pbl/util/size.h>
@@ -36,14 +35,11 @@ static uint8_t s_own_addr_type;
 static int prv_gap_event(struct ble_gap_event *event, void *arg);
 
 static void prv_advertise(void) {
-  /*
-   * Flags, and a solicitation for a service of the device. The payload is built by hand, as
-   * NimBLE's advertising fields have no solicitation: each field is its length (type and
-   * data), its type and its data.
-   */
-  static const uint8_t data[] = {
-    1 + 1,  BLE_HS_ADV_TYPE_FLAGS,        BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP,
-    1 + 16, BLE_HS_ADV_TYPE_SOL_UUIDS128, SOLICITED_UUID,
+  static const ble_uuid128_t solicited = BLE_UUID128_INIT(SOLICITED_UUID);
+  const struct ble_hs_adv_fields fields = {
+    .flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP,
+    .sol_uuids128 = &solicited,
+    .num_sol_uuids128 = 1,
   };
   const struct ble_hs_adv_fields rsp_fields = {
     .name = (const uint8_t *)NAME,
@@ -56,7 +52,7 @@ static void prv_advertise(void) {
   };
   int rc;
 
-  rc = ble_gap_adv_set_data(data, sizeof(data));
+  rc = ble_gap_adv_set_fields(&fields);
   if (rc == 0) {
     rc = ble_gap_adv_rsp_set_fields(&rsp_fields);
   }
@@ -107,10 +103,6 @@ static int prv_gap_event(struct ble_gap_event *event, void *arg) {
 #if defined(CONFIG_SAMPLE_AMS)
       sample_ams_start(event->enc_change.conn_handle);
 #endif
-      break;
-    case BLE_GAP_EVENT_NOTIFY_RX:
-      (void)pbl_bt_gattc_notify_rx(event->notify_rx.conn_handle, event->notify_rx.attr_handle,
-                                   event->notify_rx.om);
       break;
     case BLE_GAP_EVENT_REPEAT_PAIRING:
       /* A bonded peer that lost its keys: forget ours, and pair again. */

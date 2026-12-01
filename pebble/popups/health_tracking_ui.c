@@ -5,11 +5,11 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/light.h>
 
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct HealthTrackingUIData {

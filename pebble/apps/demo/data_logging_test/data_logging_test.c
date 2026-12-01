@@ -8,8 +8,6 @@
 
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_private.h>
 
 #include <applib/app.h>
 #include <applib/app_logging.h>
@@ -18,6 +16,8 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_private.h>
 
 static struct pbl_bt_responsiveness_req s_response_time_req;
 

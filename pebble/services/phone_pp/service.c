@@ -8,11 +8,11 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/phone_call_util.h>
-#include <pbl/services/phone_pp.h>
 #include <pbl/util/math.h>
 
 #include <kernel/events.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/phone_pp.h>
 
 PBL_LOG_MODULE_DEFINE(service_phone_pp, CONFIG_SERVICE_PHONE_PP_LOG_LEVEL);
 
@@ -254,6 +254,5 @@ void phone_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
 }
 
 #ifndef CONFIG_RECOVERY_FW
-PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_PHONE, PBL_PP_ACCESS_PRIVATE,
-                            phone_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_PHONE, phone_protocol_msg_callback);
 #endif

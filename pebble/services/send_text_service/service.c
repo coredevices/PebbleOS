@@ -1,13 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/notifications/notification_constants.h>
-#include <pbl/services/send_text_service.h>
-
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/notifications/notification_constants.h>
+#include <pebble/services/send_text_service.h>
 
 static bool s_has_send_text_reply_action = false;
 
@@ -55,7 +54,7 @@ void send_text_service_init(void) {
 
 bool send_text_service_is_send_text_supported(void) {
   struct pbl_pp_capabilities capabilities;
-  bt_settings_get_capabilities(&capabilities);
+  app_session_get_system_capabilities(&capabilities);
 
   return (capabilities.send_text_support && s_has_send_text_reply_action);
 }

@@ -10,14 +10,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/kraepelin/kraepelin.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/activity/activity_algorithm.h>
-#include <pbl/services/activity/activity_private.h>
-#include <pbl/services/activity/kraepelin/activity_algorithm_kraepelin.h>
-#include <pbl/services/battery/battery_state.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/hrm/hrm_manager_private.h>
-#include <pbl/services/light_level.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -27,12 +19,18 @@
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
 #include <clar.h>
-#include <services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/battery/battery_state.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
+#include <pebble/services/light_level.h>
 
 // Stubs
 
 // Fakes
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_accel_service.h>
@@ -40,6 +38,7 @@
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
+#include <pebble/services/time.h>
 
 #define ASSERT_EQUAL_I(i1, i2, file, line) \
   clar__assert_equal_i((i1), (i2), file, line, #i1 " != " #i2, 1)

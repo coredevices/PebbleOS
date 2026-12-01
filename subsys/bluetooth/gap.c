@@ -6,11 +6,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/clients/gap.h>
-#include <pbl/bluetooth/clients/gatt.h>
 #include <pbl/bluetooth/gap.h>
 #include <pbl/bluetooth/pairing_confirm.h>
-#include <pbl/bluetooth/types.h>
 #include <pbl/logging/logging.h>
 
 #include <host/ble_gap.h>
@@ -18,18 +17,14 @@
 
 PBL_LOG_MODULE_DECLARE(bt, CONFIG_BT_LOG_LEVEL);
 
-/* What the pairing of a connection is confirmed with: its handle. */
-#define PAIRING_CTX(conn_handle) ((struct pbl_bt_pairing_confirm_ctx *)(uintptr_t)(conn_handle))
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_bt_pairing_listener, bt_pairing);
 
 static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 static uint16_t s_pairing_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static struct ble_gap_event_listener s_pairing_listener;
 
 static bool prv_is_bonded(const struct ble_gap_conn_desc *desc) {
-  const struct ble_store_key_sec key_sec = {.peer_addr = desc->peer_id_addr};
-  struct ble_store_value_sec value_sec;
-
-  return ble_store_read_peer_sec(&key_sec, &value_sec) == 0;
+  return pbl_bt_bond_get(&desc->peer_id_addr, nullptr) == 0;
 }
 
 static void prv_peer_name_cb(uint16_t conn_handle, const char *name) {
@@ -56,7 +51,11 @@ static void prv_end_pairing(uint16_t conn_handle, bool success) {
   }
 
   s_pairing_conn_handle = BLE_HS_CONN_HANDLE_NONE;
-  pbl_bt_cb_pairing_confirm_handle_completed(PAIRING_CTX(conn_handle), success);
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_bt_pairing_listener, bt_pairing, listener) {
+    if (listener->completed != nullptr) {
+      listener->completed(conn_handle, success);
+    }
+  }
 }
 
 /* A link dropped while pairing raises no pairing complete event. */
@@ -79,15 +78,18 @@ static void prv_handle_passkey(const struct ble_gap_event *event) {
       passkey, sizeof(passkey), "%06" PRIu32,
       (event->passkey.params.action == BLE_SM_IOACT_NUMCMP) ? event->passkey.params.numcmp : 0);
   s_pairing_conn_handle = event->passkey.conn_handle;
-  pbl_bt_cb_pairing_confirm_handle_request(PAIRING_CTX(event->passkey.conn_handle),
-                                           (s_peer_name[0] != '\0') ? s_peer_name : nullptr,
-                                           passkey);
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_bt_pairing_listener, bt_pairing, listener) {
+    if (listener->request != nullptr) {
+      listener->request(event->passkey.conn_handle,
+                        (s_peer_name[0] != '\0') ? s_peer_name : nullptr, passkey);
+    }
+  }
 }
 
 static int prv_handle_pairing_request(const struct ble_gap_event *event) {
   struct ble_gap_conn_desc desc;
 
-  if (pairability_is_enabled()) {
+  if (pbl_bt__pairability_is_enabled()) {
     return 0;
   }
 
@@ -105,8 +107,7 @@ static int prv_handle_pairing_request(const struct ble_gap_event *event) {
 }
 
 static int prv_handle_repeat_pairing(const struct ble_gap_event *event) {
-#if defined(CONFIG_BT_REPEAT_PAIRING_ALWAYS) || \
-    (MYNEWT_VAL(BLE_SM_SC_ONLY) && (MYNEWT_VAL(BLE_SM_IO_CAP) == BLE_HS_IO_DISPLAY_YESNO))
+#if MYNEWT_VAL(BLE_SM_SC_ONLY) && (MYNEWT_VAL(BLE_SM_IO_CAP) == BLE_HS_IO_DISPLAY_YESNO)
   struct ble_gap_conn_desc desc;
   int rc;
 
@@ -139,10 +140,6 @@ int pbl_bt_gap_event_handler(struct ble_gap_event *event, void *arg) {
     case BLE_GAP_EVENT_PAIRING_COMPLETE:
       PBL_LOG_INFO("Pairing complete: status=0x%04x", (uint16_t)event->pairing_complete.status);
       prv_end_pairing(event->pairing_complete.conn_handle, event->pairing_complete.status == 0);
-      break;
-    case BLE_GAP_EVENT_NOTIFY_RX:
-      (void)pbl_bt_gattc_notify_rx(event->notify_rx.conn_handle, event->notify_rx.attr_handle,
-                                   event->notify_rx.om);
       break;
     case BLE_GAP_EVENT_PAIRING_REQUEST:
       return prv_handle_pairing_request(event);

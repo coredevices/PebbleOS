@@ -9,7 +9,8 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/poll_remote.h>
+
+#include <pebble/services/poll_remote.h>
 
 PBL_LOG_MODULE_DEFINE(service_poll_remote, CONFIG_SERVICE_POLL_REMOTE_LOG_LEVEL);
 
@@ -159,8 +160,7 @@ void comm_poll_remote_protocol_msg_callback(struct pbl_pp_session *session, cons
 }
 
 #ifndef CONFIG_RECOVERY_FW
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_POLL_REMOTE, PBL_PP_ACCESS_ANY,
-                       comm_poll_remote_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_POLL_REMOTE, comm_poll_remote_protocol_msg_callback);
 #endif
 
 /*

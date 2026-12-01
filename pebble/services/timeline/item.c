@@ -3,12 +3,12 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/attributes_actions.h>
-#include <pbl/services/timeline/item.h>
 #include <pbl/util/testing.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/attributes_actions.h>
+#include <pebble/services/timeline/item.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

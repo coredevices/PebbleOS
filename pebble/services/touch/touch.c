@@ -8,15 +8,15 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/touch/touch.h>
-#include <pbl/services/touch/touch_event.h>
-#include <pbl/services/touch/touch_session.h>
 
 #include <applib/platform.h>
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/touch/touch.h>
+#include <pebble/services/touch/touch_event.h>
+#include <pebble/services/touch/touch_session.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_touch, CONFIG_SERVICE_TOUCH_LOG_LEVEL);

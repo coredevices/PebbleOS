@@ -9,10 +9,10 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_file.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
+#include <pebble/services/process_management/app_file.h>
 #include <system/version.h>
 
 static const ResourceStoreImplementation *s_resource_store_impls[] = {

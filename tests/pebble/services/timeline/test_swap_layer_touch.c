@@ -2,8 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
-#include <pbl/services/timeline/layout_layer.h>
-#include <pbl/services/timeline/swap_layer.h>
 
 #include <applib/ui/layer.h>
 #include <applib/ui/property_animation.h>
@@ -15,6 +13,8 @@
 #include <applib/ui/window.h>
 #include <clar.h>
 #include <fake_rtc.h>
+#include <pebble/services/timeline/layout_layer.h>
+#include <pebble/services/timeline/swap_layer.h>
 #include <shell/system_theme.h>
 
 // Stubs
@@ -533,8 +533,8 @@ void test_swap_layer_touch__pan_declined_when_no_current(void) {
 }
 
 // A tap on the notification body is intentionally inert: it must NOT emit SELECT / open the action
-// menu. The action menu is reached by a left swipe instead (dispatch_swipe_left_emits_select), so a
-// bare tap does nothing (no button emitted, no pop).
+// menu. The action menu is reached only by the SELECT button, so a bare tap does nothing (no
+// button emitted, no pop).
 void test_swap_layer_touch__dispatch_tap_is_inert(void) {
   prv_live_state_setup();
   FakeSwap fs;
@@ -576,16 +576,14 @@ void test_swap_layer_touch__dispatch_swipe_right_emits_back(void) {
   swap_layer_touch_deregister(&fs.swap);
 }
 
-// A horizontal swipe on the notification body navigates, matching the bridge convention:
-// left = SELECT.
-void test_swap_layer_touch__dispatch_swipe_left_emits_select(void) {
+// A left swipe on the notification body is inert: it must not emit SELECT / open the action menu.
+void test_swap_layer_touch__dispatch_swipe_left_is_inert(void) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
 
   prv_swipe(90, 120, 20, 120); // right-to-left = left swipe
-  cl_assert_equal_i(s_emit_count, 1);
-  cl_assert_equal_i(s_last_emit, BUTTON_ID_SELECT);
+  cl_assert_equal_i(s_emit_count, 0);
   cl_assert_equal_i(s_pop_count, 0);
 
   swap_layer_touch_deregister(&fs.swap);
@@ -618,7 +616,7 @@ void test_swap_layer_touch__tap_and_swipe_inert_when_no_current(void) {
   cl_assert_equal_i(s_emit_count, 0);
   cl_assert_equal_i(s_pop_count, 0);
 
-  // A left swipe (would be SELECT) emulates nothing.
+  // A left swipe emulates nothing.
   prv_swipe(90, 120, 20, 120);
   cl_assert_equal_i(s_emit_count, 0);
   cl_assert_equal_i(s_pop_count, 0);

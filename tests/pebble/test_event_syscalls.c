@@ -5,12 +5,12 @@
 #include "stubs_syscall_internal.h"
 
 #include <pbl/kernel/mpu.h>
-#include <pbl/services/event_service.h>
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
 #include <clar.h>
 #include <kernel/events.h>
+#include <pebble/services/event_service.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>
 
@@ -124,8 +124,8 @@ void test_event_syscalls__subscribe_allowed(void) {
 
 void test_event_syscalls__subscribe_rejected(void) {
   const PebbleEventType types[] = {
-    PEBBLE_SYS_NOTIFICATION_EVENT, PBL_BT_PEBBLE_PAIRING_EVENT, PEBBLE_PUT_BYTES_EVENT,
-    PEBBLE_BLOBDB_EVENT,           PEBBLE_PROCESS_KILL_EVENT,   PEBBLE_NUM_EVENTS,
+    PEBBLE_SYS_NOTIFICATION_EVENT, PEBBLE_BT_PAIRING_EVENT,   PEBBLE_PUT_BYTES_EVENT,
+    PEBBLE_BLOBDB_EVENT,           PEBBLE_PROCESS_KILL_EVENT, PEBBLE_NUM_EVENTS,
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(types); i++) {
     stubs_syscall_init();

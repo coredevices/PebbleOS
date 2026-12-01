@@ -14,13 +14,11 @@
 #include <pbl/kernel/types.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
+
+#include <pebble/services/activity/activity.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
-#include <pbl/services/activity/health_permission.h>
+#include <pebble/services/activity/health_permission.h>
 #endif
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/hrm/hrm_manager_private.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
@@ -28,6 +26,9 @@
 
 #include <applib/health_service.h>
 #include <kernel/events.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/hrm/hrm_manager_private.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_hrm, CONFIG_SERVICE_HRM_LOG_LEVEL);
@@ -1162,5 +1163,5 @@ static const struct pbl_shell_cmd sub_hrm[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(hrm, sub_hrm, "Heart rate monitor", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, hrm, sub_hrm, "Heart rate monitor", nullptr, 0, 0);
 #endif

@@ -8,6 +8,7 @@ import sys
 from pbl import lock
 from pbl.command import PblCommand
 from pbl.emulator import CONSOLE_PORT
+from pbl.runners.openocd import RTT_PORT
 
 DEFAULT_BAUDRATE = 115200
 
@@ -27,6 +28,12 @@ class Console(PblCommand):
         parser = self.add_subparser(parser_adder)
         parser.add_argument(
             "--tty", help="tty to use for the console (default: the lab's)"
+        )
+        parser.add_argument(
+            "--rtt",
+            action="store_true",
+            help="Attach to RTT channel 0, which 'pbl debugserver' serves with "
+            f"OpenOCD on TCP port {RTT_PORT}",
         )
         parser.add_argument(
             "--baudrate",
@@ -58,6 +65,8 @@ class Console(PblCommand):
         )
         if emulated:
             tty = f"socket://{args.qemu_host}"
+        elif args.rtt:
+            tty = f"socket://localhost:{RTT_PORT}"
         elif args.tty:
             tty = args.tty
         elif watch is not None and watch.serial:
@@ -67,8 +76,8 @@ class Console(PblCommand):
             self.die("no console to attach to: pass --tty, or add the watch to a lab")
 
         python = shlex.quote(sys.executable)
-        terminal = self.script("tools", "console.py")
-        console = f"{python} {terminal} {tty} --baudrate {baudrate}"
+        terminal = shlex.quote(self.script("tools", "console.py"))
+        console = f"{python} {terminal} {shlex.quote(tty)} --baudrate {baudrate}"
         log_dict = os.path.join(build.path, "log.dict.json")
         if os.path.exists(log_dict):
             console += f" --dict {shlex.quote(log_dict)}"
@@ -79,8 +88,8 @@ class Console(PblCommand):
             console += f" --keep-input-from {vid:04x}:{pid:04x}"
 
         if args.reconnect:
-            keepalive = self.script("tools", "console_keepalive.py")
-            console = f"{python} {keepalive} -t {tty} -- {console}"
+            keepalive = shlex.quote(self.script("tools", "console_keepalive.py"))
+            console = f"{python} {keepalive} -t {shlex.quote(tty)} -- {console}"
 
         with self.holding([(lock.serial_key(tty), f"serial port {tty}")]):
             return self.run_shell(console)

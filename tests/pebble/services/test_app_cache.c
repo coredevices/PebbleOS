@@ -7,14 +7,14 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/process_management/app_file.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
 #include <clar.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/process_management/app_file.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_install_types.h>
 #include <resource/resource_storage.h>

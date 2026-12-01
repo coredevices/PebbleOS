@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/wakeup.h>
+
+#include <pebble/services/wakeup.h>
 
 PBL_WEAK void wakeup_migrate_timezone(int utc_diff) {
 }

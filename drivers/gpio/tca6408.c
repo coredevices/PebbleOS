@@ -46,7 +46,7 @@ static int prv_configure_locked(const struct pbl_tca6408 *dev, uint8_t pin, uint
   } else if (flags & PBL_GPIO_INPUT) {
     config = prv_update(state->config, pin, true);
   } else {
-    return -EINVAL;
+    return -ENOTSUP;
   }
 
   if (config == state->config) {
@@ -145,6 +145,7 @@ const struct pbl_gpio_port_ops pbl_tca6408_ops = {
   .configure = prv_configure,
   .get = prv_get_level,
   .set = prv_set,
+  .can_sleep = true,
 };
 
 #include PBL_DT_INSTANCES(ti_tca6408)

@@ -10,14 +10,14 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/accel_manager.h>
-#include <pbl/services/battery/battery_charger.h>
 #include <pbl/util/byteorder.h>
 
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/accel_manager.h>
+#include <pebble/services/battery/battery_charger.h>
 
 PBL_LOG_MODULE_DEFINE(service_ping, CONFIG_SERVICE_PING_LOG_LEVEL);
 
@@ -146,7 +146,7 @@ void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *d
 }
 
 #ifndef CONFIG_RECOVERY_FW
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, PBL_PP_ACCESS_ANY, ping_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, ping_protocol_msg_callback);
 #endif
 
 #ifdef CONFIG_SHELL
@@ -158,5 +158,5 @@ static int prv_cmd_ping(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(ping, nullptr, "Send a ping to the phone", prv_cmd_ping);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, ping, nullptr, "Send a ping to the phone", prv_cmd_ping, 0, 0);
 #endif

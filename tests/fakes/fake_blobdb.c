@@ -5,9 +5,8 @@
 
 #include <stddef.h>
 
-#include <pbl/services/blob_db/api.h>
-
 #include <clar_asserts.h>
+#include <pebble/services/blob_db/api.h>
 
 static BlobDBId s_blobdb_id = BlobDBIdTest;
 

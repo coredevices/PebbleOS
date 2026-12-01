@@ -2,14 +2,14 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/pp/session.h>
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/phone_call.h>
-#include <pbl/services/phone_call_util.h>
 #include <pbl/util/testing.h>
 
 #include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/phone_call.h>
+#include <pebble/services/phone_call_util.h>
 
 extern PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context);
 extern PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context);
@@ -127,7 +127,7 @@ void test_phone_call__initialize(void) {
   phone_call_service_init();
   prv_call_end();
   FFF_RESET_HISTORY();
-  //  s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, NULL, NULL);
+  //  s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, NULL);
   //  s_session = fake_transport_set_connected(s_transport, true /* connected */);
   //  pp_get_phone_state_set_enabled(false);
 }

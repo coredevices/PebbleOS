@@ -8,10 +8,6 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/music.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 #include <pbl/util/units.h>
@@ -29,6 +25,10 @@
 #include <applib/ui/property_animation.h>
 #include <applib/ui/ui.h>
 #include <kernel/ui/system_icons.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
@@ -1830,9 +1830,6 @@ static void prv_handle_init(void) {
   event_service_client_subscribe(&data->event_info);
   prv_push_window(data);
 
-  // Overall reduce the latency at the expense of some power...
-  music_request_reduced_latency(true);
-
   // Give us a super responsive initial period:
   music_request_low_latency_for_period(5000);
 
@@ -1845,7 +1842,6 @@ static void prv_handle_init(void) {
 static void prv_handle_deinit(void) {
   tick_timer_service_unsubscribe();
   accel_tap_service_unsubscribe();
-  music_request_reduced_latency(false);
 
   MusicAppData *data = app_state_get_user_data();
   event_service_client_unsubscribe(&data->pref_change_event_info);

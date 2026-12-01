@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/services/battery/battery_curve.h>
 #include <pbl/util/ratio.h>
 
 #include <applib/ui/vibes.h>
@@ -13,6 +12,7 @@
 #include <fff.h>
 #include <kernel/low_power.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/battery/battery_curve.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/battery_ui.h>
 

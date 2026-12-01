@@ -1,14 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/debounced_connection_service.h>
-
 #include <clar.h>
 #include <fake_pbl_malloc.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pebble/services/debounced_connection_service.h>
 #include <syscall/syscall.h>
 
 #define DISCONNECT_HIDE_DURATION_SECS 25
@@ -40,7 +39,7 @@ void event_put(PebbleEvent *event) {
 ///////////////////////////////////////////////////////////
 static void init(bool connected) {
   if (connected) {
-    s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr, nullptr);
+    s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
     s_session = fake_transport_set_connected(s_transport, true);
   }
 

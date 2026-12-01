@@ -134,6 +134,7 @@ static void prv_dump(const uint32_t *frame, uint32_t cfsr) {
 }
 
 static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint32_t cfsr) {
+#ifdef CONFIG_MPU
   if (cfsr & ARM_SCB_CFSR_MMARVALID) {
     const uintptr_t addr = arch_readl(ARM_SCB_MMFAR);
     return pbl_mpu_region_is_stack_guard(addr, addr + 1U);
@@ -144,6 +145,7 @@ static bool prv_hit_stack_guard(const uint32_t *frame, uint32_t exc_return, uint
     const size_t words = (exc_return & EXC_RETURN_FTYPE) ? FRAME_WORDS : FP_FRAME_WORDS;
     return pbl_mpu_region_is_stack_guard(start, start + words * sizeof(uint32_t));
   }
+#endif
   return false;
 }
 
@@ -255,15 +257,19 @@ static void prv_fault(enum pbl_fault_reason reason, uint32_t *frame, uint32_t ex
   prv_handle(&info, frame, recoverable);
 }
 
+#ifdef CONFIG_MPU
 static void prv_log_mpu_line(void *ctx, const char *line) {
   PBL_LOG_FAULT("%s", line);
 }
+#endif
 
 static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
   // On a stack overflow the frame may be in the guard: don't touch it before checking.
   PBL_LOG_FAULT("\r\n\r\n[Memory Management Failure!]");
+#ifdef CONFIG_MPU
   PBL_LOG_FAULT("Configured Regions: ");
   pbl_mpu_regions_print(prv_log_mpu_line, nullptr);
+#endif
 
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
   if (prv_hit_stack_guard(frame, exc_return, cfsr)) {

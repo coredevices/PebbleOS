@@ -6,12 +6,12 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/ecompass.h>
-#include <pbl/services/event_service.h>
 #include <pbl/util/trig.h>
 
 #include <applib/accel_service.h>
 #include <applib/compass_service.h>
+#include <pebble/services/ecompass.h>
+#include <pebble/services/event_service.h>
 #include <syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_ecompass, CONFIG_SERVICE_ECOMPASS_LOG_LEVEL);

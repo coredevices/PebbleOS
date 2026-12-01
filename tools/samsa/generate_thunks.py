@@ -25,6 +25,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
 import clang.cindex as ci
+from cross_compile import tool
 from generate_native_sdk import parse_c_decl
 from pebble_sdk_platform import pebble_platforms
 
@@ -900,15 +901,14 @@ class Gen:
 
 
 def toolchain_includes():
-    gcc = os.environ.get("ARM_GCC", "arm-none-eabi-gcc")
+    gcc = tool("gcc")
     out = []
     for arg in ("-print-file-name=include", "-print-file-name=include-fixed"):
         out.append(subprocess.check_output([gcc, arg], text=True).strip())
     sysroot = subprocess.check_output([gcc, "-print-sysroot"], text=True).strip()
     if not sysroot:
-        sysroot = os.path.join(
-            os.path.dirname(out[0]), "..", "..", "..", "..", "arm-none-eabi"
-        )
+        target = subprocess.check_output([gcc, "-dumpmachine"], text=True).strip()
+        sysroot = os.path.join(os.path.dirname(out[0]), "..", "..", "..", "..", target)
     out.append(os.path.join(sysroot, "include"))
     return out
 

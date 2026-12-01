@@ -97,10 +97,30 @@ environment, which the SDK's `env.sh` exports, and otherwise picks the
 newest `pebbleos-sdk-<version>` under the home directory or `/opt` that
 satisfies `SDK_VERSION`. Pass `-DPEBBLEOS_SDK_ROOT=<dir>` when configuring
 to use a specific one. Every tool lookup then uses the SDK as its first
-search path: the toolchain in `cmake/toolchain/arm-none-eabi.cmake`, and
-`PBL_QEMU`, `PBL_SFTOOL` and `PBL_GDB` for the `pbl` device commands, which
-read them back from `CMakeCache.txt`. Each is an ordinary `find_program`
-result, so it is cached too and can be overridden with `-D`.
+search path: the toolchain, and `PBL_QEMU` and `PBL_SFTOOL` for the `pbl`
+device commands, which read them back from `CMakeCache.txt`. Each is an
+ordinary `find_program` result, so it is cached too and can be overridden
+with `-D`.
+
+## Toolchain
+
+The toolchain is named by the prefix of its tools, `CROSS_COMPILE`, as in
+`/opt/arm/bin/arm-none-eabi-`. `cmake/modules/cross_compile.cmake` takes it
+from `-DCROSS_COMPILE=<prefix>` or the environment, a prefix without a
+directory being looked up on `PATH`. Otherwise it takes the first target
+tuple whose `gcc` it finds, in the SDK, then on `PATH`: for Arm, the SDK's
+`arm-pebbleos-eabi`, then `arm-none-eabi`, as Arm's own toolchain and the
+distributions' packages name it. An external toolchain needs no SDK, though
+it has to provide picolibc or the build compiles picolibc from source.
+
+The prefix is cached as a full path, with the tools CMake uses
+(`CMAKE_OBJCOPY`, `CMAKE_NM`, `CMAKE_READELF`, `CMAKE_ADDR2LINE`, …) and
+`PBL_GDB` for `pbl debug`. Build steps hand it to the scripts they run in
+`CROSS_COMPILE`, so they run the same toolchain; `tools/cross_compile.py`
+resolves the tools of a script from it, or, run on its own, from the first
+of the same tuples on `PATH`. A native build that still needs the Arm
+toolchain, to generate the app SDK, finds it the same way in
+`PBL_ARM_CROSS_COMPILE`.
 
 ## Directory layout
 

@@ -10,11 +10,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
 #include <pbl/util/string.h>
 
 #include <applib/app_logging.h>
 #include <logging/logging_private.h>
+#include <pebble/services/time.h>
 #include <process_management/process_manager.h>
 #include <process_management/worker_manager.h>
 

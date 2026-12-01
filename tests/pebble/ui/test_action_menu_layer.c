@@ -53,6 +53,17 @@ GColor system_theme_get_highlight_color(void) {
   return s_system_ui ? s_highlight_color : GColorBlack;
 }
 
+static ButtonId s_button_id;
+static bool s_button_repeating;
+
+ButtonId click_recognizer_get_button_id(ClickRecognizerRef recognizer) {
+  return s_button_id;
+}
+
+bool click_recognizer_is_repeating(ClickRecognizerRef recognizer) {
+  return s_button_repeating;
+}
+
 bool dark_mode_service_peek(void) {
   return s_global_dark_mode;
 }
@@ -259,6 +270,7 @@ static ActionMenuLayer s_aml;
 static ActionMenuItem s_emoji_items[21];
 
 void prv_set_selected_index(ActionMenuLayer *aml, int selected_index, bool animated);
+void prv_scroll_handler(ClickRecognizerRef recognizer, void *context);
 
 static const TouchNavWidgetOps *prv_glyph_grid_touch_ops(void) {
   return s_aml.menu_layer.touch_nav_node.ops;
@@ -375,6 +387,8 @@ void test_action_menu_layer__initialize(void) {
 
 void test_action_menu_layer__cleanup(void) {
   prv_set_theme(true /* system_ui */, false /* dark_mode */);
+  shell_prefs_set_menu_scroll_wrap_around_enable(false);
+  s_button_repeating = false;
 }
 
 // Tests
@@ -646,6 +660,76 @@ void test_action_menu_layer__third_party_theme_change_refreshes_colors(void) {
   s_aml.layer.update_proc(&s_aml.layer, &s_gcontext);
 
   prv_assert_theme_colors(true /* dark_mode */);
+
+  action_menu_layer_deinit(&s_aml);
+}
+
+static int prv_selected_row(void) {
+  return s_aml.menu_layer.selection.index.row;
+}
+
+static void prv_press(ButtonId button, bool repeating) {
+  s_button_id = button;
+  s_button_repeating = repeating;
+  prv_scroll_handler(nullptr, &s_aml);
+}
+
+void test_action_menu_layer__scroll_wraps_around_when_enabled(void) {
+  // Round menus only move the selection once the center focus animation runs
+#if !PBL_ROUND
+  shell_prefs_set_menu_scroll_wrap_around_enable(true);
+  prv_init_aml_with_wide_items();
+  const int last = PBL_ARRAY_SIZE(s_wide_items) - 1;
+
+  cl_assert(s_aml.menu_layer.scroll_wrap_around);
+  cl_assert_equal_i(s_aml.selected_index, 0);
+
+  prv_press(BUTTON_ID_UP, false /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), last);
+
+  prv_set_selected_index(&s_aml, last, false /* animated */);
+  prv_press(BUTTON_ID_DOWN, false /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), 0);
+
+  action_menu_layer_deinit(&s_aml);
+#endif
+}
+
+void test_action_menu_layer__scroll_does_not_wrap_on_repeat(void) {
+  shell_prefs_set_menu_scroll_wrap_around_enable(true);
+  prv_init_aml_with_wide_items();
+
+  prv_press(BUTTON_ID_UP, true /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), 0);
+
+  action_menu_layer_deinit(&s_aml);
+}
+
+void test_action_menu_layer__scroll_clamps_when_wrap_disabled(void) {
+  prv_init_aml_with_wide_items();
+  const int last = PBL_ARRAY_SIZE(s_wide_items) - 1;
+
+  cl_assert(!s_aml.menu_layer.scroll_wrap_around);
+
+  prv_press(BUTTON_ID_UP, false /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), 0);
+
+  prv_set_selected_index(&s_aml, last, false /* animated */);
+  prv_press(BUTTON_ID_DOWN, false /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), last);
+
+  action_menu_layer_deinit(&s_aml);
+}
+
+void test_action_menu_layer__third_party_ignores_wrap_pref(void) {
+  shell_prefs_set_menu_scroll_wrap_around_enable(true);
+  prv_set_theme(false /* system_ui */, false /* dark_mode */);
+  prv_init_aml_with_wide_items();
+
+  cl_assert(!s_aml.menu_layer.scroll_wrap_around);
+
+  prv_press(BUTTON_ID_UP, false /* repeating */);
+  cl_assert_equal_i(prv_selected_row(), 0);
 
   action_menu_layer_deinit(&s_aml);
 }

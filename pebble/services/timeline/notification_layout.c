@@ -2,13 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/notification_image.h>
-#include <pbl/services/timeline/notification_jumboji_table.h>
-#include <pbl/services/timeline/notification_layout.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
@@ -20,6 +13,13 @@
 #include <applib/graphics/gdraw_command_list.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/ui/kernel_ui.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/notification_image.h>
+#include <pebble/services/timeline/notification_jumboji_table.h>
+#include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 #include <shell/system_theme.h>

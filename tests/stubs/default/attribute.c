@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/attribute.h>
+
+#include <pebble/services/timeline/attribute.h>
 
 PBL_WEAK const char *attribute_get_string(const AttributeList *attr_list, AttributeId id,
                                           char *default_value) {

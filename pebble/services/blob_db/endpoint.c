@@ -9,11 +9,11 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/endpoint_private.h>
-#include <pbl/services/blob_db/settings_blob_db.h>
-#include <pbl/services/bluetooth/bt_settings.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/blob_db/endpoint_private.h>
+#include <pebble/services/blob_db/faithful.h>
+#include <pebble/services/blob_db/settings_blob_db.h>
 
 PBL_LOG_MODULE_DECLARE(service_blob_db, CONFIG_SERVICE_BLOB_DB_LOG_LEVEL);
 
@@ -290,7 +290,7 @@ static void prv_handle_database_clear(struct pbl_pp_session *session, const uint
 
   // Mark the device as faithful after successfully flushing
   if (ret == 0) {
-    bt_settings_set_unfaithful(false /* We are now faithful */);
+    blob_db_set_faithful(true);
   }
 }
 
@@ -351,8 +351,7 @@ void blob_db_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
   prv_blob_db_msg_decode_and_handle(session, cmd, data, data_length);
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_BLOB_DB, PBL_PP_ACCESS_PRIVATE,
-                       blob_db_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_BLOB_DB, blob_db_protocol_msg_callback);
 
 void blob_db_set_accepting_messages(bool enabled) {
   s_bdb_accepting_messages = enabled;

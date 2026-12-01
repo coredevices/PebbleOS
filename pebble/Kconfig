@@ -62,7 +62,7 @@ config HRM_GH3X2X_FACTORY_TEST
 
 config KERNEL_STACK_GUARD
     default y
-    depends on ARCH_HAS_STACK_GUARD
+    depends on ARCH_HAS_STACK_GUARD && (MPU || CPU_CORTEX_M_HAS_SPLIM)
 
 config KERNEL_SYS_WORKQ
     default y
@@ -96,7 +96,7 @@ config SHELL
 
 config USERSPACE
     default y
-    depends on ARCH_HAS_USERSPACE
+    depends on ARCH_HAS_USERSPACE && MPU
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
@@ -170,13 +170,21 @@ config RECOVERY_FW
 config MFG
     bool "Manufacturing firmware"
     depends on RECOVERY_FW
+    imply COREDUMP_BACKEND_FLASH_OVERWRITE_UNREAD
     help
       Enable manufacturing-only functionality in the PRF build, which
       MFG firmwares are built on.
 
 rsource "apps/Kconfig"
 rsource "kernel/Kconfig"
+rsource "samsa/Kconfig"
 rsource "services/Kconfig"
+
+config BOOTLOADER_DFU
+    bool "Bootloader USB DFU"
+    help
+      The bootloader enters its USB DFU mode when it finds the force DFU
+      boot bit set, so the `sys dfu` shell command can reset into it.
 
 menu "Software Features"
 

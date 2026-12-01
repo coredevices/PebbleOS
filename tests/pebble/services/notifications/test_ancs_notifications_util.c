@@ -3,19 +3,18 @@
 
 #include <string.h>
 
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
-
 #include <clar.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <fakes/fake_rtc.h>
+#include <pebble/services/time.h>
 
 // Tests
 ////////////////////////////////////////////////////////////////

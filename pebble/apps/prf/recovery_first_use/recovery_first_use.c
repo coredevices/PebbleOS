@@ -8,10 +8,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <pbl/bluetooth/gap.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/bluetooth/link.h>
-#include <pbl/services/bluetooth/local_id.h>
-#include <pbl/services/bluetooth/pairability.h>
 #include <pbl/version.h>
 
 #include <applib/app.h>
@@ -29,6 +27,9 @@
 #include <kernel/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/bluetooth/link.h>
+#include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/bluetooth/pairability.h>
 #include <process_state/app_state/app_state.h>
 
 #define QR_URL_BUFFER_SIZE 72
@@ -144,7 +145,7 @@ static void prv_update_name_text(RecoveryFUAppData *data) {
   } else {
     // If we aren't connected and/or don't have a session, display the name of the device
     // so it's easier for a user to figure out what they should be trying to connect to
-    bt_local_id_copy_device_name(data->name_text_buffer, false);
+    bt_local_id_copy_device_name(data->name_text_buffer);
 
     // For debugging purposes, we are going to add -'s to the beginning and end of the name
     // if we are connected to a BLE device but don't have a session
@@ -307,7 +308,7 @@ static void handle_init(void) {
   event_service_client_subscribe(&data->pebble_gather_logs_event_info);
 
   data->bt_connection_event_info = (EventServiceInfo){
-    .type = PBL_BT_PEBBLE_CONNECTION_EVENT,
+    .type = PEBBLE_BT_CONNECTION_EVENT,
     .handler = prv_bt_event_handler,
   };
   event_service_client_subscribe(&data->bt_connection_event_info);

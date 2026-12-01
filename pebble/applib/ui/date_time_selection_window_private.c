@@ -6,9 +6,10 @@
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/math.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/clock.h>
 
 static const int MIN_SELECTABLE_YEAR = 2010;
 static const int MAX_SELECTABLE_YEAR = 2037; // Work around Y2038 problem

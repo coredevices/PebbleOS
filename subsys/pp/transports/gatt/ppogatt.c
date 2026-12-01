@@ -9,8 +9,6 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/bluetooth/clients/gatt.h>
-#include <pbl/bluetooth/pebble_bt.h>
-#include <pbl/bluetooth/ppog_reversed.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
@@ -30,15 +28,15 @@
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 
-//! How many PPoGATT services of the phone are looked for: the Pebble app's, and those of apps.
+//! How many PPoGATT services of the phone are looked for. Only the Pebble app hosts one, but
+//! iOS keeps the service of an app that crashed for a while next to the one of its new run.
 #define FORWARD_SERVICES_MAX 4
 
-static const ble_uuid128_t s_forward_svc_uuid =
-    PBL_BT_PEBBLE_UUID128_INIT(PBL_BT_PEBBLE_PPOGATT_SERVICE_UUID_32BIT);
+static const ble_uuid128_t s_forward_svc_uuid = PPOGATT_UUID128_INIT(PPOGATT_SERVICE_UUID);
 static const ble_uuid128_t s_forward_data_uuid =
-    PBL_BT_PEBBLE_UUID128_INIT(PBL_BT_PEBBLE_PPOGATT_DATA_CHARACTERISTIC_UUID_32BIT);
+    PPOGATT_UUID128_INIT(PPOGATT_DATA_CHARACTERISTIC_UUID);
 static const ble_uuid128_t s_forward_meta_uuid =
-    PBL_BT_PEBBLE_UUID128_INIT(PBL_BT_PEBBLE_PPOGATT_META_CHARACTERISTIC_UUID_32BIT);
+    PPOGATT_UUID128_INIT(PPOGATT_META_CHARACTERISTIC_UUID);
 
 static const ble_uuid_t *const s_forward_chr_uuids[PBL_PP_GATT_CHARACTERISTIC_NUM] = {
   [PBL_PP_GATT_CHARACTERISTIC_DATA] = &s_forward_data_uuid.u,
@@ -85,11 +83,7 @@ typedef enum {
 typedef struct PPoGATTClient {
   ListNode node;
   State state;
-  uint8_t version;
   PPoGATTRole role;
-
-  // TODO: Save some memory and point to app metadata instead?
-  Uuid app_uuid;
 
   //! State for the forward role (phone hosts the GATT service).
   struct {
@@ -175,6 +169,11 @@ typedef struct PPoGATTClient {
 //! Protects the clients. Not held while calling into NimBLE.
 static PBL_MUTEX_DEFINE(s_lock);
 
+static char s_serial_number[PBL_PP_GATT_SERIAL_NUMBER_SIZE];
+static void (*s_set_responsiveness)(uint16_t conn_handle, struct pbl_bt_responsiveness_req *req,
+                                    enum pbl_bt_response_time_state state,
+                                    uint16_t max_period_secs);
+
 static PPoGATTClient *s_ppogatt_head;
 
 static struct pbl_wallclock_work s_ack_work;
@@ -212,21 +211,13 @@ static void prv_forward_restart(void);
 static void prv_forward_stop(void);
 
 // -------------------------------------------------------------------------------------------------
-void pbl_pp_gatt_reset_disconnect_counter(void) {
-  s_disconnect_counter = 0;
+void pbl_pp_gatt_configure(const struct pbl_pp_gatt_config *config) {
+  memcpy(s_serial_number, config->serial_number, sizeof(s_serial_number));
+  s_set_responsiveness = config->set_responsiveness;
 }
 
-static bool prv_client_supports_enhanced_throughput_features(const PPoGATTClient *client) {
-  // In PPoGATT V1, two features were added to allow for enhanced throughput:
-  // 1) Negotiable RX/TX in-flight windows - This let's the phone put more data out over the
-  //                                         air and not block waiting for an Ack
-  // 2) Coalesced ACKing - Since 1) makes the window size larger, it's beneficial to flush Acks less
-  //                       frequently. This reduces the strain on the BT controller scheduler and
-  //                       frees up more slots for outbound data packets. As long as we send an Ack
-  //                       before the in-flight window fills, the phone can keep pushing data.
-  //                       If very little data is in flight, flushing Acks periodically will have no
-  //                       impact on throughput
-  return (client->version >= 1);
+void pbl_pp_gatt_reset_disconnect_counter(void) {
+  s_disconnect_counter = 0;
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -416,7 +407,6 @@ static PPoGATTClient *prv_create_client(void) {
     return nullptr;
   }
   *client = (PPoGATTClient){};
-  client->app_uuid = UUID_INVALID;
   pbl_delayed_work_init(&client->rx_ack_work, prv_rx_ack_fn);
   pbl_delayed_work_init(&client->meta_read_retry_work, prv_meta_read_retry_fn);
   pbl_delayed_work_init(&client->send_retry_work, prv_send_retry_fn);
@@ -476,15 +466,16 @@ static PPoGATTClient *prv_find_forward_client_with_instance(uint8_t instance) {
 
 // -------------------------------------------------------------------------------------------------
 
-static bool prv_uuid_filter_callback(ListNode *found_node, void *data) {
+//! A forward client whose service proved to be the Pebble app's.
+static bool prv_forward_accepted_filter_callback(ListNode *found_node, void *data) {
   const PPoGATTClient *client = (const PPoGATTClient *)found_node;
-  const Uuid *uuid = (const Uuid *)data;
-  return uuid_equal(&client->app_uuid, uuid);
+  return (client->role == PPoGATTRoleForward && client != data &&
+          client->state >= StateDisconnectedSubscribingData);
 }
 
-static PPoGATTClient *prv_find_client_with_uuid(const Uuid *uuid) {
-  return (PPoGATTClient *)list_find((ListNode *)s_ppogatt_head, prv_uuid_filter_callback,
-                                    (void *)uuid);
+static PPoGATTClient *prv_find_accepted_forward_client(const PPoGATTClient *other_than) {
+  return (PPoGATTClient *)list_find((ListNode *)s_ppogatt_head,
+                                    prv_forward_accepted_filter_callback, (void *)other_than);
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -547,16 +538,9 @@ static void prv_enter_awaiting_reset_complete(PPoGATTClient *client, bool self_i
   // TODO: use the SN for Reset Request / Reset Complete
   client->out = (typeof(client->out)){};
 
-  if (prv_client_supports_enhanced_throughput_features(client)) {
-    // Set our desired window sizes: the largest TX window, the phone caps it
-    client->out.tx_window_size = (PPOGATT_SN_MOD_DIV - 1);
-
-    const uint8_t desired_rx_window =
-        PBL_MIN(PPOGATT_V1_DESIRED_RX_WINDOW_SIZE, PPOGATT_SN_MOD_DIV - 1);
-    client->out.rx_window_size = desired_rx_window;
-  } else {
-    client->out.tx_window_size = client->out.rx_window_size = PPOGATT_V0_WINDOW_SIZE;
-  }
+  // Set our desired window sizes: the largest TX window, the phone caps it
+  client->out.tx_window_size = (PPOGATT_SN_MOD_DIV - 1);
+  client->out.rx_window_size = PBL_MIN(PPOGATT_DESIRED_RX_WINDOW_SIZE, PPOGATT_SN_MOD_DIV - 1);
 
   if (self_initiated) {
     client->out.reset_packet_to_send.type = PPoGATTPacketTypeResetRequest;
@@ -619,8 +603,7 @@ static void prv_handle_reset_request(PPoGATTClient *client) {
 
 static void prv_handle_reset_complete(PPoGATTClient *client, const PPoGATTPacket *packet,
                                       uint16_t payload_length) {
-  struct pbl_pp_session *session =
-      pbl_pp_session_open(&s_transport, client->destination, &client->app_uuid);
+  struct pbl_pp_session *session = pbl_pp_session_open(&s_transport, client->destination);
   if (!session) {
     prv_delete_client(client, false /* is_disconnected */, DeleteReason_CouldntOpenSession);
     return;
@@ -644,28 +627,25 @@ static void prv_handle_reset_complete(PPoGATTClient *client, const PPoGATTPacket
 
   PBL_ANALYTICS_SET_UNSIGNED(ppog_reversed, (client->role == PPoGATTRoleReversed) ? 1 : 0);
 
-  if (prv_client_supports_enhanced_throughput_features(client)) {
-    if (payload_length < sizeof(PPoGATTResetCompleteClientIDPayloadV1)) {
-      PBL_LOG_WRN("Unexpected PPoGatt Reset Complete Payload Size: %" PRIu16, payload_length);
-      // Be defensive, and use the original window size
-      client->out.tx_window_size = client->out.rx_window_size = PPOGATT_V0_WINDOW_SIZE;
-    } else {
-      PPoGATTResetCompleteClientIDPayloadV1 *payload =
-          (PPoGATTResetCompleteClientIDPayloadV1 *)&packet->payload[0];
-      PBL_LOG_DBG("PPoGATT Remote RxWindow: %d TxWindow %d", payload->ppogatt_max_rx_window,
-                  payload->ppogatt_max_tx_window);
+  if (payload_length < sizeof(PPoGATTResetCompleteClientIDPayload)) {
+    PBL_LOG_WRN("Unexpected PPoGatt Reset Complete Payload Size: %" PRIu16, payload_length);
+    client->out.tx_window_size = client->out.rx_window_size = PPOGATT_FALLBACK_WINDOW_SIZE;
+  } else {
+    PPoGATTResetCompleteClientIDPayload *payload =
+        (PPoGATTResetCompleteClientIDPayload *)&packet->payload[0];
+    PBL_LOG_DBG("PPoGATT Remote RxWindow: %d TxWindow %d", payload->ppogatt_max_rx_window,
+                payload->ppogatt_max_tx_window);
 
-      client->out.tx_window_size =
-          PBL_MIN(client->out.tx_window_size, payload->ppogatt_max_rx_window);
-      client->out.rx_window_size =
-          PBL_MIN(client->out.rx_window_size, payload->ppogatt_max_tx_window);
-    }
+    client->out.tx_window_size =
+        PBL_MIN(client->out.tx_window_size, payload->ppogatt_max_rx_window);
+    client->out.rx_window_size =
+        PBL_MIN(client->out.rx_window_size, payload->ppogatt_max_tx_window);
   }
 
   {
     const uint32_t elapsed_ms = (pbl_uptime_ticks() - client->created_ticks) * 1000 / PBL_TICK_HZ;
     PBL_LOG_INFO("PPoGATT Session is opened (%s, Vers: %d TXW: %d RXW: %d) after %" PRIu32 "ms!",
-                 (client->role == PPoGATTRoleReversed) ? "reversed" : "forward", client->version,
+                 (client->role == PPoGATTRoleReversed) ? "reversed" : "forward", PPOGATT_VERSION,
                  client->out.tx_window_size, client->out.rx_window_size, elapsed_ms);
   }
 }
@@ -723,14 +703,11 @@ static void prv_handle_data(PPoGATTClient *client, const PPoGATTPacket *packet,
       .sn = client->in.next_expected_data_sn,
       .type = PPoGATTPacketTypeAck,
     };
-    if (!prv_client_supports_enhanced_throughput_features(client)) {
+    // Acks are coalesced: one before the phone's window fills is enough to keep it sending, and
+    // fewer of them leave the controller more slots for data.
+    client->out.outstanding_rx_ack_count++;
+    if (client->out.outstanding_rx_ack_count >= (client->out.rx_window_size / 2)) {
       client->out.send_rx_ack_now = true;
-    } else {
-      client->out.outstanding_rx_ack_count++;
-      if (client->out.outstanding_rx_ack_count >= (client->out.rx_window_size / 2)) {
-        // we want to ACK data before the other side is blocking waiting for an ACK
-        client->out.send_rx_ack_now = true;
-      }
     }
     prv_send_next_packets(client);
 
@@ -875,42 +852,26 @@ static void prv_handle_meta_read(PPoGATTClient *client, const uint8_t *value, si
   }
   PBL_LOG_INFO("PPoGATT meta read success after %" PRIu32 "ms, len=%u", elapsed_ms,
                (unsigned int)value_length);
-  if (value_length < sizeof(PPoGATTMetaV0)) {
+  if (value_length < sizeof(PPoGATTMeta)) {
     goto handle_error;
   }
-  const PPoGATTMetaV0 *meta = (const PPoGATTMetaV0 *)value;
-  if (meta->ppogatt_min_version > PPOGATT_MAX_VERSION
-      /* || meta->ppogatt_max_version < PPOGATT_MIN_VERSION  // always true at the moment */) {
+  const PPoGATTMeta *meta = (const PPoGATTMeta *)value;
+  if (meta->ppogatt_min_version > PPOGATT_VERSION || meta->ppogatt_max_version < PPOGATT_VERSION) {
     goto handle_error;
   }
-  if (uuid_is_invalid(&meta->app_uuid)) {
-    PBL_LOG_ERR("Invalid UUID");
-    goto handle_error;
-  }
-#ifdef CONFIG_PP_TRANSPORT_GATT_SYSTEM_ONLY
   if (!uuid_is_system(&meta->app_uuid)) {
-    PBL_LOG_ERR("Found PPoGATT server from non-Pebble app, not connecting in PRF..");
+    PBL_LOG_ERR("Not the service of the Pebble app");
     goto handle_error;
   }
-#endif
 
-  // Use the highest version that both ends support:
-  client->version = PBL_MIN(meta->ppogatt_max_version, PPOGATT_MAX_VERSION);
-
-  // Parse additional v1 metadata fields:
-  PPoGATTSessionType session_type = PPoGATTSessionType_InferredFromUuid;
-  if (/*meta->ppogatt_max_version >= 0x01 &&*/ value_length >= sizeof(PPoGATTMetaV1)) {
-    const PPoGATTMetaV1 *meta_v1 = (const PPoGATTMetaV1 *)value;
-    if (meta_v1->pp_session_type >= PPoGATTSessionTypeCount) {
-      PBL_LOG_ERR("Invalid session type %u", meta_v1->pp_session_type);
-      goto handle_error;
-    }
-    session_type = meta_v1->pp_session_type;
+  if (meta->pp_session_type >= PPoGATTSessionTypeCount) {
+    PBL_LOG_ERR("Invalid session type %u", meta->pp_session_type);
+    goto handle_error;
   }
+  const PPoGATTSessionType session_type = meta->pp_session_type;
 
   // Save data needed across the the lock release
   const uint8_t instance = client->fwd.instance;
-  Uuid app_uuid = meta->app_uuid;
 
   // Release the lock before subscribing, which calls into NimBLE.
   prv_unlock();
@@ -928,27 +889,21 @@ static void prv_handle_meta_read(PPoGATTClient *client, const uint8_t *value, si
   }
 
   if (e == 0) {
-    // Delete any existing client with this UUID, last one wins.
+    // Delete any existing client, last one wins.
     // iOS behavior is a bit strange when it comes to service persistence. When an app crashes or
     // gets killed through Xcode, the service records persist. When the app is relaunched again,
     // a new service will get added again. The old one remains when it was killed through Xcode
     // before. The old one seems to go away *after* the new one gets added in the crash scenario.
-    PPoGATTClient *existing_client = prv_find_client_with_uuid(&app_uuid);
+    PPoGATTClient *existing_client = prv_find_accepted_forward_client(client);
     if (existing_client) {
-      PBL_LOG_ERR("Found PPoGATT server with same UUID. Keeping only the last one.");
+      PBL_LOG_ERR("Found another PPoGATT server. Keeping only the last one.");
       prv_delete_client(existing_client, true /* is_disconnected */, DeleteReason_DuplicateServer);
     }
     client->state = StateDisconnectedSubscribingData;
-    client->app_uuid = app_uuid;
     // Reset retry counter on success
     client->meta_read_retries = 0;
-
-    if (session_type == PPoGATTSessionType_Hybrid) {
-      client->destination = PBL_PP_DESTINATION_HYBRID;
-    } else { // (session_type == PPoGATTSessionType_InferredFromUuid)
-      const bool is_system = uuid_is_system(&client->app_uuid);
-      client->destination = is_system ? PBL_PP_DESTINATION_SYSTEM : PBL_PP_DESTINATION_APP;
-    }
+    client->destination = (session_type == PPoGATTSessionType_Hybrid) ? PBL_PP_DESTINATION_HYBRID
+                                                                      : PBL_PP_DESTINATION_SYSTEM;
     return;
   }
 
@@ -1035,8 +990,6 @@ static void prv_reversed_start(uint16_t conn_handle) {
   }
   client->role = PPoGATTRoleReversed;
   client->rev.conn_handle = conn_handle;
-  client->app_uuid = UUID_INVALID;
-  client->version = PPOGATT_MAX_VERSION;
   client->destination = PBL_PP_DESTINATION_HYBRID;
 
   // The handshake is phone-initiated: wait for the phone's ResetRequest.
@@ -1118,15 +1071,15 @@ static void prv_reversed_data_main_cb(void *data) {
   pbl_free(ctx);
 }
 
-void pbl_bt_cb_ppog_reversed_subscribed(uint16_t conn_handle) {
+void ppogatt_reversed_service_subscribed(uint16_t conn_handle) {
   pbl_pp_main_call(prv_reversed_subscribed_main_cb, (void *)(uintptr_t)conn_handle);
 }
 
-void pbl_bt_cb_ppog_reversed_unsubscribed(uint16_t conn_handle) {
+void ppogatt_reversed_service_unsubscribed(uint16_t conn_handle) {
   pbl_pp_main_call(prv_reversed_unsubscribed_main_cb, (void *)(uintptr_t)conn_handle);
 }
 
-void pbl_bt_cb_ppog_reversed_data_written(uint16_t conn_handle, uint8_t *buf, uint16_t len) {
+void ppogatt_reversed_service_data_written(uint16_t conn_handle, uint8_t *buf, uint16_t len) {
   ReversedDataCtx *ctx = pbl_malloc(sizeof(*ctx));
   if (!ctx) {
     PBL_LOG_ERR("Reversed PPoG data: out of memory");
@@ -1482,31 +1435,25 @@ static const PPoGATTPacket *prv_prepare_next_reset_packet(PPoGATTClient *client,
     PPoGATTResetRequestClientIDPayload *client_id_payload =
         (PPoGATTResetRequestClientIDPayload *)packet->payload;
     *client_id_payload = (const PPoGATTResetRequestClientIDPayload){
-      .ppogatt_version = client->version,
+      .ppogatt_version = PPOGATT_VERSION,
     };
-    memcpy(client_id_payload->serial_number, pbl_pp_gatt_cb_get_serial_number(),
+    memcpy(client_id_payload->serial_number, s_serial_number,
            sizeof(client_id_payload->serial_number));
     *payload_size_out = sizeof(*client_id_payload);
     return packet;
   } else { // PPoGATTPacketTypeResetComplete
-    if (prv_client_supports_enhanced_throughput_features(client)) {
-      *packet = (const PPoGATTPacket){
-        .sn = 0,
-        .type = PPoGATTPacketTypeResetComplete,
-      };
-      PPoGATTResetCompleteClientIDPayloadV1 *client_id_payload =
-          (PPoGATTResetCompleteClientIDPayloadV1 *)packet->payload;
-      *client_id_payload = (const PPoGATTResetCompleteClientIDPayloadV1){
-        .ppogatt_max_rx_window = client->out.rx_window_size,
-        .ppogatt_max_tx_window = client->out.tx_window_size,
-      };
-      *payload_size_out = sizeof(*client_id_payload);
-      return packet;
-    } else {
-      // Reset Complete packet (zero payload size):
-      *payload_size_out = 0;
-      return (const PPoGATTPacket *)&client->out.reset_packet_to_send;
-    }
+    *packet = (const PPoGATTPacket){
+      .sn = 0,
+      .type = PPoGATTPacketTypeResetComplete,
+    };
+    PPoGATTResetCompleteClientIDPayload *client_id_payload =
+        (PPoGATTResetCompleteClientIDPayload *)packet->payload;
+    *client_id_payload = (const PPoGATTResetCompleteClientIDPayload){
+      .ppogatt_max_rx_window = client->out.rx_window_size,
+      .ppogatt_max_tx_window = client->out.tx_window_size,
+    };
+    *payload_size_out = sizeof(*client_id_payload);
+    return packet;
   }
 }
 
@@ -1665,10 +1612,10 @@ static int prv_write_packet(PPoGATTClient *client, const PPoGATTPacket *packet, 
   pbl_mutex_assert_held(&s_lock, true);
 
   int ret;
-#ifdef CONFIG_BT_SERVICE_PPOG_REVERSED
+#ifdef CONFIG_PP_TRANSPORT_GATT_REVERSED
   if (client->role == PPoGATTRoleReversed) {
     prv_unlock();
-    ret = pbl_bt_ppog_reversed_notify(client->rev.conn_handle, (const uint8_t *)packet, length);
+    ret = ppogatt_reversed_service_notify(client->rev.conn_handle, (const uint8_t *)packet, length);
   } else
 #endif
   {
@@ -1785,8 +1732,8 @@ static void prv_transport_set_responsiveness(struct pbl_pp_session *session,
   }
   prv_unlock();
 
-  if (conn_handle != BLE_HS_CONN_HANDLE_NONE) {
-    pbl_pp_gatt_cb_set_responsiveness(conn_handle, req, state, max_period_secs);
+  if (conn_handle != BLE_HS_CONN_HANDLE_NONE && s_set_responsiveness != nullptr) {
+    s_set_responsiveness(conn_handle, req, state, max_period_secs);
   }
 }
 
@@ -1828,21 +1775,21 @@ void pbl_pp_gatt_destroy(void) {
 // -------------------------------------------------------------------------------------------------
 // For Unit Testing
 
-struct pbl_pp_session *ppogatt_session_for_uuid(const Uuid *uuid) {
-  PPoGATTClient *client = prv_find_client_with_uuid(uuid);
+struct pbl_pp_session *ppogatt_get_session(void) {
+  PPoGATTClient *client = prv_find_accepted_forward_client(nullptr);
   return (client != nullptr) ? client->session : nullptr;
 }
 
-enum pbl_pp_destination ppogatt_get_destination_for_uuid(const Uuid *uuid) {
-  return prv_find_client_with_uuid(uuid)->destination;
+enum pbl_pp_destination ppogatt_get_destination(void) {
+  return prv_find_accepted_forward_client(nullptr)->destination;
 }
 
 const struct pbl_pp_transport *ppogatt_get_transport(void) {
   return &s_transport;
 }
 
-bool ppogatt_has_client_for_uuid(const Uuid *uuid) {
-  return (prv_find_client_with_uuid(uuid) != nullptr);
+bool ppogatt_has_client(void) {
+  return (prv_find_accepted_forward_client(nullptr) != nullptr);
 }
 
 uint32_t ppogatt_client_count(void) {

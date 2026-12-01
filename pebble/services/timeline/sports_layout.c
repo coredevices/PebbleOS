@@ -3,10 +3,6 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/sports_layout.h>
-#include <pbl/services/timeline/timeline_layout.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
@@ -16,6 +12,10 @@
 #include <applib/preferred_content_size.h>
 #include <applib/ui/ui.h>
 #include <font_resource_keys.auto.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/sports_layout.h>
+#include <pebble/services/timeline/timeline_layout.h>
 #include <process_state/app_state/app_state.h>
 
 static_assert(AttributeIdRankAway + 1 == AttributeIdRankHome,

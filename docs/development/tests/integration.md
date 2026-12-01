@@ -63,7 +63,7 @@ the build first (with `pbl run --resources`, or `--flash-command`):
 
 ```shell
 pbl -b build-obelix itest --device-serial /dev/tty.usbserial-1 \
-    --ppk2 auto --flash-before
+    --ppk2 auto --voltage 3800 --flash-before
 ```
 
 The device type follows the board (`qemu` for emulated boards, `hardware`
@@ -98,7 +98,10 @@ The setup comes from the {doc}`lab file <../../pbl/lab>`, which describes
 the hardware wired to this host and the rest of `pbl` uses too: the watch
 running the build's board (`--watch` picks another), its supply, and a dongle for the phone. Options on the
 command line override it. A session on a watch holds the locks on all of
-those ports while it runs.
+those ports while it runs, its supply's only when no `pbl power` session
+holds it (see [](#current-measurement)). Tests that use neither the supply
+nor a phone, such as the USB tests, hold only the device's serial port and
+debug probe, `--flash-before` included.
 
 ```shell
 pbl -b build-getafix itest --lab ~/pebble-lab.yaml --flash-before
@@ -192,7 +195,7 @@ setup's phone, and `connect()` pairs and opens the Pebble protocol session
 (`phone.pebble`), confirming the pairing on the watch. `pair()` connects
 too, but leaves the pairing to the test: `number()` is the code the phone
 shows, `answer()` the phone's answer and `result()` whether it paired,
-while `harness.helpers.pairing` reads the watch's prompt (`bt pairing`)
+while `harness.helpers.pairing` reads the watch's prompt (`pebble bt pairing`)
 and answers it. A Bumble phone can also be another phone to the watch,
 `phones(address=...)`, with a bond of its own, and host the PPoGATT
 service itself, `phones(ppogatt="forward")`, instead of using the one the
@@ -296,7 +299,7 @@ from anyone other than the author is refused unless they approved the
 commit that would run.
 
 Each run first switches the watch's supply off with `pbl power off`, ending
-any `pbl power` session left on the watch: the tests need the supply to
+any `pbl power` session left on the watch, so that the tests power it
 themselves.
 
 The markers are in `harness/plugin.py`; they are strict, so a new one must
@@ -341,7 +344,7 @@ The fixtures:
 
 `harness.helpers.notifications` inserts notifications as the phone app
 would, and `harness.helpers.voice.VoicePhone` answers dictation sessions
-(`voice start` on the shell) as the phone app would, recording the audio
+(`pebble voice start` on the shell) as the phone app would, recording the audio
 frames it receives.
 
 The launched device is shared by the whole session by default; for a fresh
@@ -378,18 +381,26 @@ pixels.
 Power tests use a Nordic Power Profiler Kit II as a source meter: it
 replaces the battery and supplies VBAT, so the harness can also power the
 watch on and off. Connect the PPK2's VOUT and GND to the battery terminals,
-and pass its port and the voltage to supply. A PPK2 shows up as two serial
-ports of which only one answers; `auto` finds it:
+and give it as the device's supply in the lab, or pass its port with
+`--ppk2`. A PPK2 shows up as two serial ports of which only one answers;
+`auto` finds it:
 
 ```shell
 pbl -b build-obelix itest --device-serial /dev/tty.usbserial-1 \
-    --ppk2 auto --ppk2-voltage 3800 power
+    --ppk2 auto --voltage 3800 power
 ```
+
+The supply supplies `--voltage`, else the device's `voltage` in the lab;
+with neither, the session fails rather than pick one. When a `pbl power`
+session (see {doc}`/pbl/power`) already holds the supply, the harness
+drives it through that session rather than waiting for it, provided it
+supplies that voltage; at another voltage the session fails before it
+starts, and the supply is left as it is.
 
 With a PPK2 the harness powers the watch on before the session, and
 `dut.reset()` power-cycles it. `power.measure_idle(name)` measures the watch
 as if it were unplugged: the console stops listening
-(`sys rx_disable`), which lets the firmware sleep as a release build
+(`console rx_disable`), which lets the firmware sleep as a release build
 would, and the harness drops its connections for the duration. The watch
 is left to settle, then measured for 60 s, then the harness reconnects:
 

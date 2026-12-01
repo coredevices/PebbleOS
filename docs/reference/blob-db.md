@@ -5,8 +5,8 @@ BlobDB is the key-value store the phone uses to push data to the watch
 Pebble Protocol endpoints speak it: `0xb1db` for phone-initiated writes
 (`pebble/services/blob_db/endpoint.c`) and `0xb2db` for watch-initiated
 sync (`pebble/services/blob_db/endpoint2.c`). Command opcodes and
-response codes are in `include/pbl/services/blob_db/endpoint_private.h`,
-database ids in `include/pbl/services/blob_db/api.h`. All multi-byte
+response codes are in `pebble/include/pebble/services/blob_db/endpoint_private.h`,
+database ids in `pebble/include/pebble/services/blob_db/api.h`. All multi-byte
 fields are little-endian.
 
 ## Commands (endpoint `0xb1db`)

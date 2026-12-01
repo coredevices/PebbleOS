@@ -129,7 +129,7 @@
 		simple-audio-card,aux-devs = <&speaker_amp>;
 
 		simple-audio-card,cpu {
-			sound-dai = <&audcodec>;
+			sound-dai = <&audcodec 0>;
 		};
 	};
 };
@@ -156,6 +156,13 @@
 		nordic,discharge-current-limit-microamp = <200000>;
 		input-current-limit-microamp = <500000>;
 		nordic,startup-input-current-limit-microamp = <500000>;
+
+		hrm-reset-hog {
+			gpio-hog;
+			gpios = <3 GPIO_ACTIVE_LOW>;
+			output-high;
+			line-name = "hrm-reset";
+		};
 
 		regulators {
 			buck1: BUCK1 {

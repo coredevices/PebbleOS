@@ -13,12 +13,13 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_endpoint.h>
-#include <pbl/services/data_logging/dls_list.h>
-#include <pbl/services/data_logging/dls_private.h>
-#include <pbl/services/data_logging/dls_storage.h>
 #include <pbl/util/math.h>
+
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_endpoint.h>
+#include <pebble/services/data_logging/dls_list.h>
+#include <pebble/services/data_logging/dls_private.h>
+#include <pebble/services/data_logging/dls_storage.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 
@@ -540,8 +541,7 @@ void data_logging_protocol_msg_callback(struct pbl_pp_session *session, const ui
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_DATA_LOGGING, PBL_PP_ACCESS_PRIVATE,
-                       data_logging_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_DATA_LOGGING, data_logging_protocol_msg_callback);
 
 void dls_endpoint_init(void) {
   pbl_mutex_init(&s_endpoint_data.mutex);
@@ -561,7 +561,7 @@ void dls_private_handle_disconnect(void *data) {
 
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,
                            void *user_data) {
-  if (event == PBL_PP_SESSION_CLOSED && pbl_pp_session_is_system(session)) {
+  if (event == PBL_PP_SESSION_CLOSED) {
     pbl_sys_work_call(dls_private_handle_disconnect, nullptr);
   }
 }

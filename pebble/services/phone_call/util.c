@@ -5,7 +5,8 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
-#include <pbl/services/phone_call_util.h>
+
+#include <pebble/services/phone_call_util.h>
 
 PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
   PebblePhoneCaller *caller = pbl_zalloc(sizeof(PebblePhoneCaller));

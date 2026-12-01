@@ -7,7 +7,8 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/data_logging/data_logging_service.h>
+
+#include <pebble/services/data_logging/data_logging_service.h>
 
 PBL_LOG_MODULE_DEFINE(service_health_sync_endpoint, CONFIG_SERVICE_HEALTH_SYNC_ENDPOINT_LOG_LEVEL);
 
@@ -39,7 +40,7 @@ static void prv_send_ack_nack(bool ok) {
               sizeof(HealthSyncEndpointAckMsg), PBL_PP_DEFAULT_TIMEOUT_MS);
 }
 
-#include <pbl/services/activity/activity_algorithm.h>
+#include <pebble/services/activity/activity_algorithm.h>
 
 static void prv_sync_health_sys_work_cb(void *unused) {
   if (activity_tracking_on()) {
@@ -82,5 +83,4 @@ void health_sync_protocol_msg_callback(struct pbl_pp_session *session, const uin
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_HEALTH_SYNC, PBL_PP_ACCESS_PRIVATE,
-                       health_sync_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_HEALTH_SYNC, health_sync_protocol_msg_callback);

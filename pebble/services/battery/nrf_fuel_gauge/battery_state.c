@@ -13,12 +13,12 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/battery/battery_charger.h>
-#include <pbl/services/battery/battery_state.h>
 #include <pbl/util/ratio.h>
 
 #include <kernel/events.h>
 #include <nrf_fuel_gauge.h>
+#include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 
@@ -35,6 +35,9 @@ PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 #define BATTERY_SAMPLE_RATE_MIN 1
 
 #define LOG_MIN_SEC 30
+
+// Below this discharge current the charger measurement is not accurate.
+#define IDLE_MAX_CURRENT_UA 10000
 
 // Minimum valid battery voltage for battery swap detection (mV)
 #define BATTERY_MIN_VALID_VOLTAGE_MV 3300
@@ -257,6 +260,15 @@ static void prv_update_state(void *force_update) {
                                (float)constants.current_ua / 1000000.0f,
                                (float)constants.temp_mc / 1000.0f, (float)delta, nullptr);
 
+  // Below the measurement's accuracy, let the gauge assume the idle current
+  // until the next update.
+  if ((CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA > 0) && !is_plugged &&
+      (constants.current_ua < IDLE_MAX_CURRENT_UA)) {
+    nrf_fuel_gauge_idle_set((float)constants.voltage_mv / 1000.0f,
+                            (float)constants.temp_mc / 1000.0f,
+                            (float)CONFIG_SERVICE_BATTERY_IDLE_CURRENT_UA / 1000000.0f);
+  }
+
   pct_int = (uint8_t)ceilf(pct);
   s_last_soc_cpct = (uint32_t)(pct * 100.0f);
   prv_track_soc_min();
@@ -458,6 +470,10 @@ uint16_t battery_state_get_voltage(void) {
 
 int32_t battery_state_get_temperature(void) {
   return s_last_temp_mc;
+}
+
+uint32_t battery_state_get_soc_cpct(void) {
+  return s_last_soc_cpct;
 }
 
 /////////////////

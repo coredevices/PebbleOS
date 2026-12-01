@@ -6,7 +6,7 @@
 #include "controller.h"
 #include "metrics.h"
 
-#include <pbl/services/activity/activity.h>
+#include <pebble/services/activity/activity.h>
 
 typedef struct WorkoutActiveWindow WorkoutActiveWindow;
 

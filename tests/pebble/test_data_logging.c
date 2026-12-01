@@ -9,10 +9,6 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 #include <pbl/pp/transport.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_list.h>
-#include <pbl/services/data_logging/dls_private.h>
-#include <pbl/services/data_logging/dls_storage.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
@@ -22,6 +18,10 @@
 
 #include <applib/data_logging.h>
 #include <clar.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_list.h>
+#include <pebble/services/data_logging/dls_private.h>
+#include <pebble/services/data_logging/dls_storage.h>
 #include <process_management/pebble_process_md.h>
 
 // Stubs
@@ -192,7 +192,7 @@ void test_data_logging__initialize(void) {
   //                                         PBL_PP_DESTINATION_SYSTEM);
   fake_comm_session_init();
   struct fake_transport *transport =
-      fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr, prv_transport_sent_data_cb);
+      fake_transport_create(PBL_PP_DESTINATION_SYSTEM, prv_transport_sent_data_cb);
   s_session = fake_transport_set_connected(transport, true /* connected */);
 }
 

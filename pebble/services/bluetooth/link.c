@@ -4,17 +4,20 @@
 #include <string.h>
 
 #include <pbl/analytics/analytics.h>
+#include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/clients/gap.h>
+#include <pbl/bluetooth/gap.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/bluetooth/advertising.h>
-#include <pbl/services/bluetooth/bonding.h>
-#include <pbl/services/bluetooth/link.h>
 
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 #include <kernel/events.h>
+#include <pebble/services/bluetooth/advertising.h>
+#include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/gateway.h>
+#include <pebble/services/bluetooth/link.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
@@ -27,30 +30,11 @@ static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 /* Only used by the Settings and recovery UIs, to refresh. */
 static void prv_put_connection_event(bool connected) {
   PebbleEvent event = {
-    .type = PBL_BT_PEBBLE_CONNECTION_EVENT,
+    .type = PEBBLE_BT_CONNECTION_EVENT,
     .bluetooth = {
       .connection = {
-        .is_ble = true,
         .state = connected ? PebbleBluetoothConnectionEventStateConnected
                            : PebbleBluetoothConnectionEventStateDisconnected,
-      },
-    },
-  };
-
-  event_put(&event);
-}
-
-static void prv_put_gateway_event(uint16_t conn_handle, uint8_t hci_reason, bool connected) {
-  PebbleEvent event = {
-    .type = PEBBLE_BLE_CONNECTION_EVENT,
-    .task_mask = (PebbleTaskBitset) ~(1u << PebbleTask_KernelMain),
-    .bluetooth = {
-      .le = {
-        .connection = {
-          .conn_handle = conn_handle,
-          .hci_reason = hci_reason,
-          .connected = connected,
-        },
       },
     },
   };
@@ -69,10 +53,10 @@ static void prv_stop_interval_timers(void) {
 static void prv_start_interval_timers(const struct ble_gap_conn_desc *desc) {
   prv_stop_interval_timers();
 
-  if (desc->conn_itvl == BLE_GAP_CONN_ITVL_MS(15)) {
+  if (desc->conn_itvl == BLE_GAP_CONN_ITVL_MS(CONFIG_BT_RESPONSE_TIME_MIN_INTERVAL_MS)) {
     PBL_ANALYTICS_TIMER_START(ble_conn_itvl_min_time_ms);
-  } else if (desc->conn_itvl >= BLE_GAP_CONN_ITVL_MS(45) &&
-             desc->conn_itvl <= BLE_GAP_CONN_ITVL_MS(60)) {
+  } else if (desc->conn_itvl >= BLE_GAP_CONN_ITVL_MS(CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MIN_MS) &&
+             desc->conn_itvl <= BLE_GAP_CONN_ITVL_MS(CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MAX_MS)) {
     PBL_ANALYTICS_TIMER_START(ble_conn_itvl_mid_time_ms);
   } else {
     PBL_ANALYTICS_TIMER_START(ble_conn_itvl_other_time_ms);
@@ -108,10 +92,7 @@ static void prv_count_disconnect(uint8_t reason) {
 }
 
 static bool prv_is_bonded(const struct ble_gap_conn_desc *desc) {
-  const struct ble_store_key_sec key_sec = {.peer_addr = desc->peer_id_addr};
-  struct ble_store_value_sec value_sec;
-
-  return ble_store_read_peer_sec(&key_sec, &value_sec) == 0;
+  return pbl_bt_bond_get(&desc->peer_id_addr, nullptr) == 0;
 }
 
 /* s_lock must be held. */
@@ -124,7 +105,7 @@ static void prv_update_gateway(void) {
   }
 
   s_is_gateway = true;
-  prv_put_gateway_event(s_conn_handle, 0, true);
+  bt_gateway_connected(s_conn_handle);
 }
 
 static void prv_handle_connect(const struct ble_gap_event *event) {
@@ -143,15 +124,7 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
   s_peer_name[0] = '\0';
   pbl_mutex_unlock(&s_lock);
 
-#ifdef CONFIG_RECOVERY_FW
-  static struct pbl_bt_responsiveness_req s_response_time_req;
-
-  /* Power matters little, and firmware updates are to be quick. */
-  pbl_bt_responsiveness_request(desc.conn_handle, &s_response_time_req, PBL_BT_RESPONSE_TIME_MIN,
-                                PBL_BT_RESPONSE_TIME_FOREVER);
-#endif
-
-  bt_advertising_handle_connect();
+  prv_start_interval_timers(&desc);
   prv_put_connection_event(true);
 }
 
@@ -176,10 +149,9 @@ static void prv_handle_disconnect(const struct ble_gap_event *event) {
 
   prv_stop_interval_timers();
   prv_count_disconnect(reason);
-  bt_advertising_handle_disconnect();
   prv_put_connection_event(false);
   if (was_gateway) {
-    prv_put_gateway_event(event->disconnect.conn.conn_handle, reason, false);
+    bt_gateway_disconnected();
   }
 }
 
@@ -249,11 +221,19 @@ void bt_link_init(void) {
 
 void bt_link_deinit(void) {
   uint16_t conn_handle;
+  bool was_gateway;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   conn_handle = s_conn_handle;
+  was_gateway = s_is_gateway;
   s_is_gateway = false;
   pbl_mutex_unlock(&s_lock);
+
+  /* The disconnection may not be reported once the stack stops. */
+  prv_put_connection_event(false);
+  if (was_gateway) {
+    bt_gateway_disconnected();
+  }
 
   if (conn_handle != BLE_HS_CONN_HANDLE_NONE) {
     (void)ble_gap_terminate(conn_handle, BLE_ERR_REM_USER_CONN_TERM);
@@ -279,11 +259,6 @@ bool bt_link_is_connected_to(const ble_addr_t *identity) {
 
   return ble_gap_conn_find(bt_link_get_conn_handle(), &desc) == 0 &&
          ble_addr_cmp(&desc.peer_id_addr, identity) == 0;
-}
-
-void bt_link_set_response_time(struct pbl_bt_responsiveness_req *req,
-                               enum pbl_bt_response_time_state state, uint16_t max_period_secs) {
-  pbl_bt_responsiveness_request(bt_link_get_conn_handle(), req, state, max_period_secs);
 }
 
 static void prv_peer_name_changed_cb(void *data) {
@@ -351,7 +326,7 @@ void bt_link_handle_bond_deleted(void) {
     /* The disconnection that follows is no longer the gateway's. */
     conn_handle = s_conn_handle;
     s_is_gateway = false;
-    prv_put_gateway_event(conn_handle, BT_LINK_REASON_BOND_REMOVED, false);
+    bt_gateway_disconnected();
   }
   pbl_mutex_unlock(&s_lock);
 

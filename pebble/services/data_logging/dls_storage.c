@@ -13,14 +13,14 @@
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/data_logging/data_logging_service.h>
-#include <pbl/services/data_logging/dls_list.h>
-#include <pbl/services/data_logging/dls_storage.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pebble/services/data_logging/data_logging_service.h>
+#include <pebble/services/data_logging/dls_list.h>
+#include <pebble/services/data_logging/dls_storage.h>
 
 PBL_LOG_MODULE_DECLARE(service_data_logging, CONFIG_SERVICE_DATA_LOGGING_LOG_LEVEL);
 

@@ -9,9 +9,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/hrm/hrm_manager.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/stats.h>
@@ -24,6 +21,9 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/pbl_std/pbl_std.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/hrm/hrm_manager.h>
+#include <pebble/services/time.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
 #include <shell/prefs_syscalls.h>

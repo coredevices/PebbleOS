@@ -4,15 +4,15 @@
 #include <errno.h>
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/phone_call_util.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/list.h>
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call_util.h>
+#include <pebble/services/timeline/timeline.h>
 #include <process_management/pebble_process_md.h>
 
 // Fixture
@@ -20,12 +20,12 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <pbl/services/time.h>
 #include <pbl/util/units.h>
 
 #include <fake_pbl_malloc.h>
 #include <fake_rtc.h>
 #include <fake_settings.h>
+#include <pebble/services/time.h>
 
 static TimezoneInfo tz = {
   .tm_gmtoff = -8 * 60 * 60, // PST

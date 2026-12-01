@@ -5,9 +5,10 @@
 
 #include <stdint.h>
 
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/timeline/item.h>
 #include <pbl/util/list.h>
+
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/timeline/item.h>
 
 typedef struct NotificationHistoryEntry {
   Uuid id;

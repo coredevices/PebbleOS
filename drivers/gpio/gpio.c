@@ -5,24 +5,59 @@
 
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/assert.h>
+#include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_gpio_port_class, "gpio");
 
-int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
-  PBL_ASSERTN(pbl_device_is_ready(&gpio->port->dev));
+#ifdef CONFIG_GPIO_HOG
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_gpio_hog, gpio_hogs);
+#endif
 
-  if (gpio->pin >= gpio->port->num_pins) {
+static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
+  if (pin >= port->num_pins) {
     return -EINVAL;
   }
 
-  flags |= gpio->flags;
   if ((flags & PBL_GPIO_OUTPUT_INIT_LOGICAL) && (flags & PBL_GPIO_ACTIVE_LOW) &&
       (flags & (PBL_GPIO_OUTPUT_INIT_LOW | PBL_GPIO_OUTPUT_INIT_HIGH))) {
     flags ^= PBL_GPIO_OUTPUT_INIT_LOW | PBL_GPIO_OUTPUT_INIT_HIGH;
   }
   flags &= ~PBL_GPIO_OUTPUT_INIT_LOGICAL;
 
-  return gpio->port->ops->configure(gpio->port, gpio->pin, flags);
+  return port->ops->configure(port, pin, flags);
+}
+
+#ifdef CONFIG_GPIO_HOG
+int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
+  const struct pbl_gpio_port *port = PBL_CONTAINER_OF(dev, const struct pbl_gpio_port, dev);
+  int ret;
+
+  if (port->init != nullptr) {
+    ret = port->init(dev);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_gpio_hog, gpio_hogs, hog) {
+    if (hog->port != port) {
+      continue;
+    }
+
+    ret = prv_configure(port, hog->pin, hog->flags);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return 0;
+}
+#endif
+
+int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
+  PBL_ASSERTN(pbl_device_is_ready(&gpio->port->dev));
+
+  return prv_configure(gpio->port, gpio->pin, flags | gpio->flags);
 }
 
 int pbl_gpio_get_raw(const struct pbl_gpio *gpio) {

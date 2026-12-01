@@ -4,15 +4,16 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/app_session.h>
-#include <pbl/services/debounced_connection_service.h>
+
+#include <pebble/services/app_session.h>
+#include <pebble/services/debounced_connection_service.h>
 
 #ifndef CONFIG_RECOVERY_FW
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
-#include <pbl/services/vibes/vibe_client.h>
-#include <pbl/services/vibes/vibe_score.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_score.h>
 #endif
 
 #include <pbl/logging/logging.h>
@@ -27,7 +28,7 @@
 //!
 //! At the moment, the connections this module tracks are:
 //!   + Watch <-> Mobile App / PebbleKit JS
-//!   + Watch <-> third-party App using PebbleKit
+//!   + Watch <-> third-party App using PebbleKit, through the Mobile App
 
 typedef enum {
   MobileAppDebounce = 0,
@@ -40,7 +41,7 @@ static bool s_debounced_state_is_connected[NumConnectionsToDebounce];
 
 static void prv_put_debounced_connection_event(DebounceConnection conn_id) {
   PebbleEvent event = {
-    .type = PBL_BT_PEBBLE_CONNECTION_DEBOUNCED_EVENT,
+    .type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
     .bluetooth.comm_session_event.is_open = s_debounced_state_is_connected[conn_id],
     .bluetooth.comm_session_event.is_system = (conn_id == MobileAppDebounce),
   };

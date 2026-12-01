@@ -18,7 +18,7 @@
  * charged or not. Every call into the driver runs with the device lock held, a recursive mutex.
  *
  * Drivers report external power changes with pbl_charger_report_online_changed(), from thread
- * context, to the listener set with pbl_charger_set_listener().
+ * context, to the listeners added with pbl_charger_add_listener().
  *
  * @code{.c}
  * struct pbl_charger_measurements meas;
@@ -59,7 +59,10 @@ struct pbl_charger_measurements {
 /** @brief Charger listener. */
 struct pbl_charger_listener {
   /** External power was connected or removed. Called with the device lock held. */
-  void (*online_changed)(const struct pbl_charger *charger);
+  void (*online_changed)(const struct pbl_charger *charger, struct pbl_charger_listener *listener);
+  /** @cond INTERNAL_HIDDEN */
+  struct pbl_charger_listener *next;
+  /** @endcond */
 };
 
 /** @brief Charger driver operations, called with the device lock held. */
@@ -70,9 +73,9 @@ struct pbl_charger_ops {
   int (*is_online)(const struct pbl_charger *charger, bool *online);
   /** Get the charge status. */
   int (*get_status)(const struct pbl_charger *charger, enum pbl_charger_status *status);
-  /** Measure the battery. */
+  /** Optional. Measure the battery. */
   int (*get_measurements)(const struct pbl_charger *charger, struct pbl_charger_measurements *meas);
-  /** Allow charging or not. */
+  /** Optional. Allow charging or not. */
   int (*enable)(const struct pbl_charger *charger, bool enable);
   /** Optional. Let the battery supply a high current or not. */
   int (*set_high_load)(const struct pbl_charger *charger, bool high_load);
@@ -82,8 +85,8 @@ struct pbl_charger_ops {
 struct pbl_charger_state {
   /** Device lock. */
   struct pbl_mutex lock;
-  /** Listener, or NULL. */
-  const struct pbl_charger_listener *listener;
+  /** Listeners. */
+  struct pbl_charger_listener *listeners;
   /** Number of high load requests held. */
   uint8_t high_load_count;
 };
@@ -162,7 +165,7 @@ int pbl_charger_is_charging(const struct pbl_charger *charger, bool *charging);
  *
  * @param charger Charger.
  * @param[out] meas Measurements.
- * @return 0 or a negative errno.
+ * @return 0, @c -ENOTSUP if the charger measures nothing, or another negative errno.
  */
 int pbl_charger_get_measurements(const struct pbl_charger *charger,
                                  struct pbl_charger_measurements *meas);
@@ -172,7 +175,8 @@ int pbl_charger_get_measurements(const struct pbl_charger *charger,
  *
  * @param charger Charger.
  * @param enable True to allow charging.
- * @return 0 or a negative errno.
+ * @return 0, @c -ENOTSUP if the charger does not let software control charging, or another
+ *         negative errno.
  */
 int pbl_charger_enable(const struct pbl_charger *charger, bool enable);
 
@@ -195,13 +199,22 @@ int pbl_charger_high_load_request(const struct pbl_charger *charger);
 int pbl_charger_high_load_release(const struct pbl_charger *charger);
 
 /**
- * @brief Set the listener of a charger.
+ * @brief Add a listener to a charger.
  *
  * @param charger Charger.
- * @param listener Listener, or NULL for none.
+ * @param listener Listener, not added yet, which stays in use until removed.
  */
-void pbl_charger_set_listener(const struct pbl_charger *charger,
-                              const struct pbl_charger_listener *listener);
+void pbl_charger_add_listener(const struct pbl_charger *charger,
+                              struct pbl_charger_listener *listener);
+
+/**
+ * @brief Remove a listener from a charger.
+ *
+ * @param charger Charger.
+ * @param listener Listener.
+ */
+void pbl_charger_remove_listener(const struct pbl_charger *charger,
+                                 struct pbl_charger_listener *listener);
 
 /**
  * @brief Report that external power was connected or removed, for drivers.

@@ -8,12 +8,12 @@
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/activity/health_util.h>
-#include <pbl/services/clock.h>
 #include <pbl/util/units.h>
 
 #include <applib/app_malloc.h>
 #include <applib/pbl_std/pbl_std.h>
+#include <pebble/services/activity/health_util.h>
+#include <pebble/services/clock.h>
 
 typedef struct HealthSleepDetailCard {
   HealthData *health_data;

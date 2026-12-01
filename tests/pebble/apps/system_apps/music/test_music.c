@@ -4,9 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/services/imaging.h>
-#include <pbl/services/music.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/size.h>
 
 #include <applib/fonts/fonts.h>
@@ -14,6 +11,9 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/window_private.h>
 #include <clar.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/music.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <shell/system_theme.h>
 
 // Fakes
@@ -75,9 +75,6 @@ bool music_skip_seeks_within_track(void) {
 }
 
 void music_command_send(MusicCommand command) {
-}
-
-void music_request_reduced_latency(bool reduced_latency) {
 }
 
 void music_request_low_latency_for_period(uint32_t period_ms) {

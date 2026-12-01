@@ -9,13 +9,13 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/process_management/app_order_storage.h>
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
 #include <applib/app_malloc.h>
 #include <applib/ui/menu_layer.h>
 #include <apps/system_app_ids.h>
+#include <pebble/services/process_management/app_order_storage.h>
 #include <process_management/app_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <syscall/syscall.h>

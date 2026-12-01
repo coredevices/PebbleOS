@@ -12,13 +12,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/get_bytes/get_bytes_private.h>
-#include <pbl/services/get_bytes/get_bytes_storage.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/get_bytes/get_bytes_private.h>
+#include <pebble/services/get_bytes/get_bytes_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_get_bytes, CONFIG_SERVICE_GET_BYTES_LOG_LEVEL);
 
@@ -291,5 +291,4 @@ void get_bytes_protocol_msg_callback(struct pbl_pp_session *session, const uint8
   prv_protocol_send_next_chunk(state);
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_GET_BYTES, PBL_PP_ACCESS_PRIVATE,
-                       get_bytes_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_GET_BYTES, get_bytes_protocol_msg_callback);

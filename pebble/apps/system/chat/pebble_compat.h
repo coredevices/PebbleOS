@@ -47,7 +47,7 @@
 // --- Misc utils the ported code uses ---
 #include <time.h>
 
-#include <pbl/services/clock.h>
+#include <pebble/services/clock.h>
 #include <pbl/util/trig.h> // sin_lookup / cos_lookup / TRIG_MAX_ANGLE / TRIG_MAX_RATIO
 
 #include <shell/system_theme.h>

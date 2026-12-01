@@ -6,14 +6,14 @@
 #include <string.h>
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/timeline/sports_layout.h>
-#include <pbl/services/timeline/weather_layout.h>
 #include <pbl/util/size.h>
 
 #include <applib/ui/window_private.h>
 #include <apps/system/timeline/pin_window.h>
 #include <clar.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/timeline/sports_layout.h>
+#include <pebble/services/timeline/weather_layout.h>
 #include <shell/system_theme.h>
 
 // Fakes

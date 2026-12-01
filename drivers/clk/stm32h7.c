@@ -12,6 +12,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
+#include <pbl/util/units.h>
 
 #include <dt-bindings/clock/stm32h7-clks.h>
 #include <hardware/stm32h7_pwr.h>
@@ -39,13 +40,18 @@ static_assert(STM32H7_CLK_ADC3_CK == ADC3_CK);
 static_assert(STM32H7_CLK_RTC_CK == RTC_CK && STM32H7_CLK_RTCAPB_CK == RTCAPB_CK);
 static_assert(STM32H7_CLK_USB1OTG_CK == USB1OTG_CK && STM32H7_CLK_USB1ULPI_CK == USB1ULPI_CK);
 static_assert(STM32H7_CLK_HSEM_CK == HSEM_CK && STM32H7_CLK_WWDG2_CK == WWDG2_CK);
+static_assert(STM32H7_CLK_FMC_CK == FMC_CK);
+static_assert(STM32H7_CLK_DMA2D_CK == DMA2D_CK);
+static_assert(STM32H7_CLK_DSI_CK == DSI_CK && STM32H7_CLK_LTDC_CK == LTDC_CK);
+static_assert(STM32H7_CLK_I2C4_CK == I2C4_CK);
+static_assert(STM32H7_CLK_SAI1_CK == SAI1_CK);
+static_assert(STM32H7_CLK_BDMA_CK == BDMA_CK && STM32H7_CLK_SAI4A_CK == SAI4A_CK);
 static_assert(PBL_CLK_STM32H7_NUM_CLKS == LPUART1_CK + 1);
 
 // The system clock goes to PLL1 P once PLL1 starts
 static bool s_sys_on_pll1;
 
-#define MHZ_PER_HZ 1000ULL
-#define MHZ(n)     ((uint64_t)(n) * 1000000ULL * MHZ_PER_HZ)
+#define MHZ(n) ((uint64_t)(n) * 1000000ULL * PBL_MILLIHZ_PER_HZ)
 
 // The core supply settles within a few hundred microseconds
 #define ACTVOSRDY_TIMEOUT_US 10000U
@@ -112,13 +118,21 @@ static const struct gate s_gates[PBL_CLK_STM32H7_NUM_CLKS] = {
   [STM32H7_CLK_USB1ULPI_CK] = GATE(AHB1ENR, 26, HCLK),
   [STM32H7_CLK_HSEM_CK] = GATE(AHB4ENR, 25, HCLK),
   [STM32H7_CLK_WWDG2_CK] = GATE(APB1LENR, 11, PCLK1),
+  [STM32H7_CLK_BDMA_CK] = GATE(AHB4ENR, 21, HCLK),
+  [STM32H7_CLK_DMA2D_CK] = GATE(AHB3ENR, 4, HCLK),
+  [STM32H7_CLK_FMC_CK] = GATE(AHB3ENR, 12, HCLK),
   [STM32H7_CLK_LPTIM1_CK] = GATE(APB1LENR, 9, PCLK1),
   [STM32H7_CLK_LPTIM2_CK] = GATE_AUTONOMOUS(APB4ENR, 9, PCLK4, 9),
   [STM32H7_CLK_SYSCFG_CK] = GATE(APB4ENR, 1, PCLK4),
   [STM32H7_CLK_RTCAPB_CK] = GATE(APB4ENR, 16, PCLK4),
+  [STM32H7_CLK_I2C4_CK] = GATE(APB4ENR, 7, PCLK4),
   [STM32H7_CLK_RNG_CK] = GATE(AHB2ENR, 6, RC48_CK),
   [STM32H7_CLK_QUADSPI_CK] = GATE(AHB3ENR, 14, HCLK),
+  [STM32H7_CLK_LTDC_CK] = GATE(APB3ENR, 3, PLL3_R),
+  [STM32H7_CLK_DSI_CK] = GATE(APB3ENR, 4, PCLK3),
   [STM32H7_CLK_USART1_CK] = GATE(APB2ENR, 4, PCLK2),
+  [STM32H7_CLK_SAI1_CK] = GATE(APB2ENR, 22, PLL1_Q),
+  [STM32H7_CLK_SAI4A_CK] = GATE(APB4ENR, 21, PLL1_Q),
   [STM32H7_CLK_UART8_CK] = GATE(APB1LENR, 31, PCLK1),
 };
 
@@ -253,7 +267,7 @@ static void prv_update_core_clock(const struct pbl_clk_controller *ctrl) {
   uint64_t rate_mhz;
 
   if (pbl_clk_get_rate(&(struct pbl_clk)PBL_CLK(ctrl, CORE_CLK), &rate_mhz) == 0) {
-    pbl_cycles_per_sec_set((uint32_t)(rate_mhz / MHZ_PER_HZ));
+    pbl_cycles_per_sec_set((uint32_t)(rate_mhz / PBL_MILLIHZ_PER_HZ));
   }
 }
 
@@ -336,6 +350,23 @@ static int prv_get_lptim_parent(const struct pbl_clk_controller *ctrl, uint32_t 
       return 0;
     default:
       return -ENOTSUP;
+  }
+}
+
+static int prv_get_sai_parent(const struct pbl_clk_controller *ctrl, uint32_t sel,
+                              struct pbl_clk *parent) {
+  switch (sel) {
+    case RCC_SAISEL_PLL1Q:
+      *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL1_Q);
+      return 0;
+    case RCC_SAISEL_PLL2P:
+      *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL2_P);
+      return 0;
+    case RCC_SAISEL_PLL3P:
+      *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL3_P);
+      return 0;
+    default:
+      return -ENOENT;
   }
 }
 
@@ -424,6 +455,17 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
         default:
           return -ENOTSUP;
       }
+    case STM32H7_CLK_FMC_CK:
+      switch (PBL_FIELD_GET(RCC_D1CCIPR_FMCSEL_MASK, prv_getreg(rcc, STM32H7_RCC_D1CCIPR_OFFSET))) {
+        case RCC_D1CCIPR_FMCSEL_HCLK:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HCLK);
+          return 0;
+        case RCC_D1CCIPR_FMCSEL_PLL1_Q:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL1_Q);
+          return 0;
+        default:
+          return -ENOTSUP;
+      }
     case STM32H7_CLK_RNG_CK:
       switch (
           PBL_FIELD_GET(RCC_D2CCIP2R_RNGSEL_MASK, prv_getreg(rcc, STM32H7_RCC_D2CCIP2R_OFFSET))) {
@@ -451,6 +493,32 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
         default:
           return -ENOENT;
       }
+    case STM32H7_CLK_I2C4_CK:
+      switch (
+          PBL_FIELD_GET(RCC_D3CCIPR_I2C4SEL_MASK, prv_getreg(rcc, STM32H7_RCC_D3CCIPR_OFFSET))) {
+        case RCC_D3CCIPR_I2C4SEL_PCLK:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PCLK4);
+          return 0;
+        case RCC_D3CCIPR_I2C4SEL_PLL3R:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_PLL3_R);
+          return 0;
+        case RCC_D3CCIPR_I2C4SEL_HSI:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_HSI_CK);
+          return 0;
+        default:
+          *parent = (struct pbl_clk)PBL_CLK(ctrl, STM32H7_CLK_CSI_CK);
+          return 0;
+      }
+    case STM32H7_CLK_SAI1_CK:
+      return prv_get_sai_parent(
+          ctrl,
+          PBL_FIELD_GET(RCC_D2CCIP1R_SAI1SEL_MASK, prv_getreg(rcc, STM32H7_RCC_D2CCIP1R_OFFSET)),
+          parent);
+    case STM32H7_CLK_SAI4A_CK:
+      return prv_get_sai_parent(
+          ctrl,
+          PBL_FIELD_GET(RCC_D3CCIPR_SAI4ASEL_MASK, prv_getreg(rcc, STM32H7_RCC_D3CCIPR_OFFSET)),
+          parent);
     case STM32H7_CLK_LPTIM1_CK:
       return prv_get_lptim_parent(
           ctrl, STM32H7_CLK_PCLK1,
@@ -494,17 +562,17 @@ static int prv_get_rate(const struct pbl_clk_controller *ctrl, uint32_t id, uint
 
   switch (id) {
     case STM32H7_CLK_HSI_CK:
-      *rate_mhz = (STM32H7_HSI_HZ * MHZ_PER_HZ) >>
+      *rate_mhz = (STM32H7_HSI_HZ * PBL_MILLIHZ_PER_HZ) >>
                   PBL_FIELD_GET(RCC_CR_HSIDIV_MASK, prv_getreg(rcc, STM32H7_RCC_CR_OFFSET));
       return 0;
     case STM32H7_CLK_CSI_CK:
-      *rate_mhz = STM32H7_CSI_HZ * MHZ_PER_HZ;
+      *rate_mhz = STM32H7_CSI_HZ * PBL_MILLIHZ_PER_HZ;
       return 0;
     case STM32H7_CLK_RC48_CK:
-      *rate_mhz = STM32H7_HSI48_HZ * MHZ_PER_HZ;
+      *rate_mhz = STM32H7_HSI48_HZ * PBL_MILLIHZ_PER_HZ;
       return 0;
     case STM32H7_CLK_LSI_CK:
-      *rate_mhz = STM32H7_LSI_HZ * MHZ_PER_HZ;
+      *rate_mhz = STM32H7_LSI_HZ * PBL_MILLIHZ_PER_HZ;
       return 0;
     case STM32H7_CLK_PLL1_P ... STM32H7_CLK_PLL3_R: {
       uint32_t pll = prv_pll(id);
@@ -770,11 +838,44 @@ static int prv_set_usb_parent(const struct pbl_clk_controller *ctrl, const struc
   return 0;
 }
 
+static int prv_set_sai_parent(const struct pbl_clk_controller *ctrl, uint32_t offset, uint32_t mask,
+                              const struct pbl_clk *parent) {
+  uint32_t sel;
+
+  if (parent->ctrl != ctrl) {
+    return -EINVAL;
+  }
+
+  switch (parent->id) {
+    case STM32H7_CLK_PLL1_Q:
+      sel = RCC_SAISEL_PLL1Q;
+      break;
+    case STM32H7_CLK_PLL2_P:
+      sel = RCC_SAISEL_PLL2P;
+      break;
+    case STM32H7_CLK_PLL3_P:
+      sel = RCC_SAISEL_PLL3P;
+      break;
+    default:
+      return -EINVAL;
+  }
+
+  prv_modify(prv_rcc(ctrl), offset, mask, sel);
+
+  return 0;
+}
+
 static int prv_set_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
                           const struct pbl_clk *parent) {
   switch (id) {
     case STM32H7_CLK_RTC_CK:
       return prv_set_rtc_parent(ctrl, parent);
+    case STM32H7_CLK_SAI1_CK:
+      return prv_set_sai_parent(ctrl, STM32H7_RCC_D2CCIP1R_OFFSET, RCC_D2CCIP1R_SAI1SEL_MASK,
+                                parent);
+    case STM32H7_CLK_SAI4A_CK:
+      return prv_set_sai_parent(ctrl, STM32H7_RCC_D3CCIPR_OFFSET, RCC_D3CCIPR_SAI4ASEL_MASK,
+                                parent);
     case STM32H7_CLK_LPTIM1_CK:
       return prv_set_lptim_parent(ctrl, STM32H7_RCC_D2CCIP2R_OFFSET, RCC_D2CCIP2R_LPTIM1SEL_MASK,
                                   STM32H7_CLK_PCLK1, parent);

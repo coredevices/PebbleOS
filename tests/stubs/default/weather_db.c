@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/weather_db.h>
+
+#include <pebble/services/blob_db/weather_db.h>
 
 PBL_WEAK void weather_db_init(void) {
   return;

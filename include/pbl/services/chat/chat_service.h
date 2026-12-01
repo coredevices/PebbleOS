@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/services/blob_db/chat_db.h>
+#include <pebble/services/blob_db/chat_db.h>
 
 /**
  * @defgroup services_chat Chat service

@@ -4,12 +4,12 @@
 #include "prefs_sync.h"
 
 #include <pbl/logging/logging.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/settings_blob_db.h>
-#include <pbl/services/blob_db/sync.h>
 
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/settings_blob_db.h>
+#include <pebble/services/blob_db/sync.h>
 
 //! Prefs Sync using BlobDB
 //!
@@ -67,7 +67,7 @@ void prefs_sync_init(void) {
 
   // Subscribe to connection events
   s_connection_event_info = (EventServiceInfo){
-    .type = PBL_BT_PEBBLE_CONNECTION_DEBOUNCED_EVENT,
+    .type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
     .handler = prv_connection_handler,
   };
   event_service_client_subscribe(&s_connection_event_info);

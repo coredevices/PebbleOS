@@ -8,15 +8,15 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/settings_blob_db.h>
-#include <pbl/services/blob_db/sync.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/list.h>
 #include <pbl/util/size.h>
 
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/settings_blob_db.h>
+#include <pebble/services/blob_db/sync.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <shell/prefs.h>
 #include <shell/prefs_private.h>
 
@@ -121,6 +121,7 @@ static const char *s_syncable_settings[] = {
   "activityHealthAppOpened",
   "activityWorkoutAppOpened",
   "activityInsightsStyle",
+  "activitySummaryMinute",
   "alarmsAppOpened",
   "hrmPreferences",
   "heartRatePreferences",
@@ -190,7 +191,7 @@ struct prv_syncable_keys {
 //! Returns true if the phone advertises settings_sync_support capability
 bool settings_blob_db_phone_supports_sync(void) {
   struct pbl_pp_capabilities capabilities;
-  bt_settings_get_capabilities(&capabilities);
+  app_session_get_system_capabilities(&capabilities);
   return capabilities.settings_sync_support;
 }
 

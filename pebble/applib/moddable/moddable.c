@@ -5,13 +5,13 @@
 
 #include <pbl/kernel/syscall.h>
 #include <pbl/pp/endpoint.h>
-#include <pbl/services/evented_timer.h>
 
 #include <applib/app.h>
 #include <applib/app_logging.h>
 #include <applib/moddable/moddable.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <logging/logging_private.h>
+#include <pebble/services/evented_timer.h>
 #include <syscall/syscall.h>
 
 #if defined(CONFIG_MODDABLE_XS) && !defined(CONFIG_RECOVERY_FW)
@@ -30,7 +30,7 @@
 
 void xsbug_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg, size_t length);
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_XSBUG, PBL_PP_ACCESS_ANY, xsbug_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_XSBUG, xsbug_protocol_msg_callback);
 
 static ExpandableDialog *prv_create_fatal_dialog(const char *message) {
   ExpandableDialog *dialog = expandable_dialog_create("");

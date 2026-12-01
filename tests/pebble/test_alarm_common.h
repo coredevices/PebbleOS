@@ -12,17 +12,17 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/alarms/alarm_pin.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/timeline/item.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
 #include <clar.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/alarms/alarm_pin.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/timeline/item.h>
+#include <pebble/services/timeline/timeline.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 extern struct pbl_delayed_work s_snooze_timer;

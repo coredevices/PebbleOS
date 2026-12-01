@@ -44,15 +44,6 @@ int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
   return 0;
 }
 
-const char *pbl_pp_gatt_cb_get_serial_number(void) {
-  return SERIAL_NUMBER;
-}
-
-void pbl_pp_gatt_cb_set_responsiveness(uint16_t conn_handle, struct pbl_bt_responsiveness_req *req,
-                                       enum pbl_bt_response_time_state state,
-                                       uint16_t max_period_secs) {
-}
-
 bool pbl_pp_main_is_current(void) {
   return true;
 }
@@ -87,7 +78,7 @@ bool pbl_bt_gattc_service_notify_rx(struct pbl_bt_gattc_service *svc, uint16_t c
   return false;
 }
 
-int pbl_bt_ppog_reversed_notify(uint16_t conn_handle, const uint8_t *buf, uint16_t len) {
+int ppogatt_reversed_service_notify(uint16_t conn_handle, const uint8_t *buf, uint16_t len) {
   return 0;
 }
 
@@ -111,14 +102,12 @@ static void prv_phone_sends_reversed_reset_request(void) {
 }
 
 static void prv_phone_sends_reversed_reset_complete(void) {
-  uint8_t reset_complete[sizeof(PPoGATTPacket) + sizeof(PPoGATTResetCompleteClientIDPayloadV1)] =
-      {};
+  uint8_t reset_complete[sizeof(PPoGATTPacket) + sizeof(PPoGATTResetCompleteClientIDPayload)] = {};
   PPoGATTPacket *packet = (PPoGATTPacket *)reset_complete;
   packet->type = PPoGATTPacketTypeResetComplete;
-  *(PPoGATTResetCompleteClientIDPayloadV1 *)packet->payload =
-      (PPoGATTResetCompleteClientIDPayloadV1){
-        .ppogatt_max_rx_window = 25,
-        .ppogatt_max_tx_window = 25
+  *(PPoGATTResetCompleteClientIDPayload *)packet->payload = (PPoGATTResetCompleteClientIDPayload){
+    .ppogatt_max_rx_window = 25,
+    .ppogatt_max_tx_window = 25
   };
   ppogatt_reversed_handle_data(CONN_HANDLE, reset_complete, sizeof(reset_complete));
 }
@@ -131,6 +120,7 @@ void test_ppogatt_reversed__initialize(void) {
   fake_gatt_client_op_init();
   fake_gatt_client_subscriptions_init();
   fake_comm_session_init();
+  pbl_pp_gatt_configure(&(const struct pbl_pp_gatt_config){.serial_number = SERIAL_NUMBER});
   pbl_pp_gatt_create();
   pbl_pp_gatt_discover(CONN_HANDLE);
 }

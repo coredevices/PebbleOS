@@ -2,8 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/mic_manager.h>
 #include <pbl/util/math.h>
 
 #include <applib/fonts/fonts.h>
@@ -17,6 +15,8 @@
 #include <applib/ui/window_stack.h>
 #include <applib/unobstructed_area_service.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/mic_manager.h>
 #include <popups/mic_banner.h>
 #include <popups/system_obstruction.h>
 #include <process_management/app_manager.h>

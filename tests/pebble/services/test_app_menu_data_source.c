@@ -3,14 +3,14 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/work.h>
-#include <pbl/services/app_cache.h>
-#include <pbl/services/blob_db/app_db.h>
 #include <pbl/util/build_id.h>
 #include <pbl/util/size.h>
 
 #include <applib/ui/menu_layer.h>
 #include <clar.h>
 #include <fixtures/load_test_resources.h>
+#include <pebble/services/app_cache.h>
+#include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_menu_data_source.h>
 #include <resource/resource.h>
@@ -30,10 +30,9 @@
 
 // Fake Includes
 ////////////////////////////////////
-#include <pbl/services/time.h>
-
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
+#include <pebble/services/time.h>
 
 // Test reset function for app_order_storage cached state
 extern void app_order_storage_reset_for_tests(void);

@@ -9,12 +9,12 @@
 
 #include <pbl/crc/crc.h>
 #include <pbl/fs/fs.h>
-#include <pbl/services/process_management/app_file.h>
-#include <pbl/services/process_management/app_storage.h>
 #include <pbl/util/math.h>
 
 #include <clar.h>
 #include <kernel/util/segment.h>
+#include <pebble/services/process_management/app_file.h>
+#include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_info.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_loader.h>

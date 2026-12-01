@@ -4,13 +4,13 @@
 #include "test_timeline_app_includes.h"
 
 #include <pbl/kernel/assert.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
 #include <apps/system/timeline/timeline.h>
 #include <fake_settings.h>
 #include <fixtures/screen_grid.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 

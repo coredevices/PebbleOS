@@ -3,8 +3,9 @@
 
 #include <stddef.h>
 
-#include <pbl/services/timeline/calendar_layout_resources.h>
 #include <pbl/util/size.h>
+
+#include <pebble/services/timeline/calendar_layout_resources.h>
 
 static_assert(offsetof(CalendarIconImage, size) == offsetof(GDrawCommandImage, size), "");
 static_assert(sizeof(CalendarIconImage) == offsetof(GDrawCommandImage, command_list.commands), "");

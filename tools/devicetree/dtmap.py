@@ -57,11 +57,20 @@ SPEC_KEYS = {
     "children",
     "header",
     "drives",
+    "masters",
 }
 CHILDREN_KEYS = {"node", "names", "property"}
-# A GPIO list entry with a 0 phandle
-UNCONNECTED_GPIO = "PBL_GPIO(nullptr, 0, 0)"
-CLASS_KEYS = {"class", "type", "include", "provides", "device", "roles"}
+CLASS_KEYS = {
+    "class",
+    "type",
+    "include",
+    "provides",
+    "absent",
+    "device",
+    "roles",
+    "entries",
+}
+ENTRY_KEYS = {"property", "define", "args", "config"}
 ROLE_KEYS = {"symbol", "include"}
 PINCTRL_KEYS = {"define", "pin", "pinmux", "flags", "values"}
 IDS_KEYS = {"cell", "header", "prefix", "values"}
@@ -88,6 +97,7 @@ ARG_KINDS = {
     "size",
     "list",
     "mbox",
+    "hwlock",
     "power-domain",
     "pwm",
     "supply",
@@ -106,6 +116,7 @@ ARG_OPTIONS = {
     "field",
     "of",
     "entry",
+    "from",
     "child",
     "index",
     "item",
@@ -115,7 +126,37 @@ ARG_OPTIONS = {
     "all",
     "values",
     "cells",
+    "variadic",
 }
+# What other kinds of argument refer to, when not themselves
+PROVIDED_KINDS = {"supply": "regulator", "memory": "ram"}
+
+
+def absent_values(classes):
+    """What each kind of argument stands for without a provider, from the classes."""
+    values = {}
+    for cls in classes.values():
+        for kind, value in cls.get("absent", {}).items():
+            if values.setdefault(kind, value) != value:
+                raise DtError(
+                    f"class '{cls['class']}': another class has absent '{kind}'"
+                )
+    return values
+
+
+def provided_kind(arg):
+    """The kind of what an argument refers to, as a class provides it."""
+    kind = next(iter(arg.keys() & ARG_KINDS))
+    if kind in ("self", "parent", "phandle"):
+        return arg.get("as", arg[kind])
+    return arg.get("as", PROVIDED_KINDS.get(kind, kind))
+
+
+def absent_value(absent, arg):
+    """What an absent optional argument stands for, None to leave it out."""
+    if arg.get("all") or arg.get("variadic") or "list" in arg:
+        return None
+    return absent.get(provided_kind(arg))
 
 
 def c_ident(name):
@@ -148,6 +189,21 @@ def check_keys(error, data, known, what, required=()):
         raise error(f"{what}: missing {sorted(set(required) - data.keys())}")
 
 
+def check_args(error, args):
+    for arg in args:
+        check_keys(error, arg, ARG_KINDS | ARG_OPTIONS, "argument")
+        if len(arg.keys() & ARG_KINDS) != 1:
+            raise error(f"argument {arg}: needs one of {sorted(ARG_KINDS)}")
+        if "default" in arg and arg["default"] is None:
+            raise error(f"argument {arg}: 'default' has no value")
+        if "compatible" in arg and not isinstance(arg.get("values"), dict):
+            raise error(f"argument {arg}: 'compatible' needs 'values'")
+        item = arg.get("item")
+        if isinstance(item, dict):
+            check_keys(error, item, {"define", "args"}, "item", ("define", "args"))
+            check_args(error, item["args"])
+
+
 def header_defines(header, prefix):
     """The numeric defines of a header with a prefix, as {suffix: value}."""
     number = r"\(?\s*(0[xX][0-9a-fA-F]+|\d+)[uUlL]*\s*\)?"
@@ -174,6 +230,8 @@ class Spec:
         self.pinctrl = data.get("pinctrl")
         # The compatibles of the child a node must have for the driver to bind to it
         self.drives = as_list(data.get("drives", []))
+        # The compatibles of the controller behind a router, in dma-masters, it must have
+        self.masters = as_list(data.get("masters", []))
         self.children = data.get("children")
         if self.children is not None:
             check_keys(self._error, self.children, CHILDREN_KEYS, "children")
@@ -186,6 +244,7 @@ class Spec:
             if name not in classes:
                 raise self._error(f"unknown class '{name}'")
         self.class_info = {name: classes[name] for name in self.classes}
+        self.absent = absent_values(classes)
         symbol = data.get("symbol", {})
         if not isinstance(symbol, dict):
             if len(self.classes) != 1:
@@ -222,7 +281,7 @@ class Spec:
         self._check_args(self.args)
         # Arguments a node may lack end a variadic macro, so only they may follow one
         trailing = [
-            bool(arg.get("optional"))
+            (bool(arg.get("optional")) and absent_value(self.absent, arg) is None)
             or "list" in arg
             or ("prop" in arg and "item" in arg)
             for arg in self.args
@@ -245,20 +304,7 @@ class Spec:
         }
 
     def _check_args(self, args):
-        for arg in args:
-            check_keys(self._error, arg, ARG_KINDS | ARG_OPTIONS, "argument")
-            if len(arg.keys() & ARG_KINDS) != 1:
-                raise self._error(f"argument {arg}: needs one of {sorted(ARG_KINDS)}")
-            if "default" in arg and arg["default"] is None:
-                raise self._error(f"argument {arg}: 'default' has no value")
-            if "compatible" in arg and not isinstance(arg.get("values"), dict):
-                raise self._error(f"argument {arg}: 'compatible' needs 'values'")
-            item = arg.get("item")
-            if isinstance(item, dict):
-                check_keys(
-                    self._error, item, {"define", "args"}, "item", ("define", "args")
-                )
-                self._check_args(item["args"])
+        check_args(self._error, args)
 
     def _load_ids(self, kind, ids, include_dir):
         """The cell and, for each abstract ID of the binding, the number the driver uses."""
@@ -314,11 +360,25 @@ def load_class(path, data):
         raise error(
             "roles: not a mapping of each role to the Kconfig symbol needing it"
         )
+    absent = data.get("absent", {})
+    if not isinstance(absent, dict) or not all(
+        isinstance(value, str) for value in absent.values()
+    ):
+        raise error("absent: not a mapping of each kind to its C value")
+    unknown = sorted(absent.keys() - data.get("provides", {}).keys() - {data["class"]})
+    if unknown:
+        raise error(f"absent: {unknown} neither provided nor the class")
     for role, config in roles.items():
         if not re.fullmatch(r"[a-z][a-z0-9_]*", str(role)):
             raise error(f"role '{role}': not a lowercase C identifier")
         if config is not None and not isinstance(config, str):
             raise error(f"role '{role}': {config!r} is not a Kconfig symbol")
+    entries = data.get("entries", [])
+    if not isinstance(entries, list):
+        raise error("entries: not a list")
+    for entry in entries:
+        check_keys(error, entry, ENTRY_KEYS, "entry", ENTRY_KEYS - {"config"})
+        check_args(error, entry["args"])
     return data
 
 
@@ -356,7 +416,8 @@ def load_specs(srcdir, appdir=None):
             specs.setdefault(compatible, []).append(spec)
     files = {}
     for compatible, found in specs.items():
-        names = [name for spec in found for name in spec.classes]
+        # Drivers of the same class bind to different nodes, told apart by their masters
+        names = [name for spec in found if not spec.masters for name in spec.classes]
         if len(names) != len(set(names)):
             raise DtError(f"several specs of '{compatible}' implement the same class")
         if len(found) > 1:
@@ -366,6 +427,8 @@ def load_specs(srcdir, appdir=None):
                     raise DtError(f"{spec.path}: sharing '{compatible}' needs a class")
                 first = c_ident(spec.compatibles[0])
                 spec.file = f"{first}_{c_ident(spec.classes[0])}"
+                if spec.masters:
+                    spec.file += f"_{c_ident(spec.masters[0])}"
     for spec in {id(s): s for found in specs.values() for s in found}.values():
         other = files.setdefault(spec.file, spec)
         if other is not spec:
@@ -557,6 +620,12 @@ class Generator:
         self.tree = tree
         self.specs = as_spec_lists(specs)
         self.config = config
+        self.absent = {
+            kind: value
+            for found in self.specs.values()
+            for spec in found
+            for kind, value in spec.absent.items()
+        }
         self.outputs = {name: Output() for name in instance_files(specs)}
         self.out = None
         self.declarations = []
@@ -620,12 +689,21 @@ class Generator:
             if spec.config in self.config and self._drives(dev, spec)
         ]
 
-    @staticmethod
-    def _drives(dev, spec):
-        return not spec.drives or any(
+    def _drives(self, dev, spec):
+        if spec.drives and not any(
             enabled(child) and set(child.compatibles) & set(spec.drives)
             for child in dev.node.children
-        )
+        ):
+            return False
+        if spec.masters:
+            node = dev.node
+            phandles = node.u32s("dma-masters") if node.has("dma-masters") else []
+            return any(
+                set(self.tree.phandle(value, f"{node.path}: 'dma-masters'").compatibles)
+                & set(spec.masters)
+                for value in phandles
+            )
+        return True
 
     def run(self):
         if self.tree is None:
@@ -740,8 +818,10 @@ class Generator:
             self._define(symbol, dev.node)
         self.instance, self.deps, self.parents = dev.node, [], []
         args = [first, *self._args(dev, spec.args)]
+        entries = self._entries(dev, spec)
         self.instance = None
         self.out.body.append(f"{spec.define}({', '.join(args)});")
+        self.out.body += entries
         for name, symbol in self._class_symbols(dev, spec).items():
             own = device_pointer(spec.class_info[name], symbol)
             if own is None:
@@ -752,6 +832,29 @@ class Generator:
                 self.out.body.append(f"PBL_DEVICE_DEPENDS({deps});")
         if dev.label or spec.singleton:
             self._declare_device(dev, spec)
+
+    def _entries(self, dev, spec):
+        """What the classes of an instance take from the children of its node: a macro per
+        enabled child that has a property, as the hogs of a GPIO controller, with the symbol of
+        the class object, the index of the child and arguments read from it. None without the
+        Kconfig symbol of the entry, if it has one."""
+        lines = []
+        for name, symbol in self._class_symbols(dev, spec).items():
+            for entry in spec.class_info[name].get("entries", []):
+                children = [
+                    child
+                    for child in dev.node.children
+                    if enabled(child) and child.has(entry["property"])
+                ]
+                # Read as data, so not nodes without a driver
+                self.consumed.update(child.path for child in children)
+                if "config" in entry and entry["config"] not in self.config:
+                    continue
+                for index, child in enumerate(children):
+                    values = self._args(Device(child, [], owner=dev), entry["args"])
+                    args = ", ".join([symbol, str(index), *values])
+                    lines.append(f"{entry['define']}({args});")
+        return lines
 
     def _args(self, dev, args):
         """The arguments a node has. An empty list or an absent optional argument ends them, as
@@ -919,9 +1022,10 @@ class Generator:
         return f"{self._translate(dev, self._reg_entry(dev, key)[0]):#x}"
 
     def _memory(self, dev, region):
-        """The RAM a memory region is in: the node, or a child of the node, one of whose reg
-        entries holds the region, as the PSRAM in the window of its controller. None when the
-        region is in memory that is no device, as the RAM of the SoC."""
+        """The RAM a memory region is in: the node, a child of the node, or the controller of the
+        node, one of whose reg entries holds the region, as the PSRAM in the window of its
+        controller, or the SDRAM at its address under its controller. None when the region is in
+        memory that is no device, as the RAM of the SoC."""
         src = Device(region, [])
         base, size = self._reg_entry(src, 0)
         base = self._translate(src, base)
@@ -940,7 +1044,8 @@ class Generator:
                     continue
                 if not (start <= base and base + size <= start + length):
                     continue
-                for ram in (node, *node.children):
+                parent = (node.parent,) if node.parent is not None else ()
+                for ram in (node, *node.children, *parent):
                     if enabled(ram) and any(
                         "ram" in spec.classes for spec in self._device(ram).specs
                     ):
@@ -1012,9 +1117,10 @@ class Generator:
         return ", ".join(items)
 
     def _dma(self, dev, src, name):
+        """A channel by name, absent when the node does not list it, as an optional one."""
         names = src.node.strings("dma-names")
         if name not in names:
-            raise src.error(f"no '{name}' in 'dma-names'")
+            return None
         entries = self._phandles(src, "dmas", "#dma-cells")
         if names.index(name) >= len(entries):
             raise src.error(f"no dma '{name}'")
@@ -1120,6 +1226,22 @@ class Generator:
             )
         return target
 
+    def _referrer(self, dev, prop):
+        """The enabled node whose phandle property points at this one, as the simple-framebuffer
+        naming a display controller as its display."""
+        phandle = dev.node.u32("phandle") if dev.node.has("phandle") else None
+        found = [
+            n
+            for n in self.tree.nodes()
+            if phandle is not None
+            and n.has(prop)
+            and enabled(n)
+            and n.u32s(prop)[0] == phandle
+        ]
+        if len(found) > 1:
+            raise dev.error(f"several nodes refer to it with '{prop}'")
+        return found[0] if found else None
+
     def _consumers(self, dev, prop, cell):
         """One more than the highest specifier cell that enabled nodes give this one in prop."""
         cells_prop = CONSUMER_CELLS[prop]
@@ -1141,6 +1263,11 @@ class Generator:
             # from the device it is part of, as the regulator of a PMIC
             dev = Device(dev.owner.node if dev.owner else dev.node.parent, [])
         node = dev.node
+        if "from" in arg:
+            # The node pointing at this one, as the simple-framebuffer of a display controller
+            node = self._referrer(dev, arg["from"])
+            if node is None:
+                return None
         if "remote" in arg:
             node = self._remote(dev, arg["remote"])
             if node is None:
@@ -1156,7 +1283,7 @@ class Generator:
                         for c in node.children
                         if enabled(c)
                         and (
-                            c.name == step
+                            step in (c.name, c.basename)
                             if isinstance(step, str)
                             else c.unit_address == f"{step:x}"
                         )
@@ -1165,16 +1292,25 @@ class Generator:
                 )
                 if node is None:
                     return None
+        of_cells = []
         if "of" in arg:
             if not node.has(arg["of"]):
                 return None
             # The first phandle, as all cells of nvmem-cells are in the same device, unless
             # another entry of a list of phandles is asked for, as a DMA controller of a router
             entry = arg.get("entry", 0)
-            phandles = node.u32s(arg["of"])
-            if entry >= len(phandles):
-                raise dev.error(f"'{arg['of']}' has no entry {entry}")
-            node = self.tree.phandle(phandles[entry], f"{dev.node.path}: '{arg['of']}'")
+            values = node.u32s(arg["of"])
+            pos = 0
+            for _ in range(entry + 1):
+                if pos >= len(values):
+                    raise dev.error(f"'{arg['of']}' has no entry {entry}")
+                node = self.tree.phandle(values[pos], f"{dev.node.path}: '{arg['of']}'")
+                # Its specifier, for a target that takes one, as the DAI of a codec in sound-dai
+                count = node.cells_of(f"#{arg['of']}-cells", 0)
+                of_cells = values[pos + 1 : pos + 1 + count]
+                if len(of_cells) != count:
+                    raise dev.error(f"'{arg['of']}': {node.path} takes {count} cells")
+                pos += 1 + count
         if kind == "name":
             return f'"{dev.name}"'
         # The node read, as the memory a device is given with memory-region
@@ -1201,7 +1337,7 @@ class Generator:
             # A node inside a device, as an nvmem cell of a flash, refers to that device
             while node.parent is not None and not self._device(node).specs:
                 node = node.parent
-            return self._provided(dev, node, key, [])
+            return self._provided(dev, node, key, of_cells)
         if kind == "id":
             if dev.child_id is None:
                 raise dev.error("'id' is for children")
@@ -1300,6 +1436,15 @@ class Generator:
                 raise src.error(f"no mbox {index}")
             target, cells = entries[index]
             return self._provided(src, target, "mbox", cells)
+        if kind == "hwlock":
+            if not node.has("hwlocks"):
+                return None
+            index = self._index(src, key, "hwlock-names")
+            entries = self._phandles(src, "hwlocks", "#hwlock-cells")
+            if index >= len(entries):
+                raise src.error(f"no hwlock {index}")
+            target, cells = entries[index]
+            return self._provided(src, target, "hwlock", cells)
         if kind == "pwm":
             if not node.has("pwms"):
                 return None
@@ -1361,7 +1506,7 @@ class Generator:
             entries = self._phandles(src, prop, "#gpio-cells", empty=True)
             if arg.get("all"):
                 return ", ".join(
-                    UNCONNECTED_GPIO
+                    self._unconnected(src, prop)
                     if entry is None
                     else self._provided(src, entry[0], "gpio", entry[1])
                     for entry in entries
@@ -1370,12 +1515,24 @@ class Generator:
             if index >= len(entries):
                 raise src.error(f"no entry {index} in '{prop}'")
             if entries[index] is None:
-                return UNCONNECTED_GPIO
+                return self._unconnected(src, prop)
             target, cells = entries[index]
             return self._provided(src, target, "gpio", cells)
         if kind == "pinctrl":
-            return self._pinctrl(src, key) if node.has("pinctrl-names") else None
+            if not node.has("pinctrl-names"):
+                return None
+            # A state a node lacks, as a sleep state, takes the default
+            if key not in node.strings("pinctrl-names") and self._may_lack(arg):
+                return None
+            return self._pinctrl(src, key)
         raise AssertionError(kind)
+
+    def _unconnected(self, src, prop):
+        if "gpio" not in self.absent:
+            raise src.error(
+                f"a 0 phandle in '{prop}', but no class has an absent 'gpio'"
+            )
+        return self.absent["gpio"]
 
     @staticmethod
     def _may_lack(arg):
@@ -1384,7 +1541,9 @@ class Generator:
     def _arg(self, dev, arg):
         value = self._value(dev, arg)
         if value is None and arg.get("optional"):
-            return None
+            value = absent_value(self.absent, arg)
+            if value is None:
+                return None
         if value is None:
             if "default" not in arg:
                 raise dev.error(f"missing what {arg} needs")
@@ -1964,7 +2123,10 @@ def kconfig_compatibles(specs):
     models = {
         model for group in specs.values() for spec in group for model in spec.models
     }
-    return sorted({*specs, *models, PARTITIONS})
+    masters = {
+        master for group in specs.values() for spec in group for master in spec.masters
+    }
+    return sorted({*specs, *models, *masters, PARTITIONS})
 
 
 def kconfig_text(tree, compatibles):

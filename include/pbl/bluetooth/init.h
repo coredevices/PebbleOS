@@ -3,10 +3,7 @@
 
 #pragma once
 
-#include <pbl/bluetooth/dis.h>
-#include <pbl/bluetooth/sm_types.h>
-#include <pbl/kernel/compiler.h>
-#include <pbl/kernel/malloc.h>
+#include <stdint.h>
 
 /**
  * @defgroup bluetooth Bluetooth
@@ -18,8 +15,8 @@
  * response times. Everything else is done with NimBLE directly: connections are named by their
  * handles, and their events are followed with ble_gap_event_listener_register().
  *
- * A few events are reported through callbacks the application implements, declared @c extern
- * and named @c pbl_bt_cb_*. Unless stated otherwise they run on the NimBLE host task.
+ * A few events are reported to listeners the application defines, e.g. with
+ * PBL_BT_BOND_LISTENER_DEFINE().
  *
  * The NimBLE host reaches its controller through the HCI transport selected with the
  * @c NIMBLE_HCI_* Kconfig choice: the in-image NimBLE link layer (@c NIMBLE_HCI_NRF52), the SiFli
@@ -32,10 +29,7 @@
  * @code{.c}
  * pbl_bt_init(); // once, at boot
  *
- * struct pbl_bt_config *config = pbl_zalloc_check(sizeof(*config));
- * dis_get_info(&config->dis_info);
- * bool running = pbl_bt_start(config);
- * pbl_free(config);
+ * int rc = pbl_bt_start(&irk);
  *
  * // ...
  *
@@ -43,19 +37,6 @@
  * @endcode
  * @{
  */
-
-/** @brief Stack configuration passed to pbl_bt_start(). */
-struct PBL_PACKED pbl_bt_config {
-  /**
-   * @brief Root keys, indexed by enum pbl_bt_sm_root_key_type.
-   *
-   * The identity root key is the local Identity Resolving Key. The encryption root key is not
-   * used: the keys of a bond are generated and stored by the host.
-   */
-  struct pbl_bt_sm_key root_keys[PBL_BT_SM_ROOT_KEY_TYPE_NUM];
-  /** Values served by the Device Information Service. */
-  struct pbl_bt_dis_info dis_info;
-};
 
 /**
  * @brief One-time initialization of the Bluetooth stack.
@@ -69,27 +50,24 @@ void pbl_bt_init(void);
 /**
  * @brief Start the Bluetooth stack.
  *
- * Registers the GATT services, starts the host and waits for it to synchronize with the
- * controller, then sets up the identity address. Does nothing if the stack is already running.
+ * Adds the GATT services (see PBL_BT_GATTS_SERVICE_DEFINE()), starts the host and waits for it to
+ * synchronize with the controller and set the identity address up. Does nothing if the stack is
+ * already running.
  *
- * @param config Stack configuration. Only read during the call.
- * @return true if the stack is running, false if it failed to start.
+ * @param irk The local Identity Resolving Key, 16 bytes. Only read during the call.
+ * @retval 0 The stack is running.
+ * @retval -EBUSY It is starting or stopping.
+ * @retval -EIO The GATT services could not be registered.
+ * @retval -EADDRNOTAVAIL There is no identity address.
  */
-bool pbl_bt_start(struct pbl_bt_config *config);
+int pbl_bt_start(const uint8_t irk[16]);
 
 /**
  * @brief Stop the Bluetooth stack.
  *
- * Blocks until the host has stopped, then resets the GATT server. Bonds are kept.
+ * Blocks until the host has stopped, then resets the GATT server. Bonds are kept. Does nothing if
+ * the stack is not running.
  */
 void pbl_bt_stop(void);
-
-/**
- * @brief Called each time the host (re-)synchronizes with the controller.
- *
- * Implemented by the firmware. The controller state is lost on a host reset, so this is where
- * advertising data and parameters must be pushed again. Invoked on the NimBLE host task.
- */
-extern void pbl_bt_cb_host_synced(void);
 
 /** @} */

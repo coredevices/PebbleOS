@@ -8,6 +8,9 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
+#include <pbl/drivers/charger.h>
+#include <pbl/kernel/cache.h>
+#include <pbl/util/math.h>
 
 /**
  * @defgroup drivers_udc USB device controller
@@ -21,11 +24,22 @@
  * Transfers are queued one at a time per endpoint with pbl_udc_ep_queue(). An IN transfer sends
  * its bytes, a zero-length packet when it has none; an OUT transfer ends with a short packet or
  * once its buffer is full. The driver reports the end of each with pbl_udc_xfer_done(), and bus
- * events, setup packets among them, with pbl_udc_event(), both from its interrupt: the stack's
- * callbacks run there.
+ * events, setup packets among them, with pbl_udc_event(), both from its interrupt, or from the
+ * caller's context when an endpoint call ends a transfer itself. The stack's callbacks run there:
+ * they hand the end of a data transfer to its function at once, and pass bus events and endpoint 0
+ * on to the stack's thread.
+ *
+ * Controllers may move transfers by DMA. Buffers are then in memory the controller reaches and
+ * aligned to @ref PBL_UDC_BUF_ALIGN; OUT ones, but for endpoint 0, take whole packets and share no
+ * data cache line with other data.
  *
  * The driver takes the address as soon as the stack sets it, before the status stage of the
  * SET_ADDRESS request, as controllers that apply it in hardware need.
+ *
+ * A board that senses USB power gives the controller the charger on the connector's VBUS, and a
+ * controller that senses it itself reports it with pbl_udc_vbus_changed(). The class then reports
+ * power coming and going as @ref PBL_UDC_EVENT_VBUS_READY and @ref PBL_UDC_EVENT_VBUS_REMOVED,
+ * from thread context, for the stack to connect only while it is there.
  * @{
  */
 
@@ -37,6 +51,9 @@
  * or OUT, not both.
  */
 #define PBL_UDC_CAP_EP_ONE_DIR 0x01U
+
+/** Alignment of transfer buffers: a data cache line, a word at least. */
+#define PBL_UDC_BUF_ALIGN PBL_MAX(PBL_DCACHE_LINE_SIZE, 4U)
 
 /** @brief Endpoint transfer types, as the endpoint descriptor gives them. */
 enum pbl_udc_ep_type {
@@ -70,6 +87,10 @@ enum pbl_udc_event {
   PBL_UDC_EVENT_RESUME,
   /** A setup packet arrived on endpoint 0. */
   PBL_UDC_EVENT_SETUP,
+  /** USB power appeared: a host may be there. */
+  PBL_UDC_EVENT_VBUS_READY,
+  /** USB power went away: the host is gone. */
+  PBL_UDC_EVENT_VBUS_REMOVED,
 };
 
 struct pbl_udc;
@@ -86,6 +107,9 @@ struct pbl_udc_callbacks {
 struct pbl_udc_state {
   const struct pbl_udc_callbacks *cb;
   void *arg;
+  bool vbus;
+  const struct pbl_udc *udc;
+  struct pbl_charger_listener vbus_listener;
 };
 /** @endcond */
 
@@ -109,6 +133,12 @@ struct pbl_udc_ops {
   int (*ep_set_halt)(const struct pbl_udc *udc, uint8_t ep, bool halt);
   /** Start a transfer. Returns 0, @c -EBUSY if one is under way, or another negative errno. */
   int (*ep_queue)(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t len);
+  /**
+   * Optional. Signal resume to the host that suspended the bus, a remote wakeup, from thread
+   * context. Returns 0, @c -EALREADY if the bus is not suspended, @c -ENOTCONN if the device is
+   * or gets disconnected, or another negative errno.
+   */
+  int (*wakeup)(const struct pbl_udc *udc);
 };
 
 /** @brief USB device controller. */
@@ -125,6 +155,8 @@ struct pbl_udc {
   enum pbl_udc_speed max_speed;
   /** Capabilities, as @ref PBL_UDC_CAP_EP_ONE_DIR. */
   uint8_t caps;
+  /** Charger on the connector's VBUS, or NULL when the board does not sense USB power. */
+  const struct pbl_charger *vbus_charger;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -155,15 +187,17 @@ extern const struct pbl_udc *const UDC;
  * @param _num_eps Number of endpoints in each direction.
  * @param _max_speed Fastest speed, one of @ref pbl_udc_speed.
  * @param _caps Capabilities, as @ref PBL_UDC_CAP_EP_ONE_DIR, or 0.
+ * @param _vbus_charger Charger on the connector's VBUS, or NULL.
  */
-#define PBL_UDC_INIT(sym, _name, _parent, _ops, _num_eps, _max_speed, _caps)             \
-  {                                                                                      \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_udc_dev_init, _parent, &pbl_udc_class), \
-    .ops = (_ops),                                                                       \
-    .state = &sym##_udc_state,                                                           \
-    .num_eps = (_num_eps),                                                               \
-    .max_speed = (_max_speed),                                                           \
-    .caps = (_caps),                                                                     \
+#define PBL_UDC_INIT(sym, _name, _parent, _ops, _num_eps, _max_speed, _caps, _vbus_charger) \
+  {                                                                                         \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_udc_dev_init, _parent, &pbl_udc_class),    \
+    .ops = (_ops),                                                                          \
+    .state = &sym##_udc_state,                                                              \
+    .num_eps = (_num_eps),                                                                  \
+    .max_speed = (_max_speed),                                                              \
+    .caps = (_caps),                                                                        \
+    .vbus_charger = (_vbus_charger),                                                        \
   }
 
 /**
@@ -190,6 +224,25 @@ int pbl_udc_enable(const struct pbl_udc *udc);
  * @return 0 or a negative errno.
  */
 int pbl_udc_disable(const struct pbl_udc *udc);
+
+/**
+ * @brief Check whether USB power is present.
+ *
+ * @param udc Controller.
+ * @return true while it is, and always on a board that does not sense it.
+ */
+bool pbl_udc_vbus_present(const struct pbl_udc *udc);
+
+/**
+ * @brief Signal resume to the host that suspended the bus, a remote wakeup, from thread context.
+ *
+ * The host must have allowed it; the stack checks that.
+ *
+ * @param udc Controller.
+ * @return 0, @c -ENOTSUP if the controller cannot, @c -EALREADY if the bus is not suspended, or
+ *         another negative errno.
+ */
+int pbl_udc_wakeup(const struct pbl_udc *udc);
 
 /**
  * @brief The speed the bus runs at, once enumerated.
@@ -244,9 +297,11 @@ int pbl_udc_ep_set_halt(const struct pbl_udc *udc, uint8_t ep, bool halt);
  *
  * @param udc Controller.
  * @param ep Endpoint address.
- * @param buf Data to send, or room for what arrives, until the transfer ends.
+ * @param buf Data to send, or room for what arrives, until the transfer ends, aligned to
+ *            @ref PBL_UDC_BUF_ALIGN.
  * @param len Its length, in bytes.
- * @return 0, @c -EBUSY if a transfer is under way on the endpoint, or another negative errno.
+ * @return 0, @c -EBUSY if a transfer is under way on the endpoint, @c -EINVAL if the buffer does
+ *         not suit the controller's DMA, or another negative errno.
  */
 int pbl_udc_ep_queue(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t len);
 
@@ -258,6 +313,16 @@ int pbl_udc_ep_queue(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t le
  * @param setup For @ref PBL_UDC_EVENT_SETUP, the 8 bytes of the setup packet.
  */
 void pbl_udc_event(const struct pbl_udc *udc, enum pbl_udc_event evt, const uint8_t *setup);
+
+/**
+ * @brief Report USB power coming or going, from thread context, for a controller that senses it.
+ *
+ * The controller reports power absent from its init when it is.
+ *
+ * @param udc Controller.
+ * @param present Whether USB power is present.
+ */
+void pbl_udc_vbus_changed(const struct pbl_udc *udc, bool present);
 
 /**
  * @brief Report the end of a transfer, from the controller's interrupt.

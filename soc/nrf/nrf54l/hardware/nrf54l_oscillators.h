@@ -1,0 +1,23 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <pbl/util/bits.h>
+
+/* Register offsets */
+
+#define NRF54L_REGULATORS_SYSTEMOFF_OFFSET            0x0500
+#define NRF54L_REGULATORS_VREGMAIN_DCDCEN_OFFSET      0x0600
+#define NRF54L_REGULATORS_VREGMAIN_INDUCTORDET_OFFSET 0x0604
+#define NRF54L_OSCILLATORS_XOSC32M_INTCAP_OFFSET      0x071c
+#define NRF54L_OSCILLATORS_PLL_FREQ_OFFSET            0x0800
+#define NRF54L_OSCILLATORS_XOSC32KI_INTCAP_OFFSET     0x0904
+
+/* Register bit definitions */
+
+#define REGULATORS_SYSTEMOFF_SYSTEMOFF           PBL_BIT(0)
+#define REGULATORS_VREGMAIN_DCDCEN_EN            PBL_BIT(0)
+#define REGULATORS_VREGMAIN_INDUCTORDET_DETECTED PBL_BIT(0)
+
+#define OSCILLATORS_PLL_FREQ_CK128M 1U

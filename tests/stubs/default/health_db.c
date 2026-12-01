@@ -2,8 +2,9 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/health_db.h>
 #include <pbl/util/time.h>
+
+#include <pebble/services/blob_db/health_db.h>
 
 PBL_WEAK bool health_db_get_typical_value(ActivityMetric metric, enum pbl_weekday day,
                                           int32_t *value_out) {

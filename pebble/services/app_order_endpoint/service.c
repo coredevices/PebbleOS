@@ -5,8 +5,9 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/process_management/app_order_storage.h>
 #include <pbl/util/uuid.h>
+
+#include <pebble/services/process_management/app_order_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_app_order_endpoint, CONFIG_SERVICE_APP_ORDER_ENDPOINT_LOG_LEVEL);
 
@@ -86,5 +87,4 @@ void app_order_protocol_msg_callback(struct pbl_pp_session *session, const uint8
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_APP_ORDER, PBL_PP_ACCESS_PRIVATE,
-                       app_order_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_APP_ORDER, app_order_protocol_msg_callback);

@@ -12,11 +12,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/pp/protocol.h>
-#include <pbl/services/blob_db/watch_app_prefs_db.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/timeline.h>
 #include <pbl/util/units.h>
 
 #include <applib/app.h>
@@ -27,6 +22,11 @@
 #include <applib/voice/transcription_dialog.h>
 #include <applib/voice/voice_window.h>
 #include <kernel/events.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/watch_app_prefs_db.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/timeline.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
@@ -286,7 +286,7 @@ static void prv_main(void) {
 
 const PebbleProcessMd *reminder_app_get_info(void) {
   struct pbl_pp_capabilities capabilities;
-  bt_settings_get_capabilities(&capabilities);
+  app_session_get_system_capabilities(&capabilities);
   SerializedReminderAppPrefs *prefs = watch_app_prefs_get_reminder();
 
   const bool is_visible_in_launcher =

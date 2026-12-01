@@ -2,27 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import logging
+import shutil
 import signal
 import subprocess
 import time
+
+from tools import cross_compile
 
 logger = logging.getLogger(__name__)
 
 
 def find_gdb_path():
-    """Find the first arm gdb on our path"""
-    prioritized_names = ["pebble-gdb", "arm-none-eabi-gdb-py", "arm-none-eabi-gdb"]
-    for name in prioritized_names:
-        try:
-            which_all_cmd = f"which {name}"
-            out = subprocess.check_output(which_all_cmd, shell=True, encoding="utf-8")
-        except subprocess.CalledProcessError as e:
-            if e.returncode == 1:
-                continue  # `which` returns with 1 when nothing is found
-            raise
-        path = out.splitlines()[0]
-        logger.info(f"Found {name} at {path}")
-        return path
+    """Find the cross toolchain's gdb, the one with Python first"""
+    for path in (
+        shutil.which("pebble-gdb"),
+        cross_compile.which("gdb-py"),
+        cross_compile.which("gdb"),
+    ):
+        if path:
+            logger.info(f"Found gdb at {path}")
+            return path
     return None
 
 

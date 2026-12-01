@@ -22,25 +22,9 @@ config CHARGER_HIGH_LOAD
       The charger driver limits the discharge current, and lifts the
       limit on pbl_charger_high_load_request().
 
-config CHARGER_NPM1300
-    bool "Nordic nPM1300"
-    default y
-    depends on DT_HAS_NORDIC_NPM1300_ENABLED
-    select CHARGER_HIGH_LOAD
-    select KERNEL_SYS_WORKQ
-    select KERNEL_SYS_WORKQ_HIGH
-    select MFD
-    select MFD_NPM1300
-    help
-      Support for the charger of the Nordic nPM1300 PMIC.
-
-config CHARGER_SIM
-    bool "Simulator"
-    default y
-    depends on SOC_QEMU_PEBBLE || SOC_POSIX
-    help
-      Simulated charger, set through its simulator API
-      (pbl/drivers/charger/sim.h).
+rsource "Kconfig.npm1300"
+rsource "Kconfig.sf32lb57"
+rsource "Kconfig.sim"
 
 module = DRIVER_CHARGER
 module-str = Charger

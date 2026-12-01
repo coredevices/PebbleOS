@@ -12,12 +12,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/activity/activity.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/alarms/alarm_pin.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/event.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
@@ -26,6 +20,12 @@
 #include <applib/event_service_client.h>
 #include <apps/system_app_ids.h>
 #include <kernel/events.h>
+#include <pebble/services/activity/activity.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/alarms/alarm_pin.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/event.h>
 #include <process_management/app_install_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_alarms, CONFIG_SERVICE_ALARMS_LOG_LEVEL);
@@ -1519,5 +1519,5 @@ static int prv_cmd_alarm(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-PBL_SHELL_CMD_REGISTER(alarm, nullptr, "Fire an alarm event", prv_cmd_alarm);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, alarm, nullptr, "Fire an alarm event", prv_cmd_alarm, 0, 0);
 #endif

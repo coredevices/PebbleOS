@@ -33,7 +33,7 @@ class TestInjectMetadata(unittest.TestCase):
         image[0x84 : 0x84 + len(note)] = note
 
         def popen(command, **kwargs):
-            if command[0] == "arm-none-eabi-nm":
+            if isinstance(command, list) and command[0].endswith("nm"):
                 output = symbols + "000000b4 D pbl_table_addr\n"
             elif isinstance(command, str):
                 output = (

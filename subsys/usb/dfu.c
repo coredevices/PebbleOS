@@ -93,9 +93,9 @@ PBL_ITERABLE_SECTION_DECLARE(const struct pbl_usb_dfu_region, usb_dfu_regions);
 
 static void prv_work(struct pbl_work *work);
 
-// The work item runs the flash accesses the interrupt asks for: a block to write, written first,
-// then the block to read for the next upload. Upload blocks are read ahead into the buffer the
-// host is not reading from.
+// The work item runs the flash accesses the stack's thread asks for: a block to write, written
+// first, then the block to read for the next upload. Upload blocks are read ahead into the buffer
+// the host is not reading from.
 static struct {
   struct pbl_work work;
   const struct pbl_usb_dfu_region *region;
@@ -132,7 +132,7 @@ static int prv_erase(uint32_t end) {
   uint32_t to = PBL_MIN(PBL_DIV_ROUND_UP(end, ss) * ss, part.size);
   int ret;
 
-  if (end <= s_dfu.erased_end) {
+  if (end <= s_dfu.erased_end || !pbl_flash_needs_erase(FLASH)) {
     return 0;
   }
 
@@ -427,10 +427,24 @@ static void prv_configured(bool on) {
   }
 }
 
+// A reset or a disconnection ends the transfer under way: the host starts over. A block being
+// written still completes, before the next download may start.
+static void prv_event(enum pbl_usbd_event evt) {
+  if (evt != PBL_USBD_EVENT_RESET && evt != PBL_USBD_EVENT_DISCONNECTED) {
+    return;
+  }
+
+  s_dfu.rd_seq++;
+  s_dfu.rd_pending = false;
+  s_dfu.state = STATE_DFU_IDLE;
+  s_dfu.status = STATUS_OK;
+}
+
 PBL_USBD_FUNCTION_DEFINE(dfu) = {
   .desc = &s_desc,
   .desc_len = sizeof(s_desc),
   .configured = prv_configured,
   .class_request = prv_class_request,
   .control_out = prv_control_out,
+  .event = prv_event,
 };

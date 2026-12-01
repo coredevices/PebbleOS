@@ -3,10 +3,9 @@
 
 #pragma once
 
-#include <pbl/services/compositor/compositor.h>
-
 #include <applib/app_launch_button.h>
 #include <applib/app_launch_reason.h>
+#include <pebble/services/compositor/compositor.h>
 
 typedef struct LaunchConfigCommon {
   AppLaunchReason reason;

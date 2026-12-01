@@ -1024,7 +1024,7 @@ def binary(args):
         app_resource_memory_error,
     )
 
-    os.environ["PATH"] = args.toolchain_bin + os.pathsep + os.environ["PATH"]
+    os.environ["CROSS_COMPILE"] = args.cross_compile
     project = _load_project(args.project)
     platform = project["platforms"][args.platform]
     error = pebble_project.undeclared_health_error(
@@ -1344,7 +1344,7 @@ def main():
     p.add_argument("--has-worker", action="store_true")
     p.add_argument("--sources-list")
     p.add_argument("--objcopy", required=True)
-    p.add_argument("--toolchain-bin", required=True)
+    p.add_argument("--cross-compile", required=True)
     p.set_defaults(func=binary)
 
     p = sub.add_parser("js")

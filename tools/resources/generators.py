@@ -259,7 +259,7 @@ def build_timeline_table(timeline_dict, output_path):
 //
 
 #include "resource/resource_ids.auto.h"
-#include "pbl/services/timeline/timeline_resources.h"
+#include "pebble/services/timeline/timeline_resources.h"
 
 #include <stdint.h>
 

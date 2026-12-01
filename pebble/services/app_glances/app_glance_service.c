@@ -5,9 +5,6 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/app_glances/app_glance_service.h>
-#include <pbl/services/blob_db/app_glance_db.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
@@ -15,6 +12,9 @@
 #include <applib/app_glance.h>
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
+#include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/blob_db/app_glance_db.h>
+#include <pebble/services/time.h>
 #include <process_management/app_install_manager.h>
 #include <syscall/syscall.h>
 

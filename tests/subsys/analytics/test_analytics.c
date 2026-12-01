@@ -1,26 +1,22 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/analytics/analytics.h>
-#include <pbl/analytics/backend.h>
+#include <pbl/analytics/storage.h>
 #include <pbl/kernel/heap.h>
-#include <pbl/services/time.h>
+#include <pbl/util/build_id.h>
 
 #include <clar.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <system/reboot_reason.h>
-#include <system/version.h>
 
-const FirmwareMetadata TINTIN_METADATA = {};
-
-RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
-  return RebootReasonCode_Unknown;
-}
-
-uint32_t time_get_uptime_seconds(void) {
-  return 0;
-}
+const ElfExternalNote TINTIN_BUILD_ID = {
+  .name_length = 4,
+  .data_length = BUILD_ID_EXPECTED_LEN,
+  .type = 3,
+};
 
 size_t pbl_heap_min_headroom(const struct pbl_heap *heap) {
   return 0;
@@ -36,42 +32,28 @@ void pbl_heap_stats(struct pbl_heap *heap, unsigned int *used, unsigned int *fre
   *max_free = 0;
 }
 
-static int s_heartbeat_count;
+static int s_init_count;
+static size_t s_init_len;
+static int s_store_count;
+static int s_store_result;
+static size_t s_store_len;
 static int s_collect_a_count;
 static int s_collect_b_count;
-static int s_collected_before_heartbeat;
+static int s_collected_before_store;
 
-void pbl_analytics__native_init(void) {
+static int prv_init(size_t len) {
+  s_init_count++;
+  s_init_len = len;
+  return 0;
 }
 
-void pbl_analytics__native_heartbeat(void) {
-  s_heartbeat_count++;
-  s_collected_before_heartbeat = s_collect_a_count + s_collect_b_count;
+static int prv_store(const void *record, size_t len) {
+  s_store_count++;
+  s_store_len = len;
+  s_collected_before_store = s_collect_a_count + s_collect_b_count;
+  return s_store_result;
 }
-
-static void prv_set_signed(enum pbl_analytics_key key, int32_t value) {
-}
-
-static void prv_set_unsigned(enum pbl_analytics_key key, uint32_t value) {
-}
-
-static void prv_set_string(enum pbl_analytics_key key, const char *value) {
-}
-
-static void prv_timer(enum pbl_analytics_key key) {
-}
-
-static void prv_add(enum pbl_analytics_key key, int32_t amount) {
-}
-
-const struct pbl_analytics_backend_ops pbl_analytics__native_ops = {
-  .set_signed = prv_set_signed,
-  .set_unsigned = prv_set_unsigned,
-  .set_string = prv_set_string,
-  .timer_start = prv_timer,
-  .timer_stop = prv_timer,
-  .add = prv_add,
-};
+PBL_ANALYTICS_STORAGE_DEFINE(test, prv_init, prv_store);
 
 static void prv_collect_a(void) {
   s_collect_a_count++;
@@ -84,27 +66,50 @@ static void prv_collect_b(void) {
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_b);
 
 void test_analytics__initialize(void) {
-  s_heartbeat_count = 0;
+  s_init_count = 0;
+  s_init_len = 0;
+  s_store_count = 0;
+  s_store_result = 0;
+  s_store_len = 0;
   s_collect_a_count = 0;
   s_collect_b_count = 0;
-  s_collected_before_heartbeat = 0;
+  s_collected_before_store = 0;
   fake_work_cleanup();
   fake_sys_work_callbacks_cleanup();
   pbl_analytics_init();
+  fake_sys_work_callbacks_invoke_pending();
+}
+
+static void prv_heartbeat(void) {
+  fake_work_fire(fake_work_get_next());
+  fake_sys_work_callbacks_invoke_pending();
+}
+
+void test_analytics__init_gives_storages_the_record_length(void) {
+  cl_assert_equal_i(s_init_count, 1);
+  cl_assert(s_init_len > 0);
+
+  prv_heartbeat();
+
+  cl_assert_equal_i(s_init_count, 1);
+  cl_assert_equal_i(s_store_len, s_init_len);
 }
 
 void test_analytics__collectors_run_before_each_heartbeat(void) {
-  struct pbl_delayed_work *timer = fake_work_get_next();
-
   for (int i = 1; i <= 2; i++) {
-    fake_work_fire(timer);
-    cl_assert_equal_i(s_heartbeat_count, i - 1);
+    prv_heartbeat();
 
-    fake_sys_work_callbacks_invoke_pending();
-
-    cl_assert_equal_i(s_heartbeat_count, i);
+    cl_assert_equal_i(s_store_count, i);
     cl_assert_equal_i(s_collect_a_count, i);
     cl_assert_equal_i(s_collect_b_count, i);
-    cl_assert_equal_i(s_collected_before_heartbeat, 2 * i);
+    cl_assert_equal_i(s_collected_before_store, 2 * i);
   }
+}
+
+void test_analytics__store_failure_keeps_heartbeats_going(void) {
+  s_store_result = -EIO;
+  prv_heartbeat();
+  prv_heartbeat();
+
+  cl_assert_equal_i(s_store_count, 2);
 }

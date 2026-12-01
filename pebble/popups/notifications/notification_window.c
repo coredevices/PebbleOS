@@ -16,34 +16,8 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/blob_db/reminder_db.h>
-#include <pbl/services/bluetooth/bt_settings.h>
-#include <pbl/services/evented_timer.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/light.h>
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/notifications/alerts_preferences.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/alerts_private.h>
-#include <pbl/services/notifications/ancs/ancs_filtering.h>
-#include <pbl/services/notifications/do_not_disturb.h>
-#include <pbl/services/notifications/notification_image.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/notifications/notification_types.h>
-#include <pbl/services/notifications/notifications.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/actions_endpoint.h>
-#include <pbl/services/timeline/attribute.h>
+#include <pebble/services/bluetooth/bt_settings.h>
 #include <pbl/services/chat/chat_service.h>
-#include <pbl/services/timeline/notification_layout.h>
-#include <pbl/services/timeline/swap_layer.h>
-#include <pbl/services/timeline/timeline.h>
-#include <pbl/services/timeline/timeline_actions.h>
-#include <pbl/services/timeline/timeline_resources.h>
-#include <pbl/services/vibes/vibe_client.h>
-#include <pbl/services/vibes/vibe_score.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/testing.h>
@@ -65,6 +39,33 @@
 #include <apps/system/timeline/peek_layer.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/evented_timer.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/light.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/notifications/alerts_preferences.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/alerts_private.h>
+#include <pebble/services/notifications/ancs/ancs_filtering.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/notifications/notification_image.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notification_types.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/actions_endpoint.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/notification_layout.h>
+#include <pebble/services/timeline/swap_layer.h>
+#include <pebble/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline_actions.h>
+#include <pebble/services/timeline/timeline_resources.h>
+#include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_score.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
@@ -852,7 +853,7 @@ static void prv_mute_notification_today(ActionMenu *action_menu,
 
 static bool prv_has_mute_action(TimelineItem *item) {
   struct pbl_pp_capabilities capabilities;
-  bt_settings_get_capabilities(&capabilities);
+  app_session_get_system_capabilities(&capabilities);
 
   return timeline_item_is_ancs_notif(item) && capabilities.notification_filtering_support;
 }

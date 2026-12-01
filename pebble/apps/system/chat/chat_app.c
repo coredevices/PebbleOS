@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/timeline/timeline.h>
+#include <pebble/services/timeline/timeline.h>
 
 #include <process_management/pebble_process_md.h>
 #include <resource/resource_ids.auto.h>

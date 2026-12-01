@@ -72,7 +72,7 @@ def test_ping_from_phone(dut, phone, ui):
 
 def test_ping_from_watch(prompt, phone):
     since = phone.inbox.mark()
-    prompt("ping")
+    prompt("pebble ping")
     ping = phone.inbox.wait(PING_ENDPOINT, lambda p: p[0] == PING, 10, since)
     assert struct.unpack_from(">I", ping, 1)[0] == WATCH_PING_COOKIE
     phone.send(PING_ENDPOINT, struct.pack(">BI", PONG, WATCH_PING_COOKIE))
@@ -87,9 +87,9 @@ def test_health_sync(phone):
 
 
 def _dls_sessions(prompt):
-    """``dls list``: session id -> (tag, bytes)."""
+    """``pebble dls list``: session id -> (tag, bytes)."""
     sessions = {}
-    for line in prompt("dls list"):
+    for line in prompt("pebble dls list"):
         if m := re.match(r"session_id : (\d+), tag: (\d+), bytes: (\d+)", line):
             sessions[int(m.group(1))] = (int(m.group(2)), int(m.group(3)))
     return sessions
@@ -100,7 +100,7 @@ def _dls_drain(prompt, phone):
     sessions, so a watch that rebooted without a phone to send them to
     can have its session table full."""
     since = phone.inbox.mark()
-    prompt("dls send")
+    prompt("pebble dls send")
     deadline = time.monotonic() + DLS_DRAIN_TIMEOUT_S
     while time.monotonic() < deadline:
         try:
@@ -136,7 +136,7 @@ def test_data_logging(prompt, phone):
     assert grown, f"no heartbeat logged: {sessions}"
     (session,) = grown
 
-    prompt("dls send")
+    prompt("pebble dls send")
     deadline = time.monotonic() + 30
     since = 0
     data = b""

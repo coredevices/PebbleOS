@@ -4,11 +4,11 @@
 #include <string.h>
 
 #include <pbl/kernel/mutex.h>
-#include <pbl/services/imaging.h>
-#include <pbl/services/notifications/notification_image.h>
 #include <pbl/util/size.h>
 
 #include <applib/graphics/gtypes.h>
+#include <pebble/services/imaging.h>
+#include <pebble/services/notifications/notification_image.h>
 
 //! Responses are delivered on KernelMain while the card that requested and renders the image runs
 //! on KernelMain (modal) or the App task (notification history), so the slot needs a lock. It is

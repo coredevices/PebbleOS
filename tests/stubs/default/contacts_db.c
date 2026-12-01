@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/blob_db/contacts_db.h>
+
+#include <pebble/services/blob_db/contacts_db.h>
 
 PBL_WEAK int contacts_db_get_serialized_contact(const Uuid *uuid, SerializedContact **contact_out) {
   return 0;

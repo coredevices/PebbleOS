@@ -7,7 +7,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/services/mic_manager.h>
+#include <pebble/services/mic_manager.h>
 
 //! Records from the board microphone and hands frames of @p buffer_len samples to @p handler on
 //! SysWorkq. The buffer is owned by the source until mic_source_stop() returns.

@@ -53,21 +53,20 @@ endif()
 
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
-  add_subdirectory(${PBL_BASE}/subsys/samsa ${CMAKE_BINARY_DIR}/subsys/samsa)
+  add_subdirectory(samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
 endif()
 
 # The firmware's directories build under pebble/, where the generators and
 # the SDK tools expect what they generate.
 set(pebble_bin ${CMAKE_BINARY_DIR}/pebble)
 file(MAKE_DIRECTORY ${pebble_bin})
-pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR} ${pebble_bin})
+pbl_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${CMAKE_CURRENT_SOURCE_DIR} ${pebble_bin})
 
 set(dirs
   shell
   services
   applib
   mfg
-  comm
   debug
   kernel
   popups

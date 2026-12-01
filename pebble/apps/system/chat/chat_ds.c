@@ -9,13 +9,13 @@
 
 #include <pbl/kernel/time.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/blob_db/api.h>
-#include <pbl/services/blob_db/chat_db.h>
-#include <pbl/services/blob_db/ios_notif_pref_db.h>
+#include <pebble/services/blob_db/api.h>
+#include <pebble/services/blob_db/chat_db.h>
+#include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pbl/services/chat/chat_service.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/notification_constants.h>
-#include <pbl/services/timeline/attribute.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/notification_constants.h>
+#include <pebble/services/timeline/attribute.h>
 #include <pbl/util/string_list.h>
 
 #include <applib/app_malloc.h>

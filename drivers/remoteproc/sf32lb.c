@@ -312,7 +312,7 @@ static int prv_start(const struct pbl_rproc *rproc) {
 static void prv_stop(const struct pbl_rproc *rproc) {
   // LPSYS_AON is only reachable while the wake request is held
   soc_sf32lb_lpsys_wake();
-  soc_sf32lb_lpsys_halt(false);
+  soc_sf32lb_lpsys_sleep();
   soc_sf32lb_lpsys_release();
 }
 
@@ -345,6 +345,16 @@ const struct pbl_mem_region *pbl_rproc_sf32lb_get_ipc_mem(const struct pbl_rproc
 
 const struct pbl_mem_region *pbl_rproc_sf32lb_get_sram(const struct pbl_rproc *rproc) {
   return &prv_lcpu(rproc)->sram;
+}
+
+void pbl_rproc_sf32lb_sram_get(const struct pbl_rproc *rproc) {
+  (void)rproc;
+  soc_sf32lb_lpsys_wake();
+}
+
+void pbl_rproc_sf32lb_sram_put(const struct pbl_rproc *rproc) {
+  (void)rproc;
+  soc_sf32lb_lpsys_release();
 }
 
 const struct pbl_mbox_chan *pbl_rproc_sf32lb_get_tx_chan(const struct pbl_rproc *rproc) {

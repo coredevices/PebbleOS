@@ -9,85 +9,27 @@ menuconfig GPIO
 
 if GPIO
 
-config GPIO_NRF5
-    bool "Nordic nRF5"
-    default y
-    depends on DT_HAS_NORDIC_NRF52832_GPIO_ENABLED
-    select INTC
-    help
-      Support for the Nordic nRF5 GPIO controller.
+rsource "Kconfig.nrf5"
+rsource "Kconfig.nrf54l"
+rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32"
+rsource "Kconfig.qemu"
+rsource "Kconfig.npm1300"
+rsource "Kconfig.tca6408"
 
-config GPIO_NRF5_IRQ_PRIO
-    int "Interrupt priority"
-    default 1
-    depends on GPIO_NRF5
+config GPIO_CAN_SLEEP
+    bool
     help
-      Priority of the GPIOTE interrupt.
+      Selected by the drivers of ports behind a bus, whose calls may
+      block (pbl_gpio_can_sleep()).
 
-config GPIO_SF32LB
-    bool "SiFli SF32LB"
-    default y
-    depends on DT_HAS_SIFLI_SF32LB52_GPIO_ENABLED || DT_HAS_SIFLI_SF32LB57_GPIO_ENABLED
-    select CLK
-    select INTC
-    select PINCTRL
-    select PINCTRL_SF32LB52_OUTPUT_LOW if PINCTRL_SF32LB52
+config GPIO_HOG
+    bool "Hogs"
     help
-      Support for the SiFli SF32LB GPIO controller.
-
-config GPIO_SF32LB_IRQ_PRIO
-    int "Interrupt priority"
-    default 0
-    depends on GPIO_SF32LB
-    help
-      Priority of the port interrupt.
-
-config GPIO_STM32
-    bool "ST STM32"
-    default y
-    depends on DT_HAS_ST_STM32H743_PINCTRL_ENABLED
-    select CLK
-    select INTC
-    help
-      Support for the ST STM32 GPIO ports, and their interrupts through
-      EXTI.
-
-config GPIO_STM32_IRQ_PRIO
-    int "Interrupt priority"
-    default 0
-    depends on GPIO_STM32
-    help
-      Priority of the EXTI interrupts.
-
-config GPIO_QEMU
-    bool "QEMU GPIO"
-    default y
-    depends on DT_HAS_QEMU_PEBBLE_GPIO_ENABLED
-    select INTC
-    help
-      Support for the QEMU GPIO peripheral.
-
-config GPIO_QEMU_IRQ_PRIO
-    int "Interrupt priority"
-    default 0
-    depends on GPIO_QEMU
-    help
-      Priority of the port interrupt.
-
-config GPIO_NPM1300
-    bool "Nordic nPM1300 GPIO"
-    default y
-    depends on MFD_NPM1300
-    help
-      Support for the GPIOs of the Nordic nPM1300 PMIC.
-
-config GPIO_TCA6408
-    bool "TI TCA6408"
-    default y
-    depends on DT_HAS_TI_TCA6408_ENABLED
-    select I2C
-    help
-      Support for the TI TCA6408 I2C GPIO expander.
+      Have each port configure its hogs when it is initialized: the
+      children of its devicetree node with the gpio-hog property, pins
+      held as inputs or as outputs at a level, for lines no driver
+      takes. Without it, the hogs of the tree are ignored.
 
 config GPIO_SHELL
     bool "Shell commands"

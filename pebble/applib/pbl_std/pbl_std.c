@@ -5,12 +5,12 @@
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/time.h>
 
 #include <applib/app_logging.h>
 #include <applib/app_time32.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/pbl_std/pbl_std.h>
+#include <pebble/services/time.h>
 #include <process_management/process_manager.h>
 #include <process_management/process_regions.h>
 #include <process_state/app_state/app_state.h>

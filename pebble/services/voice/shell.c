@@ -4,8 +4,9 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/services/voice/voice.h>
 #include <pbl/shell/shell.h>
+
+#include <pebble/services/voice/voice.h>
 
 static VoiceSessionId s_session_id = VOICE_SESSION_ID_INVALID;
 
@@ -49,4 +50,4 @@ static const struct pbl_shell_cmd sub_voice[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-PBL_SHELL_CMD_REGISTER(voice, sub_voice, "Voice dictation", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, voice, sub_voice, "Voice dictation", nullptr, 0, 0);

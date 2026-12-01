@@ -2,8 +2,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/services/app_session.h>
-
+#include <pebble/services/app_session.h>
 #include <process_management/app_manager.h>
 
 struct pbl_pp_session *app_session_get_current(void) {
@@ -16,7 +15,11 @@ struct pbl_pp_session *app_session_get_current(void) {
     return pbl_pp_session_get_system();
   }
 
-  return pbl_pp_session_get_app(&md->uuid);
+  if (uuid_is_system(&md->uuid) || uuid_is_invalid(&md->uuid)) {
+    return nullptr;
+  }
+
+  return pbl_pp_session_get_app();
 }
 
 void app_session_sanitize(struct pbl_pp_session **session) {

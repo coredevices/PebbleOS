@@ -17,11 +17,6 @@
 #include <pbl/logging/backend.h>
 #include <pbl/logging/backend_flash.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/boot_splash.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/prf_update.h>
-#include <pbl/services/services.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <debug/debug.h>
@@ -34,15 +29,21 @@
 #include <kernel/util/task_init.h>
 #include <mfg/mfg_info.h>
 #include <nimble/nimble_port_pebble.h>
+#include <pebble/services/boot_splash.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/prf_update.h>
+#include <pebble/services/services.h>
 #include <process_management/app_throttle.h>
 #include <process_management/process_regions.h>
 #include <resource/resource.h>
 #include <resource/system_resource.h>
 #include <system/bootbits.h>
 #include <system/firmware_storage.h>
+#include <system/task_wdt.h>
 #include <system/version.h>
 #ifdef CONFIG_QEMU_SERIAL
-#include <comm/qemu/serial.h>
+#include <debug/qemu/serial.h>
 #endif
 
 #if defined(CONFIG_MFG)
@@ -88,7 +89,7 @@ static PBL_DELAYED_WORK_DEFINE(s_uptime_timer, uptime_callback);
 #endif
 
 static void prv_resource_banks_region_add(void) {
-#ifdef CONFIG_MMAP_RESOURCES
+#if defined(CONFIG_MMAP_RESOURCES) && defined(CONFIG_MPU)
   static_assert(PART_SYSTEM_RESOURCES_BANK_0_OFFSET + PART_SYSTEM_RESOURCES_BANK_0_SIZE ==
                     PART_SYSTEM_RESOURCES_BANK_1_OFFSET,
                 "resource banks must be contiguous");
@@ -134,6 +135,9 @@ int main(void) {
 
   static struct pbl_mcu_reboot_reason s_mcu_reboot_reason;
   s_mcu_reboot_reason = watchdog_clear_reset_flag();
+#ifdef CONFIG_WATCHDOG_CALLBACK
+  task_wdt_watch_hw_expiry();
+#endif
 
   task_init();
 
@@ -150,10 +154,6 @@ int main(void) {
 
   // Suspend the task watchdog while the rest of the system comes up.
   pbl_task_wdt_suspend(30 * 1000);
-
-#ifdef CONFIG_ANALYTICS
-  pbl_analytics_init();
-#endif
 
   init_drivers();
 
@@ -211,6 +211,11 @@ int main(void) {
 #endif
 
   services_init();
+
+#ifdef CONFIG_ANALYTICS
+  // After the services its storages use
+  pbl_analytics_init();
+#endif
 
   clear_reset_loop_detection_bits();
 

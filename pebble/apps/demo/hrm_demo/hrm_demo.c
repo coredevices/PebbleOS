@@ -5,7 +5,6 @@
 
 #include <pbl/kernel/fatal.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/hrm/hrm_manager.h>
 #include <pbl/util/units.h>
 
 #include <applib/app.h>
@@ -17,6 +16,7 @@
 #include <apps/system_app_ids.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/services/hrm/hrm_manager.h>
 #include <process_state/app_state/app_state.h>
 
 #define BPM_STRING_LEN 10

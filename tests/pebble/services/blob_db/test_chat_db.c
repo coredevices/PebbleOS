@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/services/blob_db/chat_db.h>
+#include <pebble/services/blob_db/chat_db.h>
 
 #include <clar.h>
 

@@ -6,12 +6,12 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timezone_database.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timezone_database.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 

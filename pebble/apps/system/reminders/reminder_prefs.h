@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <pbl/kernel/compiler.h>
 
 #define PREF_KEY_REMINDER_APP "remindersApp"

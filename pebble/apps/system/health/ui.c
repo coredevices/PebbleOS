@@ -7,12 +7,12 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/util/string.h>
 
 #include <applib/pbl_std/pbl_std.h>
 #include <applib/platform.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 
 // Compile-time display offset calculations
 #define HEALTH_X_OFFSET ((PBL_DISPLAY_WIDTH - LEGACY_2X_DISP_COLS) / 2)

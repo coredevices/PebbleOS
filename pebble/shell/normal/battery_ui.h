@@ -3,9 +3,8 @@
 
 #pragma once
 
-#include <pbl/services/battery/battery_monitor.h>
-
 #include <applib/graphics/gtypes.h>
+#include <pebble/services/battery/battery_monitor.h>
 
 typedef enum BatteryUIWarningLevel {
   BatteryUIWarningLevel_None = -1,

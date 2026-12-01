@@ -7,8 +7,6 @@
 #include <string.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
@@ -18,6 +16,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/graphics_circle.h>
 #include <applib/graphics/text.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
 
 #define BAR_COLOR         PBL_IF_COLOR_ELSE(GColorDarkCandyAppleRed, GColorBlack)
 #define MARKER_COLOR      BAR_COLOR
@@ -300,7 +300,7 @@ static void prv_draw_latest(GContext *ctx, const ChartLayout *layout, int16_t x,
 //! leaves the readings nearer the edge
 static void prv_get_axis(uint8_t min_bpm, uint8_t max_bpm, int16_t *lo_bpm, int16_t *hi_bpm) {
   int16_t lo = (min_bpm / BPM_AXIS_STEP) * BPM_AXIS_STEP;
-  int16_t hi = ((max_bpm + BPM_AXIS_STEP - 1) / BPM_AXIS_STEP) * BPM_AXIS_STEP;
+  int16_t hi = PBL_DIV_ROUND_UP(max_bpm, BPM_AXIS_STEP) * BPM_AXIS_STEP;
   while (hi - lo < MIN_BPM_SPAN) {
     if (lo > 0 && (min_bpm - lo) <= (hi - max_bpm)) {
       lo -= BPM_AXIS_STEP;

@@ -7,9 +7,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
-#include <pbl/services/audio_endpoint.h>
-#include <pbl/services/audio_endpoint_private.h>
 #include <pbl/util/circular_buffer.h>
+
+#include <pebble/services/audio_endpoint.h>
+#include <pebble/services/audio_endpoint_private.h>
 
 PBL_LOG_MODULE_DEFINE(service_audio_endpoint, CONFIG_SERVICE_AUDIO_ENDPOINT_LOG_LEVEL);
 
@@ -80,8 +81,7 @@ void audio_endpoint_protocol_msg_callback(struct pbl_pp_session *session, const 
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_AUDIO, PBL_PP_ACCESS_PRIVATE,
-                       audio_endpoint_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_AUDIO, audio_endpoint_protocol_msg_callback);
 
 static void prv_start_active_mode(void *data) {
   struct pbl_pp_session *comm_session = pbl_pp_session_get_system();

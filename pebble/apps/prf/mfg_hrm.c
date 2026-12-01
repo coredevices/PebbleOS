@@ -6,7 +6,6 @@
 #include <stdio.h>
 
 #include <pbl/drivers/hrm.h>
-#include <pbl/services/hrm/hrm_manager.h>
 #include <pbl/util/units.h>
 
 #include <applib/app.h>
@@ -15,6 +14,7 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
+#include <pebble/services/hrm/hrm_manager.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 

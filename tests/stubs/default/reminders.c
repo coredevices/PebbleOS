@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/timeline/reminders.h>
+
+#include <pebble/services/timeline/reminders.h>
 
 int PBL_WEAK reminders_update_timer(void) {
   return 0;

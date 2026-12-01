@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INPUT_ADBS_A320
+    bool "Avago ADBS-A320"
+    default y
+    depends on DT_HAS_AVAGO_ADBS_A320_ENABLED
+    depends on INPUT
+    select GPIO
+    select I2C
+    select INTC
+    select KERNEL_SYS_WORKQ
+    help
+      Support for the Avago ADBS-A320 optical finger navigation sensor,
+      reporting finger motion as relative X and Y steps.

@@ -14,10 +14,6 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timezone_database.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -27,15 +23,19 @@
 #include <pbl/util/units.h>
 
 #include <kernel/events.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timezone_database.h>
 #include <shell/prefs.h>
 #include <syscall/syscall.h>
 
 #ifndef CONFIG_RECOVERY_FW
-#include <pbl/services/notifications/alerts.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/do_not_disturb.h>
-#include <pbl/services/vibes/vibe_client.h>
-#include <pbl/services/vibes/vibe_score.h>
+#include <pebble/services/notifications/alerts.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/do_not_disturb.h>
+#include <pebble/services/vibes/vibe_client.h>
+#include <pebble/services/vibes/vibe_score.h>
 #endif
 
 #include <stdio.h>
@@ -429,7 +429,7 @@ void clock_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
 }
 
 #ifndef CONFIG_RECOVERY_FW
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, PBL_PP_ACCESS_PRIVATE, clock_protocol_msg_callback);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, clock_protocol_msg_callback);
 #endif
 
 //! Runs once a minute. DST transitions and the top of the hour both land on minute boundaries.
@@ -805,7 +805,7 @@ static time_t prv_round(time_t round_me, time_t multiple, int round_type) {
     case RoundTypeHalfDown:
       return ((round_me + multiple / 2 - 1) / multiple) * multiple;
     case RoundTypeAlwaysUp:
-      return ((round_me + multiple - 1) / multiple) * multiple;
+      return PBL_DIV_ROUND_UP(round_me, multiple) * multiple;
     case RoundTypeAlwaysDown:
       return (round_me / multiple) * multiple;
     case RoundTypeHalfUp:
@@ -1153,7 +1153,7 @@ static int prv_cmd_show(const struct pbl_shell *sh, size_t argc, char **argv) {
 #endif
 
 PBL_SHELL_SUBCMD_SET_CREATE(sub_time);
-PBL_SHELL_CMD_REGISTER(time, sub_time, "Time and timezone", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_pebble, time, sub_time, "Time and timezone", nullptr, 0, 0);
 PBL_SHELL_SUBCMD_ADD(sub_time, set, nullptr, "Set the time <unix_timestamp>", prv_cmd_set, 2, 0);
 PBL_SHELL_SUBCMD_ADD(sub_time, tz_clear, nullptr, "Clear the timezone", prv_cmd_tz_clear, 0, 0);
 #ifndef CONFIG_RECOVERY_FW

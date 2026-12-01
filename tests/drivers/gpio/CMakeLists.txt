@@ -7,4 +7,5 @@ pbl_clar_test(test_gpio
     drivers/gpio/gpio.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_GPIO_HOG=1
 )

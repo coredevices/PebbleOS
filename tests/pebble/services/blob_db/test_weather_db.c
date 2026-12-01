@@ -8,11 +8,11 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/weather_db.h>
-#include <pbl/services/weather/weather_types.h>
 #include <pbl/util/pstring.h>
 
 #include <clar.h>
+#include <pebble/services/blob_db/weather_db.h>
+#include <pebble/services/weather/weather_types.h>
 
 // Fixture
 ////////////////////////////////////////////////////////////////

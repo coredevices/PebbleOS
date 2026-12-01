@@ -3,12 +3,12 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/assert.h>
-#include <pbl/services/timeline/layout_node.h>
-#include <pbl/services/timeline/timeline_layout.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/timeline/layout_node.h>
+#include <pebble/services/timeline/timeline_layout.h>
 
 static GTextNodeText *prv_create_text_node_buffer(const char *str) {
   const size_t str_length = str ? (strlen(str) + 1) : 0;

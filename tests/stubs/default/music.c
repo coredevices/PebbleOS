@@ -2,7 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/music.h>
+
+#include <pebble/services/music.h>
 
 void PBL_WEAK music_get_now_playing(char *title, char *artist, char *album) {
 }

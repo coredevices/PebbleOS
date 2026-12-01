@@ -10,14 +10,14 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/compositor/compositor.h>
-#include <pbl/services/compositor/compositor_private.h>
 #include <pbl/util/math.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcolor_definitions.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/events.h>
+#include <pebble/services/compositor/compositor.h>
+#include <pebble/services/compositor/compositor_private.h>
 
 static void (*s_update_complete_handler)(bool success);
 

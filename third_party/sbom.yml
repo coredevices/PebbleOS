@@ -89,9 +89,9 @@ components:
     path: moddable/moddable
     supplier: Moddable Tech, Inc.
     description: Moddable SDK (XS JavaScript engine) with PebbleOS changes
-    commit: 93d672187554afca37502ec51c22ad4bd3644248
+    commit: 1e485cc1f4e2a59f6a0fd2fc7bed88dbaa7d941a
     license: LGPL-3.0-or-later AND Apache-2.0
-    purl: pkg:github/coredevices/moddable@93d672187554afca37502ec51c22ad4bd3644248
+    purl: pkg:github/coredevices/moddable@1e485cc1f4e2a59f6a0fd2fc7bed88dbaa7d941a
     url: https://github.com/coredevices/moddable
 
   - name: nanopb
@@ -109,9 +109,9 @@ components:
     nested: [ext]
     supplier: The Apache Software Foundation
     description: Apache NimBLE Bluetooth LE stack with PebbleOS changes
-    commit: 491c74cec9bd3f82200079ad8a1941902861a440
+    commit: d206972f0a6cbaee396f9f44475f1c6312c03d0d
     license: Apache-2.0
-    purl: pkg:github/coredevices/mynewt-nimble@491c74cec9bd3f82200079ad8a1941902861a440
+    purl: pkg:github/coredevices/mynewt-nimble@d206972f0a6cbaee396f9f44475f1c6312c03d0d
     url: https://github.com/coredevices/mynewt-nimble
 
   - name: nrf_fuel_gauge
@@ -119,7 +119,25 @@ components:
     type: library
     supplier: Nordic Semiconductor ASA
     description: nRF Fuel Gauge library and battery models, from sdk-nrfxlib 8f9ab9b01dd3
-    commit: 8482325ed10f3c727010287e3c702fef6b154a4e
+    commit: 21704cdc72770da95886210719c735798fd03bd6
+    license: LicenseRef-Nordic-5-Clause
+    url: https://github.com/nrfconnect/sdk-nrfxlib
+
+  - name: nrf-mpsl
+    path: nonfree/pebbleos-nonfree/nordic/mpsl
+    type: library
+    supplier: Nordic Semiconductor ASA
+    description: Multiprotocol service layer for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
+    commit: 21704cdc72770da95886210719c735798fd03bd6
+    license: LicenseRef-Nordic-5-Clause
+    url: https://github.com/nrfconnect/sdk-nrfxlib
+
+  - name: nrf-softdevice-controller
+    path: nonfree/pebbleos-nonfree/nordic/softdevice_controller
+    type: library
+    supplier: Nordic Semiconductor ASA
+    description: Bluetooth LE controller for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
+    commit: 21704cdc72770da95886210719c735798fd03bd6
     license: LicenseRef-Nordic-5-Clause
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
@@ -128,14 +146,14 @@ components:
     type: firmware
     supplier: Shanghai Hynitron Microelectronics Co., Ltd
     description: CST816 touch controller firmware
-    commit: 8482325ed10f3c727010287e3c702fef6b154a4e
+    commit: 21704cdc72770da95886210719c735798fd03bd6
     license: LicenseRef-Hynitron-5-Clause
 
   - name: gh3x2x
     path: nonfree/pebbleos-nonfree/gh3x2x
     supplier: Shenzhen Goodix Technology Co., Ltd.
     description: GH3x2x heart rate sensor driver and algorithms
-    commit: 8482325ed10f3c727010287e3c702fef6b154a4e
+    commit: 21704cdc72770da95886210719c735798fd03bd6
     license: LicenseRef-Goodix-5-Clause
 
   - name: sf32lb52-lcpu-patch
@@ -143,7 +161,7 @@ components:
     type: firmware
     supplier: SiFli Technology
     description: SF32LB52 LCPU (Bluetooth controller) firmware patches
-    commit: 8482325ed10f3c727010287e3c702fef6b154a4e
+    commit: 21704cdc72770da95886210719c735798fd03bd6
     license: LicenseRef-SiFli-5-Clause
 
   - name: sf32lb57-lcpu-patch
@@ -151,7 +169,7 @@ components:
     type: firmware
     supplier: SiFli Technology
     description: SF32LB57 LCPU (Bluetooth controller) firmware patches
-    commit: 8482325ed10f3c727010287e3c702fef6b154a4e
+    commit: 21704cdc72770da95886210719c735798fd03bd6
     license: LicenseRef-SiFli-5-Clause
 
   - name: picolibc

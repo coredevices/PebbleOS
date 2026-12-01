@@ -6,11 +6,11 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
-#include <pbl/services/event_service.h>
-#include <pbl/services/wakeup.h>
 #include <pbl/settings/settings.h>
 
 #include <clar.h>
+#include <pebble/services/event_service.h>
+#include <pebble/services/wakeup.h>
 #include <process_management/app_install_manager.h>
 #include <syscall/syscall.h>
 

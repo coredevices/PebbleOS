@@ -11,12 +11,6 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/blob_db/pin_db.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/notifications/alerts_preferences_private.h>
-#include <pbl/services/notifications/notification_storage.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/notification_layout.h>
 #include <pbl/util/list.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
@@ -35,6 +29,12 @@
 #include <applib/ui/menu_cell_layer.h>
 #include <applib/ui/ui.h>
 #include <kernel/ui/system_icons.h>
+#include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/notification_layout.h>
 #include <popups/notifications/notification_window.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>

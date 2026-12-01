@@ -38,7 +38,7 @@ COMMAND_NAMES = {
 STATE_PAUSED, STATE_PLAYING = 0, 1
 SHUFFLE_OFF, REPEAT_OFF = 1, 1
 
-# Imaging endpoint (pbl/services/imaging_endpoint_types.h).
+# Imaging endpoint (pebble/services/imaging_endpoint_types.h).
 IMAGING_ENDPOINT = 0x35
 IMAGING_REQUEST, IMAGING_RESPONSE = 0x01, 0x02
 IMAGE_TYPE_ALBUM_ART = 0

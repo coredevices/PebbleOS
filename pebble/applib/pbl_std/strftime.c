@@ -22,12 +22,12 @@
 #include <time.h>
 
 #include <pbl/i18n/i18n.h>
-#include <pbl/services/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
 #include <applib/i18n.h>
+#include <pebble/services/time.h>
 #include <syscall/syscall.h>
 
 #define INTFMT_PADSPACE (0)

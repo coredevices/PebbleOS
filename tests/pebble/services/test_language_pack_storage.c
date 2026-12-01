@@ -5,13 +5,13 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
-#include <pbl/services/language_pack.h>
-#include <pbl/services/put_bytes/put_bytes_storage_file.h>
 
 #include <clar.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <kernel/events.h>
+#include <pebble/services/language_pack.h>
+#include <pebble/services/put_bytes/put_bytes_storage_file.h>
 #include <resource/language_pack.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>

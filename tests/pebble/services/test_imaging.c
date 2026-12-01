@@ -7,10 +7,11 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/session.h>
-#include <pbl/services/imaging.h>
+#include <pbl/util/math.h>
 
 #include <applib/graphics/gtypes.h>
 #include <clar.h>
+#include <pebble/services/imaging.h>
 #include <stubs_pbl_malloc.h>
 
 // Stubs & Fakes
@@ -24,15 +25,15 @@
 uint16_t gbitmap_format_get_row_size_bytes(int16_t width, GBitmapFormat format) {
   switch (format) {
     case GBitmapFormat1Bit:
-      return ((width + 31) / 32) * 4;
+      return PBL_DIV_ROUND_UP(width, 32) * 4;
     case GBitmapFormat8Bit:
       return width;
     case GBitmapFormat4BitPalette:
-      return (width * 4 + 7) / 8;
+      return PBL_DIV_ROUND_UP(width * 4, 8);
     case GBitmapFormat2BitPalette:
-      return (width * 2 + 7) / 8;
+      return PBL_DIV_ROUND_UP(width * 2, 8);
     case GBitmapFormat1BitPalette:
-      return (width + 7) / 8;
+      return PBL_DIV_ROUND_UP(width, 8);
     default:
       return 0;
   }
@@ -154,7 +155,7 @@ static struct fake_transport *s_transport;
 
 void test_imaging__initialize(void) {
   fake_comm_session_init();
-  s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr, nullptr);
+  s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   fake_transport_set_connected(s_transport, true);
   imaging_register_handler(ImagingImageTypeAlbumArt, prv_art_handler);
   imaging_register_transfer_handlers(ImagingImageTypeAlbumArt, prv_will_receive_handler,

@@ -4,9 +4,9 @@
 #include <errno.h>
 
 #include <pbl/pp/send.h>
-#include <pbl/services/timeline/timeline_actions.h>
 
 #include <clar.h>
+#include <pebble/services/timeline/timeline_actions.h>
 
 // Test Data
 ///////////////////////////////////////////////////////////

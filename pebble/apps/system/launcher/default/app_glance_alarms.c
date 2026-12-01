@@ -10,14 +10,14 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/alarms/alarm.h>
-#include <pbl/services/clock.h>
-#include <pbl/services/time.h>
-#include <pbl/services/timeline/attribute.h>
 #include <pbl/util/struct.h>
 
 #include <applib/app_malloc.h>
 #include <kernel/events.h>
+#include <pebble/services/alarms/alarm.h>
+#include <pebble/services/clock.h>
+#include <pebble/services/time.h>
+#include <pebble/services/timeline/attribute.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 

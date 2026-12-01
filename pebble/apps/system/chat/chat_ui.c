@@ -10,7 +10,7 @@
 #include "kb_words.h"
 #include "chat_warp.h"
 
-#include <pbl/services/notifications/alerts_preferences_private.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <applib/dark_mode_service.h>
 #include <shell/system_theme.h>
 #ifdef CONFIG_TOUCH

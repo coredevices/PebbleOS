@@ -32,6 +32,7 @@ for the machine, a board tree for each.
 | `boards/<board>/<board>_<core>.dts` | A core of a board with several, e.g. `stm32h747i_disco_m4.dts`, or `<board>_<revision>_<core>.dts` for one of a revision; a board variant of a core may have `<board>_<core>_<variant>.dts`, and one of a board without cores `<board>_<variant>.dts` |
 | `include/dt-bindings/` | Constants the trees use, such as clock IDs and GPIO flags |
 | `dts/bindings/` | Bindings that upstream does not have |
+| `third_party/devicetree/patches/` | Patches to the upstream bindings, for what they lack |
 
 A board tree includes its SoC tree, enables the peripherals it uses, and adds
 what is on the board: sensors on a bus, the flash on its controller, the panel,
@@ -129,7 +130,15 @@ other way around:
 
 - **Bindings.** A node follows the upstream binding of its compatible when
   there is one, property for property. A binding of our own goes in
-  `dts/bindings/`, written the way upstream would accept it.
+  `dts/bindings/`, written the way upstream would accept it. Where an upstream
+  binding lacks what the hardware has, a compatible or a property, patches to
+  it in `third_party/devicetree/patches/` add it, one per change, as mails
+  `git format-patch` writes, numbered and applied in the order of their names,
+  e.g. `0001-dt-bindings-arm-cpus-Add-Cortex-M33.patch`. Each carries the
+  message it was, or is to be, submitted with, and `patches.yaml` there
+  classifies it: `temporary`, with its upstream status (`not-submitted`,
+  `submitted`, `applied` or `merged`) and the link to its submission, or
+  `permanent`, with the reason upstream will never take it.
 - **Compatibles.** A compatible names the part, e.g. `jdi,lpm015m135a`, never a
   family or a board. A peripheral that a whole SoC series shares lists the part
   it is on first and the first part that had it last, as
@@ -336,6 +345,7 @@ class header, as `SPEAKER`:
 | `rtc` | `rtc` | `RTC` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
+| `can_bus` | `can` | |
 
 A board gives each role it has a device in `boards/<board>/roles.yml`, and
 a revision changes them in `roles.<revision>.yml`, then a core in
@@ -429,7 +439,10 @@ without a tree has nothing to overlay, which fails the build.
 `tools/devicetree/validate.py` checks our bindings and the board trees with
 dtschema, against the upstream bindings and ours. The upstream bindings and
 their headers come from the `third_party/devicetree/devicetree-rebasing`
-submodule, pinned to a release, and dtschema is in `requirements.txt`:
+submodule, pinned to a release, with the patches of
+`third_party/devicetree/patches/` applied: a patch that no longer applies
+fails, to rebase, and so does one upstream took, to drop. dtschema is in
+`requirements.txt`:
 
 ```shell
 python3 tools/devicetree/validate.py \
@@ -466,17 +479,50 @@ include: pbl/drivers/gpio.h
 provides:
   # Cells are <pin flags>
   gpio: "PBL_GPIO(&{sym}, {0}, PBL_GPIO_DT_FLAGS({1}))"
+absent:
+  gpio: PBL_GPIO_NONE
 ```
 
 A `provides` template turns a reference from another node into C: `{sym}` is
 the symbol of the referenced device, and `{0}`, `{1}`, ... the cells of the
 specifier. Instance files include only class headers, so drivers do not need
-to know each other.
+to know each other. `absent` gives, for a kind the class provides or for the
+class itself, the C of no reference: what an `optional` argument a node lacks
+stands for, and an entry with a 0 phandle in a list, as a chip select without
+a GPIO. It is `nullptr` for references that are pointers, as a regulator.
 
 The objects of a class hold their `struct pbl_device` as `dev`. A class that
 differs says so with `device`: a template such as `"&{sym}"` for a class whose
 type is the device itself, or `false` for objects that are not devices, as
 pin states.
+
+A class takes what the nodes of its devices have in common with `entries`, so
+that no driver has to: for every device of the class, one call of `define` per
+enabled child of its node that has `property`, with the symbol of the device,
+the index of the child among them and `args` read from the child, as those of
+a `list` item. With `config`, the calls are only made when that Kconfig symbol
+is set. The GPIO class takes the hogs of its ports this way:
+
+```yaml
+entries:
+  - property: gpio-hog
+    config: GPIO_HOG
+    define: PBL_GPIO_HOG_DEFINE
+    args:
+      - prop: gpios
+        index: 0
+      - prop: gpios
+        index: 1
+```
+
+```c
+PBL_GPIO_VENDOR_DEFINE(dt_gpio0, ...);
+PBL_GPIO_HOG_DEFINE(dt_gpio0, 0, 3, 1);
+```
+
+The calls follow the device in the instance file of its driver, so a device
+whose driver is not enabled has none. The children count as read, not as
+nodes without a driver, whether the calls are made or not.
 
 (devicetree-specs)=
 
@@ -515,10 +561,13 @@ args:
 | `pinctrl` | For pin controllers: how pins and their configuration become C. `pin` formats each of `pins` with `{pin}` and `{function}`, `pinmux` each cell of `pinmux` with `{value}`; `flags` and `values` add the C of the configuration properties |
 | `children` | For devices made of children, each an instance: those named in `names`, such as the regulators of a PMIC, or those with the property `property`, such as the ports of a pin controller, under the node or under its child `node` |
 | `drives` | Compatibles of the child a node must have for the driver to bind to it, for a controller with a driver per kind of memory it can drive |
+| `masters` | Compatibles of the controller in `dma-masters` a node must have for the driver to bind to it, for a DMA request router with a driver per kind of controller behind it |
 
 Several drivers may bind to one compatible, each with its own spec, class and
 instance file `<compatible>_<class>.inc`, as the clock and the reset drivers
-of a clock controller that also resets. The instance file of a spec with
+of a clock controller that also resets. Drivers of the same class may share a
+compatible when their `masters` tell the nodes apart, each with the instance
+file `<compatible>_<class>_<master>.inc`. The instance file of a spec with
 several compatibles is named after the spec, e.g. `sharp_memory.inc` for
 `sharp_memory.dtmap.yaml`, or after its first compatible when it shares one.
 
@@ -531,9 +580,9 @@ An argument takes its value from one place:
 | `size: <index or name>` | Size of a `reg` entry |
 | `memory: <property>` | The RAM the region this phandle property points to is in, absent when it is no device; see [](#devicetree-reserved-memory) |
 | `irq: <index or name>` | An interrupt, from `interrupts` or `interrupts-extended` |
-| `clock`, `reset`, `mbox`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack |
+| `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
-| `dma: <name>` | A specifier of `dmas`, by name |
+| `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
 | `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name |
 | `supply: <name>` | The regulator of `<name>-supply` |
 | `pinctrl: <state>` | A pin control state, by name |
@@ -554,13 +603,15 @@ with these options:
 | Option | Meaning |
 | --- | --- |
 | `default` | Value when the node does not have it; without one, the build fails |
-| `optional` | Leave the argument out when absent, for the trailing arguments of a variadic macro. A node that has an argument after an absent one fails the build. `list` arguments and `prop` tables are variadic too, so they come last |
+| `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments and `prop` tables are variadic too, so they come last |
+| `variadic` | With `optional`, leave the argument out even when its class has an `absent` value, for a macro whose variadic tail means something by its presence, as a receive DMA channel that also gets a buffer |
 | `index` | Which cell of a `prop`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
 | `all` | Every entry of a `gpio` list |
-| `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery` |
+| `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery`. With `self`, the cells after the phandle, as many as the target's `#<property>-cells`, are the specifier of its `provides` template, e.g. the DAI of a codec in `sound-dai` |
+| `from: <property>` | Read from the enabled node that points at this one with this phandle property, e.g. the `simple-framebuffer` that names a display controller as its `display` |
 | `entry` | Which phandle of an `of` property listing several, 0 by default, e.g. the DMA controllers of `dma-masters` |
-| `child: <unit address or name>` | Read from a child, e.g. the memory on a controller, or from a descendant by a path of names, e.g. `panel/panel-timing` |
+| `child: <unit address or name>` | Read from a child, e.g. the memory on a controller, or from a descendant by a path of names, e.g. `panel/panel-timing`; a name without a unit address also finds a child that has one, e.g. `sdram` for `sdram@70000000` |
 | `remote: <port>` | Read from the device connected to a port |
 | `up: true` | Read from the parent, for a function of a block, or from the device a child of `children` is part of |
 | `wrap`, `field`, `as`, `item` | Wrap the value in a macro, make it a designated initializer, take another kind from a provider, format list items |
@@ -778,8 +829,8 @@ framebuffer of a display too large for the heap:
 
 The driver takes its base and size with `reg` and `size` read `of:
 memory-region`, and with `memory: memory-region` the RAM the region is in,
-when that is a device, as a PSRAM in the window of its controller, so that it
-can keep it powered. A region in a RAM whose driver is not enabled fails the
+when that is a device, as a PSRAM in the window of its controller or an SDRAM
+under its controller, so that it can keep it powered. A region in a RAM whose driver is not enabled fails the
 build. Every region also becomes `devicetree/reserved_memory.h`,
 whose `PBL_DT_RESERVED_MEMORY_FOREACH(fn)` calls `fn(base, size)` for each:
 the scratch heap leaves those in the external RAM out.

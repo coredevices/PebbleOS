@@ -13,7 +13,6 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
-#include <pbl/mcu/interrupts.h>
 
 #include <kernel.h>
 
@@ -29,10 +28,12 @@
 #define HAS_PSPLIM 0
 #endif
 
+#ifdef CONFIG_MPU
 #define FIRST_MPU_REGION (CONFIG_KERNEL_MPU_REGIONS - ARCH_THREAD_MPU_REGIONS)
 
 // The context switch writes the slots through the RBAR aliases.
 static_assert(FIRST_MPU_REGION % ARCH_THREAD_MPU_REGIONS == 0, "thread slots must be aligned");
+#endif
 
 #define SVC_START           0
 #define SVC_YIELD           1
@@ -130,7 +131,9 @@ const struct pbl_kernel_debug_layout pbl_kernel_debug_layout PBL_USED = {
 };
 
 static_assert(offsetof(struct pbl_thread, backend.sp) == 0, "saved SP must be first");
+#ifdef CONFIG_MPU
 static_assert(offsetof(struct pbl_thread, backend.arch.mpu) == 4, "MPU words must follow the SP");
+#endif
 
 static inline bool prv_fp_active(uint32_t exc_return) {
   return (exc_return & EXC_RETURN_FP_INACTIVE) == 0;
@@ -163,6 +166,7 @@ void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   t->backend.sp = ctx;
 }
 
+#ifdef CONFIG_MPU
 // The port expects the attribute word to hold RASR/RLAR verbatim and derives
 // RBAR from the base: on ARMv7-M the region number and VALID bit are ORed in
 // so no RNR write is needed per region. An empty slot must still carry them:
@@ -186,6 +190,7 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
   pbl_dcache_flush_all();
 #endif
 }
+#endif
 
 void arch_thread_aborted(struct pbl_thread *t) {
   (void)t;
@@ -201,7 +206,7 @@ void arch_thread_exit(void) {
 // ---- interrupts -------------------------------------------------------------
 
 bool arch_in_isr(void) {
-  return mcu_state_is_isr();
+  return arm_ipsr_get() != 0U;
 }
 
 // Faults and zero-latency interrupts stay enabled.
@@ -211,7 +216,7 @@ static bool s_heap_locked;
 static uint32_t s_heap_basepri;
 
 void arch_heap_lock(void) {
-  if (mcu_state_are_interrupts_enabled()) {
+  if ((arm_primask_get() & ARM_PRIMASK_PM) == 0U) {
     s_heap_basepri = arm_basepri_get();
     arm_basepri_set(HEAP_LOCK_BASEPRI);
     s_heap_locked = true;
@@ -270,14 +275,19 @@ void arch_switch_request(void) {
 #define USER_OFFSET  0
 #endif
 
-// r1 -> thread's MPU words; clobbers r2, r4-r11.
+// r4 = next thread; clobbers r1, r2, r4-r11.
+#ifdef CONFIG_MPU
 #define RESTORE_MPU \
+  "  add r1, r4, #4 \n"                 /* next->backend.arch.mpu */        \
   "  ldr r2, =0xe000ed98 \n"            /* MPU_RNR */                      \
   "  mov r4, #" STR(FIRST_MPU_REGION) " \n"                                  \
   "  str r4, [r2] \n"                                                        \
   "  ldr r2, =0xe000ed9c \n"            /* MPU_RBAR and its aliases */      \
   "  ldmia r1!, {r4-r11} \n"                                                 \
   "  stmia r2!, {r4-r11} \n"
+#else
+#define RESTORE_MPU ""
+#endif
 
 PBL_NAKED void PendSV_Handler(void) {
   __asm volatile(
@@ -292,9 +302,8 @@ PBL_NAKED void PendSV_Handler(void) {
       "  ldr r4, [r4] \n"
       "  str r4, [r3] \n" /* pbl_cur = sched_next */
       "  mov r0, #0 \n"
-      "  msr basepri, r0 \n" SET_CUR_USER
-      "  ldr r0, [r4] \n"   /* next->backend.sp */
-      "  add r1, r4, #4 \n" /* next->backend.arch.mpu */
+      "  msr basepri, r0 \n" SET_CUR_USER // arch_cur_user follows
+      "  ldr r0, [r4] \n"                 // next->backend.sp
       RESTORE_MPU RESTORE_REGS RESTORE_FP
       "  msr psp, r0 \n"
       "  isb \n"
@@ -312,8 +321,7 @@ PBL_NAKED static void prv_restore_first_thread(void) {
       "  msr msp, r0 \n"
       "  ldr r3, =pbl_cur \n"
       "  ldr r4, [r3] \n"
-      "  ldr r0, [r4] \n"
-      "  add r1, r4, #4 \n" RESTORE_MPU RESTORE_REGS
+      "  ldr r0, [r4] \n" RESTORE_MPU RESTORE_REGS
       "  msr psp, r0 \n"
       "  mov r0, #0 \n"
       "  msr basepri, r0 \n"
@@ -437,6 +445,12 @@ void arch_early_init(void) {
 #endif
 #ifdef CONFIG_CPU_HAS_DCACHE
   pbl_dcache_enable();
+#endif
+#ifndef CONFIG_MPU
+  // Whatever came before the kernel may have left it on
+  arch_writel(0U, ARM_MPU_CTRL);
+  arm_dsb();
+  arm_isb();
 #endif
 }
 

@@ -1,28 +1,92 @@
 # SPDX-FileCopyrightText: 2024 Google LLC
 # SPDX-License-Identifier: Apache-2.0
 
-import errno
 import os
 import re
 import socket
 import subprocess
+import time
 
 from .core import Runner, RunnerCaps, RunnerError, UnsupportedOperation
 
 OPENOCD_TELNET_PORT = 4444
 OPENOCD_GDB_PORT = 3333
 OPENOCD_LOG = ".openocd.log"
+#: TCP port of RTT channel 0, for 'pbl console --rtt'
+RTT_PORT = 9090
+
+
+def rtt_address(elf):
+    """Address of the RTT control block, ``_SEGGER_RTT``, in ``elf``."""
+    from elftools.elf.elffile import ELFFile
+
+    with open(elf, "rb") as f:
+        symtab = ELFFile(f).get_section_by_name(".symtab")
+        symbols = symtab.get_symbol_by_name("_SEGGER_RTT") if symtab else None
+        if not symbols:
+            raise RunnerError(f"no _SEGGER_RTT in {elf}")
+        return symbols[0]["st_value"]
+
+
+# How long the daemon may take to answer each expectation
+DAEMON_EXPECT_S = 40
+
+# read_memory, which the flash scripts use, came with 0.12.0
+OPENOCD_MIN_VERSION = (0, 12, 0)
+
+
+def _expect(sock, received, regex, timeout):
+    """Read from ``sock`` until ``regex`` matches what came; returns what came
+    after the match, and whether it matched, as telnetlib's expect did."""
+    pattern = re.compile(regex.encode())
+    deadline = time.monotonic() + timeout
+    while (match := pattern.search(received)) is None:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return received, False
+        sock.settimeout(remaining)
+        try:
+            data = sock.recv(4096)
+        except TimeoutError:
+            return received, False
+        if not data:
+            return received, False
+        received += data
+    return received[match.end() :], True
+
+
+def _openocd_version():
+    """The version of the openocd in PATH, or None if it does not say."""
+    try:
+        result = subprocess.run(
+            ["openocd", "--version"], capture_output=True, text=True, check=False
+        )
+    except FileNotFoundError:
+        raise RunnerError("openocd not found in PATH") from None
+    # It prints its banner to stderr
+    match = re.search(
+        r"Open On-Chip Debugger (\d+)\.(\d+)\.(\d+)", result.stdout + result.stderr
+    )
+    return tuple(int(n) for n in match.groups()) if match else None
+
+
+def _check_openocd_version():
+    version = _openocd_version()
+    if version is not None and version < OPENOCD_MIN_VERSION:
+        found = ".".join(map(str, version))
+        required = ".".join(map(str, OPENOCD_MIN_VERSION))
+        raise RunnerError(
+            f"OpenOCD {found} is too old: {required} or later is required"
+        )
 
 
 def _is_openocd_running():
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # Binding the port fails too while one that just exited leaves it in TIME_WAIT: connect
     try:
-        s.bind(("", OPENOCD_TELNET_PORT))
-        s.close()
-    except OSError as e:
-        s.close()
-        return e.errno == errno.EADDRINUSE
-    return False
+        with socket.create_connection(("localhost", OPENOCD_TELNET_PORT), timeout=1):
+            return True
+    except OSError:
+        return False
 
 
 class OpenOcdRunner(Runner):
@@ -89,6 +153,10 @@ class OpenOcdRunner(Runner):
         )
 
     def do_run(self, command):
+        # A running daemon is used as it is; only an openocd started here is checked
+        if not self.cfg.dry_run and not _is_openocd_running():
+            _check_openocd_version()
+
         if command == "flash" and (self.cfg.data_files or self.cfg.erase_code):
             self._flash_data()
         elif command == "flash":
@@ -106,22 +174,35 @@ class OpenOcdRunner(Runner):
             return self.run_program(self._server(self.gdb_port(OPENOCD_GDB_PORT)))
 
     def _server(self, port):
-        return ["openocd", "-f", self._cfg_file, "-c", f"gdb_port {port}"]
+        argv = ["openocd", "-f", self._cfg_file, "-c", f"gdb_port {port}"]
+        build = self.cfg.build
+        if build is not None and build.config.get("CONFIG_RTT"):
+            # Also serve RTT channel 0, from the control block of the build
+            if self.cfg.dry_run and not os.path.exists(self.cfg.elf_file):
+                address = "$RTT_ADDR"
+            else:
+                address = f"{rtt_address(self.cfg.elf_file):#x}"
+            rtt_cfg = os.path.join(build.topdir, "tools", "openocd", "rtt.cfg")
+            argv += [
+                "-c", f"set RTT_ADDR {address}",
+                "-c", f"set RTT_PORT {RTT_PORT}",
+                "-f", rtt_cfg,
+            ]  # fmt: skip
+        return argv
 
     def _run_command(
         self, cmd, ignore_fail=False, expect=(), shutdown=True, enforce_expect=False
     ):
         if _is_openocd_running():
-            import telnetlib
-
-            t = telnetlib.Telnet("", OPENOCD_TELNET_PORT)
             print(f"Sending commands to OpenOCD daemon:\n{cmd}\n...")
-            t.write(b"%s\n" % cmd.encode())
-            for regex in expect:
-                idx, _match, _text = t.expect([regex.encode()], 40)
-                if enforce_expect and idx == -1:
-                    raise RunnerError(f"OpenOCD expectation '{regex}' unfulfilled")
-            t.close()
+            with socket.create_connection(("localhost", OPENOCD_TELNET_PORT)) as sock:
+                sock.sendall(b"%s\n" % cmd.encode())
+                received = b""
+                # The daemon keeps running: it never shuts down
+                for regex in (r for r in expect if r != "shutdown"):
+                    received, found = _expect(sock, received, regex, DAEMON_EXPECT_S)
+                    if enforce_expect and not found:
+                        raise RunnerError(f"OpenOCD expectation '{regex}' unfulfilled")
             return
 
         if shutdown:

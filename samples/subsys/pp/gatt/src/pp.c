@@ -47,26 +47,19 @@ bool pbl_pp_main_is_current(void) {
   return pbl_workq_is_current(&s_main_q);
 }
 
-const char *pbl_pp_gatt_cb_get_serial_number(void) {
-  return "SAMPLE000001";
-}
-
-/* The sample leaves the connection as the phone set it. */
-void pbl_pp_gatt_cb_set_responsiveness(uint16_t conn_handle, struct pbl_bt_responsiveness_req *req,
-                                       enum pbl_bt_response_time_state state,
-                                       uint16_t max_period_secs) {
-}
+/* No response times: the sample leaves the connection as the phone set it. */
+static const struct pbl_pp_gatt_config s_gatt_config = {
+  .serial_number = "SAMPLE000001",
+};
 
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,
                            void *user_data) {
-  const char *kind = pbl_pp_session_is_system(session) ? "system" : "app";
-
   switch (event) {
     case PBL_PP_SESSION_OPENED:
-      printf("pp_gatt: %s session opened\n", kind);
+      printf("pp_gatt: session opened\n");
       break;
     case PBL_PP_SESSION_CLOSED:
-      printf("pp_gatt: %s session closed\n", kind);
+      printf("pp_gatt: session closed\n");
       break;
     case PBL_PP_SESSION_CAPABILITIES:
       printf("pp_gatt: capabilities 0x%08x\n",
@@ -100,7 +93,7 @@ static void prv_ping_handler(struct pbl_pp_session *session, const uint8_t *data
   }
 }
 
-PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, PBL_PP_ACCESS_ANY, prv_ping_handler);
+PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, prv_ping_handler);
 
 static void prv_start_cb(void *data) {
   pbl_pp_gatt_destroy();
@@ -123,6 +116,7 @@ void sample_pp_init(void) {
     .stack_size = sizeof(s_main_stack),
   };
 
+  pbl_pp_gatt_configure(&s_gatt_config);
   pbl_thread_create(&s_main_thread, &attr);
 }
 

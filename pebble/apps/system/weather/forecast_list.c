@@ -11,8 +11,6 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
-#include <pbl/services/clock.h> // clock_copy_time_string — notification-style top time
-#include <pbl/services/time.h>
 #include <pbl/util/math_fixed.h>
 #include <pbl/util/trig.h>
 
@@ -28,6 +26,8 @@
 #include <applib/ui/animation_timing.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/status_bar_layer.h> // status-bar height/offset constants (top time)
+#include <pebble/services/clock.h>      // clock_copy_time_string — notification-style top time
+#include <pebble/services/time.h>
 
 // The redesigned animated 5-day forecast — today header (large animated condition icon +
 // current temp / date / phrase), the day fan, and the hi/lo dot graph — renders on the

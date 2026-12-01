@@ -6,9 +6,10 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/types.h>
-#include <pbl/services/time.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
+
+#include <pebble/services/time.h>
 
 // timezone abbreviation
 static char s_timezone_abbr[PBL_TZ_LEN] = {}; // longest timezone abbreviation is 5 char + null

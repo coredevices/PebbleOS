@@ -8,7 +8,8 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/clock.h>
+
+#include <pebble/services/clock.h>
 
 PBL_LOG_MODULE_DECLARE(service_clock, CONFIG_SERVICE_CLOCK_LOG_LEVEL);
 

@@ -45,6 +45,7 @@ set(PBL_TEST_INCLUDES_TAIL
   include
   kernel/arch/posix/include
   subsys
+  pebble/include
   pebble
   third_party/uzlib/uzlib/src
   third_party/upng

@@ -6,13 +6,13 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
-#include <pbl/services/notifications/ancs/ancs_item.h>
-#include <pbl/services/notifications/ancs/ancs_notifications.h>
-#include <pbl/services/notifications/ancs/ancs_notifications_util.h>
-#include <pbl/services/timeline/timeline_resources.h>
 #include <pbl/util/string.h>
 
 #include <applib/graphics/utf8.h>
+#include <pebble/services/notifications/ancs/ancs_item.h>
+#include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/notifications/ancs/ancs_notifications_util.h>
+#include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource_storage_impl.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
