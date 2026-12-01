@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig NET
+    bool "Networking"
+    depends on ETHERNET
+    select RNG
+    help
+      The TCP/IP stack (pbl/net/net.h), over the board's Ethernet
+      controller.
+
+if NET
+
+config NET_BUF_SIZE
+    int "Packet buffer size in bytes"
+    default 1568
+    range 1564 4096
+    help
+      Size of a packet buffer, which holds a whole frame and, for frames
+      sent, room for all headers in front of the largest payload.
+
+config NET_BUF_RX_COUNT
+    int "Receive buffers"
+    default 8
+    range 2 255
+    help
+      Buffers for received frames. Frames that find none are dropped.
+
+config NET_BUF_TX_COUNT
+    int "Transmit buffers"
+    default 8
+    range 2 255
+    help
+      Buffers for frames to send, replies among them, apart from the
+      receive ones so that a flood of received frames cannot take them.
+
+config NET_ARP_ENTRIES
+    int "ARP cache entries"
+    default 8
+    range 2 64
+
+config NET_THREAD_PRIO
+    int "Thread priority"
+    default 3
+    help
+      Priority of the thread the stack runs on, 0 being the lowest.
+
+config NET_THREAD_STACK_SIZE
+    int "Thread stack size in bytes"
+    default 2048
+
+module = NET
+module-str = Networking
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # NET

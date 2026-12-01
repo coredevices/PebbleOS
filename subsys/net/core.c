@@ -1,0 +1,263 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "net_private.h"
+#include "random.h"
+
+#include <errno.h>
+#include <string.h>
+
+#include <pbl/drivers/net/ethernet.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/kernel/thread.h>
+#include <pbl/kernel/time.h>
+#include <pbl/kernel/work.h>
+#include <pbl/logging/logging.h>
+#include <pbl/net/net.h>
+
+PBL_LOG_MODULE_DEFINE(net, CONFIG_NET_LOG_LEVEL);
+
+// Frames taken per run of the receive work, so timers and callers get the lock in between
+#define RX_BUDGET 16U
+#define TICK_MS   1000U
+
+static PBL_WORKQ_DEFINE(s_workq);
+PBL_THREAD_STACK_DEFINE(s_stack, CONFIG_NET_THREAD_STACK_SIZE);
+static struct pbl_thread s_thread;
+
+// Held by the network thread while it works and by callers of the API: the stack's state is
+// touched under it only
+static PBL_MUTEX_DEFINE(s_lock);
+
+static struct pbl_net__if s_if;
+static bool s_started;
+static struct pbl_work s_rx_work;
+static struct pbl_delayed_work s_tick;
+
+// Frames that find no free buffer are read here and dropped, so the controller keeps receiving
+static uint8_t s_drain[PBL_ETH_FRAME_MAX];
+
+uint64_t pbl_net__now_ms(void) {
+  return pbl_uptime_ms();
+}
+
+static int prv_eth_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
+  const struct pbl_eth_buf frame = {pbl_net__buf_data(b), b->len};
+  int ret;
+
+  ret = pbl_eth_send(nif->ctx, &frame, 1U,
+                     (b->flags & PBL_NET__BUF_TX_CSUM) != 0U ? PBL_ETH_TX_CSUM : 0U);
+  if (ret != 0) {
+    nif->stats.tx_dropped++;
+  }
+
+  pbl_net__buf_free(b);
+
+  return ret;
+}
+
+static const struct pbl_net__if_ops s_eth_ops = {
+  .send = prv_eth_send,
+};
+
+static void prv_rx_work(struct pbl_work *work) {
+  const struct pbl_eth *eth = s_if.ctx;
+  uint32_t n;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  for (n = 0U; n < RX_BUDGET; n++) {
+    struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
+    int ret;
+
+    if (b == nullptr) {
+      ret = pbl_eth_recv(eth, s_drain, sizeof(s_drain));
+      if (ret < 0) {
+        break;
+      }
+      s_if.stats.rx_dropped++;
+      continue;
+    }
+
+    ret = pbl_eth_recv(eth, b->data, sizeof(b->data));
+    if (ret < 0) {
+      pbl_net__buf_free(b);
+      if (ret == -EMSGSIZE) {
+        continue;
+      }
+      break;
+    }
+
+    b->len = (uint16_t)ret;
+    pbl_net__eth_input(&s_if, b);
+  }
+
+  pbl_mutex_unlock(&s_lock);
+
+  if (n == RX_BUDGET) {
+    pbl_work_submit(&s_workq, &s_rx_work);
+  }
+}
+
+static void prv_tick(struct pbl_work *work) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  pbl_net__arp_tick(&s_if);
+  pbl_mutex_unlock(&s_lock);
+
+  pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));
+}
+
+static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
+  pbl_work_submit(&s_workq, &s_rx_work);
+}
+
+static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_if.link_up = up;
+  pbl_mutex_unlock(&s_lock);
+
+  PBL_LOG_DBG("Link %s", up ? "up" : "down");
+}
+
+static const struct pbl_eth_callbacks s_eth_callbacks = {
+  .rx_ready = prv_rx_ready,
+  .link_changed = prv_link_changed,
+};
+
+int pbl_net_init(void) {
+  const struct pbl_thread_attr attr = {
+    .name = "net",
+    .entry = pbl_workq_thread,
+    .arg = &s_workq,
+    .prio = CONFIG_NET_THREAD_PRIO,
+    .privileged = true,
+    .stack = s_stack,
+    .stack_size = sizeof(s_stack),
+  };
+  uint8_t mac[PBL_NET__MAC_LEN];
+  int ret;
+
+  if (s_started) {
+    return -EALREADY;
+  }
+
+  ret = pbl_net__random_init();
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_net__buf_init();
+  pbl_net__arp_reset();
+  pbl_net__icmpv4_reset();
+
+  pbl_eth_get_addr(ETHERNET, mac);
+  static_assert(PBL_ETH_MTU == PBL_NET__MTU);
+  pbl_net__if_init(&s_if, &s_eth_ops, (void *)ETHERNET, mac, PBL_NET__MTU);
+  s_if.tx_csum = (pbl_eth_get_caps(ETHERNET) & PBL_ETH_CAP_TX_CSUM) != 0U;
+
+  pbl_work_init(&s_rx_work, prv_rx_work);
+  pbl_delayed_work_init(&s_tick, prv_tick);
+
+  ret = pbl_thread_create(&s_thread, &attr);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_eth_set_callbacks(ETHERNET, &s_eth_callbacks, nullptr);
+
+  ret = pbl_eth_start(ETHERNET);
+  if (ret != 0) {
+    return ret;
+  }
+
+  pbl_delayed_work_schedule(&s_workq, &s_tick, PBL_MSEC(TICK_MS));
+  s_started = true;
+
+  return 0;
+}
+
+// A host address: not unspecified, loopback, multicast or reserved, nor the network or broadcast
+// address of its prefix
+static bool prv_valid_host(const struct pbl_net_ipv4_addr *a, const struct pbl_net_ipv4_addr *m) {
+  bool host_zero = true, host_ones = true;
+
+  if (a->b[0] == 0U || a->b[0] == 127U || a->b[0] >= 224U) {
+    return false;
+  }
+
+  for (size_t i = 0U; i < sizeof(a->b); i++) {
+    host_zero = host_zero && (a->b[i] & (uint8_t)~m->b[i]) == 0U;
+    host_ones = host_ones && (a->b[i] | m->b[i]) == 0xFFU;
+  }
+
+  return !host_zero && !host_ones;
+}
+
+int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg) {
+  struct pbl_net_ipv4_addr mask = {0};
+  bool has_gw = memcmp(cfg->gateway.b, (uint8_t[4]){0}, 4U) != 0;
+
+  if (cfg->prefix_len < 1U || cfg->prefix_len > 30U) {
+    return -EINVAL;
+  }
+
+  for (uint8_t i = 0U; i < cfg->prefix_len; i++) {
+    mask.b[i / 8U] |= (uint8_t)(0x80U >> (i % 8U));
+  }
+
+  if (!prv_valid_host(&cfg->addr, &mask) || (has_gw && !prv_valid_host(&cfg->gateway, &mask))) {
+    return -EINVAL;
+  }
+
+  for (size_t i = 0U; has_gw && i < 4U; i++) {
+    if ((cfg->gateway.b[i] & mask.b[i]) != (cfg->addr.b[i] & mask.b[i])) {
+      return -EINVAL;
+    }
+  }
+
+  if (has_gw && memcmp(cfg->gateway.b, cfg->addr.b, 4U) == 0) {
+    return -EINVAL;
+  }
+
+  if (!s_started) {
+    return -ENETDOWN;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  pbl_net__arp_reset();
+  s_if.ipv4_addr = cfg->addr;
+  s_if.ipv4_mask = mask;
+  s_if.ipv4_gw = cfg->gateway;
+  s_if.ipv4_set = true;
+  pbl_mutex_unlock(&s_lock);
+
+  return 0;
+}
+
+int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg) {
+  int ret = 0;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  if (!s_if.ipv4_set) {
+    ret = -EADDRNOTAVAIL;
+  } else {
+    uint8_t len = 0U;
+
+    for (size_t i = 0U; i < 4U; i++) {
+      for (uint8_t bit = 0x80U; bit != 0U && (s_if.ipv4_mask.b[i] & bit) != 0U; bit >>= 1) {
+        len++;
+      }
+    }
+
+    *cfg = (struct pbl_net_ipv4_config){
+      .addr = s_if.ipv4_addr,
+      .prefix_len = len,
+      .gateway = s_if.ipv4_gw
+    };
+  }
+
+  pbl_mutex_unlock(&s_lock);
+
+  return ret;
+}
