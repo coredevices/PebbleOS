@@ -310,6 +310,19 @@ config ARCH_HAS_IRQ_WINDOW
       more urgent than the kernel's own run for a while,
       pbl_irq_window().
 
+config ARCH_HAS_CPU_IDLE_DEEP
+    bool
+    help
+      The architecture can wait for an interrupt in the CPU's deep sleep,
+      pbl_cpu_idle_deep(), which SoCs give a meaning.
+
+config ARCH_HAS_CPU_EVENTS
+    bool
+    help
+      The CPUs of a SoC can wake each other with events, which
+      pbl_cpu_send_event() sends and pbl_cpu_wait_event_deep() waits
+      for.
+
 config ARCH_HAS_DEBUGGER_DETECT
     bool
     help
