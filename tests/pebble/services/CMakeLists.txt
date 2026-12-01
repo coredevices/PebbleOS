@@ -73,7 +73,7 @@ pbl_clar_test(test_language_pack_storage
     subsys/fs/pfs/pfs_fs.c
     tests/fakes/fake_pfs.c
     pebble/services/process_management/app_file.c
-    drivers/flash/flash_crc.c
+    drivers/flash/crc.c
     tests/fakes/fake_bootbits.c
     tests/fakes/fake_spi_flash.c
     tests/fakes/fake_rtc.c
@@ -320,7 +320,7 @@ pbl_clar_test(test_app_install_manager
     pebble/process_management/pebble_process_md.c
     pebble/services/blob_db/app_db.c
     pebble/process_management/pebble_process_info.c
-    drivers/flash/flash_crc.c
+    drivers/flash/crc.c
     tests/fakes/fake_rtc.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fakes/fake_system_app_registry_apps.c
@@ -330,7 +330,7 @@ pbl_clar_test(test_app_install_manager
 pbl_clar_test(test_app_menu_data_source
   MODULES settings rand gtypes
   SOURCES
-    drivers/flash/flash_crc.c
+    drivers/flash/crc.c
     pebble/process_management/app_install_manager.c
     pebble/process_management/app_menu_data_source.c
     pebble/process_management/pebble_process_info.c

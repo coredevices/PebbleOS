@@ -102,7 +102,7 @@ pbl_clar_test(test_system_resource_language_fonts
     subsys/fs/pfs/pfs_fs.c
     tests/fakes/fake_pfs.c
     pebble/services/process_management/app_file.c
-    drivers/flash/flash_crc.c
+    drivers/flash/crc.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_spi_flash.c
     tests/fixtures/resources/builtin_resources.auto.c
