@@ -92,14 +92,8 @@ int bt_bonding_get_root_keys(uint8_t keys[][PBL_BT_PRF_STORE_KEY_SIZE]) {
   }
 
   for (size_t i = 0U; i < PBL_BT_PRF_STORE_ROOT_KEY_NUM; i++) {
-    for (size_t j = 0U; j < sizeof(keys[i]); j += sizeof(uint32_t)) {
-      uint32_t word;
-
-      if (rng_rand(&word) != 0) {
-        return -EIO;
-      }
-
-      memcpy(&keys[i][j], &word, sizeof(word));
+    if (pbl_rng_read(RNG, keys[i], sizeof(keys[i])) != 0) {
+      return -EIO;
     }
   }
 

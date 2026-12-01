@@ -40,3 +40,6 @@ rtc:
 charger:
   symbol: SIM_CHARGER
   include: pbl/drivers/charger/sim.h
+rng:
+  symbol: POSIX_RNG
+  include: pbl/drivers/rng/posix.h

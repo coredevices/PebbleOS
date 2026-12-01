@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-config: RNG_NRF5
-labels:
-  - rng
+class: rng
+type: struct pbl_rng
+include: pbl/drivers/rng.h
+roles:
+  rng: RNG
