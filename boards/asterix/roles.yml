@@ -16,3 +16,4 @@ die_temp: temp
 battery: battery
 charger: pmic
 watchdog: wdt
+rng: rng

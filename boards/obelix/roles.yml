@@ -19,3 +19,4 @@ charger: pmic
 extram: psram
 bt_controller: lcpu
 watchdog: wdt1
+rng: trng

@@ -7,3 +7,4 @@ flash: flash0
 die_temp: temp
 udc: usbd
 watchdog: wdt
+rng: rng
