@@ -20,7 +20,6 @@ pbl_clar_test(test_spi_nor
     drivers/flash/py25q128ha.c
     drivers/flash/otp.c
     drivers/flash/spi_nor.c
-    drivers/otp/otp_flash.c
     drivers/regulator/regulator.c
     drivers/spi_mem/spi_mem.c
   DEFINES
