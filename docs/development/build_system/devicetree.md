@@ -588,7 +588,7 @@ An argument takes its value from one place:
 | `memory: <property>` | The RAM the region this phandle property points to is in, absent when it is no device; see [](#devicetree-reserved-memory) |
 | `irq: <index or name>` | An interrupt, from `interrupts` or `interrupts-extended` |
 | `irqs: true` | Every interrupt, in order, `default` standing for an empty entry of `interrupts-extended`, as the parent interrupt of each line of a controller. With `item`, a template formatted once per distinct interrupt with `{sym}`, the instance, `{irq}`, the interrupt, and `{mask}`, the 32-bit words of the mask of the entries it is, as the parent interrupts a controller connects |
-| `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack |
+| `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack, as is an `optional` clock whose controller is `reserved`, controlled by another image |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
 | `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name |

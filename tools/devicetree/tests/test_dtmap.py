@@ -2741,6 +2741,25 @@ def test_named_clock_a_node_may_lack(tmp_path):
         generate(tmp_path, bus=bus, specs={"acme,bus": spec("acme,bus", data)})
 
 
+def test_optional_clock_of_a_reserved_provider(tmp_path):
+    dts = DTS.replace(
+        "interrupt-controller;\n",
+        'interrupt-controller;\n        status = "reserved";\n',
+        1,
+    )
+    data = {
+        **SPECS["acme,bus"],
+        "args": [{"name": True}, {"clock": 0, "optional": True}],
+    }
+    specs = {"acme,bus": spec("acme,bus", data)}
+    assert 'BUS_DT_DEFINE(dt_bus, "bus");' in body(
+        generate(tmp_path, specs=specs, dts=dts)
+    )
+    data["args"][1] = {"clock": 0}
+    with pytest.raises(DtError, match="which is disabled"):
+        generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+
+
 def test_power_domains_and_required_opps(tmp_path):
     classes = {
         **CLASSES,

@@ -1425,6 +1425,9 @@ class Generator:
             if index >= len(entries):
                 raise src.error(f"no clock {index}")
             target, cells = entries[index]
+            # A clock another image controls, as on a core that leaves the clocks to another
+            if target.status == "reserved" and self._may_lack(arg):
+                return None
             return self._provided(src, target, "clock", cells)
         if kind == "assigned-clocks":
             return (
