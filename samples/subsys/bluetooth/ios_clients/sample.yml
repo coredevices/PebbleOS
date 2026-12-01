@@ -7,4 +7,4 @@ integration:
   - obelix@pvt
   - sf32lb57_dpi_hdk
   - nrf54l15dk/cpuapp
-  - nrf54lm20dk
+  - nrf54lm20dk/cpuapp

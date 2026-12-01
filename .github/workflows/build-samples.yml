@@ -113,7 +113,7 @@ jobs:
       - name: Build and run
         run: pbl samples --integration --board ${{ matrix.board }}
 
-  # The kernel samples on the FLPR, which no integration entry names: nothing reads its console.
+  # The kernel samples on the FLPRs, which no integration entry names: nothing reads their console.
   build-samples-only:
     needs: changes-samples
     if: needs.changes-samples.outputs.should-build == 'true'
@@ -125,7 +125,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [nrf54l15dk/cpuflpr]
+        board: [nrf54l15dk/cpuflpr, nrf54lm20dk/cpuflpr]
 
     steps:
       - name: Mark Github workspace as safe
