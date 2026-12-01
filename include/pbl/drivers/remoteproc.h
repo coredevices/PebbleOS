@@ -103,6 +103,15 @@ int pbl_rproc_boot(const struct pbl_rproc *rproc);
 void pbl_rproc_shutdown(const struct pbl_rproc *rproc);
 
 /**
+ * @brief Boot a remote processor from its provider's init, for providers.
+ *
+ * The boot is counted as one no client shuts down, so the processor keeps running.
+ * @param rproc Remote processor.
+ * @return 0 on success, or a negative errno from the provider.
+ */
+int pbl_rproc_auto_boot(const struct pbl_rproc *rproc);
+
+/**
  * @brief Whether a remote processor runs.
  *
  * @param rproc Remote processor.
