@@ -192,6 +192,7 @@ static PBL_ALWAYS_INLINE void pbl_irq_restore_all(unsigned int key) {
   arch_irq_restore_all(key);
 }
 
+#ifdef CONFIG_ARCH_HAS_IRQ_WINDOW
 /**
  * @brief Check for an interrupt that pbl_irq_window() would let run.
  *
@@ -216,5 +217,6 @@ static PBL_ALWAYS_INLINE bool pbl_irq_window_pending(unsigned int key) {
 static PBL_ALWAYS_INLINE void pbl_irq_window(void) {
   arch_irq_window();
 }
+#endif
 
 /** @} */

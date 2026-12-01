@@ -303,6 +303,13 @@ config ARCH_HAS_THREAD_ABORTED
       The architecture keeps state of its own for each thread, which it
       releases in arch_thread_aborted() once another thread aborts it.
 
+config ARCH_HAS_IRQ_WINDOW
+    bool
+    help
+      With every interrupt masked, the architecture can let only those
+      more urgent than the kernel's own run for a while,
+      pbl_irq_window().
+
 config ARCH_HAS_DEBUGGER_DETECT
     bool
     help
