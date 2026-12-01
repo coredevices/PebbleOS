@@ -108,6 +108,16 @@ struct pbl_nvmem_cell {
   }
 
 /**
+ * @brief Check whether a cell reference has a cell.
+ *
+ * @param cell Cell.
+ * @return false for a cell without a memory.
+ */
+static inline bool pbl_nvmem_cell_is_connected(const struct pbl_nvmem_cell *cell) {
+  return cell->nvmem != nullptr;
+}
+
+/**
  * @brief Read a cell.
  *
  * @param cell Cell.
