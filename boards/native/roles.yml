@@ -52,3 +52,6 @@ system_clocksource:
 system_clockevent:
   symbol: POSIX_CLOCKEVENT
   include: pbl/drivers/timer/posix.h
+ethernet:
+  symbol: TAP_ETH
+  include: pbl/drivers/net/ethernet/tap.h

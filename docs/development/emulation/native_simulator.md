@@ -43,6 +43,7 @@ Below the platform, each driver has a host implementation:
 | Vibration | Does nothing |
 | Microphone | Silent |
 | Bluetooth | A fake controller, or a real one over an HCI UART |
+| Ethernet | A Linux TAP interface |
 
 Log messages are not hashed in native builds, so the console shows them
 without a dictionary.
@@ -120,6 +121,8 @@ always listening, with log lines printing above its prompt. `Ctrl-\` quits.
 - `-a ADDRESS`: with `CONFIG_NIMBLE_ID_ADDR_POSIX`, the random static Bluetooth
   address the watch uses (`XX:XX:XX:XX:XX:XX`, its two top bits set) instead
   of its controller's.
+- `-e IFNAME`: attach the Ethernet controller to this Linux TAP interface,
+  which must exist; the link is up while it is attached.
 - `-S FILE`: save the last frame to a BMP file on quitting.
 - `-l`: start with the colors as in sunlight.
 - `-i FILE`: install a `.pbw` app and launch it; repeat for more.

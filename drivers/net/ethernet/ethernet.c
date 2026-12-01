@@ -40,6 +40,7 @@ static bool prv_addr_is_zero(const uint8_t addr[PBL_ETH_ADDR_LEN]) {
   return true;
 }
 
+#ifdef CONFIG_SOCINFO
 // A locally administered unicast address from the unique ID, the same on every boot
 static int prv_derive_addr(uint8_t addr[PBL_ETH_ADDR_LEN]) {
   static const char salt[] = "pbl-eth";
@@ -62,6 +63,7 @@ static int prv_derive_addr(uint8_t addr[PBL_ETH_ADDR_LEN]) {
 
   return 0;
 }
+#endif
 
 static void prv_link_changed(const struct pbl_net_phy *phy, const struct pbl_net_phy_link *link,
                              struct pbl_net_phy_listener *listener) {
@@ -109,10 +111,15 @@ int pbl_eth_dev_init(const struct pbl_device *dev) {
     }
     memcpy(state->addr, eth->addr, PBL_ETH_ADDR_LEN);
   } else {
+#ifdef CONFIG_SOCINFO
     ret = prv_derive_addr(state->addr);
     if (ret != 0) {
       return ret;
     }
+#else
+    // No unique ID to derive one from
+    return -EINVAL;
+#endif
   }
 
   // The MAC may need the clocks of a running PHY to come up
