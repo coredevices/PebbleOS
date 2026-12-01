@@ -36,7 +36,7 @@
 #define AES_TAG(x)  (CRACEN_DMA_TAG_ENGINE_AES | (x))
 #define HASH_TAG(x) (CRACEN_DMA_TAG_ENGINE_HASH | (x))
 
-static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen_inst;
+static const struct pbl_nrf_cracen *const s_cracen = &pbl_nrf_cracen;
 
 // The engine masters the bus: what it reads and writes goes through RAM, used with interrupts
 // locked.
