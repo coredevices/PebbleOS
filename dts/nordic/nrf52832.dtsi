@@ -322,6 +322,7 @@
 			ngpios = <32>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+			nordic,port = <0>;
 			nordic,gpiote = <&gpiote>;
 		};
 	};
