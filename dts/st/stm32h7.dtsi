@@ -53,6 +53,10 @@
 			#address-cells = <1>;
 			#size-cells = <1>;
 
+			unique_id: unique-id@0 {
+				reg = <0x0 0xc>;
+			};
+
 			// The temperature sensor at 30 and 130 degrees (110 on revision Y), and
 			// VREFINT, read at 3.3 V
 			ts_cal1: calib@20 {
