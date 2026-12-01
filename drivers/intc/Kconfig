@@ -14,3 +14,5 @@ config INTC_SHELL
     help
       The irq shell command, to list the lines of every interrupt
       controller.
+
+rsource "Kconfig.stm32_exti"

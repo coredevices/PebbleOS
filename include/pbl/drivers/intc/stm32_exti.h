@@ -1,0 +1,107 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <stdint.h>
+
+#include <pbl/drivers/hwspinlock.h>
+#include <pbl/drivers/intc.h>
+#include <pbl/kernel/irq.h>
+#include <pbl/util/size.h>
+
+/**
+ * @defgroup drivers_intc_stm32_exti STM32H7 EXTI
+ * @ingroup drivers_intc
+ *
+ * The extended interrupt and event controller of the STM32H7: each line raises an interrupt of
+ * the NVIC, given by the tree, which lines may share. Configurable lines latch their edges, direct
+ * ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through and only wake
+ * the core. A line unmasked on one core is busy for the other.
+ *
+ * A configurable line only latches an edge while unmasked, so disabling it leaves it unmasked: an
+ * edge it then takes masks it, and enabling it again raises that edge once more.
+ *
+ * @{
+ */
+
+/** @brief Line without an interrupt of the NVIC. */
+#define PBL_INTC_STM32_EXTI_NO_PARENT UINT16_MAX
+
+/** @brief Words of the masks of the lines. */
+#define PBL_INTC_STM32_EXTI_WORDS 3U
+
+/** @brief State. */
+struct pbl_intc_stm32_exti_state {
+  /** Lines configured as direct ones. */
+  uint32_t direct[PBL_INTC_STM32_EXTI_WORDS];
+  /** Lines requested and disabled. */
+  uint32_t disabled[PBL_INTC_STM32_EXTI_WORDS];
+  /** Configurable lines that took an edge while disabled. */
+  uint32_t missed[PBL_INTC_STM32_EXTI_WORDS];
+};
+
+/** @brief STM32H7 EXTI. */
+struct pbl_intc_stm32_exti {
+  /** Interrupt controller. */
+  struct pbl_intc intc;
+  /** Registers. */
+  uintptr_t base;
+  /** Lock of the registers shared with the other core. */
+  struct pbl_hwspinlock hwlock;
+  /** Interrupt of the NVIC each line raises. */
+  const uint16_t *parents;
+  /** State. */
+  struct pbl_intc_stm32_exti_state *state;
+};
+
+/** @brief An interrupt of the NVIC and the lines raising it. */
+struct pbl_intc_stm32_exti_parent {
+  /** Controller. */
+  const struct pbl_intc_stm32_exti *exti;
+  /** Lines. */
+  uint32_t lines[PBL_INTC_STM32_EXTI_WORDS];
+};
+
+/** @cond INTERNAL_HIDDEN */
+extern const struct pbl_intc_ops pbl_intc_stm32_exti_ops;
+void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent);
+/** @endcond */
+
+/**
+ * @brief Connect an interrupt of the NVIC to the lines raising it.
+ *
+ * @param sym Symbol of the controller.
+ * @param _irq Interrupt.
+ * @param ... Mask of the lines, as words.
+ */
+#define PBL_INTC_STM32_EXTI_PARENT(sym, _irq, ...)                                    \
+  static const struct pbl_intc_stm32_exti_parent sym##_parent_##_irq = {              \
+    .exti = &sym##_inst,                                                              \
+    .lines = {__VA_ARGS__},                                                           \
+  };                                                                                  \
+  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_INTC_STM32_EXTI_IRQ_PRIO, pbl_intc_stm32_exti_isr, \
+                      &sym##_parent_##_irq, 0);
+
+/**
+ * @brief Define the EXTI.
+ *
+ * @param sym Symbol.
+ * @param _name Device name.
+ * @param _base Registers.
+ * @param _hwlock Lock, from PBL_HWSPINLOCK(), or PBL_HWSPINLOCK_NONE.
+ * @param _connect PBL_INTC_STM32_EXTI_PARENT() of each interrupt of the NVIC.
+ * @param ... Interrupt of the NVIC of each line, @ref PBL_INTC_STM32_EXTI_NO_PARENT for none.
+ */
+#define PBL_INTC_STM32_EXTI_DEFINE(sym, _name, _base, _hwlock, _connect, ...)                 \
+  extern const struct pbl_intc_stm32_exti sym##_inst;                                         \
+  static const uint16_t sym##_parents[] = {__VA_ARGS__};                                      \
+  static_assert(PBL_ARRAY_SIZE(sym##_parents) <= PBL_INTC_STM32_EXTI_WORDS * 32U);            \
+  static struct pbl_intc_stm32_exti_state sym##_exti_state;                                   \
+  PBL_INTC_STATE_DEFINE(sym, PBL_ARRAY_SIZE(sym##_parents));                                  \
+  _connect PBL_DEVICE_INSTANCE(sym, struct pbl_intc_stm32_exti, struct pbl_intc, intc) {      \
+    .intc = PBL_INTC_INIT(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops),            \
+    .base = (_base), .hwlock = _hwlock, .parents = sym##_parents, .state = &sym##_exti_state, \
+  }
+
+/** @} */

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32h7-exti
+config: INTC_STM32_EXTI
+class: intc
+define: PBL_INTC_STM32_EXTI_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - hwlock: 0
+    optional: true
+  - irqs: true
+    item: "PBL_INTC_STM32_EXTI_PARENT({sym}, {irq}, {mask})"
+  - irqs: true
+    default: PBL_INTC_STM32_EXTI_NO_PARENT

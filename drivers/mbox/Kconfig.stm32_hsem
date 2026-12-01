@@ -6,11 +6,7 @@ config MBOX_STM32_HSEM
     default y
     depends on DT_HAS_ST_STM32_HWSPINLOCK_ENABLED
     select CLK
+    select INTC
     help
       Doorbells between the cores of a dual-core STM32H7, rung by
       releasing a hardware semaphore.
-
-config MBOX_STM32_HSEM_IRQ_PRIO
-    int "Interrupt priority"
-    default 0
-    depends on MBOX_STM32_HSEM
