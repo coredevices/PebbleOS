@@ -32,8 +32,8 @@ size_t applib_resource_load_byte_range(ResHandle h, uint32_t start_offset, uint8
                                  start_offset, buffer, num_bytes);
 }
 
-void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size_t offset,
-                                   size_t num_bytes, bool used_aligned) {
+static void *prv_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size_t offset,
+                              size_t num_bytes, bool used_aligned, bool may_fail) {
   if (num_bytes == 0) {
     return nullptr;
   }
@@ -49,7 +49,8 @@ void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size
     result = (uint8_t *)(mapped_data + offset);
   } else {
     // Over-allocate by 7 bytes so that clients of this API can align the data
-    result = applib_malloc(num_bytes + (used_aligned ? 7 : 0));
+    const size_t size = num_bytes + (used_aligned ? 7 : 0);
+    result = may_fail ? applib_malloc_try(size) : applib_malloc(size);
     if (!result ||
         sys_resource_load_range(app_num, resource_id, offset, result, num_bytes) != num_bytes) {
       applib_free(result);
@@ -58,6 +59,16 @@ void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size
   }
 
   return result;
+}
+
+void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size_t offset,
+                                   size_t num_bytes, bool used_aligned) {
+  return prv_mmap_or_load(app_num, resource_id, offset, num_bytes, used_aligned, false);
+}
+
+void *applib_resource_mmap_or_load_try(ResAppNum app_num, uint32_t resource_id, size_t offset,
+                                       size_t num_bytes, bool used_aligned) {
+  return prv_mmap_or_load(app_num, resource_id, offset, num_bytes, used_aligned, true);
 }
 
 void applib_resource_munmap_or_free(void *bytes) {

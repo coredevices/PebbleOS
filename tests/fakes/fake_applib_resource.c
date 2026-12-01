@@ -35,3 +35,17 @@ void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource_id, size
   }
   return result;
 }
+
+static size_t s_try_max_bytes = SIZE_MAX;
+
+void fake_applib_resource_set_try_max_bytes(size_t max_bytes) {
+  s_try_max_bytes = max_bytes;
+}
+
+void *applib_resource_mmap_or_load_try(ResAppNum app_num, uint32_t resource_id, size_t offset,
+                                       size_t num_bytes, bool used_aligned) {
+  if (num_bytes > s_try_max_bytes) {
+    return nullptr;
+  }
+  return applib_resource_mmap_or_load(app_num, resource_id, offset, num_bytes, used_aligned);
+}

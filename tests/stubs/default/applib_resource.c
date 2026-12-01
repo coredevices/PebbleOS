@@ -35,3 +35,9 @@ PBL_WEAK void *applib_resource_mmap_or_load(ResAppNum app_num, uint32_t resource
                                             size_t num_bytes, bool used_aligned) {
   return nullptr;
 }
+
+PBL_WEAK void *applib_resource_mmap_or_load_try(ResAppNum app_num, uint32_t resource_id,
+                                                size_t offset, size_t num_bytes,
+                                                bool used_aligned) {
+  return nullptr;
+}
