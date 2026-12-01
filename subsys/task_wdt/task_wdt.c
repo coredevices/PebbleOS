@@ -214,12 +214,12 @@ static bool prv_debugger_attached(void) {
     if (attached) {
       PBL_LOG_SYNC_INFO("Task watchdog: debugger attached, not resetting");
 #ifdef CONFIG_WATCHDOG_RUNS_WHILE_HALTED
-      watchdog_stop();
+      (void)pbl_watchdog_stop(WATCHDOG);
 #endif
     } else {
       PBL_LOG_SYNC_INFO("Task watchdog: debugger detached");
 #ifdef CONFIG_WATCHDOG_RUNS_WHILE_HALTED
-      watchdog_start();
+      (void)pbl_watchdog_start(WATCHDOG);
 #endif
     }
   }
@@ -238,7 +238,9 @@ static void prv_feed_hw(bool debugger) {
 #else
   (void)debugger;
 #endif
-  watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 }
 
 static uint32_t prv_check(void) {

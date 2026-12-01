@@ -15,3 +15,4 @@ speaker: speaker
 die_temp: temp
 battery: battery
 charger: pmic
+watchdog: wdt

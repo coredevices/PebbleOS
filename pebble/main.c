@@ -134,7 +134,9 @@ int main(void) {
 #endif
 
   static struct pbl_mcu_reboot_reason s_mcu_reboot_reason;
-  s_mcu_reboot_reason = watchdog_clear_reset_flag();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_reset_cause(WATCHDOG, &s_mcu_reboot_reason);
+#endif
 #ifdef CONFIG_WATCHDOG_CALLBACK
   task_wdt_watch_hw_expiry();
 #endif

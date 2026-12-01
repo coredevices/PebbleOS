@@ -3,69 +3,87 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree.h>
 #include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/qemu.h>
+#include <pbl/kernel/mmio.h>
+#include <pbl/util/misc.h>
 
 #include <devicetree/regs.h>
-
-#define REG32(addr) (*(volatile uint32_t *)(addr))
 
 // ARM CMSDK APB watchdog, clocked from the 1 MHz reference clock. The first
 // expiry raises the timeout line, the second resets the machine, so the load
 // value is half the timeout.
-#define WDOG_LOAD    (PBL_DT_REG_WDOG + 0x000)
-#define WDOG_CONTROL (PBL_DT_REG_WDOG + 0x008)
-#define WDOG_INTCLR  (PBL_DT_REG_WDOG + 0x00C)
-#define WDOG_LOCK    (PBL_DT_REG_WDOG + 0xC00)
+#define WDOG_LOAD    0x000U
+#define WDOG_CONTROL 0x008U
+#define WDOG_INTCLR  0x00CU
+#define WDOG_LOCK    0xC00U
 
-#define WDOG_CONTROL_INTEN (1 << 0)
-#define WDOG_CONTROL_RESEN (1 << 1)
-#define WDOG_UNLOCK        0x1ACCE551
+#define WDOG_CONTROL_INTEN (1U << 0)
+#define WDOG_CONTROL_RESEN (1U << 1)
+#define WDOG_UNLOCK        0x1ACCE551U
 
-#define WDOG_CLK_HZ 1000000
+#define WDOG_CLK_HZ 1000000U
 
 // Reset reason latch in the system controller (write 1 to clear).
-#define SYSCTRL_RESET_REASON (PBL_DT_REG_SYSCTRL + 0x14)
+#define SYSCTRL_RESET_REASON (PBL_DT_REG_SYSCTRL + 0x14U)
 
-#define RESET_REASON_POR  (1 << 0)
-#define RESET_REASON_SOFT (1 << 1)
-#define RESET_REASON_WDOG (1 << 2)
+#define RESET_REASON_POR  (1U << 0)
+#define RESET_REASON_SOFT (1U << 1)
+#define RESET_REASON_WDOG (1U << 2)
 
-static struct pbl_mcu_reboot_reason s_cached_reset_flag;
-
-void watchdog_init(void) {
-  REG32(WDOG_LOCK) = WDOG_UNLOCK;
-  REG32(WDOG_LOAD) = ((uint64_t)WDOG_CLK_HZ * CONFIG_WATCHDOG_TIMEOUT_MS) / 1000U / 2U;
+static inline uintptr_t prv_base(const struct pbl_watchdog *wdt) {
+  return PBL_CONTAINER_OF(wdt, const struct pbl_watchdog_qemu, wdt)->base;
 }
 
-void watchdog_start(void) {
-  REG32(WDOG_CONTROL) = WDOG_CONTROL_INTEN | WDOG_CONTROL_RESEN;
+static int prv_start(const struct pbl_watchdog *wdt) {
+  pbl_writel(WDOG_CONTROL_INTEN | WDOG_CONTROL_RESEN, prv_base(wdt) + WDOG_CONTROL);
+
+  return 0;
 }
 
-void watchdog_stop(void) {
-  REG32(WDOG_CONTROL) = 0;
+static int prv_stop(const struct pbl_watchdog *wdt) {
+  pbl_writel(0U, prv_base(wdt) + WDOG_CONTROL);
+
+  return 0;
 }
 
-void watchdog_feed(void) {
-  REG32(WDOG_INTCLR) = 1;
+static int prv_init(const struct pbl_watchdog *wdt) {
+  pbl_writel(WDOG_UNLOCK, prv_base(wdt) + WDOG_LOCK);
+  pbl_writel(((uint64_t)WDOG_CLK_HZ * CONFIG_WATCHDOG_TIMEOUT_MS) / 1000U / 2U,
+             prv_base(wdt) + WDOG_LOAD);
+
+  return prv_start(wdt);
 }
 
-bool watchdog_check_reset_flag(void) {
-  return (REG32(SYSCTRL_RESET_REASON) & RESET_REASON_WDOG) != 0;
+static int prv_feed(const struct pbl_watchdog *wdt) {
+  pbl_writel(1U, prv_base(wdt) + WDOG_INTCLR);
+
+  return 0;
 }
 
-struct pbl_mcu_reboot_reason watchdog_clear_reset_flag(void) {
-  uint32_t reason = REG32(SYSCTRL_RESET_REASON);
-  REG32(SYSCTRL_RESET_REASON) = reason;
+static int prv_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
+  uint32_t reason = pbl_readl(SYSCTRL_RESET_REASON);
 
-  s_cached_reset_flag = (struct pbl_mcu_reboot_reason){
-    .power_on_reset = (reason & RESET_REASON_POR) != 0,
-    .software_reset = (reason & RESET_REASON_SOFT) != 0,
-    .independent_watchdog_reset = (reason & RESET_REASON_WDOG) != 0,
+  (void)wdt;
+
+  pbl_writel(reason, SYSCTRL_RESET_REASON);
+
+  *cause = (struct pbl_mcu_reboot_reason){
+    .power_on_reset = (reason & RESET_REASON_POR) != 0U,
+    .software_reset = (reason & RESET_REASON_SOFT) != 0U,
+    .independent_watchdog_reset = (reason & RESET_REASON_WDOG) != 0U,
   };
 
-  return s_cached_reset_flag;
+  return 0;
 }
 
-struct pbl_mcu_reboot_reason watchdog_get_reset_flag(void) {
-  return s_cached_reset_flag;
-}
+const struct pbl_watchdog_ops pbl_watchdog_qemu_ops = {
+  .init = prv_init,
+  .feed = prv_feed,
+  .start = prv_start,
+  .stop = prv_stop,
+  .reset_cause = prv_reset_cause,
+};
+
+#include PBL_DT_INSTANCES(qemu_pebble_wdog)

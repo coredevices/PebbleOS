@@ -8,3 +8,12 @@ config WATCHDOG_NRF5
     select WATCHDOG_CALLBACK
     help
       Support for the Nordic nRF5 watchdog.
+
+config WATCHDOG_NRF5_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on WATCHDOG_NRF5
+    help
+      Priority of the interrupt raised just before the reset. The most
+      urgent kernel priority by default, still masked by pbl_irq_lock():
+      the reset follows about 61 us after.

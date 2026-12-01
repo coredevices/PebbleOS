@@ -7,6 +7,5 @@ config: SOC_QEMU_PEBBLE
 labels:
   - rtc
   - sysctrl
-  - wdog
   - label: flash0
     reg: mem

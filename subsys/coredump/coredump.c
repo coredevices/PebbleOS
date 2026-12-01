@@ -166,7 +166,9 @@ static void prv_regions_write(bool late) {
     for (size_t offset = 0; offset < region->size; offset += REGION_WRITE_SIZE) {
       prv_output((const uint8_t *)region->start + offset,
                  PBL_MIN(region->size - offset, REGION_WRITE_SIZE));
-      watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+      (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     }
   }
 }
@@ -281,7 +283,9 @@ static PBL_NOINLINE void prv_image_begin(void) {
 
 void pbl_coredump_arch_handler(void) {
   pbl_coredump__log("CD: starting");
-  watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 
   prv_backends_init();
   prv_image_begin();
