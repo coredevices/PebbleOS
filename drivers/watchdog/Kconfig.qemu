@@ -4,6 +4,6 @@
 config WATCHDOG_QEMU
     bool "QEMU watchdog"
     default y
-    depends on SOC_QEMU_PEBBLE
+    depends on DT_HAS_QEMU_PEBBLE_WDOG_ENABLED
     help
       Support for the CMSDK APB watchdog of the QEMU Pebble machines.

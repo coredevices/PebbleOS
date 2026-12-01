@@ -19,96 +19,28 @@
 // The prescaler and reload take up to 5 LSI cycles, about 160 us, to reach the counter domain
 #define UPDATE_TIMEOUT_US 1000U
 
-static const struct pbl_watchdog_stm32_iwdg *s_wdt;
-static uint32_t s_pr;
-static uint32_t s_rlr;
-static struct pbl_mcu_reboot_reason s_cached_reset_flag;
-
-static inline void prv_key(uint32_t key) {
-  pbl_writel(key, s_wdt->base + STM32_IWDG_KR_OFFSET);
+static inline const struct pbl_watchdog_stm32_iwdg *prv_iwdg(const struct pbl_watchdog *wdt) {
+  return PBL_CONTAINER_OF(wdt, const struct pbl_watchdog_stm32_iwdg, wdt);
 }
 
-void watchdog_init(void) {
-  if (s_wdt == nullptr) {
-    return;
-  }
-
-  prv_key(IWDG_KR_UNLOCK);
-  pbl_writel(s_pr, s_wdt->base + STM32_IWDG_PR_OFFSET);
-  pbl_writel(s_rlr, s_wdt->base + STM32_IWDG_RLR_OFFSET);
-  (void)PBL_POLL_BUSY_US(
-      (pbl_readl(s_wdt->base + STM32_IWDG_SR_OFFSET) & (IWDG_SR_PVU | IWDG_SR_RVU)) == 0U, 10U,
-      UPDATE_TIMEOUT_US);
-  prv_key(IWDG_KR_RELOAD);
-}
-
-void watchdog_start(void) {
-  if (s_wdt == nullptr) {
-    return;
-  }
-
-  prv_key(IWDG_KR_START);
-}
-
-void watchdog_feed(void) {
-  if (s_wdt == nullptr) {
-    return;
-  }
-
-  prv_key(IWDG_KR_RELOAD);
-}
-
-static uint32_t prv_reset_flags(bool clear) {
-  if (s_wdt == nullptr) {
-    return 0U;
-  }
-
-  return pbl_clk_stm32h7_reset_flags(s_wdt->clk.ctrl, clear);
-}
-
-bool watchdog_check_reset_flag(void) {
-  return (prv_reset_flags(false) & RCC_RSR_IWDG1RSTF) != 0U;
-}
-
-struct pbl_mcu_reboot_reason watchdog_clear_reset_flag(void) {
-  uint32_t rsr = prv_reset_flags(true);
-
-  s_cached_reset_flag = (struct pbl_mcu_reboot_reason){
-    .brown_out_reset = (rsr & RCC_RSR_BORRSTF) != 0U,
-    .pin_reset = (rsr & RCC_RSR_PINRSTF) != 0U,
-    .power_on_reset = (rsr & RCC_RSR_PORRSTF) != 0U,
-    .software_reset = (rsr & RCC_RSR_SFT1RSTF) != 0U,
-    .independent_watchdog_reset = (rsr & RCC_RSR_IWDG1RSTF) != 0U,
-    .window_watchdog_reset = (rsr & RCC_RSR_WWDG1RSTF) != 0U,
-    .low_power_manager_reset = (rsr & RCC_RSR_LPWR1RSTF) != 0U,
-  };
-
-  return s_cached_reset_flag;
-}
-
-struct pbl_mcu_reboot_reason watchdog_get_reset_flag(void) {
-  return s_cached_reset_flag;
-}
-
-int pbl_watchdog_stm32_iwdg_init(const struct pbl_device *dev) {
-  const struct pbl_watchdog_stm32_iwdg *wdt =
-      PBL_CONTAINER_OF(dev, const struct pbl_watchdog_stm32_iwdg, dev);
+static int prv_init(const struct pbl_watchdog *wdt) {
+  const struct pbl_watchdog_stm32_iwdg *iwdg = prv_iwdg(wdt);
   uint64_t rate_mhz;
   uint64_t counts;
   uint32_t pr = 0U;
   int ret;
 
-  ret = pbl_device_init(&wdt->clk.ctrl->dev);
+  ret = pbl_device_init(&iwdg->clk.ctrl->dev);
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_clk_enable(&wdt->clk);
+  ret = pbl_clk_enable(&iwdg->clk);
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_clk_get_rate(&wdt->clk, &rate_mhz);
+  ret = pbl_clk_get_rate(&iwdg->clk, &rate_mhz);
   if (ret != 0) {
     return ret;
   }
@@ -123,14 +55,44 @@ int pbl_watchdog_stm32_iwdg_init(const struct pbl_device *dev) {
     return -EINVAL;
   }
 
-  s_pr = pr;
-  s_rlr = (uint32_t)counts - 1U;
-  s_wdt = wdt;
-
-  watchdog_start();
-  watchdog_init();
+  pbl_writel(IWDG_KR_START, iwdg->base + STM32_IWDG_KR_OFFSET);
+  pbl_writel(IWDG_KR_UNLOCK, iwdg->base + STM32_IWDG_KR_OFFSET);
+  pbl_writel(pr, iwdg->base + STM32_IWDG_PR_OFFSET);
+  pbl_writel((uint32_t)counts - 1U, iwdg->base + STM32_IWDG_RLR_OFFSET);
+  (void)PBL_POLL_BUSY_US(
+      (pbl_readl(iwdg->base + STM32_IWDG_SR_OFFSET) & (IWDG_SR_PVU | IWDG_SR_RVU)) == 0U, 10U,
+      UPDATE_TIMEOUT_US);
+  pbl_writel(IWDG_KR_RELOAD, iwdg->base + STM32_IWDG_KR_OFFSET);
 
   return 0;
 }
+
+static int prv_feed(const struct pbl_watchdog *wdt) {
+  pbl_writel(IWDG_KR_RELOAD, prv_iwdg(wdt)->base + STM32_IWDG_KR_OFFSET);
+
+  return 0;
+}
+
+static int prv_reset_cause(const struct pbl_watchdog *wdt, struct pbl_mcu_reboot_reason *cause) {
+  uint32_t rsr = pbl_clk_stm32h7_reset_flags(prv_iwdg(wdt)->clk.ctrl, true);
+
+  *cause = (struct pbl_mcu_reboot_reason){
+    .brown_out_reset = (rsr & RCC_RSR_BORRSTF) != 0U,
+    .pin_reset = (rsr & RCC_RSR_PINRSTF) != 0U,
+    .power_on_reset = (rsr & RCC_RSR_PORRSTF) != 0U,
+    .software_reset = (rsr & RCC_RSR_SFT1RSTF) != 0U,
+    .independent_watchdog_reset = (rsr & RCC_RSR_IWDG1RSTF) != 0U,
+    .window_watchdog_reset = (rsr & RCC_RSR_WWDG1RSTF) != 0U,
+    .low_power_manager_reset = (rsr & RCC_RSR_LPWR1RSTF) != 0U,
+  };
+
+  return 0;
+}
+
+const struct pbl_watchdog_ops pbl_watchdog_stm32_iwdg_ops = {
+  .init = prv_init,
+  .feed = prv_feed,
+  .reset_cause = prv_reset_cause,
+};
 
 #include PBL_DT_INSTANCES(st_stm32_iwdg)

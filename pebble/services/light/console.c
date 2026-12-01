@@ -206,7 +206,9 @@ static uint32_t prv_als_read_raw_avg(uint8_t n) {
 
     (void)pbl_als_read(ALS, &level);
     sum += level;
-    watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+    (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     pbl_task_wdt_feed_all();
     pbl_sleep_ms(30);
   }

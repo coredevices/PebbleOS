@@ -18,3 +18,4 @@ battery: battery
 charger: pmic
 extram: psram
 bt_controller: lcpu
+watchdog: wdt1

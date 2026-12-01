@@ -6,3 +6,4 @@ status_led: led1
 flash: flash0
 die_temp: temp
 udc: usbd
+watchdog: wdt

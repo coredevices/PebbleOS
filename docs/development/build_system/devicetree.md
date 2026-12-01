@@ -343,6 +343,7 @@ class header, as `SPEAKER`:
 | `speaker` | `audio` | `SPEAKER` |
 | `die_temp` | `temp` | `TEMP` |
 | `rtc` | `rtc` | `RTC` |
+| `watchdog` | `watchdog` | `WATCHDOG` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |

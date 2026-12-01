@@ -3,8 +3,7 @@
 
 compatible: st,stm32-iwdg
 config: WATCHDOG_STM32_IWDG
-class: device
-symbol: pbl_watchdog_stm32_iwdg
+class: watchdog
 define: PBL_WATCHDOG_STM32_IWDG_DEFINE
 args:
   - name: true
