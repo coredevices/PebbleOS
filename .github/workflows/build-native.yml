@@ -88,7 +88,12 @@ jobs:
       # interpreter of third-party apps is generated from.
       - name: Install the PebbleOS SDK (macOS)
         if: matrix.host == 'macos'
-        run: curl -LsSf https://github.com/coredevices/PebbleOS-SDK/releases/latest/download/pebbleos-sdk-installer.sh | sh -s -- --defaults
+        shell: bash
+        run: |
+          version=$(cat SDK_VERSION)
+          curl -LsSf --retry 5 --retry-all-errors \
+            "https://github.com/coredevices/PebbleOS-SDK/releases/download/v$version/pebbleos-sdk-installer.sh" |
+            sh -s -- --version "$version" --defaults
 
       - name: Set up Python (macOS)
         if: matrix.host == 'macos'
