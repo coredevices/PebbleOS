@@ -297,6 +297,12 @@ config ARCH_HAS_RESET
       arch_reset(), which the kernel uses when the SoC has no reset of
       its own.
 
+config ARCH_HAS_THREAD_ABORTED
+    bool
+    help
+      The architecture keeps state of its own for each thread, which it
+      releases in arch_thread_aborted() once another thread aborts it.
+
 config ARCH_HAS_DEBUGGER_DETECT
     bool
     help
