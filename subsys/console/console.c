@@ -16,6 +16,9 @@
 #include <pbl/shell/shell.h>
 
 extern const struct pbl_shell shell_uart;
+
+/* Whether the text written last, which is not of the shell, did not end its line */
+static bool s_text_mid_line;
 #endif
 
 static PBL_MUTEX_DEFINE(s_tx_lock);
@@ -65,7 +68,17 @@ void pbl_console_write(const char *data, size_t len) {
 void pbl_console__write_text(const char *data, size_t len) {
   size_t start = 0;
 
+  if (len == 0) {
+    return;
+  }
+
   pbl_console_lock();
+#ifdef CONFIG_SHELL
+  /* A line of text takes the place of the prompt, which comes back after it */
+  if (!s_text_mid_line && pbl_shell_at_prompt(&shell_uart)) {
+    pbl_console_write_raw("\r\033[K", 4);
+  }
+#endif
   for (size_t i = 0; i < len; i++) {
     if (data[i] == '\n') {
       pbl_console_write_raw(&data[start], i - start);
@@ -74,6 +87,12 @@ void pbl_console__write_text(const char *data, size_t len) {
     }
   }
   pbl_console_write_raw(&data[start], len - start);
+#ifdef CONFIG_SHELL
+  s_text_mid_line = data[len - 1] != '\n';
+  if (!s_text_mid_line && pbl_shell_at_prompt(&shell_uart)) {
+    pbl_shell_redraw(&shell_uart);
+  }
+#endif
   pbl_console_unlock();
 }
 
