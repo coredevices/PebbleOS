@@ -52,6 +52,38 @@ subsystem. `include/pbl/fs/pfs.h` has what is specific to PFS:
 Names on the flash are relative to the mount point, so the mount point is not
 part of the on-flash format.
 
+## FAT
+
+With `CONFIG_FS_FAT`, FAT12, FAT16, FAT32 and, with `CONFIG_FATFS_EXFAT`,
+exFAT file systems on {doc}`disks <../drivers/disk>`, through the FatFs
+library (`third_party/fatfs`). `subsys/fs/fat/fat.c` adapts it to the
+subsystem and gives it the disks, its locks, the heap for long file names and
+the time of the files, in UTC. `include/pbl/fs/fat.h` has what is specific to
+FAT:
+
+- A mount takes its disk in `fs_data`, with `pbl_fs_fat_ops` as the format.
+  The disk holds the file system on its own, without a partition table;
+  `pbl_fs_mount()` fails with `-ENODEV` when it holds none, and both it and
+  `pbl_fs_fat_mkfs()` fail with `-ENOTSUP` when the disk's sectors are larger
+  than `CONFIG_FATFS_MAX_SECTOR_SIZE`.
+- `pbl_fs_fat_mkfs()` creates an empty file system, with an optional label,
+  on a disk that is not mounted; `pbl_fs_format()` does the same on a mounted
+  one. The type and cluster size follow from the size of the disk.
+- Files grow as they are written, and there are directories. The space that
+  `pbl_fs_truncate()` or a seek past the end adds reads as zeros.
+- A file open for writing cannot be opened again, removed or renamed
+  (`-EBUSY`). Renaming over a file removes it first.
+- `PBL_FS_O_REPLACE` is not supported.
+- Paths below a mount are at most 255 bytes.
+
+The `CONFIG_FATFS_*` options set how many disks can be mounted at once, how
+many files and directories can be open, the largest sector size, long file
+names (UTF-8), exFAT and formatting. Each open file takes a buffer of the
+largest sector size from the heap.
+
+A file system must not be used by the device while a host has it too, such
+as over USB mass storage: neither sees what the other caches.
+
 ## Shell
 
 With `CONFIG_SHELL`, the `fs` command lists directories (`fs ls /`), shows
