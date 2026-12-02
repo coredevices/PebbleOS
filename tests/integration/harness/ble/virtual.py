@@ -25,6 +25,9 @@ HARNESS_ROOT = os.path.dirname(
 # The watch's controller's public address: the watch keeps its identity
 # across resets.
 WATCH_ADDRESS = "02:00:00:00:00:01"
+# The harness's controller's, when it has one: what a phone is over
+# Bluetooth Classic, which has no other address.
+HOST_ADDRESS = "02:00:00:00:00:02"
 
 
 class VirtualLink:
@@ -93,6 +96,15 @@ class VirtualLink:
             s.sendall(b"0\n")
             if s.makefile().readline().strip() != "ok":
                 raise HarnessError("the virtual Bluetooth link did not reset")
+
+    def set_host_address(self, address):
+        """Give the harness's controller a public address, or none with
+        None, which is how it starts: a phone over LE is known by the
+        address it takes itself."""
+        with socket.create_connection(("127.0.0.1", self.control_port), 5) as s:
+            s.sendall(f"address {address or ''}\n".encode())
+            if s.makefile().readline().strip() != "ok":
+                raise HarnessError("the virtual Bluetooth link took no address")
 
     def stop(self):
         if self._process is not None:
@@ -359,6 +371,7 @@ def _serve(watch_address, controller_fds, control_fd):
         link = Link()
         opened = []
         controllers = []
+        host_address = None
 
         def attach(index):
             transport = opened[index]
@@ -368,7 +381,7 @@ def _serve(watch_address, controller_fds, control_fd):
                 host_source=transport.source,
                 host_sink=transport.sink,
                 link=link,
-                public_address=(watch_address or None) if index == 0 else None,
+                public_address=(watch_address or None) if index == 0 else host_address,
             )
 
         def power_off(controller):
@@ -387,10 +400,21 @@ def _serve(watch_address, controller_fds, control_fd):
             link.remove_controller(controller)
 
         async def on_control(reader, writer):
+            nonlocal host_address
+
             while line := await reader.readline():
-                index = int(line)
-                power_off(controllers[index])
-                controllers[index] = attach(index)
+                command = line.decode().split()
+                if command[0] == "address":
+                    # Of the harness's controller, also once it is reset
+                    host_address = command[1] if len(command) > 1 else None
+                    controllers[1].public_address = hci.Address(
+                        host_address or "00:00:00:00:00:00",
+                        hci.Address.PUBLIC_DEVICE_ADDRESS,
+                    )
+                else:
+                    index = int(command[0])
+                    power_off(controllers[index])
+                    controllers[index] = attach(index)
                 writer.write(b"ok\n")
                 await writer.drain()
             writer.close()
