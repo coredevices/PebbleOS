@@ -216,4 +216,5 @@ Attributes are `sampling-frequency`, `report-latency`, `batch-max` and
 sensor has queued, and a read marks values that saturated. `sensor event
 <sensor> <event> on|off` detects an event, and `sensor stream <sensor>
 on|off` makes the shell the listener of a sensor that has none, printing its
-batches and events as they come.
+batches and events as they come. The {doc}`sensor sample
+<../../samples/drivers/sensor>` enables the command on any board.

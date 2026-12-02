@@ -1,0 +1,12 @@
+description: Every sensor the board describes, each of the types it measures read once; the sensor shell command drives the rest
+expect:
+  - '\w+: (accelerometer|gyroscope|magnetometer|thermometer|barometer): '
+  - '\d+ sensors'
+  - 'Sample done'
+integration:
+  - qemu_emery
+  - asterix
+  - obelix@pvt
+  - stm32h747i_disco/m7
+  - nrf52840dk
+  - nrf52dk

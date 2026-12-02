@@ -22,6 +22,7 @@ ram.md
 rng.md
 rtc.md
 rtc_alarm.md
+sensor.md
 speaker.md
 temp.md
 touch.md
