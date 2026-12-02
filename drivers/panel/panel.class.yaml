@@ -4,5 +4,6 @@
 class: panel
 type: struct pbl_panel
 include: pbl/drivers/panel.h
+driver-include: pbl/drivers/panel/driver.h
 provides:
   panel: "&{sym}"

@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 #include <pbl/drivers/backlight/led.h>
 #include <pbl/drivers/led/driver.h>
 #include <pbl/util/misc.h>

@@ -86,7 +86,7 @@ int pbl_panel_co5300_init(const struct pbl_device *dev) {
 
 static int prv_prepare(const struct pbl_panel *panel) {
   const struct pbl_panel_co5300 *co5300 = prv_co5300(panel);
-  const struct pbl_panel_timing *timing = panel->timing;
+  const struct pbl_panel_timing *timing = panel->props.timing;
   uint8_t id[3];
   int ret;
 

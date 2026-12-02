@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/drivers/dma.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/panel.h>

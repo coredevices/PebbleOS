@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

@@ -11,8 +11,6 @@
 #include <pbl/drivers/panel.h>
 #include <pbl/util/bits.h>
 
-#include <sys/types.h>
-
 /**
  * @defgroup drivers_mipi_dsi MIPI DSI
  * @ingroup drivers
@@ -94,60 +92,13 @@ struct pbl_mipi_dsi_device {
   const struct pbl_panel_timing *timing;
 };
 
-/** @brief A packet to send, and what to read back. */
-struct pbl_mipi_dsi_msg {
-  /** Virtual channel. */
-  uint8_t channel;
-  /** Data type. */
-  uint8_t type;
-  /** Send in low power. */
-  bool lpm;
-  /** Payload, the parameters of a short packet or the data of a long one. */
-  const uint8_t *tx_buf;
-  /** Payload length. */
-  size_t tx_len;
-  /** Buffer for the response to a read, or NULL. */
-  uint8_t *rx_buf;
-  /** Bytes to read back. */
-  size_t rx_len;
-};
-
-/** @brief Host operations. */
-struct pbl_mipi_dsi_host_ops {
-  /** Set the link up for a device and start it. Returns 0 or a negative errno. */
-  int (*attach)(const struct pbl_mipi_dsi_host *host, const struct pbl_mipi_dsi_device *dsi);
-  /** Stop the link. Returns 0 or a negative errno. */
-  int (*detach)(const struct pbl_mipi_dsi_host *host, const struct pbl_mipi_dsi_device *dsi);
-  /** Send a packet and read the response. Returns the bytes read or sent, or a negative errno. */
-  ssize_t (*transfer)(const struct pbl_mipi_dsi_host *host, const struct pbl_mipi_dsi_msg *msg);
-};
-
-/** @brief Host. */
-struct pbl_mipi_dsi_host {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_mipi_dsi_host_ops *ops;
-};
-
-/** @cond INTERNAL_HIDDEN */
-extern const struct pbl_device_class pbl_mipi_dsi_class;
-/** @endcond */
-
 /**
- * @brief Initializer of a host.
+ * @brief Bring up the host of a device, for a user that runs before the devices are initialized.
  *
- * @param sym Symbol of the host.
- * @param _name Name.
- * @param _init Device initialization function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
+ * @param dsi Device.
+ * @return 0, or @c -ENODEV if the host failed to come up.
  */
-#define PBL_MIPI_DSI_HOST_INIT(sym, _name, _init, _parent, _ops)                   \
-  {                                                                                \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_mipi_dsi_class), \
-    .ops = (_ops),                                                                 \
-  }
+int pbl_mipi_dsi_init(const struct pbl_mipi_dsi_device *dsi);
 
 /**
  * @brief Set the link up for a device and start it.

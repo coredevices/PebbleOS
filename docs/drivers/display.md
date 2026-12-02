@@ -5,10 +5,15 @@ controller driving its panel, or a panel with its own memory on a bus. An
 update sends a range of rows; the panel's mounting rotation is part of the
 display.
 
+Users include `include/pbl/drivers/display.h`, where the display is
+opaque. Display drivers include `include/pbl/drivers/display/driver.h`,
+which adds the display structure, its operations, the class state and
+initializer macros and the completion report.
+
 | | |
 | --- | --- |
 | Directory | `drivers/display` |
-| Header | `pbl/drivers/display.h` |
+| Headers | `pbl/drivers/display.h`, `pbl/drivers/display/driver.h` |
 | Kconfig | `CONFIG_DISPLAY`, enabled by the application |
 | Role | `DISPLAY` |
 | Sample | {doc}`../samples/drivers/display` |

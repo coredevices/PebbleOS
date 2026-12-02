@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/drivers/ram.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/reboot.h>
@@ -139,6 +139,20 @@ void pbl_display_complete(const struct pbl_display *disp, int status) {
   pbl_irq_unlock();
 
   cb(status, arg);
+}
+
+int pbl_display_init(const struct pbl_display *disp) {
+  return pbl_device_init(&disp->dev) == 0 ? 0 : -ENODEV;
+}
+
+const struct pbl_display_props *pbl_display_get_props(const struct pbl_display *disp) {
+  return &disp->props;
+}
+
+uint16_t pbl_display_round_inset(const struct pbl_display *disp, uint16_t y) {
+  const struct pbl_display_props *props = &disp->props;
+
+  return props->round_mask[(y < props->height / 2) ? y : (props->height - 1 - y)];
 }
 
 int pbl_display_enable(const struct pbl_display *disp) {

@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/util/size.h>
 
 /**
