@@ -8,7 +8,7 @@ A temperature sensor reads a temperature, such as that of the die.
 | Headers | `pbl/drivers/sensor.h`, `pbl/drivers/sensor/driver.h` |
 | Kconfig | `CONFIG_SENSOR_TEMP`, enabled by the application, selects `CONFIG_SENSOR` |
 | Role | `DIE_TEMP` |
-| Sample | {doc}`../samples/drivers/temp` |
+| Samples | {doc}`../samples/drivers/sensor` |
 | API | {apidoc}`API reference <drivers_sensor>` |
 
 ## Drivers

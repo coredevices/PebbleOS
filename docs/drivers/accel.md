@@ -12,7 +12,7 @@ a report latency, and the driver picks the configuration.
 | Headers | `pbl/drivers/sensor.h`, `pbl/drivers/sensor/driver.h` |
 | Kconfig | `CONFIG_SENSOR_ACCEL`, enabled by the application, selects `CONFIG_SENSOR` |
 | Role | `ACCEL` |
-| Sample | {doc}`../samples/drivers/accel` |
+| Samples | {doc}`../samples/drivers/sensor` |
 | API | {apidoc}`API reference <drivers_sensor>` |
 
 ## Drivers
