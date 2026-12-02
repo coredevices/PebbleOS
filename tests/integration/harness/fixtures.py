@@ -247,6 +247,7 @@ def snapshot(request, build, test_results_dir):
     return Snapshot(
         golden_dir,
         build.board,
+        build.platform,
         module,
         test_results_dir,
         update=request.config.getoption("update_golden"),
