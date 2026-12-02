@@ -610,7 +610,9 @@ table position:
   it, is brought up by the driver's init with `pbl_device_init()`.
 
 `CONFIG_DEVICE_INIT_REVERSE` walks the table backwards, to check that nothing
-relies on its position.
+relies on its position. With `CONFIG_DEVICE_SHELL`, `device list` shows
+every device with its class, parent and state: ready, absent, or failed with
+the error its init returned.
 
 `pbl_device_init()` is idempotent, so a device is initialized exactly once
 however many others depend on it. A failed init marks the device

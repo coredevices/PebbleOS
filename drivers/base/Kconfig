@@ -15,6 +15,14 @@ config DEVICE_NAMES
       pbl_device_find(). Without them, each device takes 4 bytes less and
       their names are left out of the image.
 
+config DEVICE_SHELL
+    bool "Device shell commands"
+    default DRIVER_SHELL
+    depends on SHELL
+    help
+      The device shell command, to list every device with its class,
+      parent and state.
+
 config DEVICE_INIT_REVERSE
     bool "Initialize devices in reverse table order"
     help
