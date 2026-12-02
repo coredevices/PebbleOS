@@ -2711,13 +2711,14 @@ def test_board_trees_generate_with_every_driver(tmp_path, dts):
     )
     tree = fdt.load(dtb)
     config = {s.config for group in specs.values() for s in group}
-    gen = dtmap.Generator(tree, specs, config)
-    gen.run()
-    assert "_DEFINE(" in "".join(gen.instances().values())
-    assert "extern const" in gen.header()
     board = Path(dts).parent.name
     qualifier = Path(dts).stem[len(board) + 1 :] or None
     roles = dtmap.merge_roles(dtmap.role_files(REPO, board, None, variant=qualifier))
+    role_classes = dtmap.load_roles(dtmap.load_classes(REPO))
+    gen = dtmap.Generator(tree, specs, config, role_classes, roles)
+    gen.run()
+    assert "_DEFINE(" in "".join(gen.instances().values())
+    assert "extern const" in gen.header()
     if "flash" in roles:
         dtmap.partitions_header(tree, roles["flash"])
 
@@ -4162,3 +4163,99 @@ def test_kconfig_functions_read_regs_and_free_memory(tmp_path, monkeypatch):
     monkeypatch.setenv("DT_BUILD_DIR", str(tmp_path / "none"))
     assert k.dt_has_nodelabel(None, None, "rcc") == "n"
     assert k.dt_memory_free_size(None, None, "sram0") == "0x0"
+
+
+NEEDS_DTS = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+
+    efuse: efuse@1000 {
+        compatible = "acme,efuse";
+        reg = <0x1000 0x100>;
+    };
+
+    mac: ethernet@2000 {
+        compatible = "acme,mac";
+        reg = <0x2000 0x100>;
+    };
+};
+"""
+
+NEEDS_SPECS = {
+    "acme,efuse": {
+        "compatible": "acme,efuse",
+        "config": "SOCINFO",
+        "class": "socinfo",
+        "define": "SOCINFO_DEFINE",
+        "args": [{"name": True}],
+    },
+    "acme,mac": {
+        "compatible": "acme,mac",
+        "config": "MAC",
+        "class": "eth",
+        "define": "MAC_DEFINE",
+        "args": [{"name": True}],
+    },
+}
+
+NEEDS_CLASSES = {
+    "socinfo": {
+        "class": "socinfo",
+        "type": "struct socinfo",
+        "include": "socinfo.h",
+        "roles": {"socinfo": "SOCINFO"},
+    },
+    "eth": {
+        "class": "eth",
+        "type": "struct eth",
+        "include": "eth.h",
+        "needs": ["socinfo"],
+    },
+}
+
+
+def needs_generate(tmp_path, chosen, config=("SOCINFO", "MAC"), classes=NEEDS_CLASSES):
+    path, dtb = tmp_path / "t.dts", tmp_path / "t.dtb"
+    path.write_text(NEEDS_DTS)
+    subprocess.run(
+        [dtc(), "-@", "-q", "-I", "dts", "-O", "dtb", "-o", str(dtb), str(path)],
+        check=True,
+    )
+    loaded = {
+        name: dtmap.Spec(name, data, classes) for name, data in NEEDS_SPECS.items()
+    }
+    gen = dtmap.Generator(
+        fdt.load(dtb), loaded, set(config), dtmap.load_roles(classes), chosen
+    )
+    gen.run()
+    return gen
+
+
+def test_class_needs_the_device_of_a_role(tmp_path):
+    gen = needs_generate(tmp_path, {"socinfo": "efuse"})
+    assert "PBL_DEVICE_DEPENDS(dt_mac, &dt_mac.dev, &dt_efuse.dev);" in instances(
+        gen, "acme_mac"
+    )
+    assert gen.needs["&dt_mac.dev"] == ["&dt_efuse.dev"]
+
+
+def test_class_needs_no_role_the_board_leaves_out(tmp_path):
+    gen = needs_generate(tmp_path, {})
+    assert "PBL_DEVICE_DEPENDS" not in instances(gen, "acme_mac")
+
+
+def test_class_needs_no_role_whose_symbol_is_disabled(tmp_path):
+    gen = needs_generate(tmp_path, {"socinfo": "efuse"}, config=("MAC",))
+    assert "PBL_DEVICE_DEPENDS" not in instances(gen, "acme_mac")
+
+
+def test_class_needs_a_known_role(tmp_path):
+    classes = {**NEEDS_CLASSES, "eth": {**NEEDS_CLASSES["eth"], "needs": ["other"]}}
+    with pytest.raises(DtError, match="unknown role 'other'"):
+        needs_generate(tmp_path, {}, classes=classes)
+
+
+def test_class_needs_a_list_of_roles(tmp_path):
+    with pytest.raises(DtError, match="needs: not a list of roles"):
+        dtmap.load_class("eth.class.yaml", {**NEEDS_CLASSES["eth"], "needs": "socinfo"})

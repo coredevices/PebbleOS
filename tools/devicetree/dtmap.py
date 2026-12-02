@@ -68,6 +68,7 @@ CLASS_KEYS = {
     "absent",
     "device",
     "roles",
+    "needs",
     "entries",
 }
 ENTRY_KEYS = {"property", "define", "args", "config"}
@@ -375,6 +376,9 @@ def load_class(path, data):
             raise error(f"role '{role}': not a lowercase C identifier")
         if config is not None and not isinstance(config, str):
             raise error(f"role '{role}': {config!r} is not a Kconfig symbol")
+    needs = data.get("needs", [])
+    if not isinstance(needs, list) or not all(isinstance(r, str) for r in needs):
+        raise error("needs: not a list of roles")
     entries = data.get("entries", [])
     if not isinstance(entries, list):
         raise error("entries: not a list")
@@ -618,10 +622,13 @@ class Output:
 
 
 class Generator:
-    def __init__(self, tree, specs, config):
+    def __init__(self, tree, specs, config, roles=None, chosen=None):
         self.tree = tree
         self.specs = as_spec_lists(specs)
         self.config = config
+        # The class of each role, and the device the board gives it
+        self.roles = roles or {}
+        self.chosen = chosen or {}
         self.absent = {
             kind: value
             for found in self.specs.values()
@@ -639,6 +646,8 @@ class Generator:
         self.deps = []
         self.parents = []
         self.needs = {}
+        # Instances of classes needing roles, completed once every device is known
+        self.role_needs = []
         self.unbound = []
         # Nodes a driver reads as data, as the OTP cells of a flash
         self.consumed = set()
@@ -732,7 +741,36 @@ class Generator:
                     self._instantiate(dev, spec)
                 else:
                     self._declare_device(dev, spec)
+        self._need_roles()
         self._check_cycles()
+
+    def _depends(self, out, symbol, own, deps, parents):
+        self.needs[own] = [*deps, *parents]
+        if deps:
+            out.body.append(f"PBL_DEVICE_DEPENDS({', '.join([symbol, own, *deps])});")
+
+    def _need_roles(self):
+        """The devices of the roles a class needs, given by the board, come up before each of
+        its instances. A role without a device, or whose device has no driver, adds none."""
+        for out, symbol, own, deps, parents, roles in self.role_needs:
+            for role in roles:
+                device = self._role_device(role)
+                if device is not None and device != own and device not in deps:
+                    deps.append(device)
+                    out.includes.add("devicetree/devices.h")
+            self._depends(out, symbol, own, deps, parents)
+
+    def _role_device(self, role):
+        if role not in self.roles:
+            raise DtError(f"unknown role '{role}', not one of {sorted(self.roles)}")
+        cls, needed_by = self.roles[role]
+        label = self.chosen.get(role)
+        if not isinstance(label, str) or (
+            needed_by is not None and needed_by not in self.config
+        ):
+            return None
+        symbol = self.labelled.get(label, {}).get(cls["class"])
+        return device_pointer(cls, symbol) if symbol is not None else None
 
     def _check_cycles(self):
         done, path = set(), []
@@ -830,10 +868,13 @@ class Generator:
             own = device_pointer(spec.class_info[name], symbol)
             if own is None:
                 continue
-            self.needs[own] = [*self.deps, *self.parents]
-            if self.deps:
-                deps = ", ".join([symbol, own, *self.deps])
-                self.out.body.append(f"PBL_DEVICE_DEPENDS({deps});")
+            roles = spec.class_info[name].get("needs", [])
+            if roles:
+                self.role_needs.append(
+                    (self.out, symbol, own, [*self.deps], [*self.parents], roles)
+                )
+                continue
+            self._depends(self.out, symbol, own, self.deps, self.parents)
         if dev.label or spec.singleton:
             self._declare_device(dev, spec)
 
@@ -2315,23 +2356,19 @@ def main():
         tree = fdt.load(args.dtb) if args.dtb else None
         specs = load_specs(args.srcdir, args.appdir)
         config = load_config(args.config)
-        generator = Generator(tree, specs, config)
-        generator.run()
         chosen = {}
         if args.roles:
             with open(args.roles) as f:
                 chosen = yaml.safe_load(f) or {}
+        role_classes = load_roles(load_classes(args.srcdir, args.appdir))
+        generator = Generator(tree, specs, config, role_classes, chosen)
+        generator.run()
         flash = chosen.get("flash")
         partitions = partitions_header(tree, flash if isinstance(flash, str) else None)
         idle_states = idle_states_header(tree)
         reserved_memory = reserved_memory_header(tree)
         regs = regs_header(tree, load_regs(args.srcdir, args.appdir), config)
-        roles = roles_source(
-            generator,
-            load_roles(load_classes(args.srcdir, args.appdir)),
-            chosen,
-            config,
-        )
+        roles = roles_source(generator, role_classes, chosen, config)
     except DtError as error:
         sys.exit(f"devicetree: {error}")
 
