@@ -38,10 +38,6 @@ static struct pbl_intc_line *prv_requested_line(const struct pbl_irq_spec *spec)
   return &intc->lines[spec->hwirq];
 }
 
-int pbl_intc_init(const struct pbl_irq_spec *spec) {
-  return pbl_device_init(&spec->intc->dev) == 0 ? 0 : -ENODEV;
-}
-
 int pbl_intc_request(const struct pbl_irq_spec *spec, pbl_intc_handler_t handler, void *arg) {
   const struct pbl_intc *intc = spec->intc;
   struct pbl_intc_line *line;

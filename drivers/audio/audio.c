@@ -114,28 +114,12 @@ int pbl_audio_dai_dev_init(const struct pbl_device *dev) {
 
 int pbl_audio_dev_init(const struct pbl_device *dev) {
   const struct pbl_audio *audio = PBL_CONTAINER_OF(dev, const struct pbl_audio, dev);
-  const struct pbl_audio_codec *codec = prv_codec(audio);
-  const struct pbl_audio_amp *amp = prv_amp(audio, PBL_AUDIO_PLAYBACK);
   struct pbl_audio_state *state = audio->state;
   struct pbl_audio_caps caps;
   int ret;
 
   *state = (struct pbl_audio_state){0};
   pbl_mutex_init(&state->lock);
-
-  if (codec != nullptr) {
-    ret = pbl_device_init(&codec->dev);
-    if (ret != 0) {
-      return ret;
-    }
-  }
-
-  if (amp != nullptr) {
-    ret = pbl_device_init(&amp->dev);
-    if (ret != 0) {
-      return ret;
-    }
-  }
 
   if (audio->dai->state->card != nullptr && audio->dai->state->card != audio) {
     return -EBUSY;

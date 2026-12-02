@@ -29,14 +29,6 @@ struct pbl_ram;
 extern const struct pbl_ram *const EXTRAM;
 
 /**
- * @brief Bring the device up, for a user that may run before the devices are initialized.
- *
- * @param ram Device.
- * @return 0 or a negative errno.
- */
-int pbl_ram_init(const struct pbl_ram *ram);
-
-/**
  * @brief Get where the memory is mapped, and its size.
  *
  * @param ram Device.

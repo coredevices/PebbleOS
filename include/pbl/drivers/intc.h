@@ -90,15 +90,6 @@ static inline bool pbl_irq_spec_is_connected(const struct pbl_irq_spec *spec) {
 }
 
 /**
- * @brief Bring up the controller of a line, for a user that runs before the devices are
- * initialized.
- *
- * @param spec Line.
- * @return 0, or @c -ENODEV if the controller failed to come up.
- */
-int pbl_intc_init(const struct pbl_irq_spec *spec);
-
-/**
  * @brief Install the handler of a line and set its trigger type.
  *
  * The line is left disabled.

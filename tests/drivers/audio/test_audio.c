@@ -252,11 +252,13 @@ static const struct pbl_audio_dai s_linked_dai =
     PBL_AUDIO_DAI_INIT(s_linked_dai, "linked_dai", nullptr, &s_ops);
 PBL_AUDIO_CARD_DEFINE(s_linked, "linked", &s_linked_dai, &s_codec, &s_amp, PBL_AUDIO_FMT_I2S,
                       PBL_AUDIO_FMT_CODEC_MASTER);
+PBL_DEVICE_DEPENDS(s_linked, &s_linked.dev, &s_codec.dev, &s_amp.dev);
 
 PBL_AUDIO_DAI_STATE_DEFINE(s_mic_dai);
 static const struct pbl_audio_dai s_mic_dai =
     PBL_AUDIO_DAI_INIT(s_mic_dai, "mic_dai", nullptr, &s_ops);
 PBL_AUDIO_CARD_DEFINE(s_mic, "mic", &s_mic_dai, &s_dmic, nullptr, 0, 0);
+PBL_DEVICE_DEPENDS(s_mic, &s_mic.dev, &s_dmic.dev);
 
 PBL_AUDIO_DAI_STATE_DEFINE(s_play_dai);
 static const struct pbl_audio_dai s_play_dai =
