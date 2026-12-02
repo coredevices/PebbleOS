@@ -526,12 +526,8 @@
       "enum": "MENU_ROUND",
       "md_fn": "menu_round_app_get_info",
       "ifdefs": [
-        "CONFIG_DEMO_APP_MENU_ROUND"
-      ],
-      "target_platforms": [
-        "getafix",
-        "qemu_gabbro",
-        "native_gabbro"
+        "CONFIG_DEMO_APP_MENU_ROUND",
+        "CONFIG_PLATFORM_ROUND"
       ]
     },
     {

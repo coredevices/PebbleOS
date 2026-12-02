@@ -82,12 +82,9 @@ def cmd_app_registry(args):
 
     def entry_enabled(entry):
         defines = entry.get("ifdefs") or []
-        platforms = entry.get("target_platforms") or []
 
         # Disabled overrides any define.
         if "DISABLED" in defines:
-            return False
-        if platforms and args.board not in platforms:
             return False
         # Kept around for legacy purposes.
         if "DEFAULT" in defines:
@@ -288,7 +285,6 @@ def main():
     p.add_argument("--registry", required=True)
     p.add_argument("--enum", required=True)
     p.add_argument("--config", required=True)
-    p.add_argument("--board", required=True)
     p.add_argument(
         "--no-resource-apps",
         action="store_true",
