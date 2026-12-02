@@ -202,13 +202,14 @@ out:
 }
 
 static int prv_hw_init(const struct pbl_display_sf32lb57_lcdc *lcdc) {
+  uint32_t bus_max_hz = pbl_panel_get_props(lcdc->panel)->bus_max_hz;
   int ret;
 
-  if (lcdc->panel->bus_max_hz == 0U) {
+  if (bus_max_hz == 0U) {
     return -EINVAL;
   }
 
-  ret = prv_clock_div(lcdc, lcdc->panel->bus_max_hz, &lcdc->state->write_div);
+  ret = prv_clock_div(lcdc, bus_max_hz, &lcdc->state->write_div);
   if (ret != 0) {
     return ret;
   }
@@ -250,7 +251,7 @@ static int prv_hw_init(const struct pbl_display_sf32lb57_lcdc *lcdc) {
 
 static int prv_update_start(const struct pbl_display_sf32lb57_lcdc *lcdc) {
   struct pbl_display_sf32lb57_lcdc_state *state = lcdc->state;
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint16_t width = lcdc->disp.props.width;
   uint16_t height = lcdc->disp.props.height;
   uint8_t *first = &state->fb[state->y0 * state->pitch];

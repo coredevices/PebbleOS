@@ -3,12 +3,20 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/panel.h>
+#include <pbl/drivers/panel/driver.h>
 #include <pbl/logging/logging.h>
 
 PBL_LOG_MODULE_DEFINE(driver_panel, CONFIG_DRIVER_PANEL_LOG_LEVEL);
 
 PBL_DEVICE_CLASS_DEFINE(pbl_panel_class, "panel");
+
+int pbl_panel_init(const struct pbl_panel *panel) {
+  return pbl_device_init(&panel->dev) == 0 ? 0 : -ENODEV;
+}
+
+const struct pbl_panel_props *pbl_panel_get_props(const struct pbl_panel *panel) {
+  return &panel->props;
+}
 
 int pbl_panel_prepare(const struct pbl_panel *panel) {
   if (!pbl_device_is_ready(&panel->dev)) {

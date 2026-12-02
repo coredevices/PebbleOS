@@ -105,41 +105,8 @@ struct pbl_panel_timing {
   uint16_t enable_end;
 };
 
-/** @brief Class of the panels. */
-extern const struct pbl_device_class pbl_panel_class;
-
-struct pbl_panel;
-
-/** @brief Panel driver operations. */
-struct pbl_panel_ops {
-  /** Power the panel up. Returns 0 or a negative errno. */
-  int (*prepare)(const struct pbl_panel *panel);
-  /** Turn the image on. Returns 0 or a negative errno. */
-  int (*enable)(const struct pbl_panel *panel);
-  /** Turn the image off. Returns 0 or a negative errno. */
-  int (*disable)(const struct pbl_panel *panel);
-  /** Power the panel down. Returns 0 or a negative errno. */
-  int (*unprepare)(const struct pbl_panel *panel);
-  /**
-   * Take the frame rotated and reflected, a mask of @ref pbl_panel_rotation, from the next frame
-   * and through power cycles. Optional. Returns 0, @c -ENOTSUP for one the panel cannot take, or
-   * another negative errno.
-   */
-  int (*set_rotation)(const struct pbl_panel *panel, uint32_t rotation);
-  /**
-   * Write the next pixels from column @p x0 to @p x1 and row @p y0 to @p y1 of the frame, both
-   * included. Optional. Returns 0 or a negative errno.
-   */
-  int (*set_window)(const struct pbl_panel *panel, uint16_t x0, uint16_t y0, uint16_t x1,
-                    uint16_t y1);
-};
-
-/** @brief A panel. */
-struct pbl_panel {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_panel_ops *ops;
+/** @brief Properties of a panel. */
+struct pbl_panel_props {
   /** Timing the controller generates. */
   const struct pbl_panel_timing *timing;
   /** Bus format. */
@@ -150,25 +117,23 @@ struct pbl_panel {
   uint8_t row_multiple;
 };
 
+struct pbl_panel;
+
 /**
- * @brief Initializer for the struct pbl_panel of panel @p sym, for the @c PBL_*_DEFINE() macro of
- * a driver, with its device state defined by PBL_DEVICE_STATE_DEFINE().
+ * @brief Bring up a panel, for a controller that runs before the devices are initialized.
  *
- * @param sym Symbol of the panel instance.
- * @param _name Name.
- * @param _init Driver device init.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- * @param _timing Timing.
- * @param _bus_format Bus format.
- * @param ... Other fields, designated initializers of struct pbl_panel.
+ * @param panel Panel.
+ * @return 0, or @c -ENODEV if the panel failed to come up.
  */
-#define PBL_PANEL_INIT(sym, _name, _init, _parent, _ops, _timing, _bus_format, ...) \
-  {.dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_panel_class),      \
-   .ops = (_ops),                                                                   \
-   .timing = (_timing),                                                             \
-   .bus_format = (_bus_format),                                                     \
-   __VA_ARGS__}
+int pbl_panel_init(const struct pbl_panel *panel);
+
+/**
+ * @brief Get the properties of a panel.
+ *
+ * @param panel Panel.
+ * @return Its properties.
+ */
+const struct pbl_panel_props *pbl_panel_get_props(const struct pbl_panel *panel);
 
 /**
  * @brief Power a panel up.

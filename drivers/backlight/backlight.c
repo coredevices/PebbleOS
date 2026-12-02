@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_backlight_class, "backlight");

@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 
 /**
  * @defgroup drivers_backlight_qemu QEMU

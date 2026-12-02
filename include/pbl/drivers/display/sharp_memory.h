@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/drivers/display.h>
+#include <pbl/drivers/display/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pwm.h>
 #include <pbl/drivers/spi.h>

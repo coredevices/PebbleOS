@@ -182,7 +182,7 @@ static void prv_boot_splash_task(void *param) {
 }
 
 void boot_splash_start(void) {
-  if (pbl_device_init(&DISPLAY->dev) != 0) {
+  if (pbl_display_init(DISPLAY) != 0) {
     return;
   }
 

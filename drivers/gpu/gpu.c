@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/gpu.h>
+#include <pbl/drivers/gpu/driver.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
 #include <pbl/util/math.h>
@@ -67,6 +67,10 @@ int pbl_gpu_dev_init(const struct pbl_device *dev) {
   const struct pbl_gpu *gpu = PBL_CONTAINER_OF(dev, const struct pbl_gpu, dev);
 
   return gpu->ops->init(gpu);
+}
+
+const struct pbl_gpu_caps *pbl_gpu_get_caps(const struct pbl_gpu *gpu) {
+  return &gpu->caps;
 }
 
 // Every job holds the token from the start until pbl_gpu_complete(), the only one to give it back

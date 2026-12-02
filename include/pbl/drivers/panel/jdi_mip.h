@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/panel.h>
+#include <pbl/drivers/panel/driver.h>
 #include <pbl/drivers/panel/ls013b7dd02.h>
 #include <pbl/drivers/pwm.h>
 #include <pbl/drivers/regulator.h>

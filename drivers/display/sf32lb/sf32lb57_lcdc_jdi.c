@@ -18,7 +18,7 @@
 #define LCDC_JDI_START_DELAY_US 1U
 
 static int prv_hw_init(const struct pbl_display_sf32lb57_lcdc *lcdc) {
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint32_t max_col = (timing->hback_porch + timing->hactive + timing->hfront_porch) / 2U;
   uint32_t max_line = (timing->vback_porch + timing->vactive + timing->vfront_porch) * 2U;
   uint64_t rate_mhz;
@@ -93,7 +93,7 @@ static int prv_hw_init(const struct pbl_display_sf32lb57_lcdc *lcdc) {
 // The rows from the canvas to the layer, and the JDI scan of each, which takes two
 static int prv_update_start(const struct pbl_display_sf32lb57_lcdc *lcdc) {
   struct pbl_display_sf32lb57_lcdc_state *state = lcdc->state;
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint16_t width = lcdc->disp.props.width;
   uint16_t height = lcdc->disp.props.height;
   uint8_t *first = &state->fb[state->y0 * state->pitch];

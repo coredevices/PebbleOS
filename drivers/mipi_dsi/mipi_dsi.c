@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/mipi_dsi.h>
+#include <pbl/drivers/mipi_dsi/driver.h>
 #include <pbl/util/size.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_mipi_dsi_class, "mipi_dsi");
@@ -19,6 +19,10 @@ static ssize_t prv_transfer(const struct pbl_mipi_dsi_device *dsi,
   }
 
   return dsi->host->ops->transfer(dsi->host, msg);
+}
+
+int pbl_mipi_dsi_init(const struct pbl_mipi_dsi_device *dsi) {
+  return pbl_device_init(&dsi->host->dev) == 0 ? 0 : -ENODEV;
 }
 
 int pbl_mipi_dsi_attach(const struct pbl_mipi_dsi_device *dsi) {

@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/display_bridge.h>
+#include <pbl/drivers/display_bridge/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_display_bridge_class, "display_bridge");
 
