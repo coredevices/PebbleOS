@@ -80,6 +80,8 @@ struct pbl_net__if {
   bool tx_csum;
   bool link_up;
   bool ipv4_set;
+  // The IPv4 address is a link-local one the stack took
+  bool ipv4_ll;
   struct pbl_net_ipv4_addr ipv4_addr;
   struct pbl_net_ipv4_addr ipv4_mask;
   struct pbl_net_ipv4_addr ipv4_gw;
@@ -120,6 +122,23 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
 int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net_ipv4_addr *next_hop);
 void pbl_net__arp_tick(struct pbl_net__if *nif);
+// Broadcasts a request for @p tpa from @p spa: a probe from 0.0.0.0, an announcement from @p tpa.
+int pbl_net__arp_request(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *spa,
+                         const struct pbl_net_ipv4_addr *tpa);
+
+// IPv4 link-local addresses (RFC 3927), taken while no other address is set
+void pbl_net__ipv4ll_reset(void);
+void pbl_net__ipv4ll_start(struct pbl_net__if *nif);
+// Gives the link-local address up, if it has one, and takes none until started again.
+void pbl_net__ipv4ll_stop(struct pbl_net__if *nif);
+void pbl_net__ipv4ll_link_up(struct pbl_net__if *nif);
+// Checks a received ARP packet against the address probed or held. Returns true if it is
+// consumed, as a conflict.
+bool pbl_net__ipv4ll_arp_input(struct pbl_net__if *nif, bool request,
+                               const uint8_t sha[PBL_NET__MAC_LEN],
+                               const struct pbl_net_ipv4_addr *spa,
+                               const struct pbl_net_ipv4_addr *tpa);
+void pbl_net__ipv4ll_tick(struct pbl_net__if *nif);
 
 // IPv4
 struct pbl_net__ipv4_info {

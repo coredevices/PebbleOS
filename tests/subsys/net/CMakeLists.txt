@@ -21,6 +21,7 @@ set(net_stack_sources
   subsys/net/icmpv4.c
   subsys/net/icmpv6.c
   subsys/net/ipv4.c
+  subsys/net/ipv4ll.c
   subsys/net/ipv6.c
   subsys/net/mld.c
   subsys/net/nd.c
@@ -39,6 +40,15 @@ pbl_clar_test(test_net_util
 )
 
 pbl_clar_test(test_net_ipv4
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_ipv4ll
   SOURCES
     ${net_stack_sources}
   INCLUDES

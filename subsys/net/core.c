@@ -113,6 +113,7 @@ static void prv_rx_work(struct pbl_work *work) {
 static void prv_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__arp_tick(&s_if);
+  pbl_net__ipv4ll_tick(&s_if);
   pbl_net__nd_tick(&s_if);
   pbl_net__mld_tick(&s_if);
   pbl_mutex_unlock(&s_lock);
@@ -129,6 +130,7 @@ static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   s_if.link_up = up;
   // The link may be another one now: addresses are checked again, routers found again
   if (up) {
+    pbl_net__ipv4ll_link_up(&s_if);
     pbl_net__ipv6_link_up(&s_if);
   }
   pbl_mutex_unlock(&s_lock);
@@ -165,6 +167,7 @@ int pbl_net_init(void) {
 
   pbl_net__buf_init();
   pbl_net__arp_reset();
+  pbl_net__ipv4ll_reset();
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
 
@@ -172,6 +175,7 @@ int pbl_net_init(void) {
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
   pbl_net__if_init(&s_if, &s_eth_ops, (void *)ETHERNET, mac, PBL_NET__MTU);
   s_if.tx_csum = (pbl_eth_get_caps(ETHERNET) & PBL_ETH_CAP_TX_CSUM) != 0U;
+  pbl_net__ipv4ll_start(&s_if);
 
   pbl_work_init(&s_rx_work, prv_rx_work);
   pbl_delayed_work_init(&s_tick, prv_tick);
@@ -242,11 +246,27 @@ int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  pbl_net__ipv4ll_stop(&s_if);
   pbl_net__arp_reset();
   s_if.ipv4_addr = cfg->addr;
   s_if.ipv4_mask = mask;
   s_if.ipv4_gw = cfg->gateway;
   s_if.ipv4_set = true;
+  pbl_mutex_unlock(&s_lock);
+
+  return 0;
+}
+
+int pbl_net_clear_ipv4(void) {
+  if (!s_started) {
+    return -ENETDOWN;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  pbl_net__ipv4ll_stop(&s_if);
+  pbl_net__arp_reset();
+  s_if.ipv4_set = false;
+  pbl_net__ipv4ll_start(&s_if);
   pbl_mutex_unlock(&s_lock);
 
   return 0;
