@@ -1159,10 +1159,53 @@ bool notification_layout_has_banner_title(const LayoutLayer *layout_ref) {
 #endif
 }
 
-void notification_layout_draw_banner_title(const LayoutLayer *layout, GContext *ctx,
-                                           int16_t banner_top_y) {
+bool notification_layout_get_banner_title_frame(const LayoutLayer *layout_ref,
+                                                GRect *banner_frame_out, int16_t *splash_x_out) {
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
-  prv_draw_banner_title((const NotificationLayout *)layout, ctx, banner_top_y, 0, 0, false);
+  const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return false;
+  }
+  if (banner_frame_out) {
+    *banner_frame_out = (GRect){
+      .origin = {title.box.origin.x, 0},
+      .size = {title.box.size.w, LAYOUT_BANNER_HEIGHT_RECT},
+    };
+  }
+  if (splash_x_out) {
+    const GSize used = graphics_text_layout_get_max_used_size(
+        graphics_context_get_current_context(), title.text, title.font,
+        GRect(0, 0, title.box.size.w, title.box.size.h), GTextOverflowModeFill, GTextAlignmentLeft,
+        nullptr);
+    const int16_t w = PBL_MIN(used.w, title.box.size.w);
+    *splash_x_out = (PBL_DISPLAY_WIDTH - w) / 2;
+  }
+  prv_banner_title_put(layout, &title);
+  return true;
+#else
+  return false;
+#endif
+}
+
+void notification_layout_draw_banner_title_in_box(const LayoutLayer *layout_ref, GContext *ctx) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return;
+  }
+  const GRect box = {
+    .origin = {0, title.box.origin.y},
+    .size = title.box.size,
+  };
+  graphics_context_set_text_color(
+      ctx, PBL_IF_COLOR_ELSE(gcolor_legible_over(layout->colors.bg_color), GColorWhite));
+  graphics_draw_text(ctx, title.text, title.font, box, GTextOverflowModeFill, GTextAlignmentLeft,
+                     nullptr);
+  prv_banner_title_put(layout, &title);
 #endif
 }
 

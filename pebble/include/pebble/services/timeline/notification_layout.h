@@ -295,17 +295,17 @@ TimelineResourceId notification_layout_get_fallback_icon_id(TimelineItemType ite
 bool notification_layout_has_banner_title(const LayoutLayer *layout);
 
 /**
- * @brief Draw the banner title of a notification layout, at rest with a trailing ellipsis.
- *
- * Lets an overlay draw the title at the exact pixels the layout uses. Does nothing on
- * displays without the banner title.
- *
- * @param layout Notification layout.
- * @param ctx Graphics context, drawing in the coordinates of the layout's display width.
- * @param banner_top_y Top of the banner within the context's drawing box.
+ * @brief Get the banner title's frame relative to the banner top and the x origin that centers it
+ * on the full-screen peek splash.
+ * @return true if the layout has a banner title.
  */
-void notification_layout_draw_banner_title(const LayoutLayer *layout, GContext *ctx,
-                                           int16_t banner_top_y);
+bool notification_layout_get_banner_title_frame(const LayoutLayer *layout, GRect *banner_frame_out,
+                                                int16_t *splash_x_out);
+
+/**
+ * @brief Draw the banner title at the current drawing box origin, clipped to the caller's clip box.
+ */
+void notification_layout_draw_banner_title_in_box(const LayoutLayer *layout, GContext *ctx);
 
 /**
  * @brief Scroll a banner title that does not fit, a few times, then settle on the ellipsis.

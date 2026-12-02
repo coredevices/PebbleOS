@@ -662,6 +662,10 @@ void test_notification_window__scroll_to_next_peek(void) {
 #define STRIP_FRAME_PADDING 8
 
 void prv_start_peek(NotificationWindowData *data, bool is_first_notification);
+void prv_play_peek_layer(void *context);
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+void prv_peek_unfold_complete(void *context);
+#endif
 void prv_hide_peek_layer(void *context);
 void prv_peek_anim_stopped(Animation *animation, bool finished, void *context);
 
@@ -1190,6 +1194,47 @@ void test_notification_window__peek_mid_swap_hides_title(void) {
 #endif
 }
 
+void test_notification_window__peek_unfold_title_and_vibe(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  NotificationWindowData *data = &s_notification_window_data;
+  s_test_data = s_long_banner_data;
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout);
+  Uuid *id = &s_test_data.statics.timeline_item.header.id;
+  if (!notifications_presented_list_set_current(id)) {
+    notifications_presented_list_add(id, NotificationMobile);
+    cl_assert(notifications_presented_list_set_current(id));
+  }
+
+  prv_start_peek(data, false /* is_first_notification */);
+  data->pending_vibe = true;
+  data->pending_vibe_id = *id;
+  data->pending_backlight = true;
+
+  // Before unfold starts, the banner title sits hidden below the bottom edge
+  cl_assert(layer_get_hidden(&data->peek_banner_title_layer));
+  cl_assert_equal_i(data->peek_banner_title_layer.frame.origin.y, PBL_DISPLAY_HEIGHT);
+
+  // Playing the peek reveals and moook-animates the banner title alongside the unfolding icon
+  prv_play_peek_layer(data);
+  cl_assert(!layer_get_hidden(&data->peek_banner_title_layer));
+  cl_assert(data->peek_animation);
+  cl_assert(data->pending_vibe);
+  cl_assert(data->pending_backlight);
+
+  // Landing fires the delayed vibe/backlight and holds on the full icon + name before collapsing
+  prv_peek_unfold_complete(data);
+  cl_assert(data->peek_banner_title_layer.frame.origin.y < PBL_DISPLAY_HEIGHT);
+  cl_assert(!data->pending_vibe);
+  cl_assert(!data->pending_backlight);
+  cl_assert(data->peek_layer);
+
+  prv_hide_peek_layer(data);
+  prv_peek_anim_stopped(nullptr, true /* finished */, data);
+  cl_assert(!data->peek_layer);
+#endif
+}
+
 #define PEEK_NUM_MOOOK_SOFT_MID_FRAMES PBL_IF_RECT_ELSE(6, 4)
 
 static void prv_test_peek_collapse(void) {
@@ -1218,18 +1263,22 @@ static void prv_test_peek_collapse(void) {
   layer_set_hidden((Layer *)&peek_layer->kino_layer, false);
   peek_layer->show_dot = false;
   kino_reel_set_elapsed(unfold, PEEK_LAYER_UNFOLD_DURATION);
+  prv_peek_unfold_complete(data);
   prv_strip_render(0);
 
   Layer *swap = (Layer *)&data->swap_layer;
   const GRect peek_from = peek_layer->layer.frame;
   const GRect swap_from = swap->frame;
+  const GRect title_from = data->peek_banner_title_layer.frame;
   prv_hide_peek_layer(data);
   // The fake animation jumps to the end, giving where the collapse stops
   const GRect peek_to = peek_layer->layer.frame;
   const GRect swap_to = swap->frame;
+  const GRect title_to = data->peek_banner_title_layer.frame;
   const int16_t status_bar_height = data->status_layer.layer.frame.size.h;
   cl_assert_equal_i(swap_to.origin.y, status_bar_height);
   cl_assert_equal_i(peek_to.size.h, status_bar_height + LAYOUT_BANNER_HEIGHT_RECT);
+  cl_assert_equal_i(title_to.origin.y, status_bar_height);
 
   const uint32_t duration = interpolate_moook_soft_duration(PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
   KinoReel *scale = kino_layer_get_reel(&peek_layer->kino_layer);
@@ -1241,9 +1290,15 @@ static void prv_test_peek_collapse(void) {
     GRect swap_frame = swap_from;
     swap_frame.origin.y = (int16_t)interpolate_moook_soft(
         normalized, swap_from.origin.y, swap_to.origin.y, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    GRect title_frame = title_from;
+    title_frame.origin.x = (int16_t)interpolate_moook_soft(
+        normalized, title_from.origin.x, title_to.origin.x, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    title_frame.origin.y = (int16_t)interpolate_moook_soft(
+        normalized, title_from.origin.y, title_to.origin.y, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
     layer_set_frame(&peek_layer->layer, &peek_frame);
     layer_set_frame(swap, &swap_frame);
-    // The peek's banner title sits right on top of the rising card banner
+    layer_set_frame(&data->peek_banner_title_layer, &title_frame);
+    // The collapsing peek edge tracks the rising card banner
     cl_assert_equal_i(peek_frame.size.h - LAYOUT_BANNER_HEIGHT_RECT, swap_frame.origin.y);
     cl_assert_equal_i(kino_reel_get_duration(scale), duration);
     kino_reel_set_elapsed(scale, duration * percents[i] / 100);
