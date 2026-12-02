@@ -5,8 +5,6 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/audio/sf32lb52.h>
-#include <pbl/drivers/clk/sf32lb.h>
-#include <pbl/drivers/reset/sf32lb.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>

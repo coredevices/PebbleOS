@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/sf32lb.h>
+#include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pinctrl/sf32lb52.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
@@ -205,7 +205,7 @@ static int prv_output_low(uint32_t pin) {
     return -EINVAL;
   }
 
-  if (pbl_device_init(&dt_gpio1.dev) != 0) {
+  if (pbl_gpio_init(&gpio) != 0) {
     return -ENODEV;
   }
 

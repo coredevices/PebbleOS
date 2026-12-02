@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/clk/sf32lb.h>
 #include <pbl/drivers/gpio/sf32lb.h>
 #ifdef CONFIG_PINCTRL_SF32LB52
 #include <pbl/drivers/pinctrl/sf32lb52.h>
