@@ -16,9 +16,6 @@ config TOUCH_QEMU_SIZE_X
 config TOUCH_QEMU_SIZE_Y
     default 228
 
-config BACKLIGHT_QEMU_COLOR
-    default y
-
 # The machine mirrors the SRAM layout of the watch it emulates.
 config SRAM_BASE
     default 0x20000000
