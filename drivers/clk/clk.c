@@ -23,9 +23,7 @@ static bool prv_valid(const struct pbl_clk *clk) {
 
 // A controller uses its own clocks while it comes up, as to apply its assigned clocks
 static bool prv_up(const struct pbl_clk_controller *ctrl) {
-  uint8_t status = ctrl->dev.state->status;
-
-  return status == PBL_DEVICE_READY || status == PBL_DEVICE_INITIALIZING;
+  return pbl_device_is_ready(&ctrl->dev) || pbl_device_is_initializing(&ctrl->dev);
 }
 
 static int prv_parent(const struct pbl_clk *clk, struct pbl_clk *parent) {
