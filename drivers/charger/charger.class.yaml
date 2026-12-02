@@ -4,6 +4,7 @@
 class: charger
 type: struct pbl_charger
 include: pbl/drivers/charger.h
+driver-include: pbl/drivers/charger/driver.h
 provides:
   charger: "&{sym}"
 absent:

@@ -7,7 +7,7 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/adc/driver.h>
 #include <pbl/drivers/nvmem.h>
-#include <pbl/drivers/temp.h>
+#include <pbl/drivers/temp/driver.h>
 #include <pbl/util/misc.h>
 
 // Internal channels of ADC3

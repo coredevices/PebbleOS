@@ -5,8 +5,8 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/pressure.h>
 #include <pbl/drivers/pressure/bmp390.h>
+#include <pbl/drivers/pressure/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>

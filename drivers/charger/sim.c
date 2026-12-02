@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/charger/driver.h>
 #include <pbl/drivers/charger/sim.h>
 #include <pbl/util/math.h>
 

@@ -4,5 +4,6 @@
 class: als
 type: struct pbl_als
 include: pbl/drivers/als.h
+driver-include: pbl/drivers/als/driver.h
 roles:
   als: ALS

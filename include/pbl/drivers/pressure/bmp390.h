@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/pressure.h>
+#include <pbl/drivers/pressure/driver.h>
 
 /**
  * @defgroup drivers_pressure_bmp390 BMP390

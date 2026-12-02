@@ -24,12 +24,6 @@ static void prv_vbus_changed(const struct pbl_charger *charger,
 
 static int prv_vbus_init(const struct pbl_udc *udc) {
   struct pbl_udc_state *state = udc->state;
-  int ret;
-
-  ret = pbl_device_init(&udc->vbus_charger->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   state->udc = udc;
   state->vbus_listener.online_changed = prv_vbus_changed;

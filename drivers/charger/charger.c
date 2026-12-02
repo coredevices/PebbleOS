@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/charger/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>

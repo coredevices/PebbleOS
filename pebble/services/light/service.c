@@ -280,7 +280,7 @@ void light_set_dark_threshold(uint32_t threshold) {
 AmbientLightLevel light_level_to_enum(uint32_t lux) {
   const uint32_t delta = CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA;
 
-  if (!pbl_device_is_ready(&ALS->dev)) {
+  if (!pbl_als_is_ready(ALS)) {
     return AmbientLightLevelUnknown;
   }
 

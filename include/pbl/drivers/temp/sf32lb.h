@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/temp.h>
+#include <pbl/drivers/temp/driver.h>
 
 /**
  * @defgroup drivers_temp_sf32lb SF32LB

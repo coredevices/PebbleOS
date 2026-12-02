@@ -4,5 +4,6 @@
 class: temp
 type: struct pbl_temp
 include: pbl/drivers/temp.h
+driver-include: pbl/drivers/temp/driver.h
 roles:
   die_temp: TEMP

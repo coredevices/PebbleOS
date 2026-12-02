@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/temp.h>
+#include <pbl/drivers/temp/driver.h>
 #include <pbl/drivers/temp/sim.h>
 
 static int32_t s_millicelsius = 25000;
