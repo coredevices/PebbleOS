@@ -130,7 +130,7 @@ static void prv_get_caps(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir
     return;
   }
 
-  caps->rates = PBL_AUDIO_RATE_16000;
+  caps->rates = PBL_AUDIO_RATE_8000 | PBL_AUDIO_RATE_16000;
   caps->min_channels = 1U;
   caps->max_channels = 1U;
 }
