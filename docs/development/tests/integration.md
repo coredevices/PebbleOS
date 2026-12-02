@@ -239,6 +239,43 @@ phone's (e.g. the music).
 The `iphone` fixture of `bluetooth/` is an iPhone the watch subscribed to;
 `bluetooth/test_ancs.py` and `bluetooth/test_ams.py` use it.
 
+### Other applications
+
+The tests are for the firmware unless they say otherwise: one for another
+application, such as a sample, names it with the `application` marker, as
+its directory in the tree, and only runs on a build of it:
+
+```python
+pytestmark = pytest.mark.application("samples/third_party/nimble/hfp_hf")
+```
+
+```shell
+pbl -b build-hfp configure --board qemu_pebble/m33 samples/third_party/nimble/hfp_hf
+pbl -b build-hfp itest classic
+```
+
+Such an application has the shell without the firmware's commands, so the
+harness only expects it to answer `help`, and its tests drive it with the
+commands of its own (`dut.prompt()`) and follow what it prints
+(`dut.wait_for_log()`).
+
+`classic/` tests the hands-free sample that way, against a phone over
+Bluetooth Classic, `harness.ble.classic.ClassicPhone`: it pages the device,
+pairs with it and keeps its link key, and has the audio gateway side of
+hands-free (`connect_handsfree()`), which rings (`ring()`), follows a call
+(`call_active()`, `call_ended()`) and keeps what the device asks of it
+(`wait_request()`). The software controllers do Classic for it: connections,
+pairing, link keys and encryption, but no audio.
+
+On a device the phone needs a controller that does Classic, which the
+nRF52840 dongles do not: a dual-mode USB dongle Bumble has a driver for,
+named by its Bumble transport:
+
+```shell
+pbl -b build-hfp configure --board obelix@pvt samples/third_party/nimble/hfp_hf
+pbl -b build-hfp itest --flash-before --ble-controller usb:2357:0604 classic
+```
+
 ### Results
 
 Everything a run produces goes to `BUILD/itest` (or `--results-dir`):
