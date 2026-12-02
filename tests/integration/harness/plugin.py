@@ -10,7 +10,7 @@ import pytest
 from pbl.lab import default_path as default_lab_path
 
 from harness import lab as labs
-from harness.build import Build
+from harness.build import FIRMWARE, Build
 from harness.errors import HarnessError, Unsupported
 
 pytest_plugins = ("harness.fixtures",)
@@ -24,6 +24,8 @@ SCOPE_MARKERS = {
     "platforms": "platforms(*names): only on these platforms (emery, flint, gabbro)",
     "device_types": "device_types(*types): only on these device types (qemu, native, hardware)",
     "requires_config": "requires_config(*symbols): only when these Kconfig symbols are set",
+    "application": "application(path): only on builds of this application, as its "
+    "directory in the tree (e.g. a sample's); unmarked tests are for the firmware",
     "variants": "variants(*names): only on these firmware variants (normal, prf); "
     "unmarked tests are for normal",
     "integration_boards": "integration_boards(*names): with --integration, only on "
@@ -271,6 +273,9 @@ def _applies(item, config):
     if types and device_type and device_type not in types:
         return f"device type {device_type} not in {sorted(types)}"
     if build is not None and board == build.board:
+        applications = _marker_args(item, "application") or {FIRMWARE}
+        if build.application not in applications:
+            return f"application {build.application} not in {sorted(applications)}"
         variants = _marker_args(item, "variants") or {"normal"}
         if build.variant not in variants:
             return f"variant {build.variant} not in {sorted(variants)}"
