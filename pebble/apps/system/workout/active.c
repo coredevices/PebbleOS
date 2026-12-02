@@ -22,6 +22,7 @@
 #include <stdio.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -35,6 +36,7 @@
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
+#include <syscall/syscall.h>
 
 #define TEXT_COLOR       (GColorBlack)
 #define TEXT_ALIGNMENT   (PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentRight))
@@ -60,6 +62,8 @@ typedef struct WorkoutActiveWindow {
   Layer scrollable_metric_layer;
 
   ButtonId pause_button;
+  uint8_t pause_presses;
+  uint32_t last_pause_press_ms;
 
   WorkoutController *workout_controller;
   void *workout_data;
@@ -1588,6 +1592,37 @@ static void prv_handle_pause_button(WorkoutActiveWindow *active_window) {
   prv_update_ui(active_window);
 }
 
+// Pausing takes two presses this close together, so a stray press, e.g. with gloves on, does
+// nothing. Resuming takes one.
+#define PAUSE_PRESSES           2
+#define PAUSE_PRESS_INTERVAL_MS 1000
+
+static uint32_t prv_now_ms(void) {
+  return (uint32_t)((sys_get_ticks() * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ);
+}
+
+static void prv_reset_pause_presses(WorkoutActiveWindow *active_window) {
+  active_window->pause_presses = 0;
+}
+
+static void prv_pause_button_pressed(WorkoutActiveWindow *active_window) {
+  if (active_window->workout_controller->is_paused()) {
+    prv_reset_pause_presses(active_window);
+    prv_handle_pause_button(active_window);
+    return;
+  }
+  const uint32_t now = prv_now_ms();
+  if (now - active_window->last_pause_press_ms > PAUSE_PRESS_INTERVAL_MS) {
+    prv_reset_pause_presses(active_window);
+  }
+  active_window->last_pause_press_ms = now;
+  if (++active_window->pause_presses < PAUSE_PRESSES) {
+    return;
+  }
+  prv_reset_pause_presses(active_window);
+  prv_handle_pause_button(active_window);
+}
+
 static void prv_previous_page(WorkoutActiveWindow *window) {
   prv_set_hr_plot(window, false, false);
   if (window->num_scrollable_metrics > 0) {
@@ -1602,6 +1637,7 @@ static void prv_previous_page(WorkoutActiveWindow *window) {
 PBL_T_STATIC void prv_up_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *window = context;
   if (window->layout == WorkoutLayout_Dashboard) {
+    prv_reset_pause_presses(window);
     if (window->finished || !window->workout_controller->is_paused()) {
       if (prv_is_heart_page(window) && window->hr_plot_visible) {
         prv_set_hr_plot(window, false, true);
@@ -1610,7 +1646,9 @@ PBL_T_STATIC void prv_up_click_handler(ClickRecognizerRef recognizer, void *cont
       }
     }
   } else if (window->pause_button == BUTTON_ID_UP) {
-    prv_handle_pause_button(window);
+    prv_pause_button_pressed(window);
+  } else {
+    prv_reset_pause_presses(window);
   }
 }
 
@@ -1623,18 +1661,22 @@ PBL_T_STATIC void prv_select_click_handler(ClickRecognizerRef recognizer, void *
   }
   if (window->layout == WorkoutLayout_Dashboard) {
     if (window->confirming_finish) {
+      prv_reset_pause_presses(window);
       prv_finish_workout(window);
       prv_update_ui(window);
     } else {
-      prv_handle_pause_button(window);
+      prv_pause_button_pressed(window);
     }
   } else if (window->pause_button == BUTTON_ID_SELECT) {
-    prv_handle_pause_button(window);
+    prv_pause_button_pressed(window);
+  } else {
+    prv_reset_pause_presses(window);
   }
 }
 
 static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *window = context;
+  prv_reset_pause_presses(window);
   if (window->confirming_finish) {
     window->confirming_finish = false;
     prv_update_ui(window);
@@ -1665,6 +1707,7 @@ PBL_T_STATIC void prv_cycle_scrollable_metrics(WorkoutActiveWindow *active_windo
 
 PBL_T_STATIC void prv_down_click_handler(ClickRecognizerRef recognizer, void *context) {
   WorkoutActiveWindow *active_window = context;
+  prv_reset_pause_presses(active_window);
   if (active_window->layout == WorkoutLayout_Dashboard && !active_window->finished &&
       active_window->workout_controller->is_paused()) {
     active_window->confirming_finish = !active_window->confirming_finish;
