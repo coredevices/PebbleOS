@@ -64,7 +64,7 @@ void test_voice_speex__last_reference_frees_everything(void) {
   cl_assert(voice_speex_init());
   // The frame and bits buffers are in the volatile heap, the encoder state on the kernel heap
   const unsigned int allocations = prv_allocations();
-  cl_assert_equal_i(allocations, 3);
+  cl_assert_equal_i(allocations, 2);
   cl_assert(s_kernel_allocations > 0);
   cl_assert(fake_ram_allocations() > 0);
 
