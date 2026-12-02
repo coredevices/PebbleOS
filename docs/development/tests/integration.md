@@ -20,12 +20,12 @@ pbl build
 pbl itest
 ```
 
-A native board (see [](../emulation/native_simulator.md)) runs as a host process instead, on a
+The native board (see [](../emulation/native_simulator.md)) runs as a host process instead, on a
 fresh flash file, serving its console and the QEMU serial protocol on TCP
 ports. Built with sanitizers, it runs the suite under them:
 
 ```shell
-pbl configure --board native_emery -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
+pbl configure --board native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
 pbl itest
 ```
 

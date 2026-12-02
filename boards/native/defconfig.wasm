@@ -1,0 +1,3 @@
+# native board, wasm variant configuration
+
+CONFIG_POSIX_EMSCRIPTEN=y

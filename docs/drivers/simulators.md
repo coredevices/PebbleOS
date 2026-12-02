@@ -2,7 +2,7 @@
 
 A simulator is a driver of a class with no hardware behind it: tests set what
 it reads, feed it data or watch what it is told to do through a simulator
-API next to its class. The emulator and native boards use them for the
+API next to its class. The emulator and native board use them for the
 devices they do not emulate, and any board can swap one in for testing.
 
 | Class | Kconfig | Device | API |
@@ -27,6 +27,6 @@ accel:
 ```
 
 Simulators know nothing of where their data comes from. On the emulator and
-native boards, the QEMU host channel (`pebble/debug/qemu/serial.c`) decodes
+native board, the QEMU host channel (`pebble/debug/qemu/serial.c`) decodes
 the host's messages and calls the simulator APIs, so the host tools drive
 them unchanged. Unit tests call the same APIs directly.

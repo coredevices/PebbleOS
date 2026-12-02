@@ -1,9 +1,0 @@
-# native_emery board configuration
-
-CONFIG_SOC_POSIX=y
-
-CONFIG_LIBC_HOST=y
-
-CONFIG_UART=y
-
-CONFIG_LOG_HASHED=n

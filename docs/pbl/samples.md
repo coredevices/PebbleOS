@@ -7,7 +7,7 @@ Samples are built only for the other boards.
 ```shell
 pbl samples
 pbl samples samples/kernel
-pbl samples --board native_emery samples/kernel/work
+pbl samples --board native samples/kernel/work
 pbl samples --list
 ```
 

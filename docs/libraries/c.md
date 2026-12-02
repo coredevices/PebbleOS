@@ -18,4 +18,4 @@ assertions of the {doc}`utilities <util>`, logs and stops the system. With
 | Picolibc, the default: smallest, from the toolchain or `third_party/picolibc` | `CONFIG_LIBC_PICOLIBC` |
 | Newlib, complete but largest | `CONFIG_LIBC_NEWLIB` |
 | Newlib nano, with a C99 `printf` linked ahead of its own | `CONFIG_LIBC_NEWLIB_NANO` |
-| The host's, on native boards | `CONFIG_LIBC_HOST` |
+| The host's, on the native board | `CONFIG_LIBC_HOST` |

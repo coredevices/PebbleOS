@@ -21,8 +21,8 @@ Three layers take part in getting from the hardware to the code that uses it:
 
 The device model needs nothing but C. Each device is declared in code, from
 what is known about the hardware: where its registers are, which interrupt it
-uses, which other devices it relies on. This is how the native boards work,
-as they have no hardware behind them to describe.
+uses, which other devices it relies on. This is how the native board works,
+as it has no hardware behind it to describe.
 
 The devicetree describes the hardware with the standard devicetree bindings,
 and generates the same device declarations a board would otherwise write by
@@ -321,7 +321,7 @@ supply is not, so `PBL_DEVICE_DEPENDS()` says it has to be up first too; see
 {ref}`device-model-init`.
 
 Devices of drivers with nothing to describe, as the simulators and the
-drivers of the native boards, are defined by the driver itself and named by a
+drivers of the native board, are defined by the driver itself and named by a
 symbol its header declares:
 
 ```c

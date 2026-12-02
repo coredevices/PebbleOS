@@ -57,7 +57,7 @@ flowchart TD
    `autoconf.h` and `config.cmake`, which CMake includes, so every Kconfig
    symbol becomes a CMake variable.
 2. **Toolchain.** The bare-metal ARM toolchain comes from the installed
-   PebbleOS SDK; boards that do not run on ARM, such as `native_emery`,
+   PebbleOS SDK; boards that do not run on ARM, such as `native`,
    bring their own `toolchain.cmake`, and so do cores of a board, such as
    the RISC-V `nrf54l15dk/cpuflpr`, with `toolchain.<core>.cmake`, here
    `cmake/toolchain/riscv.cmake`. An image without `CONFIG_XIP` is linked

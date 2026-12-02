@@ -14,8 +14,8 @@ The devicetree decides two things:
 - **Which devices exist, and how they are connected.** Each enabled node whose
   driver is enabled becomes a call to that driver's instance macro.
 
-The native boards, such as `native_emery`, run on the host and have no
-hardware to describe: their drivers define their devices in C, and their
+The native board, `native`, runs on the host and has no
+hardware to describe: its drivers define their devices in C, and its
 roles name them; see [](#devicetree-roles). The QEMU boards run on
 emulated hardware, which a tree describes like any other: `dts/qemu/pebble.dtsi`
 for the machine, a board tree for each.
