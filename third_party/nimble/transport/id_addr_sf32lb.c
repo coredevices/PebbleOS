@@ -6,21 +6,13 @@
 #include <string.h>
 
 #include <pbl/bluetooth/id_addr.h>
-#include <pbl/drivers/nvmem/sf32lb.h>
+#include <pbl/drivers/socinfo.h>
 #include <pbl/logging/logging.h>
 
 PBL_LOG_MODULE_DECLARE(nimble, CONFIG_NIMBLE_LOG_LEVEL);
 
-#define UID_SIZE  8U
+#define UID_SIZE  16U
 #define UID_MAGIC 0xA5U
-
-#ifdef CONFIG_SOC_SF32LB57
-#define EFUSE SF32LB57_EFUSE
-#else
-#define EFUSE SF32LB52_EFUSE
-#endif
-
-static const struct pbl_nvmem_cell s_uid_cell = PBL_NVMEM_CELL(EFUSE, 0U, UID_SIZE);
 
 // The first six bytes of the eFUSE unique ID are the address, followed by
 // their checksum and a magic byte. Parts not programmed at the factory have none.
@@ -29,7 +21,11 @@ int pbl_bt_id_addr_get(ble_addr_t *addr) {
   uint8_t chksum = 0U;
   int ret;
 
-  ret = pbl_nvmem_cell_read(&s_uid_cell, uid, sizeof(uid));
+  if (pbl_socinfo_get_unique_id_size(SOCINFO) != sizeof(uid)) {
+    return -ENOENT;
+  }
+
+  ret = pbl_socinfo_get_unique_id(SOCINFO, uid, sizeof(uid));
   if (ret != 0) {
     return ret;
   }
