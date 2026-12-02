@@ -6,7 +6,10 @@ getting back to it."""
 
 import pytest
 
-pytestmark = pytest.mark.application("samples/third_party/nimble/hfp_hf")
+pytestmark = [
+    pytest.mark.application("samples/third_party/nimble/hfp_hf"),
+    pytest.mark.integration_boards("qemu_pebble/m33"),
+]
 
 
 def test_connectable(dut):
