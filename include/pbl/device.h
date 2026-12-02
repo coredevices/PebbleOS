@@ -205,6 +205,33 @@ struct pbl_device_depends {
   }
 
 /**
+ * @brief Define the list of devices device @p sym needs, for PBL_DEVICE_DEPENDS_LIST().
+ *
+ * @param sym Symbol of the device instance.
+ * @param ... Pointers to the struct pbl_device of each device it needs.
+ */
+#define PBL_DEVICE_DEPS_DEFINE(sym, ...)                     \
+  extern const struct pbl_device *const sym##_device_deps[]; \
+  const struct pbl_device *const sym##_device_deps[] = {__VA_ARGS__, nullptr}
+
+/**
+ * @brief As PBL_DEVICE_DEPENDS(), with the list PBL_DEVICE_DEPS_DEFINE() defines.
+ *
+ * The list may be defined in another file, which then needs the types of the devices it names
+ * instead of the file of the instance.
+ *
+ * @param sym Symbol of the device instance.
+ * @param _dev Pointer to its struct pbl_device.
+ */
+#define PBL_DEVICE_DEPENDS_LIST(sym, _dev)                                          \
+  extern const struct pbl_device *const sym##_device_deps[];                        \
+  static const struct pbl_device_depends sym##_device_depends PBL_ITERABLE_SECTION( \
+      const struct pbl_device_depends, dev_deps, #sym) = {                          \
+    .dev = (_dev),                                                                  \
+    .deps = sym##_device_deps,                                                      \
+  }
+
+/**
  * @brief Give an instance a second name with the type of its class, for code that does not know
  * the driver. It is the same object, and usable in constant initializers.
  *
