@@ -600,13 +600,14 @@ table position:
 - a device's `parent` is initialized first: the bus a sensor sits on, or the
   multi-function device it is a function of. A parent may also bring its
   children up from its own init with `pbl_device_init_children()`;
-- a driver's init calls `pbl_device_init()` on the other devices it uses, so
-  structural dependencies are not written down twice;
-- anything else, such as a supply that has to be up first, is listed next to
-  the instance with `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable
-  section. The devicetree writes these for the devices a node refers to, with
+- the other devices it uses, such as a supply, a clock controller or an
+  interrupt controller, are listed next to the instance with
+  `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable section. The devicetree
+  writes these for the devices a node refers to, with
   `PBL_DEVICE_DEPENDS_LIST()` and the lists of `devicetree/deps.c`; see
-  {ref}`devicetree-init-order`.
+  {ref}`devicetree-init-order`;
+- a device the tree cannot tell, as one inside the node of the device using
+  it, is brought up by the driver's init with `pbl_device_init()`.
 
 `CONFIG_DEVICE_INIT_REVERSE` walks the table backwards, to check that nothing
 relies on its position.
