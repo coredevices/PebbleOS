@@ -8,6 +8,7 @@ rsource "hal_nordic/Kconfig"
 rsource "nimble/Kconfig"
 rsource "nonfree/Kconfig"
 
+rsource "fatfs/Kconfig"
 rsource "lvgl/Kconfig"
 
 config MBEDTLS
