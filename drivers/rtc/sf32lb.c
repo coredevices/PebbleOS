@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/clk/sf32lb.h>
+#include <pbl/drivers/clk.h>
 #include <pbl/drivers/rtc.h>
 #include <pbl/drivers/rtc/sf32lb.h>
 #include <pbl/kernel/delay.h>
@@ -13,6 +13,8 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/time.h>
 
+#include <devicetree/devices.h>
+#include <dt-bindings/clock/sifli,sf32lb57-pmuc.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_rtc.h>
 
@@ -44,8 +46,13 @@ static inline void prv_modreg(const struct pbl_rtc_sf32lb *rtc, uint32_t offset,
 
 static void prv_rate_changed(struct pbl_clk_notifier *nb, uint64_t rate_mhz);
 
+// The clock the RTC counts, which the RTC selects on the SF32LB52 and the PMUC on the SF32LB57
 static struct pbl_clk_notifier s_clk_nb = {
-  .clk = PBL_CLK(SF32LB_CLK_RTC_CTRL, SF32LB_CLK_RTC_ID),
+#ifdef CONFIG_SOC_SF32LB57
+  .clk = PBL_CLK(&pbl_clk_sf32lb57_pmuc, SF32LB57_PMUC_CLK_RTC),
+#else
+  .clk = PBL_CLK(&pbl_clk_sf32lb52_rtc, 0),
+#endif
   .fn = prv_rate_changed,
 };
 
@@ -164,7 +171,7 @@ int pbl_rtc_sf32lb_init(const struct pbl_device *dev) {
   uint64_t rate_mhz;
   int ret;
 
-  ret = pbl_device_init(&SF32LB_CLK_RTC_CTRL->dev);
+  ret = pbl_clk_init(&s_clk_nb.clk);
   if (ret != 0) {
     return ret;
   }

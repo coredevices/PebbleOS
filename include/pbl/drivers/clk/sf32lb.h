@@ -302,22 +302,6 @@ extern const struct pbl_clk_controller pbl_clk_sf32lb52_rtc;
 #define SF32LB52_CLK_RTC 0
 
 /**
- * @name clk_rtc
- *
- * The clock the RTC, LPTIM1 and LPTIM2 count, whichever controller selects it: the RTC on the
- * SF32LB52, the PMUC on the SF32LB57.
- * @{
- */
-#ifdef CONFIG_SOC_SF32LB57
-#define SF32LB_CLK_RTC_CTRL SF32LB57_PMUC
-#define SF32LB_CLK_RTC_ID   SF32LB57_CLK_RTC
-#else
-#define SF32LB_CLK_RTC_CTRL SF32LB52_RTC_CLK
-#define SF32LB_CLK_RTC_ID   SF32LB52_CLK_RTC
-#endif
-/** @} */
-
-/**
  * @name LPSYS RCC clocks
  *
  * The clocks of the LCPU. The LCPU changes them itself once it runs.
