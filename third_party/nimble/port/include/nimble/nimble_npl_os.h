@@ -23,7 +23,10 @@
 #include <string.h>
 
 #if NRF52_SERIES
-#include <pbl/drivers/clk/nrf52.h>
+#include <pbl/drivers/clk.h>
+
+#include <devicetree/devices.h>
+#include <dt-bindings/clock/nordic,nrf52832-clock.h>
 #endif
 
 // Pool blocks hold pointers.
@@ -230,7 +233,7 @@ static inline bool ble_npl_hw_is_in_critical(void) {
 }
 #if NRF52_SERIES
 
-static const struct pbl_clk ble_npl_hfclk = PBL_CLK(NRF52_CLOCK, NRF52_CLK_HFCLK);
+static const struct pbl_clk ble_npl_hfclk = PBL_CLK(&pbl_clk_nrf52, NRF52_CLOCK_HFCLK);
 
 static inline void nrf52_clock_hfxo_request(void) {
   (void)pbl_clk_enable(&ble_npl_hfclk);
