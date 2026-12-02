@@ -51,8 +51,9 @@ pbl run
 ```
 
 A window opens with the watch's screen, drawn inside a bezel of the watch,
-and the firmware boots. Each board offers a few bezels, in different
-colors; `--decoration` picks another, or `none`. The terminal that launched it is the QEMU monitor;
+and the firmware boots. Each platform offers a few bezels, in the
+colors of its watches, listed in `CONFIG_QEMU_DECORATIONS` with the
+default first; `--decoration` picks another, or `none`. The terminal that launched it is the QEMU monitor;
 quit with `quit` there or by closing the window.
 
 `--sunlight` shows the colors as a watch's panel does in sunlight, like
