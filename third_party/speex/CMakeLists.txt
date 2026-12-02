@@ -51,8 +51,9 @@ set(speex_defines
   DISABLE_WARNINGS
   DISABLE_NOTIFICATIONS
 )
+# Wideband at 9800 bit/s, complexity 1
 list(APPEND speex_defines
-  "NB_ENC_STACK=(2000*sizeof(spx_sig_t))"
+  "NB_ENC_STACK=3000"
   "NB_DEC_STACK=(1500*sizeof(spx_sig_t))"
 )
 set(speex_cflags
