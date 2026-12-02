@@ -4,7 +4,7 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/memc/sf32lb_mpi.h>
 
-int pbl_sf32lb_mpi_prepare(const struct pbl_sf32lb_mpi *mpi) {
+int pbl_memc_sf32lb_mpi_prepare(const struct pbl_memc_sf32lb_mpi *mpi) {
   int ret;
 
   if (mpi->state->prepared) {

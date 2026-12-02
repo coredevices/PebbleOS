@@ -889,7 +889,7 @@ static int prv_init(const struct pbl_flash *flash) {
     return 0;
   }
 
-  if (!pbl_device_is_ready(&nor->bus->dev)) {
+  if (!pbl_spi_mem_is_ready(nor->bus)) {
     return -ENODEV;
   }
 

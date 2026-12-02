@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf54l.h>
 #include <pbl/drivers/spi/nrf54l.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -33,17 +32,9 @@ static void prv_event_clear(const struct pbl_spi_nrf54l *spi, uint32_t offset) {
   (void)prv_getreg(spi, offset);
 }
 
-static uint32_t prv_psel(const struct pbl_gpio *gpio) {
-  return pbl_gpio_is_connected(gpio) ? pbl_gpio_nrf54l_psel(gpio) : SPIM_PSEL_DISCONNECTED;
-}
-
 static int prv_pin_init(const struct pbl_gpio *gpio, uint32_t flags) {
   if (!pbl_gpio_is_connected(gpio)) {
     return 0;
-  }
-
-  if (pbl_device_init(&gpio->port->dev) != 0) {
-    return -ENODEV;
   }
 
   return pbl_gpio_configure(gpio, flags);
@@ -73,9 +64,9 @@ static int prv_init(const struct pbl_spi_bus *bus) {
     return ret;
   }
 
-  prv_putreg(spi, NRF54L_SPIM_PSEL_SCK_OFFSET, prv_psel(&spi->sck));
-  prv_putreg(spi, NRF54L_SPIM_PSEL_MOSI_OFFSET, prv_psel(&spi->mosi));
-  prv_putreg(spi, NRF54L_SPIM_PSEL_MISO_OFFSET, prv_psel(&spi->miso));
+  prv_putreg(spi, NRF54L_SPIM_PSEL_SCK_OFFSET, spi->sck_psel);
+  prv_putreg(spi, NRF54L_SPIM_PSEL_MOSI_OFFSET, spi->mosi_psel);
+  prv_putreg(spi, NRF54L_SPIM_PSEL_MISO_OFFSET, spi->miso_psel);
   prv_putreg(spi, NRF54L_SPIM_PSEL_DCX_OFFSET, SPIM_PSEL_DISCONNECTED);
   prv_putreg(spi, NRF54L_SPIM_PSEL_CSN_OFFSET, SPIM_PSEL_DISCONNECTED);
 

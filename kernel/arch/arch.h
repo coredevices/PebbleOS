@@ -19,11 +19,8 @@ extern struct pbl_thread *pbl_cur;
 //! Sets pbl_cur outside of a context switch.
 void arch_cur_set(struct pbl_thread *t);
 
-//! First arch setup, before the SoC's: FPU access and caches.
+//! First arch setup, before the SoC's, e.g. FPU access, caches and fault exceptions.
 void arch_early_init(void);
-
-//! Early arch setup, before main(): fault exceptions.
-void arch_init(void);
 
 //! Builds the initial context so that the first switch to @p t runs
 //! @p entry(@p arg) on the thread's stack.
@@ -62,7 +59,8 @@ void arch_switch_request(void);
 //! Ends the calling thread; never returns.
 [[noreturn]] void arch_thread_exit(void);
 
-//! Another thread has been aborted and will never be switched to again.
+//! Another thread has been aborted and will never be switched to again, with
+//! CONFIG_ARCH_HAS_THREAD_ABORTED.
 void arch_thread_aborted(struct pbl_thread *t);
 
 bool arch_in_isr(void);
@@ -72,11 +70,10 @@ void arch_heap_lock(void);
 void arch_heap_unlock(void);
 
 void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs);
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]);
 
 //! Idle-thread hook: nothing is runnable for up to @p max_ticks (0 when a
 //! timeout is already due, PBL_TICK_FOREVER when none is pending).
 void arch_idle(pbl_tick_t max_ticks);
 
-//! Resets the core and its peripherals; called with interrupts locked.
+//! Resets the core and its peripherals, with CONFIG_ARCH_HAS_RESET; called with interrupts locked.
 [[noreturn]] void arch_reset(void);

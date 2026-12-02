@@ -19,14 +19,14 @@
  */
 
 /** @cond INTERNAL_HIDDEN */
-struct pbl_rotary_encoder_state {
+struct pbl_input_rotary_encoder_state {
   uint8_t last;
   int8_t acc;
 };
 /** @endcond */
 
 /** @brief Rotary encoder. */
-struct pbl_rotary_encoder {
+struct pbl_input_rotary_encoder {
   /** Device. */
   struct pbl_device dev;
   /** Line A, read active when its contact is closed. */
@@ -40,17 +40,17 @@ struct pbl_rotary_encoder {
   /** Whether turning it wakes the system from power-off, @c wakeup-source. */
   bool wakeup_source;
   /** Runtime state. */
-  struct pbl_rotary_encoder_state *state;
+  struct pbl_input_rotary_encoder_state *state;
 };
 
 /** @cond INTERNAL_HIDDEN */
-int pbl_rotary_encoder_init(const struct pbl_device *dev);
+int pbl_input_rotary_encoder_init(const struct pbl_device *dev);
 /** @endcond */
 
 /**
  * @brief Define and register a rotary encoder.
  *
- * @param sym Symbol of the struct pbl_rotary_encoder.
+ * @param sym Symbol of the struct pbl_input_rotary_encoder.
  * @param _name Device name.
  * @param _a Line A, a @ref PBL_GPIO.
  * @param _b Line B, a @ref PBL_GPIO.
@@ -58,13 +58,14 @@ int pbl_rotary_encoder_init(const struct pbl_device *dev);
  * @param _steps_per_period Steps per Gray code period.
  * @param _wakeup_source Whether turning it wakes the system from power-off.
  */
-#define PBL_ROTARY_ENCODER_DEFINE(sym, _name, _a, _b, _code, _steps_per_period, _wakeup_source)  \
-  static struct pbl_rotary_encoder_state sym##_rotary_encoder_state;                             \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_rotary_encoder) {                                      \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_rotary_encoder_init, nullptr), .a = _a, .b = _b,      \
-    .code = (_code), .steps_per_period = (_steps_per_period), .wakeup_source = (_wakeup_source), \
-    .state = &sym##_rotary_encoder_state,                                                        \
+#define PBL_INPUT_ROTARY_ENCODER_DEFINE(sym, _name, _a, _b, _code, _steps_per_period,             \
+                                        _wakeup_source)                                           \
+  static struct pbl_input_rotary_encoder_state sym##_rotary_encoder_state;                        \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_rotary_encoder) {                                 \
+    .dev = PBL_DEVICE_INIT(sym, _name, pbl_input_rotary_encoder_init, nullptr), .a = _a, .b = _b, \
+    .code = (_code), .steps_per_period = (_steps_per_period), .wakeup_source = (_wakeup_source),  \
+    .state = &sym##_rotary_encoder_state,                                                         \
   }
 
 /** @} */

@@ -172,6 +172,22 @@
 		};
 	};
 
+	/* ETH_MDC on PC1 and ETH_nINT on PE2 need the kit reworked, as the microphone uses them */
+	ethernet_rmii: rmii-0 {
+		pins {
+			pinmux = <STM32_PINMUX('G', 11, AF11)>, /* ETH_TX_EN */
+				 <STM32_PINMUX('G', 13, AF11)>, /* ETH_TXD0 */
+				 <STM32_PINMUX('G', 12, AF11)>, /* ETH_TXD1 */
+				 <STM32_PINMUX('C', 4, AF11)>, /* ETH_RXD0 */
+				 <STM32_PINMUX('C', 5, AF11)>, /* ETH_RXD1 */
+				 <STM32_PINMUX('A', 7, AF11)>, /* ETH_CRS_DV */
+				 <STM32_PINMUX('C', 1, AF11)>, /* ETH_MDC */
+				 <STM32_PINMUX('A', 2, AF11)>, /* ETH_MDIO */
+				 <STM32_PINMUX('A', 1, AF11)>; /* ETH_REF_CLK */
+			slew-rate = <2>;
+		};
+	};
+
 	sai4a_pdm: sai4a-pdm-0 {
 		pins {
 			pinmux = <STM32_PINMUX('E', 2, AF10)>, /* SAI4_CK1 */

@@ -10,10 +10,3 @@ config CRC_SF32LB
     help
       Computes CRC-32 and the legacy checksum on the SF32LB CRC unit.
 
-if CRC_SF32LB || CRC_STM32
-
-module = DRIVER_CRC
-module-str = CRC
-source "subsys/logging/Kconfig.template.log_level"
-
-endif

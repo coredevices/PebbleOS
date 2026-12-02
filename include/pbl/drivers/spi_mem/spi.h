@@ -58,7 +58,7 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_spi_ops;
   PBL_SPI_MEM_STATE_DEFINE(sym);                                                   \
   static struct pbl_spi_mem_spi_data sym##_data = {.lock = PBL_MUTEX_INITIALIZER}; \
   PBL_DEVICE_INSTANCE(sym, struct pbl_spi_mem_spi, struct pbl_spi_mem, mem) {      \
-    .mem = PBL_SPI_MEM_INIT(sym, _name, nullptr, &pbl_spi_mem_spi_ops, 0U),        \
+    .mem = PBL_SPI_MEM_INIT(sym, _name, &(_bus)->dev, &pbl_spi_mem_spi_ops, 0U),   \
     .dev = PBL_SPI_DEV(_bus, _cs, _max_hz, PBL_SPI_MODE_0), .data = &sym##_data,   \
   }
 

@@ -356,11 +356,6 @@ int pbl_panel_otm8009a_init(const struct pbl_device *dev) {
   otm->state->timing = s_timing;
   otm->state->rotation = PBL_PANEL_ROTATE_0;
 
-  ret = pbl_device_init(&otm->reset.port->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_device_init(&otm->state->dsi.host->dev);
   if (ret != 0) {
     return ret;

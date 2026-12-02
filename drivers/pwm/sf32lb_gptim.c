@@ -130,11 +130,6 @@ int pbl_pwm_sf32lb_gptim_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_pwm_sf32lb_gptim, ctrl.dev);
   int ret;
 
-  ret = pbl_device_init(&gptim->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&gptim->clk);
   if (ret != 0) {
     return ret;

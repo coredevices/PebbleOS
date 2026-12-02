@@ -5,10 +5,12 @@ SoC information, other processors, chips bundling several functions, and hardwar
 ```{toctree}
 :maxdepth: 1
 
-mcu.md
+socinfo.md
 remoteproc.md
 mfd.md
+syscon.md
 rng.md
+reset_cause.md
 crc/index.md
 crypto/index.md
 ```

@@ -20,6 +20,5 @@ config SOC_SF32LB52
     select SOC_HAS_UNIQUE_ID
     select NVMEM
     select PINCTRL
-    select TIMER_SF32LB_LPTIM
     help
       SiFli SF32LB52 series, selected by its lines.

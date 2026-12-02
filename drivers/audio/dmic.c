@@ -19,11 +19,6 @@ static int prv_prepare(const struct pbl_audio_codec *codec, enum pbl_audio_dir d
     return 0;
   }
 
-  ret = pbl_device_init(&dmic->vref->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_regulator_enable(dmic->vref);
   if (ret != 0) {
     return ret;

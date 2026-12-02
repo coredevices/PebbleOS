@@ -53,6 +53,10 @@
 			#address-cells = <1>;
 			#size-cells = <1>;
 
+			unique_id: unique-id@0 {
+				reg = <0x0 0xc>;
+			};
+
 			// The temperature sensor at 30 and 130 degrees (110 on revision Y), and
 			// VREFINT, read at 3.3 V
 			ts_cal1: calib@20 {
@@ -97,7 +101,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer1_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
@@ -132,7 +136,7 @@
 				status = "disabled";
 			};
 
-			timer {
+			lptimer2_timer: timer {
 				compatible = "st,stm32-lptimer-timer";
 				status = "disabled";
 			};
@@ -286,6 +290,19 @@
 			status = "disabled";
 		};
 
+		mac: ethernet@40028000 {
+			compatible = "st,stm32-dwmac", "snps,dwmac-4.10a";
+			reg = <0x40028000 0x8000>;
+			reg-names = "stmmaceth";
+			interrupts = <61>;
+			interrupt-names = "macirq";
+			clock-names = "stmmaceth", "mac-clk-tx", "mac-clk-rx";
+			clocks = <&rcc ETH1MAC_CK>, <&rcc ETH1TX_CK>, <&rcc ETH1RX_CK>;
+			st,syscon = <&syscfg 0x4>;
+			snps,pbl = <8>;
+			status = "disabled";
+		};
+
 		rng: rng@48021800 {
 			compatible = "st,stm32-rng";
 			reg = <0x48021800 0x400>;
@@ -358,7 +375,36 @@
 			interrupt-controller;
 			#interrupt-cells = <2>;
 			reg = <0x58000000 0x400>;
-			interrupts = <1>, <2>, <3>, <6>, <7>, <8>, <9>, <10>, <23>, <40>, <41>, <62>, <76>;
+			// The interrupt each line raises, by line, <0> for the lines without one here: reserved,
+			// event only, or whose interrupt nothing uses yet
+			interrupts-extended =
+				// 0 to 15: the pins
+				<&nvic 6>, <&nvic 7>, <&nvic 8>, <&nvic 9>, <&nvic 10>,
+				<&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>, <&nvic 23>,
+				<&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>, <&nvic 40>,
+				// 16 to 21: PVD and AVD, RTC alarms, tamper, timestamp and LSE CSS, RTC wakeup, COMP1
+				// and COMP2
+				<&nvic 1>, <&nvic 41>, <&nvic 2>, <&nvic 3>, <&nvic 137>, <&nvic 137>,
+				// 22 to 41
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				// 42: MDIOS wakeup
+				<&nvic 119>,
+				// 43 to 46
+				<0>, <0>, <0>, <0>,
+				// 47 and 48: LPTIM1 and LPTIM2
+				<&nvic 93>, <&nvic 138>,
+				// 49 to 54
+				<0>, <0>, <0>, <0>, <0>, <0>,
+				// 55 to 60: the wakeup pins
+				<&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>, <&nvic 149>,
+				// 61 to 76
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				<0>, <0>, <0>, <0>, <0>, <0>, <0>, <0>,
+				// 77 and 78: HSEM1 and HSEM2, the semaphores of each core
+				<&nvic 125>, <&nvic 126>,
+				// 79 and 80: the SEV of each core, to the other one
+				<&nvic 65>, <&nvic 64>;
 		};
 
 		syscfg: syscon@58000400 {

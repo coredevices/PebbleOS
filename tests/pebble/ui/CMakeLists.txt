@@ -302,7 +302,7 @@ pbl_clar_test(test_action_menu_window
 )
 
 pbl_clar_test(test_notification_window
-  MODULES resources graphics_bitdepth gdraw text_render png
+  MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
     pebble/applib/graphics/text_resources.c
@@ -316,12 +316,20 @@ pbl_clar_test(test_notification_window
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/action_button.c
+    pebble/applib/graphics/gdraw_command_transforms.c
+    pebble/applib/ui/animation_interpolate.c
+    pebble/applib/ui/animation_timing.c
     pebble/applib/ui/kino/kino_layer.c
     pebble/applib/ui/kino/kino_player.c
+    pebble/applib/ui/kino/kino_reel/scale_segmented.c
+    pebble/applib/ui/kino/kino_reel/transform.c
+    pebble/applib/ui/kino/kino_reel/unfold.c
+    pebble/applib/ui/kino/kino_reel_custom.c
     pebble/applib/ui/scroll_layer.c
     pebble/applib/ui/shadows.c
     pebble/applib/ui/status_bar_layer.c
     pebble/applib/ui/window.c
+    pebble/apps/system/timeline/peek_layer.c
     pebble/apps/system/timeline/text_node.c
     pebble/popups/notifications/notification_window.c
     pebble/popups/notifications/notifications_presented_list.c

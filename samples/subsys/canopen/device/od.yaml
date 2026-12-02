@@ -14,10 +14,12 @@ tpdos:
   - transmission: 254
     inhibit: 100
     event_timer: 1000
-    mapping: [counter]
+    mapping:
+      - counter
 
 rpdos:
-  - mapping: [output]
+  - mapping:
+      - output
 
 objects:
   - index: 0x2000

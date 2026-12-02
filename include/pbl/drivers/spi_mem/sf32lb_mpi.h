@@ -28,7 +28,7 @@
  * changes, power down) runs from RAM with interrupts disabled.
  *
  * @code{.c}
- * PBL_SF32LB_MPI_DEFINE(s_mpi2, "mpi2", 0x50042000, 0x12000000, 0xe000000,
+ * PBL_MEMC_SF32LB_MPI_DEFINE(s_mpi2, "mpi2", 0x50042000, 0x12000000, 0xe000000,
  *                         PBL_CLK(SF32LB_HPSYS_RCC, SF32LB52_HPSYS_CLK_MPI2), nullptr);
  * PBL_SPI_MEM_SF32LB_MPI_DEFINE(s_mpi2_spi_mem, "mpi2", &s_mpi2, 0x12000000, 0xe000000, 0);
  * @endcode
@@ -48,7 +48,7 @@ struct pbl_spi_mem_sf32lb_mpi {
   /** Controller. */
   struct pbl_spi_mem mem;
   /** Core of the MPI. */
-  const struct pbl_sf32lb_mpi *mpi;
+  const struct pbl_memc_sf32lb_mpi *mpi;
   /** Runtime data. */
   struct pbl_spi_mem_sf32lb_mpi_data *data;
   /** Highest bus clock, in Hz, or 0 to keep the divider the boot code left. */
@@ -69,7 +69,7 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_sf32lb_mpi_ops;
  *
  * @param sym Symbol of the controller.
  * @param _name Name.
- * @param _mpi Core of the MPI, from PBL_SF32LB_MPI_DEFINE().
+ * @param _mpi Core of the MPI, from PBL_MEMC_SF32LB_MPI_DEFINE().
  * @param _mem_base Memory-mapped window of the MPI.
  * @param _mem_size Memory-mapped window size, in bytes.
  * @param _max_hz Highest bus clock, in Hz, or 0 to keep the divider the boot code left.

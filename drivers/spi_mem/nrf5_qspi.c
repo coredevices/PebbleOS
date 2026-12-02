@@ -7,7 +7,6 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/spi_mem/nrf5_qspi.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
@@ -530,10 +529,10 @@ static int prv_init(const struct pbl_spi_mem *mem) {
     PBL_LOG_WRN("QSPI at %" PRIu32 " Hz is exposed to anomaly 244", qspi->freq_hz);
   }
 
-  data->psel[0] = pbl_gpio_nrf5_pin(&qspi->sck);
-  data->psel[1] = pbl_gpio_nrf5_pin(&qspi->csn);
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(qspi->io); i++) {
-    data->psel[2U + i] = pbl_gpio_nrf5_pin(&qspi->io[i]);
+  data->psel[0] = qspi->sck_psel;
+  data->psel[1] = qspi->csn_psel;
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(qspi->io_psel); i++) {
+    data->psel[2U + i] = qspi->io_psel[i];
   }
   prv_psel_set(qspi, data->psel);
 

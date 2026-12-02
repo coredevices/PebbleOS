@@ -11,8 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "libs" / "pbl-cli")
 from pbl import samples
 
 
-def sample(name, integration=()):
-    return samples.Sample(name, name, name, ("x",), integration=tuple(integration))
+def sample(name, integration=(), **kwargs):
+    return samples.Sample(
+        name, name, name, ("x",), integration=tuple(integration), **kwargs
+    )
 
 
 @pytest.fixture
@@ -84,6 +86,82 @@ def test_integration_rejects_sample_without_boards(found):
     with pytest.raises(samples.SampleError, match="board: c$"):
         samples.plan(found + [sample("c")], integration=True)
     assert samples.plan(found + [sample("c")], "asterix")[-1][1].name == "c"
+
+
+BOARDS = ("qemu_emery", "obelix@pvt", "nrf52dk", "disco/m4", "disco/m7")
+
+
+def plan_patterns(found, board=None, available=lambda s, b: True):
+    return [
+        (target, s.name)
+        for target, s in samples.plan(
+            found,
+            board,
+            integration=True,
+            cores=lambda n: ["m4", "m7"] if n == "disco" else [],
+            boards=BOARDS,
+            available=available,
+        )
+    ]
+
+
+def test_pattern_names_the_integration_boards():
+    assert plan_patterns([sample("a", ["*"])]) == [
+        ("disco/m4", "a"),
+        ("disco/m7", "a"),
+        ("nrf52dk", "a"),
+        ("obelix@pvt", "a"),
+        ("qemu_emery", "a"),
+    ]
+    assert plan_patterns([sample("a", ["qemu_*", "*/m7"])]) == [
+        ("disco/m7", "a"),
+        ("qemu_emery", "a"),
+    ]
+
+
+def test_pattern_leaves_out_boards_the_sample_is_not_for():
+    found = [sample("a", ["*"], skip=("disco", "nrf*"))]
+    assert plan_patterns(found) == [("obelix@pvt", "a"), ("qemu_emery", "a")]
+    found = [sample("a", ["*"], boards=("qemu_*",))]
+    assert plan_patterns(found) == [("qemu_emery", "a")]
+    found = [sample("a", ["*"])]
+    available = lambda s, b: b.startswith("obelix")
+    assert plan_patterns(found, available=available) == [("obelix@pvt", "a")]
+
+
+def test_pattern_and_board():
+    found = [sample("a", ["*"]), sample("b", ["nrf*"]), sample("c", ["obelix"])]
+    assert plan_patterns(found, "disco/m4") == [("disco/m4", "a")]
+    assert plan_patterns(found, "nrf52dk") == [("nrf52dk", "a"), ("nrf52dk", "b")]
+    assert plan_patterns(found, "obelix@pvt") == [
+        ("obelix@pvt", "a"),
+        ("obelix@pvt", "c"),
+    ]
+
+
+def test_pattern_matching_no_board_is_an_error():
+    with pytest.raises(samples.SampleError, match="nrf54\\* matches no board"):
+        plan_patterns([sample("a", ["nrf54*"])])
+
+
+def test_pattern_leaving_no_board_is_an_error():
+    with pytest.raises(samples.SampleError, match="board: a$"):
+        plan_patterns([sample("a", ["*"], boards=("asterix",))])
+
+
+def test_boards_and_skip_take_patterns():
+    s = sample("a", boards=("qemu_*", "disco/m7"), skip=("*_flint",))
+    assert s.supports("qemu_emery")
+    assert not s.supports("qemu_flint")
+    assert s.supports("disco/m7")
+    assert not s.supports("disco/m4")
+
+
+def test_load_takes_patterns_outside_boards(tmp_path):
+    (tmp_path / "sample.yml").write_text(
+        "description: d\nexpect: [x]\nboards: [hdk]\nintegration: ['*']\n"
+    )
+    assert samples.load(str(tmp_path)).integration == ("*",)
 
 
 def test_addons_per_board(tmp_path):

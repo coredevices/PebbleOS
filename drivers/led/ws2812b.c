@@ -12,8 +12,8 @@
 #define WS2812B_MIN_HZ 2105000U
 #define WS2812B_MAX_HZ 2850000U
 
-static const struct pbl_ws2812b *prv_get(const struct pbl_led *led) {
-  return PBL_CONTAINER_OF(led, const struct pbl_ws2812b, led);
+static const struct pbl_led_ws2812b *prv_get(const struct pbl_led *led) {
+  return PBL_CONTAINER_OF(led, const struct pbl_led_ws2812b, led);
 }
 
 // Each bit becomes 1x0: 8 bits fill 3 bytes
@@ -32,7 +32,7 @@ static uint8_t prv_scale(uint32_t rgb_color, unsigned int shift, uint8_t brightn
 }
 
 static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_color) {
-  const struct pbl_ws2812b *ws = prv_get(led);
+  const struct pbl_led_ws2812b *ws = prv_get(led);
   uint8_t *buf = ws->state->buf;
 
   // The LED takes green, then red, then blue
@@ -43,8 +43,8 @@ static int prv_set(const struct pbl_led *led, uint8_t brightness, uint32_t rgb_c
   return pbl_spi_write(&ws->spi, buf, sizeof(ws->state->buf));
 }
 
-int pbl_ws2812b_init(const struct pbl_device *dev) {
-  const struct pbl_ws2812b *ws = PBL_CONTAINER_OF(dev, const struct pbl_ws2812b, led.dev);
+int pbl_led_ws2812b_init(const struct pbl_device *dev) {
+  const struct pbl_led_ws2812b *ws = PBL_CONTAINER_OF(dev, const struct pbl_led_ws2812b, led.dev);
 
   if (ws->spi.max_hz < WS2812B_MIN_HZ || ws->spi.max_hz > WS2812B_MAX_HZ) {
     return -EINVAL;
@@ -55,7 +55,7 @@ int pbl_ws2812b_init(const struct pbl_device *dev) {
   return prv_set(&ws->led, 0U, 0U);
 }
 
-const struct pbl_led_ops pbl_ws2812b_ops = {
+const struct pbl_led_ops pbl_led_ws2812b_ops = {
   .set = prv_set,
 };
 

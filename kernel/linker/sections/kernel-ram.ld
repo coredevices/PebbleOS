@@ -16,7 +16,12 @@
 
         . = ALIGN(8);
         __data_end = .;
+#ifdef CONFIG_XIP
     } >RAM AT>FLASH
+#else
+    /* Copied to RAM with the image */
+    } >RAM
+#endif
     __data_load_start = LOADADDR(.kernel_data);
     __chat_ui_data_load = __data_load_start + (__chat_ui_data_start - __data_start);
 

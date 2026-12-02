@@ -403,6 +403,7 @@
 			compatible = "sifli,sf32lb57-wdt";
 			reg = <0x50094000 0x1000>;
 			clocks = <&pmuc SF32LB57_PMUC_CLK_WDT>;
+			sifli,pmuc = <&pmuc>;
 			status = "disabled";
 		};
 
@@ -550,6 +551,11 @@
 				#pwm-cells = <3>;
 				status = "disabled";
 			};
+
+			lptim1_timer: timer {
+				compatible = "sifli,sf32lb57-lptim-timer", "sifli,sf32lb52-lptim-timer";
+				status = "disabled";
+			};
 		};
 
 		lptim2: timer@500c2000 {
@@ -562,6 +568,11 @@
 			lptim2_pwm: pwm {
 				compatible = "sifli,sf32lb57-lptim-pwm", "sifli,sf32lb52-lptim-pwm";
 				#pwm-cells = <3>;
+				status = "disabled";
+			};
+
+			lptim2_timer: timer {
+				compatible = "sifli,sf32lb57-lptim-timer", "sifli,sf32lb52-lptim-timer";
 				status = "disabled";
 			};
 		};
@@ -591,6 +602,7 @@
 			compatible = "sifli,sf32lb57-iwdt";
 			reg = <0x500cc000 0x1000>;
 			clocks = <&pmuc SF32LB57_PMUC_CLK_WDT>;
+			sifli,pmuc = <&pmuc>;
 			status = "disabled";
 		};
 	};

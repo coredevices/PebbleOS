@@ -61,6 +61,6 @@ static void prv_watchdog_expiring(void *arg) {
 }
 
 void task_wdt_watch_hw_expiry(void) {
-  (void)watchdog_set_callback(prv_watchdog_expiring, nullptr);
+  (void)pbl_watchdog_set_callback(WATCHDOG, prv_watchdog_expiring, nullptr);
 }
 #endif

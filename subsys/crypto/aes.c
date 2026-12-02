@@ -101,9 +101,9 @@ static int prv_ecb(const struct pbl_aes_ctx *ctx, bool encrypt, uint8_t *out, co
   if ((len >= CONFIG_CRYPTO_AES_HW_MIN_LEN) && prv_hw_usable()) {
     // The first words of the encryption schedule are the key.
     const uint8_t *key = (const uint8_t *)ctx->key_enc;
-    const size_t done = encrypt
-                            ? pbl_crypto_hw_aes_ecb_encrypt(key, ctx->key_length, out, in, nblocks)
-                            : pbl_crypto_hw_aes_ecb_decrypt(key, ctx->key_length, out, in, nblocks);
+    const size_t done =
+        encrypt ? pbl_crypto_aes_ecb_encrypt(CRYPTO, key, ctx->key_length, out, in, nblocks)
+                : pbl_crypto_aes_ecb_decrypt(CRYPTO, key, ctx->key_length, out, in, nblocks);
 
     out += done * PBL_AES_BLOCK_SIZE;
     in += done * PBL_AES_BLOCK_SIZE;

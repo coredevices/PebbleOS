@@ -286,6 +286,17 @@ static inline bool pbl_spi_mem_is_xip(const struct pbl_spi_mem *mem) {
 }
 
 /**
+ * @brief Check whether a controller is up, for a user that may run before the devices are
+ * initialized.
+ *
+ * @param mem Controller.
+ * @return True once the controller is initialized.
+ */
+static inline bool pbl_spi_mem_is_ready(const struct pbl_spi_mem *mem) {
+  return pbl_device_is_ready(&mem->dev);
+}
+
+/**
  * @brief Check whether the controller can run an operation.
  *
  * @param mem Controller.

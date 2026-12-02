@@ -4,6 +4,8 @@ expect:
   - 'lvgl: \d+ scenes: \d+ fps, \d+% CPU, render \d+ ms, flush \d+ ms'
   - 'Sample done'
 timeout: 300
-roles: [display]
-integration: [qemu_emery]
+roles:
+  - display
+integration:
+  - qemu_emery
 build_only: true

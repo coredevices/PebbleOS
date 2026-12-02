@@ -12,6 +12,7 @@
 #include <pbl/coredump/coredump.h>
 #include <pbl/coredump/format.h>
 #include <pbl/drivers/flash.h>
+#include <pbl/kernel/debug.h>
 
 #include <clar.h>
 #include <coredump/coredump_priv.h>
@@ -73,9 +74,6 @@ void pbl_thread_foreach(pbl_thread_info_fn fn, void *ctx) {
   struct pbl_thread_info running = {.name = "running", .id = 100, .current = true};
   struct pbl_thread_info waiting = {.name = "waiting", .id = 200};
 
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
-    waiting.regs[i] = 2000 + i;
-  }
   fn(&running, ctx);
   fn(&waiting, ctx);
 }
@@ -84,14 +82,21 @@ void arch_coredump_trigger(void) {
   pbl_coredump_arch_handler();
 }
 
-void arch_coredump_thread_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+void arch_coredump_thread_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
     regs[i] = 1000 + i;
   }
 }
 
-bool arch_coredump_exception_regs(uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  for (int i = 0; i < PBL_THREAD_REG_COUNT; i++) {
+void arch_coredump_saved_regs(const struct pbl_thread *t,
+                              uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
+    regs[i] = 2000 + i;
+  }
+}
+
+bool arch_coredump_exception_regs(uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
+  for (int i = 0; i < PBL_COREDUMP_NUM_REGISTERS; i++) {
     regs[i] = 3000 + i;
   }
   return s_in_exception;

@@ -109,11 +109,6 @@ int pbl_clk_nrf54l_init(const struct pbl_device *dev) {
   uint32_t lfxo_intcap = 0U;
   int ret;
 
-  ret = pbl_device_init(&clock->hfxo_trim.nvmem->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   if (clock->hfxo_cap_ff != 0U) {
     ret = prv_hfxo_intcap(clock, &hfxo_intcap);
     if (ret != 0) {

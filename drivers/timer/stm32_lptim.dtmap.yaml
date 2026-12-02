@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-lptimer-timer
+config: TIMER_STM32_LPTIM
+class: [clocksource, clockevent]
+define: PBL_TIMER_STM32_LPTIM_DEFINE
+symbol:
+  clocksource: "{sym}_cs"
+  clockevent: "{sym}_ce"
+args:
+  - name: true
+  - reg: 0
+    up: true
+  - irq: 0
+    up: true
+  - clock: 0
+    up: true
+  - reset: 0
+    up: true

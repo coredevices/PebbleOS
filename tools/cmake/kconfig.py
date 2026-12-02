@@ -139,6 +139,7 @@ def main():
     os.environ["BOARD_REVISION"] = board.revision or boards.NO_REVISION
     os.environ["BOARD_CORE"] = board.core or boards.NO_REVISION
     os.environ["BOARD_VARIANT"] = board.variant or boards.NO_REVISION
+    os.environ["BOARD_TARGET"] = board.target
 
     try:
         dtb, dt_outputs, dt_deps = dtmap.configure(

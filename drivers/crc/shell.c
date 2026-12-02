@@ -43,7 +43,7 @@ static int prv_parse_len(const struct pbl_shell *sh, size_t argc, char **argv, s
 
 static uint32_t prv_crc32_hw(const uint8_t *data, size_t len) {
   uint32_t crc = 0U;
-  size_t done = pbl_crc_hw_crc32(&crc, data, len);
+  size_t done = pbl_crc_crc32(CRC, &crc, data, len);
 
   return pbl_crc32(crc, &data[done], len - done);
 }

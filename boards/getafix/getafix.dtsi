@@ -336,6 +336,15 @@
 	status = "okay";
 };
 
+// The system timer, which keeps running in deep sleep
+&lptim1 {
+	status = "okay";
+};
+
+&lptim1_timer {
+	status = "okay";
+};
+
 &lptim2 {
 	status = "okay";
 };

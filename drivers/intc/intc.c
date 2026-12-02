@@ -137,6 +137,28 @@ int pbl_intc_disable(const struct pbl_irq_spec *spec) {
   return prv_set_enabled(spec, false);
 }
 
+int pbl_intc_trigger(const struct pbl_irq_spec *spec) {
+  const struct pbl_intc *intc = spec->intc;
+  int ret;
+
+  if (intc->ops->trigger == nullptr) {
+    return -ENOTSUP;
+  }
+
+  pbl_irq_lock();
+
+  if (prv_requested_line(spec) == nullptr) {
+    pbl_irq_unlock();
+    return -EINVAL;
+  }
+
+  ret = intc->ops->trigger(intc, spec->hwirq);
+
+  pbl_irq_unlock();
+
+  return ret;
+}
+
 int pbl_intc_set_wake(const struct pbl_irq_spec *spec, uint32_t type) {
   const struct pbl_intc *intc = spec->intc;
   int ret;

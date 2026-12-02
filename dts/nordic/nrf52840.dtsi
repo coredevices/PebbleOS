@@ -50,6 +50,16 @@
 		ficr: ficr@10000000 {
 			compatible = "nordic,nrf52840-ficr", "nordic,nrf52832-ficr";
 			reg = <0x10000000 0x1000>;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				ficr_unique_id: unique-id@60 {
+					reg = <0x60 0x8>;
+				};
+			};
 		};
 
 		uicr: uicr@10001000 {
@@ -157,6 +167,11 @@
 				nordic,gpiote = <&gpiote>;
 				status = "disabled";
 			};
+
+			rtc0_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
+				status = "disabled";
+			};
 		};
 
 		temp: thermal-sensor@4000c000 {
@@ -189,6 +204,11 @@
 				compatible = "nordic,nrf52832-rtc-pwm";
 				#pwm-cells = <3>;
 				nordic,gpiote = <&gpiote>;
+				status = "disabled";
+			};
+
+			rtc1_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
 				status = "disabled";
 			};
 		};
@@ -278,6 +298,11 @@
 				nordic,gpiote = <&gpiote>;
 				status = "disabled";
 			};
+
+			rtc2_timer: timer {
+				compatible = "nordic,nrf52832-rtc-timer";
+				status = "disabled";
+			};
 		};
 
 		i2s: i2s@40025000 {
@@ -340,6 +365,7 @@
 			ngpios = <32>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+			nordic,port = <0>;
 			nordic,gpiote = <&gpiote>;
 		};
 
@@ -351,6 +377,7 @@
 			ngpios = <16>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+			nordic,port = <1>;
 			nordic,gpiote = <&gpiote>;
 		};
 	};

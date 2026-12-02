@@ -25,7 +25,7 @@
 #define LRC32_READY_US 1000U
 
 // The RC10CAL counter of the HPSYS RCC counts 48 MHz crystal cycles over a number of LRC10 cycles
-#define REF_HZ          48000000.0
+#define REF_HZ          48000000.0f
 #define GATE_CYCLES     CONFIG_CLK_SF32LB57_PMUC_LRC10_CAL_GATE_CYCLES
 #define PERIOD_MS       (CONFIG_CLK_SF32LB57_PMUC_LRC10_CAL_PERIOD_S * 1000U)
 #define DONE_TIMEOUT_US 2000U
@@ -34,10 +34,10 @@
 
 // The SF32LB52 LRC10 model; see the RC10K page of the clock driver documentation.
 static const struct pbl_freq_track_params s_params = {
-  .wfm = 7.2e-6,
-  .wander = 8e-6,
-  .rw = 1.1e-6,
-  .reject_sigma = 5.0,
+  .wfm = 7.2e-6f,
+  .wander = 8e-6f,
+  .rw = 1.1e-6f,
+  .reject_sigma = 5.0f,
   .max_rejects = 3U,
 };
 
@@ -85,7 +85,7 @@ static int prv_cal_start(const struct pbl_clk_cal *cal, uint32_t cycles) {
   return ret;
 }
 
-static int prv_cal_finish(const struct pbl_clk_cal *cal, uint32_t cycles, double *hz) {
+static int prv_cal_finish(const struct pbl_clk_cal *cal, uint32_t cycles, float *hz) {
   const uint32_t result = prv_cal_result();
   uint32_t count;
 
@@ -104,7 +104,7 @@ static int prv_cal_finish(const struct pbl_clk_cal *cal, uint32_t cycles, double
     return -EIO;
   }
 
-  *hz = REF_HZ * cycles / count;
+  *hz = REF_HZ * (float)cycles / (float)count;
 
   return 0;
 }
@@ -152,7 +152,7 @@ static int prv_get_parent(const struct pbl_clk_controller *ctrl, uint32_t id,
 
   switch (id) {
     case SF32LB57_CLK_LXT32:
-      if (pmuc->lxt32.ctrl == nullptr) {
+      if (!pbl_clk_is_connected(&pmuc->lxt32)) {
         return -ENOENT;
       }
       *parent = pmuc->lxt32;

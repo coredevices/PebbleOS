@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/i2c/nrf5.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -68,10 +67,6 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
     return ret;
   }
 
-  if (pbl_device_init(&i2c->scl.port->dev) != 0 || pbl_device_init(&i2c->sda.port->dev) != 0) {
-    return -ENODEV;
-  }
-
   // Keep the bus lines defined while the TWIM is disabled
   ret = pbl_gpio_configure(&i2c->scl, PBL_GPIO_INPUT | PBL_GPIO_OPEN_DRAIN);
   if (ret != 0) {
@@ -91,8 +86,8 @@ static int prv_init(const struct pbl_i2c_bus *bus) {
 static void prv_enable(const struct pbl_i2c_bus *bus) {
   const struct pbl_i2c_nrf5 *i2c = prv_i2c(bus);
 
-  prv_putreg(i2c, NRF52_TWIM_PSEL_SCL_OFFSET, pbl_gpio_nrf5_pin(&i2c->scl));
-  prv_putreg(i2c, NRF52_TWIM_PSEL_SDA_OFFSET, pbl_gpio_nrf5_pin(&i2c->sda));
+  prv_putreg(i2c, NRF52_TWIM_PSEL_SCL_OFFSET, i2c->scl_psel);
+  prv_putreg(i2c, NRF52_TWIM_PSEL_SDA_OFFSET, i2c->sda_psel);
   prv_putreg(i2c, NRF52_TWIM_FREQUENCY_OFFSET, i2c->state->frequency);
   prv_putreg(i2c, NRF52_TWIM_ENABLE_OFFSET, TWIM_ENABLE_ENABLED);
 }

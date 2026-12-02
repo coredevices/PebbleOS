@@ -6,10 +6,10 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
+#include <pbl/drivers/intc.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/st/exti.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
@@ -31,9 +31,8 @@
 struct pbl_mbox_stm32_hsem {
   struct pbl_mbox_controller ctrl;
   uintptr_t base;
-  pbl_irq_t irqn;
-  // Line of the EXTI the interrupt comes through
-  uint32_t wakeup;
+  // Through the EXTI, which wakes the core from Stop when the other one rings it
+  struct pbl_irq_spec irq;
   struct pbl_clk clk;
 };
 
@@ -57,9 +56,7 @@ static int prv_startup(const struct pbl_mbox_controller *ctrl, uint8_t idx) {
   pbl_modifyl(0U, PBL_BIT(idx), hsem->base + OWN(IER));
   pbl_irq_unlock();
 
-  pbl_irq_enable(hsem->irqn);
-
-  return 0;
+  return pbl_intc_enable(&hsem->irq);
 }
 
 static void prv_shutdown(const struct pbl_mbox_controller *ctrl, uint8_t idx) {
@@ -103,7 +100,8 @@ static const struct pbl_mbox_controller_ops s_ops = {
   .last_tx_done = prv_last_tx_done,
 };
 
-static void prv_isr(const struct pbl_mbox_stm32_hsem *hsem) {
+static void prv_isr(void *arg) {
+  const struct pbl_mbox_stm32_hsem *hsem = arg;
   uint32_t pending = pbl_readl(hsem->base + OWN(MISR));
 
   pbl_writel(pending, hsem->base + OWN(ICR));
@@ -125,22 +123,15 @@ static int prv_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  // The other core rings this one stopped
-  pbl_soc_stm32h7_wakeup_enable(hsem->wakeup);
-
-  return 0;
+  return pbl_intc_request(&hsem->irq, prv_isr, (void *)hsem);
 }
 
-#define PBL_MBOX_STM32_HSEM_DEFINE(sym, _name, _base, _clk, _num_chans, _irq, _wakeup)    \
-  static_assert((_num_chans) <= NUM_SEMAPHORES);                                          \
-  PBL_MBOX_CONTROLLER_STATE_DEFINE(sym, _num_chans);                                      \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_mbox_stm32_hsem, struct pbl_mbox_controller, ctrl){ \
-    .ctrl = PBL_MBOX_CONTROLLER_INIT(sym, _name, prv_init, nullptr, &s_ops, 1U),          \
-    .base = (_base),                                                                      \
-    .irqn = (_irq),                                                                       \
-    .wakeup = (_wakeup),                                                                  \
-    .clk = _clk,                                                                          \
-  };                                                                                      \
-  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_MBOX_STM32_HSEM_IRQ_PRIO, prv_isr, &sym##_inst, 0)
+#define PBL_MBOX_STM32_HSEM_DEFINE(sym, _name, _base, _clk, _num_chans, _irq)                     \
+  static_assert((_num_chans) <= NUM_SEMAPHORES);                                                  \
+  PBL_MBOX_CONTROLLER_STATE_DEFINE(sym, _num_chans);                                              \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_mbox_stm32_hsem, struct pbl_mbox_controller, ctrl) {        \
+    .ctrl = PBL_MBOX_CONTROLLER_INIT(sym, _name, prv_init, nullptr, &s_ops, 1U), .base = (_base), \
+    .irq = _irq, .clk = _clk,                                                                     \
+  }
 
 #include PBL_DT_INSTANCES(st_stm32_hwspinlock_mbox)

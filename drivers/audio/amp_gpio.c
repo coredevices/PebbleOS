@@ -18,11 +18,6 @@ int pbl_audio_amp_gpio_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_audio_amp_gpio, amp.dev);
   int ret;
 
-  ret = pbl_device_init(&amp->enable.port->dev);
-  if (ret != 0) {
-    return -ENODEV;
-  }
-
   ret = pbl_gpio_configure(&amp->enable, PBL_GPIO_OUTPUT_INACTIVE);
   if (ret != 0) {
     return ret;

@@ -4,7 +4,7 @@
 compatible: awinic,aw2016
 config: LED_AW2016
 class: led
-define: PBL_AW2016_DEFINE
+define: PBL_LED_AW2016_DEFINE
 children:
   names:
     multi-led: 0

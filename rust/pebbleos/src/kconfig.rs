@@ -18,3 +18,6 @@ const fn c_str(bytes: &'static [u8]) -> &'static str {
 
 /// Board the firmware is built for, `CONFIG_BOARD`.
 pub const BOARD: &str = c_str(sys::CONFIG_BOARD);
+
+/// Board the firmware is built for, with its revision, core and variant, `CONFIG_BOARD_TARGET`.
+pub const BOARD_TARGET: &str = c_str(sys::CONFIG_BOARD_TARGET);

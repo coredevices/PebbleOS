@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nordic,nrf54l15-gpiote
+config: GPIO_NRF54L_GPIOTE
+class: nrf54l_gpiote
+define: PBL_GPIO_NRF54L_GPIOTE_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - prop: nordic,num-channels

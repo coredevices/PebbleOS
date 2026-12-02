@@ -85,7 +85,7 @@ extern const struct pbl_display_ops pbl_display_sharp_memory_ops;
   static struct pbl_display_sharp_memory_state sym##_sharp_state;                               \
   static uint8_t sym##_sharp_buf[SHARP_MEMORY_BUF_SIZE(_width, _height)];                       \
   PBL_DEVICE_INSTANCE(sym, struct pbl_display_sharp_memory, struct pbl_display, disp) {         \
-    .disp = PBL_DISPLAY_INIT(sym, _name, nullptr, &pbl_display_sharp_memory_ops, (_width),      \
+    .disp = PBL_DISPLAY_INIT(sym, _name, &(_bus)->dev, &pbl_display_sharp_memory_ops, (_width), \
                              (_height), PBL_DISPLAY_FORMAT_MONO, (_rotation) == 180),           \
     .state = &sym##_sharp_state, .buf = sym##_sharp_buf,                                        \
     .spi = PBL_SPI_DEV(_bus, _cs, _max_hz, _mode), .enable = _enable, .extcomin = __VA_ARGS__,  \

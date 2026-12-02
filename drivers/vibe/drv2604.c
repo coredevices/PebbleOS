@@ -64,11 +64,11 @@ PBL_LOG_MODULE_DECLARE(driver_vibe, CONFIG_DRIVER_VIBE_LOG_LEVEL);
    DRV2604_CONTROL2_SAMPLE_TIME(3) | DRV2604_CONTROL2_BLANKING_TIME(1) | \
    DRV2604_CONTROL2_IDISS_TIME(1))
 
-static const struct pbl_drv2604 *prv_get(const struct pbl_vibe *vibe) {
-  return PBL_CONTAINER_OF(vibe, const struct pbl_drv2604, vibe);
+static const struct pbl_vibe_drv2604 *prv_get(const struct pbl_vibe *vibe) {
+  return PBL_CONTAINER_OF(vibe, const struct pbl_vibe_drv2604, vibe);
 }
 
-static int prv_read_register(const struct pbl_drv2604 *dev, uint8_t reg, uint8_t *val) {
+static int prv_read_register(const struct pbl_vibe_drv2604 *dev, uint8_t reg, uint8_t *val) {
   int ret;
 
   ret = pbl_i2c_reg_read_byte(&dev->i2c, reg, val);
@@ -76,7 +76,7 @@ static int prv_read_register(const struct pbl_drv2604 *dev, uint8_t reg, uint8_t
   return ret;
 }
 
-static int prv_write_register(const struct pbl_drv2604 *dev, uint8_t reg, uint8_t val) {
+static int prv_write_register(const struct pbl_vibe_drv2604 *dev, uint8_t reg, uint8_t val) {
   const uint8_t buf[2] = {reg, val};
   int ret;
 
@@ -85,7 +85,7 @@ static int prv_write_register(const struct pbl_drv2604 *dev, uint8_t reg, uint8_
   return ret;
 }
 
-static int prv_write_registers(const struct pbl_drv2604 *dev, const uint8_t (*regs)[2],
+static int prv_write_registers(const struct pbl_vibe_drv2604 *dev, const uint8_t (*regs)[2],
                                size_t count) {
   int ret;
 
@@ -112,7 +112,7 @@ static int prv_init(const struct pbl_vibe *vibe) {
     {DRV2604_CONTROL2, DRV2604_CONTROL2_CFG},
     {DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_TRIGGER},
   };
-  const struct pbl_drv2604 *dev = prv_get(vibe);
+  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
   uint8_t status;
   int ret;
 
@@ -138,7 +138,7 @@ static int prv_init(const struct pbl_vibe *vibe) {
 
 // RTP input is signed (BIDIR_INPUT), so negative strengths brake
 static int prv_start(const struct pbl_vibe *vibe, int8_t strength) {
-  const struct pbl_drv2604 *dev = prv_get(vibe);
+  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
   int ret;
 
   ret = pbl_gpio_set(&dev->enable, true);
@@ -155,7 +155,7 @@ static int prv_start(const struct pbl_vibe *vibe, int8_t strength) {
 }
 
 static int prv_stop(const struct pbl_vibe *vibe) {
-  const struct pbl_drv2604 *dev = prv_get(vibe);
+  const struct pbl_vibe_drv2604 *dev = prv_get(vibe);
   int ret;
 
   // Standby too, in case the enable line is not connected
@@ -183,7 +183,7 @@ static int prv_calibrate(const struct pbl_vibe *vibe, uint8_t *cali) {
   return prv_write_registers(prv_get(vibe), s_autocal, PBL_ARRAY_SIZE(s_autocal));
 }
 
-const struct pbl_vibe_ops pbl_drv2604_ops = {
+const struct pbl_vibe_ops pbl_vibe_drv2604_ops = {
   .init = prv_init,
   .start = prv_start,
   .stop = prv_stop,

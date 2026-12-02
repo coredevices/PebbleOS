@@ -27,7 +27,6 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
   return port->ops->configure(port, pin, flags);
 }
 
-#ifdef CONFIG_GPIO_HOG
 int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
   const struct pbl_gpio_port *port = PBL_CONTAINER_OF(dev, const struct pbl_gpio_port, dev);
   int ret;
@@ -39,6 +38,7 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
     }
   }
 
+#ifdef CONFIG_GPIO_HOG
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_gpio_hog, gpio_hogs, hog) {
     if (hog->port != port) {
       continue;
@@ -49,10 +49,15 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
       return ret;
     }
   }
-
-  return 0;
-}
 #endif
+
+  // Its interrupt controller is up with it, for users of pbl_gpio_to_irq()
+  return (pbl_device_init_children(dev) == 0) ? 0 : -EIO;
+}
+
+int pbl_gpio_init(const struct pbl_gpio *gpio) {
+  return pbl_device_init(&gpio->port->dev) == 0 ? 0 : -ENODEV;
+}
 
 int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
   PBL_ASSERTN(pbl_device_is_ready(&gpio->port->dev));

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <pbl/drivers/rtc.h>
 
 /**
@@ -12,11 +14,31 @@
  * @{
  */
 
+/** @brief QEMU RTC. */
+struct pbl_rtc_qemu {
+  /** RTC. */
+  struct pbl_rtc rtc;
+  /** Registers. */
+  uintptr_t base;
+};
+
 /** @cond INTERNAL_HIDDEN */
-extern const struct pbl_rtc pbl_rtc_qemu;
+extern const struct pbl_rtc_ops pbl_rtc_qemu_ops;
+int pbl_rtc_qemu_init(const struct pbl_device *dev);
 /** @endcond */
 
-/** @brief The QEMU RTC. */
-#define QEMU_RTC (&pbl_rtc_qemu)
+/**
+ * @brief Define a QEMU RTC.
+ *
+ * @param sym Symbol of the device.
+ * @param _name Name.
+ * @param _base Registers.
+ */
+#define PBL_RTC_QEMU_DEFINE(sym, _name, _base)                                      \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_rtc_qemu, struct pbl_rtc, rtc) {              \
+    .rtc = PBL_RTC_INIT(sym, _name, pbl_rtc_qemu_init, nullptr, &pbl_rtc_qemu_ops), \
+    .base = (_base),                                                                \
+  }
 
 /** @} */

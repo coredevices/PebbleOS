@@ -40,7 +40,6 @@ void kernel_init(int (*entry)(void)) {
   arch_early_init();
   pbl_soc_early_init();
   pbl_irq_init();
-  arch_init();
   pbl_malloc_init();
 #ifdef CONFIG_CONSOLE
   pbl_console_early_init();
@@ -83,9 +82,11 @@ extern uint8_t __ramfunc_end[];
 extern int main(void);
 
 void kernel_prep_c(void) {
+#ifdef CONFIG_XIP
   memcpy(__data_start, __data_load_start, __data_end - __data_start);
 #ifdef CONFIG_RAMFUNC
   memcpy(__ramfunc_start, __ramfunc_load_start, __ramfunc_end - __ramfunc_start);
+#endif
 #endif
   memset(__bss_start, 0, __bss_end - __bss_start);
 #ifdef CONFIG_KERNEL_NOCACHE

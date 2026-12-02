@@ -21,7 +21,8 @@
 #define ADBS_A320_READS_MAX 8U
 #define ADBS_A320_POLL_MS   5U
 
-static int prv_read_motion(const struct pbl_adbs_a320 *ofn, bool *moved, int8_t *dx, int8_t *dy) {
+static int prv_read_motion(const struct pbl_input_adbs_a320 *ofn, bool *moved, int8_t *dx,
+                           int8_t *dy) {
   uint8_t m[3];
   int ret;
 
@@ -39,13 +40,14 @@ static int prv_read_motion(const struct pbl_adbs_a320 *ofn, bool *moved, int8_t 
 }
 
 // MOTION is active low; its line reads back the physical level
-static bool prv_motion_asserted(const struct pbl_adbs_a320 *ofn) {
+static bool prv_motion_asserted(const struct pbl_input_adbs_a320 *ofn) {
   return pbl_gpio_get(&ofn->motion) == 0;
 }
 
 static void prv_work(struct pbl_work *work) {
-  struct pbl_adbs_a320_state *state = PBL_CONTAINER_OF(work, struct pbl_adbs_a320_state, work.work);
-  const struct pbl_adbs_a320 *ofn = state->ofn;
+  struct pbl_input_adbs_a320_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_input_adbs_a320_state, work.work);
+  const struct pbl_input_adbs_a320 *ofn = state->ofn;
 
   for (uint8_t i = 0U; i < ADBS_A320_READS_MAX; i++) {
     bool moved;
@@ -71,28 +73,22 @@ static void prv_work(struct pbl_work *work) {
 }
 
 static void prv_isr(void *arg) {
-  const struct pbl_adbs_a320 *ofn = arg;
+  const struct pbl_input_adbs_a320 *ofn = arg;
 
   (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &ofn->state->work, PBL_NO_WAIT);
 }
 
 static int prv_gpio_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  int ret;
-
   if (!pbl_gpio_is_connected(gpio)) {
     return 0;
-  }
-
-  ret = pbl_device_init(&gpio->port->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   return pbl_gpio_configure(gpio, flags);
 }
 
-int pbl_adbs_a320_init(const struct pbl_device *dev) {
-  const struct pbl_adbs_a320 *ofn = PBL_CONTAINER_OF(dev, const struct pbl_adbs_a320, dev);
+int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
+  const struct pbl_input_adbs_a320 *ofn =
+      PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, dev);
   uint8_t pid;
   bool moved;
   int8_t dx;
@@ -136,11 +132,6 @@ int pbl_adbs_a320_init(const struct pbl_device *dev) {
   }
 
   ret = prv_gpio_init(&ofn->motion, PBL_GPIO_INPUT);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&ofn->irq.intc->dev);
   if (ret != 0) {
     return ret;
   }

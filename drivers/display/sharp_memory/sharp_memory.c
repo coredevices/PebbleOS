@@ -30,10 +30,6 @@ static int prv_extcomin_init(const struct pbl_display_sharp_memory *sharp) {
   struct pbl_pwm_state state;
   int ret;
 
-  if (pbl_device_init(&sharp->extcomin.ctrl->dev) != 0) {
-    return -ENODEV;
-  }
-
   pbl_pwm_init_state(&sharp->extcomin, &state);
   ret = pbl_pwm_set_relative_duty_cycle(&state, 1U, 20U);
   if (ret != 0) {
@@ -52,11 +48,6 @@ static void prv_spi_done(int status, void *arg) {
 static int prv_init(const struct pbl_display *disp) {
   const struct pbl_display_sharp_memory *sharp = prv_sharp(disp);
   int ret;
-
-  if (pbl_device_init(&sharp->spi.bus->dev) != 0 ||
-      pbl_device_init(&sharp->enable.port->dev) != 0) {
-    return -ENODEV;
-  }
 
   ret = pbl_spi_setup(&sharp->spi);
   if (ret != 0) {

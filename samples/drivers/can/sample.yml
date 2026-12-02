@@ -13,7 +13,9 @@ expect:
   - 'can: echo 9 in \d+ ms'
   - 'can: 10 of 10 echoed, tx errors \d+, rx errors \d+'
   - 'Sample done'
-roles: [can_bus]
-integration: [sf32lb57_dpi_hdk]
+roles:
+  - can_bus
+integration:
+  - sf32lb57_dpi_hdk
 # Needs another node on the bus, echo.py on the host
 build_only: true

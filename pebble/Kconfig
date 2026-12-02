@@ -34,6 +34,10 @@ config COREDUMP
     default y
     depends on ARCH_HAS_COREDUMP
 
+config SOCINFO
+    default y
+    depends on SOC_HAS_UNIQUE_ID
+
 config DEBUGGER_AWARE
     default y if !RELEASE
     depends on ARCH_HAS_DEBUGGER_DETECT

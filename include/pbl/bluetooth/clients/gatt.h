@@ -137,6 +137,7 @@ struct pbl_bt_gattc_service {
   const struct pbl_bt_gattc_service_cb *cb;
   uint16_t conn_handle;
   bool started;
+  bool rediscovery_queued;
   uint32_t generation;
   uint32_t session;
   /** @endcond */
@@ -181,7 +182,7 @@ int pbl_bt_gattc_service_start(struct pbl_bt_gattc_service *svc, uint16_t conn_h
  * What was found stays in use meanwhile. @c discovered is only called if the outcome differs:
  * with 0 if the service is there now or has other handles, and its subscriptions are to be
  * made again, or with why not if it is gone. What was asked of the service where it was is
- * then not answered.
+ * then not answered. A rediscovery that has not started yet covers this one too.
  *
  * @param svc Service client.
  * @retval 0 Looking for it.

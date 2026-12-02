@@ -402,11 +402,6 @@ int pbl_gpio_sf32lb_init(const struct pbl_device *dev) {
       prv_port(PBL_CONTAINER_OF(dev, const struct pbl_gpio_port, dev));
   int ret;
 
-  ret = pbl_device_init(&gpio->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&gpio->clk);
   if (ret != 0) {
     return ret;

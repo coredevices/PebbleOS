@@ -44,7 +44,7 @@ static int prv_check_sha256(void) {
   blocks[3] = 0x80;
   blocks[PBL_SHA256_BLOCK_SIZE - 1U] = 3U * 8U;
   memcpy(whole, h0, sizeof(whole));
-  if (pbl_crypto_hw_sha256_blocks(whole, blocks, 1) != 1) {
+  if (pbl_crypto_sha256_blocks(CRYPTO, whole, blocks, 1) != 1) {
     return -ENODEV;
   }
   if (memcmp(whole, abc, sizeof(abc)) != 0) {
@@ -58,9 +58,9 @@ static int prv_check_sha256(void) {
 
   memcpy(whole, h0, sizeof(whole));
   memcpy(resumed, h0, sizeof(resumed));
-  if ((pbl_crypto_hw_sha256_blocks(whole, blocks, 2) != 2) ||
-      (pbl_crypto_hw_sha256_blocks(resumed, blocks, 1) != 1) ||
-      (pbl_crypto_hw_sha256_blocks(resumed, &blocks[PBL_SHA256_BLOCK_SIZE], 1) != 1)) {
+  if ((pbl_crypto_sha256_blocks(CRYPTO, whole, blocks, 2) != 2) ||
+      (pbl_crypto_sha256_blocks(CRYPTO, resumed, blocks, 1) != 1) ||
+      (pbl_crypto_sha256_blocks(CRYPTO, resumed, &blocks[PBL_SHA256_BLOCK_SIZE], 1) != 1)) {
     return -ENODEV;
   }
   if ((memcmp(whole, two, sizeof(two)) != 0) || (memcmp(resumed, two, sizeof(two)) != 0)) {
@@ -94,13 +94,13 @@ static int prv_check_aes(void) {
   for (size_t i = 0; i < 3U; i++) {
     const size_t key_len = PBL_AES_KEYSIZE_128 + 8U * i;
 
-    if (pbl_crypto_hw_aes_ecb_encrypt(key, key_len, block, plain, 1) != 1) {
+    if (pbl_crypto_aes_ecb_encrypt(CRYPTO, key, key_len, block, plain, 1) != 1) {
       return -ENODEV;
     }
     if (memcmp(block, cipher[i], sizeof(block)) != 0) {
       return -EIO;
     }
-    if (pbl_crypto_hw_aes_ecb_decrypt(key, key_len, block, cipher[i], 1) != 1) {
+    if (pbl_crypto_aes_ecb_decrypt(CRYPTO, key, key_len, block, cipher[i], 1) != 1) {
       return -ENODEV;
     }
     if (memcmp(block, plain, sizeof(block)) != 0) {

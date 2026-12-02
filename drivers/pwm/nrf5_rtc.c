@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
+#include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/pwm/nrf5_rtc.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/soc/nrf/ppi.h>
@@ -12,7 +12,6 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>
 
-#include <hardware/nrf52_gpiote.h>
 #include <hardware/nrf52_rtc.h>
 
 #define CC_PERIOD 0U
@@ -26,10 +25,6 @@ static inline uintptr_t prv_rtc_reg(const struct pbl_pwm_nrf5_rtc *pwm, uint32_t
   return pwm->base + offset;
 }
 
-static inline uintptr_t prv_gpiote_reg(const struct pbl_pwm_nrf5_rtc *pwm, uint32_t offset) {
-  return pwm->gpiote + offset;
-}
-
 static void prv_stop(const struct pbl_pwm_nrf5_rtc *pwm) {
   const struct pbl_pwm_nrf5_rtc_state *st = pwm->state;
 
@@ -41,10 +36,7 @@ static void prv_stop(const struct pbl_pwm_nrf5_rtc *pwm) {
 }
 
 static void prv_hold(const struct pbl_pwm_nrf5_rtc *pwm, bool high) {
-  uint8_t ch = pwm->state->gpiote_ch;
-
-  pbl_writel(1U, prv_gpiote_reg(pwm, high ? NRF52_GPIOTE_TASKS_SET_OFFSET(ch)
-                                          : NRF52_GPIOTE_TASKS_CLR_OFFSET(ch)));
+  pbl_gpio_nrf5_gpiote_task_trigger(pwm->gpiote, pwm->state->gpiote_ch, high);
 }
 
 static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
@@ -52,8 +44,6 @@ static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
   const struct pbl_pwm_nrf5_rtc *pwm = prv_pwm(ctrl);
   const struct pbl_pwm_nrf5_rtc_state *st = pwm->state;
   bool inversed = state->polarity == PBL_PWM_POLARITY_INVERSED;
-  uint32_t set = NRF52_GPIOTE_TASKS_SET_OFFSET(st->gpiote_ch);
-  uint32_t clr = NRF52_GPIOTE_TASKS_CLR_OFFSET(st->gpiote_ch);
   uint64_t period;
   uint64_t duty;
 
@@ -84,10 +74,10 @@ static int prv_apply(const struct pbl_pwm_controller *ctrl, uint8_t channel,
   // The output turns active at the end of the period, as the counter is cleared, and inactive at
   // the end of the duty cycle
   soc_nrf_ppi_setup(st->ppi_ch[0], prv_rtc_reg(pwm, NRF52_RTC_EVENTS_COMPARE_OFFSET(CC_PERIOD)),
-                    prv_gpiote_reg(pwm, inversed ? clr : set),
+                    pbl_gpio_nrf5_gpiote_task_addr(pwm->gpiote, st->gpiote_ch, !inversed),
                     prv_rtc_reg(pwm, NRF52_RTC_TASKS_CLEAR_OFFSET));
   soc_nrf_ppi_setup(st->ppi_ch[1], prv_rtc_reg(pwm, NRF52_RTC_EVENTS_COMPARE_OFFSET(CC_DUTY)),
-                    prv_gpiote_reg(pwm, inversed ? set : clr), 0U);
+                    pbl_gpio_nrf5_gpiote_task_addr(pwm->gpiote, st->gpiote_ch, inversed), 0U);
   soc_nrf_ppi_enable(PBL_BIT(st->ppi_ch[0]) | PBL_BIT(st->ppi_ch[1]));
 
   pbl_writel(1U, prv_rtc_reg(pwm, NRF52_RTC_TASKS_START_OFFSET));
@@ -100,12 +90,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev) {
       PBL_CONTAINER_OF(dev, const struct pbl_pwm_nrf5_rtc, ctrl.dev);
   struct pbl_pwm_nrf5_rtc_state *st = pwm->state;
   uint64_t rate_mhz;
-  uint32_t pin;
   int ret;
-
-  if (pbl_device_init(&pwm->out.port->dev) != 0) {
-    return -ENODEV;
-  }
 
   ret = pbl_clk_get_rate(&pwm->lfclk, &rate_mhz);
   if (ret != 0) {
@@ -118,7 +103,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  ret = pbl_gpio_nrf5_gpiote_alloc(&st->gpiote_ch);
+  ret = pbl_gpio_nrf5_gpiote_alloc(pwm->gpiote, &st->gpiote_ch);
   if (ret != 0) {
     return ret;
   }
@@ -138,11 +123,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  pin = pbl_gpio_nrf5_pin(&pwm->out);
-  pbl_writel(PBL_FIELD_PREP(GPIOTE_CONFIG_MODE_MASK, GPIOTE_CONFIG_MODE_TASK) |
-                 PBL_FIELD_PREP(GPIOTE_CONFIG_PSEL_MASK, pin & 31U) |
-                 ((pin >= 32U) ? GPIOTE_CONFIG_PORT : 0U),
-             prv_gpiote_reg(pwm, NRF52_GPIOTE_CONFIG_OFFSET(st->gpiote_ch)));
+  pbl_gpio_nrf5_gpiote_task_configure(pwm->gpiote, st->gpiote_ch, pwm->out_psel);
 
   pbl_writel(1U, prv_rtc_reg(pwm, NRF52_RTC_TASKS_STOP_OFFSET));
   pbl_writel(0U, prv_rtc_reg(pwm, NRF52_RTC_PRESCALER_OFFSET));

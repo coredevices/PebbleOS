@@ -5,7 +5,6 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/audio/nrf5.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -78,10 +77,6 @@ static int prv_init(const struct pbl_audio_dai *dai) {
   const struct pbl_audio_nrf5_pdm *pdm = prv_dev(dai);
   int ret;
 
-  if (pbl_device_init(&pdm->clk.port->dev) != 0 || pbl_device_init(&pdm->din.port->dev) != 0) {
-    return -ENODEV;
-  }
-
   ret = pbl_gpio_configure(&pdm->clk, PBL_GPIO_OUTPUT_LOW);
   if (ret != 0) {
     return ret;
@@ -138,8 +133,8 @@ static int prv_start(const struct pbl_audio_dai *dai, enum pbl_audio_dir dir,
   pdm->state->next = 0U;
   pdm->state->started = false;
 
-  prv_putreg(pdm, NRF52_PDM_PSEL_CLK_OFFSET, pbl_gpio_nrf5_pin(&pdm->clk));
-  prv_putreg(pdm, NRF52_PDM_PSEL_DIN_OFFSET, pbl_gpio_nrf5_pin(&pdm->din));
+  prv_putreg(pdm, NRF52_PDM_PSEL_CLK_OFFSET, pdm->clk_psel);
+  prv_putreg(pdm, NRF52_PDM_PSEL_DIN_OFFSET, pdm->din_psel);
   prv_putreg(pdm, NRF52_PDM_PDMCLKCTRL_OFFSET, PDM_PDMCLKCTRL_FREQ_1280K);
   prv_putreg(pdm, NRF52_PDM_RATIO_OFFSET, PDM_RATIO_80);
   prv_putreg(pdm, NRF52_PDM_MODE_OFFSET, stream->channels == 1U ? PDM_MODE_MONO : 0U);

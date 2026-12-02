@@ -22,4 +22,4 @@ const struct pbl_nvmem_ops pbl_nvmem_stm32_romem_ops = {
   .reg_read = prv_reg_read,
 };
 
-#include PBL_DT_INSTANCES(st_stm32f4_otp)
+#include PBL_DT_INSTANCES(st_stm32f4_otp_nvmem)

@@ -112,7 +112,7 @@ static int prv_load_calibration(const struct pbl_adc_sf32lb57_gpadc *gpadc) {
   int32_t raw_lo, mv_lo, raw_hi, mv_hi;
   int ret;
 
-  if (gpadc->cal.nvmem == nullptr) {
+  if (!pbl_nvmem_cell_is_connected(&gpadc->cal)) {
     return -ENOENT;
   }
 
@@ -143,11 +143,6 @@ static int prv_load_calibration(const struct pbl_adc_sf32lb57_gpadc *gpadc) {
 static int prv_init(const struct pbl_adc *adc) {
   const struct pbl_adc_sf32lb57_gpadc *gpadc = prv_gpadc(adc);
   int ret;
-
-  ret = pbl_device_init(&gpadc->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   ret = pbl_clk_enable(&gpadc->clk);
   if (ret != 0) {

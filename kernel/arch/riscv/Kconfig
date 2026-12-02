@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The CPUs, and the defaults of the capabilities they set, ahead of the generic ones
+rsource "vendor/*/Kconfig"
+
+config ARCH_RISCV
+    bool
+    select ARCH_HAS_ICACHE_SYNC
+    help
+      32-bit RISC-V core, in machine mode. Selected through the CPU the
+      SoC selects. The CPU provides the interrupt that switches threads,
+      in the riscv_cpu.h of its vendor.
+
+config RISCV_ISA_RV32E
+    bool
+    help
+      RV32E base: 16 integer registers.
+
+config RISCV_ISA_EXT_M
+    bool
+    help
+      Integer multiplication and division.
+
+config RISCV_ISA_EXT_A
+    bool
+    help
+      Atomic instructions. Without them, the kernel provides the atomic
+      operations the compiler calls out for.
+
+config RISCV_ISA_EXT_C
+    bool
+    help
+      Compressed instructions.
+
+config RISCV_HW_STACKING
+    bool
+    help
+      On an interrupt, the core stacks ra, t0-t2 and a0-a5 itself, then
+      the mcause and mepc of the trap it was in. mret returns as the
+      current mcause and mepc say, then takes them all back. Bit 0 of the
+      stacked mepc tells that the core moved sp down 4 bytes first, to
+      align the frame on 8. The trap entry relies on it.
+
+config RISCV_WFI_NEEDS_MIE
+    bool
+    help
+      The core only wakes from wfi with interrupts unmasked. The trap
+      entry leaves the interrupt that ends the wfi pending, masked, as on
+      a core that wakes with interrupts masked.
+
+config RISCV_CPU_CYCLE_COUNTER
+    bool
+    help
+      mcycle does not count: the CPU provides the cycle counter, in the
+      riscv_cpu.h of its vendor.
+
+config RISCV_CLIC
+    bool
+    help
+      Core-local interrupt controller (CLIC), vectoring every line in
+      hardware through mtvt.
+
+config RISCV_CLIC_INTCTL_BITS
+    int
+    range 2 8
+    depends on RISCV_CLIC
+    default 8
+    help
+      Bits of the interrupt control byte the CLIC implements, all of
+      them the level. At least two: the threads, the thread switch and
+      the lines each need a level.
+
+config RISCV_CLIC_IRQ_OFFSET
+    int
+    depends on RISCV_CLIC
+    default 0
+    help
+      Interrupt code, in mcause and mtvt, of the first CLIC line.

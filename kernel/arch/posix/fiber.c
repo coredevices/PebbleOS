@@ -120,9 +120,6 @@ void arch_early_init(void) {
   pbl_cycles_per_sec_set(1000000000U);
 }
 
-void arch_init(void) {
-}
-
 void arch_thread_init(struct pbl_thread *t, void (*entry)(void *), void *arg) {
   struct posix_thread *pt = prv_new(entry, arg);
   prv_fiber_init(pt);
@@ -189,10 +186,6 @@ void arch_irq_unlock(unsigned int key) {
 
 void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_regs *regs) {
   *regs = (struct pbl_thread_saved_regs){};
-}
-
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]) {
-  memset(regs, 0, sizeof(uint32_t) * PBL_THREAD_REG_COUNT);
 }
 
 void arch_idle(pbl_tick_t max_ticks) {

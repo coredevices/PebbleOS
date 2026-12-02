@@ -158,8 +158,8 @@ config BOARD_PARTITIONS_SINGLE_SLOT
       The board uses the flash partitions of include/pbl/board/partitions_single_slot.h.
 
 # Source the active board's Kconfig and its per-board defaults; kconfig.py
-# exports $(BOARD), $(BOARD_REVISION), $(BOARD_CORE) and $(BOARD_VARIANT) from
-# the --board argument.
+# exports $(BOARD), $(BOARD_REVISION), $(BOARD_CORE), $(BOARD_VARIANT) and
+# $(BOARD_TARGET) from the --board argument.
 rsource "boards/$(BOARD)/Kconfig"
 osource "boards/$(BOARD)/Kconfig.$(BOARD_REVISION)"
 osource "boards/$(BOARD)/Kconfig.$(BOARD_CORE)"
@@ -176,6 +176,13 @@ config BOARD
     default "$(BOARD)"
     help
       Name of the board.
+
+config BOARD_TARGET
+    string
+    default "$(BOARD_TARGET)"
+    help
+      Board the image is built for, with its revision, core and variant,
+      as BOARD[@REVISION][/CORE][/VARIANT]: e.g. nrf54l15dk/cpuapp.
 
 config BOARD_HEADER
     string
@@ -213,6 +220,17 @@ config SRAM_SIZE
       Size of the SRAM available to PebbleOS (kernel + worker + app).
       Defaults to the part of the sram0 memory node no reserved memory
       region takes; boards without one set it.
+
+config XIP
+    bool "Run in place from flash" if !PBLBOOT
+    default y
+    help
+      Link the image to run from the flash it is stored in. Without it,
+      the image is linked to run from RAM, code and data together, and
+      stored in its flash partition, from where something copies it to
+      RAM before it starts, such as another core. Such an image holds
+      its initial data where it runs, so it is copied again before it
+      starts again.
 
 config FLASH_BASE
     hex

@@ -23,7 +23,7 @@ int main(void) {
   }
 
   label = lv_label_create(lv_screen_active());
-  lv_label_set_text(label, "Hello World!\n" CONFIG_BOARD);
+  lv_label_set_text(label, "Hello World!\n" CONFIG_BOARD_TARGET);
   lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
   lv_obj_align(label, LV_ALIGN_CENTER, 0, -40);
 

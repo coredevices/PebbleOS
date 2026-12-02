@@ -917,11 +917,6 @@ static int prv_init(const struct pbl_udc *udc) {
     return -EINVAL;
   }
 
-  ret = pbl_device_init(&m->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_pinctrl_select_state(m->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0) {
     return ret;

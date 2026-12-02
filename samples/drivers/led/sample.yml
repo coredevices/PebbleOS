@@ -4,5 +4,11 @@ expect:
   - 'led: off'
   - 'led: blinked 5 times'
   - 'Sample done'
-roles: [status_led]
-integration: [stm32h747i_disco, nrf52840dk, nrf52dk, nrf54l15dk, nrf54lm20dk]
+roles:
+  - status_led
+integration:
+  - stm32h747i_disco
+  - nrf52840dk
+  - nrf52dk
+  - nrf54l15dk/cpuapp
+  - nrf54lm20dk/cpuapp

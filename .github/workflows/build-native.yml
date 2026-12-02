@@ -55,7 +55,7 @@ jobs:
         include:
           - host: linux
             os: ubuntu-24.04
-            container: ghcr.io/coredevices/pebbleos-docker:v17
+            container: ghcr.io/coredevices/pebbleos-docker:v18
           - host: macos
             os: macos-15
 
@@ -88,7 +88,12 @@ jobs:
       # interpreter of third-party apps is generated from.
       - name: Install the PebbleOS SDK (macOS)
         if: matrix.host == 'macos'
-        run: curl -LsSf https://github.com/coredevices/PebbleOS-SDK/releases/latest/download/pebbleos-sdk-installer.sh | sh -s -- --defaults
+        shell: bash
+        run: |
+          version=$(cat SDK_VERSION)
+          curl -LsSf --retry 5 --retry-all-errors \
+            "https://github.com/coredevices/PebbleOS-SDK/releases/download/v$version/pebbleos-sdk-installer.sh" |
+            sh -s -- --version "$version" --defaults
 
       - name: Set up Python (macOS)
         if: matrix.host == 'macos'
@@ -139,7 +144,7 @@ jobs:
     needs: changes-native
     if: needs.changes-native.outputs.should-build == 'true'
     runs-on: ubuntu-24.04
-    container: ghcr.io/coredevices/pebbleos-docker:v17
+    container: ghcr.io/coredevices/pebbleos-docker:v18
 
     strategy:
       fail-fast: false

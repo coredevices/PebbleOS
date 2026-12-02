@@ -383,6 +383,25 @@
 	status = "okay";
 };
 
+// Ethernet needs the kit reworked; the eth variant enables it
+&mac {
+	pinctrl-0 = <&ethernet_rmii>;
+	pinctrl-names = "default";
+	phy-mode = "rmii";
+	phy-handle = <&phy0>;
+
+	mdio: mdio {
+		#address-cells = <1>;
+		#size-cells = <0>;
+		compatible = "snps,dwmac-mdio";
+
+		phy0: ethernet-phy@0 {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <0>;
+		};
+	};
+};
+
 &internal_flash {
 	partitions {
 		compatible = "fixed-partitions";

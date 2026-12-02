@@ -342,10 +342,18 @@ class header, as `SPEAKER`:
 | `mic` | `audio` | `MIC` |
 | `speaker` | `audio` | `SPEAKER` |
 | `die_temp` | `temp` | `TEMP` |
+| `rng` | `rng` | `RNG` |
 | `rtc` | `rtc` | `RTC` |
+| `watchdog` | `watchdog` | `WATCHDOG` |
+| `reset_cause` | `reset_cause` | `RESET_CAUSE` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | |
+| `crc` | `crc` | `CRC_HW_ACCEL` |
+| `crypto` | `crypto` | `CRYPTO_HW` |
+| `socinfo` | `socinfo` | `SOCINFO` |
+| `system_clocksource` | `clocksource` | |
+| `system_clockevent` | `clockevent` | |
 
 A board gives each role it has a device in `boards/<board>/roles.yml`, and
 a revision changes them in `roles.<revision>.yml`, then a core in
@@ -484,8 +492,9 @@ absent:
 ```
 
 A `provides` template turns a reference from another node into C: `{sym}` is
-the symbol of the referenced device, and `{0}`, `{1}`, ... the cells of the
-specifier. Instance files include only class headers, so drivers do not need
+the symbol of the referenced device, `{0}`, `{1}`, ... the cells of the
+specifier, and `{prop:<property>}` a one-cell property of the referenced node,
+as the number of a port its pins are selected by. Instance files include only class headers, so drivers do not need
 to know each other. `absent` gives, for a kind the class provides or for the
 class itself, the C of no reference: what an `optional` argument a node lacks
 stands for, and an entry with a 0 phandle in a list, as a chip select without
@@ -580,11 +589,13 @@ An argument takes its value from one place:
 | `size: <index or name>` | Size of a `reg` entry |
 | `memory: <property>` | The RAM the region this phandle property points to is in, absent when it is no device; see [](#devicetree-reserved-memory) |
 | `irq: <index or name>` | An interrupt, from `interrupts` or `interrupts-extended` |
-| `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack |
+| `irqs: true` | Every interrupt, in order, `default` standing for an empty entry of `interrupts-extended`, as the parent interrupt of each line of a controller. With `item`, a template formatted once per distinct interrupt with `{sym}`, the instance, `{irq}`, the interrupt, and `{mask}`, the 32-bit words of the mask of the entries it is, as the parent interrupts a controller connects |
+| `clock`, `reset`, `mbox`, `hwlock`, `pwm`, `power-domain` | A specifier of `clocks`, `resets`, `mboxes`, `hwlocks`, `pwms`, `power-domains`, by index or by name; a `clock` name missing from `clock-names` is absent, for an input a node may lack, as is an `optional` clock whose controller is `reserved`, controlled by another image |
 | `assigned-clocks: <macro>` | The macro of each clock of `assigned-clocks`, with its parent from `assigned-clock-parents`, `{}` for none, and its rate in Hz from `assigned-clock-rates`, 0 for none |
 | `dma: <name>` | A specifier of `dmas`, by name; absent when `dma-names` does not list it |
-| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name |
+| `gpio: <name>` | `<name>-gpios`, or `gpios` for an empty name; with `as`, what else the port provides for the pin, as the value a peripheral selects it by |
 | `supply: <name>` | The regulator of `<name>-supply` |
+| `nvmem-cell: <name>` | A cell of `nvmem-cells`, by index or by name; `true` for a cell of the node's own, reached with `child`, as the unique ID in an eFuse |
 | `pinctrl: <state>` | A pin control state, by name |
 | `prop`, `string`, `strings` | A property, as a number, a string or a list of strings; with `item`, a `prop` is a table whose rows of `cells` cells are each formatted by `item`, as the OCV points of a battery |
 | `flag: <property>` | `true` when a boolean property is present |
@@ -603,7 +614,7 @@ with these options:
 | Option | Meaning |
 | --- | --- |
 | `default` | Value when the node does not have it; without one, the build fails |
-| `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments and `prop` tables are variadic too, so they come last |
+| `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments, `prop` tables and `irqs` without `item` are variadic too, so they come last |
 | `variadic` | With `optional`, leave the argument out even when its class has an `absent` value, for a macro whose variadic tail means something by its presence, as a receive DMA channel that also gets a buffer |
 | `index` | Which cell of a `prop`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
@@ -690,6 +701,19 @@ The parent of a device is left out, as the instance macro names it, and so
 are the devices of the same node, of the nodes above it and of the nodes
 inside it: a multi-function device brings its functions up from its own init.
 Devices that need each other fail the build.
+
+A class whose devices use the device of a role, which their node does not refer
+to, lists the role under `needs`. Each of its instances then depends on the
+device the board gives the role, if it has one with a driver, as an Ethernet
+controller deriving its address from the unique ID of the SoC:
+
+```yaml
+class: eth
+type: struct pbl_eth
+include: pbl/drivers/net/ethernet.h
+needs:
+  - socinfo
+```
 
 ## Using devices
 
@@ -837,9 +861,8 @@ the scratch heap leaves those in the external RAM out.
 
 ## Registers before devices
 
-Code that runs before any device is up, as the SoC's early init, its reset
-path or the kernel timer, takes the registers of the blocks it touches from
-the tree too. A `*.regs.yaml` next to it names their labels, and the Kconfig
+Code that runs before any device is up, as the SoC's early init or its reset
+path, takes the registers of the blocks it touches from the tree too. A `*.regs.yaml` next to it names their labels, and the Kconfig
 symbol of that code:
 
 ```yaml

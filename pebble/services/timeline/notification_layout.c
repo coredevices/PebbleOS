@@ -1,12 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/i18n/i18n.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
 
+#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/gdraw_command_image.h>
@@ -58,18 +60,31 @@ static time_t prv_get_parent_timestamp(TimelineItem *reminder) {
 //  Card Mode
 //////////////////////////////////////////
 
+// Notification fonts on displays with the banner title; others keep the system theme fonts.
+#define BANNER_FONT(key) NOTIFICATION_IF_BANNER_TITLE_ELSE(FONT_KEY_##key, nullptr)
+// Picks the first value on displays with the banner title, the original one otherwise.
+#define BT(banner, orig) NOTIFICATION_IF_BANNER_TITLE_ELSE(banner, orig)
+
 static const NotificationStyle s_notification_styles[NumPreferredContentSizes] = {
   [PreferredContentSizeSmall] =
       {
+        .banner_font_key = BANNER_FONT(GOTHIC_24_BOLD),
+        .title_font_key = BANNER_FONT(GOTHIC_18_BOLD),
+        .subtitle_font_key = BANNER_FONT(GOTHIC_18),
+        .body_font_key = BANNER_FONT(GOTHIC_18),
+        .footer_font_key = BANNER_FONT(GOTHIC_14),
         .header_padding = 3,
-        .title_padding = 3,
-        .subtitle_upper_padding = PBL_IF_RECT_ELSE(1, 4),
+        .title_padding = BT(-2, 3),
+        .subtitle_upper_padding = BT(-2, PBL_IF_RECT_ELSE(1, 4)),
         .subtitle_lower_padding = PBL_IF_RECT_ELSE(2, 1),
         .location_offset = PBL_IF_RECT_ELSE(3, 7),
         .location_margin = PBL_IF_RECT_ELSE(5, 9),
         .body_icon_offset = 3,
         .body_icon_margin = -5,
         .body_padding = PBL_IF_RECT_ELSE(1, 1),
+        .body_offset_after_title = -2,
+        .body_offset_after_subtitle = -4,
+        .body_offset_first = -5,
 #if PBL_ROUND
         .timestamp_upper_padding = 6,
         .timestamp_lower_padding = -3,
@@ -79,12 +94,17 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
       },
   [PreferredContentSizeMedium] =
       {
+        .banner_font_key = BANNER_FONT(GOTHIC_24_BOLD),
+        .title_font_key = BANNER_FONT(GOTHIC_18_BOLD),
+        .subtitle_font_key = BANNER_FONT(GOTHIC_18),
+        .body_font_key = BANNER_FONT(GOTHIC_24_BOLD),
+        .footer_font_key = BANNER_FONT(GOTHIC_18),
 #if PBL_ROUND
         .body_padding = 3,
         .subtitle_upper_padding = 3,
 #endif
         .header_padding = 3,
-        .title_padding = 3,
+        .title_padding = BT(-2, 3),
         .title_line_delta = -1,
         .subtitle_lower_padding = PBL_IF_RECT_ELSE(6, 2),
         .subtitle_line_delta = -1,
@@ -93,6 +113,9 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
         .body_icon_offset = 3,
         .body_icon_margin = -5,
         .body_line_delta = -1,
+        .body_offset_after_title = -8,
+        .body_offset_after_subtitle = -8,
+        .body_offset_first = -10,
 #if PBL_ROUND
         .timestamp_upper_padding = 6,
         .timestamp_lower_padding = -3,
@@ -102,8 +125,15 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
       },
   [PreferredContentSizeLarge] =
       {
+        .banner_font_key = BANNER_FONT(GOTHIC_28_BOLD),
+        .title_font_key = BANNER_FONT(GOTHIC_24_BOLD),
+        .subtitle_font_key = BANNER_FONT(GOTHIC_24),
+        .body_font_key = BANNER_FONT(GOTHIC_28),
+        .footer_font_key = BANNER_FONT(GOTHIC_24),
         .title_offset_if_body_icon = -2,
-        .subtitle_upper_padding = 2,
+        .title_padding = BT(-2, 0),
+        .subtitle_upper_padding = BT(-5, 2),
+        .reminder_title_offset = 3,
         .subtitle_lower_padding = PBL_IF_RECT_ELSE(4, 2),
         .subtitle_line_delta = -2,
         .location_offset = 6,
@@ -114,6 +144,9 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
         // (9*21 + the 29px last-line reserve = 218 <= 224) instead of 9, shrinking the
         // page-seam gap from more than a line pitch (26px) to a 14px modulo.
         .body_line_delta = PBL_IF_RECT_ELSE(-2, -3),
+        .body_offset_after_title = -3,
+        .body_offset_after_subtitle = -7,
+        .body_offset_first = -1,
 #if PBL_ROUND
         .timestamp_upper_padding = 6,
 #else
@@ -121,7 +154,14 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
 #endif
       },
   [PreferredContentSizeExtraLarge] = {
-    .subtitle_upper_padding = 2,
+    .banner_font_key = BANNER_FONT(GOTHIC_28_BOLD),
+    .title_font_key = BANNER_FONT(GOTHIC_28_BOLD),
+    .subtitle_font_key = BANNER_FONT(GOTHIC_28),
+    .body_font_key = BANNER_FONT(GOTHIC_36),
+    .footer_font_key = BANNER_FONT(GOTHIC_24),
+    .title_padding = BT(-1, 0),
+    .subtitle_upper_padding = BT(-5, 2),
+    .reminder_title_offset = 3,
     .subtitle_lower_padding = 4,
     .subtitle_line_delta = -2,
     .location_offset = 6,
@@ -129,12 +169,290 @@ static const NotificationStyle s_notification_styles[NumPreferredContentSizes] =
     .body_icon_offset = 6,
     .body_icon_margin = -10,
     .body_line_delta = -2,
+    .body_offset_after_title = -5,
+    .body_offset_after_subtitle = -8,
+    .body_offset_first = -7,
     .timestamp_upper_padding = 6,
   },
 };
 
 static bool prv_is_reminder(const NotificationLayout *layout) {
   return (layout->info.item->header.type == TimelineItemTypeReminder);
+}
+
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+static bool prv_is_blank(const char *str) {
+  if (!str) {
+    return true;
+  }
+  while (*str != '\0') {
+    if (*str != ' ' && *str != '\t' && *str != '\n' && *str != '\r') {
+      return false;
+    }
+    str++;
+  }
+  return true;
+}
+
+static const char *prv_get_string(const NotificationLayout *layout, AttributeId attr_id) {
+  if (attr_id == AttributeIdUnused) {
+    return nullptr;
+  }
+  const char *str = attribute_get_string(layout->layout.attributes, attr_id, nullptr);
+  return prv_is_blank(str) ? nullptr : str;
+}
+
+static bool prv_attrs_equal(const NotificationLayout *layout, AttributeId a, AttributeId b) {
+  const char *str_a = prv_get_string(layout, a);
+  const char *str_b = prv_get_string(layout, b);
+  return str_a && str_b && (strcmp(str_a, str_b) == 0);
+}
+
+static bool prv_is_messaging_icon(uint32_t timeline_res_id) {
+  switch (timeline_res_id) {
+    case TIMELINE_RESOURCE_GENERIC_SMS:
+    case TIMELINE_RESOURCE_NOTIFICATION_BEEPER:
+    case TIMELINE_RESOURCE_NOTIFICATION_BLACKBERRY_MESSENGER:
+    case TIMELINE_RESOURCE_NOTIFICATION_DISCORD:
+    case TIMELINE_RESOURCE_NOTIFICATION_ELEMENT:
+    case TIMELINE_RESOURCE_NOTIFICATION_FACEBOOK_MESSENGER:
+    case TIMELINE_RESOURCE_NOTIFICATION_GOOGLE_CHAT:
+    case TIMELINE_RESOURCE_NOTIFICATION_GOOGLE_HANGOUTS:
+    case TIMELINE_RESOURCE_NOTIFICATION_GOOGLE_MESSENGER:
+    case TIMELINE_RESOURCE_NOTIFICATION_HIPCHAT:
+    case TIMELINE_RESOURCE_NOTIFICATION_KAKAOTALK:
+    case TIMELINE_RESOURCE_NOTIFICATION_KIK:
+    case TIMELINE_RESOURCE_NOTIFICATION_LINE:
+    case TIMELINE_RESOURCE_NOTIFICATION_SIGNAL:
+    case TIMELINE_RESOURCE_NOTIFICATION_SKYPE:
+    case TIMELINE_RESOURCE_NOTIFICATION_SLACK:
+    case TIMELINE_RESOURCE_NOTIFICATION_TEAMS:
+    case TIMELINE_RESOURCE_NOTIFICATION_TELEGRAM:
+    case TIMELINE_RESOURCE_NOTIFICATION_VIBER:
+    case TIMELINE_RESOURCE_NOTIFICATION_WECHAT:
+    case TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static bool prv_is_email_icon(uint32_t timeline_res_id) {
+  switch (timeline_res_id) {
+    case TIMELINE_RESOURCE_GENERIC_EMAIL:
+    case TIMELINE_RESOURCE_NOTIFICATION_AIRMAIL:
+    case TIMELINE_RESOURCE_NOTIFICATION_GMAIL:
+    case TIMELINE_RESOURCE_NOTIFICATION_GOOGLE_INBOX:
+    case TIMELINE_RESOURCE_NOTIFICATION_MAILBOX:
+    case TIMELINE_RESOURCE_NOTIFICATION_OUTLOOK:
+    case TIMELINE_RESOURCE_NOTIFICATION_YAHOO_MAIL:
+      return true;
+    default:
+      return false;
+  }
+}
+
+static bool prv_is_messaging(const NotificationLayout *layout) {
+  const uint32_t icon_id = attribute_get_uint32(layout->layout.attributes, AttributeIdIconTiny, 0);
+  return prv_get_string(layout, AttributeIdSender) || prv_is_messaging_icon(icon_id);
+}
+
+static bool prv_is_email(const NotificationLayout *layout) {
+  const uint32_t icon_id = attribute_get_uint32(layout->layout.attributes, AttributeIdIconTiny, 0);
+  return prv_is_email_icon(icon_id);
+}
+
+//! Extracts the person from Android's "<conversation>: <person>" or
+//! "<conversation> (N messages): <person>" EXTRA_TITLE when it starts with sender.
+static const char *prv_android_group_sender(const char *title, const char *sender) {
+  if (!title || !sender) {
+    return nullptr;
+  }
+  const size_t sender_len = strlen(sender);
+  if (strncmp(title, sender, sender_len) != 0) {
+    return nullptr;
+  }
+  const char *rest = title + sender_len;
+  if (strncmp(rest, ": ", 2) == 0) {
+    rest += 2;
+  } else if (strncmp(rest, " : ", 3) == 0) {
+    rest += 3;
+  } else if (strncmp(rest, " (", 2) == 0) {
+    const char *sep = strstr(rest + 2, "): ");
+    if (!sep) {
+      return nullptr;
+    }
+    rest = sep + 3;
+  } else {
+    return nullptr;
+  }
+  rest = string_strip_leading_whitespace(rest);
+  return prv_is_blank(rest) ? nullptr : rest;
+}
+
+//! True if title is "<sender> (<digits>...)" (e.g. "Alice (2 messages)").
+static bool prv_is_android_count_suffix(const char *title, const char *sender) {
+  if (!title || !sender) {
+    return false;
+  }
+  const size_t sender_len = strlen(sender);
+  if (strncmp(title, sender, sender_len) != 0) {
+    return false;
+  }
+  const char *rest = title + sender_len;
+  if (strncmp(rest, " (", 2) != 0) {
+    return false;
+  }
+  const char *p = rest + 2;
+  if (*p < '0' || *p > '9') {
+    return false;
+  }
+  const char *close = strchr(p, ')');
+  return close && (close[1] == '\0');
+}
+static bool prv_has_banner_title(const NotificationLayout *layout) {
+  return prv_is_reminder(layout) || (prv_get_string(layout, layout->banner_attr) != nullptr);
+}
+
+static bool prv_has_body_content(const NotificationLayout *layout) {
+  const AttributeList *attrs = layout->layout.attributes;
+  if (prv_get_string(layout, AttributeIdBody)) {
+    return true;
+  }
+  if (attribute_find(attrs, AttributeIdHeadings) || attribute_find(attrs, AttributeIdParagraphs)) {
+    return true;
+  }
+#if NOTIFICATION_IMAGE_SUPPORTED
+  if (attribute_get_uint8(attrs, AttributeIdImageAspectRatio, 0) != 0) {
+    return true;
+  }
+#endif
+  return false;
+}
+
+//! Picks banner, card title and card subtitle before checking for an empty body.
+static void prv_resolve_header_fields(NotificationLayout *layout) {
+  const char *title = prv_get_string(layout, AttributeIdTitle);
+  const char *subtitle = prv_get_string(layout, AttributeIdSubtitle);
+  const char *sender = prv_get_string(layout, AttributeIdSender);
+  const char *app_name = prv_get_string(layout, AttributeIdAppName);
+  layout->card_subtitle_attr = AttributeIdUnused;
+
+  if (prv_is_reminder(layout)) {
+    // The reminder banner falls back to "Reminder"; the rest of the card is unchanged.
+    layout->banner_attr = app_name ? AttributeIdAppName : AttributeIdUnused;
+    layout->card_title_attr = AttributeIdUnused;
+    return;
+  }
+
+  if (prv_is_messaging(layout)) {
+    const uint32_t icon_id =
+        attribute_get_uint32(layout->layout.attributes, AttributeIdIconTiny, 0);
+    if (subtitle && prv_is_messaging_icon(icon_id) &&
+        prv_attrs_equal(layout, AttributeIdSender, AttributeIdTitle) &&
+        !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdTitle)) {
+      // iOS group chat: the title is the sender, the subtitle is the chat name
+      layout->banner_attr = AttributeIdSubtitle;
+      layout->card_title_attr = AttributeIdTitle;
+      return;
+    }
+    if (!timeline_item_is_ancs_notif(layout->info.item) && sender && !subtitle) {
+      // Android MessagingStyle sends the conversation title (or DM sender) in AttributeIdSender
+      layout->banner_attr = AttributeIdSender;
+      if (!title || (strcmp(title, sender) == 0) || prv_is_android_count_suffix(title, sender)) {
+        layout->card_title_attr = AttributeIdUnused;
+      } else {
+        const char *person = prv_android_group_sender(title, sender);
+        if (person) {
+          layout->card_title_attr = AttributeIdUnused;
+          layout->card_title_text = person;
+        } else {
+          layout->card_title_attr = AttributeIdTitle;
+        }
+      }
+      return;
+    }
+    layout->banner_attr = title    ? AttributeIdTitle
+                          : sender ? AttributeIdSender
+                                   : AttributeIdAppName;
+    // Group chat: the banner has the chat name, the card names who wrote
+    if (subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, layout->banner_attr)) {
+      layout->card_title_attr = AttributeIdSubtitle;
+    } else if (sender && !prv_attrs_equal(layout, AttributeIdSender, layout->banner_attr)) {
+      layout->card_title_attr = AttributeIdSender;
+    } else {
+      layout->card_title_attr = AttributeIdUnused;
+    }
+    return;
+  }
+
+  if (prv_is_email(layout)) {
+    layout->banner_attr = title ? AttributeIdTitle : AttributeIdAppName;
+    layout->card_title_attr =
+        (subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, layout->banner_attr))
+            ? AttributeIdSubtitle
+            : AttributeIdUnused;
+    return;
+  }
+
+  if (app_name) {
+    layout->banner_attr = AttributeIdAppName;
+    const bool distinct_title =
+        title && !prv_attrs_equal(layout, AttributeIdTitle, AttributeIdAppName);
+    const bool distinct_subtitle =
+        subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdTitle) &&
+        !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdAppName);
+    if (distinct_title) {
+      layout->card_title_attr = AttributeIdTitle;
+      layout->card_subtitle_attr = distinct_subtitle ? AttributeIdSubtitle : AttributeIdUnused;
+    } else {
+      layout->card_title_attr = distinct_subtitle ? AttributeIdSubtitle : AttributeIdUnused;
+    }
+    return;
+  }
+
+  layout->banner_attr = AttributeIdTitle;
+  layout->card_title_attr =
+      (subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdTitle))
+          ? AttributeIdSubtitle
+          : AttributeIdUnused;
+}
+
+//! When a notification has no body, headings or image, promote the lowest text slot into the body
+//! so it renders at full body size instead of leaving the card blank or cramped in header font.
+static void prv_promote_empty_body(NotificationLayout *layout) {
+  if (prv_is_reminder(layout) || prv_has_body_content(layout)) {
+    return;
+  }
+  if (prv_get_string(layout, layout->card_subtitle_attr)) {
+    layout->card_body_attr = layout->card_subtitle_attr;
+    layout->card_subtitle_attr = AttributeIdUnused;
+  } else if (layout->card_title_text) {
+    return;
+  } else if (prv_get_string(layout, layout->card_title_attr)) {
+    layout->card_body_attr = layout->card_title_attr;
+    layout->card_title_attr = AttributeIdUnused;
+  } else if ((layout->banner_attr != AttributeIdUnused) &&
+             (layout->banner_attr != AttributeIdAppName) &&
+             prv_get_string(layout, layout->banner_attr)) {
+    layout->card_body_attr = layout->banner_attr;
+    layout->banner_attr = AttributeIdUnused;
+  }
+}
+#endif
+
+//! Picks which attributes go in the banner, card title, card subtitle and body. Messages and
+//! emails name the person or chat in the banner, other notifications name the app.
+static void prv_resolve_fields(NotificationLayout *layout) {
+  layout->banner_attr = AttributeIdUnused;
+  layout->card_title_attr = AttributeIdTitle;
+  layout->card_title_text = nullptr;
+  layout->card_subtitle_attr = AttributeIdSubtitle;
+  layout->card_body_attr = AttributeIdBody;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  prv_resolve_header_fields(layout);
+  prv_promote_empty_body(layout);
+#endif
 }
 
 static void prv_reminder_timestamp_update(const LayoutLayer *layout_ref,
@@ -195,7 +513,8 @@ PBL_T_STATIC ResourceId prv_get_emoji_icon_by_string(const EmojiEntry *table, co
 }
 
 static ResourceId prv_get_emoji_icon(NotificationLayout *layout) {
-  const char *body = attribute_get_string(layout->layout.attributes, AttributeIdBody, nullptr);
+  const char *body =
+      attribute_get_string(layout->layout.attributes, layout->card_body_attr, nullptr);
   return prv_get_emoji_icon_by_string(s_emoji_table, body);
 }
 
@@ -609,7 +928,8 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
 
   const bool is_reminder = prv_is_reminder(layout);
   const LayoutNodeTextAttributeConfig header_config = {
-    .attr_id = AttributeIdAppName,
+    // Displays with the banner title show the app name there instead
+    .attr_id = NOTIFICATION_IF_BANNER_TITLE_ELSE(AttributeIdUnused, AttributeIdAppName),
     .text.style = text_size,
     .text.style_font = TextStyleFont_Header,
     .text.extent.offset.y = style->header_padding,
@@ -619,6 +939,7 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     .text.extent.node.type = LayoutNodeType_TextDynamic,
     .update = prv_notification_timestamp_update,
     .buffer_size = TIME_STRING_REQUIRED_LENGTH,
+    .text.font_key = style->footer_font_key,
     .text.style = text_size,
     .text.style_font = PBL_IF_RECT_ELSE(TextStyleFont_Footer, TextStyleFont_Caption),
     .text.extent.offset.y = style->timestamp_upper_padding,
@@ -628,13 +949,15 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     .text.extent.node.type = LayoutNodeType_TextDynamic,
     .update = prv_reminder_timestamp_update,
     .buffer_size = TIME_STRING_REQUIRED_LENGTH,
+    .text.font_key = style->title_font_key,
     .text.style = text_size,
     .text.style_font = TextStyleFont_Header,
     .text.extent.offset.y = style->header_padding,
     .text.extent.margin.h = style->header_padding,
   };
   const LayoutNodeTextAttributeConfig title_config = {
-    .attr_id = is_reminder ? AttributeIdUnused : AttributeIdTitle,
+    .attr_id = is_reminder ? AttributeIdUnused : layout->card_title_attr,
+    .text.font_key = style->title_font_key,
     .text.style = text_size,
     .text.style_font = TextStyleFont_Header,
     .text.line_spacing_delta = style->title_line_delta,
@@ -643,14 +966,28 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
         style->title_padding + (use_body_icon ? style->title_offset_if_body_icon : 0),
     .text.extent.margin.h = style->title_padding,
   };
+  LayoutNodeTextBufferConfig title_buffer_config = {
+    .str = is_reminder ? nullptr : layout->card_title_text,
+    .text = title_config.text,
+  };
+  title_buffer_config.text.extent.node.type = LayoutNodeType_TextBuffer;
+  const LayoutNodeConfig *title_node_config = (!is_reminder && layout->card_title_text)
+                                                  ? &title_buffer_config.text.extent.node
+                                                  : &title_config.text.extent.node;
+  // The bigger reminder title font needs more room below the timestamp
+  const int8_t subtitle_upper_padding =
+      style->subtitle_upper_padding +
+      NOTIFICATION_IF_BANNER_TITLE_ELSE(is_reminder ? style->reminder_title_offset : 0, 0);
   const LayoutNodeTextAttributeConfig subtitle_config = {
-    .attr_id = is_reminder ? AttributeIdTitle : AttributeIdSubtitle,
+    .attr_id = is_reminder ? AttributeIdTitle : layout->card_subtitle_attr,
+    // The reminder title is its main content
+    .text.font_key = is_reminder ? style->banner_font_key : style->subtitle_font_key,
     .text.style = text_size,
     .text.style_font = TextStyleFont_Title,
     .text.line_spacing_delta = style->subtitle_line_delta,
     .text.alignment = use_body_icon ? LayoutTextAlignment_Center : LayoutTextAlignment_Auto,
-    .text.extent.offset.y = style->subtitle_upper_padding,
-    .text.extent.margin.h = style->subtitle_upper_padding + style->subtitle_lower_padding,
+    .text.extent.offset.y = subtitle_upper_padding,
+    .text.extent.margin.h = subtitle_upper_padding + style->subtitle_lower_padding,
   };
   const LayoutNodeIconConfig body_icon_config = {
     .extent.node.type = LayoutNodeType_Icon,
@@ -666,19 +1003,30 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   };
   const LayoutNodeTextAttributeConfig location_config = {
     .attr_id = AttributeIdLocationName,
+    .text.font_key = style->footer_font_key,
     .text.style = text_size,
     .text.style_font = TextStyleFont_Footer,
     .text.extent.offset.y = style->location_offset,
     .text.extent.margin.h = style->location_margin,
   };
   const int reminder_body_line_delta = 0;
+  // Trim the font leading above a notification body so it sits close to what precedes it
+  const int8_t body_offset = NOTIFICATION_IF_BANNER_TITLE_ELSE(
+      is_reminder                                          ? 0
+      : prv_get_string(layout, layout->card_subtitle_attr) ? style->body_offset_after_subtitle
+      : (layout->card_title_text || prv_get_string(layout, layout->card_title_attr))
+          ? style->body_offset_after_title
+          : style->body_offset_first,
+      0);
+  const int8_t body_upper_padding = style->body_padding + body_offset;
   const LayoutNodeTextAttributeConfig body_config = {
-    .attr_id = AttributeIdBody,
+    .attr_id = is_reminder ? AttributeIdBody : layout->card_body_attr,
+    .text.font_key = is_reminder ? style->footer_font_key : style->body_font_key,
     .text.style = text_size,
     .text.style_font = is_reminder ? TextStyleFont_Caption : TextStyleFont_Body,
     .text.line_spacing_delta = is_reminder ? reminder_body_line_delta : style->body_line_delta,
-    .text.extent.offset.y = style->body_padding,
-    .text.extent.margin.h = style->body_padding,
+    .text.extent.offset.y = body_upper_padding,
+    .text.extent.margin.h = body_upper_padding,
   };
   const LayoutNodeHeadingsParagraphsConfig headings_paragraphs_node = {
     .extent.node.type = LayoutNodeType_HeadingsParagraphs,
@@ -721,7 +1069,7 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   const LayoutNodeConfig *const vertical_config_nodes[] = {
     reminder_timestamp_node_config,
     header_node_config,
-    &title_config.text.extent.node,
+    title_node_config,
     &subtitle_config.text.extent.node,
     &location_config.text.extent.node,
     use_body_icon ? &body_icon_config.extent.node : &body_config.text.extent.node,
@@ -767,10 +1115,24 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
 
   const GRect *frame = &layout->layout.layer.frame;
   const GSize icon_size = NOTIFICATION_TINY_RESOURCE_SIZE;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // Left-aligned beside the banner title, or centered when there is none
+  const bool has_banner_title = prv_has_banner_title(layout);
+  const int16_t origin_x = has_banner_title
+                               ? (frame->origin.x + CARD_ICON_LEFT_PADDING)
+                               : (frame->origin.x + (frame->size.w / 2) - (icon_size.w / 2));
+#else
   const int16_t origin_x = frame->origin.x + (frame->size.w / 2) - (icon_size.w / 2);
+#endif
   const int16_t origin_y = frame->origin.y + CARD_ICON_UPPER_PADDING;
   kino_layer_init(&layout->icon_layer, &GRect(origin_x, origin_y, icon_size.w, icon_size.h));
-#if PBL_BW
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  kino_layer_set_alignment(&layout->icon_layer, has_banner_title ? GAlignLeft : GAlignCenter);
+  // Monochrome banners are black, so the icon is inverted to stay legible
+  kino_layer_set_reel_with_resource_system(&layout->icon_layer, layout->icon_res_info.res_app_num,
+                                           layout->icon_res_info.res_id,
+                                           PBL_IF_BW_ELSE(true, false));
+#elif PBL_BW
   const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
   kino_layer_set_reel_with_resource_system(&layout->icon_layer, layout->icon_res_info.res_app_num,
                                            layout->icon_res_info.res_id, use_alternative_design);
@@ -861,6 +1223,314 @@ static void prv_draw_banner_round(NotificationLayout *notification_layout, GCont
 }
 #endif
 
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+// The scroll stretches the title like a rubber band, then lets go: it whips back slightly past
+// the start and settles cleanly.
+#define MARQUEE_TICK_MS        33
+#define MARQUEE_PAUSE_START_MS 750
+#define MARQUEE_PAUSE_END_MS   550
+#define MARQUEE_SETTLE_MS      99
+#define MARQUEE_CYCLES         2
+// Very long titles scroll once to avoid extended 30 Hz redraws
+#define MARQUEE_LONG_SPAN_PX 450
+// Fixed-point one of the segment progress
+#define MARQUEE_ONE 1024
+
+//! Banner title text and placement, relative to the top left of the banner.
+typedef struct {
+  const char *text;
+  const char *i18n_key;
+  GFont font;
+  GRect box;
+} BannerTitle;
+
+static bool prv_banner_title_get(const NotificationLayout *layout, BannerTitle *title) {
+  const bool use_i18n = (layout->banner_attr == AttributeIdUnused) && prv_is_reminder(layout);
+  /// Banner title of reminders
+  const char *const reminder_str = pbl_i18n_noop("Reminder");
+  title->i18n_key = use_i18n ? reminder_str : nullptr;
+  title->text =
+      use_i18n ? pbl_i18n_get(reminder_str, layout) : prv_get_string(layout, layout->banner_attr);
+  if (!title->text) {
+    return false;
+  }
+
+  const NotificationStyle *style = &s_notification_styles[prv_content_size()];
+  title->font = fonts_get_system_font(style->banner_font_key);
+  const int16_t font_height = fonts_get_font_height(title->font);
+  // Gothic caps are centered about half the font height below the cap offset
+  const int16_t cap_center_y = fonts_get_font_cap_offset(title->font) + (font_height / 2);
+
+  KinoReel *reel = kino_layer_get_reel((KinoLayer *)&layout->icon_layer);
+  const int16_t icon_w = reel ? kino_reel_get_size(reel).w : NOTIFICATION_TINY_RESOURCE_HEIGHT;
+  const int16_t text_x = CARD_ICON_LEFT_PADDING + icon_w + BANNER_TITLE_LEFT_GAP;
+  // Center the caps on the icon
+  const int16_t icon_center_y = CARD_ICON_UPPER_PADDING + NOTIFICATION_TINY_RESOURCE_HEIGHT / 2;
+  title->box = (GRect){
+    .origin = {text_x, icon_center_y - cap_center_y},
+    .size = {PBL_DISPLAY_WIDTH - text_x - BANNER_TITLE_RIGHT_MARGIN, font_height},
+  };
+  return true;
+}
+
+static void prv_banner_title_put(const NotificationLayout *layout, const BannerTitle *title) {
+  if (title->i18n_key) {
+    pbl_i18n_free(title->i18n_key, layout);
+  }
+}
+
+//! Draws the banner title with its banner top at banner_top_y; while scrolling, it is shifted
+//! left by offset (right when negative) and cut at the title box.
+static void prv_draw_banner_title(const NotificationLayout *layout, GContext *ctx,
+                                  int16_t banner_top_y, int16_t offset, int16_t text_w,
+                                  bool scrolling) {
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return;
+  }
+
+  // Keep descenders of large fonts inside the banner
+  const GRect saved_clip = ctx->draw_state.clip_box;
+  const GPoint origin = ctx->draw_state.drawing_box.origin;
+  GRect clip = {
+    .origin = {origin.x, origin.y + banner_top_y},
+    .size = {PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT},
+  };
+  GRect box = title.box;
+  box.origin.y += banner_top_y;
+  // GTextOverflowModeFill ellipsizes on overflow and turns newlines into spaces, matching marquee
+  if (scrolling) {
+    // Scrolling text is cut at the edges of the title box, without an ellipsis
+    clip.origin.x += box.origin.x;
+    clip.size.w = box.size.w;
+    box.origin.x -= offset;
+    box.size.w = text_w;
+  }
+  grect_clip(&clip, &saved_clip);
+  ctx->draw_state.clip_box = clip;
+
+  graphics_context_set_text_color(
+      ctx, PBL_IF_COLOR_ELSE(gcolor_legible_over(layout->colors.bg_color), GColorWhite));
+  graphics_draw_text(ctx, title.text, title.font, box, GTextOverflowModeFill, GTextAlignmentLeft,
+                     nullptr);
+
+  ctx->draw_state.clip_box = saved_clip;
+  prv_banner_title_put(layout, &title);
+}
+
+static bool prv_banner_is_at_rest(const NotificationLayout *layout) {
+  return (layout->layout.layer.frame.origin.y == 0);
+}
+
+static void prv_marquee_stop(NotificationLayout *layout) {
+  NotificationBannerMarquee *marquee = layout->banner_marquee;
+  if (!marquee) {
+    return;
+  }
+  if (marquee->timer) {
+    app_timer_cancel(marquee->timer);
+  }
+  applib_free(marquee);
+  layout->banner_marquee = nullptr;
+}
+
+//! Timing of one stretch and snap-back cycle of a title scrolling by span pixels.
+typedef struct {
+  uint32_t fwd_ms;
+  uint32_t whip_ms;
+  int16_t overshoot;
+} MarqueeTiming;
+
+static MarqueeTiming prv_marquee_timing(int16_t span) {
+  return (MarqueeTiming){
+    .fwd_ms = PBL_MAX(span * 22, 450),
+    .whip_ms = PBL_CLAMP(span * 5 / 4, 150, 230),
+    .overshoot = PBL_CLAMP(span / 32 + 2, 4, 6),
+  };
+}
+
+static uint32_t prv_marquee_cycle_ms(const MarqueeTiming *timing) {
+  return MARQUEE_PAUSE_START_MS + timing->fwd_ms + MARQUEE_PAUSE_END_MS + timing->whip_ms +
+         MARQUEE_SETTLE_MS;
+}
+
+//! Computes the scroll at time t into a cycle and how long it holds, in ms.
+static uint32_t prv_marquee_step(const MarqueeTiming *timing, int16_t span, uint32_t t,
+                                 int16_t *offset, bool *scrolling) {
+  *scrolling = true;
+  uint32_t start;
+  uint32_t end = MARQUEE_PAUSE_START_MS;
+  if (t < end) {
+    // Hold at the start, with the ellipsis
+    *offset = 0;
+    *scrolling = false;
+    return end - t;
+  }
+  start = end;
+  end += timing->fwd_ms;
+  if (t < end) {
+    // Stretch: quadratic ease-out, slowing down against the rising tension
+    const int32_t u = ((t - start) * MARQUEE_ONE) / timing->fwd_ms;
+    const int32_t inv = MARQUEE_ONE - u;
+    const int32_t eased = MARQUEE_ONE - (inv * inv) / MARQUEE_ONE;
+    *offset = (span * eased) / MARQUEE_ONE;
+    return PBL_MIN(MARQUEE_TICK_MS, end - t);
+  }
+  start = end;
+  end += MARQUEE_PAUSE_END_MS;
+  if (t < end) {
+    // Held taut at the end of the title
+    *offset = span;
+    return end - t;
+  }
+  start = end;
+  end += timing->whip_ms;
+  if (t < end) {
+    // Let go: accelerates back past the start into a small overshoot
+    const int32_t u = ((t - start) * MARQUEE_ONE) / timing->whip_ms;
+    const int32_t sq = (u * u) / MARQUEE_ONE;
+    *offset = span - ((span + timing->overshoot) * sq) / MARQUEE_ONE;
+    return PBL_MIN(MARQUEE_TICK_MS, end - t);
+  }
+  start = end;
+  end += MARQUEE_SETTLE_MS;
+  // Settles back from the overshoot to the start without a second bounce
+  const int32_t u = ((t - start) * MARQUEE_ONE) / MARQUEE_SETTLE_MS;
+  const int32_t inv = MARQUEE_ONE - u;
+  const int32_t sq = (inv * inv) / MARQUEE_ONE;
+  *offset = -((timing->overshoot * sq + MARQUEE_ONE / 2) / MARQUEE_ONE);
+  return PBL_MIN(MARQUEE_TICK_MS, end - t);
+}
+
+static void prv_marquee_cb(void *context) {
+  NotificationLayout *layout = context;
+  NotificationBannerMarquee *marquee = layout->banner_marquee;
+  marquee->timer = nullptr;
+
+  const MarqueeTiming timing = prv_marquee_timing(marquee->span);
+  const uint32_t cycle_ms = prv_marquee_cycle_ms(&timing);
+  const uint32_t max_cycles = (marquee->span > MARQUEE_LONG_SPAN_PX) ? 1 : MARQUEE_CYCLES;
+  if (!prv_banner_is_at_rest(layout) || (marquee->elapsed_ms / cycle_ms >= max_cycles)) {
+    // Scrolled away or done: settle on the ellipsis
+    prv_marquee_stop(layout);
+    layer_mark_dirty(&layout->layout.layer);
+    return;
+  }
+
+  int16_t offset;
+  bool scrolling;
+  const uint32_t sleep_ms =
+      prv_marquee_step(&timing, marquee->span, marquee->elapsed_ms % cycle_ms, &offset, &scrolling);
+  if ((offset != marquee->offset) || (scrolling != marquee->scrolling)) {
+    marquee->offset = offset;
+    marquee->scrolling = scrolling;
+    layer_mark_dirty(&layout->layout.layer);
+  }
+  marquee->elapsed_ms += sleep_ms;
+  marquee->timer = app_timer_register(sleep_ms, prv_marquee_cb, layout);
+}
+#endif
+
+bool notification_layout_has_banner_title(const LayoutLayer *layout_ref) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  return prv_has_banner_title((const NotificationLayout *)layout_ref);
+#else
+  return false;
+#endif
+}
+
+bool notification_layout_get_banner_title_frame(const LayoutLayer *layout_ref,
+                                                GRect *banner_frame_out, int16_t *splash_x_out) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return false;
+  }
+  if (banner_frame_out) {
+    *banner_frame_out = (GRect){
+      .origin = {title.box.origin.x, 0},
+      .size = {title.box.size.w, LAYOUT_BANNER_HEIGHT_RECT},
+    };
+  }
+  if (splash_x_out) {
+    const GSize used = graphics_text_layout_get_max_used_size(
+        graphics_context_get_current_context(), title.text, title.font,
+        GRect(0, 0, title.box.size.w, title.box.size.h), GTextOverflowModeFill, GTextAlignmentLeft,
+        nullptr);
+    const int16_t w = PBL_MIN(used.w, title.box.size.w);
+    *splash_x_out = (PBL_DISPLAY_WIDTH - w) / 2;
+  }
+  prv_banner_title_put(layout, &title);
+  return true;
+#else
+  return false;
+#endif
+}
+
+void notification_layout_draw_banner_title_in_box(const LayoutLayer *layout_ref, GContext *ctx) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return;
+  }
+  const GRect box = {
+    .origin = {0, title.box.origin.y},
+    .size = title.box.size,
+  };
+  graphics_context_set_text_color(
+      ctx, PBL_IF_COLOR_ELSE(gcolor_legible_over(layout->colors.bg_color), GColorWhite));
+  graphics_draw_text(ctx, title.text, title.font, box, GTextOverflowModeFill, GTextAlignmentLeft,
+                     nullptr);
+  prv_banner_title_put(layout, &title);
+#endif
+}
+
+void notification_layout_start_banner_marquee(LayoutLayer *layout_ref) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  prv_marquee_stop(layout);
+  if (layout->layout.mode != LayoutLayerModeCard || !prv_banner_is_at_rest(layout)) {
+    return;
+  }
+  BannerTitle title;
+  if (!prv_banner_title_get(layout, &title)) {
+    prv_banner_title_put(layout, &title);
+    return;
+  }
+  const GSize text_size = graphics_text_layout_get_max_used_size(
+      graphics_context_get_current_context(), title.text, title.font,
+      GRect(0, 0, INT16_MAX, title.box.size.h), GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+  const int16_t span = text_size.w - title.box.size.w;
+  prv_banner_title_put(layout, &title);
+  if (span <= 0) {
+    return;
+  }
+  NotificationBannerMarquee *marquee = applib_zalloc(sizeof(NotificationBannerMarquee));
+  if (!marquee) {
+    return;
+  }
+  marquee->span = span;
+  marquee->text_w = text_size.w;
+  layout->banner_marquee = marquee;
+  marquee->timer = app_timer_register(MARQUEE_TICK_MS, prv_marquee_cb, layout);
+#endif
+}
+
+void notification_layout_stop_banner_marquee(LayoutLayer *layout_ref) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  if (layout->banner_marquee) {
+    prv_marquee_stop(layout);
+    layer_mark_dirty(&layout->layout.layer);
+  }
+#endif
+}
+
 static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GContext *ctx,
                                                   bool render) {
 #if PBL_ROUND
@@ -881,6 +1551,15 @@ static PBL_NOINLINE void prv_card_render_internal(NotificationLayout *layout, GC
 #else
     static const GRect banner_box = {.size = {PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT}};
     graphics_fill_rect(ctx, &banner_box);
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    if (layout->banner_marquee && !prv_banner_is_at_rest(layout)) {
+      // Only the card at rest at the top scrolls its title
+      prv_marquee_stop(layout);
+    }
+    const NotificationBannerMarquee *marquee = layout->banner_marquee;
+    prv_draw_banner_title(layout, ctx, 0, marquee ? marquee->offset : 0,
+                          marquee ? marquee->text_w : 0, marquee && marquee->scrolling);
+#endif
 #endif
   }
 
@@ -970,7 +1649,14 @@ bool notification_layout_verify(bool existing_attributes[]) {
 static void prv_layout_init_colors(NotificationLayout *notification_layout) {
   LayoutColors *colors = &notification_layout->colors;
 
-#if PBL_BW
+#if PBL_BW && NOTIFICATION_LAYOUT_BANNER_TITLE
+  // Solid black banner so its title stays legible
+  *colors = (LayoutColors){
+    .primary_color = GColorWhite,
+    .secondary_color = GColorBlack,
+    .bg_color = GColorBlack,
+  };
+#elif PBL_BW
   const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
   if (use_alternative_design) {
     *colors = (LayoutColors){
@@ -1026,6 +1712,9 @@ static GSize prv_layout_get_content_size(GContext *ctx, LayoutLayer *layout_ref)
 
 static void prv_layout_destroy(LayoutLayer *layout) {
   NotificationLayout *notification_layout = (NotificationLayout *)layout;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  prv_marquee_stop(notification_layout);
+#endif
   prv_destroy_view(notification_layout);
 #ifdef CONFIG_TOUCH
   gdraw_command_image_destroy(notification_layout->mic_icon);
@@ -1056,6 +1745,7 @@ static void prv_layout_init(NotificationLayout *layout, const LayoutLayerConfig 
     .impl = &s_layout_layer_impl,
   };
   layout->info = *layout_info;
+  prv_resolve_fields(layout);
 
   // init the layer in the layout
   layer_init(&layout->layout.layer, config->frame);

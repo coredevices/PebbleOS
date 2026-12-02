@@ -318,7 +318,9 @@ static int prv_erase_coredump(const struct pbl_flash *flash, uint32_t addr, size
       return -EACCES;
     }
 
-    watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+    (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 
     ret = flash->ops->erase(flash, addr, unit);
     if (ret < 0) {
@@ -337,7 +339,9 @@ static int prv_erase_coredump(const struct pbl_flash *flash, uint32_t addr, size
     addr += unit;
   }
 
-  watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 
   return 0;
 }

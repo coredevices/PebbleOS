@@ -44,7 +44,7 @@ static int prv_init(const struct pbl_device *dev) {
   int ret;
 
   ret = pbl_mbox_request(&cm4->shutdown, &cm4->cl);
-  if (ret == 0 && cm4->clocks.ctrl != nullptr) {
+  if (ret == 0 && pbl_mbox_chan_is_connected(&cm4->clocks)) {
     ret = pbl_mbox_request(&cm4->clocks, &cm4->clocks_cl);
     if (ret == 0) {
       s_cm4 = cm4;

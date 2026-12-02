@@ -66,6 +66,7 @@ static PBL_ALWAYS_INLINE void pbl_cpu_idle(void) {
   arch_cpu_idle();
 }
 
+#ifdef CONFIG_ARCH_HAS_CPU_IDLE_DEEP
 /**
  * @brief Wait for an interrupt in the CPU's deep sleep.
  *
@@ -74,7 +75,9 @@ static PBL_ALWAYS_INLINE void pbl_cpu_idle(void) {
 static PBL_ALWAYS_INLINE void pbl_cpu_idle_deep(void) {
   arch_cpu_idle_deep();
 }
+#endif
 
+#ifdef CONFIG_ARCH_HAS_CPU_EVENTS
 /**
  * @brief Wait for an event in the CPU's deep sleep.
  *
@@ -91,6 +94,7 @@ static PBL_ALWAYS_INLINE void pbl_cpu_wait_event_deep(void) {
 static PBL_ALWAYS_INLINE void pbl_cpu_send_event(void) {
   arch_cpu_send_event();
 }
+#endif
 
 /**
  * @brief Idle states, shallowest first.

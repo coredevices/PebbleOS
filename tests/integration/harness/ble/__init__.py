@@ -14,6 +14,7 @@ import asyncio
 import dataclasses
 import logging
 import os
+import struct
 import threading
 
 from harness.ble.ppogatt import PPoGATT
@@ -128,6 +129,7 @@ class BleLink:
         late_acks=None,
         snoop=None,
         services=(),
+        app_services=0,
     ):
         if ppogatt not in (REVERSED, FORWARD):
             raise HarnessError(f"no PPoGATT mode {ppogatt!r}")
@@ -151,6 +153,8 @@ class BleLink:
         self.forward_meta = forward_meta
         self.late_acks = late_acks
         self.services = list(services)
+        self._num_app_services = app_services
+        self._app_services = []
         for service in self.services:
             service.bind(self)
         #: Where to write the HCI traffic as btsnoop logs, one per power-on;
@@ -160,8 +164,13 @@ class BleLink:
         self.parameter_requests = []
         #: The parameters the link changed to (as ``connection_parameters``).
         self.parameter_updates = []
+        #: The ATT requests of the watch to the phone's GATT server, as
+        #: ``(time.monotonic(), name, handle)``; handle is None for those
+        #: without one.
+        self.att_requests = []
         self.on_reset = None
         self._disconnected = threading.Event()
+        self._service_changed_subscribed = threading.Event()
         self._loop = None
         self._thread = None
         self._transport = None
@@ -170,6 +179,8 @@ class BleLink:
         self._peer = None
         self._write_characteristic = None
         self._data_characteristic = None
+        self._meta_characteristic = None
+        self._forward = None
         self._ppog = None
         self._session_open = None
         self._ticker = None
@@ -259,11 +270,17 @@ class BleLink:
         device.pairing_config_factory = lambda connection: PairingConfig(
             sc=True, mitm=True, bonding=True, delegate=Delegate()
         )
+        self._record_att_requests(device)
+        self._track_service_changed(device)
         if not self.accept_parameters:
             self._keep_connection_parameters(device)
         self._record_parameter_requests(device)
         if self.ppogatt == FORWARD:
             device.add_service(self._forward_service())
+        self._app_services = [
+            self._app_service(i) for i in range(self._num_app_services)
+        ]
+        device.add_services(self._app_services)
         for service in self.services:
             device.add_service(service.service())
         await device.power_on()
@@ -341,6 +358,40 @@ class BleLink:
         host.on_hci_le_remote_connection_parameter_request_event = record_ll
         manager.on_l2cap_connection_parameter_update_request = record_l2cap
 
+    def _track_service_changed(self, device):
+        """Bumble's own Generic Attribute service has the Service Changed
+        characteristic the watch subscribes to."""
+
+        def on_subscription(bearer, notify, indicate):
+            if indicate:
+                self._service_changed_subscribed.set()
+            else:
+                self._service_changed_subscribed.clear()
+
+        device.gatt_service.service_changed_characteristic.on(
+            "subscription", on_subscription
+        )
+
+    def wait_service_changed_subscribed(self, timeout=15.0):
+        """Wait until the watch subscribed to Service Changed."""
+        if not self._service_changed_subscribed.wait(timeout):
+            raise WatchTimeout("the watch did not subscribe to Service Changed")
+
+    def _record_att_requests(self, device):
+        import time
+
+        server = device.gatt_server
+        on_gatt_pdu = server.on_gatt_pdu
+
+        def record(bearer, pdu):
+            handle = getattr(pdu, "attribute_handle", None)
+            if handle is None:
+                handle = getattr(pdu, "starting_handle", None)
+            self.att_requests.append((time.monotonic(), pdu.name, handle))
+            on_gatt_pdu(bearer, pdu)
+
+        server.on_gatt_pdu = record
+
     def _matches(self, adv, bonded):
         from bumble.core import UUID, AdvertisingData
 
@@ -395,13 +446,33 @@ class BleLink:
             Characteristic.WRITEABLE,
             CharacteristicValue(write=on_write),
         )
-        meta = Characteristic(
+        self._meta_characteristic = Characteristic(
             PPOG_FORWARD_META_CHARACTERISTIC,
             Characteristic.READ,
             Characteristic.READABLE,
             self.forward_meta,
         )
-        return Service(PPOG_FORWARD_SERVICE, [self._data_characteristic, meta])
+        self._forward = Service(
+            PPOG_FORWARD_SERVICE, [self._data_characteristic, self._meta_characteristic]
+        )
+        return self._forward
+
+    @staticmethod
+    def _app_service(index):
+        """Another service of the phone's app."""
+        from bumble.gatt import Characteristic, Service
+
+        return Service(
+            f"{0x20000000 + index:08X}" + PEBBLE_UUID_BASE,
+            [
+                Characteristic(
+                    f"{0x20000001 + index:08X}" + PEBBLE_UUID_BASE,
+                    Characteristic.READ,
+                    Characteristic.READABLE,
+                    bytes(1),
+                )
+            ],
+        )
 
     async def _open(self):
         if self._device is None:
@@ -659,12 +730,57 @@ class BleLink:
                 self._connection, characteristic, value
             )
 
+    async def indicate(self, characteristic, value):
+        """Indicate ``value`` of a characteristic of the phone's GATT server
+        to the watch, if it subscribed, and wait for its confirmation."""
+        if self._connection is not None:
+            await self._device.indicate_subscriber(
+                self._connection, characteristic, value
+            )
+
+    def republish(self, timeout=10.0):
+        """Remove the forward PPoGATT service and the app's other services
+        and add them back at other handles, telling the watch of each
+        through Service Changed, as iOS does when the phone's app comes back
+        and publishes its services again."""
+        self._run(self._republish(), timeout)
+
+    async def _service_changed(self, start_handle, end_handle):
+        await self.indicate(
+            self._device.gatt_service.service_changed_characteristic,
+            struct.pack("<HH", start_handle, end_handle),
+        )
+
+    async def _republish(self):
+        server = self._device.gatt_server
+        # Removing services leaves gaps: new handles go after the last one.
+        server.next_handle = lambda: 1 + max(a.handle for a in server.attributes)
+        for service in [self._forward, *self._app_services]:
+            start, end = service.handle, service.end_group_handle
+            server.services.remove(service)
+            server.attributes = [
+                a for a in server.attributes if not start <= a.handle <= end
+            ]
+            server.attributes_by_handle.clear()
+            await self._service_changed(start, end)
+        self._app_services = [
+            self._app_service(i) for i in range(len(self._app_services))
+        ]
+        for service in [self._forward_service(), *self._app_services]:
+            self._device.add_service(service)
+            await self._service_changed(service.handle, service.end_group_handle)
+
     # --- inspection ---------------------------------------------------------
 
     def wait_disconnected(self, timeout=10.0):
         """Wait until the link to the watch drops."""
         if not self._disconnected.wait(timeout):
             raise WatchTimeout(f"the watch kept the link for {timeout}s")
+
+    @property
+    def forward_meta_handle(self):
+        """The handle of the forward PPoGATT meta characteristic."""
+        return self._meta_characteristic.handle
 
     @property
     def att_mtu(self):

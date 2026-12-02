@@ -7,7 +7,7 @@
 #include <stdatomic.h>
 #include <string.h>
 
-#include <pbl/drivers/mcu.h>
+#include <pbl/drivers/socinfo.h>
 #include <pbl/drivers/udc.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/thread.h>
@@ -1198,14 +1198,21 @@ static void prv_serial_init(void) {
   static const char hex[] = "0123456789ABCDEF";
   uint8_t id[SERIAL_ID_MAX];
   uint8_t folded[SERIAL_LEN] = {0};
-  size_t len = sizeof(id);
+  size_t len = pbl_socinfo_get_unique_id_size(SOCINFO);
+  uint8_t any = 0U;
 
-  if (mcu_get_serial(id, &len) != 0) {
+  if (pbl_socinfo_get_unique_id(SOCINFO, id, sizeof(id)) != 0) {
     return;
   }
 
   for (size_t i = 0U; i < len; i++) {
     folded[i % SERIAL_LEN] ^= id[i];
+    any |= id[i];
+  }
+
+  // A part not through factory test yet has a blank ID, shared with every other one
+  if (any == 0U) {
+    return;
   }
 
   for (size_t i = 0U; i < SERIAL_LEN; i++) {

@@ -30,10 +30,16 @@ struct pbl_spi_nrf54l {
   uint32_t max_hz;
   /** SCK pin. */
   struct pbl_gpio sck;
+  /** SCK pin select value. */
+  uint32_t sck_psel;
   /** MOSI pin, or unconnected. */
   struct pbl_gpio mosi;
+  /** MOSI pin select value. */
+  uint32_t mosi_psel;
   /** MISO pin, or unconnected. */
   struct pbl_gpio miso;
+  /** MISO pin select value. */
+  uint32_t miso_psel;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -52,23 +58,29 @@ void pbl_spi_nrf54l_irq_handler(const struct pbl_spi_nrf54l *spi);
  * @param _clock_hz Core clock, in Hz.
  * @param _max_hz Highest SCK frequency, in Hz.
  * @param _sck SCK pin, from PBL_GPIO().
+ * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF54L_PSEL().
  * @param _mosi MOSI pin, from PBL_GPIO().
+ * @param _mosi_psel MOSI pin select value, from PBL_GPIO_NRF54L_PSEL().
  * @param _miso MISO pin, from PBL_GPIO().
+ * @param _miso_psel MISO pin select value, from PBL_GPIO_NRF54L_PSEL().
  * @param ... Chip select pins, from PBL_GPIO().
  */
-#define PBL_SPI_NRF54L_DEFINE(sym, _name, _base, _irq, _clock_hz, _max_hz, _sck, _mosi, _miso, \
-                              ...)                                                             \
-  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_nrf54l, struct pbl_spi_bus, bus){                    \
-    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_nrf54l_ops),                         \
-    .base = (_base),                                                                           \
-    .irq = (_irq),                                                                             \
-    .clock_hz = (_clock_hz),                                                                   \
-    .max_hz = (_max_hz),                                                                       \
-    .sck = _sck,                                                                               \
-    .mosi = _mosi,                                                                             \
-    .miso = _miso,                                                                             \
-  };                                                                                           \
+#define PBL_SPI_NRF54L_DEFINE(sym, _name, _base, _irq, _clock_hz, _max_hz, _sck, _sck_psel, _mosi, \
+                              _mosi_psel, _miso, _miso_psel, ...)                                  \
+  PBL_SPI_BUS_STATE_DEFINE(sym, __VA_ARGS__);                                                      \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_spi_nrf54l, struct pbl_spi_bus, bus){                        \
+    .bus = PBL_SPI_BUS_INIT(sym, _name, nullptr, &pbl_spi_nrf54l_ops),                             \
+    .base = (_base),                                                                               \
+    .irq = (_irq),                                                                                 \
+    .clock_hz = (_clock_hz),                                                                       \
+    .max_hz = (_max_hz),                                                                           \
+    .sck = _sck,                                                                                   \
+    .sck_psel = (_sck_psel),                                                                       \
+    .mosi = _mosi,                                                                                 \
+    .mosi_psel = (_mosi_psel),                                                                     \
+    .miso = _miso,                                                                                 \
+    .miso_psel = (_miso_psel),                                                                     \
+  };                                                                                               \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_SPI_NRF54L_IRQ_PRIO, pbl_spi_nrf54l_irq_handler, &sym##_inst, 0)
 
 /** @} */

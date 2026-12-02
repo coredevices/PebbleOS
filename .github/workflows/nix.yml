@@ -51,7 +51,7 @@ jobs:
           submodules: true
 
       - name: Install Nix
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
 
       - name: Check flake
         run: nix flake check
@@ -62,13 +62,15 @@ jobs:
         run: |
           nix develop --command bash -c '
             set -ex
-            arm-none-eabi-gcc --version
+            arm-pebbleos-eabi-gcc --version
+            riscv64-pebbleos-elf-gcc --version
+            arm-pebbleos-eabi-gdb -nx -batch -ex "python print(1)"
             qemu-pebble --version
             sftool --version
           '
 
       - name: Configure
-        run: nix develop --command pbl configure --board asterix
+        run: nix develop --command pbl configure --board asterix -DCONFIG_RELEASE=y
 
       - name: Build
         run: nix develop --command pbl build

@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: arm,armv7m-systick
+config: TIMER_ARM_SYSTICK
+class: clockevent
+define: PBL_TIMER_ARM_SYSTICK_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - prop: clock-frequency

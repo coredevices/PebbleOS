@@ -108,6 +108,16 @@ struct pbl_nvmem_cell {
   }
 
 /**
+ * @brief Check whether a cell reference has a cell.
+ *
+ * @param cell Cell.
+ * @return false for a cell without a memory.
+ */
+static inline bool pbl_nvmem_cell_is_connected(const struct pbl_nvmem_cell *cell) {
+  return cell->nvmem != nullptr;
+}
+
+/**
  * @brief Read a cell.
  *
  * @param cell Cell.
@@ -117,6 +127,14 @@ struct pbl_nvmem_cell {
  *         cell does not fit the memory's geometry, or a negative errno from the provider.
  */
 int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len);
+
+/**
+ * @brief Get the size of a cell.
+ *
+ * @param cell Cell.
+ * @return Size of the cell, in bytes.
+ */
+size_t pbl_nvmem_cell_get_size(const struct pbl_nvmem_cell *cell);
 
 /**
  * @brief Read raw bytes from a memory.

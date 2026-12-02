@@ -178,6 +178,9 @@ used without the rest of the subsystem:
   Discoveries, subscriptions, reads and writes with a response are queued and
   run one at a time on the host task, since NimBLE cannot tell the responses
   of concurrent procedures apart; a write without a response is sent at once.
+  A service client looked for again while it is still waiting to be is not
+  queued twice, so a burst of service changes does not hold up what is asked
+  of the services after it.
   Notification listeners are fed from a GAP event listener of the clients'
   own, whoever handles the GAP events of a connection.
 - `pbl/bluetooth/clients/gap.h` reads the device name of a peer.

@@ -87,17 +87,17 @@ int pbl_clk_sf32lb52_hxt_init(const struct pbl_device *dev) {
     size_t len;
     int ret;
 
-    if (cell == nullptr || cell->len > sizeof(cfg)) {
+    if (cell == nullptr) {
       return -EINVAL;
     }
 
-    ret = pbl_flash_otp_read(hxt->flash, cell->offset, cfg, cell->len);
+    ret = pbl_flash_otp_cell_read(hxt->flash, cell, cfg, sizeof(cfg));
     if (ret != 0) {
       return ret;
     }
 
     memset(rec, 0, sizeof(rec));
-    len = prv_find_record(cfg, cell->len, CFG_ID_CRYSTAL, rec, sizeof(rec));
+    len = prv_find_record(cfg, pbl_flash_otp_cell_get_size(cell), CFG_ID_CRYSTAL, rec, sizeof(rec));
     if (len == 0U) {
       continue;
     }
@@ -107,7 +107,7 @@ int pbl_clk_sf32lb52_hxt_init(const struct pbl_device *dev) {
       return 0;
     }
 
-    PBL_LOG_DBG("Crystal trim 0x%03" PRIx32 " from %s", cbank, cell->name);
+    PBL_LOG_DBG("Crystal trim 0x%03" PRIx32 " from %s", cbank, hxt->cells[i]);
     prv_apply_cbank(hxt, cbank);
 
     return 0;

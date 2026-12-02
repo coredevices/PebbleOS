@@ -11,10 +11,3 @@ config GPIO_STM32
     help
       Support for the ST STM32 GPIO ports, and their interrupts through
       EXTI.
-
-config GPIO_STM32_IRQ_PRIO
-    int "Interrupt priority"
-    default 0
-    depends on GPIO_STM32
-    help
-      Priority of the EXTI interrupts.

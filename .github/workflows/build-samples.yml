@@ -50,7 +50,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v17
+      image: ghcr.io/coredevices/pebbleos-docker:v18
 
     outputs:
       boards: ${{ steps.boards.outputs.boards }}
@@ -83,7 +83,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v17
+      image: ghcr.io/coredevices/pebbleos-docker:v18
 
     strategy:
       fail-fast: false
@@ -113,8 +113,46 @@ jobs:
       - name: Build and run
         run: pbl samples --integration --board ${{ matrix.board }}
 
+  # The kernel samples on the FLPRs, which no integration entry names: nothing reads their console.
+  build-samples-only:
+    needs: changes-samples
+    if: needs.changes-samples.outputs.should-build == 'true'
+    runs-on: ubuntu-24.04
+
+    container:
+      image: ghcr.io/coredevices/pebbleos-docker:v18
+
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [nrf54l15dk/cpuflpr, nrf54lm20dk/cpuflpr]
+
+    steps:
+      - name: Mark Github workspace as safe
+        run: git config --system --add safe.directory "${GITHUB_WORKSPACE}"
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Rebase onto target branch
+        uses: ./.github/actions/rebase
+        with:
+          submodules: true
+
+      - name: Install Python dependencies
+        run: |
+          pip install -U pip
+          pip install -r requirements.txt
+
+      - name: Build
+        run: >-
+          pbl samples --build-only --board ${{ matrix.board }}
+          samples/kernel
+
   build-samples-status:
-    needs: [changes-samples, samples-boards, build-samples]
+    needs: [changes-samples, samples-boards, build-samples, build-samples-only]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -122,5 +160,7 @@ jobs:
           needs.samples-boards.result == 'failure' ||
           needs.samples-boards.result == 'cancelled' ||
           needs.build-samples.result == 'failure' ||
-          needs.build-samples.result == 'cancelled'
+          needs.build-samples.result == 'cancelled' ||
+          needs.build-samples-only.result == 'failure' ||
+          needs.build-samples-only.result == 'cancelled'
         run: exit 1

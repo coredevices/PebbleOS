@@ -4,7 +4,7 @@
 pbl_clar_test(test_mfg_serials
   SOURCES
     pebble/mfg/mfg_serials.c
-    tests/fakes/fake_otp.c
+  DEFINES CONFIG_FLASH_OTP=1
   PLATFORMS emery
   OVERRIDES dummy_board
 )

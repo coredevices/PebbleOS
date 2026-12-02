@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RESET_CAUSE_NRF52_POWER
+    bool "Nordic nRF52 POWER"
+    default y
+    depends on DT_HAS_NORDIC_NRF52832_CLOCK_ENABLED
+    help
+      Support for the reset reason of the nRF52 POWER block.

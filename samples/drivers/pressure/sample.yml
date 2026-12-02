@@ -6,5 +6,7 @@ expect:
   - 'pressure: \d+\.\d\d hPa'
   - 'pressure: \d+\.\d\d hPa'
   - 'Sample done'
-roles: [pressure]
-integration: [asterix]
+roles:
+  - pressure
+integration:
+  - asterix

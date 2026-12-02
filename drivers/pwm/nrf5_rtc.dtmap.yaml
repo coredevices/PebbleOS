@@ -9,8 +9,10 @@ args:
   - name: true
   - reg: 0
     up: true
-  - reg: 0
-    of: nordic,gpiote
+  - phandle: nordic,gpiote
+    as: nrf5_gpiote
   - clock: 0
     up: true
   - gpio: ""
+  - gpio: ""
+    as: psel

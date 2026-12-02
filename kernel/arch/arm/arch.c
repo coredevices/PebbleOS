@@ -10,6 +10,7 @@
 #include <stddef.h>
 #include <string.h>
 
+#include <pbl/coredump/arch.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
@@ -191,10 +192,6 @@ void arch_thread_regions_set(struct pbl_thread *t, const struct pbl_mpu_region *
 #endif
 }
 #endif
-
-void arch_thread_aborted(struct pbl_thread *t) {
-  (void)t;
-}
 
 void arch_thread_exit(void) {
   // The switch requested by the abort takes over as soon as we get here.
@@ -452,9 +449,8 @@ void arch_early_init(void) {
   arm_dsb();
   arm_isb();
 #endif
-}
 
-void arch_init(void) {
+  // The configurable faults, rather than all escalating to a HardFault
   arm_shpr_set(ARM_EXC_MEMMANAGE, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
   arm_shpr_set(ARM_EXC_BUSFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
   arm_shpr_set(ARM_EXC_USAGEFAULT, (uint8_t)ARCH_IRQ_PRIO_FAULT_HW);
@@ -501,7 +497,7 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
     *regs = (struct pbl_thread_saved_regs){
       .pc = frame[6],
       .lr = frame[5],
-      .control = arm_control_get()
+      .unprivileged = (arm_control_get() & ARM_CONTROL_NPRIV) != 0U,
     };
     return;
   }
@@ -510,27 +506,32 @@ void arch_thread_saved_regs(const struct pbl_thread *t, struct pbl_thread_saved_
   if (prv_fp_active(ctx->exc_return)) {
     hw += NUM_EXTRA_FP_REGS;
   }
-  *regs = (struct pbl_thread_saved_regs){.pc = hw[6], .lr = hw[5], .control = ctx->control};
+  *regs = (struct pbl_thread_saved_regs){
+    .pc = hw[6],
+    .lr = hw[5],
+    .unprivileged = (ctx->control & ARM_CONTROL_NPRIV) != 0U
+  };
 }
 
-void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_REG_COUNT]) {
+void arch_coredump_saved_regs(const struct pbl_thread *t,
+                              uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   const struct saved_context *ctx = t->backend.sp;
   for (int i = 0; i < 8; i++) {
-    regs[PBL_THREAD_REG_R4 + i] = ctx->r4_r11[i];
+    regs[PBL_COREDUMP_REG_R4 + i] = ctx->r4_r11[i];
   }
   const uint32_t *hw = &ctx->r0;
   bool fp = prv_fp_active(ctx->exc_return);
   if (fp) {
     hw += NUM_EXTRA_FP_REGS;
   }
-  regs[PBL_THREAD_REG_R0] = hw[0];
-  regs[PBL_THREAD_REG_R1] = hw[1];
-  regs[PBL_THREAD_REG_R2] = hw[2];
-  regs[PBL_THREAD_REG_R3] = hw[3];
-  regs[PBL_THREAD_REG_R12] = hw[4];
-  regs[PBL_THREAD_REG_LR] = hw[5];
-  regs[PBL_THREAD_REG_PC] = hw[6];
-  regs[PBL_THREAD_REG_XPSR] = hw[7];
+  regs[PBL_COREDUMP_REG_R0] = hw[0];
+  regs[PBL_COREDUMP_REG_R1] = hw[1];
+  regs[PBL_COREDUMP_REG_R2] = hw[2];
+  regs[PBL_COREDUMP_REG_R3] = hw[3];
+  regs[PBL_COREDUMP_REG_R12] = hw[4];
+  regs[PBL_COREDUMP_REG_LR] = hw[5];
+  regs[PBL_COREDUMP_REG_PC] = hw[6];
+  regs[PBL_COREDUMP_REG_XPSR] = hw[7];
   uintptr_t sp = (uintptr_t)&hw[8];
   if (fp) {
     sp += NUM_BASIC_FP_REGS * sizeof(uint32_t);
@@ -538,5 +539,5 @@ void arch_thread_info_regs(const struct pbl_thread *t, uint32_t regs[PBL_THREAD_
   if (hw[7] & XPSR_STACK_PADDING) {
     sp += 4;
   }
-  regs[PBL_THREAD_REG_SP] = sp;
+  regs[PBL_COREDUMP_REG_SP] = sp;
 }

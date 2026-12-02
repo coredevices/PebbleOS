@@ -160,11 +160,6 @@ static int prv_init(const struct pbl_adc *dev) {
   uint64_t rate_mhz;
   int ret;
 
-  ret = pbl_device_init(&adc->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_get_rate(&adc->clk, &rate_mhz);
   if (ret != 0) {
     return ret;

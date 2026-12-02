@@ -65,6 +65,16 @@ struct pbl_mbox_chan {
     .ctrl = (_ctrl), .cells = {__VA_ARGS__} \
   }
 
+/**
+ * @brief Check whether a channel reference has a channel.
+ *
+ * @param chan Channel.
+ * @return false for a channel without a controller.
+ */
+static inline bool pbl_mbox_chan_is_connected(const struct pbl_mbox_chan *chan) {
+  return chan->ctrl != nullptr;
+}
+
 /** @brief Channel client. */
 struct pbl_mbox_client {
   /**

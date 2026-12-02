@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config INTC_STM32_EXTI
+    bool "ST STM32H7 EXTI"
+    default y
+    depends on DT_HAS_ST_STM32H7_EXTI_ENABLED
+    select HWSPINLOCK
+    select INTC
+    help
+      Support for the extended interrupt and event controller of the
+      STM32H7, whose lines raise the interrupts of the NVIC.
+
+config INTC_STM32_EXTI_IRQ_PRIO
+    int "Interrupt priority"
+    default 0
+    depends on INTC_STM32_EXTI
+    help
+      Priority of the interrupts of the NVIC the lines raise.

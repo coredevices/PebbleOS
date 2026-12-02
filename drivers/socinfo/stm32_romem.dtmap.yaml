@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32f4-otp
+config: SOCINFO
+class: socinfo
+symbol: "{sym}_socinfo"
+define: PBL_SOCINFO_DEFINE
+args:
+  - name: true
+  - self: nvmem
+  - nvmem-cell: true
+    child: unique-id

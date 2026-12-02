@@ -3,7 +3,6 @@
 
 config RTC_QEMU
     bool "QEMU RTC"
-    default y
-    depends on SOC_QEMU_PEBBLE
+    default DT_HAS_QEMU_PEBBLE_RTC_ENABLED
     help
       QEMU RTC, following the host clock.

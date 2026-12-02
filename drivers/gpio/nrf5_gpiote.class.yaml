@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# The GPIOTE, which the GPIO ports and the drivers using its tasks refer to
+class: nrf5_gpiote
+type: struct pbl_gpio_nrf5_gpiote
+include: pbl/drivers/gpio/nrf5_gpiote.h
+provides:
+  nrf5_gpiote: "&{sym}"

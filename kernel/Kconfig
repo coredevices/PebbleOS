@@ -290,6 +290,39 @@ config KERNEL_MUTEX_LOCK_LR
       pbl_mutex::lock_lr, to find who holds a mutex from a debugger or a
       core dump.
 
+config ARCH_HAS_RESET
+    bool
+    help
+      The architecture can reset the core and its peripherals,
+      arch_reset(), which the kernel uses when the SoC has no reset of
+      its own.
+
+config ARCH_HAS_THREAD_ABORTED
+    bool
+    help
+      The architecture keeps state of its own for each thread, which it
+      releases in arch_thread_aborted() once another thread aborts it.
+
+config ARCH_HAS_IRQ_WINDOW
+    bool
+    help
+      With every interrupt masked, the architecture can let only those
+      more urgent than the kernel's own run for a while,
+      pbl_irq_window().
+
+config ARCH_HAS_CPU_IDLE_DEEP
+    bool
+    help
+      The architecture can wait for an interrupt in the CPU's deep sleep,
+      pbl_cpu_idle_deep(), which SoCs give a meaning.
+
+config ARCH_HAS_CPU_EVENTS
+    bool
+    help
+      The CPUs of a SoC can wake each other with events, which
+      pbl_cpu_send_event() sends and pbl_cpu_wait_event_deep() waits
+      for.
+
 config ARCH_HAS_DEBUGGER_DETECT
     bool
     help
@@ -339,3 +372,4 @@ endmenu
 
 rsource "arch/arm/Kconfig"
 rsource "arch/posix/Kconfig"
+rsource "arch/riscv/Kconfig"

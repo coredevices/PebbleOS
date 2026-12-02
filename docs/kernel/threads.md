@@ -9,9 +9,10 @@ memory the thread's syscalls may use and the stack they run on
 ## Introspection
 
 `debug.h` covers what core dumps, fault handling, stack checks and telemetry
-need: a thread walk with saved registers in the canonical order the core dump
-format expects, saved PC/LR/CONTROL of a blocked thread, stack bounds and
-high-water marks, and a run-time stats snapshot.
+need: a thread walk, where a blocked thread is (its saved PC and return address,
+and whether it ran unprivileged), stack bounds and high-water marks, and a
+run-time stats snapshot. The registers of each thread in a core dump come from
+the architecture's core dump support, in the layout of the dump format.
 
 ## Samples
 

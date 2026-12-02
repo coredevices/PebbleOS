@@ -4,5 +4,10 @@ expect:
   - 'display: bars shown'
   - 'display: checkerboard shown'
   - 'Sample done'
-roles: [display]
-integration: [qemu_emery, qemu_flint, asterix, obelix@pvt]
+roles:
+  - display
+integration:
+  - qemu_emery
+  - qemu_flint
+  - asterix
+  - obelix@pvt

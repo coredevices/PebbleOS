@@ -17,6 +17,13 @@
 void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *src_bitmap, const GRect *rect) {
 }
 
+int16_t fonts_get_font_cap_offset(GFont font) {
+  return 0;
+}
+
+void grect_clip(GRect *rect_to_clip, const GRect *rect_clipper) {
+}
+
 // Statics
 ////////////////////////////////////
 static const EmojiEntry s_emoji_table[] = JUMBOJI_TABLE(EMOJI_ENTRY);

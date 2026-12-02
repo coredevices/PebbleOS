@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config TIMER_QEMU
-    bool
+    bool "QEMU RTC timer"
+    default y
+    depends on DT_HAS_QEMU_PEBBLE_RTC_ENABLED
     help
-      Clock source on the 1 kHz counter of the QEMU RTC. Selected by the
-      SoC.
+      Clock source on the 1 kHz counter of the QEMU RTC.

@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible:
+  - nordic,nrf52832-ficr
+  - nordic,nrf54l15-ficr
+  - sifli,sf32lb52-efuse
+  - sifli,sf32lb57-efuse
+config: SOCINFO
+class: socinfo
+symbol: "{sym}_socinfo"
+define: PBL_SOCINFO_DEFINE
+args:
+  - name: true
+  - self: nvmem
+  - nvmem-cell: true
+    child: nvmem-layout/unique-id

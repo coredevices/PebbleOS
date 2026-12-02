@@ -12,16 +12,16 @@
 #define TCA6408_POLARITY 0x02U
 #define TCA6408_CONFIG   0x03U
 
-static const struct pbl_tca6408 *prv_get(const struct pbl_gpio_port *port) {
-  return PBL_CONTAINER_OF(port, const struct pbl_tca6408, port);
+static const struct pbl_gpio_tca6408 *prv_get(const struct pbl_gpio_port *port) {
+  return PBL_CONTAINER_OF(port, const struct pbl_gpio_tca6408, port);
 }
 
 static uint8_t prv_update(uint8_t reg, uint8_t pin, bool set) {
   return set ? (reg | (1U << pin)) : (reg & ~(1U << pin));
 }
 
-static int prv_configure_locked(const struct pbl_tca6408 *dev, uint8_t pin, uint32_t flags) {
-  struct pbl_tca6408_state *state = dev->state;
+static int prv_configure_locked(const struct pbl_gpio_tca6408 *dev, uint8_t pin, uint32_t flags) {
+  struct pbl_gpio_tca6408_state *state = dev->state;
   uint8_t output = state->output;
   uint8_t config;
   int ret;
@@ -63,7 +63,7 @@ static int prv_configure_locked(const struct pbl_tca6408 *dev, uint8_t pin, uint
 }
 
 static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t flags) {
-  const struct pbl_tca6408 *dev = prv_get(port);
+  const struct pbl_gpio_tca6408 *dev = prv_get(port);
   int ret;
 
   if (pin >= TCA6408_NUM_PINS) {
@@ -98,8 +98,8 @@ static int prv_get_level(const struct pbl_gpio_port *port, uint8_t pin) {
 }
 
 static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
-  const struct pbl_tca6408 *dev = prv_get(port);
-  struct pbl_tca6408_state *state = dev->state;
+  const struct pbl_gpio_tca6408 *dev = prv_get(port);
+  struct pbl_gpio_tca6408_state *state = dev->state;
   uint8_t output;
   int ret = 0;
 
@@ -120,9 +120,10 @@ static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
   return ret;
 }
 
-int pbl_tca6408_init(const struct pbl_device *dev) {
-  const struct pbl_tca6408 *tca = PBL_CONTAINER_OF(dev, const struct pbl_tca6408, port.dev);
-  struct pbl_tca6408_state *state = tca->state;
+int pbl_gpio_tca6408_init(const struct pbl_device *dev) {
+  const struct pbl_gpio_tca6408 *tca =
+      PBL_CONTAINER_OF(dev, const struct pbl_gpio_tca6408, port.dev);
+  struct pbl_gpio_tca6408_state *state = tca->state;
   int ret;
 
   pbl_mutex_init(&state->lock);
@@ -141,7 +142,7 @@ int pbl_tca6408_init(const struct pbl_device *dev) {
   return pbl_i2c_reg_read_byte(&tca->i2c, TCA6408_CONFIG, &state->config);
 }
 
-const struct pbl_gpio_port_ops pbl_tca6408_ops = {
+const struct pbl_gpio_port_ops pbl_gpio_tca6408_ops = {
   .configure = prv_configure,
   .get = prv_get_level,
   .set = prv_set,

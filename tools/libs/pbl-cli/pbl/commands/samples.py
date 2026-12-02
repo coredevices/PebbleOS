@@ -85,8 +85,17 @@ class Samples(PblCommand):
         board = args.board
         if board is None and not args.integration:
             board = DEFAULT_BOARD
+        from tools import boards
+
         try:
-            pairs = samples.plan(found, board, args.integration, self._cores)
+            pairs = samples.plan(
+                found,
+                board,
+                args.integration,
+                self._cores,
+                boards.available_boards(self.topdir),
+                lambda s, t: not s.missing_roles(self.topdir, t),
+            )
         except samples.SampleError as e:
             self.die(str(e))
 

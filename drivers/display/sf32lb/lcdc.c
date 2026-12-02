@@ -342,11 +342,6 @@ static int prv_init(const struct pbl_display *disp) {
   const struct pbl_panel_timing *timing = lcdc->panel->timing;
   int ret;
 
-  if (pbl_device_init(&lcdc->clk.ctrl->dev) != 0 || pbl_device_init(&lcdc->rst.ctrl->dev) != 0 ||
-      pbl_device_init(&lcdc->panel->dev) != 0) {
-    return -ENODEV;
-  }
-
   if (lcdc->panel->bus_format != PBL_PANEL_BUS_FORMAT_JDI_RGB222 ||
       timing->hactive != disp->props.width || timing->vactive != disp->props.height ||
       (disp->props.width % 4U) != 0U) {

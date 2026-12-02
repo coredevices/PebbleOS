@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ETH_DWMAC
+    bool
+    select CLK
+    select MDIO
+    select PINCTRL
+    select KERNEL_NOCACHE if CPU_HAS_DCACHE
+    help
+      The DesignWare Ethernet QoS MAC, version 4.x, and its MDIO bus,
+      selected by the glue of each SoC. It inserts the checksums of the
+      frames it sends.
+
+config ETH_DWMAC_STM32
+    bool "STM32 DesignWare Ethernet QoS (DWMAC)"
+    default y
+    depends on DT_HAS_ST_STM32_DWMAC_ENABLED
+    select ETH_DWMAC
+    help
+      The DWMAC of the STM32H7: the glue selecting the interface to the
+      PHY in SYSCFG, and keeping the SoC out of Stop while the MAC runs.
+
+if ETH_DWMAC
+
+config ETH_DWMAC_RX_BUFS
+    int "Receive buffers"
+    default 8
+    range 4 64
+    help
+      Number of receive descriptors, each with a buffer of a whole
+      frame.
+
+config ETH_DWMAC_TX_BUFS
+    int "Transmit buffers"
+    default 4
+    range 2 64
+    help
+      Number of transmit descriptors, each with a buffer of a whole
+      frame.
+
+config ETH_DWMAC_IRQ_PRIO
+    int "Interrupt priority"
+    default 12
+    help
+      Priority of the Ethernet interrupt.
+
+endif # ETH_DWMAC

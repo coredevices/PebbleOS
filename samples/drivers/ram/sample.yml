@@ -5,5 +5,9 @@ expect:
   - 'ram: wrote and read back \d+ KiB in \d+ ms'
   - 'ram: all words match'
   - 'Sample done'
-roles: [extram]
-integration: [qemu_emery, obelix@pvt, sf32lb57_dpi_hdk]
+roles:
+  - extram
+integration:
+  - qemu_emery
+  - obelix@pvt
+  - sf32lb57_dpi_hdk

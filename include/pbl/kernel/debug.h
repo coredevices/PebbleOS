@@ -13,55 +13,13 @@
  *
  * @code{.c}
  * static void prv_print(const struct pbl_thread_info *info, void *ctx) {
- *   if (!info->current) {
- *     printf("%s pc=%08lx\n", info->name, info->regs[PBL_THREAD_REG_PC]);
- *   }
+ *   printf("%s%s\n", info->name, info->current ? " (running)" : "");
  * }
  *
  * pbl_thread_foreach(prv_print, NULL);
  * @endcode
  * @{
  */
-
-/** @brief Index of a register in @ref pbl_thread_info::regs; the core dump format depends on it. */
-enum pbl_thread_reg {
-  /** r0. */
-  PBL_THREAD_REG_R0,
-  /** r1. */
-  PBL_THREAD_REG_R1,
-  /** r2. */
-  PBL_THREAD_REG_R2,
-  /** r3. */
-  PBL_THREAD_REG_R3,
-  /** r4. */
-  PBL_THREAD_REG_R4,
-  /** r5. */
-  PBL_THREAD_REG_R5,
-  /** r6. */
-  PBL_THREAD_REG_R6,
-  /** r7. */
-  PBL_THREAD_REG_R7,
-  /** r8. */
-  PBL_THREAD_REG_R8,
-  /** r9. */
-  PBL_THREAD_REG_R9,
-  /** r10. */
-  PBL_THREAD_REG_R10,
-  /** r11. */
-  PBL_THREAD_REG_R11,
-  /** r12. */
-  PBL_THREAD_REG_R12,
-  /** Stack pointer, with the exception frame popped. */
-  PBL_THREAD_REG_SP,
-  /** Link register. */
-  PBL_THREAD_REG_LR,
-  /** Program counter. */
-  PBL_THREAD_REG_PC,
-  /** Program status register. */
-  PBL_THREAD_REG_XPSR,
-  /** Number of registers. */
-  PBL_THREAD_REG_COUNT,
-};
 
 /** @brief Thread as seen by pbl_thread_foreach(). */
 struct pbl_thread_info {
@@ -71,10 +29,8 @@ struct pbl_thread_info {
   const char *name;
   /** Identifier for debuggers; the address of the thread object. */
   uintptr_t id;
-  /** The thread was running; its registers are live, not saved, and @ref regs is zero. */
+  /** The thread was running. */
   bool current;
-  /** Saved registers, indexed by @ref pbl_thread_reg. */
-  uint32_t regs[PBL_THREAD_REG_COUNT];
 };
 
 /**
@@ -86,7 +42,7 @@ struct pbl_thread_info {
 typedef void (*pbl_thread_info_fn)(const struct pbl_thread_info *info, void *ctx);
 
 /**
- * @brief Visit every live thread with its saved registers.
+ * @brief Visit every live thread.
  *
  * Takes no lock; safe to call from a fault handler.
  *
@@ -99,14 +55,14 @@ void pbl_thread_foreach(pbl_thread_info_fn fn, void *ctx);
 struct pbl_thread_saved_regs {
   /** Program counter. */
   uintptr_t pc;
-  /** Link register. */
+  /** Return address. */
   uintptr_t lr;
-  /** CONTROL register. */
-  uint32_t control;
+  /** The thread ran unprivileged. */
+  bool unprivileged;
 };
 
 /**
- * @brief Read the saved PC, LR and CONTROL of a thread.
+ * @brief Read where a thread is: its saved PC and return address, and whether it ran unprivileged.
  *
  * Called from an ISR for the interrupted thread, it reads the live exception frame instead, so
  * the result is where that thread actually is.

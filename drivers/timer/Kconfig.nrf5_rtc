@@ -2,16 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config TIMER_NRF5_RTC
-    bool
+    bool "Nordic nRF5 RTC timer"
+    default y
+    depends on DT_HAS_NORDIC_NRF52832_RTC_TIMER_ENABLED
     select CLK
     help
-      Clock source and clock event device on RTC1, counting the 32.768 kHz
-      low-frequency clock. It keeps running in every sleep mode. Selected
-      by the SoC.
+      Clock source and clock event device on an RTC, counting the 32.768
+      kHz low-frequency clock. It keeps running in every sleep mode.
 
 config TIMER_NRF5_RTC_IRQ_PRIO
     int "Interrupt priority"
     default 1
     depends on TIMER_NRF5_RTC
     help
-      Priority of the RTC1 interrupt.
+      Priority of the RTC interrupt.

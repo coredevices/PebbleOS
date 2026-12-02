@@ -41,7 +41,7 @@
 #define LDO_VSEL  HPSYS_CFG_SYSCR_LDO_VSEL
 #endif
 
-static_assert(PD_HPSYS + 1U == PBL_PD_SF32LB_PMUC__NUM_DOMAINS);
+static_assert(PD_HPSYS + 1U == PBL_POWER_DOMAIN_SF32LB_PMUC__NUM_DOMAINS);
 
 // The buck takes this long to settle on a higher voltage
 #define BUCK_SETTLE_US 250U
@@ -82,8 +82,8 @@ static void prv_trims(uint8_t *s0, uint8_t *s1) {
 // The clocks of the domain must already run at what the mode allows when it lowers the voltage
 static int prv_set_performance_state(const struct pbl_power_domain_provider *provider, uint32_t id,
                                      uint32_t level) {
-  const struct pbl_pd_sf32lb_pmuc *pmuc =
-      PBL_CONTAINER_OF(provider, const struct pbl_pd_sf32lb_pmuc, provider);
+  const struct pbl_power_domain_sf32lb_pmuc *pmuc =
+      PBL_CONTAINER_OF(provider, const struct pbl_power_domain_sf32lb_pmuc, provider);
   const uintptr_t syscr = pmuc->cfg + CFG(SYSCR);
   const struct hpsys_mode *mode;
   uint8_t s0;
@@ -119,7 +119,7 @@ static int prv_set_performance_state(const struct pbl_power_domain_provider *pro
   return 0;
 }
 
-const struct pbl_power_domain_provider_ops pbl_pd_sf32lb_pmuc_ops = {
+const struct pbl_power_domain_provider_ops pbl_power_domain_sf32lb_pmuc_ops = {
   .set_performance_state = prv_set_performance_state,
 };
 

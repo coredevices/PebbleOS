@@ -975,7 +975,7 @@ static void prv_clocks_off(const struct pbl_udc_dwc2 *d) {
   if (d->phy != nullptr) {
     (void)pbl_phy_power_off(d->phy);
   }
-  if (d->clk.ctrl != nullptr) {
+  if (pbl_clk_is_connected(&d->clk)) {
     (void)pbl_clk_disable(&d->clk);
   }
 }
@@ -984,7 +984,7 @@ static void prv_clocks_off(const struct pbl_udc_dwc2 *d) {
 static int prv_power_up(const struct pbl_udc_dwc2 *d) {
   int ret;
 
-  if (d->clk.ctrl != nullptr) {
+  if (pbl_clk_is_connected(&d->clk)) {
     ret = pbl_clk_enable(&d->clk);
     if (ret != 0) {
       return ret;
@@ -994,7 +994,7 @@ static int prv_power_up(const struct pbl_udc_dwc2 *d) {
   if (d->phy != nullptr) {
     ret = pbl_phy_power_on(d->phy);
     if (ret != 0) {
-      if (d->clk.ctrl != nullptr) {
+      if (pbl_clk_is_connected(&d->clk)) {
         (void)pbl_clk_disable(&d->clk);
       }
       return ret;
@@ -1070,13 +1070,6 @@ static int prv_init(const struct pbl_udc *udc) {
     return -EINVAL;
   }
 
-  if (d->clk.ctrl != nullptr) {
-    ret = pbl_device_init(&d->clk.ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
-  }
-
   if (d->supply != nullptr) {
     ret = pbl_regulator_enable(d->supply);
     if (ret != 0) {
@@ -1091,11 +1084,6 @@ static int prv_init(const struct pbl_udc *udc) {
 
   if (d->phy == nullptr) {
     return prv_power_up(d);
-  }
-
-  ret = pbl_device_init(&d->phy->dev);
-  if (ret != 0) {
-    return ret;
   }
 
   if (pbl_phy_vbus_present(d->phy, &vbus) != 0) {

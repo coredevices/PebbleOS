@@ -23,13 +23,13 @@
  */
 
 /** @cond INTERNAL_HIDDEN */
-struct pbl_sf32lb_mpi_state {
+struct pbl_memc_sf32lb_mpi_state {
   bool prepared;
 };
 /** @endcond */
 
 /** @brief SF32LB MPI controller. */
-struct pbl_sf32lb_mpi {
+struct pbl_memc_sf32lb_mpi {
   /** Device. */
   struct pbl_device dev;
   /** Registers. */
@@ -47,7 +47,7 @@ struct pbl_sf32lb_mpi {
   /** Clock parents and rates to assign. */
   const struct pbl_clk_assigned *assigned;
   /** Runtime state. */
-  struct pbl_sf32lb_mpi_state *state;
+  struct pbl_memc_sf32lb_mpi_state *state;
 };
 
 /**
@@ -61,24 +61,24 @@ struct pbl_sf32lb_mpi {
  * @param _mem_sbus_base The window on the system bus.
  * @param _clk Clock, from PBL_CLK().
  * @param _pinctrl Default state of its pins, or NULL when the boot code set them up.
- * @param ... PBL_CLK_ASSIGNED() initializers, applied by pbl_sf32lb_mpi_prepare().
+ * @param ... PBL_CLK_ASSIGNED() initializers, applied by pbl_memc_sf32lb_mpi_prepare().
  */
-#define PBL_SF32LB_MPI_DEFINE(sym, _name, _base, _mem_base, _mem_size, _mem_sbus_base, _clk, \
-                              _pinctrl, ...)                                                 \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                              \
-  static struct pbl_sf32lb_mpi_state sym##_mpi_state;                                        \
-  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                      \
-  const struct pbl_sf32lb_mpi sym = {                                                        \
-    .dev = PBL_DEVICE_INIT(sym, _name, nullptr, nullptr),                                    \
-    .base = (_base),                                                                         \
-    .mem_base = (_mem_base),                                                                 \
-    .mem_size = (_mem_size),                                                                 \
-    .mem_sbus_base = (_mem_sbus_base),                                                       \
-    .clk = _clk,                                                                             \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                            \
-    .assigned = sym##_assigned,                                                              \
-    .state = &sym##_mpi_state,                                                               \
-  };                                                                                         \
+#define PBL_MEMC_SF32LB_MPI_DEFINE(sym, _name, _base, _mem_base, _mem_size, _mem_sbus_base, _clk, \
+                                   _pinctrl, ...)                                                 \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
+  static struct pbl_memc_sf32lb_mpi_state sym##_mpi_state;                                        \
+  PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
+  const struct pbl_memc_sf32lb_mpi sym = {                                                        \
+    .dev = PBL_DEVICE_INIT(sym, _name, nullptr, nullptr),                                         \
+    .base = (_base),                                                                              \
+    .mem_base = (_mem_base),                                                                      \
+    .mem_size = (_mem_size),                                                                      \
+    .mem_sbus_base = (_mem_sbus_base),                                                            \
+    .clk = _clk,                                                                                  \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                                 \
+    .assigned = sym##_assigned,                                                                   \
+    .state = &sym##_mpi_state,                                                                    \
+  };                                                                                              \
   PBL_DEVICE_REGISTER(sym, &sym.dev)
 
 /**
@@ -90,6 +90,6 @@ struct pbl_sf32lb_mpi {
  * @param mpi Controller.
  * @return 0 or a negative errno.
  */
-int pbl_sf32lb_mpi_prepare(const struct pbl_sf32lb_mpi *mpi);
+int pbl_memc_sf32lb_mpi_prepare(const struct pbl_memc_sf32lb_mpi *mpi);
 
 /** @} */

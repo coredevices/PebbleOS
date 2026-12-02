@@ -18,6 +18,7 @@ extern char *itoa(int value, char *str, int base);
 #include <pbl/drivers/watchdog.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/debug.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
@@ -27,8 +28,6 @@ extern char *itoa(int value, char *str, int base);
 #endif
 #include <logging/logging_private.h>
 #include <pebbleos/chip_id.h>
-
-static_assert(PBL_COREDUMP_NUM_REGISTERS == PBL_THREAD_REG_COUNT, "register layout mismatch");
 
 // Feeding the watchdog this often keeps it quiet however slow the backends are.
 #define REGION_WRITE_SIZE 0x10000
@@ -167,47 +166,47 @@ static void prv_regions_write(bool late) {
     for (size_t offset = 0; offset < region->size; offset += REGION_WRITE_SIZE) {
       prv_output((const uint8_t *)region->start + offset,
                  PBL_MIN(region->size - offset, REGION_WRITE_SIZE));
-      watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+      (void)pbl_watchdog_feed(WATCHDOG);
+#endif
     }
   }
 }
 
-// Large locals live in functions that are not inlined, so that they are off the stack by the time
-// the backends write.
-static PBL_NOINLINE void prv_current_regs(struct pbl_coredump_thread *thread) {
-  uint32_t regs[PBL_THREAD_REG_COUNT];
-
-  arch_coredump_thread_regs(regs);
-  memcpy(thread->registers, regs, sizeof(thread->registers));
-}
-
-static void prv_thread_write(const struct pbl_thread_info *info, void *ctx) {
+static void prv_thread_regs_write(const char *name, uint32_t id, bool running,
+                                  const uint32_t regs[PBL_COREDUMP_NUM_REGISTERS]) {
   struct pbl_coredump_thread thread = {
-    .id = (uint32_t)info->id,
-    .running = info->current,
+    .id = id,
+    .running = running,
   };
 
   prv_test_fault();
 
-  strncpy((char *)thread.name, info->name, sizeof(thread.name));
-  if (info->current) {
-    prv_current_regs(&thread);
-  } else {
-    memcpy(thread.registers, info->regs, sizeof(thread.registers));
-  }
+  strncpy((char *)thread.name, name, sizeof(thread.name));
+  memcpy(thread.registers, regs, sizeof(thread.registers));
 
   prv_chunk_begin(PBL_COREDUMP_CHUNK_THREAD, sizeof(thread));
   prv_output(&thread, sizeof(thread));
 }
 
-static PBL_NOINLINE void prv_exception_write(void) {
-  struct pbl_thread_info exception = {
-    .name = "ISR",
-    .id = 1,
-  };
+// Large locals live in functions that are not inlined, so that they are off the stack by the time
+// the backends write.
+static PBL_NOINLINE void prv_thread_write(const struct pbl_thread_info *info, void *ctx) {
+  uint32_t regs[PBL_COREDUMP_NUM_REGISTERS];
 
-  if (arch_coredump_exception_regs(exception.regs)) {
-    prv_thread_write(&exception, nullptr);
+  if (info->current) {
+    arch_coredump_thread_regs(regs);
+  } else {
+    arch_coredump_saved_regs(info->thread, regs);
+  }
+  prv_thread_regs_write(info->name, (uint32_t)info->id, info->current, regs);
+}
+
+static PBL_NOINLINE void prv_exception_write(void) {
+  uint32_t regs[PBL_COREDUMP_NUM_REGISTERS];
+
+  if (arch_coredump_exception_regs(regs)) {
+    prv_thread_regs_write("ISR", 1U, false, regs);
   }
 }
 
@@ -284,7 +283,9 @@ static PBL_NOINLINE void prv_image_begin(void) {
 
 void pbl_coredump_arch_handler(void) {
   pbl_coredump__log("CD: starting");
-  watchdog_feed();
+#ifdef CONFIG_WATCHDOG
+  (void)pbl_watchdog_feed(WATCHDOG);
+#endif
 
   prv_backends_init();
   prv_image_begin();

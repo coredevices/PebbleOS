@@ -4,7 +4,6 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/spi/nrf5.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -44,18 +43,6 @@ static void prv_event_clear(const struct pbl_spi_nrf5 *spi, uint32_t offset) {
   (void)prv_getreg(spi, offset);
 }
 
-static uint32_t prv_psel(const struct pbl_gpio *gpio) {
-  return pbl_gpio_is_connected(gpio) ? pbl_gpio_nrf5_pin(gpio) : SPIM_PSEL_DISCONNECTED;
-}
-
-static int prv_port_init(const struct pbl_gpio *gpio) {
-  if (pbl_gpio_is_connected(gpio) && pbl_device_init(&gpio->port->dev) != 0) {
-    return -ENODEV;
-  }
-
-  return 0;
-}
-
 // Drives the lines for a transfer, or releases them to the level the board's pulls give them
 static void prv_pins_set(const struct pbl_spi_bus *bus, bool active) {
   const struct pbl_spi_nrf5 *spi = prv_spi(bus);
@@ -85,16 +72,11 @@ static int prv_init(const struct pbl_spi_bus *bus) {
     return -EINVAL;
   }
 
-  if (prv_port_init(&spi->sck) != 0 || prv_port_init(&spi->mosi) != 0 ||
-      prv_port_init(&spi->miso) != 0) {
-    return -ENODEV;
-  }
-
   prv_pins_set(bus, false);
 
-  prv_putreg(spi, NRF52_SPIM_PSEL_SCK_OFFSET, prv_psel(&spi->sck));
-  prv_putreg(spi, NRF52_SPIM_PSEL_MOSI_OFFSET, prv_psel(&spi->mosi));
-  prv_putreg(spi, NRF52_SPIM_PSEL_MISO_OFFSET, prv_psel(&spi->miso));
+  prv_putreg(spi, NRF52_SPIM_PSEL_SCK_OFFSET, spi->sck_psel);
+  prv_putreg(spi, NRF52_SPIM_PSEL_MOSI_OFFSET, spi->mosi_psel);
+  prv_putreg(spi, NRF52_SPIM_PSEL_MISO_OFFSET, spi->miso_psel);
 
   pbl_irq_enable(spi->irq);
 

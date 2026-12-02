@@ -47,8 +47,12 @@ struct pbl_audio_nrf5_pdm {
   struct pbl_clk hfclk;
   /** Clock pin. */
   struct pbl_gpio clk;
+  /** CLK pin select value. */
+  uint32_t clk_psel;
   /** Data pin. */
   struct pbl_gpio din;
+  /** DIN pin select value. */
+  uint32_t din_psel;
   /** Driver runtime state. */
   struct pbl_audio_nrf5_pdm_state *state;
 };
@@ -73,9 +77,12 @@ void pbl_audio_nrf5_pdm_irq_handler(const struct pbl_audio_nrf5_pdm *pdm);
  * @param _irq Interrupt line.
  * @param _hfclk HFCLK, from PBL_CLK().
  * @param _clk Clock pin, from PBL_GPIO().
+ * @param _clk_psel CLK pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _din Data pin, from PBL_GPIO().
+ * @param _din_psel DIN pin select value, from PBL_GPIO_NRF5_PSEL().
  */
-#define PBL_AUDIO_NRF5_PDM_DEFINE(sym, _name, _base, _irq, _hfclk, _clk, _din)              \
+#define PBL_AUDIO_NRF5_PDM_DEFINE(sym, _name, _base, _irq, _hfclk, _clk, _clk_psel, _din,   \
+                                  _din_psel)                                                \
   PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                          \
   static struct pbl_audio_nrf5_pdm_state sym##_pdm_state;                                   \
   PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_pdm, struct pbl_audio_dai, dai){           \
@@ -84,7 +91,9 @@ void pbl_audio_nrf5_pdm_irq_handler(const struct pbl_audio_nrf5_pdm *pdm);
     .irq = (_irq),                                                                          \
     .hfclk = _hfclk,                                                                        \
     .clk = _clk,                                                                            \
+    .clk_psel = (_clk_psel),                                                                \
     .din = _din,                                                                            \
+    .din_psel = (_din_psel),                                                                \
     .state = &sym##_pdm_state,                                                              \
   };                                                                                        \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_AUDIO_NRF5_PDM_IRQ_PRIO, pbl_audio_nrf5_pdm_irq_handler, \
@@ -121,14 +130,24 @@ struct pbl_audio_nrf5_i2s {
   struct pbl_clk hfclk;
   /** Bit clock pin. */
   struct pbl_gpio sck;
+  /** SCK pin select value. */
+  uint32_t sck_psel;
   /** Frame clock pin. */
   struct pbl_gpio lrck;
+  /** LRCK pin select value. */
+  uint32_t lrck_psel;
   /** Master clock pin. */
   struct pbl_gpio mck;
+  /** MCK pin select value. */
+  uint32_t mck_psel;
   /** Data out pin, or none without playback. */
   struct pbl_gpio sdout;
+  /** SDOUT pin select value. */
+  uint32_t sdout_psel;
   /** Data in pin, or none without capture. */
   struct pbl_gpio sdin;
+  /** SDIN pin select value. */
+  uint32_t sdin_psel;
   /** Driver runtime state. */
   struct pbl_audio_nrf5_i2s_state *state;
 };
@@ -156,28 +175,41 @@ void pbl_audio_nrf5_i2s_irq_handler(const struct pbl_audio_nrf5_i2s *i2s);
  * @param _irq Interrupt line.
  * @param _hfclk HFCLK, from PBL_CLK().
  * @param _sck Bit clock pin, from PBL_GPIO().
+ * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _lrck Frame clock pin, from PBL_GPIO().
+ * @param _lrck_psel LRCK pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _mck Master clock pin, from PBL_GPIO().
+ * @param _mck_psel MCK pin select value, from PBL_GPIO_NRF5_PSEL().
  * @param _sdout Data out pin, from PBL_GPIO(), with a null port without playback.
+ * @param _sdout_psel SDOUT pin select value, from PBL_GPIO_NRF5_PSEL(), or
+ *        PBL_GPIO_NRF5_PSEL_DISCONNECTED without playback.
  * @param _sdin Data in pin, from PBL_GPIO(), with a null port without capture.
+ * @param _sdin_psel SDIN pin select value, from PBL_GPIO_NRF5_PSEL(), or
+ *        PBL_GPIO_NRF5_PSEL_DISCONNECTED without capture.
  */
-#define PBL_AUDIO_NRF5_I2S_DEFINE(sym, _name, _base, _irq, _hfclk, _sck, _lrck, _mck, _sdout, \
-                                  _sdin)                                                      \
-  PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                            \
-  static struct pbl_audio_nrf5_i2s_state sym##_i2s_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_i2s, struct pbl_audio_dai, dai){             \
-    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_nrf5_i2s_ops),                  \
-    .base = (_base),                                                                          \
-    .irq = (_irq),                                                                            \
-    .hfclk = _hfclk,                                                                          \
-    .sck = _sck,                                                                              \
-    .lrck = _lrck,                                                                            \
-    .mck = _mck,                                                                              \
-    .sdout = _sdout,                                                                          \
-    .sdin = _sdin,                                                                            \
-    .state = &sym##_i2s_state,                                                                \
-  };                                                                                          \
-  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_AUDIO_NRF5_I2S_IRQ_PRIO, pbl_audio_nrf5_i2s_irq_handler,   \
+#define PBL_AUDIO_NRF5_I2S_DEFINE(sym, _name, _base, _irq, _hfclk, _sck, _sck_psel, _lrck,  \
+                                  _lrck_psel, _mck, _mck_psel, _sdout, _sdout_psel, _sdin,  \
+                                  _sdin_psel)                                               \
+  PBL_AUDIO_DAI_STATE_DEFINE(sym);                                                          \
+  static struct pbl_audio_nrf5_i2s_state sym##_i2s_state;                                   \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_audio_nrf5_i2s, struct pbl_audio_dai, dai){           \
+    .dai = PBL_AUDIO_DAI_INIT(sym, _name, nullptr, &pbl_audio_nrf5_i2s_ops),                \
+    .base = (_base),                                                                        \
+    .irq = (_irq),                                                                          \
+    .hfclk = _hfclk,                                                                        \
+    .sck = _sck,                                                                            \
+    .sck_psel = (_sck_psel),                                                                \
+    .lrck = _lrck,                                                                          \
+    .lrck_psel = (_lrck_psel),                                                              \
+    .mck = _mck,                                                                            \
+    .mck_psel = (_mck_psel),                                                                \
+    .sdout = _sdout,                                                                        \
+    .sdout_psel = (_sdout_psel),                                                            \
+    .sdin = _sdin,                                                                          \
+    .sdin_psel = (_sdin_psel),                                                              \
+    .state = &sym##_i2s_state,                                                              \
+  };                                                                                        \
+  PBL_IRQ_CONNECT_NUM(_irq, CONFIG_AUDIO_NRF5_I2S_IRQ_PRIO, pbl_audio_nrf5_i2s_irq_handler, \
                       &sym##_inst, 0)
 
 /** @} */

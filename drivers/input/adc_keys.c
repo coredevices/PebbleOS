@@ -18,8 +18,9 @@
 #define MAX_FAILURES 5U
 
 // The key nearest to the voltage, NULL if key-up is
-static const struct pbl_adc_keys_key *prv_nearest(const struct pbl_adc_keys *keys, int32_t uv) {
-  const struct pbl_adc_keys_key *nearest = nullptr;
+static const struct pbl_input_adc_keys_key *prv_nearest(const struct pbl_input_adc_keys *keys,
+                                                        int32_t uv) {
+  const struct pbl_input_adc_keys_key *nearest = nullptr;
   int64_t best = llabs((int64_t)uv - keys->keyup_uv);
 
   for (uint8_t i = 0U; i < keys->num_keys; i++) {
@@ -35,8 +36,9 @@ static const struct pbl_adc_keys_key *prv_nearest(const struct pbl_adc_keys *key
 }
 
 static void prv_scan(struct pbl_work *work) {
-  struct pbl_adc_keys_state *state = PBL_CONTAINER_OF(work, struct pbl_adc_keys_state, scan.work);
-  const struct pbl_adc_keys *keys = state->keys;
+  struct pbl_input_adc_keys_state *state =
+      PBL_CONTAINER_OF(work, struct pbl_input_adc_keys_state, scan.work);
+  const struct pbl_input_adc_keys *keys = state->keys;
   int32_t uv;
 
   if (pbl_adc_read(&keys->channel, &uv) != 0) {
@@ -47,7 +49,7 @@ static void prv_scan(struct pbl_work *work) {
   }
   state->failures = 0U;
 
-  const struct pbl_adc_keys_key *key = prv_nearest(keys, uv);
+  const struct pbl_input_adc_keys_key *key = prv_nearest(keys, uv);
 
   if (key != state->pressed) {
     if (state->pressed != nullptr) {
@@ -65,26 +67,17 @@ static void prv_scan(struct pbl_work *work) {
 }
 
 static void prv_edge(void *arg) {
-  struct pbl_adc_keys_state *state = arg;
+  struct pbl_input_adc_keys_state *state = arg;
 
   state->failures = 0U;
   (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &state->scan, PBL_MSEC(SETTLE_MS));
 }
 
-int pbl_adc_keys_init(const struct pbl_device *dev) {
-  const struct pbl_adc_keys *keys = PBL_CONTAINER_OF(dev, const struct pbl_adc_keys, dev);
-  struct pbl_adc_keys_state *state = keys->state;
+int pbl_input_adc_keys_init(const struct pbl_device *dev) {
+  const struct pbl_input_adc_keys *keys =
+      PBL_CONTAINER_OF(dev, const struct pbl_input_adc_keys, dev);
+  struct pbl_input_adc_keys_state *state = keys->state;
   int ret;
-
-  ret = pbl_device_init(&keys->channel.adc->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
-  ret = pbl_device_init(&keys->irq.intc->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   ret = pbl_pinctrl_select_state(&keys->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0 && ret != -ENOENT) {
