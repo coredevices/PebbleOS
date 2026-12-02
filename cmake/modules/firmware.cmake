@@ -7,6 +7,14 @@
 set(PBL_FIRMWARE_PY ${PBL_BASE}/tools/cmake/firmware.py)
 set(PBL_GENERATE_PY ${PBL_BASE}/tools/cmake/generate.py)
 
+# The page a WebAssembly build is served in: SHELL, an Emscripten shell
+# file, with FILES next to it. Without one, Emscripten's own page.
+function(pbl_emscripten_page)
+  cmake_parse_arguments(arg "" "SHELL" "FILES" ${ARGN})
+  set_property(GLOBAL PROPERTY PBL_EMSCRIPTEN_SHELL ${arg_SHELL})
+  set_property(GLOBAL PROPERTY PBL_EMSCRIPTEN_FILES ${arg_FILES})
+endfunction()
+
 # Without the linker script, the image is a host executable: no images.
 function(pbl_link_native)
   get_property(object_libs GLOBAL PROPERTY PBL_OBJECT_LIBS)
@@ -53,20 +61,20 @@ function(pbl_link_native)
       -sSTACK_SIZE=1048576
       -sINITIAL_MEMORY=134217728
       -sALLOW_MEMORY_GROWTH
-      --shell-file ${CMAKE_CURRENT_BINARY_DIR}/shell.html
     )
-    set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/shell.html)
     if(PBL_PBPACK)
       target_link_options(pebbleos PRIVATE --preload-file ${PBL_PBPACK}@/system_resources.pbpack)
       set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS ${PBL_PBPACK})
     endif()
-    # The page lays out the frames of the watch the board stands for.
-    set(PBL_EMSCRIPTEN_FRAME ${CONFIG_POSIX_EMSCRIPTEN_FRAME})
-    configure_file(${PBL_BASE}/soc/native/posix/emscripten/shell.html shell.html @ONLY)
-    file(GLOB frames ${PBL_BASE}/soc/native/posix/emscripten/frames/${PBL_EMSCRIPTEN_FRAME}/*.png)
-    foreach(frame ${frames})
-      cmake_path(GET frame FILENAME name)
-      configure_file(${frame} ${name} COPYONLY)
+    get_property(shell GLOBAL PROPERTY PBL_EMSCRIPTEN_SHELL)
+    if(shell)
+      target_link_options(pebbleos PRIVATE --shell-file ${shell})
+      set_property(TARGET pebbleos APPEND PROPERTY LINK_DEPENDS ${shell})
+    endif()
+    get_property(files GLOBAL PROPERTY PBL_EMSCRIPTEN_FILES)
+    foreach(file ${files})
+      cmake_path(GET file FILENAME name)
+      configure_file(${file} ${PROJECT_BINARY_DIR}/${name} COPYONLY)
     endforeach()
   elseif(APPLE)
     # Packed structs hold pointers at unaligned offsets, which chained fixups

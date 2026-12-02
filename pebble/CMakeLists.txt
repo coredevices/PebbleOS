@@ -102,6 +102,14 @@ if(NOT CONFIG_RECOVERY_FW AND NOT CONFIG_SOC_POSIX)
   add_subdirectory(apps/stored ${pebble_bin}/apps/stored)
 endif()
 
+# In a browser, the watch of the platform around the display.
+if(CONFIG_POSIX_EMSCRIPTEN)
+  set(PBL_EMSCRIPTEN_FRAME ${CONFIG_PLATFORM_NAME})
+  configure_file(emscripten/shell.html ${PROJECT_BINARY_DIR}/shell.html @ONLY)
+  file(GLOB frames emscripten/frames/${CONFIG_PLATFORM_NAME}/*.png)
+  pbl_emscripten_page(SHELL ${PROJECT_BINARY_DIR}/shell.html FILES ${frames})
+endif()
+
 # The bootloader each watch boots the firmware with, flashed ahead of it.
 set(bootloader_asterix p2d-bootloader.hex)
 set(bootloader_getafix pr2-bootloader.hex)

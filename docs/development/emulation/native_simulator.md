@@ -258,6 +258,13 @@ delivers the interrupts, runs the kernel until it idles, and hands the browser
 back its thread. A kernel thread that never blocks gives the browser a turn
 every 20 ms.
 
+The page a WebAssembly build is served in belongs to the application, which
+gives it with `pbl_emscripten_page(SHELL <file> FILES <files>...)`: an
+Emscripten shell file and what it loads next to it. The firmware's is
+`pebble/emscripten/shell.html`, drawing the watch of its platform from
+`pebble/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
+default page: the display and the log.
+
 Things the linker script provides on the target, such as the heaps, the app
 RAM and the build ID, are plain objects in `soc/native/posix/memory.c`.
 Firmware `malloc()` and `free()` are renamed to the firmware heaps at compile time, as
