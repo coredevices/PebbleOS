@@ -24,7 +24,7 @@ Zephyr's `west`:
 
 Nothing about the checkout is baked into the CLI: the board, the variant,
 the artifact names and every `CONFIG_` symbol come from the build's own
-byproducts, and the boards' runners and emulator decorations come from
+byproducts, and the boards' runners come from
 `boards/<board>/<board>.yml`.
 
 ## Adding a command

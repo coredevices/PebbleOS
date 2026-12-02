@@ -71,7 +71,7 @@ class QemuRunner(Runner):
             "--decoration",
             metavar="NAME",
             help="SDL decoration the emulator draws around the screen, or "
-            "'none' (default: the board's first)",
+            "'none' (default: the build's first)",
         )
         parser.add_argument(
             "--sunlight",
@@ -206,14 +206,14 @@ class QemuRunner(Runner):
         ]
 
     def _decoration(self, build):
-        available = build.board_spec.qemu.get("decorations", [])
+        available = (build.config.CONFIG_QEMU_DECORATIONS or "").split()
         if self.decoration is None:
             return available[0] if available else None
         if self.decoration == NO_DECORATION:
             return None
         if self.decoration not in available:
             raise RunnerError(
-                f"board {build.board} has no '{self.decoration}' decoration; "
+                f"the build has no '{self.decoration}' decoration; "
                 f"available: {', '.join(available + [NO_DECORATION])}"
             )
         return self.decoration

@@ -205,6 +205,14 @@ config QEMU_MACHINE
       `-machine` flag. Set per board in
       boards/<board>/Kconfig.defconfig.
 
+config QEMU_DECORATIONS
+    string
+    depends on QEMU
+    help
+      SDL decorations the emulator can draw around the screen, separated
+      by spaces, the first one by default. Set by the application, which
+      knows the device it emulates.
+
 config SRAM_BASE
     hex
     default $(dt_memory_free_addr,sram0) if $(dt_has_nodelabel,sram0)
