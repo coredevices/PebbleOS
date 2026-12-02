@@ -351,15 +351,9 @@ const struct pbl_panel_ops pbl_panel_otm8009a_ops = {
 int pbl_panel_otm8009a_init(const struct pbl_device *dev) {
   const struct pbl_panel_otm8009a *otm =
       PBL_CONTAINER_OF(dev, const struct pbl_panel_otm8009a, panel.dev);
-  int ret;
 
   otm->state->timing = s_timing;
   otm->state->rotation = PBL_PANEL_ROTATE_0;
-
-  ret = pbl_mipi_dsi_init(&otm->state->dsi);
-  if (ret != 0) {
-    return ret;
-  }
 
   return pbl_gpio_configure(&otm->reset, PBL_GPIO_OUTPUT_ACTIVE);
 }
