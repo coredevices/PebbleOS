@@ -9,4 +9,5 @@ pbl_library_sources_ifdef(CONFIG_FS_PFS
   pfs/pfs.c
   pfs/pfs_fs.c
 )
+pbl_library_sources_ifdef(CONFIG_FS_FAT fat/fat.c)
 pbl_library_sources_ifdef(CONFIG_FS_PFS_SHELL_LITTER pfs/pfs_debug_shell.c)
