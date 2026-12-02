@@ -7,3 +7,28 @@ config DISPLAY_QEMU
     depends on DT_HAS_QEMU_PEBBLE_DISPLAY_ENABLED
     help
       Support for the QEMU framebuffer display peripheral.
+
+if DISPLAY_QEMU
+
+config DISPLAY_QEMU_WIDTH
+    int "QEMU display width"
+    help
+      Width of the QEMU display, in pixels.
+
+config DISPLAY_QEMU_HEIGHT
+    int "QEMU display height"
+    help
+      Height of the QEMU display, in pixels.
+
+config DISPLAY_QEMU_MONO
+    bool "QEMU display is monochrome"
+    help
+      The QEMU display takes a 1-bit framebuffer, 8-bit color otherwise.
+
+config DISPLAY_QEMU_ROUND
+    bool "QEMU display is round"
+    help
+      The QEMU display hides the pixels outside the circle of the
+      LS013B7DD02 panel.
+
+endif # DISPLAY_QEMU

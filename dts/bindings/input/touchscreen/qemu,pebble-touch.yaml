@@ -11,7 +11,8 @@ maintainers:
 
 description:
   Touchscreen of the QEMU Pebble machines, driven by the host pointer over the
-  display. It interrupts when the touch state or position changes.
+  display. It reports positions in pixels of the display, whatever size the
+  firmware gives it, and interrupts when the touch state or position changes.
 
 allOf:
   - $ref: /schemas/input/touchscreen/touchscreen.yaml#
@@ -30,8 +31,6 @@ required:
   - compatible
   - reg
   - interrupts
-  - touchscreen-size-x
-  - touchscreen-size-y
 
 unevaluatedProperties: false
 
@@ -41,6 +40,4 @@ examples:
         compatible = "qemu,pebble-touch";
         reg = <0x40011000 0x1000>;
         interrupts = <9>;
-        touchscreen-size-x = <200>;
-        touchscreen-size-y = <228>;
     };
