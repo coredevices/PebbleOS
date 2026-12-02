@@ -941,12 +941,6 @@ static int prv_init(const struct pbl_sensor *sensor) {
     return 0;
   }
 
-  err = pbl_intc_init(&s_dev->int1);
-  if (err != 0) {
-    PBL_LOG_ERR("INT1 interrupt controller unavailable");
-    return err;
-  }
-
   err = pbl_gpio_configure(&s_dev->int1_in, PBL_GPIO_INPUT);
   if (err != 0) {
     PBL_LOG_ERR("Could not configure the INT1 input (%d)", err);

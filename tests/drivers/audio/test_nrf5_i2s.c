@@ -163,6 +163,7 @@ static const struct pbl_audio_nrf5_i2s s_i2s = {
 };
 PBL_AUDIO_CARD_DEFINE(s_card, "card", &s_i2s.dai, &s_codec, nullptr, PBL_AUDIO_FMT_I2S,
                       PBL_AUDIO_FMT_CODEC_MASTER);
+PBL_DEVICE_DEPENDS(s_card, &s_card.dev, &s_codec.dev);
 
 // Wired for playback only
 PBL_AUDIO_DAI_STATE_DEFINE(s_tx_i2s);
@@ -183,6 +184,7 @@ static const struct pbl_audio_nrf5_i2s s_tx_i2s = {
 };
 PBL_AUDIO_CARD_DEFINE(s_tx_card, "tx_card", &s_tx_i2s.dai, &s_codec, nullptr, PBL_AUDIO_FMT_I2S,
                       PBL_AUDIO_FMT_CODEC_MASTER);
+PBL_DEVICE_DEPENDS(s_tx_card, &s_tx_card.dev, &s_codec.dev);
 
 static void *s_rings[PBL_AUDIO_DIRS];
 

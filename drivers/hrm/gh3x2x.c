@@ -111,12 +111,6 @@ static void gh3026_int_irq_callback(void *arg) {
 void gh3026_int_pin_init(void) {
   int ret;
 
-  ret = pbl_intc_init(&HRM->int_irq);
-  if (ret != 0) {
-    PBL_LOG_ERR("Interrupt controller unavailable");
-    return;
-  }
-
   // Called again on each sensor initialization
   (void)pbl_intc_free(&HRM->int_irq);
 

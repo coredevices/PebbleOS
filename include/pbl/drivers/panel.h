@@ -120,14 +120,6 @@ struct pbl_panel_props {
 struct pbl_panel;
 
 /**
- * @brief Bring up a panel, for a controller that runs before the devices are initialized.
- *
- * @param panel Panel.
- * @return 0, or @c -ENODEV if the panel failed to come up.
- */
-int pbl_panel_init(const struct pbl_panel *panel);
-
-/**
  * @brief Get the properties of a panel.
  *
  * @param panel Panel.

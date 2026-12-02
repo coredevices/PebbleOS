@@ -280,11 +280,6 @@ static int prv_init(const struct pbl_display *disp) {
     return -ENOTSUP;
   }
 
-  ret = pbl_panel_init(panel);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = prv_set_rotated(disp, false);
   if (ret != 0) {
     return ret;

@@ -1054,12 +1054,6 @@ static int prv_init(const struct pbl_sensor *sensor) {
   s_dev->state->wk_ths_mm_s2 =
       prv_wk_ths_mm_s2(CONFIG_SENSOR_IMU_LSM6DSO_WK_THS_DEFAULT, LSM6DSO_RANGE_DEFAULT);
 
-  err = pbl_intc_init(&s_dev->int1);
-  if (err != 0) {
-    PBL_LOG_ERR("INT1 interrupt controller unavailable");
-    return err;
-  }
-
   err = pbl_gpio_configure(&s_dev->int1_in, PBL_GPIO_INPUT);
   if (err != 0) {
     PBL_LOG_ERR("Could not configure the INT1 input (%d)", err);
