@@ -4,10 +4,15 @@ An ambient light sensor reads raw counts, which a calibrated instance
 converts to lux. Consumers prime it before they read, and code that would
 disturb a reading, such as the backlight, suspends it.
 
+Users include `include/pbl/drivers/als.h`, where the sensor is opaque.
+Sensor drivers include `include/pbl/drivers/als/driver.h`, which adds the
+sensor structure, its operations and the class state and initializer
+macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/als` |
-| Header | `pbl/drivers/als.h` |
+| Headers | `pbl/drivers/als.h`, `pbl/drivers/als/driver.h` |
 | Kconfig | `CONFIG_ALS`, enabled by the application |
 | Role | `ALS` |
 | Sample | {doc}`../samples/drivers/als` |

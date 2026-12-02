@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/als/driver.h>
 #include <pbl/drivers/als/sim.h>
 
 static uint32_t s_level;

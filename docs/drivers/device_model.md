@@ -79,7 +79,7 @@ classDiagram
   }
   class pbl_temp {
     class: ops, state
-    include/pbl/drivers/temp.h
+    include/pbl/drivers/temp/driver.h
   }
   class pbl_temp_vendor {
     driver: state, i2c, supply, resolution_bits

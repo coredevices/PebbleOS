@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/als/driver.h>
 #include <pbl/drivers/als/w1160.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>

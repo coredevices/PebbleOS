@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/battery.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/charger/driver.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/mfd/npm1300.h>
 #include <pbl/kernel/work.h>
