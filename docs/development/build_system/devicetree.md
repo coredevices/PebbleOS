@@ -505,6 +505,10 @@ differs says so with `device`: a template such as `"&{sym}"` for a class whose
 type is the device itself, or `false` for objects that are not devices, as
 pin states.
 
+A class whose header keeps its object opaque to its users names the header
+of its drivers with `driver-include`. Only `devicetree/deps.c`, which lists
+the devices each instance needs first, includes it.
+
 A class takes what the nodes of its devices have in common with `entries`, so
 that no driver has to: for every device of the class, one call of `define` per
 enabled child of its node that has `property`, with the symbol of the device,
@@ -688,13 +692,17 @@ config I2C_SOC
 The devices a node refers to are initialized before its own: the provider of
 each clock, reset, DMA channel, GPIO, interrupt, PWM, mailbox and supply, and
 the devices reached with `self`, as a panel through a port. The generator
-lists them after the instance, and `pbl_device_init()` brings them up first,
-so the order of the device table does not matter:
+lists them in `devicetree/deps.c`, points the instance at its list, and
+`pbl_device_init()` brings them up first, so the order of the device table
+does not matter:
 
 ```c
+/* devicetree/instances/vendor_sensor.inc */
 PBL_SENSOR_VENDOR_DEFINE(dt_sensor, ...);
-PBL_DEVICE_DEPENDS(dt_sensor, &dt_sensor.dev, &dt_ldo1.dev, &dt_gpio0.dev, &dt_rcc.dev,
-                   &dt_timer1_pwm.dev);
+PBL_DEVICE_DEPENDS_LIST(dt_sensor, &dt_sensor.dev);
+
+/* devicetree/deps.c */
+PBL_DEVICE_DEPS_DEFINE(dt_sensor, &dt_ldo1.dev, &dt_gpio0.dev, &dt_rcc.dev, &dt_timer1_pwm.dev);
 ```
 
 The parent of a device is left out, as the instance macro names it, and so
