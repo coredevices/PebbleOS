@@ -126,11 +126,21 @@ jobs:
           - build: normal-itest
             variant: normal
             suffix: -normal-itest
+            targets: qemu_image_micro qemu_image_spi bundle
             options: --bt-hci virtual --integration
           - build: prf-itest
             variant: prf
             suffix: -prf-itest
+            targets: qemu_image_micro qemu_image_spi bundle
             options: --bt-hci virtual --integration --main-build "$GITHUB_WORKSPACE/build-main"
+          # The tests of an application that is not the firmware
+          - board: qemu_emery
+            build: hfp-hf-itest
+            variant: normal
+            suffix: -hfp-hf-itest
+            app: samples/third_party/nimble/hfp_hf
+            targets: qemu_image_micro qemu_image_spi
+            options: --bt-hci virtual --integration
 
     steps:
       - name: Mark Github workspace as safe
@@ -171,8 +181,8 @@ jobs:
 
       - name: Build
         run: |
-          pbl configure --board ${{ matrix.board }} --variant ${{ matrix.variant }} -DCONFIG_NIMBLE_HCI_UART=y
-          pbl build qemu_image_micro qemu_image_spi bundle
+          pbl configure --board ${{ matrix.board }} --variant ${{ matrix.variant }} -DCONFIG_NIMBLE_HCI_UART=y ${{ matrix.app }}
+          pbl build ${{ matrix.targets }}
 
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save

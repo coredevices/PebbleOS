@@ -5,7 +5,10 @@
 
 import pytest
 
-pytestmark = pytest.mark.application("samples/third_party/nimble/hfp_hf")
+pytestmark = [
+    pytest.mark.application("samples/third_party/nimble/hfp_hf"),
+    pytest.mark.integration_boards("qemu_emery"),
+]
 
 
 @pytest.fixture
