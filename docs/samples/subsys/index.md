@@ -12,6 +12,7 @@ crc/checksums.md
 crypto/sha256.md
 crypto/aes.md
 fs/files.md
+fs/fat.md
 settings/store.md
 i18n/catalog.md
 input/events.md
