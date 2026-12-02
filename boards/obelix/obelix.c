@@ -3,7 +3,6 @@
 
 #include <pbl/board.h>
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/gpio/sf32lb.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/kernel/irq.h>
