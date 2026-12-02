@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/driver.h>
 #include <pbl/drivers/mfd/nrf_cracen.h>
 
 /**

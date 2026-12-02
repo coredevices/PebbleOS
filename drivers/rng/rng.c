@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_rng_class, "rng");

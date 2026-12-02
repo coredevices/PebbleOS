@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 
 /**
  * @defgroup drivers_rng_qemu QEMU

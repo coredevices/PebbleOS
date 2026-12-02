@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

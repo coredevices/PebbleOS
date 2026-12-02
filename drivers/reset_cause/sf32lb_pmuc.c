@@ -14,7 +14,7 @@
 #endif
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/reset_cause.h>
+#include <pbl/drivers/reset_cause/driver.h>
 #include <pbl/drivers/reset_cause/sf32lb_pmuc.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

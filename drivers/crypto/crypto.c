@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_crypto_class, "crypto");

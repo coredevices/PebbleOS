@@ -3,9 +3,13 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_rtc_class, "rtc");
+
+int pbl_rtc_init(const struct pbl_rtc *rtc) {
+  return pbl_device_init(&rtc->dev);
+}
 
 int pbl_rtc_get_time(const struct pbl_rtc *rtc, time_t *t) {
   if (!pbl_device_is_ready(&rtc->dev)) {

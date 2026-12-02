@@ -18,10 +18,14 @@ efuse: efuse@5000c000 {
 };
 ```
 
+Users include `include/pbl/drivers/socinfo.h`, where the device is opaque.
+`include/pbl/drivers/socinfo/driver.h` adds the device structure and the
+macro defining it, for the class and its devicetree instances.
+
 | | |
 | --- | --- |
 | Directory | `drivers/socinfo` |
-| Header | `pbl/drivers/socinfo.h` |
+| Headers | `pbl/drivers/socinfo.h`, `pbl/drivers/socinfo/driver.h` |
 | Kconfig | `CONFIG_SOCINFO`, selected by the code that uses it |
 | Role | `SOCINFO` |
 | API | {apidoc}`API reference <drivers_socinfo>` |

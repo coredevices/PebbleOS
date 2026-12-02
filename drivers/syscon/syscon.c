@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/syscon.h>
+#include <pbl/drivers/syscon/driver.h>
 #include <pbl/kernel/irq.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_syscon_class, "syscon");

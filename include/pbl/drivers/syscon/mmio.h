@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/syscon.h>
+#include <pbl/drivers/syscon/driver.h>
 
 /**
  * @defgroup drivers_syscon_mmio Memory-mapped

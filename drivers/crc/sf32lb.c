@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/crc.h>
+#include <pbl/drivers/crc/driver.h>
 #include <pbl/drivers/crc/sf32lb.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>

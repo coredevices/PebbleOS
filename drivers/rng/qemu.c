@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 #include <pbl/drivers/rng/qemu.h>
 
 static int prv_read_word(const struct pbl_rng *rng, uint32_t *word) {

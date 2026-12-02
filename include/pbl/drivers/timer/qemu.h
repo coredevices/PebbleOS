@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 
 /**
  * @defgroup drivers_timer_qemu QEMU timer

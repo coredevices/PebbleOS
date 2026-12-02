@@ -10,7 +10,7 @@
 #define RESET_REASON_WDOG (1U << 2)
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/reset_cause.h>
+#include <pbl/drivers/reset_cause/driver.h>
 #include <pbl/drivers/reset_cause/qemu.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

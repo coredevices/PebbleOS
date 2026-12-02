@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/syscon.h>
+#include <pbl/drivers/syscon/driver.h>
 #include <pbl/drivers/syscon/mmio.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

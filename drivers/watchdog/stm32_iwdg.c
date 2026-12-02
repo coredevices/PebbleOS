@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 #include <pbl/drivers/watchdog/stm32_iwdg.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>

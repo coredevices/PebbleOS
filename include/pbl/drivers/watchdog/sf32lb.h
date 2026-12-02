@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/syscon.h>
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 
 /**
  * @defgroup drivers_watchdog_sf32lb SiFli SF32LB watchdog

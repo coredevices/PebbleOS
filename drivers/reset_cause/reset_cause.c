@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/reset_cause.h>
+#include <pbl/drivers/reset_cause/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_reset_cause_class, "reset_cause");
