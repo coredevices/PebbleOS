@@ -7,6 +7,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/mfd/driver.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/util/misc.h>
@@ -63,7 +64,8 @@ void pbl_mfd_npm1300_power_cut(enum pbl_sys_off_mode mode, void *user_data);
   PBL_DEVICE_STATE_DEFINE(sym);                                                                    \
   static struct pbl_mfd_npm1300_state sym##_npm1300_state;                                         \
   const struct pbl_mfd_npm1300 sym = {                                                             \
-    .dev = PBL_DEVICE_INIT(sym, "npm1300", pbl_mfd_npm1300_init, &(_bus)->dev),                    \
+    .dev =                                                                                         \
+        PBL_DEVICE_INIT_CLASS(sym, "npm1300", pbl_mfd_npm1300_init, &(_bus)->dev, &pbl_mfd_class), \
     .i2c = PBL_I2C_DEV(_bus, _addr),                                                               \
     .state = &sym##_npm1300_state,                                                                 \
     .system_power_controller = (_system_power_controller),                                         \

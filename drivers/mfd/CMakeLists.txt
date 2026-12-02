@@ -2,5 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_library()
+pbl_library_sources(mfd.c)
 pbl_library_sources_ifdef(CONFIG_MFD_NPM1300 npm1300.c)
 pbl_library_sources_ifdef(CONFIG_MFD_NRF_CRACEN nrf_cracen.c)

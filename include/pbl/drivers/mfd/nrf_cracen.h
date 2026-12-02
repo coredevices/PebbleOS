@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
+#include <pbl/drivers/mfd/driver.h>
 
 /**
  * @defgroup drivers_mfd_nrf_cracen Nordic nRF54L CRACEN
@@ -59,13 +60,13 @@ int pbl_mfd_nrf_cracen_init(const struct pbl_device *dev);
  * @param _wrapper Wrapper registers.
  * @param _core Engine registers.
  */
-#define PBL_MFD_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)            \
-  PBL_DEVICE_STATE_DEFINE(sym);                                           \
-  const struct pbl_mfd_nrf_cracen sym = {                                 \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_mfd_nrf_cracen_init, nullptr), \
-    .wrapper = (_wrapper),                                                \
-    .core = (_core),                                                      \
-  };                                                                      \
+#define PBL_MFD_NRF_CRACEN_DEFINE(sym, _name, _wrapper, _core)                                  \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
+  const struct pbl_mfd_nrf_cracen sym = {                                                       \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_mfd_nrf_cracen_init, nullptr, &pbl_mfd_class), \
+    .wrapper = (_wrapper),                                                                      \
+    .core = (_core),                                                                            \
+  };                                                                                            \
   PBL_DEVICE_REGISTER(sym, &sym.dev)
 
 /** @} */
