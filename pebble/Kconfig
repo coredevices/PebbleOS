@@ -102,6 +102,9 @@ config USERSPACE
     default y
     depends on ARCH_HAS_USERSPACE && MPU
 
+config TOUCH
+    default PLATFORM_TOUCH
+
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
 
@@ -220,6 +223,7 @@ config ACCEL_SENSITIVITY
 
 config APP_SCALING
     bool "App scaling"
+    default y if PLATFORM_DISPLAY_WIDTH > PLATFORM_LEGACY_2X_DISPLAY_WIDTH
     help
       Scale legacy lower-resolution apps to the current display via
       the compositor.
