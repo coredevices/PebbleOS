@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/can.h>
+#include <pbl/drivers/can/driver.h>
 
 #include <clar.h>
 

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <pbl/drivers/flash/spi_nor.h>
+#include <pbl/drivers/spi_mem/driver.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 

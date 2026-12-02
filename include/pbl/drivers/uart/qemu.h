@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/uart.h>
+#include <pbl/drivers/uart/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

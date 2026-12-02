@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 #include <pbl/kernel/scratch.h>
 
 #include <clar.h>

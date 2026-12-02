@@ -4,10 +4,16 @@ An I2C bus carries transfers to peripherals, each a list of read and write
 messages sent as one transaction. Transfers block the caller and are
 serialized per bus.
 
+Consumers include `include/pbl/drivers/i2c.h`, which holds the bus, the
+`struct pbl_i2c_dev` they embed and the transfer calls. Bus drivers include
+`include/pbl/drivers/i2c/driver.h`, which adds the bus operations and state,
+the class state and initializer macros and the calls only drivers make, as
+`pbl_i2c_bus_complete()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/i2c` |
-| Header | `pbl/drivers/i2c.h` |
+| Headers | `pbl/drivers/i2c.h`, `pbl/drivers/i2c/driver.h` |
 | Kconfig | `CONFIG_I2C`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_i2c>` |
 

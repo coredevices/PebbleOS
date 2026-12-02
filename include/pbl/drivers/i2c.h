@@ -7,8 +7,6 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/kernel/mutex.h>
-#include <pbl/kernel/sem.h>
 #include <pbl/util/bits.h>
 
 /**
@@ -72,42 +70,8 @@ struct pbl_i2c_msg {
   uint32_t flags;
 };
 
-/** @brief Class of the I2C buses. */
-extern const struct pbl_device_class pbl_i2c_bus_class;
-
-/** @cond INTERNAL_HIDDEN */
-struct pbl_i2c_bus_state {
-  int status;
-  struct pbl_sem done;
-  struct pbl_mutex mutex;
-};
-/** @endcond */
-
-struct pbl_i2c_bus;
-
-/**
- * @brief Bus driver operations.
- *
- * Called with the bus lock held. The class layer owns locking, power and timeouts; the driver
- * moves a transfer over the wire and reports its outcome with pbl_i2c_bus_complete().
- */
-struct pbl_i2c_bus_ops {
-  /** Configure the controller, leaving it disabled. Returns 0 or a negative errno. */
-  int (*init)(const struct pbl_i2c_bus *bus);
-  /** Power the controller up. */
-  void (*enable)(const struct pbl_i2c_bus *bus);
-  /** Power the controller down. */
-  void (*disable)(const struct pbl_i2c_bus *bus);
-  /**
-   * Start a transfer of @p num_msgs validated messages to @p addr. Returns 0 if
-   * pbl_i2c_bus_complete() will be called, or a negative errno, e.g. @c -ENOTSUP for a sequence
-   * the controller cannot issue.
-   */
-  int (*start)(const struct pbl_i2c_bus *bus, uint16_t addr, struct pbl_i2c_msg *msgs,
-               uint8_t num_msgs);
-  /** Stop the transfer in flight, which then never completes, and reset the controller. */
-  void (*abort)(const struct pbl_i2c_bus *bus);
-};
+struct pbl_i2c_bus_ops;
+struct pbl_i2c_bus_state;
 
 /** @brief An I2C controller. */
 struct pbl_i2c_bus {
@@ -134,48 +98,6 @@ struct pbl_i2c_dev {
  * @param _addr 7-bit address.
  */
 #define PBL_I2C_DEV(_bus, _addr) {.bus = (_bus), .addr = (_addr)}
-
-/**
- * @brief Define the class state of bus @p sym, for the @c PBL_I2C_*_DEFINE() macro of a driver.
- *
- * @param sym Symbol of the bus instance.
- */
-#define PBL_I2C_BUS_STATE_DEFINE(sym) \
-  PBL_DEVICE_STATE_DEFINE(sym);       \
-  static struct pbl_i2c_bus_state sym##_i2c_state
-
-/**
- * @brief Initializer for the struct pbl_i2c_bus of bus @p sym.
- *
- * @param sym Symbol of the bus instance, with its state defined by PBL_I2C_BUS_STATE_DEFINE().
- * @param _name Name.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
- */
-#define PBL_I2C_BUS_INIT(sym, _name, _parent, _ops)                                              \
-  {                                                                                              \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_i2c_bus_dev_init, _parent, &pbl_i2c_bus_class), \
-    .ops = (_ops),                                                                               \
-    .state = &sym##_i2c_state,                                                                   \
-  }
-
-/**
- * @brief Device init of every bus: sets the class state up, then calls the driver's init.
- *
- * @param dev Bus device.
- * @return 0 or a negative errno.
- */
-int pbl_i2c_bus_dev_init(const struct pbl_device *dev);
-
-/**
- * @brief Report the outcome of the transfer in flight.
- *
- * Called by the bus driver, typically from its interrupt handler.
- *
- * @param bus Bus.
- * @param status 0 or a negative errno, see @ref drivers_i2c.
- */
-void pbl_i2c_bus_complete(const struct pbl_i2c_bus *bus, int status);
 
 /**
  * @brief Transfer messages to or from a device.

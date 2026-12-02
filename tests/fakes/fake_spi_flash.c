@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include <pbl/board/partitions.h>
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/util/math.h>
 
 #include <clar_asserts.h>
@@ -196,6 +196,14 @@ static const struct pbl_flash s_flash = {
 };
 
 const struct pbl_flash *const FLASH = &s_flash;
+
+const struct pbl_flash_geometry *pbl_flash_get_geometry(const struct pbl_flash *flash) {
+  return flash->geometry;
+}
+
+bool pbl_flash_needs_erase(const struct pbl_flash *flash) {
+  return (flash->geometry->flags & PBL_FLASH_NO_ERASE) == 0U;
+}
 
 uint32_t fake_flash_read_count(void) {
   return s_state.read_count;

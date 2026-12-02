@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <inttypes.h>
 
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 #include <pbl/kernel/scratch.h>
 #include <pbl/shell/shell.h>
 

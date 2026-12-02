@@ -424,6 +424,12 @@ Its vendor requests, to its interface:
 
 ## Controllers
 
+The stack and functions include `include/pbl/drivers/udc.h`, where the
+controller is opaque. Controller drivers include
+`include/pbl/drivers/udc/driver.h`, which adds the controller structure, its
+operations and the calls only drivers make, as `pbl_udc_event()` and
+`pbl_udc_xfer_done()`.
+
 A controller driver implements `struct pbl_udc_ops` and reports bus events,
 setup packets, suspend and resume among them, and the end of transfers from its
 interrupt. Its optional `wakeup` op signals resume to the host, which the MUSB

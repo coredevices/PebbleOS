@@ -4,5 +4,6 @@
 class: spi_mem
 type: struct pbl_spi_mem
 include: pbl/drivers/spi_mem.h
+driver-include: pbl/drivers/spi_mem/driver.h
 provides:
   spi_mem: "&{sym}"

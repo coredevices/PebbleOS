@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pbl/drivers/hyperbus.h>
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 #include <pbl/drivers/regulator.h>
 
 /**

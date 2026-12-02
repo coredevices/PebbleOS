@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/i2c.h>
+#include <pbl/drivers/i2c/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/soc/nrf/psel.h>
 
