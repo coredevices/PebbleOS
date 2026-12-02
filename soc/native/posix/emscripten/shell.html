@@ -370,7 +370,7 @@
   function crash(error) {
     if (crashed) return;
     crashed = true;
-    print(`\n*** firmware crashed: ${error?.stack || error} ***`);
+    appendLog(`\n*** firmware crashed: ${error?.stack || error} ***`);
     const restart = document.createElement('button');
     restart.className = 'text';
     restart.textContent = 'Restart';
@@ -388,7 +388,7 @@
   window.addEventListener('error', (e) => crash(e.error || e.message));
   window.addEventListener('unhandledrejection', (e) => crash(e.reason));
 
-  function print(text) {
+  function appendLog(text) {
     const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
     log.textContent += text + '\n';
     if (log.textContent.length > 200000) log.textContent = log.textContent.slice(-150000);
@@ -400,8 +400,8 @@
     // The same build's files, whatever the browser has cached.
     locateFile: (path, prefix) =>
       prefix + path + (params.has('v') ? '?v=' + encodeURIComponent(params.get('v')) : ''),
-    print,
-    printErr: print,
+    print: appendLog,
+    printErr: appendLog,
     setStatus: (text) => {
       const m = text.match(/\((\d+(?:\.\d+)?)\/(\d+)\)/);
       $('boot').textContent = m ? `Loading… ${Math.round(100 * m[1] / m[2])}%` : (text || 'Booting…');
@@ -441,7 +441,7 @@
   // Apps: a .pbw from a file, dropped on the page or picked, or from a URL,
   // also given as ?pbw= in the page's address.
   function installBytes(bytes, name) {
-    print(`Installing ${name}`);
+    appendLog(`Installing ${name}`);
     Module.pbw = bytes;
     Module._samsa_pbw_install_from_page(bytes.length);
     Module.pbw = null;
@@ -454,7 +454,7 @@
       installBytes(new Uint8Array(await res.arrayBuffer()), url.trim());
     } catch (e) {
       // A host that does not allow other origins looks like a network error.
-      print(`Could not install ${url}: ${e.message}`);
+      appendLog(`Could not install ${url}: ${e.message}`);
       showLog(true);
     }
   }
