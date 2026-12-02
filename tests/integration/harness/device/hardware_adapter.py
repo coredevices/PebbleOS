@@ -7,6 +7,7 @@ import shlex
 import subprocess
 import time
 
+from harness.build import FIRMWARE
 from harness.connections import Capability
 from harness.device import DeviceAdapter
 from harness.errors import HarnessError, PromptError, Unsupported
@@ -51,7 +52,10 @@ class HardwareAdapter(DeviceAdapter):
         if self.config.flash_command:
             return shlex.split(self.config.flash_command)
         command = ["pbl", "-b", self.build.path, "run"]
-        if self.build.variant != "prf":
+        if self.build.application != FIRMWARE:
+            # Another application has neither resources nor slots
+            pass
+        elif self.build.variant != "prf":
             command.append("--resources")
         elif not self._has_slots:
             command.append("--provision")
