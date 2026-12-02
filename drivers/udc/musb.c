@@ -9,7 +9,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/clk/sf32lb.h>
+#include <pbl/drivers/clk/sf32lb_api.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/drivers/udc.h>
 #include <pbl/kernel/delay.h>

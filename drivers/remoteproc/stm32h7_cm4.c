@@ -6,7 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/clk/stm32h7.h>
+#include <pbl/drivers/clk/stm32h7_api.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/drivers/remoteproc.h>
 #include <pbl/kernel/delay.h>
