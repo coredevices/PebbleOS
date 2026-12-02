@@ -702,6 +702,19 @@ are the devices of the same node, of the nodes above it and of the nodes
 inside it: a multi-function device brings its functions up from its own init.
 Devices that need each other fail the build.
 
+A class whose devices use the device of a role, which their node does not refer
+to, lists the role under `needs`. Each of its instances then depends on the
+device the board gives the role, if it has one with a driver, as an Ethernet
+controller deriving its address from the unique ID of the SoC:
+
+```yaml
+class: eth
+type: struct pbl_eth
+include: pbl/drivers/net/ethernet.h
+needs:
+  - socinfo
+```
+
 ## Using devices
 
 Code reaches a labelled device as `dt_<label>`, declared in
