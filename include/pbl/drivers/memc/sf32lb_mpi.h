@@ -8,6 +8,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/clk.h>
+#include <pbl/drivers/memc/driver.h>
 #include <pbl/drivers/pinctrl.h>
 
 /**
@@ -69,7 +70,7 @@ struct pbl_memc_sf32lb_mpi {
   static struct pbl_memc_sf32lb_mpi_state sym##_mpi_state;                                        \
   PBL_CLK_ASSIGNED_DEFINE(sym##_assigned, __VA_ARGS__);                                           \
   const struct pbl_memc_sf32lb_mpi sym = {                                                        \
-    .dev = PBL_DEVICE_INIT(sym, _name, nullptr, nullptr),                                         \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, nullptr, nullptr, &pbl_memc_class),                  \
     .base = (_base),                                                                              \
     .mem_base = (_mem_base),                                                                      \
     .mem_size = (_mem_size),                                                                      \
