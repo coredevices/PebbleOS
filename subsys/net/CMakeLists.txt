@@ -18,3 +18,4 @@ pbl_library_sources(
   ping.c
   random.c
 )
+pbl_library_sources_ifdef(CONFIG_NET_SHELL shell.c)
