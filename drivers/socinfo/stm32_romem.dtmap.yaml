@@ -8,5 +8,6 @@ symbol: "{sym}_socinfo"
 define: PBL_SOCINFO_DEFINE
 args:
   - name: true
+  - self: nvmem
   - nvmem-cell: true
     child: unique-id
