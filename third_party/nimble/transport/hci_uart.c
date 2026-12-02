@@ -53,6 +53,35 @@ static int prv_hci_frame_cb(uint8_t pkt_type, void *data) {
   return -1;
 }
 
+#ifdef CONFIG_NIMBLE_BLE_BREDR_SCO
+#define H4_SCO 0x03U
+// State of the H4 state machine between packets (HCI_H4_SM_W4_PKT_TYPE)
+#define H4_SM_IDLE 0U
+
+static uint8_t s_sco_pkt[BLE_HCI_SCO_HDR_SZ + UINT8_MAX];
+static uint16_t s_sco_len;
+static bool s_sco_rx;
+
+// The H4 state machine knows no synchronous data, so it is picked out before it
+static void prv_rx_byte(uint8_t byte) {
+  if (!s_sco_rx) {
+    if (s_hci_h4sm.state == H4_SM_IDLE && byte == H4_SCO) {
+      s_sco_rx = true;
+      s_sco_len = 0U;
+    } else if (hci_h4_sm_rx(&s_hci_h4sm, &byte, 1U) != 1) {
+      PBL_LOG_ERR("hci_h4_sm_rx did not take a byte");
+    }
+    return;
+  }
+
+  s_sco_pkt[s_sco_len++] = byte;
+  if (s_sco_len >= BLE_HCI_SCO_HDR_SZ && s_sco_len == BLE_HCI_SCO_HDR_SZ + s_sco_pkt[2]) {
+    (void)ble_transport_to_hs_sco(s_sco_pkt, s_sco_len);
+    s_sco_rx = false;
+  }
+}
+#endif
+
 static void prv_rx(const struct pbl_uart *uart, uint8_t data, void *arg) {
   uint32_t head = s_rx_head;
   uint32_t next = (head + 1U) % RX_RING_SIZE;
@@ -79,11 +108,18 @@ static void prv_hci_task_main(void *unused) {
       uint32_t head = s_rx_head;
       uint32_t len = (head > tail) ? (head - tail) : (RX_RING_SIZE - tail);
 
+#ifdef CONFIG_NIMBLE_BLE_BREDR_SCO
+      int consumed = 1;
+
+      (void)len;
+      prv_rx_byte(s_rx_ring[tail]);
+#else
       int consumed = hci_h4_sm_rx(&s_hci_h4sm, &s_rx_ring[tail], len);
       if (consumed <= 0) {
         PBL_LOG_ERR("hci_h4_sm_rx returned %d", consumed);
         consumed = len;
       }
+#endif
       s_rx_tail = (tail + consumed) % RX_RING_SIZE;
 
       if (s_rx_paused) {
@@ -147,6 +183,20 @@ int ble_transport_to_ll_acl_impl(struct os_mbuf *om) {
   prv_write_mbuf(HCI_H4_ACL, om);
   return 0;
 }
+
+#ifdef CONFIG_NIMBLE_BLE_BREDR_SCO
+int ble_transport_to_ll_sco_impl(const uint8_t *pkt, uint16_t len) {
+  /* H4 packet type of synchronous data */
+  const uint8_t type = 0x03U;
+
+  pbl_mutex_lock(&s_tx_mutex, PBL_FOREVER);
+  prv_write(&type, 1U);
+  prv_write(pkt, len);
+  pbl_mutex_unlock(&s_tx_mutex);
+
+  return 0;
+}
+#endif
 
 int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   prv_write_mbuf(HCI_H4_ISO, om);
