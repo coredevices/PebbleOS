@@ -31,12 +31,6 @@ struct pbl_gpio_nrf5 {
   const struct pbl_gpio_nrf5_gpiote *gpiote;
 };
 
-/** @brief Pin select value of pin @p _pin of port @p _port, as the peripherals take it. */
-#define PBL_GPIO_NRF5_PSEL(_port, _pin) (((uint32_t)(_port) * 32U) + (uint32_t)(_pin))
-
-/** @brief Pin select value of a signal left disconnected. */
-#define PBL_GPIO_NRF5_PSEL_DISCONNECTED 0xFFFFFFFFU
-
 /** @cond INTERNAL_HIDDEN */
 struct pbl_gpio_nrf5_intc {
   struct pbl_intc intc;

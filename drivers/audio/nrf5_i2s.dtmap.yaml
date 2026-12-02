@@ -23,9 +23,9 @@ args:
     default: PBL_GPIO(nullptr, 0, 0)
   - gpio: sdout
     as: psel
-    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
   - gpio: sdin
     default: PBL_GPIO(nullptr, 0, 0)
   - gpio: sdin
     as: psel
-    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED

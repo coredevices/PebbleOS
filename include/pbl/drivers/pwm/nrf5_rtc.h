@@ -68,7 +68,7 @@ int pbl_pwm_nrf5_rtc_init(const struct pbl_device *dev);
  * @param _gpiote GPIOTE driving the output.
  * @param _lfclk LFCLK, from PBL_CLK().
  * @param _out Output, from PBL_GPIO().
- * @param _out_psel Output pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _out_psel Output pin select value, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_PWM_NRF5_RTC_DEFINE(sym, _name, _base, _gpiote, _lfclk, _out, _out_psel)       \
   PBL_PWM_CONTROLLER_STATE_DEFINE(sym, 1);                                                 \

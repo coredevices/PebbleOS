@@ -7,6 +7,7 @@
 
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/pwm/driver.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_pwm_nrf5 nRF5 PWM
@@ -56,7 +57,7 @@ int pbl_pwm_nrf5_init(const struct pbl_device *dev);
 /**
  * @brief Pin select values of the outputs of channels 0 to 3.
  *
- * @param ... Pin select values, from PBL_GPIO_NRF5_PSEL().
+ * @param ... Pin select values, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_PWM_NRF5_PSELS(...) {__VA_ARGS__}
 

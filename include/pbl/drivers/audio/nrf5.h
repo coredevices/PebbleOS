@@ -9,6 +9,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_audio_nrf5 nRF5 audio
@@ -77,9 +78,9 @@ void pbl_audio_nrf5_pdm_irq_handler(const struct pbl_audio_nrf5_pdm *pdm);
  * @param _irq Interrupt line.
  * @param _hfclk HFCLK, from PBL_CLK().
  * @param _clk Clock pin, from PBL_GPIO().
- * @param _clk_psel CLK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _clk_psel CLK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _din Data pin, from PBL_GPIO().
- * @param _din_psel DIN pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _din_psel DIN pin select value, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_AUDIO_NRF5_PDM_DEFINE(sym, _name, _base, _irq, _hfclk, _clk, _clk_psel, _din,   \
                                   _din_psel)                                                \
@@ -175,17 +176,17 @@ void pbl_audio_nrf5_i2s_irq_handler(const struct pbl_audio_nrf5_i2s *i2s);
  * @param _irq Interrupt line.
  * @param _hfclk HFCLK, from PBL_CLK().
  * @param _sck Bit clock pin, from PBL_GPIO().
- * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _sck_psel SCK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _lrck Frame clock pin, from PBL_GPIO().
- * @param _lrck_psel LRCK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _lrck_psel LRCK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _mck Master clock pin, from PBL_GPIO().
- * @param _mck_psel MCK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _mck_psel MCK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _sdout Data out pin, from PBL_GPIO(), with a null port without playback.
- * @param _sdout_psel SDOUT pin select value, from PBL_GPIO_NRF5_PSEL(), or
- *        PBL_GPIO_NRF5_PSEL_DISCONNECTED without playback.
+ * @param _sdout_psel SDOUT pin select value, from PBL_SOC_NRF_PSEL(), or
+ *        PBL_SOC_NRF_PSEL_DISCONNECTED without playback.
  * @param _sdin Data in pin, from PBL_GPIO(), with a null port without capture.
- * @param _sdin_psel SDIN pin select value, from PBL_GPIO_NRF5_PSEL(), or
- *        PBL_GPIO_NRF5_PSEL_DISCONNECTED without capture.
+ * @param _sdin_psel SDIN pin select value, from PBL_SOC_NRF_PSEL(), or
+ *        PBL_SOC_NRF_PSEL_DISCONNECTED without capture.
  */
 #define PBL_AUDIO_NRF5_I2S_DEFINE(sym, _name, _base, _irq, _hfclk, _sck, _sck_psel, _lrck,  \
                                   _lrck_psel, _mck, _mck_psel, _sdout, _sdout_psel, _sdin,  \

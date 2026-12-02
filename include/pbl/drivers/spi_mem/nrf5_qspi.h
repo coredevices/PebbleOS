@@ -6,10 +6,10 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
-#include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/drivers/spi_mem.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sem.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_spi_mem_nrf5_qspi nRF5 QSPI
@@ -74,12 +74,12 @@ extern const struct pbl_spi_mem_ops pbl_spi_mem_nrf5_qspi_ops;
  * @param _base Registers.
  * @param _irq Interrupt line.
  * @param _freq_hz Clock frequency, in Hz: 2 to 32 MHz.
- * @param _sck SCK pin select value, from PBL_GPIO_NRF5_PSEL().
- * @param _csn CSN pin select value, from PBL_GPIO_NRF5_PSEL().
- * @param _io0 IO0 pin select value, from PBL_GPIO_NRF5_PSEL().
- * @param _io1 IO1 pin select value, from PBL_GPIO_NRF5_PSEL().
- * @param _io2 IO2 pin select value, from PBL_GPIO_NRF5_PSEL().
- * @param _io3 IO3 pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _sck SCK pin select value, from PBL_SOC_NRF_PSEL().
+ * @param _csn CSN pin select value, from PBL_SOC_NRF_PSEL().
+ * @param _io0 IO0 pin select value, from PBL_SOC_NRF_PSEL().
+ * @param _io1 IO1 pin select value, from PBL_SOC_NRF_PSEL().
+ * @param _io2 IO2 pin select value, from PBL_SOC_NRF_PSEL().
+ * @param _io3 IO3 pin select value, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_SPI_MEM_NRF5_QSPI_DEFINE(sym, _name, _base, _irq, _freq_hz, _sck, _csn, _io0, _io1,   \
                                      _io2, _io3)                                                  \
