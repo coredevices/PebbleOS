@@ -126,8 +126,9 @@ $$
 
 A gate further than `reject_sigma` standard deviations from the prediction
 is dropped, `max_rejects` in a row at most; then the filter restarts from
-the next one, so a real step is never locked out. The state is fractional
-and floating point: no dead band, no integer rounding.
+the next one, so a real step is never locked out. The state is a fractional
+offset from the frequency the filter started from, in single-precision
+floating point: no dead band, no integer rounding.
 
 ### Steady state
 

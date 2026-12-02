@@ -3,11 +3,13 @@
 
 #include <errno.h>
 #include <math.h>
+#include <stdint.h>
 
 #include <pbl/util/freq_track.h>
+#include <pbl/util/math.h>
 
 // Measurement variance, fractional.
-static double prv_meas_var(const struct pbl_freq_track_params *params, double gate_s) {
+static float prv_meas_var(const struct pbl_freq_track_params *params, float gate_s) {
   return params->wfm * params->wfm / gate_s + params->wander * params->wander;
 }
 
@@ -15,27 +17,30 @@ void pbl_freq_track_init(struct pbl_freq_track *ft, const struct pbl_freq_track_
   *ft = (struct pbl_freq_track){.params = params};
 }
 
-void pbl_freq_track_seed(struct pbl_freq_track *ft, double hz, double gate_s, uint64_t t_ms) {
-  ft->f = hz;
-  ft->p = prv_meas_var(ft->params, gate_s) * hz * hz;
+void pbl_freq_track_seed(struct pbl_freq_track *ft, float hz, float gate_s, uint64_t t_ms) {
+  ft->f0 = hz;
+  ft->x = 0.0f;
+  ft->p = prv_meas_var(ft->params, gate_s);
   ft->t_ms = t_ms;
   ft->rejects = 0U;
 }
 
-int pbl_freq_track_update(struct pbl_freq_track *ft, double hz, double gate_s, uint64_t t_ms) {
+int pbl_freq_track_update(struct pbl_freq_track *ft, float hz, float gate_s, uint64_t t_ms) {
   const struct pbl_freq_track_params *params = ft->params;
-  double r = prv_meas_var(params, gate_s) * hz * hz;
-  double p;
-  double innov;
-  double k;
+  // 32-bit, as a 64-bit conversion to float is not done in hardware.
+  uint32_t dt_ms = (uint32_t)PBL_MIN(t_ms - ft->t_ms, UINT32_MAX);
+  float r = prv_meas_var(params, gate_s);
+  float p;
+  float innov;
+  float k;
 
-  if (ft->f <= 0.0) {
+  if (ft->f0 <= 0.0f) {
     pbl_freq_track_seed(ft, hz, gate_s, t_ms);
     return 0;
   }
 
-  p = ft->p + params->rw * params->rw * ft->f * ft->f * (double)(t_ms - ft->t_ms) / 1000.0;
-  innov = hz - ft->f;
+  p = ft->p + params->rw * params->rw * (float)dt_ms / 1000.0f;
+  innov = (hz - ft->f0) / ft->f0 - ft->x;
   ft->t_ms = t_ms;
 
   if (innov * innov > params->reject_sigma * params->reject_sigma * (p + r)) {
@@ -50,17 +55,17 @@ int pbl_freq_track_update(struct pbl_freq_track *ft, double hz, double gate_s, u
   }
 
   k = p / (p + r);
-  ft->f += k * innov;
-  ft->p = (1.0 - k) * p;
+  ft->x += k * innov;
+  ft->p = (1.0f - k) * p;
   ft->rejects = 0U;
 
   return 0;
 }
 
-double pbl_freq_track_get(const struct pbl_freq_track *ft) {
-  return ft->f;
+float pbl_freq_track_get(const struct pbl_freq_track *ft) {
+  return ft->f0 + ft->f0 * ft->x;
 }
 
-double pbl_freq_track_get_dev(const struct pbl_freq_track *ft) {
-  return (ft->f > 0.0) ? sqrt(ft->p) / ft->f : 0.0;
+float pbl_freq_track_get_dev(const struct pbl_freq_track *ft) {
+  return (ft->f0 > 0.0f) ? sqrtf(ft->p) / (1.0f + ft->x) : 0.0f;
 }
