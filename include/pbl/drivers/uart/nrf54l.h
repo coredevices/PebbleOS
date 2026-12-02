@@ -8,6 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_uart_nrf54l nRF54L
@@ -24,8 +25,8 @@
  *
  * @code{.c}
  * PBL_UART_NRF54L_DEFINE(s_uart20, "uart20", 0x500c6000, PBL_SOC_IRQN_SERIAL20, 115200,
- *                        PBL_GPIO(&dt_gpio1, 4, 0), PBL_GPIO_NRF54L_PSEL(1, 4),
- *                        PBL_GPIO(&dt_gpio1, 5, 0), PBL_GPIO_NRF54L_PSEL(1, 5));
+ *                        PBL_GPIO(&dt_gpio1, 4, 0), PBL_SOC_NRF_PSEL(1, 4),
+ *                        PBL_GPIO(&dt_gpio1, 5, 0), PBL_SOC_NRF_PSEL(1, 5));
  * @endcode
  * @{
  */
@@ -73,9 +74,9 @@ extern const struct pbl_uart_ops pbl_uart_nrf54l_ops;
  * @param _irq Interrupt line.
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _tx TX pin, from PBL_GPIO().
- * @param _tx_psel TX pin select value, from PBL_GPIO_NRF54L_PSEL().
+ * @param _tx_psel TX pin select value, from PBL_SOC_NRF_PSEL().
  * @param _rx RX pin, from PBL_GPIO().
- * @param _rx_psel RX pin select value, from PBL_GPIO_NRF54L_PSEL().
+ * @param _rx_psel RX pin select value, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_UART_NRF54L_DEFINE(sym, _name, _base, _irq, _baudrate, _tx, _tx_psel, _rx, _rx_psel)   \
   PBL_UART_STATE_DEFINE(sym);                                                                      \

@@ -8,6 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_uart_nrf5 nRF5
@@ -24,8 +25,8 @@
  *
  * @code{.c}
  * PBL_UART_NRF5_DEFINE(s_uart0, "uart0", 0x40002000, PBL_SOC_IRQN_UART0_UARTE0, 1000000,
- *                      PBL_GPIO(&dt_gpio0, 27, 0), PBL_GPIO_NRF5_PSEL(0, 27),
- *                      PBL_GPIO(&dt_gpio0, 5, 0), PBL_GPIO_NRF5_PSEL(0, 5), 0x4000a000);
+ *                      PBL_GPIO(&dt_gpio0, 27, 0), PBL_SOC_NRF_PSEL(0, 27),
+ *                      PBL_GPIO(&dt_gpio0, 5, 0), PBL_SOC_NRF_PSEL(0, 5), 0x4000a000);
  * @endcode
  * @{
  */
@@ -77,9 +78,9 @@ extern const struct pbl_uart_ops pbl_uart_nrf5_ops;
  * @param _irq Interrupt line.
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _tx TX pin, from PBL_GPIO().
- * @param _tx_psel TX pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _tx_psel TX pin select value, from PBL_SOC_NRF_PSEL().
  * @param _rx RX pin, from PBL_GPIO().
- * @param _rx_psel RX pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _rx_psel RX pin select value, from PBL_SOC_NRF_PSEL().
  * @param _timer Registers of the TIMER counting received bytes.
  */
 #define PBL_UART_NRF5_DEFINE(sym, _name, _base, _irq, _baudrate, _tx, _tx_psel, _rx, _rx_psel, \

@@ -8,6 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_i2c_nrf5 nRF5 I2C
@@ -25,8 +26,8 @@
  * @code{.c}
  * PBL_I2C_NRF5_DEFINE(s_i2c0, "i2c0", 0x40003000,
  *                     PBL_SOC_IRQN_SPI0_SPIM0_SPIS0_TWI0_TWIM0_TWIS0, 400000,
- *                     PBL_GPIO(&dt_gpio0, 25, PBL_GPIO_PULL_UP), PBL_GPIO_NRF5_PSEL(0, 25),
- *                     PBL_GPIO(&dt_gpio0, 11, PBL_GPIO_PULL_UP), PBL_GPIO_NRF5_PSEL(0, 11));
+ *                     PBL_GPIO(&dt_gpio0, 25, PBL_GPIO_PULL_UP), PBL_SOC_NRF_PSEL(0, 25),
+ *                     PBL_GPIO(&dt_gpio0, 11, PBL_GPIO_PULL_UP), PBL_SOC_NRF_PSEL(0, 11));
  * @endcode
  * @{
  */
@@ -81,9 +82,9 @@ extern const struct pbl_i2c_bus_ops pbl_i2c_nrf5_ops;
  * @param _irq Interrupt line, a plain number.
  * @param _clock_hz Bus clock frequency: 100000, 250000 or 400000.
  * @param _scl SCL pin, from PBL_GPIO().
- * @param _scl_psel SCL pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _scl_psel SCL pin select value, from PBL_SOC_NRF_PSEL().
  * @param _sda SDA pin, from PBL_GPIO().
- * @param _sda_psel SDA pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _sda_psel SDA pin select value, from PBL_SOC_NRF_PSEL().
  */
 #define PBL_I2C_NRF5_DEFINE(sym, _name, _base, _irq, _clock_hz, _scl, _scl_psel, _sda, _sda_psel) \
   PBL_I2C_BUS_STATE_DEFINE(sym);                                                                  \

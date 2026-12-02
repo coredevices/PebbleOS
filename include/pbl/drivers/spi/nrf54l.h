@@ -8,6 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/spi.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_spi_nrf54l Nordic nRF54L SPIM
@@ -58,11 +59,11 @@ void pbl_spi_nrf54l_irq_handler(const struct pbl_spi_nrf54l *spi);
  * @param _clock_hz Core clock, in Hz.
  * @param _max_hz Highest SCK frequency, in Hz.
  * @param _sck SCK pin, from PBL_GPIO().
- * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF54L_PSEL().
+ * @param _sck_psel SCK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _mosi MOSI pin, from PBL_GPIO().
- * @param _mosi_psel MOSI pin select value, from PBL_GPIO_NRF54L_PSEL().
+ * @param _mosi_psel MOSI pin select value, from PBL_SOC_NRF_PSEL().
  * @param _miso MISO pin, from PBL_GPIO().
- * @param _miso_psel MISO pin select value, from PBL_GPIO_NRF54L_PSEL().
+ * @param _miso_psel MISO pin select value, from PBL_SOC_NRF_PSEL().
  * @param ... Chip select pins, from PBL_GPIO().
  */
 #define PBL_SPI_NRF54L_DEFINE(sym, _name, _base, _irq, _clock_hz, _max_hz, _sck, _sck_psel, _mosi, \
