@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/reset_cause.h>
+#include <pbl/drivers/reset_cause/driver.h>
 
 /**
  * @defgroup drivers_reset_cause_nrf52_power Nordic nRF52 POWER

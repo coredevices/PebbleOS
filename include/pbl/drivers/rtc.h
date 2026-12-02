@@ -44,48 +44,16 @@ struct pbl_rtc;
  */
 typedef void (*pbl_rtc_alarm_callback_t)(const struct pbl_rtc *rtc, void *user_data);
 
-/** @brief RTC driver operations. */
-struct pbl_rtc_ops {
-  /** Read the time, UTC seconds since the epoch. */
-  int (*get_time)(const struct pbl_rtc *rtc, time_t *t);
-  /** Set the time, UTC seconds since the epoch. */
-  int (*set_time)(const struct pbl_rtc *rtc, time_t t);
-  /** Optional. Arm the alarm, replacing an armed one. */
-  int (*set_alarm)(const struct pbl_rtc *rtc, time_t t, pbl_rtc_alarm_callback_t cb,
-                   void *user_data);
-  /** Optional. Disarm the alarm. */
-  int (*cancel_alarm)(const struct pbl_rtc *rtc);
-};
-
-/** @brief RTC. */
-struct pbl_rtc {
-  /** Device. */
-  struct pbl_device dev;
-  /** Driver operations. */
-  const struct pbl_rtc_ops *ops;
-};
-
-/** @cond INTERNAL_HIDDEN */
-extern const struct pbl_device_class pbl_rtc_class;
-/** @endcond */
-
 /** @brief The board's RTC. */
 extern const struct pbl_rtc *const RTC;
 
 /**
- * @brief Initialize a struct pbl_rtc.
+ * @brief Bring up an RTC, for a user that runs before the devices are initialized.
  *
- * @param sym Symbol of the instance, with its state defined by PBL_DEVICE_STATE_DEFINE().
- * @param _name Device name.
- * @param _init Init function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Driver operations.
+ * @param rtc RTC.
+ * @return 0 or a negative errno.
  */
-#define PBL_RTC_INIT(sym, _name, _init, _parent, _ops)                        \
-  {                                                                           \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_rtc_class), \
-    .ops = (_ops),                                                            \
-  }
+int pbl_rtc_init(const struct pbl_rtc *rtc);
 
 /**
  * @brief Read the time.

@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 
 /**
  * @defgroup drivers_rng_stm32 ST STM32 RNG

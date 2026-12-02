@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2025 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 #include <pbl/drivers/rtc/retained.h>
 #include <pbl/kernel/time.h>
 #include <pbl/system/rtc_registers.h>

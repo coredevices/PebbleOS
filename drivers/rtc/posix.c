@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 #include <pbl/drivers/rtc/posix.h>
 
 #include <posix_host.h>

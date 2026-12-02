@@ -4,5 +4,6 @@
 class: socinfo
 type: struct pbl_socinfo
 include: pbl/drivers/socinfo.h
+driver-include: pbl/drivers/socinfo/driver.h
 roles:
   socinfo: SOCINFO

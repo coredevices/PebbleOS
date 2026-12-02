@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/crc.h>
+#include <pbl/drivers/crc/driver.h>
 
 /**
  * @defgroup drivers_crc_sf32lb SiFli SF32LB CRC unit

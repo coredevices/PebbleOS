@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 #include <pbl/drivers/watchdog/qemu.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

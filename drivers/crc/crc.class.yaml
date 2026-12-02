@@ -4,5 +4,6 @@
 class: crc
 type: struct pbl_crc
 include: pbl/drivers/crc.h
+driver-include: pbl/drivers/crc/driver.h
 roles:
   crc: CRC_HW_ACCEL

@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 
 /**
  * @defgroup drivers_watchdog_stm32_iwdg ST STM32 IWDG

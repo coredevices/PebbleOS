@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/remoteproc.h>
+#include <pbl/drivers/remoteproc/driver.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

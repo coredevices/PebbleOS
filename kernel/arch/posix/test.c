@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 
 #include <kernel.h>
 #include <kernel_test.h>

@@ -4,5 +4,6 @@
 class: rng
 type: struct pbl_rng
 include: pbl/drivers/rng.h
+driver-include: pbl/drivers/rng/driver.h
 roles:
   rng: RNG

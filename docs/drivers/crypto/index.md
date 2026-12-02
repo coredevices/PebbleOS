@@ -6,11 +6,10 @@ subsystem computes everything in software.
 
 ## Interface
 
-The crypto engine class, `struct pbl_crypto` in
-`include/pbl/drivers/crypto.h`, sits under `CONFIG_CRYPTO_HW`, which the
-application enables. Its drivers implement the operations their hardware
-covers, selecting the matching hidden symbol, and the subsystem calls the
-engine of the `crypto` role:
+The crypto engine class, `struct pbl_crypto`, sits under `CONFIG_CRYPTO_HW`,
+which the application enables. Its drivers implement the operations their
+hardware covers, selecting the matching hidden symbol, and the subsystem
+calls the engine of the `crypto` role:
 
 | Symbol | Operation | Functions |
 | --- | --- | --- |
@@ -27,6 +26,11 @@ whenever the hardware cannot be used, so callers never see a failure. Drivers do
 check their own results: the subsystem's
 {doc}`self-test <../../subsystems/crypto>` does. The subsystem only calls a driver for runs of at least
 `CONFIG_CRYPTO_SHA256_HW_MIN_LEN` or `CONFIG_CRYPTO_AES_HW_MIN_LEN` bytes.
+
+The subsystem includes `include/pbl/drivers/crypto.h`, where the engine is
+opaque. Crypto drivers include `include/pbl/drivers/crypto/driver.h`, which
+adds the engine structure, its operations and the class state and
+initializer macros.
 
 ## Implementations
 

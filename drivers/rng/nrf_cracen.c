@@ -6,7 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/mfd/nrf_cracen.h>
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 #include <pbl/drivers/rng/nrf_cracen.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>

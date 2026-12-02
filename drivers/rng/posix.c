@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stddef.h>
 
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 #include <pbl/drivers/rng/posix.h>
 
 #include <sys/random.h>

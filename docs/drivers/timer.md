@@ -6,10 +6,15 @@ interrupts after a given number of cycles for the next tick or timeout. One
 device may provide both, and both keep running in every idle state. The SoC
 selects the drivers of its timers.
 
+The kernel uses `include/pbl/drivers/timer.h`, where the devices are
+opaque. Timer drivers include `include/pbl/drivers/timer/driver.h`, which
+adds the device structures, their operations, the class initializer macros
+and the calls only drivers make, as `pbl_clockevent_handler()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/timer` |
-| Header | `pbl/drivers/timer.h` |
+| Headers | `pbl/drivers/timer.h`, `pbl/drivers/timer/driver.h` |
 | API | {apidoc}`API reference <drivers_timer>` |
 
 ## Drivers

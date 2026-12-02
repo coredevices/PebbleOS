@@ -3,10 +3,15 @@
 A random number generator returns random words from a hardware entropy
 source.
 
+Users include `include/pbl/drivers/rng.h`, where the generator is opaque.
+RNG drivers include `include/pbl/drivers/rng/driver.h`, which adds the
+generator structure, its operations and the class state and initializer
+macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/rng` |
-| Header | `pbl/drivers/rng.h` |
+| Headers | `pbl/drivers/rng.h`, `pbl/drivers/rng/driver.h` |
 | Kconfig | `CONFIG_RNG`, enabled by the application |
 | Role | `RNG` |
 | Sample | {doc}`../samples/drivers/rng` |

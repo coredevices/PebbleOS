@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 
 /**
  * @defgroup drivers_rng_sf32lb SiFli SF32LB TRNG

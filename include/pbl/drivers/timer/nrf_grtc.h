@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

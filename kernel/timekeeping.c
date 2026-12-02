@@ -3,7 +3,7 @@
 
 #include "kernel.h"
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 

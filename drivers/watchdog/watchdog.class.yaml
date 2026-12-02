@@ -4,5 +4,6 @@
 class: watchdog
 type: struct pbl_watchdog
 include: pbl/drivers/watchdog.h
+driver-include: pbl/drivers/watchdog/driver.h
 roles:
   watchdog: WATCHDOG

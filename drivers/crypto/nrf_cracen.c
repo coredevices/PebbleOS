@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/driver.h>
 #include <pbl/drivers/crypto/nrf_cracen.h>
 #include <pbl/drivers/mfd/nrf_cracen.h>
 #include <pbl/kernel/barrier.h>

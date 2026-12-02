@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/socinfo.h>
+#include <pbl/drivers/socinfo/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_socinfo_class, "socinfo");
 

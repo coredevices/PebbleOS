@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

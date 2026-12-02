@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/remoteproc.h>
+#include <pbl/drivers/remoteproc/driver.h>
 #include <pbl/kernel/types.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_rproc_class, "remoteproc");
