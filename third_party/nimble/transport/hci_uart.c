@@ -148,6 +148,20 @@ int ble_transport_to_ll_acl_impl(struct os_mbuf *om) {
   return 0;
 }
 
+#ifdef CONFIG_NIMBLE_BLE_BREDR_SCO
+int ble_transport_to_ll_sco_impl(const uint8_t *pkt, uint16_t len) {
+  /* H4 packet type of synchronous data */
+  const uint8_t type = 0x03U;
+
+  pbl_mutex_lock(&s_tx_mutex, PBL_FOREVER);
+  prv_write(&type, 1U);
+  prv_write(pkt, len);
+  pbl_mutex_unlock(&s_tx_mutex);
+
+  return 0;
+}
+#endif
+
 int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   prv_write_mbuf(HCI_H4_ISO, om);
   return 0;

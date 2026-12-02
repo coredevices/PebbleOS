@@ -44,11 +44,15 @@ config NIMBLE_HCI_SF32LB
 config NIMBLE_HCI_UART
     bool "H4 over UART"
     depends on QEMU || UART_POSIX_BT_HCI
+    select NIMBLE_HCI_HAS_BREDR
+    select NIMBLE_HCI_HAS_SCO
     help
       Talk H4 HCI to an external controller over the board's BT_HCI_UART.
       On QEMU this is the fourth serial port, on native boards the -b
       option; either can be attached to a host controller such as an
-      nRF52840 dongle running an H4 HCI firmware.
+      nRF52840 dongle running an H4 HCI firmware. The controller may be
+      a dual-mode one. Synchronous data is sent to it, and what it sends
+      is not taken.
 
 config NIMBLE_HCI_FAKE
     bool "Fake controller"
