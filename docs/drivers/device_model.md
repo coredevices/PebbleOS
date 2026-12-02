@@ -409,9 +409,10 @@ config TEMP_VENDOR
 In C, the board enables it in its `defconfig`, with `CONFIG_TEMP_VENDOR=y`.
 
 **Instances.** `devicetree/instances/vendor_temp.inc` has one call per
-enabled node, with the symbol `dt_<label>`, followed by the devices the node
-refers to that are not its parent, so they are brought up first; see
-{ref}`devicetree-init-order`:
+enabled node, with the symbol `dt_<label>`, followed by the list of the
+devices the node refers to that are not its parent, so they are brought up
+first. The lists are in `devicetree/deps.c`, so that only it needs the types
+of those devices; see {ref}`devicetree-init-order`:
 
 ```c
 /* Generated from the board devicetree. */
@@ -421,7 +422,12 @@ refers to that are not its parent, so they are brought up first; see
 #include <pbl/drivers/regulator.h>
 
 PBL_TEMP_VENDOR_DEFINE(dt_temp0, &dt_i2c1, 0x48, &dt_ldo1, 12);
-PBL_DEVICE_DEPENDS(dt_temp0, &dt_temp0.dev, &dt_ldo1.dev);
+PBL_DEVICE_DEPENDS_LIST(dt_temp0, &dt_temp0.dev);
+```
+
+```c
+/* devicetree/deps.c */
+PBL_DEVICE_DEPS_DEFINE(dt_temp0, &dt_ldo1.dev);
 ```
 
 The driver includes it at its end, so the instances are compiled with it; the
@@ -431,8 +437,8 @@ file exists, empty, when the board has no such node or no tree:
 #include PBL_DT_INSTANCES(vendor_temp)
 ```
 
-In C, the board writes the same two lines in one of its sources, with names
-of its own:
+In C, the board writes the instance and its list in one of its sources, with
+names of its own:
 
 ```c
 PBL_TEMP_VENDOR_DEFINE(temp0, &i2c1, 0x48, &ldo1, 12);
@@ -579,7 +585,8 @@ table position:
   structural dependencies are not written down twice;
 - anything else, such as a supply that has to be up first, is listed next to
   the instance with `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable
-  section. The devicetree writes these for the devices a node refers to; see
+  section. The devicetree writes these for the devices a node refers to, with
+  `PBL_DEVICE_DEPENDS_LIST()` and the lists of `devicetree/deps.c`; see
   {ref}`devicetree-init-order`.
 
 `CONFIG_DEVICE_INIT_REVERSE` walks the table backwards, to check that nothing
