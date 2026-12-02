@@ -355,7 +355,7 @@ reproducible.
 ## Screenshot comparison
 
 `snapshot.assert_match(image, name)` compares a screenshot with
-`golden/<board>/<test module>/<name>.png`. Screenshots are the framebuffer
+`golden/<board>/<platform>/<test module>/<name>.png`. Screenshots are the framebuffer
 as the firmware renders it, taken over the Pebble protocol when a
 connection carries it and from the emulator's display otherwise.
 
@@ -366,7 +366,8 @@ review the new images before committing them:
 pbl itest --update-golden -k settings
 ```
 
-Golden images are per board, and a real watch renders what its own
+Golden images are per board and platform, as a board may be built for more
+than one platform, and a real watch renders what its own
 settings say: e.g. the status bar clock follows its timezone and 12/24h
 preference. Parts of the screen that legitimately change can be left out
 with `mask`,

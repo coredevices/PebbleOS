@@ -64,10 +64,10 @@ def diff_image(actual, mismatch):
 
 
 class Snapshot:
-    """Compares screenshots to ``<golden_dir>/<board>/<module>/<name>.png``."""
+    """Compares screenshots to ``<golden_dir>/<board>/<platform>/<module>/<name>.png``."""
 
-    def __init__(self, golden_dir, board, module, results_dir, update=False):
-        self.golden_dir = os.path.join(golden_dir, board, module)
+    def __init__(self, golden_dir, board, platform, module, results_dir, update=False):
+        self.golden_dir = os.path.join(golden_dir, board, platform, module)
         self.results_dir = results_dir
         self.update = update
 
