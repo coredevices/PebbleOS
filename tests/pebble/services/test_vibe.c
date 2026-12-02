@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/drivers/vibe.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>

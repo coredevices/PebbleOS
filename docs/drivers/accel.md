@@ -6,10 +6,16 @@ firmware. Drivers keep no buffers and hide the hardware state, such as FIFO
 modes: the consumer asks for a sampling interval and a batch size, and the
 driver picks the configuration.
 
+Consumers include `include/pbl/drivers/accel.h`, where the accelerometer
+is opaque. Accelerometer drivers include
+`include/pbl/drivers/accel/driver.h`, which adds the accelerometer
+structure, its operations, the class state and initializer macros and the
+calls only drivers make, as `pbl_accel_report_samples()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/imu` |
-| Header | `pbl/drivers/accel.h` |
+| Headers | `pbl/drivers/accel.h`, `pbl/drivers/accel/driver.h` |
 | Kconfig | `CONFIG_ACCEL`, enabled by the application |
 | Role | `ACCEL` |
 | Sample | {doc}`../samples/drivers/accel` |

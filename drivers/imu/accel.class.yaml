@@ -4,5 +4,6 @@
 class: accel
 type: struct pbl_accel
 include: pbl/drivers/accel.h
+driver-include: pbl/drivers/accel/driver.h
 roles:
   accel: ACCEL

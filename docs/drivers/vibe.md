@@ -3,10 +3,14 @@
 A vibration motor runs at a strength until stopped, with active braking and
 calibration where the part has them.
 
+Users include `include/pbl/drivers/vibe.h`, where the motor is opaque.
+Motor drivers include `include/pbl/drivers/vibe/driver.h`, which adds the
+motor structure, its operations and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/vibe` |
-| Header | `pbl/drivers/vibe.h` |
+| Headers | `pbl/drivers/vibe.h`, `pbl/drivers/vibe/driver.h` |
 | Kconfig | `CONFIG_VIBE`, enabled by the application |
 | Role | `VIBE` |
 | Sample | {doc}`../samples/drivers/vibe` |

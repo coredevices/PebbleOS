@@ -315,6 +315,7 @@ symbol that needs them, if any:
 class: audio
 type: struct pbl_audio
 include: pbl/drivers/audio.h
+driver-include: pbl/drivers/audio/driver.h
 roles:
   mic: MIC
   speaker: SPEAKER

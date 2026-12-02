@@ -4,5 +4,6 @@
 class: dai
 type: struct pbl_audio_dai
 include: pbl/drivers/audio.h
+driver-include: pbl/drivers/audio/driver.h
 provides:
   dai: "&{sym}"

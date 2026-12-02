@@ -12,10 +12,17 @@ names the direction it acts on. A board whose speaker and microphone share a
 link has its `speaker` and `mic` roles on the same card, as the nRF5 I2S
 interface wired to a DA7212 codec, which can record while it plays.
 
+Clients include `include/pbl/drivers/audio.h`, where the card, the DAI,
+the codec and the amplifier are opaque. Drivers include
+`include/pbl/drivers/audio/driver.h`, which adds their structures and
+operations, the link formats, the class state and initializer macros,
+`PBL_AUDIO_CARD_DEFINE()` and the calls only drivers make, as
+`pbl_audio_period_elapsed()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/audio` |
-| Header | `pbl/drivers/audio.h` |
+| Headers | `pbl/drivers/audio.h`, `pbl/drivers/audio/driver.h` |
 | Kconfig | `CONFIG_AUDIO`, enabled by the application |
 | Role | `MIC`, `SPEAKER` |
 | Sample | {doc}`../samples/drivers/mic`, {doc}`../samples/drivers/speaker` |

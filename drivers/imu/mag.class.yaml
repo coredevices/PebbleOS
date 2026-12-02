@@ -4,5 +4,6 @@
 class: mag
 type: struct pbl_mag
 include: pbl/drivers/mag.h
+driver-include: pbl/drivers/mag/driver.h
 roles:
   mag: MAG

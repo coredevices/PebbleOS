@@ -4,10 +4,16 @@ A touchscreen reports touches and the gestures its controller recognizes to
 the {doc}`input subsystem <../subsystems/input>`, mapped to display
 coordinates from the devicetree. It is powered while it has users.
 
+Users include `include/pbl/drivers/touch.h`, where the touchscreen is
+opaque. Touchscreen drivers include `include/pbl/drivers/touch/driver.h`,
+which adds the touchscreen structure, its operations, the class state and
+initializer macros, the device lock and the calls only drivers make, as
+`pbl_touch_report()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/touch` |
-| Header | `pbl/drivers/touch.h` |
+| Headers | `pbl/drivers/touch.h`, `pbl/drivers/touch/driver.h` |
 | Kconfig | `CONFIG_TOUCH`, enabled by the application |
 | Role | `TOUCH` |
 | Sample | {doc}`../samples/drivers/touch` |

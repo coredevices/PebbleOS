@@ -4,6 +4,7 @@
 class: amp
 type: struct pbl_audio_amp
 include: pbl/drivers/audio.h
+driver-include: pbl/drivers/audio/driver.h
 provides:
   amp: "&{sym}"
 absent:

@@ -5,7 +5,7 @@
 
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/vibe/driver.h>
 
 /**
  * @defgroup drivers_vibe_drv2604 DRV2604

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/accel/driver.h>
 #include <pbl/drivers/imu/sim.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>

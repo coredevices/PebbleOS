@@ -29,7 +29,8 @@ is `BTN_TOUCH`, `ABS_X`, `ABS_Y` (sync); a gesture is `ABS_X`, `ABS_Y`,
 ## Touchscreens
 
 A touchscreen is a device of the touch class (`include/pbl/drivers/touch.h`).
-Its driver reports through the class, with `pbl_touch_report()` and
+Its driver reports through the class
+(`include/pbl/drivers/touch/driver.h`), with `pbl_touch_report()` and
 `pbl_touch_report_gesture()`, which map the controller coordinates to the
 display with the board's touchscreen properties (`touchscreen-size-x/y`,
 `touchscreen-inverted-x/y`, `touchscreen-swapped-x-y`) and report the

@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/accel/driver.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>

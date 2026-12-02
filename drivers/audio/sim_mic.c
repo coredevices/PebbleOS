@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include <pbl/drivers/audio/driver.h>
 #include <pbl/drivers/audio/sim.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <pbl/drivers/audio.h>
+#include <pbl/drivers/audio/driver.h>
 #include <pbl/drivers/charger.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>

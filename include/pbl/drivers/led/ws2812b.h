@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/led.h>
+#include <pbl/drivers/led/driver.h>
 #include <pbl/drivers/spi.h>
 
 /**
