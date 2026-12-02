@@ -50,11 +50,6 @@ static int prv_init(const struct pbl_sensor *dev) {
   struct pbl_temp_stm32h7_adc_state *st = temp->state;
   int ret;
 
-  ret = pbl_device_init(&temp->adc->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_nvmem_cell_read(&temp->ts_cal1, &st->ts_cal1, sizeof(st->ts_cal1));
   if (ret == 0) {
     ret = pbl_nvmem_cell_read(&temp->ts_cal2, &st->ts_cal2, sizeof(st->ts_cal2));
@@ -110,14 +105,14 @@ static const struct pbl_sensor_ops s_ops = {
   .read = prv_read,
 };
 
-#define PBL_TEMP_STM32H7_ADC_DEFINE(sym, _name, _adc, _vrefint, _ts_cal1, _ts_cal2)           \
-  PBL_SENSOR_STATE_DEFINE(sym);                                                               \
-  static struct pbl_temp_stm32h7_adc_state sym##_adc_state;                                   \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_stm32h7_adc, struct pbl_sensor, sensor) {          \
-    .sensor =                                                                                 \
-        PBL_SENSOR_INIT(sym, _name, nullptr, &s_ops, s_chans, 0U, PBL_SENSOR_MOUNT_IDENTITY), \
-    .adc = (_adc), .vrefint = _vrefint, .ts_cal1 = _ts_cal1, .ts_cal2 = _ts_cal2,             \
-    .state = &sym##_adc_state,                                                                \
+#define PBL_TEMP_STM32H7_ADC_DEFINE(sym, _name, _adc, _vrefint, _ts_cal1, _ts_cal2)                \
+  PBL_SENSOR_STATE_DEFINE(sym);                                                                    \
+  static struct pbl_temp_stm32h7_adc_state sym##_adc_state;                                        \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_temp_stm32h7_adc, struct pbl_sensor, sensor) {               \
+    .sensor =                                                                                      \
+        PBL_SENSOR_INIT(sym, _name, &(_adc)->dev, &s_ops, s_chans, 0U, PBL_SENSOR_MOUNT_IDENTITY), \
+    .adc = (_adc), .vrefint = _vrefint, .ts_cal1 = _ts_cal1, .ts_cal2 = _ts_cal2,                  \
+    .state = &sym##_adc_state,                                                                     \
   }
 
 #include PBL_DT_INSTANCES(st_stm32h7_adc_sensor)
