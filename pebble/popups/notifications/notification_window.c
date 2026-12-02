@@ -35,6 +35,7 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_manager.h>
 #include <applib/ui/window_private.h>
+#include <applib/ui/vibes.h>
 #include <applib/ui/window_stack.h>
 #include <apps/system/timeline/peek_layer.h>
 #include <kernel/event_loop.h>
@@ -1227,6 +1228,23 @@ static void prv_select_single_click_handler(ClickRecognizerRef recognizer, void 
 #define PILL_HOLD_MS 600
 #define PILL_HOLD_STEP_MS 40
 
+// A light buzz for as long as the pill is held, then a firmer pulse once it acts. The buzz opens
+// with a kick: the round watch's motor doesn't spin up from a weak start.
+static void prv_pill_vibe(bool done) {
+  static const uint32_t hold_ms[] = {45, PILL_HOLD_MS};
+  static const uint32_t hold_amp[] = {70, 30};
+  static const uint32_t done_ms[] = {50, 120};
+  static const uint32_t done_amp[] = {0, 90};
+  // Empties the queue for every client, the notification's own buzz included
+  // ponytail: no per-client cancel exists; add one if this ever cuts an alarm
+  vibes_cancel();
+  vibes_enqueue_custom_pattern_with_amplitudes((VibePatternWithAmplitudes){
+    .durations = done ? done_ms : hold_ms,
+    .amplitudes = done ? done_amp : hold_amp,
+    .num_segments = 2,
+  });
+}
+
 static void prv_reply_menu_did_close(ActionMenu *action_menu, const ActionMenuItem *item,
                                      void *context) {
   prv_action_menu_did_close(action_menu, item, context);
@@ -1299,6 +1317,9 @@ static void prv_perform_pill(NotificationWindowData *data, NotificationPill pill
 }
 
 static void prv_stop_hold(NotificationWindowData *data) {
+  if (data->pill_hold_timer != EVENTED_TIMER_INVALID_ID) {
+    vibes_cancel();
+  }
   prv_cleanup_timer(&data->pill_hold_timer);
   data->pill_hold_ms = 0;
   LayoutLayer *layout = swap_layer_get_current_layout(&data->swap_layer);
@@ -1325,6 +1346,8 @@ static void prv_hold_step(void *context) {
   prv_cleanup_timer(&data->pill_hold_timer);
   data->pill_hold_ms = 0;
   notification_layout_set_held_pill(layout, pill, 100);
+  data->pill_pulse_playing = true;
+  prv_pill_vibe(true /* done */);
   prv_perform_pill(data, pill);
 }
 
@@ -1350,6 +1373,10 @@ static void prv_press_handler(SwapLayer *swap_layer, bool pressed, GPoint point_
     notification_layout_set_held_pill(layout, pill, 0);
     data->pill_hold_timer =
         evented_timer_register(PILL_HOLD_STEP_MS, true /* repeating */, prv_hold_step, data);
+    if (data->pill_hold_timer != EVENTED_TIMER_INVALID_ID) {
+      data->pill_pulse_playing = false;
+      prv_pill_vibe(false /* done */);
+    }
   }
 }
 
@@ -1450,7 +1477,12 @@ static void prv_window_unload(Window *window) {
   if (data->pending_vibe) {
     prv_log_notification_vibe("dropped on unload", &data->pending_vibe_id);
   }
-  vibes_cancel();
+#ifdef CONFIG_TOUCH
+  if (!data->pill_pulse_playing)
+#endif
+  {
+    vibes_cancel();
+  }
   data->pending_vibe = false;
   if (data->color_preempted) {
     data->color_preempted = false;
@@ -1661,6 +1693,9 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
     prv_log_notification_vibe("dropped on init", &data->pending_vibe_id);
   }
   data->pending_vibe = false;
+#ifdef CONFIG_TOUCH
+  data->pill_pulse_playing = false;
+#endif
 
   Window *window = &data->window;
   window_init(window, "Notification Window");

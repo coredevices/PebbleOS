@@ -50,6 +50,8 @@ typedef struct NotificationWindowData {
 #ifdef CONFIG_TOUCH
   EventedTimerID pill_hold_timer; //!< Fills the held pill; it acts when full
   uint16_t pill_hold_ms;
+  /** A pill just acted and its closing pulse is playing: unload leaves it be. */
+  bool pill_pulse_playing;
 #endif
   StatusBarLayer status_layer;
   ActionMenu *action_menu;
