@@ -8,7 +8,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/dma.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/uart.h>
+#include <pbl/drivers/uart/driver.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/irq.h>

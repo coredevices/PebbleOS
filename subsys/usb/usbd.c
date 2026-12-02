@@ -232,7 +232,7 @@ static const struct pbl_usb_desc_header *prv_desc(const struct pbl_usbd_function
 // with its other direction too where the controller serves one per number
 static int prv_assign_ep(uint8_t index, uint8_t ep) {
   bool in = (ep & PBL_UDC_EP_IN) != 0U;
-  uint8_t num_eps = PBL_MIN(UDC->num_eps, MAX_EPS);
+  uint8_t num_eps = PBL_MIN(pbl_udc_num_eps(UDC), MAX_EPS);
   const struct pbl_usbd_function *fn = &PBL_ITERABLE_SECTION_START(usbd_functions)[index];
 
   if ((ep & 0x70U) != 0U || (ep & 0x0fU) == 0U) {
@@ -247,7 +247,7 @@ static int prv_assign_ep(uint8_t index, uint8_t ep) {
     if (s_num.eps[in][n].fn != 0U) {
       continue;
     }
-    if ((UDC->caps & PBL_UDC_CAP_EP_ONE_DIR) != 0U && s_num.eps[!in][n].fn != 0U) {
+    if ((pbl_udc_caps(UDC) & PBL_UDC_CAP_EP_ONE_DIR) != 0U && s_num.eps[!in][n].fn != 0U) {
       continue;
     }
 
@@ -479,7 +479,7 @@ static int prv_get_descriptor(uint8_t **data, uint16_t *len) {
       *len = sizeof(s_device_desc);
       break;
     case PBL_USB_DESC_DEVICE_QUALIFIER:
-      if (UDC->max_speed != PBL_UDC_SPEED_HIGH) {
+      if (pbl_udc_max_speed(UDC) != PBL_UDC_SPEED_HIGH) {
         return -ENOTSUP;
       }
       memcpy(s_ctrl.buf, &s_qualifier_desc, sizeof(s_qualifier_desc));
@@ -492,7 +492,7 @@ static int prv_get_descriptor(uint8_t **data, uint16_t *len) {
       *len = prv_config_desc(s_ctrl.buf, sizeof(s_ctrl.buf), pbl_udc_speed(UDC), type);
       break;
     case PBL_USB_DESC_OTHER_SPEED:
-      if (UDC->max_speed != PBL_UDC_SPEED_HIGH || index != 0U) {
+      if (pbl_udc_max_speed(UDC) != PBL_UDC_SPEED_HIGH || index != 0U) {
         return -ENOTSUP;
       }
       speed = pbl_udc_speed(UDC) == PBL_UDC_SPEED_HIGH ? PBL_UDC_SPEED_FULL : PBL_UDC_SPEED_HIGH;
@@ -1174,7 +1174,7 @@ static int prv_enable(void) {
     return ret;
   }
 
-  ret = pbl_device_init(&UDC->dev);
+  ret = pbl_udc_init(UDC);
   if (ret != 0) {
     return ret;
   }

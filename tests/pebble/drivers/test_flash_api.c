@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>

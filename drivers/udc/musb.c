@@ -11,7 +11,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/clk/sf32lb_api.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/udc/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>

@@ -12,7 +12,7 @@
 #include <pbl/drivers/phy.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/drivers/regulator.h>
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/udc/driver.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>

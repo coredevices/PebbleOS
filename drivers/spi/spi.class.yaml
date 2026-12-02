@@ -4,5 +4,6 @@
 class: spi
 type: struct pbl_spi_bus
 include: pbl/drivers/spi.h
+driver-include: pbl/drivers/spi/driver.h
 provides:
   spi: "&{sym}"

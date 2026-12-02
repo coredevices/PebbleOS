@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/udc/driver.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/usb/usb.h>
@@ -69,6 +69,22 @@ void pbl_thread_sleep(pbl_timeout_t timeout) {
 
 int pbl_device_init(const struct pbl_device *dev) {
   return 0;
+}
+
+int pbl_udc_init(const struct pbl_udc *udc) {
+  return 0;
+}
+
+uint8_t pbl_udc_num_eps(const struct pbl_udc *udc) {
+  return udc->num_eps;
+}
+
+enum pbl_udc_speed pbl_udc_max_speed(const struct pbl_udc *udc) {
+  return udc->max_speed;
+}
+
+uint8_t pbl_udc_caps(const struct pbl_udc *udc) {
+  return udc->caps;
 }
 
 void pbl_udc_register(const struct pbl_udc *udc, const struct pbl_udc_callbacks *cb, void *arg) {

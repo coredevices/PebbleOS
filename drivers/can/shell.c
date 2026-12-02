@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/drivers/can.h>
+#include <pbl/drivers/can/driver.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/shell/shell.h>

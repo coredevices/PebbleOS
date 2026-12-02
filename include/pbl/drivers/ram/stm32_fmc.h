@@ -8,7 +8,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 #include <pbl/util/size.h>
 
 /**

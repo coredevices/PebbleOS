@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 
 #include <clar.h>
 #include <fake_mutex.h>

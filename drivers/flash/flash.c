@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/drivers/watchdog.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -479,6 +479,14 @@ void pbl_flash__access_end(const struct pbl_flash *flash) {
   if (!flash->state->coredump) {
     pbl_mutex_unlock(&flash->state->lock);
   }
+}
+
+const struct pbl_flash_geometry *pbl_flash_get_geometry(const struct pbl_flash *flash) {
+  return flash->geometry;
+}
+
+bool pbl_flash_needs_erase(const struct pbl_flash *flash) {
+  return (flash->geometry->flags & PBL_FLASH_NO_ERASE) == 0U;
 }
 
 void pbl_flash_set_map(const struct pbl_flash *flash, const void *ptr, uint32_t len) {

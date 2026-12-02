@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/dma.h>
-#include <pbl/drivers/i2c.h>
+#include <pbl/drivers/i2c/driver.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/kernel/irq.h>
 

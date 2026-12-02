@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/spi.h>
+#include <pbl/drivers/spi/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/soc/nrf/psel.h>
 

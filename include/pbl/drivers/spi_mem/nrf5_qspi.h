@@ -6,7 +6,7 @@
 #include <stdatomic.h>
 #include <stdint.h>
 
-#include <pbl/drivers/spi_mem.h>
+#include <pbl/drivers/spi_mem/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/soc/nrf/psel.h>

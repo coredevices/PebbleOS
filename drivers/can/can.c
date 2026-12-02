@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stdint.h>
 
-#include <pbl/drivers/can.h>
+#include <pbl/drivers/can/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>

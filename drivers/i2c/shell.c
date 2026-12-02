@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/i2c.h>
+#include <pbl/drivers/i2c/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

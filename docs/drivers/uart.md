@@ -3,10 +3,15 @@
 A serial port sends bytes polled, and hands received bytes to a callback from
 its interrupt while reception is enabled.
 
+Users include `include/pbl/drivers/uart.h`, where the port is opaque. Port
+drivers include `include/pbl/drivers/uart/driver.h`, which adds the port
+structure, its operations and the calls only drivers make, as
+`pbl_uart_receive()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/uart` |
-| Header | `pbl/drivers/uart.h` |
+| Headers | `pbl/drivers/uart.h`, `pbl/drivers/uart/driver.h` |
 | Kconfig | `CONFIG_UART`, enabled by the application |
 | API | {apidoc}`API reference <drivers_uart>` |
 

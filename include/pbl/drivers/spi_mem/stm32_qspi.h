@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/spi_mem.h>
+#include <pbl/drivers/spi_mem/driver.h>
 
 /**
  * @defgroup drivers_spi_mem_stm32_qspi STM32 QUADSPI

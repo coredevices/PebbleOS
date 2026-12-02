@@ -4,10 +4,15 @@ A SPI memory controller runs command, address, dummy and data operations
 against a memory, such as a NOR flash or a PSRAM, without knowing its
 protocol, which belongs to the memory's driver.
 
+Memory drivers include `include/pbl/drivers/spi_mem.h`, which holds the
+controller, the operations and the calls that run them. Controller drivers
+include `include/pbl/drivers/spi_mem/driver.h`, which adds the controller
+operations and state and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/spi_mem` |
-| Header | `pbl/drivers/spi_mem.h` |
+| Headers | `pbl/drivers/spi_mem.h`, `pbl/drivers/spi_mem/driver.h` |
 | Kconfig | `CONFIG_SPI_MEM`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_spi_mem>` |
 
