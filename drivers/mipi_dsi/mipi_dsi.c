@@ -21,10 +21,6 @@ static ssize_t prv_transfer(const struct pbl_mipi_dsi_device *dsi,
   return dsi->host->ops->transfer(dsi->host, msg);
 }
 
-int pbl_mipi_dsi_init(const struct pbl_mipi_dsi_device *dsi) {
-  return pbl_device_init(&dsi->host->dev) == 0 ? 0 : -ENODEV;
-}
-
 int pbl_mipi_dsi_attach(const struct pbl_mipi_dsi_device *dsi) {
   if (!pbl_device_is_ready(&dsi->host->dev)) {
     return -ENODEV;

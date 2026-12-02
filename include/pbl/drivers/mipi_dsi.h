@@ -93,14 +93,6 @@ struct pbl_mipi_dsi_device {
 };
 
 /**
- * @brief Bring up the host of a device, for a user that runs before the devices are initialized.
- *
- * @param dsi Device.
- * @return 0, or @c -ENODEV if the host failed to come up.
- */
-int pbl_mipi_dsi_init(const struct pbl_mipi_dsi_device *dsi);
-
-/**
  * @brief Set the link up for a device and start it.
  *
  * @param dsi Device.
