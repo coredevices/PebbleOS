@@ -27,13 +27,6 @@ static int prv_init(const struct pbl_eth_dwmac *e) {
   uint32_t epis = e->interface == DWMAC_RMII ? SYSCFG_PMCR_EPIS_RMII : 0U;
   int ret;
 
-  if (st->syscfg_clk.ctrl != nullptr) {
-    ret = pbl_device_init(&st->syscfg_clk.ctrl->dev);
-    if (ret != 0) {
-      return ret;
-    }
-  }
-
   ret = pbl_clk_enable(&st->syscfg_clk);
   if (ret != 0) {
     return ret;
