@@ -8,3 +8,5 @@ provides:
   eth: "&{sym}"
 roles:
   ethernet:
+needs:
+  - socinfo
