@@ -76,6 +76,10 @@ bool pbl_device_is_ready(const struct pbl_device *dev) {
   return dev->state->status == PBL_DEVICE_READY;
 }
 
+bool pbl_device_is_initializing(const struct pbl_device *dev) {
+  return dev->state->status == PBL_DEVICE_INITIALIZING;
+}
+
 int pbl_device_init_all(void) {
   int failures = 0;
 

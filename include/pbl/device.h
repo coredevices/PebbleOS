@@ -308,6 +308,16 @@ int pbl_device_init(const struct pbl_device *dev);
 bool pbl_device_is_ready(const struct pbl_device *dev);
 
 /**
+ * @brief Check whether a device is being initialized.
+ *
+ * For a class whose devices use their own API from their init.
+ *
+ * @param dev Device.
+ * @return True while its init runs, or the init of what it needs first.
+ */
+bool pbl_device_is_initializing(const struct pbl_device *dev);
+
+/**
  * @brief Initialize every registered device.
  *
  * Called by the kernel on the main thread, before main().

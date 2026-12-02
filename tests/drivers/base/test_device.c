@@ -17,6 +17,7 @@ struct test_dev {
 };
 
 static char s_order[16];
+static bool s_initializing_seen;
 
 static int prv_init(const struct pbl_device *dev) {
   const struct test_dev *td = PBL_CONTAINER_OF(dev, const struct test_dev, dev);
@@ -24,6 +25,7 @@ static int prv_init(const struct pbl_device *dev) {
 
   s_order[n] = td->tag;
   s_order[n + 1] = '\0';
+  s_initializing_seen = pbl_device_is_initializing(dev) && !pbl_device_is_ready(dev);
 
   return td->res;
 }
@@ -105,6 +107,7 @@ static struct test_dev *const s_all[] = {
 
 void test_device__initialize(void) {
   s_order[0] = '\0';
+  s_initializing_seen = false;
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_all); i++) {
     *s_all[i]->dev.state = (struct pbl_device_state){};
     s_all[i]->res = 0;
@@ -119,6 +122,13 @@ void test_device__deps_first(void) {
   cl_assert(pbl_device_is_ready(&s_i2c.dev));
   cl_assert(pbl_device_is_ready(&s_pmic.dev));
   cl_assert(!pbl_device_is_ready(&s_sensor.dev));
+}
+
+void test_device__initializing_during_init(void) {
+  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
+  cl_assert_equal_i(pbl_device_init(&s_gpio.dev), 0);
+  cl_assert(s_initializing_seen);
+  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
 }
 
 void test_device__init_is_idempotent(void) {
