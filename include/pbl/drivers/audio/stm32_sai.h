@@ -6,7 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/drivers/audio.h>
+#include <pbl/drivers/audio/driver.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/dma.h>
 #include <pbl/drivers/pinctrl.h>

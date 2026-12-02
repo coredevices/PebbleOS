@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/touch/driver.h>
 #include <pbl/input/input.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
@@ -29,6 +29,10 @@ int pbl_touch_dev_init(const struct pbl_device *dev) {
   pbl_touch_unlock(touch);
 
   return ret;
+}
+
+const struct pbl_touch_props *pbl_touch_get_props(const struct pbl_touch *touch) {
+  return &touch->props;
 }
 
 int pbl_touch_enable(const struct pbl_touch *touch) {

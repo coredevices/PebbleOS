@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/audio.h>
+#include <pbl/drivers/audio/driver.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/irq.h>

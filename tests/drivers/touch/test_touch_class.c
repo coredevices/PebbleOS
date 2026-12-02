@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/touch/driver.h>
 #include <pbl/input/input.h>
 
 #include <clar.h>

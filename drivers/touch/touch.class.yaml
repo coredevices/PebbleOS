@@ -4,5 +4,6 @@
 class: touch
 type: struct pbl_touch
 include: pbl/drivers/touch.h
+driver-include: pbl/drivers/touch/driver.h
 roles:
   touch: TOUCH

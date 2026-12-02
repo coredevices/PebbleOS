@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/vibe/driver.h>
 #include <pbl/drivers/vibe/sim.h>
 
 static int8_t s_strength;

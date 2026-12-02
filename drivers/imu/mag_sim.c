@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/imu/sim.h>
-#include <pbl/drivers/mag.h>
+#include <pbl/drivers/mag/driver.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 

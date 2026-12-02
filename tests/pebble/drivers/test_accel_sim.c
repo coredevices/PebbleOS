@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/accel/driver.h>
 #include <pbl/drivers/imu/sim.h>
 
 #include <clar.h>

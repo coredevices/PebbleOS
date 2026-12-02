@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/led.h>
+#include <pbl/drivers/led/driver.h>
 
 /**
  * @defgroup drivers_led_gpio GPIO

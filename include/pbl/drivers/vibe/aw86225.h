@@ -9,7 +9,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/vibe/driver.h>
 
 /**
  * @defgroup drivers_vibe_aw86225 AW86225

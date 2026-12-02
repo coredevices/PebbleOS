@@ -6,7 +6,7 @@
 #include <stdbool.h>
 
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/led.h>
+#include <pbl/drivers/led/driver.h>
 
 /**
  * @defgroup drivers_led_aw2016 AW2016

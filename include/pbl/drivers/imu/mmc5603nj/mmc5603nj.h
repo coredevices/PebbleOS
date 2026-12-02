@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/mag.h>
+#include <pbl/drivers/mag/driver.h>
 #include <pbl/kernel/work.h>
 
 /**

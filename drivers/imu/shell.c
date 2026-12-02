@@ -3,8 +3,8 @@
 
 #include <inttypes.h>
 
-#include <pbl/drivers/accel.h>
-#include <pbl/drivers/mag.h>
+#include <pbl/drivers/accel/driver.h>
+#include <pbl/drivers/mag/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/shell/shell.h>
 

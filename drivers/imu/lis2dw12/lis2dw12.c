@@ -6,7 +6,7 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/devicetree.h>
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/accel/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/imu/lis2dw12/lis2dw12.h>

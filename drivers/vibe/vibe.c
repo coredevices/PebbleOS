@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/vibe/driver.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 

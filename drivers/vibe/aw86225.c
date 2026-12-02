@@ -7,8 +7,8 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
-#include <pbl/drivers/vibe.h>
 #include <pbl/drivers/vibe/aw86225.h>
+#include <pbl/drivers/vibe/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>

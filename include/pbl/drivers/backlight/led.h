@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pbl/drivers/backlight.h>
-#include <pbl/drivers/led.h>
+#include <pbl/drivers/led/driver.h>
 
 /**
  * @defgroup drivers_backlight_led LED backlight

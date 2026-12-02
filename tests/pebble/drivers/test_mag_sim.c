@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/imu/sim.h>
-#include <pbl/drivers/mag.h>
+#include <pbl/drivers/mag/driver.h>
 
 #include <clar.h>
 #include <fake_mutex.h>
