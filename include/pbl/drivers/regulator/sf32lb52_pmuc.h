@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/drivers/regulator.h>
+#include <pbl/drivers/regulator/driver.h>
 
 /**
  * @defgroup drivers_regulator_sf32lb52_pmuc SF32LB52 PMUC regulators

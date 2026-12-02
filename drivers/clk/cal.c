@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <pbl/drivers/clk/cal.h>
+#include <pbl/drivers/clk/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>

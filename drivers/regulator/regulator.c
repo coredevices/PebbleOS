@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/regulator.h>
+#include <pbl/drivers/regulator/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>

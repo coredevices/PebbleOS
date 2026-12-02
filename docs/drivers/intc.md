@@ -6,10 +6,15 @@ consumer takes its line from the devicetree, requests it once, and enables it
 while it wants interrupts. SoC lines themselves are bound at build time and
 are not part of this class.
 
+Consumers include `include/pbl/drivers/intc.h`, where the
+controller is opaque. Controller drivers include
+`include/pbl/drivers/intc/driver.h`, which adds the controller structure,
+its operations and the calls only providers make, as `pbl_intc_dispatch()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/intc` |
-| Header | `pbl/drivers/intc.h` |
+| Headers | `pbl/drivers/intc.h`, `pbl/drivers/intc/driver.h` |
 | Kconfig | `CONFIG_INTC`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_intc>` |
 

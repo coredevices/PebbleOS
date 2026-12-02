@@ -6,7 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/phy.h>
+#include <pbl/drivers/phy/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>

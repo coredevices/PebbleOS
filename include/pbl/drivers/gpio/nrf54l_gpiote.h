@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

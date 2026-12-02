@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/reset.h>
+#include <pbl/drivers/reset/driver.h>
 
 /**
  * @defgroup drivers_reset_sf32lb SF32LB RCC resets

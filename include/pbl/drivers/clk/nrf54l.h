@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
 #include <pbl/drivers/nvmem.h>
 
 /**

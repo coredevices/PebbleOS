@@ -802,7 +802,7 @@ static int prv_init(const struct pbl_accel *accel) {
     return 0;
   }
 
-  err = pbl_device_init(&s_dev->int1.intc->dev);
+  err = pbl_intc_init(&s_dev->int1);
   if (err != 0) {
     PBL_LOG_ERR("INT1 interrupt controller unavailable");
     return err;

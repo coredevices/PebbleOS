@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/reset.h>
+#include <pbl/drivers/reset/driver.h>
 
 /**
  * @defgroup reset_stm32h7 STM32H7 RCC

@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/power_domain.h>
+#include <pbl/drivers/power_domain/driver.h>
 
 #include <clar.h>
 

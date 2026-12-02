@@ -1,8 +1,14 @@
 # Clocks
 
-A clock controller (`include/pbl/drivers/clk.h`) is a device that provides
-a set of clocks, each named by a number from the controller's header. A
-consumer holds a `struct pbl_clk` for each clock it uses.
+A clock controller is a device that provides a set of clocks, each named by
+a number from the controller's header. A consumer holds a `struct pbl_clk`
+for each clock it uses.
+
+Consumers include `include/pbl/drivers/clk.h`, where the
+controller is opaque. Controller drivers include
+`include/pbl/drivers/clk/driver.h`, which adds the controller structure,
+its operations and the calls only providers make, as
+`pbl_clk_rate_changed()`.
 
 ## Tree
 

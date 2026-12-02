@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_pwm_class, "pwm");
 

@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/adc.h>
+#include <pbl/drivers/adc/driver.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 

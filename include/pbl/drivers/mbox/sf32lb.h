@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/mbox.h>
+#include <pbl/drivers/mbox/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

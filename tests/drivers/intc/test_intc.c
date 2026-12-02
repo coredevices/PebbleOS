@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 
 #include <clar.h>
 

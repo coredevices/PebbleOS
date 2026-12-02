@@ -6,7 +6,7 @@
 #include <stddef.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 
 /**
  * @defgroup drivers_socinfo SoC information

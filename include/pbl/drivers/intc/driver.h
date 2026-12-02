@@ -1,0 +1,106 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#pragma once
+
+#include <stdint.h>
+
+#include <pbl/device.h>
+#include <pbl/drivers/intc.h>
+
+/**
+ * @defgroup drivers_intc_driver Interrupt controller drivers
+ * @ingroup drivers_intc
+ * @brief Interface for interrupt controller drivers.
+ *
+ * A driver embeds a struct pbl_intc in its instance, sets it up with PBL_INTC_STATE_DEFINE() and
+ * PBL_INTC_INIT(), implements the struct pbl_intc_ops the class calls, and calls
+ * pbl_intc_dispatch() for each pending line.
+ * @{
+ */
+
+/** @brief Class of the interrupt controllers. */
+extern const struct pbl_device_class pbl_intc_class;
+
+/** @brief Interrupt controller driver operations, called with interrupts locked. */
+struct pbl_intc_ops {
+  /** Set the trigger type of a disabled line. Returns 0, @c -ENOTSUP or a negative errno. */
+  int (*configure)(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type);
+  /** Unmask a line. Returns 0 or a negative errno. */
+  int (*enable)(const struct pbl_intc *intc, uint32_t hwirq);
+  /** Mask a line. Returns 0 or a negative errno. */
+  int (*disable)(const struct pbl_intc *intc, uint32_t hwirq);
+  /**
+   * Make a line a wake source from power-off with a wake type (see pbl_intc_set_wake()), or not
+   * with 0. Optional. Returns 0, @c -ENOTSUP or a negative errno.
+   */
+  int (*set_wake)(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type);
+  /** Release what configure() took for a disabled line, and its wake setting. Optional. */
+  void (*free)(const struct pbl_intc *intc, uint32_t hwirq);
+  /** Raise a line by software. Optional. Returns 0, @c -ENOTSUP or a negative errno. */
+  int (*trigger)(const struct pbl_intc *intc, uint32_t hwirq);
+};
+
+/** @brief Runtime state of a line. */
+struct pbl_intc_line {
+  /** Handler, NULL if the line is free. */
+  pbl_intc_handler_t handler;
+  /** Handler argument. */
+  void *arg;
+};
+
+/** @brief An interrupt controller. */
+struct pbl_intc {
+  /** Device. */
+  struct pbl_device dev;
+  /** Driver operations. */
+  const struct pbl_intc_ops *ops;
+  /** State of each line. */
+  struct pbl_intc_line *lines;
+  /** Enabled lines, one bit each. */
+  uint32_t *enabled;
+  /** Number of lines. */
+  uint16_t num_irqs;
+};
+
+/**
+ * @brief Define the class state of interrupt controller @p sym, for the driver's define macro.
+ *
+ * @param sym Symbol of the controller instance.
+ * @param _num_irqs Number of lines.
+ */
+#define PBL_INTC_STATE_DEFINE(sym, _num_irqs)              \
+  PBL_DEVICE_STATE_DEFINE(sym);                            \
+  static struct pbl_intc_line sym##_intc_lines[_num_irqs]; \
+  static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(_num_irqs, 32U)]
+
+/**
+ * @brief Initializer for the struct pbl_intc of controller @p sym.
+ *
+ * @param sym Symbol of the controller instance, with its state defined by
+ * PBL_INTC_STATE_DEFINE().
+ * @param _name Name.
+ * @param _init Device init function, or NULL.
+ * @param _parent Parent device, or NULL.
+ * @param _ops Driver operations.
+ */
+#define PBL_INTC_INIT(sym, _name, _init, _parent, _ops)                        \
+  {                                                                            \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class), \
+    .ops = (_ops),                                                             \
+    .lines = sym##_intc_lines,                                                 \
+    .enabled = sym##_intc_enabled,                                             \
+    .num_irqs = PBL_ARRAY_SIZE(sym##_intc_lines),                              \
+  }
+
+/**
+ * @brief Run the handler of a pending line.
+ *
+ * A line without a handler is disabled.
+ *
+ * @param intc Controller.
+ * @param hwirq Pending line.
+ */
+void pbl_intc_dispatch(const struct pbl_intc *intc, uint32_t hwirq);
+
+/** @} */

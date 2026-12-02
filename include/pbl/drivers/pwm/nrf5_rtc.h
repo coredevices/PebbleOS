@@ -8,7 +8,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/gpio/nrf5_gpiote.h>
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 
 /**
  * @defgroup drivers_pwm_nrf5_rtc nRF5 RTC PWM

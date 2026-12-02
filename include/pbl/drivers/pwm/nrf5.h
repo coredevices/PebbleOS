@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 
 /**
  * @defgroup drivers_pwm_nrf5 nRF5 PWM

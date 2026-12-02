@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 
 /**
  * @defgroup drivers_nvmem_stm32_romem STM32 factory-programmed data

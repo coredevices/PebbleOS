@@ -111,7 +111,7 @@ static void gh3026_int_irq_callback(void *arg) {
 void gh3026_int_pin_init(void) {
   int ret;
 
-  ret = pbl_device_init(&HRM->int_irq.intc->dev);
+  ret = pbl_intc_init(&HRM->int_irq);
   if (ret != 0) {
     PBL_LOG_ERR("Interrupt controller unavailable");
     return;

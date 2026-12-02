@@ -484,6 +484,7 @@ header, and how other devices refer to one of its devices:
 class: gpio
 type: struct pbl_gpio_port
 include: pbl/drivers/gpio.h
+driver-include: pbl/drivers/gpio/driver.h
 provides:
   # Cells are <pin flags>
   gpio: "PBL_GPIO(&{sym}, {0}, PBL_GPIO_DT_FLAGS({1}))"

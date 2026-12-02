@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/pinctrl/driver.h>
 #include <pbl/drivers/pinctrl/sf32lb52_pins.h>
 
 /**

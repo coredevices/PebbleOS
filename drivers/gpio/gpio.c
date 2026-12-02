@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/util/misc.h>
 
@@ -57,6 +57,10 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
 
 int pbl_gpio_init(const struct pbl_gpio *gpio) {
   return pbl_device_init(&gpio->port->dev) == 0 ? 0 : -ENODEV;
+}
+
+bool pbl_gpio_can_sleep(const struct pbl_gpio *gpio) {
+  return gpio->port->ops->can_sleep;
 }
 
 int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
