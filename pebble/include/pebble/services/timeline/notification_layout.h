@@ -16,22 +16,40 @@
  * @ingroup services_timeline
  * @brief Layout of notifications and reminders (LayoutIdNotification, LayoutIdReminder).
  *
- * Only the card mode is rendered. The card shows a banner with the tiny icon and app name, then
- * the title, subtitle, location, body (or a large emoji when the body is a single Jumboji, see
+ * Only the card mode is rendered. The card shows a banner with the tiny icon (and, on large
+ * rectangular displays, a banner title naming the app, chat or sender), then the title, subtitle,
+ * location, body (or a large emoji when the body is a single Jumboji, see
  * @ref services_timeline_notification_jumboji_table), an optional phone-supplied image and the
  * timestamp. The LayoutLayerConfig context must be a NotificationLayoutInfo.
  * @{
  */
 
+//! Large rectangular displays (200x228+) use the full-width icon+title notification banner.
+#if PBL_RECT && (PBL_DISPLAY_HEIGHT >= 200)
+#define NOTIFICATION_LAYOUT_BANNER_TITLE 1
+#else
+#define NOTIFICATION_LAYOUT_BANNER_TITLE 0
+#endif
+//! Picks the first expression on displays with the banner title, the second otherwise.
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+#define NOTIFICATION_IF_BANNER_TITLE_ELSE(if_true, if_false) (if_true)
+#else
+#define NOTIFICATION_IF_BANNER_TITLE_ELSE(if_true, if_false) (if_false)
+#endif
+
 /**
  * @brief Banner height of notification and reminder layouts on rectangular displays, excluding
  * the status bar; the top and bottom banners have the same size.
  */
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+#define LAYOUT_BANNER_HEIGHT_RECT 40
+#else
 #define LAYOUT_BANNER_HEIGHT_RECT                                                               \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                                \
       PreferredContentSizeDefault,     /* This is the same as Medium until Small is designed */ \
       /* small */ 36, /* medium */ 36, /* large */                                              \
       29, /* This is the same as Large until ExtraLarge is designed */ /* extralarge */ 29)
+#endif
 /** @brief Height of the top banner on round displays, including the status bar. */
 #define LAYOUT_TOP_BANNER_HEIGHT_ROUND 60
 /** @brief Height of the bottom banner on round displays. */
@@ -72,6 +90,8 @@
  * pixels.
  */
 typedef struct {
+  /** Font key of the banner title, on displays with the banner title. */
+  const char *banner_font_key;
   /** Font key of the header. */
   const char *header_font_key;
   /** Font key of the title. */
@@ -92,6 +112,8 @@ typedef struct {
   int8_t title_line_delta;
   /** Upper padding of the subtitle. */
   int8_t subtitle_upper_padding;
+  /** Banner title displays: extra offset of the reminder title below the reminder timestamp. */
+  int8_t reminder_title_offset;
   /** Lower padding of the subtitle. */
   int8_t subtitle_lower_padding;
   /** Line spacing delta of the subtitle. */
@@ -104,6 +126,13 @@ typedef struct {
   int8_t body_padding;
   /** Line spacing delta of the body. */
   int8_t body_line_delta;
+  /** Banner title displays: extra offset of a notification body below the card title, trimming font
+   * leading. */
+  int8_t body_offset_after_title;
+  /** Banner title displays: extra offset of a notification body below the card subtitle. */
+  int8_t body_offset_after_subtitle;
+  /** Banner title displays: extra offset of a notification body directly below the banner. */
+  int8_t body_offset_first;
   /** Offset of the large body icon, currently used by Jumboji. */
   int8_t body_icon_offset;
   /** Margin of the large body icon. */
@@ -122,6 +151,22 @@ typedef struct {
   bool show_notification_timestamp;
 } NotificationLayoutInfo;
 
+/** @brief Running scroll of a banner title too long for the banner. */
+typedef struct {
+  /** Timer of the next step, nullptr once settled. */
+  struct AppTimer *timer;
+  /** Time into the scroll at the next step. */
+  uint32_t elapsed_ms;
+  /** Current scroll, in pixels. */
+  int16_t offset;
+  /** Largest scroll, showing the end of the title. */
+  int16_t span;
+  /** Width of the whole title. */
+  int16_t text_w;
+  /** Whether the title is in motion, drawn clipped without an ellipsis. */
+  bool scrolling;
+} NotificationBannerMarquee;
+
 /** @brief Notification and reminder layout; can be cast to a LayoutLayer. */
 typedef struct {
   /** Base layout. */
@@ -132,6 +177,16 @@ typedef struct {
   AppResourceInfo icon_res_info;
   /** Colors. */
   LayoutColors colors;
+  /** Attribute shown in the banner next to the icon, AttributeIdUnused for none. */
+  AttributeId banner_attr;
+  /** Attribute shown as the card title, AttributeIdUnused for none. */
+  AttributeId card_title_attr;
+  /** Substring inside an attribute used as the card title when set, else card_title_attr. */
+  const char *card_title_text;
+  /** Attribute shown as the card subtitle, AttributeIdUnused for none. */
+  AttributeId card_subtitle_attr;
+  /** Attribute shown as the card body, usually AttributeIdBody. */
+  AttributeId card_body_attr;
   /** Item shown, copied from the config context. */
   NotificationLayoutInfo info;
   /** Large body icon; allocated separately since it is rarely used. */
@@ -142,6 +197,8 @@ typedef struct {
   GTextNode *view_node;
   /** Size of the card view. */
   GSize view_size;
+  /** Scroll of an overflowing banner title, allocated only while it runs. */
+  NotificationBannerMarquee *banner_marquee;
 } NotificationLayout;
 
 /** @brief Default notification background color. */
@@ -156,6 +213,17 @@ static const TimelineResourceId REMINDER_FALLBACK_ICON = TIMELINE_RESOURCE_NOTIF
 #define NOTIFICATION_TINY_RESOURCE_HEIGHT (ATTRIBUTE_ICON_TINY_SIZE_PX)
 /** @brief Size of the tiny icon in the notification banner; some icons are 30 px wide. */
 #define NOTIFICATION_TINY_RESOURCE_SIZE (GSize(30, NOTIFICATION_TINY_RESOURCE_HEIGHT))
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+/** @brief Vertical position of the banner icon within the layout, centered in the banner. */
+#define CARD_ICON_UPPER_PADDING \
+  ((LAYOUT_BANNER_HEIGHT_RECT - NOTIFICATION_TINY_RESOURCE_HEIGHT) / 2)
+/** @brief Horizontal position of the left-aligned banner icon within the layout. */
+#define CARD_ICON_LEFT_PADDING 8
+/** @brief Gap between the banner icon and the banner title. */
+#define BANNER_TITLE_LEFT_GAP 7
+/** @brief Space right of the banner title. */
+#define BANNER_TITLE_RIGHT_MARGIN 8
+#else
 /**
  * @brief Vertical adjustment of the banner icon.
  *
@@ -171,6 +239,7 @@ static const TimelineResourceId REMINDER_FALLBACK_ICON = TIMELINE_RESOURCE_NOTIF
 #define CARD_ICON_UPPER_PADDING                                          \
   ((LAYOUT_TOP_BANNER_HEIGHT - NOTIFICATION_TINY_RESOURCE_HEIGHT) / 2) + \
       NOTIFICATION_TINY_RESOURCE_VERTICAL_OFFSET
+#endif
 
 /**
  * @brief Widest image band a notification can reserve, 4:1 landscape, as a height/width ratio in
@@ -214,5 +283,45 @@ bool notification_layout_get_image_size(const LayoutLayer *layout, GSize *size_o
  * @return @ref NOTIF_FALLBACK_ICON for notifications, @ref REMINDER_FALLBACK_ICON otherwise.
  */
 TimelineResourceId notification_layout_get_fallback_icon_id(TimelineItemType item_type);
+
+/**
+ * @brief Check whether a notification layout renders a title in its banner.
+ *
+ * Always false on displays without the banner title.
+ *
+ * @param layout Notification layout.
+ * @return true if the layout shows a banner title beside its icon.
+ */
+bool notification_layout_has_banner_title(const LayoutLayer *layout);
+
+/**
+ * @brief Draw the banner title of a notification layout, at rest with a trailing ellipsis.
+ *
+ * Lets an overlay draw the title at the exact pixels the layout uses. Does nothing on
+ * displays without the banner title.
+ *
+ * @param layout Notification layout.
+ * @param ctx Graphics context, drawing in the coordinates of the layout's display width.
+ * @param banner_top_y Top of the banner within the context's drawing box.
+ */
+void notification_layout_draw_banner_title(const LayoutLayer *layout, GContext *ctx,
+                                           int16_t banner_top_y);
+
+/**
+ * @brief Scroll a banner title that does not fit, a few times, then settle on the ellipsis.
+ *
+ * Only starts when the layout is at rest at the top of its parent; it stops by itself when the
+ * layout moves away. Does nothing on displays without the banner title.
+ *
+ * @param layout Notification layout.
+ */
+void notification_layout_start_banner_marquee(LayoutLayer *layout);
+
+/**
+ * @brief Stop a banner title scroll and show the title with an ellipsis again.
+ *
+ * @param layout Notification layout.
+ */
+void notification_layout_stop_banner_marquee(LayoutLayer *layout);
 
 /** @} */

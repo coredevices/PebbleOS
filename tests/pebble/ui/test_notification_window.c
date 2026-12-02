@@ -7,12 +7,15 @@
 #include <pbl/util/trig.h>
 
 #include <applib/preferred_content_size.h>
+#include <applib/ui/animation_interpolate.h>
 #include <applib/ui/window_private.h>
 #include <apps/system/settings/notifications_private.h>
+#include <apps/system/timeline/peek_layer.h>
 #include <clar.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <popups/notifications/notification_window.h>
 #include <popups/notifications/notification_window_private.h>
+#include <popups/notifications/notifications_presented_list.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 // Stubs
@@ -61,31 +64,6 @@ PreferredContentSize alerts_preferences_get_notification_content_size(void) {
   return NotificationContentSizeSystem;
 }
 
-int16_t interpolate_int16(int32_t normalized, int16_t from, int16_t to) {
-  return to;
-}
-
-uint32_t interpolate_uint32(int32_t normalized, uint32_t from, uint32_t to) {
-  return to;
-}
-
-int64_t interpolate_moook(int32_t normalized, int64_t from, int64_t to) {
-  return to;
-}
-
-uint32_t interpolate_moook_duration() {
-  return 0;
-}
-
-int64_t interpolate_moook_soft(int32_t normalized, int64_t from, int64_t to,
-                               int32_t num_frames_mid) {
-  return to;
-}
-
-uint32_t interpolate_moook_soft_duration(int32_t num_frames_mid) {
-  return 0;
-}
-
 // Fakes
 /////////////////////
 
@@ -93,6 +71,7 @@ uint32_t interpolate_moook_soft_duration(int32_t num_frames_mid) {
 
 #include <fake_animation.h>
 #include <fake_app_state.h>
+#include <fake_app_timer.h>
 #include <fake_content_indicator.h>
 #include <fake_graphics_context.h>
 #include <fake_spi_flash.h>
@@ -100,6 +79,7 @@ uint32_t interpolate_moook_soft_duration(int32_t num_frames_mid) {
 typedef struct NotificationWindowTestData {
   uint32_t icon_id;
   const char *app_name;
+  const char *sender;
   const char *title;
   const char *subtitle;
   const char *location_name;
@@ -108,6 +88,7 @@ typedef struct NotificationWindowTestData {
   const char *reminder_timestamp;
   GColor primary_color;
   GColor background_color;
+  uint8_t image_aspect;
   bool show_notification_timestamp;
   bool is_reminder;
   struct {
@@ -117,6 +98,8 @@ typedef struct NotificationWindowTestData {
 } NotificationWindowTestData;
 
 static NotificationWindowTestData s_test_data;
+//! Notification after the current one, peeking below it when it has an icon
+static NotificationWindowTestData s_next_test_data;
 
 void clock_get_since_time(char *buffer, int buf_size, time_t timestamp) {
   if (buffer && s_test_data.timestamp) {
@@ -141,52 +124,52 @@ void clock_copy_time_string(char *buffer, uint8_t buf_size) {
 
 //! This function overrides the implementation in swap_layer.c as a way of providing the data
 //! we want to display in each notification
-LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t rel_position, void *context) {
-  // Only support one layout at a time for now
-  if (rel_position != 0) {
-    return nullptr;
+static LayoutLayer *prv_create_layout(NotificationWindowData *data,
+                                      NotificationWindowTestData *test_data) {
+  AttributeList *attr_list = &test_data->statics.attr_list;
+  attribute_list_add_resource_id(attr_list, AttributeIdIconTiny, test_data->icon_id);
+  if (test_data->app_name) {
+    attribute_list_add_cstring(attr_list, AttributeIdAppName, test_data->app_name);
+  }
+  if (test_data->sender) {
+    attribute_list_add_cstring(attr_list, AttributeIdSender, test_data->sender);
+  }
+  if (test_data->title) {
+    attribute_list_add_cstring(attr_list, AttributeIdTitle, test_data->title);
+  }
+  if (test_data->subtitle) {
+    attribute_list_add_cstring(attr_list, AttributeIdSubtitle, test_data->subtitle);
+  }
+  if (test_data->location_name) {
+    attribute_list_add_cstring(attr_list, AttributeIdLocationName, test_data->location_name);
+  }
+  if (test_data->body) {
+    attribute_list_add_cstring(attr_list, AttributeIdBody, test_data->body);
+  }
+  if (!gcolor_is_invisible(test_data->primary_color)) {
+    attribute_list_add_uint8(attr_list, AttributeIdPrimaryColor, test_data->primary_color.argb);
+  }
+  if (!gcolor_is_invisible(test_data->background_color)) {
+    attribute_list_add_uint8(attr_list, AttributeIdBgColor, test_data->background_color.argb);
+  }
+  if (test_data->image_aspect) {
+    attribute_list_add_uint8(attr_list, AttributeIdImageAspectRatio, test_data->image_aspect);
   }
 
-  NotificationWindowData *data = context;
-
-  AttributeList *attr_list = &s_test_data.statics.attr_list;
-  attribute_list_add_resource_id(attr_list, AttributeIdIconTiny, s_test_data.icon_id);
-  if (s_test_data.app_name) {
-    attribute_list_add_cstring(attr_list, AttributeIdAppName, s_test_data.app_name);
-  }
-  if (s_test_data.title) {
-    attribute_list_add_cstring(attr_list, AttributeIdTitle, s_test_data.title);
-  }
-  if (s_test_data.subtitle) {
-    attribute_list_add_cstring(attr_list, AttributeIdSubtitle, s_test_data.subtitle);
-  }
-  if (s_test_data.location_name) {
-    attribute_list_add_cstring(attr_list, AttributeIdLocationName, s_test_data.location_name);
-  }
-  if (s_test_data.body) {
-    attribute_list_add_cstring(attr_list, AttributeIdBody, s_test_data.body);
-  }
-  if (!gcolor_is_invisible(s_test_data.primary_color)) {
-    attribute_list_add_uint8(attr_list, AttributeIdPrimaryColor, s_test_data.primary_color.argb);
-  }
-  if (!gcolor_is_invisible(s_test_data.background_color)) {
-    attribute_list_add_uint8(attr_list, AttributeIdBgColor, s_test_data.background_color.argb);
-  }
-
-  s_test_data.statics.timeline_item = (TimelineItem){
+  test_data->statics.timeline_item = (TimelineItem){
     .header =
         (CommonTimelineItemHeader){
           .layout = LayoutIdNotification,
-          .type = s_test_data.is_reminder ? TimelineItemTypeReminder : TimelineItemTypeNotification,
+          .type = test_data->is_reminder ? TimelineItemTypeReminder : TimelineItemTypeNotification,
         },
     .attr_list = *attr_list,
   };
 
-  TimelineItem *item = &s_test_data.statics.timeline_item;
+  TimelineItem *item = &test_data->statics.timeline_item;
 
   NotificationLayoutInfo layout_info = (NotificationLayoutInfo){
     .item = item,
-    .show_notification_timestamp = s_test_data.show_notification_timestamp,
+    .show_notification_timestamp = test_data->show_notification_timestamp,
   };
   const LayoutLayerConfig config = {
     .frame = &data->window.layer.bounds,
@@ -196,6 +179,19 @@ LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t rel_position, 
     .context = &layout_info,
   };
   return notification_layout_create(&config);
+}
+
+//! This function overrides the implementation in notification_window.c as a way of providing the
+//! data we want to display in each notification
+LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t rel_position, void *context) {
+  NotificationWindowData *data = context;
+  if (rel_position == 0) {
+    return prv_create_layout(data, &s_test_data);
+  }
+  if (rel_position == 1 && s_next_test_data.icon_id) {
+    return prv_create_layout(data, &s_next_test_data);
+  }
+  return nullptr;
 }
 
 static void prv_property_animation_grect_update(Animation *animation,
@@ -229,6 +225,17 @@ PropertyAnimation *property_animation_create_layer_frame(struct Layer *layer, GR
     animation->values.to.grect = *to_frame;
   }
   return (PropertyAnimation *)animation;
+}
+
+//! Overrides the stub, which drops its children: runs them to completion right away so scrolling
+//! moves the next layout along with the current one
+Animation *animation_spawn_create(Animation *animation_a, Animation *animation_b,
+                                  Animation *animation_c, ...) {
+  Animation *children[] = {animation_a, animation_b, animation_c};
+  for (unsigned int i = 0; i < PBL_ARRAY_SIZE(children) && children[i]; i++) {
+    fake_animation_complete(children[i]);
+  }
+  return animation_create();
 }
 
 // Helper Functions
@@ -267,10 +274,13 @@ extern bool s_in_use;
 
 void test_notification_window__initialize(void) {
   fake_app_state_init();
+  fake_app_timer_init();
   load_system_resources_fixture();
 
   attribute_list_destroy_list(&s_test_data.statics.attr_list);
   s_test_data = (NotificationWindowTestData){};
+  attribute_list_destroy_list(&s_next_test_data.statics.attr_list);
+  s_next_test_data = (NotificationWindowTestData){};
   s_notification_status_bar_style = NotificationStatusBarStyle_Default;
   // Reset the notification window so each test gets a fresh prv_init_notification_window
   // call with the correct status-bar style.  Without this, s_in_use=true from a previous
@@ -465,4 +475,821 @@ void test_notification_window__emoji(void) {
   };
   prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__app_notification(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GMAIL,
+    .app_name = "Gmail",
+    .title = "Alex Rivera",
+    .subtitle = "Weekend hike",
+    .body = "Trailhead parking opens at 8am, bring extra water!",
+    .show_notification_timestamp = true,
+    .timestamp = "Just now",
+    .background_color = GColorSunsetOrange,
+  };
+  prv_prepare_canvas_and_render_notification_windows(1 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__app_notification_title_is_app_name(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "Rebble",
+    .title = "Rebble",
+    .body = "Better notifications are now live!",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorMelon,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__title_only(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // Title-only notification with no AppName or Body promotes Title into the body slot and
+  // centers the banner icon.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .title = "Pick up groceries and renew library books before Friday",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorBlueMoon,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__app_title_only(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // AppName + Title with no Body keeps AppName in the banner and promotes Title into the body
+  // slot.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .app_name = "Tasks",
+    .title = "Pick up groceries and renew library books before Friday",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorBlueMoon,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__messaging_dm(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .app_name = "WhatsApp",
+    .title = "@143mailliw",
+    .body = "This is a direct message! Name goes in the header :)",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorIslamicGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__messaging_group(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_SLACK,
+    .app_name = "Slack",
+    .title = "Friends!",
+    .subtitle = "@143mailliw",
+    .body = "In group chats, the chat name goes up top.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorLiberty,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__messaging_group_ios(void) {
+  // iMessage group chats over ANCS: the title and the sender are the person, the subtitle is the
+  // chat name
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_SMS,
+    .app_name = "Messages",
+    .sender = "Jordan Lee",
+    .title = "Jordan Lee",
+    .subtitle = "Book Club",
+    .body = "Finished chapter four, ready for Thursday!",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorIslamicGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__messaging_group_android(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // Android MessagingStyle over libpebble3: no AppName/Subtitle, Sender holds the conversation
+  // title, and EXTRA_TITLE prefixes the sender with it.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Friends!",
+    .title = "Friends!: @143mailliw",
+    .body = "In group chats, the chat name goes up top.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorIslamicGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__long_banner_title(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .app_name = "An Application With A Very Long Name",
+    .title = "Compatibility",
+    .body = "The banner title is cut off with an ellipsis.",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorPastelYellow,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__dark_banner(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .app_name = "Figma",
+    .title = "Compatibility",
+    .body = "Light text on dark banners",
+    .show_notification_timestamp = true,
+    .timestamp = "Now",
+    .background_color = GColorOxfordBlue,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+void test_notification_window__scroll_to_next_peek(void) {
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "App 1",
+    .title = "Title",
+    .body = "Here's an extra long message, served with a nice wrap",
+    .show_notification_timestamp = true,
+    .timestamp = "5 minutes ago",
+    .background_color = GColorFolly,
+  };
+  s_next_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_EMAIL,
+    .app_name = "App 2",
+    .title = "Title",
+    .body = "Notification body",
+    .show_notification_timestamp = true,
+    .timestamp = "7 minutes ago",
+    .background_color = GColorMintGreen,
+  };
+  prv_prepare_canvas_and_render_notification_windows(2 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+}
+
+// Banner title marquee and incoming animation
+//////////////////////
+
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+#define STRIP_FRAME_PADDING 8
+
+void prv_start_peek(NotificationWindowData *data, bool is_first_notification);
+void prv_hide_peek_layer(void *context);
+void prv_peek_anim_stopped(Animation *animation, bool finished, void *context);
+
+static GBitmap *s_strip_bitmap;
+static uint8_t *s_strip_addr;
+
+//! Prepares a canvas holding num_frames screens side by side
+static void prv_strip_create(unsigned int num_frames) {
+  // 1-bit blits write whole words, which can reach past the last frame
+  const int16_t word_slack = PBL_IF_COLOR_ELSE(0, 32);
+  const GSize size = {
+    (int16_t)(PBL_DISPLAY_WIDTH * num_frames + STRIP_FRAME_PADDING * (num_frames + 1) + word_slack),
+    PBL_DISPLAY_HEIGHT,
+  };
+  s_strip_bitmap = gbitmap_create_blank(size, CANVAS_GBITMAP_FORMAT);
+  PBL_ASSERTN(s_strip_bitmap);
+  const GColor out_of_bounds_color = PBL_IF_COLOR_ELSE(GColorShockingPink, GColorWhite);
+  memset(s_strip_bitmap->addr, out_of_bounds_color.argb,
+         s_strip_bitmap->row_size_bytes * s_strip_bitmap->bounds.size.h);
+  GContext *ctx = fake_graphics_context_get_context();
+  ctx->dest_bitmap = *s_strip_bitmap;
+  s_strip_addr = ctx->dest_bitmap.addr;
+}
+
+static uint8_t *prv_strip_frame_addr(unsigned int index) {
+  const int16_t x = STRIP_FRAME_PADDING + index * (PBL_DISPLAY_WIDTH + STRIP_FRAME_PADDING);
+  return s_strip_addr + (x * gbitmap_get_bits_per_pixel(s_strip_bitmap->info.format) / 8);
+}
+
+static void prv_strip_render(unsigned int index) {
+  GContext *ctx = fake_graphics_context_get_context();
+  ctx->dest_bitmap.addr = prv_strip_frame_addr(index);
+  window_render(&s_notification_window_data.window, ctx);
+  ctx->dest_bitmap.addr = s_strip_addr;
+}
+
+//! Whether two strip frames have the same pixels in rect
+static bool prv_strip_frames_equal(unsigned int a, unsigned int b, GRect rect) {
+  const uint8_t bpp = gbitmap_get_bits_per_pixel(s_strip_bitmap->info.format);
+  const uint16_t row_size = s_strip_bitmap->row_size_bytes;
+  for (int y = rect.origin.y; y < grect_get_max_y(&rect); y++) {
+    for (int x = rect.origin.x; x < grect_get_max_x(&rect); x++) {
+      const int bit = x * bpp;
+      const uint8_t mask = (uint8_t)(((1 << bpp) - 1) << (bpp == 8 ? 0 : (bit % 8)));
+      const uint8_t pa = prv_strip_frame_addr(a)[y * row_size + bit / 8] & mask;
+      const uint8_t pb = prv_strip_frame_addr(b)[y * row_size + bit / 8] & mask;
+      if (pa != pb) {
+        printf("frames %u and %u differ at (%d, %d)\n", a, b, x, y);
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+static void prv_strip_finish(void) {
+  fake_graphics_context_get_context()->dest_bitmap = *s_strip_bitmap;
+}
+
+static NotificationLayout *prv_show_window(void) {
+  notification_window_init(false /* is_modal */);
+  window_set_on_screen(&s_notification_window_data.window, true, true);
+  swap_layer_reload_data(&s_notification_window_data.swap_layer);
+  return (NotificationLayout *)swap_layer_get_current_layout(
+      &s_notification_window_data.swap_layer);
+}
+
+#endif
+
+static const NotificationWindowTestData s_long_banner_data = {
+  .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+  .app_name = "An Application With A Very Long Name",
+  .title = "Compatibility",
+  .body = "The banner title scrolls, then settles on an ellipsis.",
+  .show_notification_timestamp = true,
+  .timestamp = "Now",
+  .background_color = GColorPastelYellow,
+};
+
+//! Runs the marquee timer until the condition holds, or it settles
+#define MARQUEE_RUN_UNTIL(layout, cond)                                        \
+  do {                                                                         \
+    for (int i_ = 0; (layout)->banner_marquee && !(cond) && i_ < 1000; i_++) { \
+      cl_assert(app_timer_trigger((layout)->banner_marquee->timer));           \
+    }                                                                          \
+  } while (0)
+
+void test_notification_window__banner_marquee(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  s_test_data = s_long_banner_data;
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout);
+
+  // Overflowing titles start in the initial hold, showing the ellipsis
+  NotificationBannerMarquee *marquee = layout->banner_marquee;
+  cl_assert(marquee);
+  cl_assert(marquee->span > 0);
+  cl_assert_equal_i(marquee->offset, 0);
+  cl_assert(!marquee->scrolling);
+  cl_assert(fake_app_timer_is_scheduled(marquee->timer));
+
+  prv_strip_create(6);
+  prv_strip_render(0);
+
+  // Start hold, then the stretch begins once it is over
+  cl_assert(app_timer_trigger(marquee->timer));
+  cl_assert_equal_i(marquee->offset, 0);
+  cl_assert(!marquee->scrolling);
+  cl_assert_equal_i(fake_app_timer_get_timeout(marquee->timer), 750);
+  cl_assert(app_timer_trigger(marquee->timer));
+  cl_assert_equal_i(marquee->offset, 0);
+  cl_assert(marquee->scrolling);
+  cl_assert_equal_i(fake_app_timer_get_timeout(marquee->timer), 33);
+
+  // The stretch starts briskly and slows down against the rising tension
+  cl_assert(app_timer_trigger(marquee->timer));
+  const int16_t first_step = marquee->offset;
+  int16_t last_step = first_step;
+  bool rendered_mid = false;
+  while (fake_app_timer_get_timeout(marquee->timer) <= 33) {
+    const int16_t prev = marquee->offset;
+    cl_assert(app_timer_trigger(marquee->timer));
+    cl_assert(marquee->offset >= prev);
+    last_step = marquee->offset - prev;
+    if (!rendered_mid && marquee->offset >= marquee->span / 2) {
+      cl_assert(marquee->offset < marquee->span);
+      prv_strip_render(1);
+      rendered_mid = true;
+    }
+  }
+  cl_assert(rendered_mid);
+  cl_assert(first_step > last_step);
+
+  // Held taut at the end of the title
+  cl_assert_equal_i(marquee->offset, marquee->span);
+  cl_assert(marquee->scrolling);
+  cl_assert_equal_i(fake_app_timer_get_timeout(marquee->timer), 550);
+  prv_strip_render(2);
+
+  // Let go: whips back into a small overshoot to the right, then settles without bouncing again
+  MARQUEE_RUN_UNTIL(layout, marquee->offset <= -6);
+  cl_assert_equal_i(marquee->offset, -6);
+  cl_assert(marquee->scrolling);
+  prv_strip_render(3);
+
+  // Settles back monotonically toward 0 without recoiling positive
+  int16_t prev_settle = marquee->offset;
+  while (marquee->scrolling) {
+    cl_assert(app_timer_trigger(marquee->timer));
+    if (marquee->scrolling) {
+      cl_assert(marquee->offset >= prev_settle && marquee->offset <= 0);
+      prev_settle = marquee->offset;
+    }
+  }
+  // The second cycle starts with the ellipsis back in the start hold
+  cl_assert(layout->banner_marquee);
+  cl_assert_equal_i(marquee->offset, 0);
+  prv_strip_render(4);
+  cl_assert(prv_strip_frames_equal(0, 4, DISP_FRAME));
+
+  // Then it settles on the ellipsis without a timer
+  MARQUEE_RUN_UNTIL(layout, false);
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+  prv_strip_render(5);
+  cl_assert(prv_strip_frames_equal(0, 5, DISP_FRAME));
+
+  prv_strip_finish();
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__banner_marquee_fits(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name = "Gmail";
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout);
+  // No scroll and no allocation for a title that fits
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+#endif
+}
+
+void test_notification_window__resolve_fields(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // Android group chat with unread count in EXTRA_TITLE
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Friends!",
+    .title = "Friends! (3 messages): @143mailliw",
+    .body = "See you there",
+  };
+  NotificationLayout *layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_s(layout->card_title_text, "@143mailliw");
+  cl_assert_equal_i(layout->card_subtitle_attr, AttributeIdUnused);
+
+  // Android DM where Title == Sender
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "@143mailliw",
+    .title = "@143mailliw",
+    .body = "Hey!",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert(layout->card_title_text == nullptr);
+
+  // iOS messaging status alert where ANCS cleared Title == AppName
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .app_name = "WhatsApp",
+    .body = "Checking for new messages",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+
+  // Email puts Title (sender) in the banner and Subtitle (subject) as card title
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GMAIL,
+    .app_name = "Gmail",
+    .title = "Alex Rivera",
+    .subtitle = "Weekend hike",
+    .body = "Body",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdSubtitle);
+  cl_assert_equal_i(layout->card_subtitle_attr, AttributeIdUnused);
+
+  // Email status alert without Title falls back to AppName
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GMAIL,
+    .app_name = "Gmail",
+    .body = "Syncing mail",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+
+  // Generic app notification with Title == AppName promotes Subtitle to card title
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .app_name = "Rebble",
+    .title = "Rebble",
+    .subtitle = "Update available",
+    .body = "Body",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdSubtitle);
+  cl_assert_equal_i(layout->card_subtitle_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdBody);
+
+  // Title-only notification (no AppName, no Body) moves Title to body and leaves banner icon-only
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .title = "Pick up groceries",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdTitle);
+  cl_assert(!notification_layout_has_banner_title(&layout->layout));
+
+  // AppName + Title with no Body keeps AppName in the banner and promotes Title to body
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .app_name = "Tasks",
+    .title = "Pick up groceries",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdTitle);
+  cl_assert(notification_layout_has_banner_title(&layout->layout));
+
+  // AppName + Title + Subtitle with no Body promotes Subtitle to body
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .app_name = "Tasks",
+    .title = "Errands",
+    .subtitle = "Pick up groceries",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_subtitle_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdSubtitle);
+
+  // Email with subject only (no Body) promotes subject to body
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GMAIL,
+    .app_name = "Gmail",
+    .title = "Devon Brooks",
+    .subtitle = "Quick question",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdSubtitle);
+
+  // AppName == Title with no Body stays in the banner
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_FLAG,
+    .app_name = "Rebble",
+    .title = "Rebble",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdBody);
+
+  // Whitespace-only body is treated as empty and promotes title into body
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .app_name = "Tasks",
+    .title = "Water the plants",
+    .body = " \t\r\n ",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdAppName);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdTitle);
+
+  // Android DM with unread count suffix in EXTRA_TITLE dedupes against Sender
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Alice",
+    .title = "Alice (2 messages)",
+    .body = "On my way",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert(layout->card_title_text == nullptr);
+
+  // Non-numeric parenthetical suffix is not treated as an unread count
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Alice",
+    .title = "Alice (Work)",
+    .body = "On my way",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdTitle);
+  cl_assert(layout->card_title_text == nullptr);
+
+  // Android group prefix check does not strip unrelated words before ": "
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Mom",
+    .title = "Mom and Dad: Bob",
+    .body = "Dinner at 7",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdTitle);
+  cl_assert(layout->card_title_text == nullptr);
+
+  // Android group chat with French spacing before colon still extracts person
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .sender = "Equipe",
+    .title = "Equipe : Alice",
+    .body = "Salut",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdSender);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_s(layout->card_title_text, "Alice");
+
+  // iOS Phone notification with a Subtitle keeps caller in the banner instead of swapping
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_DURING_PHONE_CALL,
+    .app_name = "Phone",
+    .sender = "Jordan Lee",
+    .title = "Jordan Lee",
+    .subtitle = "Voicemail",
+    .body = "0:23",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdSubtitle);
+
+#if NOTIFICATION_IMAGE_SUPPORTED
+  // Image attachment with empty caption counts as body content, keeping Title in the banner
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
+    .title = "Maya Lin",
+    .image_aspect = 16,
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdBody);
+#endif
+#endif
+}
+
+void test_notification_window__banner_marquee_stops(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  s_test_data = s_long_banner_data;
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout && layout->banner_marquee);
+  cl_assert(app_timer_trigger(layout->banner_marquee->timer));
+  cl_assert(app_timer_trigger(layout->banner_marquee->timer));
+  MARQUEE_RUN_UNTIL(layout, layout->banner_marquee->offset > 0);
+
+  // Moving the card off its rest position stops the scroll on the next step
+  GRect frame = layout->layout.layer.frame;
+  frame.origin.y = -20;
+  layer_set_frame(&layout->layout.layer, &frame);
+  cl_assert(app_timer_trigger(layout->banner_marquee->timer));
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+
+  // Starting away from the top does nothing
+  notification_layout_start_banner_marquee(&layout->layout);
+  cl_assert(!layout->banner_marquee);
+
+  // Drawing away from the top stops it too
+  frame.origin.y = 0;
+  layer_set_frame(&layout->layout.layer, &frame);
+  notification_layout_start_banner_marquee(&layout->layout);
+  cl_assert(layout->banner_marquee);
+  frame.origin.y = 30;
+  layer_set_frame(&layout->layout.layer, &frame);
+  window_render(&s_notification_window_data.window, fake_graphics_context_get_context());
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+
+  // Covering the window (e.g. opening the action menu) stops the scroll
+  frame.origin.y = 0;
+  layer_set_frame(&layout->layout.layer, &frame);
+  notification_layout_start_banner_marquee(&layout->layout);
+  cl_assert(layout->banner_marquee);
+  s_notification_window_data.window.window_handlers.disappear(&s_notification_window_data.window);
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+
+  // Very long titles run a single marquee cycle
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name =
+      "An Exceptionally Long Application Notification Title That Exceeds Four Hundred Fifty Pixels";
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert(layout && layout->banner_marquee && layout->banner_marquee->span > 450);
+  // Advance past the start hold into scrolling, then until the end of the first cycle
+  MARQUEE_RUN_UNTIL(layout, layout->banner_marquee->scrolling);
+  MARQUEE_RUN_UNTIL(layout, !layout->banner_marquee->scrolling);
+  cl_assert(!layout->banner_marquee);
+  cl_assert(!s_fake_app_timer_head);
+
+  // Destroying the layout cancels its timer
+  frame.origin.y = 0;
+  layer_set_frame(&layout->layout.layer, &frame);
+  notification_layout_start_banner_marquee(&layout->layout);
+  AppTimer *timer = layout->banner_marquee->timer;
+  cl_assert(fake_app_timer_is_scheduled(timer));
+  swap_layer_reload_data(&s_notification_window_data.swap_layer);
+  cl_assert(!fake_app_timer_is_scheduled(timer));
+#endif
+}
+
+void test_notification_window__peek_mid_swap_hides_title(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  NotificationWindowData *data = &s_notification_window_data;
+  s_test_data = s_long_banner_data;
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout);
+  Uuid *id = &s_test_data.statics.timeline_item.header.id;
+  if (!notifications_presented_list_set_current(id)) {
+    notifications_presented_list_add(id, NotificationMobile);
+    cl_assert(notifications_presented_list_set_current(id));
+  }
+  prv_start_peek(data, false /* is_first_notification */);
+  cl_assert_equal_p(data->peek_banner_layout, &layout->layout);
+
+  // Replacing the notification while a peek is active detaches the peek banner title
+  swap_layer_reload_data(&data->swap_layer);
+  cl_assert_equal_p(data->peek_banner_layout, nullptr);
+  prv_hide_peek_layer(data);
+  cl_assert(layer_get_hidden(&data->peek_banner_title_layer));
+  prv_peek_anim_stopped(nullptr, true /* finished */, data);
+  cl_assert(!data->peek_layer);
+#endif
+}
+
+#define PEEK_NUM_MOOOK_SOFT_MID_FRAMES PBL_IF_RECT_ELSE(6, 4)
+
+static void prv_test_peek_collapse(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  NotificationWindowData *data = &s_notification_window_data;
+  NotificationLayout *layout = prv_show_window();
+  cl_assert(layout);
+  // The window tracks the shown notification in the presented list
+  Uuid *id = &s_test_data.statics.timeline_item.header.id;
+  if (!notifications_presented_list_set_current(id)) {
+    notifications_presented_list_add(id, NotificationMobile);
+    cl_assert(notifications_presented_list_set_current(id));
+  }
+  prv_start_peek(data, false /* is_first_notification */);
+  PeekLayer *peek_layer = data->peek_layer;
+  cl_assert(peek_layer);
+  // Nothing scrolls under the peek
+  cl_assert(!layout->banner_marquee);
+
+  static const unsigned int percents[] = {0, 25, 50, 75, 100};
+  const unsigned int num_steps = PBL_ARRAY_SIZE(percents);
+  // Unfolded splash, the collapse steps, then the card alone after the handoff
+  prv_strip_create(num_steps + 2);
+
+  KinoReel *unfold = kino_layer_get_reel(&peek_layer->kino_layer);
+  layer_set_hidden((Layer *)&peek_layer->kino_layer, false);
+  peek_layer->show_dot = false;
+  kino_reel_set_elapsed(unfold, PEEK_LAYER_UNFOLD_DURATION);
+  prv_strip_render(0);
+
+  Layer *swap = (Layer *)&data->swap_layer;
+  const GRect peek_from = peek_layer->layer.frame;
+  const GRect swap_from = swap->frame;
+  prv_hide_peek_layer(data);
+  // The fake animation jumps to the end, giving where the collapse stops
+  const GRect peek_to = peek_layer->layer.frame;
+  const GRect swap_to = swap->frame;
+  const int16_t status_bar_height = data->status_layer.layer.frame.size.h;
+  cl_assert_equal_i(swap_to.origin.y, status_bar_height);
+  cl_assert_equal_i(peek_to.size.h, status_bar_height + LAYOUT_BANNER_HEIGHT_RECT);
+
+  const uint32_t duration = interpolate_moook_soft_duration(PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+  KinoReel *scale = kino_layer_get_reel(&peek_layer->kino_layer);
+  for (unsigned int i = 0; i < num_steps; i++) {
+    const int32_t normalized = (int32_t)(ANIMATION_NORMALIZED_MAX * percents[i] / 100);
+    GRect peek_frame = peek_from;
+    peek_frame.size.h = (int16_t)interpolate_moook_soft(
+        normalized, peek_from.size.h, peek_to.size.h, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    GRect swap_frame = swap_from;
+    swap_frame.origin.y = (int16_t)interpolate_moook_soft(
+        normalized, swap_from.origin.y, swap_to.origin.y, PEEK_NUM_MOOOK_SOFT_MID_FRAMES);
+    layer_set_frame(&peek_layer->layer, &peek_frame);
+    layer_set_frame(swap, &swap_frame);
+    // The peek's banner title sits right on top of the rising card banner
+    cl_assert_equal_i(peek_frame.size.h - LAYOUT_BANNER_HEIGHT_RECT, swap_frame.origin.y);
+    cl_assert_equal_i(kino_reel_get_duration(scale), duration);
+    kino_reel_set_elapsed(scale, duration * percents[i] / 100);
+    prv_strip_render(1 + i);
+  }
+
+  prv_peek_anim_stopped(nullptr, true /* finished */, data);
+  cl_assert(!data->peek_layer);
+  prv_strip_render(1 + num_steps);
+
+  // The card takes over the whole banner, icon and title, at the same pixels
+  const GRect banner_box = {
+    {0, status_bar_height},
+    {PBL_DISPLAY_WIDTH, LAYOUT_BANNER_HEIGHT_RECT},
+  };
+  cl_assert(prv_strip_frames_equal(num_steps, 1 + num_steps, banner_box));
+
+  prv_strip_finish();
+#endif
+}
+
+void test_notification_window__peek_collapse(void) {
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name = "Messages";
+  s_test_data.background_color = GColorPictonBlue;
+  prv_test_peek_collapse();
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__peek_collapse_long_title(void) {
+  s_test_data = s_long_banner_data;
+  prv_test_peek_collapse();
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
+void test_notification_window__peek_collapse_big_bold(void) {
+  s_notification_status_bar_style = NotificationStatusBarStyle_LargeBold;
+  s_test_data = s_long_banner_data;
+  s_test_data.app_name = "Messages";
+  s_test_data.background_color = GColorPictonBlue;
+  prv_test_peek_collapse();
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
 }

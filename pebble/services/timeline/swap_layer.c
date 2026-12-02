@@ -190,7 +190,12 @@ static void prv_update_status_bar_color(SwapLayer *swap_layer) {
   // should be colored
   if (swap_layer->current) {
     const GRect *cur_frame = &swap_layer->current->layer.frame;
-#if PBL_RECT
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    // Color the status bar while the banner is mostly on screen, so it turns back to the theme
+    // background once the banner scrolls off.
+    color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -(LAYOUT_BANNER_HEIGHT_RECT / 2) - 1,
+                                    LAYOUT_BANNER_HEIGHT_RECT / 2 - 1);
+#elif PBL_RECT
     // status_bar can be off, so detect within range, updated a frame later.
     color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -(3 * LAYOUT_BANNER_HEIGHT_RECT / 2) - 1,
                                     LAYOUT_BANNER_HEIGHT_RECT / 2 - 1);
@@ -199,7 +204,10 @@ static void prv_update_status_bar_color(SwapLayer *swap_layer) {
 #endif
     bg_color = layout_get_colors(swap_layer->current)->bg_color;
 
-#if PBL_BW
+#if PBL_BW && NOTIFICATION_LAYOUT_BANNER_TITLE
+    // Monochrome notification banners are always black
+    bg_color = GColorBlack;
+#elif PBL_BW
     // On a black and white display, use the appropriate status bar color based on design style
     const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
     bg_color = use_alternative_design ? GColorBlack : GColorLightGray;
