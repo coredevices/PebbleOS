@@ -8,5 +8,5 @@ expect:
   - 'crc: legacy checksum: 0x[0-9a-f]{8}, in chunks: the same'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt

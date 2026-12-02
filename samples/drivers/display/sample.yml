@@ -7,7 +7,7 @@ expect:
 roles:
   - display
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4
   - asterix
   - obelix@pvt

@@ -8,6 +8,6 @@ expect:
 roles:
   - extram
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt
   - sf32lb57_dpi_hdk

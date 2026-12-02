@@ -72,8 +72,9 @@ A released SDK holds every platform. {doc}`../pbl/sdk` builds it:
 pbl sdk $VERSION --frozen $FROZEN --tarball
 ```
 
-Each platform is packaged from one board, listed in `sdk/boards.yml`. For
-each of them the command configures a build of the SDK shell firmware and builds two targets:
+Each platform is built on the board `sdk/platforms.yml` gives it. For each
+of them the command configures a build of the SDK shell firmware for the
+platform and builds two targets:
 
 - `sdk`, as above;
 - `sdk_emulator`, on boards that run in QEMU, which adds what the `pebble`
@@ -82,7 +83,7 @@ each of them the command configures a build of the SDK shell firmware and builds
   layouts.
 
 The headers and the library of the ABI have to come out the same from every
-board, and the command stops if they do not. It then adds the frozen platforms, whose headers `tools/build_sdk.py`
+platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `tools/build_sdk.py`
 generates at the SDK revision each was frozen at, and whose `libpebble.a`
 and emulator come from the directory given with `--frozen`, as they are the
 ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:

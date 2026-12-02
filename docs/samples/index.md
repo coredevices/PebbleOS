@@ -24,7 +24,7 @@ benchmarks/index.md
 A sample is configured, built and run as any application:
 
 ```shell
-pbl configure --board qemu_emery samples/kernel/work
+pbl configure --board qemu_pebble/m33 samples/kernel/work
 pbl build
 pbl run
 ```
@@ -40,7 +40,7 @@ pbl samples samples/kernel/work
 
 ```text
 PASS  kernel/work (3.6 s)
-qemu_emery: 1 passed
+qemu_pebble/m33: 1 passed
 ```
 
 ## Samples are tests

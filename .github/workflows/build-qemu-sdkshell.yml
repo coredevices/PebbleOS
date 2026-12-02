@@ -53,7 +53,14 @@ jobs:
 
     strategy:
       matrix:
-        board: ["qemu_emery", "qemu_flint", "qemu_gabbro"]
+        platform: [emery, flint, gabbro]
+        include:
+          - platform: emery
+            board: qemu_pebble/m33
+          - platform: flint
+            board: qemu_pebble/m4
+          - platform: gabbro
+            board: qemu_pebble/m33
 
     steps:
       - name: Mark Github workspace as safe
@@ -75,7 +82,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: sdkshell-${{ matrix.board }}
+          key: sdkshell-${{ matrix.platform }}
 
       - name: Install Python dependencies
         run: |
@@ -88,7 +95,10 @@ jobs:
         run: echo "dir=$(npm config get cache)" >> ${GITHUB_OUTPUT}
 
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }} -DCONFIG_SHELL_SDK=y
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y -DCONFIG_SHELL_SDK=y
 
       - name: Build
         run: pbl build qemu_image_micro qemu_image_spi
@@ -96,19 +106,19 @@ jobs:
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: sdkshell-${{ matrix.board }}
+          key: sdkshell-${{ matrix.platform }}
 
       - name: Copy artifacts
         run: |
           version=$(git describe)
           mkdir artifacts
-          cp build/qemu_micro_flash.bin "artifacts/sdkshell_${{ matrix.board }}_${version}_micro_flash.bin"
-          cp build/qemu_spi_flash.bin "artifacts/sdkshell_${{ matrix.board }}_${version}_spi_flash.bin"
+          cp build/qemu_micro_flash.bin "artifacts/sdkshell_qemu_${{ matrix.platform }}_${version}_micro_flash.bin"
+          cp build/qemu_spi_flash.bin "artifacts/sdkshell_qemu_${{ matrix.platform }}_${version}_spi_flash.bin"
 
       - name: Store
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ matrix.board }}-qemu-sdkshell
+          name: firmware-qemu_${{ matrix.platform }}-qemu-sdkshell
           path: artifacts
 
   build-qemu-sdkshell-status:

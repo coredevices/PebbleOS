@@ -11,4 +11,4 @@ expect:
   - 'Sample done'
 timeout: 15
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

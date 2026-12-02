@@ -66,8 +66,8 @@ config PLATFORM_MICROPHONE
 endif # PLATFORM_SLATE
 ```
 
-The board its SDK is packaged from is added to `sdk/boards.yml`
-({doc}`building`).
+The platform is added to `sdk/platforms.yml`, with the board its SDK is
+built on ({doc}`building`).
 
 The same file states the RAM of its apps, `APP_RAM_4X_SEGMENT_SIZE` and
 `APP_RAM_4X_RUNTIME_SIZE`. The RAM of the 2.x and 3.x apps it runs follows

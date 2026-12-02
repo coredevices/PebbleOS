@@ -4,7 +4,7 @@ expect:
   - '\d+ sensors'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - stm32h747i_disco/m7

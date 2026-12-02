@@ -5,7 +5,7 @@ expect:
   - 'peripheral_hr: battery at 99%'
 timeout: 20
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk

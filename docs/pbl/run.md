@@ -19,7 +19,7 @@ pbl run -- -d guest_errors
 On a QEMU board, the `qemu` runner launches the firmware in the emulator:
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33
 pbl build
 pbl run
 ```

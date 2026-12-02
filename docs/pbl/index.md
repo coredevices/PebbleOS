@@ -55,7 +55,7 @@ name:
 Separate build directories let several boards be built side by side:
 
 ```shell
-pbl -b build-qemu configure --board qemu_emery
+pbl -b build-qemu configure --board qemu_pebble/m33
 pbl -b build-asterix configure --board asterix
 pbl -b build-asterix run
 ```

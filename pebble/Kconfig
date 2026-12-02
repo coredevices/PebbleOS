@@ -116,8 +116,8 @@ config BACKLIGHT_QEMU_COLOR
     default PLATFORM_RGB_BACKLIGHT
     depends on BACKLIGHT_QEMU
 
-# The emulator and a native build show the display of the platform, a native
-# build with the resources of the emulator of that platform.
+# The emulator and a native build show the display of the platform, with the
+# resources of the emulator of that platform.
 
 config DISPLAY_QEMU_WIDTH
     default PLATFORM_DISPLAY_WIDTH
@@ -160,9 +160,9 @@ config DISPLAY_SDL_ROUND
     depends on DISPLAY_SDL
 
 config RESOURCES_BOARD
-    default "qemu_emery" if BOARD_NATIVE && PLATFORM_EMERY
-    default "qemu_flint" if BOARD_NATIVE && PLATFORM_FLINT
-    default "qemu_gabbro" if BOARD_NATIVE && PLATFORM_GABBRO
+    default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
+    default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
+    default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"

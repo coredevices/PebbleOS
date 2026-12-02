@@ -9,5 +9,5 @@ timeout: 20
 roles:
   - touch
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt

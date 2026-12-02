@@ -13,7 +13,7 @@ A sample is a directory with a ``sample.yml`` next to its ``CMakeLists.txt``:
       - "then this one, on a later line"
     timeout: 10
     boards:
-      - qemu_emery
+      - qemu_pebble/m33
     skip:
       - native
     roles:

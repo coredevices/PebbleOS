@@ -14,8 +14,7 @@ properties:
     const: "/"
   compatible:
     enum:
-      - qemu,pebble-emery
-      - qemu,pebble-flint
-      - qemu,pebble-gabbro
+      - qemu,pebble-m4
+      - qemu,pebble-m33
 
 additionalProperties: true

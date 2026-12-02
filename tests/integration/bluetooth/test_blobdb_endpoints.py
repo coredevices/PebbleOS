@@ -26,7 +26,7 @@ from harness.helpers.blobdb import (
 )
 from harness.helpers.ui import Button, Ui
 
-pytestmark = pytest.mark.integration_boards("qemu_emery", "getafix@dvt2")
+pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
 
 TIMELINE_ACTION_ENDPOINT = 0x2CB0
 BLOBDB2_ENDPOINT = 0xB2DB

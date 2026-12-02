@@ -2,7 +2,7 @@ description: A peripheral that pairs with an iOS device and prints its notificat
 expect:
   - 'ios_clients: advertising as PebbleOS'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk

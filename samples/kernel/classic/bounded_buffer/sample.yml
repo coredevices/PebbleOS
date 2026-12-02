@@ -4,5 +4,5 @@ expect:
   - 'buffer: held at most \d of 4 items, 0 left'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

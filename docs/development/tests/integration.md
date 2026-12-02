@@ -15,7 +15,7 @@ board it builds the flash images, boots QEMU headless on a private copy of
 them, and shuts it down when the tests are done:
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33
 pbl build
 pbl itest
 ```
@@ -180,7 +180,7 @@ With real ones it takes two dongles, one for the watch and one for the
 harness: the lab's (`--bt-hci lab`), or given on the command line:
 
 ```shell
-pbl configure --board qemu_emery -DCONFIG_NIMBLE_HCI_UART=y
+pbl configure --board qemu_pebble/m33 -DCONFIG_NIMBLE_HCI_UART=y
 pbl itest --bt-hci /dev/cu.usbmodem1101 --ble-controller /dev/cu.usbmodem1201
 ```
 
@@ -264,7 +264,8 @@ Everything a run produces goes to `BUILD/itest` (or `--results-dir`):
 Tests declare where they apply with markers, and those that do not apply to
 the build under test are deselected:
 
-- `boards("obelix", "qemu_emery")`: the board, without revision
+- `boards("obelix", "qemu_pebble/m33")`: the board, with its core but
+  without revision
 - `platforms("emery")`: the platform, covering its emulated board too
 - `device_types("hardware")`: `qemu` or `hardware`
 - `requires_config("CONFIG_TOUCH")`: Kconfig symbols that must be set
@@ -280,9 +281,9 @@ pbl itest --collect-only -q --board obelix --device-type hardware
 ```
 
 CI runs with `--integration`, which also honours `integration_boards`: a test
-marked `integration_boards("qemu_emery", "getafix@dvt2")` runs anywhere it
-applies, but CI runs it only on qemu_emery and on the lab's getafix@dvt2 (a
-board, or a board at a revision); `integration_boards()` keeps it out of CI. Use it
+marked `integration_boards("qemu_pebble/m33", "getafix@dvt2")` runs anywhere it
+applies, but CI runs it only on qemu_pebble/m33, as Emery and Gabbro, and on
+the lab's getafix@dvt2 (a board, or a board at a revision); `integration_boards()` keeps it out of CI. Use it
 for tests that do not depend on the board, or that take too long for every
 pull request.
 
@@ -355,7 +356,8 @@ reproducible.
 ## Screenshot comparison
 
 `snapshot.assert_match(image, name)` compares a screenshot with
-`golden/<board>/<platform>/<test module>/<name>.png`. Screenshots are the framebuffer
+`golden/<board>/<platform>/<test module>/<name>.png`, the board with its
+core, as `qemu_pebble/m33`. Screenshots are the framebuffer
 as the firmware renders it, taken over the Pebble protocol when a
 connection carries it and from the emulator's display otherwise.
 
@@ -452,9 +454,9 @@ timed on it, and the low battery screen shown by powering it at 3.5 V.
 Installing the firmware takes a normal build of the same board, bundled:
 
 ```shell
-pbl -b build-main configure --board qemu_emery
+pbl -b build-main configure --board qemu_pebble/m33
 pbl -b build-main build bundle
-pbl -b build-prf configure --board qemu_emery --variant prf -DCONFIG_NIMBLE_HCI_UART=y
+pbl -b build-prf configure --board qemu_pebble/m33 --variant prf -DCONFIG_NIMBLE_HCI_UART=y
 pbl -b build-prf build qemu_image_micro qemu_image_spi
 pbl -b build-prf itest --no-build --bt-hci virtual --main-build "$PWD/build-main"
 ```

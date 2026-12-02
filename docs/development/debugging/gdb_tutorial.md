@@ -11,7 +11,7 @@ on macOS, with the same steps in other words: see
 Build the firmware for the emulator and start it:
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33
 pbl build
 pbl run
 ```

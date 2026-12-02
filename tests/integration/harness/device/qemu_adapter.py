@@ -115,6 +115,10 @@ class QemuAdapter(DeviceAdapter):
             ]
         else:
             machine_args = ["-machine", machine]
+        if config.get("CONFIG_QEMU_CPU"):
+            machine_args += ["-cpu", config.get("CONFIG_QEMU_CPU")]
+        if config.get("CONFIG_QEMU_RAM_SIZE"):
+            machine_args += ["-m", f"{config.get('CONFIG_QEMU_RAM_SIZE')}B"]
 
         bt_addr = self._bt_addr("CONFIG_NIMBLE_ID_ADDR_QEMU")
         if bt_addr:

@@ -1,0 +1,3 @@
+# qemu_pebble board configuration
+
+CONFIG_UART=y

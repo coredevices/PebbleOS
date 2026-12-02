@@ -7,7 +7,7 @@ unpaired, while the recovery firmware takes one to replace its bond."""
 import pytest
 from harness.helpers.pairing import SUCCESS_SHOWN_S
 
-pytestmark = pytest.mark.integration_boards("qemu_emery")
+pytestmark = pytest.mark.integration_boards("qemu_pebble/m33")
 
 OTHER_ADDRESS = "F0:BB:1E:00:00:02"
 OTHER_NAME = "pbl-itest-2"

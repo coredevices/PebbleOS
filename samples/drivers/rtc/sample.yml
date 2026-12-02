@@ -9,6 +9,6 @@ expect:
 roles:
   - rtc
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt
   - stm32h747i_disco/m7

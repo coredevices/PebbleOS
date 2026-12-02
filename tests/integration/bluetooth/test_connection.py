@@ -24,7 +24,7 @@ from harness.helpers.ui import Ui
 
 logger = logging.getLogger(__name__)
 
-pytestmark = pytest.mark.integration_boards("qemu_emery", "getafix@dvt2")
+pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
 BOTH = pytest.mark.variants("normal", "prf")
 
 OTHER_PHONE_ADDRESS = "F0:BB:1E:00:00:02"
