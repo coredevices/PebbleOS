@@ -10,7 +10,7 @@ measurement for consumers that read it.
 | Headers | `pbl/drivers/sensor.h`, `pbl/drivers/sensor/driver.h` |
 | Kconfig | `CONFIG_SENSOR_MAG`, enabled by the application, selects `CONFIG_SENSOR` |
 | Role | `MAG` |
-| Sample | {doc}`../samples/drivers/mag` |
+| Samples | {doc}`../samples/drivers/sensor` |
 | API | {apidoc}`API reference <drivers_sensor>` |
 
 ## Drivers

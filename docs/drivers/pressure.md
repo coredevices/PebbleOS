@@ -8,7 +8,7 @@ A pressure sensor runs one conversion per read, and sleeps in between.
 | Headers | `pbl/drivers/sensor.h`, `pbl/drivers/sensor/driver.h` |
 | Kconfig | `CONFIG_SENSOR_PRESSURE`, enabled by the application, selects `CONFIG_SENSOR` |
 | Role | `PRESSURE` |
-| Sample | {doc}`../samples/drivers/pressure` |
+| Samples | {doc}`../samples/drivers/sensor` |
 | API | {apidoc}`API reference <drivers_sensor>` |
 
 ## Drivers
