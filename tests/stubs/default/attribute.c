@@ -5,6 +5,10 @@
 
 #include <pebble/services/timeline/attribute.h>
 
+PBL_WEAK Attribute *attribute_find(const AttributeList *attr_list, AttributeId id) {
+  return nullptr;
+}
+
 PBL_WEAK const char *attribute_get_string(const AttributeList *attr_list, AttributeId id,
                                           char *default_value) {
   return nullptr;

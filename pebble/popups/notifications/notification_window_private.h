@@ -9,6 +9,7 @@
 #include <applib/ui/status_bar_layer.h>
 #include <apps/system/timeline/peek_layer.h>
 #include <pebble/services/evented_timer.h>
+#include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>
 
 typedef struct NotificationWindowData {
@@ -34,6 +35,12 @@ typedef struct NotificationWindowData {
   Uuid notification_app_id; //!< app id for loading custom notification icons
 
   PeekLayer *peek_layer;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  //! Banner title drawn in the peek layer while it collapses into the banner
+  Layer peek_banner_title_layer;
+  //! Layout the active peek was built for; cleared if swapped out mid-peek
+  LayoutLayer *peek_banner_layout;
+#endif
   TimelineResourceInfo peek_icon_info;
   EventedTimerID peek_layer_timer;
   Animation *peek_animation;
