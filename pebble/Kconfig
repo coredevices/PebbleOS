@@ -105,6 +105,17 @@ config USERSPACE
 config TOUCH
     default PLATFORM_TOUCH
 
+config SPEAKER
+    default PLATFORM_SPEAKER
+
+# The emulator has the heart rate monitor of Emery, which measures nothing.
+config HRM
+    default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
+
+config BACKLIGHT_QEMU_COLOR
+    default PLATFORM_RGB_BACKLIGHT
+    depends on BACKLIGHT_QEMU
+
 # The emulator and a native build show the display of the platform, a native
 # build with the resources of the emulator of that platform.
 
@@ -285,6 +296,7 @@ config ORIENTATION_MANAGER
 
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
+    default PLATFORM_MODDABLE_XS
     depends on USERSPACE && !RECOVERY_FW
     help
       Build Moddable XS support for running JavaScript apps.
