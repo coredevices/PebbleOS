@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-config BOARD_NATIVE_EMERY
-    bool
-    default y
-    select BOARD_PARTITIONS_DUAL_SLOT
+config DISPLAY_SDL_WIDTH
+    default 200
+
+config DISPLAY_SDL_HEIGHT
+    default 228

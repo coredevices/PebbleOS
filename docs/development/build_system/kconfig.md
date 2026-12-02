@@ -58,7 +58,7 @@ A build's configuration is resolved from these fragments, in this order:
 | `boards/<board>/defconfig` | What the board is: SoC, boot chain and console |
 | `boards/<board>/defconfig.<revision>` | What a revision changes |
 | `boards/<board>/defconfig.<core>` | What a core (`stm32h747i_disco/m4`) changes |
-| `boards/<board>/defconfig.<board variant>` | What a board variant (`native_emery/wasm`) changes |
+| `boards/<board>/defconfig.<board variant>` | What a board variant (`native/wasm`) changes |
 | `boards/<board>/defconfig.<core>_<board variant>` | What a board variant changes on one core (`<board>/<core>/<board variant>`) |
 | `pebble/prj.conf` | Driver classes, subsystems, services and features every firmware enables |
 | `pebble/prj_<variant>.conf` | What the `normal` or `prf` variant adds or removes |

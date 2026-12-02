@@ -1,4 +1,4 @@
-# native_gabbro board configuration
+# native board configuration
 
 CONFIG_SOC_POSIX=y
 

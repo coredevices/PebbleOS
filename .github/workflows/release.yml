@@ -77,8 +77,8 @@ jobs:
           mkdir release
           find artifacts -type f -exec cp {} release/ \;
           for dir in wasm/wasm-*; do
-            board=${dir#wasm/wasm-}
-            (cd "$dir" && zip -q "$GITHUB_WORKSPACE/release/wasm_${board}_${TAG}.zip" *)
+            platform=${dir#wasm/wasm-}
+            (cd "$dir" && zip -q "$GITHUB_WORKSPACE/release/wasm_${platform}_${TAG}.zip" *)
           done
           ls -l release
 

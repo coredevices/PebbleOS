@@ -200,10 +200,10 @@ only that many breakpoints can be set at a time.
 
 ## In the native simulator
 
-Build a native board and run it under the debugger:
+Build the native board and run it under the debugger:
 
 ```shell
-pbl configure --board native_emery
+pbl configure --board native
 pbl build
 pbl debug
 ```

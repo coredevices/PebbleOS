@@ -83,7 +83,7 @@ and GDB on Linux. It is the quickest way to debug the firmware's logic and
 UI: it builds and boots in seconds and the host's tools all work on it.
 
 ```shell
-pbl configure --board native_emery
+pbl configure --board native
 pbl build
 pbl debug
 ```
