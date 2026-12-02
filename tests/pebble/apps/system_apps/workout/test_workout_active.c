@@ -4,6 +4,7 @@
 #include "fake_pfs.h"
 #include "test_workout_app_includes.h"
 
+#include <pbl/kernel/types.h>
 #include <pbl/util/units.h>
 
 #include <apps/system/workout/active.h>
@@ -835,23 +836,56 @@ void test_workout_active__workout_render_heart_page_low(void) {
 extern void prv_select_click_handler(ClickRecognizerRef recognizer, void *context);
 extern void prv_down_click_handler(ClickRecognizerRef recognizer, void *context);
 
+static void prv_double_press_select(WorkoutActiveWindow *window) {
+  prv_select_click_handler(nullptr, window);
+  prv_select_click_handler(nullptr, window);
+}
+
 void test_workout_active__button_pause_cancel_resume_and_finish(void) {
   workout_service_start_workout(ActivitySessionType_Run);
   workout_service_set_current_workout_info(4500, 1800, 5000, 148, HRZone_Zone1);
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
-  prv_select_click_handler(nullptr, window);
+  prv_double_press_select(window);
   cl_assert(workout_service_is_paused());
   prv_down_click_handler(nullptr, window);
   cl_assert(workout_service_is_workout_ongoing());
   prv_down_click_handler(nullptr, window);
   prv_select_click_handler(nullptr, window);
   cl_assert(!workout_service_is_paused());
-  prv_select_click_handler(nullptr, window);
+  prv_double_press_select(window);
   prv_down_click_handler(nullptr, window);
   prv_select_click_handler(nullptr, window);
   cl_assert(!workout_service_is_workout_ongoing());
   cl_assert_equal_i(s_workout_data.duration_s, 1800);
+}
+
+// Pausing takes two quick presses; a lone or slow press does not, and another button starts
+// over. Resuming takes one.
+void test_workout_active__pause_needs_double_press(void) {
+  workout_service_start_workout(ActivitySessionType_Run);
+  workout_service_set_current_workout_info(4500, 1800, 5000, 148, HRZone_Zone1);
+  WorkoutActiveWindow *window = workout_active_create_for_activity_type(
+      ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
+  const uint64_t one_second = PBL_TICK_HZ;
+
+  prv_select_click_handler(nullptr, window);
+  cl_assert(!workout_service_is_paused());
+  fake_rtc_increment_ticks(one_second + 1);
+  prv_select_click_handler(nullptr, window);
+  cl_assert(!workout_service_is_paused());
+
+  prv_down_click_handler(nullptr, window);
+  prv_select_click_handler(nullptr, window);
+  cl_assert(!workout_service_is_paused());
+
+  fake_rtc_increment_ticks(one_second / 2);
+  prv_select_click_handler(nullptr, window);
+  cl_assert(workout_service_is_paused());
+
+  // Resuming takes one
+  prv_select_click_handler(nullptr, window);
+  cl_assert(!workout_service_is_paused());
 }
 
 // Resuming from another client while "END WORKOUT?" shows must not turn the next select into
@@ -861,12 +895,12 @@ void test_workout_active__external_resume_cancels_confirmation(void) {
   workout_service_set_current_workout_info(4500, 1800, 5000, 148, HRZone_Zone1);
   WorkoutActiveWindow *window = workout_active_create_for_activity_type(
       ActivitySessionType_Run, &s_workout_data, &s_workout_controller);
-  prv_select_click_handler(nullptr, window);
+  prv_double_press_select(window);
   prv_down_click_handler(nullptr, window);
   cl_assert(workout_service_is_paused());
   workout_service_pause_workout(false);
   prv_update_timer_callback(window);
-  prv_select_click_handler(nullptr, window);
+  prv_double_press_select(window);
   cl_assert(workout_service_is_paused());
   cl_assert(workout_service_is_workout_ongoing());
 }
