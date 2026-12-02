@@ -64,6 +64,8 @@ int pbl_net_init(void);
 /**
  * @brief Set the IPv4 configuration of the interface.
  *
+ * It replaces the link-local address the stack takes while the interface has no other.
+ *
  * @param cfg Configuration.
  * @return 0, @c -EINVAL for an address that cannot be a host's, a prefix out of range or a gateway
  * off the network, or @c -ENETDOWN before pbl_net_init().
@@ -71,7 +73,19 @@ int pbl_net_init(void);
 int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg);
 
 /**
+ * @brief Clear the IPv4 configuration of the interface.
+ *
+ * The stack then takes a link-local address again.
+ *
+ * @return 0, or @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_clear_ipv4(void);
+
+/**
  * @brief Get the IPv4 configuration of the interface.
+ *
+ * Without one set, it is the link-local address the stack took, in 169.254.0.0/16, once checked
+ * for conflicts on the link.
  *
  * @param[out] cfg Configuration.
  * @return 0, or @c -EADDRNOTAVAIL without one.

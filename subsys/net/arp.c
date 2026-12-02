@@ -90,8 +90,9 @@ static struct pbl_net__arp_entry *prv_alloc(void) {
   return oldest;
 }
 
-static int prv_send(struct pbl_net__if *nif, uint16_t op, const uint8_t tha[PBL_NET__MAC_LEN],
-                    const struct pbl_net_ipv4_addr *tpa, const uint8_t dst[PBL_NET__MAC_LEN]) {
+static int prv_send(struct pbl_net__if *nif, uint16_t op, const struct pbl_net_ipv4_addr *spa,
+                    const uint8_t tha[PBL_NET__MAC_LEN], const struct pbl_net_ipv4_addr *tpa,
+                    const uint8_t dst[PBL_NET__MAC_LEN]) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
   uint8_t *p;
 
@@ -107,11 +108,16 @@ static int prv_send(struct pbl_net__if *nif, uint16_t op, const uint8_t tha[PBL_
   p[5] = sizeof(tpa->b);
   pbl_put_be16(op, &p[6]);
   memcpy(&p[8], nif->mac, PBL_NET__MAC_LEN);
-  memcpy(&p[14], nif->ipv4_addr.b, sizeof(nif->ipv4_addr.b));
+  memcpy(&p[14], spa->b, sizeof(spa->b));
   memcpy(&p[18], tha, PBL_NET__MAC_LEN);
   memcpy(&p[24], tpa->b, sizeof(tpa->b));
 
   return pbl_net__eth_output(nif, b, dst, PBL_NET__ETHERTYPE_ARP);
+}
+
+int pbl_net__arp_request(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *spa,
+                         const struct pbl_net_ipv4_addr *tpa) {
+  return prv_send(nif, ARP_OP_REQUEST, spa, s_zero_mac, tpa, s_broadcast);
 }
 
 static void prv_resolved(struct pbl_net__if *nif, struct pbl_net__arp_entry *e,
@@ -151,13 +157,16 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   bool for_us;
 
   if (!pbl_net__rd_ok(&rd) || htype != ARP_HTYPE_ETHERNET || ptype != PBL_NET__ETHERTYPE_IPV4 ||
-      hlen != PBL_NET__MAC_LEN || plen != 4U || (op != ARP_OP_REQUEST && op != ARP_OP_REPLY) ||
-      !nif->ipv4_set) {
+      hlen != PBL_NET__MAC_LEN || plen != 4U || (op != ARP_OP_REQUEST && op != ARP_OP_REPLY)) {
     goto drop;
   }
 
   memcpy(spa.b, spa_b, sizeof(spa.b));
   memcpy(tpa.b, tpa_b, sizeof(tpa.b));
+
+  if (pbl_net__ipv4ll_arp_input(nif, op == ARP_OP_REQUEST, sha, &spa, &tpa) || !nif->ipv4_set) {
+    goto drop;
+  }
 
   if (prv_ip_eq(&spa, &nif->ipv4_addr)) {
     if (memcmp(sha, nif->mac, PBL_NET__MAC_LEN) != 0) {
@@ -172,7 +181,8 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   if (op == ARP_OP_REQUEST && memcmp(spa.b, s_zero_ip.b, sizeof(spa.b)) == 0 &&
       prv_ip_eq(&tpa, &nif->ipv4_addr)) {
     if ((sha[0] & 0x01U) == 0U && memcmp(sha, s_zero_mac, PBL_NET__MAC_LEN) != 0) {
-      (void)prv_send(nif, ARP_OP_REPLY, sha, &spa, sha);
+      (void)prv_send(nif, ARP_OP_REPLY, &nif->ipv4_addr, sha, &spa,
+                     nif->ipv4_ll ? s_broadcast : sha);
     }
     goto drop;
   }
@@ -198,8 +208,9 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
     }
   }
 
+  // Replies from a link-local address are broadcast (RFC 3927, section 2.5)
   if (for_us && op == ARP_OP_REQUEST) {
-    (void)prv_send(nif, ARP_OP_REPLY, sha, &spa, sha);
+    (void)prv_send(nif, ARP_OP_REPLY, &nif->ipv4_addr, sha, &spa, nif->ipv4_ll ? s_broadcast : sha);
   }
 
 drop:
@@ -230,7 +241,7 @@ int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
     e->ip = *next_hop;
     e->requests = 1U;
     e->time_ms = pbl_net__now_ms();
-    (void)prv_send(nif, ARP_OP_REQUEST, s_zero_mac, next_hop, s_broadcast);
+    (void)prv_send(nif, ARP_OP_REQUEST, &nif->ipv4_addr, s_zero_mac, next_hop, s_broadcast);
   }
 
   // One packet waits per address, the newest, and only so many in all
@@ -261,7 +272,7 @@ void pbl_net__arp_tick(struct pbl_net__if *nif) {
       } else {
         e->requests++;
         e->time_ms = now;
-        (void)prv_send(nif, ARP_OP_REQUEST, s_zero_mac, &e->ip, s_broadcast);
+        (void)prv_send(nif, ARP_OP_REQUEST, &nif->ipv4_addr, s_zero_mac, &e->ip, s_broadcast);
       }
     }
   }
