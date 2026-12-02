@@ -225,9 +225,17 @@ static void prv_advertise(uint16_t lifetime_s, uint32_t valid_s, uint32_t prefer
                    prv_ra(msg, lifetime_s, s_prefix, 64U, PIO_L | PIO_A, valid_s, preferred_s)));
 }
 
+static int s_replies;
+
+static void prv_replied(void) {
+  s_replies++;
+}
+
 void test_net_ipv6__initialize(void) {
   net_test_setup();
   pbl_net__icmpv6_reset();
+  pbl_net__ping_reset();
+  s_replies = 0;
   cl_assert_equal_i(pbl_net__random_init(), 0);
 }
 
@@ -998,4 +1006,36 @@ void test_net_ipv6__neighbors_wait_with_half_the_tx_buffers_at_most(void) {
   cl_assert(s_nif.stats.tx_dropped >= 1U);
   cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX),
                     CONFIG_NET_BUF_TX_COUNT - PBL_NET__BUF_MAX_PARKED);
+}
+
+void test_net_ipv6__ping_gets_its_reply(void) {
+  struct pbl_net_ipv6_addr src, dst;
+  uint8_t f[256], msg[64];
+  const uint8_t *p;
+  size_t len;
+
+  prv_ready();
+  prv_learn_peer();
+  cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 3U, 16U, prv_replied), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+  p = prv_tx_icmp6(0, ECHO_REQUEST, &src, &dst);
+  cl_assert(pbl_net__ipv6_eq(&src, &s_ll));
+  cl_assert(pbl_net__ipv6_eq(&dst, &s_peer_ll));
+  cl_assert_equal_i(pbl_get_be16(&p[6]), 3U);
+  cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 4U, 16U, prv_replied), -EBUSY);
+
+  len = 8U + 16U;
+  memcpy(msg, p, len);
+  msg[0] = ECHO_REPLY;
+  net_test_rx(f, prv_icmp6(f, s_our_mac, s_peer_mac, &s_router_ll, &s_ll, 64U, msg, len));
+  cl_assert_equal_i(s_replies, 0);
+  net_test_rx(f, prv_icmp6(f, s_our_mac, s_peer_mac, &s_peer_ll, &s_ll, 64U, msg, len));
+  cl_assert_equal_i(s_replies, 1);
+  pbl_net__ping_end();
+}
+
+void test_net_ipv6__ping_needs_an_address(void) {
+  cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 1U, 8U, prv_replied), -EADDRNOTAVAIL);
+  prv_ready();
+  cl_assert_equal_i(pbl_net__ping_ipv6(&s_nif, &s_peer_ll, 1U, 1453U, prv_replied), -EMSGSIZE);
 }

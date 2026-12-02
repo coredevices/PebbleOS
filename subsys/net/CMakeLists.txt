@@ -15,5 +15,6 @@ pbl_library_sources(
   ipv6.c
   mld.c
   nd.c
+  ping.c
   random.c
 )

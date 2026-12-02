@@ -35,6 +35,20 @@ static bool s_started;
 static struct pbl_work s_rx_work;
 static struct pbl_delayed_work s_tick;
 
+// The echo request awaiting its reply
+static struct {
+  pbl_net_ping_cb_t cb;
+  void *arg;
+  uint64_t start_ms;
+  uint32_t rtt_ms;
+  bool replied;
+  uint16_t seq;
+} s_ping;
+static struct pbl_work s_ping_work;
+static struct pbl_delayed_work s_ping_timeout;
+
+static void prv_ping_work(struct pbl_work *work);
+
 // Frames that find no free buffer are read here and dropped, so the controller keeps receiving
 static uint8_t s_drain[PBL_ETH_FRAME_MAX];
 
@@ -170,6 +184,7 @@ int pbl_net_init(void) {
   pbl_net__ipv4ll_reset();
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
+  pbl_net__ping_reset();
 
   pbl_eth_get_addr(ETHERNET, mac);
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
@@ -178,6 +193,8 @@ int pbl_net_init(void) {
   pbl_net__ipv4ll_start(&s_if);
 
   pbl_work_init(&s_rx_work, prv_rx_work);
+  pbl_work_init(&s_ping_work, prv_ping_work);
+  pbl_delayed_work_init(&s_ping_timeout, prv_ping_work);
   pbl_delayed_work_init(&s_tick, prv_tick);
 
   ret = pbl_thread_create(&s_thread, &attr);
@@ -317,4 +334,78 @@ size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max) {
   pbl_mutex_unlock(&s_lock);
 
   return n;
+}
+
+// Runs on the network thread, without the lock: the callback may call the API
+static void prv_ping_complete(void) {
+  pbl_net_ping_cb_t cb;
+  void *arg;
+  uint32_t rtt_ms;
+  bool replied;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  cb = s_ping.cb;
+  arg = s_ping.arg;
+  rtt_ms = s_ping.rtt_ms;
+  replied = s_ping.replied;
+  s_ping.cb = nullptr;
+  pbl_net__ping_end();
+  (void)pbl_delayed_work_cancel(&s_ping_timeout);
+  pbl_mutex_unlock(&s_lock);
+
+  if (cb != nullptr) {
+    cb(replied ? 0 : -ETIMEDOUT, rtt_ms, arg);
+  }
+}
+
+static void prv_ping_work(struct pbl_work *work) {
+  prv_ping_complete();
+}
+
+// Called with the lock held, on the reply
+static void prv_ping_replied(void) {
+  s_ping.replied = true;
+  s_ping.rtt_ms = (uint32_t)(pbl_uptime_ms() - s_ping.start_ms);
+  pbl_work_submit(&s_workq, &s_ping_work);
+}
+
+static int prv_ping(bool v6, const void *dst, size_t len, uint32_t timeout_ms, pbl_net_ping_cb_t cb,
+                    void *arg) {
+  int ret;
+
+  if (!s_started) {
+    return -ENETDOWN;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+
+  if (s_ping.cb != nullptr) {
+    pbl_mutex_unlock(&s_lock);
+    return -EBUSY;
+  }
+
+  s_ping.start_ms = pbl_uptime_ms();
+  s_ping.replied = false;
+  ret = v6 ? pbl_net__ping_ipv6(&s_if, dst, s_ping.seq, len, prv_ping_replied)
+           : pbl_net__ping_ipv4(&s_if, dst, s_ping.seq, len, prv_ping_replied);
+  s_ping.seq++;
+  if (ret == 0) {
+    s_ping.cb = cb;
+    s_ping.arg = arg;
+    pbl_delayed_work_schedule(&s_workq, &s_ping_timeout, PBL_MSEC(timeout_ms));
+  }
+
+  pbl_mutex_unlock(&s_lock);
+
+  return ret;
+}
+
+int pbl_net_ping_ipv4(const struct pbl_net_ipv4_addr *dst, size_t len, uint32_t timeout_ms,
+                      pbl_net_ping_cb_t cb, void *arg) {
+  return prv_ping(false, dst, len, timeout_ms, cb, arg);
+}
+
+int pbl_net_ping_ipv6(const struct pbl_net_ipv6_addr *dst, size_t len, uint32_t timeout_ms,
+                      pbl_net_ping_cb_t cb, void *arg) {
+  return prv_ping(true, dst, len, timeout_ms, cb, arg);
 }

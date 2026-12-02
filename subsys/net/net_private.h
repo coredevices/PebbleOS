@@ -224,6 +224,19 @@ int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                        const struct pbl_net_ipv6_addr *next_hop);
 void pbl_net__nd_tick(struct pbl_net__if *nif);
 
+// Echo requests of our own, one at a time
+void pbl_net__ping_reset(void);
+// Sends an echo request of @p len data bytes; @p done is called on its reply. Returns 0, -EBUSY
+// while another awaits its reply, or a negative errno.
+int pbl_net__ping_ipv4(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *dst, uint16_t seq,
+                       size_t len, void (*done)(void));
+int pbl_net__ping_ipv6(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst, uint16_t seq,
+                       size_t len, void (*done)(void));
+// Stops waiting for the reply.
+void pbl_net__ping_end(void);
+void pbl_net__ping_reply_ipv4(const struct pbl_net_ipv4_addr *src, uint16_t id, uint16_t seq);
+void pbl_net__ping_reply_ipv6(const struct pbl_net_ipv6_addr *src, uint16_t id, uint16_t seq);
+
 // Multicast listener discovery
 void pbl_net__mld_reset(void);
 void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,

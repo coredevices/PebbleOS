@@ -87,10 +87,40 @@ static void prv_assert_echo_reply(int idx, size_t payload_len) {
   cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 8U + payload_len)), 0);
 }
 
+static int s_replies;
+
+static void prv_replied(void) {
+  s_replies++;
+}
+
+// The reply to the echo request sent as frame @p idx, from @p src, its identifier changed by
+// @p id_xor
+static size_t prv_echo_reply_to(uint8_t *f, int idx, const struct pbl_net_ipv4_addr *src,
+                                uint16_t id_xor) {
+  size_t len = s_tx_len[idx];
+  uint8_t *ip = &f[14];
+  uint8_t *icmp = &ip[20];
+
+  memcpy(f, s_tx[idx], len);
+  memcpy(f, s_our_mac, 6);
+  memcpy(&f[6], s_peer_mac, 6);
+  memcpy(&ip[12], src->b, 4);
+  memcpy(&ip[16], s_our_ip.b, 4);
+  prv_fix_ip_cksum(f);
+  icmp[0] = 0U;
+  pbl_put_be16(pbl_get_be16(&icmp[4]) ^ id_xor, &icmp[4]);
+  pbl_put_be16(0U, &icmp[2]);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, icmp, len - 34U)), &icmp[2]);
+
+  return len;
+}
+
 void test_net_ipv4__initialize(void) {
   net_test_setup();
   pbl_net__arp_reset();
   pbl_net__icmpv4_reset();
+  pbl_net__ping_reset();
+  s_replies = 0;
   s_nif.ipv4_set = true;
   s_nif.ipv4_addr = s_our_ip;
   s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
@@ -484,4 +514,55 @@ void test_net_ipv4__too_big_for_the_mtu(void) {
   cl_assert(p != nullptr);
   memset(p, 0, 1481U);
   cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, &s_peer_ip), -EMSGSIZE);
+}
+
+void test_net_ipv4__ping_gets_its_reply(void) {
+  const uint8_t *ip;
+  uint8_t f[128];
+
+  prv_learn_peer();
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 7U, 16U, prv_replied), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+  ip = &s_tx[0][14];
+  cl_assert_equal_i(ip[9], PBL_NET__IP_PROTO_ICMP);
+  cl_assert(memcmp(&ip[16], s_peer_ip.b, 4) == 0);
+  cl_assert_equal_i(ip[20], 8U);
+  cl_assert_equal_i(pbl_get_be16(&ip[26]), 7U);
+  cl_assert_equal_i(s_tx_len[0], 14U + 20U + 8U + 16U);
+  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 24U)), 0);
+
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 8U, 16U, prv_replied), -EBUSY);
+
+  net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
+  cl_assert_equal_i(s_replies, 1);
+  net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
+  cl_assert_equal_i(s_replies, 1);
+  pbl_net__ping_end();
+}
+
+void test_net_ipv4__ping_ignores_other_replies(void) {
+  uint8_t f[128];
+
+  prv_learn_peer();
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
+
+  net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 1U));
+  net_test_rx(f, prv_echo_reply_to(f, 0, &s_other_ip, 0U));
+  cl_assert_equal_i(s_replies, 0);
+
+  pbl_net__ping_end();
+  net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
+  cl_assert_equal_i(s_replies, 0);
+}
+
+void test_net_ipv4__ping_checks_its_size_and_address(void) {
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 1473U, prv_replied), -EMSGSIZE);
+
+  s_nif.ipv4_set = false;
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), -EADDRNOTAVAIL);
+  s_nif.ipv4_set = true;
+
+  // Not left waiting: another goes
+  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
+  pbl_net__ping_end();
 }
