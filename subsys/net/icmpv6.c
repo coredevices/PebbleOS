@@ -80,6 +80,13 @@ void pbl_net__icmpv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
         prv_echo_reply(nif, b, ip);
       }
       break;
+    case ICMPV6_ECHO_REPLY:
+      if (!ip->mcast && b->len >= ICMPV6_HDR_LEN) {
+        const uint8_t *p = pbl_net__buf_data(b);
+
+        pbl_net__ping_reply_ipv6(&ip->src, pbl_get_be16(&p[4]), pbl_get_be16(&p[6]));
+      }
+      break;
     case ICMPV6_ND_RA:
     case ICMPV6_ND_NS:
     case ICMPV6_ND_NA:

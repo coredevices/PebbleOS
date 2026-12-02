@@ -104,4 +104,41 @@ int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg);
  */
 size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max);
 
+/**
+ * @brief Called with the outcome of an echo request.
+ *
+ * Runs on the network thread.
+ *
+ * @param result 0 on the reply, or @c -ETIMEDOUT without one.
+ * @param rtt_ms Round-trip time, in milliseconds with the resolution of a tick, on the reply.
+ * @param arg Argument given with the request.
+ */
+typedef void (*pbl_net_ping_cb_t)(int result, uint32_t rtt_ms, void *arg);
+
+/**
+ * @brief Send an ICMP echo request.
+ *
+ * One request at a time awaits its reply; @p cb is called once, on the reply or after
+ * @p timeout_ms without one.
+ *
+ * @param dst Destination.
+ * @param len Bytes of data in the request.
+ * @param timeout_ms Time to wait for the reply.
+ * @param cb Called with the outcome.
+ * @param arg Argument of @p cb.
+ * @return 0 once sent, @c -EBUSY while another request awaits its reply, @c -EMSGSIZE for data
+ * too large for a packet, @c -EADDRNOTAVAIL without an address to send from, @c -ENETUNREACH
+ * without a route, or @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_ping_ipv4(const struct pbl_net_ipv4_addr *dst, size_t len, uint32_t timeout_ms,
+                      pbl_net_ping_cb_t cb, void *arg);
+
+/**
+ * @brief Send an ICMPv6 echo request.
+ *
+ * As pbl_net_ping_ipv4().
+ */
+int pbl_net_ping_ipv6(const struct pbl_net_ipv6_addr *dst, size_t len, uint32_t timeout_ms,
+                      pbl_net_ping_cb_t cb, void *arg);
+
 /** @} */

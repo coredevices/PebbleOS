@@ -25,6 +25,7 @@ set(net_stack_sources
   subsys/net/ipv6.c
   subsys/net/mld.c
   subsys/net/nd.c
+  subsys/net/ping.c
   subsys/net/random.c
 )
 

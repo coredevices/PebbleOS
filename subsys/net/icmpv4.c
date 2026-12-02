@@ -69,6 +69,10 @@ void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
   // Only requests to our own address are answered, never broadcast ones
   if (type == ICMP_ECHO_REQUEST && code == 0U && ip->to_us) {
     prv_echo_reply(nif, b, ip);
+  } else if (type == ICMP_ECHO_REPLY && code == 0U && ip->to_us) {
+    const uint8_t *p = pbl_net__buf_data(b);
+
+    pbl_net__ping_reply_ipv4(&ip->src, pbl_get_be16(&p[4]), pbl_get_be16(&p[6]));
   }
 
 out:
