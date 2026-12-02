@@ -4,6 +4,21 @@
 config QEMU_MACHINE
     default "pebble-gabbro"
 
+config DISPLAY_QEMU_WIDTH
+    default 260
+
+config DISPLAY_QEMU_HEIGHT
+    default 260
+
+config DISPLAY_QEMU_ROUND
+    default y
+
+config TOUCH_QEMU_SIZE_X
+    default 260
+
+config TOUCH_QEMU_SIZE_Y
+    default 260
+
 # The machine mirrors the SRAM layout of the watch it emulates.
 config SRAM_BASE
     default 0x20000000

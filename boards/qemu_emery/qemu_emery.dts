@@ -71,15 +71,10 @@
 };
 
 &display {
-	width = <200>;
-	height = <228>;
-	bits-per-pixel = <8>;
 	status = "okay";
 };
 
 &touchscreen {
-	touchscreen-size-x = <200>;
-	touchscreen-size-y = <228>;
 	status = "okay";
 };
 

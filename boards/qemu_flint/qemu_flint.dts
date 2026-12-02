@@ -71,9 +71,6 @@
 };
 
 &display {
-	width = <144>;
-	height = <168>;
-	bits-per-pixel = <1>;
 	status = "okay";
 };
 

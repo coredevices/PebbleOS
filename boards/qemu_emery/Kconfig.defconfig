@@ -4,6 +4,18 @@
 config QEMU_MACHINE
     default "pebble-emery"
 
+config DISPLAY_QEMU_WIDTH
+    default 200
+
+config DISPLAY_QEMU_HEIGHT
+    default 228
+
+config TOUCH_QEMU_SIZE_X
+    default 200
+
+config TOUCH_QEMU_SIZE_Y
+    default 228
+
 config BACKLIGHT_QEMU_COLOR
     default y
 

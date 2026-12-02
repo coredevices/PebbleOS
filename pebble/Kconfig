@@ -105,8 +105,32 @@ config USERSPACE
 config TOUCH
     default PLATFORM_TOUCH
 
-# A native build shows the display of its platform, with the resources of
-# the emulator of that platform.
+# The emulator and a native build show the display of the platform, a native
+# build with the resources of the emulator of that platform.
+
+config DISPLAY_QEMU_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+    depends on DISPLAY_QEMU
+
+config DISPLAY_QEMU_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on DISPLAY_QEMU
+
+config DISPLAY_QEMU_MONO
+    default y if !PLATFORM_COLOR
+    depends on DISPLAY_QEMU
+
+config DISPLAY_QEMU_ROUND
+    default PLATFORM_ROUND
+    depends on DISPLAY_QEMU
+
+config TOUCH_QEMU_SIZE_X
+    default PLATFORM_DISPLAY_WIDTH
+    depends on TOUCH_QEMU
+
+config TOUCH_QEMU_SIZE_Y
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on TOUCH_QEMU
 
 config DISPLAY_SDL_WIDTH
     default PLATFORM_DISPLAY_WIDTH

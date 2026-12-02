@@ -38,25 +38,25 @@ extern const struct pbl_touch_ops pbl_touch_qemu_ops;
 /** @endcond */
 
 /**
- * @brief Define a QEMU touchscreen.
+ * @brief Define a QEMU touchscreen, of @c CONFIG_TOUCH_QEMU_SIZE_X by
+ * @c CONFIG_TOUCH_QEMU_SIZE_Y coordinates.
  *
  * @param sym Symbol of the touchscreen.
  * @param _name Name.
  * @param _base Register base address.
  * @param _irq Interrupt line.
- * @param _size_x Number of X coordinates it reports.
- * @param _size_y Number of Y coordinates it reports.
  */
-#define PBL_TOUCH_QEMU_DEFINE(sym, _name, _base, _irq, _size_x, _size_y)                   \
-  PBL_TOUCH_STATE_DEFINE(sym);                                                             \
-  static struct pbl_touch_qemu_state sym##_qemu_state;                                     \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_qemu, struct pbl_touch, touch){                \
-    .touch = PBL_TOUCH_INIT(sym, _name, nullptr, &pbl_touch_qemu_ops, .size_x = (_size_x), \
-                            .size_y = (_size_y)),                                          \
-    .base = (_base),                                                                       \
-    .irq = (_irq),                                                                         \
-    .state = &sym##_qemu_state,                                                            \
-  };                                                                                       \
+#define PBL_TOUCH_QEMU_DEFINE(sym, _name, _base, _irq)                                          \
+  PBL_TOUCH_STATE_DEFINE(sym);                                                                  \
+  static struct pbl_touch_qemu_state sym##_qemu_state;                                          \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_touch_qemu, struct pbl_touch, touch){                     \
+    .touch =                                                                                    \
+        PBL_TOUCH_INIT(sym, _name, nullptr, &pbl_touch_qemu_ops,                                \
+                       .size_x = CONFIG_TOUCH_QEMU_SIZE_X, .size_y = CONFIG_TOUCH_QEMU_SIZE_Y), \
+    .base = (_base),                                                                            \
+    .irq = (_irq),                                                                              \
+    .state = &sym##_qemu_state,                                                                 \
+  };                                                                                            \
   PBL_IRQ_CONNECT_NUM(_irq, CONFIG_TOUCH_QEMU_IRQ_PRIO, pbl_touch_qemu_irq_handler, &sym##_inst, 0)
 
 /**
