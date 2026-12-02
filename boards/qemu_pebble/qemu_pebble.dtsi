@@ -1,17 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Core Devices LLC
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
-/dts-v1/;
-
-#include "qemu/pebble-cortex-m4.dtsi"
-
 #include <dt-bindings/input/input.h>
 
 / {
-	model = "QEMU Pebble Flint";
-
-	compatible = "qemu,pebble-flint";
-
 	buttons: gpio-keys {
 		compatible = "gpio-keys";
 
@@ -71,6 +63,10 @@
 };
 
 &display {
+	status = "okay";
+};
+
+&touchscreen {
 	status = "okay";
 };
 

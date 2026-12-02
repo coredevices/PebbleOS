@@ -13,7 +13,7 @@ from pbl.errors import CommandContextError
 
 SAMPLES_DIR = "samples"
 DEFAULT_BUILD_DIR = "build-samples"
-DEFAULT_BOARD = "qemu_emery"
+DEFAULT_BOARD = "qemu_pebble/m33"
 LOG_FILE = "samples.log"
 
 

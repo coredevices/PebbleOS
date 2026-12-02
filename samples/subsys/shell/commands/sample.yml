@@ -19,4 +19,4 @@ expect:
   - "error: beep: command not found, try 'help'"
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

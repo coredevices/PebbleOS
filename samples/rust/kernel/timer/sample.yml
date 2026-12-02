@@ -6,5 +6,5 @@ expect:
   - 'main: stopped before it expired, 0 blinks since'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

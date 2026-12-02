@@ -12,5 +12,5 @@ expect:
   - 'bench: work submit to start: avg \d+ cycles \(\d+ ns\), best \d+ cycles'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

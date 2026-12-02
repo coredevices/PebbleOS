@@ -233,6 +233,10 @@ class QemuRunner(Runner):
             ]
         else:
             machine_args = ["-machine", machine]
+        if build.config.CONFIG_QEMU_CPU:
+            machine_args += ["-cpu", build.config.CONFIG_QEMU_CPU]
+        if build.config.CONFIG_QEMU_RAM_SIZE:
+            machine_args += ["-m", f"{build.config.CONFIG_QEMU_RAM_SIZE}B"]
 
         # The ELF is loaded as the kernel so QEMU sets the vector table up.
         return machine_args + [

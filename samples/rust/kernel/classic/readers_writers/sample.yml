@@ -5,5 +5,5 @@ expect:
   - 'record: 0 writes made with a reader in the room'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

@@ -7,5 +7,5 @@ expect:
   - 'main: ping ran 3 rounds, pong ran 3 rounds'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

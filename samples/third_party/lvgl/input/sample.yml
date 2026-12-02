@@ -8,5 +8,5 @@ timeout: 45
 roles:
   - display
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
 build_only: true

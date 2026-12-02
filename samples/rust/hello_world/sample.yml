@@ -2,5 +2,5 @@ description: Smallest application in Rust, which prints a message from main()
 expect:
   - 'Hello World! \S+'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

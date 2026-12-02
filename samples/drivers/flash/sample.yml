@@ -10,7 +10,7 @@ expect:
 roles:
   - flash
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk

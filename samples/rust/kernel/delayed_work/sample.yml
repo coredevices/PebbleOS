@@ -7,5 +7,5 @@ expect:
   - 'main: heartbeat stopped after \d beats, pending: no'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

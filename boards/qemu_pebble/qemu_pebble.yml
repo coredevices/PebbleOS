@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-config BOARD_QEMU_GABBRO
-    bool
-    default y
+runners:
+  - qemu
+
+cores:
+  - m4
+  - m33

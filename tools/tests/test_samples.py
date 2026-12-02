@@ -20,8 +20,8 @@ def sample(name, integration=(), **kwargs):
 @pytest.fixture
 def found():
     return [
-        sample("a", ["qemu_emery", "obelix@pvt"]),
-        sample("b", ["qemu_emery"]),
+        sample("a", ["qemu_pebble/m33", "obelix@pvt"]),
+        sample("b", ["qemu_pebble/m33"]),
     ]
 
 
@@ -29,15 +29,15 @@ def test_integration_runs_each_sample_on_its_boards(found):
     pairs = samples.plan(found, integration=True)
     assert [(board, s.name) for board, s in pairs] == [
         ("obelix@pvt", "a"),
-        ("qemu_emery", "a"),
-        ("qemu_emery", "b"),
+        ("qemu_pebble/m33", "a"),
+        ("qemu_pebble/m33", "b"),
     ]
 
 
 @pytest.mark.parametrize(
     "board, names",
     [
-        ("qemu_emery", ["a", "b"]),
+        ("qemu_pebble/m33", ["a", "b"]),
         ("obelix@pvt", ["a"]),
         ("obelix@dvt", []),
         ("asterix", []),
@@ -55,7 +55,7 @@ def test_entry_without_revision_names_every_revision():
 
 
 def test_integration_entry_without_core_stands_for_each_core():
-    found = [sample("a", ["disco", "qemu_emery"]), sample("b", ["disco/m7"])]
+    found = [sample("a", ["disco", "qemu_pebble/m33"]), sample("b", ["disco/m7"])]
     pairs = samples.plan(
         found, integration=True, cores=lambda n: ["m4", "m7"] if n == "disco" else []
     )
@@ -63,7 +63,7 @@ def test_integration_entry_without_core_stands_for_each_core():
         ("disco/m4", "a"),
         ("disco/m7", "a"),
         ("disco/m7", "b"),
-        ("qemu_emery", "a"),
+        ("qemu_pebble/m33", "a"),
     ]
 
 
@@ -88,7 +88,7 @@ def test_integration_rejects_sample_without_boards(found):
     assert samples.plan(found + [sample("c")], "asterix")[-1][1].name == "c"
 
 
-BOARDS = ("qemu_emery", "obelix@pvt", "nrf52dk", "disco/m4", "disco/m7")
+BOARDS = ("qemu_pebble/m33", "obelix@pvt", "nrf52dk", "disco/m4", "disco/m7")
 
 
 def plan_patterns(found, board=None, available=lambda s, b: True):
@@ -111,19 +111,19 @@ def test_pattern_names_the_integration_boards():
         ("disco/m7", "a"),
         ("nrf52dk", "a"),
         ("obelix@pvt", "a"),
-        ("qemu_emery", "a"),
+        ("qemu_pebble/m33", "a"),
     ]
     assert plan_patterns([sample("a", ["qemu_*", "*/m7"])]) == [
         ("disco/m7", "a"),
-        ("qemu_emery", "a"),
+        ("qemu_pebble/m33", "a"),
     ]
 
 
 def test_pattern_leaves_out_boards_the_sample_is_not_for():
     found = [sample("a", ["*"], skip=("disco", "nrf*"))]
-    assert plan_patterns(found) == [("obelix@pvt", "a"), ("qemu_emery", "a")]
+    assert plan_patterns(found) == [("obelix@pvt", "a"), ("qemu_pebble/m33", "a")]
     found = [sample("a", ["*"], boards=("qemu_*",))]
-    assert plan_patterns(found) == [("qemu_emery", "a")]
+    assert plan_patterns(found) == [("qemu_pebble/m33", "a")]
     found = [sample("a", ["*"])]
     available = lambda s, b: b.startswith("obelix")
     assert plan_patterns(found, available=available) == [("obelix@pvt", "a")]
@@ -150,9 +150,9 @@ def test_pattern_leaving_no_board_is_an_error():
 
 
 def test_boards_and_skip_take_patterns():
-    s = sample("a", boards=("qemu_*", "disco/m7"), skip=("*_flint",))
-    assert s.supports("qemu_emery")
-    assert not s.supports("qemu_flint")
+    s = sample("a", boards=("qemu_*", "disco/m7"), skip=("*/m4",))
+    assert s.supports("qemu_pebble/m33")
+    assert not s.supports("qemu_pebble/m4")
     assert s.supports("disco/m7")
     assert not s.supports("disco/m4")
 

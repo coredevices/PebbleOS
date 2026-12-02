@@ -71,7 +71,7 @@ fn main() {
 configured, built and run as any other application:
 
 ```shell
-pbl configure --board qemu_emery samples/rust/hello_world
+pbl configure --board qemu_pebble/m33 samples/rust/hello_world
 pbl build
 pbl run
 ```

@@ -4,5 +4,5 @@ expect:
   - 'dinner: lower fork first: 15 meals eaten, 0 of 5 philosophers stuck with one fork'
   - 'Sample done'
 integration:
-  - qemu_emery
-  - qemu_flint
+  - qemu_pebble/m33
+  - qemu_pebble/m4

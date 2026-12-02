@@ -8,5 +8,5 @@ expect:
   - 'aes: 20 bytes, not whole blocks: -EINVAL'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt

@@ -11,8 +11,8 @@ import tarfile
 from pbl.command import PblCommand
 
 DEFAULT_BUILD_DIR = "build-sdk"
-# The boards the SDK is packaged from, one for each platform.
-BOARDS_FILE = os.path.join("sdk", "boards.yml")
+# The platforms the SDK is packaged for, with the board each is built on.
+PLATFORMS_FILE = os.path.join("sdk", "platforms.yml")
 SDK_DIR = "sdk-core"
 
 # What the tool that installs the SDK reads beside the SDK itself.
@@ -26,9 +26,9 @@ class Sdk(PblCommand):
         super().__init__(
             "sdk",
             "Package the SDK of every platform",
-            "Build the SDK of each platform from the board it is packaged "
-            "from, add the frozen platforms, and assemble the sdk-core tree "
-            "the pebble tool installs.",
+            "Build the SDK of each platform on its board, add the frozen "
+            "platforms, and assemble the sdk-core tree the pebble tool "
+            "installs.",
         )
 
     def do_add_parser(self, parser_adder):
@@ -37,11 +37,11 @@ class Sdk(PblCommand):
             "version", metavar="VERSION", help="Version of the SDK, e.g. 4.44"
         )
         parser.add_argument(
-            "--board",
+            "--platform",
             action="append",
-            metavar="BOARD",
-            help="Board to package a platform from; repeat for more "
-            f"(default: the boards of {BOARDS_FILE})",
+            metavar="PLATFORM",
+            help="Platform to package; repeat for more "
+            f"(default: the platforms of {PLATFORMS_FILE})",
         )
         parser.add_argument(
             "--frozen",
@@ -64,7 +64,11 @@ class Sdk(PblCommand):
             self.topdir, DEFAULT_BUILD_DIR
         )
         base = os.path.abspath(base)
-        names = args.board or self._boards()
+        platforms = self._platforms()
+        names = args.platform or list(platforms)
+        unknown = [name for name in names if name not in platforms]
+        if unknown:
+            self.die(f"{', '.join(unknown)} not in {PLATFORMS_FILE}")
         if args.frozen and not os.path.isdir(args.frozen):
             self.die(f"{args.frozen} is not a directory")
 
@@ -73,15 +77,17 @@ class Sdk(PblCommand):
         if not self.dry_run:
             shutil.rmtree(out, ignore_errors=True)
 
-        # Each board in a build directory of its own.
+        # Each platform in a build directory of its own.
         packaged = {}
         build = None
-        for board in names:
-            build = BuildDir(os.path.join(base, board.replace("@", "_")), self.topdir)
+        for name in names:
+            board = platforms[name]
+            build = BuildDir(os.path.join(base, name), self.topdir)
             # The firmware the SDK's emulator runs is the SDK shell.
-            rc = self.cmake_configure(build, board, extra=["-DCONFIG_SHELL_SDK=y"])
+            extra = [f"-DCONFIG_PLATFORM_{name.upper()}=y", "-DCONFIG_SHELL_SDK=y"]
+            rc = self.cmake_configure(build, board, extra=extra)
             if rc:
-                self.die(f"could not configure {board}", rc)
+                self.die(f"could not configure {name} on {board}", rc)
             self.cmake_build(build, "sdk")
             if self.dry_run:
                 continue
@@ -90,8 +96,8 @@ class Sdk(PblCommand):
 
             platform = build.config.PLATFORM_NAME
             abi = build.config.CONFIG_PLATFORM_ABI
-            if platform in packaged:
-                self.die(f"{board} and {packaged[platform]} are both of {platform}")
+            if platform != name:
+                self.die(f"{board} built {platform}, not {name}")
             # The first build brings what the platforms share.
             if not packaged:
                 shutil.copytree(build.join("sdk"), pebble, symlinks=True)
@@ -101,11 +107,9 @@ class Sdk(PblCommand):
                     os.path.join(pebble, platform),
                     symlinks=True,
                 )
-                self._merge_abi(
-                    build.join("sdk", abi), os.path.join(pebble, abi), board
-                )
+                self._merge_abi(build.join("sdk", abi), os.path.join(pebble, abi), name)
             packaged[platform] = board
-            self.inf(f"Packaged {platform} from {board}")
+            self.inf(f"Packaged {platform} on {board}")
 
         # The frozen platforms: headers and shims out of this checkout, at
         # the SDK revision each was frozen at.
@@ -170,22 +174,24 @@ class Sdk(PblCommand):
             self.inf(f"Wrote {tarball}")
         return 0
 
-    def _boards(self):
+    def _platforms(self):
         import yaml
 
-        path = os.path.join(self.topdir, BOARDS_FILE)
+        path = os.path.join(self.topdir, PLATFORMS_FILE)
         with open(path) as f:
-            names = (yaml.safe_load(f) or {}).get("boards")
-        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
-            self.die(f"{path} does not list the boards to package the SDK from")
-        if not names:
-            self.die(f"{path} lists no board")
-        return names
+            platforms = (yaml.safe_load(f) or {}).get("platforms")
+        if not isinstance(platforms, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in platforms.items()
+        ):
+            self.die(f"{path} does not map the platforms to their boards")
+        if not platforms:
+            self.die(f"{path} lists no platform")
+        return platforms
 
-    def _merge_abi(self, source, dest, board):
+    def _merge_abi(self, source, dest, platform):
         """The headers and library of an ABI are the same from whichever
-        board they are built: a build only adds what the others lack, such
-        as the headers of a feature its platform alone has."""
+        platform they are built: a build only adds what the others lack,
+        such as the headers of a feature its platform alone has."""
         if not os.path.isdir(dest):
             shutil.copytree(source, dest)
             return
@@ -202,8 +208,8 @@ class Sdk(PblCommand):
                     src, dst, shallow=False
                 ):
                     self.die(
-                        f"{os.path.normpath(os.path.join(rel, name))} of {board} "
-                        "differs from that of the boards before it"
+                        f"{os.path.normpath(os.path.join(rel, name))} of {platform} "
+                        "differs from that of the platforms before it"
                     )
 
     def _add_frozen(self, source, pebble, platform):

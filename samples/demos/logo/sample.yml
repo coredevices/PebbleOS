@@ -5,4 +5,4 @@ roles:
   - display
   - backlight
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

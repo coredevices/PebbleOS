@@ -2,7 +2,7 @@ description: A central that finds a heart rate sensor, subscribes to its measure
 expect:
   - 'central_hr: scanning for a heart rate sensor'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk
