@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/size.h>

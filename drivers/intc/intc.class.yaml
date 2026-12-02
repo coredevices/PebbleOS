@@ -4,6 +4,7 @@
 class: intc
 type: struct pbl_intc
 include: pbl/drivers/intc.h
+driver-include: pbl/drivers/intc/driver.h
 provides:
   # The controller itself, as the EXTI of the ports of a pin controller
   intc: "&{sym}"

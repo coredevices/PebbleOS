@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 
 /**
  * @defgroup drivers_nvmem_sf32lb SF32LB eFuse

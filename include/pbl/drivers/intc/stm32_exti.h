@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/hwspinlock.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/util/size.h>
 

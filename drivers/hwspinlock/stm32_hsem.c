@@ -6,7 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/hwspinlock.h>
+#include <pbl/drivers/hwspinlock/driver.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>

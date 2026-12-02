@@ -5,7 +5,7 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/adc.h>
+#include <pbl/drivers/adc/driver.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>

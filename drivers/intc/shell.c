@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>

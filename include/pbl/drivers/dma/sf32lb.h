@@ -4,7 +4,7 @@
 #pragma once
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/dma.h>
+#include <pbl/drivers/dma/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

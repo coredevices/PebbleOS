@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 
 /**
  * @defgroup drivers_pwm_sf32lb_lptim SF32LB LPTIM PWM

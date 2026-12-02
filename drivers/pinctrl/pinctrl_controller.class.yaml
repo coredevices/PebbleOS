@@ -4,3 +4,4 @@
 class: pinctrl_controller
 type: struct pbl_pinctrl_controller
 include: pbl/drivers/pinctrl.h
+driver-include: pbl/drivers/pinctrl/driver.h

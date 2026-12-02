@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/gpio/nrf5_gpiote.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 
 /**
  * @defgroup drivers_gpio_nrf5 nRF5 GPIO

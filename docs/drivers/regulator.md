@@ -4,6 +4,11 @@ A regulator is a power rail that consumers enable and disable with a use
 count. Enabling waits the rail's enable time, so it is up when the call
 returns.
 
+Consumers include `include/pbl/drivers/regulator.h`, where the
+rail is opaque. Regulator drivers include
+`include/pbl/drivers/regulator/driver.h`, which adds the rail structure,
+its operations and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/regulator` |

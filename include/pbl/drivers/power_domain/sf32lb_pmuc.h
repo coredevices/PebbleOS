@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/power_domain.h>
+#include <pbl/drivers/power_domain/driver.h>
 
 /**
  * @defgroup drivers_power_domain_sf32lb_pmuc SF32LB PMUC power domains

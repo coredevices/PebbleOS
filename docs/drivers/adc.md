@@ -3,10 +3,14 @@
 An analog-to-digital converter reads channels in microvolts. A consumer takes
 its channel from the `io-channels` property of its devicetree node.
 
+Consumers include `include/pbl/drivers/adc.h`, where the ADC is
+opaque. ADC drivers include `include/pbl/drivers/adc/driver.h`, which adds
+the ADC structure and its operations.
+
 | | |
 | --- | --- |
 | Directory | `drivers/adc` |
-| Header | `pbl/drivers/adc.h` |
+| Header | `pbl/drivers/adc.h`, `pbl/drivers/adc/driver.h` |
 | Kconfig | `CONFIG_ADC`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_adc>` |
 

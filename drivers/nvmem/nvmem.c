@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_nvmem_class, "nvmem");
 

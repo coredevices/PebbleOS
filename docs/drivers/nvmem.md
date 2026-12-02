@@ -4,10 +4,14 @@ A non-volatile memory, such as eFuses, holds small data the rest of the system
 reads, as a flat byte address space. A consumer takes a named cell from a
 devicetree `nvmem-cells` entry.
 
+Consumers include `include/pbl/drivers/nvmem.h`, where the memory
+is opaque. Memory drivers include `include/pbl/drivers/nvmem/driver.h`,
+which adds the memory structure and its operations.
+
 | | |
 | --- | --- |
 | Directory | `drivers/nvmem` |
-| Header | `pbl/drivers/nvmem.h` |
+| Header | `pbl/drivers/nvmem.h`, `pbl/drivers/nvmem/driver.h` |
 | Kconfig | `CONFIG_NVMEM`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_nvmem>` |
 

@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/mfd/npm1300.h>
-#include <pbl/drivers/regulator.h>
+#include <pbl/drivers/regulator/driver.h>
 
 /**
  * @defgroup drivers_regulator_npm1300 nPM1300 regulators

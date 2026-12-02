@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/dma.h>
+#include <pbl/drivers/dma/driver.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_dma_class, "dma");
 

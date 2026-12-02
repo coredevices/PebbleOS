@@ -3,7 +3,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/phy.h>
+#include <pbl/drivers/phy/driver.h>
 #include <pbl/util/misc.h>
 
 // A USB transceiver software has nothing to set up in, as a ULPI PHY, which only needs its clock

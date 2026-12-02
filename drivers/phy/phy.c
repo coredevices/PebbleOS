@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/phy.h>
+#include <pbl/drivers/phy/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/util/misc.h>
 

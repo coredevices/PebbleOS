@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/power_domain.h>
+#include <pbl/drivers/power_domain/driver.h>
 #include <pbl/kernel/assert.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_power_domain_provider_class, "power_domain");
