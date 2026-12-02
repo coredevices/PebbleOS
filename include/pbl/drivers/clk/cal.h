@@ -30,7 +30,7 @@
  * PBL_CLK_CAL_DEFINE(s_cal, &s_cal_ops, &s_params, PBL_CLK(&s_ctrl, 0), 2000, 60000);
  *
  * static int prv_init(const struct pbl_device *dev) {
- *   pbl_clk_cal_start(&s_cal, 32768.0);
+ *   pbl_clk_cal_start(&s_cal, 32768.0f);
  *   return 0;
  * }
  *
@@ -56,7 +56,7 @@ struct pbl_clk_cal_ops {
    * hardware. Returns 0 with the measured frequency in Hz, @c -EINPROGRESS if the gate has not
    * ended yet, to be read again shortly, or another negative errno once it cannot end.
    */
-  int (*finish)(const struct pbl_clk_cal *cal, uint32_t cycles, double *hz);
+  int (*finish)(const struct pbl_clk_cal *cal, uint32_t cycles, float *hz);
 };
 
 /** @brief Runtime state of a calibrated clock. */
@@ -138,7 +138,7 @@ struct pbl_clk_cal_status {
  * @param cal Calibrated clock.
  * @param nominal_hz Rate until the first gate succeeds.
  */
-void pbl_clk_cal_start(const struct pbl_clk_cal *cal, double nominal_hz);
+void pbl_clk_cal_start(const struct pbl_clk_cal *cal, float nominal_hz);
 
 #ifdef CONFIG_DEVICE_NAMES
 /**
@@ -160,7 +160,7 @@ const struct pbl_clk_cal *pbl_clk_cal_find(const char *name);
  * @param[out] hz Measured frequency.
  * @return 0 or a negative errno.
  */
-int pbl_clk_cal_sample(const struct pbl_clk_cal *cal, uint32_t cycles, double *hz);
+int pbl_clk_cal_sample(const struct pbl_clk_cal *cal, uint32_t cycles, float *hz);
 
 /**
  * @brief Publish a fixed rate, or the tracked one again.
