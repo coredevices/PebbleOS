@@ -69,8 +69,4 @@ extern const struct pbl_nvmem pbl_nvmem_sf32lb57_efuse;
 /** eFuse read size and alignment. */
 #define SF32LB52_EFUSE_WORD_SIZE 4U
 
-/** eFuse. */
-#define SF32LB52_EFUSE (&pbl_nvmem_sf32lb52_efuse)
-#define SF32LB57_EFUSE (&pbl_nvmem_sf32lb57_efuse)
-
 /** @} */

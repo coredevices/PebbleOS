@@ -64,6 +64,14 @@ static inline bool pbl_nvmem_cell_is_connected(const struct pbl_nvmem_cell *cell
 }
 
 /**
+ * @brief Bring up the memory of a cell, for a user that runs before the devices are initialized.
+ *
+ * @param cell Cell.
+ * @return 0, or @c -ENODEV if the memory failed to come up.
+ */
+int pbl_nvmem_cell_init(const struct pbl_nvmem_cell *cell);
+
+/**
  * @brief Read a cell.
  *
  * @param cell Cell.

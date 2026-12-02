@@ -21,6 +21,10 @@ int pbl_nvmem_device_read(const struct pbl_nvmem *nvmem, unsigned int offset, si
   return nvmem->ops->reg_read(nvmem, offset, buf, bytes);
 }
 
+int pbl_nvmem_cell_init(const struct pbl_nvmem_cell *cell) {
+  return pbl_device_init(&cell->nvmem->dev) == 0 ? 0 : -ENODEV;
+}
+
 int pbl_nvmem_cell_read(const struct pbl_nvmem_cell *cell, void *buf, size_t len) {
   if (len < cell->bytes) {
     return -EINVAL;
