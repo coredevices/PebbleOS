@@ -409,3 +409,14 @@ int pbl_net_ping_ipv6(const struct pbl_net_ipv6_addr *dst, size_t len, uint32_t 
                       pbl_net_ping_cb_t cb, void *arg) {
   return prv_ping(true, dst, len, timeout_ms, cb, arg);
 }
+
+void pbl_net_get_stats(struct pbl_net_stats *stats) {
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  *stats = (struct pbl_net_stats){
+    .rx_dropped = s_if.stats.rx_dropped,
+    .tx_dropped = s_if.stats.tx_dropped,
+    .arp_conflicts = s_if.stats.arp_conflicts,
+    .dad_failures = s_if.stats.dad_failures,
+  };
+  pbl_mutex_unlock(&s_lock);
+}

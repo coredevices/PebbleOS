@@ -53,6 +53,18 @@ struct pbl_net_ipv4_config {
   struct pbl_net_ipv4_addr gateway;
 };
 
+/** @brief Counters of the interface. */
+struct pbl_net_stats {
+  /** Frames received and dropped: malformed, unwanted, or without a free buffer. */
+  uint32_t rx_dropped;
+  /** Packets to send dropped: without a free buffer, a route or a neighbor. */
+  uint32_t tx_dropped;
+  /** Hosts found using our IPv4 address, or the one we checked to take. */
+  uint32_t arp_conflicts;
+  /** IPv6 addresses found in use by another host. */
+  uint32_t dad_failures;
+};
+
 /**
  * @brief Start the stack on the board's Ethernet controller.
  *
@@ -103,6 +115,13 @@ int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg);
  * @return Number of addresses written.
  */
 size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max);
+
+/**
+ * @brief Get the counters of the interface.
+ *
+ * @param[out] stats Counters, zero before pbl_net_init().
+ */
+void pbl_net_get_stats(struct pbl_net_stats *stats);
 
 /**
  * @brief Called with the outcome of an echo request.
