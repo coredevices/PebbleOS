@@ -1,0 +1,91 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "st/stm32g431xb.dtsi"
+#include "nucleo_g431rb-pinctrl.dtsi"
+
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "STMicroelectronics NUCLEO-G431RB";
+	compatible = "st,stm32g431rb-nucleo", "st,stm32g431";
+
+	leds {
+		compatible = "gpio-leds";
+
+		// LD2, which D13 of the Arduino connector shares
+		led_green: led-green {
+			color = <LED_COLOR_ID_GREEN>;
+			gpios = <&gpioa 5 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	// B1, the user button, as the select button of a watch
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-select {
+			label = "User";
+			gpios = <&gpioc 13 GPIO_ACTIVE_HIGH>;
+			linux,code = <KEY_SELECT>;
+		};
+	};
+};
+
+// LD2 and B1
+&gpioa {
+	status = "okay";
+};
+
+&gpioc {
+	status = "okay";
+};
+
+&clk_hse {
+	clock-frequency = <24000000>;
+};
+
+// The CPU and the buses at 170 MHz from the PLL on the HSE, in range 1 boost mode; LPTIM1 counts
+// the LSE crystal
+&rcc {
+	assigned-clocks = <&rcc STM32G4_RCC_CLK_PLLSRC>, <&rcc STM32G4_RCC_CLK_PLL_R>,
+			  <&rcc STM32G4_RCC_CLK_SYS>, <&rcc STM32G4_RCC_CLK_HCLK>,
+			  <&rcc STM32G4_RCC_CLK_PCLK1>, <&rcc STM32G4_RCC_CLK_PCLK2>,
+			  <&rcc STM32G4_RCC_CLK_LPTIM1>;
+	assigned-clock-parents = <&rcc STM32G4_RCC_CLK_HSE>, <0>, <&rcc STM32G4_RCC_CLK_PLL_R>, <0>,
+				 <0>, <0>, <&rcc STM32G4_RCC_CLK_LSE>;
+	assigned-clock-rates = <0>, <170000000>, <0>, <170000000>, <170000000>, <170000000>, <0>;
+};
+
+// The ST-LINK virtual COM port, on PA2 and PA3
+&usart2 {
+	pinctrl-0 = <&usart2_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
+// The system timer, on the LSE
+&lptimer1 {
+	status = "okay";
+};
+
+&lptimer1_timer {
+	status = "okay";
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x20000>;
+		};
+	};
+};

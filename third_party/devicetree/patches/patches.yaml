@@ -78,3 +78,6 @@
 0019-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32G4.patch:
   type: permanent
   reason: Upstream describes no STM32G4 part.
+0020-dt-bindings-arm-stm32-Add-NUCLEO-G431RB.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
