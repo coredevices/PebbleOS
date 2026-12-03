@@ -5,7 +5,7 @@ compatible: jdi,lpm015m135a
 config: PANEL_JDI_MIP
 class: panel
 define: PBL_PANEL_JDI_MIP_DEFINE
-header: pbl/drivers/panel/jdi_mip.h
+header: pbl/drivers/display/panel/jdi_mip.h
 provides:
   round-mask: nullptr
 args:

@@ -9,7 +9,7 @@
 #include <pbl/drivers/display/sdl.h>
 
 #ifdef CONFIG_DISPLAY_SDL_ROUND
-#include <pbl/drivers/panel/ls013b7dd02.h>
+#include <pbl/drivers/display/panel/ls013b7dd02.h>
 #endif
 
 static uint8_t s_fb[CONFIG_DISPLAY_SDL_WIDTH * CONFIG_DISPLAY_SDL_HEIGHT];

@@ -4,15 +4,15 @@ A panel is the glass behind a display controller: it owns its supplies and
 drive signals, and describes the timing and bus format the controller has to
 generate. The controller brings it up and down in steps around its own.
 
-Display controllers include `include/pbl/drivers/panel.h`, where the panel
-is opaque and read through `pbl_panel_get_props()`. Panel drivers include
-`include/pbl/drivers/panel/driver.h`, which adds the panel structure, its
-operations and the initializer macro.
+Display controllers include `include/pbl/drivers/display/panel.h`, where the
+panel is opaque and read through `pbl_panel_get_props()`. Panel drivers
+include `include/pbl/drivers/display/panel/driver.h`, which adds the panel
+structure, its operations and the initializer macro.
 
 | | |
 | --- | --- |
-| Directory | `drivers/panel` |
-| Headers | `pbl/drivers/panel.h`, `pbl/drivers/panel/driver.h` |
+| Directory | `drivers/display/panel` |
+| Headers | `pbl/drivers/display/panel.h`, `pbl/drivers/display/panel/driver.h` |
 | Kconfig | `CONFIG_PANEL`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_panel>` |
 

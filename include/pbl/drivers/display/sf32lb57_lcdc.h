@@ -9,8 +9,8 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/display/driver.h>
+#include <pbl/drivers/display/panel.h>
 #include <pbl/drivers/mipi_dbi/driver.h>
-#include <pbl/drivers/panel.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/drivers/reset.h>
 #include <pbl/kernel/irq.h>

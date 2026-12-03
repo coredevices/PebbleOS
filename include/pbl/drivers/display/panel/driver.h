@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/panel.h>
+#include <pbl/drivers/display/panel.h>
 
 /**
  * @defgroup drivers_panel_driver Panel drivers

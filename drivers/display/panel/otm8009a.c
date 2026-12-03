@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/panel/otm8009a.h>
+#include <pbl/drivers/display/panel/otm8009a.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/util/misc.h>
 
