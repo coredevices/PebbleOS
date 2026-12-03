@@ -5,7 +5,14 @@ menuconfig NVMEM
     bool "Non-volatile memories"
     help
       Non-volatile memory class (pbl/drivers/nvmem.h), selected by the
-      code that reads cells.
+      code that uses cells.
+
+config NVMEM_RETAINED
+    bool
+    select NVMEM
+    help
+      The memory that survives a reset, the retained role, selected by
+      the code keeping data in it.
 
 if NVMEM
 
