@@ -21,7 +21,7 @@
  * @{
  */
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
 #include <resource/timeline_resource_ids.auto.h>
 #else
 /** @brief Timeline resource id; generated with the resources in normal firmware. */

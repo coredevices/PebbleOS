@@ -61,12 +61,12 @@ static bool resource_storage_builtin_find_resource(ResourceStoreEntry *entry, Re
   // When we ask for (SYSTEM_APP,0), we always want to actually be getting the flash store.
   // As a result, we should return false when rsrc_id == 0.
   // In the future, we need to change this hideously gross behavior.
-  // BUTTTTTTT, PRF only has builtin, so we _need_ to say yes on PRF!
+  // BUTTTTTTT, without a system resource pack there is only builtin, so we _need_ to say yes!
   if (resource_id == 0) {
-#ifdef CONFIG_RECOVERY_FW
-    return true;
-#else
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
     return false;
+#else
+    return true;
 #endif
   }
   for (unsigned int i = 0; i < g_num_builtin_resources; ++i) {

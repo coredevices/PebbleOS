@@ -20,7 +20,7 @@ typedef enum TextStyleFont {
   TextStyleFont_Header,
   //! Non-bold counterpart of the header, for differentiating selected rows.
   TextStyleFont_HeaderRegular,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
   //! Title is for prominent text that is usually the title or name of the content, giving context
   //! for the user such as the subject line of an email. It is comparable to the body, but
   //! always bold.
@@ -44,7 +44,7 @@ typedef enum TextStyleFont {
   TextStyleFont_MenuCellTitleRegular,
   //! For subtitles of menu cells that provide auxiliary information about an item of a list.
   TextStyleFont_MenuCellSubtitle,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
   //! Time Header Numbers is used specially by Timeline to display content time in extra bold e.g.
   //! 4:06 AM. It is comparable to the title.
   TextStyleFont_TimeHeaderNumbers,

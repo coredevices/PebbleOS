@@ -94,8 +94,8 @@ def _load_config(path):
         }
 
 
-def get_resources_dict(bld, variant, config=frozenset()):
-    """Merge common/base with the variant and platform overrides."""
+def get_resources_dict(bld, config=frozenset()):
+    """Merge common/base with the image's and the platform's overrides."""
     resource_nodes = []
     override_dicts = []
 
@@ -103,8 +103,9 @@ def get_resources_dict(bld, variant, config=frozenset()):
     resources_dict = _load_map(common_node.abspath())
     resource_nodes.append(common_node)
 
-    is_recovery = variant in ("prf", "mfg")
-    root_path = "prf/" if is_recovery else "normal/"
+    # Without a pack, the image only has the few resources linked into it.
+    has_pack = "CONFIG_SYSTEM_RESOURCES_PACK" in config
+    root_path = "normal/" if has_pack else "prf/"
     specific_node = bld.path.find_node(root_path + "base/resource_map.json")
     specific_dict = _load_map(specific_node.abspath())
     resource_nodes.append(specific_node)
@@ -146,8 +147,8 @@ def get_resources_dict(bld, variant, config=frozenset()):
                 os.path.join(RESOURCES_DIR, item["characterList"])
             )
 
-    if is_recovery:
-        # PRF needs every media item built into the firmware image.
+    if not has_pack:
+        # Every media item is built into the firmware image.
         for item in resources_dict["media"]:
             if item["type"] == "font":
                 item["extended"] = False
@@ -178,7 +179,7 @@ def cmd_manifest(args):
     load_generators()
     bld = make_bld(args)
     resource_nodes, resources_dict = get_resources_dict(
-        bld, args.variant, _load_config(args.config)
+        bld, _load_config(args.config)
     )
 
     definitions = []

@@ -1,11 +1,13 @@
 // This order is significant.
 // The first implementation that matches the resource/store query gets it.
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FS
   RESOURCE_IMPL(g_app_file_impl)
+#endif
   RESOURCE_IMPL(g_builtin_impl)
+#ifdef CONFIG_FS
   RESOURCE_IMPL(g_file_impl)
+#endif
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
   RESOURCE_IMPL(g_system_bank_impl)
-#else
-  RESOURCE_IMPL(g_builtin_impl)
 #endif

@@ -14,7 +14,7 @@
 #include <applib/ui/window.h>
 #include <kernel/ui/kernel_ui.h>
 
-#if defined(CONFIG_RECOVERY_FW) || defined(UNITTEST)
+#if !defined(CONFIG_SYSTEM_RESOURCES_PACK) || defined(UNITTEST)
 #define SIMPLE_DIALOG_ANIMATED false
 #else
 #define SIMPLE_DIALOG_ANIMATED true

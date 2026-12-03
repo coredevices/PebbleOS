@@ -12,8 +12,8 @@
 #include <pebble/services/compositor/default/compositor_modal_transitions.h>
 #include <resource/resource_ids.auto.h>
 
-// No animations will be shown on the following platforms
-#if defined(CONFIG_RECOVERY_FW)
+// The animations come with the system resource pack
+#ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define MODAL_CONTRACT_TO_MODAL_ANIMATION   (RESOURCE_ID_INVALID)
 #define MODAL_CONTRACT_FROM_MODAL_ANIMATION (RESOURCE_ID_INVALID)
 #define MODAL_EXPAND_TO_APP_ANIMATION       (RESOURCE_ID_INVALID)

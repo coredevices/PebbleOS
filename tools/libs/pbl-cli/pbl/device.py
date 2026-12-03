@@ -46,7 +46,7 @@ def _flash_files(build, names):
 # this description and of the firmware, and the firmware's CRC.
 RECOVERY_DESCRIPTION = struct.Struct("<III")
 
-# The variants built with the system resources linked in, without a pack.
+# The variants the bootloader can install from the recovery partition.
 RECOVERY_VARIANTS = ("prf", "mfg")
 
 
@@ -105,7 +105,7 @@ def make_runner(
     :func:`_installs_recovery`.
     """
     data_files = []
-    if resources and build.variant not in RECOVERY_VARIANTS:
+    if resources and build.config.CONFIG_SYSTEM_RESOURCES_PACK:
         # The bank the firmware checks first
         offset, _ = build.flash_region("SYSTEM_RESOURCES_BANK_0")
         data_files.append((build.pbpack, offset))
@@ -128,7 +128,7 @@ def make_runner(
         flash_files=flash_files,
         elf_file=build.elf,
         bin_file=build.bin,
-        pbpack_file=build.pbpack if build.variant not in RECOVERY_VARIANTS else None,
+        pbpack_file=build.pbpack if build.config.CONFIG_SYSTEM_RESOURCES_PACK else None,
         firmware_slot=build.config.CONFIG_FIRMWARE_SLOT
         if build.config.CONFIG_BOOT_PBLBOOT
         else None,

@@ -59,7 +59,7 @@ typedef struct BTPairingUIData {
   // The info text layers store show the text that prompts the user to pair
   TextLayer info_text_layer;
   char info_text_layer_buffer[MAX_PAIR_STR_LEN];
-#ifdef CONFIG_RECOVERY_FW
+#ifndef CONFIG_SERVICE_LANGUAGE_PACK
   GRect pair_text_area;
   GRect above_pair_text_area;
   TextLayer info_text_layer2;
@@ -83,7 +83,7 @@ static BTPairingUIData *s_data_ptr = nullptr;
 
 static void prv_handle_pairing_complete(bool success);
 
-#ifdef CONFIG_RECOVERY_FW // PRF -- animate through a few hard-coded text strings for "Pair?"
+#ifndef CONFIG_SERVICE_LANGUAGE_PACK // Animate through a few hard-coded translations of "Pair?"
 
 static void prv_animate_info_text(BTPairingUIData *data);
 
@@ -218,7 +218,7 @@ static void prv_initialize_info_text(BTPairingUIData *data) {
 static void prv_deinitialize_info_text(BTPairingUIData *data) {
 }
 
-#else // Normal FW -- use i18n text for "Pair?"
+#else // Use the i18n text for "Pair?"
 
 static void prv_cleanup_prf_animations(BTPairingUIData *data) {
 }

@@ -72,7 +72,7 @@ typedef struct SystemThemeStyle {
   SystemThemeMenuCellStyle menu_cell;
   SystemThemeOptionMenuStyle option_menu;
   SystemThemeDialogStyle dialog;
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
   SystemThemeLauncherStyle launcher;
 #endif
 } SystemThemeStyle;

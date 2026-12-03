@@ -10,7 +10,7 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/platform.h>
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
 //! Space between a launcher glance and the display edge
 #if PBL_DISPLAY_HEIGHT >= 200
 #define LAUNCHER_GLANCE_INSET 10
@@ -19,8 +19,8 @@
 #endif
 #endif
 
-//! Recovery firmware has no 36 point fonts, and only uses the default content size
-#if defined(CONFIG_RECOVERY_FW)
+//! Only the pack has 36 point fonts; without it only the default content size is used
+#ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define DIALOG_FONT_36      FONT_KEY_GOTHIC_28
 #define DIALOG_FONT_36_BOLD FONT_KEY_GOTHIC_28_BOLD
 #else
@@ -35,7 +35,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
             {
               [TextStyleFont_Header] = FONT_KEY_GOTHIC_18_BOLD,
               [TextStyleFont_HeaderRegular] = FONT_KEY_GOTHIC_18,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               [TextStyleFont_Title] = FONT_KEY_GOTHIC_18_BOLD,
               [TextStyleFont_Body] = FONT_KEY_GOTHIC_18,
               [TextStyleFont_Subtitle] = FONT_KEY_GOTHIC_18_BOLD,
@@ -49,7 +49,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               [TextStyleFont_MenuCellTitleRegular] = FONT_KEY_GOTHIC_18,
               //! @note this is the same as Medium until Small is designed
               [TextStyleFont_MenuCellSubtitle] = FONT_KEY_GOTHIC_18,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               //! @note this is the same as Medium until Small is designed
               [TextStyleFont_TimeHeaderNumbers] = FONT_KEY_LECO_20_BOLD_NUMBERS,
 #endif
@@ -87,7 +87,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               .body_font_key = FONT_KEY_GOTHIC_18_BOLD,
               .header_font_key = FONT_KEY_GOTHIC_24_BOLD,
             },
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
         .launcher =
             {
               .title_font_key = FONT_KEY_GOTHIC_18_BOLD,
@@ -108,7 +108,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
             {
               [TextStyleFont_Header] = FONT_KEY_GOTHIC_18_BOLD,
               [TextStyleFont_HeaderRegular] = FONT_KEY_GOTHIC_18,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               [TextStyleFont_Title] = FONT_KEY_GOTHIC_24_BOLD,
               [TextStyleFont_Body] = FONT_KEY_GOTHIC_24_BOLD,
               [TextStyleFont_Subtitle] = FONT_KEY_GOTHIC_24_BOLD,
@@ -118,7 +118,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               [TextStyleFont_MenuCellTitle] = FONT_KEY_GOTHIC_24_BOLD,
               [TextStyleFont_MenuCellTitleRegular] = FONT_KEY_GOTHIC_24,
               [TextStyleFont_MenuCellSubtitle] = FONT_KEY_GOTHIC_18,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               [TextStyleFont_TimeHeaderNumbers] = FONT_KEY_LECO_20_BOLD_NUMBERS,
 #endif
               [TextStyleFont_TimeHeaderWords] = FONT_KEY_GOTHIC_14_BOLD,
@@ -169,7 +169,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               .header_font_key = FONT_KEY_GOTHIC_28_BOLD,
             },
 #endif
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
         .launcher =
             {
               .title_font_key = FONT_KEY_GOTHIC_18_BOLD,
@@ -190,7 +190,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
             {
               [TextStyleFont_Header] = FONT_KEY_GOTHIC_24_BOLD,
               [TextStyleFont_HeaderRegular] = FONT_KEY_GOTHIC_24,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               [TextStyleFont_Title] = FONT_KEY_GOTHIC_28_BOLD,
               [TextStyleFont_Body] = FONT_KEY_GOTHIC_28,
               [TextStyleFont_Subtitle] = FONT_KEY_GOTHIC_28,
@@ -200,7 +200,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               [TextStyleFont_MenuCellTitle] = FONT_KEY_GOTHIC_24_BOLD,
               [TextStyleFont_MenuCellTitleRegular] = FONT_KEY_GOTHIC_24,
               [TextStyleFont_MenuCellSubtitle] = FONT_KEY_GOTHIC_24,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
               [TextStyleFont_TimeHeaderNumbers] = FONT_KEY_LECO_26_BOLD_NUMBERS_AM_PM,
 #endif
               [TextStyleFont_TimeHeaderWords] = FONT_KEY_GOTHIC_18_BOLD,
@@ -258,7 +258,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
               .header_font_key = DIALOG_FONT_36_BOLD,
             },
 #endif
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
         .launcher =
             {
               .title_font_key = FONT_KEY_GOTHIC_24_BOLD,
@@ -279,7 +279,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
         {
           [TextStyleFont_Header] = FONT_KEY_GOTHIC_28_BOLD,
           [TextStyleFont_HeaderRegular] = FONT_KEY_GOTHIC_28,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
           [TextStyleFont_Title] = FONT_KEY_GOTHIC_36_BOLD,
           [TextStyleFont_Body] = FONT_KEY_GOTHIC_36,
           [TextStyleFont_Subtitle] = FONT_KEY_GOTHIC_36,
@@ -289,7 +289,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
           [TextStyleFont_MenuCellTitle] = FONT_KEY_GOTHIC_28_BOLD,
           [TextStyleFont_MenuCellTitleRegular] = FONT_KEY_GOTHIC_28,
           [TextStyleFont_MenuCellSubtitle] = FONT_KEY_GOTHIC_28,
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
           [TextStyleFont_TimeHeaderNumbers] = FONT_KEY_LECO_32_BOLD_NUMBERS,
 #endif
           [TextStyleFont_TimeHeaderWords] = FONT_KEY_GOTHIC_24_BOLD,
@@ -325,7 +325,7 @@ static const SystemThemeStyle s_styles[NumPreferredContentSizes] = {
           .body_font_key = FONT_KEY_GOTHIC_28_BOLD,
           .header_font_key = DIALOG_FONT_36_BOLD,
         },
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
     .launcher = {
       .title_font_key = FONT_KEY_GOTHIC_28_BOLD,
       .subtitle_font_key = FONT_KEY_GOTHIC_24,

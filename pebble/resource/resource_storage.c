@@ -268,7 +268,7 @@ ResourceCallbackHandle resource_watch(ResAppNum app_num, uint32_t resource_id,
 }
 
 void resource_unwatch(ResourceCallbackHandle cb_handle) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FS
   // TODO: Support unwatching not-files.
   g_file_impl.unwatch(cb_handle);
 #endif

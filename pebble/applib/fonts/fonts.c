@@ -97,7 +97,7 @@ void fonts_unload_custom_font(GFont font) {
   applib_free(font_info);
 }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SYSTEM_RESOURCES_PACK
 static const struct {
   const char *key_name;
   uint8_t height;
