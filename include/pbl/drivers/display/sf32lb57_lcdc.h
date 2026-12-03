@@ -36,9 +36,9 @@
  * host takes no commands.
  *
  * The framebuffer format is @c CONFIG_DISPLAY_SF32LB57_LCDC_FORMAT, @ref
- * PBL_DISPLAY_FORMAT_ARGB2222 for a JDI panel: @ref PBL_DISPLAY_FORMAT_RGB565 rows are sent as they
+ * PBL_DISPLAY_FORMAT_XRGB2222 for a JDI panel: @ref PBL_DISPLAY_FORMAT_RGB565 rows are sent as they
  * are, and
- * @ref PBL_DISPLAY_FORMAT_ARGB2222 ones are converted in place to the controller's RGB332 while an
+ * @ref PBL_DISPLAY_FORMAT_XRGB2222 ones are converted in place to the controller's RGB332 while an
  * update runs, for a framebuffer half the size. A panel turned by 180 degrees is read from its
  * last line up and flipped left to right by the panel, or by mirroring the rows in place while an
  * update runs if the panel cannot. Framebuffers are at addresses the controller reaches: the RAM
@@ -53,7 +53,7 @@
 #define PBL_DISPLAY_SF32LB57_LCDC_FORMAT PBL_DISPLAY_FORMAT_RGB565
 #define PBL_DISPLAY_SF32LB57_LCDC_BPP    2
 #else
-#define PBL_DISPLAY_SF32LB57_LCDC_FORMAT PBL_DISPLAY_FORMAT_ARGB2222
+#define PBL_DISPLAY_SF32LB57_LCDC_FORMAT PBL_DISPLAY_FORMAT_XRGB2222
 #define PBL_DISPLAY_SF32LB57_LCDC_BPP    1
 #endif
 /** @endcond */
@@ -185,7 +185,7 @@ extern const struct pbl_display_sf32lb57_lcdc__intf pbl_display_sf32lb57_lcdc__j
   static_assert((_jdi_width) == 0 || PBL_DISPLAY_SF32LB57_LCDC__HAS_JDI,                           \
                 "JDI built, with a JDI panel driver");                                             \
   static_assert((_jdi_width) == 0 || PBL_DISPLAY_SF32LB57_LCDC_BPP == 1,                           \
-                "ARGB2222 framebuffers for a JDI panel");                                          \
+                "XRGB2222 framebuffers for a JDI panel");                                          \
   static_assert(                                                                                   \
       (_qspi_rotation) + (_jdi_rotation) == 0 || (_qspi_rotation) + (_jdi_rotation) == 180,        \
       "rotation of 0 or 180 degrees");                                                             \

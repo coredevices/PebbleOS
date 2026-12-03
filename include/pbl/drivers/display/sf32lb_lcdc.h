@@ -21,7 +21,7 @@
  * @brief @ref drivers_display driver for the SF32LB LCD controller scanning out to a panel.
  *
  * Drives a @ref drivers_panel on the JDI memory-in-pixel parallel interface, with the panel's
- * timing. Takes @ref PBL_DISPLAY_FORMAT_ARGB2222 rows, converted in place to the controller's
+ * timing. Takes @ref PBL_DISPLAY_FORMAT_XRGB2222 rows, converted in place to the controller's
  * RGB332 while an update runs. Updates complete from the controller's interrupt, which an instance
  * connects itself, with priority @c CONFIG_DISPLAY_SF32LB_LCDC_IRQ_PRIO. The panel is power cycled
  * at init with the pins in their sleep state, if any, e.g. driven low.
@@ -98,7 +98,7 @@ extern const struct pbl_display_ops pbl_display_sf32lb_lcdc_ops;
   static struct pbl_display_sf32lb_lcdc_state sym##_lcdc_state;                                  \
   PBL_DEVICE_INSTANCE(sym, struct pbl_display_sf32lb_lcdc, struct pbl_display, disp){            \
     .disp = PBL_DISPLAY_INIT(sym, _name, nullptr, &pbl_display_sf32lb_lcdc_ops, _width, _height, \
-                             PBL_DISPLAY_FORMAT_ARGB2222, (_rotation) == 180,                    \
+                             PBL_DISPLAY_FORMAT_XRGB2222, (_rotation) == 180,                    \
                              .round_mask = (_round_mask)),                                       \
     .state = &sym##_lcdc_state,                                                                  \
     .base = (_base),                                                                             \

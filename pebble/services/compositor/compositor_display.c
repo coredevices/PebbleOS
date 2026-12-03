@@ -141,7 +141,7 @@ void compositor_display_init(void) {
 #if PBL_BW
   const enum pbl_display_format format = PBL_DISPLAY_FORMAT_MONO;
 #else
-  const enum pbl_display_format format = PBL_DISPLAY_FORMAT_ARGB2222;
+  const enum pbl_display_format format = PBL_DISPLAY_FORMAT_XRGB2222;
 #endif
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
 

@@ -16,7 +16,7 @@
 #define SQUARE  16
 #define SHOW_MS 3000
 
-/* ARGB2222, opaque: red, green and blue from 0 to 3. */
+/* XRGB2222, opaque: red, green and blue from 0 to 3. */
 #define RGB(r, g, b) (0xC0U | ((r) << 4) | ((g) << 2) | (b))
 
 static const uint8_t s_bar_colors[BARS] = {
@@ -32,7 +32,7 @@ static void prv_set_pixel(const struct pbl_display_props *props,
                           uint8_t color) {
   uint8_t *row = &fb->data[y * fb->pitch];
 
-  if (props->format == PBL_DISPLAY_FORMAT_ARGB2222) {
+  if (props->format == PBL_DISPLAY_FORMAT_XRGB2222) {
     row[x] = color;
   } else if (props->format == PBL_DISPLAY_FORMAT_RGB565) {
     /* Each 2-bit channel scaled to 5, 6 and 5 bits. */
@@ -79,7 +79,7 @@ int main(void) {
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
   static const char *const formats[] = {
     [PBL_DISPLAY_FORMAT_MONO] = "mono",
-    [PBL_DISPLAY_FORMAT_ARGB2222] = "argb2222",
+    [PBL_DISPLAY_FORMAT_XRGB2222] = "xrgb2222",
     [PBL_DISPLAY_FORMAT_RGB565] = "rgb565",
   };
   uint16_t y0 = props->height * 2U / 3U;

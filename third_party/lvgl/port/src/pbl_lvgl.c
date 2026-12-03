@@ -60,7 +60,7 @@ static uint32_t prv_tick(void) {
   return (uint32_t)pbl_uptime_ms();
 }
 
-static void prv_convert_argb2222(uint8_t *row, const uint16_t *src, int32_t x0, int32_t w) {
+static void prv_convert_xrgb2222(uint8_t *row, const uint16_t *src, int32_t x0, int32_t w) {
   for (int32_t i = 0; i < w; i++) {
     uint16_t c = src[i];
 
@@ -117,7 +117,7 @@ static void prv_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
     } else
 #endif
     {
-      prv_convert_argb2222(row, (const uint16_t *)(const void *)px_map, area->x1, w);
+      prv_convert_xrgb2222(row, (const uint16_t *)(const void *)px_map, area->x1, w);
     }
     px_map += stride;
   }

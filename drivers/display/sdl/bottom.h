@@ -11,7 +11,7 @@
 //! nullptr. Before the first frame.
 void pbl_display_sdl__bottom_set_geometry(int width, int height, const uint8_t *mask);
 
-//! Shows a frame of 8-bit ARGB2222 pixels, of the size set. Any thread.
+//! Shows a frame of 8-bit XRGB2222 pixels, of the size set. Any thread.
 void pbl_display_sdl__bottom_update(const uint8_t *fb);
 
 //! Shows the colors as a watch's panel does in sunlight. Main thread.
