@@ -198,14 +198,19 @@ function(pbl_link_firmware)
   set(artifacts ${hex} ${bin})
 
   if(CONFIG_USERSPACE)
+    # The application lists in PBL_LEGACY_SYSCALLS those still defined with
+    # DEFINE_SYSCALL.
+    set(syscalls_args --elf ${elf} --objdump ${CMAKE_OBJDUMP})
+    if(PBL_LEGACY_SYSCALLS)
+      list(APPEND syscalls_args --legacy ${PBL_LEGACY_SYSCALLS})
+    endif()
     set(syscalls_stamp ${PROJECT_BINARY_DIR}/pebbleos.syscalls)
     add_custom_command(
       OUTPUT ${syscalls_stamp}
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} check-syscalls
-              --elf ${elf} --objdump ${CMAKE_OBJDUMP}
-              --legacy ${PBL_BASE}/pebble/syscall/legacy_syscalls.txt
+              ${syscalls_args}
       COMMAND ${CMAKE_COMMAND} -E touch ${syscalls_stamp}
-      DEPENDS pebbleos ${PBL_FIRMWARE_PY} ${PBL_BASE}/pebble/syscall/legacy_syscalls.txt
+      DEPENDS pebbleos ${PBL_FIRMWARE_PY} ${PBL_LEGACY_SYSCALLS}
       WORKING_DIRECTORY ${PBL_BASE}
       COMMENT "Checking syscall definitions"
       VERBATIM
