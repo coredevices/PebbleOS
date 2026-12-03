@@ -138,11 +138,6 @@ pbl_clar_test(test_notification_image
   DEFINES CONFIG_NOTIFICATION_IMAGE_RECENTS=2
 )
 
-pbl_clar_test(test_compass_cal
-  SOURCES
-    pebble/services/ecompass/correction.c
-)
-
 pbl_clar_test(test_light
   SOURCES
     pebble/services/light/service.c
