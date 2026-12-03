@@ -268,29 +268,25 @@ class QemuAdapter(DeviceAdapter):
         with Image.open(path) as image:
             return image.convert("RGB")
 
-    def _touch_display(self, qmp):
+    def _has_touch(self, qmp):
         stack = ["/machine"]
         while stack:
             path = stack.pop()
             for entry in qmp.execute("qom-list", path=path).get("return", []):
                 if not entry.get("type", "").startswith("child<"):
                     continue
-                child = f"{path}/{entry['name']}"
                 if "touch" in entry["name"].lower() or "touch" in entry["type"].lower():
-                    return tuple(
-                        qmp.execute("qom-get", path=child, property=prop)["return"]
-                        for prop in ("display-width", "display-height")
-                    )
-                stack.append(child)
-        return None
+                    return True
+                stack.append(f"{path}/{entry['name']}")
+        return False
 
     def tap(self, x, y):
+        # The touchscreen covers the display, of the size in use
+        width, height = self.screenshot().size
         qmp = _Qmp(self.qmp_socket)
         try:
-            size = self._touch_display(qmp)
-            if size is None:
+            if not self._has_touch(qmp):
                 return False
-            width, height = size
             qmp.execute(
                 "input-send-event",
                 events=[
