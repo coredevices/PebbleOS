@@ -1328,7 +1328,7 @@ static int prv_set_range(int32_t *mm_s2) {
   return 0;
 }
 
-static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   uint32_t actual_us;
   int ret;
@@ -1352,7 +1352,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
@@ -1374,7 +1374,7 @@ static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                               enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:

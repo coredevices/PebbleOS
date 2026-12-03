@@ -82,7 +82,7 @@ int pbl_vibe_stop(const struct pbl_vibe *vibe) {
 
 const struct pbl_sensor *const ACCEL = nullptr;
 
-int pbl_sensor_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   *val = 32;
   return 0;

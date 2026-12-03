@@ -84,10 +84,10 @@ struct pbl_sensor_ops {
   int (*read)(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
               struct pbl_sensor_frame *frame);
   /** Optional. Set an attribute, writing back the value applied. */
-  int (*attr_set)(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+  int (*attr_set)(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                   enum pbl_sensor_attr attr, int32_t *val);
   /** Optional. Get an attribute. */
-  int (*attr_get)(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+  int (*attr_get)(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                   enum pbl_sensor_attr attr, int32_t *val);
   /** Optional. Enable or disable the detection of an event. */
   int (*set_event)(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type, bool on);
@@ -98,7 +98,7 @@ struct pbl_sensor_ops {
   int (*event_attr_get)(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
                         enum pbl_sensor_event_attr attr, int32_t *val);
   /** Optional. Get the values an attribute takes; they stay valid. */
-  int (*attr_get_avail)(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+  int (*attr_get_avail)(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail);
   /** Optional. Report the frames queued in the hardware. */
   int (*flush)(const struct pbl_sensor *sensor);

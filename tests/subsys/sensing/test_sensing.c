@@ -77,17 +77,17 @@ static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
   return -ENODATA;
 }
 
-static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
       if (s_forced_interval_us != 0 && *val != 0) {
         *val = pbl_sensor_us_to_mhz((uint32_t)s_forced_interval_us);
       }
-      s_interval_us[type] = (int32_t)pbl_sensor_mhz_to_us(*val);
+      s_interval_us[spec.type] = (int32_t)pbl_sensor_mhz_to_us(*val);
       return 0;
     case PBL_SENSOR_ATTR_REPORT_LATENCY:
-      s_latency_us[type] = *val;
+      s_latency_us[spec.type] = *val;
       s_device_latency_us = *val;
       return 0;
     default:
@@ -95,7 +95,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   if (attr != PBL_SENSOR_ATTR_BATCH_MAX) {
     return -ENOTSUP;

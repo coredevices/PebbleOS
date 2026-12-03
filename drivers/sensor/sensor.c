@@ -635,7 +635,7 @@ int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec
   return ret;
 }
 
-int pbl_sensor_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   int ret;
 
@@ -643,7 +643,7 @@ int pbl_sensor_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
     return -ENODEV;
   }
 
-  if (!pbl_sensor_has_type(sensor, type) || sensor->ops->attr_set == nullptr) {
+  if (!pbl_sensor_has_type(sensor, spec.type) || sensor->ops->attr_set == nullptr) {
     return -ENOTSUP;
   }
 
@@ -652,13 +652,13 @@ int pbl_sensor_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 
   pbl_sensor_lock(sensor);
-  ret = sensor->ops->attr_set(sensor, type, attr, val);
+  ret = sensor->ops->attr_set(sensor, spec, attr, val);
   pbl_sensor_unlock(sensor);
 
   return ret;
 }
 
-int pbl_sensor_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   int ret;
 
@@ -666,18 +666,18 @@ int pbl_sensor_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
     return -ENODEV;
   }
 
-  if (!pbl_sensor_has_type(sensor, type) || sensor->ops->attr_get == nullptr) {
+  if (!pbl_sensor_has_type(sensor, spec.type) || sensor->ops->attr_get == nullptr) {
     return -ENOTSUP;
   }
 
   pbl_sensor_lock(sensor);
-  ret = sensor->ops->attr_get(sensor, type, attr, val);
+  ret = sensor->ops->attr_get(sensor, spec, attr, val);
   pbl_sensor_unlock(sensor);
 
   return ret;
 }
 
-int pbl_sensor_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                               enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
   int ret;
 
@@ -685,12 +685,12 @@ int pbl_sensor_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_t
     return -ENODEV;
   }
 
-  if (!pbl_sensor_has_type(sensor, type) || sensor->ops->attr_get_avail == nullptr) {
+  if (!pbl_sensor_has_type(sensor, spec.type) || sensor->ops->attr_get_avail == nullptr) {
     return -ENOTSUP;
   }
 
   pbl_sensor_lock(sensor);
-  ret = sensor->ops->attr_get_avail(sensor, type, attr, avail);
+  ret = sensor->ops->attr_get_avail(sensor, spec, attr, avail);
   pbl_sensor_unlock(sensor);
 
   return ret;
