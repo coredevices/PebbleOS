@@ -135,6 +135,11 @@ config DISPLAY_QEMU_ROUND
     default PLATFORM_ROUND
     depends on DISPLAY_QEMU
 
+# Gabbro's panel
+choice DISPLAY_QEMU_ROUND_MASK
+    default DISPLAY_QEMU_ROUND_MASK_LS013B7DD02 if PLATFORM_GABBRO
+endchoice
+
 config TOUCH_QEMU_SIZE_X
     default PLATFORM_DISPLAY_WIDTH
     depends on TOUCH_QEMU

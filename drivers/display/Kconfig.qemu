@@ -12,13 +12,15 @@ if DISPLAY_QEMU
 
 config DISPLAY_QEMU_WIDTH
     int "QEMU display width"
+    range 1 511 if DISPLAY_QEMU_ROUND
     help
-      Width of the QEMU display, in pixels.
+      Width of the QEMU display, in pixels, at most 511 for a round one.
 
 config DISPLAY_QEMU_HEIGHT
     int "QEMU display height"
+    range 1 1024
     help
-      Height of the QEMU display, in pixels.
+      Height of the QEMU display, in pixels, at most 1024.
 
 config DISPLAY_QEMU_MONO
     bool "QEMU display is monochrome"
@@ -28,7 +30,24 @@ config DISPLAY_QEMU_MONO
 config DISPLAY_QEMU_ROUND
     bool "QEMU display is round"
     help
-      The QEMU display hides the pixels outside the circle of the
-      LS013B7DD02 panel.
+      The QEMU display hides the pixels outside a round mask.
+
+choice DISPLAY_QEMU_ROUND_MASK
+    prompt "QEMU display round mask"
+    default DISPLAY_QEMU_ROUND_MASK_CIRCLE
+    depends on DISPLAY_QEMU_ROUND
+
+config DISPLAY_QEMU_ROUND_MASK_CIRCLE
+    bool "Circle"
+    help
+      The circle inscribed in the display, an ellipse if it is not square.
+
+config DISPLAY_QEMU_ROUND_MASK_LS013B7DD02
+    bool "LS013B7DD02 panel"
+    depends on DISPLAY_QEMU_WIDTH = 260 && DISPLAY_QEMU_HEIGHT = 260
+    help
+      The mask of the LS013B7DD02 panel, 260 by 260 pixels.
+
+endchoice
 
 endif # DISPLAY_QEMU

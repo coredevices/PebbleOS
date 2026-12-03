@@ -83,6 +83,10 @@ static int prv_set_geometry(const struct pbl_display_qemu *qemu) {
 static int prv_init(const struct pbl_display *disp) {
   const struct pbl_display_qemu *qemu = prv_qemu(disp);
 
+  if (qemu->round_mask != nullptr) {
+    pbl_display_round_mask_circle(qemu->round_mask, disp->props.width, disp->props.height);
+  }
+
   pbl_writel(INT_UPDATE_DONE_PENDING, qemu->base + DISP_INT_STATUS);
   pbl_writel(0U, qemu->base + DISP_CTRL);
 
