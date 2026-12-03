@@ -36,6 +36,7 @@
 #include <kernel/ui/modals/modal_manager.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/boot/version.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/local_id.h>
@@ -48,7 +49,6 @@
 #include <shell/prefs.h>
 #include <shell/system_app_ids.auto.h>
 #include <syscall/syscall.h>
-#include <system/bootbits.h>
 #include <system/die.h>
 #include <system/version.h>
 
@@ -309,8 +309,10 @@ static void prv_information_window_push(SettingsSystemData *data) {
     info->recovery_version_string[0] = '\0';
   }
 
+  uint32_t boot_version = 0U;
+  (void)boot_version_get(&boot_version);
   snprintf(info->boot_version_string, sizeof(info->boot_version_string), "0x%08" PRIx32,
-           boot_version_read());
+           boot_version);
   bt_local_id_copy_address_string(info->bt_mac_addr);
 
   // Ensure OTP strings are null-terminated

@@ -3,6 +3,7 @@
 
 menuconfig BOOT
     bool "Bootloader interface"
+    default y
     select NVMEM_RETAINED
     help
       Boot bits and bootloader version, shared with the bootloader through

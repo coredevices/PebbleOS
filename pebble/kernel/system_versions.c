@@ -12,6 +12,7 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
+#include <pebble/boot/version.h>
 #include <pebble/services/activity/insights_settings.h>
 #ifdef CONFIG_SERVICE_BLOB_DB
 #include <pebble/services/blob_db/faithful.h>
@@ -28,7 +29,6 @@
 #include <resource/resource.h>
 #include <resource/system_resource.h>
 #include <shell/system_app_ids.auto.h>
-#include <system/bootbits.h>
 #include <system/version.h>
 
 #ifdef CONFIG_SHELL
@@ -95,9 +95,13 @@ static void resource_version_to_network_endian(ResourceVersion *resources_versio
 }
 
 static void prv_send_watch_versions(struct pbl_pp_session *session) {
+  uint32_t boot_version = 0U;
+
+  (void)boot_version_get(&boot_version);
+
   struct VersionsMessage versions_msg = {
     .command = VERSION_RESPONSE,
-    .boot_version = pbl_cpu_to_be32(boot_version_read()),
+    .boot_version = pbl_cpu_to_be32(boot_version),
   };
 
   static_assert(sizeof(struct VersionsMessage) >=
@@ -273,7 +277,9 @@ static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv)
   pbl_shell_print(sh, "MCU Serial: N/A");
 #endif
 
-  pbl_shell_print(sh, "Boot:0x%08" PRIx32, boot_version_read());
+  uint32_t boot_version = 0U;
+  (void)boot_version_get(&boot_version);
+  pbl_shell_print(sh, "Boot:0x%08" PRIx32, boot_version);
   pbl_shell_print(sh, "HW:%s", hw_version);
   pbl_shell_print(sh, "SN:%s", serial_number);
 

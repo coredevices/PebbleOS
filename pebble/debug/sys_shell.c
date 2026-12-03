@@ -22,8 +22,8 @@
 
 #include <kernel/event_loop.h>
 #include <kernel/util/factory_reset.h>
+#include <pebble/boot/bootbit.h>
 #include <process_management/worker_manager.h>
-#include <system/bootbits.h>
 #include <system/reboot_reason.h>
 
 static int prv_cmd_reset(const struct pbl_shell *sh, size_t argc, char **argv) {
@@ -36,7 +36,7 @@ static int prv_cmd_reset(const struct pbl_shell *sh, size_t argc, char **argv) {
 static int prv_cmd_dfu(const struct pbl_shell *sh, size_t argc, char **argv) {
   RebootReason reason = {RebootReasonCode_Serial, 0};
   reboot_reason_set(&reason);
-  boot_bit_set(BOOT_BIT_FORCE_DFU);
+  (void)bootbit_set(BOOTBIT_FORCE_DFU);
   pbl_reboot();
 }
 #endif
@@ -63,9 +63,9 @@ static int prv_cmd_crash(const struct pbl_shell *sh, size_t argc, char **argv) {
 static int prv_cmd_crash_hard(const struct pbl_shell *sh, size_t argc, char **argv) {
   RebootReason reason = {RebootReasonCode_HardFault, 0};
   reboot_reason_set(&reason);
-  boot_bit_set(BOOT_BIT_FW_START_FAIL_STRIKE_TWO);
-  boot_bit_set(BOOT_BIT_SOFTWARE_FAILURE_OCCURRED);
-  boot_bit_clear(BOOT_BIT_FW_STABLE);
+  (void)bootbit_fw_fail_count_set(2U);
+  (void)bootbit_set(BOOTBIT_SOFTWARE_FAILURE_OCCURRED);
+  (void)bootbit_clear(BOOTBIT_FW_STABLE);
   pbl_reboot_emergency();
 }
 
@@ -143,6 +143,7 @@ static int prv_cmd_factory_reset(const struct pbl_shell *sh, size_t argc, char *
 static int prv_cmd_bootbit(const struct pbl_shell *sh, size_t argc, char **argv) {
   unsigned long bit;
   unsigned long value;
+  int ret;
 
   if (pbl_shell_strtoul(argv[1], &bit) != 0 || bit > 31) {
     pbl_shell_error(sh, "invalid bit number '%s'", argv[1]);
@@ -155,12 +156,16 @@ static int prv_cmd_bootbit(const struct pbl_shell *sh, size_t argc, char **argv)
   }
 
   if (value == 0) {
-    boot_bit_clear(1U << bit);
+    ret = bootbit_clear((enum bootbit)bit);
   } else {
-    boot_bit_set(1U << bit);
+    ret = bootbit_set((enum bootbit)bit);
   }
 
-  return 0;
+  if (ret != 0) {
+    pbl_shell_error(sh, "boot bit update failed (%d)", ret);
+  }
+
+  return ret;
 }
 
 static uint16_t s_waste_count;
