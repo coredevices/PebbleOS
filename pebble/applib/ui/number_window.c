@@ -16,7 +16,7 @@
 #include <kernel/ui/system_icons.h>
 #include <shell/system_theme.h>
 
-#if defined(CONFIG_RECOVERY_FW) || defined(CONFIG_MFG)
+#ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define NUMBER_FONT_KEY FONT_KEY_GOTHIC_24_BOLD
 #else
 #define NUMBER_FONT_KEY FONT_KEY_BITHAM_34_MEDIUM_NUMBERS

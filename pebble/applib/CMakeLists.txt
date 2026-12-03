@@ -8,7 +8,7 @@ else()
   set(excl 1_bit/**)
 endif()
 
-if(CONFIG_RECOVERY_FW)
+if(NOT CONFIG_APP_INSTALL)
   list(APPEND excl
     ui/dialogs/bt_conn_dialog.c
     ui/dialogs/expandable_dialog.c

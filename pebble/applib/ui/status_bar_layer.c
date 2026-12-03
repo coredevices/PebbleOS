@@ -73,8 +73,8 @@ static PBL_ALWAYS_INLINE StatusBarTextFormat prv_get_text_format(const StatusBar
   }
   const char *font_key;
   switch (size) {
-#if defined(CONFIG_RECOVERY_FW)
-    // PRF ships no Gothic 36 Bold, so "Huge" uses the "Bigger & Bolder" fonts there.
+#ifndef CONFIG_SYSTEM_RESOURCES_PACK
+    // Only the pack has Gothic 36 Bold, so "Huge" uses the "Bigger & Bolder" fonts without it.
     case StatusBarClockSizeHuge:
 #else
     case StatusBarClockSizeHuge:

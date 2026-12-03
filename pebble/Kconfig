@@ -368,6 +368,12 @@ config MODDABLE_XS
     help
       Build Moddable XS support for running JavaScript apps.
 
+config SYSTEM_RESOURCES_PACK
+    bool "System resource pack"
+    help
+      Ship the system resources in a pack of their own, installed with
+      the firmware, rather than only the few linked into the firmware.
+
 config MMAP_RESOURCES
     bool "Memory-mapped (zero-copy) resource reads"
     help
