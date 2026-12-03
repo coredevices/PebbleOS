@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <inttypes.h>
+#include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/devicetree.h>
@@ -23,19 +24,31 @@
 
 PBL_LOG_MODULE_DEFINE(driver_imu_lsm6dso, CONFIG_DRIVER_SENSOR_IMU_LOG_LEVEL);
 
+#ifdef CONFIG_SENSOR_GYRO
+#define LSM6DSO_GYRO true
+#else
+#define LSM6DSO_GYRO false
+#endif
+
 // The single instance, for interrupt and timer contexts
 static const struct pbl_lsm6dso *s_dev;
 
 // Implementation notes:
 //
-// - Gyroscope is unused; only the accelerometer is configured.
 // - Frames are reported in the sensor axes; the class applies the mount matrix.
-// - Peeking returns the last FIFO sample when sampling is active, otherwise a
+// - Accelerometer and gyroscope words share the FIFO, each tagged with its
+//   sensor. With the accelerometer alone, a batch steps over the tags; with
+//   both, the class finds the frames of a type by their tag, and each frame is
+//   timed by the timestamp word batched before it at every batch data rate
+//   tick, so frames of both sensors taken together have the same time. A batch
+//   starts with the last timestamp word of the previous one, for the words of a
+//   tick split across reads. Without CONFIG_SENSOR_GYRO, the gyroscope stays
+//   off and only the accelerometer is measured.
+// - Reads return the output registers of a running sensor, otherwise a
 //   single-shot measurement is performed.
-// - Ultra-low-power mode (XL_ULP_EN) is always used (minimum power). It is
-//   enabled once at init while the accelerometer is powered down (as required
-//   by the datasheet) and never toggled afterwards. The gyroscope is never
-//   enabled, so ULP is allowed.
+// - The accelerometer uses ultra-low-power mode (XL_ULP_EN) while the
+//   gyroscope is off, as ULP requires. XL_ULP_EN is only changed with the
+//   accelerometer powered down.
 // - ODR is limited to the [12.5, 208] Hz range (the ULP ODR range).
 // - Shake detection uses 12.5Hz when no active sampling is ongoing.
 // - Wake-up duration absolute time depends on the ODR, a parameter that can
@@ -72,35 +85,52 @@ static const struct pbl_lsm6dso *s_dev;
 // Scale range for 16-bit two's complement samples
 #define LSM6DSO_S16_SCALE_RANGE 32768
 
-// FIFO tag identifying an accelerometer (XL) sample
-#define LSM6DSO_FIFO_TAG_XL_NC 0x02U
+// FIFO word tags (TAG_SENSOR, the 5 MSBs of the tag byte)
+#define LSM6DSO_FIFO_TAG_SHIFT   3U
+#define LSM6DSO_FIFO_TAG_GYRO_NC 0x01U
+#define LSM6DSO_FIFO_TAG_XL_NC   0x02U
+#define LSM6DSO_FIFO_TAG_TS      0x04U
+
+// Timestamp tick in ns, trimmed by INTERNAL_FREQ_FINE in steps of 37.5 ns
+#define LSM6DSO_TS_TICK_NS      25000
+#define LSM6DSO_TS_TRIM_STEP_PS 37500
+
+// Gyroscope turn-on time before the first valid sample of a single-shot read
+#define LSM6DSO_GYRO_TURN_ON_MS 80U
+
+// Gyroscope interval of a single-shot read (104 Hz)
+#define LSM6DSO_GYRO_READ_US 9615U
 
 // Maximum FIFO watermark (WTM[8:0] is 9 bits)
 #define LSM6DSO_FIFO_WTM_MAX PBL_BIT_MASK(9)
 
 // Registers
-#define LSM6DSO_FIFO_CTRL1        0x07U
-#define LSM6DSO_FIFO_CTRL2        0x08U
-#define LSM6DSO_FIFO_CTRL3        0x09U
-#define LSM6DSO_FIFO_CTRL4        0x0AU
-#define LSM6DSO_INT1_CTRL         0x0DU
-#define LSM6DSO_WHO_AM_I          0x0FU
-#define LSM6DSO_CTRL1_XL          0x10U
-#define LSM6DSO_CTRL3_C           0x12U
-#define LSM6DSO_CTRL5_C           0x14U
-#define LSM6DSO_CTRL9_XL          0x18U
-#define LSM6DSO_ALL_INT_SRC       0x1AU
-#define LSM6DSO_WAKE_UP_SRC       0x1BU
-#define LSM6DSO_STATUS_REG        0x1EU
-#define LSM6DSO_OUTX_L_A          0x28U
-#define LSM6DSO_FIFO_STATUS1      0x3AU
-#define LSM6DSO_FIFO_STATUS2      0x3BU
-#define LSM6DSO_TAP_CFG0          0x56U
-#define LSM6DSO_TAP_CFG2          0x58U
-#define LSM6DSO_WAKE_UP_THS       0x5BU
-#define LSM6DSO_WAKE_UP_DUR       0x5CU
-#define LSM6DSO_MD1_CFG           0x5EU
-#define LSM6DSO_FIFO_DATA_OUT_TAG 0x78U
+#define LSM6DSO_FIFO_CTRL1         0x07U
+#define LSM6DSO_FIFO_CTRL2         0x08U
+#define LSM6DSO_FIFO_CTRL3         0x09U
+#define LSM6DSO_FIFO_CTRL4         0x0AU
+#define LSM6DSO_INT1_CTRL          0x0DU
+#define LSM6DSO_WHO_AM_I           0x0FU
+#define LSM6DSO_CTRL1_XL           0x10U
+#define LSM6DSO_CTRL2_G            0x11U
+#define LSM6DSO_CTRL3_C            0x12U
+#define LSM6DSO_CTRL5_C            0x14U
+#define LSM6DSO_CTRL9_XL           0x18U
+#define LSM6DSO_CTRL10_C           0x19U
+#define LSM6DSO_ALL_INT_SRC        0x1AU
+#define LSM6DSO_WAKE_UP_SRC        0x1BU
+#define LSM6DSO_STATUS_REG         0x1EU
+#define LSM6DSO_OUTX_L_G           0x22U
+#define LSM6DSO_OUTX_L_A           0x28U
+#define LSM6DSO_FIFO_STATUS1       0x3AU
+#define LSM6DSO_FIFO_STATUS2       0x3BU
+#define LSM6DSO_TAP_CFG0           0x56U
+#define LSM6DSO_TAP_CFG2           0x58U
+#define LSM6DSO_WAKE_UP_THS        0x5BU
+#define LSM6DSO_WAKE_UP_DUR        0x5CU
+#define LSM6DSO_MD1_CFG            0x5EU
+#define LSM6DSO_INTERNAL_FREQ_FINE 0x63U
+#define LSM6DSO_FIFO_DATA_OUT_TAG  0x78U
 
 // WHO_AM_I value
 #define LSM6DSO_WHO_AM_I_VAL 0x6CU
@@ -118,6 +148,11 @@ static const struct pbl_lsm6dso *s_dev;
 #define LSM6DSO_CTRL1_XL_FS_16G    0x1U
 #define LSM6DSO_CTRL1_XL_FS_4G     0x2U
 #define LSM6DSO_CTRL1_XL_FS_8G     0x3U
+
+// CTRL2_G fields, the ODR encoded as CTRL1_XL's
+#define LSM6DSO_CTRL2_G_ODR_MASK PBL_GENMASK(7, 4)
+#define LSM6DSO_CTRL2_G_FS_MASK  PBL_GENMASK(3, 2)
+#define LSM6DSO_CTRL2_G_FS_125   PBL_BIT(1)
 
 // CTRL3_C fields
 #define LSM6DSO_CTRL3_C_SW_RESET PBL_BIT(0)
@@ -141,6 +176,7 @@ static const struct pbl_lsm6dso *s_dev;
 
 // STATUS_REG fields
 #define LSM6DSO_STATUS_REG_XLDA PBL_BIT(0)
+#define LSM6DSO_STATUS_REG_GDA  PBL_BIT(1)
 
 // FIFO_CTRL2 fields
 #define LSM6DSO_FIFO_CTRL2_WTM8 PBL_BIT(0)
@@ -152,11 +188,17 @@ static const struct pbl_lsm6dso *s_dev;
 #define LSM6DSO_FIFO_CTRL3_BDR_XL_52HZ  0x3U
 #define LSM6DSO_FIFO_CTRL3_BDR_XL_104HZ 0x4U
 #define LSM6DSO_FIFO_CTRL3_BDR_XL_208HZ 0x5U
+#define LSM6DSO_FIFO_CTRL3_BDR_GY_MASK  PBL_GENMASK(7, 4)
 
 // FIFO_CTRL4 fields
 #define LSM6DSO_FIFO_CTRL4_MODE_MASK   PBL_GENMASK(2, 0)
 #define LSM6DSO_FIFO_CTRL4_MODE_BYPASS 0x0U
 #define LSM6DSO_FIFO_CTRL4_MODE_STREAM 0x6U
+#define LSM6DSO_FIFO_CTRL4_DEC_TS_MASK PBL_GENMASK(7, 6)
+#define LSM6DSO_FIFO_CTRL4_DEC_TS_1    0x1U
+
+// CTRL10_C fields
+#define LSM6DSO_CTRL10_C_TIMESTAMP_EN PBL_BIT(5)
 
 // FIFO_STATUS fields
 #define LSM6DSO_FIFO_STATUS2_DIFF_HI_MASK PBL_GENMASK(1, 0)
@@ -219,10 +261,59 @@ static const struct pbl_sensor_chan s_chans[][3] = {
   LSM6DSO_CHANS(2000), LSM6DSO_CHANS(4000), LSM6DSO_CHANS(8000), LSM6DSO_CHANS(16000)
 };
 
-const struct pbl_sensor_chan pbl_lsm6dso_chans[3] =
+// Gyroscope sensitivity in udps per count, and its full scale bits
+#if CONFIG_SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS == 125
+#define LSM6DSO_GYRO_UDPS 4375
+#define LSM6DSO_GYRO_FS   LSM6DSO_CTRL2_G_FS_125
+#elif CONFIG_SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS == 250
+#define LSM6DSO_GYRO_UDPS 8750
+#define LSM6DSO_GYRO_FS   PBL_FIELD_PREP(LSM6DSO_CTRL2_G_FS_MASK, 0U)
+#elif CONFIG_SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS == 500
+#define LSM6DSO_GYRO_UDPS 17500
+#define LSM6DSO_GYRO_FS   PBL_FIELD_PREP(LSM6DSO_CTRL2_G_FS_MASK, 1U)
+#elif CONFIG_SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS == 1000
+#define LSM6DSO_GYRO_UDPS 35000
+#define LSM6DSO_GYRO_FS   PBL_FIELD_PREP(LSM6DSO_CTRL2_G_FS_MASK, 2U)
+#elif !defined(CONFIG_SENSOR_GYRO) || CONFIG_SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS == 2000
+#define LSM6DSO_GYRO_UDPS 70000
+#define LSM6DSO_GYRO_FS   PBL_FIELD_PREP(LSM6DSO_CTRL2_G_FS_MASK, 3U)
+#else
+#error "gyroscope scale of 125, 250, 500, 1000 or 2000 dps"
+#endif
+
+// Counts to urad/s, 1 udps being pi/180 urad/s ~ 17453/1000000 urad/s
+#define LSM6DSO_GYRO_CHAN(mod, offset)                                     \
+  PBL_SENSOR_CHAN(PBL_SENSOR_ANGL_VEL, mod, offset, PBL_SENSOR_FMT_S16_LE, \
+                  LSM6DSO_GYRO_UDPS * 17453, 1000000, -6, 0)
+
+#define LSM6DSO_GYRO_CHANS                                                        \
+  LSM6DSO_GYRO_CHAN(PBL_SENSOR_MOD_X, 0), LSM6DSO_GYRO_CHAN(PBL_SENSOR_MOD_Y, 2), \
+      LSM6DSO_GYRO_CHAN(PBL_SENSOR_MOD_Z, 4)
+
+static const struct pbl_sensor_chan s_gyro_chans[] = {LSM6DSO_GYRO_CHANS};
+
+// Both sensors, for batches of FIFO words of either
+#define LSM6DSO_IMU_CHANS(mg)                                                    \
+  {LSM6DSO_CHAN(PBL_SENSOR_MOD_X, 0, mg), LSM6DSO_CHAN(PBL_SENSOR_MOD_Y, 2, mg), \
+   LSM6DSO_CHAN(PBL_SENSOR_MOD_Z, 4, mg), LSM6DSO_GYRO_CHANS}
+
+static const struct pbl_sensor_chan s_imu_chans[][6] = {
+  LSM6DSO_IMU_CHANS(2000), LSM6DSO_IMU_CHANS(4000), LSM6DSO_IMU_CHANS(8000),
+  LSM6DSO_IMU_CHANS(16000)
+};
+
+#ifdef CONFIG_SENSOR_GYRO
+const struct pbl_sensor_chan pbl_lsm6dso_chans[LSM6DSO_NUM_CHANS] =
+    LSM6DSO_IMU_CHANS(CONFIG_SENSOR_IMU_LSM6DSO_SCALE_MG);
+#else
+const struct pbl_sensor_chan pbl_lsm6dso_chans[LSM6DSO_NUM_CHANS] =
     LSM6DSO_CHANS(CONFIG_SENSOR_IMU_LSM6DSO_SCALE_MG);
+#endif
 
 static const int32_t s_freqs_mhz[] = {12500, 26000, 52000, 104000, 208000};
+
+// Interval of each ODR and batch data rate code from 1 (12.5 Hz) up
+static const uint32_t s_odr_us[] = {80000U, 38461U, 19230U, 9615U, 4807U};
 
 // Nominal frequency of a sampling interval the part is set to
 static int32_t prv_interval_mhz(uint32_t interval_us) {
@@ -253,8 +344,32 @@ static bool prv_lsm6dso_read(uint8_t reg, uint8_t *data, uint16_t len) {
   return pbl_i2c_burst_read(&s_dev->i2c, reg, data, len) == 0;
 }
 
+//! Timestamp words are batched, along with the gyroscope
+static bool prv_ts_batched(void) {
+  return LSM6DSO_GYRO && s_dev->state->gyro_interval_us > 0U;
+}
+
+//! Leading word of a buffer read with timestamps, followed by the words read
+static uint8_t *prv_ts_batch_data(uint8_t *buf) {
+  return &buf[LSM6DSO_FIFO_READ_OFFSET - LSM6DSO_FIFO_WORD_SIZE_BYTES];
+}
+
 static bool prv_lsm6dso_read_fifo(uint8_t *buf, uint16_t samples) {
+  struct pbl_lsm6dso_state *state = s_dev->state;
   uint8_t reg = LSM6DSO_FIFO_DATA_OUT_TAG;
+
+  // Lead with the last timestamp word read, or a word of no sensor
+  if (prv_ts_batched()) {
+    uint8_t *lead = prv_ts_batch_data(buf);
+
+    memset(lead, 0, LSM6DSO_FIFO_WORD_SIZE_BYTES);
+    if (state->fifo_ts_valid) {
+      lead[0] = LSM6DSO_FIFO_TAG_TS << LSM6DSO_FIFO_TAG_SHIFT;
+      pbl_put_le32(state->fifo_ts, &lead[1]);
+    }
+    buf += LSM6DSO_FIFO_READ_OFFSET;
+  }
+
   struct pbl_i2c_msg msgs[] = {
     {.buf = &reg, .len = 1U, .flags = PBL_I2C_MSG_WRITE},
     {.buf = buf,
@@ -286,9 +401,80 @@ static bool prv_take_int1_time(uint64_t *time_us) {
   return valid;
 }
 
+//! Accelerometer interval batched in the FIFO, 0 when not batched
+static uint32_t prv_xl_batch_us(void) {
+  return (s_dev->state->req_interval_us > 0U) ? s_dev->state->sampling_interval_us : 0U;
+}
+
+//! Interval between FIFO words of either sensor or timestamps batched, 0 when none is
+static uint32_t prv_word_interval_us(void) {
+  const uint64_t xl_us = prv_xl_batch_us();
+  const uint64_t gyro_us = s_dev->state->gyro_interval_us;
+
+  if (!prv_ts_batched()) {
+    return (uint32_t)xl_us;
+  }
+
+  // A timestamp word at the faster of the two
+  if (xl_us == 0U) {
+    return (uint32_t)(gyro_us / 2U);
+  }
+
+  const uint64_t ts_us = PBL_MIN(xl_us, gyro_us);
+
+  return (uint32_t)((xl_us * gyro_us * ts_us) /
+                    (gyro_us * ts_us + xl_us * ts_us + xl_us * gyro_us));
+}
+
 static void prv_rate_reset(void) {
-  pbl_sensor_rate_reset(&s_dev->state->rate, s_dev->state->sampling_interval_us);
+  pbl_sensor_rate_reset(&s_dev->state->rate, prv_word_interval_us());
   s_dev->state->rate_frames = 0U;
+}
+
+//! Timestamp in effect at a FIFO word of a batch, that of the last timestamp word up to it
+static bool prv_word_ts(const uint8_t *data, uint16_t i, uint32_t *ts) {
+  for (int32_t j = i; j >= 0; j--) {
+    const uint8_t *word = &data[j * LSM6DSO_FIFO_WORD_SIZE_BYTES];
+
+    if ((word[0] >> LSM6DSO_FIFO_TAG_SHIFT) == LSM6DSO_FIFO_TAG_TS) {
+      *ts = pbl_get_le32(&word[1]);
+      return true;
+    }
+  }
+
+  return false;
+}
+
+//! Next frame of a type among the FIFO words of a batch
+static const uint8_t *prv_next_frame(const struct pbl_sensor_batch *batch, uint8_t type,
+                                     uint16_t *pos, uint64_t *timestamp_us) {
+  const uint8_t tag =
+      (type == PBL_SENSOR_ANGL_VEL) ? LSM6DSO_FIFO_TAG_GYRO_NC : LSM6DSO_FIFO_TAG_XL_NC;
+  const uint16_t num_words = batch->size / LSM6DSO_FIFO_WORD_SIZE_BYTES;
+
+  while (*pos + LSM6DSO_FIFO_WORD_SIZE_BYTES <= batch->size) {
+    const uint8_t *word = &batch->data[*pos];
+    const uint16_t i = *pos / LSM6DSO_FIFO_WORD_SIZE_BYTES;
+    uint32_t ts;
+    uint32_t last_ts;
+
+    *pos += LSM6DSO_FIFO_WORD_SIZE_BYTES;
+    if ((word[0] >> LSM6DSO_FIFO_TAG_SHIFT) != tag) {
+      continue;
+    }
+
+    // The batch time is that of the last tick
+    if (prv_word_ts(batch->data, i, &ts) && prv_word_ts(batch->data, num_words - 1U, &last_ts)) {
+      *timestamp_us =
+          batch->timestamp_us - ((uint64_t)(last_ts - ts) * s_dev->state->ts_tick_ns) / 1000U;
+    } else {
+      *timestamp_us = batch->timestamp_us - (uint64_t)(num_words - 1U - i) * batch->interval_us;
+    }
+
+    return &word[1];
+  }
+
+  return nullptr;
 }
 
 // Report the samples read into buf, a buffer from pbl_sensor_buf_alloc(). Kept free of device
@@ -302,6 +488,25 @@ static void prv_lsm6dso_process_samples(uint8_t *buf, uint16_t num_samples, uint
   if (timed) {
     pbl_sensor_rate_update(&state->rate, timestamp_us, state->rate_frames);
     state->rate_frames = 0U;
+  }
+
+  // Words of both sensors after the leading timestamp: the class finds each sensor's by their tag
+  if (prv_ts_batched()) {
+    uint8_t *data = prv_ts_batch_data(buf);
+    const struct pbl_sensor_batch batch = {
+      .data = data,
+      .chans = s_imu_chans[state->range],
+      .num_chans = PBL_ARRAY_SIZE(s_imu_chans[0]),
+      .timestamp_us = timestamp_us,
+      .interval_us = state->rate.interval_us,
+      .size = (num_samples + 1U) * LSM6DSO_FIFO_WORD_SIZE_BYTES,
+      .next_frame = prv_next_frame,
+    };
+
+    state->fifo_ts_valid = prv_word_ts(data, num_samples, &state->fifo_ts);
+
+    pbl_sensor_report(&s_dev->sensor, &batch);
+    return;
   }
 
   // Each FIFO word is a tag byte followed by 6 data bytes; point the batch at the
@@ -331,7 +536,9 @@ static uint8_t *prv_alloc_buf(void) {
 }
 
 static uint8_t prv_get_bdr(uint32_t sampling_interval_us) {
-  if (sampling_interval_us >= 80000UL) {
+  if (sampling_interval_us == 0UL) {
+    return 0U;
+  } else if (sampling_interval_us >= 80000UL) {
     return LSM6DSO_FIFO_CTRL3_BDR_XL_12HZ5;
   } else if (sampling_interval_us >= 38461UL) {
     return LSM6DSO_FIFO_CTRL3_BDR_XL_26HZ;
@@ -350,11 +557,30 @@ static bool prv_lsm6dso_bypass_fifo(void) {
 
   s_dev->state->drain_pending = false;
   s_dev->state->int1_time_valid = false;
+  s_dev->state->fifo_ts_valid = false;
 
   if (!prv_lsm6dso_write(LSM6DSO_FIFO_CTRL4, &val, 1)) {
     PBL_LOG_ERR("Could not write FIFO_CTRL4 register");
     return false;
   }
+
+  return true;
+}
+
+//! Run or stop the timestamp counter
+static bool prv_set_timestamps(bool on) {
+  uint8_t val = on ? LSM6DSO_CTRL10_C_TIMESTAMP_EN : 0U;
+
+  if (on == s_dev->state->ts_on) {
+    return true;
+  }
+
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL10_C, &val, 1)) {
+    PBL_LOG_ERR("Could not write CTRL10_C register");
+    return false;
+  }
+
+  s_dev->state->ts_on = on;
 
   return true;
 }
@@ -388,17 +614,25 @@ static bool prv_lsm6dso_enable_fifo(uint16_t num_samples) {
     return ret;
   }
 
-  // Accelerometer batch data rate (gyro left not batched)
-  val = PBL_FIELD_PREP(LSM6DSO_FIFO_CTRL3_BDR_XL_MASK,
-                       prv_get_bdr(s_dev->state->sampling_interval_us));
+  // Batch data rates, those of the sensors sampling
+  val = PBL_FIELD_PREP(LSM6DSO_FIFO_CTRL3_BDR_XL_MASK, prv_get_bdr(prv_xl_batch_us())) |
+        PBL_FIELD_PREP(LSM6DSO_FIFO_CTRL3_BDR_GY_MASK, prv_get_bdr(s_dev->state->gyro_interval_us));
   ret = prv_lsm6dso_write(LSM6DSO_FIFO_CTRL3, &val, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write FIFO_CTRL3 register");
     return ret;
   }
 
-  // Continuous (stream) mode
+  ret = prv_set_timestamps(prv_ts_batched());
+  if (!ret) {
+    return ret;
+  }
+
+  // Continuous (stream) mode, with a timestamp word at each tick when timestamps are on
   val = PBL_FIELD_PREP(LSM6DSO_FIFO_CTRL4_MODE_MASK, LSM6DSO_FIFO_CTRL4_MODE_STREAM);
+  if (prv_ts_batched()) {
+    val |= PBL_FIELD_PREP(LSM6DSO_FIFO_CTRL4_DEC_TS_MASK, LSM6DSO_FIFO_CTRL4_DEC_TS_1);
+  }
   ret = prv_lsm6dso_write(LSM6DSO_FIFO_CTRL4, &val, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write FIFO_CTRL4 register");
@@ -743,6 +977,75 @@ static bool prv_configure_odr(uint32_t sampling_interval_us, bool shake_detectio
   return true;
 }
 
+//! Switch the accelerometer ultra-low-power mode, which only changes while it is powered down
+static bool prv_set_ulp(bool ulp) {
+  uint8_t ctrl1;
+  uint8_t val;
+
+  if (ulp == s_dev->state->ulp) {
+    return true;
+  }
+
+  if (!prv_lsm6dso_read(LSM6DSO_CTRL1_XL, &ctrl1, 1)) {
+    return false;
+  }
+
+  val = PBL_FIELD_PREP(LSM6DSO_CTRL1_XL_ODR_MASK, LSM6DSO_CTRL1_XL_ODR_OFF) | prv_fs_bits();
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL1_XL, &val, 1)) {
+    return false;
+  }
+
+  val = ulp ? LSM6DSO_CTRL5_C_XL_ULP_EN : 0U;
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL5_C, &val, 1) ||
+      !prv_lsm6dso_write(LSM6DSO_CTRL1_XL, &ctrl1, 1)) {
+    return false;
+  }
+
+  s_dev->state->ulp = ulp;
+
+  return true;
+}
+
+//! Set the gyroscope ODR code, 0 for off
+static bool prv_gyro_power(uint8_t odr) {
+  uint8_t val;
+
+  // Ultra-low-power mode is not allowed with the gyroscope on
+  if (odr != 0U && !prv_set_ulp(false)) {
+    return false;
+  }
+
+  val = PBL_FIELD_PREP(LSM6DSO_CTRL2_G_ODR_MASK, odr) | LSM6DSO_GYRO_FS;
+  if (!prv_lsm6dso_write(LSM6DSO_CTRL2_G, &val, 1)) {
+    return false;
+  }
+
+  if (odr == 0U) {
+    return prv_set_ulp(true);
+  }
+
+  pbl_sleep_ms(10);
+
+  return true;
+}
+
+//! Gyroscope ODR, nearest supported at or below the interval, 0 (off) for 0
+static bool prv_configure_gyro(uint32_t interval_us) {
+  uint8_t odr = prv_get_bdr(interval_us);
+
+  if (!prv_gyro_power(odr)) {
+    return false;
+  }
+
+  interval_us = (odr == 0U) ? 0U : s_odr_us[odr - 1U];
+  if (interval_us != s_dev->state->gyro_interval_us) {
+    s_dev->state->gyro_interval_us = interval_us;
+    prv_rate_reset();
+  }
+
+  return true;
+}
+
 static bool prv_configure_int1(bool shake_detection_enabled, bool fifo_enabled) {
   bool ret;
   uint8_t int1_ctrl;
@@ -813,7 +1116,8 @@ static void prv_lsm6dso_recover_run(void) {
     PBL_LOG_WRN("Discarded latched INT sources during recovery (ALL_INT_SRC 0x%02" PRIx8 ")", val);
   }
 
-  if (!prv_configure_odr(s_dev->state->req_interval_us, s_dev->state->shake_detection_enabled)) {
+  if (!prv_configure_odr(s_dev->state->req_interval_us, s_dev->state->shake_detection_enabled) ||
+      (LSM6DSO_GYRO && !prv_configure_gyro(s_dev->state->gyro_interval_us))) {
     PBL_LOG_ERR("Could not configure ODR");
     return;
   }
@@ -861,8 +1165,7 @@ static void prv_update_int1_watchdog(void) {
 
   if (s_dev->state->fifo_on) {
     s_dev->state->last_fifo_read_tick = pbl_uptime_ticks();
-    s_dev->state->int1_period_ms =
-        (s_dev->state->sampling_interval_us * s_dev->state->num_samples) / 1000;
+    s_dev->state->int1_period_ms = (prv_word_interval_us() * s_dev->state->num_samples) / 1000;
     pbl_wallclock_work_start(&pbl_sys_workq_high, &s_dev->state->int1_wdt_timer, 1,
                              PBL_MAX(PBL_DIV_ROUND_UP(s_dev->state->int1_period_ms, 1000UL), 1U));
   } else if (s_dev->state->shake_detection_enabled) {
@@ -1002,6 +1305,17 @@ static int prv_init(const struct pbl_sensor *sensor) {
     return -EIO;
   }
 
+  if (LSM6DSO_GYRO) {
+    ret = prv_lsm6dso_read(LSM6DSO_INTERNAL_FREQ_FINE, &val, 1);
+    if (!ret) {
+      PBL_LOG_ERR("Could not read INTERNAL_FREQ_FINE register");
+      return -EIO;
+    }
+    s_dev->state->ts_tick_ns =
+        (uint16_t)(LSM6DSO_TS_TICK_NS - ((int8_t)val * LSM6DSO_TS_TRIM_STEP_PS) / 1000);
+  }
+  s_dev->state->ts_on = false;
+
   // Disable I3C interface
   val = LSM6DSO_CTRL9_XL_I3C_DISABLE;
   ret = prv_lsm6dso_write(LSM6DSO_CTRL9_XL, &val, 1);
@@ -1011,13 +1325,15 @@ static int prv_init(const struct pbl_sensor *sensor) {
   }
 
   // Ultra-low-power mode (accelerometer still powered down here, as required to
-  // toggle XL_ULP_EN). Gyroscope stays in power-down, so ULP is allowed.
+  // toggle XL_ULP_EN); the gyroscope is powered down after the reset
   val = LSM6DSO_CTRL5_C_XL_ULP_EN;
   ret = prv_lsm6dso_write(LSM6DSO_CTRL5_C, &val, 1);
   if (!ret) {
     PBL_LOG_ERR("Could not write CTRL5_C register");
     return -EIO;
   }
+
+  s_dev->state->ulp = true;
 
   // Configure scale (ODR off until sampling is requested)
   val = PBL_FIELD_PREP(LSM6DSO_CTRL1_XL_ODR_MASK, LSM6DSO_CTRL1_XL_ODR_OFF) | prv_fs_bits();
@@ -1082,18 +1398,26 @@ static int prv_set_num_samples(uint32_t num_samples);
 static uint16_t prv_latency_frames(void) {
   const struct pbl_lsm6dso_state *state = s_dev->state;
 
-  return pbl_sensor_latency_to_frames(
-      state->latency_us, (state->req_interval_us > 0U) ? state->sampling_interval_us : 0U,
-      LSM6DSO_FIFO_THRESHOLD);
+  return pbl_sensor_latency_to_frames(state->latency_us, prv_word_interval_us(),
+                                      LSM6DSO_FIFO_THRESHOLD);
 }
 
-static int prv_set_sampling_interval(uint32_t interval_us, uint32_t *actual_us) {
-  const bool was_streaming = s_dev->state->fifo_on;
+//! A sensor is sampling for the FIFO
+static bool prv_batching(void) {
+  return s_dev->state->req_interval_us > 0U || prv_ts_batched();
+}
+
+static int prv_set_sampling_interval(enum pbl_sensor_type type, uint32_t interval_us,
+                                     uint32_t *actual_us) {
+  struct pbl_lsm6dso_state *state = s_dev->state;
+  const bool was_streaming = state->fifo_on;
+  const bool gyro = LSM6DSO_GYRO && type == PBL_SENSOR_ANGL_VEL;
   int ret;
 
   // Repeat calls must not reset the stall tracking
-  if (interval_us != s_dev->state->req_interval_us) {
+  if (interval_us != (gyro ? state->gyro_req_us : state->req_interval_us)) {
     uint16_t frames;
+    bool ok;
 
     // Report what was sampled at the old rate before changing it
     if (was_streaming) {
@@ -1101,16 +1425,22 @@ static int prv_set_sampling_interval(uint32_t interval_us, uint32_t *actual_us) 
       (void)prv_lsm6dso_drain_fifo();
     }
 
-    s_dev->state->req_interval_us = interval_us;
-    if (!prv_configure_odr(interval_us, s_dev->state->shake_detection_enabled)) {
+    if (gyro) {
+      state->gyro_req_us = interval_us;
+      ok = prv_configure_gyro(interval_us);
+    } else {
+      state->req_interval_us = interval_us;
+      ok = prv_configure_odr(interval_us, state->shake_detection_enabled);
+    }
+    if (!ok) {
       PBL_LOG_ERR("Could not configure ODR");
       return -EIO;
     }
 
-    // The FIFO batches at the sampling rate, and only while sampling; its watermark keeps to
+    // The FIFO batches at the sampling rates, and only while sampling; its watermark keeps to
     // the report latency
     frames = prv_latency_frames();
-    if (was_streaming || (interval_us > 0U && frames > 0U)) {
+    if (was_streaming || (prv_batching() && frames > 0U)) {
       ret = prv_set_num_samples(frames);
       if (ret != 0) {
         return ret;
@@ -1120,7 +1450,11 @@ static int prv_set_sampling_interval(uint32_t interval_us, uint32_t *actual_us) 
     }
   }
 
-  *actual_us = (interval_us > 0U) ? s_dev->state->sampling_interval_us : 0U;
+  if (interval_us == 0U) {
+    *actual_us = 0U;
+  } else {
+    *actual_us = gyro ? state->gyro_interval_us : state->sampling_interval_us;
+  }
 
   PBL_LOG_DBG("Set sampling interval to %" PRIu32 " us", *actual_us);
 
@@ -1149,12 +1483,13 @@ static int prv_set_num_samples(uint32_t num_samples) {
   }
 
   // Nothing to batch until a sampling frequency is set
-  stream = num_samples > 0U && s_dev->state->req_interval_us > 0U;
+  stream = num_samples > 0U && prv_batching();
   s_dev->state->num_samples = num_samples;
   s_dev->state->fifo_on = false;
 
   if (!stream) {
     (void)prv_lsm6dso_bypass_fifo();
+    (void)prv_set_timestamps(false);
   } else {
     // Configure FIFO in continuous mode with threshold
     ret = prv_lsm6dso_enable_fifo((uint16_t)num_samples);
@@ -1187,6 +1522,55 @@ static bool prv_data_ready(bool *read_ok) {
   return !*read_ok || (status & LSM6DSO_STATUS_REG_XLDA) != 0U;
 }
 
+static bool prv_gyro_ready(bool *read_ok) {
+  uint8_t status;
+  *read_ok = prv_lsm6dso_read(LSM6DSO_STATUS_REG, &status, 1);
+  return !*read_ok || (status & LSM6DSO_STATUS_REG_GDA) != 0U;
+}
+
+static int prv_read_gyro(struct pbl_sensor_frame *frame) {
+  struct pbl_lsm6dso_state *state = s_dev->state;
+  bool read_ok;
+  int err = 0;
+  int rc;
+
+  frame->chans = s_gyro_chans;
+  frame->num_chans = PBL_ARRAY_SIZE(s_gyro_chans);
+
+  if (state->gyro_interval_us != 0U) {
+    if (!prv_lsm6dso_read(LSM6DSO_OUTX_L_G, frame->data, LSM6DSO_SAMPLE_SIZE_BYTES)) {
+      return -EIO;
+    }
+
+    frame->timestamp_us = pbl_uptime_us();
+
+    return 0;
+  }
+
+  // Run the gyroscope, unbatched, for one sample past its turn-on time
+  if (!prv_gyro_power(prv_get_bdr(LSM6DSO_GYRO_READ_US))) {
+    return -EIO;
+  }
+
+  pbl_sleep_ms(LSM6DSO_GYRO_TURN_ON_MS);
+
+  rc = PBL_POLL_SLEEP_MS(prv_gyro_ready(&read_ok), LSM6DSO_DRDY_POLL_DELAY_MS,
+                         LSM6DSO_DRDY_POLL_TIMEOUT_MS);
+  if (!read_ok || rc < 0 ||
+      !prv_lsm6dso_read(LSM6DSO_OUTX_L_G, frame->data, LSM6DSO_SAMPLE_SIZE_BYTES)) {
+    PBL_LOG_ERR("Failed to read gyroscope sample");
+    err = -EIO;
+  }
+
+  frame->timestamp_us = pbl_uptime_us();
+
+  if (!prv_gyro_power(0U)) {
+    err = -EIO;
+  }
+
+  return err;
+}
+
 static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
                     struct pbl_sensor_frame *frame) {
   int err = 0;
@@ -1195,15 +1579,18 @@ static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
   uint8_t ctrl1_bck;
   uint8_t *raw = frame->data;
 
+  if (LSM6DSO_GYRO && type == PBL_SENSOR_ANGL_VEL) {
+    return prv_read_gyro(frame);
+  }
+
   frame->chans = s_chans[s_dev->state->range];
   frame->num_chans = PBL_ARRAY_SIZE(s_chans[0]);
 
-  // If sampling is active, the FIFO batches samples for subscribers, so the
-  // cached sample can be a full watermark period old. Read the output
-  // registers instead: they update at ODR independently of the FIFO.
-  if (s_dev->state->fifo_on) {
+  // A running accelerometer updates its output registers at ODR, independently
+  // of the FIFO, which may hold samples a full watermark period old
+  if (s_dev->state->sampling_interval_us != 0U) {
     // Self-heal: a stalled stream would otherwise freeze peek data forever
-    if (!s_dev->state->recovery_pending &&
+    if (s_dev->state->fifo_on && !s_dev->state->recovery_pending &&
         (prv_ms_since_last_fifo_read() >= prv_stall_threshold_ms())) {
       s_dev->state->recovery_pending = true;
       prv_queue_work(prv_stall_check_work_cb);
@@ -1327,11 +1714,11 @@ static int32_t prv_applied_latency(void) {
   const struct pbl_lsm6dso_state *state = s_dev->state;
 
   // Nothing is applied until a sampling frequency is set
-  if (state->latency_us < 0 || state->req_interval_us == 0U) {
+  if (state->latency_us < 0 || !prv_batching()) {
     return state->latency_us;
   }
 
-  return (int32_t)(state->num_samples * state->sampling_interval_us);
+  return (int32_t)(state->num_samples * prv_word_interval_us());
 }
 
 static int prv_set_latency(int32_t *latency_us) {
@@ -1342,7 +1729,7 @@ static int prv_set_latency(int32_t *latency_us) {
 
   state->latency_us = (*latency_us < 0) ? PBL_SENSOR_LATENCY_NONE : *latency_us;
   frames = prv_latency_frames();
-  stream = frames > 0U && state->req_interval_us > 0U;
+  stream = frames > 0U && prv_batching();
 
   if (frames != state->num_samples || stream != state->fifo_on) {
     ret = prv_set_num_samples(frames);
@@ -1424,7 +1811,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
       if (*val < 0) {
         return -EINVAL;
       }
-      ret = prv_set_sampling_interval(pbl_sensor_mhz_to_us(*val), &actual_us);
+      ret = prv_set_sampling_interval(type, pbl_sensor_mhz_to_us(*val), &actual_us);
       if (ret == 0) {
         *val = prv_interval_mhz(actual_us);
       }
@@ -1432,6 +1819,9 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
     case PBL_SENSOR_ATTR_REPORT_LATENCY:
       return prv_set_latency(val);
     case PBL_SENSOR_ATTR_RANGE:
+      if (type != PBL_SENSOR_ACCEL) {
+        return -ENOTSUP;
+      }
       return prv_set_range(val);
     default:
       return -ENOTSUP;
@@ -1442,9 +1832,13 @@ static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
-      *val = (s_dev->state->req_interval_us > 0U)
-                 ? prv_interval_mhz(s_dev->state->sampling_interval_us)
-                 : 0;
+      if (LSM6DSO_GYRO && type == PBL_SENSOR_ANGL_VEL) {
+        *val = prv_interval_mhz(s_dev->state->gyro_interval_us);
+      } else {
+        *val = (s_dev->state->req_interval_us > 0U)
+                   ? prv_interval_mhz(s_dev->state->sampling_interval_us)
+                   : 0;
+      }
       return 0;
     case PBL_SENSOR_ATTR_REPORT_LATENCY:
       *val = prv_applied_latency();
@@ -1453,6 +1847,9 @@ static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
       *val = LSM6DSO_FIFO_SIZE;
       return 0;
     case PBL_SENSOR_ATTR_RANGE:
+      if (type != PBL_SENSOR_ACCEL) {
+        return -ENOTSUP;
+      }
       *val = s_ranges_mm_s2[s_dev->state->range];
       return 0;
     default:
@@ -1471,6 +1868,9 @@ static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_t
       };
       return 0;
     case PBL_SENSOR_ATTR_RANGE:
+      if (type != PBL_SENSOR_ACCEL) {
+        return -ENOTSUP;
+      }
       *avail = (struct pbl_sensor_attr_avail){
         .kind = PBL_SENSOR_AVAIL_LIST,
         .num = PBL_ARRAY_SIZE(s_ranges_mm_s2),

@@ -6,6 +6,7 @@ display: display
 backlight: backlight
 flash: flash0
 accel: lsm6dso
+gyro: lsm6dso
 mag: mmc5603nj
 als: opt3001
 pressure: bmp390

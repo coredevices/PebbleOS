@@ -9,7 +9,7 @@ config SENSOR_IMU_LSM6DSO
     select I2C
     select KERNEL_SYS_WORKQ_HIGH
     help
-      Support for the ST LSM6DSO accelerometer/gyroscope.
+      Support for the ST LSM6DSO accelerometer and gyroscope.
 
 if SENSOR_IMU_LSM6DSO
 
@@ -33,5 +33,13 @@ config SENSOR_IMU_LSM6DSO_SCALE_MG
     help
       Acceleration full-scale range in mg applied at init (2000, 4000, 8000
       or 16000). The range attribute changes it at runtime.
+
+config SENSOR_IMU_LSM6DSO_GYRO_SCALE_DPS
+    int "Gyroscope full-scale range (dps)"
+    default 2000
+    depends on SENSOR_GYRO
+    help
+      Angular rate full-scale range in degrees per second (125, 250, 500,
+      1000 or 2000).
 
 endif # SENSOR_IMU_LSM6DSO
