@@ -5,3 +5,4 @@
 rtc:
   symbol: RETAINED_RTC
   include: pbl/drivers/rtc/retained.h
+retained: retained_ram
