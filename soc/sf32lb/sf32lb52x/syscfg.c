@@ -8,11 +8,12 @@
 #include <errno.h>
 #include <stdint.h>
 
-#include <pbl/drivers/nvmem/sf32lb.h>
+#include <pbl/drivers/nvmem.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 
+#include <devicetree/devices.h>
 #include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_pmuc.h>
@@ -49,7 +50,7 @@ struct pmu_trims {
 };
 
 static const struct pbl_nvmem_cell s_ate_cell =
-    PBL_NVMEM_CELL(SF32LB52_EFUSE, ATE_OFFSET, ATE_SIZE);
+    PBL_NVMEM_CELL(&pbl_nvmem_sf32lb52_efuse, ATE_OFFSET, ATE_SIZE);
 static struct pmu_trims s_trims;
 static bool s_trims_valid;
 
@@ -184,7 +185,7 @@ void soc_sf32lb52_pmu_init(void) {
 void soc_sf32lb52_syscfg_init(void) {
   uint8_t ate[ATE_SIZE];
 
-  if (pbl_device_init(&SF32LB52_EFUSE->dev) != 0) {
+  if (pbl_nvmem_cell_init(&s_ate_cell) != 0) {
     return;
   }
 

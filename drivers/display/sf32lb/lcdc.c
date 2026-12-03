@@ -53,7 +53,7 @@ static int prv_wait_idle(const struct pbl_display_sf32lb_lcdc *lcdc) {
 }
 
 static int prv_hw_init(const struct pbl_display_sf32lb_lcdc *lcdc) {
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint32_t max_col = (timing->hback_porch + timing->hactive + timing->hfront_porch) / 2U;
   uint32_t max_line = (timing->vback_porch + timing->vactive + timing->vfront_porch) * 2U;
   uint64_t rate_mhz;
@@ -199,7 +199,7 @@ static uint32_t prv_bus_addr(const struct pbl_display_sf32lb_lcdc *lcdc, const u
 
 static int prv_update_start(const struct pbl_display_sf32lb_lcdc *lcdc) {
   struct pbl_display_sf32lb_lcdc_state *state = lcdc->state;
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_timing *timing = pbl_panel_get_props(lcdc->panel)->timing;
   uint16_t width = lcdc->disp.props.width;
   uint16_t height = lcdc->disp.props.height;
   uint8_t *first = &state->fb[state->y0 * state->pitch];
@@ -339,10 +339,11 @@ void pbl_display_sf32lb_lcdc_irq_handler(const struct pbl_display_sf32lb_lcdc *l
 
 static int prv_init(const struct pbl_display *disp) {
   const struct pbl_display_sf32lb_lcdc *lcdc = prv_lcdc(disp);
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_props *panel = pbl_panel_get_props(lcdc->panel);
+  const struct pbl_panel_timing *timing = panel->timing;
   int ret;
 
-  if (lcdc->panel->bus_format != PBL_PANEL_BUS_FORMAT_JDI_RGB222 ||
+  if (panel->bus_format != PBL_PANEL_BUS_FORMAT_JDI_RGB222 ||
       timing->hactive != disp->props.width || timing->vactive != disp->props.height ||
       (disp->props.width % 4U) != 0U) {
     return -EINVAL;

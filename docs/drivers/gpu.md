@@ -5,10 +5,15 @@ blits buffers, converting formats, blending and, where the hardware can,
 rotating and scaling. It refuses what it cannot do before drawing anything,
 for the caller to draw it in software.
 
+Users include `include/pbl/drivers/gpu.h`, where the GPU is opaque. GPU
+drivers include `include/pbl/drivers/gpu/driver.h`, which adds the GPU
+structure, its operations, the class state and initializer macros and the
+job completion report.
+
 | | |
 | --- | --- |
 | Directory | `drivers/gpu` |
-| Header | `pbl/drivers/gpu.h` |
+| Headers | `pbl/drivers/gpu.h`, `pbl/drivers/gpu/driver.h` |
 | Kconfig | `CONFIG_GPU`, enabled by the application |
 | Role | `GPU` |
 | Sample | {doc}`../samples/drivers/gpu` |

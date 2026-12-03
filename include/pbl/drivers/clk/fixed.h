@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
 
 /**
  * @defgroup drivers_clk_fixed Fixed-rate clocks

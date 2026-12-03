@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <inttypes.h>
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/charger/driver.h>
 #include <pbl/shell/shell.h>
 
 static const char *const s_status_names[] = {

@@ -7,7 +7,7 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/drivers/mbox.h>
+#include <pbl/drivers/mbox/driver.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>

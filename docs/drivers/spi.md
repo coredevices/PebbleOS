@@ -3,10 +3,16 @@
 An SPI bus carries full-duplex transfers to peripherals, with the chip select
 asserted throughout.
 
+Consumers include `include/pbl/drivers/spi.h`, which holds the bus, the
+`struct pbl_spi_dev` they embed and the transfer calls. Bus drivers include
+`include/pbl/drivers/spi/driver.h`, which adds the bus operations and state,
+the class state and initializer macros and the calls only drivers make, as
+`pbl_spi_bus_complete()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/spi` |
-| Header | `pbl/drivers/spi.h` |
+| Headers | `pbl/drivers/spi.h`, `pbl/drivers/spi/driver.h` |
 | Kconfig | `CONFIG_SPI`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_spi>` |
 

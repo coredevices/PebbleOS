@@ -8,7 +8,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <pbl/drivers/can.h>
+#include <pbl/drivers/can/driver.h>
 #include <pbl/kernel/kernel.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>

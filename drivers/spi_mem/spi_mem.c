@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/spi_mem.h>
+#include <pbl/drivers/spi_mem/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
@@ -120,9 +120,16 @@ static int prv_read_op(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_d
   return 0;
 }
 
-int pbl_spi_mem__dirmap_read_ops(const struct pbl_spi_mem *mem,
-                                 const struct pbl_spi_mem_dirmap *desc, uint32_t offs, void *buf,
-                                 size_t len) {
+int pbl_spi_mem_dirmap_read(const struct pbl_spi_mem *mem, const struct pbl_spi_mem_dirmap *desc,
+                            uint32_t offs, void *buf, size_t len) {
+  if (offs < desc->offset || len > desc->length || (offs - desc->offset) > (desc->length - len)) {
+    return -EINVAL;
+  }
+
+  if (desc->mapped) {
+    return mem->ops->dirmap_read(mem, desc, offs, buf, len);
+  }
+
   return prv_read_op(mem, desc, offs, buf, len);
 }
 

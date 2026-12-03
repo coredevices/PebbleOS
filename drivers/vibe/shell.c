@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/vibe/driver.h>
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_start(const struct pbl_shell *sh, size_t argc, char **argv) {

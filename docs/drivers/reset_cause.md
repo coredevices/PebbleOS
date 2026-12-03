@@ -4,10 +4,15 @@ A reset cause is the block that latches why the system last reset, such as the
 power or clock controller of the SoC. The device reads the cause when it comes
 up, so it stays available after the latch is cleared for the next reset.
 
+Users include `include/pbl/drivers/reset_cause.h`, where the reset cause
+is opaque. Reset cause drivers include
+`include/pbl/drivers/reset_cause/driver.h`, which adds the reset cause
+structure, its operations and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/reset_cause` |
-| Header | `pbl/drivers/reset_cause.h` |
+| Headers | `pbl/drivers/reset_cause.h`, `pbl/drivers/reset_cause/driver.h` |
 | Kconfig | `CONFIG_RESET_CAUSE`, enabled by the application |
 | Role | `RESET_CAUSE` |
 | API | {apidoc}`API reference <drivers_reset_cause>` |

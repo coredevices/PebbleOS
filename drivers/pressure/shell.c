@@ -3,7 +3,7 @@
 
 #include <inttypes.h>
 
-#include <pbl/drivers/pressure.h>
+#include <pbl/drivers/pressure/driver.h>
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_pressure(const struct pbl_shell *sh, size_t argc, char **argv) {

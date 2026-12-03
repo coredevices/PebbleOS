@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
 
 /**
  * @defgroup drivers_clk_nrf52 nRF52
@@ -17,9 +17,6 @@
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_clk_controller pbl_clk_nrf52;
 /** @endcond */
-
-/** @brief Clock controller. */
-#define NRF52_CLOCK (&pbl_clk_nrf52)
 
 /**
  * @name Clocks

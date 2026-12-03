@@ -6,8 +6,9 @@
 #include <stdint.h>
 
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/spi.h>
+#include <pbl/drivers/spi/driver.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/soc/nrf/psel.h>
 
 /**
  * @defgroup drivers_spi_nrf5 nRF5 SPI
@@ -26,9 +27,9 @@
  *
  * @code{.c}
  * PBL_SPI_NRF5_DEFINE(s_spi3, "spi3", 0x4002f000, PBL_SOC_IRQN_SPIM3, true,
- *                     PBL_GPIO(&dt_gpio0, 6, 0), PBL_GPIO_NRF5_PSEL(0, 6),
- *                     PBL_GPIO(&dt_gpio0, 8, 0), PBL_GPIO_NRF5_PSEL(0, 8),
- *                     PBL_GPIO_NONE, PBL_GPIO_NRF5_PSEL_DISCONNECTED, PBL_GPIO(&dt_gpio1, 3, 0));
+ *                     PBL_GPIO(&dt_gpio0, 6, 0), PBL_SOC_NRF_PSEL(0, 6),
+ *                     PBL_GPIO(&dt_gpio0, 8, 0), PBL_SOC_NRF_PSEL(0, 8),
+ *                     PBL_GPIO_NONE, PBL_SOC_NRF_PSEL_DISCONNECTED, PBL_GPIO(&dt_gpio1, 3, 0));
  * @endcode
  * @{
  */
@@ -70,11 +71,11 @@ extern const struct pbl_spi_bus_ops pbl_spi_nrf5_ops;
  * @param _irq Interrupt line.
  * @param _spim3 Whether it is SPIM3, which runs up to 32 MHz.
  * @param _sck SCK pin, from PBL_GPIO().
- * @param _sck_psel SCK pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _sck_psel SCK pin select value, from PBL_SOC_NRF_PSEL().
  * @param _mosi MOSI pin, from PBL_GPIO(), or unconnected.
- * @param _mosi_psel MOSI pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _mosi_psel MOSI pin select value, from PBL_SOC_NRF_PSEL().
  * @param _miso MISO pin, from PBL_GPIO(), or unconnected.
- * @param _miso_psel MISO pin select value, from PBL_GPIO_NRF5_PSEL().
+ * @param _miso_psel MISO pin select value, from PBL_SOC_NRF_PSEL().
  * @param ... Chip select pins, from PBL_GPIO(), by chip select number.
  */
 #define PBL_SPI_NRF5_DEFINE(sym, _name, _base, _irq, _spim3, _sck, _sck_psel, _mosi, _mosi_psel, \

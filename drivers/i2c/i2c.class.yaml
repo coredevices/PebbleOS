@@ -4,5 +4,6 @@
 class: i2c
 type: struct pbl_i2c_bus
 include: pbl/drivers/i2c.h
+driver-include: pbl/drivers/i2c/driver.h
 provides:
   i2c: "&{sym}"

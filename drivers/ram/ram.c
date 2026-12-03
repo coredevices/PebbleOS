@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/util/misc.h>
@@ -15,6 +15,10 @@ int pbl_ram_dev_init(const struct pbl_device *dev) {
   const struct pbl_ram *ram = PBL_CONTAINER_OF(dev, const struct pbl_ram, dev);
 
   return ram->ops->init(ram);
+}
+
+int pbl_ram_init(const struct pbl_ram *ram) {
+  return pbl_device_init(&ram->dev);
 }
 
 void pbl_ram_get_region(const struct pbl_ram *ram, uintptr_t *base, size_t *size) {

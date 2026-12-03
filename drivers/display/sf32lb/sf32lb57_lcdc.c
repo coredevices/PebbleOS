@@ -94,7 +94,7 @@ static int prv_panel_off(const struct pbl_display_sf32lb57_lcdc *lcdc) {
 }
 
 static uint16_t prv_row_multiple(const struct pbl_display_sf32lb57_lcdc *lcdc) {
-  return PBL_MAX(lcdc->panel->row_multiple, 1U);
+  return PBL_MAX(pbl_panel_get_props(lcdc->panel)->row_multiple, 1U);
 }
 
 // 2222: AA RR GG BB, 332: RR R GG G BB, the top bit of red and green repeated for full scale
@@ -191,7 +191,8 @@ void pbl_display_sf32lb57_lcdc_irq_handler(const struct pbl_display_sf32lb57_lcd
 
 static int prv_init(const struct pbl_display *disp) {
   const struct pbl_display_sf32lb57_lcdc *lcdc = prv_lcdc(disp);
-  const struct pbl_panel_timing *timing = lcdc->panel->timing;
+  const struct pbl_panel_props *panel = pbl_panel_get_props(lcdc->panel);
+  const struct pbl_panel_timing *timing = panel->timing;
   int ret;
 
   if (timing->hactive != disp->props.width || timing->vactive != disp->props.height ||
@@ -199,7 +200,7 @@ static int prv_init(const struct pbl_display *disp) {
     return -EINVAL;
   }
 
-  if (lcdc->panel->bus_format != lcdc->intf->bus_format) {
+  if (panel->bus_format != lcdc->intf->bus_format) {
     return -EINVAL;
   }
 

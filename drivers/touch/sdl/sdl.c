@@ -3,7 +3,7 @@
 
 #include "bottom.h"
 
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/touch/driver.h>
 #include <pbl/drivers/touch/sdl.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/math.h>

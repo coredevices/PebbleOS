@@ -3,10 +3,15 @@
 A backlight sets the brightness, and on multicolor parts the color, of the
 light behind a display.
 
+Users include `include/pbl/drivers/backlight.h`, where the backlight is
+opaque. Backlight drivers include
+`include/pbl/drivers/backlight/driver.h`, which adds the backlight
+structure, its operations and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/backlight` |
-| Header | `pbl/drivers/backlight.h` |
+| Headers | `pbl/drivers/backlight.h`, `pbl/drivers/backlight/driver.h` |
 | Kconfig | `CONFIG_BACKLIGHT`, enabled by the application |
 | Role | `BACKLIGHT` |
 | Sample | {doc}`../samples/drivers/backlight` |

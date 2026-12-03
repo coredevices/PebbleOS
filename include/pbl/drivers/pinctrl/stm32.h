@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/hwspinlock.h>
-#include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/pinctrl/driver.h>
 
 /**
  * @defgroup drivers_pinctrl_stm32 STM32 pin controller

@@ -4,5 +4,6 @@
 class: adc
 type: struct pbl_adc
 include: pbl/drivers/adc.h
+driver-include: pbl/drivers/adc/driver.h
 provides:
   io-channel: "PBL_ADC_CHANNEL(&{sym}, {0})"

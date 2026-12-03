@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/uart.h>
+#include <pbl/drivers/uart/driver.h>
 
 /**
  * @defgroup drivers_uart_rtt SEGGER RTT

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
 

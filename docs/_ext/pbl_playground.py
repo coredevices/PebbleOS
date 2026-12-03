@@ -3,12 +3,12 @@
 
 """The firmware, running in the page.
 
-``pbl-playground`` embeds wasm builds of the firmware, one per board in
-``pbl_playground_boards`` (board -> label, the first one shown by default),
+``pbl-playground`` embeds wasm builds of the firmware, one per platform in
+``pbl_playground_platforms`` (platform -> label, the first one shown by default),
 with a list to pick one when there are several. The extension builds them
 when the HTML builder starts, in build directories that are kept between
 runs so only what changed is rebuilt, and publishes them under
-``_playground/<board>/``. The page asks for each build's files with
+``_playground/<platform>/``. The page asks for each build's files with
 ``?v=<hash of the build>``, so no cache ever mixes files from two builds.
 
 ``pbl_playground_prebuilt = True`` takes the builds already in the build
@@ -43,7 +43,7 @@ logger = logging.getLogger(__name__)
 
 IFRAME = """\
 <div class="pbl-playground">
-  <select aria-label="Board"{hidden}>{options}</select>
+  <select aria-label="Platform"{hidden}>{options}</select>
   <iframe title="PebbleOS playground" loading="lazy" allow="fullscreen"></iframe>
 </div>
 <script>
@@ -60,11 +60,11 @@ IFRAME = """\
       "&embed&theme=" + theme();
   }};
   try {{
-    const saved = localStorage.getItem("pbl-playground-board");
+    const saved = localStorage.getItem("pbl-playground-platform");
     if ([...select.options].some((o) => o.value === saved)) select.value = saved;
   }} catch (e) {{}}
   select.addEventListener("change", () => {{
-    try {{ localStorage.setItem("pbl-playground-board", select.value); }} catch (e) {{}}
+    try {{ localStorage.setItem("pbl-playground-platform", select.value); }} catch (e) {{}}
     // The keys go to the new watch, not the list.
     frame.addEventListener("load", () => frame.focus({{ preventScroll: true }}), {{ once: true }});
     load();
@@ -87,10 +87,6 @@ def _enabled(app):
     return app.config.pbl_playground and app.builder.format == "html"
 
 
-def _dirname(board):
-    return board.replace("/", "_").replace("@", "_")
-
-
 class PlaygroundDirective(SphinxDirective):
     def run(self):
         if not self.config.pbl_playground:
@@ -100,18 +96,18 @@ class PlaygroundDirective(SphinxDirective):
             )
             return [note]
         depth = self.env.docname.count("/")
-        boards = self.config.pbl_playground_boards
+        platforms = self.config.pbl_playground_platforms
         for path in self.env.pbl_playground_deps:
             self.env.note_dependency(path)
         options = "".join(
-            f'<option value="{_dirname(b)}">{html.escape(label)}</option>'
-            for b, label in boards.items()
+            f'<option value="{p}">{html.escape(label)}</option>'
+            for p, label in platforms.items()
         )
         content = IFRAME.format(
             base=json.dumps("../" * depth + f"{OUTDIR}/"),
             versions=json.dumps(self.env.pbl_playground_versions),
             options=options,
-            hidden=" hidden" if len(boards) < 2 else "",
+            hidden=" hidden" if len(platforms) < 2 else "",
         )
         return [nodes.raw("", content, format="html")]
 
@@ -119,8 +115,8 @@ class PlaygroundDirective(SphinxDirective):
 def build_firmware(app):
     if not _enabled(app):
         return
-    if not app.config.pbl_playground_boards:
-        raise ExtensionError("pbl_playground_boards is empty")
+    if not app.config.pbl_playground_platforms:
+        raise ExtensionError("pbl_playground_platforms is empty")
     topdir = Path(app.config.pbl_playground_build_dir)
     if not topdir.is_absolute():
         topdir = Path(app.confdir) / topdir
@@ -137,18 +133,18 @@ def build_firmware(app):
             )
 
     app.pbl_playground_dirs = {}
-    for board in app.config.pbl_playground_boards:
-        builddir = topdir / _dirname(board)
+    for platform in app.config.pbl_playground_platforms:
+        builddir = topdir / platform
         if app.config.pbl_playground_prebuilt:
             missing = [f for f in VERSIONED if not (builddir / f).exists()]
             if missing:
                 raise ExtensionError(
                     f"playground: no prebuilt {', '.join(missing)} in {builddir}"
                 )
-            app.pbl_playground_dirs[_dirname(board)] = builddir
+            app.pbl_playground_dirs[platform] = builddir
             continue
         if not (builddir / "CMakeCache.txt").exists():
-            logger.info("configuring the playground (%s) in %s", board, builddir)
+            logger.info("configuring the playground (%s) in %s", platform, builddir)
             run(
                 "cmake",
                 "-S",
@@ -157,15 +153,16 @@ def build_firmware(app):
                 str(builddir),
                 "-G",
                 "Ninja",
-                f"-DBOARD={board}",
+                "-DBOARD=native/wasm",
+                f"-DCONFIG_PLATFORM_{platform.upper()}=y",
                 f"-DPython3_EXECUTABLE={sys.executable}",
                 f"-DPebbleOS_DIR={ROOT / 'cmake'}",
                 # The page downloads the module: no DWARF, a fraction of the size.
                 "-DCONFIG_DEBUG_INFO=n",
             )
-        logger.info("building the playground (%s)", board)
+        logger.info("building the playground (%s)", platform)
         run("cmake", "--build", str(builddir))
-        app.pbl_playground_dirs[_dirname(board)] = builddir
+        app.pbl_playground_dirs[platform] = builddir
 
     app.env.pbl_playground_versions = {}
     app.env.pbl_playground_deps = []
@@ -206,8 +203,8 @@ def setup(app):
         bool,
     )
     app.add_config_value(
-        "pbl_playground_boards",
-        {"native_emery/wasm": "Pebble Time 2"},
+        "pbl_playground_platforms",
+        {"emery": "Pebble Time 2"},
         "env",
         dict,
     )

@@ -19,10 +19,15 @@ The controller counts the errors it sees, by kind (bit, stuff, form,
 acknowledgment, CRC), the arbitrations it lost, the frames it dropped for lack
 of room and the times it went bus off; `pbl_can_get_stats()` returns them.
 
+Users include `include/pbl/drivers/can.h`, where the controller is opaque.
+Controller drivers include `include/pbl/drivers/can/driver.h`, which adds the
+controller structure, its operations and the calls only drivers make, as
+`pbl_can_receive()` and `pbl_can_tx_done()`.
+
 | | |
 | --- | --- |
 | Directory | `drivers/can` |
-| Header | `pbl/drivers/can.h` |
+| Headers | `pbl/drivers/can.h`, `pbl/drivers/can/driver.h` |
 | Kconfig | `CONFIG_CAN`, enabled by the application |
 | API | {apidoc}`API reference <drivers_can>` |
 

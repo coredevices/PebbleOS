@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/reset.h>
+#include <pbl/drivers/reset/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/irq.h>
 

@@ -6,7 +6,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/util/math.h>
 
 #define OTP_RESUME_AFTER_READ_MS  5U

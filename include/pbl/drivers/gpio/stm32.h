@@ -6,9 +6,9 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/hwspinlock.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 
 /**
  * @defgroup drivers_gpio_stm32 STM32

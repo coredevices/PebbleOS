@@ -44,6 +44,16 @@ components:
     license: GPL-2.0-only
     url: https://git.kernel.org/pub/scm/linux/kernel/git/devicetree/devicetree-rebasing.git
 
+  - name: FatFs
+    path: fatfs/fatfs
+    supplier: ChaN
+    description: FatFs R0.16 FAT file system module, with its configuration left to PebbleOS
+    version: R0.16
+    commit: 5832ba8057be7686b2effa678b110dc58ebc660b
+    license: BSD-1-Clause
+    purl: pkg:github/coredevices/fatfs@5832ba8057be7686b2effa678b110dc58ebc660b
+    url: https://github.com/coredevices/fatfs
+
   - name: fff
     path: fff/fff
     supplier: Michael Long

@@ -232,7 +232,7 @@ static const struct pbl_usb_desc_header *prv_desc(const struct pbl_usbd_function
 // with its other direction too where the controller serves one per number
 static int prv_assign_ep(uint8_t index, uint8_t ep) {
   bool in = (ep & PBL_UDC_EP_IN) != 0U;
-  uint8_t num_eps = PBL_MIN(UDC->num_eps, MAX_EPS);
+  uint8_t num_eps = PBL_MIN(pbl_udc_num_eps(UDC), MAX_EPS);
   const struct pbl_usbd_function *fn = &PBL_ITERABLE_SECTION_START(usbd_functions)[index];
 
   if ((ep & 0x70U) != 0U || (ep & 0x0fU) == 0U) {
@@ -247,7 +247,7 @@ static int prv_assign_ep(uint8_t index, uint8_t ep) {
     if (s_num.eps[in][n].fn != 0U) {
       continue;
     }
-    if ((UDC->caps & PBL_UDC_CAP_EP_ONE_DIR) != 0U && s_num.eps[!in][n].fn != 0U) {
+    if ((pbl_udc_caps(UDC) & PBL_UDC_CAP_EP_ONE_DIR) != 0U && s_num.eps[!in][n].fn != 0U) {
       continue;
     }
 
@@ -479,7 +479,7 @@ static int prv_get_descriptor(uint8_t **data, uint16_t *len) {
       *len = sizeof(s_device_desc);
       break;
     case PBL_USB_DESC_DEVICE_QUALIFIER:
-      if (UDC->max_speed != PBL_UDC_SPEED_HIGH) {
+      if (pbl_udc_max_speed(UDC) != PBL_UDC_SPEED_HIGH) {
         return -ENOTSUP;
       }
       memcpy(s_ctrl.buf, &s_qualifier_desc, sizeof(s_qualifier_desc));
@@ -492,7 +492,7 @@ static int prv_get_descriptor(uint8_t **data, uint16_t *len) {
       *len = prv_config_desc(s_ctrl.buf, sizeof(s_ctrl.buf), pbl_udc_speed(UDC), type);
       break;
     case PBL_USB_DESC_OTHER_SPEED:
-      if (UDC->max_speed != PBL_UDC_SPEED_HIGH || index != 0U) {
+      if (pbl_udc_max_speed(UDC) != PBL_UDC_SPEED_HIGH || index != 0U) {
         return -ENOTSUP;
       }
       speed = pbl_udc_speed(UDC) == PBL_UDC_SPEED_HIGH ? PBL_UDC_SPEED_FULL : PBL_UDC_SPEED_HIGH;
@@ -704,7 +704,22 @@ static int prv_set_interface(uint16_t iface, uint16_t alt) {
   return 0;
 }
 
-static int prv_set_halt(uint8_t ep, bool halt) {
+// The function owning an endpoint of the controller, and its own address for it
+static const struct pbl_usbd_function *prv_ep_function(uint8_t ep, uint8_t *local) {
+  bool in = (ep & PBL_UDC_EP_IN) != 0U;
+  uint8_t n = ep & ~PBL_UDC_EP_IN;
+
+  if (n == 0U || n >= MAX_EPS || s_num.eps[in][n].fn == 0U) {
+    return nullptr;
+  }
+
+  *local = s_num.eps[in][n].ep;
+
+  return &PBL_ITERABLE_SECTION_START(usbd_functions)[s_num.eps[in][n].fn - 1U];
+}
+
+// Under the lock, so that a function's halt and the host's do not interleave
+static int prv_set_halt_locked(uint8_t ep, bool halt) {
   int ret;
 
   ret = pbl_udc_ep_set_halt(UDC, ep, halt);
@@ -721,6 +736,16 @@ static int prv_set_halt(uint8_t ep, bool halt) {
   return 0;
 }
 
+static int prv_set_halt(uint8_t ep, bool halt) {
+  int ret;
+
+  pbl_irq_lock();
+  ret = prv_set_halt_locked(ep, halt);
+  pbl_irq_unlock();
+
+  return ret;
+}
+
 // A bus reset or a newer setup packet since makes the address one the host no longer wants
 static int prv_set_address(uint8_t addr) {
   int ret = -ECANCELED;
@@ -728,6 +753,32 @@ static int prv_set_address(uint8_t addr) {
   pbl_irq_lock();
   if (s_ctrl.seq == s_events.setup_seq) {
     ret = pbl_udc_set_address(UDC, addr);
+  }
+  pbl_irq_unlock();
+
+  return ret;
+}
+
+// A function may keep its endpoint halted, the request still done
+static int prv_clear_halt(uint8_t ep) {
+  const struct pbl_usbd_function *fn;
+  uint8_t local;
+
+  fn = prv_ep_function(ep, &local);
+  if (fn != nullptr && fn->clear_halt != nullptr && !fn->clear_halt(local)) {
+    return 0;
+  }
+
+  return prv_set_halt(ep, false);
+}
+
+// Only on an endpoint in use, which the stack does not touch until it stops handing its ends
+int pbl_usbd_ep_set_halt(uint8_t ep, bool halt) {
+  int ret = -ENOTCONN;
+
+  pbl_irq_lock();
+  if ((atomic_load(&s_live) & prv_ep_bit(ep)) != 0U) {
+    ret = prv_set_halt_locked(ep, halt);
   }
   pbl_irq_unlock();
 
@@ -800,7 +851,10 @@ static int prv_standard(uint8_t **data, uint16_t *len) {
       if (recip != PBL_USB_RECIP_ENDPOINT || setup->wValue != PBL_USB_FEATURE_ENDPOINT_HALT) {
         return -ENOTSUP;
       }
-      return prv_set_halt((uint8_t)setup->wIndex, setup->bRequest == PBL_USB_REQ_SET_FEATURE);
+      if (setup->bRequest == PBL_USB_REQ_SET_FEATURE) {
+        return prv_set_halt((uint8_t)setup->wIndex, true);
+      }
+      return prv_clear_halt((uint8_t)setup->wIndex);
     default:
       return -ENOTSUP;
   }
@@ -1033,17 +1087,16 @@ static void prv_event(const struct pbl_usbd__event *e) {
 }
 
 static void prv_data_done(uint8_t ep, int ret) {
-  bool in = (ep & PBL_UDC_EP_IN) != 0U;
-  uint8_t n = ep & ~PBL_UDC_EP_IN;
   const struct pbl_usbd_function *fn;
+  uint8_t local;
 
-  if (n >= MAX_EPS || s_num.eps[in][n].fn == 0U || (atomic_load(&s_live) & prv_ep_bit(ep)) == 0U) {
+  if ((atomic_load(&s_live) & prv_ep_bit(ep)) == 0U) {
     return;
   }
 
-  fn = &PBL_ITERABLE_SECTION_START(usbd_functions)[s_num.eps[in][n].fn - 1U];
-  if (fn->xfer_done != nullptr) {
-    fn->xfer_done(s_num.eps[in][n].ep, ret);
+  fn = prv_ep_function(ep, &local);
+  if (fn != nullptr && fn->xfer_done != nullptr) {
+    fn->xfer_done(local, ret);
   }
 }
 
@@ -1174,7 +1227,7 @@ static int prv_enable(void) {
     return ret;
   }
 
-  ret = pbl_device_init(&UDC->dev);
+  ret = pbl_udc_init(UDC);
   if (ret != 0) {
     return ret;
   }

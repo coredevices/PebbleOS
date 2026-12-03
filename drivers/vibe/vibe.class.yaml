@@ -4,5 +4,6 @@
 class: vibe
 type: struct pbl_vibe
 include: pbl/drivers/vibe.h
+driver-include: pbl/drivers/vibe/driver.h
 roles:
   vibe: VIBE

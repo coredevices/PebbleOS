@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/reset_cause.h>
+#include <pbl/drivers/reset_cause/driver.h>
 #include <pbl/drivers/reset_cause/nrf52_power.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/misc.h>

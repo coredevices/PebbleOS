@@ -15,7 +15,7 @@ A sample is a directory with a ``sample.yml`` next to its ``CMakeLists.txt``:
     boards:
       - qemu_emery
     skip:
-      - native_emery
+      - native
     roles:
       - accel
     addons:

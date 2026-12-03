@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/driver.h>
 #include <pbl/drivers/crypto/sf32lb.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>

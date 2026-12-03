@@ -3,6 +3,11 @@
 A reset controller drives reset lines. A consumer takes its line from the
 devicetree and asserts or pulses it.
 
+Consumers include `include/pbl/drivers/reset.h`, where the
+controller is opaque. Controller drivers include
+`include/pbl/drivers/reset/driver.h`, which adds the controller structure,
+its operations and the class state and initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/reset` |

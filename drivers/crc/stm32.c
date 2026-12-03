@@ -5,7 +5,7 @@
 #include <inttypes.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/crc.h>
+#include <pbl/drivers/crc/driver.h>
 #include <pbl/drivers/crc/stm32.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>

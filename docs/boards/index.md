@@ -52,14 +52,8 @@
 * - `qemu_gabbro`
   - Gabbro platform emulator (e.g. Pebble Round 2)
   -
-* - `native_flint`
-  - Flint platform host/wasm simulator (e.g. Pebble 2 Duo)
-  -
-* - `native_emery`
-  - Emery platform host/wasm simulator (e.g. Pebble Time 2)
-  -
-* - `native_gabbro`
-  - Gabbro platform host/wasm simulator (e.g. Pebble Round 2)
+* - `native`
+  - Host and WebAssembly (`native/wasm`) simulator
   -
 `````
 

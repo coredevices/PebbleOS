@@ -1,7 +1,7 @@
 Flash Drivers
 -------------
 
-Flash is a device class, `struct pbl_flash` in `include/pbl/drivers/flash.h`.
+Flash is a device class, `struct pbl_flash` in `include/pbl/drivers/flash/driver.h`.
 The class core in `flash.c` serializes access, enforces the protected range,
 runs erases (blocking or asynchronous, suspended around reads and writes) and
 has a coredump mode that relies on no OS service. Drivers only move data and

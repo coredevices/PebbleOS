@@ -10,7 +10,7 @@
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/touch/driver.h>
 #include <pbl/kernel/work.h>
 
 /**

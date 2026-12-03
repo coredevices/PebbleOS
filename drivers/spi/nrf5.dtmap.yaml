@@ -20,12 +20,12 @@ args:
     optional: true
   - gpio: mosi
     as: psel
-    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
   - gpio: miso
     optional: true
   - gpio: miso
     as: psel
-    default: PBL_GPIO_NRF5_PSEL_DISCONNECTED
+    default: PBL_SOC_NRF_PSEL_DISCONNECTED
   - gpio: cs
     all: true
     optional: true

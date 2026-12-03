@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/shell/shell.h>
 #ifdef CONFIG_TASK_WDT

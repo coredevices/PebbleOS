@@ -57,3 +57,6 @@
 	path = third_party/lvgl/lvgl
 	url = https://github.com/lvgl/lvgl
 	shallow = true
+[submodule "third_party/fatfs/fatfs"]
+	path = third_party/fatfs/fatfs
+	url = https://github.com/coredevices/fatfs.git

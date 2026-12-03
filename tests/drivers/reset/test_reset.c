@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/reset.h>
+#include <pbl/drivers/reset/driver.h>
 
 #include <clar.h>
 

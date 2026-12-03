@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_watchdog_class, "watchdog");

@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/spi.h>
+#include <pbl/drivers/spi/driver.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>

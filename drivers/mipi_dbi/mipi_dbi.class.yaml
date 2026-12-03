@@ -4,5 +4,6 @@
 class: mipi_dbi
 type: struct pbl_mipi_dbi
 include: pbl/drivers/mipi_dbi.h
+driver-include: pbl/drivers/mipi_dbi/driver.h
 provides:
   mipi_dbi: "&{sym}"

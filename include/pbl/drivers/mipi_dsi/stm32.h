@@ -6,8 +6,8 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/display_bridge.h>
-#include <pbl/drivers/mipi_dsi.h>
+#include <pbl/drivers/display_bridge/driver.h>
+#include <pbl/drivers/mipi_dsi/driver.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/kernel/irq.h>
 

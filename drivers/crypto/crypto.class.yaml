@@ -4,5 +4,6 @@
 class: crypto
 type: struct pbl_crypto
 include: pbl/drivers/crypto.h
+driver-include: pbl/drivers/crypto/driver.h
 roles:
   crypto: CRYPTO_HW

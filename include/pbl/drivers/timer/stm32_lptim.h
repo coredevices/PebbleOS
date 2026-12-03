@@ -10,7 +10,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/reset.h>
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/util/bits.h>
 

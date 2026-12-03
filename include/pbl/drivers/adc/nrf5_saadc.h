@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/adc.h>
+#include <pbl/drivers/adc/driver.h>
 
 /**
  * @defgroup drivers_adc_nrf5_saadc nRF5 SAADC

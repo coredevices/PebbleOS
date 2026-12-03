@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/mag.h>
+#include <pbl/drivers/mag/driver.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 

@@ -4,5 +4,6 @@
 class: clockevent
 type: struct pbl_clockevent
 include: pbl/drivers/timer.h
+driver-include: pbl/drivers/timer/driver.h
 roles:
   system_clockevent:

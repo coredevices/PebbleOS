@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/hwspinlock.h>
+#include <pbl/drivers/hwspinlock/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 

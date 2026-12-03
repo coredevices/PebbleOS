@@ -4,6 +4,7 @@
 class: ram
 type: struct pbl_ram
 include: pbl/drivers/ram.h
+driver-include: pbl/drivers/ram/driver.h
 provides:
   ram: "&{sym}"
 absent:

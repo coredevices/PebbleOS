@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/intc.h>
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 
 /**
  * @defgroup drivers_rtc_stm32 STM32 RTC

@@ -19,3 +19,23 @@ pbl_clar_test(test_pfs
   DEFINES DUMA_DISABLED
   OVERRIDES dummy_board
 )
+
+pbl_clar_test(test_fat
+  SOURCES
+    drivers/base/device.c
+    drivers/disk/disk.c
+    subsys/fs/fs.c
+    subsys/fs/fat/fat.c
+    third_party/fatfs/fatfs/source/ff.c
+    third_party/fatfs/fatfs/source/ffunicode.c
+  INCLUDES
+    third_party/fatfs/include
+    third_party/fatfs/fatfs/source
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_FATFS_VOLUMES=2
+    CONFIG_FATFS_OPEN_OBJECTS=8
+    CONFIG_FATFS_MAX_SECTOR_SIZE=512
+    CONFIG_FATFS_LFN=1
+    CONFIG_FATFS_MKFS=1
+)

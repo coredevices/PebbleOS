@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/nvmem.h>
+#include <pbl/drivers/nvmem/driver.h>
 
 /**
  * @defgroup drivers_nvmem_sf32lb SF32LB eFuse
@@ -68,9 +68,5 @@ extern const struct pbl_nvmem pbl_nvmem_sf32lb57_efuse;
 #define SF32LB57_EFUSE_SIZE 96U
 /** eFuse read size and alignment. */
 #define SF32LB52_EFUSE_WORD_SIZE 4U
-
-/** eFuse. */
-#define SF32LB52_EFUSE (&pbl_nvmem_sf32lb52_efuse)
-#define SF32LB57_EFUSE (&pbl_nvmem_sf32lb57_efuse)
 
 /** @} */

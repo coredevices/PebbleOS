@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/mfd/npm1300.h>
 
 /**

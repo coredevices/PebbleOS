@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/accel.h>
+#include <pbl/drivers/accel/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/intc.h>

@@ -4,5 +4,6 @@
 class: pressure
 type: struct pbl_pressure
 include: pbl/drivers/pressure.h
+driver-include: pbl/drivers/pressure/driver.h
 roles:
   pressure: PRESSURE

@@ -62,6 +62,12 @@ static bool s_touch_sensor_enabled;
 
 const struct pbl_touch *const TOUCH = nullptr;
 
+const struct pbl_touch_props *pbl_touch_get_props(const struct pbl_touch *touch) {
+  static const struct pbl_touch_props s_props;
+
+  return &s_props;
+}
+
 int pbl_touch_enable(const struct pbl_touch *touch) {
   s_touch_sensor_enable_count++;
   s_touch_sensor_enabled = true;

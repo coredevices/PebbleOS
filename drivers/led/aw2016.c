@@ -5,8 +5,8 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/drivers/led.h>
 #include <pbl/drivers/led/aw2016.h>
+#include <pbl/drivers/led/driver.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>

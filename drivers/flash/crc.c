@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include <pbl/crc/crc.h>
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 

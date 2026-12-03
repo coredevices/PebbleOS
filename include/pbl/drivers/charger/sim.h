@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/charger/driver.h>
 
 /**
  * @defgroup drivers_charger_sim Simulator

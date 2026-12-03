@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/pinctrl/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_pinctrl_class, "pinctrl");

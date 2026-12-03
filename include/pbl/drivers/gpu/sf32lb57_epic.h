@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/dma.h>
-#include <pbl/drivers/gpu.h>
+#include <pbl/drivers/gpu/driver.h>
 #include <pbl/drivers/reset.h>
 #include <pbl/kernel/irq.h>
 

@@ -11,6 +11,9 @@ which classes the driver implements and where each macro argument comes from.
 Classes are the software model and live in *.class.yaml files, unknown to the tree and the bindings.
 Instance files only include class headers, so drivers do not need to know each other.
 
+The devices each instance needs first are listed in devicetree/deps.c, the one file that includes
+the driver headers of their classes, so that a class may keep its object opaque to its users.
+
 A labelled node is reached from other code as dt_<label>, of the type of its class, declared in
 devicetree/devices.h.
 
@@ -64,6 +67,7 @@ CLASS_KEYS = {
     "class",
     "type",
     "include",
+    "driver-include",
     "provides",
     "absent",
     "device",
@@ -648,6 +652,9 @@ class Generator:
         self.needs = {}
         # Instances of classes needing roles, completed once every device is known
         self.role_needs = []
+        # The dependency lists of devicetree/deps.c, and the headers they need
+        self.dep_lists = []
+        self.dep_includes = set()
         self.unbound = []
         # Nodes a driver reads as data, as the OTP cells of a flash
         self.consumed = set()
@@ -747,7 +754,10 @@ class Generator:
     def _depends(self, out, symbol, own, deps, parents):
         self.needs[own] = [*deps, *parents]
         if deps:
-            out.body.append(f"PBL_DEVICE_DEPENDS({', '.join([symbol, own, *deps])});")
+            out.body.append(f"PBL_DEVICE_DEPENDS_LIST({symbol}, {own});")
+            self.dep_lists.append(
+                f"PBL_DEVICE_DEPS_DEFINE({', '.join([symbol, *deps])});"
+            )
 
     def _need_roles(self):
         """The devices of the roles a class needs, given by the board, come up before each of
@@ -757,7 +767,8 @@ class Generator:
                 device = self._role_device(role)
                 if device is not None and device != own and device not in deps:
                     deps.append(device)
-                    out.includes.add("devicetree/devices.h")
+                    cls = self.roles[role][0]
+                    self.dep_includes.add(cls.get("driver-include", cls["include"]))
             self._depends(out, symbol, own, deps, parents)
 
     def _role_device(self, role):
@@ -973,7 +984,7 @@ class Generator:
             self.deps.append(device)
             # An unlabelled provider is declared only for this
             self._declare(cls, symbol)
-            self.out.includes.update((cls["include"], "devicetree/devices.h"))
+            self.dep_includes.add(cls.get("driver-include", cls["include"]))
 
     def _provided(self, consumer, node, kind, cells, parent=False):
         dev = self._provider(consumer, node, kind)
@@ -1669,6 +1680,15 @@ class Generator:
             result[name] = "\n".join(lines) + "\n"
         return result
 
+    def deps_source(self):
+        """devicetree/deps.c: the devices each instance needs first."""
+        includes = {"devicetree/devices.h", "pbl/device.h", *self.dep_includes}
+        lines = ["/* Generated from the board devicetree. */", ""]
+        lines += [f"#include <{include}>" for include in sorted(includes)]
+        if self.dep_lists:
+            lines += ["", *self.dep_lists]
+        return "\n".join(lines) + "\n"
+
     def header(self):
         includes = sorted({include for include, _, _ in self.declarations})
         lines = ["/* Generated from the board devicetree. */", "", "#pragma once", ""]
@@ -1933,6 +1953,7 @@ def regs_header(tree, regs, config):
 
 
 ROLES_SOURCE = "devicetree/roles.c"
+DEPS_SOURCE = "devicetree/deps.c"
 ROLES_FILE = "roles.yml"
 
 
@@ -2321,6 +2342,7 @@ def configure(
         RESERVED_MEMORY_HEADER,
         REGS_HEADER,
         ROLES_SOURCE,
+        DEPS_SOURCE,
         *instance_files(specs),
     ]
     return str(dtb) if dtb else None, outputs, deps
@@ -2379,6 +2401,7 @@ def main():
         RESERVED_MEMORY_HEADER: reserved_memory,
         REGS_HEADER: regs,
         ROLES_SOURCE: roles,
+        DEPS_SOURCE: generator.deps_source(),
         **generator.instances(),
     }
     for name, text in outputs.items():

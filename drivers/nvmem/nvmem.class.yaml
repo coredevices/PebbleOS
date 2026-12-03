@@ -4,6 +4,7 @@
 class: nvmem
 type: struct pbl_nvmem
 include: pbl/drivers/nvmem.h
+driver-include: pbl/drivers/nvmem/driver.h
 provides:
   nvmem: "&{sym}"
   nvmem-cell: "PBL_NVMEM_CELL(&{sym}, {0}, {1})"

@@ -29,60 +29,6 @@
 
 struct pbl_nvmem;
 
-/** @brief Class of the non-volatile memories. */
-extern const struct pbl_device_class pbl_nvmem_class;
-
-/** @brief Provider operations. */
-struct pbl_nvmem_ops {
-  /**
-   * Read from the memory.
-   *
-   * The class has checked the access against the size, word size and stride of the memory.
-   *
-   * @param nvmem Memory.
-   * @param offset Offset in bytes.
-   * @param[out] val Data.
-   * @param bytes Number of bytes.
-   * @return 0 on success or a negative errno.
-   */
-  int (*reg_read)(const struct pbl_nvmem *nvmem, unsigned int offset, void *val, size_t bytes);
-};
-
-/** @brief Non-volatile memory. */
-struct pbl_nvmem {
-  /** Device. */
-  struct pbl_device dev;
-  /** Operations. */
-  const struct pbl_nvmem_ops *ops;
-  /** Size in bytes. */
-  size_t size;
-  /** Minimum read size in bytes; reads are a multiple of it. */
-  uint8_t word_size;
-  /** Minimum read alignment in bytes. */
-  uint8_t stride;
-};
-
-/**
- * @brief Initializer of a struct pbl_nvmem, for providers.
- *
- * @param sym Memory symbol, with its PBL_DEVICE_STATE_DEFINE().
- * @param _name Device name.
- * @param _init Device init function, or NULL.
- * @param _parent Parent device, or NULL.
- * @param _ops Operations.
- * @param _size Size in bytes.
- * @param _word_size Minimum read size in bytes.
- * @param _stride Minimum read alignment in bytes.
- */
-#define PBL_NVMEM_INIT(sym, _name, _init, _parent, _ops, _size, _word_size, _stride) \
-  {                                                                                  \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_nvmem_class),      \
-    .ops = (_ops),                                                                   \
-    .size = (_size),                                                                 \
-    .word_size = (_word_size),                                                       \
-    .stride = (_stride),                                                             \
-  }
-
 /** @brief A data item in a memory, as used by a consumer. */
 struct pbl_nvmem_cell {
   /** Memory. */
@@ -116,6 +62,14 @@ struct pbl_nvmem_cell {
 static inline bool pbl_nvmem_cell_is_connected(const struct pbl_nvmem_cell *cell) {
   return cell->nvmem != nullptr;
 }
+
+/**
+ * @brief Bring up the memory of a cell, for a user that runs before the devices are initialized.
+ *
+ * @param cell Cell.
+ * @return 0, or @c -ENODEV if the memory failed to come up.
+ */
+int pbl_nvmem_cell_init(const struct pbl_nvmem_cell *cell);
 
 /**
  * @brief Read a cell.

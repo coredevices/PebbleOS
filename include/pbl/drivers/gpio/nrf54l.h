@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
 #include <pbl/drivers/gpio/nrf54l_gpiote.h>
-#include <pbl/drivers/intc.h>
+#include <pbl/drivers/intc/driver.h>
 
 /**
  * @defgroup drivers_gpio_nrf54l nRF54L GPIO
@@ -40,12 +40,6 @@ struct pbl_gpio_nrf54l {
   /** GPIOTE the pins interrupt through, or nullptr without one. */
   const struct pbl_gpio_nrf54l_gpiote *gpiote;
 };
-
-/** @brief Pin select value of pin @p _pin of port @p _port, as the peripherals take it. */
-#define PBL_GPIO_NRF54L_PSEL(_port, _pin) (((uint32_t)(_port) << 5) | (uint32_t)(_pin))
-
-/** @brief Pin select value of a signal left disconnected. */
-#define PBL_GPIO_NRF54L_PSEL_DISCONNECTED 0xFFFFFFFFU
 
 /** @cond INTERNAL_HIDDEN */
 struct pbl_gpio_nrf54l_intc {

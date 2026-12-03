@@ -21,7 +21,7 @@ add_custom_command(
   COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/generate.py app-registry
           --input ${CMAKE_CURRENT_SOURCE_DIR}/${shell}/system_app_registry_list.json
           --registry ${registry} --enum ${app_ids}
-          --config ${PBL_DOTCONFIG} --board ${PBL_BOARD_NAME} ${registry_args}
+          --config ${PBL_DOTCONFIG} ${registry_args}
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/${shell}/system_app_registry_list.json
           ${PBL_DOTCONFIG}
   WORKING_DIRECTORY ${PBL_BASE}

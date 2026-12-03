@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/mfd/nrf_cracen.h>
-#include <pbl/drivers/rng.h>
+#include <pbl/drivers/rng/driver.h>
 
 /**
  * @defgroup drivers_rng_nrf_cracen Nordic nRF54L CRACEN

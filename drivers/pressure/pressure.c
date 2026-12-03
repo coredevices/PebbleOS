@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/pressure.h>
+#include <pbl/drivers/pressure/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_pressure_class, "pressure");

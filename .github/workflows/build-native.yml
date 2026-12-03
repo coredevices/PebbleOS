@@ -51,7 +51,7 @@ jobs:
       fail-fast: false
       matrix:
         host: [linux, macos]
-        board: [native_flint, native_emery, native_gabbro]
+        platform: [flint, emery, gabbro]
         include:
           - host: linux
             os: ubuntu-24.04
@@ -78,7 +78,7 @@ jobs:
         if: matrix.host == 'linux'
         uses: ./.github/actions/ccache
         with:
-          key: native-${{ matrix.board }}
+          key: native-${{ matrix.platform }}
 
       - name: Install host dependencies (macOS)
         if: matrix.host == 'macos'
@@ -107,7 +107,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }}
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board native -DCONFIG_PLATFORM_${platform}=y
 
       - name: Build
         run: pbl build
@@ -116,7 +119,7 @@ jobs:
         if: matrix.host == 'linux'
         uses: ./.github/actions/ccache-save
         with:
-          key: native-${{ matrix.board }}
+          key: native-${{ matrix.platform }}
 
       # Boot without a display and check the firmware gets to the launcher.
       - name: Smoke test
@@ -133,7 +136,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: native-smoke-${{ matrix.host }}-${{ matrix.board }}
+          name: native-smoke-${{ matrix.host }}-${{ matrix.platform }}
           path: |
             build/smoke.log
             build/smoke.bmp
@@ -149,7 +152,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        board: [native_flint, native_emery, native_gabbro]
+        platform: [flint, emery, gabbro]
 
     steps:
       - name: Mark Github workspace as safe
@@ -168,7 +171,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: wasm-${{ matrix.board }}
+          key: wasm-${{ matrix.platform }}
 
       - name: Install Python dependencies
         run: |
@@ -177,7 +180,10 @@ jobs:
 
       # The page downloads the module: no DWARF, a fraction of the size
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }}/wasm -DCONFIG_DEBUG_INFO=n
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board native/wasm -DCONFIG_PLATFORM_${platform}=y -DCONFIG_DEBUG_INFO=n
 
       - name: Build
         run: pbl build
@@ -185,12 +191,12 @@ jobs:
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: wasm-${{ matrix.board }}
+          key: wasm-${{ matrix.platform }}
 
       - name: Store the build
         uses: actions/upload-artifact@v7
         with:
-          name: wasm-${{ matrix.board }}
+          name: wasm-${{ matrix.platform }}
           path: |
             build/pebbleos.html
             build/pebbleos.js

@@ -5,7 +5,8 @@
 #include <inttypes.h>
 #include <string.h>
 
-#include <pbl/drivers/gpio.h>
+#include <pbl/drivers/gpio/driver.h>
+#include <pbl/drivers/intc/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>

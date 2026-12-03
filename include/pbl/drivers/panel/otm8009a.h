@@ -3,10 +3,10 @@
 
 #pragma once
 
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/mipi_dsi.h>
-#include <pbl/drivers/panel.h>
+#include <pbl/drivers/panel/driver.h>
 
 /**
  * @defgroup drivers_panel_otm8009a Orise Tech OTM8009A

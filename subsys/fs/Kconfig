@@ -18,6 +18,15 @@ config FS_PFS
     help
       PFS, the wear-leveled file system on the external NOR flash.
 
+config FS_FAT
+    bool "FAT file systems"
+    depends on DISK
+    select FATFS
+    help
+      FAT12, FAT16, FAT32 and exFAT file systems on disks
+      (pbl/fs/fat.h), through the FatFs library and its FATFS_*
+      options.
+
 config FS_PFS_SHELL_LITTER
     bool "PFS litter shell command"
     depends on FS_PFS && SHELL

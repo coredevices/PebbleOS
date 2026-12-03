@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 
 /**
  * @defgroup drivers_rtc_posix POSIX

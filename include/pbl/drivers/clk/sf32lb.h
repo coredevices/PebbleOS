@@ -5,7 +5,8 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
+#include <pbl/drivers/clk/sf32lb_api.h>
 #include <pbl/drivers/power_domain.h>
 
 /**
@@ -209,20 +210,6 @@ void pbl_clk_sf32lb_hxt48_suspend(struct pbl_clk_sf32lb_hxt48_state *state);
  */
 void pbl_clk_sf32lb_hxt48_resume(const struct pbl_clk_sf32lb_hxt48_state *state);
 
-/**
- * @brief Keep clk_hpsys, its bus dividers and the DLLs running in deep WFI, for blocks clocked
- * from them.
- *
- * Deep WFI otherwise moves clk_hpsys to HRC48, divides the bus clocks down and stops the DLL
- * outputs. Counted: balance each call with pbl_clk_sf32lb_deepwfi_release().
- *
- * @return 0, or -ENOTSUP where deep WFI cannot keep the DLLs running.
- */
-int pbl_clk_sf32lb_deepwfi_hold(void);
-
-/** @brief Release a hold taken with pbl_clk_sf32lb_deepwfi_hold(). */
-void pbl_clk_sf32lb_deepwfi_release(void);
-
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_clk_controller pbl_clk_sf32lb52_pmuc;
 /** @endcond */
@@ -300,22 +287,6 @@ extern const struct pbl_clk_controller pbl_clk_sf32lb52_rtc;
 
 /** clk_rtc clock number. */
 #define SF32LB52_CLK_RTC 0
-
-/**
- * @name clk_rtc
- *
- * The clock the RTC, LPTIM1 and LPTIM2 count, whichever controller selects it: the RTC on the
- * SF32LB52, the PMUC on the SF32LB57.
- * @{
- */
-#ifdef CONFIG_SOC_SF32LB57
-#define SF32LB_CLK_RTC_CTRL SF32LB57_PMUC
-#define SF32LB_CLK_RTC_ID   SF32LB57_CLK_RTC
-#else
-#define SF32LB_CLK_RTC_CTRL SF32LB52_RTC_CLK
-#define SF32LB_CLK_RTC_ID   SF32LB52_CLK_RTC
-#endif
-/** @} */
 
 /**
  * @name LPSYS RCC clocks

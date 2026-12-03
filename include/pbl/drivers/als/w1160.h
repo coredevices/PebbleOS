@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/drivers/als.h>
+#include <pbl/drivers/als/driver.h>
 #include <pbl/drivers/i2c.h>
 #include <pbl/drivers/regulator.h>
 

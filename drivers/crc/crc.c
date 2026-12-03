@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/crc.h>
+#include <pbl/drivers/crc/driver.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 

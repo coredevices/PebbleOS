@@ -20,12 +20,12 @@ pbl build
 pbl itest
 ```
 
-A native board (see [](../emulation/native_simulator.md)) runs as a host process instead, on a
+The native board (see [](../emulation/native_simulator.md)) runs as a host process instead, on a
 fresh flash file, serving its console and the QEMU serial protocol on TCP
 ports. Built with sanitizers, it runs the suite under them:
 
 ```shell
-pbl configure --board native_emery -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
+pbl configure --board native -DCONFIG_ASAN=y -DCONFIG_UBSAN=y
 pbl itest
 ```
 
@@ -355,7 +355,7 @@ reproducible.
 ## Screenshot comparison
 
 `snapshot.assert_match(image, name)` compares a screenshot with
-`golden/<board>/<test module>/<name>.png`. Screenshots are the framebuffer
+`golden/<board>/<platform>/<test module>/<name>.png`. Screenshots are the framebuffer
 as the firmware renders it, taken over the Pebble protocol when a
 connection carries it and from the emulator's display otherwise.
 
@@ -366,7 +366,8 @@ review the new images before committing them:
 pbl itest --update-golden -k settings
 ```
 
-Golden images are per board, and a real watch renders what its own
+Golden images are per board and platform, as a board may be built for more
+than one platform, and a real watch renders what its own
 settings say: e.g. the status bar clock follows its timezone and 12/24h
 preference. Parts of the screen that legitimately change can be left out
 with `mask`,
@@ -495,6 +496,30 @@ the configuration to 0 and back, and bus resets. The `usb_target` fixture
 finds the device on the bus by the build's vendor and product IDs, and
 `usb_function` gives each test the function configured, its counters
 cleared (`harness.helpers.usb`).
+
+`usb/test_msc.py` checks the mass storage function on a build of the
+`samples/subsys/usb/msc` sample, its RAM disk with a FAT file system:
+
+```shell
+pbl -b build-msc configure --board sf32lb57_dpi_hdk samples/subsys/usb/msc
+pbl -b build-msc build
+pbl -b build-msc itest --flash-before usb/test_msc.py
+```
+
+Through pyusb (`usb_msc`, `harness.helpers.msc.BulkOnly`), it drives the
+transport and the SCSI commands: the inquiry, capacity and mode data, writes
+read back in and across the transfer buffers, sectors out of range, unknown
+commands, the residue when the host expects or sends more, phase errors, invalid CBWs
+that keep both endpoints halted until a reset, a reset in the middle of a
+read, ejecting and loading, and the throughput (`msc_read_kbps`,
+`msc_write_kbps`). These take the interface from the host's own driver,
+which libusb does on Linux but not on macOS, where they are skipped. On
+macOS, `host_disk` (`harness.helpers.msc.HostDisk`) finds the disk the device
+becomes by its USB location from the lab file, and the tests mount it with
+`diskutil`, read `README.TXT`, write a file and read it back after mounting
+it again (`host_write_kbps`, `host_read_kbps`), and eject it. macOS does not
+mount new disks while the screen is locked: those tests are then skipped. A
+build with `-DCONFIG_SAMPLE_READ_ONLY=y` checks the read-only disk instead.
 
 ## Extending the harness
 

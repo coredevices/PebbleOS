@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/rtc.h>
+#include <pbl/drivers/rtc/driver.h>
 
 /**
  * @defgroup drivers_rtc_qemu QEMU

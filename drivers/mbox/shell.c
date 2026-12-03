@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <inttypes.h>
 
-#include <pbl/drivers/mbox.h>
+#include <pbl/drivers/mbox/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

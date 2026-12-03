@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/can.h>
+#include <pbl/drivers/can/driver.h>
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/drivers/reset.h>

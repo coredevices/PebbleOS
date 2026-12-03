@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/ram.h>
+#include <pbl/drivers/ram/driver.h>
 
 /**
  * @defgroup drivers_ram_qemu QEMU PSRAM

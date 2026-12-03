@@ -102,6 +102,33 @@ config USERSPACE
     default y
     depends on ARCH_HAS_USERSPACE && MPU
 
+config TOUCH
+    default PLATFORM_TOUCH
+
+# A native build shows the display of its platform, with the resources of
+# the emulator of that platform.
+
+config DISPLAY_SDL_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_MONO
+    default y if !PLATFORM_COLOR
+    depends on DISPLAY_SDL
+
+config DISPLAY_SDL_ROUND
+    default PLATFORM_ROUND
+    depends on DISPLAY_SDL
+
+config RESOURCES_BOARD
+    default "qemu_emery" if BOARD_NATIVE && PLATFORM_EMERY
+    default "qemu_flint" if BOARD_NATIVE && PLATFORM_FLINT
+    default "qemu_gabbro" if BOARD_NATIVE && PLATFORM_GABBRO
+
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
 
@@ -220,6 +247,7 @@ config ACCEL_SENSITIVITY
 
 config APP_SCALING
     bool "App scaling"
+    default y if PLATFORM_DISPLAY_WIDTH > PLATFORM_LEGACY_2X_DISPLAY_WIDTH
     help
       Scale legacy lower-resolution apps to the current display via
       the compositor.

@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/i2c.h>
+#include <pbl/drivers/i2c/driver.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mutex.h>

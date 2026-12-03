@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/backlight.h>
+#include <pbl/drivers/backlight/driver.h>
 
 /**
  * @defgroup drivers_backlight_posix POSIX

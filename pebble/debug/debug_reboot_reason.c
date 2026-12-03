@@ -33,6 +33,10 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_reboot_reason);
 void debug_reboot_reason_print(pbl_reset_cause_t reset_causes) {
   RebootReason reason;
   reboot_reason_get(&reason);
+  // The hardware watchdog reset the system before software could record why
+  if (reason.code == RebootReasonCode_Unknown && (reset_causes & PBL_RESET_CAUSE_WATCHDOG) != 0U) {
+    reason = (RebootReason){.code = RebootReasonCode_Watchdog};
+  }
   s_last_reboot_reason_code = reason.code;
 
   // We're out of flash space, scrape a few bytes back!

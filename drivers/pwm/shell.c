@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/pwm.h>
+#include <pbl/drivers/pwm/driver.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/misc.h>
 

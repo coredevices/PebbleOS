@@ -123,11 +123,6 @@ static int prv_mdio_init(const struct pbl_mdio *mdio) {
   uint64_t rate_mhz;
   int ret;
 
-  ret = pbl_device_init(&m->clk.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
-
   ret = pbl_clk_enable(&m->clk);
   if (ret != 0) {
     return ret;
@@ -230,11 +225,6 @@ static int prv_init(const struct pbl_eth *eth, const uint8_t addr[PBL_ETH_ADDR_L
   const struct pbl_eth_dwmac *e = prv_from_eth(eth);
   uint64_t rate_mhz;
   int ret;
-
-  ret = pbl_device_init(&e->clk_mac.ctrl->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   ret = pbl_pinctrl_select_state(&e->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0) {

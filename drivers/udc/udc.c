@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/udc/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_udc_class, "udc");
@@ -24,12 +24,6 @@ static void prv_vbus_changed(const struct pbl_charger *charger,
 
 static int prv_vbus_init(const struct pbl_udc *udc) {
   struct pbl_udc_state *state = udc->state;
-  int ret;
-
-  ret = pbl_device_init(&udc->vbus_charger->dev);
-  if (ret != 0) {
-    return ret;
-  }
 
   state->udc = udc;
   state->vbus_listener.online_changed = prv_vbus_changed;
@@ -60,6 +54,22 @@ int pbl_udc_dev_init(const struct pbl_device *dev) {
 
 static bool prv_ep_valid(const struct pbl_udc *udc, uint8_t ep) {
   return (ep & ~PBL_UDC_EP_IN) < udc->num_eps;
+}
+
+int pbl_udc_init(const struct pbl_udc *udc) {
+  return pbl_device_init(&udc->dev);
+}
+
+uint8_t pbl_udc_num_eps(const struct pbl_udc *udc) {
+  return udc->num_eps;
+}
+
+enum pbl_udc_speed pbl_udc_max_speed(const struct pbl_udc *udc) {
+  return udc->max_speed;
+}
+
+uint8_t pbl_udc_caps(const struct pbl_udc *udc) {
+  return udc->caps;
 }
 
 void pbl_udc_register(const struct pbl_udc *udc, const struct pbl_udc_callbacks *cb, void *arg) {

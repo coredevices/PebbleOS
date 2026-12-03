@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/backlight.h>
 #include <pbl/drivers/backlight/aw9364e.h>
+#include <pbl/drivers/backlight/driver.h>
 #include <pbl/drivers/gpio.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>

@@ -14,8 +14,8 @@ The devicetree decides two things:
 - **Which devices exist, and how they are connected.** Each enabled node whose
   driver is enabled becomes a call to that driver's instance macro.
 
-The native boards, such as `native_emery`, run on the host and have no
-hardware to describe: their drivers define their devices in C, and their
+The native board, `native`, runs on the host and has no
+hardware to describe: its drivers define their devices in C, and its
 roles name them; see [](#devicetree-roles). The QEMU boards run on
 emulated hardware, which a tree describes like any other: `dts/qemu/pebble.dtsi`
 for the machine, a board tree for each.
@@ -315,6 +315,7 @@ symbol that needs them, if any:
 class: audio
 type: struct pbl_audio
 include: pbl/drivers/audio.h
+driver-include: pbl/drivers/audio/driver.h
 roles:
   mic: MIC
   speaker: SPEAKER
@@ -484,6 +485,7 @@ header, and how other devices refer to one of its devices:
 class: gpio
 type: struct pbl_gpio_port
 include: pbl/drivers/gpio.h
+driver-include: pbl/drivers/gpio/driver.h
 provides:
   # Cells are <pin flags>
   gpio: "PBL_GPIO(&{sym}, {0}, PBL_GPIO_DT_FLAGS({1}))"
@@ -504,6 +506,10 @@ The objects of a class hold their `struct pbl_device` as `dev`. A class that
 differs says so with `device`: a template such as `"&{sym}"` for a class whose
 type is the device itself, or `false` for objects that are not devices, as
 pin states.
+
+A class whose header keeps its object opaque to its users names the header
+of its drivers with `driver-include`. Only `devicetree/deps.c`, which lists
+the devices each instance needs first, includes it.
 
 A class takes what the nodes of its devices have in common with `entries`, so
 that no driver has to: for every device of the class, one call of `define` per
@@ -688,13 +694,17 @@ config I2C_SOC
 The devices a node refers to are initialized before its own: the provider of
 each clock, reset, DMA channel, GPIO, interrupt, PWM, mailbox and supply, and
 the devices reached with `self`, as a panel through a port. The generator
-lists them after the instance, and `pbl_device_init()` brings them up first,
-so the order of the device table does not matter:
+lists them in `devicetree/deps.c`, points the instance at its list, and
+`pbl_device_init()` brings them up first, so the order of the device table
+does not matter:
 
 ```c
+/* devicetree/instances/vendor_sensor.inc */
 PBL_SENSOR_VENDOR_DEFINE(dt_sensor, ...);
-PBL_DEVICE_DEPENDS(dt_sensor, &dt_sensor.dev, &dt_ldo1.dev, &dt_gpio0.dev, &dt_rcc.dev,
-                   &dt_timer1_pwm.dev);
+PBL_DEVICE_DEPENDS_LIST(dt_sensor, &dt_sensor.dev);
+
+/* devicetree/deps.c */
+PBL_DEVICE_DEPS_DEFINE(dt_sensor, &dt_ldo1.dev, &dt_gpio0.dev, &dt_rcc.dev, &dt_timer1_pwm.dev);
 ```
 
 The parent of a device is left out, as the instance macro names it, and so

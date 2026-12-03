@@ -168,11 +168,14 @@ static_assert(sizeof(struct FirmwareMetadata) ==
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleGetafixDVT)
 #elifdef CONFIG_BOARD_GETAFIX_DVT2
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleGetafixDVT2)
-#elif defined(CONFIG_BOARD_QEMU_EMERY) || defined(CONFIG_BOARD_NATIVE_EMERY)
+#elif defined(CONFIG_BOARD_QEMU_EMERY) || \
+    (defined(CONFIG_BOARD_NATIVE) && defined(CONFIG_PLATFORM_EMERY))
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleEmeryEmu)
-#elif defined(CONFIG_BOARD_QEMU_FLINT) || defined(CONFIG_BOARD_NATIVE_FLINT)
+#elif defined(CONFIG_BOARD_QEMU_FLINT) || \
+    (defined(CONFIG_BOARD_NATIVE) && defined(CONFIG_PLATFORM_FLINT))
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleFlintEmu)
-#elif defined(CONFIG_BOARD_QEMU_GABBRO) || defined(CONFIG_BOARD_NATIVE_GABBRO)
+#elif defined(CONFIG_BOARD_QEMU_GABBRO) || \
+    (defined(CONFIG_BOARD_NATIVE) && defined(CONFIG_PLATFORM_GABBRO))
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformPebbleGabbroEmu)
 #else
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformUnknown)

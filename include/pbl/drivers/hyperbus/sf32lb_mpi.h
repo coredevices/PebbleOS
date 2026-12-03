@@ -6,7 +6,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/drivers/hyperbus.h>
+#include <pbl/drivers/hyperbus/driver.h>
 #include <pbl/drivers/memc/sf32lb_mpi.h>
 
 /**

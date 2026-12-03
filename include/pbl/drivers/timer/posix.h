@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/timer.h>
+#include <pbl/drivers/timer/driver.h>
 
 /**
  * @defgroup drivers_timer_posix POSIX timer

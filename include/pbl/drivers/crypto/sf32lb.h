@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/crypto.h>
+#include <pbl/drivers/crypto/driver.h>
 
 /**
  * @defgroup drivers_crypto_sf32lb SiFli SF32LB AES and hash accelerator

@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/display_bridge.h>
+#include <pbl/drivers/display_bridge/driver.h>
 #include <pbl/drivers/mipi_dsi/stm32.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>

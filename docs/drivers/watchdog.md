@@ -4,10 +4,15 @@ A hardware watchdog resets the system unless it is fed in time. The device
 starts it when it comes up. The cause of the last reset comes from the
 [reset cause](reset_cause.md) of the board.
 
+Users include `include/pbl/drivers/watchdog.h`, where the watchdog is
+opaque. Watchdog drivers include `include/pbl/drivers/watchdog/driver.h`,
+which adds the watchdog structure, its operations and the class state and
+initializer macros.
+
 | | |
 | --- | --- |
 | Directory | `drivers/watchdog` |
-| Header | `pbl/drivers/watchdog.h` |
+| Headers | `pbl/drivers/watchdog.h`, `pbl/drivers/watchdog/driver.h` |
 | Kconfig | `CONFIG_WATCHDOG`, enabled by the application |
 | Role | `WATCHDOG` |
 | API | {apidoc}`API reference <drivers_watchdog>` |

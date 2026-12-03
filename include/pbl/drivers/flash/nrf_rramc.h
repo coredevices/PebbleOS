@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/flash.h>
+#include <pbl/drivers/flash/driver.h>
 #include <pbl/util/units.h>
 
 /**

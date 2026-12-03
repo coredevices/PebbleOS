@@ -6,7 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
-#include <pbl/drivers/gpu.h>
+#include <pbl/drivers/gpu/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

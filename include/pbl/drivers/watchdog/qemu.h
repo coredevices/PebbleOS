@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/watchdog.h>
+#include <pbl/drivers/watchdog/driver.h>
 
 /**
  * @defgroup drivers_watchdog_qemu QEMU watchdog

@@ -4,5 +4,6 @@
 class: power_domain
 type: struct pbl_power_domain_provider
 include: pbl/drivers/power_domain.h
+driver-include: pbl/drivers/power_domain/driver.h
 provides:
   power-domain: "PBL_POWER_DOMAIN(&{sym}, {0})"

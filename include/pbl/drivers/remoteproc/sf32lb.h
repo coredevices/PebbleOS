@@ -11,7 +11,7 @@
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/drivers/nvmem.h>
-#include <pbl/drivers/remoteproc.h>
+#include <pbl/drivers/remoteproc/driver.h>
 
 /**
  * @defgroup drivers_remoteproc_sf32lb SF32LB LCPU

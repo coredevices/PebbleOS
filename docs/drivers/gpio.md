@@ -5,10 +5,14 @@ its wiring flags (polarity, pulls, open drain), so callers deal in logical
 levels. GPIO ports also provide interrupt lines, through the
 {doc}`interrupt controller <intc>` class.
 
+Consumers include `include/pbl/drivers/gpio.h`, where the port is
+opaque. Port drivers include `include/pbl/drivers/gpio/driver.h`, which adds
+the port structure, its operations and the hogs.
+
 | | |
 | --- | --- |
 | Directory | `drivers/gpio` |
-| Header | `pbl/drivers/gpio.h` |
+| Headers | `pbl/drivers/gpio.h`, `pbl/drivers/gpio/driver.h` |
 | Kconfig | `CONFIG_GPIO`, selected by the drivers and code that use it; `CONFIG_GPIO_HOG` for the hogs |
 | API | {apidoc}`API reference <drivers_gpio>` |
 

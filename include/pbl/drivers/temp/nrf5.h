@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/temp.h>
+#include <pbl/drivers/temp/driver.h>
 
 /**
  * @defgroup drivers_temp_nrf5 nRF5

@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <math.h>
 
-#include <pbl/drivers/clk.h>
+#include <pbl/drivers/clk/driver.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/shell/shell.h>

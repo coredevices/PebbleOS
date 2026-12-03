@@ -6,7 +6,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/spi.h>
-#include <pbl/drivers/spi_mem.h>
+#include <pbl/drivers/spi_mem/driver.h>
 #include <pbl/drivers/spi_mem/spi.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/util/misc.h>
