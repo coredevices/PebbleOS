@@ -3,6 +3,7 @@
 
 menu "PPG front ends"
 
+rsource "Kconfig.gh3x2x"
 rsource "Kconfig.sim"
 
 module = DRIVER_SENSOR_PPG

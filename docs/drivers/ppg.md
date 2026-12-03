@@ -19,4 +19,5 @@ wear verdicts are the consumer's.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| Goodix GH3x2x | `goodix,gh3026` | `CONFIG_SENSOR_PPG_GH3X2X` |
 | Simulator | — | `CONFIG_SENSOR_PPG_SIM` |
