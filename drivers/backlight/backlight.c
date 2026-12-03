@@ -20,6 +20,10 @@ int pbl_backlight_dev_init(const struct pbl_device *dev) {
   const struct pbl_backlight *bl = PBL_CONTAINER_OF(dev, const struct pbl_backlight, dev);
   int ret;
 
+  if (bl->ops->init == nullptr) {
+    return 0;
+  }
+
   prv_lock(bl);
   ret = bl->ops->init(bl);
   prv_unlock(bl);

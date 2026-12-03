@@ -22,7 +22,8 @@
 
 /** @brief Backlight driver operations, called with the device lock held. */
 struct pbl_backlight_ops {
-  /** Bring the hardware up. Returns 0, -ENODEV if the part does not answer, or a negative errno. */
+  /** Optional. Bring the hardware up. Returns 0, -ENODEV if the part does not answer, or a negative
+   * errno. */
   int (*init)(const struct pbl_backlight *bl);
   /** Apply @p brightness; the state still holds the previous one. */
   int (*set_brightness)(const struct pbl_backlight *bl, uint8_t brightness);
