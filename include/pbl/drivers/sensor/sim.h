@@ -109,4 +109,28 @@ void pbl_accel_sim_flush(const struct pbl_sensor *sensor);
 void pbl_accel_sim_report_event(const struct pbl_sensor *sensor,
                                 const struct pbl_sensor_event *event);
 
+/** @cond INTERNAL_HIDDEN */
+extern const struct pbl_sensor pbl_ppg_sim;
+/** @endcond */
+
+/**
+ * @brief The simulated PPG front end.
+ *
+ * Measures the green, red and infrared light coming back from a wrist, and the ambient light, on
+ * one photodiode, following the LED currents and gains set. It reports nothing until a pulse is
+ * set, and has no FIFO: it reports a batch per report latency.
+ */
+#define SIM_PPG (&pbl_ppg_sim)
+
+/**
+ * @brief Set the pulse of the simulated wrist.
+ *
+ * @param sensor Sensor.
+ * @param bpm Heart rate, in beats per minute.
+ * @param perfusion_permille Pulsatile part of the green light, in permille; 0 for no wrist in
+ *                           front of the sensor.
+ */
+void pbl_ppg_sim_set_pulse(const struct pbl_sensor *sensor, uint16_t bpm,
+                           uint16_t perfusion_permille);
+
 /** @} */

@@ -29,6 +29,7 @@ source "subsys/logging/Kconfig.template.log_level"
 rsource "accel/Kconfig"
 rsource "imu/Kconfig"
 rsource "magnetometer/Kconfig"
+rsource "ppg/Kconfig"
 rsource "pressure/Kconfig"
 rsource "temperature/Kconfig"
 
