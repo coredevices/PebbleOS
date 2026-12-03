@@ -337,7 +337,8 @@ function(pbl_link_firmware)
     if(PBL_PBPACK)
       add_custom_target(sdk_emulator
         COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sdk_emulator.py
-                --platform ${PBL_PLATFORM_NAME} --elf ${elf}
+                --platform ${PBL_PLATFORM_NAME} --config ${PBL_DOTCONFIG}
+                --elf ${elf}
                 --spi-flash ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin
                 --layouts ${PBL_LAYOUTS}
                 --output ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/qemu
