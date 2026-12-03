@@ -21,7 +21,7 @@ structure, its operations and the class initializer macro.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
-| Retained RAM | — | `CONFIG_RTC_RETAINED` |
+| Retained memory | — | `CONFIG_RTC_RETAINED` |
 | SiFli SF32LB | `sifli,sf32lb52-rtc` | `CONFIG_RTC_SF32LB` |
 | QEMU RTC | `qemu,pebble-rtc` | `CONFIG_RTC_QEMU` |
 | POSIX RTC | — | `CONFIG_RTC_POSIX` |
