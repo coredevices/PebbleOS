@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -115,6 +116,10 @@ struct pbl_sensor_buf {
 };
 
 #define PBL_SENSOR_EVENT_QUEUE_SIZE 4U
+
+#define PBL_SENSOR_BUF_ALIGN PBL_MAX(PBL_DCACHE_LINE_SIZE, alignof(max_align_t))
+#define PBL_SENSOR_BUF_ROUND_UP(size) \
+  ((((size) + PBL_SENSOR_BUF_ALIGN - 1U) / PBL_SENSOR_BUF_ALIGN) * PBL_SENSOR_BUF_ALIGN)
 /** @endcond */
 
 /** @brief Class runtime state. */
@@ -178,17 +183,17 @@ int pbl_sensor_dev_init(const struct pbl_device *dev);
  * @param _num_bufs Number of buffers, at least 1, up to 32.
  * @param _buf_size Size of each buffer in bytes.
  */
-#define PBL_SENSOR_STREAM_STATE_DEFINE(sym, _num_bufs, _buf_size)                             \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                               \
-  static uint8_t sym##_sensor_data[(_num_bufs) * PBL_DCACHE_ROUND_UP(_buf_size)] PBL_ALIGNED( \
-      PBL_DCACHE_LINE_SIZE);                                                                  \
-  static struct pbl_sensor_buf sym##_sensor_bufs[(_num_bufs)];                                \
-  static struct pbl_sensor_state sym##_sensor_state = {                                       \
-    .lock = PBL_MUTEX_INITIALIZER,                                                            \
-    .bufs = sym##_sensor_bufs,                                                                \
-    .data = sym##_sensor_data,                                                                \
-    .num_bufs = (_num_bufs),                                                                  \
-    .buf_size = PBL_DCACHE_ROUND_UP(_buf_size),                                               \
+#define PBL_SENSOR_STREAM_STATE_DEFINE(sym, _num_bufs, _buf_size)                                 \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
+  static uint8_t sym##_sensor_data[(_num_bufs) * PBL_SENSOR_BUF_ROUND_UP(_buf_size)] PBL_ALIGNED( \
+      PBL_SENSOR_BUF_ALIGN);                                                                      \
+  static struct pbl_sensor_buf sym##_sensor_bufs[(_num_bufs)];                                    \
+  static struct pbl_sensor_state sym##_sensor_state = {                                           \
+    .lock = PBL_MUTEX_INITIALIZER,                                                                \
+    .bufs = sym##_sensor_bufs,                                                                    \
+    .data = sym##_sensor_data,                                                                    \
+    .num_bufs = (_num_bufs),                                                                      \
+    .buf_size = PBL_SENSOR_BUF_ROUND_UP(_buf_size),                                               \
   }
 
 /**
@@ -236,8 +241,8 @@ void pbl_sensor_unlock(const struct pbl_sensor *sensor);
  *
  * @param sensor Sensor.
  * @param[out] size Size of the buffer in bytes, or NULL.
- * @return Buffer data, DMA-safe, or NULL if every buffer is in use: the buf_ready operation then
- *         tells when one is free.
+ * @return Buffer data, DMA-safe and aligned for any type, or NULL if every buffer is in use: the
+ *         buf_ready operation then tells when one is free.
  */
 uint8_t *pbl_sensor_buf_alloc(const struct pbl_sensor *sensor, uint16_t *size);
 

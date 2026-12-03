@@ -13,11 +13,10 @@
 #include <pbl/util/size.h>
 
 static const char *const s_types[PBL_SENSOR_TYPE_COUNT] = {
-  [PBL_SENSOR_ACCEL] = "accelerometer",
-  [PBL_SENSOR_ANGL_VEL] = "gyroscope",
-  [PBL_SENSOR_MAGN] = "magnetometer",
-  [PBL_SENSOR_TEMP] = "thermometer",
-  [PBL_SENSOR_PRESSURE] = "barometer"
+  [PBL_SENSOR_ACCEL] = "accelerometer", [PBL_SENSOR_ANGL_VEL] = "gyroscope",
+  [PBL_SENSOR_MAGN] = "magnetometer",   [PBL_SENSOR_TEMP] = "thermometer",
+  [PBL_SENSOR_PRESSURE] = "barometer",  [PBL_SENSOR_INTENSITY] = "intensity",
+  [PBL_SENSOR_PROXIMITY] = "proximity",
 };
 
 /* Printed with 3 decimals: values read at 1000 times the unit printed. */
@@ -25,11 +24,10 @@ static const struct {
   const char *unit;
   uint32_t scale;
 } s_units[PBL_SENSOR_TYPE_COUNT] = {
-  [PBL_SENSOR_ACCEL] = {"m/s2", 1000U},
-  [PBL_SENSOR_ANGL_VEL] = {"rad/s", 1000U},
-  [PBL_SENSOR_MAGN] = {"uT", 1000000000U},
-  [PBL_SENSOR_TEMP] = {"C", 1000U},
-  [PBL_SENSOR_PRESSURE] = {"kPa", 1U}
+  [PBL_SENSOR_ACCEL] = {"m/s2", 1000U},         [PBL_SENSOR_ANGL_VEL] = {"rad/s", 1000U},
+  [PBL_SENSOR_MAGN] = {"uT", 1000000000U},      [PBL_SENSOR_TEMP] = {"C", 1000U},
+  [PBL_SENSOR_PRESSURE] = {"kPa", 1U},          [PBL_SENSOR_INTENSITY] = {"uA", 1000000000U},
+  [PBL_SENSOR_PROXIMITY] = {"uA", 1000000000U},
 };
 
 static const char *const s_events[PBL_SENSOR_EVENT_COUNT] = {
@@ -44,6 +42,9 @@ static const char *const s_mods[] = {
   [PBL_SENSOR_MOD_Z] = "z",
   [PBL_SENSOR_MOD_TEMP_AMBIENT] = "ambient",
   [PBL_SENSOR_MOD_TEMP_OBJECT] = "object",
+  [PBL_SENSOR_MOD_LIGHT_GREEN] = "green",
+  [PBL_SENSOR_MOD_LIGHT_RED] = "red",
+  [PBL_SENSOR_MOD_LIGHT_IR] = "ir",
 };
 
 static const char *const s_attrs[PBL_SENSOR_ATTR_COUNT] = {
@@ -51,6 +52,9 @@ static const char *const s_attrs[PBL_SENSOR_ATTR_COUNT] = {
   [PBL_SENSOR_ATTR_REPORT_LATENCY] = "report-latency",
   [PBL_SENSOR_ATTR_BATCH_MAX] = "batch-max",
   [PBL_SENSOR_ATTR_RANGE] = "range",
+  [PBL_SENSOR_ATTR_ENABLE] = "enable",
+  [PBL_SENSOR_ATTR_LED_CURRENT] = "led-current",
+  [PBL_SENSOR_ATTR_TIA_RESISTANCE] = "tia-resistance",
 };
 
 static int prv_lookup(const char *const *names, size_t num, const char *name) {
@@ -77,6 +81,80 @@ static int prv_parse(const struct pbl_shell *sh, const char *arg, int32_t *val) 
   }
 
   return 0;
+}
+
+/* A channel, as <type>[.<modifier>[.<index>]]. */
+static int prv_spec(const struct pbl_shell *sh, const char *arg,
+                    struct pbl_sensor_chan_spec *spec) {
+  char buf[32];
+  char *mod;
+  char *idx;
+  int type;
+  int m = PBL_SENSOR_MOD_NONE;
+  long i = 0;
+
+  (void)snprintf(buf, sizeof(buf), "%s", arg);
+  mod = strchr(buf, '.');
+  if (mod != nullptr) {
+    *mod++ = '\0';
+    idx = strchr(mod, '.');
+    if (idx != nullptr) {
+      *idx++ = '\0';
+      i = strtol(idx, nullptr, 10);
+    }
+    m = prv_lookup(s_mods, PBL_ARRAY_SIZE(s_mods), mod);
+  }
+
+  type = prv_lookup(s_types, PBL_ARRAY_SIZE(s_types), buf);
+  if (type < 0 || m < 0 || i < 0 || i > UINT8_MAX) {
+    pbl_shell_error(sh, "unknown channel %s", arg);
+    return -EINVAL;
+  }
+
+  *spec = PBL_SENSOR_SPEC((uint8_t)type, (uint8_t)m, (uint8_t)i);
+
+  return 0;
+}
+
+/* The name of a channel, its type alone for the plain channel of a type. */
+static const char *prv_chan_name(char *buf, size_t size, struct pbl_sensor_chan_spec spec) {
+  if (spec.mod == PBL_SENSOR_MOD_NONE && spec.idx == 0U) {
+    return prv_name(s_types, PBL_ARRAY_SIZE(s_types), spec.type);
+  }
+
+  (void)snprintf(buf, size, "%s.%s.%u", prv_name(s_types, PBL_ARRAY_SIZE(s_types), spec.type),
+                 prv_name(s_mods, PBL_ARRAY_SIZE(s_mods), spec.mod), spec.idx);
+
+  return buf;
+}
+
+/* The channel to print for @p chan: a vector as a whole, any other channel on its own. */
+static struct pbl_sensor_chan_spec prv_print_spec(const struct pbl_sensor_chan *chan) {
+  bool vector = pbl_sensor_num_values(PBL_SENSOR_SPEC(chan->type)) == 3U;
+
+  return PBL_SENSOR_SPEC(chan->type, vector ? PBL_SENSOR_MOD_NONE : chan->mod, chan->idx);
+}
+
+/* The next channel to print among @p chans, from @p pos, skipping those printed already. */
+static bool prv_next_spec(const struct pbl_sensor_chan *chans, uint8_t num, uint8_t *pos,
+                          struct pbl_sensor_chan_spec *spec) {
+  while (*pos < num) {
+    bool seen = false;
+
+    *spec = prv_print_spec(&chans[*pos]);
+    for (uint8_t i = 0U; i < *pos; i++) {
+      struct pbl_sensor_chan_spec prev = prv_print_spec(&chans[i]);
+
+      seen |= prev.type == spec->type && prev.mod == spec->mod && prev.idx == spec->idx;
+    }
+
+    (*pos)++;
+    if (!seen) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 static const struct pbl_sensor *prv_find(const struct pbl_shell *sh, const char *name) {
@@ -131,39 +209,63 @@ static const char *prv_milli(char *buf, size_t size, int32_t val) {
   return buf;
 }
 
+static void prv_print_vals(const struct pbl_shell *sh, struct pbl_sensor_chan_spec spec,
+                           const char *detail, const int32_t *val, const char *suffix) {
+  char name[32], x[16], y[16], z[16];
+
+  if (pbl_sensor_num_values(spec) == 3U) {
+    pbl_shell_print(sh, "%s: %s%sx=%s y=%s z=%s %s%s", prv_chan_name(name, sizeof(name), spec),
+                    detail, *detail ? ": " : "", prv_milli(x, sizeof(x), val[0]),
+                    prv_milli(y, sizeof(y), val[1]), prv_milli(z, sizeof(z), val[2]),
+                    s_units[spec.type].unit, suffix);
+  } else {
+    pbl_shell_print(sh, "%s: %s%s%s %s%s", prv_chan_name(name, sizeof(name), spec), detail,
+                    *detail ? ": " : "", prv_milli(x, sizeof(x), val[0]), s_units[spec.type].unit,
+                    suffix);
+  }
+}
+
+static int prv_read_spec(const struct pbl_shell *sh, const struct pbl_sensor *sensor,
+                         struct pbl_sensor_chan_spec spec) {
+  char name[32];
+  int32_t val[3];
+  int ret;
+
+  ret = pbl_sensor_read(sensor, spec, s_units[spec.type].scale, val, nullptr);
+  if (ret != 0 && ret != -ERANGE) {
+    pbl_shell_error(sh, "%s: read failed (%d)", prv_chan_name(name, sizeof(name), spec), ret);
+    return ret;
+  }
+
+  prv_print_vals(sh, spec, "", val, (ret == -ERANGE) ? " (saturated)" : "");
+
+  return 0;
+}
+
 static int prv_cmd_read(const struct pbl_shell *sh, size_t argc, char **argv) {
   const struct pbl_sensor *sensor = prv_find(sh, argv[1]);
-  char x[16], y[16], z[16];
-  const char *saturated;
-  int32_t val[3];
+  struct pbl_sensor_chan_spec spec;
+  const struct pbl_sensor_chan *chans;
+  uint8_t num;
+  uint8_t pos = 0U;
   int ret;
 
   if (sensor == nullptr) {
     return -ENODEV;
   }
 
-  if (argc > 2U && prv_lookup(s_types, PBL_ARRAY_SIZE(s_types), argv[2]) < 0) {
-    pbl_shell_error(sh, "unknown type");
-    return -EINVAL;
+  if (argc > 2U) {
+    ret = prv_spec(sh, argv[2], &spec);
+    if (ret != 0) {
+      return ret;
+    }
+
+    return prv_read_spec(sh, sensor, spec);
   }
 
-  for (int t = 0; t < PBL_SENSOR_TYPE_COUNT; t++) {
-    if (!pbl_sensor_has_type(sensor, t) || (argc > 2U && strcmp(argv[2], s_types[t]) != 0)) {
-      continue;
-    }
-
-    ret = pbl_sensor_read(sensor, PBL_SENSOR_SPEC(t), s_units[t].scale, val, nullptr);
-    saturated = (ret == -ERANGE) ? " (saturated)" : "";
-    if (ret != 0 && ret != -ERANGE) {
-      pbl_shell_error(sh, "%s: read failed (%d)", s_types[t], ret);
-    } else if (pbl_sensor_num_values(PBL_SENSOR_SPEC(t)) == 3U) {
-      pbl_shell_print(sh, "%s: x=%s y=%s z=%s %s%s", s_types[t], prv_milli(x, sizeof(x), val[0]),
-                      prv_milli(y, sizeof(y), val[1]), prv_milli(z, sizeof(z), val[2]),
-                      s_units[t].unit, saturated);
-    } else {
-      pbl_shell_print(sh, "%s: %s %s%s", s_types[t], prv_milli(x, sizeof(x), val[0]),
-                      s_units[t].unit, saturated);
-    }
+  chans = pbl_sensor_get_chans(sensor, &num);
+  while (prv_next_spec(chans, num, &pos, &spec)) {
+    (void)prv_read_spec(sh, sensor, spec);
   }
 
   return 0;
@@ -171,8 +273,8 @@ static int prv_cmd_read(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static int prv_cmd_attr(const struct pbl_shell *sh, size_t argc, char **argv) {
   const struct pbl_sensor *sensor = prv_find(sh, argv[1]);
-  int type = prv_lookup(s_types, PBL_ARRAY_SIZE(s_types), argv[2]);
   int attr = prv_lookup(s_attrs, PBL_ARRAY_SIZE(s_attrs), argv[3]);
+  struct pbl_sensor_chan_spec spec;
   int32_t val;
   int ret;
 
@@ -180,8 +282,13 @@ static int prv_cmd_attr(const struct pbl_shell *sh, size_t argc, char **argv) {
     return -ENODEV;
   }
 
-  if (type < 0 || attr < 0) {
-    pbl_shell_error(sh, "unknown type or attribute");
+  ret = prv_spec(sh, argv[2], &spec);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (attr < 0) {
+    pbl_shell_error(sh, "unknown attribute");
     return -EINVAL;
   }
 
@@ -190,9 +297,9 @@ static int prv_cmd_attr(const struct pbl_shell *sh, size_t argc, char **argv) {
     if (ret != 0) {
       return ret;
     }
-    ret = pbl_sensor_attr_set(sensor, PBL_SENSOR_SPEC(type), attr, &val);
+    ret = pbl_sensor_attr_set(sensor, spec, attr, &val);
   } else {
-    ret = pbl_sensor_attr_get(sensor, PBL_SENSOR_SPEC(type), attr, &val);
+    ret = pbl_sensor_attr_get(sensor, spec, attr, &val);
   }
 
   if (ret != 0) {
@@ -207,21 +314,26 @@ static int prv_cmd_attr(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static int prv_cmd_avail(const struct pbl_shell *sh, size_t argc, char **argv) {
   const struct pbl_sensor *sensor = prv_find(sh, argv[1]);
-  int type = prv_lookup(s_types, PBL_ARRAY_SIZE(s_types), argv[2]);
   int attr = prv_lookup(s_attrs, PBL_ARRAY_SIZE(s_attrs), argv[3]);
   struct pbl_sensor_attr_avail avail;
+  struct pbl_sensor_chan_spec spec;
   int ret;
 
   if (sensor == nullptr) {
     return -ENODEV;
   }
 
-  if (type < 0 || attr < 0) {
-    pbl_shell_error(sh, "unknown type or attribute");
+  ret = prv_spec(sh, argv[2], &spec);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (attr < 0) {
+    pbl_shell_error(sh, "unknown attribute");
     return -EINVAL;
   }
 
-  ret = pbl_sensor_attr_get_avail(sensor, PBL_SENSOR_SPEC(type), attr, &avail);
+  ret = pbl_sensor_attr_get_avail(sensor, spec, attr, &avail);
   if (ret != 0) {
     pbl_shell_error(sh, "failed (%d)", ret);
     return ret;
@@ -268,36 +380,29 @@ static const struct pbl_shell *s_stream_sh;
 static void prv_stream_batch(const struct pbl_sensor *sensor, const struct pbl_sensor_batch *batch,
                              void *user_data) {
   const struct pbl_shell *sh = s_stream_sh;
-  char x[16], y[16], z[16];
+  struct pbl_sensor_chan_spec spec;
+  char detail[64];
+  uint8_t pos = 0U;
   int32_t val[3];
 
-  /* The latest frame of every type the batch has. */
-  for (int t = 0; t < PBL_SENSOR_TYPE_COUNT; t++) {
-    uint16_t frames = pbl_sensor_num_frames(batch, t);
+  /* The latest frame of every channel the batch has. */
+  while (prv_next_spec(batch->chans, batch->num_chans, &pos, &spec)) {
+    uint16_t frames = pbl_sensor_num_frames(batch, spec.type);
     int ret;
 
     if (frames == 0U) {
       continue;
     }
 
-    ret = pbl_sensor_decode(sensor, batch, PBL_SENSOR_SPEC(t), s_units[t].scale, frames - 1U, 1U,
-                            val);
+    ret = pbl_sensor_decode(sensor, batch, spec, s_units[spec.type].scale, frames - 1U, 1U, val);
     if (ret <= 0 && ret != -ERANGE) {
       continue;
     }
 
-    if (pbl_sensor_num_values(PBL_SENSOR_SPEC(t)) == 3U) {
-      pbl_shell_print(
-          sh, "%s: %u frames %" PRIu32 " us apart, at %" PRIu64 " us: x=%s y=%s z=%s %s",
-          s_types[t], frames, batch->interval_us, pbl_sensor_frame_time(batch, t, frames - 1U),
-          prv_milli(x, sizeof(x), val[0]), prv_milli(y, sizeof(y), val[1]),
-          prv_milli(z, sizeof(z), val[2]), s_units[t].unit);
-    } else {
-      pbl_shell_print(sh, "%s: %u frames %" PRIu32 " us apart, at %" PRIu64 " us: %s %s",
-                      s_types[t], frames, batch->interval_us,
-                      pbl_sensor_frame_time(batch, t, frames - 1U), prv_milli(x, sizeof(x), val[0]),
-                      s_units[t].unit);
-    }
+    (void)snprintf(detail, sizeof(detail), "%u frames %" PRIu32 " us apart, at %" PRIu64 " us",
+                   frames, batch->interval_us,
+                   pbl_sensor_frame_time(batch, spec.type, frames - 1U));
+    prv_print_vals(sh, spec, detail, val, "");
   }
 }
 
@@ -398,11 +503,12 @@ static int prv_cmd_event(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static const struct pbl_shell_cmd sub_sensor[] = {
   PBL_SHELL_CMD(list, nullptr, "List the sensors", prv_cmd_list),
-  PBL_SHELL_CMD_ARG(read, nullptr, "Read a sensor: read <sensor> [type]", prv_cmd_read, 2, 1),
-  PBL_SHELL_CMD_ARG(attr, nullptr, "Get or set an attribute: attr <sensor> <type> <attr> [value]",
-                    prv_cmd_attr, 4, 1),
+  PBL_SHELL_CMD_ARG(read, nullptr, "Read a sensor: read <sensor> [channel]", prv_cmd_read, 2, 1),
+  PBL_SHELL_CMD_ARG(attr, nullptr,
+                    "Get or set an attribute: attr <sensor> <channel> <attr> [value]", prv_cmd_attr,
+                    4, 1),
   PBL_SHELL_CMD_ARG(avail, nullptr,
-                    "Get the values an attribute takes: avail <sensor> <type> <attr>",
+                    "Get the values an attribute takes: avail <sensor> <channel> <attr>",
                     prv_cmd_avail, 4, 0),
   PBL_SHELL_CMD_ARG(flush, nullptr, "Report the frames a sensor has queued: flush <sensor>",
                     prv_cmd_flush, 2, 0),

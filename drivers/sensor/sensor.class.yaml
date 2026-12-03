@@ -10,4 +10,5 @@ roles:
   die_temp: SENSOR_TEMP
   gyro: SENSOR_GYRO
   mag: SENSOR_MAG
+  ppg: SENSOR_PPG
   pressure: SENSOR_PRESSURE
