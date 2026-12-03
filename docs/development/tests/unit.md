@@ -122,7 +122,7 @@ A module's sources are compiled with the flags of the test using it, so
 platform expansion and header overrides apply as if they were listed under
 `SOURCES`.
 
-`pbl_clar_test()` (defined in `cmake/modules/pbl_test.cmake`) builds one
+`pbl_clar_test()` (defined in `tests/pbl_test.cmake`) builds one
 binary per test file/platform combination and registers it with ctest. Its
 arguments:
 

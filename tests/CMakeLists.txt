@@ -35,7 +35,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
 
 include(extensions)
-include(pbl_test)
+include(pbl_test.cmake)
 include(nanopb)
 
 option(PBL_TEST_IMAGES "Build the image fixtures the graphics tests render against" ON)
