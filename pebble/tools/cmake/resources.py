@@ -103,7 +103,7 @@ def get_resources_dict(bld, variant, config=frozenset()):
     resources_dict = _load_map(common_node.abspath())
     resource_nodes.append(common_node)
 
-    is_recovery = variant == "prf"
+    is_recovery = variant in ("prf", "mfg")
     root_path = "prf/" if is_recovery else "normal/"
     specific_node = bld.path.find_node(root_path + "base/resource_map.json")
     specific_dict = _load_map(specific_node.abspath())

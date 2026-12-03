@@ -62,9 +62,9 @@ pbl configure --board qemu_pebble/m33 samples/hello_world
 
 ## Variants
 
-`--variant` picks the image to build: `normal`, the main firmware, or
-`prf`, the recovery firmware, which applies `pebble/prj_prf.conf` on top of
-the board defconfig.
+`--variant` picks the image to build: `normal`, the main firmware, `prf`,
+the recovery firmware, or `mfg`, the manufacturing firmware. Each applies
+`pebble/prj_<variant>.conf` on top of the board defconfig.
 
 ```shell
 pbl configure --board obelix@pvt --variant prf
@@ -84,9 +84,6 @@ A few that select the kind of image:
 :`-DCONFIG_RELEASE=y`:
 A release image: strips debug aids, enables shipping defaults and reduces
 battery usage compared to a debug build.
-
-:`-DCONFIG_MFG=y`:
-Manufacturing-only functionality in the PRF build, so with `--variant=prf`.
 
 Options for debugging and logging are listed with
 {doc}`../development/debugging/index` and {doc}`../subsystems/logging`. To browse

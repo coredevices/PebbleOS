@@ -61,7 +61,7 @@ A build's configuration is resolved from these fragments, in this order:
 | `boards/<board>/defconfig.<board variant>` | What a board variant (`native/wasm`) changes |
 | `boards/<board>/defconfig.<core>_<board variant>` | What a board variant changes on one core (`<board>/<core>/<board variant>`) |
 | `pebble/prj.conf` | Driver classes, subsystems, services and features every firmware enables |
-| `pebble/prj_<variant>.conf` | What the `normal` or `prf` variant adds or removes |
+| `pebble/prj_<variant>.conf` | What the `normal`, `prf` or `mfg` variant adds or removes |
 | `pebble/boards/<board>.conf` | What the firmware enables or tunes on one board, and the SDK platform it offers there |
 | `pebble/boards/<board>_<variant>.conf` | The same, for one variant only |
 | `<build>/menuconfig.conf` | Changes made with {doc}`../../pbl/menuconfig` |

@@ -46,12 +46,15 @@ def _flash_files(build, names):
 # this description and of the firmware, and the firmware's CRC.
 RECOVERY_DESCRIPTION = struct.Struct("<III")
 
+# The variants built with the system resources linked in, without a pack.
+RECOVERY_VARIANTS = ("prf", "mfg")
+
 
 def _installs_recovery(build):
     """Whether the bootloader installs the build from the recovery partition:
     the recovery firmware, on boards whose bootloader copies the firmware into
     place rather than booting it from a slot."""
-    return build.variant == "prf" and not build.config.CONFIG_BOOT_PBLBOOT
+    return build.variant in RECOVERY_VARIANTS and not build.config.CONFIG_BOOT_PBLBOOT
 
 
 def _recovery_image(build):
@@ -102,7 +105,7 @@ def make_runner(
     :func:`_installs_recovery`.
     """
     data_files = []
-    if resources and build.variant != "prf":
+    if resources and build.variant not in RECOVERY_VARIANTS:
         # The bank the firmware checks first
         offset, _ = build.flash_region("SYSTEM_RESOURCES_BANK_0")
         data_files.append((build.pbpack, offset))
@@ -111,7 +114,7 @@ def make_runner(
     # copies the recovery firmware into place on the next boot.
     flash_files = _flash_files(build, images)
     erase_code = ()
-    if provision and build.variant != "prf":
+    if provision and build.variant not in RECOVERY_VARIANTS:
         raise CommandContextError("only a recovery firmware build is provisioned")
     if provision and _installs_recovery(build) and "app" in (images or ["app"]):
         app = dict(build.images()).get("app", [])
@@ -125,7 +128,7 @@ def make_runner(
         flash_files=flash_files,
         elf_file=build.elf,
         bin_file=build.bin,
-        pbpack_file=build.pbpack if build.variant != "prf" else None,
+        pbpack_file=build.pbpack if build.variant not in RECOVERY_VARIANTS else None,
         firmware_slot=build.config.CONFIG_FIRMWARE_SLOT
         if build.config.CONFIG_BOOT_PBLBOOT
         else None,

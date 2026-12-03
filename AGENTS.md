@@ -59,8 +59,7 @@ CLI, one page per command, and `extending.md` for how to extend it),
 
   - Board names can be obtained from `pbl configure --help`
   - `-DCONFIG_RELEASE=y` enables release mode
-  - `-DCONFIG_MFG=y` enables manufacturing mode
-  - `--variant=normal|prf` selects build variant (default: normal)
+  - `--variant=normal|prf|mfg` selects build variant (default: normal)
 
 - Build firmware: `pbl build`
 - Run tests: `pbl test`
