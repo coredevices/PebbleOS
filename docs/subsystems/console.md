@@ -65,8 +65,11 @@ restart.
 
 ## Flash imaging
 
-`pbl image_resources` and `pbl image_recovery` use this channel where sftool is
-not used. The firmware enables it with the console (`CONFIG_CONSOLE_IMAGING`). The payload starts with an opcode, and integers are little-endian:
+This channel lets the host write regions of flash (`CONFIG_CONSOLE_IMAGING`).
+The application defines the regions with `PBL_CONSOLE_IMAGING_REGION_DEFINE()`
+(`pbl/console/imaging.h`), each with an ID, a function returning its extents and
+an optional one run once it is written. The payload starts with an opcode, and
+integers are little-endian:
 
 | Opcode | Arguments | Response |
 |---|---|---|
@@ -76,8 +79,8 @@ not used. The firmware enables it with the console (`CONFIG_CONSOLE_IMAGING`). T
 | 4, query a region | region (u8) | 131, address, length (u32) |
 | 5, finalize a region | region (u8) | 132 |
 
-Regions are 1 for the recovery firmware and 2 for the resources. Any command
-can respond with 193 if it fails.
+Querying or finalizing a region that is not defined responds with 193, as does
+any command that fails.
 
 ## Reading from the watch
 

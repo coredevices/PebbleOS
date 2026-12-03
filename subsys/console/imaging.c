@@ -6,12 +6,10 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/board/partitions.h>
+#include <pbl/console/imaging.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/compiler.h>
-
-#include <resource/resource_storage_flash.h>
-#include <system/bootbits.h>
+#include <pbl/kernel/section.h>
 
 #define CMD_ERASE           1U
 #define CMD_WRITE           2U
@@ -25,8 +23,7 @@
 #define RESP_FINALIZED  132U
 #define RESP_ERROR      193U
 
-#define REGION_RECOVERY  1U
-#define REGION_RESOURCES 2U
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_console_imaging_region, con_img_regs);
 
 typedef struct PBL_PACKED {
   uint32_t address;
@@ -101,41 +98,36 @@ static void prv_handle_crc(const uint8_t *args, size_t len) {
   prv_send(&resp, sizeof(resp));
 }
 
-static void prv_handle_query_region(uint8_t region) {
-  ImagingRangeResponse resp = {.opcode = RESP_REGION};
-
-  switch (region) {
-    case REGION_RECOVERY:
-      // A query means the region is about to be written.
-      (void)pbl_flash_unprotect(FLASH);
-      resp.address = PART_SAFE_FIRMWARE_OFFSET;
-      resp.length = PART_SAFE_FIRMWARE_SIZE;
-      break;
-    case REGION_RESOURCES: {
-      const SystemResourceBank *bank = resource_storage_flash_get_unused_bank();
-      resp.address = bank->begin;
-      resp.length = bank->end - bank->begin;
-      break;
+static const struct pbl_console_imaging_region *prv_find_region(uint8_t id) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_console_imaging_region, con_img_regs, region) {
+    if (region->id == id) {
+      return region;
     }
-    default:
-      prv_send_opcode(RESP_ERROR);
-      return;
   }
 
+  return nullptr;
+}
+
+static void prv_handle_query_region(uint8_t id) {
+  const struct pbl_console_imaging_region *region = prv_find_region(id);
+  uint32_t address;
+  uint32_t size;
+
+  if ((region == nullptr) || (region->query(&address, &size) != 0)) {
+    prv_send_opcode(RESP_ERROR);
+    return;
+  }
+
+  const ImagingRangeResponse resp = {.opcode = RESP_REGION, .address = address, .length = size};
   prv_send(&resp, sizeof(resp));
 }
 
-static void prv_handle_finalize_region(uint8_t region) {
-  switch (region) {
-    case REGION_RECOVERY:
-      (void)pbl_flash_partition_protect(PART_SAFE_FIRMWARE);
-      break;
-    case REGION_RESOURCES:
-      boot_bit_set(BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE);
-      break;
-    default:
-      prv_send_opcode(RESP_ERROR);
-      return;
+static void prv_handle_finalize_region(uint8_t id) {
+  const struct pbl_console_imaging_region *region = prv_find_region(id);
+
+  if ((region == nullptr) || ((region->finalize != nullptr) && (region->finalize() != 0))) {
+    prv_send_opcode(RESP_ERROR);
+    return;
   }
 
   prv_send_opcode(RESP_FINALIZED);
