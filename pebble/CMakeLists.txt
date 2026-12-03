@@ -58,7 +58,13 @@ set(PBL_LEGACY_SYSCALLS ${CMAKE_CURRENT_SOURCE_DIR}/syscall/legacy_syscalls.txt)
 
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
+  add_subdirectory(${PBL_BASE}/third_party/samsa ${CMAKE_BINARY_DIR}/third_party/samsa)
   add_subdirectory(samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
+endif()
+
+# JavaScript apps run on the Moddable XS engine.
+if(CONFIG_MODDABLE_XS)
+  add_subdirectory(${PBL_BASE}/third_party/moddable ${CMAKE_BINARY_DIR}/third_party/moddable)
 endif()
 
 # The firmware's directories build under pebble/, where the generators and
