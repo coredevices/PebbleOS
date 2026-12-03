@@ -3,24 +3,28 @@
 
 #include "reboot_reason.h"
 
+#include <pbl/drivers/nvmem.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/sched.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 
-#if defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-extern void RTC_WriteBackupRegister(uint32_t reg_id, uint32_t value);
-extern uint32_t RTC_ReadBackupRegister(uint32_t reg_id);
-#endif
-
 static_assert(sizeof(RebootReason) == sizeof(uint32_t[4]), "RebootReason is a funny size");
 
+static void prv_read(RebootReason *reason) {
+  if (pbl_nvmem_device_read(RETAINED, CONFIG_REBOOT_REASON_RETAINED_OFFSET, sizeof(*reason),
+                            reason) != 0) {
+    *reason = (RebootReason){};
+  }
+}
+
 void reboot_reason_set(RebootReason *reason) {
-#ifdef CONFIG_SOC_NRF52
-  uint32_t *raw = (uint32_t *)reason;
+  uint32_t current;
 
-  if (retained_read(REBOOT_REASON_REGISTER_1)) {
+  if (pbl_nvmem_device_read(RETAINED, CONFIG_REBOOT_REASON_RETAINED_OFFSET, sizeof(current),
+                            &current) == 0 &&
+      current != 0U) {
     // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
     // != 0)
     if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
@@ -29,59 +33,18 @@ void reboot_reason_set(RebootReason *reason) {
     return;
   }
 
-  // One checksum update: the hardware watchdog's expiry leaves little time to record a reason
-  static_assert(REBOOT_REASON_STUCK_TASK_CALLBACK == REBOOT_REASON_REGISTER_1 + 3);
-  retained_write_many(REBOOT_REASON_REGISTER_1, raw, 4U);
-#elifdef CONFIG_SOC_SF32LB52
-  uint32_t *raw = (uint32_t *)reason;
-
-  if (retained_read(REBOOT_REASON_REGISTER_1)) {
-    // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
-    // != 0)
-    if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
-      PBL_LOG_WRN("Reboot reason is already set");
-    }
-    return;
-  }
-
-  retained_write(REBOOT_REASON_REGISTER_1, raw[0]);
-  retained_write(REBOOT_REASON_STUCK_TASK_PC, raw[1]);
-  retained_write(REBOOT_REASON_STUCK_TASK_LR, raw[2]);
-  retained_write(REBOOT_REASON_STUCK_TASK_CALLBACK, raw[3]);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  uint32_t *raw = (uint32_t *)reason;
-
-  if (RTC_ReadBackupRegister(REBOOT_REASON_REGISTER_1)) {
-    // It's not safe to log if we're called from an ISR or from a FreeRTOS critical section (basepri
-    // != 0)
-    if (!pbl_in_isr() && !pbl_irq_is_locked() && pbl_kernel_is_running()) {
-      PBL_LOG_WRN("Reboot reason is already set");
-    }
-    return;
-  }
-
-  RTC_WriteBackupRegister(REBOOT_REASON_REGISTER_1, raw[0]);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_PC, raw[1]);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_LR, raw[2]);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_CALLBACK, raw[3]);
-#endif
+  // One write: the hardware watchdog's expiry leaves little time to record a reason
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_REBOOT_REASON_RETAINED_OFFSET, sizeof(*reason),
+                               reason);
 }
 
 static void prv_sys_off_prepare(enum pbl_sys_off_mode mode, void *user_data) {
   RebootReason reason;
-  reboot_reason_get(&reason);
-  reason.restarted_safely = true;
 
-#ifdef CONFIG_SOC_NRF52
-  uint32_t *raw = (uint32_t *)&reason;
-  retained_write(REBOOT_REASON_REGISTER_1, *raw);
-#elifdef CONFIG_SOC_SF32LB52
-  uint32_t *raw = (uint32_t *)&reason;
-  retained_write(REBOOT_REASON_REGISTER_1, *raw);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  uint32_t *raw = (uint32_t *)&reason;
-  RTC_WriteBackupRegister(REBOOT_REASON_REGISTER_1, *raw);
-#endif
+  prv_read(&reason);
+  reason.restarted_safely = true;
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_REBOOT_REASON_RETAINED_OFFSET, sizeof(uint32_t),
+                               &reason);
 }
 
 PBL_SYS_OFF_HANDLER_DEFINE(reboot_reason_restart, PBL_SYS_OFF_RESTART_PREPARE, PBL_SYS_OFF_PRIO_LOW,
@@ -90,62 +53,28 @@ PBL_SYS_OFF_HANDLER_DEFINE(reboot_reason_power_off, PBL_SYS_OFF_POWER_OFF_PREPAR
                            PBL_SYS_OFF_PRIO_LOW, prv_sys_off_prepare, nullptr);
 
 void reboot_reason_get(RebootReason *reason) {
-#ifdef CONFIG_SOC_NRF52
-  uint32_t *raw = (uint32_t *)reason;
-  raw[0] = retained_read(REBOOT_REASON_REGISTER_1);
-  raw[1] = retained_read(REBOOT_REASON_STUCK_TASK_PC);
-  raw[2] = retained_read(REBOOT_REASON_STUCK_TASK_LR);
-  raw[3] = retained_read(REBOOT_REASON_STUCK_TASK_CALLBACK);
-#elifdef CONFIG_SOC_SF32LB52
-  uint32_t *raw = (uint32_t *)reason;
-  raw[0] = retained_read(REBOOT_REASON_REGISTER_1);
-  raw[1] = retained_read(REBOOT_REASON_STUCK_TASK_PC);
-  raw[2] = retained_read(REBOOT_REASON_STUCK_TASK_LR);
-  raw[3] = retained_read(REBOOT_REASON_STUCK_TASK_CALLBACK);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  uint32_t *raw = (uint32_t *)reason;
-  raw[0] = RTC_ReadBackupRegister(REBOOT_REASON_REGISTER_1);
-  raw[1] = RTC_ReadBackupRegister(REBOOT_REASON_STUCK_TASK_PC);
-  raw[2] = RTC_ReadBackupRegister(REBOOT_REASON_STUCK_TASK_LR);
-  raw[3] = RTC_ReadBackupRegister(REBOOT_REASON_STUCK_TASK_CALLBACK);
-#endif
+  prv_read(reason);
 }
 
 void reboot_reason_clear(void) {
-#ifdef CONFIG_SOC_NRF52
-  retained_write(REBOOT_REASON_REGISTER_1, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_PC, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_LR, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_CALLBACK, 0);
-#elifdef CONFIG_SOC_SF32LB52
-  retained_write(REBOOT_REASON_REGISTER_1, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_PC, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_LR, 0);
-  retained_write(REBOOT_REASON_STUCK_TASK_CALLBACK, 0);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  RTC_WriteBackupRegister(REBOOT_REASON_REGISTER_1, 0);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_PC, 0);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_LR, 0);
-  RTC_WriteBackupRegister(REBOOT_REASON_STUCK_TASK_CALLBACK, 0);
-#endif
+  const RebootReason reason = {};
+
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_REBOOT_REASON_RETAINED_OFFSET, sizeof(reason),
+                               &reason);
 }
 
 uint32_t reboot_get_slot_of_last_launched_app(void) {
-#ifdef CONFIG_SOC_NRF52
-  return retained_read(SLOT_OF_LAST_LAUNCHED_APP);
-#elifdef CONFIG_SOC_SF32LB52
-  return retained_read(SLOT_OF_LAST_LAUNCHED_APP);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  return RTC_ReadBackupRegister(SLOT_OF_LAST_LAUNCHED_APP);
-#endif
+  uint32_t slot;
+
+  if (pbl_nvmem_device_read(RETAINED, CONFIG_LAST_APP_SLOT_RETAINED_OFFSET, sizeof(slot), &slot) !=
+      0) {
+    return 0U;
+  }
+
+  return slot;
 }
 
 void reboot_set_slot_of_last_launched_app(uint32_t app_slot) {
-#ifdef CONFIG_SOC_NRF52
-  retained_write(SLOT_OF_LAST_LAUNCHED_APP, app_slot);
-#elifdef CONFIG_SOC_SF32LB52
-  retained_write(SLOT_OF_LAST_LAUNCHED_APP, app_slot);
-#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
-  RTC_WriteBackupRegister(SLOT_OF_LAST_LAUNCHED_APP, app_slot);
-#endif
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_LAST_APP_SLOT_RETAINED_OFFSET, sizeof(app_slot),
+                               &app_slot);
 }

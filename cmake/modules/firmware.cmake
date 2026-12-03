@@ -157,7 +157,7 @@ function(pbl_link_firmware)
   set(elf ${PROJECT_BINARY_DIR}/pebbleos.elf)
   set(hex ${PROJECT_BINARY_DIR}/pebbleos.hex)
   set(bin ${PROJECT_BINARY_DIR}/pebbleos.bin)
-  set(objcopy_args -S -R .stack -R .priv_bss -R .bss -R .retained)
+  set(objcopy_args -S -R .stack -R .priv_bss -R .bss)
   # An image that runs from RAM is stored in its flash partition
   set(hex_args "")
   if(NOT CONFIG_XIP)
