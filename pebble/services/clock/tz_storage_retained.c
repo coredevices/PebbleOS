@@ -3,45 +3,44 @@
 
 #include "tz_storage.h"
 
+#include <stdint.h>
 #include <string.h>
 
-#include <pbl/system/rtc_registers.h>
-#include <pbl/util/size.h>
+#include <pbl/drivers/nvmem.h>
 
-static const uint8_t s_regs[] = {
-  RTC_TIMEZONE_ABBR_START, RTC_TIMEZONE_ABBR_END_TZID_DSTID,
-  RTC_TIMEZONE_GMTOFFSET,  RTC_TIMEZONE_DST_START,
-  RTC_TIMEZONE_DST_END,
-};
+#define TZ_WORDS 5U
 
-static_assert(sizeof(TimezoneInfo) <= sizeof(s_regs) * sizeof(uint32_t),
-              "TimezoneInfo must fit in the timezone registers");
+static_assert(sizeof(TimezoneInfo) <= TZ_WORDS * sizeof(uint32_t),
+              "TimezoneInfo must fit in the timezone words");
 
 void tz_storage_save(const TimezoneInfo *tz_info) {
-  uint32_t raw[PBL_ARRAY_SIZE(s_regs)] = {};
+  uint32_t raw[TZ_WORDS] = {};
 
   memcpy(raw, tz_info, sizeof(*tz_info));
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_regs); i++) {
-    retained_write(s_regs[i], raw[i]);
-  }
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
+                               sizeof(raw), raw);
 }
 
 void tz_storage_load(TimezoneInfo *tz_info) {
-  uint32_t raw[PBL_ARRAY_SIZE(s_regs)];
+  uint32_t raw[TZ_WORDS] = {};
 
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_regs); i++) {
-    raw[i] = retained_read(s_regs[i]);
-  }
+  (void)pbl_nvmem_device_read(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
+                              sizeof(raw), raw);
   memcpy(tz_info, raw, sizeof(*tz_info));
 }
 
 bool tz_storage_is_set(void) {
+  uint32_t abbr_start;
+
   // Set once an abbreviation, possibly "UNK", is stored.
-  return retained_read(RTC_TIMEZONE_ABBR_START) != 0U;
+  return pbl_nvmem_device_read(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
+                               sizeof(abbr_start), &abbr_start) == 0 &&
+         abbr_start != 0U;
 }
 
 void tz_storage_clear(void) {
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_regs); i++) {
-    retained_write(s_regs[i], 0U);
-  }
+  const uint32_t raw[TZ_WORDS] = {};
+
+  (void)pbl_nvmem_device_write(RETAINED, CONFIG_SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET,
+                               sizeof(raw), raw);
 }

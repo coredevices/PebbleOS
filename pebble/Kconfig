@@ -267,6 +267,22 @@ rsource "samsa/Kconfig"
 rsource "services/Kconfig"
 rsource "subsys/Kconfig"
 
+config REBOOT_REASON_RETAINED_OFFSET
+    int "Reboot reason offset"
+    default 20
+    help
+      Offset in bytes of the 4 words holding the reboot reason in the
+      retained memory.
+
+config LAST_APP_SLOT_RETAINED_OFFSET
+    int "Last launched app slot offset"
+    default 76 if SOC_NRF52
+    default 36 if SOC_SF32LB52
+    default 40
+    help
+      Offset in bytes of the word holding the slot of the last launched
+      app in the retained memory.
+
 config BOOTLOADER_DFU
     bool "Bootloader USB DFU"
     help

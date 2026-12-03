@@ -2,10 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config RTC_RETAINED
-    bool "Retained RAM"
-    default y
-    depends on SOC_NRF52_RETAINED_RAM
+    bool "Retained memory"
+    select NVMEM_RETAINED
     help
-      The time last set, kept in retained RAM, for SoCs without a calendar
-      RTC. It survives resets but not power loss, and does not count while
-      the system is off.
+      The time last set, kept in the retained memory, for SoCs without a
+      calendar RTC. It survives resets but not power loss, and does not
+      count while the system is off.
+
+config RTC_RETAINED_OFFSET
+    int "Time offset"
+    depends on RTC_RETAINED
+    default 12
+    help
+      Offset in bytes of the word holding the time in the retained
+      memory.

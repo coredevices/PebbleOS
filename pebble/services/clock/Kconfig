@@ -21,7 +21,6 @@ config SERVICE_CLOCK_RTC_SAVE_INTERVAL
 
 choice SERVICE_CLOCK_TZ_STORAGE
     prompt "Timezone storage"
-    default SERVICE_CLOCK_TZ_STORAGE_RETAINED if SOC_NRF52_RETAINED_RAM
     default SERVICE_CLOCK_TZ_STORAGE_FLASH
 
 config SERVICE_CLOCK_TZ_STORAGE_FLASH
@@ -30,12 +29,20 @@ config SERVICE_CLOCK_TZ_STORAGE_FLASH
       Keep the timezone in the TZINFO flash region.
 
 config SERVICE_CLOCK_TZ_STORAGE_RETAINED
-    bool "Retained registers"
-    depends on SOC_NRF52_RETAINED_RAM
+    bool "Retained memory"
+    select NVMEM_RETAINED
     help
-      Keep the timezone in retained RAM, which survives resets.
+      Keep the timezone in the retained memory, which survives resets.
 
 endchoice
+
+config SERVICE_CLOCK_TZ_STORAGE_RETAINED_OFFSET
+    int "Timezone offset"
+    depends on SERVICE_CLOCK_TZ_STORAGE_RETAINED
+    default 48
+    help
+      Offset in bytes of the 5 words holding the timezone in the retained
+      memory.
 
 module = SERVICE_CLOCK
 module-str = Clock
