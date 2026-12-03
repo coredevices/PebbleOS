@@ -2,7 +2,8 @@
 
 The kernel keeps one monotonic clock, the tick count, derived from the
 system clock source, and the wall clock on top of it. `pbl/kernel/time.h`
-reads them and the CPU cycle counter; `pbl/kernel/delay.h` waits on them.
+reads them and the CPU cycle counter; `pbl/kernel/delay.h` waits on them;
+`pbl/kernel/timezone.h` converts the wall clock to local time.
 
 ## System timer
 
@@ -55,6 +56,24 @@ time is set and every `CONFIG_SERVICE_CLOCK_RTC_SAVE_INTERVAL` seconds.
 | SF32LB52 | Calendar RTC on the calibrated RC10K |
 | QEMU | QEMU RTC, following the host clock |
 | POSIX | Host clock |
+
+## Time zone
+
+The kernel keeps one time zone for the whole system, set with
+`pbl_tz_set()`: its offset from UTC, its standard and daylight saving time
+(DST) abbreviations, the offset DST adds, and two DST periods, the current or
+next one and the one before it, so recent past times convert correctly too.
+Until it is set, local time is UTC. Whoever learns the time zone, e.g. from a
+paired phone or a time zone database, sets it; the kernel does not compute DST
+rules itself.
+
+`pbl_localtime_r()` breaks a UTC time down into local time, with
+`tm_isdst`, `tm_gmtoff` (DST included) and `tm_zone` filled in.
+`pbl_tz_utc_to_local()` and `pbl_tz_local_to_utc()` convert seconds;
+`pbl_tz_is_dst()`, `pbl_tz_gmtoff()`, `pbl_tz_dst_offset()` and
+`pbl_tz_dst_start()` let calendar code handle DST transitions. Local times in
+the hour repeated when DST ends are ambiguous: `pbl_tz_local_to_utc()` picks
+the earlier of the two.
 
 ## Waiting
 

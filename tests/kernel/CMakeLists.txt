@@ -105,3 +105,8 @@ pbl_clar_test(test_print
   DEFINES
     CONFIG_KERNEL_PRINT_BUFFER_SIZE=128
 )
+
+pbl_clar_test(test_timezone
+  SOURCES
+    kernel/timezone.c
+)

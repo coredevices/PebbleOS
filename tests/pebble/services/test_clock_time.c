@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/units.h>
 
 #include <clar.h>
@@ -35,25 +36,25 @@ void test_clock_time__initialize(void) {
 }
 
 void test_clock_time__isdst(void) {
-  cl_assert(time_get_isdst(SUMMER_UTC));
-  cl_assert(!time_get_isdst(WINTER_UTC));
-  cl_assert(time_get_isdst(DST_START));
-  cl_assert(!time_get_isdst(DST_START - 1));
-  cl_assert(!time_get_isdst(DST_END));
+  cl_assert(pbl_tz_is_dst(SUMMER_UTC));
+  cl_assert(!pbl_tz_is_dst(WINTER_UTC));
+  cl_assert(pbl_tz_is_dst(DST_START));
+  cl_assert(!pbl_tz_is_dst(DST_START - 1));
+  cl_assert(!pbl_tz_is_dst(DST_END));
 }
 
 void test_clock_time__utc_to_local(void) {
-  cl_assert_equal_i(time_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(time_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(time_local_to_utc(time_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
-  cl_assert_equal_i(time_local_to_utc(time_utc_to_local(WINTER_UTC)), WINTER_UTC);
+  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
+  cl_assert_equal_i(pbl_tz_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
+  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
+  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(WINTER_UTC)), WINTER_UTC);
 }
 
 void test_clock_time__timezone_abbr(void) {
   char abbr[PBL_TZ_LEN];
-  time_get_timezone_abbr(abbr, SUMMER_UTC);
+  pbl_tz_abbr(abbr, SUMMER_UTC);
   cl_assert_equal_s(abbr, "PDT");
-  time_get_timezone_abbr(abbr, WINTER_UTC);
+  pbl_tz_abbr(abbr, WINTER_UTC);
   cl_assert_equal_s(abbr, "PST");
 }
 
@@ -66,9 +67,9 @@ void test_clock_time__uk_abbr(void) {
   time_util_update_timezone(&tz, 0, 0);
 
   char abbr[PBL_TZ_LEN];
-  time_get_timezone_abbr(abbr, SUMMER_UTC);
+  pbl_tz_abbr(abbr, SUMMER_UTC);
   cl_assert_equal_s(abbr, "BST");
-  time_get_timezone_abbr(abbr, WINTER_UTC);
+  pbl_tz_abbr(abbr, WINTER_UTC);
   cl_assert_equal_s(abbr, "GMT");
 }
 
@@ -81,8 +82,8 @@ void test_clock_time__lord_howe_half_hour_dst(void) {
     .dst_end = DST_END,
   };
   time_util_update_timezone(&tz, 0, 0);
-  cl_assert_equal_i(time_get_dstoffset(), PBL_SEC_PER_HOUR / 2);
-  cl_assert_equal_i(time_utc_to_local(SUMMER_UTC), SUMMER_UTC + 11 * PBL_SEC_PER_HOUR);
+  cl_assert_equal_i(pbl_tz_dst_offset(), PBL_SEC_PER_HOUR / 2);
+  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC + 11 * PBL_SEC_PER_HOUR);
 }
 
 void test_clock_time__localtime(void) {

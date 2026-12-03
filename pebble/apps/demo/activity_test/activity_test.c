@@ -6,6 +6,7 @@
 #include <stdio.h>
 
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>

@@ -9,6 +9,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/kraepelin/kraepelin.h>
 #include <pbl/logging/logging.h>
@@ -483,7 +484,7 @@ exit:
 
 // -------------------------------------------------------------------------------------
 static void prv_init_minute_record(AlgMinuteRecordHdr *hdr, time_t utc_sec, bool for_file) {
-  time_t local_time = time_utc_to_local(utc_sec);
+  time_t local_time = pbl_tz_utc_to_local(utc_sec);
   int16_t local_time_offset_15_min = (local_time - utc_sec) / (15 * PBL_SEC_PER_MIN);
 
   *hdr = (AlgMinuteRecordHdr){

@@ -9,6 +9,7 @@
 #include <time.h>
 
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>

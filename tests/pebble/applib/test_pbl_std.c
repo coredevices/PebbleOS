@@ -9,6 +9,8 @@
 //////////////////////////////////////////////////////////
 #include <string.h>
 
+#include <pbl/kernel/timezone.h>
+
 #include <pebble/services/time.h>
 
 // Overrides
@@ -34,10 +36,10 @@ static int32_t s_gmtoffset;
 static int32_t s_dstoffset;
 static bool s_expects_legacy_tm_gmtoff;
 
-int32_t time_get_gmtoffset(void) {
+int32_t pbl_tz_gmtoff(void) {
   return s_gmtoffset;
 }
-int32_t time_get_dstoffset(void) {
+int32_t pbl_tz_dst_offset(void) {
   return s_dstoffset;
 }
 

@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <pbl/kernel/timezone.h>
+
 #include <pebble/services/time.h>
 
 // time
@@ -26,15 +28,15 @@ uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
   return 0;
 }
 
-int32_t time_get_gmtoffset(void) {
+int32_t pbl_tz_gmtoff(void) {
   return s_gmt_off;
 }
 
-int32_t time_get_dstoffset(void) {
+int32_t pbl_tz_dst_offset(void) {
   return s_dst_off;
 }
 
-bool time_get_isdst(time_t utc_time) {
+bool pbl_tz_is_dst(time_t utc_time) {
   if ((s_dst_start == 0) || (s_dst_stop == 0)) {
     return false;
   }
@@ -42,12 +44,12 @@ bool time_get_isdst(time_t utc_time) {
   return ((s_dst_start <= utc_time) && (utc_time < s_dst_stop));
 }
 
-time_t time_utc_to_local(time_t utc_time) {
+time_t pbl_tz_utc_to_local(time_t utc_time) {
   int32_t dst_offset = (utc_time > s_dst_start && utc_time < s_dst_stop) ? s_dst_off : 0;
   return utc_time + s_gmt_off + dst_offset;
 }
 
-time_t time_local_to_utc(time_t local_time) {
+time_t pbl_tz_local_to_utc(time_t local_time) {
   int32_t dst_offset =
       ((local_time + s_dst_off) > s_dst_start && (local_time + s_dst_off) < s_dst_stop) ? s_dst_off
                                                                                         : 0;

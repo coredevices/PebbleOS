@@ -4,6 +4,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/pstring.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
@@ -81,9 +82,9 @@ time_t ancs_notifications_util_parse_timestamp(const struct pbl_bt_ancs_attr *ti
 
   // We have to assume that the timezone of the phone matches the timezone of the watch
   time_t sys_time = pbl_realtime();
-  time_tm.tm_isdst = time_get_isdst(sys_time);
-  time_tm.tm_gmtoff = time_get_gmtoffset() + (time_tm.tm_isdst ? time_get_dstoffset() : 0);
-  time_get_timezone_abbr(time_tm.tm_zone, sys_time);
+  time_tm.tm_isdst = pbl_tz_is_dst(sys_time);
+  time_tm.tm_gmtoff = pbl_tz_gmtoff() + (time_tm.tm_isdst ? pbl_tz_dst_offset() : 0);
+  pbl_tz_abbr(time_tm.tm_zone, sys_time);
 
   return pbl_mktime(&time_tm);
 }

@@ -5,6 +5,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
@@ -449,19 +450,19 @@ static time_t prv_get_execute_time_from_epoch(const struct pbl_cron_job *job, ti
   cron_tm.tm_mday += 1;
 
   // Decide the DSTny (Adjust for DST transitions)
-  cron_tm.tm_gmtoff = time_get_gmtoffset();
+  cron_tm.tm_gmtoff = pbl_tz_gmtoff();
   cron_tm.tm_isdst = 0; // We'll do the DST adjust ourselves
   time_t t = pbl_mktime(&cron_tm);
 
   // Apply offset seconds
   t += job->offset_seconds;
 
-  if (time_get_isdst(t)) {
-    t -= time_get_dstoffset();
-    if (!time_get_isdst(t)) {
+  if (pbl_tz_is_dst(t)) {
+    t -= pbl_tz_dst_offset();
+    if (!pbl_tz_is_dst(t)) {
       // We're in the hole where DST starts.
       // We want holed alarms to fire instantly, so set time to DST start time.
-      t = time_get_dst_start();
+      t = pbl_tz_dst_start();
     }
   } else if (job->hour == PBL_CRON_HOUR_ANY) {
     // t is the standard-time reading of the local time. In the overlap where DST ends, the same
@@ -470,9 +471,9 @@ static time_t prv_get_execute_time_from_epoch(const struct pbl_cron_job *job, ti
     // of us and reads the same on the clock (the one at the transition itself does not: it shows
     // as the hour before). Jobs at a fixed hour, like alarms, keep firing at the second
     // occurrence: the clock-change recompute at the transition would otherwise fire them twice.
-    const time_t first = t - time_get_dstoffset();
+    const time_t first = t - pbl_tz_dst_offset();
     const bool ahead = job->may_be_instant ? (first >= local_epoch) : (first > local_epoch);
-    if (ahead && time_get_isdst(first - 1) && prv_matches_spec(job, first - job->offset_seconds)) {
+    if (ahead && pbl_tz_is_dst(first - 1) && prv_matches_spec(job, first - job->offset_seconds)) {
       t = first;
     }
   }

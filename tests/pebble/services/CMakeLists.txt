@@ -185,6 +185,7 @@ pbl_clar_test(test_debounced_connection_service
     tests/fakes/fake_rtc.c
     tests/fakes/fake_session.c
     pebble/services/debounced_connection_service/service.c
+    kernel/timezone.c
     pebble/services/clock/time.c
 )
 

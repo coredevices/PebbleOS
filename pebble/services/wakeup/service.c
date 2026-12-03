@@ -8,6 +8,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/settings/settings.h>
@@ -399,7 +400,7 @@ PBL_SYSCALL(WakeupId, sys_wakeup_schedule, (VAL, time_t, timestamp), (VAL, int32
             (VAL, bool, notify_if_missed)) {
   if (prv_compiled_without_utc_support()) {
     // Legacy apps get local time returned from the time() call.
-    timestamp = time_local_to_utc(timestamp);
+    timestamp = pbl_tz_local_to_utc(timestamp);
   }
 
   time_t current_time = pbl_realtime();
@@ -634,7 +635,7 @@ PBL_SYSCALL(time_t, sys_wakeup_query, (VAL, WakeupId, wakeup_id)) {
   time_t return_time = entry.timestamp;
   if (prv_compiled_without_utc_support()) {
     // Legacy apps expect everything in local time.
-    return_time = time_utc_to_local(return_time);
+    return_time = pbl_tz_utc_to_local(return_time);
   }
   return return_time;
 }

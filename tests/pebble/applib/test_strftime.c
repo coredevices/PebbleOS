@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 
 #include <applib/pbl_std/locale.h>
@@ -29,10 +30,10 @@ const char *get_timezone_abbr(void) {
   return s_timezone_abbr;
 }
 
-int32_t time_get_gmtoffset(void) {
+int32_t pbl_tz_gmtoff(void) {
   return 0;
 }
-int32_t time_get_dstoffset(void) {
+int32_t pbl_tz_dst_offset(void) {
   return 0;
 }
 

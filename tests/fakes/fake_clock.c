@@ -8,6 +8,7 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/math.h>
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>

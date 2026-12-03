@@ -7,6 +7,7 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>

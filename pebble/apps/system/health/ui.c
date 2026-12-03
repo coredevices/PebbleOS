@@ -7,6 +7,7 @@
 
 #include <pbl/i18n/i18n.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/string.h>
 
 #include <applib/pbl_std/pbl_std.h>
