@@ -1512,7 +1512,7 @@ void alarm_get_string_for_custom(bool scheduled_days[PBL_DAY_PER_WEEK], char *al
   }
 }
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>
 
 static int prv_cmd_alarm(const struct pbl_shell *sh, size_t argc, char **argv) {

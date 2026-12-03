@@ -717,7 +717,7 @@ uint16_t prv_scale_coordinate(const uint32_t scale_factor, uint16_t val) {
   return val_fixed >> 16; // Get integer part
 }
 
-#if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED && !defined(CONFIG_RECOVERY_FW)
+#if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED && defined(CONFIG_SERVICE_TIMELINE)
 static TimelinePeekUnsupportedFaceMode prv_get_unsupported_face_mode_for_timeline_peek(void) {
   const TimelinePeekUnsupportedFaceMode mode = timeline_peek_prefs_get_unsupported_face_mode();
   const PebbleProcessMd *app_md = app_manager_get_current_app_md();
@@ -741,7 +741,7 @@ static TimelinePeekUnsupportedFaceMode prv_get_unsupported_face_mode_for_timelin
 
 static AppFrameFit prv_get_app_frame_fit(void) {
   AppFrameFit fit = {.matches_display = prv_app_framebuffer_matches_display()};
-#if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED && !defined(CONFIG_RECOVERY_FW)
+#if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED && defined(CONFIG_SERVICE_TIMELINE)
   const TimelinePeekUnsupportedFaceMode mode = prv_get_unsupported_face_mode_for_timeline_peek();
   fit.squish_for_peek = (mode == TimelinePeekUnsupportedFaceMode_SquishUp);
   fit.shift_for_peek = (mode == TimelinePeekUnsupportedFaceMode_ShiftUp);

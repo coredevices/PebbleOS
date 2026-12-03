@@ -104,7 +104,7 @@ endforeach()
 file(GLOB sources CONFIGURE_DEPENDS *.c)
 target_sources(app PRIVATE ${sources})
 
-if(NOT CONFIG_RECOVERY_FW)
+if(CONFIG_SERVICE_LANGUAGE_PACK)
   # One universal catalog, independent of board and enabled services.
   file(GLOB_RECURSE pot_sources CONFIGURE_DEPENDS *.c *.h *.def)
   pbl_firmware_pot(${PROJECT_BINARY_DIR}/pebbleos.pot ${pot_sources}

@@ -40,14 +40,14 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_SPEAKER
 #include <pebble/services/speaker/speaker_service.h>
+#endif
 #ifdef CONFIG_SERVICE_MIC_STREAM
 #include <pebble/services/mic_stream.h>
 #endif
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
 #include <pebble/services/mic_capture.h>
-#endif
 #endif
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
@@ -158,7 +158,7 @@ static void prv_app_task_main(void *entry_point) {
   // be cleaned up, make it so the kernel can do it on the apps behalf and put
   // the call at the bottom of prv_app_cleanup.
   app_state_deinit();
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_MESSAGE
   app_message_close();
 #endif
 
@@ -470,8 +470,10 @@ static void prv_app_cleanup(void) {
 
   // Perform app specific cleanup
   app_idle_timeout_stop();
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_INBOX_SERVICE
   app_inbox_service_unregister_all();
+#endif
+#ifdef CONFIG_SERVICE_APP_OUTBOX_SERVICE
   app_outbox_service_cleanup_all_pending_messages();
 #endif
   // Release a touch that never saw its liftoff so the button refcount can't leak.
@@ -481,14 +483,14 @@ static void prv_app_cleanup(void) {
   sys_vibe_history_stop_collecting();
   // Clear only app-started vibes, so an app exit doesn't kill an alarm.
   vibe_pattern_clear_for_owner(VibePatternOwner_App);
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_SPEAKER
   speaker_service_stop_for_task(PebbleTask_App);
+#endif
 #ifdef CONFIG_SERVICE_MIC_STREAM
   mic_stream_service_stop(PebbleTask_App);
 #endif
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
   mic_capture_service_stop_for_task(PebbleTask_App);
-#endif
 #endif
 
   app_manager_set_minimum_run_level(ProcessAppRunLevelNormal);

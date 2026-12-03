@@ -31,7 +31,7 @@
 #include <shell/prefs.h>
 #include <syscall/syscall.h>
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
@@ -43,9 +43,6 @@
 
 PBL_LOG_MODULE_DEFINE(service_clock, CONFIG_SERVICE_CLOCK_LOG_LEVEL);
 
-// NOTE: There are CONFIG_RECOVERY_FW ifdefs in this file because PRF does not have
-// timezone support
-
 #define UNKNOWN_TIMEZONE_ID (-1)
 
 static const uint16_t protocol_time_endpoint_id = 11;
@@ -53,7 +50,7 @@ static const uint16_t protocol_time_endpoint_id = 11;
 static struct pbl_wallclock_work s_dst_checker;
 static bool s_was_dst;
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
 // Armed once the services the chime path uses are initialized.
 static bool s_hourly_chime_armed;
 #define HOURLY_CHIME_GRACE_PERIOD_SECONDS 5
@@ -75,7 +72,7 @@ typedef struct PBL_PACKED {
 static_assert(sizeof(time_t) == 4, "Sizeof time_t does not match endpoint definition");
 #endif
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
 static time_t prv_clock_dstrule_to_timestamp(bool is_end, const TimezoneInfo *tz_info,
                                              const TimezoneDSTRule *rule, int year) {
   struct pbl_tm time_tm = {
@@ -136,7 +133,7 @@ static time_t prv_clock_dstrule_to_timestamp(bool is_end, const TimezoneInfo *tz
   uxtime -= time_tm.tm_gmtoff;
   return uxtime;
 }
-#endif // CONFIG_RECOVERY_FW
+#endif // CONFIG_SERVICE_TIMEZONE_DATABASE
 
 PBL_T_STATIC void prv_update_dstrule_timestamps_by_dstzone_id(TimezoneInfo *tz_info,
                                                               time_t utc_time) {
@@ -146,9 +143,7 @@ PBL_T_STATIC void prv_update_dstrule_timestamps_by_dstzone_id(TimezoneInfo *tz_i
     return;
   }
 
-#if defined(CONFIG_RECOVERY_FW)
-  return;
-#else
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
 
   // Load the pair of TimezoneDSTRule objects from the timezone database
 
@@ -196,14 +191,14 @@ PBL_T_STATIC void prv_update_dstrule_timestamps_by_dstzone_id(TimezoneInfo *tz_i
   tz_info->dst_start = dst_start_stamps[start_idx];
   tz_info->dst_end = dst_end_stamps[end_idx];
 
-#endif // CONFIG_RECOVERY_FW
+#endif // CONFIG_SERVICE_TIMEZONE_DATABASE
 }
 
 // The DST period that ended before tz_info's, or zeros if there is none.
 static void prv_get_prev_dst(const TimezoneInfo *tz_info, time_t *prev_start, time_t *prev_end) {
   *prev_start = 0;
   *prev_end = 0;
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
   TimezoneDSTRule dst_rule_begin;
   TimezoneDSTRule dst_rule_end;
 
@@ -247,11 +242,11 @@ static void prv_handle_timezone_set(TimezoneInfo *tz_info) {
 
 static void prv_clock_get_timezone_info_from_region_id(int16_t region_id, time_t utc_time,
                                                        TimezoneInfo *tz_info) {
-#ifdef CONFIG_RECOVERY_FW
-  *tz_info = (TimezoneInfo){.dst_id = 0};
-#else
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
   timezone_database_load_region_info(region_id, tz_info);
   prv_update_dstrule_timestamps_by_dstzone_id(tz_info, utc_time);
+#else
+  *tz_info = (TimezoneInfo){.dst_id = 0};
 #endif
 }
 
@@ -271,7 +266,7 @@ static TimezoneInfo prv_get_timezone_info_from_data(TimezoneCBData *tz_data) {
   }
 
   // Else, we couldn't find find the specified timezone.
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
   TimezoneInfo tz_info = {
     .dst_id = 0,
     .timezone_id = UNKNOWN_TIMEZONE_ID,
@@ -437,7 +432,7 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, clock_protocol_msg_callback);
 PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
   const bool is_dst = pbl_tz_is_dst(pbl_realtime());
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
   const time_t seconds_into_hour = pbl_tz_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
   if (s_hourly_chime_armed && alerts_should_vibrate_for_type(AlertOther) &&
       (seconds_into_hour < HOURLY_CHIME_GRACE_PERIOD_SECONDS)) {
@@ -475,7 +470,7 @@ void clock_init(void) {
   }
   pbl_wallclock_work_init(&s_dst_checker, prv_watch_dst);
   s_was_dst = pbl_tz_is_dst(pbl_realtime());
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
   s_hourly_chime_armed = false;
 #endif
   pbl_wallclock_work_start(&pbl_sys_workq_high, &s_dst_checker, 60, 1);
@@ -489,7 +484,7 @@ void clock_init_prev_dst(void) {
   }
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
 void clock_hourly_chime_arm(void) {
   s_hourly_chime_armed = true;
 }
@@ -1130,7 +1125,7 @@ static int prv_cmd_tz_clear(const struct pbl_shell *sh, size_t argc, char **argv
   return 0;
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
 static int prv_cmd_show(const struct pbl_shell *sh, size_t argc, char **argv) {
   time_t utc = pbl_realtime();
   if (argc > 1) {
@@ -1157,7 +1152,7 @@ PBL_SHELL_SUBCMD_SET_CREATE(sub_time);
 PBL_SHELL_SUBCMD_ADD(sub_pebble, time, sub_time, "Time and timezone", nullptr, 0, 0);
 PBL_SHELL_SUBCMD_ADD(sub_time, set, nullptr, "Set the time <unix_timestamp>", prv_cmd_set, 2, 0);
 PBL_SHELL_SUBCMD_ADD(sub_time, tz_clear, nullptr, "Clear the timezone", prv_cmd_tz_clear, 0, 0);
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_TIMEZONE_DATABASE
 PBL_SHELL_SUBCMD_ADD(sub_time, show, nullptr, "Show the time and timezone [unix_timestamp]",
                      prv_cmd_show, 1, 1);
 #endif

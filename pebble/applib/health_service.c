@@ -735,7 +735,7 @@ static void prv_init_metric_alert(HealthServiceState *state, HealthMetric metric
   info->threshold = threshold;
 }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_ACTIVITY
 // ---------------------------------------------------------------------------------------------
 // Determine if we should generate a health metric alert event
 static void prv_check_and_generate_metric_alert(HealthServiceState *state, HealthMetric metric,
@@ -769,7 +769,7 @@ uint16_t health_service_peek_hrv_ppi_ms(void) {
 
 // ----------------------------------------------------------------------------------------------
 PBL_T_STATIC void prv_health_event_handler(PebbleEvent *e, void *context) {
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_ACTIVITY
   HealthServiceState *state = prv_get_state(true);
   PBL_ASSERTN(state && state->event_handler != nullptr);
 
@@ -799,7 +799,7 @@ PBL_T_STATIC void prv_health_event_handler(PebbleEvent *e, void *context) {
     prv_check_and_generate_metric_alert(state, HealthMetricHeartRateBPM,
                                         &state->cache->alert_threshold_heart_rate);
   }
-#endif // !defined(CONFIG_RECOVERY_FW)
+#endif // CONFIG_SERVICE_ACTIVITY
 }
 
 // ----------------------------------------------------------------------------------------------

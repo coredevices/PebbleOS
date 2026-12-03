@@ -7,5 +7,5 @@ pbl_clar_test(test_health
     pebble/applib/health_service.c
     pebble/process_management/pebble_process_info.c
     tests/fakes/fake_rtc.c
-  DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
+  DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1 CONFIG_SERVICE_ACTIVITY
 )
