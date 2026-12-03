@@ -41,6 +41,13 @@ config SENSOR_ACCEL
       The board's accelerometer, its accel role, reached as ACCEL.
       Builds fail on boards without one.
 
+config SENSOR_GYRO
+    bool "Gyroscope"
+    select SENSOR
+    help
+      The board's gyroscope, its gyro role, reached as GYRO. Builds
+      fail on boards without one.
+
 config SENSOR_MAG
     bool "Magnetometer"
     select SENSOR

@@ -335,6 +335,7 @@ class header, as `SPEAKER`:
 | `status_led` | `led` | |
 | `flash` | `flash` | `FLASH` |
 | `accel` | `sensor` | `SENSOR_ACCEL` |
+| `gyro` | `sensor` | `SENSOR_GYRO` |
 | `mag` | `sensor` | `SENSOR_MAG` |
 | `als` | `als` | `ALS` |
 | `pressure` | `sensor` | `SENSOR_PRESSURE` |

@@ -188,6 +188,7 @@ them or not:
 | Role | Symbol | Kconfig | Drivers |
 | --- | --- | --- | --- |
 | `accel` | `ACCEL` | `CONFIG_SENSOR_ACCEL` | `accel/`, `imu/` |
+| `gyro` | `GYRO` | `CONFIG_SENSOR_GYRO` | `imu/` |
 | `mag` | `MAG` | `CONFIG_SENSOR_MAG` | `magnetometer/` |
 | `die_temp` | `DIE_TEMP` | `CONFIG_SENSOR_TEMP` | `temperature/` |
 | `pressure` | `PRESSURE` | `CONFIG_SENSOR_PRESSURE` | `pressure/` |
