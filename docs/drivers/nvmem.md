@@ -1,8 +1,13 @@
 # Non-volatile memory
 
-A non-volatile memory, such as eFuses, holds small data the rest of the system
-reads, as a flat byte address space. A consumer takes a named cell from a
-devicetree `nvmem-cells` entry.
+A non-volatile memory holds small data the rest of the system reads, such as
+eFuses, or keeps across resets, such as backup registers, as a flat byte
+address space. A consumer takes a named cell from a devicetree `nvmem-cells`
+entry, or defines it in C with `PBL_NVMEM_CELL()`.
+
+The memory that survives a reset is the `retained` role, `RETAINED`. Its users
+each own a cell of it, at an offset of their own configuration; the memory
+gives the data no meaning.
 
 Consumers include `include/pbl/drivers/nvmem.h`, where the memory
 is opaque. Memory drivers include `include/pbl/drivers/nvmem/driver.h`,

@@ -33,6 +33,19 @@ struct pbl_nvmem_ops {
    * @return 0 on success or a negative errno.
    */
   int (*reg_read)(const struct pbl_nvmem *nvmem, unsigned int offset, void *val, size_t bytes);
+  /**
+   * Write to the memory, or NULL for a read-only one.
+   *
+   * The class has checked the access against the size, word size and stride of the memory.
+   *
+   * @param nvmem Memory.
+   * @param offset Offset in bytes.
+   * @param val Data.
+   * @param bytes Number of bytes.
+   * @return 0 on success or a negative errno.
+   */
+  int (*reg_write)(const struct pbl_nvmem *nvmem, unsigned int offset, const void *val,
+                   size_t bytes);
 };
 
 /** @brief Non-volatile memory. */
@@ -43,9 +56,9 @@ struct pbl_nvmem {
   const struct pbl_nvmem_ops *ops;
   /** Size in bytes. */
   size_t size;
-  /** Minimum read size in bytes; reads are a multiple of it. */
+  /** Minimum access size in bytes; accesses are a multiple of it. */
   uint8_t word_size;
-  /** Minimum read alignment in bytes. */
+  /** Minimum access alignment in bytes. */
   uint8_t stride;
 };
 
@@ -61,8 +74,8 @@ extern const struct pbl_device_class pbl_nvmem_class;
  * @param _parent Parent device, or NULL.
  * @param _ops Operations.
  * @param _size Size in bytes.
- * @param _word_size Minimum read size in bytes.
- * @param _stride Minimum read alignment in bytes.
+ * @param _word_size Minimum access size in bytes.
+ * @param _stride Minimum access alignment in bytes.
  */
 #define PBL_NVMEM_INIT(sym, _name, _init, _parent, _ops, _size, _word_size, _stride) \
   {                                                                                  \

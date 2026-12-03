@@ -355,6 +355,7 @@ class header, as `SPEAKER`:
 | `crc` | `crc` | `CRC_HW_ACCEL` |
 | `crypto` | `crypto` | `CRYPTO_HW` |
 | `socinfo` | `socinfo` | `SOCINFO` |
+| `retained` | `nvmem` | `NVMEM_RETAINED` |
 | `system_clocksource` | `clocksource` | |
 | `system_clockevent` | `clockevent` | |
 
