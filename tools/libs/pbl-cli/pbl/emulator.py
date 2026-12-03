@@ -14,8 +14,10 @@ instead.
 """
 
 import json
+import os
 import socket
 import struct
+import tempfile
 import time
 import zlib
 
@@ -118,28 +120,20 @@ class Qmp:
         self._stream.flush()
         return json.loads(self._stream.readline())
 
-    def touch_display(self):
-        """Find the pebble-touch device and return its (width, height)."""
+    def has_touch(self):
+        """Whether the running machine has a pebble-touch device."""
         stack = ["/machine"]
         while stack:
             path = stack.pop()
             for entry in self.execute("qom-list", path=path).get("return", []):
                 if not entry.get("type", "").startswith("child<"):
                     continue
-                child = path + "/" + entry["name"]
                 name = entry["name"].lower()
                 kind = entry.get("type", "").lower()
                 if "touch" in name or "touch" in kind:
-                    return (
-                        self.execute("qom-get", path=child, property="display-width")[
-                            "return"
-                        ],
-                        self.execute("qom-get", path=child, property="display-height")[
-                            "return"
-                        ],
-                    )
-                stack.append(child)
-        raise CommandContextError("no pebble-touch device in the running machine")
+                    return True
+                stack.append(path + "/" + entry["name"])
+        return False
 
     def send(self, events):
         self.execute("input-send-event", events=events)
@@ -175,10 +169,28 @@ class QemuEmulator:
             response = monitor.command(f"screendump {output} -f png")
         return response
 
+    def _display_size(self):
+        """The size of the display in use, which the touchscreen covers."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "screen.png")
+            self.screenshot(path)
+            try:
+                with open(path, "rb") as f:
+                    header = f.read(24)
+            except FileNotFoundError:
+                header = b""
+        if len(header) < 24 or header[12:16] != b"IHDR":
+            raise CommandContextError("QEMU wrote no screenshot")
+        return struct.unpack(">II", header[16:24])
+
     def touch(self, x1, y1, x2, y2, duration, steps=12):
         """Put a finger down, move it to the end in ``steps`` and lift it."""
+        width, height = self._display_size()
         with Qmp(self.build.join(QMP_SOCKET)) as qmp:
-            width, height = qmp.touch_display()
+            if not qmp.has_touch():
+                raise CommandContextError(
+                    "no pebble-touch device in the running machine"
+                )
             qmp.send(qmp.move(width, height, x1, y1) + qmp.button(True))
             if (x1, y1) == (x2, y2):
                 time.sleep(duration)
