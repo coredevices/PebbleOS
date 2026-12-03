@@ -28,8 +28,3 @@ void posix_fw_start(void) {
   extern int pbl_app_main(void);
   pbl_posix_start(pbl_app_main);
 }
-
-#ifndef CONFIG_SAMSA
-// Third-party apps are ARM binaries, which a native build cannot load.
-const void *const g_pbl_system_tbl[] = {0};
-#endif
