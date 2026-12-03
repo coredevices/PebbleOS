@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig BOOT
+    bool "Bootloader interface"
+    select NVMEM_RETAINED
+    help
+      Boot bits and bootloader version, shared with the bootloader through
+      the retained memory.
+
+if BOOT
+
+choice BOOT_BOOTLOADER
+    prompt "Bootloader"
+    default BOOT_NONE
+
+config BOOT_ASTERIX
+    bool "Asterix bootloader"
+    help
+      The bootloader of asterix: it copies the firmware, or the recovery
+      firmware, into place, and keeps the boot bits and its version in the
+      retained memory.
+
+config BOOT_PBLBOOT
+    bool "PBLBOOT"
+    help
+      PBLBOOT: it runs the firmware in place from one of two slots, falling
+      back to the recovery firmware, keeps the boot bits in the retained
+      memory and its version at the end of its flash partition.
+
+config BOOT_NONE
+    bool "No bootloader"
+    help
+      The firmware is started directly, as in an emulator. The boot bits
+      are kept in the retained memory for the firmware alone.
+
+endchoice
+
+config BOOT_BOOTBITS_OFFSET
+    int "Boot bits offset"
+    default 8 if BOOT_PBLBOOT
+    default 0
+    help
+      Offset in bytes of the boot bits in the retained memory, where the
+      bootloader keeps them.
+
+config BOOT_VERSION_OFFSET
+    int "Bootloader version offset"
+    depends on BOOT_ASTERIX
+    default 8
+    help
+      Offset in bytes of the word in the retained memory the bootloader
+      writes its version to.
+
+endif # BOOT
