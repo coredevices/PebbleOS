@@ -21,10 +21,10 @@
 #include <kernel/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
+#include <pebble/boot/bootbit.h>
 #include <pebble/services/bluetooth/pairability.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>
-#include <system/bootbits.h>
 
 // "XXXXXX - 100%"
 #define DEVICE_INFO_SUBTITLE_SIZE (MFG_SERIAL_NUMBER_SIZE + 8)
@@ -85,7 +85,7 @@ static void prv_load_prf_confirmed(ClickRecognizerRef recognizer, void *context)
 
   bool confirmed = (click_recognizer_get_button_id(recognizer) == BUTTON_ID_UP);
   if (confirmed) {
-    boot_bit_set(BOOT_BIT_FORCE_PRF);
+    (void)bootbit_set(BOOTBIT_FORCE_PRF);
     pbl_reboot();
   }
 }

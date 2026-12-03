@@ -5,13 +5,13 @@
 
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
+#include <pbl/util/bits.h>
 #include <pbl/util/units.h>
 
 #include <clar.h>
-#include <fake_bootbits.h>
+#include <fake_bootbit.h>
 #include <fake_spi_flash.h>
 #include <pebble/services/prf_update.h>
-#include <system/bootbits.h>
 #include <system/firmware_metadata.h>
 #include <system/firmware_storage.h>
 
@@ -24,9 +24,9 @@ typedef FirmwareDescription StagedHeader;
 #define FIRMWARE_LENGTH 4096U
 #define TOTAL_LENGTH    (sizeof(StagedHeader) + FIRMWARE_LENGTH)
 
-static const uint32_t PENDING_BITS = BOOT_BIT_NEW_PRF_AVAILABLE |
-                                     BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE |
-                                     BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_TWO;
+static const uint32_t PENDING_BITS = PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE) |
+                                     PBL_BIT(BOOTBIT_PRF_UPDATE_FAIL_STRIKE_ONE) |
+                                     PBL_BIT(BOOTBIT_PRF_UPDATE_FAIL_STRIKE_TWO);
 
 // Whether the CRC of the staged image, and of the copy in the PRF slot, hold
 static bool s_staged_crc_ok;
@@ -101,7 +101,7 @@ static void prv_stage(uint32_t total_length, bool is_recovery_firmware) {
                         &metadata, sizeof(metadata)),
         0);
   }
-  fake_boot_bit_set(BOOT_BIT_NEW_PRF_AVAILABLE);
+  (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
 }
 
 static bool prv_slot_holds_staged(void) {
@@ -118,7 +118,7 @@ static bool prv_slot_holds_staged(void) {
 
 void test_prf_update__initialize(void) {
   fake_spi_flash_init(0, PART_SAFE_FIRMWARE_OFFSET + PART_SAFE_FIRMWARE_SIZE);
-  fake_boot_bits_reset();
+  fake_bootbit_reset();
   s_staged_crc_ok = true;
   s_slot_crc_ok = true;
 }
@@ -131,7 +131,7 @@ void test_prf_update__nothing_pending(void) {
   check_prf_update();
 
   cl_assert_equal_i(fake_flash_erase_count(), 0);
-  cl_assert_equal_i(fake_boot_bits_get(), 0);
+  cl_assert_equal_i(fake_bootbit_get(), 0);
 }
 
 void test_prf_update__good_image_is_copied(void) {
@@ -140,7 +140,7 @@ void test_prf_update__good_image_is_copied(void) {
   check_prf_update();
 
   cl_assert(prv_slot_holds_staged());
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
 }
 
 void test_prf_update__bad_crc_is_dropped(void) {
@@ -151,7 +151,7 @@ void test_prf_update__bad_crc_is_dropped(void) {
   check_prf_update();
 
   cl_assert_equal_i(fake_flash_erase_count(), erases);
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
 }
 
 void test_prf_update__too_large_is_dropped(void) {
@@ -161,7 +161,7 @@ void test_prf_update__too_large_is_dropped(void) {
   check_prf_update();
 
   cl_assert_equal_i(fake_flash_erase_count(), erases);
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
 }
 
 void test_prf_update__normal_firmware_is_dropped(void) {
@@ -171,7 +171,7 @@ void test_prf_update__normal_firmware_is_dropped(void) {
   check_prf_update();
 
   cl_assert_equal_i(fake_flash_erase_count(), erases);
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
 }
 
 void test_prf_update__failed_copy_is_retried_twice(void) {
@@ -180,14 +180,17 @@ void test_prf_update__failed_copy_is_retried_twice(void) {
   const uint32_t erases = fake_flash_erase_count();
 
   check_prf_update();
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS,
-                    BOOT_BIT_NEW_PRF_AVAILABLE | BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE);
+  cl_assert_equal_i(
+      fake_bootbit_get() & PENDING_BITS,
+      PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE) | PBL_BIT(BOOTBIT_PRF_UPDATE_FAIL_STRIKE_ONE));
 
   check_prf_update();
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, PENDING_BITS);
+  cl_assert_equal_i(
+      fake_bootbit_get() & PENDING_BITS,
+      PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE) | PBL_BIT(BOOTBIT_PRF_UPDATE_FAIL_STRIKE_TWO));
 
   check_prf_update();
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
   const uint32_t erases_after_three = fake_flash_erase_count();
   cl_assert(erases_after_three > erases);
 
@@ -201,11 +204,11 @@ void test_prf_update__retry_success_clears_strikes(void) {
   s_slot_crc_ok = false;
 
   check_prf_update();
-  cl_assert(fake_boot_bits_get() & BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE);
+  cl_assert(fake_bootbit_get() & PBL_BIT(BOOTBIT_PRF_UPDATE_FAIL_STRIKE_ONE));
 
   s_slot_crc_ok = true;
   check_prf_update();
 
   cl_assert(prv_slot_holds_staged());
-  cl_assert_equal_i(fake_boot_bits_get() & PENDING_BITS, 0);
+  cl_assert_equal_i(fake_bootbit_get() & PENDING_BITS, 0);
 }

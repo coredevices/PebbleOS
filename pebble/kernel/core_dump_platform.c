@@ -7,7 +7,7 @@
 #include <pbl/util/build_id.h>
 
 #include <mfg/mfg_serials.h>
-#include <system/bootbits.h>
+#include <pebble/boot/bootbit.h>
 #include <system/reboot_reason.h>
 #include <system/version.h>
 
@@ -16,9 +16,7 @@ extern const ElfExternalNote TINTIN_BUILD_ID;
 void pbl_coredump_platform_prepare(struct pbl_coredump_metadata *metadata) {
   // Without pblboot the dump overwrites a firmware update that is waiting for a reboot. Forget
   // about it, or loading its resources would drop us to PRF.
-  if (boot_bit_test(BOOT_BIT_NEW_FW_AVAILABLE)) {
-    boot_bit_clear(BOOT_BIT_NEW_FW_AVAILABLE);
-  }
+  (void)bootbit_test_and_clear(BOOTBIT_NEW_FW_AVAILABLE);
 
   RebootReason reason;
   reboot_reason_get(&reason);

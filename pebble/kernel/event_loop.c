@@ -29,6 +29,7 @@
 #include <kernel/panic.h>
 #include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/factory_reset.h>
+#include <pebble/boot/bootbit.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -73,7 +74,6 @@
 #include <shell/normal/watchface.h>
 #include <shell/prefs.h>
 #include <shell/shell_event_loop.h>
-#include <system/bootbits.h>
 #include <system/die.h>
 
 static const uint32_t FORCE_QUIT_HOLD_MS = 1500;
@@ -660,7 +660,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
     PBL_LOG_WRN("Not launching worker because launcher panic");
   } else if (input_buttons_get_state() != 0) {
     PBL_LOG_WRN("Not launching worker because button held");
-  } else if (boot_bit_test(BOOT_BIT_FW_START_FAIL_STRIKE_TWO)) {
+  } else if (bootbit_fw_fail_count_get() >= 2U) {
     PBL_LOG_WRN("Not launching worker because of 2 strikes");
   } else {
     process_manager_launch_process(&(ProcessLaunchConfig){
