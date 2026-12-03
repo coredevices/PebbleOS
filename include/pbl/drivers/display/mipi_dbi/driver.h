@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/mipi_dbi.h>
+#include <pbl/drivers/display/mipi_dbi.h>
 
 /**
  * @defgroup drivers_mipi_dbi_driver MIPI DBI host drivers
