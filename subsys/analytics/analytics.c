@@ -6,6 +6,7 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/analytics/storage.h>
+#include <pbl/kernel/build_id.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
@@ -238,8 +239,6 @@ static void prv_heartbeat_timer_cb(struct pbl_work *work);
 
 static PBL_DELAYED_WORK_DEFINE(s_heartbeat_timer, prv_heartbeat_timer_cb);
 
-extern const ElfExternalNote TINTIN_BUILD_ID;
-
 static void prv_record_metrics(struct native_heartbeat_record *record, bool reset) {
   uint32_t timer_value_ms[TIMER_COUNT];
 
@@ -247,8 +246,9 @@ static void prv_record_metrics(struct native_heartbeat_record *record, bool rese
 
   record->version = HEARTBEAT_RECORD_VERSION;
   record->timestamp = pbl_realtime();
-  memcpy(record->build_id, &TINTIN_BUILD_ID.data[TINTIN_BUILD_ID.name_length],
-         PBL_MIN(BUILD_ID_EXPECTED_LEN, TINTIN_BUILD_ID.data_length));
+  size_t build_id_len;
+  const uint8_t *build_id = pbl_build_id_get(&build_id_len);
+  memcpy(record->build_id, build_id, PBL_MIN(sizeof(record->build_id), build_id_len));
 
   uint64_t now = pbl_uptime_ticks();
   for (size_t i = 0; i < TIMER_COUNT; i++) {

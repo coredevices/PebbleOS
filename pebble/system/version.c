@@ -10,7 +10,6 @@
 #include <pbl/analytics/analytics.h>
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
-#include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/build_id.h>
 #include <pbl/util/string.h>
@@ -133,15 +132,6 @@ bool version_is_prf_installed(void) {
   FirmwareHeader header = firmware_storage_read_firmware_header(PART_SAFE_FIRMWARE_OFFSET);
   return firmware_storage_check_valid_firmware_header(PART_SAFE_FIRMWARE_OFFSET, &header);
 #endif
-}
-
-const uint8_t *version_get_build_id(size_t *out_len) {
-  if (out_len) {
-    *out_len = TINTIN_BUILD_ID.data_length;
-  }
-  PBL_ASSERTN(TINTIN_BUILD_ID.data_length == BUILD_ID_EXPECTED_LEN);
-
-  return &TINTIN_BUILD_ID.data[TINTIN_BUILD_ID.name_length];
 }
 
 void version_copy_build_id_hex_string(char *buffer, size_t buffer_bytes_left,
