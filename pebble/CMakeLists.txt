@@ -84,6 +84,7 @@ set(dirs
   process_management
   process_state
   resource
+  subsys
   syscall
   system
   apps/core

@@ -31,3 +31,9 @@ size, shape and colors, and capabilities; boards of the same watch model
 share one.
 
 The {doc}`../playground` runs it in the browser.
+
+```{toctree}
+:maxdepth: 1
+
+boot.md
+```

@@ -265,6 +265,7 @@ rsource "kernel/Kconfig"
 rsource "mfg/Kconfig"
 rsource "samsa/Kconfig"
 rsource "services/Kconfig"
+rsource "subsys/Kconfig"
 
 config BOOTLOADER_DFU
     bool "Bootloader USB DFU"
