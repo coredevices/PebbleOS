@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/touch/driver.h>
+#include <pbl/drivers/input/touch/driver.h>
 #include <pbl/kernel/irq.h>
 
 /**

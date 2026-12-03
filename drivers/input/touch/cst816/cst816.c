@@ -6,7 +6,7 @@
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/devicetree.h>
-#include <pbl/drivers/touch/cst816.h>
+#include <pbl/drivers/input/touch/cst816.h>
 #include <pbl/input/input.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/time.h>

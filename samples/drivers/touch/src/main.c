@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/time.h>
 

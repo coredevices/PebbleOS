@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/touch/ft6236.h>
+#include <pbl/drivers/input/touch/ft6236.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>

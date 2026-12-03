@@ -8,9 +8,9 @@
 
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/drivers/input/touch/driver.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/pinctrl.h>
-#include <pbl/drivers/touch/driver.h>
 #include <pbl/kernel/work.h>
 
 /**

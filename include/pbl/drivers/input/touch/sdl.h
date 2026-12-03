@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pbl/drivers/touch/driver.h>
+#include <pbl/drivers/input/touch/driver.h>
 
 /**
  * @defgroup drivers_touch_sdl SDL

@@ -15,7 +15,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #ifdef CONFIG_TOUCH
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
 #include <pbl/util/math.h>
 #endif
 

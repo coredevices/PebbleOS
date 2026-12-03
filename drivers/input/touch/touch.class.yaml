@@ -3,7 +3,7 @@
 
 class: touch
 type: struct pbl_touch
-include: pbl/drivers/touch.h
-driver-include: pbl/drivers/touch/driver.h
+include: pbl/drivers/input/touch.h
+driver-include: pbl/drivers/input/touch/driver.h
 roles:
   touch: TOUCH
