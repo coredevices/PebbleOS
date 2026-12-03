@@ -65,3 +65,5 @@ across restarts saves `struct pbl_magcal_params` and passes it to
 finite and its field is within the limits, and is then checked against the
 next samples:
 `pbl_magcal_is_verified()` tells whether that happened yet.
+
+{doc}`../samples/lib/magcal` runs it on a device turned by hand.

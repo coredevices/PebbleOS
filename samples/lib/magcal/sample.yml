@@ -1,0 +1,12 @@
+description: The magnetometer calibrated as the device is turned around, its coverage and fit printed as they grow
+expect:
+  - 'magcal: turn the device in every direction for 30 s'
+  - 'magcal: \d+/54 directions, '
+  - 'magcal: (offset x=-?\d+\.\d y=-?\d+\.\d z=-?\d+\.\d uT|no calibration)'
+  - 'Sample done'
+timeout: 40
+roles:
+  - mag
+integration:
+  - asterix
+  - obelix@pvt
