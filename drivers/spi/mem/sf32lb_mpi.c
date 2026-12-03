@@ -6,7 +6,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/spi_mem/sf32lb_mpi.h>
+#include <pbl/drivers/spi/mem/sf32lb_mpi.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>

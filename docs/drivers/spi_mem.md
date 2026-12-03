@@ -4,15 +4,15 @@ A SPI memory controller runs command, address, dummy and data operations
 against a memory, such as a NOR flash or a PSRAM, without knowing its
 protocol, which belongs to the memory's driver.
 
-Memory drivers include `include/pbl/drivers/spi_mem.h`, which holds the
+Memory drivers include `include/pbl/drivers/spi/mem.h`, which holds the
 controller, the operations and the calls that run them. Controller drivers
-include `include/pbl/drivers/spi_mem/driver.h`, which adds the controller
+include `include/pbl/drivers/spi/mem/driver.h`, which adds the controller
 operations and state and the class state and initializer macros.
 
 | | |
 | --- | --- |
-| Directory | `drivers/spi_mem` |
-| Headers | `pbl/drivers/spi_mem.h`, `pbl/drivers/spi_mem/driver.h` |
+| Directory | `drivers/spi/mem` |
+| Headers | `pbl/drivers/spi/mem.h`, `pbl/drivers/spi/mem/driver.h` |
 | Kconfig | `CONFIG_SPI_MEM`, selected by the drivers and code that use it |
 | API | {apidoc}`API reference <drivers_spi_mem>` |
 
@@ -27,7 +27,7 @@ operations and state and the class state and initializer macros.
 ## Memories on a SPI bus
 
 A memory on a plain SPI controller, a child of its node in the devicetree,
-gets a controller of this class from `drivers/spi_mem/spi.c`
+gets a controller of this class from `drivers/spi/mem/spi.c`
 (`CONFIG_SPI_MEM_SPI`), bound to the SPI controller's node when it has a
 `jedec,spi-nor` child. It runs single-line operations as two transfers with
 the chip select of the memory asserted throughout: the command, address and

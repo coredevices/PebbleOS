@@ -15,7 +15,7 @@ the `FLASH_SPI_NOR_<PART>` options the board enables for the parts it can be
 fitted with.
 
 Real hardware runs the SPI NOR driver, `spi_nor.c`, over a SPI memory
-controller (`drivers/spi_mem`): the controller only runs command, address,
+controller (`drivers/spi/mem`): the controller only runs command, address,
 dummy and data operations, and maps reads, while the NOR protocol (SFDP, 4-byte
 addressing, quad enable, suspend, deep power-down, OTP) lives in the NOR driver.
 The OTP area is the part's security registers; `otp.c` exposes it as a linear
