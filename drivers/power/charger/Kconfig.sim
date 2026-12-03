@@ -7,4 +7,4 @@ config CHARGER_SIM
     depends on SOC_QEMU_PEBBLE || SOC_POSIX
     help
       Simulated charger, set through its simulator API
-      (pbl/drivers/charger/sim.h).
+      (pbl/drivers/power/charger/sim.h).

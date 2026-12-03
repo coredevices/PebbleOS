@@ -5,7 +5,7 @@
 #include <pbl/drivers/sensor/sim.h>
 #endif
 #ifdef CONFIG_CHARGER_SIM
-#include <pbl/drivers/charger/sim.h>
+#include <pbl/drivers/power/charger/sim.h>
 
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_state.h>

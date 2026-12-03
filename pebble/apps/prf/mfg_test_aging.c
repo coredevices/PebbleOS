@@ -10,7 +10,7 @@
 
 #include <pbl/drivers/als.h>
 #include <pbl/drivers/backlight.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/drivers/sensor.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>

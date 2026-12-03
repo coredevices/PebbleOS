@@ -6,15 +6,15 @@ Measuring the battery and turning charging on and off are optional: a charger
 that does neither returns `-ENOTSUP`. Every listener added with
 `pbl_charger_add_listener()` hears external power come and go.
 
-Users include `include/pbl/drivers/charger.h`, where the charger is opaque.
-Charger drivers include `include/pbl/drivers/charger/driver.h`, which adds
-the charger structure, its operations, the class state and initializer
-macros and the external power report.
+Users include `include/pbl/drivers/power/charger.h`, where the charger is
+opaque. Charger drivers include `include/pbl/drivers/power/charger/driver.h`,
+which adds the charger structure, its operations, the class state and
+initializer macros and the external power report.
 
 | | |
 | --- | --- |
-| Directory | `drivers/charger` |
-| Headers | `pbl/drivers/charger.h`, `pbl/drivers/charger/driver.h` |
+| Directory | `drivers/power/charger` |
+| Headers | `pbl/drivers/power/charger.h`, `pbl/drivers/power/charger/driver.h` |
 | Kconfig | `CONFIG_CHARGER`, enabled by the application |
 | Role | `CHARGER` |
 | Sample | {doc}`../samples/drivers/charger` |
