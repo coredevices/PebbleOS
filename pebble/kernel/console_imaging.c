@@ -8,7 +8,6 @@
 #include <pbl/drivers/flash.h>
 
 #include <resource/resource_storage_flash.h>
-#include <system/bootbits.h>
 
 // IDs used by pbl image_recovery and pbl image_resources.
 
@@ -34,9 +33,4 @@ static int prv_resources_query(uint32_t *address, uint32_t *size) {
   return 0;
 }
 
-static int prv_resources_finalize(void) {
-  boot_bit_set(BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE);
-  return 0;
-}
-
-PBL_CONSOLE_IMAGING_REGION_DEFINE(resources, 2, prv_resources_query, prv_resources_finalize);
+PBL_CONSOLE_IMAGING_REGION_DEFINE(resources, 2, prv_resources_query, nullptr);

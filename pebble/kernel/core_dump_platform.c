@@ -18,7 +18,6 @@ void pbl_coredump_platform_prepare(struct pbl_coredump_metadata *metadata) {
   // about it, or loading its resources would drop us to PRF.
   if (boot_bit_test(BOOT_BIT_NEW_FW_AVAILABLE)) {
     boot_bit_clear(BOOT_BIT_NEW_FW_AVAILABLE);
-    boot_bit_clear(BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE);
   }
 
   RebootReason reason;
