@@ -6,4 +6,5 @@ pbl_include_directories(.)
 pbl_library_sources(
   init.c
   clock.c
+  pinctrl_f4.c
 )
