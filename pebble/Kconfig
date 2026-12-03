@@ -349,17 +349,22 @@ config ORIENTATION_MANAGER
       Settings. Independent of CONFIG_SERVICE_ORIENTATION_MANAGER,
       which controls whether the underlying service is built.
 
-# Third-party apps call the firmware through the SDK shims. The recovery
-# firmware runs none, and a firmware for a CPU other than a watch's only runs
-# them with Samsa interpreting them.
+config APP_INSTALL
+    bool "Installed apps"
+    help
+      Run the apps and workers installed on the device, besides the
+      built-in apps.
+
+# Third-party apps call the firmware through the SDK shims. A firmware for a
+# CPU other than a watch's only runs them with Samsa interpreting them.
 config APP_SDK
     bool
-    default y if !RECOVERY_FW && (CPU_CORTEX_M || SAMSA)
+    default y if APP_INSTALL && (CPU_CORTEX_M || SAMSA)
 
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
     default PLATFORM_MODDABLE_XS
-    depends on USERSPACE && !RECOVERY_FW
+    depends on USERSPACE && APP_INSTALL
     help
       Build Moddable XS support for running JavaScript apps.
 
@@ -392,6 +397,9 @@ config SHELL_PRF
 endchoice
 
 config SHELL_PREFS
+    def_bool SHELL_NORMAL || SHELL_SDK
+
+config SHELL_WATCHFACE
     def_bool SHELL_NORMAL || SHELL_SDK
 
 menu "Debug & instrumentation"

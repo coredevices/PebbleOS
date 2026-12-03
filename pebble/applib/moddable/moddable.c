@@ -14,7 +14,7 @@
 #include <pebble/services/evented_timer.h>
 #include <syscall/syscall.h>
 
-#if defined(CONFIG_MODDABLE_XS) && !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_MODDABLE_XS
 #include <pbl/kernel/malloc.h>
 
 #include <applib/app_malloc.h>

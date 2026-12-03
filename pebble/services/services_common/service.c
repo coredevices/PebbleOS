@@ -38,7 +38,7 @@ void services_common_init(void) {
   pbl_bt_prf_store_init();
   bt_bonding_init();
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
   app_session_capabilities_init();
 #endif
 
