@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SENSOR_PPG_GH3X2X
+    bool "Goodix GH3x2x"
+    default y
+    depends on DT_HAS_GOODIX_GH3026_ENABLED
+    select GPIO
+    select I2C
+    select KERNEL_SYS_WORKQ_HIGH
+    help
+      Support for the Goodix GH3x2x optical front ends.
