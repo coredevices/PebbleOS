@@ -6,12 +6,15 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/gpio/stm32.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/st/pwr.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
+#include <pbl/soc/st/pwr.h>
+#endif
+
 #include <hardware/stm32_gpio.h>
-#include <hardware/stm32h7_exti.h>
+#include <hardware/stm32_syscfg.h>
 
 // The ports follow each other at 1 KiB steps from port A
 #define PORT_INDEX(base) (((base) / STM32_GPIO_PORT_SIZE) % 16U)
@@ -85,7 +88,7 @@ const struct pbl_gpio_port_ops pbl_gpio_stm32_ops = {
 };
 
 static bool prv_routed(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
-  uint32_t exticr = pbl_readl(gpio->syscfg + STM32H7_SYSCFG_EXTICR_OFFSET(hwirq));
+  uint32_t exticr = pbl_readl(gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
 
   return PBL_FIELD_GET(SYSCFG_EXTICR_MASK(hwirq), exticr) == PORT_INDEX(gpio->base);
 }
@@ -123,7 +126,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
   }
   pbl_modifyl(SYSCFG_EXTICR_MASK(hwirq),
               PBL_FIELD_PREP(SYSCFG_EXTICR_MASK(hwirq), PORT_INDEX(gpio->base)),
-              gpio->syscfg + STM32H7_SYSCFG_EXTICR_OFFSET(hwirq));
+              gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
   pbl_hwspinlock_unlock(&gpio->hwlock);
 
   return 0;
@@ -153,16 +156,20 @@ static void prv_intc_free(const struct pbl_intc *intc, uint32_t hwirq) {
   (void)pbl_intc_free(&line);
 }
 
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
 // Only the lines on a wakeup pin wake the SoC from Standby
 static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
   return pbl_soc_stm32h7_wakeup_pin_set(prv_intc_port(intc)->base, hwirq, type);
 }
+#endif
 
 const struct pbl_intc_ops pbl_gpio_stm32_intc_ops = {
   .configure = prv_intc_configure,
   .enable = prv_intc_enable,
   .disable = prv_intc_disable,
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
   .set_wake = prv_intc_set_wake,
+#endif
   .free = prv_intc_free,
 };
 
@@ -178,4 +185,4 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev) {
   return pbl_clk_enable(&gpio->syscfg_clk);
 }
 
-#include PBL_DT_INSTANCES(st_stm32h743_pinctrl_gpio)
+#include PBL_DT_INSTANCES(st_stm32g431_pinctrl_gpio)
