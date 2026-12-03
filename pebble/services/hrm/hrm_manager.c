@@ -207,7 +207,7 @@ static void prv_accel_subscribe(void) {
 }
 
 PBL_T_STATIC bool prv_can_turn_sensor_on(void) {
-#ifdef CONFIG_RECOVERY_FW
+#ifndef CONFIG_SHELL_PREFS
   return true;
 #endif
 
@@ -222,8 +222,8 @@ PBL_T_STATIC bool prv_can_turn_sensor_on(void) {
 // background SpO2 session) can't light its LED or turn the sensor on.
 static HRMFeature prv_prefs_allowed_features(void) {
   HRMFeature allowed = (HRMFeature)~0;
-#ifndef CONFIG_RECOVERY_FW
-  // The recovery firmware doesn't gate the sensor on user prefs (see prv_can_turn_sensor_on()).
+#ifdef CONFIG_SHELL_PREFS
+  // Without prefs the sensor isn't gated (see prv_can_turn_sensor_on()).
   if (!activity_prefs_spo2_is_enabled()) {
     allowed &= ~HRMFeature_SpO2;
   }

@@ -143,27 +143,17 @@ static void prv_dismiss_warning(void) {
 }
 
 static void prv_enter_low_power(void *ignored) {
-#ifndef CONFIG_RECOVERY_FW
   watchface_start_low_power();
   modal_manager_pop_all_below_priority(ModalPriorityAlarm);
   modal_manager_set_min_priority(ModalPriorityAlarm);
   // Override the vibe intensity to Medium in low-power mode
   vibes_set_default_vibe_strength(get_strength_for_intensity(VibeIntensityMedium));
-#else
-  app_manager_launch_new_app(&(AppLaunchConfig){
-    .md = prf_low_power_app_get_info(),
-  });
-#endif
 }
 
 static void prv_exit_low_power(void) {
-#ifndef CONFIG_RECOVERY_FW
   modal_manager_set_min_priority(ModalPriorityMin);
   watchface_launch_default(nullptr);
   vibe_intensity_set(vibe_intensity_get());
-#else
-  app_manager_close_current_app(true);
-#endif
 }
 
 static void prv_enter_critical(void *ignored) {

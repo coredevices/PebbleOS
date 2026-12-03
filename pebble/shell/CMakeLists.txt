@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-if(CONFIG_RECOVERY_FW)
+if(CONFIG_SHELL_PRF)
   set(shell prf)
 elseif(CONFIG_SHELL_SDK)
   set(shell sdk)

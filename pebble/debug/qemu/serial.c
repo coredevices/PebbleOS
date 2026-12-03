@@ -220,7 +220,7 @@ static void prv_content_size_msg_callback(const uint8_t *data, uint32_t len) {
   }
 
   PBL_LOG_DBG("Got content size msg: size: %d", hdr->size);
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL_PREFS
   system_theme_set_content_size(hdr->size);
 
   // Exit out of any currently running app so we force the UI to update to the new content size

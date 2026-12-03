@@ -845,7 +845,7 @@ static void prv_scaled_app_fb_copy(const GRect update_rect, bool copy_relative_t
   const int16_t app_width = src_bitmap.bounds.size.w;
   const int16_t app_height = src_bitmap.bounds.size.h;
 
-#if PBL_COLOR && defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+#if PBL_COLOR && defined(CONFIG_APP_SCALING) && defined(CONFIG_SHELL_PREFS)
   const int16_t disp_width = dst_bitmap.bounds.size.w;
   const int16_t disp_height = dst_bitmap.bounds.size.h;
   // Check if we should use scaling mode for legacy apps

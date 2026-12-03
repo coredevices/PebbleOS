@@ -57,7 +57,7 @@ static int prv_cmd_als_read(const struct pbl_shell *sh, size_t argc, char **argv
 PBL_SHELL_SUBCMD_ADD(sub_als, read, nullptr, "Read the raw light level", prv_cmd_als_read, 0, 0);
 #endif
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SHELL_PREFS
 // Let the sensor settle after a backlight-off transition before reading.
 #define ALS_LUX_SETTLE_MS (250)
 
@@ -265,5 +265,5 @@ static int prv_cmd_als_curve(const struct pbl_shell *sh, size_t argc, char **arg
 PBL_SHELL_SUBCMD_ADD(sub_als, curve, nullptr, "Measure the screen transmittance curve",
                      prv_cmd_als_curve, 0, 0);
 #endif // CONFIG_ALS_SCREEN_COMPENSATION
-#endif // CONFIG_RECOVERY_FW
+#endif // CONFIG_SHELL_PREFS
 #endif // CONFIG_SHELL

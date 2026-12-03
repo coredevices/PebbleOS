@@ -33,9 +33,9 @@ void touch_session_extend(void) {
 }
 
 bool touch_session_is_active(void) {
-#ifdef CONFIG_RECOVERY_FW
-  // PRF has no touch navigation; keep the mfg touch test's touch-follows-light
-  // behavior unconditional.
+#ifdef CONFIG_SHELL_PRF
+  // The recovery shell has no touch navigation; keep the mfg touch test's
+  // touch-follows-light behavior unconditional.
   return true;
 #else
   if (pbl_uptime_ticks() < s_armed_until) {

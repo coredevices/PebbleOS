@@ -383,7 +383,16 @@ config SHELL_SDK
     help
       Use the SDK shell instead of the normal shell.
 
+config SHELL_PRF
+    bool "Recovery shell"
+    help
+      The recovery shell: first use, firmware update and the
+      manufacturing menu, without user preferences.
+
 endchoice
+
+config SHELL_PREFS
+    def_bool SHELL_NORMAL || SHELL_SDK
 
 menu "Debug & instrumentation"
 

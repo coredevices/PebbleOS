@@ -1250,7 +1250,7 @@ void action_menu_layer_init(ActionMenuLayer *aml, const GRect *frame) {
   aml->layer.update_proc = prv_update_proc;
 
   menu_layer_init(&aml->menu_layer, &aml->layer.bounds);
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL_PREFS
   // Prefs are only readable from system UI
   if (system_theme_is_system_ui()) {
     menu_layer_set_scroll_wrap_around(&aml->menu_layer,
