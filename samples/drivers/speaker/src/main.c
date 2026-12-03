@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 #include <pbl/drivers/audio.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>

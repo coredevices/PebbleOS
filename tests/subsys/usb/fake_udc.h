@@ -8,7 +8,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <pbl/drivers/udc/driver.h>
+#include <pbl/drivers/usb/udc/driver.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
 #include <pbl/usb/usb.h>

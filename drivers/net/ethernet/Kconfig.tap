@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config ETH_TAP
+    bool "TAP"
+    default y
+    depends on SOC_POSIX && !POSIX_EMSCRIPTEN
+    help
+      Ethernet controller of a native build, on a Linux TAP interface
+      given with the -e option.

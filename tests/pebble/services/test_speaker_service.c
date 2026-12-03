@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include <pbl/drivers/audio/driver.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 

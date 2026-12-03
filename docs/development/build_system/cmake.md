@@ -91,7 +91,7 @@ follow the configuration:
 
 ```cmake
 pbl_add_subdirectory_ifdef(CONFIG_AUDIO audio)
-pbl_library_sources_ifdef(CONFIG_ACCEL_LSM6DSO lsm6dso/lsm6dso.c)
+pbl_library_sources_ifdef(CONFIG_SENSOR_IMU_LSM6DSO lsm6dso.c)
 ```
 
 `pbl_add_subdirectory_ifdef(SYMBOL dir...)`, `pbl_add_subdirectory_ifndef(SYMBOL dir...)`

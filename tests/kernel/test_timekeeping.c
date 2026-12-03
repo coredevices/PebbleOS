@@ -4,6 +4,7 @@
 #include <pbl/drivers/timer/driver.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/kernel/time.h>
 
 #include <clar.h>
 #include <kernel.h>
@@ -112,4 +113,15 @@ void test_timekeeping__waking_up_with_no_timer_due_raises_the_next_tick(void) {
   idle_enter(1U);
   cl_assert_equal_i(s_ticks, 1);
   cl_assert_equal_i(s_last_delta, CYCLES_PER_TICK);
+}
+
+void test_timekeeping__uptime_in_microseconds_advances_within_a_tick(void) {
+  const uint64_t ticks = s_ticks;
+  const uint64_t us = pbl_uptime_us();
+
+  s_counter += CYCLES_PER_TICK / 2U;
+  cl_assert_equal_i(pbl_uptime_us() - us, 500000U / PBL_TICK_HZ);
+  s_counter += CYCLES_PER_TICK / 2U;
+  cl_assert_equal_i(pbl_uptime_us() - us, 1000000U / PBL_TICK_HZ);
+  cl_assert_equal_i(s_ticks, ticks);
 }

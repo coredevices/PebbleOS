@@ -9,7 +9,7 @@ backlight: display
 flash: flash0
 accel:
   symbol: SIM_ACCEL
-  include: pbl/drivers/imu/sim.h
+  include: pbl/drivers/sensor/sim.h
 als:
   symbol: SIM_ALS
   include: pbl/drivers/als/sim.h
@@ -22,11 +22,11 @@ mic:
 speaker: speaker
 die_temp:
   symbol: SIM_TEMP
-  include: pbl/drivers/temp/sim.h
+  include: pbl/drivers/sensor/sim.h
 rtc: rtc
 charger:
   symbol: SIM_CHARGER
-  include: pbl/drivers/charger/sim.h
+  include: pbl/drivers/power/charger/sim.h
 watchdog: wdog
 rng:
   symbol: QEMU_RNG

@@ -569,7 +569,7 @@ are their own layer, independent of how devices are defined:
   die_temp: temp0          # a devicetree node
   accel:                   # a device defined in C
     symbol: SIM_ACCEL
-    include: pbl/drivers/imu/sim.h
+    include: pbl/drivers/sensor/sim.h
   ```
 
 - revisions, add-ons and applications change them in roles files of their
@@ -580,8 +580,8 @@ are their own layer, independent of how devices are defined:
 each role whose symbol is enabled:
 
 ```c
-const struct pbl_temp *const DIE_TEMP = &dt_temp0;
-const struct pbl_accel *const ACCEL = SIM_ACCEL;
+const struct pbl_sensor *const TEMP = &dt_temp0;
+const struct pbl_sensor *const ACCEL = SIM_ACCEL;
 ```
 
 An enabled symbol whose role has no device fails the build. The override
@@ -600,16 +600,19 @@ table position:
 - a device's `parent` is initialized first: the bus a sensor sits on, or the
   multi-function device it is a function of. A parent may also bring its
   children up from its own init with `pbl_device_init_children()`;
-- a driver's init calls `pbl_device_init()` on the other devices it uses, so
-  structural dependencies are not written down twice;
-- anything else, such as a supply that has to be up first, is listed next to
-  the instance with `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable
-  section. The devicetree writes these for the devices a node refers to, with
+- the other devices it uses, such as a supply, a clock controller or an
+  interrupt controller, are listed next to the instance with
+  `PBL_DEVICE_DEPENDS()`, in the `dev_deps` iterable section. The devicetree
+  writes these for the devices a node refers to, with
   `PBL_DEVICE_DEPENDS_LIST()` and the lists of `devicetree/deps.c`; see
-  {ref}`devicetree-init-order`.
+  {ref}`devicetree-init-order`;
+- a device the tree cannot tell, as one inside the node of the device using
+  it, is brought up by the driver's init with `pbl_device_init()`.
 
 `CONFIG_DEVICE_INIT_REVERSE` walks the table backwards, to check that nothing
-relies on its position.
+relies on its position. With `CONFIG_DEVICE_SHELL`, `device list` shows
+every device with its class, parent and state: ready, absent, or failed with
+the error its init returned.
 
 `pbl_device_init()` is idempotent, so a device is initialized exactly once
 however many others depend on it. A failed init marks the device
@@ -659,7 +662,7 @@ core lives in `drivers/mfd` and each cell in the class it implements.
 | Part | Driver | Device |
 | --- | --- | --- |
 | Core | `drivers/mfd/<chip>.c` | the chip, on its bus |
-| Charger | `drivers/charger/<chip>.c` | a `struct pbl_charger` |
+| Charger | `drivers/power/charger/<chip>.c` | a `struct pbl_charger` |
 | GPIOs | `drivers/gpio/<chip>.c` | a `struct pbl_gpio_port` |
 | Rails | `drivers/regulator/<chip>.c` | a `struct pbl_regulator` per rail |
 

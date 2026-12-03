@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig UDC
+    bool "USB device controllers"
+    help
+      USB device controller class (pbl/drivers/usb/udc.h), selected by the USB
+      device stack.
+
+if UDC
+
+rsource "Kconfig.nrf5"
+
+config UDC_VBUS_CHARGER
+    bool
+    default y
+    depends on CHARGER
+    help
+      Sense USB power through the charger a controller's vbus-charger
+      property points to.
+
+rsource "Kconfig.musb"
+rsource "Kconfig.dwc2"
+
+module = DRIVER_UDC
+module-str = USB device controller
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # UDC

@@ -3,7 +3,7 @@
 
 #include "fake_battery.h"
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 
 #include <kernel/events.h>
 

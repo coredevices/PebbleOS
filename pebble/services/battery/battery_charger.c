@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 
 #include <kernel/events.h>
 #include <pebble/services/battery/battery_charger.h>

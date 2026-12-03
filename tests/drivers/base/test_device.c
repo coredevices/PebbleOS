@@ -17,6 +17,7 @@ struct test_dev {
 };
 
 static char s_order[16];
+static bool s_initializing_seen;
 
 static int prv_init(const struct pbl_device *dev) {
   const struct test_dev *td = PBL_CONTAINER_OF(dev, const struct test_dev, dev);
@@ -24,6 +25,7 @@ static int prv_init(const struct pbl_device *dev) {
 
   s_order[n] = td->tag;
   s_order[n + 1] = '\0';
+  s_initializing_seen = pbl_device_is_initializing(dev) && !pbl_device_is_ready(dev);
 
   return td->res;
 }
@@ -65,6 +67,19 @@ TEST_DEV(s_cycle_b, 'y', prv_init, nullptr);
 PBL_DEVICE_DEPENDS(s_cycle_a, &s_cycle_a.dev, &s_cycle_b.dev);
 PBL_DEVICE_DEPENDS(s_cycle_b, &s_cycle_b.dev, &s_cycle_a.dev);
 
+// child <-> dep, with the child brought up by its parent, not registered
+static struct test_dev s_cycle_child;
+
+static int prv_cycle_parent_init(const struct pbl_device *dev) {
+  return pbl_device_init(&s_cycle_child.dev);
+}
+
+TEST_DEV(s_cycle_parent, 'P', prv_cycle_parent_init, nullptr);
+TEST_DEV(s_cycle_child, 'C', prv_init, &s_cycle_parent.dev);
+TEST_DEV(s_cycle_dep, 'D', prv_init, nullptr);
+PBL_DEVICE_DEPENDS(s_cycle_child, &s_cycle_child.dev, &s_cycle_dep.dev);
+PBL_DEVICE_DEPENDS(s_cycle_dep, &s_cycle_dep.dev, &s_cycle_child.dev);
+
 // listed needs gpio and absent's sibling pmic without naming them in its definition
 TEST_DEV(s_listed, 'l', prv_init, nullptr);
 PBL_DEVICE_DEPENDS(s_listed, &s_listed.dev, &s_gpio.dev, &s_pmic.dev);
@@ -86,12 +101,13 @@ PBL_DEVICE_REGISTER(s_port_b, &s_port_b.dev);
 TEST_CLASS_DEV(s_port_unregistered, "port_c");
 
 static struct test_dev *const s_all[] = {
-  &s_sensor, &s_gpio,   &s_pmic,    &s_i2c,     &s_mfd_child, &s_mfd,
-  &s_absent, &s_noinit, &s_cycle_a, &s_cycle_b, &s_listed,
+  &s_sensor, &s_gpio,    &s_pmic,    &s_i2c,          &s_mfd_child,   &s_mfd,       &s_absent,
+  &s_noinit, &s_cycle_a, &s_cycle_b, &s_cycle_parent, &s_cycle_child, &s_cycle_dep, &s_listed,
 };
 
 void test_device__initialize(void) {
   s_order[0] = '\0';
+  s_initializing_seen = false;
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_all); i++) {
     *s_all[i]->dev.state = (struct pbl_device_state){};
     s_all[i]->res = 0;
@@ -106,6 +122,13 @@ void test_device__deps_first(void) {
   cl_assert(pbl_device_is_ready(&s_i2c.dev));
   cl_assert(pbl_device_is_ready(&s_pmic.dev));
   cl_assert(!pbl_device_is_ready(&s_sensor.dev));
+}
+
+void test_device__initializing_during_init(void) {
+  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
+  cl_assert_equal_i(pbl_device_init(&s_gpio.dev), 0);
+  cl_assert(s_initializing_seen);
+  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
 }
 
 void test_device__init_is_idempotent(void) {
@@ -177,6 +200,10 @@ void test_device__absent(void) {
 
 void test_device__cycle_asserts(void) {
   cl_assert_panic(pbl_device_init(&s_cycle_a.dev));
+}
+
+void test_device__cycle_under_initializing_parent_asserts(void) {
+  cl_assert_panic(pbl_device_init(&s_cycle_parent.dev));
 }
 
 void test_device__class_foreach(void) {

@@ -49,11 +49,6 @@ static int prv_framebuffer_init(const struct pbl_display *disp) {
   if (disp->framebuffer_ram != nullptr) {
     int ret;
 
-    ret = pbl_ram_init(disp->framebuffer_ram);
-    if (ret != 0) {
-      return ret;
-    }
-
     ret = pbl_ram_get(disp->framebuffer_ram);
     if (ret != 0) {
       return ret;

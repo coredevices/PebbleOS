@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: charger
+type: struct pbl_charger
+include: pbl/drivers/power/charger.h
+driver-include: pbl/drivers/power/charger/driver.h
+provides:
+  charger: "&{sym}"
+absent:
+  charger: nullptr
+roles:
+  charger: CHARGER

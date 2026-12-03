@@ -1,0 +1,88 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig NET
+    bool "Networking"
+    depends on ETHERNET
+    select RNG
+    help
+      The TCP/IP stack (pbl/net/net.h), over the board's Ethernet
+      controller.
+
+if NET
+
+config NET_BUF_SIZE
+    int "Packet buffer size in bytes"
+    default 1568
+    range 1564 4096
+    help
+      Size of a packet buffer, which holds a whole frame and, for frames
+      sent, room for all headers in front of the largest payload.
+
+config NET_BUF_RX_COUNT
+    int "Receive buffers"
+    default 8
+    range 2 255
+    help
+      Buffers for received frames. Frames that find none are dropped.
+
+config NET_BUF_TX_COUNT
+    int "Transmit buffers"
+    default 8
+    range 2 255
+    help
+      Buffers for frames to send, replies among them, apart from the
+      receive ones so that a flood of received frames cannot take them.
+
+config NET_ARP_ENTRIES
+    int "ARP cache entries"
+    default 8
+    range 2 64
+
+config NET_IPV6_ADDRS
+    int "IPv6 addresses"
+    default 4
+    range 2 16
+    help
+      Addresses of the interface: the link-local one and one per prefix
+      routers advertise for autoconfiguration. Prefixes past them are not
+      taken.
+
+config NET_IPV6_NEIGHBORS
+    int "IPv6 neighbor cache entries"
+    default 8
+    range 2 64
+
+config NET_IPV6_ROUTERS
+    int "IPv6 default routers"
+    default 2
+    range 1 8
+
+config NET_IPV6_PREFIXES
+    int "IPv6 on-link prefixes"
+    default 4
+    range 1 16
+
+config NET_THREAD_PRIO
+    int "Thread priority"
+    default 3
+    help
+      Priority of the thread the stack runs on, 0 being the lowest.
+
+config NET_THREAD_STACK_SIZE
+    int "Thread stack size in bytes"
+    default 2048
+
+config NET_SHELL
+    bool "Shell commands"
+    default SUBSYS_SHELL
+    depends on SHELL
+    help
+      The net shell command, to show and set the addresses, show the
+      counters and ping hosts.
+
+module = NET
+module-str = Networking
+source "subsys/logging/Kconfig.template.log_level"
+
+endif # NET

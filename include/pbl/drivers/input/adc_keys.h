@@ -9,6 +9,7 @@
 #include <pbl/drivers/adc.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/pinctrl.h>
+#include <pbl/input/input.h>
 #include <pbl/kernel/work.h>
 #include <pbl/util/size.h>
 
@@ -75,14 +76,15 @@ int pbl_input_adc_keys_init(const struct pbl_device *dev);
     .press_uv = (_press_uv),                             \
   }
 
-#define PBL_INPUT_ADC_KEYS_DEFINE(sym, _name, _channel, _keyup_uv, _irq, _pins, ...)            \
-  static const struct pbl_input_adc_keys_key sym##_keys[] = {__VA_ARGS__};                      \
-  static struct pbl_input_adc_keys_state sym##_adc_keys_state;                                  \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                 \
-  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adc_keys) {                                     \
-    .dev = PBL_DEVICE_INIT(sym, _name, pbl_input_adc_keys_init, nullptr), .channel = _channel,  \
-    .keyup_uv = (_keyup_uv), .irq = _irq, .pinctrl = PBL_PINCTRL(_pins, nullptr, 0U),           \
-    .keys = sym##_keys, .num_keys = PBL_ARRAY_SIZE(sym##_keys), .state = &sym##_adc_keys_state, \
+#define PBL_INPUT_ADC_KEYS_DEFINE(sym, _name, _channel, _keyup_uv, _irq, _pins, ...)              \
+  static const struct pbl_input_adc_keys_key sym##_keys[] = {__VA_ARGS__};                        \
+  static struct pbl_input_adc_keys_state sym##_adc_keys_state;                                    \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
+  PBL_DEVICE_INSTANCE_DEV(sym, struct pbl_input_adc_keys) {                                       \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_input_adc_keys_init, nullptr, &pbl_input_class), \
+    .channel = _channel, .keyup_uv = (_keyup_uv), .irq = _irq,                                    \
+    .pinctrl = PBL_PINCTRL(_pins, nullptr, 0U), .keys = sym##_keys,                               \
+    .num_keys = PBL_ARRAY_SIZE(sym##_keys), .state = &sym##_adc_keys_state,                       \
   }
 /** @endcond */
 

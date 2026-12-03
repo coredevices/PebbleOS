@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/drivers/display/driver.h>
-#include <pbl/drivers/panel/ls013b7dd02.h>
+#include <pbl/drivers/display/panel/ls013b7dd02.h>
 
 static const struct pbl_display s_display = {
   .props = {

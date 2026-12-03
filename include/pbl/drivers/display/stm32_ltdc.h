@@ -7,9 +7,9 @@
 #include <stdint.h>
 
 #include <pbl/drivers/clk.h>
+#include <pbl/drivers/display/bridge.h>
 #include <pbl/drivers/display/driver.h>
-#include <pbl/drivers/display_bridge.h>
-#include <pbl/drivers/panel.h>
+#include <pbl/drivers/display/panel.h>
 
 /**
  * @defgroup drivers_display_stm32_ltdc STM32 LTDC

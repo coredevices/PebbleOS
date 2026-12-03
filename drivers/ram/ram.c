@@ -17,10 +17,6 @@ int pbl_ram_dev_init(const struct pbl_device *dev) {
   return ram->ops->init(ram);
 }
 
-int pbl_ram_init(const struct pbl_ram *ram) {
-  return pbl_device_init(&ram->dev);
-}
-
 void pbl_ram_get_region(const struct pbl_ram *ram, uintptr_t *base, size_t *size) {
   *base = ram->state->base;
   *size = pbl_device_is_ready(&ram->dev) ? ram->state->size : 0U;

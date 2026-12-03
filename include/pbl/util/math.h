@@ -103,7 +103,7 @@
  * @param bits Width of the signed value, 1 to 32.
  * @return Sign-extended value.
  */
-int32_t sign_extend(uint32_t a, int bits);
+int32_t pbl_sign_extend(uint32_t a, int bits);
 
 /**
  * @brief Compute the distance between two 32-bit serial numbers, handling wrap-around.

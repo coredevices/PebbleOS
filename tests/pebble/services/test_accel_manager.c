@@ -1,15 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <stdio.h>
 
-#include <pbl/drivers/accel/driver.h>
+#include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
 #include <clar.h>
 #include <fake_app_manager.h>
+#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
@@ -46,60 +49,153 @@ struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
 
 // Fake accelerometer, through the real class layer
 static int s_sampling_interval_us = 1000000 / ACCEL_SAMPLING_25HZ;
+static int32_t s_latency_us = PBL_SENSOR_LATENCY_NONE;
 static int s_num_samples = 0;
+
+#define FAKE_BATCH_MAX 32
+
+static void prv_update_num_samples(void) {
+  s_num_samples =
+      pbl_sensor_latency_to_frames(s_latency_us, (uint32_t)s_sampling_interval_us, FAKE_BATCH_MAX);
+}
 
 //! If true, ignore attempts to change the sampling interval
 static bool s_force_sampling_interval;
 
-static int prv_init(const struct pbl_accel *accel) {
-  return 0;
-}
-
-static int prv_set_sampling_interval(const struct pbl_accel *accel, uint32_t interval_us,
-                                     uint32_t *actual_us) {
-  if (!s_force_sampling_interval) {
-    s_sampling_interval_us = interval_us;
-  }
-  *actual_us = s_sampling_interval_us;
-  return 0;
-}
-
-static uint32_t prv_get_sampling_interval(const struct pbl_accel *accel) {
-  return s_sampling_interval_us;
-}
-
-static int prv_set_num_samples(const struct pbl_accel *accel, uint32_t num_samples) {
-  s_num_samples = num_samples;
-  return 0;
-}
-
-static uint32_t prv_get_max_num_samples(const struct pbl_accel *accel) {
-  return 32;
-}
-
-static int prv_peek(const struct pbl_accel *accel, struct pbl_accel_sample *sample) {
-  return 0;
-}
-
-static int prv_set_detection(const struct pbl_accel *accel, bool on) {
-  return 0;
-}
-
-static const struct pbl_accel_ops s_fake_ops = {
-  .init = prv_init,
-  .set_sampling_interval = prv_set_sampling_interval,
-  .get_sampling_interval = prv_get_sampling_interval,
-  .set_num_samples = prv_set_num_samples,
-  .get_max_num_samples = prv_get_max_num_samples,
-  .peek = prv_peek,
-  .set_shake_detection = prv_set_detection,
-  .set_double_tap_detection = prv_set_detection,
+static const struct pbl_sensor_chan s_chans[] = {
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X, 0, PBL_SENSOR_FMT_S16_LE, 196133, 20, -6, 0),
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y, 2, PBL_SENSOR_FMT_S16_LE, 196133, 20, -6, 0),
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Z, 4, PBL_SENSOR_FMT_S16_LE, 196133, 20, -6, 0),
 };
 
-PBL_ACCEL_STATE_DEFINE(s_fake_accel);
-static const struct pbl_accel s_fake_accel =
-    PBL_ACCEL_INIT(s_fake_accel, "accel", nullptr, &s_fake_ops);
-const struct pbl_accel *const ACCEL = &s_fake_accel;
+//! The same frames in mm/s2, which do not fall on whole mg
+static const struct pbl_sensor_chan s_chans_mms2[] = {
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X, 0, PBL_SENSOR_FMT_S16_LE, 1000, 1, -6, 0),
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y, 2, PBL_SENSOR_FMT_S16_LE, 1000, 1, -6, 0),
+  PBL_SENSOR_CHAN(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Z, 4, PBL_SENSOR_FMT_S16_LE, 1000, 1, -6, 0),
+};
+
+//! What a read returns, in mg unless the test picks other channels
+static int16_t s_read_mg[3];
+static const struct pbl_sensor_chan *s_read_chans;
+
+//! Wall clock and uptime
+static uint64_t s_realtime_ms;
+static uint64_t s_uptime_ms;
+
+uint64_t pbl_realtime_ms(void) {
+  return s_realtime_ms;
+}
+
+uint64_t pbl_uptime_ms(void) {
+  return s_uptime_ms;
+}
+
+static int prv_read(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                    struct pbl_sensor_frame *frame) {
+  for (int i = 0; i < 3; i++) {
+    pbl_put_le16((uint16_t)s_read_mg[i], &frame->data[i * 2]);
+  }
+  frame->chans = s_read_chans;
+  frame->num_chans = PBL_ARRAY_SIZE(s_chans);
+  return 0;
+}
+
+static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      if (!s_force_sampling_interval) {
+        s_sampling_interval_us = (int)pbl_sensor_mhz_to_us(*val);
+      }
+      *val = pbl_sensor_us_to_mhz((uint32_t)s_sampling_interval_us);
+      prv_update_num_samples();
+      return 0;
+    case PBL_SENSOR_ATTR_REPORT_LATENCY:
+      s_latency_us = *val;
+      prv_update_num_samples();
+      return 0;
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+                        enum pbl_sensor_attr attr, int32_t *val) {
+  switch (attr) {
+    case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
+      *val = pbl_sensor_us_to_mhz((uint32_t)s_sampling_interval_us);
+      return 0;
+    case PBL_SENSOR_ATTR_REPORT_LATENCY:
+      *val = s_latency_us;
+      return 0;
+    case PBL_SENSOR_ATTR_BATCH_MAX:
+      *val = FAKE_BATCH_MAX;
+      return 0;
+    default:
+      return -ENOTSUP;
+  }
+}
+
+static int prv_set_event(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                         bool on) {
+  return 0;
+}
+
+//! Shake threshold the service last set, in mm/s2
+static int32_t s_shake_threshold;
+
+static int prv_event_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                              enum pbl_sensor_event_attr attr, int32_t *val) {
+  s_shake_threshold = *val;
+  return 0;
+}
+
+static int prv_event_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_event_type type,
+                              enum pbl_sensor_event_attr attr, int32_t *val) {
+  *val = s_shake_threshold;
+  return 0;
+}
+
+static const struct pbl_sensor_ops s_fake_ops = {
+  .read = prv_read,
+  .attr_set = prv_attr_set,
+  .attr_get = prv_attr_get,
+  .set_event = prv_set_event,
+  .event_attr_set = prv_event_attr_set,
+  .event_attr_get = prv_event_attr_get,
+};
+
+PBL_SENSOR_STREAM_STATE_DEFINE(s_fake_accel, 2, 6);
+static const struct pbl_sensor s_fake_accel =
+    PBL_SENSOR_INIT(s_fake_accel, "accel", nullptr, &s_fake_ops, s_chans,
+                    PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP),
+                    PBL_SENSOR_MOUNT_IDENTITY);
+const struct pbl_sensor *const ACCEL = &s_fake_accel;
+
+// The class work runs as soon as it is submitted
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  work->fn(work);
+  return true;
+}
+
+// Nothing may be locked with the device lock held
+static int s_device_lock_depth;
+
+int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) {
+  if (m == &s_fake_accel_sensor_state.lock) {
+    s_device_lock_depth++;
+  } else {
+    cl_assert_equal_i(s_device_lock_depth, 0);
+  }
+  return 0;
+}
+
+void pbl_mutex_unlock(struct pbl_mutex *m) {
+  if (m == &s_fake_accel_sensor_state.lock) {
+    s_device_lock_depth--;
+  }
+}
 
 // Data events for a SysWorkqHigh subscriber land here, so a test can count them
 static int s_posted_events;
@@ -122,13 +218,20 @@ void test_accel_manager__initialize(void) {
   accel_manager_init();
 
   s_sampling_interval_us = 1000000 / ACCEL_SAMPLING_25HZ;
+  s_latency_us = PBL_SENSOR_LATENCY_NONE;
   s_num_samples = 0;
+  s_device_lock_depth = 0;
   s_force_sampling_interval = false;
   s_posted_events = 0;
   s_new_timer_queue_full = false;
+  s_read_chans = s_chans;
+  s_realtime_ms = 0;
+  s_uptime_ms = 0;
 }
 
 void test_accel_manager__cleanup(void) {
+  accel_manager_set_rotated(false);
+  (void)pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_SHAKE, false);
   test_accel_manager_reset();
   fake_sys_work_callbacks_cleanup();
 }
@@ -205,6 +308,71 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
 
 // enumerate through all possible sampling rate combinations and confirm
 // that the correct frequency is selected
+void test_accel_manager__sensitivity_sets_the_shake_threshold(void) {
+  accel_manager_update_sensitivity(100);
+  cl_assert_equal_i(s_shake_threshold, 1000);
+  accel_manager_update_sensitivity(0);
+  cl_assert_equal_i(s_shake_threshold, 9000);
+  accel_manager_update_sensitivity(50);
+  cl_assert_equal_i(s_shake_threshold, 5000);
+  accel_enable_high_sensitivity(true);
+  cl_assert_equal_i(s_shake_threshold, 1000);
+  accel_enable_high_sensitivity(false);
+  cl_assert_equal_i(s_shake_threshold, 5000);
+}
+
+void test_accel_manager__high_sensitivity_gives_back_the_drivers_threshold(void) {
+  s_shake_threshold = 4321;
+
+  accel_enable_high_sensitivity(true);
+  cl_assert_equal_i(s_shake_threshold, 1000);
+  accel_enable_high_sensitivity(true);
+  cl_assert_equal_i(s_shake_threshold, 1000);
+  accel_enable_high_sensitivity(false);
+  cl_assert_equal_i(s_shake_threshold, 4321);
+}
+
+void test_accel_manager__samples_round_to_the_nearest_mg(void) {
+  AccelData data;
+
+  /* 1 mg is 9.80665 mm/s2. */
+  s_read_chans = s_chans_mms2;
+  s_read_mg[0] = 5;
+  s_read_mg[1] = -5;
+  s_read_mg[2] = -4;
+  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
+  cl_assert_equal_i(data.x, 1);
+  cl_assert_equal_i(data.y, -1);
+  cl_assert_equal_i(data.z, 0);
+
+  s_read_mg[0] = -9807;
+  s_read_mg[1] = -14;
+  s_read_mg[2] = -15;
+  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
+  cl_assert_equal_i(data.x, -1000);
+  cl_assert_equal_i(data.y, -1);
+  cl_assert_equal_i(data.z, -2);
+}
+
+void test_accel_manager__rotation_inverts_x_and_y(void) {
+  AccelData data;
+
+  s_read_mg[0] = 1;
+  s_read_mg[1] = 2;
+  s_read_mg[2] = 3;
+  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
+  cl_assert_equal_i(data.x, 1);
+  cl_assert_equal_i(data.y, 2);
+  cl_assert_equal_i(data.z, 3);
+
+  accel_manager_set_rotated(true);
+  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
+  cl_assert_equal_i(data.x, -1);
+  cl_assert_equal_i(data.y, -2);
+  cl_assert_equal_i(data.z, 3);
+  accel_manager_set_rotated(false);
+}
+
 void test_accel_manager__subscription_sampling_rates(void) {
   int sample_rates[] = {
     ACCEL_SAMPLING_10HZ, ACCEL_SAMPLING_25HZ, ACCEL_SAMPLING_50HZ, ACCEL_SAMPLING_100HZ
@@ -286,14 +454,33 @@ void test_accel_manager__batched_samples(void) {
 
 static uint64_t s_now_us;
 
+// Feeds a sample in from the driver, in mg
+static void prv_feed_xyz(int16_t x, int16_t y, int16_t z) {
+  {
+    uint8_t *frame = pbl_sensor_buf_alloc(ACCEL, nullptr);
+    cl_assert(frame != nullptr);
+    pbl_put_le16((uint16_t)x, &frame[0]);
+    pbl_put_le16((uint16_t)y, &frame[2]);
+    pbl_put_le16((uint16_t)z, &frame[4]);
+    const struct pbl_sensor_batch batch = {
+      .data = frame,
+      .chans = s_chans,
+      .num_chans = PBL_ARRAY_SIZE(s_chans),
+      .stride = 6,
+      .num_frames = 1,
+      .timestamp_us = s_now_us,
+      .interval_us = 1000000 / ACCEL_SAMPLING_25HZ,
+    };
+
+    pbl_sensor_report(ACCEL, &batch);
+    s_now_us += 1000000 / ACCEL_SAMPLING_25HZ;
+  }
+}
+
 // Feeds samples in from the driver, one sampling interval apart
 static void prv_feed(int count) {
   for (int i = 0; i < count; i++) {
-    struct pbl_accel_sample sample = {.x = i, .timestamp_us = s_now_us};
-    s_now_us += 1000000 / ACCEL_SAMPLING_25HZ;
-    pbl_accel_lock(ACCEL);
-    pbl_accel_report_sample(ACCEL, &sample);
-    pbl_accel_unlock(ACCEL);
+    prv_feed_xyz((int16_t)i, 0, 0);
   }
 }
 
@@ -474,4 +661,74 @@ void test_accel_manager__a_consume_on_new_timers_hands_over_a_waiting_batch(void
 
   cl_assert(result);
   cl_assert_equal_i(s_posted_events, 1);
+}
+
+void test_accel_manager__rotation_inverts_batched_samples(void) {
+  AccelRawData buffer[1];
+  uint64_t timestamp_ms;
+  uint32_t generation;
+  AccelManagerState *state = prv_subscribe_on_new_timers();
+
+  sys_accel_manager_set_sample_buffer(state, buffer, 1);
+  accel_manager_set_rotated(true);
+  prv_feed_xyz(5, -7, 9);
+
+  cl_assert_equal_i(sys_accel_manager_get_num_samples(state, &timestamp_ms, &generation), 1);
+  cl_assert_equal_i(buffer[0].x, -5);
+  cl_assert_equal_i(buffer[0].y, 7);
+  cl_assert_equal_i(buffer[0].z, 9);
+}
+
+static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
+  const struct pbl_sensor_event event = {
+    .type = PBL_SENSOR_EVENT_SHAKE,
+    .mod = mod,
+    .direction = direction,
+  };
+
+  pbl_sensor_report_event(ACCEL, &event);
+}
+
+void test_accel_manager__rotation_inverts_shakes_on_x_and_y(void) {
+  PebbleEvent e;
+
+  cl_assert_equal_i(pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_SHAKE, true), 0);
+
+  prv_report_shake(PBL_SENSOR_MOD_Y, 1);
+  e = fake_event_get_last();
+  cl_assert_equal_i(e.type, PEBBLE_ACCEL_SHAKE_EVENT);
+  cl_assert_equal_i(e.accel_tap.axis, AXIS_Y);
+  cl_assert_equal_i(e.accel_tap.direction, 1);
+
+  accel_manager_set_rotated(true);
+  prv_report_shake(PBL_SENSOR_MOD_Y, 1);
+  e = fake_event_get_last();
+  cl_assert_equal_i(e.accel_tap.axis, AXIS_Y);
+  cl_assert_equal_i(e.accel_tap.direction, -1);
+
+  prv_report_shake(PBL_SENSOR_MOD_X, -1);
+  e = fake_event_get_last();
+  cl_assert_equal_i(e.accel_tap.axis, AXIS_X);
+  cl_assert_equal_i(e.accel_tap.direction, 1);
+
+  prv_report_shake(PBL_SENSOR_MOD_Z, -1);
+  e = fake_event_get_last();
+  cl_assert_equal_i(e.accel_tap.axis, AXIS_Z);
+  cl_assert_equal_i(e.accel_tap.direction, -1);
+}
+
+//! Batches are stamped in uptime; subscribers get the wall clock
+void test_accel_manager__timestamps_are_on_the_wall_clock(void) {
+  AccelRawData buffer[1];
+  AccelManagerState *state = prv_subscribe_on_new_timers();
+
+  sys_accel_manager_set_sample_buffer(state, buffer, 1);
+  s_realtime_ms = 100000000;
+  s_uptime_ms = 5000;
+  s_now_us = 4960000;
+
+  prv_feed(1);
+  cl_assert_equal_i(prv_consume_timestamp(state), 100000000 - 5000 + 4960);
+  prv_feed(1);
+  cl_assert_equal_i(prv_consume_timestamp(state), 100000000 - 5000 + 5000);
 }

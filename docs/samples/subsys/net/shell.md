@@ -1,0 +1,26 @@
+# Networking: Shell
+
+This sample starts the network stack on the board's Ethernet controller,
+and leaves it to the `net` shell command. With no address set, the stack
+takes link-local ones once the link is up, in `169.254.0.0/16` for IPv4 and
+`fe80::/64` for IPv6, so a host plugged in directly reaches it without a
+DHCP server. It answers `ping` and `ping6` from such a host.
+
+```text
+shell> net ipv4
+169.254.42.17/16
+shell> net ipv6
+fe80::4fb3:b042:fb94:5dbb
+shell> net ping 169.254.10.1 2
+reply from 169.254.10.1: seq=0 time=1 ms
+reply from 169.254.10.1: seq=1 time=0 ms
+2 sent, 2 received
+shell> net ipv4 set 192.168.1.50/24 192.168.1.1
+shell> net ipv4 clear
+```
+
+```{pebbleos-sample}
+:path: samples/subsys/net/shell
+:sources: src/main.c
+:output:
+```

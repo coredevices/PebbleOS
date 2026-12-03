@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Accelerometers"
+
+rsource "Kconfig.lis2dw12"
+rsource "Kconfig.sim"
+
+module = DRIVER_SENSOR_ACCEL
+module-str = Accelerometers
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

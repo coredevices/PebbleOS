@@ -6,11 +6,11 @@
 #include <pebble/services/battery/battery_state.h>
 
 #ifdef CONFIG_CHARGER_SIM
-#include <pbl/drivers/charger/sim.h>
+#include <pbl/drivers/power/charger/sim.h>
 #endif
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/syscall.h>

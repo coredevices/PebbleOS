@@ -22,7 +22,7 @@
 #endif
 
 #ifdef CONFIG_TOUCH
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
 #endif
 
 PBL_LOG_MODULE_DEFINE(lvgl, CONFIG_LVGL_LOG_LEVEL);

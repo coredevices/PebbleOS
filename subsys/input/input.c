@@ -5,6 +5,8 @@
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_input_callback, input_cbs);
 
+PBL_DEVICE_CLASS_DEFINE(pbl_input_class, "input");
+
 void pbl_input_report(enum pbl_input_type type, uint16_t code, int32_t value, bool sync) {
   const struct pbl_input_event evt = {
     .type = type,

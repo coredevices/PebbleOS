@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+set(net_defines
+  CONFIG_NET_BUF_SIZE=1568
+  CONFIG_NET_BUF_RX_COUNT=4
+  CONFIG_NET_BUF_TX_COUNT=3
+  CONFIG_NET_ARP_ENTRIES=4
+  CONFIG_NET_IPV6_ADDRS=3
+  CONFIG_NET_IPV6_NEIGHBORS=3
+  CONFIG_NET_IPV6_ROUTERS=2
+  CONFIG_NET_IPV6_PREFIXES=2
+  CONFIG_NET_LOG_LEVEL=0
+)
+
+set(net_stack_sources
+  subsys/net/arp.c
+  subsys/net/buf.c
+  subsys/net/cksum.c
+  subsys/net/eth.c
+  subsys/net/icmpv4.c
+  subsys/net/icmpv6.c
+  subsys/net/ipv4.c
+  subsys/net/ipv4ll.c
+  subsys/net/ipv6.c
+  subsys/net/mld.c
+  subsys/net/nd.c
+  subsys/net/ping.c
+  subsys/net/random.c
+)
+
+pbl_clar_test(test_net_util
+  SOURCES
+    subsys/net/buf.c
+    subsys/net/cksum.c
+    subsys/net/random.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_ipv4
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_ipv4ll
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_ipv6
+  SOURCES
+    ${net_stack_sources}
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)

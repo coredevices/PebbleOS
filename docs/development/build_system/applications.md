@@ -118,7 +118,7 @@ tree: it defines its options and sources PebbleOS's with
 precedence over PebbleOS's own.
 
 Driver classes, subsystems and optional kernel features are off unless
-the application asks for them, e.g. `CONFIG_ACCEL=y` or `CONFIG_BT=y`: a
+the application asks for them, e.g. `CONFIG_SENSOR_ACCEL=y` or `CONFIG_BT=y`: a
 board's defconfig only selects its SoC, boot chain and console
 UART, so `hello_world` builds little more than the kernel. Even the
 console is the application's choice: `hello_world` enables it, and

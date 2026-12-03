@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config MIPI_DSI
+    bool
+    help
+      MIPI DSI host class (pbl/drivers/display/mipi_dsi.h), selected by the
+      controllers that drive panels over MIPI DSI and by the panel
+      drivers using them.
+
+if MIPI_DSI
+
+rsource "Kconfig.stm32"
+
+endif # MIPI_DSI

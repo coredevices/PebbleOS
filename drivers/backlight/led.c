@@ -16,10 +16,6 @@ static uint8_t prv_led_brightness(uint8_t brightness) {
                    PBL_BACKLIGHT_BRIGHTNESS_MAX);
 }
 
-static int prv_init(const struct pbl_backlight *bl) {
-  return pbl_device_init(&prv_led(bl)->dev);
-}
-
 static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness) {
   if (brightness == bl->state->brightness) {
     return 0;
@@ -37,7 +33,6 @@ static int prv_set_color(const struct pbl_backlight *bl, uint32_t rgb_color) {
 }
 
 const struct pbl_backlight_ops pbl_backlight_led_ops = {
-  .init = prv_init,
   .set_brightness = prv_set_brightness,
   .refresh = prv_refresh,
   .set_color = prv_set_color,

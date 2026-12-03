@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Inertial measurement units"
+
+rsource "Kconfig.lsm6dso"
+
+module = DRIVER_SENSOR_IMU
+module-str = Inertial measurement units
+source "subsys/logging/Kconfig.template.log_level"
+
+endmenu

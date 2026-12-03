@@ -1,0 +1,5 @@
+description: The network stack up, driven from the shell with the net command
+expect:
+  - 'net: started'
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]

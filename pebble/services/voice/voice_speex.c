@@ -38,9 +38,7 @@ typedef struct {
   bool initialized;
   uint8_t *frame_buffer;
   size_t frame_buffer_size;
-  uint8_t *encoded_buffer;
   char *bits_buffer;
-  size_t encoded_buffer_size;
 } VoiceSpeexEncoder;
 
 static VoiceSpeexEncoder s_encoder = {};
@@ -50,13 +48,12 @@ static PBL_MUTEX_DEFINE(s_lock);
 static unsigned int s_users;
 
 // Speex configuration
-#define SPEEX_SAMPLE_RATE         16000 // 16 kHz wideband
-#define SPEEX_BIT_RATE            9800  // 9.8 kbps
-#define SPEEX_QUALITY             6     // Quality level (0-10)
-#define SPEEX_COMPLEXITY          1     // Complexity (1-10, lower for embedded)
-#define SPEEX_ENCODED_BUFFER_SIZE 320   // Max encoded frame size
-#define SPEEX_BITS_BUFFER_SIZE    2000  // As allocated by speex_bits_init()
-#define SPEEX_AUDIO_GAIN          3     // Audio gain multiplier (3x)
+#define SPEEX_SAMPLE_RATE      16000 // 16 kHz wideband
+#define SPEEX_BIT_RATE         9800  // 9.8 kbps
+#define SPEEX_QUALITY          6     // Quality level (0-10)
+#define SPEEX_COMPLEXITY       1     // Complexity (1-10, lower for embedded)
+#define SPEEX_BITS_BUFFER_SIZE 320   // Holds an encoded frame
+#define SPEEX_AUDIO_GAIN       3     // Audio gain multiplier (3x)
 
 static bool prv_init_locked(void) {
   if (s_encoder.initialized) {
@@ -125,10 +122,6 @@ static bool prv_init_locked(void) {
   s_encoder.frame_buffer_size = s_encoder.frame_size * sizeof(int16_t) * s_encoder.channels;
   s_encoder.frame_buffer = (uint8_t *)pbl_scratch_zalloc_check(s_encoder.frame_buffer_size);
 
-  // Allocate encoded buffer
-  s_encoder.encoded_buffer_size = SPEEX_ENCODED_BUFFER_SIZE;
-  s_encoder.encoded_buffer = pbl_scratch_zalloc_check(s_encoder.encoded_buffer_size);
-
   s_encoder.initialized = true;
 
   PBL_LOG_DBG("Speex encoder initialized: sample_rate=%" PRIu32 ", bit_rate=%" PRIu16
@@ -160,11 +153,6 @@ static void prv_deinit_locked(void) {
   if (s_encoder.frame_buffer) {
     pbl_scratch_free(s_encoder.frame_buffer);
     s_encoder.frame_buffer = nullptr;
-  }
-
-  if (s_encoder.encoded_buffer) {
-    pbl_scratch_free(s_encoder.encoded_buffer);
-    s_encoder.encoded_buffer = nullptr;
   }
 
   memset(&s_encoder, 0, sizeof(s_encoder));

@@ -6,15 +6,15 @@ host. To a panel with its own frame memory, the controller has the bridge send
 a frame on each refresh, timed by the tearing effect of the panel, which the
 bridge reports.
 
-Display controllers include `include/pbl/drivers/display_bridge.h`, where
+Display controllers include `include/pbl/drivers/display/bridge.h`, where
 the bridge is opaque. Bridge drivers include
-`include/pbl/drivers/display_bridge/driver.h`, which adds the bridge
+`include/pbl/drivers/display/bridge/driver.h`, which adds the bridge
 structure, its operations and the initializer macro.
 
 | | |
 | --- | --- |
-| Directory | `drivers/display_bridge` |
-| Headers | `pbl/drivers/display_bridge.h`, `pbl/drivers/display_bridge/driver.h` |
+| Directory | `drivers/display/bridge` |
+| Headers | `pbl/drivers/display/bridge.h`, `pbl/drivers/display/bridge/driver.h` |
 | Kconfig | `CONFIG_DISPLAY_BRIDGE`, selected by the drivers that use it |
 | API | {apidoc}`API reference <drivers_display_bridge>` |
 

@@ -21,8 +21,7 @@
  * PBL_DEVICE_STATE_DEFINE(), PBL_DEVICE_INIT() and PBL_DEVICE_REGISTER(). The kernel brings
  * every registered device up before main(), dependencies first, whatever their order in the
  * table: a device's parent is initialized before it, as are the devices listed next to it with
- * PBL_DEVICE_DEPENDS(), which the devicetree writes for what a node refers to. A driver's init
- * calls pbl_device_init() on any other device it uses.
+ * PBL_DEVICE_DEPENDS(), which the devicetree writes for what a node refers to.
  *
  * An init returning @c -ENODEV means the device is not present: that is not logged as an error.
  *
@@ -306,6 +305,16 @@ int pbl_device_init(const struct pbl_device *dev);
  * @return True if the device is ready.
  */
 bool pbl_device_is_ready(const struct pbl_device *dev);
+
+/**
+ * @brief Check whether a device is being initialized.
+ *
+ * For a class whose devices use their own API from their init.
+ *
+ * @param dev Device.
+ * @return True while its init runs, or the init of what it needs first.
+ */
+bool pbl_device_is_initializing(const struct pbl_device *dev);
 
 /**
  * @brief Initialize every registered device.

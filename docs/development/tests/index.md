@@ -21,9 +21,13 @@ CI runs the unit tests on every change to the sources, and the integration
 tests on the three emulator boards, for both the normal and the recovery
 firmware. A lab watch runs them on real hardware as well.
 
+The network stack has {doc}`tests of its own <network>`, against a real host
+stack in a container.
+
 ```{toctree}
 :hidden:
 
 unit.md
 integration.md
+network.md
 ```
