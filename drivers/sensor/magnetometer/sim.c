@@ -107,7 +107,7 @@ static int prv_set_frequency(int32_t *mhz) {
   return 0;
 }
 
-static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
@@ -123,7 +123,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:

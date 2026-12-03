@@ -100,7 +100,8 @@ static int32_t s_shake_threshold_default;
 static uint32_t prv_get_max_batch(void) {
   int32_t val = 0;
 
-  if (pbl_sensor_attr_get(ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_BATCH_MAX, &val) != 0) {
+  if (pbl_sensor_attr_get(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_BATCH_MAX,
+                          &val) != 0) {
     return 0;
   }
 

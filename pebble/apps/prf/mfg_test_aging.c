@@ -151,8 +151,8 @@ static void prv_format_time(char *buffer, size_t size, uint32_t seconds) {
 static void prv_cleanup_component(AppData *data) {
 #ifdef CONFIG_SENSOR_MAG
   if (data->component == ComponentMag) {
-    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                              &(int32_t){0});
+    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
   }
 #endif
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR
@@ -183,8 +183,8 @@ static void prv_drain_light_enable(AppData *data, bool enable) {
 static void prv_start_component(AppData *data) {
 #ifdef CONFIG_SENSOR_MAG
   if (data->component == ComponentMag) {
-    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                              &(int32_t){5000});
+    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){5000});
   }
 #endif
 #ifdef CONFIG_BACKLIGHT_HAS_COLOR

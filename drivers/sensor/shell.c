@@ -190,9 +190,9 @@ static int prv_cmd_attr(const struct pbl_shell *sh, size_t argc, char **argv) {
     if (ret != 0) {
       return ret;
     }
-    ret = pbl_sensor_attr_set(sensor, type, attr, &val);
+    ret = pbl_sensor_attr_set(sensor, PBL_SENSOR_SPEC(type), attr, &val);
   } else {
-    ret = pbl_sensor_attr_get(sensor, type, attr, &val);
+    ret = pbl_sensor_attr_get(sensor, PBL_SENSOR_SPEC(type), attr, &val);
   }
 
   if (ret != 0) {
@@ -221,7 +221,7 @@ static int prv_cmd_avail(const struct pbl_shell *sh, size_t argc, char **argv) {
     return -EINVAL;
   }
 
-  ret = pbl_sensor_attr_get_avail(sensor, type, attr, &avail);
+  ret = pbl_sensor_attr_get_avail(sensor, PBL_SENSOR_SPEC(type), attr, &avail);
   if (ret != 0) {
     pbl_shell_error(sh, "failed (%d)", ret);
     return ret;

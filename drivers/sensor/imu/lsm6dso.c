@@ -1801,7 +1801,7 @@ static int prv_set_range(int32_t *mm_s2) {
   return 0;
 }
 
-static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   uint32_t actual_us;
   int ret;
@@ -1811,7 +1811,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
       if (*val < 0) {
         return -EINVAL;
       }
-      ret = prv_set_sampling_interval(type, pbl_sensor_mhz_to_us(*val), &actual_us);
+      ret = prv_set_sampling_interval(spec.type, pbl_sensor_mhz_to_us(*val), &actual_us);
       if (ret == 0) {
         *val = prv_interval_mhz(actual_us);
       }
@@ -1819,7 +1819,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
     case PBL_SENSOR_ATTR_REPORT_LATENCY:
       return prv_set_latency(val);
     case PBL_SENSOR_ATTR_RANGE:
-      if (type != PBL_SENSOR_ACCEL) {
+      if (spec.type != PBL_SENSOR_ACCEL) {
         return -ENOTSUP;
       }
       return prv_set_range(val);
@@ -1828,11 +1828,11 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
-      if (LSM6DSO_GYRO && type == PBL_SENSOR_ANGL_VEL) {
+      if (LSM6DSO_GYRO && spec.type == PBL_SENSOR_ANGL_VEL) {
         *val = prv_interval_mhz(s_dev->state->gyro_interval_us);
       } else {
         *val = (s_dev->state->req_interval_us > 0U)
@@ -1847,7 +1847,7 @@ static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
       *val = LSM6DSO_FIFO_SIZE;
       return 0;
     case PBL_SENSOR_ATTR_RANGE:
-      if (type != PBL_SENSOR_ACCEL) {
+      if (spec.type != PBL_SENSOR_ACCEL) {
         return -ENOTSUP;
       }
       *val = s_ranges_mm_s2[s_dev->state->range];
@@ -1857,7 +1857,7 @@ static int prv_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
   }
 }
 
-static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                               enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
   switch (attr) {
     case PBL_SENSOR_ATTR_SAMPLING_FREQUENCY:
@@ -1868,7 +1868,7 @@ static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_t
       };
       return 0;
     case PBL_SENSOR_ATTR_RANGE:
-      if (type != PBL_SENSOR_ACCEL) {
+      if (spec.type != PBL_SENSOR_ACCEL) {
         return -ENOTSUP;
       }
       *avail = (struct pbl_sensor_attr_avail){

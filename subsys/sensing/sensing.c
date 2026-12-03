@@ -374,7 +374,8 @@ static bool prv_buf_alloc(struct pbl_sensing_sensor *ctx, struct pbl_sensing_str
   int32_t batch_max = 1;
   uint32_t size;
 
-  (void)pbl_sensor_attr_get(ctx->sensor, s->type, PBL_SENSOR_ATTR_BATCH_MAX, &batch_max);
+  (void)pbl_sensor_attr_get(ctx->sensor, PBL_SENSOR_SPEC(s->type), PBL_SENSOR_ATTR_BATCH_MAX,
+                            &batch_max);
 
   size = PBL_MAX(2U * (uint32_t)PBL_MAX(batch_max, 1), (uint32_t)CONFIG_SENSING_BUFFER_FRAMES) *
              stride +
@@ -574,7 +575,8 @@ static void prv_set_frequency(struct pbl_sensing_sensor *ctx, struct pbl_sensing
   s->want_mhz = want_mhz;
   s->freq_mhz = want_mhz;
 
-  if (pbl_sensor_attr_set(ctx->sensor, s->type, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz) == 0 &&
+  if (pbl_sensor_attr_set(ctx->sensor, PBL_SENSOR_SPEC(s->type), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+                          &mhz) == 0 &&
       (want_mhz == 0U || mhz > 0)) {
     s->freq_mhz = (uint32_t)mhz;
   }
@@ -589,7 +591,8 @@ static void prv_set_latency(struct pbl_sensing_sensor *ctx, struct pbl_sensing_s
   }
 
   s->latency_us = latency_us;
-  (void)pbl_sensor_attr_set(ctx->sensor, s->type, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
+  (void)pbl_sensor_attr_set(ctx->sensor, PBL_SENSOR_SPEC(s->type), PBL_SENSOR_ATTR_REPORT_LATENCY,
+                            &latency_us);
 }
 
 static uint32_t prv_wanted_frequency(struct pbl_sensing_sensor *ctx,

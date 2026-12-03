@@ -148,7 +148,7 @@ static void prv_calibration_time_expired_cb(struct pbl_work *work) {
       "Calibration time expired, complete, or app exit, "
       "dropping back to low frequency");
 
-  if (pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+  if (pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
                           &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ}) != 0) {
     PBL_LOG_WRN("Could not drop back to low frequency");
   }
@@ -202,8 +202,8 @@ static void prv_compass_data_service_stop(PebbleTask task) {
       accel_session_data_unsubscribe(s_accel_session);
       accel_session_delete(s_accel_session);
       s_accel_session = nullptr;
-      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                                &(int32_t){0});
+      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
     }
   }
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
@@ -220,7 +220,8 @@ static void prv_compass_data_service_start(PebbleTask task) {
     accel_session_raw_data_subscribe(s_accel_session, ACCEL_SAMPLING_25HZ, 5,
                                      prv_accel_for_compass_handler);
 
-    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+    (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
                               &(int32_t){ECOMPASS_SAMPLING_FREQUENCY_MHZ});
   }
   PBL_LOG_DBG("subscribers %" PRIu8, s_compass_subscribers_count);
@@ -290,7 +291,8 @@ void ecompass_service_init(void) {
 
   int ret = pbl_sensor_set_listener(MAG, &s_mag_listener);
   PBL_ASSERTN(ret == 0);
-  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_REPORT_LATENCY, &(int32_t){0});
+  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN), PBL_SENSOR_ATTR_REPORT_LATENCY,
+                            &(int32_t){0});
 
   event_service_init(PEBBLE_COMPASS_DATA_EVENT, &prv_compass_data_service_start,
                      &prv_compass_data_service_stop);
@@ -325,7 +327,8 @@ void ecompass_service_handle(void) {
     // for a short duration in order to finish calibration more quickly
     if (!s_calib_run) {
       ecomp_corr_reset();
-      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+      (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
                                 &(int32_t){ECOMPASS_CALIB_SAMPLING_FREQUENCY_MHZ});
       pbl_wallclock_work_start(&pbl_sys_workq_high, &s_cb_info, 60,
                                ECOMPASS_CALIBRATION_FAST_MINUTES);

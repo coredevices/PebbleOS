@@ -127,6 +127,10 @@ with `pbl_sensor_attr_set()`:
   unit of the type times 1000; the driver selects the smallest range it
   supports that holds it.
 
+Attributes are set and read per channel, a `struct pbl_sensor_chan_spec`.
+Those of a type, as the four above, apply to all its channels, whatever the
+modifier and index.
+
 `pbl_sensor_attr_get_avail()` tells the values an attribute takes, where
 the driver knows them: each of them, or the smallest, the step and the
 largest. `pbl_sensor_flush()` asks for the frames queued in the hardware

@@ -97,8 +97,8 @@
  * int32_t latency_us = 1000000;
  *
  * pbl_sensor_set_listener(ACCEL, &s_listener);
- * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
- * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
+ * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
+ * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
  * @endcode
  * @{
  */
@@ -295,8 +295,10 @@ struct pbl_sensor_frame {
 /**
  * @brief Attribute.
  *
- * Set and read per channel type: a driver applying an attribute to the whole device, as the
- * report latency of a FIFO shared by all its channels, ignores the type.
+ * Set and read per channel. An attribute of a type, as the sampling frequency, applies to all
+ * the channels of the type, whatever the modifier and index; a driver applying an attribute to
+ * the whole device, as the report latency of a FIFO shared by all its channels, ignores the type
+ * too.
  */
 enum pbl_sensor_attr {
   /**
@@ -526,39 +528,39 @@ int pbl_sensor_read(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec
  * @brief Set an attribute.
  *
  * @param sensor Sensor.
- * @param type Type the attribute applies to.
+ * @param spec Channel the attribute applies to.
  * @param attr Attribute.
  * @param[in,out] val Requested value, updated to the value applied.
  * @return 0, -ENODEV if the sensor is not ready, -ENOTSUP if the attribute is not supported for
- *         @p type, -EACCES for a read-only attribute, or a negative errno.
+ *         @p spec, -EACCES for a read-only attribute, or a negative errno.
  */
-int pbl_sensor_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val);
 
 /**
  * @brief Get an attribute.
  *
  * @param sensor Sensor.
- * @param type Type the attribute applies to.
+ * @param spec Channel the attribute applies to.
  * @param attr Attribute.
  * @param[out] val Value.
  * @return 0, -ENODEV if the sensor is not ready, -ENOTSUP if the attribute is not supported for
- *         @p type, or a negative errno.
+ *         @p spec, or a negative errno.
  */
-int pbl_sensor_attr_get(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_get(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val);
 
 /**
  * @brief Get the values an attribute takes.
  *
  * @param sensor Sensor.
- * @param type Type the attribute applies to.
+ * @param spec Channel the attribute applies to.
  * @param attr Attribute.
  * @param[out] avail Values, valid for as long as the sensor.
  * @return 0, -ENODEV if the sensor is not ready, -ENOTSUP if the driver does not tell them for
- *         @p attr and @p type, or a negative errno.
+ *         @p attr and @p spec, or a negative errno.
  */
-int pbl_sensor_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+int pbl_sensor_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                               enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail);
 
 /**
