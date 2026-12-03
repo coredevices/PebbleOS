@@ -9,7 +9,7 @@
 
 static const char *const s_formats[] = {
   [PBL_DISPLAY_FORMAT_MONO] = "mono",
-  [PBL_DISPLAY_FORMAT_ARGB2222] = "argb2222",
+  [PBL_DISPLAY_FORMAT_XRGB2222] = "xrgb2222",
   [PBL_DISPLAY_FORMAT_RGB565] = "rgb565",
 };
 

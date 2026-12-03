@@ -91,7 +91,7 @@ const struct pbl_display_ops pbl_display_sdl_ops = {
 #ifdef CONFIG_DISPLAY_SDL_MONO
 #define FORMAT PBL_DISPLAY_FORMAT_MONO
 #else
-#define FORMAT PBL_DISPLAY_FORMAT_ARGB2222
+#define FORMAT PBL_DISPLAY_FORMAT_XRGB2222
 #endif
 
 #ifdef CONFIG_DISPLAY_SDL_ROUND

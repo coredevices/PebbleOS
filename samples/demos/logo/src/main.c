@@ -62,7 +62,7 @@ static void prv_put(struct demo *d, uint16_t x, uint16_t y, uint32_t a) {
     case PBL_DISPLAY_FORMAT_RGB565:
       ((uint16_t *)row)[x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
       break;
-    case PBL_DISPLAY_FORMAT_ARGB2222:
+    case PBL_DISPLAY_FORMAT_XRGB2222:
       row[x] = (uint8_t)(0xC0U | ((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6));
       break;
     default:
@@ -142,7 +142,7 @@ static int prv_get_framebuffer(struct demo *d) {
     case PBL_DISPLAY_FORMAT_RGB565:
       d->fb.pitch = d->props->width * 2U;
       break;
-    case PBL_DISPLAY_FORMAT_ARGB2222:
+    case PBL_DISPLAY_FORMAT_XRGB2222:
       d->fb.pitch = d->props->width;
       break;
     default:

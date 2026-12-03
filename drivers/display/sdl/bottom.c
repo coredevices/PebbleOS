@@ -47,7 +47,7 @@ static const uint32_t s_sunlight_lut[64] = {
   0xf1aa86, 0xf1ad93, 0xefb5b8, 0xecc3eb, 0xffeeab, 0xfff1b5, 0xfff6d3, 0xffffff,
 };
 
-static uint32_t prv_argb2222_to_argb8888(uint8_t c) {
+static uint32_t prv_xrgb2222_to_argb8888(uint8_t c) {
   if (s_sunlight) {
     return 0xff000000u | s_sunlight_lut[c & 0x3f];
   }
@@ -71,7 +71,7 @@ static void prv_convert(void) {
   for (int y = 0; y < s_height; y++) {
     for (int x = 0; x < s_width; x++) {
       int i = y * s_width + x;
-      s_fb[i] = prv_masked(x, y) ? 0xff000000u : prv_argb2222_to_argb8888(s_raw[i]);
+      s_fb[i] = prv_masked(x, y) ? 0xff000000u : prv_xrgb2222_to_argb8888(s_raw[i]);
     }
   }
   s_dirty = true;
