@@ -78,7 +78,7 @@
 
 		display: display-controller@40008000 {
 			compatible = "qemu,pebble-display";
-			reg = <0x40008000 0x1000>, <0x50000000 0x20000>;
+			reg = <0x40008000 0x1000>, <0x50000000 0x400000>;
 			reg-names = "regs", "fb";
 			interrupts = <7>;
 			status = "disabled";

@@ -9,3 +9,4 @@ args:
   - name: true
   - reg: regs
   - reg: fb
+  - size: fb

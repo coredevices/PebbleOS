@@ -48,3 +48,4 @@ A display has one pixel format, which its framebuffer is in:
 Pixels smaller than a byte start from its least significant bits, and
 every row starts at a byte. `pbl_display_format_pitch()` gives the bytes of
 a row and `pbl_display_set_palette()` sets the colors of an `I8` display.
+The QEMU display takes any of them, picked with `CONFIG_DISPLAY_QEMU_FORMAT_<FORMAT>`.
