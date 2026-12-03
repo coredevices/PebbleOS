@@ -274,14 +274,14 @@ PBL_T_STATIC size_t prv_get_stack_guard_size(const PebbleProcessMd *app_md) {
                                     : CONFIG_KERNEL_STACK_GUARD_SIZE;
 }
 
-#if !defined(CONFIG_RECOVERY_FW) && !defined(CONFIG_SHELL_SDK)
+#ifdef CONFIG_SHELL_NORMAL
 static PBL_MUTEX_DEFINE(s_watchface_metrics_mutex);
 static char s_watchface_name[APP_NAME_SIZE_BYTES];
 static char s_watchface_uuid[UUID_STRING_BUFFER_LENGTH];
 #endif
 
 static void prv_collect_watchface(void) {
-#if !defined(CONFIG_RECOVERY_FW) && !defined(CONFIG_SHELL_SDK)
+#ifdef CONFIG_SHELL_NORMAL
   pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);
   if (s_watchface_name[0] != '\0') {
     PBL_ANALYTICS_SET_STRING(watchface_name, s_watchface_name);
@@ -439,7 +439,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   system_app_state_machine_register_app_launch(s_app_task_context.install_id);
 
   // Track per-watchface usage metrics
-#if !defined(CONFIG_RECOVERY_FW) && !defined(CONFIG_SHELL_SDK)
+#ifdef CONFIG_SHELL_NORMAL
   if (app_md->process_type == ProcessTypeWatchface) {
     PBL_ANALYTICS_TIMER_START(watchface_time_ms);
     pbl_mutex_lock(&s_watchface_metrics_mutex, PBL_FOREVER);

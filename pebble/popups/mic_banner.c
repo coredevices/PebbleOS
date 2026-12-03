@@ -148,7 +148,7 @@ static bool prv_is_upscaled_app(const GSize *fb_size) {
   if (fb_size->h == PBL_DISPLAY_HEIGHT) {
     return false;
   }
-#if defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_APP_SCALING) && defined(CONFIG_SHELL_PREFS)
   return shell_prefs_get_legacy_app_render_mode() >= LegacyAppRenderMode_ScalingNearest;
 #else
   return false;

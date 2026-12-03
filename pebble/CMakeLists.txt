@@ -92,7 +92,7 @@ set(dirs
   system
   apps/core
 )
-if(CONFIG_RECOVERY_FW)
+if(CONFIG_SHELL_PRF)
   list(APPEND dirs apps/prf)
 else()
   list(APPEND dirs apps)
