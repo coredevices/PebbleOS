@@ -52,7 +52,7 @@ pbl_clar_test(test_language_pack
   SOURCES
     subsys/i18n/i18n.c
     pebble/services/language_pack/language_pack.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
   OVERRIDES dummy_board
 )
@@ -74,7 +74,7 @@ pbl_clar_test(test_language_pack_storage
     tests/fakes/fake_pfs.c
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_spi_flash.c
     tests/fakes/fake_rtc.c
     tests/fixtures/resources/builtin_resources.auto.c
@@ -199,7 +199,7 @@ pbl_clar_test(test_clock
   MODULES resources time
   SOURCES
     subsys/i18n/i18n.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_events.c
     pebble/services/timezone_database/service.c
@@ -221,7 +221,7 @@ pbl_clar_test(test_wakeup
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/wakeup/service.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
   OVERRIDES dummy_board
 )
@@ -231,7 +231,7 @@ pbl_clar_test(test_migrate_wakeup
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/wakeup/service.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
   OVERRIDES dummy_board
 )
@@ -503,7 +503,7 @@ pbl_clar_test(test_voice_speex
 pbl_clar_test(test_prf_update
   SOURCES
     pebble/services/prf_update/service.c
-    tests/fakes/fake_bootbits.c
+    tests/fakes/fake_bootbit.c
     tests/fakes/fake_spi_flash.c
   DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
   OVERRIDES dummy_board

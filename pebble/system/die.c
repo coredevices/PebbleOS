@@ -10,7 +10,7 @@
 #include <pbl/logging/backend.h>
 
 #include <logging/logging_private.h>
-#include <system/bootbits.h>
+#include <pebble/boot/bootbit.h>
 #include <system/reboot_reason.h>
 
 #ifdef CONFIG_CONSOLE
@@ -21,7 +21,7 @@ void prepare_for_software_failure(void) {
   pbl_log_panic();
 
 #ifndef CONFIG_MFG
-  boot_bit_set(BOOT_BIT_SOFTWARE_FAILURE_OCCURRED);
+  (void)bootbit_set(BOOTBIT_SOFTWARE_FAILURE_OCCURRED);
 #endif
 }
 
@@ -66,7 +66,7 @@ void prepare_for_software_failure(void) {
 }
 
 static void prv_restart(enum pbl_sys_off_mode mode, void *user_data) {
-  if (boot_bit_test(BOOT_BIT_SOFTWARE_FAILURE_OCCURRED)) {
+  if (bootbit_test(BOOTBIT_SOFTWARE_FAILURE_OCCURRED)) {
     reset_with_core_dump(false /* is_forced */);
   }
 }

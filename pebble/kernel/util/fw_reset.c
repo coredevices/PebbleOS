@@ -13,16 +13,16 @@
 #include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/factory_reset.h>
 #include <kernel/util/fw_reset.h>
+#include <pebble/boot/bootbit.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/app_manager.h>
-#include <system/bootbits.h>
 #include <system/die.h>
 #include <system/reboot_reason.h>
 
 static void prv_reset_into_prf(void) {
   RebootReason reason = {RebootReasonCode_PrfReset, 0};
   reboot_reason_set(&reason);
-  boot_bit_set(BOOT_BIT_FORCE_PRF);
+  (void)bootbit_set(BOOTBIT_FORCE_PRF);
   services_set_runlevel(RunLevel_BareMinimum);
   pbl_reboot();
 }
