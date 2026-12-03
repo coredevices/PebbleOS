@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config RESET_STM32
+    bool "STM32 RCC"
+    default y
+    depends on DT_HAS_ST_STM32G4_RCC_ENABLED || DT_HAS_ST_STM32H743_RCC_ENABLED
+    help
+      Reset controller of the STM32G4 and STM32H7 RCC.
