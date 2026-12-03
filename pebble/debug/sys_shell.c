@@ -46,7 +46,7 @@ static int prv_cmd_factory_reset(const struct pbl_shell *sh, size_t argc, char *
     return 0;
   }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FS
   if (strcmp(argv[1], "fast") == 0) {
     worker_manager_disable();
 
@@ -99,11 +99,11 @@ PBL_SHELL_SUBCMD_ADD(sub_sys, crash, nullptr, "Reset as if the launcher panicked
                      0);
 PBL_SHELL_SUBCMD_ADD(sub_sys, crash_hard, nullptr, "Hard reset as if the firmware failed to start",
                      prv_cmd_crash_hard, 0, 0);
-#ifdef CONFIG_RECOVERY_FW
-PBL_SHELL_SUBCMD_ADD(sub_sys, factory_reset, nullptr, "Factory reset", prv_cmd_factory_reset, 1, 0);
-#else
+#ifdef CONFIG_FS
 PBL_SHELL_SUBCMD_ADD(sub_sys, factory_reset, nullptr, "Factory reset [fast]", prv_cmd_factory_reset,
                      1, 1);
+#else
+PBL_SHELL_SUBCMD_ADD(sub_sys, factory_reset, nullptr, "Factory reset", prv_cmd_factory_reset, 1, 0);
 #endif
 PBL_SHELL_SUBCMD_ADD(sub_sys, bootbit, nullptr, "Set a boot bit <bit> <0|1>", prv_cmd_bootbit, 3,
                      0);
