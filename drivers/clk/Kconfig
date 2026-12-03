@@ -23,6 +23,7 @@ source "subsys/logging/Kconfig.template.log_level"
 
 rsource "Kconfig.fixed"
 rsource "Kconfig.sf32lb"
+rsource "Kconfig.stm32g4"
 rsource "Kconfig.stm32h7"
 rsource "Kconfig.nrf52"
 rsource "Kconfig.nrf54l"

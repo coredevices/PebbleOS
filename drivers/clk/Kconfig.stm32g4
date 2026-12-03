@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_STM32G4
+    bool "ST STM32G4 RCC"
+    default y
+    depends on DT_HAS_ST_STM32G4_RCC_ENABLED
+    help
+      Clock controller of the ST STM32G4 RCC.
