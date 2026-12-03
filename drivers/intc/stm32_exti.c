@@ -10,17 +10,42 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
+// The registers of a line: on the STM32H7, the mask and pending ones are those of the core
+// running the code
+#ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
 #include <hardware/stm32h7_exti.h>
+
+#define EXTI_RTSR(line)  STM32H7_EXTI_RTSR_OFFSET(line)
+#define EXTI_FTSR(line)  STM32H7_EXTI_FTSR_OFFSET(line)
+#define EXTI_SWIER(line) STM32H7_EXTI_SWIER_OFFSET(line)
+#define EXTI_IMR(line)   STM32H7_EXTI_CORE_IMR_OFFSET(line)
+#define EXTI_PR(line)    STM32H7_EXTI_CORE_PR_OFFSET(line)
+#else
+#include <hardware/stm32g4_exti.h>
+
+#define EXTI_RTSR(line)  STM32G4_EXTI_RTSR_OFFSET(line)
+#define EXTI_FTSR(line)  STM32G4_EXTI_FTSR_OFFSET(line)
+#define EXTI_SWIER(line) STM32G4_EXTI_SWIER_OFFSET(line)
+#define EXTI_IMR(line)   STM32G4_EXTI_IMR_OFFSET(line)
+#define EXTI_PR(line)    STM32G4_EXTI_PR_OFFSET(line)
+#endif
 
 static const struct pbl_intc_stm32_exti *prv_exti(const struct pbl_intc *intc) {
   return PBL_CONTAINER_OF(intc, const struct pbl_intc_stm32_exti, intc);
 }
 
+#ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
 // Only meaningful for configurable lines: direct ones come out of reset unmasked, for a core that
 // may never run
 static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line) {
   return (pbl_readl(exti->base + STM32H7_EXTI_OTHER_IMR_OFFSET(line)) & PBL_BIT(line % 32U)) != 0U;
 }
+#else
+// A single core takes every line
+static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line) {
+  return false;
+}
+#endif
 
 static void prv_set(uint32_t *mask, uint32_t line, bool set) {
   if (set) {
@@ -58,10 +83,10 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
     ret = -EBUSY;
   } else if (!direct) {
     pbl_modifyl(bit, (type & PBL_IRQ_TYPE_EDGE_RISING) != 0U ? bit : 0U,
-                exti->base + STM32H7_EXTI_RTSR_OFFSET(hwirq));
+                exti->base + EXTI_RTSR(hwirq));
     pbl_modifyl(bit, (type & PBL_IRQ_TYPE_EDGE_FALLING) != 0U ? bit : 0U,
-                exti->base + STM32H7_EXTI_FTSR_OFFSET(hwirq));
-    pbl_writel(bit, exti->base + STM32H7_EXTI_CORE_PR_OFFSET(hwirq));
+                exti->base + EXTI_FTSR(hwirq));
+    pbl_writel(bit, exti->base + EXTI_PR(hwirq));
   }
   pbl_hwspinlock_unlock(&exti->hwlock);
 
@@ -91,7 +116,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   if (!prv_is_direct(exti, hwirq) && prv_other_core(exti, hwirq)) {
     ret = -EBUSY;
   } else {
-    pbl_modifyl(0U, bit, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(hwirq));
+    pbl_modifyl(0U, bit, exti->base + EXTI_IMR(hwirq));
   }
   pbl_hwspinlock_unlock(&exti->hwlock);
 
@@ -104,7 +129,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
 
   if ((st->missed[hwirq / 32U] & bit) != 0U) {
     prv_set(st->missed, hwirq, false);
-    pbl_writel(bit, exti->base + STM32H7_EXTI_SWIER_OFFSET(hwirq));
+    pbl_writel(bit, exti->base + EXTI_SWIER(hwirq));
   }
 
   return 0;
@@ -117,7 +142,7 @@ static int prv_disable(const struct pbl_intc *intc, uint32_t hwirq) {
 
   prv_set(exti->state->disabled, hwirq, true);
   if (prv_is_direct(exti, hwirq)) {
-    pbl_modifyl(PBL_BIT(hwirq % 32U), 0U, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(hwirq));
+    pbl_modifyl(PBL_BIT(hwirq % 32U), 0U, exti->base + EXTI_IMR(hwirq));
   }
 
   return 0;
@@ -126,7 +151,7 @@ static int prv_disable(const struct pbl_intc *intc, uint32_t hwirq) {
 static void prv_free(const struct pbl_intc *intc, uint32_t hwirq) {
   const struct pbl_intc_stm32_exti *exti = prv_exti(intc);
 
-  pbl_modifyl(PBL_BIT(hwirq % 32U), 0U, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(hwirq));
+  pbl_modifyl(PBL_BIT(hwirq % 32U), 0U, exti->base + EXTI_IMR(hwirq));
   prv_set(exti->state->disabled, hwirq, false);
   prv_set(exti->state->missed, hwirq, false);
 }
@@ -166,17 +191,16 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {
       continue;
     }
 
-    pending = pbl_readl(exti->base + STM32H7_EXTI_CORE_PR_OFFSET(line)) &
-              pbl_readl(exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(line)) & lines &
-              ~st->direct[word];
+    pending = pbl_readl(exti->base + EXTI_PR(line)) & pbl_readl(exti->base + EXTI_IMR(line)) &
+              lines & ~st->direct[word];
     if (pending != 0U) {
-      pbl_writel(pending, exti->base + STM32H7_EXTI_CORE_PR_OFFSET(line));
+      pbl_writel(pending, exti->base + EXTI_PR(line));
     }
 
     // Kept for the line to be enabled again, masked meanwhile
     missed = pending & st->disabled[word];
     if (missed != 0U) {
-      pbl_modifyl(missed, 0U, exti->base + STM32H7_EXTI_CORE_IMR_OFFSET(line));
+      pbl_modifyl(missed, 0U, exti->base + EXTI_IMR(line));
       st->missed[word] |= missed;
       pending &= ~missed;
     }
@@ -189,4 +213,4 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent) {
   }
 }
 
-#include PBL_DT_INSTANCES(st_stm32h7_exti)
+#include PBL_DT_INSTANCES(stm32_exti)

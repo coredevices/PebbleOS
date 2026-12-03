@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config INTC_STM32_EXTI
-    bool "ST STM32H7 EXTI"
+    bool "ST STM32 EXTI"
     default y
-    depends on DT_HAS_ST_STM32H7_EXTI_ENABLED
+    depends on DT_HAS_ST_STM32G4_EXTI_ENABLED || DT_HAS_ST_STM32H7_EXTI_ENABLED
     select HWSPINLOCK
     select INTC
     help
       Support for the extended interrupt and event controller of the
-      STM32H7, whose lines raise the interrupts of the NVIC.
+      STM32G4 and STM32H7, whose lines raise the interrupts of the NVIC.
 
 config INTC_STM32_EXTI_IRQ_PRIO
     int "Interrupt priority"
