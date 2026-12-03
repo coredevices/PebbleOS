@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include <pbl/drivers/socinfo.h>
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/usb/udc.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>

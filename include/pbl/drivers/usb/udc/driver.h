@@ -9,7 +9,7 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/power/charger.h>
-#include <pbl/drivers/udc.h>
+#include <pbl/drivers/usb/udc.h>
 
 /**
  * @defgroup drivers_udc_driver USB device controller drivers

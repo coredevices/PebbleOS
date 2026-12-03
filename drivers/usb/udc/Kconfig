@@ -4,7 +4,7 @@
 menuconfig UDC
     bool "USB device controllers"
     help
-      USB device controller class (pbl/drivers/udc.h), selected by the USB
+      USB device controller class (pbl/drivers/usb/udc.h), selected by the USB
       device stack.
 
 if UDC

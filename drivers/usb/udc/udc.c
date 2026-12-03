@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/udc/driver.h>
+#include <pbl/drivers/usb/udc/driver.h>
 #include <pbl/util/misc.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_udc_class, "udc");

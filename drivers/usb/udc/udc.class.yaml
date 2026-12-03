@@ -3,7 +3,7 @@
 
 class: udc
 type: struct pbl_udc
-include: pbl/drivers/udc.h
-driver-include: pbl/drivers/udc/driver.h
+include: pbl/drivers/usb/udc.h
+driver-include: pbl/drivers/usb/udc/driver.h
 roles:
   udc: USB_DEVICE
