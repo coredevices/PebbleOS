@@ -402,7 +402,7 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
     }
     // event service does some book-keeping about events, notify it that we're dropping these.
     sys_event_service_cleanup(&event);
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_APP_OUTBOX_SERVICE
     // app outbox service messages need to be cleaned up:
     app_outbox_service_cleanup_event(&event);
 #endif

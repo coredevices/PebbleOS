@@ -308,7 +308,7 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
 
     case PEBBLE_ACCEL_SHAKE_EVENT:
       if (backlight_is_motion_enabled()) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
         const bool dnd_suppresses_backlight =
             do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
         if (!dnd_suppresses_backlight)
@@ -339,7 +339,7 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
             (touch_nav_enabled() && (is_modal_focused || app_manager_is_watchface_running())) ||
             touch_app_nav_active() || touch_has_app_subscribers();
         bool dnd_suppresses_backlight = false;
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
         dnd_suppresses_backlight =
             do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
 #endif
@@ -422,7 +422,7 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
         // arm even when DnD keeps the light off, so touch still works.
         touch_session_arm(TouchSessionArmSource_WakeGesture);
 #endif
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
         const bool dnd_suppresses_backlight =
             do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
         if (!dnd_suppresses_backlight)
@@ -510,7 +510,7 @@ static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
     case PEBBLE_PUT_BYTES_EVENT:
       // TODO: inform the other things interested in put_bytes (apps?)
       firmware_update_pb_event_handler(&e->put_bytes);
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_FETCH_ENDPOINT
       app_fetch_put_bytes_event_handler(&e->put_bytes);
 #endif
       return;
@@ -526,7 +526,7 @@ static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
       return;
 
     case PEBBLE_SET_TIME_EVENT: {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_SERVICES_NORMAL
       PebbleSetTimeEvent *set_time_info = &e->set_time_info;
 
       // The phone and watch time may be out of sync by a second or two (since
@@ -565,7 +565,7 @@ static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
 #ifdef CONFIG_SERVICE_MIC_STREAM
       mic_stream_service_handle_comm_session_event(comm_session_event);
 #endif
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_MESSAGE
       if (comm_session_event->is_system) {
         // tell the phone which app is running
         const Uuid *running_uuid = &app_manager_get_current_app_md()->uuid;
@@ -614,7 +614,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   app_manager_init();
   worker_manager_init();
   vibes_init();
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
   // The chime path uses alerts prefs and the vibe pattern service, so only
   // arm it once vibes_init() has run; it must never fire before this point.
   clock_hourly_chime_arm();
@@ -646,7 +646,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   light_button_pressed();
   light_button_released();
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   language_pack_set_resource(shell_prefs_get_language_resource_id());
 #endif
   app_manager_start_first_app();

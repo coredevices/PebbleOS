@@ -166,7 +166,7 @@ void sys_msg_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
       break;
     }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
     case SysMsgLanguagePacks:
       language_pack_protocol_handle_list(session, data, length);
       break;

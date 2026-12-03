@@ -627,15 +627,12 @@ void process_manager_process_cleanup(PebbleTask task) {
   touch_process_cleanup(task);
 #endif
 
-#ifndef CONFIG_RECOVERY_FW
-#ifdef CONFIG_MIC
+#ifdef CONFIG_SERVICE_VOICE
   voice_kill_app_session(task);
 #endif
+#ifdef CONFIG_SERVICE_DATA_LOGGING
   dls_inactivate_sessions(task);
-
-  if (task == PebbleTask_App) {
-  }
-#endif // CONFIG_RECOVERY_FW
+#endif
 
   // Unregister the task
   pebble_task_unregister(task);

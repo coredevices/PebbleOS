@@ -365,7 +365,7 @@ uint32_t ios_notif_pref_db_get_flags(const uint8_t *app_id, int key_len) {
 }
 #endif
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>
 
 static bool prv_print_notif_pref_db(struct pbl_settings_file *file,

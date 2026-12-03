@@ -165,7 +165,7 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
 #ifdef CONFIG_SERVICE_MIC_CAPTURE
   versions_msg.capabilities.app_permissions_support = 1;
 #endif
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   versions_msg.capabilities.multiple_language_packs_support = 1;
 #endif
   bt_local_id_copy_address(versions_msg.device_address);
@@ -178,7 +178,7 @@ static void prv_send_watch_versions(struct pbl_pp_session *session) {
 #else
   versions_msg.is_unfaithful = true;
 #endif
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_ACTIVITY
   versions_msg.activity_insights_version = pbl_be16_make(activity_insights_settings_get_version());
 #endif
 

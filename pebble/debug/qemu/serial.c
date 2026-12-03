@@ -207,7 +207,7 @@ static void prv_timeline_peek_msg_callback(const uint8_t *data, uint32_t len) {
   }
 
   PBL_LOG_DBG("Got timeline peek msg: enabled: %d", hdr->enabled);
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_TIMELINE
   timeline_peek_set_enabled(hdr->enabled);
 #endif
 }
@@ -242,7 +242,7 @@ static void prv_health_metric_msg_callback(const uint8_t *data, uint32_t len) {
   const int32_t value = (int32_t)pbl_be32_to_cpu(hdr->value);
   PBL_LOG_DBG("Got health metric msg: metric: %d, value: %" PRId32, hdr->metric, value);
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SERVICE_ACTIVITY
   ActivityMetric metric;
   switch (hdr->metric) {
     case QemuHealthMetric_Steps:

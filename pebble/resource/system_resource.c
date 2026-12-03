@@ -49,7 +49,7 @@ bool system_resource_is_valid(void) {
 FontInfo s_system_fonts_info_table[NUM_SYSTEM_FONTS + 1] PBL_KERNEL_READONLY_DATA;
 _Atomic uint32_t g_font_language_generation PBL_KERNEL_READONLY_DATA;
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
 #define NUM_LANGUAGE_FONTS \
   (RESOURCE_ID_LECO_60_BOLD_NUMBERS_AM_PM_EXTENDED - RESOURCE_ID_GOTHIC_14_EXTENDED + 1)
 static_assert(NUM_LANGUAGE_FONTS <= 32, "checked bits must fit in a word");
@@ -149,14 +149,14 @@ static int prv_language_font_index(uint32_t base_resource_id) {
 #endif
 
 void system_resource_language_changed(void) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   // The language changes on any task; the font tables are only ever invalidated from one.
   launcher_task_add_callback(prv_language_changed, NULL);
 #endif
 }
 
 static void prv_watch_language_packs(void) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   pbl_mutex_init(&s_language_fonts_mutex);
   for (uint8_t slot = 0; slot < LANGUAGE_PACK_COUNT; ++slot) {
     pbl_fs_watch_add(language_pack_filename(slot), PBL_FS_WATCH_ALL, prv_language_pack_file_changed,
@@ -167,7 +167,7 @@ static void prv_watch_language_packs(void) {
 
 PBL_SYSCALL(bool, sys_font_get_language_font, (VAL, uint32_t, base_resource_id),
             (VAL, uint8_t, slot), (OUT, FontInfo *, font_out)) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   const int index = prv_language_font_index(base_resource_id);
   if (index < 0 || slot >= LANGUAGE_PACK_COUNT || slot == prv_primary_font_slot()) {
     return false;
@@ -233,7 +233,7 @@ static GFont prv_load_system_font(const char *font_key) {
       FontInfo *fontinfo = &s_system_fonts_info_table[i];
       uint32_t resource = s_font_resource_keys[i].resource_id;
       uint32_t extension = s_font_resource_keys[i].extension_id;
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
       if (extension) {
         extension =
             language_pack_resource_id(prv_primary_font_slot(), extension, RESOURCE_ID_STRINGS);
@@ -288,7 +288,7 @@ PBL_SYSCALL(void, sys_font_reload_font, (VAL, FontInfo *, fontinfo)) {
   }
 
   uint32_t extension = fontinfo->extension.resource_id;
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
   for (size_t i = 0; i < NUM_SYSTEM_FONTS; ++i) {
     if (fontinfo == &s_system_fonts_info_table[i]) {
       extension = s_font_resource_keys[i].extension_id;

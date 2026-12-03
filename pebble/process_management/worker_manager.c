@@ -311,7 +311,7 @@ void worker_manager_close_current_worker(bool gracefully) {
 
   light_reset_user_controlled_by_task(PebbleTask_Worker);
   vibe_pattern_clear_for_owner(VibePatternOwner_Worker);
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_SPEAKER
   speaker_service_stop_for_task(PebbleTask_Worker);
 #endif
 

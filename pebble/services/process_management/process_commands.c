@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL
 
 #include <errno.h>
 #include <inttypes.h>
