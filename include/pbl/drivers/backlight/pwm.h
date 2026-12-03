@@ -14,8 +14,8 @@
  * @ingroup drivers_backlight
  * @brief @ref drivers_backlight driver driving the LED with a PWM output.
  *
- * The duty cycle follows the brightness linearly, full brightness being 100%: a lower ceiling
- * for the product is set above, e.g. by @c CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT.
+ * The duty cycle follows the brightness linearly, full brightness being 100%. Any lower ceiling
+ * is up to the caller.
  *
  * @code{.c}
  * PBL_BACKLIGHT_PWM_DEFINE(s_backlight, "backlight", PBL_GPIO(&dt_gpio1, 8, 0),
