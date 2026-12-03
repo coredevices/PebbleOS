@@ -1,6 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+config NRF_FUEL_GAUGE
+    bool
+    help
+      The Nordic nRF Fuel Gauge library, from the nonfree libraries.
+      Selected by what estimates the state of charge with it.
+
 config MPSL
     bool
     depends on SOC_NRF54L
