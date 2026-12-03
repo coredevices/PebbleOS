@@ -48,8 +48,8 @@ config LOG_TASK_PREFIX
     bool "Task prefix"
     depends on LOG
     help
-      Prefix log messages with the originating task identifier char
-      (uppercase when logged from privileged mode).
+      Prefix log messages with the first character of the name of the
+      thread that logs them, uppercase when logged from privileged mode.
 
 config LOG_BOOT_BUFFER_SIZE
     int "Boot buffer size"
