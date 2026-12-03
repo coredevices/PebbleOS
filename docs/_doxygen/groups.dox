@@ -19,7 +19,4 @@ specific definitions live in the per-implementation subgroups.
 
 @defgroup lib Libraries
 @brief Generic support libraries (@c lib/).
-
-@defgroup pebbleos Shared definitions
-@brief Definitions shared with the bootloader and host tooling (@c pebbleos/).
 */

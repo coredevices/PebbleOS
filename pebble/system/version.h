@@ -8,7 +8,7 @@
 
 #include <pbl/util/build_id.h>
 
-#include <pebbleos/firmware_metadata.h>
+#include <system/firmware_metadata.h>
 
 extern const FirmwareMetadata TINTIN_METADATA;
 

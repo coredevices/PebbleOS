@@ -11,8 +11,8 @@
 #include <fake_bootbits.h>
 #include <fake_spi_flash.h>
 #include <pebble/services/prf_update.h>
-#include <pebbleos/firmware_metadata.h>
 #include <system/bootbits.h>
+#include <system/firmware_metadata.h>
 #include <system/firmware_storage.h>
 
 #ifdef CONFIG_PBLBOOT

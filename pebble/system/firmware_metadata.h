@@ -8,16 +8,13 @@
 #include <pbl/kernel/compiler.h>
 
 /**
- * @defgroup pebbleos_firmware_metadata Firmware metadata
- * @ingroup pebbleos
- * @brief Build information stored at the end of every firmware image.
+ * Build information stored at the end of every firmware image.
  *
  * The firmware places a @ref FirmwareMetadata in its @c .pbl_fw_version section, linked last, so
  * a @c .bin image ends with the 20-byte GNU build ID followed by this structure. The firmware
  * reads it back from flash for the recovery and update images, and host tools
  * (@c tools/fw_binary_info.py, the GDB scripts) parse it from @c .bin and @c .elf files. All
  * fields are little-endian.
- * @{
  */
 
 /** @brief Value of @ref FirmwareMetadata::metadata_version written by this firmware. */
@@ -180,5 +177,3 @@ static_assert(sizeof(struct FirmwareMetadata) ==
 #else
 #define FIRMWARE_METADATA_HW_PLATFORM (FirmwareMetadataPlatformUnknown)
 #endif
-
-/** @} */

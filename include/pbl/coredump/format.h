@@ -66,7 +66,7 @@ enum pbl_coredump_reg {
 struct PBL_PACKED pbl_coredump_image_hdr {
   /** @ref PBL_COREDUMP_MAGIC. */
   uint32_t magic;
-  /** See @c include/pebbleos/chip_id.h. */
+  /** See @ref util_core_id. */
   uint32_t core_number : 8;
   /** @ref PBL_COREDUMP_VERSION. */
   uint32_t version : 24;
