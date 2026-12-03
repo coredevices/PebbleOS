@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/panel/driver.h>
+#include <pbl/drivers/display/panel/driver.h>
 #include <pbl/logging/logging.h>
 
 PBL_LOG_MODULE_DEFINE(driver_panel, CONFIG_DRIVER_PANEL_LOG_LEVEL);

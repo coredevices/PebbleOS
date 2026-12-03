@@ -4,8 +4,8 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
+#include <pbl/drivers/display/panel.h>
 #include <pbl/drivers/display/sf32lb_lcdc.h>
-#include <pbl/drivers/panel.h>
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
