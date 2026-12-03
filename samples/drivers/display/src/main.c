@@ -124,6 +124,7 @@ int main(void) {
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
   uint16_t y0 = props->height * 2U / 3U;
   uint16_t y1 = props->height - 1U;
+  uint16_t rows = pbl_display_max_update_rows(DISPLAY);
   struct pbl_display_buffer fb;
   int ret;
 
@@ -168,16 +169,24 @@ int main(void) {
   printf("display: bars shown\n");
   pbl_sleep_ms(SHOW_MS);
 
-  /* Only the rows that changed, in the background: the callback says when they are out. */
+  /*
+   * Only the rows that changed, in the background: the callback says when they are out. An update
+   * takes at most pbl_display_max_update_rows() rows, so a larger range goes in bands of that many,
+   * one after the other.
+   */
   prv_draw_checkerboard(props, &fb, y0, y1);
-  ret = pbl_display_update(DISPLAY, &fb, y0, y1, prv_update_done, nullptr);
-  if (ret == 0) {
-    (void)pbl_sem_take(&s_done, PBL_FOREVER);
-    ret = s_status;
-  }
-  if (ret != 0) {
-    fprintf(stderr, "display: update failed (%d)\n", ret);
-    goto out;
+  for (uint32_t y = y0; y <= y1; y += rows) {
+    uint16_t band_y1 = (uint16_t)PBL_MIN(y + rows - 1U, (uint32_t)y1);
+
+    ret = pbl_display_update(DISPLAY, &fb, (uint16_t)y, band_y1, prv_update_done, nullptr);
+    if (ret == 0) {
+      (void)pbl_sem_take(&s_done, PBL_FOREVER);
+      ret = s_status;
+    }
+    if (ret != 0) {
+      fprintf(stderr, "display: update failed (%d)\n", ret);
+      goto out;
+    }
   }
 
   printf("display: checkerboard shown\n");
