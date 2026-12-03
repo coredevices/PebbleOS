@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/mipi_dsi.h>
+#include <pbl/drivers/display/mipi_dsi.h>
 
 #include <sys/types.h>
 

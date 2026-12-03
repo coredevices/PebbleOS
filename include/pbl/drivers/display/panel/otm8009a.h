@@ -4,9 +4,9 @@
 #pragma once
 
 #include <pbl/drivers/backlight/driver.h>
+#include <pbl/drivers/display/mipi_dsi/driver.h>
 #include <pbl/drivers/display/panel/driver.h>
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/mipi_dsi/driver.h>
 
 /**
  * @defgroup drivers_panel_otm8009a Orise Tech OTM8009A

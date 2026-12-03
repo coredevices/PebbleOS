@@ -5,7 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/display/bridge/driver.h>
-#include <pbl/drivers/mipi_dsi/stm32.h>
+#include <pbl/drivers/display/mipi_dsi/stm32.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
