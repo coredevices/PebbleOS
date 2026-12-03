@@ -9,7 +9,7 @@ config UART_STM32
     select DMA if DT_HAS_ST_STM32H7_DMAMUX_ENABLED
     select PINCTRL
     help
-      Support for the ST STM32H7 USART and UART controllers.
+      Support for the ST STM32G4 and STM32H7 USART and UART controllers.
 
 config UART_STM32_IRQ_PRIO
     int "Interrupt priority"
