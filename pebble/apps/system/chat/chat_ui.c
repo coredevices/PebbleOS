@@ -9676,12 +9676,21 @@ static int touch_message_at(GPoint point) {
   return -1;
 }
 
+// Taps this close to the message bar or its button still hit them
+#define COMPOSE_TOUCH_SLOP 8
+
 static bool touch_on_compose(GRect bounds, GPoint point) {
   if ((!s_at_newest && !s_compose_floating) || s_touch_keyboard_open) {
     return false;
   }
   GRect compose = compose_rect_for_bounds(bounds);
-  return grect_contains_point(&compose, &point);
+  if (grect_contains_point(&compose, &point)) {
+    return true;
+  }
+  // The slop around a bar that is drawn, where no message is
+  GRect around = grect_inset(compose, GEdgeInsets(-COMPOSE_TOUCH_SLOP));
+  return compose.size.w > 0 && compose.size.h > 0 && grect_contains_point(&around, &point) &&
+         touch_message_at(point) < 0;
 }
 
 static void tap_menu_timer_callback(void *data) {
@@ -9697,7 +9706,10 @@ static void tap_menu_timer_callback(void *data) {
 static void touch_chat_tap(GRect bounds, GPoint point) {
   if (touch_on_compose(bounds, point)) {
     cancel_tap_menu();
-    GRect mic = compose_mic_rect(compose_rect_for_bounds(bounds));
+    // Bigger outwards only: the field, left of it, keeps its taps
+    GRect mic = grect_inset(compose_mic_rect(compose_rect_for_bounds(bounds)),
+                            GEdgeInsets(-COMPOSE_TOUCH_SLOP, -COMPOSE_TOUCH_SLOP,
+                                        -COMPOSE_TOUCH_SLOP, 0));
     if (s_bar_draft[0]) {
       if (grect_contains_point(&mic, &point)) {
         send_bar_draft();  // the arrow: one tap sends
