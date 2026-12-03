@@ -12,7 +12,6 @@ als.md
 pressure.md
 temp.md
 ppg.md
-hrm.md
 touch.md
 input.md
 ```

@@ -334,15 +334,6 @@ static void *prv_buffer_slot(PebbleEvent *event) {
     case PEBBLE_REMINDER_EVENT:
       return &event->reminder.reminder_id;
 
-#ifdef CONFIG_MFG
-    case PEBBLE_HRM_EVENT:
-      if (event->hrm.event_type == HRMEvent_CTR) {
-        return &event->hrm.ctr;
-      } else if (event->hrm.event_type == HRMEvent_Leakage) {
-        return &event->hrm.leakage;
-      }
-      break;
-#endif
     case PEBBLE_APP_GLANCE_EVENT:
       return &event->app_glance.app_uuid;
 

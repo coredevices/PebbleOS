@@ -58,13 +58,9 @@ config FP_SOFTFP_ABI
     default y
     depends on CPU_HAS_FPU
 
-config GH3X2X_ALGO
-    default n if RECOVERY_FW && !MFG
-    depends on HRM_GH3X2X
-
-config HRM_GH3X2X_FACTORY_TEST
-    default y if MFG
-    depends on HRM && GH3X2X_ALGO
+config HRM_BACKEND_GOODIX
+    default n if RECOVERY_FW
+    depends on SENSOR_PPG_GH3X2X
 
 config KERNEL_STACK_GUARD
     default y
@@ -109,10 +105,6 @@ config TOUCH
 
 config SPEAKER
     default PLATFORM_SPEAKER
-
-# The emulator has the heart rate monitor of Emery, which measures nothing.
-config HRM
-    default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
 
 # The emulator has the optical front end of Emery, which it simulates.
 config SENSOR_PPG

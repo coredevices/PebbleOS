@@ -12,6 +12,6 @@ if GPIO
 
 # The hog holds the reset of the heart-rate sensor, which its driver takes
 config GPIO_HOG
-    default y if !HRM
+    default y if !SENSOR_PPG_GH3X2X
 
 endif
