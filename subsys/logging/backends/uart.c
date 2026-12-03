@@ -10,6 +10,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/sched.h>
 #include <pbl/kernel/syscall.h>
+#include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/backend.h>
@@ -19,10 +20,6 @@
 #include <pbl/util/string.h>
 
 #include <logging/logging_private.h>
-
-#ifdef CONFIG_LOG_TASK_PREFIX
-#include <kernel/pebble_tasks.h>
-#endif
 
 static void prv_write(const char *str) {
   pbl_console_write_raw(str, strlen(str));
@@ -56,10 +53,12 @@ static void prv_log_serial(uint8_t log_level, const char *src_filename, int src_
   // Log the log level and the current task+privilege level
   {
 #ifdef CONFIG_LOG_TASK_PREFIX
-    unsigned char task_char = pebble_task_get_char(pebble_task_get_current());
-    if (!pbl_is_user_context()) {
-      task_char = toupper(task_char);
+    const struct pbl_thread *thread = pbl_thread_current();
+    unsigned char task_char = (thread != nullptr) ? pbl_thread_name(thread)[0] : '\0';
+    if (task_char == '\0') {
+      task_char = '?';
     }
+    task_char = pbl_is_user_context() ? tolower(task_char) : toupper(task_char);
 #else
     unsigned char task_char = '-';
 #endif
