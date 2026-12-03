@@ -8,7 +8,7 @@ enumerates it. Its public API is `include/pbl/usb/usbd.h`. It is built with
 flowchart TD
   fn["Functions<br/>CDC ACM, DFU, mass storage, ..."]
   usbd["Device stack<br/>subsys/usb/usbd.c"]
-  udc["USB device controller<br/>pbl/drivers/udc.h"]
+  udc["USB device controller<br/>pbl/drivers/usb/udc.h"]
   drv["Controller driver<br/>MUSB, ..."]
   fn -- "descriptors, class requests, transfers" --> usbd
   usbd -- "endpoints, transfers" --> udc
@@ -486,9 +486,9 @@ Its vendor requests, to its interface:
 
 ## Controllers
 
-The stack and functions include `include/pbl/drivers/udc.h`, where the
+The stack and functions include `include/pbl/drivers/usb/udc.h`, where the
 controller is opaque. Controller drivers include
-`include/pbl/drivers/udc/driver.h`, which adds the controller structure, its
+`include/pbl/drivers/usb/udc/driver.h`, which adds the controller structure, its
 operations and the calls only drivers make, as `pbl_udc_event()` and
 `pbl_udc_xfer_done()`.
 
@@ -506,8 +506,8 @@ packets and share no cache line with other data.
 
 | Driver | Controllers |
 | --- | --- |
-| `drivers/udc/musb.c` | Mentor Graphics MUSB, as the full-speed USB controller of the SF32LB57, with its internal PHY; each endpoint number serves one direction at a time (`PBL_UDC_CAP_EP_ONE_DIR`), with a FIFO its packet size rounded up to a power of two, given out as endpoints are enabled from the FIFO RAM the devicetree gives (`sifli,fifo-size`); a bulk OUT endpoint gets room for two packets while 128 bytes are left for the endpoints after it, so the host can send the next packet while the CPU reads one |
-| `drivers/udc/dwc2.c` | Synopsys DesignWare USB 2.0 OTG, as the USB OTG HS of the STM32H7, at high speed with an external ULPI PHY; by DMA, multi-packet, when the core has it, through its FIFOs otherwise |
+| `drivers/usb/udc/musb.c` | Mentor Graphics MUSB, as the full-speed USB controller of the SF32LB57, with its internal PHY; each endpoint number serves one direction at a time (`PBL_UDC_CAP_EP_ONE_DIR`), with a FIFO its packet size rounded up to a power of two, given out as endpoints are enabled from the FIFO RAM the devicetree gives (`sifli,fifo-size`); a bulk OUT endpoint gets room for two packets while 128 bytes are left for the endpoints after it, so the host can send the next packet while the CPU reads one |
+| `drivers/usb/udc/dwc2.c` | Synopsys DesignWare USB 2.0 OTG, as the USB OTG HS of the STM32H7, at high speed with an external ULPI PHY; by DMA, multi-packet, when the core has it, through its FIFOs otherwise |
 
 On the SF32LB57, the controller is clocked only while connected. While the bus
 is active, deep WFI keeps clk_hpsys, its bus clocks undivided and the DLLs

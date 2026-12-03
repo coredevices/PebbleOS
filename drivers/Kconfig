@@ -53,7 +53,7 @@ rsource "syscon/Kconfig"
 rsource "ram/Kconfig"
 rsource "timer/Kconfig"
 rsource "uart/Kconfig"
-rsource "udc/Kconfig"
+rsource "usb/Kconfig"
 rsource "vibe/Kconfig"
 rsource "watchdog/Kconfig"
 
