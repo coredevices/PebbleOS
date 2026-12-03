@@ -4,7 +4,7 @@
 $id: http://devicetree.org/schemas/mtd/st,stm32h7-flash-controller.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: STMicroelectronics STM32H7 embedded flash controller
+title: STMicroelectronics STM32G4 and STM32H7 embedded flash controller
 
 maintainers:
   - Gerard Marull-Paretas <gerard@teslabs.com>
@@ -15,7 +15,9 @@ description:
 
 properties:
   compatible:
-    const: st,stm32h7-flash-controller
+    enum:
+      - st,stm32g4-flash-controller
+      - st,stm32h7-flash-controller
 
   reg:
     maxItems: 1
