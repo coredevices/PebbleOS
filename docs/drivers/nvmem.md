@@ -24,6 +24,7 @@ which adds the memory structure and its operations.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| POSIX retained words | — | `CONFIG_NVMEM_POSIX` |
 | Reserved memory | `coredevices,bootloader-retained`, `nvmem-rmem` | `CONFIG_NVMEM_RMEM` |
 | RTC backup registers | `sifli,sf32lb52-rtc`, `qemu,pebble-rtc` | `CONFIG_NVMEM_RTC_BACKUP` |
 | Nordic nRF FICR | `nordic,nrf52832-ficr`, `nordic,nrf54l15-ficr` | `CONFIG_NVMEM_NRF_FICR` |
