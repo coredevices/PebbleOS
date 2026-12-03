@@ -6,7 +6,7 @@
 #include <stdbool.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/display_bridge.h>
+#include <pbl/drivers/display/bridge.h>
 
 /**
  * @defgroup drivers_display_bridge_driver Display bridge drivers
