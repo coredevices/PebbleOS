@@ -6,10 +6,10 @@
 #include <math.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/battery.h>
 #include <pbl/drivers/charger/npm1300.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/mfd/npm1300.h>
+#include <pbl/drivers/power/battery.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/work.h>

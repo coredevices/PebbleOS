@@ -7,8 +7,8 @@ description, not a device, built when the devicetree has one.
 
 | | |
 | --- | --- |
-| Directory | `drivers/battery` |
-| Header | `pbl/drivers/battery.h` |
+| Directory | `drivers/power/battery` |
+| Header | `pbl/drivers/power/battery.h` |
 | API | {apidoc}`API reference <drivers_battery>` |
 
 ## Drivers

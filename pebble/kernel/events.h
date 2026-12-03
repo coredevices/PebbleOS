@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <time.h>
 
-#include <pbl/drivers/battery.h>
+#include <pbl/drivers/power/battery.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/pp/protocol.h>
