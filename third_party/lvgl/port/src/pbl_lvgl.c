@@ -13,6 +13,7 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/size.h>
 
 #include <pbl_lvgl.h>
 
@@ -49,6 +50,8 @@ static bool s_fb_allocated;
 /* What the heap gave for the frame, before aligning it */
 static void *s_fb_raw;
 static enum pbl_display_format s_format;
+/* LVGL renders in the frame, in the format of the display */
+static bool s_direct;
 static int32_t s_dirty_y0;
 static int32_t s_dirty_y1;
 /* The frame being sent while the next one is rendered in the other, with two of them. */
@@ -60,12 +63,121 @@ static uint32_t prv_tick(void) {
   return (uint32_t)pbl_uptime_ms();
 }
 
-static void prv_convert_xrgb2222(uint8_t *row, const uint16_t *src, int32_t x0, int32_t w) {
+/* Pixel x of a row of pixels of @p bits, starting from the least significant bits of a byte */
+static void prv_put(uint8_t *row, int32_t x, uint32_t bits, uint32_t value) {
+  uint8_t *byte = &row[((uint32_t)x * bits) / 8U];
+  uint32_t shift = ((uint32_t)x * bits) % 8U;
+  uint32_t mask = ((1U << bits) - 1U) << shift;
+
+  *byte = (uint8_t)((*byte & ~mask) | ((value << shift) & mask));
+}
+
+/* Gray, of 8 bits, of an RGB565 color */
+static uint32_t prv_luma(uint16_t c) {
+  uint32_t r = ((c >> 11) & 0x1FU) * 255U / 31U;
+  uint32_t g = ((c >> 5) & 0x3FU) * 255U / 63U;
+  uint32_t b = (c & 0x1FU) * 255U / 31U;
+
+  return ((r * 77U) + (g * 150U) + (b * 29U)) >> 8;
+}
+
+/* Rendered in RGB565, converted to the format of the display */
+static void prv_convert(uint8_t *row, const uint16_t *src, int32_t x0, int32_t w) {
   for (int32_t i = 0; i < w; i++) {
     uint16_t c = src[i];
+    int32_t x = x0 + i;
 
-    row[x0 + i] =
-        (uint8_t)(0xC0U | ((c >> 14) << 4) | (((c >> 9) & 0x3U) << 2) | ((c >> 3) & 0x3U));
+    switch (s_format) {
+      case PBL_DISPLAY_FORMAT_L2:
+        prv_put(row, x, 2U, prv_luma(c) >> 6);
+        break;
+      case PBL_DISPLAY_FORMAT_L4:
+        prv_put(row, x, 4U, prv_luma(c) >> 4);
+        break;
+      case PBL_DISPLAY_FORMAT_XRGB1111:
+        prv_put(row, x, 4U, ((c >> 13) & 0x4U) | ((c >> 9) & 0x2U) | ((c >> 4) & 0x1U));
+        break;
+      case PBL_DISPLAY_FORMAT_I8:
+        /* The index of the RGB332 color of the palette */
+        row[x] = (uint8_t)(((c >> 8) & 0xE0U) | ((c >> 6) & 0x1CU) | ((c >> 3) & 0x3U));
+        break;
+      default:
+        row[x] = (uint8_t)(0xC0U | ((c >> 14) << 4) | (((c >> 9) & 0x3U) << 2) | ((c >> 3) & 0x3U));
+        break;
+    }
+  }
+}
+
+/* An RGB332 color per index */
+static int prv_set_palette(void) {
+  uint32_t colors[256];
+
+  for (uint32_t i = 0U; i < PBL_ARRAY_SIZE(colors); i++) {
+    uint32_t r = ((i >> 5) & 0x7U) * 255U / 7U;
+    uint32_t g = ((i >> 2) & 0x7U) * 255U / 7U;
+    uint32_t b = (i & 0x3U) * 255U / 3U;
+
+    colors[i] = (r << 16) | (g << 8) | b;
+  }
+
+  return pbl_display_set_palette(DISPLAY, colors, PBL_ARRAY_SIZE(colors));
+}
+
+/* LVGL renders in the format of the display where it has it, and in RGB565 where it does not */
+static int prv_render_format(enum pbl_display_format format, lv_color_format_t *cf) {
+  switch (format) {
+    case PBL_DISPLAY_FORMAT_MONO:
+#if LV_DRAW_SW_SUPPORT_I1
+      *cf = LV_COLOR_FORMAT_I1;
+      return 0;
+#else
+      return -ENOTSUP;
+#endif
+    case PBL_DISPLAY_FORMAT_L8:
+#if LV_DRAW_SW_SUPPORT_L8
+      *cf = LV_COLOR_FORMAT_L8;
+      return 0;
+#else
+      return -ENOTSUP;
+#endif
+    case PBL_DISPLAY_FORMAT_RGB565_BE:
+#if LV_DRAW_SW_SUPPORT_RGB565_SWAPPED
+      *cf = LV_COLOR_FORMAT_RGB565_SWAPPED;
+      return 0;
+#else
+      return -ENOTSUP;
+#endif
+    case PBL_DISPLAY_FORMAT_RGB888:
+#if LV_DRAW_SW_SUPPORT_RGB888
+      *cf = LV_COLOR_FORMAT_RGB888;
+      return 0;
+#else
+      return -ENOTSUP;
+#endif
+    case PBL_DISPLAY_FORMAT_XRGB8888:
+#if LV_DRAW_SW_SUPPORT_XRGB8888
+      *cf = LV_COLOR_FORMAT_XRGB8888;
+      return 0;
+#else
+      return -ENOTSUP;
+#endif
+    default:
+      *cf = LV_COLOR_FORMAT_RGB565;
+      return 0;
+  }
+}
+
+/* Rendered straight into the frame, rather than in bands copied or converted into it */
+static bool prv_is_direct(enum pbl_display_format format) {
+  switch (format) {
+    case PBL_DISPLAY_FORMAT_L8:
+    case PBL_DISPLAY_FORMAT_RGB565:
+    case PBL_DISPLAY_FORMAT_RGB565_BE:
+    case PBL_DISPLAY_FORMAT_RGB888:
+    case PBL_DISPLAY_FORMAT_XRGB8888:
+      return true;
+    default:
+      return false;
   }
 }
 
@@ -108,7 +220,7 @@ static void prv_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
   }
 
   /* A frame rendered in place only has to be sent. */
-  for (int32_t y = area->y1; s_format != PBL_DISPLAY_FORMAT_RGB565 && y <= area->y2; y++) {
+  for (int32_t y = area->y1; !s_direct && y <= area->y2; y++) {
     uint8_t *row = &s_fb.data[(uint32_t)y * s_fb.pitch];
 
 #if LV_DRAW_SW_SUPPORT_I1
@@ -117,7 +229,7 @@ static void prv_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
     } else
 #endif
     {
-      prv_convert_xrgb2222(row, (const uint16_t *)(const void *)px_map, area->x1, w);
+      prv_convert(row, (const uint16_t *)(const void *)px_map, area->x1, w);
     }
     px_map += stride;
   }
@@ -167,23 +279,25 @@ static void *prv_align(void *raw, lv_color_format_t format) {
 
 static int prv_display_init(void) {
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
-  lv_color_format_t format = LV_COLOR_FORMAT_RGB565;
+  lv_color_format_t format;
   uint32_t buf_size;
   void *buf_raw = nullptr;
   void *buf = nullptr;
+  int ret;
 
   s_format = props->format;
+  s_direct = prv_is_direct(s_format);
 
-  /*
-   * LVGL renders in the format of the display where it has it, and in RGB565, converted as it
-   * is flushed, where it does not.
-   */
-  if (s_format == PBL_DISPLAY_FORMAT_MONO) {
-#if LV_DRAW_SW_SUPPORT_I1
-    format = LV_COLOR_FORMAT_I1;
-#else
-    return -ENOTSUP;
-#endif
+  ret = prv_render_format(s_format, &format);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if (s_format == PBL_DISPLAY_FORMAT_I8) {
+    ret = prv_set_palette();
+    if (ret != 0) {
+      return ret;
+    }
   }
   buf_size = lv_draw_buf_width_to_stride(props->width, format) * CONFIG_LVGL_DRAW_BUFFER_ROWS;
   if (format == LV_COLOR_FORMAT_I1) {
@@ -192,25 +306,17 @@ static int prv_display_init(void) {
 
   /* A frame the board reserves, or one from the heap. */
   if (pbl_display_get_framebuffer(DISPLAY, &s_fb) != 0) {
-    if (s_format == PBL_DISPLAY_FORMAT_MONO) {
-      s_fb.pitch = (props->width + 7U) / 8U;
-    } else if (s_format == PBL_DISPLAY_FORMAT_RGB565) {
-      s_fb.pitch = props->width * sizeof(uint16_t);
-    } else {
-      s_fb.pitch = props->width;
-    }
+    s_fb.pitch = pbl_display_format_pitch(s_format, props->width);
     s_fb_raw = pbl_zalloc(s_fb.pitch * props->height + LV_DRAW_BUF_ALIGN - 1U);
     s_fb.data = prv_align(s_fb_raw, format);
     s_fb_allocated = true;
   }
 
-  /* LVGL renders in bands that are copied or converted into the frame, or straight into the
-   * frame of an RGB565 display. */
-  if (s_format != PBL_DISPLAY_FORMAT_RGB565) {
+  if (!s_direct) {
     buf_raw = pbl_malloc(buf_size + LV_DRAW_BUF_ALIGN - 1U);
     buf = prv_align(buf_raw, format);
   }
-  if (s_fb.data == nullptr || (s_format != PBL_DISPLAY_FORMAT_RGB565 && buf == nullptr)) {
+  if (s_fb.data == nullptr || (!s_direct && buf == nullptr)) {
     goto err;
   }
 
