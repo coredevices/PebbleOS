@@ -11,8 +11,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <pebble/services/time.h>
-
 PBL_LOG_MODULE_DEFINE(cron, CONFIG_CRON_LOG_LEVEL);
 
 //! Don't let users modify the list while callbacks are occurring.
