@@ -35,6 +35,8 @@ config NIMBLE_HCI_SF32LB
     bool "SiFli LCPU over IPC"
     depends on DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
     select REMOTEPROC
+    select NIMBLE_HCI_HAS_BREDR
+    select NIMBLE_HCI_HAS_SCO if SOC_SF32LB52
     help
       Talk H4 HCI to the SiFli controller running on the LCPU, over the
       byte rings its ROM shares with the HCPU.
@@ -42,11 +44,15 @@ config NIMBLE_HCI_SF32LB
 config NIMBLE_HCI_UART
     bool "H4 over UART"
     depends on QEMU || UART_POSIX_BT_HCI
+    select NIMBLE_HCI_HAS_BREDR
+    select NIMBLE_HCI_HAS_SCO
     help
       Talk H4 HCI to an external controller over the board's BT_HCI_UART.
       On QEMU this is the fourth serial port, on native boards the -b
       option; either can be attached to a host controller such as an
-      nRF52840 dongle running an H4 HCI firmware.
+      nRF52840 dongle running an H4 HCI firmware. The controller may be
+      a dual-mode one. Synchronous data is sent to it, and what it sends
+      is not taken.
 
 config NIMBLE_HCI_FAKE
     bool "Fake controller"
@@ -83,9 +89,25 @@ config NIMBLE_HCI_NRF_SDC_MEM_SIZE
 
 endif # NIMBLE_HCI_NRF_SDC
 
+config NIMBLE_HCI_HAS_BREDR
+    bool
+    help
+      The controller behind the transport may be a dual-mode one.
+
+config NIMBLE_HCI_HAS_SCO
+    bool
+    help
+      The transport carries synchronous data.
+
+config NIMBLE_HCI_SF32LB_SCO
+    bool
+    default y
+    depends on NIMBLE_HCI_SF32LB && SOC_SF32LB52 && NIMBLE_BLE_BREDR_SCO
+
 config NIMBLE_HCI_THREAD_STACK_SIZE
     int "HCI transport thread stack size in bytes"
     depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_UART || NIMBLE_HCI_NRF_SDC
+    default 4096 if BT_HANDSFREE
     default 2560 if NIMBLE_HCI_SF32LB
     default 1024
 

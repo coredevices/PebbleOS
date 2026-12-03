@@ -29,6 +29,84 @@ pbl_clar_test(test_ams_client
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
+pbl_clar_test(test_link
+  SOURCES
+    subsys/bluetooth/link/link.c
+    subsys/bluetooth/link/reconnect.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_MAX_CONNECTIONS=2
+    CONFIG_BT_LINK_DISCOVERABLE_TIMEOUT_S=120
+)
+
+pbl_clar_test(test_handsfree
+  SOURCES
+    subsys/bluetooth/handsfree/handsfree.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_SCO=1
+    CONFIG_NIMBLE_BLE_BREDR_HFP_HF=1
+    CONFIG_NIMBLE_BLE_BREDR_HFP_HF_MAX_CONNECTIONS=2
+    CONFIG_BT_HANDSFREE_AEC=1
+    CONFIG_BT_PHONEBOOK=1
+)
+
+pbl_clar_test(test_link_peer
+  SOURCES
+    subsys/bluetooth/link/peer.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    "CONFIG_BT_LINK_FILE=\"/bt_link\""
+)
+
+pbl_clar_test(test_link_reconnect
+  SOURCES
+    subsys/bluetooth/link/reconnect.c
+)
+
+pbl_clar_test(test_phonebook
+  SOURCES
+    subsys/bluetooth/phonebook/phonebook.c
+    subsys/bluetooth/phonebook/store.c
+    lib/vcard/vcard.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_MAX_CONNECTIONS=2
+    "CONFIG_BT_PHONEBOOK_FILE=\"/contacts\""
+    CONFIG_BT_PHONEBOOK_FILE_SIZE=32768
+)
+
 pbl_clar_test(test_responsiveness
   SOURCES
     subsys/bluetooth/responsiveness.c
@@ -59,4 +137,54 @@ pbl_clar_test(test_nimble_port
     third_party/nimble/mynewt-nimble/nimble/include
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
+)
+
+pbl_clar_test(test_nimble_sf32lb_sco
+  SOURCES
+    third_party/nimble/transport/sf32lb_sco.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/transport
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_SCO=1
+    CONFIG_SOC_SF32LB52=1
+)
+
+pbl_clar_test(test_handsfree_msbc
+  SOURCES
+    subsys/bluetooth/handsfree/msbc.c
+)
+
+pbl_clar_test(test_handsfree_audio
+  SOURCES
+    subsys/bluetooth/handsfree/audio.c
+    subsys/bluetooth/handsfree/msbc.c
+    lib/aec/aec.c
+    lib/plc/plc.c
+    third_party/sbc/libsbc/src/bits.c
+    third_party/sbc/libsbc/src/sbc.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/sbc/libsbc/include
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_BT_HANDSFREE_LOG_LEVEL=0
+    CONFIG_BT_HANDSFREE_AEC=1
+    CONFIG_BT_HANDSFREE_PLC=1
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_NIMBLE_BLE_BREDR_SCO=1
+    CONFIG_NIMBLE_BLE_BREDR_HFP_HF=1
+    # The codec puts alignas where C23 does not take it: the host needs no alignment
+    "alignas(x)="
 )

@@ -60,3 +60,7 @@
 [submodule "third_party/fatfs/fatfs"]
 	path = third_party/fatfs/fatfs
 	url = https://github.com/coredevices/fatfs.git
+[submodule "third_party/sbc/libsbc"]
+	path = third_party/sbc/libsbc
+	url = https://github.com/google/libsbc
+	shallow = true
