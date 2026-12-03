@@ -145,7 +145,7 @@ void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *d
   }
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_PING_ENDPOINT
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, ping_protocol_msg_callback);
 #endif
 

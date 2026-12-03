@@ -151,7 +151,7 @@ void launcher_app_message_protocol_msg_callback_deprecated(struct pbl_pp_session
   prv_send_ack_nack_reply(session, message->transaction_id, ack);
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_MESSAGE
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_LAUNCHER_APP_MESSAGE,
                        launcher_app_message_protocol_msg_callback_deprecated);
 #endif

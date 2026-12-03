@@ -178,9 +178,9 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_PING, prv_ping_handler);
 Messages for unknown endpoints are answered on the meta endpoint (see
 {ref}`pp-meta`).
 
-An endpoint exists if the code defining it is built. Endpoints left out of
-recovery firmware are guarded with `CONFIG_RECOVERY_FW`, which keeps PRF to
-the few endpoints it needs to update the firmware. Each definition is a
+An endpoint exists if the code defining it is built. A service whose endpoint
+an image can go without has an option for it, so a minimal image keeps only
+the endpoints it needs. Each definition is a
 symbol named after its ID, so defining an ID twice fails to link, and the
 handler's type is checked.
 

@@ -424,7 +424,7 @@ void clock_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
   }
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_CLOCK_ENDPOINT
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, clock_protocol_msg_callback);
 #endif
 
