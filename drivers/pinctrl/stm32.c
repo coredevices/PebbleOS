@@ -33,7 +33,7 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
   uintptr_t base;
   int ret;
 
-  if (port >= PBL_PINCTRL_STM32_NUM_PORTS || mode > MODE_ANALOG) {
+  if (port >= ctrl->num_ports || mode > MODE_ANALOG) {
     return -EINVAL;
   }
 
@@ -93,7 +93,7 @@ static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint
   uint32_t line = pad % STM32_GPIO_NUM_PINS;
   uintptr_t base;
 
-  if (port >= PBL_PINCTRL_STM32_NUM_PORTS) {
+  if (port >= stm32->num_ports) {
     return -EINVAL;
   }
 
@@ -122,5 +122,6 @@ const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops = {
     .num_pins = PBL_ARRAY_SIZE(sym##_pins),           \
   }
 
+#include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl_controller)
 #include PBL_DT_INSTANCES(st_stm32h743_pinctrl_pinctrl_controller)
-#include PBL_DT_INSTANCES(st_stm32h743_pinctrl_pinctrl)
+#include PBL_DT_INSTANCES(st_stm32g431_pinctrl_pinctrl)
