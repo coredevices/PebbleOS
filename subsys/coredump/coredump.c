@@ -21,13 +21,13 @@ extern char *itoa(int value, char *str, int base);
 #include <pbl/kernel/debug.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/time.h>
+#include <pbl/util/core_id.h>
 #include <pbl/util/math.h>
 
 #ifdef CONFIG_CONSOLE
 #include <pbl/console/console.h>
 #endif
 #include <logging/logging_private.h>
-#include <pebbleos/chip_id.h>
 
 // Feeding the watchdog this often keeps it quiet however slow the backends are.
 #define REGION_WRITE_SIZE 0x10000
@@ -260,7 +260,7 @@ static PBL_NOINLINE void prv_image_hdr_init(struct pbl_coredump_image_hdr *hdr) 
 
   *hdr = (struct pbl_coredump_image_hdr){
     .magic = PBL_COREDUMP_MAGIC,
-    .core_number = CORE_ID_MAIN_MCU,
+    .core_number = PBL_CORE_ID_MAIN_MCU,
     .version = PBL_COREDUMP_VERSION,
     .time_stamp = pbl_realtime(),
   };

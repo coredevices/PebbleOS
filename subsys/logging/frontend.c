@@ -16,13 +16,14 @@
 #include <pbl/logging/log_hashing.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/core_id.h>
 #include <pbl/util/string.h>
 
 #include <logging/logging_private.h>
-#include <pebbleos/chip_id.h>
 
 #define NEW_LOG_HEADER "NL" NEW_LOG_VERSION
-static_assert((CORE_ID_MAIN_MCU & PACKED_CORE_MASK) == CORE_ID_MAIN_MCU, "Core number invalid");
+static_assert((PBL_CORE_ID_MAIN_MCU & PACKED_CORE_MASK) == PBL_CORE_ID_MAIN_MCU,
+              "Core number invalid");
 #define str(s)  xstr(s)
 #define xstr(s) #s
 
@@ -31,7 +32,7 @@ static_assert((CORE_ID_MAIN_MCU & PACKED_CORE_MASK) == CORE_ID_MAIN_MCU, "Core n
 static const char prv_NewLogHeader[] PBL_NOCOMMON PBL_USED PBL_SECTION(".log_string.header") =
     NEW_LOG_HEADER
     "=<file>:<line>:<level>:<color>:<msg>,"
-    "CORE_ID=" str(CORE_ID_MAIN_MCU) ",CORE_NAME=Tintin";
+    "CORE_ID=" str(PBL_CORE_ID_MAIN_MCU) ",CORE_NAME=Tintin";
 
 // Confirm the size calculations. If these fail, update tools/loghashing/check_elf_log_strings.py
 // We can't currently handle 64 bit values.
@@ -196,7 +197,7 @@ void pbl_log_hashed_sync(const uint32_t packed_loghash, ...) {
   va_list fmt_args;
   va_start(fmt_args, packed_loghash);
 
-  prv_log_hashed(0, CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
+  prv_log_hashed(0, PBL_CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
 
   va_end(fmt_args);
 }
@@ -205,7 +206,7 @@ void pbl_log_hashed_async(const uint32_t packed_loghash, ...) {
   va_list fmt_args;
   va_start(fmt_args, packed_loghash);
 
-  prv_log_hashed(PBL_LOG_FLAG_ASYNC, CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
+  prv_log_hashed(PBL_LOG_FLAG_ASYNC, PBL_CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
 
   va_end(fmt_args);
 }
@@ -214,7 +215,7 @@ void pbl_log_hashed_filtered_sync(const uint32_t packed_loghash, ...) {
   va_list fmt_args;
   va_start(fmt_args, packed_loghash);
 
-  prv_log_hashed(PBL_LOG_FLAG_FILTERED, CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
+  prv_log_hashed(PBL_LOG_FLAG_FILTERED, PBL_CORE_ID_MAIN_MCU, packed_loghash, fmt_args);
 
   va_end(fmt_args);
 }
@@ -223,7 +224,7 @@ void pbl_log_hashed_filtered_async(const uint32_t packed_loghash, ...) {
   va_list fmt_args;
   va_start(fmt_args, packed_loghash);
 
-  prv_log_hashed(PBL_LOG_FLAG_ASYNC | PBL_LOG_FLAG_FILTERED, CORE_ID_MAIN_MCU, packed_loghash,
+  prv_log_hashed(PBL_LOG_FLAG_ASYNC | PBL_LOG_FLAG_FILTERED, PBL_CORE_ID_MAIN_MCU, packed_loghash,
                  fmt_args);
 
   va_end(fmt_args);
