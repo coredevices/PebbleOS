@@ -8,6 +8,11 @@ config SERVICE_PING
 
 if SERVICE_PING
 
+config SERVICE_PING_ENDPOINT
+    bool "Endpoint"
+    help
+      The ping endpoint, to answer the phone's pings.
+
 module = SERVICE_PING
 module-str = Ping
 source "subsys/logging/Kconfig.template.log_level"

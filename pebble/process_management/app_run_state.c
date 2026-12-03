@@ -113,14 +113,12 @@ void app_run_state_protocol_msg_callback(struct pbl_pp_session *session, const u
   app_run_state_command(session, msg->command, uuid_is_invalid(&msg->uuid) ? nullptr : &msg->uuid);
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_APP_MESSAGE
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_APP_RUN_STATE, app_run_state_protocol_msg_callback);
 #endif
 
 void app_run_state_send_update(const Uuid *uuid, AppState app_state) {
-#ifdef CONFIG_RECOVERY_FW
-  // FIXME: Need to actually factor out this so it's totally removed from PRF, but for now just
-  // pull it all. We can't use this here because we don't initialize app message at all.
+#ifndef CONFIG_SERVICE_APP_MESSAGE
   return;
 #endif
 

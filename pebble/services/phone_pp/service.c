@@ -253,6 +253,6 @@ void phone_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
   }
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_PHONE_PP_ENDPOINT
 PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_PHONE, phone_protocol_msg_callback);
 #endif

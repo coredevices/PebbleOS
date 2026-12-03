@@ -240,6 +240,6 @@ void screenshot_protocol_msg_callback(struct pbl_pp_session *session, const uint
   compositor_freeze(prv_frozen_cb, &s_screenshot_state);
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_COMPOSITOR_SCREENSHOT_ENDPOINT
 PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_SCREENSHOT, screenshot_protocol_msg_callback);
 #endif

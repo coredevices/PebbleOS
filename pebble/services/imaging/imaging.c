@@ -382,7 +382,7 @@ void imaging_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
   }
 }
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SERVICE_IMAGING_ENDPOINT
 PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_IMAGING, imaging_protocol_msg_callback);
 #endif
 

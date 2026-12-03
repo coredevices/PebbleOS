@@ -8,6 +8,11 @@ config SERVICE_COMPOSITOR
 
 if SERVICE_COMPOSITOR
 
+config SERVICE_COMPOSITOR_SCREENSHOT_ENDPOINT
+    bool "Endpoint"
+    help
+      The screenshot endpoint, for the phone to take screenshots.
+
 config SERVICE_COMPOSITOR_PARTIAL_FRAMES
     bool "Composite app frames from their dirty rectangle"
     default y

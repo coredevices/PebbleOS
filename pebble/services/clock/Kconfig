@@ -8,6 +8,11 @@ config SERVICE_CLOCK
 
 if SERVICE_CLOCK
 
+config SERVICE_CLOCK_ENDPOINT
+    bool "Endpoint"
+    help
+      The time endpoint, for the phone to set the time and timezone.
+
 config SERVICE_CLOCK_RTC_SAVE_INTERVAL
     int "RTC save interval (seconds)"
     range 1 65535

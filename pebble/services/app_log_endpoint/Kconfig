@@ -9,6 +9,11 @@ config SERVICE_APP_LOG_ENDPOINT
 
 if SERVICE_APP_LOG_ENDPOINT
 
+config SERVICE_APP_LOG_ENDPOINT_PP
+    bool "Endpoint"
+    help
+      The app log endpoint, for the phone to ask for the app logs.
+
 module = SERVICE_APP_LOG_ENDPOINT
 module-str = App log endpoint
 source "subsys/logging/Kconfig.template.log_level"
