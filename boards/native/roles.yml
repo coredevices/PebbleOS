@@ -40,6 +40,9 @@ die_temp:
 rtc:
   symbol: POSIX_RTC
   include: pbl/drivers/rtc/posix.h
+retained:
+  symbol: POSIX_NVMEM
+  include: pbl/drivers/nvmem/posix.h
 charger:
   symbol: SIM_CHARGER
   include: pbl/drivers/power/charger/sim.h
