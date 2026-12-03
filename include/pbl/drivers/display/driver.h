@@ -171,4 +171,16 @@ int pbl_display_dev_init(const struct pbl_device *dev);
  */
 void pbl_display_complete(const struct pbl_display *disp, int status);
 
+/**
+ * @brief Compute the round mask of the circle inscribed in a display, an ellipse for a display that
+ * is not square.
+ *
+ * Pixels whose centers fall outside it are hidden.
+ *
+ * @param[out] mask Pixels hidden at each end of the rows of the top half, @p height / 2 of them.
+ * @param width Width, in pixels, at most 511.
+ * @param height Height, in pixels.
+ */
+void pbl_display_round_mask_circle(uint8_t *mask, uint16_t width, uint16_t height);
+
 /** @} */

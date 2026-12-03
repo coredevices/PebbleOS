@@ -28,6 +28,8 @@ struct pbl_display_qemu {
   uintptr_t base;
   /** Framebuffer base address. */
   uintptr_t fb;
+  /** Round mask computed at init, of @c CONFIG_DISPLAY_QEMU_HEIGHT / 2 rows, or NULL. */
+  uint8_t *round_mask;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -41,16 +43,26 @@ extern const struct pbl_display_ops pbl_display_qemu_ops;
 #define PBL_DISPLAY_QEMU_FORMAT PBL_DISPLAY_FORMAT_ARGB2222
 #endif
 
-#ifdef CONFIG_DISPLAY_QEMU_ROUND
-#define PBL_DISPLAY_QEMU_ROUND_MASK pbl_panel_ls013b7dd02_round_mask
+#if defined(CONFIG_DISPLAY_QEMU_ROUND_MASK_CIRCLE)
+#define PBL_DISPLAY_QEMU_ROUND_MASK_DEFINE(sym) \
+  static uint8_t sym##_round_mask[CONFIG_DISPLAY_QEMU_HEIGHT / 2];
+#define PBL_DISPLAY_QEMU_ROUND_MASK(sym)          sym##_round_mask
+#define PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym) sym##_round_mask
+#elif defined(CONFIG_DISPLAY_QEMU_ROUND_MASK_LS013B7DD02)
+#define PBL_DISPLAY_QEMU_ROUND_MASK_DEFINE(sym)
+#define PBL_DISPLAY_QEMU_ROUND_MASK(sym)          pbl_panel_ls013b7dd02_round_mask
+#define PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym) nullptr
 #else
-#define PBL_DISPLAY_QEMU_ROUND_MASK nullptr
+#define PBL_DISPLAY_QEMU_ROUND_MASK_DEFINE(sym)
+#define PBL_DISPLAY_QEMU_ROUND_MASK(sym)          nullptr
+#define PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym) nullptr
 #endif
 /** @endcond */
 
 /**
  * @brief Define a QEMU display, of @c CONFIG_DISPLAY_QEMU_WIDTH by @c CONFIG_DISPLAY_QEMU_HEIGHT,
- * monochrome with @c CONFIG_DISPLAY_QEMU_MONO and round with @c CONFIG_DISPLAY_QEMU_ROUND.
+ * monochrome with @c CONFIG_DISPLAY_QEMU_MONO and round with @c CONFIG_DISPLAY_QEMU_ROUND, of the
+ * mask @c CONFIG_DISPLAY_QEMU_ROUND_MASK picks.
  *
  * @param sym Symbol of the display.
  * @param _name Name.
@@ -59,12 +71,13 @@ extern const struct pbl_display_ops pbl_display_qemu_ops;
  */
 #define PBL_DISPLAY_QEMU_DEFINE(sym, _name, _base, _fb)                                         \
   PBL_DISPLAY_STATE_DEFINE(sym);                                                                \
+  PBL_DISPLAY_QEMU_ROUND_MASK_DEFINE(sym)                                                       \
   PBL_DEVICE_INSTANCE(sym, struct pbl_display_qemu, struct pbl_display, disp) {                 \
     .disp =                                                                                     \
         PBL_DISPLAY_INIT(sym, _name, nullptr, &pbl_display_qemu_ops, CONFIG_DISPLAY_QEMU_WIDTH, \
                          CONFIG_DISPLAY_QEMU_HEIGHT, PBL_DISPLAY_QEMU_FORMAT, false,            \
-                         .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK),                            \
-    .base = (_base), .fb = (_fb),                                                               \
+                         .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK(sym)),                       \
+    .base = (_base), .fb = (_fb), .round_mask = PBL_DISPLAY_QEMU_ROUND_MASK_COMPUTED(sym),      \
   }
 
 /** @} */
