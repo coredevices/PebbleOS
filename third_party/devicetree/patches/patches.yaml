@@ -72,3 +72,12 @@
 0017-dt-bindings-nvmem-rmem-Add-Core-Devices-bootloader.patch:
   type: permanent
   reason: Linux runs on no part this bootloader starts.
+0018-dt-bindings-clock-st-stm32-rcc-Add-STM32G4.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
+0019-dt-bindings-pinctrl-st-stm32-pinctrl-Add-STM32G431.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
+0020-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32G4.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.

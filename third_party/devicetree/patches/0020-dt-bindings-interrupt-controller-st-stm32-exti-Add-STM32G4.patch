@@ -1,0 +1,49 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Thu, 3 Dec 2026 23:30:55 +0100
+Subject: [PATCH] dt-bindings: interrupt-controller: st,stm32-exti: Add STM32G4
+
+The EXTI of the STM32G4 series has the registers of the STM32F4 one,
+twice: a second bank of lines follows the first, 0x20 past it, for up to
+64 lines. Add its compatible.
+
+Upstream describes no STM32G4 part, so this stays a fixup.
+---
+ interrupt-controller/st,stm32-exti.yaml | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+
+diff --git a/interrupt-controller/st,stm32-exti.yaml b/interrupt-controller/st,stm32-exti.yaml
+index 9967e57..1706811 100644
+--- a/interrupt-controller/st,stm32-exti.yaml
++++ b/interrupt-controller/st,stm32-exti.yaml
+@@ -16,6 +16,7 @@ properties:
+       - items:
+           - enum:
+               - st,stm32-exti
++              - st,stm32g4-exti
+               - st,stm32h7-exti
+       - items:
+           - enum:
+@@ -63,6 +64,19 @@ allOf:
+           maxItems: 32
+       required:
+         - interrupts
++  - if:
++      properties:
++        compatible:
++          contains:
++            enum:
++              - st,stm32g4-exti
++    then:
++      properties:
++        interrupts:
++          minItems: 1
++          maxItems: 64
++      required:
++        - interrupts
+   - if:
+       properties:
+         compatible:
+-- 
+2.45.2
+
