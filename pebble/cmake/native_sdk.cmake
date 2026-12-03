@@ -6,7 +6,7 @@
 # the SDK headers), so the firmware build depends on it as well. The app
 # side is the same for every platform of an ABI, and goes to build/sdk/<abi>.
 # The rest of the shippable SDK is packaged by the `sdk` target; see
-# cmake/modules/sdk.cmake and docs/sdk/building.md.
+# pebble/cmake/sdk.cmake and docs/sdk/building.md.
 
 function(pbl_native_sdk)
   set(script ${PBL_BASE}/tools/generate_native_sdk/generate_pebble_native_sdk_files.py)

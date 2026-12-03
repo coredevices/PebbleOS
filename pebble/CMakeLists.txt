@@ -37,6 +37,9 @@ endif()
 include(gettext)
 include(nanopb)
 include(resources)
+
+# The app SDK, the firmware's own.
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(native_sdk)
 include(sdk)
 
