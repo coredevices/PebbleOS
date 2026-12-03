@@ -390,7 +390,8 @@ static void prv_transfer_timeout(void) {
 }
 
 static bool prv_has_valid_fw_update_state_for_object_type(PutBytesObjectType type) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FS
+  // Files come through here too: firmware objects need an update in progress
   if (!firmware_update_is_in_progress()) {
     bool is_fw_update_object =
         (type == ObjectFirmware || type == ObjectRecovery || type == ObjectSysResources);
@@ -399,10 +400,8 @@ static bool prv_has_valid_fw_update_state_for_object_type(PutBytesObjectType typ
       return false;
     }
   }
-  return true;
-#else // safe mode FW
-  return true;
 #endif
+  return true;
 }
 
 static bool prv_has_invalid_fw_update_state(const PutBytesCommand command) {
@@ -562,13 +561,13 @@ static bool prv_has_invalid_request_length(const PutBytesCommand command, uint32
 }
 
 static bool prv_is_object_allowed(PutBytesObjectType type) {
-#ifdef CONFIG_RECOVERY_FW
+#ifndef CONFIG_FS
   switch (type) {
     case ObjectFirmware:
     case ObjectSysResources:
       return true;
     default:
-      PBL_LOG_WRN("Can't update Object Type %u from PRF!", type);
+      PBL_LOG_WRN("Can't update Object Type %u without a filesystem", type);
       return false;
   }
 #else
@@ -620,7 +619,7 @@ static bool prv_setup_storage_for_init_request(const InitRequest *request, uint3
   PutBytesStorageInfo *storage_info = nullptr;
 
   switch (request->type) {
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FS
     case ObjectFile: {
       storage_info =
           pbl_malloc_check(sizeof(PutBytesStorageInfo) + sizeof("/") + strlen(request->filename));

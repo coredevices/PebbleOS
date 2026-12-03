@@ -20,14 +20,17 @@
 #include <system/firmware_storage.h>
 #include <system/reboot_reason.h>
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_FS
 #include <string.h>
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
-
+#endif
+#ifdef CONFIG_SERVICE_BLOB_DB
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#endif
+#ifdef CONFIG_SERVICE_TIMELINE
 #include <pebble/services/timeline/event.h>
 #endif
 
@@ -77,7 +80,7 @@ void factory_reset(bool should_shutdown) {
 
   prv_factory_reset_non_pfs_data();
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_FS
   // Commit to booting PRF before the filesystem wipe: it can take minutes,
   // and a reset in that window (watchdog, crash, power loss) must land in
   // PRF instead of rebooting a half-wiped normal firmware.
@@ -99,12 +102,16 @@ void factory_reset(bool should_shutdown) {
   prv_factory_reset_post(should_shutdown);
 }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_FS
 void close_db_files() {
   // Deinit the databases and any clients
+#ifdef CONFIG_SERVICE_TIMELINE
   timeline_event_deinit();
+#endif
+#ifdef CONFIG_SERVICE_BLOB_DB
   reminder_db_deinit();
   pin_db_deinit();
+#endif
 }
 
 static void prv_remove_all_files(void) {
@@ -140,7 +147,7 @@ void factory_reset_fast(void *unused) {
 
   prv_factory_reset_post(false /* should_shutdown */);
 }
-#endif // !defined(CONFIG_RECOVERY_FW)
+#endif // CONFIG_FS
 
 bool factory_reset_ongoing(void) {
   return s_in_factory_reset;
