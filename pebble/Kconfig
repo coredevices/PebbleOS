@@ -29,6 +29,8 @@ config CONSOLE
 config CONSOLE_IMAGING
     default y
     depends on CONSOLE
+    depends on $(has_partition,safe-firmware)
+    depends on $(has_partition,system-resources-bank-0) && $(has_partition,system-resources-bank-1)
 
 config COREDUMP
     default y
