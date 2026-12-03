@@ -573,4 +573,214 @@ config NIMBLE_BLE_ISO_MAX_BISES
 
 endmenu
 
+menu "BR/EDR"
+
+config NIMBLE_BLE_BREDR
+    bool "BR/EDR (Bluetooth Classic) support in the host"
+    depends on NIMBLE_HCI_HAS_BREDR
+    help
+      Enables BR/EDR (Bluetooth Classic) support in the host, next to
+      LE, on a dual-mode controller. Host flow control does not cover
+      BR/EDR connections, so the two cannot be combined.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - !BLE_HS_FLOW_CTRL if 1
+
+config NIMBLE_BLE_BREDR_MAX_CONNECTIONS
+    int "Maximum number of concurrent BR/EDR ACL connections"
+    default 1
+
+config NIMBLE_BLE_BREDR_IDLE_TIMEOUT
+    int "BLE bredr idle timeout"
+    default 30000
+    help
+      Time, in milliseconds, after which a BR/EDR connection that has no
+      L2CAP channel and no synchronous connection is terminated, so that
+      a peer that does nothing does not keep others from connecting. 0
+      keeps such connections.
+
+config NIMBLE_BLE_BREDR_MIN_ENC_KEY_SIZE
+    int "Shortest encryption key"
+    range 7 16
+    default 16
+    help
+      The shortest encryption key, in bytes, a BR/EDR connection may
+      have to count as encrypted. A connection that turns encryption on
+      with a shorter one is terminated.
+
+config NIMBLE_BLE_BREDR_SC
+    bool "Secure Connections for BR/EDR connections"
+    default y
+    help
+      Enables Secure Connections for BR/EDR connections. A controller
+      that has them is told the host does too, so connections to peers
+      that also do are paired with P-256 and encrypted with AES-CCM.
+      Other peers are paired and encrypted as without it.
+
+config NIMBLE_BLE_BREDR_MAX_LINK_KEYS
+    int "Number of BR/EDR link keys the store keeps"
+    default 2
+
+config NIMBLE_BLE_BREDR_L2CAP_MAX_CHANS
+    int "Number of BR/EDR L2CAP channels, over all connections"
+    default 4
+
+config NIMBLE_BLE_BREDR_L2CAP_MTU
+    int "Largest SDU the host accepts on a BR/EDR L2CAP channel"
+    default 672
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM
+    bool "Enhanced Retransmission Mode on the BR/EDR L2CAP channels"
+    depends on NIMBLE_BLE_BREDR
+    help
+      Enables Enhanced Retransmission Mode on the BR/EDR L2CAP channels
+      that ask for it.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_BREDR if 1
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM_MAX_CHANS
+    int "Number of BR/EDR L2CAP channels"
+    default 1
+    help
+      The number of BR/EDR L2CAP channels that can be in Enhanced
+      Retransmission Mode at a time.
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM_MPS
+    int "Largest payload of an I-frame the host accepts and sends"
+    range 48 65529
+    default 672
+    help
+      The largest payload of an I-frame the host accepts and sends. It
+      is at most BLE_BREDR_L2CAP_MTU.
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM_RX_WINDOW
+    int "BLE bredr L2CAP ertm RX window"
+    range 1 32
+    default 8
+    help
+      The number of I-frames the peer may send ahead of their
+      acknowledgement.
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM_TX_WINDOW
+    int "BLE bredr L2CAP ertm TX window"
+    range 1 63
+    default 4
+    help
+      The number of I-frames the host sends ahead of their
+      acknowledgement at most, if the peer takes as many.
+
+config NIMBLE_BLE_BREDR_L2CAP_ERTM_MAX_TRANSMIT
+    int "BLE bredr L2CAP ertm maximum transmit"
+    range 0 255
+    default 3
+    help
+      The number of times the peer is told to send an I-frame before it
+      gives up on the channel; 0 for no limit.
+
+config NIMBLE_BLE_BREDR_SDP_MAX_RECORDS
+    int "Number of service records the SDP server can hold"
+    default 2
+
+config NIMBLE_BLE_BREDR_SDP_MAX_SEARCHES
+    int "BLE bredr sdp maximum searches"
+    range 1 255
+    default 2
+    help
+      The number of searches of a service of a peer the SDP client can
+      hold: one goes on at a time and the rest waits. Each profile that
+      connects to a peer makes one.
+
+config NIMBLE_BLE_BREDR_RFCOMM_MAX_DLCS
+    int "Number of RFCOMM data link connections, over all sessions"
+    default 2
+    help
+      The number of RFCOMM data link connections, over all sessions.
+      Each profile connected over RFCOMM takes one.
+
+config NIMBLE_BLE_BREDR_RFCOMM_MTU
+    int "Largest RFCOMM frame payload the host accepts"
+    default 127
+
+config NIMBLE_BLE_BREDR_SCO
+    bool "Synchronous (SCO and eSCO) connections"
+    depends on NIMBLE_BLE_BREDR && NIMBLE_HCI_HAS_SCO
+
+config NIMBLE_BLE_BREDR_HFP_HF
+    bool "Hands-Free role of the Hands-Free Profile"
+    depends on NIMBLE_BLE_BREDR_SCO
+    help
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_BREDR if 1
+        - BLE_BREDR_SCO if 1
+
+config NIMBLE_BLE_BREDR_HFP_HF_MAX_CONNECTIONS
+    int "BLE bredr hfp hf maximum connections"
+    range 1 255
+    default 1
+    help
+      The number of audio gateways the Hands-Free role can be connected
+      to at a time, each over its own ACL connection. Each takes one of
+      BLE_BREDR_RFCOMM_MAX_DLCS. Only one of them has the audio at a
+      time.
+
+config NIMBLE_BLE_BREDR_HFP_HF_RFCOMM_CHANNEL
+    int "RFCOMM server channel of the Hands-Free service"
+    default 1
+
+config NIMBLE_BLE_BREDR_HFP_HF_WBS
+    bool "BLE bredr hfp hf wbs"
+    depends on NIMBLE_BLE_BREDR_HFP_HF
+    help
+      Enables wide band speech in the Hands-Free role: the codec of the
+      audio connection is negotiated with the audio gateway, which may
+      select mSBC. The application codes and decodes mSBC itself.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_BREDR_HFP_HF if 1
+
+config NIMBLE_BLE_BREDR_HFP_HF_ECNR
+    bool "Tells the audio gateway"
+    depends on NIMBLE_BLE_BREDR_HFP_HF
+    help
+      Tells the audio gateway that the Hands-Free role cancels echo or
+      reduces noise, which the application does itself, and lets it ask
+      the audio gateway to stop doing so.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_BREDR_HFP_HF if 1
+
+config NIMBLE_BLE_BREDR_PBAP_PCE
+    bool "Phone Book Client Equipment role of the Phone Book Access Profile"
+    depends on NIMBLE_BLE_BREDR
+    help
+      Enables the Phone Book Client Equipment role of the Phone Book
+      Access Profile. Its link is one more of BLE_BREDR_RFCOMM_MAX_DLCS
+      and its service record one more of BLE_BREDR_SDP_MAX_RECORDS. With
+      BLE_BREDR_L2CAP_ERTM it goes over L2CAP with a server that does
+      so, which takes one of BLE_BREDR_L2CAP_ERTM_MAX_CHANS, and over
+      RFCOMM otherwise.
+
+      NimBLE restrictions, which Kconfig does not enforce:
+        - BLE_BREDR if 1
+
+config NIMBLE_BLE_BREDR_PBAP_PCE_MAX_CONNECTIONS
+    int "BLE bredr pbap pce maximum connections"
+    range 1 255
+    default 1
+    help
+      The number of servers the Phone Book Client Equipment role can be
+      connected to at a time, each over its own ACL connection. Each
+      takes an OBEX session, and a link as BLE_BREDR_PBAP_PCE tells.
+
+config NIMBLE_BLE_BREDR_OBEX_MAX_PKT_LEN
+    int "Largest OBEX packet the host accepts and sends"
+    range 255 65535
+    default 512
+    help
+      The largest OBEX packet the host accepts and sends. An OBEX
+      session keeps two buffers of this size.
+
+endmenu
+
 endmenu

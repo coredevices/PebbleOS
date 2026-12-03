@@ -5,6 +5,13 @@ rsource "c/Kconfig"
 
 menu "Libraries"
 
+config AEC
+    bool "Acoustic echo canceller"
+    depends on CPU_HAS_FPU
+    help
+      Takes what a speaker plays out of what a microphone next to it
+      captures.
+
 config KRAEPELIN
     bool "Kraepelin"
     help
@@ -18,9 +25,19 @@ config PDM
       Decimation of the stream of PDM microphones to PCM, for the audio
       interfaces that capture it raw.
 
+config PLC
+    bool "Packet loss concealment"
+    help
+      Makes up the speech of the packets a stream loses on its way.
+
 config VANHEES
     bool "van Hees"
     help
       Build the van Hees wrist angle sleep classifier.
+
+config VCARD
+    bool "vCard parser"
+    help
+      Names and phone numbers out of a stream of vCards.
 
 endmenu

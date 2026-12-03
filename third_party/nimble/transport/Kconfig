@@ -35,6 +35,8 @@ config NIMBLE_HCI_SF32LB
     bool "SiFli LCPU over IPC"
     depends on DT_HAS_SIFLI_SF32LB52_LCPU_ENABLED || DT_HAS_SIFLI_SF32LB57_LCPU_ENABLED
     select REMOTEPROC
+    select NIMBLE_HCI_HAS_BREDR
+    select NIMBLE_HCI_HAS_SCO if SOC_SF32LB52
     help
       Talk H4 HCI to the SiFli controller running on the LCPU, over the
       byte rings its ROM shares with the HCPU.
@@ -83,9 +85,25 @@ config NIMBLE_HCI_NRF_SDC_MEM_SIZE
 
 endif # NIMBLE_HCI_NRF_SDC
 
+config NIMBLE_HCI_HAS_BREDR
+    bool
+    help
+      The controller behind the transport may be a dual-mode one.
+
+config NIMBLE_HCI_HAS_SCO
+    bool
+    help
+      The transport carries synchronous data.
+
+config NIMBLE_HCI_SF32LB_SCO
+    bool
+    default y
+    depends on NIMBLE_HCI_SF32LB && SOC_SF32LB52 && NIMBLE_BLE_BREDR_SCO
+
 config NIMBLE_HCI_THREAD_STACK_SIZE
     int "HCI transport thread stack size in bytes"
     depends on NIMBLE_HCI_SF32LB || NIMBLE_HCI_UART || NIMBLE_HCI_NRF_SDC
+    default 4096 if BT_HANDSFREE
     default 2560 if NIMBLE_HCI_SF32LB
     default 1024
 

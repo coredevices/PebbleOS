@@ -20,6 +20,16 @@
 # listing.
 
 booleans:
+  # nimble/host, BR/EDR
+  - BLE_BREDR
+  - BLE_BREDR_HFP_HF
+  - BLE_BREDR_HFP_HF_ECNR
+  - BLE_BREDR_HFP_HF_WBS
+  - BLE_BREDR_L2CAP_ERTM
+  - BLE_BREDR_PBAP_PCE
+  - BLE_BREDR_SC
+  - BLE_BREDR_SCO
+
   # nimble (core)
   - BLE_CHANNEL_SOUNDING
   - BLE_CONN_SUBRATING

@@ -139,14 +139,9 @@ static const struct pbl_shell_cmd sub_bt_host[] = {
   PBL_SHELL_SUBCMD_SET_END,
 };
 
-static const struct pbl_shell_cmd sub_bt[] = {
-  PBL_SHELL_CMD(bond, sub_bt_bond, "Bonds", nullptr),
-  PBL_SHELL_CMD(conn, sub_bt_conn, "Connection", nullptr),
-  PBL_SHELL_CMD(gatt, sub_bt_gatt, "GATT", nullptr),
-  PBL_SHELL_CMD(host, sub_bt_host, "Host stack", nullptr),
-  PBL_SHELL_SUBCMD_SET_END,
-};
-
-PBL_SHELL_CMD_REGISTER(bt, sub_bt, "Bluetooth", nullptr);
+PBL_SHELL_SUBCMD_ADD(sub_bt, bond, sub_bt_bond, "Bonds", nullptr, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_bt, conn, sub_bt_conn, "Connection", nullptr, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_bt, gatt, sub_bt_gatt, "GATT", nullptr, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_bt, host, sub_bt_host, "Host stack", nullptr, 0, 0);
 
 #endif
