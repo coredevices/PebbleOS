@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/spi_mem/nrf5_qspi.h>
+#include <pbl/drivers/spi/mem/nrf5_qspi.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>

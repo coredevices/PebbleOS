@@ -21,7 +21,7 @@ pbl_clar_test(test_spi_nor
     drivers/flash/otp.c
     drivers/flash/spi_nor.c
     drivers/regulator/regulator.c
-    drivers/spi_mem/spi_mem.c
+    drivers/spi/mem/spi_mem.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_FLASH_LOG_LEVEL=0

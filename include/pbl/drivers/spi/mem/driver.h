@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/spi_mem.h>
+#include <pbl/drivers/spi/mem.h>
 
 /**
  * @defgroup drivers_spi_mem_driver SPI memory controller drivers

@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/drivers/memc/sf32lb_mpi.h>
-#include <pbl/drivers/spi_mem/driver.h>
+#include <pbl/drivers/spi/mem/driver.h>
 
 /**
  * @defgroup drivers_spi_mem_sf32lb_mpi SF32LB MPI
