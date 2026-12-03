@@ -17,6 +17,9 @@ void notification_window_show(void);
 
 bool notification_window_is_modal(void);
 
+/** @brief Close the notification popup if it is showing; its notifications stay in the list. KernelMain only. */
+void notification_window_hide_modal(void);
+
 void notification_window_handle_notification(PebbleSysNotificationEvent *e);
 
 void notification_window_handle_reminder(PebbleReminderEvent *e);

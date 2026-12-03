@@ -15,7 +15,9 @@
 
 #include <applib/dict.h>
 #include <apps/system/chat/chat_keys.h>
+#include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
+#include <popups/notifications/notification_window.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_manager.h>
@@ -68,6 +70,10 @@ static const char *prv_dict_cstring(const uint8_t *dict, size_t len, uint32_t ke
   return nullptr;
 }
 
+static void prv_hide_notifications(void *unused) {
+  notification_window_hide_modal();
+}
+
 // The phone's "open_chat" (Index: a message to someone not in the favourites, for the user to
 // send): the Chat app opens on that chat with the message in its bar, launched if it isn't running
 static bool prv_open_chat_from_phone(const uint8_t *dict, size_t len) {
@@ -86,6 +92,8 @@ static bool prv_open_chat_from_phone(const uint8_t *dict, size_t len) {
   const bool running = s_hint_handler != nullptr;
   chat_service_set_launch_hint(hint);
   pbl_free(hint);
+  // A notification popup would cover the chat
+  launcher_task_add_callback(prv_hide_notifications, nullptr);
 #if defined(APP_ID_CHAT)
   if (!running && APP_ID_CHAT != INSTALL_ID_INVALID) {
     app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = APP_ID_CHAT});

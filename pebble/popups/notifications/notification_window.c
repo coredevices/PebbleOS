@@ -1811,6 +1811,12 @@ bool notification_window_is_modal(void) {
   return s_notification_window_data.is_modal;
 }
 
+void notification_window_hide_modal(void) {
+  if (notification_window_is_modal()) {
+    prv_pop_notification_window(&s_notification_window_data);
+  }
+}
+
 void notification_window_add_notification_by_id(Uuid *id) {
   prv_notification_window_add_notification(id, NotificationMobile);
 }
