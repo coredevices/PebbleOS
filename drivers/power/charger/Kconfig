@@ -4,7 +4,7 @@
 menuconfig CHARGER
     bool "Charger"
     help
-      Battery charger class (pbl/drivers/charger.h).
+      Battery charger class (pbl/drivers/power/charger.h).
 
 if CHARGER
 

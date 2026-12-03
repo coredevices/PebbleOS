@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/charger/driver.h>
-#include <pbl/drivers/charger/sim.h>
+#include <pbl/drivers/power/charger/driver.h>
+#include <pbl/drivers/power/charger/sim.h>
 #include <pbl/util/math.h>
 
 static uint8_t s_percent = 100;

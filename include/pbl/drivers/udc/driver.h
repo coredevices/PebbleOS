@@ -8,7 +8,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/drivers/udc.h>
 
 /**

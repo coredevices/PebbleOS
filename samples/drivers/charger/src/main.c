@@ -5,7 +5,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/input/input.h>
 #include <pbl/kernel/delay.h>
 

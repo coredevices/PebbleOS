@@ -6,7 +6,7 @@
 #include <errno.h>
 
 #include <pbl/drivers/audio.h>
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>

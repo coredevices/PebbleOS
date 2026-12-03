@@ -662,7 +662,7 @@ core lives in `drivers/mfd` and each cell in the class it implements.
 | Part | Driver | Device |
 | --- | --- | --- |
 | Core | `drivers/mfd/<chip>.c` | the chip, on its bus |
-| Charger | `drivers/charger/<chip>.c` | a `struct pbl_charger` |
+| Charger | `drivers/power/charger/<chip>.c` | a `struct pbl_charger` |
 | GPIOs | `drivers/gpio/<chip>.c` | a `struct pbl_gpio_port` |
 | Rails | `drivers/regulator/<chip>.c` | a `struct pbl_regulator` per rail |
 

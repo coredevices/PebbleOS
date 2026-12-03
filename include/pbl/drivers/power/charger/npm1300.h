@@ -6,10 +6,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/drivers/charger/driver.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/mfd/npm1300.h>
 #include <pbl/drivers/power/battery.h>
+#include <pbl/drivers/power/charger/driver.h>
 #include <pbl/kernel/work.h>
 
 /**

@@ -5,7 +5,7 @@
 
 #include <stdio.h>
 
-#include <pbl/drivers/charger.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/logging/logging.h>
 
 #include <applib/app.h>

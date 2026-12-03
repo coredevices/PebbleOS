@@ -6,8 +6,8 @@
 #include <math.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/charger.h>
 #include <pbl/drivers/power/battery.h>
+#include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
