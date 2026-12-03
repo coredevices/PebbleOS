@@ -16,6 +16,7 @@ mic: mic
 speaker: speaker
 die_temp: tsen
 rtc: rtc
+retained: rtc
 battery: battery
 charger: pmic
 extram: psram
