@@ -6,6 +6,7 @@
 
 #include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/sensing/sensing.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -19,8 +20,7 @@
 #include <pebble/services/event_service.h>
 
 // helpers from accel manager
-extern void test_accel_manager_get_subsample_info(AccelManagerState *state, uint16_t *num,
-                                                  uint16_t *den, uint16_t *samps_per_update);
+extern struct pbl_sensing_client *test_accel_manager_get_client(AccelManagerState *state);
 extern void test_accel_manager_reset(void);
 
 // stub
@@ -239,6 +239,45 @@ void test_accel_manager__cleanup(void) {
 static void prv_noop_sample_handler(void *context) {
 }
 
+static uint64_t s_now_us;
+
+// Feeds a sample in from the driver, in mg, at a rate
+static void prv_feed_xyz_at(int rate_hz, int16_t x, int16_t y, int16_t z) {
+  uint8_t *frame = pbl_sensor_buf_alloc(ACCEL, nullptr);
+  cl_assert(frame != nullptr);
+  pbl_put_le16((uint16_t)x, &frame[0]);
+  pbl_put_le16((uint16_t)y, &frame[2]);
+  pbl_put_le16((uint16_t)z, &frame[4]);
+  const struct pbl_sensor_batch batch = {
+    .data = frame,
+    .chans = s_chans,
+    .num_chans = PBL_ARRAY_SIZE(s_chans),
+    .stride = 6,
+    .num_frames = 1,
+    .timestamp_us = s_now_us,
+    .interval_us = 1000000 / rate_hz,
+  };
+
+  pbl_sensor_report(ACCEL, &batch);
+  s_now_us += 1000000 / rate_hz;
+}
+
+static void prv_feed_xyz(int16_t x, int16_t y, int16_t z) {
+  prv_feed_xyz_at(ACCEL_SAMPLING_25HZ, x, y, z);
+}
+
+// Feeds samples in from the driver at a rate, one batch per sample
+static void prv_feed_at(int rate_hz, int count) {
+  for (int i = 0; i < count; i++) {
+    prv_feed_xyz_at(rate_hz, (int16_t)i, 0, 0);
+  }
+}
+
+// Feeds samples in from the driver, one sampling interval apart
+static void prv_feed(int count) {
+  prv_feed_at(ACCEL_SAMPLING_25HZ, count);
+}
+
 static void prv_validate_sample_rates(int *arr, int num_samples) {
   for (int i = 0; i < num_samples; i++) {
     // force a compiler error if user has not added all possible sample rates to array
@@ -276,29 +315,19 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
     sys_accel_manager_set_sample_buffer(sessions[i], fake_buf, 1);
   }
 
-  //  make sure all sampling rates are what they should be
-  for (int i = 0; i < num_items; i++) {
-    stub_pebble_tasks_set_current(tasks[i]);
-
-    uint16_t num, den, samps_per_update;
-    test_accel_manager_get_subsample_info(sessions[i], &num, &den, &samps_per_update);
-
-    if ((fastest_rate % sample_arr[i]) == 0) {
-      // the current sample rate is a multiple of the rate we are running at
-      cl_assert_equal_i(num, 1);
-      cl_assert_equal_i(den, fastest_rate / sample_arr[i]);
-      cl_assert_equal_i(samps_per_update, 1);
-    } else {
-      // the sample rate is not an even multiple of our fastest rate
-      uint32_t gcd_of_rates = gcd(fastest_rate, sample_arr[i]);
-      cl_assert_equal_i(num, sample_arr[i] / gcd_of_rates);
-      cl_assert_equal_i(den, fastest_rate / gcd_of_rates);
-      cl_assert_equal_i(samps_per_update, 1);
-    }
-  }
-
   cl_assert_equal_i(1000000 / s_sampling_interval_us, fastest_rate);
   cl_assert_equal_i(s_num_samples, 1);
+
+  // Each subscriber gets its own rate out of a second of samples, kept waiting
+  for (int i = 0; i < num_items; i++) {
+    pbl_sensing_arm(test_accel_manager_get_client(sessions[i]), 0U);
+  }
+  prv_feed_at(fastest_rate, fastest_rate);
+  for (int i = 0; i < num_items; i++) {
+    struct pbl_sensing_client *client = test_accel_manager_get_client(sessions[i]);
+    cl_assert_equal_i(pbl_sensing_available(client), sample_arr[i]);
+    pbl_sensing_discard(client);
+  }
 
   for (int i = 0; i < num_items; i++) {
     sys_accel_manager_data_unsubscribe(sessions[i]);
@@ -421,12 +450,10 @@ void test_accel_manager__jitterfree(void) {
 
   cl_assert_equal_i(resulting_mhz, 12500);
 
-  uint16_t num, den, samples_per_update;
-  test_accel_manager_get_subsample_info(state, &num, &den, &samples_per_update);
-
-  cl_assert_equal_i(num, 1);
-  cl_assert_equal_i(den, 10);
-  cl_assert_equal_i(samples_per_update, PBL_ARRAY_SIZE(fake_buf));
+  // Every tenth sample of the 125 Hz the accelerometer runs at, kept waiting
+  pbl_sensing_arm(test_accel_manager_get_client(state), 0U);
+  prv_feed_at(125, 20);
+  cl_assert_equal_i(pbl_sensing_available(test_accel_manager_get_client(state)), 2);
 }
 
 void test_accel_manager__batched_samples(void) {
@@ -451,38 +478,6 @@ void test_accel_manager__batched_samples(void) {
 
 // Data events
 //////////////////////////////////////////
-
-static uint64_t s_now_us;
-
-// Feeds a sample in from the driver, in mg
-static void prv_feed_xyz(int16_t x, int16_t y, int16_t z) {
-  {
-    uint8_t *frame = pbl_sensor_buf_alloc(ACCEL, nullptr);
-    cl_assert(frame != nullptr);
-    pbl_put_le16((uint16_t)x, &frame[0]);
-    pbl_put_le16((uint16_t)y, &frame[2]);
-    pbl_put_le16((uint16_t)z, &frame[4]);
-    const struct pbl_sensor_batch batch = {
-      .data = frame,
-      .chans = s_chans,
-      .num_chans = PBL_ARRAY_SIZE(s_chans),
-      .stride = 6,
-      .num_frames = 1,
-      .timestamp_us = s_now_us,
-      .interval_us = 1000000 / ACCEL_SAMPLING_25HZ,
-    };
-
-    pbl_sensor_report(ACCEL, &batch);
-    s_now_us += 1000000 / ACCEL_SAMPLING_25HZ;
-  }
-}
-
-// Feeds samples in from the driver, one sampling interval apart
-static void prv_feed(int count) {
-  for (int i = 0; i < count; i++) {
-    prv_feed_xyz((int16_t)i, 0, 0);
-  }
-}
 
 static AccelManagerState *prv_subscribe_on(PebbleTask task) {
   s_now_us = 0;
@@ -692,7 +687,8 @@ static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
 void test_accel_manager__rotation_inverts_shakes_on_x_and_y(void) {
   PebbleEvent e;
 
-  cl_assert_equal_i(pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_SHAKE, true), 0);
+  accel_manager_set_motion_backlight_enabled(true);
+  cl_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
 
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
   e = fake_event_get_last();
