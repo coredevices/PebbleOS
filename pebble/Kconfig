@@ -114,6 +114,10 @@ config SPEAKER
 config HRM
     default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
 
+# The emulator has the optical front end of Emery, which it simulates.
+config SENSOR_PPG
+    default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
+
 config BACKLIGHT_QEMU_COLOR
     default PLATFORM_RGB_BACKLIGHT
     depends on BACKLIGHT_QEMU
