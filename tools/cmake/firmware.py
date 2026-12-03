@@ -92,8 +92,10 @@ def cmd_check_syscalls(args):
     checked = addrs["__syscall_checked_text_start__"]
     end = addrs["__syscall_text_end__"]
 
-    with open(args.legacy) as f:
-        legacy = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
+    legacy = set()
+    if args.legacy:
+        with open(args.legacy) as f:
+            legacy = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
     unlisted = sorted(n for n, a in funcs.items() if start <= a < checked and n not in legacy)
     if unlisted:
         sys.exit(
@@ -221,7 +223,7 @@ def main():
     p = sub.add_parser("check-syscalls")
     p.add_argument("--elf", required=True)
     p.add_argument("--objdump", required=True)
-    p.add_argument("--legacy", required=True)
+    p.add_argument("--legacy")
     p.set_defaults(func=cmd_check_syscalls)
 
     p = sub.add_parser("bundle")

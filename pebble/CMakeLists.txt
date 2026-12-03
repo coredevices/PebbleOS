@@ -49,6 +49,10 @@ if(CONFIG_APP_SDK)
   pbl_sdk()
 endif()
 
+# The syscalls that still check their arguments by hand; the firmware link
+# is checked against them. See docs/sdk/exporting.md.
+set(PBL_LEGACY_SYSCALLS ${CMAKE_CURRENT_SOURCE_DIR}/syscall/legacy_syscalls.txt)
+
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
   add_subdirectory(samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
