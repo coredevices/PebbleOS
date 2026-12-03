@@ -18,6 +18,7 @@ if NVMEM
 
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.nrf_ficr"
+rsource "Kconfig.rtc_backup"
 rsource "Kconfig.stm32_romem"
 
 config NVMEM_SHELL
