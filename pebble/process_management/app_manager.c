@@ -69,7 +69,7 @@
 
 #include <pbl/util/testing.h>
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
 #include <errno.h>
 
 #include <pbl/shell/shell.h>
@@ -515,7 +515,7 @@ static void prv_app_show_crash_ui(AppInstallId install_id) {
     return;
   }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL_WATCHFACE
   static AppCrashInfo crash_info = {};
   // If the same watchface crashes twice in one minute, then we show a dialog informing
   // the user that the watchface has crashed.  Any button press will dismiss
@@ -784,7 +784,7 @@ void app_manager_handle_app_fetch_request_event(const PebbleAppFetchRequestEvent
 }
 
 // -----------------------------------------------------------------------------------------
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL_WATCHFACE
 static AppInstallId prv_get_app_exit_reason_destination_install_id_override(void) {
   switch (s_app_task_context.exit_reason) {
     case APP_EXIT_NOT_SPECIFIED:
@@ -810,7 +810,7 @@ void app_manager_close_current_app(bool gracefully) {
   const AppInstallId current_app_id = s_app_task_context.install_id;
   AppInstallId destination_app_id = INSTALL_ID_INVALID;
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_SHELL_WATCHFACE
   destination_app_id = prv_get_app_exit_reason_destination_install_id_override();
 #endif
 
@@ -939,7 +939,7 @@ PBL_SYSCALL(AppInstallId, sys_app_manager_get_current_app_id) {
   return app_manager_get_current_app_id();
 }
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
 static int prv_cmd_app_active(const struct pbl_shell *sh, size_t argc, char **argv) {
   const PebbleProcessMd *app_metadata = app_manager_get_current_app_md();
   if (app_metadata == nullptr) {

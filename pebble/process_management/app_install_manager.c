@@ -432,7 +432,7 @@ static void app_install_launcher_task_callback(void *context) {
       // app, not during an AppDB clear.
       if (!app_upgrade) {
         persist_service_delete_file(s_install_callback_data.uuid);
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
         app_session_capabilities_evict(s_install_callback_data.uuid);
 #endif
       }
@@ -570,8 +570,7 @@ bool app_install_id_from_app_db(AppInstallId id) {
 }
 
 static GColor prv_hard_coded_color_for_3rd_party_apps(Uuid *uuid) {
-  // Remove this from Recovery FW for code size savings.
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
 
   typedef struct {
     Uuid uuid;
@@ -788,7 +787,7 @@ static const PebbleProcessMd *prv_get_md_for_reg_entry(const AppRegistryEntry *r
 }
 
 static const PebbleProcessMd *prv_get_md_for_flash_id(AppInstallId id, bool worker) {
-#ifdef CONFIG_RECOVERY_FW
+#ifndef CONFIG_APP_INSTALL
   return nullptr;
 #endif
 

@@ -33,7 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
 #include <pbl/shell/shell.h>
 #endif
 
@@ -132,8 +132,7 @@ static bool prv_has_user_stack(const PebbleProcessMd *app_md) {
 bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, const void *args) {
   PBL_ASSERT_TASK(PebbleTask_KernelMain);
 
-  // Don't launch workers in recovery mode to reduce the chance of crashes
-#ifdef CONFIG_RECOVERY_FW
+#ifndef CONFIG_APP_INSTALL
   return false;
 #endif
 
@@ -415,7 +414,7 @@ PBL_SYSCALL(AppInstallId, sys_worker_manager_get_current_worker_id) {
   return worker_manager_get_current_worker_id();
 }
 
-#if defined(CONFIG_SHELL) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_APP_INSTALL)
 static int prv_cmd_worker_kill(const struct pbl_shell *sh, size_t argc, char **argv) {
   process_manager_put_kill_process_event(PebbleTask_Worker, true /*graceful*/);
   return 0;

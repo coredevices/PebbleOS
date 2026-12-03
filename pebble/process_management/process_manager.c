@@ -188,7 +188,7 @@ void process_manager_init_context(ProcessContext *context, const PebbleProcessMd
   context->exit_reason = APP_EXIT_NOT_SPECIFIED;
 }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
 bool process_manager_check_SDK_compatible(const AppInstallId id) {
   AppInstallEntry entry;
   if (!app_install_get_entry_for_install_id(id, &entry)) {
@@ -268,7 +268,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
   }
 
   const PebbleProcessMd *md = nullptr;
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
   if (app_install_id_from_app_db(id)) {
     if (!process_manager_check_SDK_compatible(id)) {
       return;
@@ -319,7 +319,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
     return;
   }
 
-#if !defined(CONFIG_RECOVERY_FW)
+#ifdef CONFIG_APP_INSTALL
   // What installed it should not have offered a binary that requires a feature this watch lacks
   if (!process_metadata_has_required_features(md, platform_get_features())) {
     PBL_LOG_WRN("Tried to launch an app that requires features this watch does not have.");

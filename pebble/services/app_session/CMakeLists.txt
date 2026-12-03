@@ -3,4 +3,4 @@
 
 pbl_library()
 pbl_library_sources(app_session.c)
-pbl_library_sources_ifndef(CONFIG_RECOVERY_FW capabilities.c)
+pbl_library_sources_ifdef(CONFIG_APP_INSTALL capabilities.c)

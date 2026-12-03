@@ -651,7 +651,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
   app_manager_start_first_app();
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_APP_INSTALL
   // Launch the default worker. If any of the buttons are down, or we hit 2 strikes already,
   // skip this. This insures that we don't enter PRF for a bad worker.
   if (launcher_panic_get_current_error()) {
