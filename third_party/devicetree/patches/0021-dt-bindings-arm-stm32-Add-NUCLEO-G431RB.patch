@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Gerard Marull-Paretas <gerard@teslabs.com>
+Date: Thu, 3 Dec 2026 23:30:55 +0100
+Subject: [PATCH] dt-bindings: arm: stm32: Add NUCLEO-G431RB
+
+Document the ST NUCLEO-G431RB, the Nucleo-64 board of the STM32G431.
+
+Upstream describes no STM32G4 part, so this stays a fixup.
+---
+ arm/stm32/stm32.yaml | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arm/stm32/stm32.yaml b/arm/stm32/stm32.yaml
+index c6af3a4..15c0a61 100644
+--- a/arm/stm32/stm32.yaml
++++ b/arm/stm32/stm32.yaml
+@@ -37,6 +37,10 @@ properties:
+           - enum:
+               - st,stm32f769-disco
+           - const: st,stm32f769
++      - items:
++          - enum:
++              - st,stm32g431rb-nucleo
++          - const: st,stm32g431
+       - items:
+           - enum:
+               - st,stm32h743i-disco
+-- 
+2.45.2
+
