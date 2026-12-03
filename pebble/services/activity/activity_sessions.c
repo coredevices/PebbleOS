@@ -5,6 +5,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/syscall.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
@@ -239,7 +240,7 @@ unlock:
 // Send an activity session (including sleep sessions) to data logging
 void activity_sessions_prv_send_activity_session_to_data_logging(ActivitySession *session) {
   ActivityState *state = activity_private_state();
-  time_t start_local = time_utc_to_local(session->start_utc);
+  time_t start_local = pbl_tz_utc_to_local(session->start_utc);
   ActivitySessionDataLoggingRecord dls_record = {
     .version = ACTIVITY_SESSION_LOGGING_VERSION,
     .size = sizeof(ActivitySessionDataLoggingRecord),

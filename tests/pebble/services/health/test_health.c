@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 
 #include <applib/health_service_private.h>

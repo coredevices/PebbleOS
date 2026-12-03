@@ -10,6 +10,7 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/base64.h>
@@ -818,7 +819,7 @@ static void prv_collect_raw_samples(AccelRawData *accel_data, uint32_t num_sampl
         .version = ACTIVITY_RAW_SAMPLES_VERSION,
         .session_id = s_activity_state.sample_collection_session_id,
         .len = sizeof(ActivityRawSamplesRecord),
-        .time_local = time_utc_to_local(pbl_realtime()),
+        .time_local = pbl_tz_utc_to_local(pbl_realtime()),
         .num_samples = data->run_size,
       };
       if (data->first_record) {

@@ -5,6 +5,7 @@
 
 pbl_test_module(time
   SOURCES
+    kernel/timezone.c
     pebble/services/clock/time.c
 )
 

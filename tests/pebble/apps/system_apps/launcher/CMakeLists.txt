@@ -46,6 +46,7 @@ pbl_clar_test(test_launcher_menu_layer
     tests/stubs/stubs_app_menu_data_source.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   OVERRIDES dummy_board

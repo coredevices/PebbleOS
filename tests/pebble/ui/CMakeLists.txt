@@ -72,6 +72,7 @@ pbl_clar_test(test_status_bar_layer
     tests/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/status_bar_layer.c
+    kernel/timezone.c
     pebble/services/clock/time.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
@@ -347,6 +348,7 @@ pbl_clar_test(test_notification_window
     tests/fakes/fake_graphics_context.c
     tests/fixtures/resources/timeline_resource_table.auto.c
     tests/stubs/stubs_clock.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_NOTIFICATION_IMAGE_RECENTS=0
@@ -514,6 +516,7 @@ pbl_clar_test(test_selection_windows
     tests/fakes/fake_clock.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   OVERRIDES dummy_board
@@ -599,6 +602,7 @@ pbl_clar_test(test_option_menu_window
     tests/fakes/fake_graphics_context.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1

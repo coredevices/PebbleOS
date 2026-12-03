@@ -8,6 +8,7 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
@@ -73,7 +74,7 @@ PBL_SYSCALL(void, sys_app_log, (VAL, size_t, length), (IN_BUF, void *, log_buffe
 
 PBL_SYSCALL(void, sys_copy_timezone_abbr, (OUT_BUF, char *, timezone_abbr, PBL_TZ_LEN),
             (VAL, time_t, time)) {
-  time_get_timezone_abbr(timezone_abbr, time);
+  pbl_tz_abbr(timezone_abbr, time);
 }
 
 PBL_SYSCALL(struct pbl_tm *, sys_gmtime_r, (IN, const time_t *, timep),
@@ -85,7 +86,7 @@ PBL_SYSCALL(struct pbl_tm *, sys_localtime_r, (IN, const time_t *, timep),
             (OUT_BUF, struct pbl_tm *, result, sizeof(*result))) {
   pbl_localtime_r(timep, result);
   if (result->tm_isdst > 0 && process_manager_expects_legacy_tm_gmtoff()) {
-    result->tm_gmtoff -= time_get_dstoffset();
+    result->tm_gmtoff -= pbl_tz_dst_offset();
   }
   return result;
 }

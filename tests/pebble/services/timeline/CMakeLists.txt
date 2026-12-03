@@ -69,6 +69,7 @@ pbl_clar_test(test_alarm_layout
     pebble/services/alarms/alarm.c
     pebble/services/timeline/alarm_layout.c
     pebble/services/timeline/attribute.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0

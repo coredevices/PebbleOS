@@ -9,6 +9,7 @@
 #include "ui.h"
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 

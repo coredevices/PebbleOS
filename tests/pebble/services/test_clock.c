@@ -27,6 +27,7 @@
 
 // Stubs
 ////////////////////////////////////
+#include <pbl/kernel/timezone.h>
 #include <pbl/util/units.h>
 
 #include <pebble/services/time.h>
@@ -259,7 +260,7 @@ void test_clock__basic_timezone_gmtoffset(void) {
     clock_init();
     clock_set_time(jan1st_noon_2005);
     cl_assert_equal_i(pbl_realtime(), jan1st_noon_2005);
-    cl_assert_equal_i(time_utc_to_local(pbl_realtime()), jan1st_noon_2005 + gmtoff);
+    cl_assert_equal_i(pbl_tz_utc_to_local(pbl_realtime()), jan1st_noon_2005 + gmtoff);
   }
 }
 
@@ -288,9 +289,10 @@ void test_clock__basic_timezone_dst(void) {
     clock_set_time(jan1st_noon_2005);
     cl_assert_equal_i(pbl_realtime(), jan1st_noon_2005);
     if (tzinfo.dst_start <= pbl_realtime() && pbl_realtime() < tzinfo.dst_end) {
-      cl_assert_equal_i(time_utc_to_local(pbl_realtime()), jan1st_noon_2005 + time_get_dstoffset());
+      cl_assert_equal_i(pbl_tz_utc_to_local(pbl_realtime()),
+                        jan1st_noon_2005 + pbl_tz_dst_offset());
     } else {
-      cl_assert_equal_i(time_utc_to_local(pbl_realtime()), jan1st_noon_2005);
+      cl_assert_equal_i(pbl_tz_utc_to_local(pbl_realtime()), jan1st_noon_2005);
     }
   }
 }
@@ -1641,20 +1643,20 @@ static void prv_check_prev_dst_kept(uint8_t dst_id, time_t in_prev) {
   cl_assert(tz_info.dst_start > prev.dst_end);
   prv_update_time_info_and_generate_event(&now, &tz_info);
 
-  cl_assert(time_get_isdst(prev.dst_start));
-  cl_assert(time_get_isdst(prev.dst_end - 1));
-  cl_assert(!time_get_isdst(prev.dst_start - 1));
-  cl_assert(!time_get_isdst(prev.dst_end));
-  cl_assert(!time_get_isdst(now));
+  cl_assert(pbl_tz_is_dst(prev.dst_start));
+  cl_assert(pbl_tz_is_dst(prev.dst_end - 1));
+  cl_assert(!pbl_tz_is_dst(prev.dst_start - 1));
+  cl_assert(!pbl_tz_is_dst(prev.dst_end));
+  cl_assert(!pbl_tz_is_dst(now));
 
   // Reboot: the stored timezone only holds the next period until the previous one is loaded
   clock_init();
-  cl_assert(!time_get_isdst(prev.dst_end - 1));
+  cl_assert(!pbl_tz_is_dst(prev.dst_end - 1));
   clock_init_prev_dst();
-  cl_assert(time_get_isdst(prev.dst_start));
-  cl_assert(time_get_isdst(prev.dst_end - 1));
-  cl_assert(!time_get_isdst(prev.dst_end));
-  cl_assert(!time_get_isdst(now));
+  cl_assert(pbl_tz_is_dst(prev.dst_start));
+  cl_assert(pbl_tz_is_dst(prev.dst_end - 1));
+  cl_assert(!pbl_tz_is_dst(prev.dst_end));
+  cl_assert(!pbl_tz_is_dst(now));
 
   tz_storage_clear();
   time_util_update_timezone(&(TimezoneInfo){}, 0, 0);
