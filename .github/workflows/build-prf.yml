@@ -106,15 +106,17 @@ jobs:
       - name: Configure
         shell: bash
         run: |
+          VARIANT=prf
           if [ "${{ matrix.mode }}" == "mfg" ]; then
-            OPTS="-DCONFIG_MFG=y -DCONFIG_LOG_HASHED=n"
+            VARIANT=mfg
+            OPTS="-DCONFIG_LOG_HASHED=n"
           fi
 
           if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
             OPTS="${OPTS} -DCONFIG_RELEASE=y"
           fi
 
-          pbl configure --board '${{ matrix.board }}' --variant prf $OPTS
+          pbl configure --board '${{ matrix.board }}' --variant $VARIANT $OPTS
 
       - name: Build
         run: pbl build
