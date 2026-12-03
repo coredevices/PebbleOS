@@ -3,7 +3,7 @@
 
 class: display_bridge
 type: struct pbl_display_bridge
-include: pbl/drivers/display_bridge.h
-driver-include: pbl/drivers/display_bridge/driver.h
+include: pbl/drivers/display/bridge.h
+driver-include: pbl/drivers/display/bridge/driver.h
 provides:
   display_bridge: "&{sym}"
