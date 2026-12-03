@@ -5,3 +5,4 @@ pbl_library()
 pbl_include_directories(include)
 
 pbl_add_subdirectory_ifdef(CONFIG_SOC_STM32H7 stm32h7)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_STM32F4 stm32f4)

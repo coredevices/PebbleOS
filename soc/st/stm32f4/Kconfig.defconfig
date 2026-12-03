@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_STM32F4
+
+config SOC
+    default "STM32F4"
+
+config FLASH_BASE
+    default 0x08000000
+
+config FLASH_SIZE
+    default 0x100000
+
+# Divides the RTC's 256 Hz evenly.
+config KERNEL_TICK_HZ
+    default 1024
+
+config NUM_IRQS
+    default 91 if SOC_STM32F439
+
+endif # SOC_STM32F4
