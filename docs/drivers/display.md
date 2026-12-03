@@ -29,3 +29,22 @@ initializer macros and the completion report.
 | Sharp memory LCDs | `sharp,ls010b7dh04`, `sharp,ls011b7dh03`, `sharp,ls012b7dd01`, `sharp,ls013b7dh01`, `sharp,ls013b7dh03`, `sharp,ls013b7dh05`, `sharp,ls027b7dh01`, `sharp,ls027b7dh01a`, `sharp,ls044q7dh01` | `CONFIG_DISPLAY_SHARP_MEMORY` |
 | QEMU Framebuffer Display | `qemu,pebble-display` | `CONFIG_DISPLAY_QEMU` |
 | SDL window | — | `CONFIG_DISPLAY_SDL` |
+
+## Pixel formats
+
+A display has one pixel format, which its framebuffer is in:
+
+| Format | Bits per pixel | Pixels |
+| --- | --- | --- |
+| `MONO` | 1 | Black or white |
+| `L2`, `L4`, `L8` | 2, 4, 8 | Gray |
+| `XRGB1111` | 4 | 1 bit of red, green and blue |
+| `XRGB2222` | 8 | 2 bits of red, green and blue |
+| `I8` | 8 | An index into a palette of 256 colors |
+| `RGB565`, `RGB565_BE` | 16 | 5 bits of red, 6 of green and 5 of blue, little- or big-endian |
+| `RGB888` | 24 | 8 bits of red, green and blue |
+| `XRGB8888` | 32 | 8 bits of red, green and blue |
+
+Pixels smaller than a byte start from its least significant bits, and
+every row starts at a byte. `pbl_display_format_pitch()` gives the bytes of
+a row and `pbl_display_set_palette()` sets the colors of an `I8` display.
