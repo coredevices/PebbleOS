@@ -8,6 +8,12 @@ config SERVICE_PRF_UPDATE
 
 if SERVICE_PRF_UPDATE
 
+config SERVICE_PRF_UPDATE_INSTALL
+    bool "Install"
+    help
+      Install a staged recovery firmware into the recovery firmware slot.
+      Otherwise it is discarded.
+
 module = SERVICE_PRF_UPDATE
 module-str = PRF update
 source "subsys/logging/Kconfig.template.log_level"
