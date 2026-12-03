@@ -19,6 +19,9 @@
   - Pebble Round 2
   - ```{thumbnail} getafix/images/getafix.webp
     ```
+* - [`snowy`](snowy/index.md)
+  - Pebble Time
+  -
 * - [`sf32lb57_dpi_hdk`](sf32lb57_dpi_hdk/index.md)
   - SiFli SF32LB57x-DPI-HDK development kit
   - ```{thumbnail} sf32lb57_dpi_hdk/images/sf32lb57_dpi_hdk.webp
@@ -60,6 +63,7 @@ an add-on; see {doc}`../addons/index`.
 asterix/index.md
 obelix/index.md
 getafix/index.md
+snowy/index.md
 sf32lb57_dpi_hdk/index.md
 stm32h747i_disco/index.md
 nrf52840dk/index.md

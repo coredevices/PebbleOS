@@ -1,0 +1,6 @@
+# snowy (Pebble Time) board configuration
+
+CONFIG_SOC_STM32F439=y
+
+CONFIG_CLK=y
+CONFIG_UART=y

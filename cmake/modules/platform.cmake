@@ -3,7 +3,9 @@
 #
 # Board-level facts derived from the configuration.
 
-if(NOT PBL_BOARD_RUNNERS AND NOT CONFIG_QEMU AND NOT CONFIG_SOC_POSIX)
+# Stock-bootloader boards: no runner
+if(NOT PBL_BOARD_RUNNERS AND NOT CONFIG_QEMU AND NOT CONFIG_SOC_POSIX
+   AND NOT CONFIG_BOARD_STOCK_BOOT_SNOWY)
   message(FATAL_ERROR "Board ${PBL_BOARD} does not define any supported runners")
 endif()
 

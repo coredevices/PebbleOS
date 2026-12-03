@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+config BOARD_SNOWY
+    bool
+    default y
+    select BOARD_STOCK_BOOT_SNOWY
+
+config BOARD_STOCK_BOOT_SNOWY
+    bool
+    help
+      The board starts from the stock Pebble bootloader: feed the IWDG it
+      may have started and clear the debug bits at early init.
