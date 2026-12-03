@@ -86,7 +86,7 @@ nothing specially, and neither the section nor its MPU slot exists.
 provides. A `struct pbl_heap` can be locked, can report double frees and
 corruption to a handler instead of asserting, and, with
 `CONFIG_MALLOC_INSTRUMENTATION`, records the caller of every block so
-`pebble sys heap` and `pbl heapstats` can attribute it.
+heap reports such as `pbl heapstats` can attribute it.
 
 The kernel owns one heap, between `_heap_start` and `_heap_end`.
 `pbl/kernel/malloc.h` allocates from it: `pbl_malloc()`, `pbl_zalloc()`,
