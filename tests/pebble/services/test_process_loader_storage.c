@@ -36,8 +36,6 @@
 // Larger than any image here, so the tests reach the loader's own checks
 #define RAM_SIZE (160 * 1024)
 
-const void *const g_pbl_system_tbl[] = {nullptr};
-
 static uint8_t s_image[RAM_SIZE];
 static size_t s_image_len;
 static size_t s_read_offset;
