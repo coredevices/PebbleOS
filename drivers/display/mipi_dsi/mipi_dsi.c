@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/drivers/mipi_dsi/driver.h>
+#include <pbl/drivers/display/mipi_dsi/driver.h>
 #include <pbl/util/size.h>
 
 PBL_DEVICE_CLASS_DEFINE(pbl_mipi_dsi_class, "mipi_dsi");

@@ -7,7 +7,7 @@
 
 #include <pbl/drivers/clk.h>
 #include <pbl/drivers/display/bridge/driver.h>
-#include <pbl/drivers/mipi_dsi/driver.h>
+#include <pbl/drivers/display/mipi_dsi/driver.h>
 #include <pbl/drivers/pinctrl.h>
 #include <pbl/kernel/irq.h>
 
