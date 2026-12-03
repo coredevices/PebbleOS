@@ -7,8 +7,8 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
+#include <pbl/drivers/display/mipi_dcs.h>
 #include <pbl/drivers/display/panel.h>
-#include <pbl/drivers/mipi_dcs.h>
 #include <pbl/util/bits.h>
 
 /**

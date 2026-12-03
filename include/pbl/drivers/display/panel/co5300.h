@@ -7,9 +7,9 @@
 #include <stdint.h>
 
 #include <pbl/drivers/backlight/driver.h>
+#include <pbl/drivers/display/mipi_dbi.h>
 #include <pbl/drivers/display/panel/driver.h>
 #include <pbl/drivers/gpio.h>
-#include <pbl/drivers/mipi_dbi.h>
 
 /**
  * @defgroup drivers_panel_co5300 CO5300
