@@ -1,7 +1,8 @@
 # Sensors
 
 A sensor (`include/pbl/drivers/sensor.h`) is a device measuring one or more
-channel types: acceleration, angular rate, temperature, etc. A single device
+channel types: acceleration, angular rate, temperature, light on a
+photodiode, etc. A single device
 covers a part that measures several of them, as an IMU with an accelerometer,
 a gyroscope and a temperature sensor sharing one FIFO.
 
@@ -29,6 +30,8 @@ all the same.
 | `PBL_SENSOR_MAGN` | `X`, `Y`, `Z` | T |
 | `PBL_SENSOR_TEMP` | none, `TEMP_AMBIENT`, `TEMP_OBJECT` | °C |
 | `PBL_SENSOR_PRESSURE` | none | Pa |
+| `PBL_SENSOR_INTENSITY` | none, `LIGHT_GREEN`, `LIGHT_RED`, `LIGHT_IR` | A |
+| `PBL_SENSOR_PROXIMITY` | none | A |
 
 A channel is a type, a modifier and an index, a `struct
 pbl_sensor_chan_spec`, usually written with `PBL_SENSOR_SPEC()`. Vector
@@ -50,7 +53,9 @@ conversion is not linear, as a pressure sensor compensated with a
 polynomial of its calibration coefficients, applies the compensation itself
 and stores the compensated value with a fixed scale. Descriptors are
 constant tables; a driver keeps one per configuration that changes the
-scale, such as the full-scale range.
+scale, such as the full-scale range. A driver whose channels each have a
+scale of their own, as the gain of every receiver of an optical front end,
+writes the descriptors in effect into the batch buffer, after the frames.
 
 Every sensor has a channel table, the channels it measures with their scale
 at the default range, given to `PBL_SENSOR_INIT()`.
@@ -130,6 +135,19 @@ with `pbl_sensor_attr_set()`:
 Attributes are set and read per channel, a `struct pbl_sensor_chan_spec`.
 Those of a type, as the four above, apply to all its channels, whatever the
 modifier and index.
+
+The attributes of a channel are those of optical front ends:
+
+- `PBL_SENSOR_ATTR_ENABLE` samples the channel while streaming, 1, or
+  not, 0, for a sensor whose frames hold only the channels it samples.
+- `PBL_SENSOR_ATTR_LED_CURRENT` is the current of the LED lit for the
+  channel, in microamperes, shared by the channels measuring that LED.
+- `PBL_SENSOR_ATTR_TIA_RESISTANCE` is the gain of the transimpedance
+  amplifier of the photodiode, in ohms. Batches carry the channel scale in
+  effect.
+
+The driver selects the highest value it supports up to the requested one
+and applies it from the next frame.
 
 `pbl_sensor_attr_get_avail()` tells the values an attribute takes, where
 the driver knows them: each of them, or the smallest, the step and the
@@ -220,8 +238,12 @@ thermometer: 31.250 C
 1000 to 255000, step 1000
 ```
 
-Attributes are `sampling-frequency`, `report-latency`, `batch-max` and
-`range`, in the units of the API. `sensor flush <sensor>` reports what the
+Attributes are `sampling-frequency`, `report-latency`, `batch-max`,
+`range`, `enable`, `led-current` and `tia-resistance`, in the units of the
+API. A channel is written `<type>[.<modifier>[.<index>]]`, as `intensity`
+for the ambient light or `intensity.green.1` for the green light on the
+second photodiode, and a read or stream prints every channel of a scalar
+type on its own. `sensor flush <sensor>` reports what the
 sensor has queued, and a read marks values that saturated. `sensor event
 <sensor> <event> on|off` detects an event, and `sensor stream <sensor>
 on|off` makes the shell the listener of a sensor that has none, printing its

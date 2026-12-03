@@ -339,6 +339,7 @@ class header, as `SPEAKER`:
 | `mag` | `sensor` | `SENSOR_MAG` |
 | `als` | `als` | `ALS` |
 | `pressure` | `sensor` | `SENSOR_PRESSURE` |
+| `ppg` | `sensor` | `SENSOR_PPG` |
 | `touch` | `touch` | `TOUCH` |
 | `vibe` | `vibe` | `VIBE` |
 | `mic` | `audio` | `MIC` |

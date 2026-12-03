@@ -12,7 +12,7 @@
  * @defgroup drivers_sensor Sensor
  * @ingroup drivers
  * @brief Sensor class: accelerometers, gyroscopes, magnetometers, temperature and pressure
- * sensors.
+ * sensors, and optical front ends.
  *
  * A sensor is a struct pbl_sensor device measuring one or more channel types, e.g. an IMU
  * measuring acceleration, angular velocity and temperature. Drivers do not convert their data:
@@ -20,13 +20,21 @@
  * where each channel is in a frame, how it is encoded and how it scales to the SI unit of its
  * type.
  *
- * | Type                 | Modifiers                       | SI unit |
- * | -------------------- | ------------------------------- | ------- |
- * | #PBL_SENSOR_ACCEL    | X, Y, Z                         | m/s²    |
- * | #PBL_SENSOR_ANGL_VEL | X, Y, Z                         | rad/s   |
- * | #PBL_SENSOR_MAGN     | X, Y, Z                         | T       |
- * | #PBL_SENSOR_TEMP     | none, TEMP_AMBIENT, TEMP_OBJECT | °C      |
- * | #PBL_SENSOR_PRESSURE | none                            | Pa      |
+ * | Type                  | Modifiers                              | SI unit |
+ * | --------------------- | -------------------------------------- | ------- |
+ * | #PBL_SENSOR_ACCEL     | X, Y, Z                                | m/s²    |
+ * | #PBL_SENSOR_ANGL_VEL  | X, Y, Z                                | rad/s   |
+ * | #PBL_SENSOR_MAGN      | X, Y, Z                                | T       |
+ * | #PBL_SENSOR_TEMP      | none, TEMP_AMBIENT, TEMP_OBJECT        | °C      |
+ * | #PBL_SENSOR_PRESSURE  | none                                   | Pa      |
+ * | #PBL_SENSOR_INTENSITY | none, LIGHT_GREEN, LIGHT_RED, LIGHT_IR | A       |
+ * | #PBL_SENSOR_PROXIMITY | none                                   | A       |
+ *
+ * An optical front end lights LEDs and measures the light coming back on photodiodes, as their
+ * photocurrent: an intensity channel for each LED color it lights and photodiode it samples,
+ * modified by the color, or without modifier for the ambient light, measured with no LED lit,
+ * and a proximity channel for the light it measures to detect what is in front of it, such as a
+ * wrist. Its LED currents and receiver gains are attributes of each channel.
  *
  * A channel is a type, a modifier and an index, a struct pbl_sensor_chan_spec. Vector types have
  * a channel per axis; scalar types have one without modifier, or one per modifier when a sensor
@@ -97,8 +105,9 @@
  * int32_t latency_us = 1000000;
  *
  * pbl_sensor_set_listener(ACCEL, &s_listener);
- * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
- * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
+ * pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
+ * &mhz); pbl_sensor_attr_set(ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+ * PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
  * @endcode
  * @{
  */
@@ -115,6 +124,10 @@ enum pbl_sensor_type {
   PBL_SENSOR_TEMP,
   /** Pressure, in Pa. */
   PBL_SENSOR_PRESSURE,
+  /** Light on a photodiode, as its photocurrent, in A. */
+  PBL_SENSOR_INTENSITY,
+  /** Light measured to detect what is in front of the sensor, as photocurrent, in A. */
+  PBL_SENSOR_PROXIMITY,
   /** Number of channel types. */
   PBL_SENSOR_TYPE_COUNT,
 };
@@ -133,6 +146,12 @@ enum pbl_sensor_mod {
   PBL_SENSOR_MOD_TEMP_AMBIENT,
   /** Temperature of an object, as measured by infrared thermometers. */
   PBL_SENSOR_MOD_TEMP_OBJECT,
+  /** Light of a green LED, around 525 nm. */
+  PBL_SENSOR_MOD_LIGHT_GREEN,
+  /** Light of a red LED, around 660 nm. */
+  PBL_SENSOR_MOD_LIGHT_RED,
+  /** Light of an infrared LED, around 940 nm. */
+  PBL_SENSOR_MOD_LIGHT_IR,
 };
 
 /** @brief A channel of a sensor. */
@@ -324,6 +343,23 @@ enum pbl_sensor_attr {
    * the largest, and reports the frames measured at the previous one first.
    */
   PBL_SENSOR_ATTR_RANGE,
+  /**
+   * Of a channel. 1 to sample the channel while streaming, 0 not to, for a sensor whose frames
+   * hold the channels it samples. Applies from the next frame.
+   */
+  PBL_SENSOR_ATTR_ENABLE,
+  /**
+   * Of a channel. Current of the LED lit for the channel, in microamperes, shared by the
+   * channels measuring the same LED. The driver selects the highest current it supports up to
+   * the requested one, and applies it from the next frame.
+   */
+  PBL_SENSOR_ATTR_LED_CURRENT,
+  /**
+   * Of a channel. Gain of the transimpedance amplifier of the photodiode, in ohms. The driver
+   * selects the highest gain it supports up to the requested one, and applies it from the next
+   * frame: batches carry the channel scale in effect.
+   */
+  PBL_SENSOR_ATTR_TIA_RESISTANCE,
   /** Number of attributes. */
   PBL_SENSOR_ATTR_COUNT,
 };
@@ -412,6 +448,9 @@ extern const struct pbl_sensor *const DIE_TEMP;
 
 /** @brief The board's barometric pressure sensor. */
 extern const struct pbl_sensor *const PRESSURE;
+
+/** @brief The board's optical front end, for heart rate (photoplethysmography). */
+extern const struct pbl_sensor *const PPG;
 
 /**
  * @brief Iterate over the sensors.
