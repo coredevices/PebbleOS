@@ -51,13 +51,15 @@ config CST816_FW
     help
       Hynitron CST816 touch controller firmware image for the board.
 
-config GH3X2X_ALGO
-    bool "Goodix GH3X2X algorithm library"
-    depends on HRM_GH3X2X && CPU_STAR_MC1
+config HRM_BACKEND_GOODIX
+    bool "Goodix heart rate algorithms"
+    depends on SENSOR_PPG && SENSOR_PPG_GH3X2X && CPU_STAR_MC1
     default y
     select FP_SOFTFP_ABI
+    select HRM_BACKEND
+    select HRM_BACKEND_HRV
     help
-      Link the Goodix heart rate algorithm library and its driver
-      glue.
+      Heart rate, SpO2, HRV and wear detection from the Goodix algorithm
+      libraries, fed with samples of the GH3X2X front end.
 
 endmenu
