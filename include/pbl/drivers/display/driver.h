@@ -62,6 +62,8 @@ struct pbl_display_ops {
                 uint16_t y1);
   /** Clear the image held by the panel. Optional. Returns 0 or a negative errno. */
   int (*clear)(const struct pbl_display *disp);
+  /** Set the colors of the indexes, for @ref PBL_DISPLAY_FORMAT_I8. Optional. */
+  int (*set_palette)(const struct pbl_display *disp, const uint32_t *colors, size_t count);
   /**
    * Optional. Stop the update in progress, which the class then completes with @c -ETIMEDOUT:
    * pbl_display_complete() is not called for it anymore. Called with interrupts locked.

@@ -14,6 +14,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
+#include <pbl/util/size.h>
 
 PBL_LOG_MODULE_DEFINE(driver_display, CONFIG_DRIVER_DISPLAY_LOG_LEVEL);
 
@@ -25,14 +26,7 @@ struct prv_sync {
 };
 
 static uint32_t prv_pitch(const struct pbl_display_props *props) {
-  switch (props->format) {
-    case PBL_DISPLAY_FORMAT_MONO:
-      return PBL_DIV_ROUND_UP(props->width, 8U);
-    case PBL_DISPLAY_FORMAT_RGB565:
-      return props->width * 2U;
-    default:
-      return props->width;
-  }
+  return pbl_display_format_pitch(props->format, props->width);
 }
 
 // A framebuffer in a RAM device keeps it powered, for as long as the display is there
@@ -181,6 +175,72 @@ int pbl_display_set_rotated(const struct pbl_display *disp, bool rotated) {
   disp->state->rotated = rotated;
 
   return 0;
+}
+
+const char *pbl_display_format_name(enum pbl_display_format format) {
+  static const char *const names[] = {
+    [PBL_DISPLAY_FORMAT_MONO] = "mono",
+    [PBL_DISPLAY_FORMAT_L2] = "l2",
+    [PBL_DISPLAY_FORMAT_L4] = "l4",
+    [PBL_DISPLAY_FORMAT_L8] = "l8",
+    [PBL_DISPLAY_FORMAT_XRGB1111] = "xrgb1111",
+    [PBL_DISPLAY_FORMAT_XRGB2222] = "xrgb2222",
+    [PBL_DISPLAY_FORMAT_I8] = "i8",
+    [PBL_DISPLAY_FORMAT_RGB565] = "rgb565",
+    [PBL_DISPLAY_FORMAT_RGB565_BE] = "rgb565_be",
+    [PBL_DISPLAY_FORMAT_RGB888] = "rgb888",
+    [PBL_DISPLAY_FORMAT_XRGB8888] = "xrgb8888",
+  };
+
+  return ((size_t)format < PBL_ARRAY_SIZE(names)) ? names[format] : "?";
+}
+
+uint32_t pbl_display_format_pitch(enum pbl_display_format format, uint16_t width) {
+  uint32_t bits;
+
+  switch (format) {
+    case PBL_DISPLAY_FORMAT_MONO:
+      bits = 1U;
+      break;
+    case PBL_DISPLAY_FORMAT_L2:
+      bits = 2U;
+      break;
+    case PBL_DISPLAY_FORMAT_L4:
+    case PBL_DISPLAY_FORMAT_XRGB1111:
+      bits = 4U;
+      break;
+    case PBL_DISPLAY_FORMAT_RGB565:
+    case PBL_DISPLAY_FORMAT_RGB565_BE:
+      bits = 16U;
+      break;
+    case PBL_DISPLAY_FORMAT_RGB888:
+      bits = 24U;
+      break;
+    case PBL_DISPLAY_FORMAT_XRGB8888:
+      bits = 32U;
+      break;
+    default:
+      bits = 8U;
+      break;
+  }
+
+  return PBL_DIV_ROUND_UP(width * bits, 8U);
+}
+
+int pbl_display_set_palette(const struct pbl_display *disp, const uint32_t *colors, size_t count) {
+  if (!pbl_device_is_ready(&disp->dev)) {
+    return -ENODEV;
+  }
+
+  if (disp->props.format != PBL_DISPLAY_FORMAT_I8 || disp->ops->set_palette == nullptr) {
+    return -ENOTSUP;
+  }
+
+  if (count > 256U) {
+    return -EINVAL;
+  }
+
+  return disp->ops->set_palette(disp, colors, count);
 }
 
 int pbl_display_get_framebuffer(const struct pbl_display *disp, struct pbl_display_buffer *buf) {

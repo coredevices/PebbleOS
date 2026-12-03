@@ -138,18 +138,7 @@ static int prv_get_framebuffer(struct demo *d) {
     return 0;
   }
 
-  switch (d->props->format) {
-    case PBL_DISPLAY_FORMAT_RGB565:
-      d->fb.pitch = d->props->width * 2U;
-      break;
-    case PBL_DISPLAY_FORMAT_XRGB2222:
-      d->fb.pitch = d->props->width;
-      break;
-    default:
-      d->fb.pitch = PBL_DIV_ROUND_UP(d->props->width, 8U);
-      break;
-  }
-
+  d->fb.pitch = pbl_display_format_pitch(d->props->format, d->props->width);
   d->fb.data = pbl_malloc(d->fb.pitch * d->props->height);
 
   return d->fb.data != nullptr ? 0 : -ENOMEM;
