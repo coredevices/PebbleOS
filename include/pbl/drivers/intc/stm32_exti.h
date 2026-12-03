@@ -11,13 +11,14 @@
 #include <pbl/util/size.h>
 
 /**
- * @defgroup drivers_intc_stm32_exti STM32H7 EXTI
+ * @defgroup drivers_intc_stm32_exti STM32 EXTI
  * @ingroup drivers_intc
  *
- * The extended interrupt and event controller of the STM32H7: each line raises an interrupt of
- * the NVIC, given by the tree, which lines may share. Configurable lines latch their edges, direct
- * ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through and only wake
- * the core. A line unmasked on one core is busy for the other.
+ * The extended interrupt and event controller of the STM32G4 and STM32H7: each line raises an
+ * interrupt of the NVIC, given by the tree, which lines may share. Configurable lines latch their
+ * edges, direct ones, given with @ref PBL_IRQ_TYPE_LEVEL_HIGH, pass a peripheral interrupt through
+ * and only wake the core. On the STM32H7, shared by two cores, a line unmasked on one core is busy
+ * for the other.
  *
  * A configurable line only latches an edge while unmasked, so disabling it leaves it unmasked: an
  * edge it then takes masks it, and enabling it again raises that edge once more.
@@ -28,8 +29,12 @@
 /** @brief Line without an interrupt of the NVIC. */
 #define PBL_INTC_STM32_EXTI_NO_PARENT UINT16_MAX
 
-/** @brief Words of the masks of the lines. */
+/** @brief Words of the masks of the lines: 89 lines on the STM32H7, 44 on the STM32G4. */
+#ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
 #define PBL_INTC_STM32_EXTI_WORDS 3U
+#else
+#define PBL_INTC_STM32_EXTI_WORDS 2U
+#endif
 
 /** @brief State. */
 struct pbl_intc_stm32_exti_state {
@@ -41,7 +46,7 @@ struct pbl_intc_stm32_exti_state {
   uint32_t missed[PBL_INTC_STM32_EXTI_WORDS];
 };
 
-/** @brief STM32H7 EXTI. */
+/** @brief STM32 EXTI. */
 struct pbl_intc_stm32_exti {
   /** Interrupt controller. */
   struct pbl_intc intc;
