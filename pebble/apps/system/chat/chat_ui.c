@@ -3023,10 +3023,31 @@ static bool message_shows_status(int index) {
 #define GROUP_AVATAR_R 11
 #define GROUP_AVATAR_COL 24
 #define COMPOSE_BAR_H 32
-#define COMPOSE_BAR_DRAFT_H 50  // two lines of a draft from Index, then "…"
+#define COMPOSE_DRAFT_LINES 4  // of a draft from Index, then "…"
+#define COMPOSE_DRAFT_PAD 6
 static char s_bar_draft[MAX_TEXT];
+static GFont bubble_text_font(uint8_t size);
+static int bubble_text_trim(uint8_t size);
+
+// Where a draft's text goes in a bar's field of this width and height
+static GRect compose_draft_text_rect(int field_w, int h) {
+  return GRect(12, COMPOSE_DRAFT_PAD - bubble_text_trim(s_appearance.text_size), field_w - 20,
+               h - COMPOSE_DRAFT_PAD);
+}
+
+// A draft is in the chat's own text size, and the bar grows to show its first lines
+// ponytail: measured at each call (a few a frame); cache it if scrolling a draft stutters
 static int compose_bar_h(void) {
-  return s_bar_draft[0] ? COMPOSE_BAR_DRAFT_H : COMPOSE_BAR_H;
+  if (!s_bar_draft[0]) {
+    return COMPOSE_BAR_H;
+  }
+  GFont font = bubble_text_font(s_appearance.text_size);
+  int max_h = COMPOSE_DRAFT_LINES * fonts_get_font_height(font);
+  int field_w = (ROUND_UI ? 170 : PBL_DISPLAY_WIDTH - 12) - COMPOSE_BAR_H - 4;
+  GRect box = compose_draft_text_rect(field_w, max_h);
+  int text_h = graphics_text_layout_get_content_size(s_bar_draft, font, GRect(0, 0, box.size.w, max_h),
+                                                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft).h;
+  return PG_MAX(COMPOSE_BAR_H, PG_MIN(text_h, max_h) + 2 * COMPOSE_DRAFT_PAD);
 }
 
 #define BOX_NAME 0x01
@@ -5734,11 +5755,18 @@ static void draw_compose_bar(GContext *ctx, GRect compose, bool selected) {
   }
   bool draft = s_bar_draft[0] || touch_keyboard_has_draft();
   graphics_context_set_text_color(ctx, draft ? TG_ON_IN : TG_IN_META);
-  graphics_draw_text(ctx, s_bar_draft[0] ? s_bar_draft : draft ? "Continue draft" : "Message", font_18(),
-                     s_bar_draft[0] ? GRect(field.origin.x + 12, field.origin.y + 2, field.size.w - 16, 44)
-                                    : GRect(field.origin.x + 12, field.origin.y + (compose.size.h - 24) / 2,
-                                            field.size.w - 16, 22),
-                     GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+  if (s_bar_draft[0]) {
+    GRect text = compose_draft_text_rect(field.size.w, field.size.h);
+    text.origin.x += field.origin.x;
+    text.origin.y += field.origin.y;
+    graphics_draw_text(ctx, s_bar_draft, bubble_text_font(s_appearance.text_size), text,
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+  } else {
+    graphics_draw_text(ctx, draft ? "Continue draft" : "Message", font_18(),
+                       GRect(field.origin.x + 12, field.origin.y + (compose.size.h - 24) / 2,
+                             field.size.w - 16, 22),
+                       GTextOverflowModeTrailingEllipsis, GTextAlignmentLeft, NULL);
+  }
   GPoint mc = GPoint(mic.origin.x + mic.size.w / 2, mic.origin.y + mic.size.h / 2);
 #ifdef PBL_COLOR
   graphics_context_set_fill_color(ctx, TG_BUBBLE_SHADOW);
