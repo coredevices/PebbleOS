@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/touch/driver.h>
-#include <pbl/drivers/touch/qemu.h>
+#include <pbl/drivers/input/touch/driver.h>
+#include <pbl/drivers/input/touch/qemu.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/work.h>

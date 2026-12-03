@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
 #include <pbl/kernel/malloc.h>
 
 #include <applib/platform.h>

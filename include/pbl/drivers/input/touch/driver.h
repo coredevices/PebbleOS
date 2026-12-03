@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/device.h>
-#include <pbl/drivers/touch.h>
+#include <pbl/drivers/input/touch.h>
 #include <pbl/kernel/mutex.h>
 
 /**

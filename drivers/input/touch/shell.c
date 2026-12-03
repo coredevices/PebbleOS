@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/touch/driver.h>
+#include <pbl/drivers/input/touch/driver.h>
 #include <pbl/shell/shell.h>
 
 static bool s_shell_enabled;
