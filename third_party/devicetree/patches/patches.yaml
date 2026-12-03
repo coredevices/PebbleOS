@@ -69,3 +69,12 @@
 0016-dt-bindings-riscv-cpus-Add-Nordic-VPR.patch:
   type: permanent
   reason: Upstream describes no nRF54 part.
+0017-dt-bindings-clock-st-stm32-rcc-Add-STM32G4.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
+0018-dt-bindings-pinctrl-st-stm32-pinctrl-Add-STM32G431.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
+0019-dt-bindings-interrupt-controller-st-stm32-exti-Add-STM32G4.patch:
+  type: permanent
+  reason: Upstream describes no STM32G4 part.
