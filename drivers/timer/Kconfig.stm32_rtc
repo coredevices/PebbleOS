@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_STM32_RTC
+    bool
+    help
+      Clock source and clock event device on the STM32F4 RTC: the calendar
+      and its 256 Hz sub-second counter. Alarm A raises the clock events;
+      it keeps running and wakes the CPU up in STOP mode.
+
+config TIMER_STM32_RTC_ALARM
+    bool "STM32F4 RTC alarm A as the clock event"
+    depends on TIMER_STM32_RTC
+    default y
+    help
+      Raise the kernel's clock events with alarm A and its sub-second
+      match, in steps of the 256 Hz clock source; an event is at least
+      three steps (11.7 ms) away.
