@@ -250,13 +250,22 @@ static void prv_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map
        * The frame goes out while LVGL, told that it is out already, renders the next one in the
        * other: all it does with this one meanwhile is read what changed in it. It is only
        * waited for here, before the next one is sent.
+       *
+       * An update takes at most pbl_display_max_update_rows() rows: every band but the last is
+       * sent before returning, and the last one goes out while the next frame is rendered.
        */
+      uint16_t rows = pbl_display_max_update_rows(DISPLAY);
+      uint16_t last_y0 = (uint16_t)(y0 + ((y1 - y0) / rows) * rows);
+
       if (s_sending.data != nullptr) {
         (void)pbl_sem_take(&s_sent, PBL_MSEC(FLUSH_WAIT_MS));
       }
       s_sending = (struct pbl_display_buffer){.data = px_map, .pitch = s_fb.pitch};
-      pbl_sem_reset(&s_sent);
-      ret = pbl_display_update(DISPLAY, &s_sending, y0, y1, prv_sent, nullptr);
+      ret = (last_y0 > y0) ? pbl_display_update_sync(DISPLAY, &s_sending, y0, last_y0 - 1U) : 0;
+      if (ret == 0) {
+        pbl_sem_reset(&s_sent);
+        ret = pbl_display_update(DISPLAY, &s_sending, last_y0, y1, prv_sent, nullptr);
+      }
       if (ret != 0) {
         s_sending.data = nullptr;
       }
