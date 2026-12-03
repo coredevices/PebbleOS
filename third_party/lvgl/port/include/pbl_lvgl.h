@@ -9,9 +9,10 @@
  * @file
  * @brief LVGL on the display and the input devices of the board.
  *
- * The port renders in RGB565 and converts to the format of the display, feeds the touchscreen to
- * a pointer and the keys to a keypad, and uses the kernel uptime as the tick. LVGL is not
- * thread-safe: every call into it, lv_timer_handler() included, comes from one thread.
+ * The port renders in the format of the display where LVGL has it, and in RGB565 converted to it
+ * where it does not, feeds the touchscreen to a pointer and the keys to a keypad, and uses the
+ * kernel uptime as the tick. LVGL is not thread-safe: every call into it, lv_timer_handler()
+ * included, comes from one thread.
  *
  * @code{.c}
  * ret = pbl_lvgl_init();

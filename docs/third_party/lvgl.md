@@ -69,22 +69,23 @@ set with `CONFIG_KERNEL_MAIN_STACK_SIZE` when it is the main thread.
 
 Display
 : LVGL renders in the format of the display where it has one to match.
-  On a display with an RGB565 frame it renders straight into it, the frame
-  the board reserves if it has one, and the port sends the rows that
-  changed once a frame is complete. If the scratch heap has room for a
-  second frame, as it does in the external RAM of a board with
-  `CONFIG_SCRATCH_HEAP_SHARED=n`, LVGL renders the next frame in it while
-  the first is being sent. On a mono display it renders in 1 bit per
-  pixel, with its monochrome theme, in bands of
-  `CONFIG_LVGL_DRAW_BUFFER_ROWS` rows that the port copies into a frame it
-  owns, reversing the bits of each byte: what is lighter than
-  `CONFIG_LV_DRAW_SW_I1_LUM_THRESHOLD` is white. LVGL has no format for the
-  displays with 2 bits per component: for those it renders the bands in
-  RGB565 and the port keeps the two most significant bits of each
-  component. The buffers the board does not reserve come from the kernel
-  heap. The renderer needs the format it is asked for,
-  `CONFIG_LV_DRAW_SW_SUPPORT_RGB565` or `CONFIG_LV_DRAW_SW_SUPPORT_I1`:
-  both are on by default.
+  On a display whose frame is L8, RGB565 in either byte order, RGB888 or
+  XRGB8888 it renders straight into it, the frame the board reserves if it
+  has one, and the port sends the rows that changed once a frame is
+  complete. If the scratch heap has room for a second frame, as it does in
+  the external RAM of a board with `CONFIG_SCRATCH_HEAP_SHARED=n`, LVGL
+  renders the next frame in it while the first is being sent. On a mono
+  display it renders in 1 bit per pixel, with its monochrome theme, in
+  bands of `CONFIG_LVGL_DRAW_BUFFER_ROWS` rows that the port copies into a
+  frame it owns, reversing the bits of each byte: what is lighter than
+  `CONFIG_LV_DRAW_SW_I1_LUM_THRESHOLD` is white. LVGL has no format for
+  the other displays, L2, L4, XRGB1111, XRGB2222 and I8: for those it
+  renders the bands in RGB565 and the port converts them, to gray, to the
+  most significant bits of each component, or to an index of the RGB332
+  palette it gives an I8 display. The buffers the board does not reserve
+  come from the kernel heap. The renderer needs the format it is asked
+  for, `CONFIG_LV_DRAW_SW_SUPPORT_<FORMAT>`: all of them are on by
+  default.
 
 GPU
 : With `CONFIG_GPU`, and unless `CONFIG_LVGL_DRAW_GPU` is turned off, the
