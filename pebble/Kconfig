@@ -305,6 +305,13 @@ config BOOTLOADER_DFU
       The bootloader enters its USB DFU mode when it finds the force DFU
       boot bit set, so the `sys dfu` shell command can reset into it.
 
+config FIRMWARE_METADATA_RECOVERY
+    bool "Recovery firmware metadata"
+    help
+      Flag the image as a recovery firmware in its metadata, which the
+      phone and the bootloader read, and acknowledge the recovery start
+      boot bit the bootloader sets.
+
 config BOOT_STABILITY_BITS
     bool "Report the firmware stability to the bootloader"
     default y

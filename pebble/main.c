@@ -47,7 +47,7 @@
 
 #if defined(CONFIG_MFG_MODE_AT_BOOT)
 #define MODE ", manufacturing mode"
-#elifdef CONFIG_RECOVERY_FW
+#elifdef CONFIG_FIRMWARE_METADATA_RECOVERY
 #define MODE ", recovery mode"
 #else
 #define MODE ""
@@ -130,7 +130,7 @@ int main(void) {
 
   clock_restore_time();
 
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FIRMWARE_METADATA_RECOVERY
   (void)bootbit_clear(BOOTBIT_RECOVERY_START_IN_PROGRESS);
 #endif
 
@@ -181,7 +181,7 @@ int main(void) {
   // Do this early before things can screw ith it.
   check_prf_update();
 
-#if defined(CONFIG_BOOT_PBLBOOT) && defined(CONFIG_RECOVERY_FW) && !defined(CONFIG_MFG)
+#if defined(CONFIG_BOOT_PBLBOOT) && defined(CONFIG_FIRMWARE_AREA_RECOVERY)
   // Invalidate slot0/1 when booting PRF, so we force main firmware re-install
   firmware_storage_invalidate_firmware_slot(0);
   firmware_storage_invalidate_firmware_slot(1);

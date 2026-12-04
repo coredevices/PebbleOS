@@ -27,7 +27,7 @@ const FirmwareMetadata TINTIN_METADATA PBL_SECTION(".pbl_fw_version") = {
   .version_tag = PBL_VERSION_TAG,
   .version_short = PBL_VERSION_GIT_SHA,
 
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_FIRMWARE_METADATA_RECOVERY
   .is_recovery_firmware = true,
 #else
   .is_recovery_firmware = false,
@@ -38,7 +38,8 @@ const FirmwareMetadata TINTIN_METADATA PBL_SECTION(".pbl_fw_version") = {
 #else
   .is_dual_slot = false,
 #endif
-#if defined(CONFIG_BOOT_PBLBOOT) && CONFIG_FIRMWARE_SLOT == 0 && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_BOOT_PBLBOOT) && CONFIG_FIRMWARE_SLOT == 0 && \
+    !defined(CONFIG_FIRMWARE_METADATA_RECOVERY)
   .is_slot_0 = true,
 #else
   .is_slot_0 = false,
