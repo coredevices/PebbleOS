@@ -9,6 +9,7 @@ rsource "Kconfig.nrf5_rtc"
 rsource "Kconfig.nrf_grtc"
 rsource "Kconfig.sf32lb_lptim"
 rsource "Kconfig.stm32_lptim"
+rsource "Kconfig.rp2350"
 rsource "Kconfig.posix"
 
 endmenu
