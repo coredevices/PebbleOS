@@ -7,3 +7,11 @@ config SOC_QEMU_PEBBLE
     help
       Pebble QEMU machine, a custom machine emulating Pebble hardware,
       selected by its cores.
+
+config SOC_QEMU_PEBBLE_DECORATIONS
+    string
+    depends on SOC_QEMU_PEBBLE
+    help
+      SDL decorations the machine can draw around the screen, separated
+      by spaces, the first one by default. Set by the application, which
+      knows the device it emulates.

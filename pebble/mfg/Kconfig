@@ -51,7 +51,7 @@ config QEMU_WATCH_COLOR_PR2_GOLD_14
 endchoice
 
 # The bezels of the watches of the platform, the first one by default.
-config QEMU_DECORATIONS
+config SOC_QEMU_PEBBLE_DECORATIONS
     default "pt2-br pt2-sb pt2-bg pt2-sg" if PLATFORM_EMERY
     default "p2d-bk p2d-wh" if PLATFORM_FLINT
     default "pr2-bk20 pr2-gd14 pr2-sl20 pr2-sl14" if PLATFORM_GABBRO

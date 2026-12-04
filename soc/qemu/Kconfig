@@ -6,4 +6,28 @@ config SOC_FAMILY_QEMU
     help
       QEMU machines, selected by the machine.
 
+if SOC_FAMILY_QEMU
+
+config QEMU_MACHINE
+    string
+    help
+      QEMU machine passed to qemu-system-arm with `-machine`, with its
+      options if it has any. Set by the SoC or the board.
+
+config QEMU_CPU
+    string
+    help
+      CPU passed to qemu-system-arm with `-cpu`, for machines that take
+      more than one. Empty for the machine's default.
+
+config QEMU_RAM_SIZE
+    hex
+    default $(dt_nodelabel_reg_size,sram0) if $(dt_has_nodelabel,sram0)
+    default 0x0
+    help
+      RAM passed to qemu-system-arm with `-m`: the sram0 memory node by
+      default. 0 for the machine's default.
+
+endif # SOC_FAMILY_QEMU
+
 rsource "*/Kconfig"
