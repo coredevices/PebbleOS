@@ -171,18 +171,24 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
   //  Similarly, if the battery voltage has rebounded when the timer expires, the shutdown
   //    will not occur.
 
-#if defined(CONFIG_SOC_QEMU_PEBBLE) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SOC_QEMU_PEBBLE) && !defined(CONFIG_SHELL_PRF)
   // QEMU has no real battery, so never enter LPM or standby — otherwise
   // `pebble emu-battery --percent 1` (and any low value) shuts the emulator
-  // down or locks it into the low-power UI. PRF, which only tests run on the
-  // emulator, keeps them so they can be tested.
+  // down or locks it into the low-power UI. The recovery shell, which only
+  // tests run on the emulator, keeps them so they can be tested.
   bool critical = false;
   bool low_power = false;
   s_low_on_first_run = false;
 #else
   bool critical = (state.charge_percent == 0) && !state.is_charging;
 
-#ifndef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SHELL_PRF
+  const uint32_t PRF_LOW_POWER_THRESHOLD_PERCENT = pbl_ratio32_from_percent(5);
+
+  // We want to keep the LPM UI up until we've hit 10% regardless of charging
+  bool low_power = state.charge_percent < PRF_LOW_POWER_THRESHOLD_PERCENT;
+  s_low_on_first_run = false;
+#else
   const uint32_t LOW_POWER_PERCENT =
       pbl_ratio32_from_percent(CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT);
 
@@ -192,12 +198,6 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
   } else if (!low_power) {
     s_low_on_first_run = false;
   }
-#else
-  const uint32_t PRF_LOW_POWER_THRESHOLD_PERCENT = pbl_ratio32_from_percent(5);
-
-  // We want to keep the LPM UI up until we've hit 10% regardless of charging
-  bool low_power = state.charge_percent < PRF_LOW_POWER_THRESHOLD_PERCENT;
-  s_low_on_first_run = false;
 #endif
 #endif
 

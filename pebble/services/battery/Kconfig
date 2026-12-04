@@ -79,6 +79,14 @@ config BATTERY_WARNING_SECOND_PERCENT
       Battery percentage for the second warning. A value of 0 uses the
       default time-based threshold of 12 hours remaining.
 
+config SERVICE_BATTERY_STATE_STORE
+    bool "Keep the fuel gauge state"
+    default y
+    depends on BATTERY_SOC_NRF_FUEL_GAUGE || BATTERY_SOC_FUEL_GAUGE
+    help
+      Save the fuel gauge state, and restore it at boot: in the settings,
+      or without them in the MFG_BATTERY_STATE partition.
+
 module = SERVICE_BATTERY
 module-str = Battery
 source "subsys/logging/Kconfig.template.log_level"
