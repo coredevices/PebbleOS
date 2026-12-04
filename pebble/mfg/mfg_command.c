@@ -15,7 +15,7 @@
 #include <mfg/mfg_info.h>
 #include <pebble/boot/bootbit.h>
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_INFO_WRITE
 #define MFG_WRITE_OPT 1
 #else
 #define MFG_WRITE_OPT 0

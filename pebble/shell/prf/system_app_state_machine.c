@@ -15,7 +15,7 @@ const PebbleProcessMd *system_app_state_machine_system_start(void) {
     return panic_app_get_app_info();
   }
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_MODE_AT_BOOT
   mfg_enter_mfg_mode();
   return mfg_menu_app_get_info();
 #endif

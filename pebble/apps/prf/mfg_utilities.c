@@ -51,7 +51,7 @@ static void prv_select_clear_bondings(int index, void *context) {
   app_confirmation_dialog_push(confirmation_dialog);
 }
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
 static void prv_reset_results_confirmed(ClickRecognizerRef recognizer, void *context) {
   ConfirmationDialog *confirmation_dialog = (ConfirmationDialog *)context;
   confirmation_dialog_pop(confirmation_dialog);
@@ -88,7 +88,7 @@ static void prv_select_reset_results(int index, void *context) {
 
 static const SimpleMenuItem s_menu_items[] = {
   {.title = "Clear Bondings", .callback = prv_select_clear_bondings},
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
   {.title = "Reset Results", .callback = prv_select_reset_results},
 #endif
 };
