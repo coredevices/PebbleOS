@@ -102,15 +102,12 @@ static PBL_USED uint32_t s_fault_saved_lr;
 static PBL_USED uint32_t s_fault_saved_pc;
 
 static void prv_dump_frame(const uint32_t *frame) {
-  PBL_LOG_FAULT("R0 = 0x%" PRIx32, frame[FRAME_R0]);
-  PBL_LOG_FAULT("R1 = 0x%" PRIx32, frame[FRAME_R1]);
-  PBL_LOG_FAULT("R2 = 0x%" PRIx32, frame[FRAME_R2]);
-  PBL_LOG_FAULT("R3 = 0x%" PRIx32, frame[FRAME_R3]);
-  PBL_LOG_FAULT("R12 = 0x%" PRIx32, frame[FRAME_R12]);
-  PBL_LOG_FAULT("SP = %p", (const void *)&frame[FRAME_WORDS]);
-  PBL_LOG_FAULT("LR [R14] = 0x%" PRIx32 "  subroutine call return address", frame[FRAME_LR]);
-  PBL_LOG_FAULT("PC [R15] = 0x%" PRIx32 "  program counter", frame[FRAME_PC]);
-  PBL_LOG_FAULT("PSR = 0x%" PRIx32, frame[FRAME_XPSR]);
+  static const char s_names[FRAME_WORDS][4] = {"R0", "R1", "R2", "R3", "R12", "LR", "PC", "PSR"};
+
+  for (size_t i = 0; i < FRAME_WORDS; i++) {
+    PBL_LOG_FAULT("%-3s = 0x%08" PRIx32, s_names[i], frame[i]);
+  }
+  PBL_LOG_FAULT("SP  = %p", (const void *)&frame[FRAME_WORDS]);
 }
 
 // No thread runs before the scheduler starts.
@@ -265,7 +262,7 @@ static void prv_log_mpu_line(void *ctx, const char *line) {
 
 static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
   // On a stack overflow the frame may be in the guard: don't touch it before checking.
-  PBL_LOG_FAULT("\r\n\r\n[Memory Management Failure!]");
+  PBL_LOG_FAULT("[Memory Management Failure!]");
 #ifdef CONFIG_KERNEL_MPU_FAULT_DUMP
   PBL_LOG_FAULT("Configured Regions: ");
   pbl_mpu_regions_print(prv_log_mpu_line, nullptr);
@@ -281,12 +278,12 @@ static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
 }
 
 static PBL_USED void prv_bus_fault(uint32_t *frame, uint32_t exc_return) {
-  PBL_LOG_FAULT("\r\n\r\n[BusFault_Handler!]");
+  PBL_LOG_FAULT("[BusFault_Handler!]");
   prv_fault(PBL_FAULT_BUS, frame, exc_return);
 }
 
 static PBL_USED void prv_usage_fault(uint32_t *frame, uint32_t exc_return) {
-  PBL_LOG_FAULT("\r\n\r\n[UsageFault_Handler!]");
+  PBL_LOG_FAULT("[UsageFault_Handler!]");
 
   // Stack limit violation (PSPLIM/MSPLIM); nothing was stacked.
   const uint32_t cfsr = arch_readl(ARM_SCB_CFSR);
@@ -311,7 +308,7 @@ static PBL_USED void prv_hard_fault(uint32_t *frame, uint32_t exc_return) {
   pbl_fault_fatal_record(&info);
 
   const uint32_t hfsr = arch_readl(ARM_SCB_HFSR);
-  PBL_LOG_FAULT("\r\n\r\n[Hard fault handler]");
+  PBL_LOG_FAULT("[Hard fault handler]");
   PBL_LOG_FAULT("SHCSR (System Handler)    = 0x%" PRIx32, arch_readl(ARM_SCB_SHCSR));
   PBL_LOG_FAULT("HFSR (Hard Fault)         = 0x%" PRIx32, hfsr);
   PBL_LOG_FAULT("    Forced = %s", (hfsr & ARM_SCB_HFSR_FORCED) ? "yes" : "no");
