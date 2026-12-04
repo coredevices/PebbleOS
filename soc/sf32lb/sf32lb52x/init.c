@@ -73,7 +73,6 @@ static void prv_gtimer_start(void) {
   pbl_writel(1U, HPSYS_AON(GTIMR));
 }
 
-#ifdef CONFIG_PBLBOOT
 static void prv_wdt_command(uint32_t cmd, bool active) {
   pbl_writel(cmd, PBL_DT_REG_WDT1 + SF32LB52_WDT_CCR_OFFSET);
   (void)PBL_POLL_BUSY_US(
@@ -81,7 +80,7 @@ static void prv_wdt_command(uint32_t cmd, bool active) {
       1U, WDT_CMD_TIMEOUT_US);
 }
 
-//! PBLBOOT leaves its watchdog running with a timeout of a few seconds, which the watchdog
+//! A bootloader may leave the watchdog running with a timeout of a few seconds, which the watchdog
 //! device only takes over once it is up, after slow devices such as a touch controller updating
 //! its firmware. Give it our timeout until then, or stop it without the watchdog.
 static void prv_wdt_takeover(void) {
@@ -96,7 +95,6 @@ static void prv_wdt_takeover(void) {
   prv_wdt_command(WDT_CCR_START, true);
 #endif
 }
-#endif
 
 void pbl_soc_early_init(void) {
   // Busy waits count cycles, and the bootloader may have left any clock running
@@ -127,9 +125,7 @@ void pbl_soc_early_init(void) {
 
   prv_gtimer_start();
 
-#ifdef CONFIG_PBLBOOT
   prv_wdt_takeover();
-#endif
 
   // Until a program runs on the LCPU, if any
   soc_sf32lb_lpsys_sleep();
