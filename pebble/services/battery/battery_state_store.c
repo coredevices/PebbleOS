@@ -8,7 +8,7 @@
 
 #include <pbl/logging/logging.h>
 
-#ifdef CONFIG_MFG
+#ifndef CONFIG_SETTINGS
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
 #else
@@ -17,8 +17,8 @@
 
 PBL_LOG_MODULE_DECLARE(service_battery, CONFIG_SERVICE_BATTERY_LOG_LEVEL);
 
-#ifdef CONFIG_MFG
-// Manufacturing firmware keeps it in the MFG_BATTERY_STATE flash region
+#ifndef CONFIG_SETTINGS
+// Without settings, it is kept in the MFG_BATTERY_STATE flash region
 int battery_state_store_erase(void) {
   int ret;
 
@@ -149,4 +149,4 @@ int battery_state_store_save(const void *state, size_t size) {
 
   return 0;
 }
-#endif // CONFIG_MFG
+#endif // CONFIG_SETTINGS

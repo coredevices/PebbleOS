@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(sources battery_charger.c battery_monitor.c)
-if((CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE OR CONFIG_BATTERY_SOC_FUEL_GAUGE) AND
-   (NOT CONFIG_RECOVERY_FW OR CONFIG_MFG))
+if(CONFIG_SERVICE_BATTERY_STATE_STORE)
   list(APPEND sources battery_state_store.c)
 endif()
 if(CONFIG_BATTERY_SOC_NRF_FUEL_GAUGE)
