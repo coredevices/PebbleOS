@@ -26,6 +26,9 @@ config FW_FLASH_SIZE
 config SENSOR_ACCEL
     default y
 
+config SERVICE_WEATHER
+    default y if !RECOVERY_FW
+
 config CONSOLE
     default y if !RELEASE || MFG
 
