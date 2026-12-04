@@ -40,6 +40,18 @@ config LIBC_HOST
 
 endchoice
 
+config LIBC_LOCKS
+    int "Locks of streams"
+    default 4 if LIBC_NEWLIB || LIBC_NEWLIB_NANO
+    default 2
+    range 1 32
+    depends on LIBC_NEWLIB || LIBC_NEWLIB_NANO || LIBC_PICOLIBC
+    help
+      Locks the C library can create, one for each stream it locks,
+      taken from a static pool rather than the heap. A stream beyond
+      them goes unlocked. The console gives picolibc one stream, for
+      standard output and error.
+
 config LIBC_PICOLIBC_FROM_SOURCE
     bool "Build Picolibc from source"
     depends on LIBC_PICOLIBC

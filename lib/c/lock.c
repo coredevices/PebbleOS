@@ -1,8 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdint.h>
+
 #include <pbl/kernel/irq.h>
-#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sched.h>
 
@@ -25,13 +26,31 @@ struct __lock __lock___sfp_recursive_mutex = {PBL_MUTEX_INITIALIZER};
 struct __lock __lock___tz_mutex = {PBL_MUTEX_INITIALIZER};
 #endif
 
+// The locks the C library creates, one per stream it locks, and which of them are taken
+static struct __lock s_locks[CONFIG_LIBC_LOCKS];
+static uint32_t s_locks_taken;
+
+static_assert(CONFIG_LIBC_LOCKS <= 32);
+
 static bool prv_can_lock(_LOCK_T lock) {
   return lock != nullptr && !(pbl_in_isr() || pbl_irq_is_locked() || !pbl_kernel_is_running() ||
                               pbl_sched_is_locked());
 }
 
+// A stream beyond the pool goes unlocked
 void __retarget_lock_init(_LOCK_T *lock) {
-  *lock = pbl_malloc(sizeof(**lock));
+  *lock = nullptr;
+
+  pbl_irq_lock();
+  for (uint32_t i = 0U; i < CONFIG_LIBC_LOCKS; i++) {
+    if ((s_locks_taken & (1U << i)) == 0U) {
+      s_locks_taken |= 1U << i;
+      *lock = &s_locks[i];
+      break;
+    }
+  }
+  pbl_irq_unlock();
+
   if (*lock != nullptr) {
     pbl_mutex_init(&(*lock)->mutex);
   }
@@ -42,10 +61,14 @@ void __retarget_lock_init_recursive(_LOCK_T *lock) {
 }
 
 void __retarget_lock_close(_LOCK_T lock) {
-  if (lock != nullptr) {
-    pbl_mutex_deinit(&lock->mutex);
-    pbl_free(lock);
+  if (lock == nullptr) {
+    return;
   }
+
+  pbl_mutex_deinit(&lock->mutex);
+  pbl_irq_lock();
+  s_locks_taken &= ~(1U << (uint32_t)(lock - s_locks));
+  pbl_irq_unlock();
 }
 
 void __retarget_lock_close_recursive(_LOCK_T lock) {
