@@ -8,8 +8,6 @@
 
 #include <pbl/device.h>
 #include <pbl/drivers/i2c.h>
-#include <pbl/kernel/mutex.h>
-#include <pbl/kernel/sem.h>
 #include <pbl/kernel/timer.h>
 
 /**
@@ -26,10 +24,6 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_i2c_bus_state {
   const struct pbl_i2c_bus *bus;
-  struct pbl_mutex mutex;
-  struct pbl_sem done;
-  int status;
-  struct pbl_i2c_async sync;
   struct pbl_timer timer;
   struct pbl_i2c_async *head;
   struct pbl_i2c_async *tail;

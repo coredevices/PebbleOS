@@ -8,7 +8,6 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/timer.h>
 #include <pbl/kernel/types.h>
@@ -20,6 +19,12 @@ PBL_LOG_MODULE_DEFINE(driver_i2c, CONFIG_DRIVER_I2C_LOG_LEVEL);
 #define TRANSFER_TIMEOUT_MS 1000U
 
 PBL_DEVICE_CLASS_DEFINE(pbl_i2c_bus_class, "i2c");
+
+struct prv_sync {
+  struct pbl_i2c_async xfer;
+  struct pbl_sem done;
+  int status;
+};
 
 static void prv_kick(const struct pbl_i2c_bus *bus) {
   struct pbl_i2c_bus_state *state = bus->state;
@@ -101,18 +106,16 @@ static void prv_timeout(struct pbl_timer *timer) {
 }
 
 static void prv_sync_done(struct pbl_i2c_async *xfer, int status) {
-  struct pbl_i2c_bus_state *state = PBL_CONTAINER_OF(xfer, struct pbl_i2c_bus_state, sync);
+  struct prv_sync *sync = PBL_CONTAINER_OF(xfer, struct prv_sync, xfer);
 
-  state->status = status;
-  pbl_sem_give(&state->done);
+  sync->status = status;
+  pbl_sem_give(&sync->done);
 }
 
 int pbl_i2c_bus_dev_init(const struct pbl_device *dev) {
   const struct pbl_i2c_bus *bus = PBL_CONTAINER_OF(dev, const struct pbl_i2c_bus, dev);
 
   *bus->state = (struct pbl_i2c_bus_state){.bus = bus};
-  pbl_sem_init(&bus->state->done, 0, 1);
-  pbl_mutex_init(&bus->state->mutex);
   pbl_timer_init(&bus->state->timer, prv_timeout);
 
   return bus->ops->init(bus);
@@ -175,25 +178,25 @@ int pbl_i2c_transfer_async(struct pbl_i2c_async *xfer) {
 
 int pbl_i2c_transfer(const struct pbl_i2c_dev *dev, struct pbl_i2c_msg *msgs, uint8_t num_msgs) {
   const struct pbl_i2c_bus *bus = dev->bus;
-  struct pbl_i2c_bus_state *state = bus->state;
+  struct prv_sync sync = {
+    .xfer = {
+      .dev = dev,
+      .msgs = msgs,
+      .num_msgs = num_msgs,
+      .done = prv_sync_done,
+    },
+  };
   int ret;
 
-  pbl_mutex_lock(&state->mutex, PBL_FOREVER);
+  pbl_sem_init(&sync.done, 0, 1);
 
-  state->sync = (struct pbl_i2c_async){
-    .dev = dev,
-    .msgs = msgs,
-    .num_msgs = num_msgs,
-    .done = prv_sync_done,
-  };
-
-  ret = pbl_i2c_transfer_async(&state->sync);
+  ret = pbl_i2c_transfer_async(&sync.xfer);
   if (ret == 0) {
-    (void)pbl_sem_take(&state->done, PBL_FOREVER);
-    ret = state->status;
+    (void)pbl_sem_take(&sync.done, PBL_FOREVER);
+    ret = sync.status;
   }
 
-  pbl_mutex_unlock(&state->mutex);
+  pbl_sem_deinit(&sync.done);
 
   if (ret != 0) {
     PBL_ANALYTICS_ADD(i2c_transfer_error_count, 1);
