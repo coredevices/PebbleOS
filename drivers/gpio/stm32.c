@@ -5,6 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/gpio/stm32.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
@@ -18,6 +19,28 @@
 
 // The ports follow each other at 1 KiB steps from port A
 #define PORT_INDEX(base) (((base) / STM32_GPIO_PORT_SIZE) % 16U)
+
+// Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
+// interrupts, which alone protect them otherwise
+static int prv_lock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  return pbl_hwspinlock_lock(lock);
+#else
+  (void)lock;
+  pbl_irq_lock();
+
+  return 0;
+#endif
+}
+
+static void prv_unlock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  pbl_hwspinlock_unlock(lock);
+#else
+  (void)lock;
+  pbl_irq_unlock();
+#endif
+}
 
 static const struct pbl_gpio_stm32 *prv_port(const struct pbl_gpio_port *port) {
   return PBL_CONTAINER_OF(port, const struct pbl_gpio_stm32, port);
@@ -47,7 +70,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
     pupd = GPIO_PUPDR_DOWN;
   }
 
-  ret = pbl_hwspinlock_lock(&gpio->hwlock);
+  ret = prv_lock(&gpio->hwlock);
   if (ret != 0) {
     return ret;
   }
@@ -65,7 +88,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
   } else {
     prv_field(gpio, STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(pin), GPIO_MODER_INPUT);
   }
-  pbl_hwspinlock_unlock(&gpio->hwlock);
+  prv_unlock(&gpio->hwlock);
 
   return 0;
 }
@@ -119,7 +142,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
     return ret;
   }
 
-  ret = pbl_hwspinlock_lock(&gpio->hwlock);
+  ret = prv_lock(&gpio->hwlock);
   if (ret != 0) {
     (void)pbl_intc_free(&line);
     return ret;
@@ -127,7 +150,7 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
   pbl_modifyl(SYSCFG_EXTICR_MASK(hwirq),
               PBL_FIELD_PREP(SYSCFG_EXTICR_MASK(hwirq), PORT_INDEX(gpio->base)),
               gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
-  pbl_hwspinlock_unlock(&gpio->hwlock);
+  prv_unlock(&gpio->hwlock);
 
   return 0;
 }

@@ -6,6 +6,7 @@
 #include <pbl/devicetree.h>
 #include <pbl/drivers/intc/stm32_exti.h>
 #include <pbl/kernel/compiler.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
@@ -29,6 +30,28 @@
 #define EXTI_IMR(line)   STM32G4_EXTI_IMR_OFFSET(line)
 #define EXTI_PR(line)    STM32G4_EXTI_PR_OFFSET(line)
 #endif
+
+// Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
+// interrupts, which alone protect them otherwise
+static int prv_lock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  return pbl_hwspinlock_lock(lock);
+#else
+  (void)lock;
+  pbl_irq_lock();
+
+  return 0;
+#endif
+}
+
+static void prv_unlock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  pbl_hwspinlock_unlock(lock);
+#else
+  (void)lock;
+  pbl_irq_unlock();
+#endif
+}
 
 static const struct pbl_intc_stm32_exti *prv_exti(const struct pbl_intc *intc) {
   return PBL_CONTAINER_OF(intc, const struct pbl_intc_stm32_exti, intc);
@@ -74,7 +97,7 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
     return -ENOTSUP;
   }
 
-  ret = pbl_hwspinlock_lock(&exti->hwlock);
+  ret = prv_lock(&exti->hwlock);
   if (ret != 0) {
     return ret;
   }
@@ -88,7 +111,7 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
                 exti->base + EXTI_FTSR(hwirq));
     pbl_writel(bit, exti->base + EXTI_PR(hwirq));
   }
-  pbl_hwspinlock_unlock(&exti->hwlock);
+  prv_unlock(&exti->hwlock);
 
   if (ret != 0) {
     return ret;
@@ -108,7 +131,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   uint32_t bit = PBL_BIT(hwirq % 32U);
   int ret;
 
-  ret = pbl_hwspinlock_lock(&exti->hwlock);
+  ret = prv_lock(&exti->hwlock);
   if (ret != 0) {
     return ret;
   }
@@ -118,7 +141,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   } else {
     pbl_modifyl(0U, bit, exti->base + EXTI_IMR(hwirq));
   }
-  pbl_hwspinlock_unlock(&exti->hwlock);
+  prv_unlock(&exti->hwlock);
 
   if (ret != 0) {
     return ret;
