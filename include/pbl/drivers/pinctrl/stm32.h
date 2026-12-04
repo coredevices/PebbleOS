@@ -59,9 +59,6 @@
 #define PBL_PINCTRL_STM32_SPEED(n) ((uint32_t)(n) << 21)
 /** @} */
 
-/** @brief Most GPIO ports of a controller, A to K. */
-#define PBL_PINCTRL_STM32_NUM_PORTS 11U
-
 /** @brief STM32 pin controller. */
 struct pbl_pinctrl_stm32 {
   /** Pin controller. */
@@ -71,7 +68,7 @@ struct pbl_pinctrl_stm32 {
   /** Lock of the port registers, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
   /** Clocks of the ports. */
-  struct pbl_clk clks[PBL_PINCTRL_STM32_NUM_PORTS];
+  const struct pbl_clk *clks;
   /** Number of ports, from A. */
   uint8_t num_ports;
 };
@@ -94,14 +91,14 @@ extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops;
  * @param ... Clocks of the ports, from port A, from PBL_CLK(), or PBL_CLK_NONE for a port the
  *            tree leaves disabled.
  */
-#define PBL_PINCTRL_STM32_DEFINE(sym, _name, _base, _hwlock, ...)                                \
-  PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_stm32, struct pbl_pinctrl_controller, ctrl) {      \
-    .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_stm32_ops,             \
-                                        PBL_ARRAY_SIZE(((struct pbl_clk[]){__VA_ARGS__})) * 16U, \
-                                        nullptr),                                                \
-    .base = (_base), .hwlock = _hwlock, .clks = {__VA_ARGS__},                                   \
-    .num_ports = PBL_ARRAY_SIZE(((struct pbl_clk[]){__VA_ARGS__})),                              \
+#define PBL_PINCTRL_STM32_DEFINE(sym, _name, _base, _hwlock, ...)                           \
+  static const struct pbl_clk sym##_clks[] = {__VA_ARGS__};                                 \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                             \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_pinctrl_stm32, struct pbl_pinctrl_controller, ctrl) { \
+    .ctrl = PBL_PINCTRL_CONTROLLER_INIT(sym, _name, nullptr, &pbl_pinctrl_stm32_ops,        \
+                                        PBL_ARRAY_SIZE(sym##_clks) * 16U, nullptr),         \
+    .base = (_base), .hwlock = _hwlock, .clks = sym##_clks,                                 \
+    .num_ports = PBL_ARRAY_SIZE(sym##_clks),                                                \
   }
 
 /** @} */
