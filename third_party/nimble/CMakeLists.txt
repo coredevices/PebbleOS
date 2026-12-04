@@ -28,16 +28,6 @@ file(GLOB sources CONFIGURE_DEPENDS
   ${nimble}/nimble/transport/src/*.c
   ${nimble}/nimble/transport/common/hci_h4/src/*.c
 )
-if(CONFIG_NIMBLE_BLE_SVC_BAS)
-  list(APPEND sources ${nimble}/nimble/host/services/bas/src/ble_svc_bas.c)
-endif()
-if(CONFIG_NIMBLE_STORE_CONFIG)
-  list(APPEND sources ${nimble}/nimble/host/store/config/src/ble_store_config.c)
-  list(APPEND includes ${nimble}/nimble/host/store/config/include)
-endif()
-if(CONFIG_NIMBLE_BLE_SVC_DIS)
-  list(APPEND sources ${nimble}/nimble/host/services/dis/src/ble_svc_dis.c)
-endif()
 pbl_filter_sources(sources EXCLUDE
   # has a duplicate define, and is not needed anyway
   ${nimble}/nimble/host/src/ble_gatts_lcl.c
@@ -68,9 +58,15 @@ if(CONFIG_NIMBLE_HCI_NRF52)
 endif()
 
 pbl_include_directories(${includes})
+pbl_include_directories_ifdef(CONFIG_NIMBLE_STORE_CONFIG ${nimble}/nimble/host/store/config/include)
 
 pbl_library_named(nimble)
 pbl_library_sources(${sources})
+pbl_library_sources_ifdef(CONFIG_NIMBLE_BLE_SVC_BAS ${nimble}/nimble/host/services/bas/src/ble_svc_bas.c)
+pbl_library_sources_ifdef(CONFIG_NIMBLE_BLE_SVC_DIS ${nimble}/nimble/host/services/dis/src/ble_svc_dis.c)
+pbl_library_sources_ifdef(CONFIG_NIMBLE_STORE_CONFIG
+  ${nimble}/nimble/host/store/config/src/ble_store_config.c
+)
 pbl_library_compile_definitions(${defines})
 pbl_library_compile_options(
   -Wno-pointer-arith
