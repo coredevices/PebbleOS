@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/pinctrl/raspberrypi,rp2350-pinctrl.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 pin controller
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description: |
+  Multiplexes peripheral functions onto Bank 0 GPIOs (IO_BANK0) and configures
+  the corresponding pad electrical properties (PADS_BANK0).
+
+properties:
+  compatible:
+    enum:
+      - raspberrypi,rp2350a-pinctrl
+      - raspberrypi,rp2350b-pinctrl
+
+  reg:
+    items:
+      - description: IO_BANK0 registers
+      - description: PADS_BANK0 registers
+
+  reg-names:
+    items:
+      - const: io
+      - const: pads
+
+  resets:
+    items:
+      - description: IO_BANK0 reset
+      - description: PADS_BANK0 reset
+
+  reset-names:
+    items:
+      - const: io
+      - const: pads
+
+patternProperties:
+  '(-state|-[0-9]+)$':
+    type: object
+    description: A pin configuration state referenced by pinctrl-N.
+    additionalProperties: false
+
+    patternProperties:
+      '^(.+-)?pins[0-9]*$':
+        type: object
+        description: A group of pins sharing pad configuration.
+        additionalProperties: false
+        allOf:
+          - $ref: /schemas/pinctrl/pincfg-node.yaml#
+          - $ref: /schemas/pinctrl/pinmux-node.yaml#
+
+        properties:
+          pinmux:
+            $ref: /schemas/types.yaml#/definitions/uint32-array
+            description: Pinmux cells built with RP2350_PINMUX(pin, func).
+
+          bias-disable: true
+          bias-pull-up: true
+          bias-pull-down: true
+          input-enable: true
+          input-schmitt-enable: true
+          input-schmitt-disable: true
+          output-disable: true
+
+          slew-rate:
+            enum: [0, 1]
+
+          drive-strength:
+            enum: [2, 4, 8, 12]
+
+        required:
+          - pinmux
+
+required:
+  - compatible
+  - reg
+  - reg-names
+  - resets
+  - reset-names
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/pinctrl/rp2350-pinfunc.h>
+    #include <dt-bindings/reset/raspberrypi,rp2350-resets.h>
+
+    pinctrl: pinctrl@40028000 {
+        compatible = "raspberrypi,rp2350a-pinctrl";
+        reg = <0x40028000 0x4000>, <0x40038000 0x4000>;
+        reg-names = "io", "pads";
+        resets = <&resets RP2350_RST_IO_BANK0>, <&resets RP2350_RST_PADS_BANK0>;
+        reset-names = "io", "pads";
+
+        uart0_default: uart0-0 {
+            pins1 {
+                pinmux = <RP2350_PINMUX(0, RP2350_FUNC_UART)>;
+                bias-disable;
+            };
+
+            pins2 {
+                pinmux = <RP2350_PINMUX(1, RP2350_FUNC_UART)>;
+                input-enable;
+                bias-pull-up;
+            };
+        };
+    };
