@@ -22,6 +22,11 @@ A board picks the bootloader its watches run:
 | `CONFIG_BOOT_PBLBOOT` | PBLBOOT: runs the firmware in place from one of two slots, else the recovery firmware |
 | `CONFIG_BOOT_NONE` | None, as in an emulator: the boot bits are the firmware's alone |
 
+The choice also decides the bootloader image a build flashes ahead of the
+firmware and, with PBLBOOT, how the firmware is linked and packed: in place
+from the slot `CONFIG_FIRMWARE_SLOT` selects, after the image header the
+build adds.
+
 ## Boot bits
 
 The boot bits are one 32-bit word at `CONFIG_BOOT_BOOTBITS_OFFSET` in the

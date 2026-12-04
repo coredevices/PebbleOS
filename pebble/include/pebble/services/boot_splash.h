@@ -8,7 +8,7 @@
  * @ingroup services
  * @brief Splash screen shown while the firmware boots.
  *
- * With @c CONFIG_PBLBOOT or on QEMU, the firmware draws the logo with an animated progress bar
+ * With @c CONFIG_BOOT_PBLBOOT or on QEMU, the firmware draws the logo with an animated progress bar
  * from its own task. Elsewhere the bootloader shows the splash and these functions do nothing.
  * @{
  */

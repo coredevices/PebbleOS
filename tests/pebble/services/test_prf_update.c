@@ -15,7 +15,7 @@
 #include <system/firmware_metadata.h>
 #include <system/firmware_storage.h>
 
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
 typedef FirmwareHeader StagedHeader;
 #else
 typedef FirmwareDescription StagedHeader;
@@ -51,7 +51,7 @@ static bool prv_check_valid(uint32_t firmware_start_address) {
   return s_slot_crc_ok;
 }
 
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
 FirmwareHeader firmware_storage_read_firmware_header(uint32_t address) {
   return prv_read_header(address);
 }
@@ -74,7 +74,7 @@ bool firmware_storage_check_valid_firmware_description(
 //////////////////////////////////////////////////////////
 
 static void prv_stage(uint32_t total_length, bool is_recovery_firmware) {
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
   const StagedHeader header = {
     .magic = FIRMWARE_HEADER_MAGIC,
     .header_length = sizeof(StagedHeader),

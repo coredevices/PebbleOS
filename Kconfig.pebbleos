@@ -19,14 +19,6 @@ config RELEASE
       Build the firmware as shipped: features meant for development only
       are left out. Enabled with -DCONFIG_RELEASE=y when configuring.
 
-config PBLBOOT
-    bool "PBLBOOT bootloader"
-    help
-      Build for the PBLBOOT bootloader: prepend the PBLBOOT image
-      header to the firmware binary and assume a two-slot flash
-      layout with direct XIP. Disable for boards whose SoC bootloader
-      consumes a raw image and uses a single firmware slot.
-
 config REQUIRES_ARM_TOOLCHAIN
     bool
     help
@@ -214,7 +206,7 @@ config SRAM_SIZE
       region takes; boards without one set it.
 
 config XIP
-    bool "Run in place from flash" if !PBLBOOT
+    bool "Run in place from flash"
     default y
     help
       Link the image to run from the flash it is stored in. Without it,
@@ -249,7 +241,8 @@ config FIRMWARE_OFFSET
     default 0
     help
       Offset of the firmware image within its flash slot, reserving room
-      for the image header. Defaulted per SoC in soc/*/*/Kconfig.defconfig.
+      for an image header the bootloader reads. Defaulted by the
+      application for its bootloader.
 
 choice FIRMWARE_AREA
     prompt "Firmware flash area to link for"
@@ -272,8 +265,8 @@ config FIRMWARE_SLOT
     range 0 1
     default 0
     help
-      On boards with multiple firmware slots (PBLBOOT), which slot this
-      image is linked for. Select with -DCONFIG_FIRMWARE_SLOT=1 at
+      On boards with multiple firmware slots, which slot this image is
+      linked for. Select with -DCONFIG_FIRMWARE_SLOT=1 at
       configure time.
 
 config FW_FLASH_SIZE

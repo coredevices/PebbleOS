@@ -149,7 +149,10 @@ def cmd_bundle(args):
     config = read_config(args.config)
     version_string, version_ts, version_commit = version_info()
     fw_type = "recovery" if enabled(config, "CONFIG_FIRMWARE_AREA_RECOVERY") else "normal"
-    slot = args.slot if fw_type == "normal" and args.slot != -1 else None
+    # The slot a PBLBOOT firmware runs from
+    slot = None
+    if fw_type == "normal" and enabled(config, "CONFIG_BOOT_PBLBOOT"):
+        slot = int(config["CONFIG_FIRMWARE_SLOT"])
 
     bundle = mkbundle.PebbleBundle()
     try:
@@ -233,7 +236,6 @@ def main():
     p.add_argument("--firmware", required=True)
     p.add_argument("--board", required=True)
     p.add_argument("--outdir", required=True)
-    p.add_argument("--slot", type=int, default=-1)
     p.add_argument("--resources")
     p.add_argument("--loghash")
     p.add_argument("--layouts")
