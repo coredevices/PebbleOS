@@ -18,6 +18,7 @@
 /** @cond INTERNAL_HIDDEN */
 struct pbl_touch_qemu_state {
   bool work_pending;
+  bool enabled;
 };
 /** @endcond */
 
