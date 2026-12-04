@@ -26,6 +26,10 @@ static int prv_call(const struct pbl_reset *rst,
   return ret;
 }
 
+int pbl_reset_init(const struct pbl_reset *rst) {
+  return pbl_device_init(&rst->ctrl->dev) == 0 ? 0 : -ENODEV;
+}
+
 int pbl_reset_assert(const struct pbl_reset *rst) {
   return prv_call(rst, rst->ctrl->ops->assert);
 }
