@@ -26,6 +26,9 @@ config FW_FLASH_SIZE
 config SENSOR_ACCEL
     default y
 
+config CHARGER
+    default y
+
 config CONSOLE
     default y if !RELEASE || MFG
 

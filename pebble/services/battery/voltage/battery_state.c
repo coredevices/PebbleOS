@@ -1,9 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/time.h>
+#include <pbl/kernel/syscall.h>
 
 #include <pebble/services/battery/battery_state.h>
+
+#ifdef CONFIG_CHARGER
+#include <pbl/kernel/time.h>
 
 #ifdef CONFIG_CHARGER_SIM
 #include <pbl/drivers/power/charger/sim.h>
@@ -13,7 +16,6 @@
 #include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/kernel/syscall.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
@@ -409,3 +411,40 @@ PBL_SHELL_SUBCMD_ADD(sub_battery, status, nullptr, "Print the battery state", pr
 PBL_SHELL_SUBCMD_ADD(sub_battery, chargeopt, nullptr, "Force charging <enable|disable>",
                      prv_cmd_chargeopt, 2, 0);
 #endif
+#else  // !CONFIG_CHARGER
+void battery_state_init(void) {
+}
+
+void battery_state_reset_filter(void) {
+}
+
+void battery_state_force_update(void) {
+}
+
+void battery_state_handle_connection_event(bool is_connected) {
+}
+
+PBL_SYSCALL(BatteryChargeState, sys_battery_get_charge_state) {
+  return battery_get_charge_state();
+}
+
+BatteryChargeState battery_get_charge_state(void) {
+  return (BatteryChargeState){
+    .charge_percent = 100,
+    .is_charging = false,
+    .is_plugged = true,
+  };
+}
+
+uint16_t battery_state_get_voltage(void) {
+  return 4200;
+}
+
+int32_t battery_state_get_temp(void) {
+  return 0;
+}
+
+uint32_t battery_state_get_soc_cpct(void) {
+  return 10000;
+}
+#endif // CONFIG_CHARGER
