@@ -116,15 +116,22 @@ static bool prv_routed(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
   return PBL_FIELD_GET(SYSCFG_EXTICR_MASK(hwirq), exticr) == PORT_INDEX(gpio->base);
 }
 
+// The state of the lines, shared by the ports: the class takes a line one of them holds as busy
+struct pbl_intc_line pbl_gpio_stm32_intc_lines[STM32_GPIO_NUM_PINS];
+uint32_t pbl_gpio_stm32_intc_enabled[1];
+
+// The port each line serves, which its interrupt goes to
+static const struct pbl_intc *s_owners[STM32_GPIO_NUM_PINS];
+
 static struct pbl_irq_spec prv_line(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq,
                                     uint32_t type) {
   return (struct pbl_irq_spec)PBL_IRQ_SPEC(gpio->exti, (uint16_t)hwirq, (uint8_t)type);
 }
 
 static void prv_line_isr(void *arg) {
-  const struct pbl_gpio_stm32_line *line = arg;
+  const struct pbl_intc *const *owner = arg;
 
-  pbl_intc_dispatch(line->port->port.intc, line->pin);
+  pbl_intc_dispatch(*owner, (uint32_t)(owner - s_owners));
 }
 
 // Line n of the EXTI serves pin n of the port taking it, which SYSCFG then routes to it
@@ -137,7 +144,8 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
     return -ENOTSUP;
   }
 
-  ret = pbl_intc_request(&line, prv_line_isr, (void *)&gpio->lines[hwirq]);
+  s_owners[hwirq] = intc;
+  ret = pbl_intc_request(&line, prv_line_isr, (void *)&s_owners[hwirq]);
   if (ret != 0) {
     return ret;
   }
