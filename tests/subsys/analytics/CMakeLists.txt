@@ -3,5 +3,6 @@
 
 pbl_clar_test(test_analytics
   SOURCES
+    kernel/build_id.c
     subsys/analytics/analytics.c
 )

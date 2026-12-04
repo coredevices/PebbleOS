@@ -30,8 +30,8 @@ pbl samples --integration --board asterix
 pbl samples --integration --list
 ```
 
-Without `--integration`, the samples are built for `--board`, `qemu_emery`
-by default.
+Without `--integration`, the samples are built for `--board`,
+`qemu_pebble/m33` by default.
 
 {doc}`../samples/index` lists the samples and covers writing one.
 

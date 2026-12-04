@@ -72,8 +72,11 @@ static int prv_set_event(const struct pbl_sensor *sensor, enum pbl_sensor_event_
   return 0;
 }
 
-static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static struct pbl_sensor_chan_spec s_attr_spec;
+
+static int prv_attr_set(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                         enum pbl_sensor_attr attr, int32_t *val) {
+  s_attr_spec = spec;
   return 0;
 }
 
@@ -102,7 +105,7 @@ static int prv_flush(const struct pbl_sensor *sensor) {
   return 0;
 }
 
-static int prv_attr_get_avail(const struct pbl_sensor *sensor, enum pbl_sensor_type type,
+static int prv_attr_get_avail(const struct pbl_sensor *sensor, struct pbl_sensor_chan_spec spec,
                               enum pbl_sensor_attr attr, struct pbl_sensor_attr_avail *avail) {
   if (attr != PBL_SENSOR_ATTR_SAMPLING_FREQUENCY) {
     return -ENOTSUP;
@@ -481,19 +484,30 @@ void test_sensor__unmeasured_types_are_not_supported(void) {
 
   cl_assert_equal_i(
       pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ANGL_VEL), UM, xyz, nullptr), -ENOTSUP);
-  cl_assert_equal_i(
-      pbl_sensor_attr_set(&s_fake, PBL_SENSOR_ANGL_VEL, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
-      -ENOTSUP);
-  cl_assert_equal_i(
-      pbl_sensor_attr_get(&s_fake, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
-      -ENOTSUP);
+  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ANGL_VEL),
+                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
+                    -ENOTSUP);
+  cl_assert_equal_i(pbl_sensor_attr_get(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
+                    -ENOTSUP);
   cl_assert_equal_i(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_DOUBLE_TAP, true), -ENOTSUP);
+}
+
+void test_sensor__attributes_take_a_channel(void) {
+  int32_t val = 1;
+
+  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, 0, 1),
+                                        PBL_SENSOR_ATTR_ENABLE, &val),
+                    0);
+  cl_assert_equal_i(s_attr_spec.type, PBL_SENSOR_TEMP);
+  cl_assert_equal_i(s_attr_spec.idx, 1);
 }
 
 void test_sensor__batch_max_is_read_only(void) {
   int32_t val = 1;
 
-  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_BATCH_MAX, &val),
+  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                        PBL_SENSOR_ATTR_BATCH_MAX, &val),
                     -EACCES);
 }
 
@@ -798,16 +812,16 @@ void test_sensor__flush_asks_the_driver(void) {
 void test_sensor__attributes_tell_the_values_they_take(void) {
   struct pbl_sensor_attr_avail avail;
 
-  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_ACCEL,
+  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
                                               PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
                     0);
   cl_assert_equal_i(avail.kind, PBL_SENSOR_AVAIL_LIST);
   cl_assert_equal_i(avail.num, 2);
   cl_assert_equal_i(avail.vals[1], 25000);
-  cl_assert_equal_i(
-      pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_RANGE, &avail),
-      -ENOTSUP);
-  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_MAGN,
+  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                              PBL_SENSOR_ATTR_RANGE, &avail),
+                    -ENOTSUP);
+  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
                                               PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
                     -ENOTSUP);
 }

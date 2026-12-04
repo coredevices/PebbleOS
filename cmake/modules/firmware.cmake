@@ -198,14 +198,19 @@ function(pbl_link_firmware)
   set(artifacts ${hex} ${bin})
 
   if(CONFIG_USERSPACE)
+    # The application lists in PBL_LEGACY_SYSCALLS those still defined with
+    # DEFINE_SYSCALL.
+    set(syscalls_args --elf ${elf} --objdump ${CMAKE_OBJDUMP})
+    if(PBL_LEGACY_SYSCALLS)
+      list(APPEND syscalls_args --legacy ${PBL_LEGACY_SYSCALLS})
+    endif()
     set(syscalls_stamp ${PROJECT_BINARY_DIR}/pebbleos.syscalls)
     add_custom_command(
       OUTPUT ${syscalls_stamp}
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} check-syscalls
-              --elf ${elf} --objdump ${CMAKE_OBJDUMP}
-              --legacy ${PBL_BASE}/pebble/syscall/legacy_syscalls.txt
+              ${syscalls_args}
       COMMAND ${CMAKE_COMMAND} -E touch ${syscalls_stamp}
-      DEPENDS pebbleos ${PBL_FIRMWARE_PY} ${PBL_BASE}/pebble/syscall/legacy_syscalls.txt
+      DEPENDS pebbleos ${PBL_FIRMWARE_PY} ${PBL_LEGACY_SYSCALLS}
       WORKING_DIRECTORY ${PBL_BASE}
       COMMENT "Checking syscall definitions"
       VERBATIM
@@ -337,7 +342,8 @@ function(pbl_link_firmware)
     if(PBL_PBPACK)
       add_custom_target(sdk_emulator
         COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sdk_emulator.py
-                --platform ${PBL_PLATFORM_NAME} --elf ${elf}
+                --platform ${PBL_PLATFORM_NAME} --config ${PBL_DOTCONFIG}
+                --elf ${elf}
                 --spi-flash ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin
                 --layouts ${PBL_LAYOUTS}
                 --output ${PROJECT_BINARY_DIR}/sdk/${PBL_PLATFORM_NAME}/qemu

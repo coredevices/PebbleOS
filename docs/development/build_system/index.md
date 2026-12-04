@@ -136,6 +136,7 @@ boards/<board>/       defconfig, Kconfig, manifest and device definitions
                       (<board>.c, <board>.h) of each board
 pebble/               the firmware: CMakeLists.txt, Kconfig, prj*.conf and
                       boards/, as any application
+pebble/cmake/         the firmware's own modules: the app SDK
 cmake/modules/        the build model, split by concern; os.cmake adds
                       PebbleOS itself
 cmake/PebbleOSConfig.cmake

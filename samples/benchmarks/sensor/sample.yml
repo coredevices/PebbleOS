@@ -7,4 +7,4 @@ expect:
   - 'bench: mount apply: avg \d+ cycles/frame'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

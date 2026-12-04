@@ -43,14 +43,8 @@
   - Nordic nRF54LM20 DK development kit
   - ```{thumbnail} nrf54lm20dk/images/nrf54lm20dk.webp
     ```
-* - `qemu_flint`
-  - Flint platform emulator (e.g. Pebble 2 Duo)
-  -
-* - `qemu_emery`
-  - Emery platform emulator (e.g. Pebble Time 2)
-  -
-* - `qemu_gabbro`
-  - Gabbro platform emulator (e.g. Pebble Round 2)
+* - `qemu_pebble`
+  - QEMU emulator, on a Cortex-M4 (`qemu_pebble/m4`) or Cortex-M33 (`qemu_pebble/m33`)
   -
 * - `native`
   - Host and WebAssembly (`native/wasm`) simulator

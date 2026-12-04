@@ -9,6 +9,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
@@ -59,7 +60,7 @@ static bool s_hourly_chime_armed;
 #endif
 
 static time_t prv_migrate_local_time_to_UTC(time_t local_time) {
-  return time_local_to_utc(local_time);
+  return pbl_tz_local_to_utc(local_time);
 }
 
 typedef struct PBL_PACKED {
@@ -291,7 +292,7 @@ static TimezoneInfo prv_get_timezone_info_from_data(TimezoneCBData *tz_data) {
 // the system RTC. After the time is changed, it generates an event for
 // consumers interested in time changes
 PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info) {
-  int orig_gmt_offset = time_get_gmtoffset();
+  int orig_gmt_offset = pbl_tz_gmtoff();
   time_t orig_utc_time = pbl_realtime();
   TimezoneInfo tz_adjust_info = {};
 
@@ -327,7 +328,7 @@ PBL_T_STATIC void prv_update_time_info_and_generate_event(time_t *t, TimezoneInf
     rtc_sync_save();
   }
 
-  int new_gmt_offset = time_get_gmtoffset();
+  int new_gmt_offset = pbl_tz_gmtoff();
   int new_utc_time = pbl_realtime();
 
   PBL_ANALYTICS_SET_SIGNED(utc_offset_s, new_gmt_offset);
@@ -434,10 +435,10 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_CLOCK, clock_protocol_msg_callback);
 
 //! Runs once a minute. DST transitions and the top of the hour both land on minute boundaries.
 PBL_T_STATIC void prv_watch_dst(struct pbl_work *work) {
-  const bool is_dst = time_get_isdst(pbl_realtime());
+  const bool is_dst = pbl_tz_is_dst(pbl_realtime());
 
 #ifndef CONFIG_RECOVERY_FW
-  const time_t seconds_into_hour = time_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
+  const time_t seconds_into_hour = pbl_tz_utc_to_local(pbl_realtime()) % PBL_SEC_PER_HOUR;
   if (s_hourly_chime_armed && alerts_should_vibrate_for_type(AlertOther) &&
       (seconds_into_hour < HOURLY_CHIME_GRACE_PERIOD_SECONDS)) {
     uint32_t vibe_id = vibe_score_info_get_resource_id(
@@ -473,7 +474,7 @@ void clock_init(void) {
     time_util_update_timezone(&tz_info, 0, 0);
   }
   pbl_wallclock_work_init(&s_dst_checker, prv_watch_dst);
-  s_was_dst = time_get_isdst(pbl_realtime());
+  s_was_dst = pbl_tz_is_dst(pbl_realtime());
 #ifndef CONFIG_RECOVERY_FW
   s_hourly_chime_armed = false;
 #endif
@@ -698,14 +699,14 @@ PBL_SYSCALL(time_t, clock_to_timestamp, (VAL, WeekDay, day), (VAL, int, hour), (
   cal.tm_hour = hour;
   cal.tm_min = minute;
   cal.tm_sec = 0;
-  cal.tm_gmtoff = time_get_gmtoffset();
+  cal.tm_gmtoff = pbl_tz_gmtoff();
   cal.tm_isdst = 0;
 
   t = pbl_mktime(&cal);
-  if (time_get_isdst(t)) {
-    t -= time_get_dstoffset();
-    if (!time_get_isdst(t)) {
-      t = time_get_dst_start();
+  if (pbl_tz_is_dst(t)) {
+    t -= pbl_tz_dst_offset();
+    if (!pbl_tz_is_dst(t)) {
+      t = pbl_tz_dst_start();
     }
   }
 
@@ -725,7 +726,7 @@ void clock_get_timezone_region(char *region_name, const size_t buffer_size) {
       // Show something like UTC-4 or UTC-10.25
       // This will typically happen in the emulator when we know the UTC offset, but not
       // the timezone (fallback case).
-      int gmt_offset_m = time_get_gmtoffset() / PBL_SEC_PER_MIN;
+      int gmt_offset_m = pbl_tz_gmtoff() / PBL_SEC_PER_MIN;
       int hour_offset = gmt_offset_m / PBL_MIN_PER_HOUR;
 
       char min_buf[4] = {};
@@ -1144,9 +1145,9 @@ static int prv_cmd_show(const struct pbl_shell *sh, size_t argc, char **argv) {
   clock_get_timezone_region(region, sizeof(region));
 
   pbl_shell_print(sh, "UTC: %" PRIi32, (int32_t)utc);
-  pbl_shell_print(sh, "Local: %" PRIi32, (int32_t)time_utc_to_local(utc));
-  pbl_shell_print(sh, "Offset: %" PRIi32, time_get_gmtoffset());
-  pbl_shell_print(sh, "DST: %d", time_get_isdst(utc));
+  pbl_shell_print(sh, "Local: %" PRIi32, (int32_t)pbl_tz_utc_to_local(utc));
+  pbl_shell_print(sh, "Offset: %" PRIi32, pbl_tz_gmtoff());
+  pbl_shell_print(sh, "DST: %d", pbl_tz_is_dst(utc));
   pbl_shell_print(sh, "Region: %s", clock_is_timezone_set() ? region : "");
   return 0;
 }

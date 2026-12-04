@@ -11,6 +11,7 @@
 #include <pbl/drivers/input/touch/driver.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/drivers/pinctrl.h>
+#include <pbl/drivers/regulator.h>
 #include <pbl/kernel/work.h>
 
 /**
@@ -50,6 +51,8 @@ struct pbl_touch_cst816 {
   struct pbl_gpio reset;
   /** Pin states, the default one for the interrupt line. */
   struct pbl_pinctrl pinctrl;
+  /** Supply, or NULL. */
+  const struct pbl_regulator *supply;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -70,8 +73,10 @@ extern const struct pbl_touch_ops pbl_touch_cst816_ops;
  * @param _size_x Number of X coordinates it reports.
  * @param _size_y Number of Y coordinates it reports.
  * @param _pinctrl Default pin state, for the interrupt line, or NULL.
+ * @param _supply Supply, or NULL.
  */
-#define PBL_TOUCH_CST816_DEFINE(sym, _bus, _addr, _irq, _reset, _size_x, _size_y, _pinctrl)  \
+#define PBL_TOUCH_CST816_DEFINE(sym, _bus, _addr, _irq, _reset, _size_x, _size_y, _pinctrl,  \
+                                _supply)                                                     \
   PBL_TOUCH_STATE_DEFINE(sym);                                                               \
   static struct pbl_touch_cst816_state sym##_cst816_state;                                   \
   PBL_DEVICE_INSTANCE(sym, struct pbl_touch_cst816, struct pbl_touch, touch) {               \
@@ -79,7 +84,7 @@ extern const struct pbl_touch_ops pbl_touch_cst816_ops;
                             .size_x = (_size_x), .size_y = (_size_y)),                       \
     .state = &sym##_cst816_state, .i2c = PBL_I2C_DEV(_bus, _addr),                           \
     .i2c_boot = PBL_I2C_DEV(_bus, PBL_TOUCH_CST816_BOOT_ADDR), .irq = _irq, .reset = _reset, \
-    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0),                                            \
+    .pinctrl = PBL_PINCTRL(_pinctrl, nullptr, 0), .supply = (_supply),                       \
   }
 
 /** @} */

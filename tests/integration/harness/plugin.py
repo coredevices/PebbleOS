@@ -20,7 +20,7 @@ DEVICE_TYPES = ("qemu", "native", "hardware")
 
 # Where a test applies; every one of them given must match the device.
 SCOPE_MARKERS = {
-    "boards": "boards(*names): only on these boards (e.g. obelix, qemu_emery)",
+    "boards": "boards(*names): only on these boards (e.g. obelix, qemu_pebble/m33)",
     "platforms": "platforms(*names): only on these platforms (emery, flint, gabbro)",
     "device_types": "device_types(*types): only on these device types (qemu, native, hardware)",
     "requires_config": "requires_config(*symbols): only when these Kconfig symbols are set",

@@ -4,6 +4,7 @@
 pbl_library_named(kernel)
 pbl_library_kind(stlib)
 pbl_library_sources(
+  build_id.c
   debug.c
   fatal.c
   heap.c
@@ -26,6 +27,7 @@ pbl_library_sources(
   time.c
   timekeeping.c
   timer.c
+  timezone.c
   wallclock.c
   sys_work.c
   work.c

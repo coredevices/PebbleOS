@@ -32,6 +32,7 @@ pbl_clar_test(test_weather_app_layout
     tests/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1

@@ -55,7 +55,7 @@ name:
 Separate build directories let several boards be built side by side:
 
 ```shell
-pbl -b build-qemu configure --board qemu_emery
+pbl -b build-qemu configure --board qemu_pebble/m33
 pbl -b build-asterix configure --board asterix
 pbl -b build-asterix run
 ```
@@ -72,8 +72,7 @@ pbl -b build-asterix run
   only way to tell `pbl` about a build, and reconfiguring is enough to
   change its mind.
 - The **board** contributes the rest through `boards/<board>/<board>.yml`:
-  its revisions, the binary runners it supports, and the SDL decorations
-  the emulator can draw around its screen.
+  its revisions and the binary runners it supports.
 
 (pbl-runners)=
 

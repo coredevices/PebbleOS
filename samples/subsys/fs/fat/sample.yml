@@ -9,4 +9,4 @@ expect:
   - 'fat: after removing it, stat returns -ENOENT'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

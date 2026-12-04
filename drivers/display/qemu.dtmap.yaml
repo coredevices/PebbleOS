@@ -9,10 +9,4 @@ args:
   - name: true
   - reg: regs
   - reg: fb
-  - prop: width
-  - prop: height
-  - prop: bits-per-pixel
-  - prop: qemu,round-mask
-    cells: 1
-    item: "{0}"
-    optional: true
+  - size: fb

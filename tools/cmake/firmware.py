@@ -17,8 +17,6 @@ wafshim.setup_path()
 
 import gitinfo
 
-BYTES_PER_K = 1024
-
 CYAN = "\033[36m"
 RESET = "\033[0m"
 
@@ -45,12 +43,22 @@ def enabled(config, key):
     return config.get(key) == "y"
 
 
-def max_resources_size(config):
-    if enabled(config, "CONFIG_SOC_NRF52"):
-        return 1024 * BYTES_PER_K
-    if enabled(config, "CONFIG_SOC_SF32LB52") or enabled(config, "CONFIG_QEMU"):
-        return 2048 * BYTES_PER_K
-    return 256 * BYTES_PER_K
+def _flash_regions(config_path):
+    pbl_cli = os.path.join(REPO_ROOT, "tools", "libs", "pbl-cli")
+    if pbl_cli not in sys.path:
+        sys.path.insert(0, pbl_cli)
+    from pbl import flash_layout
+    from pbl.build import BuildDir
+
+    build = BuildDir(os.path.dirname(os.path.abspath(config_path)), REPO_ROOT)
+    return flash_layout.regions(build)
+
+
+def max_resources_size(config_path):
+    regions = _flash_regions(config_path)
+    if "SYSTEM_RESOURCES_BANK_0" not in regions:
+        sys.exit("size-resources: the board has no system-resources-bank-0 partition")
+    return regions["SYSTEM_RESOURCES_BANK_0"][1]
 
 
 def version_info():
@@ -61,8 +69,7 @@ def version_info():
 
 
 def cmd_size_resources(args):
-    config = read_config(args.config)
-    maximum = max_resources_size(config)
+    maximum = max_resources_size(args.config)
     actual = os.path.getsize(args.pbpack)
 
     bar_width = 20
@@ -92,8 +99,10 @@ def cmd_check_syscalls(args):
     checked = addrs["__syscall_checked_text_start__"]
     end = addrs["__syscall_text_end__"]
 
-    with open(args.legacy) as f:
-        legacy = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
+    legacy = set()
+    if args.legacy:
+        with open(args.legacy) as f:
+            legacy = {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
     unlisted = sorted(n for n, a in funcs.items() if start <= a < checked and n not in legacy)
     if unlisted:
         sys.exit(
@@ -181,12 +190,7 @@ def cmd_qemu_image_micro(args):
 
 
 def qemu_resources_offset(config_path):
-    sys.path.insert(0, os.path.join(REPO_ROOT, "tools", "libs", "pbl-cli"))
-    from pbl import flash_layout
-    from pbl.build import BuildDir
-
-    build = BuildDir(os.path.dirname(os.path.abspath(config_path)), REPO_ROOT)
-    regions = flash_layout.regions(build)
+    regions = _flash_regions(config_path)
     if "SYSTEM_RESOURCES_BANK_0" not in regions:
         sys.exit("qemu-image-spi: the board has no system-resources-bank-0 partition")
     return regions["SYSTEM_RESOURCES_BANK_0"][0]
@@ -221,7 +225,7 @@ def main():
     p = sub.add_parser("check-syscalls")
     p.add_argument("--elf", required=True)
     p.add_argument("--objdump", required=True)
-    p.add_argument("--legacy", required=True)
+    p.add_argument("--legacy")
     p.set_defaults(func=cmd_check_syscalls)
 
     p = sub.add_parser("bundle")

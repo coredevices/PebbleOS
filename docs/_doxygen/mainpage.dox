@@ -14,7 +14,6 @@ The public interfaces under @c include are grouped in
   @c pbl/cron, @c pbl/i18n, @c pbl/input, @c pbl/loader, @c pbl/logging, @c pbl/profiler,
   @c pbl/settings, @c pbl/shell, @c pbl/task_wdt
 - @ref lib — @c pbl/util, @c pbl/kraepelin, @c pbl/vanhees
-- @ref pebbleos — @c pebbleos
 
 Other indexes:
 

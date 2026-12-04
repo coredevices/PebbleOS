@@ -50,11 +50,18 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v18
+      image: ghcr.io/coredevices/pebbleos-docker:v19
 
     strategy:
       matrix:
-        board: ["qemu_flint", "qemu_emery", "qemu_gabbro"]
+        platform: [flint, emery, gabbro]
+        include:
+          - platform: flint
+            board: qemu_pebble/m4
+          - platform: emery
+            board: qemu_pebble/m33
+          - platform: gabbro
+            board: qemu_pebble/m33
 
     steps:
       - name: Mark Github workspace as safe
@@ -76,7 +83,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: qemu-${{ matrix.board }}-normal
+          key: qemu-${{ matrix.platform }}-normal
 
       - name: Install Python dependencies
         run: |
@@ -84,7 +91,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Configure
-        run: pbl configure --board ${{ matrix.board }}
+        shell: bash
+        run: |
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y
 
       - name: Build
         run: pbl build qemu_image_micro qemu_image_spi bundle
@@ -92,19 +102,19 @@ jobs:
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: qemu-${{ matrix.board }}-normal
+          key: qemu-${{ matrix.platform }}-normal
 
       - name: Copy artifacts
         run: |
           version=$(git describe)
           mkdir artifacts
-          cp build/qemu_micro_flash.bin "artifacts/${{ matrix.board }}_${version}_micro_flash.bin"
-          cp build/qemu_spi_flash.bin "artifacts/${{ matrix.board }}_${version}_spi_flash.bin"
+          cp build/qemu_micro_flash.bin "artifacts/qemu_${{ matrix.platform }}_${version}_micro_flash.bin"
+          cp build/qemu_spi_flash.bin "artifacts/qemu_${{ matrix.platform }}_${version}_spi_flash.bin"
 
       - name: Store
         uses: actions/upload-artifact@v7
         with:
-          name: firmware-${{ matrix.board }}-qemu
+          name: firmware-qemu_${{ matrix.platform }}-qemu
           path: artifacts
 
   # Each test job builds the firmware it runs, so it starts as soon as the
@@ -115,14 +125,20 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v18
+      image: ghcr.io/coredevices/pebbleos-docker:v19
 
     strategy:
       fail-fast: false
       matrix:
-        board: ["qemu_flint", "qemu_emery", "qemu_gabbro"]
+        platform: [flint, emery, gabbro]
         build: ["normal-itest", "prf-itest"]
         include:
+          - platform: flint
+            board: qemu_pebble/m4
+          - platform: emery
+            board: qemu_pebble/m33
+          - platform: gabbro
+            board: qemu_pebble/m33
           - build: normal-itest
             variant: normal
             suffix: -normal-itest
@@ -152,7 +168,7 @@ jobs:
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
         with:
-          key: qemu-${{ matrix.board }}-${{ matrix.build }}
+          key: qemu-${{ matrix.platform }}-${{ matrix.build }}
 
       - name: Install dependencies
         run: |
@@ -165,19 +181,24 @@ jobs:
       # The PRF tests install the normal firmware bundle.
       - name: Build the normal firmware
         if: matrix.build == 'prf-itest'
+        shell: bash
         run: |
-          pbl -b build-main configure --board ${{ matrix.board }}
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl -b build-main configure --board ${{ matrix.board }} -DCONFIG_PLATFORM_${platform}=y
           pbl -b build-main build qemu_image_micro qemu_image_spi bundle
 
       - name: Build
+        shell: bash
         run: |
-          pbl configure --board ${{ matrix.board }} --variant ${{ matrix.variant }} -DCONFIG_NIMBLE_HCI_UART=y
+          platform=$(tr a-z A-Z <<< "${{ matrix.platform }}")
+          pbl configure --board ${{ matrix.board }} --variant ${{ matrix.variant }} \
+            -DCONFIG_PLATFORM_${platform}=y -DCONFIG_NIMBLE_HCI_UART=y
           pbl build qemu_image_micro qemu_image_spi bundle
 
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
         with:
-          key: qemu-${{ matrix.board }}-${{ matrix.build }}
+          key: qemu-${{ matrix.platform }}-${{ matrix.build }}
 
       - name: Integration tests
         run: pbl itest --no-build -n 4 ${{ matrix.options }}
@@ -187,7 +208,7 @@ jobs:
         if: (!cancelled())
         with:
           report_paths: build/itest/junit.xml
-          check_name: Integration tests (${{ matrix.board }}${{ matrix.suffix }})
+          check_name: Integration tests (qemu_${{ matrix.platform }}${{ matrix.suffix }})
           annotate_only: true
           detailed_summary: true
 
@@ -195,7 +216,7 @@ jobs:
         uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: itest-results-${{ matrix.board }}${{ matrix.suffix }}
+          name: itest-results-qemu_${{ matrix.platform }}${{ matrix.suffix }}
           path: build/itest
 
   build-qemu-status:

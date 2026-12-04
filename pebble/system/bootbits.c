@@ -96,6 +96,7 @@ uint32_t boot_bits_get(void) {
   return retained_read(RTC_BKP_BOOTBIT_DR);
 }
 
+#ifdef PART_BOOTLOADER
 #define PB_VERSION_MAGIC 0x50425652UL
 
 struct pb_version {
@@ -124,6 +125,11 @@ uint32_t boot_version_read(void) {
 
   return version;
 }
+#else
+uint32_t boot_version_read(void) {
+  return 0UL;
+}
+#endif
 
 #else
 

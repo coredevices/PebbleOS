@@ -46,7 +46,7 @@ can use every `pbl_*` helper described in {doc}`cmake`.
 {doc}`../../pbl/configure` takes the application's directory:
 
 ```shell
-pbl configure --board qemu_emery samples/hello_world
+pbl configure --board qemu_pebble/m33 samples/hello_world
 pbl build
 pbl run
 ```
@@ -57,14 +57,14 @@ QEMU monitor:
 
 ```text
 *** Booting PebbleOS v4.47.0 ***
-Hello World! qemu_emery
+Hello World! qemu_pebble/m33
 ```
 
 Plain CMake needs to be told where PebbleOS is, with the `PEBBLEOS_BASE`
 environment variable or with `-DPebbleOS_DIR=`:
 
 ```shell
-cmake -B build -GNinja -S samples/hello_world -DBOARD=qemu_emery \
+cmake -B build -GNinja -S samples/hello_world -DBOARD=qemu_pebble/m33 \
   -DPebbleOS_DIR=$PWD/cmake
 cmake --build build
 ```

@@ -8,6 +8,6 @@ expect:
 roles:
   - vibe
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt

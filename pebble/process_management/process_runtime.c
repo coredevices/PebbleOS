@@ -7,8 +7,12 @@
 
 #include <process_management/pebble_process_md.h>
 
+#ifdef CONFIG_APP_SDK
 //! This comes from the generated pebble.auto.c with all the exported functions in it.
 extern const void *const g_pbl_system_tbl[];
+#else
+const void *const g_pbl_system_tbl[] = {};
+#endif
 
 PBL_WEAK uint32_t process_runtime_address(PebbleTask task, const void *address) {
   return (uint32_t)(uintptr_t)address;

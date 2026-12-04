@@ -2052,7 +2052,7 @@ cleanup:
 // Detected sessions have no live heart rate tracking, so use the stored minute data.
 static void prv_get_session_hr(const ActivitySession *session, int32_t *avg_hr,
                                int32_t *hr_zone_time_s) {
-#ifdef CONFIG_HRM
+#ifdef CONFIG_SERVICE_HRM
   uint8_t *bpm = pbl_zalloc(session->length_min);
   if (!bpm) {
     return;

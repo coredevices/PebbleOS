@@ -8,8 +8,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <pebbleos/firmware_metadata.h>
 #include <system/bootbits.h>
+#include <system/firmware_metadata.h>
 #include <system/firmware_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_prf_update, CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL);

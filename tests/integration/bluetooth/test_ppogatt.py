@@ -17,7 +17,7 @@ from harness.errors import Unsupported, WatchTimeout
 from harness.helpers.ui import Ui
 from harness.helpers.voice import VoicePhone, assert_session_ends, start
 
-pytestmark = pytest.mark.integration_boards("qemu_emery", "getafix@dvt2")
+pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
 BOTH = pytest.mark.variants("normal", "prf")
 
 SESSION_OPENED = (

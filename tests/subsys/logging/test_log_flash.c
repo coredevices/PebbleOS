@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include <pbl/board/partitions.h>
+#include <pbl/kernel/build_id.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
@@ -37,7 +38,7 @@ static ExpectedMessage s_msg;
 void test_log_flash_get_info(uint32_t *tot_size, uint32_t *erase_unit_size, uint32_t *chunk_size,
                              uint32_t *page_hdr_size);
 
-const uint8_t *version_get_build_id(size_t *out_len) {
+const uint8_t *pbl_build_id_get(size_t *out_len) {
   static uint8_t build_id[20] = {0xee, 0xd2, 0xbf, 0x50, 0x5b, 0x59, 0x04, 0xb5, 0x14, 0x98,
                                  0x28, 0xb9, 0x56, 0x6d, 0x26, 0xc5, 0x9b, 0x68, 0xe9, 0xcc};
 
@@ -48,9 +49,9 @@ const uint8_t *version_get_build_id(size_t *out_len) {
   return (uint8_t *)&build_id[0];
 }
 
-void version_copy_current_build_id_hex_string(char *buffer, size_t buffer_bytes_left) {
+static void prv_copy_build_id_hex_string(char *buffer, size_t buffer_bytes_left) {
   size_t build_id_bytes_left;
-  const uint8_t *build_id = version_get_build_id(&build_id_bytes_left);
+  const uint8_t *build_id = pbl_build_id_get(&build_id_bytes_left);
   byte_stream_to_hex_string(buffer, buffer_bytes_left, build_id, build_id_bytes_left, false);
 }
 
@@ -88,7 +89,7 @@ static bool prv_flash_log_line_dump(uint8_t *msg, uint32_t tot_len) {
   } else {
     // the first line should always end with the build id
     char build_id_string[64];
-    version_copy_current_build_id_hex_string(build_id_string, 64);
+    prv_copy_build_id_hex_string(build_id_string, 64);
     int id_len = strlen(build_id_string);
     char *log_build_id = &buf[tot_len - id_len];
 

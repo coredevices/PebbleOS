@@ -37,23 +37,34 @@ endif()
 include(gettext)
 include(nanopb)
 include(resources)
+
+# The app SDK, the firmware's own.
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(native_sdk)
 include(sdk)
 
-# Third-party apps call the firmware through the SDK shims. The recovery
-# firmware runs none, and a firmware for a CPU other than a watch's only runs
-# them with Samsa interpreting them. Either way the apps are the watch's, so
-# the SDK to build them with can be packaged from both.
-if(NOT CONFIG_RECOVERY_FW AND (CONFIG_CPU_CORTEX_M OR CONFIG_SAMSA))
+# The apps are the watch's whether they run natively or interpreted, so the
+# SDK to build them with can be packaged from both.
+if(CONFIG_APP_SDK)
   pbl_native_sdk()
   add_dependencies(pbl_generated_headers pbl_native_sdk)
   set(PBL_FIRMWARE_SOURCES ${PBL_PEBBLE_AUTO_C})
   pbl_sdk()
 endif()
 
+# The syscalls that still check their arguments by hand; the firmware link
+# is checked against them. See docs/sdk/exporting.md.
+set(PBL_LEGACY_SYSCALLS ${CMAKE_CURRENT_SOURCE_DIR}/syscall/legacy_syscalls.txt)
+
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
+  add_subdirectory(${PBL_BASE}/third_party/samsa ${CMAKE_BINARY_DIR}/third_party/samsa)
   add_subdirectory(samsa ${CMAKE_BINARY_DIR}/pebble/samsa)
+endif()
+
+# JavaScript apps run on the Moddable XS engine.
+if(CONFIG_MODDABLE_XS)
+  add_subdirectory(${PBL_BASE}/third_party/moddable ${CMAKE_BINARY_DIR}/third_party/moddable)
 endif()
 
 # The firmware's directories build under pebble/, where the generators and

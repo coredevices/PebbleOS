@@ -8,9 +8,9 @@ config SENSOR
     select KERNEL_SYS_WORKQ_HIGH
     help
       Sensor class (pbl/drivers/sensor.h): accelerometers, gyroscopes,
-      magnetometers, temperature and pressure sensors, with the drivers
-      of the sensors the board's devicetree enables. Selected by the
-      sensor roles below.
+      magnetometers, temperature and pressure sensors and optical front
+      ends, with the drivers of the sensors the board's devicetree
+      enables. Selected by the sensor roles below.
 
 if SENSOR
 
@@ -29,6 +29,7 @@ source "subsys/logging/Kconfig.template.log_level"
 rsource "accel/Kconfig"
 rsource "imu/Kconfig"
 rsource "magnetometer/Kconfig"
+rsource "ppg/Kconfig"
 rsource "pressure/Kconfig"
 rsource "temperature/Kconfig"
 
@@ -41,12 +42,26 @@ config SENSOR_ACCEL
       The board's accelerometer, its accel role, reached as ACCEL.
       Builds fail on boards without one.
 
+config SENSOR_GYRO
+    bool "Gyroscope"
+    select SENSOR
+    help
+      The board's gyroscope, its gyro role, reached as GYRO. Builds
+      fail on boards without one.
+
 config SENSOR_MAG
     bool "Magnetometer"
     select SENSOR
     help
       The board's magnetometer, its mag role, reached as MAG. Builds
       fail on boards without one.
+
+config SENSOR_PPG
+    bool "PPG front end"
+    select SENSOR
+    help
+      The board's optical front end for heart rate, its ppg role,
+      reached as PPG. Builds fail on boards without one.
 
 config SENSOR_PRESSURE
     bool "Pressure sensor"

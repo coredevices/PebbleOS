@@ -72,17 +72,36 @@ A released SDK holds every platform. {doc}`../pbl/sdk` builds it:
 pbl sdk $VERSION --frozen $FROZEN --tarball
 ```
 
-Each platform is packaged from one board, listed in `sdk/boards.yml`. For
-each of them the command configures a build of the SDK shell firmware and builds two targets:
+Each platform is built on the board `sdk/platforms.yml` gives it. For each
+of them the command configures a build of the SDK shell firmware for the
+platform and builds two targets:
 
 - `sdk`, as above;
 - `sdk_emulator`, on boards that run in QEMU, which adds what the `pebble`
   tool emulates the platform with to `build/sdk/<platform>/qemu/`: the
-  firmware, the SPI flash image with the system resources, and the timeline
-  layouts.
+  firmware, the SPI flash image with the system resources, the timeline
+  layouts, and `qemu.json`, the machine to run them on.
+
+`qemu.json` holds the QEMU options of the firmware's build, so the `pebble`
+tool launches each platform as the firmware describes it:
+
+```json
+{
+  "machine": "pebble,psram-size=0x1000000",
+  "cpu": "cortex-m33",
+  "memory": 524288,
+  "audio": true
+}
+```
+
+- `machine`: `-machine`, with its options (`CONFIG_QEMU_MACHINE`).
+- `cpu`: `-cpu` (`CONFIG_QEMU_CPU`), `null` for the machine's default.
+- `memory`: `-m`, in bytes (`CONFIG_QEMU_RAM_SIZE`), `null` for the
+  machine's default.
+- `audio`: whether the machine takes an `audiodev`.
 
 The headers and the library of the ABI have to come out the same from every
-board, and the command stops if they do not. It then adds the frozen platforms, whose headers `tools/build_sdk.py`
+platform, and the command stops if they do not. It then adds the frozen platforms, whose headers `tools/build_sdk.py`
 generates at the SDK revision each was frozen at, and whose `libpebble.a`
 and emulator come from the directory given with `--frozen`, as they are the
 ones those platforms were frozen with. The result is `build-sdk/sdk-core/`:

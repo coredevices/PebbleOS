@@ -55,13 +55,15 @@ struct pbl_display_ops {
    */
   int (*set_rotated)(const struct pbl_display *disp, bool rotated);
   /**
-   * Start sending rows @p y0 to @p y1 of @p buf. Returns 0 if pbl_display_complete() will be
-   * called, or a negative errno.
+   * Start sending rows @p y0 to @p y1 of @p buf, at most @ref pbl_display_props.max_update_rows
+   * of them. Returns 0 if pbl_display_complete() will be called, or a negative errno.
    */
   int (*update)(const struct pbl_display *disp, const struct pbl_display_buffer *buf, uint16_t y0,
                 uint16_t y1);
   /** Clear the image held by the panel. Optional. Returns 0 or a negative errno. */
   int (*clear)(const struct pbl_display *disp);
+  /** Set the colors of the indexes, for @ref PBL_DISPLAY_FORMAT_I8. Optional. */
+  int (*set_palette)(const struct pbl_display *disp, const uint32_t *colors, size_t count);
   /**
    * Optional. Stop the update in progress, which the class then completes with @c -ETIMEDOUT:
    * pbl_display_complete() is not called for it anymore. Called with interrupts locked.
@@ -90,6 +92,21 @@ struct pbl_display {
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_device_class pbl_display_class;
 /** @endcond */
+
+/**
+ * @brief Most rows per update of a display @p _height rows high that stages its updates, for its
+ * @ref pbl_display_props.max_update_rows and the size of its transfer buffer.
+ *
+ * @c CONFIG_DISPLAY_MAX_UPDATE_ROWS, or the whole panel if it is 0 or larger.
+ *
+ * @param _height Height, in pixels.
+ */
+#if defined(CONFIG_DISPLAY_MAX_UPDATE_ROWS) && (CONFIG_DISPLAY_MAX_UPDATE_ROWS > 0)
+#define PBL_DISPLAY_MAX_UPDATE_ROWS(_height) \
+  (((_height) < CONFIG_DISPLAY_MAX_UPDATE_ROWS) ? (_height) : CONFIG_DISPLAY_MAX_UPDATE_ROWS)
+#else
+#define PBL_DISPLAY_MAX_UPDATE_ROWS(_height) (_height)
+#endif
 
 /**
  * @brief Define the class state of display @p sym, for the @c PBL_*_DEFINE() macro of a driver.
@@ -170,5 +187,17 @@ int pbl_display_dev_init(const struct pbl_device *dev);
  * @param status 0 or a negative errno.
  */
 void pbl_display_complete(const struct pbl_display *disp, int status);
+
+/**
+ * @brief Compute the round mask of the circle inscribed in a display, an ellipse for a display that
+ * is not square.
+ *
+ * Pixels whose centers fall outside it are hidden.
+ *
+ * @param[out] mask Pixels hidden at each end of the rows of the top half, @p height / 2 of them.
+ * @param width Width, in pixels, at most 511.
+ * @param height Height, in pixels.
+ */
+void pbl_display_round_mask_circle(uint8_t *mask, uint16_t width, uint16_t height);
 
 /** @} */

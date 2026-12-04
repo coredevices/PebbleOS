@@ -29,6 +29,8 @@ config CONSOLE
 config CONSOLE_IMAGING
     default y
     depends on CONSOLE
+    depends on $(has_partition,safe-firmware)
+    depends on $(has_partition,system-resources-bank-0) && $(has_partition,system-resources-bank-1)
 
 config COREDUMP
     default y
@@ -56,13 +58,9 @@ config FP_SOFTFP_ABI
     default y
     depends on CPU_HAS_FPU
 
-config GH3X2X_ALGO
-    default n if RECOVERY_FW && !MFG
-    depends on HRM_GH3X2X
-
-config HRM_GH3X2X_FACTORY_TEST
-    default y if MFG
-    depends on HRM && GH3X2X_ALGO
+config HRM_BACKEND_GOODIX
+    default n if RECOVERY_FW
+    depends on SENSOR_PPG_GH3X2X
 
 config KERNEL_STACK_GUARD
     default y
@@ -105,8 +103,49 @@ config USERSPACE
 config TOUCH
     default PLATFORM_TOUCH
 
-# A native build shows the display of its platform, with the resources of
-# the emulator of that platform.
+config SPEAKER
+    default PLATFORM_SPEAKER
+
+# The emulator has the optical front end of Emery, which it simulates.
+config SENSOR_PPG
+    default y if PLATFORM_EMERY && SOC_QEMU_PEBBLE
+
+config BACKLIGHT_QEMU_COLOR
+    default PLATFORM_RGB_BACKLIGHT
+    depends on BACKLIGHT_QEMU
+
+# The emulator and a native build show the display of the platform, with the
+# resources of the emulator of that platform.
+
+config DISPLAY_QEMU_WIDTH
+    default PLATFORM_DISPLAY_WIDTH
+    depends on DISPLAY_QEMU
+
+config DISPLAY_QEMU_HEIGHT
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on DISPLAY_QEMU
+
+choice DISPLAY_QEMU_FORMAT
+    default DISPLAY_QEMU_FORMAT_MONO if !PLATFORM_COLOR
+    default DISPLAY_QEMU_FORMAT_XRGB2222
+endchoice
+
+config DISPLAY_QEMU_ROUND
+    default PLATFORM_ROUND
+    depends on DISPLAY_QEMU
+
+# Gabbro's panel
+choice DISPLAY_QEMU_ROUND_MASK
+    default DISPLAY_QEMU_ROUND_MASK_LS013B7DD02 if PLATFORM_GABBRO
+endchoice
+
+config TOUCH_QEMU_SIZE_X
+    default PLATFORM_DISPLAY_WIDTH
+    depends on TOUCH_QEMU
+
+config TOUCH_QEMU_SIZE_Y
+    default PLATFORM_DISPLAY_HEIGHT
+    depends on TOUCH_QEMU
 
 config DISPLAY_SDL_WIDTH
     default PLATFORM_DISPLAY_WIDTH
@@ -125,9 +164,9 @@ config DISPLAY_SDL_ROUND
     depends on DISPLAY_SDL
 
 config RESOURCES_BOARD
-    default "qemu_emery" if BOARD_NATIVE && PLATFORM_EMERY
-    default "qemu_flint" if BOARD_NATIVE && PLATFORM_FLINT
-    default "qemu_gabbro" if BOARD_NATIVE && PLATFORM_GABBRO
+    default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
+    default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
+    default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"
@@ -208,6 +247,7 @@ config MFG
 
 rsource "apps/Kconfig"
 rsource "kernel/Kconfig"
+rsource "mfg/Kconfig"
 rsource "samsa/Kconfig"
 rsource "services/Kconfig"
 
@@ -259,8 +299,16 @@ config ORIENTATION_MANAGER
       Settings. Independent of CONFIG_SERVICE_ORIENTATION_MANAGER,
       which controls whether the underlying service is built.
 
+# Third-party apps call the firmware through the SDK shims. The recovery
+# firmware runs none, and a firmware for a CPU other than a watch's only runs
+# them with Samsa interpreting them.
+config APP_SDK
+    bool
+    default y if !RECOVERY_FW && (CPU_CORTEX_M || SAMSA)
+
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
+    default PLATFORM_MODDABLE_XS
     depends on USERSPACE && !RECOVERY_FW
     help
       Build Moddable XS support for running JavaScript apps.
@@ -311,11 +359,6 @@ config UI_DEBUG
     bool "UI debug commands"
     help
       Enable the window dump and layer nudge CLI commands.
-
-config MALLOC_INSTRUMENTATION
-    bool "Malloc instrumentation"
-    help
-      Track the caller PC of every heap allocation.
 
 config PERFORMANCE_TESTS
     bool "Performance test instrumentation"

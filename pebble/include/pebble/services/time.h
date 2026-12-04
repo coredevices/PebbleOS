@@ -12,10 +12,10 @@
 /**
  * @defgroup services_time Time
  * @ingroup services
- * @brief Timezone, DST and local time conversions.
+ * @brief Timezone information and local calendar helpers.
  *
- * Holds the current timezone and its DST period, set from the phone or the timezone database,
- * and converts between UTC and local time accordingly.
+ * Maps the timezone set from the phone or the timezone database onto the kernel time zone
+ * (pbl/kernel/timezone.h), and builds local day and time helpers on top of it.
  * @{
  */
 
@@ -50,23 +50,6 @@ typedef struct TimezoneInfo {
 } TimezoneInfo;
 
 /**
- * @brief Get the timezone abbreviation in effect at a given time.
- *
- * @param[out] out_buf Buffer of @c PBL_TZ_LEN bytes, receives a NUL terminated abbreviation.
- * @param utc_time Time used to decide whether DST applies.
- */
-void time_get_timezone_abbr(char *out_buf, time_t utc_time);
-
-/**
- * @brief Convert seconds since the epoch to broken-down local time.
- *
- * @param timep Seconds since the Unix epoch.
- * @param[out] result Broken-down time, in the current timezone.
- * @return @p result.
- */
-struct pbl_tm *pbl_localtime_r(const time_t *timep, struct pbl_tm *result);
-
-/**
  * @brief Format broken-down time, in the language of the firmware.
  *
  * @param[out] s Output buffer.
@@ -78,54 +61,9 @@ struct pbl_tm *pbl_localtime_r(const time_t *timep, struct pbl_tm *result);
 size_t pbl_strftime_r(char *s, size_t maxsize, const char *format, const struct pbl_tm *tim_p);
 
 /**
- * @brief Get the offset of the timezone from UTC, without DST.
+ * @brief Set the kernel time zone.
  *
- * @return Offset in seconds.
- */
-int32_t time_get_gmtoffset(void);
-
-/**
- * @brief Check whether a time falls within the DST period.
- *
- * @param utc_time UTC time.
- * @return True if DST applies.
- */
-bool time_get_isdst(time_t utc_time);
-
-/**
- * @brief Get the offset added during DST.
- *
- * @return Offset in seconds, usually one hour.
- */
-int32_t time_get_dstoffset(void);
-
-/**
- * @brief Get the start of the DST period.
- *
- * @return UTC timestamp, 0 if none.
- */
-time_t time_get_dst_start(void);
-
-/**
- * @brief Convert UTC time, as returned by pbl_realtime(), to local time.
- *
- * @param utc_time UTC time.
- * @return Local time.
- */
-time_t time_utc_to_local(time_t utc_time);
-
-/**
- * @brief Convert local time to UTC time.
- *
- * Ambiguous during the hour repeated when DST ends.
- *
- * @param local_time Local time.
- * @return UTC time.
- */
-time_t time_local_to_utc(time_t local_time);
-
-/**
- * @brief Set the current timezone.
+ * Expands the @c * of the abbreviation into the standard and DST abbreviations.
  *
  * @param tz_info New timezone, including its DST period.
  * @param prev_dst_start UTC start of the DST period before tz_info's, 0 if none.
@@ -153,7 +91,7 @@ time_t time_util_get_midnight_of(time_t ts);
 bool time_util_range_spans_day(time_t start, time_t end, time_t start_of_day);
 
 /**
- * @brief Syscall wrapper of time_utc_to_local(), for unprivileged code.
+ * @brief Syscall wrapper of pbl_tz_utc_to_local(), for unprivileged code.
  *
  * @param t UTC time.
  * @return Local time.

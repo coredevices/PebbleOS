@@ -14,3 +14,5 @@ args:
   - prop: touchscreen-size-y
   - pinctrl: default
     optional: true
+  - supply: vdd
+    optional: true

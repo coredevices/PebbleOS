@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import socket
+import struct
 import subprocess
 import tempfile
 import time
@@ -16,6 +17,7 @@ MICRO_FLASH_IMAGE = "qemu_micro_flash.bin"
 SPI_FLASH_IMAGE = "qemu_spi_flash.bin"
 ABS_MAX = 32767
 HCI_DRAIN_S = 0.2
+QEMU_PROTOCOL_HEART_RATE = 13
 
 
 def _free_port():
@@ -115,6 +117,10 @@ class QemuAdapter(DeviceAdapter):
             ]
         else:
             machine_args = ["-machine", machine]
+        if config.get("CONFIG_QEMU_CPU"):
+            machine_args += ["-cpu", config.get("CONFIG_QEMU_CPU")]
+        if config.get("CONFIG_QEMU_RAM_SIZE"):
+            machine_args += ["-m", f"{config.get('CONFIG_QEMU_RAM_SIZE')}B"]
 
         bt_addr = self._bt_addr("CONFIG_NIMBLE_ID_ADDR_QEMU")
         if bt_addr:
@@ -241,20 +247,31 @@ class QemuAdapter(DeviceAdapter):
         console = f"socket://127.0.0.1:{self.console_port}"
         return [f"serial:{console}"]
 
-    def set_battery(self, percent, charging=False):
+    def _send_to_qemu(self, packet, target=None):
         from libpebble2.communication.transports.qemu import (
             MessageTargetQemu,
             QemuTransport,
         )
-        from libpebble2.communication.transports.qemu.protocol import QemuBattery
 
-        packet = QemuBattery(percent=percent, charging=charging)
         transport = QemuTransport("127.0.0.1", self.pebble_port)
         transport.connect()
         try:
-            transport.send_packet(packet, target=MessageTargetQemu())
+            transport.send_packet(packet, target=target or MessageTargetQemu())
         finally:
             transport.socket.close()
+
+    def set_battery(self, percent, charging=False):
+        from libpebble2.communication.transports.qemu.protocol import QemuBattery
+
+        self._send_to_qemu(QemuBattery(percent=percent, charging=charging))
+
+    def set_heart_rate(self, bpm, quality):
+        from libpebble2.communication.transports.qemu import MessageTargetQemu
+
+        self._send_to_qemu(
+            struct.pack("<Bb", bpm, quality),
+            MessageTargetQemu(protocol=QEMU_PROTOCOL_HEART_RATE, raw=True),
+        )
 
     def screenshot(self):
         from PIL import Image
@@ -268,29 +285,25 @@ class QemuAdapter(DeviceAdapter):
         with Image.open(path) as image:
             return image.convert("RGB")
 
-    def _touch_display(self, qmp):
+    def _has_touch(self, qmp):
         stack = ["/machine"]
         while stack:
             path = stack.pop()
             for entry in qmp.execute("qom-list", path=path).get("return", []):
                 if not entry.get("type", "").startswith("child<"):
                     continue
-                child = f"{path}/{entry['name']}"
                 if "touch" in entry["name"].lower() or "touch" in entry["type"].lower():
-                    return tuple(
-                        qmp.execute("qom-get", path=child, property=prop)["return"]
-                        for prop in ("display-width", "display-height")
-                    )
-                stack.append(child)
-        return None
+                    return True
+                stack.append(f"{path}/{entry['name']}")
+        return False
 
     def tap(self, x, y):
+        # The touchscreen covers the display, of the size in use
+        width, height = self.screenshot().size
         qmp = _Qmp(self.qmp_socket)
         try:
-            size = self._touch_display(qmp)
-            if size is None:
+            if not self._has_touch(qmp):
                 return False
-            width, height = size
             qmp.execute(
                 "input-send-event",
                 events=[

@@ -6,6 +6,6 @@ expect:
 roles:
   - speaker
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt

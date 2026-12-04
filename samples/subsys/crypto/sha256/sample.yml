@@ -5,5 +5,5 @@ expect:
   - 'sha256: 1000 bytes in uneven chunks, the same as in one go: yes'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - obelix@pvt

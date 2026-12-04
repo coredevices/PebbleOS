@@ -37,14 +37,14 @@ config DISPLAY_SF32LB57_LCDC_IRQ_PRIO
 
 choice DISPLAY_SF32LB57_LCDC_FORMAT
     prompt "Framebuffer format"
-    default DISPLAY_SF32LB57_LCDC_FORMAT_ARGB2222
+    default DISPLAY_SF32LB57_LCDC_FORMAT_XRGB2222
     depends on DISPLAY_SF32LB57_LCDC
     help
       Format of the framebuffers the display takes, whatever the one its
       panel is written in.
 
-config DISPLAY_SF32LB57_LCDC_FORMAT_ARGB2222
-    bool "ARGB2222"
+config DISPLAY_SF32LB57_LCDC_FORMAT_XRGB2222
+    bool "XRGB2222"
     help
       8 bits per pixel, the Pebble color format.
 

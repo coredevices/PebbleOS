@@ -14,6 +14,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
 #include <pebble/services/bluetooth/bt_settings.h>

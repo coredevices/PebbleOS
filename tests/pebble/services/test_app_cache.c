@@ -10,6 +10,7 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
+#include <pbl/util/units.h>
 
 #include <clar.h>
 #include <pebble/services/app_cache.h>
@@ -680,4 +681,33 @@ void test_app_cache__purge_orphaned_files_no_apps(void) {
   for (uint32_t i = 0; i < PBL_ARRAY_SIZE(descriptions); ++i) {
     prv_check_file_exists(descriptions[i].name);
   }
+}
+
+void test_app_cache__add_entry_does_not_evict_self(void) {
+  cl_assert_equal_i(0, app_cache_add_entry(app1.id, 100000));
+  fake_sys_work_callbacks_invoke_pending();
+  cl_assert_equal_i(0, app_cache_app_launched(app1.id));
+
+  struct pbl_fs_statvfs stat;
+  cl_assert_equal_i(pbl_fs_statvfs("/", &stat), 0);
+  int i = 0;
+  while ((stat.f_bfree * stat.f_frsize) >= PBL_KIB(300) && i < 256) {
+    char name[32];
+    snprintf(name, sizeof(name), "filler_%d", i++);
+    prv_file_create(name, PBL_KIB(64));
+    cl_assert_equal_i(pbl_fs_statvfs("/", &stat), 0);
+  }
+  cl_assert((stat.f_bfree * stat.f_frsize) < PBL_KIB(300));
+
+  cl_assert_equal_i(0, app_cache_add_entry(app2.id, 70000));
+  fake_sys_work_callbacks_invoke_pending();
+
+  cl_assert(app_cache_entry_exists(app2.id));
+  cl_assert(!app_cache_entry_exists(app1.id));
+
+  s_test_id_running_app = app2.id;
+  cl_assert_equal_i(0, app_cache_add_entry(app3.id, 70000));
+  fake_sys_work_callbacks_invoke_pending();
+
+  cl_assert(app_cache_entry_exists(app3.id));
 }

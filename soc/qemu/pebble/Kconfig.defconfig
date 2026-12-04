@@ -14,7 +14,16 @@ config FLASH_BASE
 config FLASH_SIZE
     default 0x400000
 
-# The SRAM layout is the machine's, and so given by the board.
+config QEMU_MACHINE
+    default "pebble,psram-size=$(dt_nodelabel_reg_size,psram)" if DT_HAS_QEMU_PEBBLE_PSRAM_ENABLED
+    default "pebble"
+
+config QEMU_CPU
+    default "cortex-m4" if SOC_QEMU_PEBBLE_CORTEX_M4
+    default "cortex-m33" if SOC_QEMU_PEBBLE_CORTEX_M33
+
+# The machine has the memory of the board's devicetree, which also gives
+# the SRAM layout.
 
 config NUM_IRQS
     default 13

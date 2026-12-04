@@ -35,7 +35,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
 
 include(extensions)
-include(pbl_test)
+include(pbl_test.cmake)
 include(nanopb)
 
 option(PBL_TEST_IMAGES "Build the image fixtures the graphics tests render against" ON)
@@ -110,7 +110,6 @@ add_custom_target(pbl_generated_headers)
 
 # FIXME: remove include/pbl once all modules use the prefix
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
-pbl_include_directories(${PBL_BASE}/pebble/include)
 
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
 add_subdirectory(${PBL_BASE}/pebble/services/protobuf_log/proto

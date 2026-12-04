@@ -14,7 +14,7 @@ expect:
 roles:
   - flash
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - stm32h747i_disco/m7
   - nrf52840dk
   - nrf54l15dk/cpuapp

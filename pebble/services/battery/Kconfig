@@ -8,7 +8,7 @@ config SERVICE_BATTERY
 
 choice BATTERY_SOC
     prompt "State-of-charge estimation"
-    default NRF_FUEL_GAUGE if CHARGER_NPM1300
+    default BATTERY_SOC_NRF_FUEL_GAUGE if CHARGER_NPM1300
     default BATTERY_SOC_VOLTAGE
 
 config BATTERY_SOC_VOLTAGE
@@ -16,13 +16,13 @@ config BATTERY_SOC_VOLTAGE
     help
       Look the state of charge up in a voltage curve.
 
-config NRF_FUEL_GAUGE
+config BATTERY_SOC_NRF_FUEL_GAUGE
     bool "Nordic nRF Fuel Gauge"
     depends on CHARGER_NPM1300
+    select NRF_FUEL_GAUGE
     help
       Use the Nordic nRF Fuel Gauge library for state-of-charge
-      estimation. Requires the nPM1300 PMIC; selects both the prebuilt
-      nonfree fuel-gauge lib and the matching battery service impl.
+      estimation. Requires the nPM1300 PMIC.
 
 config BATTERY_SOC_FUEL_GAUGE
     bool "Fuel gauge"

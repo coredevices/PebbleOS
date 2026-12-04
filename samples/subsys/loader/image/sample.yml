@@ -10,4 +10,4 @@ expect:
   - 'loader: image larger than its memory: -ENOMEM'
   - 'Sample done'
 integration:
-  - qemu_emery
+  - qemu_pebble/m33

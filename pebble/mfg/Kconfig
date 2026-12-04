@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if QEMU
+
+choice
+    prompt "Emulated watch color"
+    help
+      Watch color reported by manufacturing info on the emulator.
+
+config QEMU_WATCH_COLOR_PT2_BLACK_GREY
+    bool "Black/Grey"
+    depends on PLATFORM_EMERY
+
+config QEMU_WATCH_COLOR_PT2_BLACK_RED
+    bool "Black/Red"
+    depends on PLATFORM_EMERY
+
+config QEMU_WATCH_COLOR_PT2_SILVER_BLUE
+    bool "Silver/Blue"
+    depends on PLATFORM_EMERY
+
+config QEMU_WATCH_COLOR_PT2_SILVER_GREY
+    bool "Silver/Grey"
+    depends on PLATFORM_EMERY
+
+config QEMU_WATCH_COLOR_P2D_BLACK
+    bool "Black"
+    depends on PLATFORM_FLINT
+
+config QEMU_WATCH_COLOR_P2D_WHITE
+    bool "White"
+    depends on PLATFORM_FLINT
+
+config QEMU_WATCH_COLOR_PR2_BLACK_20
+    bool "Black (20mm)"
+    depends on PLATFORM_GABBRO
+
+config QEMU_WATCH_COLOR_PR2_SILVER_14
+    bool "Silver (14mm)"
+    depends on PLATFORM_GABBRO
+
+config QEMU_WATCH_COLOR_PR2_SILVER_20
+    bool "Silver (20mm)"
+    depends on PLATFORM_GABBRO
+
+config QEMU_WATCH_COLOR_PR2_GOLD_14
+    bool "Gold (14mm)"
+    depends on PLATFORM_GABBRO
+
+endchoice
+
+# The bezels of the watches of the platform, the first one by default.
+config QEMU_DECORATIONS
+    default "pt2-br pt2-sb pt2-bg pt2-sg" if PLATFORM_EMERY
+    default "p2d-bk p2d-wh" if PLATFORM_FLINT
+    default "pr2-bk20 pr2-gd14 pr2-sl20 pr2-sl14" if PLATFORM_GABBRO
+
+endif # QEMU

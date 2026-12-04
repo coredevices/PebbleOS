@@ -185,6 +185,7 @@ pbl_clar_test(test_debounced_connection_service
     tests/fakes/fake_rtc.c
     tests/fakes/fake_session.c
     pebble/services/debounced_connection_service/service.c
+    kernel/timezone.c
     pebble/services/clock/time.c
 )
 
@@ -381,14 +382,16 @@ pbl_clar_test(test_accel_manager
     drivers/timer/timer.c
     drivers/sensor/sensor.c
     pebble/services/accel_manager/service.c
+    subsys/sensing/sensing.c
     tests/fakes/fake_events.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
-    CONFIG_SERVICE_ACCEL_MANAGER_BATCH_SAMPLES=25
+    CONFIG_SENSING_LOG_LEVEL=0
+    CONFIG_SENSING_SENSORS=2
+    CONFIG_SENSING_BUFFER_FRAMES=200
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=1000
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=9000
-    CONFIG_DEVICE_LOG_LEVEL=0
   OVERRIDES dummy_board
 )
 

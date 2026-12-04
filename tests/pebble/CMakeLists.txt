@@ -136,6 +136,7 @@ pbl_clar_test(test_data_logging
     tests/fakes/fake_session.c
     tests/fakes/fake_rtc.c
     pebble/applib/data_logging.c
+    kernel/timezone.c
     pebble/services/clock/time.c
   OVERRIDES dummy_board
 )

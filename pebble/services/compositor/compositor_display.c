@@ -16,6 +16,7 @@
 #include <applib/graphics/gcolor_definitions.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/events.h>
+#include <kernel/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 
@@ -27,6 +28,12 @@ static uint64_t s_flush_ticks;
 
 static uint16_t s_flush_y0;
 static uint16_t s_flush_y1;
+// From the start of a flush until its last band has started: the display is idle between bands,
+// but the flush is not over
+static bool s_flush_banding;
+// First row of the next band to send, while banding
+static uint16_t s_flush_next_y;
+static struct pbl_display_buffer s_flush_buf;
 
 // Corner pixels hidden by the display mounting, drawn into the framebuffer for the flush and
 // undone after it. Holds the bytes of each masked row: [row][left, right][byte]
@@ -100,6 +107,8 @@ static void prv_corners_apply(FrameBuffer *fb, bool mask) {
 static void prv_flush_finish(void *data) {
   bool success = (data == nullptr);
 
+  s_flush_banding = false;
+
 #ifdef CONFIG_BOARD_DISPLAY_CORNERS
   prv_corners_apply(compositor_get_framebuffer(), false);
 #endif
@@ -117,31 +126,61 @@ static void prv_flush_finish(void *data) {
   }
 }
 
-// The display reports from its interrupt, or synchronously from compositor_display_update()
+static void prv_flush_done(int status, void *arg);
+
+// Sends the next band of the flush, as many rows as the display takes per update
+static void prv_flush_send(void) {
+  uint16_t y0 = s_flush_next_y;
+  uint16_t y1 = PBL_MIN(s_flush_y1, y0 + pbl_display_max_update_rows(DISPLAY) - 1U);
+
+  s_flush_banding = (y1 < s_flush_y1);
+  s_flush_next_y = y1 + 1U;
+
+  if (pbl_display_update(DISPLAY, &s_flush_buf, y0, y1, prv_flush_done, nullptr) != 0) {
+    prv_flush_finish((void *)1);
+  }
+}
+
+// Runs on KernelMain once a band is out: sends the next one, or ends the flush
+static void prv_band_done(void *data) {
+  if (data == nullptr && s_flush_banding) {
+    prv_flush_send();
+    return;
+  }
+
+  prv_flush_finish(data);
+}
+
+// The display reports from its interrupt, a work queue, or synchronously from
+// pbl_display_update(). Always continue on KernelMain.
 static void prv_flush_done(int status, void *arg) {
   void *data = (status == 0) ? nullptr : (void *)1;
 
-  if (!pbl_in_isr()) {
-    prv_flush_finish(data);
+  if (!pbl_in_isr() && pebble_task_get_current() == PebbleTask_KernelMain) {
+    prv_band_done(data);
     return;
   }
 
   PebbleEvent e = {
     .type = PEBBLE_CALLBACK_EVENT,
     .callback = {
-      .callback = prv_flush_finish,
+      .callback = prv_band_done,
       .data = data,
     },
   };
 
-  event_put_isr(&e);
+  if (pbl_in_isr()) {
+    event_put_isr(&e);
+  } else {
+    event_put(&e);
+  }
 }
 
 void compositor_display_init(void) {
 #if PBL_BW
   const enum pbl_display_format format = PBL_DISPLAY_FORMAT_MONO;
 #else
-  const enum pbl_display_format format = PBL_DISPLAY_FORMAT_ARGB2222;
+  const enum pbl_display_format format = PBL_DISPLAY_FORMAT_XRGB2222;
 #endif
   const struct pbl_display_props *props = pbl_display_get_props(DISPLAY);
 
@@ -169,6 +208,13 @@ void compositor_display_update(void (*handle_update_complete_cb)(bool success)) 
   if (!framebuffer_is_dirty(fb)) {
     return;
   }
+  // Between bands the display is idle, but the flush is not over: refuse as the display would
+  if (s_flush_banding) {
+    if (handle_update_complete_cb) {
+      handle_update_complete_cb(false);
+    }
+    return;
+  }
   // Every flush drops the mirror; the compositor restores it after an app frame's flush
   compositor_app_framebuffer_mirror_invalidate();
 
@@ -181,18 +227,18 @@ void compositor_display_update(void (*handle_update_complete_cb)(bool success)) 
   prv_corners_apply(fb, true);
 #endif
 
-  struct pbl_display_buffer buf = {
+  // The display takes the buffer until the update ends, and bands follow on from KernelMain
+  s_flush_buf = (struct pbl_display_buffer){
     .data = (uint8_t *)framebuffer_get_line(fb, 0),
     .pitch = FRAMEBUFFER_BYTES_PER_ROW,
   };
+  s_flush_next_y = s_flush_y0;
 
-  if (pbl_display_update(DISPLAY, &buf, s_flush_y0, s_flush_y1, prv_flush_done, nullptr) != 0) {
-    prv_flush_finish((void *)1);
-  }
+  prv_flush_send();
 }
 
 bool compositor_display_update_in_progress(void) {
-  return pbl_display_update_in_progress(DISPLAY);
+  return pbl_display_update_in_progress(DISPLAY) || s_flush_banding;
 }
 
 static void prv_collect_display_stats(void) {

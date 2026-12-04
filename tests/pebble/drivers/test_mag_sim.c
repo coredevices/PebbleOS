@@ -52,11 +52,13 @@ static void prv_batch(const struct pbl_sensor *sensor, const struct pbl_sensor_b
 static const struct pbl_sensor_listener s_listener = {.batch = prv_batch};
 
 static int prv_set_latency(int32_t latency_us) {
-  return pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
+  return pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                             PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
 }
 
 static int prv_set_frequency(int32_t mhz) {
-  return pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
+  return pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                             PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz);
 }
 
 void test_mag_sim__initialize(void) {
@@ -104,9 +106,9 @@ void test_mag_sim__reports_nothing_without_a_latency(void) {
 void test_mag_sim__reports_every_frame_whatever_the_latency(void) {
   int32_t latency_us = 500000;
 
-  cl_assert_equal_i(
-      pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
-      0);
+  cl_assert_equal_i(pbl_sensor_attr_set(SIM_MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                        PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
+                    0);
   cl_assert_equal_i(latency_us, 0);
 }
 
@@ -117,8 +119,9 @@ void test_mag_sim__stops_when_sampling_stops(void) {
   cl_assert_equal_i(prv_set_frequency(0), 0);
 
   cl_assert_equal_p(fake_work_get_next(), nullptr);
-  cl_assert_equal_i(
-      pbl_sensor_attr_get(SIM_MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz), 0);
+  cl_assert_equal_i(pbl_sensor_attr_get(SIM_MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz),
+                    0);
   cl_assert_equal_i(mhz, 0);
 }
 

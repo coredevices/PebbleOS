@@ -259,8 +259,8 @@ Code size of the kernel library alone (the toolchain's `size`, `-Os`):
 
 | Board | FreeRTOS shim + FreeRTOS | Native |
 | --- | --- | --- |
-| qemu_gabbro (Cortex-M33) | 12541 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
-| qemu_flint (Cortex-M4) | 12403 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
+| QEMU, Gabbro (Cortex-M33) | 12541 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
+| QEMU, Flint (Cortex-M4) | 12403 text / 57 data / 744 bss | 4725 text / 0 data / 1218 bss |
 
 The native bss is mostly the 1 KiB idle stack; the shim's idle task stack
 comes out of the FreeRTOS heap instead.
@@ -268,6 +268,6 @@ comes out of the FreeRTOS heap instead.
 ## Verification
 
 - `tests/kernel/test_kernel`: 18 host tests on the POSIX arch.
-- qemu_gabbro and qemu_flint: boot to the watchface, launch an app from the
+- QEMU, Gabbro and Flint: boot to the watchface, launch an app from the
   launcher and back out, a gdb breakpoint sweep on every assert and fault
   entry point, and the benchmark suite. Not yet run on real hardware.

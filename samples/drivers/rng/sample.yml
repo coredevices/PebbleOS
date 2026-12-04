@@ -9,7 +9,7 @@ expect:
 skip:
   - stm32h747i_disco/m4
 integration:
-  - qemu_emery
+  - qemu_pebble/m33
   - asterix
   - obelix@pvt
   - sf32lb57_dpi_hdk

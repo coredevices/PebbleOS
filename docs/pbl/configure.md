@@ -6,7 +6,7 @@ variant and every Kconfig choice, so later commands need none of them
 again.
 
 ```shell
-pbl configure --board qemu_emery
+pbl configure --board qemu_pebble/m33
 ```
 
 The board names, and the revisions of each, are listed in
@@ -57,7 +57,7 @@ give its directory (see
 {doc}`../development/build_system/applications`):
 
 ```shell
-pbl configure --board qemu_emery samples/hello_world
+pbl configure --board qemu_pebble/m33 samples/hello_world
 ```
 
 ## Variants

@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/assert.h>
+#include <pbl/kernel/timezone.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/testing.h>
 
@@ -206,7 +207,7 @@ time_t timeline_item_get_tz_timestamp(CommonTimelineItemHeader *hdr) {
   bool should_adjust = hdr->all_day || hdr->is_floating;
   time_t timestamp = hdr->timestamp;
   if (should_adjust) {
-    timestamp = time_local_to_utc(timestamp);
+    timestamp = pbl_tz_local_to_utc(timestamp);
   }
   return timestamp;
 }

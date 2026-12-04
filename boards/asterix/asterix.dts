@@ -128,6 +128,8 @@
 		enable-gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
 		mode = <DRV260X_LRA_MODE>;
 		library-sel = <DRV260X_LIB_LRA>;
+		vib-rated-mv = <1384>;
+		vib-overdrive-mv = <3009>;
 	};
 
 	opt3001: light-sensor@44 {

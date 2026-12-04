@@ -58,7 +58,7 @@ static void prv_event(const struct pbl_sensor *sensor, const struct pbl_sensor_e
 static const struct pbl_sensor_listener s_listener = {.batch = prv_batch, .event = prv_event};
 
 static int prv_set(enum pbl_sensor_attr attr, int32_t val) {
-  return pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_ACCEL, attr, &val);
+  return pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), attr, &val);
 }
 
 // A sampling interval passes, then the system work queue runs
@@ -102,15 +102,15 @@ void test_accel_sim__sample_is_delivered_without_the_device_lock(void) {
 void test_accel_sim__report_latency_is_none_or_every_frame(void) {
   int32_t latency_us = 1000000;
 
-  cl_assert_equal_i(
-      pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
-      0);
+  cl_assert_equal_i(pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                        PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
+                    0);
   cl_assert_equal_i(latency_us, 0);
 
   cl_assert_equal_i(prv_set(PBL_SENSOR_ATTR_REPORT_LATENCY, PBL_SENSOR_LATENCY_NONE), 0);
-  cl_assert_equal_i(
-      pbl_sensor_attr_get(SIM_ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
-      0);
+  cl_assert_equal_i(pbl_sensor_attr_get(SIM_ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                        PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us),
+                    0);
   cl_assert_equal_i(latency_us, PBL_SENSOR_LATENCY_NONE);
 }
 
@@ -199,8 +199,8 @@ void test_accel_sim__no_sampling_frequency_stops_the_batches(void) {
 void test_accel_sim__sampling_frequency_saturates(void) {
   int32_t mhz = 5000000;
 
-  cl_assert_equal_i(
-      pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_ACCEL, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz),
-      0);
+  cl_assert_equal_i(pbl_sensor_attr_set(SIM_ACCEL, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &mhz),
+                    0);
   cl_assert_equal_i(mhz, 1000000);
 }

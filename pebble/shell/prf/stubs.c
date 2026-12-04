@@ -67,8 +67,6 @@ PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char 
 void alarm_set_snooze_delay(int delay_ms) {
 }
 
-const void *const g_pbl_system_tbl[] = {};
-
 const FileResourceData g_file_resource_stores[] = {};
 const uint32_t g_num_file_resource_stores = 0;
 

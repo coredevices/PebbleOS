@@ -290,6 +290,12 @@ config KERNEL_MUTEX_LOCK_LR
       pbl_mutex::lock_lr, to find who holds a mutex from a debugger or a
       core dump.
 
+config MALLOC_INSTRUMENTATION
+    bool "Heap instrumentation"
+    help
+      Record the caller of every heap allocation, so heap reports can
+      attribute each block.
+
 config ARCH_HAS_RESET
     bool
     help

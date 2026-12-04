@@ -12,7 +12,7 @@ from harness.ble.apple import Action, Category, Command, EventFlag
 from harness.helpers.blobdb import BlobDB, Database, Status
 from harness.helpers.ui import TRANSITION_S, Button
 
-pytestmark = pytest.mark.integration_boards("qemu_emery", "getafix@dvt2")
+pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
 
 NOTIFICATION_WINDOW = "Notification Window"
 ACTION_MENU = "Action Menu"

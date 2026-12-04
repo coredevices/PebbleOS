@@ -8,6 +8,7 @@
 #include <time.h>
 
 #include <pbl/kernel/time.h>
+#include <pbl/kernel/timezone.h>
 
 // The standard sunrise/sunset algorithm in fixed point, using Pebble's integer
 // trig (sin_lookup/cos_lookup; acos via binary search).
@@ -44,7 +45,7 @@ static bool prv_solar_day(int16_t lat_e2, int16_t lon_e2, int16_t utc_off_min, i
   const int N = lt.tm_yday + 1; // day of year 1..366
   // The LOCATION's UTC offset when the phone synced one (v4.1) — so a saved city's
   // sun times read in that city's local clock; otherwise the watch's own offset.
-  // tm_gmtoff, not time_get_gmtoffset(): the latter excludes DST while lt does not.
+  // tm_gmtoff, not pbl_tz_gmtoff(): the latter excludes DST while lt does not.
   const int watch_tz_min = (int)(lt.tm_gmtoff / 60);
   const int tz_min = (utc_off_min != INT16_MIN) ? utc_off_min : watch_tz_min;
 

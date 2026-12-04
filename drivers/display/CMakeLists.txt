@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_library()
-pbl_library_sources(display.c)
+pbl_library_sources(display.c round_mask.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_QEMU qemu.c)
 pbl_library_sources_ifdef(CONFIG_DISPLAY_SDL sdl/sdl.c)
 pbl_host_sources_ifdef(CONFIG_DISPLAY_SDL sdl/bottom.c)

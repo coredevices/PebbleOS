@@ -185,8 +185,8 @@ static void prv_handle_init(void) {
   app_state_set_user_data(data);
 
   // Initialize magnetometer
-  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                            &(int32_t){20000});
+  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                            PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){20000});
 
   Window *window = &data->window;
   window_init(window, "");
@@ -219,8 +219,8 @@ static void prv_handle_init(void) {
 
 static void prv_handle_deinit(void) {
   evented_timer_cancel(s_timer);
-  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_MAGN, PBL_SENSOR_ATTR_SAMPLING_FREQUENCY,
-                            &(int32_t){0});
+  (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                            PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
 }
 
 static void s_main(void) {
