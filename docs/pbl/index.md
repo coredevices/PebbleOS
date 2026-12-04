@@ -105,6 +105,8 @@ resources to the external flash it takes
 the external flash configuration from the board's
 `support/nrfutil_ext_mem.json`.
 
+The `sftool` runner takes the chip from the board's `support/sftool.yml`.
+
 The `probe-rs` runner needs [probe-rs](https://probe.rs). It takes the
 chip from the board's `support/probe-rs.yml`. Some platforms have a
 serial-based debugger, e.g. over the programmer's debug UART: give its
