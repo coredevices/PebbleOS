@@ -44,6 +44,15 @@ struct pbl_reset {
 #define PBL_RESET(_ctrl, _id) {.ctrl = (_ctrl), .id = (_id)}
 
 /**
+ * @brief Bring up the controller of a reset line, for a user that runs before the devices are
+ * initialized.
+ *
+ * @param rst Reset line.
+ * @return 0, or @c -ENODEV if the controller failed to come up.
+ */
+int pbl_reset_init(const struct pbl_reset *rst);
+
+/**
  * @brief Put a line in reset.
  *
  * @param rst Reset line.
