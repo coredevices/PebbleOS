@@ -147,30 +147,31 @@ int pbl_charger_high_load_release(const struct pbl_charger *charger) {
 
 void pbl_charger_add_listener(const struct pbl_charger *charger,
                               struct pbl_charger_listener *listener) {
-  prv_lock(charger);
+  pbl_mutex_lock(&charger->state->report_lock, PBL_FOREVER);
   listener->next = charger->state->listeners;
   charger->state->listeners = listener;
-  prv_unlock(charger);
+  pbl_mutex_unlock(&charger->state->report_lock);
 }
 
 void pbl_charger_remove_listener(const struct pbl_charger *charger,
                                  struct pbl_charger_listener *listener) {
   struct pbl_charger_listener **it;
 
-  prv_lock(charger);
+  pbl_mutex_lock(&charger->state->report_lock, PBL_FOREVER);
   for (it = &charger->state->listeners; *it != nullptr; it = &(*it)->next) {
     if (*it == listener) {
       *it = listener->next;
       break;
     }
   }
-  prv_unlock(charger);
+  pbl_mutex_unlock(&charger->state->report_lock);
 }
 
+// Listeners query the charger, so they run under the report lock only
 void pbl_charger_report_online_changed(const struct pbl_charger *charger) {
-  prv_lock(charger);
+  pbl_mutex_lock(&charger->state->report_lock, PBL_FOREVER);
   for (struct pbl_charger_listener *l = charger->state->listeners; l != nullptr; l = l->next) {
     l->online_changed(charger, l);
   }
-  prv_unlock(charger);
+  pbl_mutex_unlock(&charger->state->report_lock);
 }
