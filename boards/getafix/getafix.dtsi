@@ -35,9 +35,9 @@
 		enable-active-high;
 	};
 
-	vlcd: regulator-vlcd {
+	vdd_3v2: regulator-vdd-3v2 {
 		compatible = "regulator-fixed";
-		regulator-name = "vlcd";
+		regulator-name = "vdd_3v2";
 		gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
 	};
@@ -45,7 +45,7 @@
 	panel: panel {
 		compatible = "sharp,ls013b7dd02";
 		vddp-supply = <&vddp>;
-		vlcd-supply = <&vlcd>;
+		vlcd-supply = <&vdd_3v2>;
 		pwms = <&lptim2_pwm 0 16666666 0>;
 		rotation = <180>;
 		jdi,enable-start = <6>;
@@ -170,6 +170,7 @@
 		interrupt-parent = <&gpio1>;
 		interrupts = <38 IRQ_TYPE_EDGE_FALLING>;
 		reset-gpios = <&gpio1 28 GPIO_ACTIVE_LOW>;
+		vdd-supply = <&vdd_3v2>;
 		touchscreen-size-x = <260>;
 		touchscreen-size-y = <260>;
 	};
