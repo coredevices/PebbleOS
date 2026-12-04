@@ -61,6 +61,8 @@ typedef enum AlarmKind {
   ALARM_KIND_JUST_ONCE,
   /** The specified days of the week. */
   ALARM_KIND_CUSTOM,
+  /** Like ALARM_KIND_JUST_ONCE, but the alarm is deleted when the user dismisses it. */
+  ALARM_KIND_JUST_ONCE_DELETE,
 } AlarmKind;
 
 /** @brief Alarm type, as shown on its timeline pin. */
@@ -305,6 +307,14 @@ void alarm_set_snooze_delay(uint16_t delay_m);
 
 /** @brief Dismiss the most recently fired alarm, cancelling its snooze. */
 void alarm_dismiss_alarm(void);
+
+/**
+ * @brief Dismiss the most recently fired alarm on user request, deleting it if it is a
+ * ALARM_KIND_JUST_ONCE_DELETE alarm that is still disabled.
+ *
+ * @return true if the alarm was deleted.
+ */
+bool alarm_dismiss_and_delete(void);
 
 /**
  * @brief Call a function for each configured alarm.

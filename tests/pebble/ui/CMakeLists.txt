@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+pbl_clar_test(test_day_picker
+  SOURCES
+    pebble/applib/ui/day_picker.c
+)
+
 pbl_clar_test(test_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
