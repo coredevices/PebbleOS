@@ -9,28 +9,11 @@
 
 #define RTC_TIME_LO_OFFSET 0x00U
 #define RTC_CTRL_OFFSET    0x0CU
-#define RTC_BACKUP_OFFSET  0x40U
 
 #define RTC_CTRL_ALARM_IE (1U << 0)
 
-#define RTC_BACKUP_REGS 16U
-
 static inline uintptr_t prv_base(const struct pbl_rtc *rtc) {
   return PBL_CONTAINER_OF(rtc, const struct pbl_rtc_qemu, rtc)->base;
-}
-
-// The backup registers are those of the board's RTC
-void RTC_WriteBackupRegister(uint32_t reg_id, uint32_t value) {
-  if (reg_id < RTC_BACKUP_REGS) {
-    pbl_writel(value, prv_base(RTC) + RTC_BACKUP_OFFSET + reg_id * 4U);
-  }
-}
-
-uint32_t RTC_ReadBackupRegister(uint32_t reg_id) {
-  if (reg_id < RTC_BACKUP_REGS) {
-    return pbl_readl(prv_base(RTC) + RTC_BACKUP_OFFSET + reg_id * 4U);
-  }
-  return 0U;
 }
 
 static int prv_get_time(const struct pbl_rtc *rtc, time_t *t) {

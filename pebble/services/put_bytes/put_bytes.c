@@ -23,12 +23,12 @@
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
 #include <kernel/system_message.h>
+#include <pebble/boot/bootbit.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/put_bytes/put_bytes_storage.h>
 #include <resource/resource_storage_file.h>
-#include <system/bootbits.h>
 #include <system/firmware_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_put_bytes, CONFIG_SERVICE_PUT_BYTES_LOG_LEVEL);
@@ -443,7 +443,7 @@ static void prv_cleanup_and_send_response(ResponseCode code) {
 }
 
 static void prv_commit_object(uint32_t crc) {
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
   if (s_pb_state.type == ObjectFirmware || s_pb_state.type == ObjectRecovery) {
     FirmwareDescription fw_descr = {
       .description_length = sizeof(FirmwareDescription),
@@ -472,13 +472,7 @@ static void prv_finish_fw_update_if_completed(void) {
   s_ready_to_install[ObjectFirmware - 1].type = 0;
   s_ready_to_install[ObjectSysResources - 1].type = 0;
 
-  bool set_res_bit = true;
-
-  if (set_res_bit) {
-    boot_bit_set(BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE);
-  }
-
-  boot_bit_set(BOOT_BIT_NEW_FW_AVAILABLE);
+  (void)bootbit_set(BOOTBIT_NEW_FW_AVAILABLE);
 }
 
 static void prv_do_install(uint32_t token) {
@@ -506,7 +500,7 @@ static void prv_do_install(uint32_t token) {
       prv_finish_fw_update_if_completed();
       break;
     case ObjectRecovery:
-      boot_bit_set(BOOT_BIT_NEW_PRF_AVAILABLE);
+      (void)bootbit_set(BOOTBIT_NEW_PRF_AVAILABLE);
       [[fallthrough]];
     default:
       break;

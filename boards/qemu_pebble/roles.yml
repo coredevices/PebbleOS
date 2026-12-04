@@ -28,6 +28,7 @@ die_temp:
   symbol: SIM_TEMP
   include: pbl/drivers/sensor/sim.h
 rtc: rtc
+retained: rtc
 charger:
   symbol: SIM_CHARGER
   include: pbl/drivers/power/charger/sim.h

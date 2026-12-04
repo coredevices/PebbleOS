@@ -8,15 +8,15 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <system/bootbits.h>
+#include <pebble/boot/bootbit.h>
 #include <system/firmware_metadata.h>
 #include <system/firmware_storage.h>
 
 PBL_LOG_MODULE_DEFINE(service_prf_update, CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL);
 
 static void prv_finish(void) {
-  boot_bit_clear(BOOT_BIT_NEW_PRF_AVAILABLE | BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE |
-                 BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_TWO);
+  (void)bootbit_clear(BOOTBIT_NEW_PRF_AVAILABLE);
+  (void)bootbit_prf_update_fail_count_set(0U);
 }
 
 // Don't allow PRF updating when we're in PRF
@@ -74,7 +74,7 @@ static bool prv_copy(uint32_t total_length) {
 static PrfUpdateResult prv_do_update(void) {
   bool verified;
 
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
   FirmwareDescription description =
       firmware_storage_read_firmware_description(PART_FIRMWARE_DEST_OFFSET);
 
@@ -110,7 +110,7 @@ static PrfUpdateResult prv_do_update(void) {
   verified = prv_copy(total_length);
 
   // Check what landed in the slot, not what was staged
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
   const FirmwareDescription copied =
       firmware_storage_read_firmware_description(PART_SAFE_FIRMWARE_OFFSET);
   verified = verified && memcmp(&copied, &description, sizeof(copied)) == 0 &&
@@ -135,22 +135,21 @@ static PrfUpdateResult prv_do_update(void) {
 
 // Keeps the request for another try on the next boot, up to three tries in all
 static void prv_copy_failed(void) {
-  if (!boot_bit_test(BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE)) {
-    boot_bit_set(BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_ONE);
-  } else if (!boot_bit_test(BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_TWO)) {
-    boot_bit_set(BOOT_BIT_PRF_UPDATE_FAIL_STRIKE_TWO);
-  } else {
+  unsigned int failures = bootbit_prf_update_fail_count_get() + 1U;
+
+  if (failures >= BOOTBIT_PRF_UPDATE_FAIL_COUNT_MAX) {
     PBL_LOG_ERR("Recovery firmware copy failed 3 times, giving up");
     prv_finish();
     return;
   }
 
+  (void)bootbit_prf_update_fail_count_set(failures);
   PBL_LOG_WRN("Retrying the recovery firmware copy on the next boot");
 }
 #endif
 
 void check_prf_update(void) {
-  if (!boot_bit_test(BOOT_BIT_NEW_PRF_AVAILABLE)) {
+  if (!bootbit_test(BOOTBIT_NEW_PRF_AVAILABLE)) {
     return;
   }
 

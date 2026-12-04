@@ -5,12 +5,22 @@ menuconfig NVMEM
     bool "Non-volatile memories"
     help
       Non-volatile memory class (pbl/drivers/nvmem.h), selected by the
-      code that reads cells.
+      code that uses cells.
+
+config NVMEM_RETAINED
+    bool
+    select NVMEM
+    help
+      The memory that survives a reset, the retained role, selected by
+      the code keeping data in it.
 
 if NVMEM
 
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.nrf_ficr"
+rsource "Kconfig.posix"
+rsource "Kconfig.rmem"
+rsource "Kconfig.rtc_backup"
 rsource "Kconfig.stm32_romem"
 
 config NVMEM_SHELL

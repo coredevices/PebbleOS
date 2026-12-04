@@ -14,14 +14,18 @@ endchoice
 # PBLBOOT runs the image in place from its slot. The recovery image has to fit
 # the partition it is stored in.
 config FLASH_OFFSET
-    default $(dt_partition_offset,safe-firmware) if PBLBOOT && FIRMWARE_AREA_RECOVERY
-    default $(dt_partition_offset,firmware-slot-1) if PBLBOOT && FIRMWARE_SLOT = 1
-    default $(dt_partition_offset,firmware-slot-0) if PBLBOOT
+    default $(dt_partition_offset,safe-firmware) if BOOT_PBLBOOT && FIRMWARE_AREA_RECOVERY
+    default $(dt_partition_offset,firmware-slot-1) if BOOT_PBLBOOT && FIRMWARE_SLOT = 1
+    default $(dt_partition_offset,firmware-slot-0) if BOOT_PBLBOOT
+
+# PBLBOOT reads its image header ahead of the firmware
+config FIRMWARE_OFFSET
+    default 4096 if BOOT_PBLBOOT
 
 config FW_FLASH_SIZE
     default $(dt_partition_size,safe-firmware) if FIRMWARE_AREA_RECOVERY && $(dt_has_partition,safe-firmware)
-    default $(dt_partition_size,firmware-slot-1) if PBLBOOT && FIRMWARE_SLOT = 1
-    default $(dt_partition_size,firmware-slot-0) if PBLBOOT
+    default $(dt_partition_size,firmware-slot-1) if BOOT_PBLBOOT && FIRMWARE_SLOT = 1
+    default $(dt_partition_size,firmware-slot-0) if BOOT_PBLBOOT
 
 config SENSOR_ACCEL
     default y
@@ -265,6 +269,23 @@ rsource "kernel/Kconfig"
 rsource "mfg/Kconfig"
 rsource "samsa/Kconfig"
 rsource "services/Kconfig"
+rsource "subsys/Kconfig"
+
+config REBOOT_REASON_RETAINED_OFFSET
+    int "Reboot reason offset"
+    default 20
+    help
+      Offset in bytes of the 4 words holding the reboot reason in the
+      retained memory.
+
+config LAST_APP_SLOT_RETAINED_OFFSET
+    int "Last launched app slot offset"
+    default 76 if SOC_NRF52
+    default 36 if SOC_SF32LB52
+    default 40
+    help
+      Offset in bytes of the word holding the slot of the last launched
+      app in the retained memory.
 
 config BOOTLOADER_DFU
     bool "Bootloader USB DFU"

@@ -25,8 +25,8 @@ bool recovery_first_use_is_complete(void) {
   return true;
 }
 
-#include <system/bootbits.h>
-bool boot_bit_test(BootBitValue bit) {
+#include <pebble/boot/bootbit.h>
+bool bootbit_test(enum bootbit bit) {
   return false;
 }
 

@@ -9,6 +9,7 @@
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 #include <pbl/pp/endpoint.h>
+#include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 
 #include <clar.h>
@@ -21,8 +22,8 @@
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pebble/boot/bootbit.h>
 #include <pebble/services/put_bytes/put_bytes.h>
-#include <system/bootbits.h>
 #include <system/firmware_storage.h>
 
 extern struct pbl_sem *put_bytes_get_semaphore(void);
@@ -41,8 +42,9 @@ static const struct pbl_pp_endpoint s_put_bytes_endpoint = (const struct pbl_pp_
 //////////////////////////////////////////////////////////
 
 uint32_t s_boot_bits_orred;
-void boot_bit_set(BootBitValue bit) {
-  s_boot_bits_orred |= bit;
+int bootbit_set(enum bootbit bit) {
+  s_boot_bits_orred |= PBL_BIT(bit);
+  return 0;
 }
 
 static bool s_firmware_update_is_in_progress;
@@ -781,7 +783,7 @@ void test_put_bytes__commit_message_fw_description(void) {
   fake_sys_work_callbacks_invoke_pending();
   fake_pb_storage_register_cb_before_write(nullptr);
 
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
   cl_assert(!s_written_after_commit);
   const uint8_t chunk[] = {0xaa, 0xbb, 0xcc, 0xdd};
   fake_pb_storage_mem_assert_contents_written(chunk, sizeof(chunk));
@@ -893,7 +895,8 @@ void test_put_bytes__install_message_prf_boot_bit_set(void) {
   prv_receive_init_put_commit_and_install(ObjectRecovery);
   assert_ack_count(1);
   assert_nack_count(0);
-  cl_assert_equal_i((s_boot_bits_orred & BOOT_BIT_NEW_PRF_AVAILABLE), BOOT_BIT_NEW_PRF_AVAILABLE);
+  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE)),
+                    PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE));
 }
 
 void test_put_bytes__install_message_fw_and_sys_resources_boot_bits_set(void) {
@@ -903,17 +906,16 @@ void test_put_bytes__install_message_fw_and_sys_resources_boot_bits_set(void) {
   assert_nack_count(0);
 
   // Expect boot bit not to be set yet:
-  cl_assert_equal_i((s_boot_bits_orred & BOOT_BIT_NEW_FW_AVAILABLE), 0);
+  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)), 0);
 
   // System Resources object:
   prv_receive_init_put_commit_and_install(ObjectSysResources);
   assert_ack_count(1);
   assert_nack_count(0);
 
-  // Finally, expect both boot bits to be set at once:
-  cl_assert_equal_i((s_boot_bits_orred & BOOT_BIT_NEW_FW_AVAILABLE), BOOT_BIT_NEW_FW_AVAILABLE);
-  cl_assert_equal_i((s_boot_bits_orred & BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE),
-                    BOOT_BIT_NEW_SYSTEM_RESOURCES_AVAILABLE);
+  // Finally, expect the boot bit to be set:
+  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)),
+                    PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////

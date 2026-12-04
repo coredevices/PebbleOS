@@ -172,7 +172,7 @@ class HardwareAdapter(DeviceAdapter):
         """Whether the bootloader boots the firmware from slots, falling back
         to PRF, rather than copying the firmware or PRF into place, which
         flashing PRF with --provision sets up."""
-        return bool(self.build.config.get("CONFIG_PBLBOOT"))
+        return bool(self.build.config.get("CONFIG_BOOT_PBLBOOT"))
 
     def flash(self):
         if self.build.variant == "prf" and self._has_slots:
