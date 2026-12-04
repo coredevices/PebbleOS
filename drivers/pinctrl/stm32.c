@@ -37,6 +37,11 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
     return -EINVAL;
   }
 
+  // A port the tree leaves disabled has no clock, and no pin to route
+  if (!pbl_clk_is_connected(&ctrl->clks[port])) {
+    return -ENODEV;
+  }
+
   if (mode == MODE_ANALOG) {
     moder = GPIO_MODER_ANALOG;
   } else if (mode >= MODE_AF0) {
@@ -93,7 +98,7 @@ static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint
   uint32_t line = pad % STM32_GPIO_NUM_PINS;
   uintptr_t base;
 
-  if (port >= stm32->num_ports) {
+  if (port >= stm32->num_ports || !pbl_clk_is_connected(&stm32->clks[port])) {
     return -EINVAL;
   }
 
