@@ -406,19 +406,10 @@ static const struct pbl_sensor_listener s_listener = {.batch = prv_batch};
 static uint32_t prv_roles(HRMFeature features) {
   uint32_t roles = 0U;
   bool spo2 = (features & HRMFeature_SpO2) != 0U;
-  bool green = (features & (HRMFeature_BPM | HRMFeature_HRV)) != 0U;
-
-#ifndef CONFIG_MFG
-  if (spo2) {
-    green = false;
-  }
-#endif
 
   if (spo2) {
     roles |= (1U << HRM_PPG_ROLE_RED) | (1U << HRM_PPG_ROLE_IR);
-  }
-
-  if (green || !spo2) {
+  } else {
     roles |= (1U << HRM_PPG_ROLE_GREEN) | (1U << HRM_PPG_ROLE_WEAR) | (1U << HRM_PPG_ROLE_AMBIENT);
   }
 
