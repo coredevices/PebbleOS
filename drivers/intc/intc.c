@@ -28,10 +28,15 @@ static void prv_mark_enabled(const struct pbl_intc *intc, uint16_t hwirq, bool e
   }
 }
 
+// The line the controller of spec took, not one another controller sharing it holds
 static struct pbl_intc_line *prv_requested_line(const struct pbl_irq_spec *spec) {
   const struct pbl_intc *intc = spec->intc;
 
   if (spec->hwirq >= intc->num_irqs || intc->lines[spec->hwirq].handler == nullptr) {
+    return nullptr;
+  }
+
+  if (intc->owners != nullptr && intc->owners[spec->hwirq] != intc) {
     return nullptr;
   }
 
@@ -66,6 +71,9 @@ int pbl_intc_request(const struct pbl_irq_spec *spec, pbl_intc_handler_t handler
 
   line->handler = handler;
   line->arg = arg;
+  if (intc->owners != nullptr) {
+    intc->owners[spec->hwirq] = intc;
+  }
   prv_mark_enabled(intc, spec->hwirq, false);
 
   pbl_irq_unlock();
@@ -99,6 +107,9 @@ int pbl_intc_free(const struct pbl_irq_spec *spec) {
 
   line->handler = nullptr;
   line->arg = nullptr;
+  if (spec->intc->owners != nullptr) {
+    spec->intc->owners[spec->hwirq] = nullptr;
+  }
   prv_mark_enabled(spec->intc, spec->hwirq, false);
 
   pbl_irq_unlock();
