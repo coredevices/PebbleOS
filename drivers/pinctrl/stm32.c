@@ -114,6 +114,7 @@ static int prv_configure(const struct pbl_pinctrl_controller *ctrl, const uint32
   return 0;
 }
 
+#ifdef CONFIG_PINCTRL_SHELL
 // Pads are numbered 16 per port, from PA0
 static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val) {
   const struct pbl_pinctrl_stm32 *stm32 = prv_ctrl(ctrl);
@@ -136,10 +137,13 @@ static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint
 
   return 0;
 }
+#endif
 
 const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops = {
   .configure = prv_configure,
+#ifdef CONFIG_PINCTRL_SHELL
   .get = prv_get,
+#endif
 };
 
 #define PBL_PINCTRL_STM32_DT_STATE(sym, ...)          \
