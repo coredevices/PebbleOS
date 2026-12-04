@@ -11,5 +11,6 @@ if RESET
 
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32h7"
+rsource "Kconfig.rp2350"
 
 endif # RESET
