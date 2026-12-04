@@ -93,7 +93,7 @@ static bool prv_version_copy_flash_fw_metadata(FirmwareMetadata *out_metadata,
 }
 
 bool version_copy_recovery_fw_metadata(FirmwareMetadata *out_metadata) {
-#if defined(CONFIG_QEMU) || defined(CONFIG_SOC_POSIX) || !defined(PART_BOOTLOADER)
+#if defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX) || !defined(PART_BOOTLOADER)
   // Builds without a bootloader or recovery firmware report the running one,
   // so the phone app does not treat the watch as missing PRF.
   version_copy_running_fw_metadata(out_metadata);

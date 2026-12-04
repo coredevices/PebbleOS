@@ -91,7 +91,7 @@ class Sdk(PblCommand):
             self.cmake_build(build, "sdk")
             if self.dry_run:
                 continue
-            if build.config.CONFIG_QEMU:
+            if build.config.CONFIG_SOC_QEMU_PEBBLE:
                 self.cmake_build(build, "sdk_emulator")
 
             platform = build.config.PLATFORM_NAME

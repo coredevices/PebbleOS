@@ -1195,7 +1195,7 @@ static void prv_migrate_activity_spo2_prefs(struct pbl_settings_file *file) {
 static void prv_pref_set(const char *key, const void *value, size_t val_len);
 
 void shell_prefs_init(void) {
-#ifdef CONFIG_QEMU
+#ifdef CONFIG_SOC_QEMU_PEBBLE
   s_backlight_intensity = BACKLIGHT_INTENSITY_MAX; // Blinding
 #else
   // Match the Standard preset so fresh devices report Mode: Standard.

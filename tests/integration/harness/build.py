@@ -92,7 +92,7 @@ class Build:
 
     @property
     def emulated(self):
-        return bool(self.config.get("CONFIG_QEMU"))
+        return bool(self.config.get("CONFIG_SOC_QEMU_PEBBLE"))
 
     @property
     def native(self):

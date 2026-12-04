@@ -171,7 +171,7 @@ void battery_monitor_handle_state_change_event(PreciseBatteryChargeState state) 
   //  Similarly, if the battery voltage has rebounded when the timer expires, the shutdown
   //    will not occur.
 
-#if defined(CONFIG_QEMU) && !defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SOC_QEMU_PEBBLE) && !defined(CONFIG_RECOVERY_FW)
   // QEMU has no real battery, so never enter LPM or standby — otherwise
   // `pebble emu-battery --percent 1` (and any low value) shuts the emulator
   // down or locks it into the low-power UI. PRF, which only tests run on the

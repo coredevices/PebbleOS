@@ -9,7 +9,7 @@
 
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_state.h>
-#ifdef CONFIG_QEMU
+#ifdef CONFIG_SOC_QEMU_PEBBLE
 #include <debug/qemu/settings.h>
 #endif
 #endif
@@ -373,7 +373,7 @@ void qemu_serial_init(void) {
   (void)pbl_uart_configure(QEMU_UART, &cfg);
   (void)pbl_uart_rx_enable(QEMU_UART, prv_uart_rx, nullptr);
 
-#if defined(CONFIG_CHARGER_SIM) && defined(CONFIG_QEMU)
+#if defined(CONFIG_CHARGER_SIM) && defined(CONFIG_SOC_QEMU_PEBBLE)
   bool plugged = qemu_setting_get(QemuSetting_DefaultPluggedIn) != 0;
 
   pbl_charger_sim_set(

@@ -304,7 +304,7 @@ void weather_service_locations_list_destroy(WeatherDataListNode *head) {
 }
 
 bool weather_service_supported_by_phone(void) {
-#ifdef CONFIG_QEMU
+#ifdef CONFIG_SOC_QEMU_PEBBLE
   return true;
 #endif
   struct pbl_pp_capabilities capabilities;

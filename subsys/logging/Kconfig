@@ -10,7 +10,7 @@ config LOG
 
 config LOG_HASHED
     bool "Hashed logs"
-    depends on LOG && !QEMU
+    depends on LOG && !SOC_QEMU_PEBBLE
     help
       Replace log format strings with hashes to save space. Disable
       for human-readable logs.

@@ -57,7 +57,7 @@ class QemuRunner(Runner):
 
     @classmethod
     def supports(cls, cfg):
-        return bool(cfg.build.config.CONFIG_QEMU)
+        return bool(cfg.build.config.CONFIG_SOC_QEMU_PEBBLE)
 
     @classmethod
     def do_add_parser(cls, parser):

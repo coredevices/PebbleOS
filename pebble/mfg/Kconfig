@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-if QEMU
+if SOC_QEMU_PEBBLE
 
 choice
     prompt "Emulated watch color"
@@ -56,4 +56,4 @@ config QEMU_DECORATIONS
     default "p2d-bk p2d-wh" if PLATFORM_FLINT
     default "pr2-bk20 pr2-gd14 pr2-sl20 pr2-sl14" if PLATFORM_GABBRO
 
-endif # QEMU
+endif # SOC_QEMU_PEBBLE

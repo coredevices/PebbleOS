@@ -57,7 +57,9 @@ class Console(PblCommand):
     def do_run(self, args, unknown):
         build = self.build_dir()
         # The native simulator serves its console over TCP under pbl debug
-        emulated = bool(build.config.CONFIG_QEMU or build.config.CONFIG_SOC_POSIX)
+        emulated = bool(
+            build.config.CONFIG_SOC_QEMU_PEBBLE or build.config.CONFIG_SOC_POSIX
+        )
 
         watch = self.lab_watch(build, args.tty)
         baudrate = (
