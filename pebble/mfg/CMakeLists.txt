@@ -16,5 +16,4 @@ endif()
 
 pbl_library()
 pbl_library_sources_glob(*.c ${mfg_board}/*.c)
-# Factory mode only goes into the recovery firmware.
-pbl_library_sources_glob_ifdef(CONFIG_RECOVERY_FW mfg_mode/*.c)
+pbl_library_sources_glob_ifdef(CONFIG_MFG_MODE mfg_mode/*.c)

@@ -224,7 +224,7 @@ pbl_clar_test(test_text_layout_8_bit
 pbl_clar_test(test_getting_started_button_combo
   SOURCES
     pebble/apps/prf/recovery_first_use/getting_started_button_combo.c
-  DEFINES CONFIG_RECOVERY_FW
+  DEFINES CONFIG_MFG_MODE
 )
 
 pbl_clar_test(test_event_syscalls

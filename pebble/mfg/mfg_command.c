@@ -3,7 +3,7 @@
 
 #include "mfg_command.h"
 
-#if defined(CONFIG_SHELL) && defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_MFG_MODE)
 #include <errno.h>
 #include <inttypes.h>
 #include <string.h>

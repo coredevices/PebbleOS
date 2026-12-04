@@ -1,6 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+config MFG_MODE
+    bool "Manufacturing mode"
+    depends on SHELL_PRF
+    help
+      The manufacturing mode, with its menu of factory tests, entered with
+      a button combination from first use, and the manufacturing shell
+      commands.
+
 if SOC_QEMU_PEBBLE
 
 choice

@@ -44,7 +44,7 @@ static void prv_down_cb(void *data) {
   pbl_sys_work_call(prv_factory_reset, nullptr);
 }
 
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_MFG_MODE
 static void prv_mfg_mode_cb(void *data) {
   mfg_enter_mfg_mode_and_launch_app();
 }
@@ -67,7 +67,7 @@ static void prv_update_state(GettingStartedButtonComboState *state) {
   } BUTTON_COMBOS[] = {
     {(1 << BUTTON_ID_SELECT), state->select_callback},
     {(1 << BUTTON_ID_DOWN), prv_down_cb},
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_MFG_MODE
     {(1 << BUTTON_ID_UP) | (1 << BUTTON_ID_SELECT), prv_mfg_mode_cb},
 #endif
   };

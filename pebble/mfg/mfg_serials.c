@@ -124,7 +124,7 @@ MfgSerialsResult mfg_write_hw_version(const char *hwver, size_t hwver_size) {
   return prv_write(CELL_HW_VERSION, hwver);
 }
 
-#if defined(CONFIG_SHELL) && defined(CONFIG_RECOVERY_FW)
+#if defined(CONFIG_SHELL) && defined(CONFIG_MFG_MODE)
 #include <errno.h>
 
 #include <pbl/shell/shell.h>
