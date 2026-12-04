@@ -808,7 +808,7 @@ static void prv_fill_row_black(GBitmap *bitmap, int16_t y, int16_t start_x, int1
 #endif
 }
 
-#if PBL_COLOR && defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+#if PBL_COLOR && defined(CONFIG_APP_SCALING) && defined(CONFIG_SHELL_PREFS)
 static inline uint32_t prv_unpack_rgb222(uint8_t pixel) {
   // Unpack 2-bit R, G, B channels into 10-bit lanes: [R:20..21][G:10..11][B:0..1].
   // Max weighted sum + rounding bias per lane is 3 * 256 + 128 = 896 < 1024.

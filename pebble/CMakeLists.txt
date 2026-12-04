@@ -28,13 +28,6 @@ else()
   set(PBL_MIN_SDK_VERSION 2)
 endif()
 
-# The recovery and manufacturing firmwares are selected with -DVARIANT=prf
-# and -DVARIANT=mfg, which load prj_prf.conf and prj_mfg.conf; keep the two
-# spellings in sync.
-if(VARIANT MATCHES "^(prf|mfg)$" AND NOT CONFIG_RECOVERY_FW)
-  message(FATAL_ERROR "VARIANT=${VARIANT} but CONFIG_RECOVERY_FW is not set")
-endif()
-
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 
 include(gettext)

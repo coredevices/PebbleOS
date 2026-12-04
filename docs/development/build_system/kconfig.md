@@ -76,9 +76,9 @@ Overrides are passed to {doc}`../../pbl/configure` or to CMake:
 pbl configure --board obelix@pvt -DCONFIG_RELEASE=y
 ```
 
-The variant is selected with `--variant` (`-DVARIANT=`), not by setting
-`CONFIG_RECOVERY_FW` directly; `prj_prf.conf` sets it, and the build stops
-if the two disagree.
+The variant is selected with `--variant` (`-DVARIANT=`), which applies
+`prj_<variant>.conf`: the options of the image, such as its shell and the
+features it leaves out or adds.
 
 The fragments add to each other: a symbol can be assigned in only one of
 them, and a later fragment cannot change what an earlier one set. To change

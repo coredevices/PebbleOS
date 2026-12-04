@@ -151,7 +151,7 @@ static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
 
   GRect dst = GRect((PBL_DISPLAY_WIDTH - app_size.w) / 2, (PBL_DISPLAY_HEIGHT - app_size.h) / 2,
                     app_size.w, app_size.h);
-#if PBL_COLOR && defined(CONFIG_APP_SCALING) && !defined(CONFIG_RECOVERY_FW)
+#if PBL_COLOR && defined(CONFIG_APP_SCALING) && defined(CONFIG_SHELL_PREFS)
   if (shell_prefs_get_legacy_app_render_mode() >= LegacyAppRenderMode_ScalingNearest) {
     dst = compositor_get_scaled_app_frame(app_size);
   }
