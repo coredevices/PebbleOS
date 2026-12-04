@@ -45,6 +45,10 @@ config CHARGER
 config SERVICE_WEATHER
     default y if !RECOVERY_FW
 
+# The fault log tells a stack guard hit from an app region fault by the MPU regions
+config KERNEL_MPU_FAULT_DUMP
+    default y if MPU
+
 config CONSOLE
     default y if !RELEASE || MFG
 
