@@ -1,0 +1,7 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# Blocks early init touches before devices come up
+config: SOC_RP2350
+labels:
+  - clocks
