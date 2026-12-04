@@ -32,3 +32,7 @@ PBL_WEAK GTextNodeCustom *graphics_text_node_create_custom(GTextNodeDrawCallback
                                                            void *user_data) {
   return nullptr;
 }
+
+PBL_WEAK GTextNodeVertical *graphics_text_node_create_vertical(size_t max_nodes) {
+  return nullptr;
+}

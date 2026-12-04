@@ -25,6 +25,10 @@ typedef struct NotificationWindowData {
   bool window_frozen; // Don't pop when performing an action via a hotkey until the action completes
   bool first_notif_loaded;
 
+  // Conversation gathered to fold a new notification's earlier cards, handed to its layout
+  NotificationConversation *folded_conversation;
+  Uuid folded_id;
+
   // Used to keep track of when a notification is modified from a different (event)
   // task, so the reload only occurs in the correct task when something changes
   bool notifications_modified;
@@ -47,6 +51,12 @@ typedef struct NotificationWindowData {
 
   // Handles the multiple layers
   SwapLayer swap_layer;
+#ifdef CONFIG_TOUCH
+  EventedTimerID pill_hold_timer; //!< Fills the held pill; it acts when full
+  uint16_t pill_hold_ms;
+  /** A pill just acted and its closing pulse is playing: unload leaves it be. */
+  bool pill_pulse_playing;
+#endif
   StatusBarLayer status_layer;
   ActionMenu *action_menu;
 

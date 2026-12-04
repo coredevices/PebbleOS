@@ -588,11 +588,37 @@ static int16_t prv_get_max_scroll_dy(SwapLayer *swap_layer) {
   return max_dy;
 }
 
+//! Lets the current layout change page; resizes it and moves the next one under it if it did.
+static bool prv_attempt_page(SwapLayer *swap_layer, ScrollDirection direction) {
+  if (!swap_layer->callbacks.page_handler || !swap_layer->current ||
+      !swap_layer->callbacks.page_handler(swap_layer, swap_layer->current, direction,
+                                          swap_layer->context)) {
+    return false;
+  }
+  prv_finish_animation(swap_layer);
+  LayoutLayer *current = swap_layer->current;
+  const GSize size = layout_get_size(graphics_context_get_current_context(), current);
+  prv_layout_set_frame(current, &(GRect){
+                                  .size.w = PBL_MAX(swap_layer->layer.frame.size.w, size.w),
+                                  .size.h = PBL_MAX(swap_layer->layer.frame.size.h, size.h),
+                                });
+  if (swap_layer->next) {
+    GRect next_frame = swap_layer->next->layer.frame;
+    next_frame.origin.y = current->layer.frame.size.h;
+    prv_layout_set_frame(swap_layer->next, &next_frame);
+  }
+  prv_update_arrow(swap_layer);
+  layer_mark_dirty(&swap_layer->layer);
+  return true;
+}
+
 static void prv_handle_swap_attempt(SwapLayer *swap_layer, ScrollDirection direction,
                                     bool is_repeating) {
   // if this is a regular click or we have waited long enough
   if (!is_repeating || swap_layer->swap_delay_remaining <= 0) {
-    prv_attempt_swap(swap_layer, direction, false /* to_top */);
+    if (!prv_attempt_page(swap_layer, direction)) {
+      prv_attempt_swap(swap_layer, direction, false /* to_top */);
+    }
     swap_layer->swap_delay_remaining = MESSAGE_SWAP_DELAY;
   } else {
     swap_layer->swap_delay_remaining--;
@@ -705,7 +731,7 @@ static void prv_up_multi_click_handler(ClickRecognizerRef recognizer, void *cont
   if ((current_frame->size.h - layer_frame->size.h - offset) ==
       -PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, LAYOUT_TOP_BANNER_HEIGHT_ROUND)) {
     prv_scroll_to_top(swap_layer);
-  } else {
+  } else if (!prv_attempt_page(swap_layer, ScrollDirectionUp)) {
     prv_attempt_swap(swap_layer, ScrollDirectionUp, true /* to_top */);
   }
 }
@@ -718,7 +744,9 @@ static void prv_down_multi_click_handler(ClickRecognizerRef recognizer, void *co
   int16_t offset = prv_get_current_notification_offset(swap_layer);
   if (offset != 0) {
     prv_announce_interaction(swap_layer);
-    prv_attempt_swap(swap_layer, ScrollDirectionDown, true /* to_top */);
+    if (!prv_attempt_page(swap_layer, ScrollDirectionDown)) {
+      prv_attempt_swap(swap_layer, ScrollDirectionDown, true /* to_top */);
+    }
   }
 }
 
@@ -1011,8 +1039,23 @@ static bool prv_swap_ops_can_start(void *w) {
   return ((SwapLayer *)w)->current != nullptr;
 }
 
+static void prv_swap_ops_press(void *w, GPoint point_on_screen) {
+  SwapLayer *swap_layer = w;
+  if (swap_layer->current && swap_layer->callbacks.press_handler) {
+    swap_layer->callbacks.press_handler(swap_layer, true, point_on_screen, swap_layer->context);
+  }
+}
+
+static void prv_swap_ops_release(void *w) {
+  SwapLayer *swap_layer = w;
+  if (swap_layer->callbacks.press_handler) {
+    swap_layer->callbacks.press_handler(swap_layer, false, GPointZero, swap_layer->context);
+  }
+}
+
 static void prv_swap_ops_pan_started(void *w) {
   SwapLayer *swap_layer = w;
+  prv_swap_ops_release(w);  // scrolling, not holding
   // Stop any running swap/scroll animation so the finger takes over, and refresh the auto-close
   // timer so a long notification cannot close under the finger while it is being dragged. The base
   // offset is latched by the core via get_base_offset next.
@@ -1054,12 +1097,15 @@ static void prv_swap_ops_pan_cancel(void *w) {
 }
 
 static void prv_swap_ops_tap(void *w, GPoint point_on_screen) {
-  // A tap on the notification body intentionally does nothing: the action menu is only opened by
-  // the SELECT button, never by touch, so it cannot open by accident. The handler is
+  // A tap on the notification body only reaches the owner's tap handler (its buttons); it never
+  // opens the action menu, which a left swipe does (prv_swap_ops_swipe -> SELECT). The handler is
   // kept in the vtable (rather than NULL) so the tap gesture is still consumed here instead of
   // leaking to another handler.
-  (void)w;
-  (void)point_on_screen;
+  SwapLayer *swap_layer = w;
+  if (swap_layer->current && swap_layer->callbacks.tap_handler) {
+    swap_layer->callbacks.tap_handler(swap_layer, point_on_screen, swap_layer->context);
+    prv_announce_interaction(swap_layer);
+  }
 }
 
 static void prv_swap_ops_swipe(void *w, SwipeDirection dir) {
@@ -1076,6 +1122,8 @@ static void prv_swap_ops_swipe(void *w, SwipeDirection dir) {
 }
 
 static const TouchNavWidgetOps s_swap_touch_nav_ops = {
+  .press = prv_swap_ops_press,
+  .release = prv_swap_ops_release,
   .can_start = prv_swap_ops_can_start,
   .pan_started = prv_swap_ops_pan_started,
   .get_base_offset = prv_swap_ops_get_base_offset,
@@ -1136,6 +1184,7 @@ void swap_layer_touch_release(SwapLayer *swap_layer) {
   // touch-service system handler and the unified widget set is owned by TouchNavState, so removing
   // the widget from the registry is what stops touch from routing into the now-hidden notification
   // body; the now-focused modal owns touch through the same system-slot bridge.
+  prv_swap_ops_release(swap_layer);  // a press held as it was covered ends here
   swap_layer_touch_deregister(swap_layer);
 }
 #endif // CONFIG_TOUCH

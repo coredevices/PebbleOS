@@ -50,6 +50,8 @@ struct PBL_PACKED pbl_pp_header {
 #define PBL_PP_ENDPOINT_BLE_CONTROL          0x0033
 #define PBL_PP_ENDPOINT_APP_RUN_STATE        0x0034
 #define PBL_PP_ENDPOINT_IMAGING              0x0035
+#define PBL_PP_ENDPOINT_ANCS_EVENT           0x0036
+#define PBL_PP_ENDPOINT_CHAT                 0x0037
 #define PBL_PP_ENDPOINT_HEALTH_SYNC          0x038f
 #define PBL_PP_ENDPOINT_PING                 0x07d1
 #define PBL_PP_ENDPOINT_LOG_DUMP             0x07d2
@@ -147,6 +149,8 @@ struct PBL_PACKED pbl_pp_capabilities {
       bool weather_db_sized_records_support : 1;
       /** A description of the watch's platform ends the version response. */
       bool platform_info_appended : 1;
+      /** The watch keeps recent chats in ::BlobDBIdChat. */
+      bool chat_db_support : 1;
     };
     /** All capability bits. */
     uint64_t flags;

@@ -8,6 +8,7 @@
 #include "timeline_layout.h"
 
 #include <applib/ui/kino/kino_layer.h>
+#include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
 
@@ -150,6 +151,10 @@ typedef struct {
   TimelineItem *item;
   /** Whether to show how long ago the notification arrived. */
   bool show_notification_timestamp;
+  /** Shown as a popup, not in the Notifications app: its phone actions all still work. */
+  bool is_modal;
+  /** Earlier messages of its conversation or NULL; the layout takes ownership. */
+  NotificationConversation *conversation;
 } NotificationLayoutInfo;
 
 /** @brief Running scroll of a banner title too long for the banner. */
@@ -167,6 +172,22 @@ typedef struct {
   /** Whether the title is in motion, drawn clipped without an ellipsis. */
   bool scrolling;
 } NotificationBannerMarquee;
+
+/** @brief A press-and-hold button under the notification text, on touch watches. */
+typedef enum {
+  NotificationPillNone,
+  /** Reply by voice. */
+  NotificationPillReply,
+  /** Archive the chat on the phone and dismiss (Beeper). */
+  NotificationPillArchive,
+  /** Dismiss the notification. */
+  NotificationPillDismiss,
+  /** A pill on a row of its own, labelled with notification_layout_pill_action's title. */
+  NotificationPillAction,
+} NotificationPill;
+
+/** @brief Most pills a notification shows. */
+#define NOTIFICATION_MAX_PILLS 3
 
 /** @brief Notification and reminder layout; can be cast to a LayoutLayer. */
 typedef struct {
@@ -200,6 +221,30 @@ typedef struct {
   GSize view_size;
   /** Scroll of an overflowing banner title, allocated only while it runs. */
   NotificationBannerMarquee *banner_marquee;
+
+  /** Pills shown, in order. */
+  NotificationPill pills[NOTIFICATION_MAX_PILLS];
+  /** Where each pill was last laid out, in layer coordinates. */
+  GRect pill_rects[NOTIFICATION_MAX_PILLS];
+  /** Number of pills. */
+  uint8_t num_pills;
+  /** Label of the NotificationPillAction pill; points into the item. */
+  const char *action_label;
+  /** The pill being held, or NotificationPillNone. */
+  NotificationPill held_pill;
+  /** How far the held pill has filled, 0 to 100. */
+  uint8_t held_percent;
+  /** The system's microphone and cross icons, loaded for the pills that need them. */
+  struct GDrawCommandImage *mic_icon;
+  GBitmap *x_icon;
+
+  /** Earlier messages shown are info.conversation->earlier[conv_start..conv_end). */
+  uint8_t conv_start;
+  uint8_t conv_end;
+  /** Pages of earlier messages Up has moved through; 0 on the newest message. */
+  uint8_t conv_depth;
+  /** conv_end of each page Up left, to return with Down. */
+  uint8_t conv_page_ends[NOTIFICATION_CONVERSATION_MAX_EARLIER];
 } NotificationLayout;
 
 /** @brief Default notification background color. */
@@ -257,6 +302,44 @@ static const TimelineResourceId REMINDER_FALLBACK_ICON = TIMELINE_RESOURCE_NOTIF
  * @return New layout, allocated on the calling task's heap.
  */
 LayoutLayer *notification_layout_create(const LayoutLayerConfig *config);
+
+/**
+ * @brief Whether a notification's action is offered (menu and pills): from the Notifications app
+ * an iOS notification's phone actions may be gone; an Android one acted on offers none.
+ * @param item The notification.
+ * @param action One of its actions.
+ * @param is_modal Shown as a popup, not in the Notifications app.
+ */
+bool notification_action_is_offered(const TimelineItem *item, const TimelineItemAction *action,
+                                    bool is_modal);
+
+/**
+ * @brief The action of a notification's labelled pill: Open chat for a chat, otherwise the first
+ * action of its menu that no other pill does (not Dismiss, Reply, Snooze or Postpone).
+ * @param item The notification.
+ * @param is_modal Shown as a popup, not in the Notifications app.
+ * @return The action, or nullptr when none is offered.
+ */
+TimelineItemAction *notification_layout_pill_action(const TimelineItem *item, bool is_modal);
+
+/**
+ * @brief The pill under a point.
+ *
+ * @param layout_ref Notification layout.
+ * @param point Point in the layout layer's coordinates.
+ * @return The pill, or NotificationPillNone.
+ */
+NotificationPill notification_layout_pill_at(const LayoutLayer *layout_ref, GPoint point);
+
+/**
+ * @brief Show a pill filling up while it is held.
+ *
+ * @param layout_ref Notification layout.
+ * @param pill The pill held, or NotificationPillNone to empty them all.
+ * @param percent How full, 0 to 100.
+ */
+void notification_layout_set_held_pill(LayoutLayer *layout_ref, NotificationPill pill,
+                                       uint8_t percent);
 
 /**
  * @brief Status bar mode of the notification window, from the selected status bar style.
@@ -329,5 +412,14 @@ void notification_layout_start_banner_marquee(LayoutLayer *layout);
  * @param layout Notification layout.
  */
 void notification_layout_stop_banner_marquee(LayoutLayer *layout);
+
+/**
+ * @brief Moves a conversation card between its newest message and its pages of earlier messages.
+ *
+ * @param layout_ref Notification layout.
+ * @param up true for the earlier page, false to come back towards the newest message.
+ * @return true if the card changed page; its size may have changed.
+ */
+bool notification_layout_page_conversation(LayoutLayer *layout_ref, bool up);
 
 /** @} */

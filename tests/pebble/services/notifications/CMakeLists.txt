@@ -16,6 +16,15 @@ pbl_clar_test(test_notification_storage
   OVERRIDES dummy_board
 )
 
+pbl_clar_test(test_notification_conversation
+  MODULES pfs timeline_item time rand
+  SOURCES
+    pebble/services/notifications/notification_conversation.c
+    pebble/services/notifications/notification_storage.c
+    tests/fakes/fake_rtc.c
+  OVERRIDES dummy_board
+)
+
 pbl_clar_test(test_ancs_notifications
   MODULES timeline_item time
   SOURCES

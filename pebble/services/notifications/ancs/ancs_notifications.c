@@ -7,6 +7,11 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#include <pbl/pp/protocol.h>
+#include <pbl/pp/send.h>
+#include <pbl/pp/session.h>
+#include <pebble/services/blob_db/chat_db.h>
+#include <pbl/util/math.h>
 #include <pbl/util/pstring.h>
 
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
@@ -37,6 +42,24 @@ static const Uuid uuid_calendar_data_source = UUID_CALENDAR_DATA_SOURCE;
 #define RECOVERED_ALERT_MAX_AGE_S (5 * 60)
 
 static time_t s_session_lost_time;
+
+// Tells the phone app which iOS app just posted a notification, so it can fetch that app's new
+// data in the background (an iOS app can't see other apps' notifications). Only the app ID is
+// sent, never the content.
+#define ANCS_EVENT_NEW_NOTIFICATION 0x01
+
+static void prv_announce_to_phone(const struct pbl_bt_ancs_attr *app_id) {
+  const uint8_t header[] = {ANCS_EVENT_NEW_NOTIFICATION, PBL_MIN(app_id->len, UINT8_MAX)};
+  // Never wait for buffer space: the notification matters more than the phone hearing of it.
+  struct pbl_pp_send_buffer *sb = pbl_pp_send_buffer_begin(
+      pbl_pp_session_get_system(), PBL_PP_ENDPOINT_ANCS_EVENT, sizeof(header) + header[1], 0);
+  if (!sb) {
+    return; // no phone app connected, or no room
+  }
+  pbl_pp_send_buffer_write(sb, header, sizeof(header));
+  pbl_pp_send_buffer_write(sb, app_id->value, header[1]);
+  pbl_pp_send_buffer_end(sb);
+}
 
 static void prv_dismiss_notification(const TimelineItem *notification) {
   const TimelineItemAction *action = timeline_item_find_dismiss_action(notification);
@@ -242,7 +265,7 @@ static bool prv_should_ignore_because_muted(const iOSNotifPrefs *app_notif_prefs
   return ancs_filtering_is_muted(app_notif_prefs);
 }
 
-static bool prv_should_ignore_notification(uint32_t uid, time_t timestamp,
+static bool prv_should_ignore_notification(uint32_t uid, time_t timestamp, uint8_t category,
                                            const struct pbl_bt_ancs_attr *const *notif_attributes,
                                            iOSNotifPrefs *app_notif_prefs) {
   const struct pbl_bt_ancs_attr *app_id = notif_attributes[ANCS_NOTIF_ATTR_APP_ID];
@@ -257,6 +280,13 @@ static bool prv_should_ignore_notification(uint32_t uid, time_t timestamp,
     ancs_attr_to_cstring(app_id, app_id_buffer);
 
     PBL_LOG_DBG("Ignoring notification from <%s>: Muted", app_id_buffer);
+    return true;
+  }
+
+  // At a computer, the user reads Beeper and WeChat there (the phone writes the hold); calls ring
+  if (category != PBL_BT_ANCS_CATEGORY_INCOMING_CALL && category != PBL_BT_ANCS_CATEGORY_MISSED_CALL &&
+      app_id && chat_db_is_held((const char *)app_id->value, app_id->len, pbl_realtime())) {
+    PBL_LOG_DBG("Ignoring notification: user at a computer");
     return true;
   }
 
@@ -318,6 +348,12 @@ void ancs_notifications_handle_message(const struct pbl_bt_ancs_notif *notif, bo
   const struct pbl_bt_ancs_attr *date = notif_attributes[ANCS_NOTIF_ATTR_DATE];
   const struct pbl_bt_ancs_attr *message = notif_attributes[ANCS_NOTIF_ATTR_MESSAGE];
 
+  if (!is_recovered) {
+    // Before the watch's own filters: muting an app on the watch shouldn't stop its phone app
+    // from syncing.
+    prv_announce_to_phone(app_id);
+  }
+
   iOSNotifPrefs *app_notif_prefs = ios_notif_pref_db_get_prefs(app_id->value, app_id->len);
   ancs_filtering_record_app(&app_notif_prefs, app_id, display_name, title);
 
@@ -328,7 +364,7 @@ void ancs_notifications_handle_message(const struct pbl_bt_ancs_notif *notif, bo
 
   const time_t timestamp = prv_get_timestamp_from_ancs_date(date, app_id);
 
-  if (prv_should_ignore_notification(uid, timestamp, notif_attributes, app_notif_prefs)) {
+  if (prv_should_ignore_notification(uid, timestamp, notif->category, notif_attributes, app_notif_prefs)) {
     goto cleanup;
   }
 

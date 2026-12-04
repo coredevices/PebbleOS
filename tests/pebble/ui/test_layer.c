@@ -412,6 +412,11 @@ void test_layer__find_layer_contains_point(void) {
   cl_assert_equal_p(layer_find_layer_containing_point(&parent, &GPoint(9, 9)), &child_a);
   cl_assert_equal_p(layer_find_layer_containing_point(&parent, &GPoint(6, 6)), &child_d);
   cl_assert_equal_p(layer_find_layer_containing_point(&parent, &GPoint(15, 15)), &child_e);
+
+  // A hidden layer and its children take no touches: the point falls through to its siblings
+  layer_set_hidden(&child_a, true);
+  cl_assert_equal_p(layer_find_layer_containing_point(&parent, &GPoint(6, 6)), &child_b);
+  cl_assert_equal_p(layer_find_layer_containing_point(&parent, &GPoint(1, 1)), &parent);
 }
 
 static bool prv_override_layer_contains_point(const Layer *layer, const GPoint *point) {

@@ -2,6 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/time.h>
+#include <pbl/pp/protocol.h>
+#include <pbl/pp/send.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/item.h>
+#include <string.h>
 
 #include <clar.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
@@ -10,6 +15,10 @@
 
 // Stubs
 ////////////////////////////////////////////////////////////////
+
+bool chat_db_is_held(const char *app_id, size_t app_id_len, uint32_t now) {
+  return false;
+}
 #include <stubs_uuid.h>
 
 iOSNotifPrefs *ios_notif_pref_db_get_prefs(const uint8_t *app_id, int length) {
@@ -37,6 +46,39 @@ bool ancs_filtering_matches_rules(const iOSNotifPrefs *app_notif_prefs,
   return false;
 }
 
+// What the phone was told, see prv_announce_to_phone()
+static struct pbl_pp_session *s_system_session = (struct pbl_pp_session *)1;
+static struct pbl_pp_send_buffer *s_send_buffer = (struct pbl_pp_send_buffer *)2;
+static uint16_t s_sent_endpoint;
+static uint8_t s_sent[300];
+static size_t s_sent_len;
+static int s_sent_count;
+
+struct pbl_pp_session *pbl_pp_session_get_system(void) {
+  return s_system_session;
+}
+
+struct pbl_pp_send_buffer *pbl_pp_send_buffer_begin(struct pbl_pp_session *session,
+                                                    uint16_t endpoint_id, size_t length,
+                                                    uint32_t timeout_ms) {
+  if (!session) {
+    return nullptr;
+  }
+  s_sent_endpoint = endpoint_id;
+  s_sent_len = 0;
+  return s_send_buffer;
+}
+
+bool pbl_pp_send_buffer_write(struct pbl_pp_send_buffer *sb, const uint8_t *data, size_t length) {
+  memcpy(&s_sent[s_sent_len], data, length);
+  s_sent_len += length;
+  return true;
+}
+
+void pbl_pp_send_buffer_end(struct pbl_pp_send_buffer *sb) {
+  s_sent_count++;
+}
+
 // Fakes
 ////////////////////////////////////////////////////////////////
 #include <fake_events.h>
@@ -55,6 +97,9 @@ void test_ancs_notifications__initialize(void) {
   s_now = 1;
   fake_notification_storage_reset();
   fake_event_init();
+  s_system_session = (struct pbl_pp_session *)1;
+  s_sent_count = 0;
+  s_sent_len = 0;
 }
 
 void test_ancs_notifications__cleanup(void) {
@@ -146,11 +191,20 @@ void test_ancs_notifications__handle_phone_call_message(void) {
   cl_assert_equal_i(event.phone.source, PhoneCallSource_ANCS);
 }
 
+static bool s_recovered;
+
+static const uint8_t s_fake_app_id[] = {
+  0x00, 17,  0x00, 'c', 'o', 'm', '.', 't', 'e', 's',
+  't',  's', '.',  'F', 'a', 'k', 'e', 'A', 'p', 'p',
+};
+static const uint8_t s_beeper_app_id[] = {
+  0x00, 21,  0x00, 'c', 'o', 'm', '.', 'a', 'u', 't', 'o', 'm',
+  'a',  't', 't',  'i', 'c', '.', 'b', 'e', 'e', 'p', 'e', 'r',
+};
+static const uint8_t *s_app_id = s_fake_app_id;
+
 static void prv_send_social_message(uint32_t uid, uint8_t flags) {
-  static const uint8_t app_id[] = {
-    0x00, 17,  0x00, 'c', 'o', 'm', '.', 't', 'e', 's',
-    't',  's', '.',  'F', 'a', 'k', 'e', 'A', 'p', 'p',
-  };
+  const uint8_t *app_id = s_app_id;
   static const uint8_t title[] = {
     0x01, 5, 0x00, 'T', 'i', 't', 'l', 'e',
   };
@@ -179,7 +233,7 @@ static void prv_send_social_message(uint32_t uid, uint8_t flags) {
   };
 
   const struct pbl_bt_ancs_attr *notif_attributes[] = {
-    [ANCS_NOTIF_ATTR_APP_ID] = (struct pbl_bt_ancs_attr *)&app_id,
+    [ANCS_NOTIF_ATTR_APP_ID] = (struct pbl_bt_ancs_attr *)app_id,
     [ANCS_NOTIF_ATTR_TITLE] = (struct pbl_bt_ancs_attr *)&title,
     [ANCS_NOTIF_ATTR_SUBTITLE] = (struct pbl_bt_ancs_attr *)&subtitle,
     [ANCS_NOTIF_ATTR_MESSAGE] = (struct pbl_bt_ancs_attr *)&message,
@@ -202,7 +256,28 @@ static void prv_send_social_message(uint32_t uid, uint8_t flags) {
     .category = PBL_BT_ANCS_CATEGORY_SOCIAL,
   };
 
-  ancs_notifications_handle_message(&notif, false, notif_attributes, app_attributes);
+  ancs_notifications_handle_message(&notif, s_recovered, notif_attributes, app_attributes);
+}
+
+void test_ancs_notifications__tells_phone_app_id_of_new_notifications(void) {
+  prv_send_social_message(40, 0);
+  cl_assert_equal_i(s_sent_count, 1);
+  cl_assert_equal_i(s_sent_endpoint, PBL_PP_ENDPOINT_ANCS_EVENT);
+  const uint8_t expected[] = {0x01, 17, 'c', 'o', 'm', '.', 't', 'e', 's', 't', 's',
+                              '.',  'F', 'a', 'k', 'e', 'A', 'p', 'p'};
+  cl_assert_equal_i(s_sent_len, sizeof(expected));
+  cl_assert_equal_m(s_sent, expected, sizeof(expected));
+
+  // Not for notifications recovered after a reconnection: the phone app is catching up anyway
+  s_recovered = true;
+  prv_send_social_message(41, 0);
+  s_recovered = false;
+  cl_assert_equal_i(s_sent_count, 1);
+
+  // Nor without a phone app connected
+  s_system_session = nullptr;
+  prv_send_social_message(42, 0);
+  cl_assert_equal_i(s_sent_count, 1);
 }
 
 void test_ancs_notifications__silent_property_sets_silent_header(void) {
@@ -219,6 +294,33 @@ void test_ancs_notifications__silent_property_sets_silent_header(void) {
   cl_assert_equal_i(fake_notification_storage_get_store_count(), 2);
   cl_assert_equal_i(fake_notification_storage_get_last_notification()->header.silent, 1);
   cl_assert_equal_i(fake_notification_storage_get_last_notification()->header.ancs_notif, 1);
+}
+
+static int prv_count_open_chat_actions(const TimelineItem *item) {
+  int n = 0;
+  for (int i = 0; i < item->action_group.num_actions; i++) {
+    const TimelineItemAction *action = &item->action_group.actions[i];
+    if (action->type == TimelineItemActionTypeOpenChat) {
+      cl_assert_equal_s(attribute_get_string(&action->attr_list, AttributeIdTitle, ""),
+                        "Open chat");
+      n++;
+    }
+  }
+  return n;
+}
+
+void test_ancs_notifications__beeper_notifications_open_chat(void) {
+  fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
+
+  s_app_id = s_beeper_app_id;
+  prv_send_social_message(50, 0);
+  s_app_id = s_fake_app_id;
+  cl_assert_equal_i(prv_count_open_chat_actions(fake_notification_storage_get_last_notification()),
+                    1);
+
+  prv_send_social_message(51, 0);
+  cl_assert_equal_i(prv_count_open_chat_actions(fake_notification_storage_get_last_notification()),
+                    0);
 }
 
 void test_ancs_notifications__handle_phone_call_removed(void) {

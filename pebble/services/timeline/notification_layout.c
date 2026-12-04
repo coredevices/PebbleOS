@@ -1,7 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdio.h>
+#include <string.h>
+
 #include <pbl/i18n/i18n.h>
+#include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
@@ -9,6 +13,9 @@
 
 #include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
+#include <applib/fonts/fonts.h>
+#include <applib/graphics/gdraw_command_image.h>
+#include <applib/graphics/gdraw_command_list.h>
 #include <applib/graphics/gtypes.h>
 #include <kernel/ui/kernel_ui.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -449,6 +456,19 @@ static void prv_resolve_fields(NotificationLayout *layout) {
   prv_resolve_header_fields(layout);
   prv_promote_empty_body(layout);
 #endif
+  // A group conversation card is titled by the group; who sent each message is above it
+  const NotificationConversation *conversation = layout->info.conversation;
+  if (conversation && conversation->newest_sender[0]) {
+    layout->card_title_attr = AttributeIdUnused;
+    layout->card_subtitle_attr = AttributeIdUnused;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    layout->card_title_text = nullptr;
+    layout->banner_attr =
+        timeline_item_is_ancs_notif(layout->info.item) ? AttributeIdSubtitle : AttributeIdSender;
+#else
+    layout->card_title_text = conversation->name;
+#endif
+  }
 }
 
 static void prv_reminder_timestamp_update(const LayoutLayer *layout_ref,
@@ -673,9 +693,403 @@ bool notification_layout_get_image_size(const LayoutLayer *layout_ref, GSize *si
 }
 #endif
 
+bool notification_action_is_offered(const TimelineItem *item, const TimelineItemAction *action,
+                                    bool is_modal) {
+  if (timeline_item_is_ancs_notif(item)) {
+    // A popup's notification is still in the iPhone's notification center, so all its actions
+    // work; from the Notifications app it may be gone, so only the watch's own actions are offered
+    return is_modal || !timeline_item_action_is_ancs(action);
+  }
+  // Android: none once acted on
+  return !item->header.actioned && !item->header.dismissed &&
+         (is_modal || pbl_pp_session_has_capability(pbl_pp_session_get_system(),
+                                                    PBL_PP_CAP_EXTENDED_NOTIFICATIONS));
+}
+
+#ifdef CONFIG_TOUCH
+#define PILL_HEIGHT 30
+#define PILL_GAP 6
+#define PILL_TOP 8
+
+static void prv_add_pill(NotificationLayout *layout, NotificationPill pill) {
+  layout->pills[layout->num_pills++] = pill;
+}
+
+TimelineItemAction *notification_layout_pill_action(const TimelineItem *item, bool is_modal) {
+  TimelineItemAction *open_chat =
+      timeline_item_find_action_by_type(item, TimelineItemActionTypeOpenChat);
+  if (open_chat) {
+    return notification_action_is_offered(item, open_chat, is_modal) ? open_chat : nullptr;
+  }
+  // The menu lists Dismiss first, then the rest in item order; skip what other pills (Dismiss,
+  // Reply) or nothing (reminders' Snooze and Postpone, removals) stand for
+  for (int i = 0; i < item->action_group.num_actions; i++) {
+    TimelineItemAction *action = &item->action_group.actions[i];
+    switch (action->type) {
+      case TimelineItemActionTypeUnknown:
+      case TimelineItemActionTypeEmpty:
+      case TimelineItemActionTypeAncsNegative:
+      case TimelineItemActionTypeDismiss:
+      case TimelineItemActionTypeResponse:
+      case TimelineItemActionTypeAncsResponse:
+      case TimelineItemActionTypeSnooze:
+      case TimelineItemActionTypePostpone:
+      case TimelineItemActionTypeRemove:
+      case TimelineItemActionTypeRemoteRemove:
+        break;
+      default:
+        if (notification_action_is_offered(item, action, is_modal)) {
+          return action;
+        }
+        break;
+    }
+  }
+  return nullptr;
+}
+
+// Reply when the phone can reply; Archive for a chat, else Dismiss; then, on a row of its own,
+// Open chat for a chat, else the next action of the menu
+static void prv_init_pills(NotificationLayout *layout) {
+  const TimelineItem *item = layout->info.item;
+  layout->num_pills = 0;
+  if (prv_is_reminder(layout)) {
+    return;
+  }
+  if (timeline_item_find_reply_action(item)) {
+    prv_add_pill(layout, NotificationPillReply);
+  }
+  const TimelineItemAction *action = notification_layout_pill_action(item, layout->info.is_modal);
+  const bool is_chat = action && action->type == TimelineItemActionTypeOpenChat;
+  if (is_chat) {
+    prv_add_pill(layout, NotificationPillArchive);
+  } else if (timeline_item_find_dismiss_action(item)) {
+    prv_add_pill(layout, NotificationPillDismiss);
+  }
+  layout->action_label =
+      action ? attribute_get_string(&action->attr_list, AttributeIdTitle, "") : "";
+  if (is_chat && !layout->action_label[0]) {
+    layout->action_label = "Open chat";
+  }
+  if (layout->action_label[0]) {
+    prv_add_pill(layout, NotificationPillAction);
+  }
+}
+
+static bool prv_recolor_mic(GDrawCommand *command, uint32_t index, void *context) {
+  gdraw_command_set_stroke_color(command, *(GColor *)context);
+  gdraw_command_set_fill_color(command, GColorClear);
+  return true;
+}
+
+// The system's microphone and cross, and an archive box drawn to match them, in one color so the
+// icon can change as a pill fills
+static void prv_draw_pill_icon(GContext *ctx, NotificationLayout *layout, NotificationPill pill,
+                               GPoint c, int16_t w, GColor color) {
+  switch (pill) {
+    case NotificationPillReply:
+      if (layout->mic_icon) {
+        gdraw_command_list_iterate(gdraw_command_image_get_command_list(layout->mic_icon),
+                                   prv_recolor_mic, &color);
+        const GSize size = gdraw_command_image_get_bounds_size(layout->mic_icon);
+        gdraw_command_image_draw(ctx, layout->mic_icon,
+                                 GPoint(c.x - size.w / 2, c.y - size.h / 2));
+      }
+      break;
+    case NotificationPillDismiss:
+      if (layout->x_icon) {
+        const GSize size = layout->x_icon->bounds.size;
+        graphics_context_set_compositing_mode(ctx, GCompOpTint);
+        graphics_context_set_tint_color(ctx, color);
+        graphics_draw_bitmap_in_rect(
+            ctx, layout->x_icon, &GRect(c.x - size.w / 2, c.y - size.h / 2, size.w, size.h));
+        graphics_context_set_compositing_mode(ctx, GCompOpAssign);
+      }
+      break;
+    case NotificationPillArchive: {
+      // The mic's 2 px strokes and round joins, on a 25 px grid
+      graphics_context_set_stroke_color(ctx, color);
+      graphics_context_set_stroke_width(ctx, 2);
+      const GRect lid = GRect(c.x - 10, c.y - 9, 21, 6);
+      graphics_draw_round_rect(ctx, &lid, 1);
+      const GRect box = GRect(c.x - 8, c.y - 3, 17, 13);
+      graphics_draw_round_rect(ctx, &box, 1);
+      graphics_draw_line(ctx, GPoint(c.x - 3, c.y + 2), GPoint(c.x + 3, c.y + 2));
+      break;
+    }
+    case NotificationPillAction: {
+      GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
+      const GRect text = GRect(c.x - w / 2 + PILL_HEIGHT / 2, c.y - 13, w - PILL_HEIGHT, 22);
+      graphics_context_set_text_color(ctx, color);
+      graphics_draw_text(ctx, layout->action_label, font, text, GTextOverflowModeTrailingEllipsis,
+                         GTextAlignmentCenter, nullptr);
+      break;
+    }
+    case NotificationPillNone:
+      break;
+  }
+}
+
+// Lays out pills [first, first + count) on one row from row_top; returns the row's bottom
+static int16_t prv_pills_row(GContext *ctx, const GRect *box, const GTextNodeDrawConfig *config,
+                             bool render, NotificationLayout *layout, int first, int count,
+                             int16_t row_top) {
+  int16_t y = row_top + PILL_TOP;
+#if PBL_ROUND
+  // Keep the row on one page: paging only knows how to break text
+  if (config && config->paging && config->page_frame->size.h > 0) {
+    const int16_t row_h = PILL_TOP + PILL_HEIGHT;
+    const int16_t page_h = config->page_frame->size.h;
+    const int16_t page_y = config->origin_on_screen->y + row_top - config->page_frame->origin.y;
+    const int16_t into_page = (page_y > 0) ? (page_y % page_h) : 0;
+    if (into_page && into_page + row_h > page_h) {
+      y += page_h - into_page;
+    }
+  }
+#endif
+  // Together the pills span the card; on round, the circle's width at their edge farthest from
+  // the middle of the screen
+  int16_t row_w = box->size.w;
+#if PBL_ROUND
+  if (config && config->paging && config->page_frame->size.h > 0) {
+    const int16_t page_h = config->page_frame->size.h;
+    const int16_t top = config->page_frame->origin.y +
+                        (config->origin_on_screen->y + y - config->page_frame->origin.y) % page_h;
+    const int16_t center = PBL_DISPLAY_HEIGHT / 2;
+    const int16_t dy = PBL_MAX(PBL_ABS(top - center), PBL_ABS(top + PILL_HEIGHT - center));
+    const int16_t radius = PBL_DISPLAY_WIDTH / 2;
+    if (dy < radius) {
+      row_w = PBL_MIN(row_w, 2 * integer_sqrt(radius * radius - dy * dy) - 2 * PILL_GAP);
+    }
+  }
+#endif
+  const int16_t pill_w = (row_w - (count - 1) * PILL_GAP) / count;
+  int16_t x = box->origin.x + (box->size.w - row_w) / 2;
+  const GColor bg = layout->colors.bg_color;
+  for (int i = first; i < first + count; i++) {
+    const GRect pill = GRect(x, y, pill_w, PILL_HEIGHT);
+    layout->pill_rects[i] = pill;
+    x += pill_w + PILL_GAP;
+    if (render) {
+      // An outline that fills from the left while held; it acts once full
+      const int16_t fill_w = (layout->held_pill == layout->pills[i])
+                                 ? (pill.size.w * layout->held_percent) / 100
+                                 : 0;
+      graphics_context_set_stroke_color(ctx, bg);
+      graphics_context_set_stroke_width(ctx, 2);
+      graphics_draw_round_rect(ctx, &pill, PILL_HEIGHT / 2);
+      const GPoint center = grect_center_point(&pill);
+      prv_draw_pill_icon(ctx, layout, layout->pills[i], center, pill_w, bg);
+      if (fill_w > 0) {
+        // The whole pill shape, clipped to how far it has filled
+        const GRect saved_clip = ctx->draw_state.clip_box;
+        GRect clip = GRect(pill.origin.x, pill.origin.y, fill_w, PILL_HEIGHT);
+        clip.origin.x += ctx->draw_state.drawing_box.origin.x;
+        clip.origin.y += ctx->draw_state.drawing_box.origin.y;
+        grect_clip(&clip, &saved_clip);
+        ctx->draw_state.clip_box = clip;
+        graphics_context_set_fill_color(ctx, bg);
+        graphics_fill_round_rect(ctx, &pill, PILL_HEIGHT / 2, GCornersAll);
+        prv_draw_pill_icon(ctx, layout, layout->pills[i], center, pill_w,
+                           gcolor_legible_over(bg));
+        ctx->draw_state.clip_box = saved_clip;
+      }
+    }
+  }
+  return y + PILL_HEIGHT;
+}
+
+// A row of icon pills under the text, so they share the first screen with a short message, then
+// the labelled pill on a row of its own
+static void prv_pills_node_callback(GContext *ctx, const GRect *box,
+                                    const GTextNodeDrawConfig *config, bool render, GSize *size_out,
+                                    void *user_data) {
+  NotificationLayout *layout = user_data;
+  int16_t y = box->origin.y;
+  int first = 0;
+  while (first < layout->num_pills) {
+    int count = 1;
+    while (layout->pills[first] != NotificationPillAction && first + count < layout->num_pills &&
+           layout->pills[first + count] != NotificationPillAction) {
+      count++;
+    }
+    y = prv_pills_row(ctx, box, config, render, layout, first, count, y);
+    first += count;
+  }
+  if (size_out) {
+    *size_out = GSize(box->size.w, y - box->origin.y);
+  }
+}
+
+static GTextNode *prv_create_pills_node(const LayoutLayer *layout_ref,
+                                        const LayoutNodeConstructorConfig *config) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  prv_init_pills(layout);
+  if (!layout->num_pills) {
+    return nullptr;
+  }
+  for (int i = 0; i < layout->num_pills; i++) {
+    if (layout->pills[i] == NotificationPillReply && !layout->mic_icon) {
+      // A copy in RAM: the resource may be mapped read-only, and prv_draw_pill_icon recolors it
+      GDrawCommandImage *mapped =
+          gdraw_command_image_create_with_resource_system(SYSTEM_APP, RESOURCE_ID_MIC_BANNER_ICON);
+      layout->mic_icon = mapped ? gdraw_command_image_clone(mapped) : nullptr;
+      gdraw_command_image_destroy(mapped);
+    } else if (layout->pills[i] == NotificationPillDismiss && !layout->x_icon) {
+      layout->x_icon = gbitmap_create_with_resource_system(SYSTEM_APP, RESOURCE_ID_ACTION_BAR_ICON_X);
+    }
+  }
+  return &graphics_text_node_create_custom(prv_pills_node_callback, layout)->node;
+}
+
+NotificationPill notification_layout_pill_at(const LayoutLayer *layout_ref, GPoint point) {
+  const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  // A page of earlier messages has no pills
+  if (layout->conv_depth) {
+    return NotificationPillNone;
+  }
+  for (int i = 0; i < layout->num_pills; i++) {
+    if (grect_contains_point(&layout->pill_rects[i], &point)) {
+      return layout->pills[i];
+    }
+  }
+  return NotificationPillNone;
+}
+
+void notification_layout_set_held_pill(LayoutLayer *layout_ref, NotificationPill pill,
+                                       uint8_t percent) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  layout->held_pill = pill;
+  layout->held_percent = percent;
+  layer_mark_dirty(&layout_ref->layer);
+}
+#endif
+
 static PreferredContentSize prv_content_size(void) {
   const PreferredContentSize size = alerts_preferences_get_notification_content_size();
   return (size == NotificationContentSizeSystem) ? system_theme_get_content_size() : size;
+}
+
+//! Gap between messages after which an earlier message shows when it arrived.
+#define CONV_TIME_GAP_S  (2 * 60)
+#define CONV_PILL_HEIGHT 20
+#define CONV_MESSAGE_GAP 4
+
+static void prv_conv_pill_callback(GContext *ctx, const GRect *box,
+                                   const GTextNodeDrawConfig *config, bool render, GSize *size_out,
+                                   void *user_data) {
+  NotificationLayout *layout = user_data;
+  if (render) {
+    char text[24];
+    snprintf(text, sizeof(text), pbl_i18n_get("%u earlier", layout), layout->conv_start);
+    GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+    const int16_t text_w =
+        graphics_text_layout_get_max_used_size(ctx, text, font, GRect(0, 0, box->size.w, 20),
+                                               GTextOverflowModeFill, GTextAlignmentLeft, nullptr)
+            .w;
+    const int16_t arrow_w = 9;
+    const int16_t pill_w = 8 + arrow_w + 4 + text_w + 10;
+    const int16_t pill_x =
+        PBL_IF_RECT_ELSE(box->origin.x, box->origin.x + (box->size.w - pill_w) / 2);
+    const GRect pill = GRect(pill_x, box->origin.y, pill_w, CONV_PILL_HEIGHT);
+    const GColor fill = PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color,
+                                          ctx->draw_state.text_color);
+    const GColor ink = gcolor_equal(fill, GColorWhite) ? GColorBlack : GColorWhite;
+    graphics_context_set_fill_color(ctx, fill);
+    graphics_fill_round_rect(ctx, &pill, CONV_PILL_HEIGHT / 2, GCornersAll);
+    // Up arrow
+    graphics_context_set_stroke_color(ctx, ink);
+    const int16_t ax = pill.origin.x + 8 + arrow_w / 2;
+    const int16_t ay = pill.origin.y + 7;
+    for (int16_t i = 0; i <= arrow_w / 2; i++) {
+      graphics_draw_line(ctx, GPoint(ax - i, ay + i), GPoint(ax + i, ay + i));
+    }
+    const GColor saved = ctx->draw_state.text_color;
+    graphics_context_set_text_color(ctx, ink);
+    graphics_draw_text(ctx, text, font,
+                       GRect(pill.origin.x + 8 + arrow_w + 4, pill.origin.y + 1, text_w + 2, 18),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    graphics_context_set_text_color(ctx, saved);
+  }
+  if (size_out) {
+    *size_out = GSize(box->size.w, CONV_PILL_HEIGHT + CONV_MESSAGE_GAP);
+  }
+}
+
+static GTextNodeText *prv_conv_text_node(GTextNodeContainer *parent, const char *text,
+                                         size_t buffer_size, const char *font_key, GColor color) {
+  GTextNodeText *node = graphics_text_node_create_text(buffer_size);
+  if (!node) {
+    return nullptr;
+  }
+  if (text) {
+    node->text = text;
+  }
+  node->font = fonts_get_system_font(font_key);
+  node->color = color;
+  node->overflow = GTextOverflowModeTrailingEllipsis;
+  node->alignment = PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentCenter);
+  graphics_text_node_container_add_child(parent, &node->node);
+  return node;
+}
+
+//! The "N earlier" pill and the earlier messages on this page of a conversation card.
+static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
+                                               const LayoutNodeConstructorConfig *config) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  const NotificationConversation *conversation = layout->info.conversation;
+  if (!conversation || (layout->conv_start == layout->conv_end && layout->conv_start == 0)) {
+    return nullptr;
+  }
+  GTextNodeVertical *vertical =
+      graphics_text_node_create_vertical(2 + 3 * NOTIFICATION_CONVERSATION_MAX_EARLIER);
+  if (!vertical) {
+    return nullptr;
+  }
+  GTextNodeContainer *container = &vertical->container;
+  if (layout->conv_start > 0) {
+    GTextNodeCustom *pill = graphics_text_node_create_custom(prv_conv_pill_callback, layout);
+    if (pill) {
+      graphics_text_node_container_add_child(container, &pill->node);
+    }
+  }
+  // Earlier messages are a size smaller than the newest one; on their own pages, full size
+  const NotificationStyle *style = &s_notification_styles[prv_content_size()];
+  const char *body_font = style->body_font_key ?: system_theme_get_font_key(TextStyleFont_Body);
+  const char *font_key = layout->conv_depth ? body_font : FONT_KEY_GOTHIC_18_BOLD;
+  // GColorClear takes the theme's text color, which dark mode inverts
+  const GColor label_color = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorClear);
+  const GColor sender_color =
+      PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color, GColorClear);
+  const time_t newest_time = layout->info.item->header.timestamp;
+  for (int i = layout->conv_start; i < layout->conv_end; i++) {
+    const NotificationConversationMessage *msg = &conversation->earlier[i];
+    const NotificationConversationMessage *prev = (i > layout->conv_start) ? (msg - 1) : nullptr;
+    const time_t gap = prev ? (msg->timestamp - prev->timestamp) : (newest_time - msg->timestamp);
+    const bool show_time = (gap >= CONV_TIME_GAP_S);
+    if (show_time) {
+      GTextNodeText *time_node = prv_conv_text_node(container, nullptr, TIME_STRING_REQUIRED_LENGTH,
+                                                    FONT_KEY_GOTHIC_14, label_color);
+      if (time_node) {
+        clock_get_since_time((char *)time_node->text, TIME_STRING_REQUIRED_LENGTH, msg->timestamp);
+      }
+    }
+    if (msg->sender[0] && (show_time || !prev || strcmp(prev->sender, msg->sender) != 0)) {
+      prv_conv_text_node(container, msg->sender, 0, FONT_KEY_GOTHIC_14_BOLD, sender_color);
+    }
+    GTextNodeText *body = prv_conv_text_node(container, msg->body, 0, font_key, GColorClear);
+    if (body) {
+      body->node.margin.h = CONV_MESSAGE_GAP;
+      if (!layout->conv_depth) {
+        // Context under the newest message: two lines each, the full text is a page up
+        body->max_size.h = 2 * fonts_get_font_height(body->font) + 4;
+      }
+    }
+  }
+  if (!layout->conv_depth && conversation->newest_sender[0]) {
+    prv_conv_text_node(container, conversation->newest_sender, 0, FONT_KEY_GOTHIC_14_BOLD,
+                       sender_color);
+  }
+  return &container->node;
 }
 
 //! Creates a GTextNode view node representing the inner content of the notification
@@ -805,6 +1219,22 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     .extent.margin.h = 2 * NOTIFICATION_IMAGE_PADDING,
   };
 #endif
+#ifdef CONFIG_TOUCH
+  const LayoutNodeConstructorConfig pills_config = {
+    .extent.node.type = LayoutNodeType_Constructor,
+    .constructor = prv_create_pills_node,
+    // A conversation card fills its page to the pills
+    .extent.margin.h = layout->info.conversation ? 0 : PILL_GAP,
+  };
+#endif
+  const LayoutNodeConstructorConfig conversation_config = {
+    .extent.node.type = LayoutNodeType_Constructor,
+    .constructor = prv_create_conversation_node,
+    .extent.offset.y = style->body_padding,
+    .extent.margin.h = style->body_padding,
+  };
+  // A page of earlier messages shows only them
+  const bool earlier_page = (layout->conv_depth > 0);
   const LayoutNodeConfig *reminder_timestamp_node_config = nullptr;
   const LayoutNodeConfig *notification_timestamp_node_config = nullptr;
   const LayoutNodeConfig *header_node_config = nullptr;
@@ -820,18 +1250,28 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   if (!layout->info.show_notification_timestamp && use_body_icon) {
     notification_timestamp_node_config = nullptr;
   }
+  // A popup's newest message is always "Now"; its earlier messages need the room
+  if (layout->info.conversation) {
+    notification_timestamp_node_config = nullptr;
+  }
   const LayoutNodeConfig *const vertical_config_nodes[] = {
     reminder_timestamp_node_config,
     header_node_config,
     title_node_config,
     &subtitle_config.text.extent.node,
     &location_config.text.extent.node,
-    use_body_icon ? &body_icon_config.extent.node : &body_config.text.extent.node,
-    &headings_paragraphs_node.extent.node,
+    &conversation_config.extent.node,
+    earlier_page    ? nullptr
+    : use_body_icon ? &body_icon_config.extent.node
+                    : &body_config.text.extent.node,
+    earlier_page ? nullptr : &headings_paragraphs_node.extent.node,
 #if NOTIFICATION_IMAGE_SUPPORTED
-    &image_config.extent.node,
+    earlier_page ? nullptr : &image_config.extent.node,
 #endif
-    notification_timestamp_node_config,
+    earlier_page ? nullptr : notification_timestamp_node_config,
+#ifdef CONFIG_TOUCH
+    earlier_page ? nullptr : &pills_config.extent.node,
+#endif
   };
   const LayoutNodeVerticalConfig vertical_config = {
     .container.extent.node.type = LayoutNodeType_Vertical,
@@ -894,7 +1334,33 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
 }
 
+static bool prv_view_fits_one_page(NotificationLayout *layout) {
+  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
+  // On rect the down arrow, shown when another card follows, covers the bottom of the page
+  return layout->view_size.h <=
+         PBL_IF_ROUND_ELSE(prv_get_swap_layer_height(), prv_get_page_height());
+}
+
+//! Shows the most earlier messages that fit on one page with the rest of the card. A page of
+//! earlier messages always shows at least one.
+static void prv_init_conversation_view(NotificationLayout *layout) {
+  const int last = layout->conv_depth ? (layout->conv_end - 1) : layout->conv_end;
+  for (int start = 0;; start++) {
+    layout->conv_start = start;
+    layout->view_size = GSizeZero;
+    layout->view_node = prv_create_view(layout, false /* use_body_icon */);
+    if (!layout->view_node || (start >= last) || prv_view_fits_one_page(layout)) {
+      return;
+    }
+    prv_destroy_view(layout);
+  }
+}
+
 static void PBL_NOINLINE prv_init_view(NotificationLayout *layout) {
+  if (layout->info.conversation) {
+    prv_init_conversation_view(layout);
+    return;
+  }
   const bool use_body_icon = prv_should_enlarge_emoji(layout);
   layout->view_node = prv_create_view(layout, use_body_icon);
 
@@ -1461,7 +1927,15 @@ static void prv_layout_destroy(LayoutLayer *layout) {
   prv_marquee_stop(notification_layout);
 #endif
   prv_destroy_view(notification_layout);
+#ifdef CONFIG_TOUCH
+  gdraw_command_image_destroy(notification_layout->mic_icon);
+  gbitmap_destroy(notification_layout->x_icon);
+#endif
   kino_layer_deinit(&notification_layout->icon_layer);
+  if (notification_layout->info.conversation) {
+    pbl_i18n_free("%u earlier", notification_layout);
+    applib_free(notification_layout->info.conversation);
+  }
   // Every other layout deinits its base layer before freeing (see timeline_layout_deinit);
   // skipping it leaks attached recognizers and frees a layer the touch system may still
   // reference.
@@ -1486,6 +1960,9 @@ static void prv_layout_init(NotificationLayout *layout, const LayoutLayerConfig 
     .impl = &s_layout_layer_impl,
   };
   layout->info = *layout_info;
+  if (layout->info.conversation) {
+    layout->conv_end = layout->info.conversation->num_earlier;
+  }
   prv_resolve_fields(layout);
 
   // init the layer in the layout
@@ -1506,6 +1983,35 @@ static void prv_layout_init(NotificationLayout *layout, const LayoutLayerConfig 
   }
 
   layer_mark_dirty(&(layout->layout.layer));
+}
+
+bool notification_layout_page_conversation(LayoutLayer *layout_ref, bool up) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  if (!layout->info.conversation) {
+    return false;
+  }
+  if (up) {
+    // From the newest message, Up shows every earlier message in full, previews included
+    if ((layout->conv_depth ? layout->conv_start : layout->conv_end) == 0) {
+      return false;
+    }
+    if (layout->conv_depth) {
+      layout->conv_page_ends[layout->conv_depth] = layout->conv_end;
+      layout->conv_end = layout->conv_start;
+    } else {
+      layout->conv_page_ends[0] = layout->conv_end;
+    }
+    layout->conv_depth++;
+  } else {
+    if (layout->conv_depth == 0) {
+      return false;
+    }
+    layout->conv_end = layout->conv_page_ends[--layout->conv_depth];
+  }
+  prv_destroy_view(layout);
+  layout->view_size = GSizeZero;
+  layer_mark_dirty(&layout->layout.layer);
+  return true;
 }
 
 TimelineResourceId notification_layout_get_fallback_icon_id(TimelineItemType item_type) {

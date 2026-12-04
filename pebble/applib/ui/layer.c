@@ -618,14 +618,14 @@ typedef struct LayerContainsPointIterCtx {
 } LayerTouchIteratorCtx;
 
 // Recursively search the layer tree for a layer that fulfills the following criteria:
-//   - contains the specified point
+//   - is not hidden and contains the specified point
 //   - is the last sibling added to the parent layer, if more than one sibling contains the point
 //   - does not have any children that also contain the point
 // This function returns true to indicate that the search should continue, and false to indicate
 // that a layer has been found and that the search should stop
 static bool prv_find_layer_containing_point(const Layer *node, LayerTouchIteratorCtx *iter_ctx) {
   while (node) {
-    if (layer_contains_point(node, &iter_ctx->pos)) {
+    if (!node->hidden && layer_contains_point(node, &iter_ctx->pos)) {
       iter_ctx->layer = node;
       if (!node->first_child && !node->next_sibling) {
         return false;
