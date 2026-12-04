@@ -23,25 +23,17 @@ if(CONFIG_RECOVERY_FW)
   )
 endif()
 
-if(NOT CONFIG_PLATFORM_ROUND)
-  list(APPEND excl ui/window_stack_animation_round*.c)
-endif()
-
 if(NOT CONFIG_MIC)
   list(APPEND excl voice/voice_window.c)
 endif()
 
-if(CONFIG_SENSOR_MAG)
-  list(APPEND excl compass_service_stub.c)
-else()
-  list(APPEND excl compass_service.c)
-endif()
-
-if(CONFIG_TOUCH)
-  list(APPEND excl touch_service_stub.c)
-else()
-  list(APPEND excl touch_service.c)
-endif()
+list(APPEND excl
+  compass_service.c
+  compass_service_stub.c
+  touch_service.c
+  touch_service_stub.c
+  ui/window_stack_animation_round.c
+)
 
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS *.c)
 pbl_filter_sources(sources EXCLUDE ${excl})
@@ -71,3 +63,8 @@ add_dependencies(pbl_generated_headers pbl_applib_malloc)
 
 pbl_library()
 pbl_library_sources(${sources} ${applib_malloc_c})
+pbl_library_sources_ifdef(CONFIG_SENSOR_MAG compass_service.c)
+pbl_library_sources_ifndef(CONFIG_SENSOR_MAG compass_service_stub.c)
+pbl_library_sources_ifdef(CONFIG_TOUCH touch_service.c)
+pbl_library_sources_ifndef(CONFIG_TOUCH touch_service_stub.c)
+pbl_library_sources_ifdef(CONFIG_PLATFORM_ROUND ui/window_stack_animation_round.c)

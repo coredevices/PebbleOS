@@ -1,43 +1,24 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(excl)
-if(NOT CONFIG_SPEAKER)
-  list(APPEND excl
-    mfg_speaker.c
-  )
-endif()
-if(NOT (CONFIG_MIC AND CONFIG_SPEAKER))
-  list(APPEND excl
-    mfg_mic.c
-  )
-endif()
-if(NOT CONFIG_MFG_HRM_CTR_LEAKAGE)
-  list(APPEND excl
-    mfg_hrm_ctr_leakage_obelix.c
-  )
-endif()
-if(NOT CONFIG_BOARD_GETAFIX)
-  list(APPEND excl
-    mfg_mic_getafix.c
-  )
-endif()
-if(NOT CONFIG_AUDIO)
-  list(APPEND excl
-    mfg_audio.c
-  )
-endif()
-if(NOT CONFIG_SENSOR_MAG)
-  list(APPEND excl
-    mfg_mag.c
-  )
-endif()
-if(NOT CONFIG_TOUCH)
-  list(APPEND excl
-    mfg_touch.c
-  )
-endif()
 pbl_library()
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS *.c)
-pbl_filter_sources(sources EXCLUDE ${excl})
+pbl_filter_sources(sources EXCLUDE
+  mfg_audio.c
+  mfg_hrm_ctr_leakage_obelix.c
+  mfg_mag.c
+  mfg_mic.c
+  mfg_mic_getafix.c
+  mfg_speaker.c
+  mfg_touch.c
+)
 pbl_library_sources(${sources})
+pbl_library_sources_ifdef(CONFIG_AUDIO mfg_audio.c)
+pbl_library_sources_ifdef(CONFIG_BOARD_GETAFIX mfg_mic_getafix.c)
+pbl_library_sources_ifdef(CONFIG_MFG_HRM_CTR_LEAKAGE mfg_hrm_ctr_leakage_obelix.c)
+pbl_library_sources_ifdef(CONFIG_SENSOR_MAG mfg_mag.c)
+pbl_library_sources_ifdef(CONFIG_SPEAKER mfg_speaker.c)
+pbl_library_sources_ifdef(CONFIG_TOUCH mfg_touch.c)
+if(CONFIG_MIC AND CONFIG_SPEAKER)
+  pbl_library_sources(mfg_mic.c)
+endif()
