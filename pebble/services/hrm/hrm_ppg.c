@@ -100,6 +100,7 @@ static struct {
   bool running;
   uint32_t generation;
   bool process_pending;
+  bool process_resumed;
   struct hrm_ppg_session session;
   struct hrm_ppg_slot_config roles[HRM_PPG_NUM_ROLES];
   struct hrm_agc_slot agc[HRM_PPG_NUM_ROLES];
@@ -301,6 +302,7 @@ static uint16_t prv_pop(struct hrm_ppg_ring_frame *out, uint32_t generation) {
 
   if (n == 0U) {
     s_ppg.process_pending = false;
+    s_ppg.process_resumed = false;
   }
 
   pbl_mutex_unlock(&s_ppg.lock);
@@ -308,17 +310,38 @@ static uint16_t prv_pop(struct hrm_ppg_ring_frame *out, uint32_t generation) {
   return n;
 }
 
+static void prv_process(void *data);
+
+/* Lets other system work run before the next chunk. */
+static void prv_requeue(void *data) {
+  pbl_mutex_lock(&s_ppg.lock, PBL_FOREVER);
+
+  s_ppg.process_resumed = pbl_sys_work_call(prv_process, data);
+  if (!s_ppg.process_resumed) {
+    s_ppg.process_pending = false;
+  }
+
+  pbl_mutex_unlock(&s_ppg.lock);
+}
+
 static void prv_process(void *data) {
   uint32_t generation = (uint32_t)(uintptr_t)data;
   struct hrm_ppg_ring_frame frames[PROCESS_CHUNK];
   uint16_t n;
 
-  prv_take_accel();
+  // A resumed run keeps the accelerometer samples its first chunk took
+  if (!s_ppg.process_resumed) {
+    prv_take_accel();
+  }
 
-  while ((n = prv_pop(frames, generation)) > 0U) {
-    for (uint16_t i = 0U; i < n; i++) {
-      prv_handle_frame(&frames[i]);
-    }
+  n = prv_pop(frames, generation);
+
+  for (uint16_t i = 0U; i < n; i++) {
+    prv_handle_frame(&frames[i]);
+  }
+
+  if (n > 0U) {
+    prv_requeue(data);
   }
 }
 
@@ -612,6 +635,7 @@ static int prv_start_locked(HRMFeature features, bool low_latency) {
   s_ppg.accel_phase = 0U;
   s_ppg.generation++;
   s_ppg.process_pending = false;
+  s_ppg.process_resumed = false;
   s_ppg.running = true;
 
   ret = prv_set_streaming(session->sample_rate_hz, (int32_t)(batch_ms * MILLI));
