@@ -347,6 +347,8 @@ void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   }
 
   (void)pbl_net__buf_trim(b, PBL_NET__IPV6_HDR_LEN + (size_t)payload_len);
+  info.pkt = pbl_net__buf_data(b);
+  info.pkt_len = b->len;
   (void)pbl_net__buf_pull(b, PBL_NET__IPV6_HDR_LEN);
 
   // A short chain of extension headers: fragments and routing through us are not taken
@@ -355,6 +357,11 @@ void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
 
     if (next == PBL_NET__IP_PROTO_ICMPV6) {
       pbl_net__icmpv6_input(nif, b, &info);
+      return;
+    }
+
+    if (next == PBL_NET__IP_PROTO_UDP) {
+      pbl_net__udp6_input(nif, b, &info);
       return;
     }
 
