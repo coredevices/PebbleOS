@@ -35,6 +35,9 @@ config ALS
 config BACKLIGHT
     default y
 
+config CHARGER
+    default y
+
 config CONSOLE
     default y if !RELEASE || MFG
 

@@ -55,6 +55,7 @@ set(PBL_TEST_DEFINES
   CONFIG_VIBE=1
   CONFIG_ALS=1
   CONFIG_BACKLIGHT=1
+  CONFIG_CHARGER=1
   CONFIG_LOG=1
   CONFIG_DEVICE_NAMES=1
   # The flash layout every test sees; it belongs to no platform.
