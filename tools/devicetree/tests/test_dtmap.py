@@ -877,6 +877,36 @@ def test_irqs_list_every_interrupt(tmp_path):
         generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
 
 
+def test_irqs_used_leave_the_others_empty(tmp_path):
+    # Lines 2 and 3 are used, through a port passing its lines on and directly; the line of a
+    # disabled node is not
+    dts = DTS.replace(
+        "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
+        "        interrupts-extended = <&ctrl 5>, <0>, <&ctrl 7>, <&ctrl 5>, <&ctrl 9>;\n"
+        "        interrupt-controller;\n        #interrupt-cells = <1>;",
+    ).replace(
+        "    bus: bus@2000 {",
+        "    port: port {\n        interrupt-parent = <&bus>;\n        interrupt-controller;\n"
+        "        #interrupt-cells = <2>;\n        gpio-controller;\n        #gpio-cells = <2>;\n"
+        "    };\n"
+        "    key {\n        gpios = <&port 2 0>;\n    };\n"
+        '    led {\n        gpios = <&port 4 0>;\n        status = "disabled";\n    };\n'
+        "    timer {\n        interrupt-parent = <&bus>;\n        interrupts = <3>;\n    };\n"
+        "    bus: bus@2000 {",
+    )
+    args = [
+        {"irqs": True, "item": "PARENT({sym}, {irq}, {mask})", "used": True},
+        {"irqs": True, "default": "NONE", "used": True},
+    ]
+    data = {**SPECS["acme,bus"], "args": args}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+    assert (
+        "BUS_DT_DEFINE(dt_bus, PARENT(dt_bus, IRQ(&acme_intc, 7), 0x4) "
+        "PARENT(dt_bus, IRQ(&acme_intc, 5), 0x8), NONE, NONE, IRQ(&acme_intc, 7), "
+        "IRQ(&acme_intc, 5), NONE);"
+    ) in body(gen)
+
+
 @pytest.mark.parametrize("spi_status, fails", [("disabled", False), ("okay", True)])
 def test_one_function_per_shared_block(tmp_path, spi_status, fails):
     dts = tmp_path / "shared.dts"
