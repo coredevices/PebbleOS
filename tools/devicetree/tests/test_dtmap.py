@@ -907,6 +907,23 @@ def test_irqs_used_leave_the_others_empty(tmp_path):
     ) in body(gen)
 
 
+def test_irqs_slots_and_compact(tmp_path):
+    # Each line with an interrupt gets the next slot, and the compact list has them alone
+    dts = DTS.replace(
+        "        interrupt-parent = <&ctrl>;\n        interrupts = <7>;",
+        "        interrupts-extended = <&ctrl 5>, <0>, <&ctrl 7>;",
+    )
+    args = [
+        {"irqs": True, "slots": True, "default": "NO_SLOT", "wrap": "SLOTS"},
+        {"irqs": True, "compact": True},
+    ]
+    data = {**SPECS["acme,bus"], "args": args}
+    gen = generate(tmp_path, specs={"acme,bus": spec("acme,bus", data)}, dts=dts)
+    assert (
+        "BUS_DT_DEFINE(dt_bus, SLOTS(0, NO_SLOT, 1), IRQ(&acme_intc, 5), IRQ(&acme_intc, 7));"
+    ) in body(gen)
+
+
 @pytest.mark.parametrize("spi_status, fails", [("disabled", False), ("okay", True)])
 def test_one_function_per_shared_block(tmp_path, spi_status, fails):
     dts = tmp_path / "shared.dts"

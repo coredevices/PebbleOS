@@ -134,6 +134,8 @@ ARG_OPTIONS = {
     "cells",
     "variadic",
     "used",
+    "slots",
+    "compact",
 }
 # What other kinds of argument refer to, when not themselves
 PROVIDED_KINDS = {"supply": "regulator", "memory": "ram"}
@@ -1129,6 +1131,19 @@ class Generator:
             # Only the interrupts of the lines enabled nodes use, the others left empty
             used = self._used_lines(dev)
             values = [value if i in used else None for i, value in enumerate(values)]
+        if arg.get("compact"):
+            # Only the interrupts of the lines that have one, as the state of a controller
+            # for those lines alone
+            return ", ".join(value for value in values if value is not None)
+        if arg.get("slots"):
+            # The rank of each line among those with an interrupt, the default for the others
+            if "default" not in arg:
+                raise dev.error(f"{arg}: 'slots' needs 'default'")
+            ranks = iter(range(len(values)))
+            return ", ".join(
+                c_value(arg["default"]) if value is None else str(next(ranks))
+                for value in values
+            )
         if "item" not in arg:
             if None in values and "default" not in arg:
                 raise dev.error(f"{arg}: an empty interrupt needs 'default'")
