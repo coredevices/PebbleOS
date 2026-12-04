@@ -92,6 +92,23 @@ static const struct pbl_intc s_intc_no_wake =
     PBL_INTC_INIT(s_intc_no_wake, "intc_no_wake", nullptr, nullptr, &s_ops_no_wake);
 PBL_DEVICE_REGISTER(s_intc_no_wake, &s_intc_no_wake.dev);
 
+// Two controllers sharing their lines, a line one of them takes being busy for the other
+static struct pbl_intc_line s_shared_lines[4];
+static uint32_t s_shared_enabled[1];
+static const struct pbl_intc *s_shared_owners[4];
+
+PBL_DEVICE_STATE_DEFINE(s_intc_a);
+static const struct pbl_intc s_intc_a =
+    PBL_INTC_INIT_LINES(s_intc_a, "intc_a", nullptr, nullptr, &s_ops, s_shared_lines,
+                        s_shared_enabled, s_shared_owners);
+PBL_DEVICE_REGISTER(s_intc_a, &s_intc_a.dev);
+
+PBL_DEVICE_STATE_DEFINE(s_intc_b);
+static const struct pbl_intc s_intc_b =
+    PBL_INTC_INIT_LINES(s_intc_b, "intc_b", nullptr, nullptr, &s_ops, s_shared_lines,
+                        s_shared_enabled, s_shared_owners);
+PBL_DEVICE_REGISTER(s_intc_b, &s_intc_b.dev);
+
 static const struct pbl_irq_spec s_line1 = PBL_IRQ_SPEC(&s_intc, 1, PBL_IRQ_TYPE_EDGE_FALLING);
 static const struct pbl_irq_spec s_line3 = PBL_IRQ_SPEC(&s_intc, 3, PBL_IRQ_TYPE_LEVEL_LOW);
 static const struct pbl_irq_spec s_line_bad = PBL_IRQ_SPEC(&s_intc, 4, PBL_IRQ_TYPE_EDGE_RISING);
@@ -274,4 +291,38 @@ void test_intc__free_without_driver_release(void) {
   cl_assert_equal_i(pbl_intc_free(&line), 0);
   cl_assert_equal_i(s_freed, 0U);
   cl_assert(s_intc_no_wake.lines[1].handler == nullptr);
+}
+
+void test_intc__shared_lines(void) {
+  static int s_arg_a;
+  static int s_arg_b;
+
+  const struct pbl_irq_spec line_a = PBL_IRQ_SPEC(&s_intc_a, 2, PBL_IRQ_TYPE_EDGE_RISING);
+  const struct pbl_irq_spec line_b = PBL_IRQ_SPEC(&s_intc_b, 2, PBL_IRQ_TYPE_EDGE_RISING);
+  const struct pbl_irq_spec other_b = PBL_IRQ_SPEC(&s_intc_b, 3, PBL_IRQ_TYPE_EDGE_RISING);
+
+  cl_assert_equal_i(s_intc_a.num_irqs, 4);
+  cl_assert_equal_i(pbl_device_init(&s_intc_a.dev), 0);
+  cl_assert_equal_i(pbl_device_init(&s_intc_b.dev), 0);
+
+  cl_assert_equal_i(pbl_intc_request(&line_a, prv_handler, &s_arg_a), 0);
+  cl_assert_equal_i(pbl_intc_request(&line_b, prv_handler, &s_arg_b), -EBUSY);
+  cl_assert_equal_i(pbl_intc_request(&other_b, prv_handler, &s_arg_b), 0);
+
+  // The line reaches the handler of the controller that took it, whichever dispatches it
+  pbl_intc_dispatch(&s_intc_b, 2U);
+  cl_assert_equal_i(s_handler_calls, 1);
+  cl_assert(s_handler_arg == &s_arg_a);
+
+  // The other controller cannot act on the line
+  cl_assert_equal_i(pbl_intc_enable(&line_b), -EINVAL);
+  cl_assert_equal_i(pbl_intc_disable(&line_b), -EINVAL);
+  cl_assert_equal_i(pbl_intc_free(&line_b), -EINVAL);
+  cl_assert_equal_i(pbl_intc_enable(&line_a), 0);
+  pbl_intc_dispatch(&s_intc_a, 2U);
+  cl_assert_equal_i(s_handler_calls, 2);
+  cl_assert(s_handler_arg == &s_arg_a);
+
+  cl_assert_equal_i(pbl_intc_free(&line_a), 0);
+  cl_assert_equal_i(pbl_intc_request(&line_b, prv_handler, &s_arg_b), 0);
 }
