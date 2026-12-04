@@ -4,7 +4,6 @@
 config SOC_QEMU_PEBBLE
     bool
     select SOC_FAMILY_QEMU
-    select QEMU
     help
       Pebble QEMU machine, a custom machine emulating Pebble hardware,
       selected by its cores.

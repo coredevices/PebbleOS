@@ -54,10 +54,4 @@ config SOC
       Stringified SoC name, for places that need the name as a token
       (e.g. sftool -c). Empty on QEMU and POSIX boards.
 
-config QEMU
-    bool
-    help
-      Derived alias for SOC_QEMU_PEBBLE. Gates features that don't make
-      sense under emulation.
-
 rsource "*/Kconfig"

@@ -212,7 +212,7 @@ class PblCommand(ABC):
         None on the emulator, without a lab, or when no watch matches."""
         from pbl import lab as labs
 
-        if build.config.CONFIG_QEMU or build.config.CONFIG_SOC_POSIX:
+        if build.config.CONFIG_SOC_QEMU_PEBBLE or build.config.CONFIG_SOC_POSIX:
             return None
         lab = self.lab()
         if lab is None:

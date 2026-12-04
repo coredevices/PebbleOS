@@ -153,7 +153,7 @@ class Qmp:
 
 def running(build):
     """The running emulator of the build."""
-    if build.config.CONFIG_QEMU:
+    if build.config.CONFIG_SOC_QEMU_PEBBLE:
         return QemuEmulator(build)
     if build.config.CONFIG_SOC_POSIX and not build.config.CONFIG_POSIX_EMSCRIPTEN:
         return NativeEmulator(build)

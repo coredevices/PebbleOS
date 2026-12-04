@@ -320,7 +320,7 @@ function(pbl_link_firmware)
 
   # --- QEMU flash images --------------------------------------------------
 
-  if(CONFIG_QEMU)
+  if(CONFIG_SOC_QEMU_PEBBLE)
     add_custom_target(qemu_image_micro
       COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} qemu-image-micro
               --input ${hex} --output ${PROJECT_BINARY_DIR}/qemu_micro_flash.bin

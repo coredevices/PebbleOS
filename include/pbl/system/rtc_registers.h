@@ -52,7 +52,7 @@ extern bool retained_validate(void);
 extern void retained_write(uint8_t id, uint32_t value);
 extern uint32_t retained_read(uint8_t id);
 
-#elif defined(CONFIG_QEMU) || defined(CONFIG_SOC_POSIX)
+#elif defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
 /* QEMU backup registers mapped to MMIO backup region (indices 0..15) */
 #define RTC_BKP_BOOTBIT_DR                0
 #define STUCK_BUTTON_REGISTER             1
