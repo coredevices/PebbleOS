@@ -5,6 +5,7 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/pinctrl/stm32.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
@@ -16,6 +17,28 @@
 #define MODE_GPIO   0x00U
 #define MODE_AF0    0x01U
 #define MODE_ANALOG 0x11U
+
+// Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
+// interrupts, which alone protect them otherwise
+static int prv_lock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  return pbl_hwspinlock_lock(lock);
+#else
+  (void)lock;
+  pbl_irq_lock();
+
+  return 0;
+#endif
+}
+
+static void prv_unlock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  pbl_hwspinlock_unlock(lock);
+#else
+  (void)lock;
+  pbl_irq_unlock();
+#endif
+}
 
 static const struct pbl_pinctrl_stm32 *prv_ctrl(const struct pbl_pinctrl_controller *ctrl) {
   return PBL_CONTAINER_OF(ctrl, const struct pbl_pinctrl_stm32, ctrl);
@@ -57,7 +80,7 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
 
   base = ctrl->base + port * STM32_GPIO_PORT_SIZE;
 
-  ret = pbl_hwspinlock_lock(&ctrl->hwlock);
+  ret = prv_lock(&ctrl->hwlock);
   if (ret != 0) {
     return ret;
   }
@@ -72,7 +95,7 @@ static int prv_configure_pin(const struct pbl_pinctrl_stm32 *ctrl, uint32_t pin)
   prv_field(base + STM32_GPIO_PUPDR_OFFSET, GPIO_PUPDR_MASK(line),
             PBL_FIELD_GET(PBL_PINCTRL_STM32_PUPD_MSK, pin));
   prv_field(base + STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(line), moder);
-  pbl_hwspinlock_unlock(&ctrl->hwlock);
+  prv_unlock(&ctrl->hwlock);
 
   // The clock stays on: the port keeps the pin configured
   return 0;
