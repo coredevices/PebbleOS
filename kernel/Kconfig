@@ -231,6 +231,14 @@ config KERNEL_MPU_IN_FAULTS
     help
       Keep the MPU on in the HardFault and NMI handlers.
 
+config KERNEL_MPU_FAULT_DUMP
+    bool "Log the MPU regions on a memory management fault"
+    depends on MPU
+    help
+      Log every MPU region when a memory management fault is taken, to
+      tell which one the access hit. A debugging aid, which links the
+      formatting of the regions into the image.
+
 config KERNEL_TICK_HZ
     int "Tick rate in Hz"
     default 1000
