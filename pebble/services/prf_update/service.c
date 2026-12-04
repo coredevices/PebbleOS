@@ -74,7 +74,7 @@ static bool prv_copy(uint32_t total_length) {
 static PrfUpdateResult prv_do_update(void) {
   bool verified;
 
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
   FirmwareDescription description =
       firmware_storage_read_firmware_description(PART_FIRMWARE_DEST_OFFSET);
 
@@ -110,7 +110,7 @@ static PrfUpdateResult prv_do_update(void) {
   verified = prv_copy(total_length);
 
   // Check what landed in the slot, not what was staged
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
   const FirmwareDescription copied =
       firmware_storage_read_firmware_description(PART_SAFE_FIRMWARE_OFFSET);
   verified = verified && memcmp(&copied, &description, sizeof(copied)) == 0 &&

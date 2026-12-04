@@ -27,7 +27,7 @@ typedef struct MemoryLayout {
 
 static const MemoryLayout *prv_get_layout_for_type(PutBytesObjectType object_type) {
   static const MemoryLayout layouts[] = {
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
     {PART_FIRMWARE_DEST_OFFSET, PART_FIRMWARE_DEST_OFFSET + PART_FIRMWARE_DEST_SIZE,
      sizeof(FirmwareDescription)},
     {PART_FIRMWARE_DEST_OFFSET, PART_FIRMWARE_DEST_OFFSET + PART_FIRMWARE_DEST_SIZE,
