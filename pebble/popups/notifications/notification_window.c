@@ -677,16 +677,25 @@ static void prv_show_peek_for_notification(NotificationWindowData *data, Uuid *i
 // SwapLayer Callbacks
 ///////////////////////
 
-static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id,
-                                    const bool should_close_am) {
-  // We have to check if the current presented notification is the one being
-  // viewed.  If it is, then we check if we have an action menu and close it.
+static bool prv_page_handler(SwapLayer *swap_layer, LayoutLayer *layout, ScrollDirection direction,
+                             void *context) {
+  return notification_layout_page_conversation(layout, direction == ScrollDirectionUp);
+}
+
+//! Closes the action menu if it is open on this notification.
+static void prv_close_action_menu_of(NotificationWindowData *data, Uuid *notif_id) {
   // If we have an action menu and it's frozen we are waiting on an action result
   // from that menu; this will cleanup the action menu on completion anyway so don't do it here
-  if (should_close_am && uuid_equal(notifications_presented_list_current(), notif_id) &&
-      data->action_menu && ((Window *)data->action_menu)->on_screen &&
-      !action_menu_is_frozen(data->action_menu)) {
+  if (uuid_equal(notifications_presented_list_current(), notif_id) && data->action_menu &&
+      ((Window *)data->action_menu)->on_screen && !action_menu_is_frozen(data->action_menu)) {
     action_menu_close(data->action_menu, true);
+  }
+}
+
+static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id,
+                                    const bool should_close_am) {
+  if (should_close_am) {
+    prv_close_action_menu_of(data, notif_id);
   }
 
   // Setting the next ID is handled by the service
@@ -698,6 +707,29 @@ static void prv_remove_notification(NotificationWindowData *data, Uuid *notif_id
   }
 
   prv_reload_swap_layer(data);
+}
+
+//! A notification's card shows its conversation's earlier messages, so their own cards go.
+static void prv_remove_folded_notifications(NotificationWindowData *data, Uuid *id) {
+  TimelineItem item = {};
+  if (!notification_storage_get(id, &item)) {
+    return;
+  }
+  NotificationConversation *conversation = notification_conversation_create(&item);
+  timeline_item_free_allocated_buffer(&item);
+  if (!conversation) {
+    return;
+  }
+  for (int i = 0; i < conversation->num_earlier; i++) {
+    prv_close_action_menu_of(data, &conversation->earlier[i].id);
+    notifications_presented_list_remove(&conversation->earlier[i].id);
+  }
+  // The reload lays out the new card with this conversation, so it shows what was folded
+  data->folded_conversation = conversation;
+  data->folded_id = *id;
+  prv_reload_swap_layer(data);
+  applib_free(data->folded_conversation);
+  data->folded_conversation = nullptr;
 }
 
 static void prv_layout_removed_handler(SwapLayer *swap_layer, LayoutLayer *layout, void *context) {
@@ -757,7 +789,17 @@ PBL_T_STATIC LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t r
     .item = item,
     .show_notification_timestamp = !prv_should_pop_due_to_inactivity(),
     .is_modal = data->is_modal,
+    // A popup shows the conversation's earlier messages on the same card
+    .conversation = nullptr,
   };
+  if (data->is_modal && (type == NotificationMobile)) {
+    if (data->folded_conversation && uuid_equal(id, &data->folded_id)) {
+      layout_info.conversation = data->folded_conversation;
+      data->folded_conversation = nullptr;
+    } else {
+      layout_info.conversation = notification_conversation_create(item);
+    }
+  }
   const LayoutLayerConfig config = {
     .frame = &data->window.layer.bounds,
     .attributes = &item->attr_list,
@@ -766,6 +808,10 @@ PBL_T_STATIC LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t r
     .context = &layout_info
   };
   NotificationLayout *notification_layout = (NotificationLayout *)layout_create(layout_id, &config);
+  if (!notification_layout) {
+    applib_free(layout_info.conversation);
+    goto cleanup;
+  }
   return &notification_layout->layout;
 
 cleanup:
@@ -1735,6 +1781,7 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
                              .press_handler = prv_press_handler,
 #endif
                              .click_config_provider = prv_click_config_provider,
+                             .page_handler = prv_page_handler,
                            });
   swap_layer_set_click_config_onto_window(swap_layer, window);
   layer_add_child(root_layer, swap_layer_get_layer(swap_layer));
@@ -1989,6 +2036,9 @@ static void prv_handle_notification_added_common(Uuid *id, NotificationType type
   bool in_view = window_is_on_screen(&data->window);
 
   prv_notification_window_add_notification(id, type);
+  if (type == NotificationMobile) {
+    prv_remove_folded_notifications(data, id);
+  }
 
   if (is_new) {
     data->first_notif_loaded = false;

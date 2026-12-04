@@ -25,6 +25,10 @@ typedef struct NotificationWindowData {
   bool window_frozen; // Don't pop when performing an action via a hotkey until the action completes
   bool first_notif_loaded;
 
+  // Conversation gathered to fold a new notification's earlier cards, handed to its layout
+  NotificationConversation *folded_conversation;
+  Uuid folded_id;
+
   // Used to keep track of when a notification is modified from a different (event)
   // task, so the reload only occurs in the correct task when something changes
   bool notifications_modified;

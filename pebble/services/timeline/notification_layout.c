@@ -1,6 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdio.h>
+#include <string.h>
+
 #include <pbl/i18n/i18n.h>
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
@@ -453,6 +456,19 @@ static void prv_resolve_fields(NotificationLayout *layout) {
   prv_resolve_header_fields(layout);
   prv_promote_empty_body(layout);
 #endif
+  // A group conversation card is titled by the group; who sent each message is above it
+  const NotificationConversation *conversation = layout->info.conversation;
+  if (conversation && conversation->newest_sender[0]) {
+    layout->card_title_attr = AttributeIdUnused;
+    layout->card_subtitle_attr = AttributeIdUnused;
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+    layout->card_title_text = nullptr;
+    layout->banner_attr =
+        timeline_item_is_ancs_notif(layout->info.item) ? AttributeIdSubtitle : AttributeIdSender;
+#else
+    layout->card_title_text = conversation->name;
+#endif
+  }
 }
 
 static void prv_reminder_timestamp_update(const LayoutLayer *layout_ref,
@@ -927,6 +943,10 @@ static GTextNode *prv_create_pills_node(const LayoutLayer *layout_ref,
 
 NotificationPill notification_layout_pill_at(const LayoutLayer *layout_ref, GPoint point) {
   const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  // A page of earlier messages has no pills
+  if (layout->conv_depth) {
+    return NotificationPillNone;
+  }
   for (int i = 0; i < layout->num_pills; i++) {
     if (grect_contains_point(&layout->pill_rects[i], &point)) {
       return layout->pills[i];
@@ -947,6 +967,129 @@ void notification_layout_set_held_pill(LayoutLayer *layout_ref, NotificationPill
 static PreferredContentSize prv_content_size(void) {
   const PreferredContentSize size = alerts_preferences_get_notification_content_size();
   return (size == NotificationContentSizeSystem) ? system_theme_get_content_size() : size;
+}
+
+//! Gap between messages after which an earlier message shows when it arrived.
+#define CONV_TIME_GAP_S  (2 * 60)
+#define CONV_PILL_HEIGHT 20
+#define CONV_MESSAGE_GAP 4
+
+static void prv_conv_pill_callback(GContext *ctx, const GRect *box,
+                                   const GTextNodeDrawConfig *config, bool render, GSize *size_out,
+                                   void *user_data) {
+  NotificationLayout *layout = user_data;
+  if (render) {
+    char text[24];
+    snprintf(text, sizeof(text), pbl_i18n_get("%u earlier", layout), layout->conv_start);
+    GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
+    const int16_t text_w =
+        graphics_text_layout_get_max_used_size(ctx, text, font, GRect(0, 0, box->size.w, 20),
+                                               GTextOverflowModeFill, GTextAlignmentLeft, nullptr)
+            .w;
+    const int16_t arrow_w = 9;
+    const int16_t pill_w = 8 + arrow_w + 4 + text_w + 10;
+    const int16_t pill_x =
+        PBL_IF_RECT_ELSE(box->origin.x, box->origin.x + (box->size.w - pill_w) / 2);
+    const GRect pill = GRect(pill_x, box->origin.y, pill_w, CONV_PILL_HEIGHT);
+    const GColor fill = PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color,
+                                          ctx->draw_state.text_color);
+    const GColor ink = gcolor_equal(fill, GColorWhite) ? GColorBlack : GColorWhite;
+    graphics_context_set_fill_color(ctx, fill);
+    graphics_fill_round_rect(ctx, &pill, CONV_PILL_HEIGHT / 2, GCornersAll);
+    // Up arrow
+    graphics_context_set_stroke_color(ctx, ink);
+    const int16_t ax = pill.origin.x + 8 + arrow_w / 2;
+    const int16_t ay = pill.origin.y + 7;
+    for (int16_t i = 0; i <= arrow_w / 2; i++) {
+      graphics_draw_line(ctx, GPoint(ax - i, ay + i), GPoint(ax + i, ay + i));
+    }
+    const GColor saved = ctx->draw_state.text_color;
+    graphics_context_set_text_color(ctx, ink);
+    graphics_draw_text(ctx, text, font,
+                       GRect(pill.origin.x + 8 + arrow_w + 4, pill.origin.y + 1, text_w + 2, 18),
+                       GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+    graphics_context_set_text_color(ctx, saved);
+  }
+  if (size_out) {
+    *size_out = GSize(box->size.w, CONV_PILL_HEIGHT + CONV_MESSAGE_GAP);
+  }
+}
+
+static GTextNodeText *prv_conv_text_node(GTextNodeContainer *parent, const char *text,
+                                         size_t buffer_size, const char *font_key, GColor color) {
+  GTextNodeText *node = graphics_text_node_create_text(buffer_size);
+  if (!node) {
+    return nullptr;
+  }
+  if (text) {
+    node->text = text;
+  }
+  node->font = fonts_get_system_font(font_key);
+  node->color = color;
+  node->overflow = GTextOverflowModeTrailingEllipsis;
+  node->alignment = PBL_IF_RECT_ELSE(GTextAlignmentLeft, GTextAlignmentCenter);
+  graphics_text_node_container_add_child(parent, &node->node);
+  return node;
+}
+
+//! The "N earlier" pill and the earlier messages on this page of a conversation card.
+static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
+                                               const LayoutNodeConstructorConfig *config) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  const NotificationConversation *conversation = layout->info.conversation;
+  if (!conversation || (layout->conv_start == layout->conv_end && layout->conv_start == 0)) {
+    return nullptr;
+  }
+  GTextNodeVertical *vertical =
+      graphics_text_node_create_vertical(2 + 3 * NOTIFICATION_CONVERSATION_MAX_EARLIER);
+  if (!vertical) {
+    return nullptr;
+  }
+  GTextNodeContainer *container = &vertical->container;
+  if (layout->conv_start > 0) {
+    GTextNodeCustom *pill = graphics_text_node_create_custom(prv_conv_pill_callback, layout);
+    if (pill) {
+      graphics_text_node_container_add_child(container, &pill->node);
+    }
+  }
+  // Earlier messages are a size smaller than the newest one; on their own pages, full size
+  const NotificationStyle *style = &s_notification_styles[prv_content_size()];
+  const char *body_font = style->body_font_key ?: system_theme_get_font_key(TextStyleFont_Body);
+  const char *font_key = layout->conv_depth ? body_font : FONT_KEY_GOTHIC_18_BOLD;
+  // GColorClear takes the theme's text color, which dark mode inverts
+  const GColor label_color = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorClear);
+  const GColor sender_color =
+      PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color, GColorClear);
+  const time_t newest_time = layout->info.item->header.timestamp;
+  for (int i = layout->conv_start; i < layout->conv_end; i++) {
+    const NotificationConversationMessage *msg = &conversation->earlier[i];
+    const NotificationConversationMessage *prev = (i > layout->conv_start) ? (msg - 1) : nullptr;
+    const time_t gap = prev ? (msg->timestamp - prev->timestamp) : (newest_time - msg->timestamp);
+    const bool show_time = (gap >= CONV_TIME_GAP_S);
+    if (show_time) {
+      GTextNodeText *time_node = prv_conv_text_node(container, nullptr, TIME_STRING_REQUIRED_LENGTH,
+                                                    FONT_KEY_GOTHIC_14, label_color);
+      if (time_node) {
+        clock_get_since_time((char *)time_node->text, TIME_STRING_REQUIRED_LENGTH, msg->timestamp);
+      }
+    }
+    if (msg->sender[0] && (show_time || !prev || strcmp(prev->sender, msg->sender) != 0)) {
+      prv_conv_text_node(container, msg->sender, 0, FONT_KEY_GOTHIC_14_BOLD, sender_color);
+    }
+    GTextNodeText *body = prv_conv_text_node(container, msg->body, 0, font_key, GColorClear);
+    if (body) {
+      body->node.margin.h = CONV_MESSAGE_GAP;
+      if (!layout->conv_depth) {
+        // Context under the newest message: two lines each, the full text is a page up
+        body->max_size.h = 2 * fonts_get_font_height(body->font) + 4;
+      }
+    }
+  }
+  if (!layout->conv_depth && conversation->newest_sender[0]) {
+    prv_conv_text_node(container, conversation->newest_sender, 0, FONT_KEY_GOTHIC_14_BOLD,
+                       sender_color);
+  }
+  return &container->node;
 }
 
 //! Creates a GTextNode view node representing the inner content of the notification
@@ -1080,9 +1223,18 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   const LayoutNodeConstructorConfig pills_config = {
     .extent.node.type = LayoutNodeType_Constructor,
     .constructor = prv_create_pills_node,
-    .extent.margin.h = PILL_GAP,
+    // A conversation card fills its page to the pills
+    .extent.margin.h = layout->info.conversation ? 0 : PILL_GAP,
   };
 #endif
+  const LayoutNodeConstructorConfig conversation_config = {
+    .extent.node.type = LayoutNodeType_Constructor,
+    .constructor = prv_create_conversation_node,
+    .extent.offset.y = style->body_padding,
+    .extent.margin.h = style->body_padding,
+  };
+  // A page of earlier messages shows only them
+  const bool earlier_page = (layout->conv_depth > 0);
   const LayoutNodeConfig *reminder_timestamp_node_config = nullptr;
   const LayoutNodeConfig *notification_timestamp_node_config = nullptr;
   const LayoutNodeConfig *header_node_config = nullptr;
@@ -1098,20 +1250,27 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
   if (!layout->info.show_notification_timestamp && use_body_icon) {
     notification_timestamp_node_config = nullptr;
   }
+  // A popup's newest message is always "Now"; its earlier messages need the room
+  if (layout->info.conversation) {
+    notification_timestamp_node_config = nullptr;
+  }
   const LayoutNodeConfig *const vertical_config_nodes[] = {
     reminder_timestamp_node_config,
     header_node_config,
     title_node_config,
     &subtitle_config.text.extent.node,
     &location_config.text.extent.node,
-    use_body_icon ? &body_icon_config.extent.node : &body_config.text.extent.node,
-    &headings_paragraphs_node.extent.node,
+    &conversation_config.extent.node,
+    earlier_page    ? nullptr
+    : use_body_icon ? &body_icon_config.extent.node
+                    : &body_config.text.extent.node,
+    earlier_page ? nullptr : &headings_paragraphs_node.extent.node,
 #if NOTIFICATION_IMAGE_SUPPORTED
-    &image_config.extent.node,
+    earlier_page ? nullptr : &image_config.extent.node,
 #endif
-    notification_timestamp_node_config,
+    earlier_page ? nullptr : notification_timestamp_node_config,
 #ifdef CONFIG_TOUCH
-    &pills_config.extent.node,
+    earlier_page ? nullptr : &pills_config.extent.node,
 #endif
   };
   const LayoutNodeVerticalConfig vertical_config = {
@@ -1175,7 +1334,33 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
   layer_add_child(&layout->layout.layer, kino_layer_get_layer(&layout->icon_layer));
 }
 
+static bool prv_view_fits_one_page(NotificationLayout *layout) {
+  prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
+  // On rect the down arrow, shown when another card follows, covers the bottom of the page
+  return layout->view_size.h <=
+         PBL_IF_ROUND_ELSE(prv_get_swap_layer_height(), prv_get_page_height());
+}
+
+//! Shows the most earlier messages that fit on one page with the rest of the card. A page of
+//! earlier messages always shows at least one.
+static void prv_init_conversation_view(NotificationLayout *layout) {
+  const int last = layout->conv_depth ? (layout->conv_end - 1) : layout->conv_end;
+  for (int start = 0;; start++) {
+    layout->conv_start = start;
+    layout->view_size = GSizeZero;
+    layout->view_node = prv_create_view(layout, false /* use_body_icon */);
+    if (!layout->view_node || (start >= last) || prv_view_fits_one_page(layout)) {
+      return;
+    }
+    prv_destroy_view(layout);
+  }
+}
+
 static void PBL_NOINLINE prv_init_view(NotificationLayout *layout) {
+  if (layout->info.conversation) {
+    prv_init_conversation_view(layout);
+    return;
+  }
   const bool use_body_icon = prv_should_enlarge_emoji(layout);
   layout->view_node = prv_create_view(layout, use_body_icon);
 
@@ -1747,6 +1932,10 @@ static void prv_layout_destroy(LayoutLayer *layout) {
   gbitmap_destroy(notification_layout->x_icon);
 #endif
   kino_layer_deinit(&notification_layout->icon_layer);
+  if (notification_layout->info.conversation) {
+    pbl_i18n_free("%u earlier", notification_layout);
+    applib_free(notification_layout->info.conversation);
+  }
   // Every other layout deinits its base layer before freeing (see timeline_layout_deinit);
   // skipping it leaks attached recognizers and frees a layer the touch system may still
   // reference.
@@ -1771,6 +1960,9 @@ static void prv_layout_init(NotificationLayout *layout, const LayoutLayerConfig 
     .impl = &s_layout_layer_impl,
   };
   layout->info = *layout_info;
+  if (layout->info.conversation) {
+    layout->conv_end = layout->info.conversation->num_earlier;
+  }
   prv_resolve_fields(layout);
 
   // init the layer in the layout
@@ -1791,6 +1983,35 @@ static void prv_layout_init(NotificationLayout *layout, const LayoutLayerConfig 
   }
 
   layer_mark_dirty(&(layout->layout.layer));
+}
+
+bool notification_layout_page_conversation(LayoutLayer *layout_ref, bool up) {
+  NotificationLayout *layout = (NotificationLayout *)layout_ref;
+  if (!layout->info.conversation) {
+    return false;
+  }
+  if (up) {
+    // From the newest message, Up shows every earlier message in full, previews included
+    if ((layout->conv_depth ? layout->conv_start : layout->conv_end) == 0) {
+      return false;
+    }
+    if (layout->conv_depth) {
+      layout->conv_page_ends[layout->conv_depth] = layout->conv_end;
+      layout->conv_end = layout->conv_start;
+    } else {
+      layout->conv_page_ends[0] = layout->conv_end;
+    }
+    layout->conv_depth++;
+  } else {
+    if (layout->conv_depth == 0) {
+      return false;
+    }
+    layout->conv_end = layout->conv_page_ends[--layout->conv_depth];
+  }
+  prv_destroy_view(layout);
+  layout->view_size = GSizeZero;
+  layer_mark_dirty(&layout->layout.layer);
+  return true;
 }
 
 TimelineResourceId notification_layout_get_fallback_icon_id(TimelineItemType item_type) {

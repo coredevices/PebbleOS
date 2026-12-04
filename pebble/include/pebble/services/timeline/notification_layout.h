@@ -8,6 +8,7 @@
 #include "timeline_layout.h"
 
 #include <applib/ui/kino/kino_layer.h>
+#include <pebble/services/notifications/notification_conversation.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/timeline_resources.h>
 
@@ -152,6 +153,8 @@ typedef struct {
   bool show_notification_timestamp;
   /** Shown as a popup, not in the Notifications app: its phone actions all still work. */
   bool is_modal;
+  /** Earlier messages of its conversation or NULL; the layout takes ownership. */
+  NotificationConversation *conversation;
 } NotificationLayoutInfo;
 
 /** @brief Running scroll of a banner title too long for the banner. */
@@ -234,6 +237,14 @@ typedef struct {
   /** The system's microphone and cross icons, loaded for the pills that need them. */
   struct GDrawCommandImage *mic_icon;
   GBitmap *x_icon;
+
+  /** Earlier messages shown are info.conversation->earlier[conv_start..conv_end). */
+  uint8_t conv_start;
+  uint8_t conv_end;
+  /** Pages of earlier messages Up has moved through; 0 on the newest message. */
+  uint8_t conv_depth;
+  /** conv_end of each page Up left, to return with Down. */
+  uint8_t conv_page_ends[NOTIFICATION_CONVERSATION_MAX_EARLIER];
 } NotificationLayout;
 
 /** @brief Default notification background color. */
@@ -401,5 +412,14 @@ void notification_layout_start_banner_marquee(LayoutLayer *layout);
  * @param layout Notification layout.
  */
 void notification_layout_stop_banner_marquee(LayoutLayer *layout);
+
+/**
+ * @brief Moves a conversation card between its newest message and its pages of earlier messages.
+ *
+ * @param layout_ref Notification layout.
+ * @param up true for the earlier page, false to come back towards the newest message.
+ * @return true if the card changed page; its size may have changed.
+ */
+bool notification_layout_page_conversation(LayoutLayer *layout_ref, bool up);
 
 /** @} */
