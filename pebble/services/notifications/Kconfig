@@ -21,9 +21,6 @@ config NOTIFICATION_IMAGE_RECENTS
       them other than the one shown are kept, so going back to one
       needs no transfer. Each takes up to 40 KiB of the scratch heap.
 
-config SERVICE_ALERTS_LOG_LEVEL_RUNTIME
-    default y if !RECOVERY_FW
-
 module = SERVICE_ALERTS
 module-str = Alert UI
 source "subsys/logging/Kconfig.template.log_level"
