@@ -1424,14 +1424,17 @@ class Generator:
                 return None
         if "child" in arg:
             # A property of the device on this bus, as the clock of the memory a controller drives,
-            # or of a child node by name, or by a path of names, as the timing of a panel
+            # or of a child node by name, or by a path of names, as the timing of a panel. The
+            # registers of a disabled child are there all the same, as those of a port of a pin
+            # controller no GPIO uses
             child = arg["child"]
+            registers = kind in ("reg", "size")
             for step in child.split("/") if isinstance(child, str) else [child]:
                 node = next(
                     (
                         c
                         for c in node.children
-                        if enabled(c)
+                        if (registers or enabled(c))
                         and (
                             step in (c.name, c.basename)
                             if isinstance(step, str)

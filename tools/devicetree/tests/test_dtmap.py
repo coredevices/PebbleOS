@@ -1893,6 +1893,20 @@ def test_references_of_a_redirected_node_alone(tmp_path):
     assert "SENSOR_DT_DEFINE(dt_sensor, PIN(&dt_gpio, 9, 0));" in body(gen)
 
 
+def test_registers_of_a_disabled_child(tmp_path):
+    # Its registers are there all the same; what else it has is not
+    sensor = (
+        "#address-cells = <1>; #size-cells = <0>;\n"
+        'port@40 { reg = <0x40>; clocks = <&ctrl 5>; status = "disabled"; };'
+    )
+    args = [
+        {"reg": 0, "child": "port"},
+        {"clock": 0, "child": "port", "optional": True},
+    ]
+    gen = sensor_generate(tmp_path, args, sensor)
+    assert "SENSOR_DT_DEFINE(dt_sensor, 0x40);" in body(gen)
+
+
 MEMORY_DTS = DTS.replace(
     "    ctrl: ctrl@1000 {",
     """    reserved-memory {
