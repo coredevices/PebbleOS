@@ -35,7 +35,9 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/wakeup.h>
+#ifdef CONFIG_SERVICE_WEATHER
 #include <pebble/services/weather/weather_service.h>
+#endif
 #include <process_management/app_install_manager.h> // FIXME: This should really be in services/
 
 #ifdef CONFIG_ORIENTATION_MANAGER
@@ -126,7 +128,9 @@ void services_normal_init(void) {
   send_text_service_init();
   protobuf_log_init();
 
+#ifdef CONFIG_SERVICE_WEATHER
   weather_service_init();
+#endif
 
   speaker_service_init();
 
