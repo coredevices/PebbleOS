@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/arm/raspberrypi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi SoC based boards
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+properties:
+  $nodename:
+    const: "/"
+  compatible:
+    oneOf:
+      - description: Raspberry Pi Pico 2 W
+        items:
+          - const: raspberrypi,pico2-w
+          - const: raspberrypi,rp2350a
+          - const: raspberrypi,rp2350
+
+additionalProperties: true

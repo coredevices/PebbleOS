@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+# 4 MiB external QSPI NOR flash on XIP.
+config FLASH_SIZE
+    default 0x400000
