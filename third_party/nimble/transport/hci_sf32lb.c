@@ -23,6 +23,9 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/soc/sf32lb/idle.h>
+#ifdef CONFIG_TASK_WDT
+#include <pbl/task_wdt/task_wdt.h>
+#endif
 #include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 
@@ -387,11 +390,21 @@ static void prv_lcpu_boot(void) {
 static void prv_hci_task_main(void *unused) {
   prv_lcpu_boot();
 
+#ifdef CONFIG_TASK_WDT
+  PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
+#endif
+
   while (true) {
     const uint8_t *data;
     size_t len;
 
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(true);
+#endif
     pbl_sem_take(&s_hci_data_ready, PBL_FOREVER);
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(false);
+#endif
 
     while ((len = prv_ring_peek(&data)) > 0U) {
       int consumed;
@@ -404,6 +417,9 @@ static void prv_hci_task_main(void *unused) {
       }
 
       prv_ring_consume((size_t)consumed);
+#ifdef CONFIG_TASK_WDT
+      pbl_task_wdt_feed_self();
+#endif
     }
   }
 }

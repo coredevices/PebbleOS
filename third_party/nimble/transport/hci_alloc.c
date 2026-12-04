@@ -22,6 +22,7 @@ static struct os_mbuf *prv_alloc_acl(void) {
   struct os_mbuf *om;
 
   // The timeout covers a buffer freed before the wait, or taken by the host's side of the pool.
+  // The receive thread's task watchdog bounds the wait.
   while ((om = ble_transport_alloc_acl_from_ll()) == NULL) {
     (void)pbl_sem_take(&s_acl_pool_avail, PBL_MSEC(ACL_POOL_WAIT_MS));
   }

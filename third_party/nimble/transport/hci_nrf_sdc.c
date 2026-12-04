@@ -13,6 +13,9 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#ifdef CONFIG_TASK_WDT
+#include <pbl/task_wdt/task_wdt.h>
+#endif
 #include <pbl/util/byteorder.h>
 
 // NOTE: transport.h needs os_mbuf.h to be included first
@@ -264,11 +267,21 @@ static void prv_to_hs_acl(const uint8_t *pkt) {
 }
 
 static void prv_thread_main(void *arg) {
+#ifdef CONFIG_TASK_WDT
+  PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
+#endif
+
   for (;;) {
     uint8_t type;
     int32_t ret;
 
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(true);
+#endif
     (void)pbl_sem_take(&s_wake, PBL_FOREVER);
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(false);
+#endif
 
     do {
       mpsl_pebble_lock();
@@ -284,6 +297,9 @@ static void prv_thread_main(void *arg) {
       } else if (type == SDC_HCI_MSG_TYPE_DATA) {
         prv_to_hs_acl(s_rx);
       }
+#ifdef CONFIG_TASK_WDT
+      pbl_task_wdt_feed_self();
+#endif
     } while (true);
   }
 }

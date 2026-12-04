@@ -14,6 +14,9 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/logging/logging.h>
+#ifdef CONFIG_TASK_WDT
+#include <pbl/task_wdt/task_wdt.h>
+#endif
 
 // clang-format off
 #include <os/os_mbuf.h>
@@ -71,8 +74,18 @@ static void prv_rx(const struct pbl_uart *uart, uint8_t data, void *arg) {
 }
 
 static void prv_hci_task_main(void *unused) {
+#ifdef CONFIG_TASK_WDT
+  PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
+#endif
+
   while (true) {
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(true);
+#endif
     pbl_sem_take(&s_rx_ready, PBL_FOREVER);
+#ifdef CONFIG_TASK_WDT
+    pbl_task_wdt_set_waiting(false);
+#endif
 
     while (s_rx_tail != s_rx_head) {
       uint32_t tail = s_rx_tail;
@@ -85,6 +98,9 @@ static void prv_hci_task_main(void *unused) {
         consumed = len;
       }
       s_rx_tail = (tail + consumed) % RX_RING_SIZE;
+#ifdef CONFIG_TASK_WDT
+      pbl_task_wdt_feed_self();
+#endif
 
       if (s_rx_paused) {
         s_rx_paused = false;
