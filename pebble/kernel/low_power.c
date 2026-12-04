@@ -50,16 +50,18 @@ static void prv_low_power_transition(bool active) {
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_toggle_timer, PBL_MSEC(3000));
 
   // FIXME PBL-XXXXX: This should be in a shell/prf/battery_ui_fsm.c
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_SHELL_PRF
   if (active) {
     app_manager_launch_new_app(&(AppLaunchConfig){
       .md = prf_low_power_app_get_info(),
     });
   } else {
+#ifdef CONFIG_MFG_MODE
     // In MFG mode, disable low power mode above but don't close the app.
     if (mfg_is_mfg_mode()) {
       return;
     }
+#endif
     app_manager_close_current_app(true);
   }
 #endif
@@ -71,7 +73,7 @@ void low_power_standby(void) {
 }
 
 void low_power_enter(void) {
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_MFG_MODE
   if (mfg_is_mfg_mode()) {
     return;
   }
