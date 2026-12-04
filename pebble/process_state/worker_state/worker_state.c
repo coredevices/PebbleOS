@@ -143,6 +143,5 @@ static int prv_cmd_heap_worker(const struct pbl_shell *sh, size_t argc, char **a
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_sys_heap, worker, nullptr, "Dump the worker heap", prv_cmd_heap_worker, 0,
-                     0);
+PBL_SHELL_SUBCMD_ADD(sub_worker, heap, nullptr, "Dump the worker heap", prv_cmd_heap_worker, 0, 0);
 #endif
