@@ -257,7 +257,7 @@ static void prv_fault(enum pbl_fault_reason reason, uint32_t *frame, uint32_t ex
   prv_handle(&info, frame, recoverable);
 }
 
-#ifdef CONFIG_MPU
+#ifdef CONFIG_KERNEL_MPU_FAULT_DUMP
 static void prv_log_mpu_line(void *ctx, const char *line) {
   PBL_LOG_FAULT("%s", line);
 }
@@ -266,7 +266,7 @@ static void prv_log_mpu_line(void *ctx, const char *line) {
 static PBL_USED void prv_mem_manage(uint32_t *frame, uint32_t exc_return) {
   // On a stack overflow the frame may be in the guard: don't touch it before checking.
   PBL_LOG_FAULT("\r\n\r\n[Memory Management Failure!]");
-#ifdef CONFIG_MPU
+#ifdef CONFIG_KERNEL_MPU_FAULT_DUMP
   PBL_LOG_FAULT("Configured Regions: ");
   pbl_mpu_regions_print(prv_log_mpu_line, nullptr);
 #endif
