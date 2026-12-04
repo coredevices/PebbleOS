@@ -3,9 +3,13 @@
 
 config SERVICE_ECOMPASS
     bool "E-compass"
-    default y if SENSOR_MAG
+    default y
+    depends on SENSOR_MAG && SETTINGS
+    select MAGCAL
+    select SENSING
     help
-      Electronic compass service. Requires a magnetometer driver (CONFIG_SENSOR_MAG).
+      Electronic compass service, on the board's magnetometer. The
+      magnetometer calibration is kept in a settings file.
 
 if SERVICE_ECOMPASS
 

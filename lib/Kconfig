@@ -12,6 +12,11 @@ config KRAEPELIN
 
 rsource "fuel_gauge/Kconfig"
 
+config MAGCAL
+    bool "Magnetometer calibration"
+    help
+      Online hard and soft iron calibration of a magnetometer.
+
 config PDM
     bool
     help

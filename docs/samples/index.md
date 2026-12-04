@@ -11,6 +11,7 @@ copied from.
 kernel/index.md
 subsys/index.md
 drivers/index.md
+lib/index.md
 third_party/index.md
 rust/index.md
 benchmarks/index.md
