@@ -51,7 +51,7 @@ def _installs_recovery(build):
     """Whether the bootloader installs the build from the recovery partition:
     the recovery firmware, on boards whose bootloader copies the firmware into
     place rather than booting it from a slot."""
-    return build.variant == "prf" and not build.config.CONFIG_PBLBOOT
+    return build.variant == "prf" and not build.config.CONFIG_BOOT_PBLBOOT
 
 
 def _recovery_image(build):
@@ -127,7 +127,7 @@ def make_runner(
         bin_file=build.bin,
         pbpack_file=build.pbpack if build.variant != "prf" else None,
         firmware_slot=build.config.CONFIG_FIRMWARE_SLOT
-        if build.config.CONFIG_PBLBOOT
+        if build.config.CONFIG_BOOT_PBLBOOT
         else None,
         data_files=tuple(data_files),
         erase_code=erase_code,

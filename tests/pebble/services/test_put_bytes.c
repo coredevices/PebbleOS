@@ -783,7 +783,7 @@ void test_put_bytes__commit_message_fw_description(void) {
   fake_sys_work_callbacks_invoke_pending();
   fake_pb_storage_register_cb_before_write(nullptr);
 
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
   cl_assert(!s_written_after_commit);
   const uint8_t chunk[] = {0xaa, 0xbb, 0xcc, 0xdd};
   fake_pb_storage_mem_assert_contents_written(chunk, sizeof(chunk));

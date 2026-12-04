@@ -6,7 +6,7 @@
 
 #include <pebble/services/boot_splash.h>
 
-#if defined(CONFIG_PBLBOOT) || defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
+#if defined(CONFIG_BOOT_PBLBOOT) || defined(CONFIG_SOC_QEMU_PEBBLE) || defined(CONFIG_SOC_POSIX)
 
 #include "splash.xbm"
 

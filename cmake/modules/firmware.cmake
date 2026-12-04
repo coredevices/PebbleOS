@@ -243,8 +243,7 @@ function(pbl_link_firmware)
   # --- Bundling -----------------------------------------------------------
 
   set(bundle_args --config ${PBL_DOTCONFIG} --firmware ${bin}
-                  --board ${PBL_BOARD_NORMALIZED} --outdir ${PROJECT_BINARY_DIR}
-                  --slot ${PBL_SLOT})
+                  --board ${PBL_BOARD_NORMALIZED} --outdir ${PROJECT_BINARY_DIR})
   if(PBL_PBPACK)
     list(APPEND bundle_args --resources ${PBL_PBPACK} --layouts ${PBL_LAYOUTS})
   endif()

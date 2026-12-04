@@ -83,7 +83,7 @@ void factory_reset(bool should_shutdown) {
   // PRF instead of rebooting a half-wiped normal firmware.
   // "First use" is part of the PRF image for Snowy.
   (void)bootbit_set(BOOTBIT_FORCE_PRF);
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
   // Invalidate both firmware slots so the bootloader doesn't boot into them
   firmware_storage_invalidate_firmware_slot(0);
   firmware_storage_invalidate_firmware_slot(1);

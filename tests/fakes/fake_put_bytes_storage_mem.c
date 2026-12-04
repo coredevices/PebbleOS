@@ -13,7 +13,7 @@
 
 #define FAKE_STORAGE_MAX_SIZE (512 * 1024)
 
-#ifdef CONFIG_PBLBOOT
+#ifdef CONFIG_BOOT_PBLBOOT
 #define FAKE_STORAGE_START_OFFSET 0U
 #else
 // put_bytes_storage_raw.c reserves room for the FirmwareDescription
@@ -130,7 +130,7 @@ void fake_pb_storage_mem_assert_contents_written(const uint8_t contents[], size_
   cl_assert_equal_m(contents, s_storage_data.buffer + FAKE_STORAGE_START_OFFSET, size);
 }
 
-#ifndef CONFIG_PBLBOOT
+#ifndef CONFIG_BOOT_PBLBOOT
 void fake_pb_storage_mem_assert_fw_description_written(const FirmwareDescription *fw_descr) {
   cl_assert_equal_m(fw_descr, s_storage_data.buffer, sizeof(*fw_descr));
 }
