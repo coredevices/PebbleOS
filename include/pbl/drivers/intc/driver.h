@@ -55,13 +55,36 @@ struct pbl_intc {
   struct pbl_device dev;
   /** Driver operations. */
   const struct pbl_intc_ops *ops;
-  /** State of each line. */
+  /** State of each line, or of each line with a slot. */
   struct pbl_intc_line *lines;
+  /** Slot in lines of each line, PBL_INTC_NO_SLOT for none, or NULL for a slot per line. */
+  const uint8_t *slots;
   /** Enabled lines, one bit each. */
   uint32_t *enabled;
   /** Number of lines. */
   uint16_t num_irqs;
 };
+
+/** @brief Slot of a line that cannot be requested. */
+#define PBL_INTC_NO_SLOT UINT8_MAX
+
+/**
+ * @brief The state of a line, or NULL for a line out of range or without a slot.
+ *
+ * @param intc Controller.
+ * @param hwirq Line.
+ */
+static inline struct pbl_intc_line *pbl_intc_line(const struct pbl_intc *intc, uint32_t hwirq) {
+  if (hwirq >= intc->num_irqs) {
+    return nullptr;
+  }
+
+  if (intc->slots == nullptr) {
+    return &intc->lines[hwirq];
+  }
+
+  return intc->slots[hwirq] == PBL_INTC_NO_SLOT ? nullptr : &intc->lines[intc->slots[hwirq]];
+}
 
 /**
  * @brief Define the class state of interrupt controller @p sym, for the driver's define macro.
@@ -75,6 +98,57 @@ struct pbl_intc {
   static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(_num_irqs, 32U)]
 
 /**
+ * @brief Initializer for the struct pbl_intc of controller @p sym, with the line state given.
+ *
+ * For controllers whose lines are those of one set, a line being taken by one controller at a
+ * time, as the ports of a pin controller each line of its EXTI serves: they share the state of
+ * the lines, and a line one of them took is busy for the others.
+ *
+ * @param sym Symbol of the controller instance, with its device state defined by
+ * PBL_DEVICE_STATE_DEFINE().
+ * @param _name Name.
+ * @param _init Device init function, or NULL.
+ * @param _parent Parent device, or NULL.
+ * @param _ops Driver operations.
+ * @param _lines Array of the struct pbl_intc_line of each line.
+ * @param _enabled Array of the enabled lines, a bit each.
+ */
+#define PBL_INTC_INIT_LINES(sym, _name, _init, _parent, _ops, _lines, _enabled) \
+  {                                                                             \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class),  \
+    .ops = (_ops),                                                              \
+    .lines = (_lines),                                                          \
+    .enabled = (_enabled),                                                      \
+    .num_irqs = PBL_ARRAY_SIZE(_lines),                                         \
+  }
+
+/**
+ * @brief Initializer for the struct pbl_intc of controller @p sym, with state for some lines.
+ *
+ * For controllers of many lines a few of which can be used, as those the tree gives a user:
+ * only the lines with a slot can be requested, and have state.
+ *
+ * @param sym Symbol of the controller instance, with its device state defined by
+ * PBL_DEVICE_STATE_DEFINE().
+ * @param _name Name.
+ * @param _init Device init function, or NULL.
+ * @param _parent Parent device, or NULL.
+ * @param _ops Driver operations.
+ * @param _lines Array of the struct pbl_intc_line of each slot.
+ * @param _enabled Array of the enabled lines, a bit each.
+ * @param _slots Array of the slot of each line, @ref PBL_INTC_NO_SLOT for none.
+ */
+#define PBL_INTC_INIT_SLOTS(sym, _name, _init, _parent, _ops, _lines, _enabled, _slots) \
+  {                                                                                     \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class),          \
+    .ops = (_ops),                                                                      \
+    .lines = (_lines),                                                                  \
+    .slots = (_slots),                                                                  \
+    .enabled = (_enabled),                                                              \
+    .num_irqs = PBL_ARRAY_SIZE(_slots),                                                 \
+  }
+
+/**
  * @brief Initializer for the struct pbl_intc of controller @p sym.
  *
  * @param sym Symbol of the controller instance, with its state defined by
@@ -84,14 +158,8 @@ struct pbl_intc {
  * @param _parent Parent device, or NULL.
  * @param _ops Driver operations.
  */
-#define PBL_INTC_INIT(sym, _name, _init, _parent, _ops)                        \
-  {                                                                            \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class), \
-    .ops = (_ops),                                                             \
-    .lines = sym##_intc_lines,                                                 \
-    .enabled = sym##_intc_enabled,                                             \
-    .num_irqs = PBL_ARRAY_SIZE(sym##_intc_lines),                              \
-  }
+#define PBL_INTC_INIT(sym, _name, _init, _parent, _ops) \
+  PBL_INTC_INIT_LINES(sym, _name, _init, _parent, _ops, sym##_intc_lines, sym##_intc_enabled)
 
 /**
  * @brief Run the handler of a pending line.

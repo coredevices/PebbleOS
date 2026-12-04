@@ -30,8 +30,8 @@ struct pbl_pinctrl_controller_ops {
   /** Configure pins. @p reg is the consumer's register base. Returns 0 or a negative errno. */
   int (*configure)(const struct pbl_pinctrl_controller *ctrl, const uint32_t *pins,
                    uint8_t num_pins, uintptr_t reg);
-  /** Optional. Read the raw configuration register of a pad, for diagnostics. Returns 0 or a
-   * negative errno. */
+  /** Optional. Read the raw configuration register of a pad, for the shell, which drivers only
+   * give it with CONFIG_PINCTRL_SHELL. Returns 0 or a negative errno. */
   int (*get)(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val);
 };
 

@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include "stm32g4.dtsi"
+
+/ {
+	// SRAM1, SRAM2 and the CCM SRAM at its alias right after them: 32 KiB in one piece
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x8000>;
+	};
+};

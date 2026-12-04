@@ -10,6 +10,6 @@ menuconfig RESET
 if RESET
 
 rsource "Kconfig.sf32lb"
-rsource "Kconfig.stm32h7"
+rsource "Kconfig.stm32"
 
 endif # RESET

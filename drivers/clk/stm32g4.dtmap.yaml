@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32g4-rcc
+config: CLK_STM32G4
+class: clk
+symbol: pbl_clk_stm32g4
+define: PBL_CLK_STM32G4_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - reg: 0
+    of: st,syscfg
+  - clock: 0
+  - clock: 1
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true
+ids:
+  clock:
+    cell: 0
+    header: dt-bindings/clock/st,stm32g4-rcc.h
+    prefix: STM32G4_RCC_CLK_
+    values:
+      header: pbl/drivers/clk/stm32g4.h
+      prefix: STM32G4_CLK_

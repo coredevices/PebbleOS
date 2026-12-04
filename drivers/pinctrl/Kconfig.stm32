@@ -4,8 +4,8 @@
 config PINCTRL_STM32
     bool "ST STM32 pin controller"
     default y
-    depends on DT_HAS_ST_STM32H743_PINCTRL_ENABLED
+    depends on DT_HAS_ST_STM32G431_PINCTRL_ENABLED || DT_HAS_ST_STM32H743_PINCTRL_ENABLED
     select CLK
-    select HWSPINLOCK
+    select HWSPINLOCK if DT_HAS_ST_STM32_HWSPINLOCK_ENABLED
     help
       Pin multiplexer and pad configuration of the ST STM32 GPIO ports.

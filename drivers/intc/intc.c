@@ -29,13 +29,9 @@ static void prv_mark_enabled(const struct pbl_intc *intc, uint16_t hwirq, bool e
 }
 
 static struct pbl_intc_line *prv_requested_line(const struct pbl_irq_spec *spec) {
-  const struct pbl_intc *intc = spec->intc;
+  struct pbl_intc_line *line = pbl_intc_line(spec->intc, spec->hwirq);
 
-  if (spec->hwirq >= intc->num_irqs || intc->lines[spec->hwirq].handler == nullptr) {
-    return nullptr;
-  }
-
-  return &intc->lines[spec->hwirq];
+  return line != nullptr && line->handler != nullptr ? line : nullptr;
 }
 
 int pbl_intc_request(const struct pbl_irq_spec *spec, pbl_intc_handler_t handler, void *arg) {
@@ -45,11 +41,10 @@ int pbl_intc_request(const struct pbl_irq_spec *spec, pbl_intc_handler_t handler
 
   PBL_ASSERTN(pbl_device_is_ready(&intc->dev));
 
-  if (spec->hwirq >= intc->num_irqs || !prv_type_valid(spec->type) || handler == nullptr) {
+  line = pbl_intc_line(intc, spec->hwirq);
+  if (line == nullptr || !prv_type_valid(spec->type) || handler == nullptr) {
     return -EINVAL;
   }
-
-  line = &intc->lines[spec->hwirq];
 
   pbl_irq_lock();
 
@@ -193,8 +188,8 @@ void pbl_intc_dispatch(const struct pbl_intc *intc, uint32_t hwirq) {
     return;
   }
 
-  line = &intc->lines[hwirq];
-  if (line->handler == nullptr) {
+  line = pbl_intc_line(intc, hwirq);
+  if (line == nullptr || line->handler == nullptr) {
     pbl_irq_lock();
     (void)intc->ops->disable(intc, hwirq);
     pbl_irq_unlock();

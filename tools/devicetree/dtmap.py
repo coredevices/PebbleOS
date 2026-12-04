@@ -133,6 +133,9 @@ ARG_OPTIONS = {
     "values",
     "cells",
     "variadic",
+    "used",
+    "slots",
+    "compact",
 }
 # What other kinds of argument refer to, when not themselves
 PROVIDED_KINDS = {"supply": "regulator", "memory": "ram"}
@@ -1066,6 +1069,47 @@ class Generator:
             for i in range(0, len(cells), count)
         ]
 
+    def _interrupt_parent(self, node):
+        """The interrupt parent of a node, its own or that of the nearest ancestor with one."""
+        while node is not None and not node.has("interrupt-parent"):
+            node = node.parent
+        if node is None:
+            return None
+        return self.tree.phandle(node.u32("interrupt-parent"), node.path)
+
+    def _used_lines(self, dev):
+        """The lines of an interrupt controller that enabled nodes use: as their interrupt, or
+        as an interrupt or GPIO of a controller passing its lines on unchanged, one without
+        interrupts of its own whose interrupt parent this one is, as a GPIO port its EXTI."""
+        through = [
+            n
+            for n in self.tree.nodes()
+            if n.has("interrupt-controller")
+            and not (n.has("interrupts") or n.has("interrupts-extended"))
+            and self._interrupt_parent(n) is dev.node
+        ]
+        targets = [dev.node, *through]
+        used = set()
+        for n in self.tree.nodes():
+            if not enabled(n):
+                continue
+            entries = []
+            if n.has("interrupts") or n.has("interrupts-extended"):
+                entries += self._interrupt_entries(Device(n, []))
+            for prop in n.props:
+                if prop == "gpios" or prop.endswith("-gpios"):
+                    entries += self._phandles(
+                        Device(n, []), prop, "#gpio-cells", empty=True
+                    )
+            used.update(
+                entry[1][0]
+                for entry in entries
+                if entry is not None
+                and entry[1]
+                and any(entry[0] is t for t in targets)
+            )
+        return used
+
     def _interrupt(self, dev, key, kind):
         index = self._index(dev, key, "interrupt-names")
         entries = self._interrupt_entries(dev)
@@ -1083,6 +1127,23 @@ class Generator:
             None if entry is None else self._provided(dev, entry[0], kind, entry[1])
             for entry in self._interrupt_entries(dev)
         ]
+        if arg.get("used"):
+            # Only the interrupts of the lines enabled nodes use, the others left empty
+            used = self._used_lines(dev)
+            values = [value if i in used else None for i, value in enumerate(values)]
+        if arg.get("compact"):
+            # Only the interrupts of the lines that have one, as the state of a controller
+            # for those lines alone
+            return ", ".join(value for value in values if value is not None)
+        if arg.get("slots"):
+            # The rank of each line among those with an interrupt, the default for the others
+            if "default" not in arg:
+                raise dev.error(f"{arg}: 'slots' needs 'default'")
+            ranks = iter(range(len(values)))
+            return ", ".join(
+                c_value(arg["default"]) if value is None else str(next(ranks))
+                for value in values
+            )
         if "item" not in arg:
             if None in values and "default" not in arg:
                 raise dev.error(f"{arg}: an empty interrupt needs 'default'")
@@ -1378,14 +1439,17 @@ class Generator:
                 return None
         if "child" in arg:
             # A property of the device on this bus, as the clock of the memory a controller drives,
-            # or of a child node by name, or by a path of names, as the timing of a panel
+            # or of a child node by name, or by a path of names, as the timing of a panel. The
+            # registers of a disabled child are there all the same, as those of a port of a pin
+            # controller no GPIO uses
             child = arg["child"]
+            registers = kind in ("reg", "size")
             for step in child.split("/") if isinstance(child, str) else [child]:
                 node = next(
                     (
                         c
                         for c in node.children
-                        if enabled(c)
+                        if (registers or enabled(c))
                         and (
                             step in (c.name, c.basename)
                             if isinstance(step, str)

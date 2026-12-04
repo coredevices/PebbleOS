@@ -5,16 +5,42 @@
 
 #include <pbl/devicetree.h>
 #include <pbl/drivers/gpio/stm32.h>
+#include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/st/pwr.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
+#include <pbl/soc/st/pwr.h>
+#endif
+
 #include <hardware/stm32_gpio.h>
-#include <hardware/stm32h7_exti.h>
+#include <hardware/stm32_syscfg.h>
 
 // The ports follow each other at 1 KiB steps from port A
 #define PORT_INDEX(base) (((base) / STM32_GPIO_PORT_SIZE) % 16U)
+
+// Other cores share the registers on some SoCs: their hardware spinlock takes them, and locks
+// interrupts, which alone protect them otherwise
+static int prv_lock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  return pbl_hwspinlock_lock(lock);
+#else
+  (void)lock;
+  pbl_irq_lock();
+
+  return 0;
+#endif
+}
+
+static void prv_unlock(const struct pbl_hwspinlock *lock) {
+#ifdef CONFIG_HWSPINLOCK
+  pbl_hwspinlock_unlock(lock);
+#else
+  (void)lock;
+  pbl_irq_unlock();
+#endif
+}
 
 static const struct pbl_gpio_stm32 *prv_port(const struct pbl_gpio_port *port) {
   return PBL_CONTAINER_OF(port, const struct pbl_gpio_stm32, port);
@@ -44,7 +70,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
     pupd = GPIO_PUPDR_DOWN;
   }
 
-  ret = pbl_hwspinlock_lock(&gpio->hwlock);
+  ret = prv_lock(&gpio->hwlock);
   if (ret != 0) {
     return ret;
   }
@@ -62,7 +88,7 @@ static int prv_configure(const struct pbl_gpio_port *port, uint8_t pin, uint32_t
   } else {
     prv_field(gpio, STM32_GPIO_MODER_OFFSET, GPIO_MODER_MASK(pin), GPIO_MODER_INPUT);
   }
-  pbl_hwspinlock_unlock(&gpio->hwlock);
+  prv_unlock(&gpio->hwlock);
 
   return 0;
 }
@@ -85,10 +111,17 @@ const struct pbl_gpio_port_ops pbl_gpio_stm32_ops = {
 };
 
 static bool prv_routed(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq) {
-  uint32_t exticr = pbl_readl(gpio->syscfg + STM32H7_SYSCFG_EXTICR_OFFSET(hwirq));
+  uint32_t exticr = pbl_readl(gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
 
   return PBL_FIELD_GET(SYSCFG_EXTICR_MASK(hwirq), exticr) == PORT_INDEX(gpio->base);
 }
+
+// The state of the lines, shared by the ports: the class takes a line one of them holds as busy
+struct pbl_intc_line pbl_gpio_stm32_intc_lines[STM32_GPIO_NUM_PINS];
+uint32_t pbl_gpio_stm32_intc_enabled[1];
+
+// The port each line serves, which its interrupt goes to
+static const struct pbl_intc *s_owners[STM32_GPIO_NUM_PINS];
 
 static struct pbl_irq_spec prv_line(const struct pbl_gpio_stm32 *gpio, uint32_t hwirq,
                                     uint32_t type) {
@@ -96,9 +129,9 @@ static struct pbl_irq_spec prv_line(const struct pbl_gpio_stm32 *gpio, uint32_t 
 }
 
 static void prv_line_isr(void *arg) {
-  const struct pbl_gpio_stm32_line *line = arg;
+  const struct pbl_intc *const *owner = arg;
 
-  pbl_intc_dispatch(line->port->port.intc, line->pin);
+  pbl_intc_dispatch(*owner, (uint32_t)(owner - s_owners));
 }
 
 // Line n of the EXTI serves pin n of the port taking it, which SYSCFG then routes to it
@@ -111,20 +144,21 @@ static int prv_intc_configure(const struct pbl_intc *intc, uint32_t hwirq, uint3
     return -ENOTSUP;
   }
 
-  ret = pbl_intc_request(&line, prv_line_isr, (void *)&gpio->lines[hwirq]);
+  s_owners[hwirq] = intc;
+  ret = pbl_intc_request(&line, prv_line_isr, (void *)&s_owners[hwirq]);
   if (ret != 0) {
     return ret;
   }
 
-  ret = pbl_hwspinlock_lock(&gpio->hwlock);
+  ret = prv_lock(&gpio->hwlock);
   if (ret != 0) {
     (void)pbl_intc_free(&line);
     return ret;
   }
   pbl_modifyl(SYSCFG_EXTICR_MASK(hwirq),
               PBL_FIELD_PREP(SYSCFG_EXTICR_MASK(hwirq), PORT_INDEX(gpio->base)),
-              gpio->syscfg + STM32H7_SYSCFG_EXTICR_OFFSET(hwirq));
-  pbl_hwspinlock_unlock(&gpio->hwlock);
+              gpio->syscfg + STM32_SYSCFG_EXTICR_OFFSET(hwirq));
+  prv_unlock(&gpio->hwlock);
 
   return 0;
 }
@@ -153,16 +187,20 @@ static void prv_intc_free(const struct pbl_intc *intc, uint32_t hwirq) {
   (void)pbl_intc_free(&line);
 }
 
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
 // Only the lines on a wakeup pin wake the SoC from Standby
 static int prv_intc_set_wake(const struct pbl_intc *intc, uint32_t hwirq, uint32_t type) {
   return pbl_soc_stm32h7_wakeup_pin_set(prv_intc_port(intc)->base, hwirq, type);
 }
+#endif
 
 const struct pbl_intc_ops pbl_gpio_stm32_intc_ops = {
   .configure = prv_intc_configure,
   .enable = prv_intc_enable,
   .disable = prv_intc_disable,
+#ifdef CONFIG_SOC_STM32_HAS_WAKEUP_PINS
   .set_wake = prv_intc_set_wake,
+#endif
   .free = prv_intc_free,
 };
 
@@ -178,4 +216,4 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev) {
   return pbl_clk_enable(&gpio->syscfg_clk);
 }
 
-#include PBL_DT_INSTANCES(st_stm32h743_pinctrl_gpio)
+#include PBL_DT_INSTANCES(st_stm32g431_pinctrl_gpio)
