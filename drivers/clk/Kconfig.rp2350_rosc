@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_RP2350_ROSC
+    bool "RP2350 ring oscillator"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_ROSC_ENABLED
+    help
+      On-chip ring oscillator (ROSC) of the Raspberry Pi RP2350.
