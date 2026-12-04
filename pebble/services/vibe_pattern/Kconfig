@@ -15,9 +15,6 @@ config SERVICE_VIBE_PATTERN_MAX_STEPS
       Number of steps that can be queued before a pattern is started. Each
       step takes kernel heap, so this bounds what an app can allocate.
 
-config SERVICE_VIBE_PATTERN_LOG_LEVEL_RUNTIME
-    default y if !RECOVERY_FW
-
 module = SERVICE_VIBE_PATTERN
 module-str = Vibe pattern
 source "subsys/logging/Kconfig.template.log_level"

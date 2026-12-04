@@ -415,7 +415,6 @@ PBL_SYSCALL(void, sys_vibe_pattern_trigger_start) {
     return;
   }
 
-#if !defined(CONFIG_RECOVERY_FW)
   if (PBL_SHOULD_LOG(LOG_LEVEL_DEBUG)) {
     unsigned int step_count = 0;
     uint32_t total_duration_ms = 0;
@@ -429,7 +428,6 @@ PBL_SYSCALL(void, sys_vibe_pattern_trigger_start) {
                 ", enabled=%d",
                 step_count, total_duration_ms, s_vibe_queue_head->strength, s_vibe_service_enabled);
   }
-#endif
 
   s_pattern_start_ticks = pbl_uptime_ticks();
   s_pattern_deadline_ms = 0;

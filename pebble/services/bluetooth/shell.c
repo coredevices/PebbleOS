@@ -17,7 +17,7 @@
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 
-#ifdef CONFIG_RECOVERY_FW
+#ifdef CONFIG_NIMBLE_STORE_BACKEND_PRF
 extern void factory_reset_set_reason_and_reset(void);
 #endif
 
@@ -103,8 +103,8 @@ static int prv_cmd_sprf_nuke(const struct pbl_shell *sh, size_t argc, char **arg
     return ret;
   }
 
-#ifdef CONFIG_RECOVERY_FW
-  // Reset to get the host and controller caches back in sync
+#ifdef CONFIG_NIMBLE_STORE_BACKEND_PRF
+  // The host keeps its bonding there: reset to get the host and controller caches back in sync
   factory_reset_set_reason_and_reset();
 #endif
   return 0;

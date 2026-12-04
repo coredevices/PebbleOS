@@ -7,13 +7,13 @@ config SERVICE_BLUETOOTH
     help
       Core Bluetooth service (pairing, bonding, local id, ...).
 
-# iOS notifications. Off in the recovery firmware, which has no notification UI.
+# iOS notifications, for the notification UI.
 config BT_ANCS_CLIENT
-    default y if !RECOVERY_FW
+    default y if SERVICE_NOTIFICATIONS
 
-# iOS music control. Off in the recovery firmware, which has no music UI.
+# iOS music control, for the music UI.
 config BT_AMS_CLIENT
-    default y if !RECOVERY_FW
+    default y if SERVICE_MUSIC
 
 # What the phone app talks to.
 config BT_SERVICE_PPS
