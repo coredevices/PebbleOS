@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config PINCTRL_RP2350
+    bool "RP2350 pin controller"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350A_PINCTRL_ENABLED || DT_HAS_RASPBERRYPI_RP2350B_PINCTRL_ENABLED
+    select RESET
+    help
+      Pin multiplexer and pad configuration of the Raspberry Pi RP2350.
