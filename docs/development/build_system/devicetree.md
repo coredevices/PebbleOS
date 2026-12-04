@@ -623,6 +623,7 @@ with these options:
 | `default` | Value when the node does not have it; without one, the build fails |
 | `optional` | The `absent` value of the class of what the argument refers to when the node does not have it, so it may come anywhere: the class providing the kind, `regulator` for a `supply`, `ram` for a `memory`, or the `pinctrl` class of pin states. Without one, leave the argument out, for the trailing arguments of a variadic macro: a node that has an argument after an absent one fails the build. `list` arguments, `prop` tables and `irqs` without `item` are variadic too, so they come last |
 | `variadic` | With `optional`, leave the argument out even when its class has an `absent` value, for a macro whose variadic tail means something by its presence, as a receive DMA channel that also gets a buffer |
+| `used` | For `irqs`, only the interrupts of the lines enabled nodes use, the others empty: as their interrupt, or as an interrupt or a GPIO of a controller passing its lines on unchanged, one without interrupts of its own whose interrupt parent the node is, as a GPIO port its EXTI. Only those interrupts get connected, and a line no node uses gets none |
 | `index` | Which cell of a `prop`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
 | `all` | Every entry of a `gpio` list |
