@@ -635,5 +635,5 @@ static int prv_cmd_heap_app(const struct pbl_shell *sh, size_t argc, char **argv
   return 0;
 }
 
-PBL_SHELL_SUBCMD_ADD(sub_sys_heap, app, nullptr, "Dump the app heap", prv_cmd_heap_app, 0, 0);
+PBL_SHELL_SUBCMD_ADD(sub_app, heap, nullptr, "Dump the app heap", prv_cmd_heap_app, 0, 0);
 #endif

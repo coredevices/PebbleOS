@@ -9,7 +9,9 @@
 
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/fatal.h>
+#include <pbl/kernel/heap.h>
 #include <pbl/kernel/irq.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/sched.h>
@@ -31,6 +33,19 @@ static int prv_cmd_panic(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 PBL_SHELL_SUBCMD_ADD(sub_kernel, reboot, nullptr, "Reboot the system", prv_cmd_reboot, 0, 0);
 PBL_SHELL_SUBCMD_ADD(sub_kernel, panic, nullptr, "Trigger a panic", prv_cmd_panic, 0, 0);
+
+#ifdef CONFIG_MALLOC_INSTRUMENTATION
+static void prv_heap_dump_line(const char *line, void *arg) {
+  pbl_shell_print(arg, "%s", line);
+}
+
+static int prv_cmd_heap(const struct pbl_shell *sh, size_t argc, char **argv) {
+  pbl_heap_dump(pbl_malloc_heap(), prv_heap_dump_line, (void *)sh);
+  return 0;
+}
+
+PBL_SHELL_SUBCMD_ADD(sub_kernel, heap, nullptr, "Dump the kernel heap", prv_cmd_heap, 0, 0);
+#endif
 
 #ifdef CONFIG_KERNEL_SHELL
 static int prv_cmd_poweroff(const struct pbl_shell *sh, size_t argc, char **argv) {
