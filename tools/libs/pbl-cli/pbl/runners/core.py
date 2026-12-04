@@ -60,7 +60,6 @@ class RunnerConfig(NamedTuple):
     """Inputs a runner needs to execute a command, independent of the frontend."""
 
     board_dir: str  # boards/<board>
-    soc: str | None = None  # CONFIG_SOC, e.g. "NRF52", "SF32LB52"
     hex_file: str | None = None
     flash_files: tuple = ()  # Intel HEX files to flash, in order
     elf_file: str | None = None
