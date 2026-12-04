@@ -166,26 +166,18 @@ function(pbl_link_firmware)
     set(hex_args --change-addresses=${load_offset})
   endif()
 
-  if(CONFIG_PBLBOOT)
-    # The bootloader expects an image header ahead of the firmware.
-    set(nohdr_hex ${PROJECT_BINARY_DIR}/pebbleos.nohdr.hex)
-    set(nohdr_bin ${PROJECT_BINARY_DIR}/pebbleos.nohdr.bin)
-    add_custom_command(OUTPUT ${nohdr_hex}
-      COMMAND ${CMAKE_OBJCOPY} ${objcopy_args} -O ihex ${elf} ${nohdr_hex}
+  if(COMMAND pbl_app_image)
+    # The application makes the image it boots from the plain one
+    set(raw_hex ${PROJECT_BINARY_DIR}/pebbleos.raw.hex)
+    set(raw_bin ${PROJECT_BINARY_DIR}/pebbleos.raw.bin)
+    add_custom_command(OUTPUT ${raw_hex}
+      COMMAND ${CMAKE_OBJCOPY} ${objcopy_args} ${hex_args} -O ihex ${elf} ${raw_hex}
       DEPENDS pebbleos VERBATIM)
-    add_custom_command(OUTPUT ${nohdr_bin}
-      COMMAND ${CMAKE_OBJCOPY} ${objcopy_args} -O binary ${elf} ${nohdr_bin}
+    add_custom_command(OUTPUT ${raw_bin}
+      COMMAND ${CMAKE_OBJCOPY} ${objcopy_args} -O binary ${elf} ${raw_bin}
       DEPENDS pebbleos VERBATIM)
-    add_custom_command(OUTPUT ${hex}
-      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_GENERATE_PY} pblboot-header
-              --input ${nohdr_hex} --output ${hex} --offset ${CONFIG_FIRMWARE_OFFSET}
-      DEPENDS ${nohdr_hex} ${PBL_GENERATE_PY}
-      WORKING_DIRECTORY ${PBL_BASE} VERBATIM)
-    add_custom_command(OUTPUT ${bin}
-      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_GENERATE_PY} pblboot-header
-              --input ${nohdr_bin} --output ${bin} --offset ${CONFIG_FIRMWARE_OFFSET}
-      DEPENDS ${nohdr_bin} ${PBL_GENERATE_PY}
-      WORKING_DIRECTORY ${PBL_BASE} VERBATIM)
+    pbl_app_image(${raw_hex} ${hex})
+    pbl_app_image(${raw_bin} ${bin})
   else()
     add_custom_command(OUTPUT ${hex}
       COMMAND ${CMAKE_OBJCOPY} ${objcopy_args} ${hex_args} -O ihex ${elf} ${hex}
