@@ -451,6 +451,13 @@ static int prv_init(const struct pbl_touch *touch) {
   pbl_work_init(&state->work, prv_work);
   int ret;
 
+  if (cst->supply != nullptr) {
+    ret = pbl_regulator_enable(cst->supply);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
   ret = pbl_gpio_configure(&cst->reset, PBL_GPIO_OUTPUT);
   if (ret != 0) {
     return ret;
