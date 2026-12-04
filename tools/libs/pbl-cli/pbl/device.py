@@ -121,7 +121,6 @@ def make_runner(
 
     cfg = runners.RunnerConfig(
         board_dir=os.path.join(build.topdir, "boards", build.board_spec.name),
-        soc=build.config.CONFIG_SOC or None,
         hex_file=build.hex,
         flash_files=flash_files,
         elf_file=build.elf,
