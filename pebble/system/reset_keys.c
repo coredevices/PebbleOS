@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_RESET_KEYS
 
 #include <pbl/input/input.h>
 #include <pbl/kernel/irq.h>
