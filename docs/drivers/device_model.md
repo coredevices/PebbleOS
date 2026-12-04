@@ -688,6 +688,41 @@ interrupt, lets a consumer register a listener with
 a driver does not know who consumes its data, and a consumer does not know
 which driver produced it.
 
+## Locking
+
+A class takes a device lock, a `struct pbl_mutex` in its state, when its
+devices are shared: several threads call the API, such as a service, the shell
+and test apps, and a call is more than one step on the hardware or touches
+state the class keeps across calls, such as a use count, listeners or the
+brightness last applied. The class holds the lock around each call into the
+driver, so the ops need no lock of their own, and its driver header says so.
+A driver whose own work, such as an interrupt bottom half, touches the device
+takes the same lock, through `pbl_<class>_lock()`. A bus class whose lock is
+released from the controller's interrupt, as SPI's at the end of a transfer,
+takes a semaphore instead, as a mutex is released only by its owner.
+
+A class calls its listeners and callbacks without the device lock, as they may
+call back into it or block, which would otherwise rely on the lock being
+recursive or hold up every other user of the device. When reports must not
+interleave, a second lock in the state serializes them and the changes to the
+listeners, as the charger and network PHY classes do.
+
+A class takes no lock when its calls are single steps on a driver that keeps
+no state, when they must work from interrupts, as GPIO calls do, or when it
+already serializes requests another way, as the I2C class, which queues
+transfers and runs them in order: a blocking transfer waits for its own
+completion rather than holding a lock across the bus.
+
+A driver keeps a lock of its own for what no class lock covers:
+
+- hardware that several of its devices share, such as a codec whose input and
+  output run from one clock, a chip that is both a keypad and a GPIO port, or
+  the core of a multi-function device;
+- a device behind a class that takes no lock, such as a GPIO expander whose
+  pins are set by read-modify-write over its bus;
+- data it shares with its own work, such as the samples a simulator queues
+  for its timer to deliver.
+
 ## Adding a class
 
 This walks through adding a class for a kind of device the firmware does not
