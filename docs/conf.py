@@ -30,6 +30,7 @@ extensions = [
     "sphinxcontrib.images",
     "sphinxcontrib.mermaid",
     "matplotlib.sphinxext.plot_directive",
+    "pbl_tiles",
     "pbl_docs",
     "pbl_samples",
     "pbl_playground",

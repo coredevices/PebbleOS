@@ -290,16 +290,62 @@ html.dark {
   display: none;
 }
 
-.yue .board-list th:last-child,
-.yue .board-list td:last-child {
-  text-align: center;
+.yue .pbl-tile-filter {
+  width: 100%;
+  margin: 0 0 1.5rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--sy-c-border);
+  border-radius: 6px;
+  background: var(--sy-c-background);
+  color: var(--sy-c-text);
+  font: inherit;
 }
-.yue .board-list td:last-child img {
-  display: block;
-  height: 3.5rem;
-  width: auto;
-  margin: 0 auto;
-  cursor: zoom-in;
+.yue .pbl-tile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1rem;
+}
+.yue .pbl-tile {
+  margin: 0;
+}
+.yue .pbl-tile[hidden] {
+  display: none;
+}
+.yue .pbl-tile > a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--sy-c-border);
+  border-radius: 12px;
+  overflow: hidden;
+  color: var(--sy-c-text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.yue .pbl-tile > a:hover {
+  border-color: var(--pebble-red);
+}
+.yue .pbl-tile-pic {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 9rem;
+  padding: 0.8rem;
+  background: var(--pebble-cream);
+}
+.yue .pbl-tile-pic img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+.yue .pbl-tile-name {
+  margin: 0.7rem 0.8rem 0.2rem;
+  font-weight: 600;
+}
+.yue .pbl-tile-desc {
+  margin: 0 0.8rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--sy-c-text-weak, inherit);
 }
 .yue .board-card img {
   cursor: zoom-in;
