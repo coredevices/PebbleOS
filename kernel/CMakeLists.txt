@@ -45,3 +45,7 @@ pbl_library_include_directories(. arch)
 pbl_iterable_section(sys_off)
 
 add_subdirectory(arch)
+
+# Registers itself, so it cannot sit in the static library.
+pbl_library_named(kernel__shell)
+pbl_library_sources_ifdef(CONFIG_SHELL shell.c)

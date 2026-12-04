@@ -22,11 +22,12 @@ optionally a table of subcommands, so commands form a tree (`bt gatt svc_changed
   instance, the flash drivers all add to `flash`.
 
 Root commands follow the layers of the code. Drivers have one per class
-(`gpio`, `flash`), subsystems and the kernel one each (`bt`, `log`,
-`idle`), and the firmware one, `pebble`, with everything in `pebble/` below
-it (`pebble sys reset`, `pebble bt status`); `mfg` stays a root of its
+(`gpio`, `flash`), subsystems one each (`bt`, `log`), the kernel one,
+`kernel`, with everything in `kernel/` below it (`kernel reboot`), and the
+firmware one, `pebble`, with everything in `pebble/` below it
+(`pebble sys runlevel`, `pebble bt status`); `mfg` stays a root of its
 own for factory tools. A set is only extended from its own layer:
-firmware code never adds to `bt`, nor drivers to `pebble`.
+firmware code never adds to `bt` or `kernel`, nor drivers to `pebble`.
 
 Handlers get `argc`/`argv` with `argv[0]` being the matched command name.
 `mandatory` (which counts `argv[0]`) and `optional` let the core check the
@@ -41,7 +42,8 @@ builds with `CONFIG_SENSOR_SHELL`. Such options are off by default, as most of
 these commands are bring-up tools; only the commands the integration tests
 rely on are built with `CONFIG_SHELL` alone. `CONFIG_DRIVER_SHELL` and
 `CONFIG_SUBSYS_SHELL` turn on every driver or subsystem command group at
-once, e.g. `pbl configure --board obelix@pvt -DCONFIG_DRIVER_SHELL=y`.
+once, e.g. `pbl configure --board obelix@pvt -DCONFIG_DRIVER_SHELL=y`, and
+`CONFIG_KERNEL_SHELL` the kernel debugging commands.
 
 ```c
 static int prv_accel_read(const struct pbl_shell *sh, size_t argc, char **argv) {
