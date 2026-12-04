@@ -23,3 +23,7 @@ pbl_include_directories(include)
 pbl_linker_include_directories(linker)
 pbl_linker_sources(rom-start linker/exidx.ld)
 pbl_iterable_section(irq_prio UNSORTED)
+
+# Registers itself, so it cannot sit in the static library.
+pbl_library_named(kernel__arch__arm__shell)
+pbl_library_sources_ifdef(CONFIG_SHELL shell.c)
