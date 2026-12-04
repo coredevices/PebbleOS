@@ -10,7 +10,9 @@
 #include "app_glance_notifications.h"
 #include "app_glance_settings.h"
 #include "app_glance_watchfaces.h"
+#ifdef CONFIG_SERVICE_WEATHER
 #include "app_glance_weather.h"
+#endif
 #include "app_glance_workout.h"
 #include "menu_layer_private.h"
 
@@ -219,6 +221,7 @@ static LauncherAppGlance *prv_load_glance_for_node(const AppMenuNode *node,
            0x57},
       .constructor = launcher_app_glance_music_create,
     },
+#ifdef CONFIG_SERVICE_WEATHER
     {
       // Weather
       .uuid =
@@ -226,6 +229,7 @@ static LauncherAppGlance *prv_load_glance_for_node(const AppMenuNode *node,
            0xff},
       .constructor = launcher_app_glance_weather_create,
     },
+#endif
     {
       // Notifications
       .uuid =
