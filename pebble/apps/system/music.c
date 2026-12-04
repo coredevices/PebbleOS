@@ -28,6 +28,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
+#include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
@@ -1518,6 +1519,47 @@ static void prv_artist_restore(MusicAppData *data) {
   layer_set_clips(&data->artist_text_layer.layer, false);
 }
 
+#if !MUSIC_ROUND_MEDIA_LAYOUT
+//! Clock mode for the notification status bar style. Over art the clock is outlined and at least
+//! "Big & Bold"; on the stock layout it steps down to the largest bar that clears the artist line.
+static StatusBarLayerMode prv_clock_mode_for_notification_style(bool over_art) {
+  const NotificationStatusBarStyle style = alerts_preferences_get_notification_status_bar_style();
+  if (over_art) {
+    switch (style) {
+      case NotificationStatusBarStyle_ExtraLargeBold:
+        return StatusBarLayerModeClockExtraLargeBoldOutlined;
+      case NotificationStatusBarStyle_Huge:
+        return StatusBarLayerModeClockHugeOutlined;
+      default:
+        return StatusBarLayerModeClockLargeBoldOutlined;
+    }
+  }
+  const int16_t artist_top = prv_config()->artist_field.origin_y;
+  switch (style) {
+    case NotificationStatusBarStyle_Huge:
+      if (STATUS_BAR_LAYER_HUGE_HEIGHT <= artist_top) {
+        return StatusBarLayerModeClockHuge;
+      }
+      [[fallthrough]];
+    case NotificationStatusBarStyle_ExtraLargeBold:
+      if (STATUS_BAR_LAYER_EXTRA_LARGE_BOLD_HEIGHT <= artist_top) {
+        return StatusBarLayerModeClockExtraLargeBold;
+      }
+      [[fallthrough]];
+    case NotificationStatusBarStyle_LargeBold:
+      if (STATUS_BAR_LAYER_LARGE_BOLD_HEIGHT <= artist_top) {
+        return StatusBarLayerModeClockLargeBold;
+      }
+      [[fallthrough]];
+    case NotificationStatusBarStyle_Bold:
+      return StatusBarLayerModeClockBold;
+    case NotificationStatusBarStyle_Default:
+    default:
+      return StatusBarLayerModeClock;
+  }
+}
+#endif
+
 //! Reflect the current art state: show/hide the cover, lay out the artist (outlined, over the art)
 //! and the scrolling title, and outline the clock so it stays legible over
 //! the cover. A full-window repaint clears the moved layers' old pixels.
@@ -1566,13 +1608,7 @@ static void prv_apply_art_appearance(MusicAppData *data) {
 #if MUSIC_ROUND_MEDIA_LAYOUT
   clock_mode = StatusBarLayerModeClock;
 #else
-  if (!prv_use_media_layout(data)) {
-    clock_mode = StatusBarLayerModeClock;
-  } else if (data->has_album_art) {
-    clock_mode = StatusBarLayerModeClockLargeBoldOutlined;
-  } else {
-    clock_mode = StatusBarLayerModeClockLargeBold;
-  }
+  clock_mode = prv_clock_mode_for_notification_style(data->has_album_art);
 #endif
   // Over album art the clock is drawn with a dark outline, so it stays white in every theme
   status_bar_layer_set_colors(&data->status_layer, GColorClear,
