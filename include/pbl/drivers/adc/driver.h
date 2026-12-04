@@ -19,7 +19,7 @@
  * @{
  */
 
-/** @brief Driver operations. */
+/** @brief Driver operations, called with the device lock held. */
 struct pbl_adc_ops {
   /** Optional. Bring the hardware up. */
   int (*init)(const struct pbl_adc *adc);
