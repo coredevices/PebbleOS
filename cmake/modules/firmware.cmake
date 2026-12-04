@@ -138,10 +138,10 @@ function(pbl_link_firmware)
     -Wl,--print-memory-usage
     ${PBL_LIBC_LINK_FLAGS}
     # Every allocation goes through the firmware's own heaps.
-    -Wl,--wrap=malloc -Wl,--undefined=__wrap_malloc
-    -Wl,--wrap=realloc -Wl,--undefined=__wrap_realloc
-    -Wl,--wrap=calloc -Wl,--undefined=__wrap_calloc
-    -Wl,--wrap=free -Wl,--undefined=__wrap_free
+    -Wl,--wrap=malloc
+    -Wl,--wrap=realloc
+    -Wl,--wrap=calloc
+    -Wl,--wrap=free
     -T${ldscript}
   )
   get_property(link_options GLOBAL PROPERTY PBL_LINK_OPTIONS)
