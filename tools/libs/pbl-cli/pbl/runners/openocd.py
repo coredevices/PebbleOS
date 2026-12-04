@@ -206,16 +206,11 @@ class OpenOcdRunner(Runner):
             return
 
         if shutdown:
-            if self.cfg.soc == "NRF52":
-                # On nRF5, shut down the tracing modules in DEMCR, take the core
-                # out of debug in DHCSR, and then shut down the AP to get back
-                # down to baseline power.
-                cmd = (
-                    f"{cmd} ; mww 0xe000edfc 0x0; mww 0xe000edf0 0xa05f0000 ; "
-                    "nrf52.dap dpreg 4 0 ; shutdown"
-                )
-            else:
-                cmd = f"{cmd} ; shutdown"
+            # The board's pbl_shutdown, if any, leaves the target at baseline power
+            cmd = (
+                f"{cmd} ; if {{[llength [info procs pbl_shutdown]]}} {{pbl_shutdown}} ; "
+                "shutdown"
+            )
 
         fail_handling = " || true " if ignore_fail else ""
         shell_cmd = f'openocd -f {self._cfg_file} -c "{cmd}" 2>&1 | tee {OPENOCD_LOG} {fail_handling}'
