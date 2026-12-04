@@ -498,6 +498,7 @@
 				reg = <0x0 0x400>;
 				clocks = <&rcc GPIOA_CK>;
 				st,bank-name = "GPIOA";
+				status = "disabled";
 			};
 
 			gpiob: gpio@400 {
@@ -508,6 +509,7 @@
 				reg = <0x400 0x400>;
 				clocks = <&rcc GPIOB_CK>;
 				st,bank-name = "GPIOB";
+				status = "disabled";
 			};
 
 			gpioc: gpio@800 {
@@ -518,6 +520,7 @@
 				reg = <0x800 0x400>;
 				clocks = <&rcc GPIOC_CK>;
 				st,bank-name = "GPIOC";
+				status = "disabled";
 			};
 
 			gpiod: gpio@c00 {
@@ -528,6 +531,7 @@
 				reg = <0xc00 0x400>;
 				clocks = <&rcc GPIOD_CK>;
 				st,bank-name = "GPIOD";
+				status = "disabled";
 			};
 
 			gpioe: gpio@1000 {
@@ -538,6 +542,7 @@
 				reg = <0x1000 0x400>;
 				clocks = <&rcc GPIOE_CK>;
 				st,bank-name = "GPIOE";
+				status = "disabled";
 			};
 
 			gpiof: gpio@1400 {
@@ -548,6 +553,7 @@
 				reg = <0x1400 0x400>;
 				clocks = <&rcc GPIOF_CK>;
 				st,bank-name = "GPIOF";
+				status = "disabled";
 			};
 
 			gpiog: gpio@1800 {
@@ -558,6 +564,7 @@
 				reg = <0x1800 0x400>;
 				clocks = <&rcc GPIOG_CK>;
 				st,bank-name = "GPIOG";
+				status = "disabled";
 			};
 
 			gpioh: gpio@1c00 {
@@ -568,6 +575,7 @@
 				reg = <0x1c00 0x400>;
 				clocks = <&rcc GPIOH_CK>;
 				st,bank-name = "GPIOH";
+				status = "disabled";
 			};
 
 			gpioi: gpio@2000 {
@@ -578,6 +586,7 @@
 				reg = <0x2000 0x400>;
 				clocks = <&rcc GPIOI_CK>;
 				st,bank-name = "GPIOI";
+				status = "disabled";
 			};
 
 			gpioj: gpio@2400 {
@@ -588,6 +597,7 @@
 				reg = <0x2400 0x400>;
 				clocks = <&rcc GPIOJ_CK>;
 				st,bank-name = "GPIOJ";
+				status = "disabled";
 			};
 
 			gpiok: gpio@2800 {
@@ -598,6 +608,7 @@
 				reg = <0x2800 0x400>;
 				clocks = <&rcc GPIOK_CK>;
 				st,bank-name = "GPIOK";
+				status = "disabled";
 			};
 		};
 
