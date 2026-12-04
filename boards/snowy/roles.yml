@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+console_uart: usart3
+system_clocksource:
+  symbol: STM32_RTC_CLOCKSOURCE
+  include: pbl/drivers/timer/stm32_rtc.h
+system_clockevent:
+  symbol: STM32_RTC_CLOCKEVENT
+  include: pbl/drivers/timer/stm32_rtc.h

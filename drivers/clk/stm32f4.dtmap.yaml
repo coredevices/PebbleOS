@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32f42xx-rcc
+config: CLK_STM32F4
+class: clk
+define: PBL_CLK_STM32F4_DEFINE
+header: pbl/drivers/clk/stm32f4.h
+provides:
+  clock: "PBL_CLK(&{sym}, STM32F4_CLK_ID({0}, {1}))"
+args:
+  - name: true
+  - reg: 0
+  - reg: 0
+    of: st,syscfg
+  - assigned-clocks: PBL_CLK_ASSIGNED
+    optional: true

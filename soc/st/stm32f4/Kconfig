@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_STM32F4
+    bool
+    select SOC_FAMILY_STM32
+    select PINCTRL
+    select CPU_CORTEX_M4
+    select CPU_HAS_FPU
+    select TIMER_STM32_RTC
+    help
+      ST STM32F4 series, selected by its lines.

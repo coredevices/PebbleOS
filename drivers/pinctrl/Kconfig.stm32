@@ -4,7 +4,7 @@
 config PINCTRL_STM32
     bool "ST STM32 pin controller"
     default y
-    depends on DT_HAS_ST_STM32H743_PINCTRL_ENABLED
+    depends on DT_HAS_ST_STM32H743_PINCTRL_ENABLED || DT_HAS_ST_STM32F429_PINCTRL_ENABLED
     select CLK
     select HWSPINLOCK
     help

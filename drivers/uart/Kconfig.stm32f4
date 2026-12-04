@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+config UART_STM32F4
+    bool "ST STM32F4 USART"
+    default y
+    depends on DT_HAS_ST_STM32_UART_ENABLED
+    select CLK
+    select PINCTRL
+    help
+      Support for the STM32F4 USART.
+
+config UART_STM32F4_IRQ_PRIO
+    int "Interrupt priority"
+    default 12
+    depends on UART_STM32F4
+    help
+      Priority of the port interrupts.

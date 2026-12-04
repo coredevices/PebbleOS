@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Brian Silvestri
+# SPDX-License-Identifier: Apache-2.0
+
+# Past the stock bootloader's 16 KiB
+config FLASH_OFFSET
+    default 0x4000
+
+# 1 MiB less the stock bootloader
+config FW_FLASH_SIZE
+    default 0xfc000

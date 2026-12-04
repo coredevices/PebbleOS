@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Yusuf Sevim
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: st,stm32-uart
+config: UART_STM32F4
+class: uart
+define: PBL_UART_STM32F4_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - clock: 0
+  # Not in the upstream binding
+  - prop: current-speed
+    default: 115200
+  - flag: uart-has-rtscts
+  - pinctrl: default
+    optional: true
