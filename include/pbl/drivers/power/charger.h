@@ -56,7 +56,7 @@ struct pbl_charger_measurements {
 
 /** @brief Charger listener. */
 struct pbl_charger_listener {
-  /** External power was connected or removed. Called with the device lock held. */
+  /** External power was connected or removed. Called one report at a time, without the lock. */
   void (*online_changed)(const struct pbl_charger *charger, struct pbl_charger_listener *listener);
   /** @cond INTERNAL_HIDDEN */
   struct pbl_charger_listener *next;
