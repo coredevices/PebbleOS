@@ -21,7 +21,7 @@
  * @{
  */
 
-/** @brief Regulator driver operations. */
+/** @brief Regulator driver operations, called with the device lock held. */
 struct pbl_regulator_ops {
   /** Optional. Apply the rail's static configuration. Returns 0 or a negative errno. */
   int (*init)(const struct pbl_regulator *reg);
@@ -33,7 +33,7 @@ struct pbl_regulator_ops {
 
 /** @cond INTERNAL_HIDDEN */
 struct pbl_regulator_state {
-  struct pbl_mutex mutex;
+  struct pbl_mutex lock;
   uint16_t use_count;
 };
 /** @endcond */
@@ -60,7 +60,7 @@ struct pbl_regulator {
  */
 #define PBL_REGULATOR_STATE_DEFINE(sym) \
   PBL_DEVICE_STATE_DEFINE(sym);         \
-  static struct pbl_regulator_state sym##_regulator_state
+  static struct pbl_regulator_state sym##_regulator_state = {.lock = PBL_MUTEX_INITIALIZER}
 
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_device_class pbl_regulator_class;
