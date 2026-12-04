@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Google LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "rpi/rp2350a.dtsi"
+#include "rpi_pico2_w-pinctrl.dtsi"
+
+/ {
+	model = "Raspberry Pi Pico 2 W";
+	compatible = "raspberrypi,pico2-w", "raspberrypi,rp2350a", "raspberrypi,rp2350";
+
+	xtal: clock-12000000 {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <12000000>;
+	};
+
+	flash0: flash@10000000 {
+		reg = <0x10000000 0x400000>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "code";
+				reg = <0x0 0x400000>;
+			};
+		};
+	};
+};
+
+&xosc {
+	clocks = <&xtal>;
+	status = "okay";
+};
+
+&pll_sys {
+	assigned-clocks = <&pll_sys>;
+	assigned-clock-rates = <150000000>;
+};
+
+&pll_usb {
+	assigned-clocks = <&pll_usb>;
+	assigned-clock-rates = <48000000>;
+};
+
+// PLL_SYS at 150 MHz for clk_sys and clk_peri; PLL_USB at 48 MHz for USB and ADC
+&clocks {
+	assigned-clocks = <&clocks RP2350_CLK_REF>,
+			  <&clocks RP2350_CLK_SYS>,
+			  <&clocks RP2350_CLK_PERI>,
+			  <&clocks RP2350_CLK_USB>,
+			  <&clocks RP2350_CLK_ADC>;
+	assigned-clock-parents = <&xosc>,
+				 <&pll_sys>,
+				 <&clocks RP2350_CLK_SYS>,
+				 <&pll_usb>,
+				 <&pll_usb>;
+};
+
+&timer0 {
+	status = "okay";
+};
+
+&uart0 {
+	pinctrl-0 = <&uart0_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};

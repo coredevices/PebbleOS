@@ -1,0 +1,5 @@
+# rpi_pico2_w board configuration
+
+CONFIG_SOC_RP2350A=y
+
+CONFIG_UART=y
