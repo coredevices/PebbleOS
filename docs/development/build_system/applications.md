@@ -150,3 +150,17 @@ elsewhere, such as RAM, is left out. Images flash in the order added, the
 application last, and the build lists them in `images.yaml`. The first is
 the one the boot ROM starts, so what the ROM reads to start it is flashed
 with it. `pbl run` flashes them all, or those given with `--image`.
+
+A bootloader may expect the application's image in a format of its own,
+such as with a header ahead of it. The application then defines
+`pbl_app_image(INPUT OUTPUT)`, which adds the command making `OUTPUT`, the
+image flashed and bundled, from `INPUT`, the plain one (`pebbleos.raw.hex`
+or `pebbleos.raw.bin`):
+
+```cmake
+function(pbl_app_image input output)
+  add_custom_command(OUTPUT ${output}
+    COMMAND add_header ${input} ${output}
+    DEPENDS ${input} VERBATIM)
+endfunction()
+```
