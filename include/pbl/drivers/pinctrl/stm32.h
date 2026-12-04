@@ -91,7 +91,8 @@ extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_stm32_ops;
  * @param _name Name.
  * @param _base Registers of port A.
  * @param _hwlock Lock of the port registers, from PBL_HWSPINLOCK(), or PBL_HWSPINLOCK_NONE.
- * @param ... Clocks of the ports, from port A, from PBL_CLK().
+ * @param ... Clocks of the ports, from port A, from PBL_CLK(), or PBL_CLK_NONE for a port the
+ *            tree leaves disabled.
  */
 #define PBL_PINCTRL_STM32_DEFINE(sym, _name, _base, _hwlock, ...)                                \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                  \
