@@ -75,6 +75,31 @@ struct pbl_intc {
   static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(_num_irqs, 32U)]
 
 /**
+ * @brief Initializer for the struct pbl_intc of controller @p sym, with the line state given.
+ *
+ * For controllers whose lines are those of one set, a line being taken by one controller at a
+ * time, as the ports of a pin controller each line of its EXTI serves: they share the state of
+ * the lines, and a line one of them took is busy for the others.
+ *
+ * @param sym Symbol of the controller instance, with its device state defined by
+ * PBL_DEVICE_STATE_DEFINE().
+ * @param _name Name.
+ * @param _init Device init function, or NULL.
+ * @param _parent Parent device, or NULL.
+ * @param _ops Driver operations.
+ * @param _lines Array of the struct pbl_intc_line of each line.
+ * @param _enabled Array of the enabled lines, a bit each.
+ */
+#define PBL_INTC_INIT_LINES(sym, _name, _init, _parent, _ops, _lines, _enabled) \
+  {                                                                             \
+    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class),  \
+    .ops = (_ops),                                                              \
+    .lines = (_lines),                                                          \
+    .enabled = (_enabled),                                                      \
+    .num_irqs = PBL_ARRAY_SIZE(_lines),                                         \
+  }
+
+/**
  * @brief Initializer for the struct pbl_intc of controller @p sym.
  *
  * @param sym Symbol of the controller instance, with its state defined by
@@ -84,14 +109,8 @@ struct pbl_intc {
  * @param _parent Parent device, or NULL.
  * @param _ops Driver operations.
  */
-#define PBL_INTC_INIT(sym, _name, _init, _parent, _ops)                        \
-  {                                                                            \
-    .dev = PBL_DEVICE_INIT_CLASS(sym, _name, _init, _parent, &pbl_intc_class), \
-    .ops = (_ops),                                                             \
-    .lines = sym##_intc_lines,                                                 \
-    .enabled = sym##_intc_enabled,                                             \
-    .num_irqs = PBL_ARRAY_SIZE(sym##_intc_lines),                              \
-  }
+#define PBL_INTC_INIT(sym, _name, _init, _parent, _ops) \
+  PBL_INTC_INIT_LINES(sym, _name, _init, _parent, _ops, sym##_intc_lines, sym##_intc_enabled)
 
 /**
  * @brief Run the handler of a pending line.
