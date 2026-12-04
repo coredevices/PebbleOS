@@ -305,6 +305,22 @@ config BOOTLOADER_DFU
       The bootloader enters its USB DFU mode when it finds the force DFU
       boot bit set, so the `sys dfu` shell command can reset into it.
 
+config BOOT_STABILITY_BITS
+    bool "Report the firmware stability to the bootloader"
+    default y
+    help
+      Set the stable boot bit after 15 minutes of uptime, and the software
+      failure boot bit on a crash, which the bootloader falls back to the
+      recovery firmware on. Otherwise the firmware is stable from boot.
+
+config RESET_KEYS
+    bool "Reset key combination"
+    default y
+    depends on INPUT
+    help
+      Hard reset the device when BACK and SELECT are held for 5 seconds,
+      into the recovery firmware if UP is held too.
+
 menu "Software Features"
 
 config SETTINGS_ICONS

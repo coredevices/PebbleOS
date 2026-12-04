@@ -68,7 +68,7 @@ The firmware has three listeners:
 - The touch service (`pebble/services/touch/touch.c`) collects each report and
   passes it to `touch_handle_update()` and `touch_handle_gesture()`.
 - `pebble/system/reset_keys.c` hard resets the watch when BACK and SELECT are
-  held for 5 seconds, into PRF if UP is held too, except in MFG builds. It
+  held for 5 seconds, into PRF if UP is held too (`CONFIG_RESET_KEYS`). It
   has to work when every thread is wedged, so it times the hold with a
   kernel timer, which expires in the tick interrupt.
 

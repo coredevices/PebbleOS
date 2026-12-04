@@ -74,7 +74,7 @@ static void init_drivers(void) {
 #endif
 }
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_BOOT_STABILITY_BITS
 static void uptime_callback(struct pbl_work *work) {
   PBL_LOG_VERBOSE("Uptime reached 15 minutes, set stable bit.");
   (void)bootbit_set(BOOTBIT_FW_STABLE);
@@ -222,7 +222,7 @@ int main(void) {
 
   PBL_ASSERTN(pbl_task_wdt_add(nullptr, CONFIG_TASK_WDT_TIMEOUT_MS, nullptr, nullptr) >= 0);
 
-#ifndef CONFIG_MFG
+#ifdef CONFIG_BOOT_STABILITY_BITS
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_uptime_timer, PBL_MSEC(15 * 60 * 1000));
 #else
   (void)bootbit_set(BOOTBIT_FW_STABLE);
