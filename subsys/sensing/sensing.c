@@ -592,8 +592,23 @@ static void prv_set_latency(struct pbl_sensing_sensor *ctx, struct pbl_sensing_s
   (void)pbl_sensor_attr_set(ctx->sensor, s->type, PBL_SENSOR_ATTR_REPORT_LATENCY, &latency_us);
 }
 
+static uint32_t prv_wanted_frequency(struct pbl_sensing_sensor *ctx,
+                                     const struct pbl_sensing_stream *s) {
+  uint32_t want_mhz = 0U;
+
+  for (struct pbl_sensing_client *c = ctx->clients; c != nullptr && !ctx->suspended; c = c->next) {
+    if (c->stream == s) {
+      want_mhz = PBL_MAX(want_mhz, c->frequency_mhz);
+    }
+  }
+
+  return want_mhz;
+}
+
 static void prv_apply(struct pbl_sensing_sensor *ctx) {
   uint64_t latency_us = UINT64_MAX;
+  uint32_t interval_us = UINT32_MAX;
+  int32_t latency = PBL_SENSOR_LATENCY_NONE;
 
   for (struct pbl_sensing_client *c = ctx->clients; c != nullptr && !ctx->suspended; c = c->next) {
     if (c->interval_us != 0U && c->batch != 0U) {
@@ -602,34 +617,38 @@ static void prv_apply(struct pbl_sensing_sensor *ctx) {
   }
 
   for (struct pbl_sensing_stream *s = ctx->streams; s != nullptr; s = s->next) {
-    uint32_t want_mhz = 0U;
+    uint32_t want_mhz = prv_wanted_frequency(ctx, s);
 
-    for (struct pbl_sensing_client *c = ctx->clients; c != nullptr && !ctx->suspended;
-         c = c->next) {
-      if (c->stream == s) {
-        want_mhz = PBL_MAX(want_mhz, c->frequency_mhz);
-      }
+    if (want_mhz != 0U) {
+      prv_set_frequency(ctx, s, want_mhz);
+      interval_us = PBL_MIN(interval_us, PBL_MAX(s->interval_us, 1U));
     }
+  }
 
-    if (want_mhz == 0U) {
-      prv_set_latency(ctx, s, PBL_SENSOR_LATENCY_NONE);
-      prv_set_frequency(ctx, s, 0U);
-      if (s->buf != nullptr) {
-        prv_free_buf(ctx, s);
-      }
+  // One latency for every type, as it may apply to the whole device: a whole number of frames of
+  // the fastest type, no longer than the shortest batch duration
+  if (latency_us != UINT64_MAX && interval_us != UINT32_MAX) {
+    uint64_t frames = PBL_MAX(latency_us / interval_us, 1U);
+
+    latency = (int32_t)PBL_MIN(frames * interval_us, (uint64_t)INT32_MAX);
+  }
+
+  for (struct pbl_sensing_stream *s = ctx->streams; s != nullptr; s = s->next) {
+    if (prv_wanted_frequency(ctx, s) != 0U) {
+      prv_set_latency(ctx, s, latency);
       continue;
     }
 
-    prv_set_frequency(ctx, s, want_mhz);
-
-    // A whole number of frames, no longer than the shortest batch duration
-    int32_t latency = PBL_SENSOR_LATENCY_NONE;
-    if (latency_us != UINT64_MAX) {
-      uint64_t frames = PBL_MAX(latency_us / PBL_MAX(s->interval_us, 1U), 1U);
-
-      latency = (int32_t)PBL_MIN(frames * s->interval_us, (uint64_t)INT32_MAX);
+    // A type that stops leaves the latency to the types still sampling
+    if (interval_us == UINT32_MAX) {
+      prv_set_latency(ctx, s, PBL_SENSOR_LATENCY_NONE);
+    } else {
+      s->latency_us = PBL_SENSOR_LATENCY_NONE;
     }
-    prv_set_latency(ctx, s, latency);
+    prv_set_frequency(ctx, s, 0U);
+    if (s->buf != nullptr) {
+      prv_free_buf(ctx, s);
+    }
   }
 }
 
