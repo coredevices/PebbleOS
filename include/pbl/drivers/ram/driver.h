@@ -21,7 +21,7 @@
  * @{
  */
 
-/** @brief Driver operations. */
+/** @brief Driver operations, called with the device lock held unless noted. */
 struct pbl_ram_ops {
   /**
    * Bring the memory up, powered off, and set where it is mapped and its size in the state.
