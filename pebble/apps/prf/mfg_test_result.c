@@ -7,7 +7,7 @@
 
 #include <apps/prf/mfg_test_result.h>
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/compiler.h>
 
@@ -19,7 +19,7 @@ static MfgTestResult s_results[NUM_MODES][MfgTestIdCount];
 static bool s_result_reported;
 static uint8_t s_mode_index;
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
 // Append-only log of results in the MFG_RESULTS subsector. Each report writes
 // one record; the subsector is only erased once the log fills up (compaction).
 typedef struct PBL_PACKED {
@@ -90,7 +90,7 @@ static void prv_append(MfgTestId test, uint8_t mode_index, bool passed, uint32_t
 
   prv_write_record(s_record_count++, test, mode_index, passed, value);
 }
-#endif // CONFIG_MFG
+#endif // CONFIG_MFG_RESULTS
 
 void mfg_test_result_set_mode(uint8_t mode) {
   // Map mode bitmask to array index: semi-finished=0, finished=1
@@ -102,7 +102,7 @@ void mfg_test_result_report(MfgTestId test, bool passed, uint32_t value) {
     return;
   }
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
   prv_ensure_loaded();
   prv_append(test, s_mode_index, passed, value);
 #endif
@@ -120,7 +120,7 @@ const MfgTestResult *mfg_test_result_get(MfgTestId test) {
     return nullptr;
   }
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
   prv_ensure_loaded();
 #endif
 
@@ -137,7 +137,7 @@ void mfg_test_result_reset(void) {
   memset(s_results, 0, sizeof(s_results));
   s_result_reported = false;
 
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_RESULTS
   if (!pbl_flash_partition_is_erased(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE)) {
     pbl_flash_partition_erase(PART_MFG_RESULTS, 0U, PART_MFG_RESULTS_SIZE);
   }

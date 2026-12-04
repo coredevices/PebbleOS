@@ -225,7 +225,7 @@ const PebbleProcessMd *mfg_display_app_get_info(void) {
   return (const PebbleProcessMd *)&s_app_info;
 }
 
-#if defined(CONFIG_SHELL) && defined(CONFIG_MFG)
+#ifdef CONFIG_MFG_DISPLAY_SHELL
 #include <errno.h>
 
 #include <pbl/shell/shell.h>

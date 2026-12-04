@@ -224,7 +224,7 @@ PBL_PP_ENDPOINT_DEFINE_MAIN(PBL_PP_ENDPOINT_SYSTEM_VERSION, system_version_proto
 
 #ifdef CONFIG_SHELL
 static int prv_cmd_version(const struct pbl_shell *sh, size_t argc, char **argv) {
-#ifdef CONFIG_MFG
+#ifdef CONFIG_MFG_MODE_AT_BOOT
   pbl_shell_print(sh, "MANUFACTURING FW");
 #endif
 

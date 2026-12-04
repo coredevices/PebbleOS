@@ -9,6 +9,33 @@ config MFG_MODE
       a button combination from first use, and the manufacturing shell
       commands.
 
+if MFG_MODE
+
+config MFG_MODE_AT_BOOT
+    bool "Start in manufacturing mode"
+    help
+      Boot into the manufacturing menu rather than first use.
+
+config MFG_RESULTS
+    bool "Keep the test results in flash"
+    help
+      Log the factory test results in the MFG_RESULTS partition, so they
+      outlive a reset, and offer to clear them from the utilities.
+
+config MFG_INFO_WRITE
+    bool "Write the manufacturing info"
+    help
+      Write the manufacturing info that does not change at boot, and let
+      the shell commands change the rest.
+
+config MFG_DISPLAY_SHELL
+    bool "Display test shell command"
+    depends on SHELL
+    help
+      The command showing the display test patterns.
+
+endif # MFG_MODE
+
 if SOC_QEMU_PEBBLE
 
 choice

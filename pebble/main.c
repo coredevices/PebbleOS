@@ -45,7 +45,7 @@
 #include <debug/qemu/serial.h>
 #endif
 
-#if defined(CONFIG_MFG)
+#if defined(CONFIG_MFG_MODE_AT_BOOT)
 #define MODE ", manufacturing mode"
 #elifdef CONFIG_RECOVERY_FW
 #define MODE ", recovery mode"
@@ -164,7 +164,7 @@ int main(void) {
 
   clock_init();
 
-#if defined(CONFIG_MFG)
+#ifdef CONFIG_MFG_INFO_WRITE
   mfg_info_update_constant_data();
 #endif
 
