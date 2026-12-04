@@ -26,8 +26,8 @@
  * @{
  */
 
-/** @brief Line without an interrupt of the NVIC. */
-#define PBL_INTC_STM32_EXTI_NO_PARENT UINT16_MAX
+/** @brief The slot of each line, @ref PBL_INTC_NO_SLOT for a line without an interrupt. */
+#define PBL_INTC_STM32_EXTI_SLOTS(...) {__VA_ARGS__}
 
 /** @brief Words of the masks of the lines: 89 lines on the STM32H7, 44 on the STM32G4. */
 #ifdef CONFIG_DT_HAS_ST_STM32H7_EXTI_ENABLED
@@ -54,7 +54,7 @@ struct pbl_intc_stm32_exti {
   uintptr_t base;
   /** Lock of the registers shared with the other core. */
   struct pbl_hwspinlock hwlock;
-  /** Interrupt of the NVIC each line raises. */
+  /** Interrupt of the NVIC each slot raises. */
   const uint16_t *parents;
   /** State. */
   struct pbl_intc_stm32_exti_state *state;
@@ -91,21 +91,29 @@ void pbl_intc_stm32_exti_isr(const struct pbl_intc_stm32_exti_parent *parent);
 /**
  * @brief Define the EXTI.
  *
+ * Only the lines with a slot, those with an interrupt of the NVIC the tree gives a user, can be
+ * requested, and have state.
+ *
  * @param sym Symbol.
  * @param _name Device name.
  * @param _base Registers.
  * @param _hwlock Lock, from PBL_HWSPINLOCK(), or PBL_HWSPINLOCK_NONE.
  * @param _connect PBL_INTC_STM32_EXTI_PARENT() of each interrupt of the NVIC.
- * @param ... Interrupt of the NVIC of each line, @ref PBL_INTC_STM32_EXTI_NO_PARENT for none.
+ * @param _slot_map PBL_INTC_STM32_EXTI_SLOTS() of the slot of each line.
+ * @param ... Interrupt of the NVIC of each slot.
  */
-#define PBL_INTC_STM32_EXTI_DEFINE(sym, _name, _base, _hwlock, _connect, ...)                 \
+#define PBL_INTC_STM32_EXTI_DEFINE(sym, _name, _base, _hwlock, _connect, _slot_map, ...)      \
   extern const struct pbl_intc_stm32_exti sym##_inst;                                         \
+  static const uint8_t sym##_slots[] = _slot_map;                                             \
   static const uint16_t sym##_parents[] = {__VA_ARGS__};                                      \
-  static_assert(PBL_ARRAY_SIZE(sym##_parents) <= PBL_INTC_STM32_EXTI_WORDS * 32U);            \
+  static_assert(PBL_ARRAY_SIZE(sym##_slots) <= PBL_INTC_STM32_EXTI_WORDS * 32U);              \
   static struct pbl_intc_stm32_exti_state sym##_exti_state;                                   \
-  PBL_INTC_STATE_DEFINE(sym, PBL_ARRAY_SIZE(sym##_parents));                                  \
+  PBL_DEVICE_STATE_DEFINE(sym);                                                               \
+  static struct pbl_intc_line sym##_intc_lines[PBL_ARRAY_SIZE(sym##_parents)];                \
+  static uint32_t sym##_intc_enabled[PBL_DIV_ROUND_UP(PBL_ARRAY_SIZE(sym##_slots), 32U)];     \
   _connect PBL_DEVICE_INSTANCE(sym, struct pbl_intc_stm32_exti, struct pbl_intc, intc) {      \
-    .intc = PBL_INTC_INIT(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops),            \
+    .intc = PBL_INTC_INIT_SLOTS(sym, _name, nullptr, nullptr, &pbl_intc_stm32_exti_ops,       \
+                                sym##_intc_lines, sym##_intc_enabled, sym##_slots),           \
     .base = (_base), .hwlock = _hwlock, .parents = sym##_parents, .state = &sym##_exti_state, \
   }
 

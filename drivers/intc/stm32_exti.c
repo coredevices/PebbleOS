@@ -70,6 +70,11 @@ static bool prv_other_core(const struct pbl_intc_stm32_exti *exti, uint32_t line
 }
 #endif
 
+// The interrupt of the NVIC a requested line raises, which only a line with a slot can be
+static pbl_irq_t prv_parent(const struct pbl_intc_stm32_exti *exti, uint32_t hwirq) {
+  return exti->parents[exti->intc.slots[hwirq]];
+}
+
 static void prv_set(uint32_t *mask, uint32_t line, bool set) {
   if (set) {
     mask[line / 32U] |= PBL_BIT(line % 32U);
@@ -88,10 +93,6 @@ static int prv_configure(const struct pbl_intc *intc, uint32_t hwirq, uint32_t t
   uint32_t bit = PBL_BIT(hwirq % 32U);
   bool direct = type == PBL_IRQ_TYPE_LEVEL_HIGH;
   int ret;
-
-  if (exti->parents[hwirq] == PBL_INTC_STM32_EXTI_NO_PARENT) {
-    return -EINVAL;
-  }
 
   if (type == PBL_IRQ_TYPE_LEVEL_LOW) {
     return -ENOTSUP;
@@ -148,7 +149,7 @@ static int prv_enable(const struct pbl_intc *intc, uint32_t hwirq) {
   }
 
   prv_set(st->disabled, hwirq, false);
-  pbl_irq_enable(exti->parents[hwirq]);
+  pbl_irq_enable(prv_parent(exti, hwirq));
 
   if ((st->missed[hwirq / 32U] & bit) != 0U) {
     prv_set(st->missed, hwirq, false);
@@ -187,7 +188,7 @@ static int prv_trigger(const struct pbl_intc *intc, uint32_t hwirq) {
     return -ENOTSUP;
   }
 
-  pbl_irq_set_pending(exti->parents[hwirq]);
+  pbl_irq_set_pending(prv_parent(exti, hwirq));
 
   return 0;
 }
