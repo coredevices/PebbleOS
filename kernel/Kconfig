@@ -296,6 +296,13 @@ config MALLOC_INSTRUMENTATION
       Record the caller of every heap allocation, so heap reports can
       attribute each block.
 
+config KERNEL_SHELL
+    bool "Kernel shell commands"
+    depends on SHELL
+    help
+      Debugging subcommands of the kernel command, e.g. hang, mpu or idle.
+      The kernel command always has reboot, panic and fault.
+
 config ARCH_HAS_RESET
     bool
     help

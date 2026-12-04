@@ -59,7 +59,7 @@ read. ARMv8-M cannot let only privileged code write to a region, so all writes
 go through `PBL_KERNEL_READONLY_DATA_SET()` or `pbl_mpu_user_ro_write()`, which lift
 the region around the copy with interrupts masked.
 
-`pebble sys mpu` prints the programmed regions, as does a memory fault.
+`kernel mpu` (`CONFIG_KERNEL_SHELL`) prints the programmed regions, as does a memory fault.
 
 ## Non-cacheable memory
 
