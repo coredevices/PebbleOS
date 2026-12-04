@@ -206,7 +206,7 @@ class QemuRunner(Runner):
         ]
 
     def _decoration(self, build):
-        available = (build.config.CONFIG_QEMU_DECORATIONS or "").split()
+        available = (build.config.CONFIG_SOC_QEMU_PEBBLE_DECORATIONS or "").split()
         if self.decoration is None:
             return available[0] if available else None
         if self.decoration == NO_DECORATION:
