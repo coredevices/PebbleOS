@@ -24,15 +24,6 @@
  * @{
  */
 
-struct pbl_gpio_stm32;
-
-/** @cond INTERNAL_HIDDEN */
-struct pbl_gpio_stm32_line {
-  const struct pbl_gpio_stm32 *port;
-  uint8_t pin;
-};
-/** @endcond */
-
 /** @brief STM32 GPIO port. */
 struct pbl_gpio_stm32 {
   /** GPIO port. */
@@ -49,8 +40,6 @@ struct pbl_gpio_stm32 {
   struct pbl_clk syscfg_clk;
   /** Lock of the port registers and of their routing in the SYSCFG, shared with the other cores. */
   struct pbl_hwspinlock hwlock;
-  /** Line of each pin. */
-  const struct pbl_gpio_stm32_line *lines;
 };
 
 /** @cond INTERNAL_HIDDEN */
@@ -63,7 +52,10 @@ extern const struct pbl_gpio_port_ops pbl_gpio_stm32_ops;
 extern const struct pbl_intc_ops pbl_gpio_stm32_intc_ops;
 int pbl_gpio_stm32_init(const struct pbl_device *dev);
 
-#define PBL_GPIO_STM32__LINE(sym, _pin) {.port = &sym##_inst, .pin = (_pin)}
+// The state of the EXTI lines, which the ports share, a line serving one of them at a time
+extern struct pbl_intc_line pbl_gpio_stm32_intc_lines[16];
+extern uint32_t pbl_gpio_stm32_intc_enabled[1];
+extern const struct pbl_intc *pbl_gpio_stm32_intc_owners[16];
 /** @endcond */
 
 /**
@@ -81,16 +73,8 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev);
 #define PBL_GPIO_STM32_DEFINE(sym, _name, _base, _clk, _exti, _syscfg, _syscfg_clk, _hwlock)      \
   extern const struct pbl_intc sym##_intc;                                                        \
   extern const struct pbl_gpio_stm32 sym##_inst;                                                  \
-  static const struct pbl_gpio_stm32_line sym##_lines[16] = {                                     \
-    PBL_GPIO_STM32__LINE(sym, 0),  PBL_GPIO_STM32__LINE(sym, 1),  PBL_GPIO_STM32__LINE(sym, 2),   \
-    PBL_GPIO_STM32__LINE(sym, 3),  PBL_GPIO_STM32__LINE(sym, 4),  PBL_GPIO_STM32__LINE(sym, 5),   \
-    PBL_GPIO_STM32__LINE(sym, 6),  PBL_GPIO_STM32__LINE(sym, 7),  PBL_GPIO_STM32__LINE(sym, 8),   \
-    PBL_GPIO_STM32__LINE(sym, 9),  PBL_GPIO_STM32__LINE(sym, 10), PBL_GPIO_STM32__LINE(sym, 11),  \
-    PBL_GPIO_STM32__LINE(sym, 12), PBL_GPIO_STM32__LINE(sym, 13), PBL_GPIO_STM32__LINE(sym, 14),  \
-    PBL_GPIO_STM32__LINE(sym, 15),                                                                \
-  };                                                                                              \
   PBL_DEVICE_STATE_DEFINE(sym);                                                                   \
-  PBL_INTC_STATE_DEFINE(sym##_intc, 16);                                                          \
+  PBL_DEVICE_STATE_DEFINE(sym##_intc);                                                            \
   PBL_DEVICE_INSTANCE(sym, struct pbl_gpio_stm32, struct pbl_gpio_port, port){                    \
     .port = PBL_GPIO_PORT_INIT(sym, _name, pbl_gpio_stm32_init, nullptr, &pbl_gpio_stm32_ops, 16, \
                                &sym##_intc),                                                      \
@@ -100,11 +84,11 @@ int pbl_gpio_stm32_init(const struct pbl_device *dev);
     .syscfg = (_syscfg),                                                                          \
     .syscfg_clk = _syscfg_clk,                                                                    \
     .hwlock = _hwlock,                                                                            \
-    .lines = sym##_lines,                                                                         \
   };                                                                                              \
   PBL_DEVICE_INSTANCE(sym##_intc, struct pbl_gpio_stm32_intc, struct pbl_intc, intc) {            \
-    .intc = PBL_INTC_INIT(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,               \
-                          &pbl_gpio_stm32_intc_ops),                                              \
+    .intc = PBL_INTC_INIT_LINES(sym##_intc, _name "_intc", nullptr, &sym##_inst.port.dev,         \
+                                &pbl_gpio_stm32_intc_ops, pbl_gpio_stm32_intc_lines,              \
+                                pbl_gpio_stm32_intc_enabled, pbl_gpio_stm32_intc_owners),         \
     .port = &sym##_inst,                                                                          \
   }
 
