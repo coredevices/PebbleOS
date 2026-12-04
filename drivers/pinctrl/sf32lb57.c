@@ -85,6 +85,7 @@ static int prv_configure(const struct pbl_pinctrl_controller *ctrl, const uint32
   return 0;
 }
 
+#ifdef CONFIG_PINCTRL_SHELL
 static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint32_t *val) {
   uintptr_t reg;
   int ret;
@@ -98,6 +99,7 @@ static int prv_get(const struct pbl_pinctrl_controller *ctrl, uint16_t pad, uint
 
   return 0;
 }
+#endif
 
 int pbl_pinctrl_sf32lb57_modify(uint32_t pin, uint32_t mask) {
   return prv_configure_pin(&pbl_pinctrl_sf32lb57_hpsys_inst, pin, mask);
@@ -105,7 +107,9 @@ int pbl_pinctrl_sf32lb57_modify(uint32_t pin, uint32_t mask) {
 
 const struct pbl_pinctrl_controller_ops pbl_pinctrl_sf32lb57_ops = {
   .configure = prv_configure,
+#ifdef CONFIG_PINCTRL_SHELL
   .get = prv_get,
+#endif
 };
 
 #define PBL_PINCTRL_SF32LB57_DT_STATE(sym, ...)       \
