@@ -588,11 +588,37 @@ static int16_t prv_get_max_scroll_dy(SwapLayer *swap_layer) {
   return max_dy;
 }
 
+//! Lets the current layout change page; resizes it and moves the next one under it if it did.
+static bool prv_attempt_page(SwapLayer *swap_layer, ScrollDirection direction) {
+  if (!swap_layer->callbacks.page_handler || !swap_layer->current ||
+      !swap_layer->callbacks.page_handler(swap_layer, swap_layer->current, direction,
+                                          swap_layer->context)) {
+    return false;
+  }
+  prv_finish_animation(swap_layer);
+  LayoutLayer *current = swap_layer->current;
+  const GSize size = layout_get_size(graphics_context_get_current_context(), current);
+  prv_layout_set_frame(current, &(GRect){
+                                  .size.w = PBL_MAX(swap_layer->layer.frame.size.w, size.w),
+                                  .size.h = PBL_MAX(swap_layer->layer.frame.size.h, size.h),
+                                });
+  if (swap_layer->next) {
+    GRect next_frame = swap_layer->next->layer.frame;
+    next_frame.origin.y = current->layer.frame.size.h;
+    prv_layout_set_frame(swap_layer->next, &next_frame);
+  }
+  prv_update_arrow(swap_layer);
+  layer_mark_dirty(&swap_layer->layer);
+  return true;
+}
+
 static void prv_handle_swap_attempt(SwapLayer *swap_layer, ScrollDirection direction,
                                     bool is_repeating) {
   // if this is a regular click or we have waited long enough
   if (!is_repeating || swap_layer->swap_delay_remaining <= 0) {
-    prv_attempt_swap(swap_layer, direction, false /* to_top */);
+    if (!prv_attempt_page(swap_layer, direction)) {
+      prv_attempt_swap(swap_layer, direction, false /* to_top */);
+    }
     swap_layer->swap_delay_remaining = MESSAGE_SWAP_DELAY;
   } else {
     swap_layer->swap_delay_remaining--;
@@ -705,7 +731,7 @@ static void prv_up_multi_click_handler(ClickRecognizerRef recognizer, void *cont
   if ((current_frame->size.h - layer_frame->size.h - offset) ==
       -PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, LAYOUT_TOP_BANNER_HEIGHT_ROUND)) {
     prv_scroll_to_top(swap_layer);
-  } else {
+  } else if (!prv_attempt_page(swap_layer, ScrollDirectionUp)) {
     prv_attempt_swap(swap_layer, ScrollDirectionUp, true /* to_top */);
   }
 }
@@ -718,7 +744,9 @@ static void prv_down_multi_click_handler(ClickRecognizerRef recognizer, void *co
   int16_t offset = prv_get_current_notification_offset(swap_layer);
   if (offset != 0) {
     prv_announce_interaction(swap_layer);
-    prv_attempt_swap(swap_layer, ScrollDirectionDown, true /* to_top */);
+    if (!prv_attempt_page(swap_layer, ScrollDirectionDown)) {
+      prv_attempt_swap(swap_layer, ScrollDirectionDown, true /* to_top */);
+    }
   }
 }
 

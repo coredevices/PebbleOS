@@ -107,6 +107,18 @@ typedef void (*SwapLayerPressHandler)(struct SwapLayer *swap_layer, bool pressed
                                       GPoint point_on_screen, void *context);
 
 /**
+ * @brief Gives the current layout a chance to change page in place of a swap.
+ *
+ * @param swap_layer Swap layer.
+ * @param layout Current layout.
+ * @param direction Direction of the swap.
+ * @param context Callback context.
+ * @return true if the layout changed page; the swap layer then resizes it instead of swapping.
+ */
+typedef bool (*SwapLayerPageHandler)(struct SwapLayer *swap_layer, LayoutLayer *layout,
+                                     ScrollDirection direction, void *context);
+
+/**
  * @brief Callbacks of a SwapLayer.
  *
  * @note The context set with swap_layer_set_callbacks() is passed to all of them.
@@ -130,6 +142,8 @@ typedef struct {
   SwapLayerPressHandler press_handler;
   /** Adds click handlers on top of the swap layer's own, may be NULL. */
   ClickConfigProvider click_config_provider;
+  /** Changes the current layout's page at its top or bottom, may be NULL. */
+  SwapLayerPageHandler page_handler;
 } SwapLayerCallbacks;
 
 /** @brief Layer drawing the arrow hinting at more content. */
