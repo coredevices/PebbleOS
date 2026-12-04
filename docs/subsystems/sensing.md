@@ -31,10 +31,10 @@ On every change the subsystem works out what the sensor must do:
 
 - Each type samples at the highest frequency its clients ask for.
 - The report latency is the shortest batch duration of the clients, `batch`
-  frames at `frequency_mhz`, rounded down to whole frames at the sampling
-  frequency. Every type of the sensor gets the same, so a driver applying it
-  to the whole device keeps to it. With no client taking frames, the sensor
-  reports no batches.
+  frames at `frequency_mhz`, rounded down to whole frames of the fastest
+  type. Every type sampling gets the same, and a type that stops leaves it
+  to the others, so a driver applying it to the whole device keeps to it.
+  With no client taking frames, the sensor reports no batches.
 - An event is enabled while any client wants it, and goes to every client
   that wants it.
 

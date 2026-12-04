@@ -67,6 +67,8 @@ static const struct pbl_sensor_chan s_imu_chans[] = {
 static int32_t s_interval_us[PBL_SENSOR_TYPE_COUNT];
 static int32_t s_forced_interval_us;
 static int32_t s_latency_us[PBL_SENSOR_TYPE_COUNT];
+// As a FIFO shared by all types keeps it: the last latency set, for any type
+static int32_t s_device_latency_us;
 static bool s_event_on[PBL_SENSOR_EVENT_COUNT];
 static int s_event_calls;
 
@@ -86,6 +88,7 @@ static int prv_attr_set(const struct pbl_sensor *sensor, enum pbl_sensor_type ty
       return 0;
     case PBL_SENSOR_ATTR_REPORT_LATENCY:
       s_latency_us[type] = *val;
+      s_device_latency_us = *val;
       return 0;
     default:
       return -ENOTSUP;
@@ -212,6 +215,7 @@ void test_sensing__initialize(void) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_latency_us); i++) {
     s_latency_us[i] = PBL_SENSOR_LATENCY_NONE;
   }
+  s_device_latency_us = PBL_SENSOR_LATENCY_NONE;
   memset(s_event_on, 0, sizeof(s_event_on));
   memset(s_now_us, 0, sizeof(s_now_us));
   s_forced_interval_us = 0;
@@ -579,6 +583,24 @@ static const uint8_t *prv_next_frame(const struct pbl_sensor_batch *batch, uint8
   }
 
   return nullptr;
+}
+
+void test_sensing__a_type_stopping_leaves_the_latency_to_the_others(void) {
+  prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);
+  prv_client(&s_b, PBL_SENSOR_ANGL_VEL, 100000U, 100U);
+  cl_assert_equal_i(s_device_latency_us, 25 * 40000);
+
+  pbl_sensing_client_remove(&s_b);
+  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ANGL_VEL], 0);
+  cl_assert_equal_i(s_device_latency_us, 25 * 40000);
+
+  prv_client(&s_b, PBL_SENSOR_ANGL_VEL, 100000U, 100U);
+  pbl_sensing_client_remove(&s_a);
+  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 0);
+  cl_assert_equal_i(s_device_latency_us, 100 * 10000);
+
+  pbl_sensing_client_remove(&s_b);
+  cl_assert_equal_i(s_device_latency_us, PBL_SENSOR_LATENCY_NONE);
 }
 
 void test_sensing__tagged_batches_are_split_by_type(void) {
