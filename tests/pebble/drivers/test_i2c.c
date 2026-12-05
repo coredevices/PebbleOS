@@ -5,10 +5,10 @@
 
 #include <pbl/drivers/i2c/driver.h>
 #include <pbl/kernel/cache.h>
+#include <pbl/kernel/sem.h>
 #include <pbl/util/misc.h>
 
 #include <clar.h>
-#include <fake_mutex.h>
 
 /* Kernel timer: started, stopped and fired by hand. */
 static struct pbl_timer *s_timer;
@@ -157,10 +157,6 @@ void test_i2c__initialize(void) {
   s_b = (struct xfer){0};
   s_c = (struct xfer){0};
   s_num_done = 0;
-}
-
-void test_i2c__cleanup(void) {
-  fake_mutex_reset(true /* assert_all_unlocked */);
 }
 
 void test_i2c__transfers_run_one_at_a_time_in_order(void) {

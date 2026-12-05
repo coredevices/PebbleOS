@@ -41,6 +41,8 @@ struct pbl_charger_ops {
 struct pbl_charger_state {
   /** Device lock. */
   struct pbl_mutex lock;
+  /** Serializes reports and changes to the listeners. */
+  struct pbl_mutex report_lock;
   /** Listeners. */
   struct pbl_charger_listener *listeners;
   /** Number of high load requests held. */
@@ -67,9 +69,12 @@ int pbl_charger_dev_init(const struct pbl_device *dev);
  *
  * @param sym Symbol of the instance.
  */
-#define PBL_CHARGER_STATE_DEFINE(sym) \
-  PBL_DEVICE_STATE_DEFINE(sym);       \
-  static struct pbl_charger_state sym##_charger_state = {.lock = PBL_MUTEX_INITIALIZER}
+#define PBL_CHARGER_STATE_DEFINE(sym)                     \
+  PBL_DEVICE_STATE_DEFINE(sym);                           \
+  static struct pbl_charger_state sym##_charger_state = { \
+    .lock = PBL_MUTEX_INITIALIZER,                        \
+    .report_lock = PBL_MUTEX_INITIALIZER,                 \
+  }
 
 /**
  * @brief Initialize a struct pbl_charger.

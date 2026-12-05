@@ -13,8 +13,13 @@ PBL_DEVICE_CLASS_DEFINE(pbl_ram_class, "ram");
 
 int pbl_ram_dev_init(const struct pbl_device *dev) {
   const struct pbl_ram *ram = PBL_CONTAINER_OF(dev, const struct pbl_ram, dev);
+  int ret;
 
-  return ram->ops->init(ram);
+  pbl_mutex_lock(&ram->state->lock, PBL_FOREVER);
+  ret = ram->ops->init(ram);
+  pbl_mutex_unlock(&ram->state->lock);
+
+  return ret;
 }
 
 void pbl_ram_get_region(const struct pbl_ram *ram, uintptr_t *base, size_t *size) {
