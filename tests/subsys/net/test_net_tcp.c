@@ -1,0 +1,642 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include "net_test.h"
+#include "random.h"
+
+#include <pbl/net/socket.h>
+
+#define ETH_LEN 14U
+#define IP4_LEN 20U
+#define TCP_LEN 20U
+
+#define FIN 0x01U
+#define SYN 0x02U
+#define RST 0x04U
+#define PSH 0x08U
+#define ACK 0x10U
+
+#define PORT      80U
+#define PEER_PORT 40000U
+#define PEER_ISS  1000000U
+#define PEER_MSS  512U
+
+static const struct pbl_net_ipv4_addr s_our_ip = {{192, 168, 1, 10}};
+static const struct pbl_net_ipv4_addr s_peer_ip = {{192, 168, 1, 20}};
+
+// Ports of the segments the peer sends
+static uint16_t s_peer_port;
+static uint16_t s_dport;
+
+// A segment we sent, checked and taken apart
+struct tseg {
+  uint16_t sport;
+  uint16_t dport;
+  uint32_t seq;
+  uint32_t ack;
+  uint8_t flags;
+  uint16_t wnd;
+  const uint8_t *data;
+  size_t len;
+  uint16_t mss;
+  int wscale;
+};
+
+static struct tseg prv_tx(int i) {
+  const uint8_t *ip = &s_tx[i][ETH_LEN];
+  const uint8_t *t = &ip[IP4_LEN];
+  size_t len = s_tx_len[i] - ETH_LEN - IP4_LEN;
+  size_t off = (size_t)(t[12] >> 4) * 4U;
+  struct tseg s = {.wscale = -1};
+
+  cl_assert(i < s_num_tx);
+  cl_assert_equal_i(ip[9], PBL_NET__IP_PROTO_TCP);
+  cl_assert_equal_i(pbl_net__ipv4_cksum(&s_our_ip, &s_peer_ip, PBL_NET__IP_PROTO_TCP, t, len), 0);
+
+  s.sport = pbl_get_be16(&t[0]);
+  s.dport = pbl_get_be16(&t[2]);
+  s.seq = pbl_get_be32(&t[4]);
+  s.ack = pbl_get_be32(&t[8]);
+  s.flags = t[13];
+  s.wnd = pbl_get_be16(&t[14]);
+  s.data = &t[off];
+  s.len = len - off;
+
+  for (size_t o = TCP_LEN; o < off;) {
+    if (t[o] == 1U) {
+      o++;
+      continue;
+    }
+    if (t[o] == 0U) {
+      break;
+    }
+    if (t[o] == 2U) {
+      s.mss = pbl_get_be16(&t[o + 2U]);
+    } else if (t[o] == 3U) {
+      s.wscale = t[o + 2U];
+    }
+    o += t[o + 1U];
+  }
+
+  return s;
+}
+
+static struct tseg prv_last(void) {
+  cl_assert(s_num_tx > 0);
+  return prv_tx(s_num_tx - 1);
+}
+
+// The peer sends a segment, options given raw
+static void prv_peer_opts(uint8_t flags, uint32_t seq, uint32_t ack, uint16_t wnd,
+                          const uint8_t *opts, size_t opt_len, const void *data, size_t len) {
+  uint8_t f[1600];
+  size_t n = net_test_eth(f, s_our_mac, s_peer_mac, PBL_NET__ETHERTYPE_IPV4);
+  uint8_t *ip = &f[n];
+  uint8_t *t = &ip[IP4_LEN];
+  size_t tlen = TCP_LEN + opt_len + len;
+
+  memset(ip, 0, IP4_LEN + TCP_LEN);
+  ip[0] = 0x45;
+  pbl_put_be16((uint16_t)(IP4_LEN + tlen), &ip[2]);
+  ip[8] = 64;
+  ip[9] = PBL_NET__IP_PROTO_TCP;
+  memcpy(&ip[12], s_peer_ip.b, 4);
+  memcpy(&ip[16], s_our_ip.b, 4);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, IP4_LEN)), &ip[10]);
+
+  pbl_put_be16(s_peer_port, &t[0]);
+  pbl_put_be16(s_dport, &t[2]);
+  pbl_put_be32(seq, &t[4]);
+  pbl_put_be32(ack, &t[8]);
+  t[12] = (uint8_t)(((TCP_LEN + opt_len) / 4U) << 4);
+  t[13] = flags;
+  pbl_put_be16(wnd, &t[14]);
+  memcpy(&t[TCP_LEN], opts, opt_len);
+  memcpy(&t[TCP_LEN + opt_len], data, len);
+  pbl_put_be16(pbl_net__ipv4_cksum(&s_peer_ip, &s_our_ip, PBL_NET__IP_PROTO_TCP, t, tlen), &t[16]);
+
+  net_test_rx(f, n + IP4_LEN + tlen);
+}
+
+static void prv_peer(uint8_t flags, uint32_t seq, uint32_t ack, uint16_t wnd, const void *data,
+                     size_t len) {
+  prv_peer_opts(flags, seq, ack, wnd, nullptr, 0U, data, len);
+}
+
+static void prv_peer_syn(uint32_t seq) {
+  static const uint8_t opts[] = {2, 4, PEER_MSS >> 8, PEER_MSS & 0xFF, 1, 3, 3, 2};
+
+  prv_peer_opts(SYN, seq, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+}
+
+static void prv_learn_peer(void) {
+  uint8_t f[64];
+  size_t n = net_test_eth(f, s_bcast_mac, s_peer_mac, PBL_NET__ETHERTYPE_ARP);
+  uint8_t *p = &f[n];
+
+  pbl_put_be16(1U, &p[0]);
+  pbl_put_be16(PBL_NET__ETHERTYPE_IPV4, &p[2]);
+  p[4] = 6U;
+  p[5] = 4U;
+  pbl_put_be16(1U, &p[6]);
+  memcpy(&p[8], s_peer_mac, 6);
+  memcpy(&p[14], s_peer_ip.b, 4);
+  memset(&p[18], 0, 6);
+  memcpy(&p[24], s_our_ip.b, 4);
+  net_test_rx(f, n + 28U);
+  s_num_tx = 0;
+}
+
+static void prv_tick(uint64_t ms) {
+  for (uint64_t t = 0U; t < ms; t += 100U) {
+    s_now_ms += 100U;
+    (void)pbl_net__tcp_tick(&s_nif);
+  }
+}
+
+static int prv_listener(int backlog) {
+  int l = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+
+  cl_assert(l >= 0);
+  cl_assert_equal_i(
+      pbl_net_bind(l, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = PORT}), 0);
+  cl_assert_equal_i(pbl_net_listen(l, backlog), 0);
+  return l;
+}
+
+// A connection accepted from the peer: returns its socket, and our ISS
+static int prv_established(int l, uint32_t *iss) {
+  struct pbl_net_sockaddr from;
+  struct tseg sa;
+  int s;
+
+  s_num_tx = 0;
+  prv_peer_syn(PEER_ISS);
+  cl_assert_equal_i(s_num_tx, 1);
+  sa = prv_tx(0);
+  cl_assert_equal_i(sa.flags, SYN | ACK);
+  cl_assert_equal_i(sa.ack, PEER_ISS + 1U);
+  *iss = sa.seq;
+
+  cl_assert_equal_i(pbl_net_accept(l, nullptr, PBL_NO_WAIT), -EAGAIN);
+  prv_peer(ACK, PEER_ISS + 1U, *iss + 1U, 65535U, nullptr, 0U);
+  s = pbl_net_accept(l, &from, PBL_NO_WAIT);
+  cl_assert(s >= 0);
+  cl_assert_equal_i(from.port, PEER_PORT);
+  cl_assert(memcmp(from.ipv4.b, s_peer_ip.b, 4) == 0);
+  s_num_tx = 0;
+
+  return s;
+}
+
+void test_net_tcp__initialize(void) {
+  net_test_setup();
+  pbl_net__arp_reset();
+  pbl_net__icmpv4_reset();
+  pbl_net__udp_reset();
+  pbl_net__tcp_reset();
+  pbl_net__sock_reset();
+  cl_assert_equal_i(pbl_net__random_init(), 0);
+  s_nif.ipv4_set = true;
+  s_nif.ipv4_addr = s_our_ip;
+  s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
+  s_peer_port = PEER_PORT;
+  s_dport = PORT;
+  prv_learn_peer();
+}
+
+void test_net_tcp__cleanup(void) {
+  pbl_net__arp_reset();
+  net_test_assert_no_leak();
+}
+
+void test_net_tcp__passive_open_and_data(void) {
+  int l = prv_listener(2);
+  uint8_t buf[32];
+  struct tseg t;
+  uint32_t iss;
+  int s;
+
+  s_num_tx = 0;
+  prv_peer_syn(PEER_ISS);
+  t = prv_last();
+  // The window scale is answered, ours 0, and our MSS is the link's
+  cl_assert_equal_i(t.wscale, 0);
+  cl_assert_equal_i(t.mss, 1460U);
+  cl_assert_equal_i(t.dport, PEER_PORT);
+  iss = t.seq;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 1000U, nullptr, 0U);
+  s = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(s >= 0);
+
+  // One segment is acknowledged late, two at once
+  s_num_tx = 0;
+  prv_peer(ACK | PSH, PEER_ISS + 1U, iss + 1U, 1000U, "hello", 5U);
+  cl_assert_equal_i(s_num_tx, 0);
+  prv_tick(200U);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 6U);
+
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 5);
+  cl_assert(memcmp(buf, "hello", 5) == 0);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_send(s, "world", 5U, PBL_NO_WAIT), 5);
+  cl_assert_equal_i(s_num_tx, 1);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, ACK | PSH);
+  cl_assert_equal_i(t.seq, iss + 1U);
+  cl_assert_equal_i(t.len, 5U);
+  cl_assert(memcmp(t.data, "world", 5) == 0);
+
+  prv_peer(ACK, PEER_ISS + 6U, iss + 6U, 1000U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].tx_len, 0U);
+}
+
+void test_net_tcp__active_open(void) {
+  static const uint8_t opts[] = {2, 4, PEER_MSS >> 8, PEER_MSS & 0xFF};
+  int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+  const struct pbl_net_sockaddr to = {.family = PBL_NET_IPV4, .port = PEER_PORT, .ipv4 = s_peer_ip};
+  struct tseg t;
+
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_connect(s, &to, PBL_NO_WAIT), -EINPROGRESS);
+  cl_assert_equal_i(pbl_net_connect(s, &to, PBL_NO_WAIT), -EALREADY);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, SYN);
+  cl_assert(t.sport >= 49152U);
+  cl_assert_equal_i(t.dport, PEER_PORT);
+  cl_assert_equal_i(t.wscale, 0);
+  cl_assert_equal_i(t.mss, 1460U);
+
+  // Data queued before the connection is up goes with its ACK
+  cl_assert_equal_i(pbl_net_send(s, "hi", 2U, PBL_NO_WAIT), 2);
+
+  // The SYN is sent again until answered
+  s_num_tx = 0;
+  prv_tick(1000U);
+  cl_assert_equal_i(prv_last().flags, SYN);
+  cl_assert_equal_i(prv_last().seq, t.seq);
+
+  s_num_tx = 0;
+  s_dport = t.sport;
+  prv_peer_opts(SYN | ACK, PEER_ISS, t.seq + 1U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  cl_assert_equal_i(pbl_net_connect(s, &to, PBL_NO_WAIT), -EISCONN);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, ACK | PSH);
+  cl_assert_equal_i(t.ack, PEER_ISS + 1U);
+  cl_assert_equal_i(t.len, 2U);
+}
+
+void test_net_tcp__active_open_refused(void) {
+  int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+  const struct pbl_net_sockaddr to = {.family = PBL_NET_IPV4, .port = PEER_PORT, .ipv4 = s_peer_ip};
+  uint8_t buf[4];
+  struct tseg t;
+
+  cl_assert_equal_i(pbl_net_connect(s, &to, PBL_NO_WAIT), -EINPROGRESS);
+  t = prv_last();
+  s_dport = t.sport;
+
+  // A reset that does not acknowledge the SYN is not taken
+  prv_peer(RST | ACK, 0U, t.seq + 5U, 0U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  prv_peer(RST | ACK, 0U, t.seq + 1U, 0U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ECONNREFUSED);
+  cl_assert_equal_i(pbl_net_close(s), 0);
+}
+
+void test_net_tcp__reset_for_closed_ports(void) {
+  struct tseg t;
+
+  s_num_tx = 0;
+  prv_peer(SYN, PEER_ISS, 0U, 65535U, nullptr, 0U);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, RST | ACK);
+  cl_assert_equal_i(t.seq, 0U);
+  cl_assert_equal_i(t.ack, PEER_ISS + 1U);
+
+  prv_peer(ACK, PEER_ISS, 12345U, 65535U, "x", 1U);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, RST);
+  cl_assert_equal_i(t.seq, 12345U);
+
+  // Never a reset for a reset
+  s_num_tx = 0;
+  prv_peer(RST, PEER_ISS, 0U, 0U, nullptr, 0U);
+  cl_assert_equal_i(s_num_tx, 0);
+}
+
+void test_net_tcp__blind_resets_and_syns_challenged(void) {
+  int l = prv_listener(2);
+  uint8_t buf[8];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  // In the window, not exactly at rcv_nxt: challenged, not taken
+  prv_peer(RST, PEER_ISS + 100U, 0U, 0U, nullptr, 0U);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(prv_last().flags, ACK);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 1U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  // Out of the window: dropped
+  s_num_tx = 0;
+  prv_peer(RST, PEER_ISS + 1000000U, 0U, 0U, nullptr, 0U);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // A SYN on a connection is challenged
+  prv_peer_syn(PEER_ISS + 1U);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(prv_last().flags, ACK);
+
+  // An ACK of data never sent is challenged and dropped
+  s_num_tx = 0;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1000U, 65535U, "data", 4U);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  // Exactly at rcv_nxt it resets the connection
+  prv_peer(RST, PEER_ISS + 1U, 0U, 0U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ECONNRESET);
+  cl_assert_equal_i(pbl_net_send(s, "x", 1U, PBL_NO_WAIT), -ECONNRESET);
+  cl_assert_equal_i(pbl_net_close(s), 0);
+}
+
+void test_net_tcp__out_of_order_reassembled(void) {
+  int l = prv_listener(2);
+  uint8_t buf[32];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  prv_peer(ACK, PEER_ISS + 6U, iss + 1U, 65535U, "world", 5U);
+  // A gap is told at once
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 1U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  prv_peer(ACK, PEER_ISS + 11U, iss + 1U, 65535U, "!", 1U);
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, "hello", 5U);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 12U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 11);
+  cl_assert(memcmp(buf, "helloworld!", 11) == 0);
+}
+
+void test_net_tcp__retransmitted_then_given_up(void) {
+  int l = prv_listener(2);
+  uint8_t buf[8];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+  int sent = 0;
+
+  cl_assert_equal_i(pbl_net_send(s, "data", 4U, PBL_NO_WAIT), 4);
+  s_num_tx = 0;
+
+  // Each timeout sends it again, waiting twice as long, until the connection gives up
+  for (int i = 0; i < 300 && pbl_net__tcp_conns[1].state != PBL_NET__TCP_CLOSED; i++) {
+    prv_tick(1000U);
+    for (; sent < s_num_tx; sent++) {
+      struct tseg t = prv_tx(sent);
+
+      if ((t.flags & RST) == 0U) {
+        cl_assert_equal_i(t.seq, iss + 1U);
+        cl_assert_equal_i(t.len, 4U);
+      }
+    }
+    s_num_tx = 0;
+    sent = 0;
+  }
+
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ETIMEDOUT);
+}
+
+void test_net_tcp__fast_retransmit(void) {
+  int l = prv_listener(2);
+  uint8_t data[2048];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+  struct tseg t;
+
+  memset(data, 0x5A, sizeof(data));
+  cl_assert_equal_i(pbl_net_send(s, data, sizeof(data), PBL_NO_WAIT), 2048);
+  cl_assert(s_num_tx >= 3);
+  cl_assert_equal_i(prv_tx(0).len, PEER_MSS);
+
+  // The first segment lost: three duplicate ACKs bring it back
+  s_num_tx = 0;
+  for (int i = 0; i < 3; i++) {
+    prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  }
+  cl_assert(s_num_tx >= 1);
+  t = prv_tx(0);
+  cl_assert_equal_i(t.seq, iss + 1U);
+  cl_assert_equal_i(t.len, PEER_MSS);
+}
+
+void test_net_tcp__zero_window_probed_then_given_up(void) {
+  int l = prv_listener(2);
+  uint8_t buf[8];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+  int probes = 0;
+
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 0U, nullptr, 0U);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_send(s, "data", 4U, PBL_NO_WAIT), 4);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // Probes below the window, answered with the window still shut, until it has been too long
+  for (int i = 0; i < 200 && pbl_net__tcp_conns[1].state != PBL_NET__TCP_CLOSED; i++) {
+    prv_tick(1000U);
+    for (int j = 0; j < s_num_tx; j++) {
+      struct tseg t = prv_tx(j);
+
+      if ((t.flags & RST) == 0U) {
+        cl_assert_equal_i(t.seq, iss);
+        cl_assert_equal_i(t.len, 0U);
+        probes++;
+        prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 0U, nullptr, 0U);
+      }
+    }
+    s_num_tx = 0;
+  }
+
+  cl_assert(probes >= 3);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ETIMEDOUT);
+}
+
+void test_net_tcp__window_opening_sends(void) {
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 0U, nullptr, 0U);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_send(s, "data", 4U, PBL_NO_WAIT), 4);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 100U, nullptr, 0U);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(prv_last().len, 4U);
+}
+
+void test_net_tcp__active_close(void) {
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+  struct tseg t;
+
+  cl_assert_equal_i(pbl_net_shutdown(s), 0);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, FIN | ACK);
+  cl_assert_equal_i(t.seq, iss + 1U);
+  cl_assert_equal_i(pbl_net_send(s, "x", 1U, PBL_NO_WAIT), -EPIPE);
+
+  prv_peer(ACK, PEER_ISS + 1U, iss + 2U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FIN_WAIT_2);
+
+  // Receiving goes on until the peer's FIN
+  s_num_tx = 0;
+  prv_peer(ACK | FIN, PEER_ISS + 1U, iss + 2U, 65535U, "bye", 3U);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 5U);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_TIME_WAIT);
+
+  uint8_t buf[8];
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 3);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 0);
+  cl_assert_equal_i(pbl_net_close(s), 0);
+
+  prv_tick(61000U);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FREE);
+}
+
+void test_net_tcp__passive_close(void) {
+  int l = prv_listener(2);
+  uint8_t buf[8];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  prv_peer(ACK | FIN, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 2U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 0);
+
+  // Sending still works, then the close sends our FIN
+  cl_assert_equal_i(pbl_net_send(s, "last", 4U, PBL_NO_WAIT), 4);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_close(s), 0);
+  prv_peer(ACK, PEER_ISS + 2U, iss + 5U, 65535U, nullptr, 0U);
+  cl_assert(s_num_tx >= 1);
+  cl_assert(prv_last().flags & FIN);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_LAST_ACK);
+
+  prv_peer(ACK, PEER_ISS + 2U, iss + 6U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FREE);
+}
+
+void test_net_tcp__close_with_unread_data_resets(void) {
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, "unread", 6U);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_close(s), 0);
+  cl_assert(prv_last().flags & RST);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FREE);
+}
+
+void test_net_tcp__syn_cookies_past_the_backlog(void) {
+  static const uint8_t opts[] = {2, 4, 0x05, 0xB4};
+  int l = prv_listener(1);
+  uint32_t iss, cookie;
+  struct tseg t;
+  int a, b;
+
+  // The first handshake fills the backlog
+  s_num_tx = 0;
+  prv_peer_syn(PEER_ISS);
+  iss = prv_last().seq;
+
+  // The second is answered without state
+  s_peer_port = PEER_PORT + 1U;
+  s_num_tx = 0;
+  prv_peer_opts(SYN, PEER_ISS + 5000U, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, SYN | ACK);
+  cl_assert_equal_i(t.ack, PEER_ISS + 5001U);
+  cl_assert_equal_i(t.wscale, -1);
+  cookie = t.seq;
+  cl_assert_equal_i(pbl_net__tcp_conns[2].state, PBL_NET__TCP_FREE);
+
+  // A wrong cookie gets a reset
+  s_num_tx = 0;
+  prv_peer(ACK, PEER_ISS + 5001U, cookie + 2U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(prv_last().flags, RST);
+
+  // With the backlog full, the right one is not taken either
+  s_num_tx = 0;
+  prv_peer(ACK, PEER_ISS + 5001U, cookie + 1U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(prv_last().flags, RST);
+
+  // The first accepted, the right cookie opens the connection, the MSS kept in it
+  s_peer_port = PEER_PORT;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  a = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(a >= 0);
+
+  s_peer_port = PEER_PORT + 1U;
+  prv_peer(ACK, PEER_ISS + 5001U, cookie + 1U, 65535U, "ping", 4U);
+  b = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(b >= 0);
+  cl_assert_equal_i(pbl_net__tcp_conns[2].mss, 1460U);
+
+  uint8_t buf[8];
+  cl_assert_equal_i(pbl_net_recv(b, buf, sizeof(buf), PBL_NO_WAIT), 4);
+  cl_assert(memcmp(buf, "ping", 4) == 0);
+}
+
+void test_net_tcp__malformed_dropped(void) {
+  int l = prv_listener(2);
+  uint8_t f[128];
+  size_t n;
+
+  (void)l;
+  (void)f;
+  (void)n;
+  s_num_tx = 0;
+
+  // SYN and FIN together
+  prv_peer(SYN | FIN, PEER_ISS, 0U, 65535U, nullptr, 0U);
+  // Options running past the header
+  {
+    static const uint8_t opts[] = {2, 8, 0, 0};
+
+    prv_peer_opts(SYN, PEER_ISS, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  }
+  cl_assert_equal_i(s_num_tx, 0);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FREE);
+}
+
+void test_net_tcp__full_receive_buffer(void) {
+  int l = prv_listener(2);
+  uint8_t data[512], buf[2048];
+  uint32_t iss, seq = PEER_ISS + 1U;
+  int s = prv_established(l, &iss);
+
+  memset(data, 0x33, sizeof(data));
+  for (int i = 0; i < 4; i++) {
+    prv_peer(ACK, seq, iss + 1U, 65535U, data, sizeof(data));
+    seq += sizeof(data);
+  }
+  prv_tick(200U);
+  // The buffer full, the window is shut, and more is not taken
+  cl_assert_equal_i(prv_last().wnd, 0U);
+  prv_peer(ACK, seq, iss + 1U, 65535U, data, sizeof(data));
+  cl_assert_equal_i(prv_last().ack, seq);
+
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 2048);
+  // Reading opens it again, and the peer is told
+  cl_assert(prv_last().wnd >= 1024U);
+}

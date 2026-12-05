@@ -12,6 +12,8 @@ from scapy.all import (
     ARP,
     ICMP,
     IP,
+    TCP,
+    UDP,
     Ether,
     ICMPv6EchoRequest,
     ICMPv6MLQuery2,
@@ -29,7 +31,7 @@ from scapy.all import (
     RouterAlert,
 )
 
-OP_FRAME, OP_FIXED_FRAME, OP_TIME = 0, 1, 2
+OP_FRAME, OP_FIXED_FRAME, OP_TIME, OP_TCP_FRAME = 0, 1, 2, 3
 CFG_TX_CSUM, CFG_LL_READY = 0x01, 0x02
 
 OURS = "02:00:00:00:00:01"
@@ -47,6 +49,11 @@ def frame(pkt, fixed=True):
     )
 
 
+def follow(pkt):
+    data = bytes(pkt)
+    return bytes([OP_TCP_FRAME]) + struct.pack(">H", len(data)) + data
+
+
 def time(units):
     return bytes([OP_TIME, units])
 
@@ -61,7 +68,64 @@ def solicited(tail):
     return "ff02::1:ff" + tail
 
 
+ARP_REQ = frame(
+    Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+    / ARP(op=1, hwsrc=PEER, psrc=PEER_IP, pdst=OUR_IP)
+)
+
+
+def tcp4(flags, payload=b"", **kw):
+    return (
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / TCP(sport=40000, dport=80, flags=flags, window=8192, **kw)
+        / payload
+    )
+
+
 SEEDS = {
+    "tcp_session": ARP_REQ
+    + frame(tcp4("S", seq=1000, options=[("MSS", 1460), ("WScale", 2)]))
+    + follow(tcp4("A"))
+    + follow(tcp4("PA", b"hello"))
+    + time(10)
+    + follow(tcp4("A"))
+    + follow(tcp4("FA"))
+    + follow(tcp4("A"))
+    + time(255),
+    "tcp_reset": ARP_REQ
+    + frame(tcp4("S", seq=1000))
+    + follow(tcp4("A"))
+    + follow(tcp4("R"))
+    + time(100),
+    "tcp_closed_port": ARP_REQ
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / TCP(sport=40000, dport=81, flags="S", seq=1000)
+    ),
+    "tcp6_session": frame(
+        mcast("ff0200000000000000000001ff000001")
+        / IPv6(src=PEER_LL, dst=solicited("00:1"), hlim=255)
+        / ICMPv6ND_NS(tgt="fe80::1")
+        / ICMPv6NDOptSrcLLAddr(lladdr=PEER)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=PEER_LL, dst="fe80::1")
+        / TCP(sport=40000, dport=80, flags="S", seq=1000)
+    )
+    + follow(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=PEER_LL, dst="fe80::1")
+        / TCP(sport=40000, dport=80, flags="A")
+    )
+    + follow(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=PEER_LL, dst="fe80::1")
+        / TCP(sport=40000, dport=80, flags="PA")
+        / b"hello"
+    ),
     "arp_request": frame(
         Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
         / ARP(op=1, hwsrc=PEER, psrc=PEER_IP, pdst=OUR_IP)
@@ -88,6 +152,40 @@ SEEDS = {
         Ether(src=PEER, dst=OURS)
         / IP(src=PEER_IP, dst=OUR_IP, options=b"\x94\x04\x00\x00")
         / ICMP()
+    ),
+    "udp_echo": frame(
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / ARP(op=1, hwsrc=PEER, psrc=PEER_IP, pdst=OUR_IP)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / UDP(sport=5000, dport=7)
+        / b"echo"
+    ),
+    "udp_unreachable": frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src=PEER_IP, dst=OUR_IP)
+        / UDP(sport=5000, dport=9)
+        / b"nobody"
+    ),
+    "udp_broadcast": frame(
+        Ether(src=PEER, dst="ff:ff:ff:ff:ff:ff")
+        / IP(src=PEER_IP, dst="192.0.2.255")
+        / UDP(sport=5000, dport=7)
+        / b"all"
+    ),
+    "udp6_echo": frame(
+        mcast("ff020000000000000000000000000001")
+        / IPv6(src=PEER_LL, dst="ff02::1")
+        / UDP(sport=5000, dport=7)
+        / b"echo"
+    )
+    + frame(
+        mcast("ff0200000000000000000001ff000001")
+        / IPv6(src=PEER_LL, dst=solicited("00:1"), hlim=255)
+        / ICMPv6ND_NS(tgt="fe80::1")
+        / ICMPv6NDOptSrcLLAddr(lladdr=PEER)
     ),
     "router_advertisement": frame(
         mcast("ff020000000000000000000000000001")

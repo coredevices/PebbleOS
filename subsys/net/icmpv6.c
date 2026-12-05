@@ -7,6 +7,7 @@
 
 #include <string.h>
 
+#define ICMPV6_UNREACH      1U
 #define ICMPV6_ECHO_REQUEST 128U
 #define ICMPV6_ECHO_REPLY   129U
 #define ICMPV6_MLD_QUERY    130U
@@ -14,6 +15,9 @@
 #define ICMPV6_ND_NS        135U
 #define ICMPV6_ND_NA        136U
 #define ICMPV6_HDR_LEN      8U
+
+// An error quotes as much of the packet as keeps it within the minimum MTU (RFC 4443)
+#define ERROR_MAX_LEN PBL_NET__IPV6_MIN_MTU
 
 #define RATE_PER_S 100U
 #define BURST      20U
@@ -50,6 +54,48 @@ static void prv_echo_reply(struct pbl_net__if *nif, const struct pbl_net__buf *r
   pbl_put_be16(0U, &p[2]);
   if (!pbl_net__tx_csum(nif, b)) {
     pbl_put_be16(pbl_net__ipv6_cksum(&ip->dst, &ip->src, PBL_NET__IP_PROTO_ICMPV6, p, req->len),
+                 &p[2]);
+  }
+
+  (void)pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_ICMPV6, &ip->dst, &ip->src, 0U, nullptr);
+}
+
+// Errors only for packets to one of our addresses, never for those to groups, and never for
+// ICMPv6, whose errors must not beget errors; at the rate echo replies share
+void pbl_net__icmpv6_unreachable(struct pbl_net__if *nif, const struct pbl_net__ipv6_info *ip,
+                                 uint8_t code) {
+  size_t quote = ip->pkt_len;
+  struct pbl_net__buf *b;
+  uint8_t *p;
+
+  if (ip->mcast || pbl_net__ipv6_is_unspecified(&ip->src) ||
+      !pbl_net__rate_take(&s_rate, RATE_PER_S, BURST)) {
+    return;
+  }
+
+  if (quote > ERROR_MAX_LEN - PBL_NET__IPV6_HDR_LEN - ICMPV6_HDR_LEN) {
+    quote = ERROR_MAX_LEN - PBL_NET__IPV6_HDR_LEN - ICMPV6_HDR_LEN;
+  }
+
+  b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
+  if (b == nullptr) {
+    nif->stats.tx_dropped++;
+    return;
+  }
+
+  p = pbl_net__buf_put(b, ICMPV6_HDR_LEN + quote);
+  if (p == nullptr) {
+    pbl_net__buf_free(b);
+    return;
+  }
+
+  memset(p, 0, ICMPV6_HDR_LEN);
+  p[0] = ICMPV6_UNREACH;
+  p[1] = code;
+  memcpy(&p[ICMPV6_HDR_LEN], ip->pkt, quote);
+  if (!pbl_net__tx_csum(nif, b)) {
+    pbl_put_be16(pbl_net__ipv6_cksum(&ip->dst, &ip->src, PBL_NET__IP_PROTO_ICMPV6, p,
+                                     ICMPV6_HDR_LEN + quote),
                  &p[2]);
   }
 

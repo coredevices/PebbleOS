@@ -7,12 +7,17 @@
 #include "random.h"
 #include "rd.h"
 
+#include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <pbl/drivers/rng.h>
+#include <pbl/kernel/sem.h>
+#include <pbl/kernel/time.h>
+#include <pbl/net/socket.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/size.h>
 
 // The receive path of the stack, fed frames and the passing of time by the fuzzer, with a
 // deterministic clock and random numbers. Every frame the stack sends is checked, and every
@@ -23,11 +28,14 @@
 //   fixed frame:  the same, with its IP length and its IPv4, ICMP and ICMPv6 checksums made right
 //                 first, so that mutations get past them
 //   time:         a byte, times 20 ms to let pass before the timers run
+//   TCP frame:    a fixed frame whose TCP sequence and acknowledgment numbers follow the last
+//                 segment the stack sent, as its peer would, so that connections go on
 
 #define OP_FRAME       0U
 #define OP_FIXED_FRAME 1U
 #define OP_TIME        2U
-#define OP_COUNT       3U
+#define OP_TCP_FRAME   3U
+#define OP_COUNT       4U
 
 #define CFG_TX_CSUM  0x01U
 #define CFG_LL_READY 0x02U
@@ -44,8 +52,24 @@
     }               \
   } while (0)
 
+#define ECHO_PORT 7U
+
 static struct pbl_net__if s_nif;
 static uint64_t s_now_ms;
+// UDP echo sockets, so datagrams taken are sent back
+static int s_echo[2];
+
+// TCP echo: listeners, and the connections they accepted
+#define TCP_PORT 80U
+static int s_listen[2];
+static int s_streams[CONFIG_NET_SOCKETS];
+static size_t s_num_streams;
+
+// The last TCP segment sent: what a peer acknowledges and expects next
+static bool s_have_last;
+static uint32_t s_last_seq;
+static uint32_t s_last_next;
+static uint32_t s_last_ack;
 static uint32_t s_rng;
 
 static const uint8_t s_our_mac[PBL_NET__MAC_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
@@ -53,6 +77,35 @@ static const uint8_t s_our_mac[PBL_NET__MAC_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00
 // A failed assertion in the stack is a finding
 [[noreturn]] void pbl_panic_bare_at(const char *filename, int line) {
   abort();
+}
+
+// The socket layer's kernel objects: nothing waits here
+void pbl_sem_init(struct pbl_sem *sem, uint32_t initial, uint32_t limit) {
+}
+
+void pbl_sem_give(struct pbl_sem *sem) {
+}
+
+int pbl_sem_take(struct pbl_sem *sem, pbl_timeout_t timeout) {
+  return -EAGAIN;
+}
+
+int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
+  return 0;
+}
+
+uint64_t pbl_uptime_ticks(void) {
+  return s_now_ms;
+}
+
+struct pbl_net__if *pbl_net__lock(void) {
+  return &s_nif;
+}
+
+void pbl_net__unlock(void) {
+}
+
+void pbl_net__tcp_kick(void) {
 }
 
 uint64_t pbl_net__now_ms(void) {
@@ -101,13 +154,25 @@ static bool prv_ipv6_upper(const uint8_t *ip, size_t len, size_t *off, uint8_t *
   return true;
 }
 
-static uint16_t prv_ipv6_cksum(const uint8_t *ip, const uint8_t *data, size_t len) {
+static uint16_t prv_ipv6_cksum(const uint8_t *ip, uint8_t proto, const uint8_t *data, size_t len) {
   struct pbl_net_ipv6_addr src, dst;
 
   memcpy(src.b, &ip[8], sizeof(src.b));
   memcpy(dst.b, &ip[24], sizeof(dst.b));
 
-  return pbl_net__ipv6_cksum(&src, &dst, PBL_NET__IP_PROTO_ICMPV6, data, len);
+  return pbl_net__ipv6_cksum(&src, &dst, proto, data, len);
+}
+
+static uint16_t prv_udp4_cksum(const uint8_t *ip, const uint8_t *udp, size_t len) {
+  uint8_t tail[4] = {0U, PBL_NET__IP_PROTO_UDP};
+  uint32_t sum;
+
+  pbl_put_be16((uint16_t)len, &tail[2]);
+  sum = pbl_net__cksum_add(0U, &ip[12], 8U);
+  sum = pbl_net__cksum_add(sum, tail, sizeof(tail));
+  sum = pbl_net__cksum_add(sum, udp, len);
+
+  return pbl_net__cksum_finish(sum);
 }
 
 static void prv_fix_checksums(uint8_t *f, size_t len) {
@@ -135,6 +200,18 @@ static void prv_fix_checksums(uint8_t *f, size_t len) {
     if (f[9] == PBL_NET__IP_PROTO_ICMP && total >= hl + 4U) {
       pbl_put_be16(0U, &f[hl + 2U]);
       pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &f[hl], total - hl)), &f[hl + 2U]);
+    } else if (f[9] == PBL_NET__IP_PROTO_TCP && total >= hl + 20U) {
+      struct pbl_net_ipv4_addr src, dst;
+
+      memcpy(src.b, &f[12], 4U);
+      memcpy(dst.b, &f[16], 4U);
+      pbl_put_be16(0U, &f[hl + 16U]);
+      pbl_put_be16(pbl_net__ipv4_cksum(&src, &dst, PBL_NET__IP_PROTO_TCP, &f[hl], total - hl),
+                   &f[hl + 16U]);
+    } else if (f[9] == PBL_NET__IP_PROTO_UDP && total >= hl + PBL_NET__UDP_HDR_LEN) {
+      pbl_put_be16((uint16_t)(total - hl), &f[hl + 4U]);
+      pbl_put_be16(0U, &f[hl + 6U]);
+      pbl_put_be16(prv_udp4_cksum(f, &f[hl], total - hl), &f[hl + 6U]);
     }
   } else if (type == PBL_NET__ETHERTYPE_IPV6 && len >= PBL_NET__IPV6_HDR_LEN) {
     size_t total = len;
@@ -142,13 +219,36 @@ static void prv_fix_checksums(uint8_t *f, size_t len) {
     uint8_t proto;
 
     pbl_put_be16((uint16_t)(total - PBL_NET__IPV6_HDR_LEN), &f[4]);
-    if (!prv_ipv6_upper(f, total, &off, &proto) || proto != PBL_NET__IP_PROTO_ICMPV6 ||
-        off + 4U > total) {
+    if (!prv_ipv6_upper(f, total, &off, &proto)) {
       return;
     }
-    pbl_put_be16(0U, &f[off + 2U]);
-    pbl_put_be16(prv_ipv6_cksum(f, &f[off], total - off), &f[off + 2U]);
+    if (proto == PBL_NET__IP_PROTO_ICMPV6 && off + 4U <= total) {
+      pbl_put_be16(0U, &f[off + 2U]);
+      pbl_put_be16(prv_ipv6_cksum(f, proto, &f[off], total - off), &f[off + 2U]);
+    } else if (proto == PBL_NET__IP_PROTO_TCP && off + 20U <= total) {
+      pbl_put_be16(0U, &f[off + 16U]);
+      pbl_put_be16(prv_ipv6_cksum(f, proto, &f[off], total - off), &f[off + 16U]);
+    } else if (proto == PBL_NET__IP_PROTO_UDP && off + PBL_NET__UDP_HDR_LEN <= total) {
+      pbl_put_be16((uint16_t)(total - off), &f[off + 4U]);
+      pbl_put_be16(0U, &f[off + 6U]);
+      pbl_put_be16(prv_ipv6_cksum(f, proto, &f[off], total - off), &f[off + 6U]);
+    }
   }
+}
+
+// A TCP segment sent: well formed, and remembered for the peer to follow
+static void prv_check_tcp(const uint8_t *t, size_t len) {
+  size_t off = (size_t)(t[12] >> 4) * 4U;
+  uint8_t flags = t[13];
+
+  CHECK(len >= 20U && off >= 20U && off <= len);
+  CHECK(pbl_get_be16(&t[0]) != 0U && pbl_get_be16(&t[2]) != 0U);
+  CHECK((flags & 0x02U) == 0U || (flags & 0x05U) == 0U);
+
+  s_have_last = true;
+  s_last_seq = pbl_get_be32(&t[4]);
+  s_last_next = s_last_seq + (uint32_t)(len - off) + ((flags & 0x03U) != 0U ? 1U : 0U);
+  s_last_ack = pbl_get_be32(&t[8]);
 }
 
 // What the stack sends must be well formed, its checksums right or left to the controller
@@ -174,7 +274,31 @@ static void prv_check_tx(const uint8_t *f, size_t len, bool offloaded) {
     } else {
       CHECK(pbl_net__cksum_finish(pbl_net__cksum_add(0U, f, PBL_NET__IPV4_HDR_LEN)) == 0U);
     }
-    if (f[9] == PBL_NET__IP_PROTO_ICMP) {
+    if (f[9] == PBL_NET__IP_PROTO_TCP) {
+      const uint8_t *t = &f[PBL_NET__IPV4_HDR_LEN];
+      struct pbl_net_ipv4_addr src, dst;
+
+      memcpy(src.b, &f[12], 4U);
+      memcpy(dst.b, &f[16], 4U);
+      prv_check_tcp(t, len - PBL_NET__IPV4_HDR_LEN);
+      if (offloaded) {
+        CHECK(pbl_get_be16(&t[16]) == 0U);
+      } else {
+        CHECK(pbl_net__ipv4_cksum(&src, &dst, PBL_NET__IP_PROTO_TCP, t,
+                                  len - PBL_NET__IPV4_HDR_LEN) == 0U);
+      }
+    } else if (f[9] == PBL_NET__IP_PROTO_UDP) {
+      const uint8_t *udp = &f[PBL_NET__IPV4_HDR_LEN];
+
+      CHECK(len >= PBL_NET__IPV4_HDR_LEN + PBL_NET__UDP_HDR_LEN);
+      CHECK(pbl_get_be16(&udp[4]) == len - PBL_NET__IPV4_HDR_LEN);
+      if (offloaded) {
+        CHECK(pbl_get_be16(&udp[6]) == 0U);
+      } else {
+        CHECK(pbl_get_be16(&udp[6]) != 0U);
+        CHECK(prv_udp4_cksum(f, udp, len - PBL_NET__IPV4_HDR_LEN) == 0U);
+      }
+    } else if (f[9] == PBL_NET__IP_PROTO_ICMP) {
       CHECK(len >= PBL_NET__IPV4_HDR_LEN + 8U);
       if (offloaded) {
         CHECK(pbl_get_be16(&f[PBL_NET__IPV4_HDR_LEN + 2U]) == 0U);
@@ -190,13 +314,24 @@ static void prv_check_tx(const uint8_t *f, size_t len, bool offloaded) {
     CHECK(len >= PBL_NET__IPV6_HDR_LEN && (f[0] >> 4) == 6U);
     CHECK(PBL_NET__IPV6_HDR_LEN + pbl_get_be16(&f[4]) == len);
     CHECK(f[8] != 0xFFU);
-    CHECK(prv_ipv6_upper(f, len, &off, &proto) && proto == PBL_NET__IP_PROTO_ICMPV6);
-    CHECK(off + 4U <= len);
+    CHECK(prv_ipv6_upper(f, len, &off, &proto));
+    CHECK(proto == PBL_NET__IP_PROTO_ICMPV6 || proto == PBL_NET__IP_PROTO_UDP ||
+          proto == PBL_NET__IP_PROTO_TCP);
+    size_t sum_off = proto == PBL_NET__IP_PROTO_UDP   ? 6U
+                     : proto == PBL_NET__IP_PROTO_TCP ? 16U
+                                                      : 2U;
+    CHECK(off + sum_off + 2U <= len);
+    if (proto == PBL_NET__IP_PROTO_UDP) {
+      CHECK(pbl_get_be16(&f[off + 4U]) == len - off);
+    } else if (proto == PBL_NET__IP_PROTO_TCP) {
+      prv_check_tcp(&f[off], len - off);
+    }
     if (offloaded) {
       CHECK(off == PBL_NET__IPV6_HDR_LEN);
-      CHECK(pbl_get_be16(&f[off + 2U]) == 0U);
+      CHECK(pbl_get_be16(&f[off + sum_off]) == 0U);
     } else {
-      CHECK(prv_ipv6_cksum(f, &f[off], len - off) == 0U);
+      CHECK(proto != PBL_NET__IP_PROTO_UDP || pbl_get_be16(&f[off + sum_off]) != 0U);
+      CHECK(prv_ipv6_cksum(f, proto, &f[off], len - off) == 0U);
     }
   } else {
     CHECK(false);
@@ -228,9 +363,42 @@ static void prv_tick(uint32_t ms) {
   pbl_net__arp_tick(&s_nif);
   pbl_net__nd_tick(&s_nif);
   pbl_net__mld_tick(&s_nif);
+  (void)pbl_net__tcp_tick(&s_nif);
 }
 
-static void prv_rx(const uint8_t *data, size_t len, bool fix) {
+// Sets the sequence and acknowledgment numbers of a TCP segment in @p f as the peer of the last
+// segment sent would
+static void prv_follow_tcp(uint8_t *f, size_t len) {
+  size_t off;
+  uint8_t proto;
+
+  if (!s_have_last || len < ETH_HDR_LEN) {
+    return;
+  }
+
+  f += ETH_HDR_LEN;
+  len -= ETH_HDR_LEN;
+
+  if (pbl_get_be16(&f[-2]) == PBL_NET__ETHERTYPE_IPV4 && len >= PBL_NET__IPV4_HDR_LEN) {
+    off = (size_t)(f[0] & 0x0FU) * 4U;
+    proto = f[9];
+  } else if (pbl_get_be16(&f[-2]) == PBL_NET__ETHERTYPE_IPV6 && len >= PBL_NET__IPV6_HDR_LEN) {
+    if (!prv_ipv6_upper(f, len, &off, &proto)) {
+      return;
+    }
+  } else {
+    return;
+  }
+
+  if (proto != PBL_NET__IP_PROTO_TCP || off + 20U > len) {
+    return;
+  }
+
+  pbl_put_be32(s_last_ack, &f[off + 4U]);
+  pbl_put_be32(s_last_next, &f[off + 8U]);
+}
+
+static void prv_rx(const uint8_t *data, size_t len, uint8_t op) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
   uint8_t *p;
 
@@ -245,11 +413,52 @@ static void prv_rx(const uint8_t *data, size_t len, bool fix) {
   }
 
   memcpy(p, data, len);
-  if (fix) {
+  if (op == OP_TCP_FRAME) {
+    prv_follow_tcp(p, len);
+  }
+  if (op != OP_FRAME) {
     prv_fix_checksums(p, len);
   }
 
   pbl_net__eth_input(&s_nif, b);
+}
+
+static void prv_echo(void) {
+  static uint8_t buf[PBL_NET__MTU];
+  struct pbl_net_sockaddr from;
+  int len;
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_echo); i++) {
+    while ((len = pbl_net_recvfrom(s_echo[i], buf, sizeof(buf), &from, PBL_NO_WAIT)) >= 0) {
+      CHECK((size_t)len <= sizeof(buf));
+      (void)pbl_net_sendto(s_echo[i], buf, (size_t)len, &from);
+    }
+    CHECK(len == -EAGAIN);
+  }
+}
+
+static void prv_tcp_echo(void) {
+  static uint8_t buf[512];
+  int s, len;
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_listen); i++) {
+    while (s_num_streams < PBL_ARRAY_SIZE(s_streams) &&
+           (s = pbl_net_accept(s_listen[i], nullptr, PBL_NO_WAIT)) >= 0) {
+      s_streams[s_num_streams++] = s;
+    }
+  }
+
+  for (size_t i = 0U; i < s_num_streams;) {
+    while ((len = pbl_net_recv(s_streams[i], buf, sizeof(buf), PBL_NO_WAIT)) > 0) {
+      (void)pbl_net_send(s_streams[i], buf, (size_t)len, PBL_NO_WAIT);
+    }
+    if (len != -EAGAIN) {
+      CHECK(pbl_net_close(s_streams[i]) == 0);
+      s_streams[i] = s_streams[--s_num_streams];
+    } else {
+      i++;
+    }
+  }
 }
 
 static void prv_setup(uint8_t cfg) {
@@ -269,7 +478,28 @@ static void prv_setup(uint8_t cfg) {
   pbl_net__arp_reset();
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
+  pbl_net__udp_reset();
+  pbl_net__tcp_reset();
+  pbl_net__sock_reset();
   pbl_net__ipv6_link_up(&s_nif);
+
+  s_echo[0] = pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM);
+  s_echo[1] = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
+  CHECK(pbl_net_bind(s_echo[0],
+                     &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = ECHO_PORT}) == 0);
+  CHECK(pbl_net_bind(s_echo[1],
+                     &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = ECHO_PORT}) == 0);
+
+  s_listen[0] = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+  s_listen[1] = pbl_net_socket(PBL_NET_IPV6, PBL_NET_STREAM);
+  CHECK(pbl_net_bind(s_listen[0],
+                     &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = TCP_PORT}) == 0);
+  CHECK(pbl_net_bind(s_listen[1],
+                     &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = TCP_PORT}) == 0);
+  CHECK(pbl_net_listen(s_listen[0], 2) == 0);
+  CHECK(pbl_net_listen(s_listen[1], 2) == 0);
+  s_num_streams = 0U;
+  s_have_last = false;
 
   // Past the duplicate address check, or left in it for the input to disturb
   if ((cfg & CFG_LL_READY) != 0U) {
@@ -310,7 +540,9 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       len = ETH_HDR_LEN + PBL_NET__MTU;
     }
 
-    prv_rx(&data[i], len, op == OP_FIXED_FRAME);
+    prv_rx(&data[i], len, op);
+    prv_echo();
+    prv_tcp_echo();
     i += len;
   }
 

@@ -37,6 +37,16 @@ uint64_t pbl_net__now_ms(void) {
   return s_now_ms;
 }
 
+struct pbl_net__if *pbl_net__lock(void) {
+  return &s_nif;
+}
+
+void pbl_net__unlock(void) {
+}
+
+void pbl_net__tcp_kick(void) {
+}
+
 const struct pbl_rng *const RNG = nullptr;
 
 int pbl_rng_read(const struct pbl_rng *rng, void *buf, size_t len) {
