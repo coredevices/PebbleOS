@@ -22,7 +22,8 @@ tests on the three emulator boards, for both the normal and the recovery
 firmware. A lab watch runs them on real hardware as well.
 
 The network stack has {doc}`tests of its own <network>`, against a real host
-stack in a container.
+stack in a container, and so does {doc}`CANopen <canopen>`, against the
+masters of its samples on a virtual CAN bus.
 
 ```{toctree}
 :hidden:
@@ -30,4 +31,5 @@ stack in a container.
 unit.md
 integration.md
 network.md
+canopen.md
 ```
