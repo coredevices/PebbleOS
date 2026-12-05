@@ -235,6 +235,20 @@ void test_console_frame__bad_terminator_goes_back_to_text(void) {
   cl_assert_equal_i(s_pp_count, 0);
 }
 
+void test_console_frame__frame_after_a_cut_one_is_delivered(void) {
+  char frame[64];
+  const size_t len = prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 6, "abc", 3);
+
+  prv_feed_str("\x1b_PAAAA");
+  prv_feed(frame, len);
+  prv_run_task();
+
+  cl_assert_equal_i(s_pp_count, 1);
+  cl_assert(memcmp(s_pp, "abc", 3) == 0);
+  cl_assert_equal_i(s_text_len, 0);
+  prv_assert_ack(6);
+}
+
 void test_console_frame__oversized_frame_goes_back_to_text(void) {
   prv_feed_str("\x1b_P");
   for (int i = 0; i < 2000; i++) {

@@ -175,6 +175,11 @@ void pbl_console__frame_input_from_isr(char c, void (*text_input)(char c)) {
       }
       break;
     case RX_FRAME_END:
+      // A frame cut short, by a host that went away, and the start of the next
+      if (c == '_') {
+        s_rx_state = RX_CHANNEL;
+        break;
+      }
       s_rx_state = RX_TEXT;
       if (c == '\\' && !s_rx_dropping && s_rx_len > 1U) {
         s_rx_pending = true;
@@ -193,6 +198,10 @@ void pbl_console__frame_input_from_isr(char c, void (*text_input)(char c)) {
       }
       break;
     case RX_ACK_END:
+      if (c == '_') {
+        s_rx_state = RX_CHANNEL;
+        break;
+      }
       s_rx_state = RX_TEXT;
       if (c == '\\' && s_ack_len == ACK_B64_LEN) {
         pbl_sys_work_call_high_from_isr(prv_process_ack, nullptr);
