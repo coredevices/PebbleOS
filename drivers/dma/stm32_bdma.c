@@ -4,7 +4,7 @@
 #include <errno.h>
 
 #include <pbl/devicetree.h>
-#include <pbl/drivers/dma/stm32h7_bdma.h>
+#include <pbl/drivers/dma/stm32_bdma.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
@@ -20,21 +20,21 @@
 // A channel stops once its current beat is done
 #define DISABLE_TIMEOUT_US 1000U
 
-static const struct pbl_dma_stm32h7_bdma *prv_dmac(const struct pbl_dma_controller *ctrl) {
-  return PBL_CONTAINER_OF(ctrl, const struct pbl_dma_stm32h7_bdma, ctrl);
+static const struct pbl_dma_stm32_bdma *prv_dmac(const struct pbl_dma_controller *ctrl) {
+  return PBL_CONTAINER_OF(ctrl, const struct pbl_dma_stm32_bdma, ctrl);
 }
 
-static uint32_t prv_flags(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t chan) {
+static uint32_t prv_flags(const struct pbl_dma_stm32_bdma *dmac, uint8_t chan) {
   return (pbl_readl(dmac->bdma + STM32_BDMA_ISR_OFFSET) >> BDMA_ISR_SHIFT(chan)) & BDMA_ISR_ALL;
 }
 
-static void prv_clear_flags(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t chan, uint32_t flags) {
+static void prv_clear_flags(const struct pbl_dma_stm32_bdma *dmac, uint8_t chan, uint32_t flags) {
   pbl_writel(flags << BDMA_ISR_SHIFT(chan), dmac->bdma + STM32_BDMA_IFCR_OFFSET);
 }
 
 // The channel a request is bound to, or -EINVAL
-static int prv_chan(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t request) {
-  for (uint8_t c = 0U; c < PBL_DMA_STM32H7_BDMA_NUM_CHANNELS; c++) {
+static int prv_chan(const struct pbl_dma_stm32_bdma *dmac, uint8_t request) {
+  for (uint8_t c = 0U; c < PBL_DMA_STM32_BDMA_NUM_CHANNELS; c++) {
     if (dmac->chans[c].request == request) {
       return c;
     }
@@ -45,7 +45,7 @@ static int prv_chan(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t request) {
 
 static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct pbl_dma_chan *chan,
                             const struct pbl_dma_slave_config *cfg) {
-  const struct pbl_dma_stm32h7_bdma *dmac = prv_dmac(ctrl);
+  const struct pbl_dma_stm32_bdma *dmac = prv_dmac(ctrl);
   int c;
 
   if (chan->request == 0U || chan->request != chan->channel) {
@@ -80,7 +80,7 @@ static int prv_slave_config(const struct pbl_dma_controller *ctrl, const struct 
 
 static int prv_start(const struct pbl_dma_controller *ctrl, uint8_t channel, void *buf, size_t len,
                      enum pbl_dma_dir dir, uint32_t irqs) {
-  const struct pbl_dma_stm32h7_bdma *dmac = prv_dmac(ctrl);
+  const struct pbl_dma_stm32_bdma *dmac = prv_dmac(ctrl);
   const struct pbl_dma_chan_state *state = &ctrl->chans[channel];
   int c = prv_chan(dmac, channel);
   uint32_t width;
@@ -150,7 +150,7 @@ static int prv_prep_dma_cyclic(const struct pbl_dma_controller *ctrl, uint8_t ch
                    BDMA_CCR_CIRC | BDMA_CCR_HTIE | BDMA_CCR_TCIE | BDMA_CCR_TEIE);
 }
 
-static void prv_stop(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t c) {
+static void prv_stop(const struct pbl_dma_stm32_bdma *dmac, uint8_t c) {
   uintptr_t ccr = dmac->bdma + STM32_BDMA_CCR_OFFSET(c);
 
   pbl_irq_disable(dmac->irqs[c]);
@@ -160,7 +160,7 @@ static void prv_stop(const struct pbl_dma_stm32h7_bdma *dmac, uint8_t c) {
 }
 
 static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t channel) {
-  const struct pbl_dma_stm32h7_bdma *dmac = prv_dmac(ctrl);
+  const struct pbl_dma_stm32_bdma *dmac = prv_dmac(ctrl);
   int c = prv_chan(dmac, channel);
 
   if (c < 0) {
@@ -173,7 +173,7 @@ static int prv_terminate(const struct pbl_dma_controller *ctrl, uint8_t channel)
 }
 
 static int prv_tx_status(const struct pbl_dma_controller *ctrl, uint8_t channel, size_t *residue) {
-  const struct pbl_dma_stm32h7_bdma *dmac = prv_dmac(ctrl);
+  const struct pbl_dma_stm32_bdma *dmac = prv_dmac(ctrl);
   int c = prv_chan(dmac, channel);
   uint32_t ccr;
 
@@ -188,8 +188,8 @@ static int prv_tx_status(const struct pbl_dma_controller *ctrl, uint8_t channel,
   return 0;
 }
 
-void pbl_dma_stm32h7_bdma_irq_handler(const struct pbl_dma_stm32h7_bdma_chan_irq *irq) {
-  const struct pbl_dma_stm32h7_bdma *dmac = irq->dmac;
+void pbl_dma_stm32_bdma_irq_handler(const struct pbl_dma_stm32_bdma_chan_irq *irq) {
+  const struct pbl_dma_stm32_bdma *dmac = irq->dmac;
   const struct pbl_dma_controller *ctrl = &dmac->ctrl;
   uint8_t c = irq->chan;
   uint8_t channel = dmac->chans[c].request;
@@ -221,14 +221,14 @@ void pbl_dma_stm32h7_bdma_irq_handler(const struct pbl_dma_stm32h7_bdma_chan_irq
   pbl_dma_complete(ctrl, channel, 0);
 }
 
-int pbl_dma_stm32h7_bdma_init(const struct pbl_device *dev) {
-  const struct pbl_dma_stm32h7_bdma *dmac =
-      PBL_CONTAINER_OF(dev, const struct pbl_dma_stm32h7_bdma, ctrl.dev);
+int pbl_dma_stm32_bdma_init(const struct pbl_device *dev) {
+  const struct pbl_dma_stm32_bdma *dmac =
+      PBL_CONTAINER_OF(dev, const struct pbl_dma_stm32_bdma, ctrl.dev);
 
   return pbl_clk_enable(&dmac->clk);
 }
 
-const struct pbl_dma_controller_ops pbl_dma_stm32h7_bdma_ops = {
+const struct pbl_dma_controller_ops pbl_dma_stm32_bdma_ops = {
   .slave_config = prv_slave_config,
   .prep_slave_single = prv_prep_slave_single,
   .prep_dma_cyclic = prv_prep_dma_cyclic,
