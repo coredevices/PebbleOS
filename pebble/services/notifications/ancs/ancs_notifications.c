@@ -238,6 +238,66 @@ static bool prv_should_ignore_because_apple_mail_dot_app_bug(
   return false;
 }
 
+static bool prv_attr_contains_cstring(const struct pbl_bt_ancs_attr *attr, const char *needle) {
+  if (!attr || !needle) {
+    return false;
+  }
+  const size_t needle_len = strlen(needle);
+  if (needle_len == 0 || attr->len < needle_len) {
+    return false;
+  }
+  for (size_t i = 0; i <= attr->len - needle_len; i++) {
+    if (memcmp(attr->value + i, needle, needle_len) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool prv_should_ignore_because_shortcuts_rollup(const struct pbl_bt_ancs_attr *app_id,
+                                                       const struct pbl_bt_ancs_attr *title,
+                                                       const struct pbl_bt_ancs_attr *message) {
+  if (!app_id) {
+    return false;
+  }
+  if (ancs_attr_equal_cstring(app_id, IOS_PEBBLE_APP_ID) &&
+      message && ancs_attr_equal_cstring(message, "Pebble Chat sync")) {
+    return true;
+  }
+  if (!ancs_attr_equal_cstring(app_id, IOS_SHORTCUTS_APP_ID)) {
+    return false;
+  }
+  // Background automation rollups and running-automation banners posted by iOS VoiceShortcuts
+  // across supported locales. Check both title and message because iOS 15+ places "Running your
+  // automation" in the notification title.
+  static const char *const k_patterns[] = {
+    "recently ran in the background",
+    "k\xc3\xbc" "rzlich im Hintergrund ausgef\xc3\xbc" "hrt",
+    "en segundo plano recientemente",
+    "r\xc3\xa9" "cemment en arri\xc3\xa8" "re-plan",
+    "in background di recente",
+    "\xe6\x9c\x80\xe8\xbf\x91\xe3\x83\x90\xe3\x83\x83\xe3\x82\xaf\xe3\x82\xb0\xe3\x83\xa9\xe3\x82\xa6\xe3\x83\xb3\xe3\x83\x89\xe3\x81\xa7\xe5\xae\x9f\xe8\xa1\x8c\xe3\x81\x95\xe3\x82\x8c\xe3\x81\xbe\xe3\x81\x97\xe3\x81\x9f",
+    "recentemente em segundo plano",
+    "\xe6\x9c\x80\xe8\xbf\x91\xe5\x9c\xa8\xe5\x90\x8e\xe5\x8f\xb0\xe8\xbf\x90\xe8\xa1\x8c\xe8\xbf\x87",
+    "Running your automation",
+    "deine Automation l\xc3\xa4" "uft",
+    "tu automatizaci\xc3\xb3" "n",
+    "votre automatisation",
+    "la tua automazione",
+    "\xe3\x82\xaa\xe3\x83\xbc\xe3\x83\x88\xe3\x83\xa1\xe3\x83\xbc\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xb3\xe3\x82\x92\xe5\xae\x9f\xe8\xa1\x8c\xe4\xb8\xad",
+    "A executar a automatiza\xc3\xa7\xc3\xa3" "o",
+    "Executando sua automa\xc3\xa7\xc3\xa3" "o",
+    "\xe6\xad\xa3\xe5\x9c\xa8\xe8\xbf\x90\xe8\xa1\x8c\xe4\xbd\xa0\xe7\x9a\x84\xe8\x87\xaa\xe5\x8a\xa8\xe5\x8c\x96",
+  };
+  for (size_t i = 0; i < sizeof(k_patterns) / sizeof(k_patterns[0]); i++) {
+    if (prv_attr_contains_cstring(title, k_patterns[i]) ||
+        prv_attr_contains_cstring(message, k_patterns[i])) {
+      return true;
+    }
+  }
+  return false;
+}
+
 static bool prv_should_ignore_because_stale(time_t timestamp) {
   static const time_t MAXIMUM_NOTIFY_TIME = 2 * 60 * 60; // 2 hours
   static const time_t INVALID_TIME = ~0;
@@ -301,6 +361,12 @@ static bool prv_should_ignore_notification(uint32_t uid, time_t timestamp, uint8
   // filter out mail buggy mail messages
   if (prv_should_ignore_because_apple_mail_dot_app_bug(app_id, message)) {
     PBL_LOG_ERR("Ignoring ANCS notification because Mail.app bug");
+    return true;
+  }
+
+  // filter out iOS Shortcuts background automation rollup summaries and internal Chat sync triggers
+  if (prv_should_ignore_because_shortcuts_rollup(app_id, title, message)) {
+    PBL_LOG_DBG("Ignoring ANCS notification: Shortcuts automation rollup");
     return true;
   }
 

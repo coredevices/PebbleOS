@@ -323,6 +323,88 @@ void test_ancs_notifications__beeper_notifications_open_chat(void) {
                     0);
 }
 
+static void prv_send_custom_message(uint32_t uid, const char *app_id_str,
+                                    const char *title_str, const char *msg_str) {
+  uint8_t app_id_buf[64];
+  const size_t app_id_len = strlen(app_id_str);
+  cl_assert(app_id_len <= sizeof(app_id_buf) - 3);
+  app_id_buf[0] = 0x00;
+  app_id_buf[1] = (uint8_t)(app_id_len & 0xff);
+  app_id_buf[2] = (uint8_t)(app_id_len >> 8);
+  memcpy(&app_id_buf[3], app_id_str, app_id_len);
+
+  uint8_t title_buf[128];
+  const size_t title_len = strlen(title_str);
+  cl_assert(title_len <= sizeof(title_buf) - 3);
+  title_buf[0] = 0x01;
+  title_buf[1] = (uint8_t)(title_len & 0xff);
+  title_buf[2] = (uint8_t)(title_len >> 8);
+  memcpy(&title_buf[3], title_str, title_len);
+
+  uint8_t msg_buf[128];
+  const size_t msg_len = strlen(msg_str);
+  cl_assert(msg_len <= sizeof(msg_buf) - 3);
+  msg_buf[0] = 0x03;
+  msg_buf[1] = (uint8_t)(msg_len & 0xff);
+  msg_buf[2] = (uint8_t)(msg_len >> 8);
+  memcpy(&msg_buf[3], msg_str, msg_len);
+
+  static const uint8_t subtitle[] = {0x02, 0x00, 0x00};
+  static const uint8_t date[] = {0x05, 0x00, 0x00};
+  static const uint8_t empty_action[] = {0x06, 0x00, 0x00};
+  static const uint8_t app_display_name[] = {0x00, 9, 0x00, 'S', 'h', 'o', 'r', 't', 'c', 'u', 't', 's'};
+
+  const struct pbl_bt_ancs_attr *notif_attributes[] = {
+    [ANCS_NOTIF_ATTR_APP_ID] = (struct pbl_bt_ancs_attr *)app_id_buf,
+    [ANCS_NOTIF_ATTR_TITLE] = (struct pbl_bt_ancs_attr *)title_buf,
+    [ANCS_NOTIF_ATTR_SUBTITLE] = (struct pbl_bt_ancs_attr *)&subtitle,
+    [ANCS_NOTIF_ATTR_MESSAGE] = (struct pbl_bt_ancs_attr *)msg_buf,
+    [ANCS_NOTIF_ATTR_DATE] = (struct pbl_bt_ancs_attr *)&date,
+    [ANCS_NOTIF_ATTR_POSITIVE_ACTION_LABEL] = (struct pbl_bt_ancs_attr *)&empty_action,
+    [ANCS_NOTIF_ATTR_NEGATIVE_ACTION_LABEL] = (struct pbl_bt_ancs_attr *)&empty_action,
+  };
+  const struct pbl_bt_ancs_attr *app_attributes[] = {
+    [ANCS_APP_ATTR_DISPLAY_NAME] = (struct pbl_bt_ancs_attr *)&app_display_name,
+  };
+  const struct pbl_bt_ancs_notif notif = {
+    .uid = uid,
+    .category = PBL_BT_ANCS_CATEGORY_OTHER,
+  };
+  ancs_notifications_handle_message(&notif, false, notif_attributes, app_attributes);
+}
+
+void test_ancs_notifications__ignores_shortcuts_automation_rollups(void) {
+  fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
+
+  // Background automation rollups from Shortcuts are muted (with or without trailing punctuation)
+  prv_send_custom_message(60, "com.apple.shortcuts", "Shortcuts",
+                          "3 automations recently ran in the background.");
+  prv_send_custom_message(61, "com.apple.shortcuts", "Shortcuts",
+                          "1 automation recently ran in the background");
+  prv_send_custom_message(62, "com.apple.shortcuts", "Shortcuts", "Running your automation");
+  // iOS 15+ puts "Running your automation" in the title and the trigger description in the body
+  prv_send_custom_message(63, "com.apple.shortcuts", "Running your automation",
+                          "When I get an email or notification");
+  prv_send_custom_message(64, "com.apple.shortcuts", "deine Automation l\xc3\xa4" "uft",
+                          "Wenn Pebble benachrichtigt");
+  prv_send_custom_message(65, "com.apple.shortcuts",
+                          "\xe3\x82\xaa\xe3\x83\xbc\xe3\x83\x88\xe3\x83\xa1\xe3\x83\xbc\xe3\x82\xb7\xe3\x83\xa7\xe3\x83\xb3\xe3\x82\x92\xe5\xae\x9f\xe8\xa1\x8c\xe4\xb8\xad",
+                          "Pebble");
+  prv_send_custom_message(66, "com.apple.shortcuts", "Shortcuts",
+                          "2 automatisations ont \xc3\xa9" "t\xc3\xa9 ex\xc3\xa9" "cut\xc3\xa9" "es r\xc3\xa9" "cemment en arri\xc3\xa8" "re-plan.");
+  prv_send_custom_message(67, "coredevices.coreapp", "Pebble", "Pebble Chat sync");
+  cl_assert_equal_i(fake_notification_storage_get_store_count(), 0);
+
+  // Regular user-facing Shortcuts notifications still come through
+  prv_send_custom_message(68, "com.apple.shortcuts", "Shortcuts", "Tea is ready");
+  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
+
+  // Non-Shortcuts apps mentioning background automations still come through
+  prv_send_custom_message(69, "com.tests.FakeApp", "FakeApp",
+                          "3 automations recently ran in the background.");
+  cl_assert_equal_i(fake_notification_storage_get_store_count(), 2);
+}
+
 void test_ancs_notifications__handle_phone_call_removed(void) {
   const uint32_t uid = 5;
   const struct pbl_bt_ancs_notif notif = {
