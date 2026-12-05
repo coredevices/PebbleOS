@@ -608,6 +608,7 @@ An argument takes its value from one place:
 | `pinctrl: <state>` | A pin control state, by name |
 | `prop`, `string`, `strings` | A property, as a number, a string or a list of strings; with `item`, a `prop` is a table whose rows of `cells` cells are each formatted by `item`, as the OCV points of a battery |
 | `flag: <property>` | `true` when a boolean property is present |
+| `cell: <index>` | A cell of the specifier of the `of` entry, as the channel of an `io-channels` entry |
 | `flags: {<property>: <C>}` | The C of each present boolean property, ORed |
 | `parent: <kind>` | What the parent provides, as the bus of a device on it |
 | `self: <kind>` | What a node provides, with `remote`, the device at the other end of a port |
@@ -631,9 +632,9 @@ with these options:
 | `index` | Which cell of a `prop`, or which entry of a `gpio` list |
 | `cells` | The width of the rows of a `prop` table, 1 by default |
 | `all` | Every entry of a `gpio` list |
-| `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery`. With `self`, the cells after the phandle, as many as the target's `#<property>-cells`, are the specifier of its `provides` template, e.g. the DAI of a codec in `sound-dai` |
+| `of: <property>` | Read from the node this phandle property points to, e.g. `monitored-battery`, or through a list of them, each read from the node the previous one points to, e.g. `[io-channels, io-channels]` for the ADC channel behind a current sense amplifier; `..` steps to the parent, e.g. `[pwms, ..]` for the timer of a PWM. With `self`, the cells after the phandle, as many as the target's `#<property>-cells`, are the specifier of its `provides` template, e.g. the DAI of a codec in `sound-dai` |
 | `from: <property>` | Read from the enabled node that points at this one with this phandle property, e.g. the `simple-framebuffer` that names a display controller as its `display` |
-| `entry` | Which phandle of an `of` property listing several, 0 by default, e.g. the DMA controllers of `dma-masters` |
+| `entry` | Which phandle of an `of` property listing several, 0 by default, e.g. the DMA controllers of `dma-masters`; of the first property of a list |
 | `child: <unit address or name>` | Read from a child, e.g. the memory on a controller, or from a descendant by a path of names, e.g. `panel/panel-timing`; a name without a unit address also finds a child that has one, e.g. `sdram` for `sdram@70000000`; a disabled child only gives its `reg` and `size`, its registers being there all the same, e.g. those of a port of a pin controller no board uses |
 | `remote: <port>` | Read from the device connected to a port |
 | `up: true` | Read from the parent, for a function of a block, or from the device a child of `children` is part of |

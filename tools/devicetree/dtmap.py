@@ -98,6 +98,7 @@ ARG_KINDS = {
     "parent",
     "self",
     "flag",
+    "cell",
     "string",
     "id",
     "size",
@@ -114,7 +115,11 @@ ARG_KINDS = {
     "flags",
     "compatible",
 }
-CONSUMER_CELLS = {"mboxes": "#mbox-cells"}
+CONSUMER_CELLS = {
+    "mboxes": "#mbox-cells",
+    "pwms": "#pwm-cells",
+    "io-channels": "#io-channel-cells",
+}
 ARG_OPTIONS = {
     "default",
     "as",
@@ -207,6 +212,8 @@ def check_args(error, args):
             raise error(f"argument {arg}: 'default' has no value")
         if "compatible" in arg and not isinstance(arg.get("values"), dict):
             raise error(f"argument {arg}: 'compatible' needs 'values'")
+        if "cell" in arg and "of" not in arg:
+            raise error(f"argument {arg}: needs 'of'")
         item = arg.get("item")
         if isinstance(item, dict):
             check_keys(error, item, {"define", "args"}, "item", ("define", "args"))
@@ -1462,23 +1469,35 @@ class Generator:
                     return None
         of_cells = []
         if "of" in arg:
-            if not node.has(arg["of"]):
-                return None
-            # The first phandle, as all cells of nvmem-cells are in the same device, unless
-            # another entry of a list of phandles is asked for, as a DMA controller of a router
-            entry = arg.get("entry", 0)
-            values = node.u32s(arg["of"])
-            pos = 0
-            for _ in range(entry + 1):
-                if pos >= len(values):
-                    raise dev.error(f"'{arg['of']}' has no entry {entry}")
-                node = self.tree.phandle(values[pos], f"{dev.node.path}: '{arg['of']}'")
-                # Its specifier, for a target that takes one, as the DAI of a codec in sound-dai
-                count = node.cells_of(f"#{arg['of']}-cells", 0)
-                of_cells = values[pos + 1 : pos + 1 + count]
-                if len(of_cells) != count:
-                    raise dev.error(f"'{arg['of']}': {node.path} takes {count} cells")
-                pos += 1 + count
+            # A chain of phandle properties, each read from the node the previous one points to,
+            # as the ADC channel behind the amplifier of an io-channel, where '..' steps to the
+            # parent, as to the timer of a PWM
+            for hop, prop in enumerate(as_list(arg["of"])):
+                if prop == "..":
+                    node = node.parent
+                    continue
+                if not node.has(prop):
+                    return None
+                # The first phandle, as all cells of nvmem-cells are in the same device, unless
+                # another entry of a list of phandles is asked for, as a DMA controller of a
+                # router
+                entry = arg.get("entry", 0) if hop == 0 else 0
+                values = node.u32s(prop)
+                pos = 0
+                for _ in range(entry + 1):
+                    if pos >= len(values):
+                        raise dev.error(f"'{prop}' has no entry {entry}")
+                    target = self.tree.phandle(values[pos], f"{node.path}: '{prop}'")
+                    # Its specifier, for a target that takes one, as the DAI of a codec in
+                    # sound-dai
+                    count = target.cells_of(
+                        CONSUMER_CELLS.get(prop, f"#{prop}-cells"), 0
+                    )
+                    of_cells = values[pos + 1 : pos + 1 + count]
+                    if len(of_cells) != count:
+                        raise dev.error(f"'{prop}': {target.path} takes {count} cells")
+                    pos += 1 + count
+                node = target
         if kind == "name":
             return f'"{dev.name}"'
         # The node read, as the memory a device is given with memory-region
@@ -1512,6 +1531,11 @@ class Generator:
             return str(dev.child_id)
         if kind == "flag":
             return "true" if node.has(key) else "false"
+        if kind == "cell":
+            # A cell of the specifier of an 'of' entry, as the channel of an io-channel
+            if key >= len(of_cells):
+                raise dev.error(f"'{arg.get('of')}' entry has no cell {key}")
+            return str(of_cells[key])
         if kind == "compatible":
             # The model a node names before its generic compatible, as the part of a flash
             found = next((c for c in node.compatibles if c in arg["values"]), None)

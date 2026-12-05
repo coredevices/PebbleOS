@@ -3645,6 +3645,102 @@ def test_bad_io_channels_fail(tmp_path, keys, message):
         )
 
 
+BLOCK_DTS = """/dts-v1/;
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+
+    timer@2000 {
+        reg = <0x2000 0x400>;
+
+        pwm: pwm {
+            #pwm-cells = <3>;
+        };
+    };
+
+    vref: regulator {
+        regulator-min-microvolt = <3300000>;
+    };
+
+    adc@3000 {
+        reg = <0x3000 0x400>;
+        vref-supply = <&vref>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        adc: adc@100 {
+            reg = <0x100>;
+            #io-channel-cells = <1>;
+        };
+    };
+
+    sense0: amplifier-0 {
+        #io-channel-cells = <0>;
+        io-channels = <&adc 4>;
+        sense-resistor-micro-ohms = <330000>;
+    };
+
+    sense1: amplifier-1 {
+        #io-channel-cells = <0>;
+        io-channels = <&adc 9>;
+        sense-resistor-micro-ohms = <220000>;
+    };
+
+    stage {
+        compatible = "acme,stage";
+        pwms = <&pwm 0 50000 0>, <&pwm 1 50000 0>;
+        io-channels = <&sense0>, <&sense1>;
+    };
+};
+"""
+
+
+def test_blocks_and_cells_of_functions_pointed_at(tmp_path):
+    specs = {
+        "acme,stage": {
+            "compatible": "acme,stage",
+            "config": "STAGE",
+            "class": "input",
+            "define": "STAGE_DEFINE",
+            "args": [
+                {"reg": 0, "of": ["pwms", ".."]},
+                {"reg": 0, "of": ["io-channels", "io-channels", ".."]},
+                {"prop": "reg", "of": ["io-channels", "io-channels"]},
+                {"cell": 0, "of": "pwms", "entry": 1},
+                {"cell": 0, "of": ["io-channels", "io-channels"], "entry": 1},
+                {"prop": "sense-resistor-micro-ohms", "of": "io-channels", "entry": 1},
+                {
+                    "prop": "regulator-min-microvolt",
+                    "of": ["io-channels", "io-channels", "..", "vref-supply"],
+                },
+            ],
+        },
+    }
+    gen = generate_with(tmp_path, BLOCK_DTS, specs, IO_CHANNEL_CLASSES)
+    assert (
+        "STAGE_DEFINE(dt_node_stage, 0x2000, 0x3000, 256, 1, 9, 220000, 3300000);"
+        in body(gen)
+    )
+
+
+@pytest.mark.parametrize(
+    "arg, message",
+    [
+        ({"cell": 0}, "needs 'of'"),
+    ],
+)
+def test_bad_block_args_fail(arg, message):
+    data = {
+        "compatible": "acme,stage",
+        "config": "STAGE",
+        "class": "input",
+        "define": "STAGE_DEFINE",
+        "args": [arg],
+    }
+    with pytest.raises(DtError, match=message):
+        dtmap.Spec("acme,stage", data, IO_CHANNEL_CLASSES)
+
+
 NVMEM_CLASSES = {
     **GRAPH_CLASSES,
     "nvmem": {
