@@ -906,6 +906,12 @@ static void prv_pills_node_callback(GContext *ctx, const GRect *box,
                                     const GTextNodeDrawConfig *config, bool render, GSize *size_out,
                                     void *user_data) {
   NotificationLayout *layout = user_data;
+  if (layout->conv_fitting) {
+    if (size_out) {
+      *size_out = GSizeZero;
+    }
+    return;
+  }
   int16_t y = box->origin.y;
   int first = 0;
   while (first < layout->num_pills) {
@@ -980,9 +986,11 @@ static PreferredContentSize prv_content_size(void) {
 
 //! Gap between messages after which an earlier message shows when it arrived.
 #define CONV_TIME_GAP_S  (2 * 60)
-#define CONV_PILL_HEIGHT 20
+#define CONV_LABEL_HEIGHT 16
+#define CONV_LABEL_GAP    6
 #define CONV_MESSAGE_GAP 4
 
+//! "▲ N earlier": a quiet label, since the accent color is for actions
 static void prv_conv_pill_callback(GContext *ctx, const GRect *box,
                                    const GTextNodeDrawConfig *config, bool render, GSize *size_out,
                                    void *user_data) {
@@ -995,32 +1003,26 @@ static void prv_conv_pill_callback(GContext *ctx, const GRect *box,
         graphics_text_layout_get_max_used_size(ctx, text, font, GRect(0, 0, box->size.w, 20),
                                                GTextOverflowModeFill, GTextAlignmentLeft, nullptr)
             .w;
-    const int16_t arrow_w = 9;
-    const int16_t pill_w = 8 + arrow_w + 4 + text_w + 10;
-    const int16_t pill_x =
-        PBL_IF_RECT_ELSE(box->origin.x, box->origin.x + (box->size.w - pill_w) / 2);
-    const GRect pill = GRect(pill_x, box->origin.y, pill_w, CONV_PILL_HEIGHT);
-    const GColor fill = PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color,
-                                          ctx->draw_state.text_color);
-    const GColor ink = gcolor_equal(fill, GColorWhite) ? GColorBlack : GColorWhite;
-    graphics_context_set_fill_color(ctx, fill);
-    graphics_fill_round_rect(ctx, &pill, CONV_PILL_HEIGHT / 2, GCornersAll);
-    // Up arrow
+    const int16_t arrow_w = 7;
+    const int16_t x =
+        PBL_IF_RECT_ELSE(box->origin.x, box->origin.x + (box->size.w - (arrow_w + 4 + text_w)) / 2);
+    const int16_t y = box->origin.y + CONV_LABEL_GAP;
+    const GColor saved = ctx->draw_state.text_color;
+    const GColor ink =
+        PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? GColorLightGray : GColorDarkGray, saved);
     graphics_context_set_stroke_color(ctx, ink);
-    const int16_t ax = pill.origin.x + 8 + arrow_w / 2;
-    const int16_t ay = pill.origin.y + 7;
+    const int16_t ax = x + arrow_w / 2;
+    const int16_t ay = y + 6;
     for (int16_t i = 0; i <= arrow_w / 2; i++) {
       graphics_draw_line(ctx, GPoint(ax - i, ay + i), GPoint(ax + i, ay + i));
     }
-    const GColor saved = ctx->draw_state.text_color;
     graphics_context_set_text_color(ctx, ink);
-    graphics_draw_text(ctx, text, font,
-                       GRect(pill.origin.x + 8 + arrow_w + 4, pill.origin.y + 1, text_w + 2, 18),
+    graphics_draw_text(ctx, text, font, GRect(x + arrow_w + 4, y - 3, text_w + 2, 18),
                        GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
     graphics_context_set_text_color(ctx, saved);
   }
   if (size_out) {
-    *size_out = GSize(box->size.w, CONV_PILL_HEIGHT + CONV_MESSAGE_GAP);
+    *size_out = GSize(box->size.w, CONV_LABEL_GAP + CONV_LABEL_HEIGHT + CONV_LABEL_GAP);
   }
 }
 
@@ -1061,14 +1063,14 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
       graphics_text_node_container_add_child(container, &pill->node);
     }
   }
-  // Earlier messages are a size smaller than the newest one; on their own pages, full size
   const NotificationStyle *style = &s_notification_styles[prv_content_size()];
   const char *body_font = style->body_font_key ?: system_theme_get_font_key(TextStyleFont_Body);
-  const char *font_key = layout->conv_depth ? body_font : FONT_KEY_GOTHIC_18_BOLD;
+  // Like the chat app, text shrinks towards the top of the screen: the newest message is the
+  // biggest, the preview above it a step smaller, the ones above that smaller again
   // GColorClear takes the theme's text color, which dark mode inverts
-  const GColor label_color = PBL_IF_COLOR_ELSE(GColorDarkGray, GColorClear);
-  const GColor sender_color =
-      PBL_IF_COLOR_ELSE(prv_layout_get_colors(&layout->layout)->bg_color, GColorClear);
+  const GColor label_color = PBL_IF_COLOR_ELSE(
+      system_theme_is_dark_mode() ? GColorLightGray : GColorDarkGray, GColorClear);
+  const GColor sender_color = GColorClear;
   const time_t newest_time = layout->info.item->header.timestamp;
   for (int i = layout->conv_start; i < layout->conv_end; i++) {
     const NotificationConversationMessage *msg = &conversation->earlier[i];
@@ -1085,7 +1087,13 @@ static GTextNode *prv_create_conversation_node(const LayoutLayer *layout_ref,
     if (msg->sender[0] && (show_time || !prev || strcmp(prev->sender, msg->sender) != 0)) {
       prv_conv_text_node(container, msg->sender, 0, FONT_KEY_GOTHIC_14_BOLD, sender_color);
     }
-    GTextNodeText *body = prv_conv_text_node(container, msg->body, 0, font_key, GColorClear);
+    // Previews under the newest message are quieter than it
+    const GColor body_color = layout->conv_depth ? GColorClear : label_color;
+    const int from_newest = layout->conv_end - 1 - i;
+    const char *font_key = layout->conv_depth   ? body_font
+                           : (from_newest == 0) ? FONT_KEY_GOTHIC_18
+                                                : FONT_KEY_GOTHIC_14;
+    GTextNodeText *body = prv_conv_text_node(container, msg->body, 0, font_key, body_color);
     if (body) {
       body->node.margin.h = CONV_MESSAGE_GAP;
       if (!layout->conv_depth) {
@@ -1260,7 +1268,7 @@ static PBL_NOINLINE GTextNode *prv_create_view(NotificationLayout *layout, bool 
     notification_timestamp_node_config = nullptr;
   }
   // A popup's newest message is always "Now"; its earlier messages need the room
-  if (layout->info.conversation) {
+  if (layout->info.conversation && layout->info.is_modal) {
     notification_timestamp_node_config = nullptr;
   }
   const LayoutNodeConfig *const vertical_config_nodes[] = {
@@ -1344,10 +1352,17 @@ static void prv_card_init(NotificationLayout *layout, AttributeList *attributes,
 }
 
 static bool prv_view_fits_one_page(NotificationLayout *layout) {
+  // Rect cards scroll, so the pills may sit below the first page
+  layout->conv_fitting = PBL_IF_RECT_ELSE(true, false);
   prv_card_render(layout, graphics_context_get_current_context(), false /* render */);
+  layout->conv_fitting = false;
   // On rect the down arrow, shown when another card follows, covers the bottom of the page
-  return layout->view_size.h <=
-         PBL_IF_ROUND_ELSE(prv_get_swap_layer_height(), prv_get_page_height());
+  const bool fits =
+      layout->view_size.h <= PBL_IF_ROUND_ELSE(prv_get_swap_layer_height(), prv_get_page_height());
+  layout->view_size = GSizeZero;
+  // The measured size left out the pills
+  layout->view_node->cached_size = GSizeZero;
+  return fits;
 }
 
 //! Shows the most earlier messages that fit on one page with the rest of the card. A page of

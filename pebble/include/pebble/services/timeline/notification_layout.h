@@ -243,6 +243,8 @@ typedef struct {
   uint8_t conv_end;
   /** Pages of earlier messages Up has moved through; 0 on the newest message. */
   uint8_t conv_depth;
+  //! Set while measuring whether the conversation fits, which leaves out the pills on rect
+  bool conv_fitting;
   /** conv_end of each page Up left, to return with Down. */
   uint8_t conv_page_ends[NOTIFICATION_CONVERSATION_MAX_EARLIER];
 } NotificationLayout;

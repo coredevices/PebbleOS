@@ -790,10 +790,10 @@ PBL_T_STATIC LayoutLayer *prv_get_layout_handler(SwapLayer *swap_layer, int8_t r
     .item = item,
     .show_notification_timestamp = !prv_should_pop_due_to_inactivity(),
     .is_modal = data->is_modal,
-    // A popup shows the conversation's earlier messages on the same card
+    // A message card shows the conversation's earlier messages
     .conversation = nullptr,
   };
-  if (data->is_modal && (type == NotificationMobile)) {
+  if (type == NotificationMobile) {
     if (data->folded_conversation && uuid_equal(id, &data->folded_id)) {
       layout_info.conversation = data->folded_conversation;
       data->folded_conversation = nullptr;
