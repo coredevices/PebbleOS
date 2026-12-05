@@ -6,10 +6,10 @@ masters: st,stm32-dma
 config: DMA_STM32H7
 class: dma
 define: PBL_DMA_STM32H7_DEFINE
-# The request line is the channel; bit 4 of the features, the alternative acknowledge of the
-# USARTs, is the bufferable transfer bit of the stream configuration, bit 20
+# The driver binds the request line to a stream; bit 4 of the features, the alternative
+# acknowledge of the USARTs, is the bufferable transfer bit of the stream configuration, bit 20
 provides:
-  dma: "PBL_DMA_CHAN(&{sym}, {0}, {0}, ({1}) | ((({2}) & 0x10U) << 16))"
+  dma: "PBL_DMA_CHAN(&{sym}, 0, {0}, ({1}) | ((({2}) & 0x10U) << 16))"
 args:
   - name: true
   - reg: 0
