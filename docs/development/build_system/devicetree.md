@@ -351,7 +351,7 @@ class header, as `SPEAKER`:
 | `reset_cause` | `reset_cause` | `RESET_CAUSE` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
-| `can_bus` | `can` | |
+| `can_bus` | `can` | `CAN_BUS` |
 | `crc` | `crc` | `CRC_HW_ACCEL` |
 | `crypto` | `crypto` | `CRYPTO_HW` |
 | `socinfo` | `socinfo` | `SOCINFO` |

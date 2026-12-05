@@ -1,6 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+config CAN_BUS
+    bool "CAN bus"
+    select CAN
+    help
+      The board's CAN bus connector, its can_bus role, reached as
+      CAN_BUS. Builds fail on boards without one.
+
 menuconfig CAN
     bool "CAN"
     help
