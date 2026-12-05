@@ -36,9 +36,13 @@ controller structure, its operations and the calls only drivers make, as
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | Fraunhofer IPMS CAN-CTRL | `sifli,sf32lb57-can` | `CONFIG_CAN_IPMS_CANFD` |
+| SocketCAN, on native builds |  | `CONFIG_CAN_SOCKETCAN` |
 
 The IPMS CAN-CTRL controllers of the SF32LB57 support neither loopback nor CAN
 FD.
+
+A native build joins the host's CAN interface given with its `-n` option, as
+`vcan0`, through SocketCAN, on Linux. The bit rates are the interface's.
 
 ## Shell
 

@@ -17,6 +17,14 @@ if CAN
 
 rsource "Kconfig.ipms_canfd"
 
+config CAN_SOCKETCAN
+    bool "SocketCAN"
+    default y
+    depends on SOC_POSIX && !POSIX_EMSCRIPTEN
+    help
+      CAN controller of a native build, on a Linux CAN interface given
+      with the -n option (pbl/drivers/can/socketcan.h).
+
 config CAN_SHELL
     bool "Shell commands"
     default DRIVER_SHELL
