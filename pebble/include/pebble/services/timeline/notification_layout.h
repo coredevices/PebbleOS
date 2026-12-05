@@ -332,6 +332,15 @@ TimelineItemAction *notification_layout_pill_action(const TimelineItem *item, bo
 NotificationPill notification_layout_pill_at(const LayoutLayer *layout_ref, GPoint point);
 
 /**
+ * @brief Show or hide the pills of every notification layout.
+ *
+ * Hidden pills keep their space, so nothing moves when they appear, and can't be held.
+ *
+ * @param shown true to draw them.
+ */
+void notification_layout_set_pills_shown(bool shown);
+
+/**
  * @brief Show a pill filling up while it is held.
  *
  * @param layout_ref Notification layout.

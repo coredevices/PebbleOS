@@ -1414,6 +1414,13 @@ static void prv_press_handler(SwapLayer *swap_layer, bool pressed, GPoint point_
   if (!layout || data->action_menu) {
     return;
   }
+  // The first touch only shows the pills
+  if (!data->pills_shown) {
+    data->pills_shown = true;
+    notification_layout_set_pills_shown(true);
+    layer_mark_dirty(swap_layer_get_layer(swap_layer));
+    return;
+  }
   const NotificationPill pill =
       notification_layout_pill_at(layout, prv_point_in_layout(layout, point_on_screen));
   if (pill != NotificationPillNone) {
@@ -1723,6 +1730,11 @@ static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) 
     .fallback_id = TIMELINE_RESOURCE_INVALID
   };
   data->action_menu = nullptr;
+#ifdef CONFIG_TOUCH
+  // Reading needs no pills; they appear once the screen is touched
+  data->pills_shown = false;
+  notification_layout_set_pills_shown(false);
+#endif
   data->dnd_icon_visible = false;
   if (data->pending_vibe) {
     prv_log_notification_vibe("dropped on init", &data->pending_vibe_id);

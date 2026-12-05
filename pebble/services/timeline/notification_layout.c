@@ -707,6 +707,8 @@ bool notification_action_is_offered(const TimelineItem *item, const TimelineItem
 }
 
 #ifdef CONFIG_TOUCH
+static bool s_pills_shown = true;
+
 #define PILL_HEIGHT 30
 #define PILL_GAP 6
 #define PILL_TOP 8
@@ -869,7 +871,7 @@ static int16_t prv_pills_row(GContext *ctx, const GRect *box, const GTextNodeDra
     const GRect pill = GRect(x, y, pill_w, PILL_HEIGHT);
     layout->pill_rects[i] = pill;
     x += pill_w + PILL_GAP;
-    if (render) {
+    if (render && s_pills_shown) {
       // An outline that fills from the left while held; it acts once full
       const int16_t fill_w = (layout->held_pill == layout->pills[i])
                                  ? (pill.size.w * layout->held_percent) / 100
@@ -941,8 +943,15 @@ static GTextNode *prv_create_pills_node(const LayoutLayer *layout_ref,
   return &graphics_text_node_create_custom(prv_pills_node_callback, layout)->node;
 }
 
+void notification_layout_set_pills_shown(bool shown) {
+  s_pills_shown = shown;
+}
+
 NotificationPill notification_layout_pill_at(const LayoutLayer *layout_ref, GPoint point) {
   const NotificationLayout *layout = (const NotificationLayout *)layout_ref;
+  if (!s_pills_shown) {
+    return NotificationPillNone;
+  }
   // A page of earlier messages has no pills
   if (layout->conv_depth) {
     return NotificationPillNone;

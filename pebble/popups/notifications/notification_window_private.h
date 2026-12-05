@@ -24,6 +24,7 @@ typedef struct NotificationWindowData {
   bool allow_dismiss_all;
   bool window_frozen; // Don't pop when performing an action via a hotkey until the action completes
   bool first_notif_loaded;
+  bool pills_shown;
 
   // Conversation gathered to fold a new notification's earlier cards, handed to its layout
   NotificationConversation *folded_conversation;
