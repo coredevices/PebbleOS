@@ -65,6 +65,8 @@ typedef enum {
   ChatDbNetworkBeeper = 0,
   /** The phone's own SMS. */
   ChatDbNetworkSms = 1,
+  /** iMessage (iOS via Shortcuts). */
+  ChatDbNetworkIMessage = 2,
   /** Number of networks this firmware knows. */
   ChatDbNetworkCount,
 } ChatDbNetwork;

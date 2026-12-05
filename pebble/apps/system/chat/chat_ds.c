@@ -363,7 +363,8 @@ static void prv_deliver_message(const char *type, int index, int count, int tran
 static bool prv_forward(const uint8_t *dict, size_t len);
 
 // A network's comma separated features, "" when the phone hasn't said.
-static void prv_read_features(uint8_t network, char *out, size_t size) {
+// Returns true when the phone has written a features record for this network (i.e. it is enabled).
+static bool prv_read_features(uint8_t network, char *out, size_t size) {
   out[0] = '\0';
   const uint8_t key[] = {CHAT_DB_KIND_FEATURES, network};
   uint8_t val[130];
@@ -372,7 +373,9 @@ static void prv_read_features(uint8_t network, char *out, size_t size) {
   if (len > 0 && len <= (int)sizeof(val) && chat_db_read(key, sizeof(key), val, len) == 0 &&
       chat_db_parse_features(val, len, &features)) {
     prv_copy_str(out, features.str, features.len, size - 1);
+    return true;
   }
+  return false;
 }
 
 // The db is the phone's cache: missing meta or another schema means it was written by other
@@ -400,10 +403,11 @@ static void prv_check_meta(void) {
 static void prv_deliver_features(void) {
   char features[128];
   for (uint8_t n = 0; n < ChatDbNetworkCount; n++) {
-    prv_read_features(n, features, sizeof(features));
+    const bool enabled = prv_read_features(n, features, sizeof(features));
     DictionaryIterator *iter = prv_begin("features");
     dict_write_int32(iter, MESSAGE_KEY_Network, n);
     dict_write_cstring(iter, MESSAGE_KEY_Text, features);
+    dict_write_int32(iter, MESSAGE_KEY_Count, enabled ? 1 : 0);
     prv_deliver(iter);
   }
 }

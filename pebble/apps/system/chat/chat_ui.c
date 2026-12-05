@@ -310,15 +310,18 @@ static const uint8_t TG_NAME_COLORS[7] = {
 // by the phone, and a look. Adding a network is an entry here plus its phone side.
 #define CHAT_NETWORK_BEEPER 0
 #define CHAT_NETWORK_SMS 1
-#define CHAT_NETWORKS 2
+#define CHAT_NETWORK_IMESSAGE 2
+#define CHAT_NETWORKS 3
 static const struct {
-  const char *badge;     // shown on its chat rows; NULL for none
+  const char *badge;     // text badge on chat rows; NULL when icon or none
   uint8_t out_bubble;    // ARGB8 of my bubbles, 0 for the theme's
 } s_network_look[CHAT_NETWORKS] = {
   [CHAT_NETWORK_BEEPER] = {NULL, 0},
   [CHAT_NETWORK_SMS] = {"SMS", GColorIslamicGreenARGB8},
+  [CHAT_NETWORK_IMESSAGE] = {NULL, GColorBlueMoonARGB8},
 };
 static char s_network_features[CHAT_NETWORKS][96];
+static uint8_t s_network_enabled;  // bitmask (1u << network) of enabled networks
 static uint8_t s_current_chat_network;
 // Message actions (React, Edit) depend on the open chat's network: gomuks has them, SMS and
 // Beeper's Android provider don't. Set from s_network_features when a chat opens.
@@ -1959,6 +1962,38 @@ static void draw_beeper_mark_centered(GContext *ctx, GPoint c, int scale, GColor
   draw_beeper_mark(ctx, GPoint(c.x - (127 * scale) / 80, c.y - (160 * scale) / 80), scale, color, fold);
 }
 
+// Compact 12x10 speech-bubble icon for iMessage chat rows.
+static void draw_imessage_icon(GContext *ctx, int x, int y, GColor color) {
+  graphics_context_set_fill_color(ctx, color);
+  graphics_fill_rect(ctx, GRect(x, y, 12, 9), 4, GCornersAll);
+  GPoint tail[3] = {{x + 1, y + 5}, {x, y + 9}, {x + 5, y + 8}};
+  fill_polygon(ctx, tail, 3, color);
+}
+
+// Compact 11x13 Beeper "B" mark for multi-network chat rows (inset hole top keeps 1px stroke unbroken).
+static void draw_beeper_badge(GContext *ctx, int x, int y, GColor color, GColor fold) {
+  #define PBB(px, py) GPoint(x + ((px) * 7 + 40) / 80, y + ((py) * 7 + 40) / 80)
+  GPoint body[19] = {PBB(0, 45), PBB(5, 23), PBB(20, 7), PBB(45, 0), PBB(82, 0), PBB(107, 7), PBB(122, 23),
+                     PBB(127, 45), PBB(122, 69), PBB(113, 78), PBB(105, 86), PBB(120, 98), PBB(127, 120),
+                     PBB(120, 144), PBB(104, 157), PBB(85, 160), PBB(22, 160), PBB(22, 84), PBB(9, 72)};
+  GPoint hole[15] = {PBB(16, 45), PBB(20, 29), PBB(30, 20), PBB(45, 18), PBB(82, 18), PBB(98, 22),
+                     PBB(108, 32), PBB(111, 45), PBB(108, 58), PBB(102, 69), PBB(52, 120), PBB(60, 78),
+                     PBB(45, 78), PBB(30, 73), PBB(20, 63)};
+  fill_polygon(ctx, body, 19, color);
+  fill_polygon(ctx, hole, 15, fold);
+  #undef PBB
+}
+
+static bool multiple_networks_enabled(void) {
+  uint8_t mask = s_network_enabled;
+  for (int i = 0; i < s_chat_count; i++) {
+    if (s_chats[i].network < CHAT_NETWORKS) {
+      mask |= (uint8_t)(1u << s_chats[i].network);
+    }
+  }
+  return (mask & (mask - 1)) != 0;
+}
+
 static void draw_back_chevron(GContext *ctx, GPoint center, GColor color) {
   graphics_context_set_stroke_color(ctx, color);
   graphics_context_set_stroke_width(ctx, 3);
@@ -2464,13 +2499,31 @@ static void chat_menu_draw_row_callback(GContext *ctx, const Layer *cell_layer, 
     draw_ticks(ctx, right - meta_w, line1_y + 8, chat->receipt,
                selected ? on_selected : TG_OUT_ACCENT);
   }
-  const char *badge = chat->network < CHAT_NETWORKS ? s_network_look[chat->network].badge : NULL;
-  if (badge) {
-    int badge_text_w = text_width(badge, font_14());
-    meta_w += badge_text_w + 4;
-    graphics_context_set_text_color(ctx, selected ? on_selected : TG_LINK);
-    graphics_draw_text(ctx, badge, font_14(), GRect(right - meta_w - 1, line1_y + 3, badge_text_w + 2, 16),
-                       GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+  if (chat->network == CHAT_NETWORK_IMESSAGE) {
+    const int icon_w = 12;
+    meta_w += icon_w + 4;
+    GColor color = selected ? on_selected : PBL_IF_COLOR_ELSE(GColorBlueMoon, TG_TEXT);
+    draw_imessage_icon(ctx, right - meta_w, line1_y + 6, color);
+  } else if (chat->network == CHAT_NETWORK_BEEPER && multiple_networks_enabled()) {
+    const int icon_w = 11;
+    meta_w += icon_w + 4;
+    GColor color = selected ? on_selected : PBL_IF_COLOR_ELSE(GColorVividViolet, TG_TEXT);
+    draw_beeper_badge(ctx, right - meta_w, line1_y + 5, color, row_bg);
+  } else {
+    const char *badge = chat->network < CHAT_NETWORKS ? s_network_look[chat->network].badge : NULL;
+    if (badge) {
+      int badge_text_w = text_width(badge, font_14());
+      meta_w += badge_text_w + 4;
+      GColor badge_color = TG_LINK;
+#if PBL_COLOR
+      if (s_network_look[chat->network].out_bubble) {
+        badge_color = (GColor){.argb = s_network_look[chat->network].out_bubble};
+      }
+#endif
+      graphics_context_set_text_color(ctx, selected ? on_selected : badge_color);
+      graphics_draw_text(ctx, badge, font_14(), GRect(right - meta_w - 1, line1_y + 3, badge_text_w + 2, 16),
+                         GTextOverflowModeFill, GTextAlignmentLeft, NULL);
+    }
   }
   int title_w = PG_MAX(0, right - text_x - (meta_w ? meta_w + 4 : 0));
   graphics_context_set_text_color(ctx, title_color);
@@ -7067,7 +7120,16 @@ static void inbox_received_callback(DictionaryIterator *iter, void *context) {
     if (network >= 0 && network < CHAT_NETWORKS) {
       copy_cstr(s_network_features[network], sizeof(s_network_features[network]),
                 tuple_cstring(iter, MESSAGE_KEY_Text));
+      const uint8_t prev_enabled = s_network_enabled;
+      if (tuple_int(iter, MESSAGE_KEY_Count, 0)) {
+        s_network_enabled |= (uint8_t)(1u << network);
+      } else {
+        s_network_enabled &= (uint8_t)~(1u << network);
+      }
       refresh_message_actions();
+      if (s_network_enabled != prev_enabled) {
+        mark_chat_menu_dirty();
+      }
     }
     return;
   }
