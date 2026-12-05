@@ -2,13 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config DMA_STM32_BDMA
-    bool "ST STM32H7 BDMA and DMAMUX2"
+    bool "ST STM32 BDMA and DMAMUX"
     default y
-    depends on DT_HAS_ST_STM32H7_DMAMUX_ENABLED && DT_HAS_ST_STM32H7_BDMA_ENABLED
+    depends on DT_HAS_ST_STM32H7_DMAMUX_ENABLED
+    depends on DT_HAS_ST_STM32H7_BDMA_ENABLED || DT_HAS_ST_STM32G4_DMA_ENABLED
     select CLK
     help
-      The STM32H7 BDMA controller of the D3 domain, behind the DMAMUX2
-      request router.
+      The channel DMA controllers behind a DMAMUX request router: the
+      BDMA of the STM32H7, behind DMAMUX2, or the DMA1 and DMA2 of the
+      STM32G4, behind DMAMUX1.
 
 config DMA_STM32_BDMA_IRQ_PRIO
     int "Interrupt priority"

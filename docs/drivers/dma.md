@@ -21,4 +21,4 @@ its operations and the calls only providers make, as `pbl_dma_complete()`.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | SiFli SF32LB DMA controller | `sifli,sf32lb57-gpdma`, `sifli,sf32lb52-dmac` | `CONFIG_DMA_SF32LB` |
-| ST STM32H7 BDMA and DMAMUX2 | `st,stm32h7-dmamux`, behind `st,stm32h7-bdma` | `CONFIG_DMA_STM32_BDMA` |
+| ST STM32 BDMA and DMAMUX | `st,stm32h7-dmamux`, behind `st,stm32h7-bdma` or `st,stm32g4-dma` | `CONFIG_DMA_STM32_BDMA` |
