@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 /**
  * @defgroup util_units Units
  * @ingroup util
@@ -32,6 +34,12 @@
 
 /** @brief Millihertz per hertz, clock rates being in millihertz. */
 #define PBL_MILLIHZ_PER_HZ 1000ULL
+/**
+ * @brief Convert megahertz to millihertz.
+ *
+ * @param n Frequency in MHz.
+ */
+#define PBL_MHZ_TO_MILLIHZ(n) ((uint64_t)(n) * 1000000ULL * PBL_MILLIHZ_PER_HZ)
 
 /** @brief Nanoseconds per microsecond. */
 #define PBL_NSEC_PER_USEC 1000
