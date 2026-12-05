@@ -3,9 +3,9 @@
 
 compatible: st,stm32h7-dmamux
 masters: st,stm32h7-bdma
-config: DMA_STM32H7_BDMA
+config: DMA_STM32_BDMA
 class: dma
-define: PBL_DMA_STM32H7_BDMA_DEFINE
+define: PBL_DMA_STM32_BDMA_DEFINE
 # The request line is the channel
 provides:
   dma: "PBL_DMA_CHAN(&{sym}, {0}, {0}, {1})"
