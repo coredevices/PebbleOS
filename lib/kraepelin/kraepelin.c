@@ -102,6 +102,9 @@ static const uint32_t KALG_NUM_ANGLES = 16;
 static const int KALG_MIN_STEP_FREQ = 7;
 static const int KALG_MAX_STEP_FREQ = 20;
 
+// Min vmc necessary to be even a partial stepping epoch
+static const int KALG_PARTIAL_MIN_VMC = 120;
+
 // Size of butterworth filter used in prv_pim_filter
 #define KALG_BUTTERWORTH_NUM_COEFFICIENTS 5
 
@@ -963,12 +966,11 @@ static bool prv_is_stepping(struct pbl_kraepelin *state, uint16_t max_mag_hz, ui
   *partial_steps = false;
 
   // -------------------------------------------------------------------
-  // Our min score and vmc thresholds for full stepping epochs and partial epochs
+  // Our min score and vmc thresholds for full stepping epochs
   const uint16_t k_min_score = 17;
   const uint16_t k_min_vmc = 135;
 
   const uint16_t k_partial_min_score = 11;
-  const uint16_t k_partial_min_vmc = 120;
 
   // If the frequency is high (close to running speed), insure that the VMC is also high.
   // This can filter out some false steps if we get a high frequency and low VMC.
@@ -1020,7 +1022,7 @@ static bool prv_is_stepping(struct pbl_kraepelin *state, uint16_t max_mag_hz, ui
   // If step_count is 0, see if this epoch could counts as a start/stop of walking
   if (!is_stepping && (max_mag_hz >= KALG_MIN_STEP_FREQ - 1) &&
       (max_mag_hz <= KALG_MAX_STEP_FREQ)) {
-    if ((score_0 >= k_partial_min_score) && (real_vmc_5s >= k_partial_min_vmc)) {
+    if ((score_0 >= k_partial_min_score) && (real_vmc_5s >= KALG_PARTIAL_MIN_VMC)) {
       *partial_steps = true;
     }
   }
@@ -1032,16 +1034,7 @@ static bool prv_is_stepping(struct pbl_kraepelin *state, uint16_t max_mag_hz, ui
 // On entry the first fft_width/2 elements of state->work contain the FFT magnitudes
 static uint16_t prv_calc_steps_in_epoch(struct pbl_kraepelin *state, int16_t num_samples,
                                         int16_t fft_width, int16_t fft_width_log_2,
-                                        uint32_t *pim_epoch, int16_t fft_scale) {
-  // The Pebble's raw accel readings have 1000 = 1G. We divide each reading by 8 though, so
-  // 125 = 1G. We have empirically determined that scaling the VMC by
-  // KALG_x100_RAW_1G_PIM_CPM_TO_REAL_CPM / 100 produces values equivalent to the Actigraph values.
-  // So, to convert from raw VMC to real VMC, we need
-  // to multiply by KALG_x100_RAW_1G_PIM_CPM_TO_REAL_CPM/100 and divide by 125 and we accomplish
-  // this in integer arithmetic by multiplying by KALG_x100_RAW_1G_PIM_CPM_TO_REAL_CPM and
-  // dividing by 12500.
-  uint32_t real_vmc_5s = prv_real_counts_from_raw(prv_calc_raw_vmc(pim_epoch));
-
+                                        uint32_t real_vmc_5s, int16_t fft_scale) {
   // Find the potential walking frequency and its score
   uint16_t score_0;
   uint16_t score_hf;
@@ -1157,6 +1150,17 @@ static uint32_t prv_analyze_epoch(struct pbl_kraepelin *state) {
     }
   }
 
+  // Skip the expensive FFT if this epoch has too little VMC to be a partial step, per the
+  // thresholds in prv_is_stepping
+  uint32_t real_vmc_5s = prv_real_counts_from_raw(prv_calc_raw_vmc(pim_epoch));
+  if (real_vmc_5s < KALG_PARTIAL_MIN_VMC) {
+    // Still need to advance state, even if steps are 0
+    state->prev_partial_steps = false;
+    state->prev_5s_steps = 0;
+    state->epoch_idx++;
+    return 0;
+  }
+
   // Calculate the magnitude of the FFT. We will compute the FFT of each axis independently and
   // then compute the magnitude of that 3-axis FFT afterwards
   for (int16_t axis = 0; axis < KALG_N_AXES; axis++) {
@@ -1189,7 +1193,7 @@ static uint32_t prv_analyze_epoch(struct pbl_kraepelin *state) {
 
   // Calculate the step count for this epoch
   uint16_t steps = prv_calc_steps_in_epoch(state, state->num_samples, KALG_FFT_WIDTH,
-                                           KALG_FFT_WIDTH_PWR_TWO, pim_epoch, KALG_FFT_SCALE);
+                                           KALG_FFT_WIDTH_PWR_TWO, real_vmc_5s, KALG_FFT_SCALE);
 
   return steps;
 }
