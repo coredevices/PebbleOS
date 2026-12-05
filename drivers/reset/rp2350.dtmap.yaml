@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: raspberrypi,rp2350-resets
+config: RESET_RP2350
+class: reset
+symbol: pbl_reset_rp2350
+define: PBL_RESET_RP2350_DEFINE
+args:
+  - name: true
+  - reg: 0

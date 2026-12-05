@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_RP2350
+
+config FLASH_BASE
+    default 0x10000000
+
+config NUM_IRQS
+    default 52
+
+endif # SOC_RP2350

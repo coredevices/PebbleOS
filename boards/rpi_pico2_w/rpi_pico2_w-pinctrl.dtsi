@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 Google LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	uart0_default: uart0-0 {
+		pins1 {
+			pinmux = <RP2350_PINMUX(0, RP2350_FUNC_UART)>; /* UART0_TX */
+			bias-disable;
+		};
+
+		pins2 {
+			pinmux = <RP2350_PINMUX(1, RP2350_FUNC_UART)>; /* UART0_RX */
+			input-enable;
+			bias-pull-up;
+		};
+	};
+};

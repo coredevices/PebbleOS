@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_RP2350_XOSC
+    bool "RP2350 crystal oscillator"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_XOSC_ENABLED
+    select CLK_FIXED
+    help
+      External crystal oscillator (XOSC) of the Raspberry Pi RP2350.

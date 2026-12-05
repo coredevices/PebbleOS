@@ -1,0 +1,9 @@
+// SPDX-FileCopyrightText: 2026 Google LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+// QFN-80 package with 48 Bank 0 GPIOs.
+#include "rp2350.dtsi"
+
+&pinctrl {
+	compatible = "raspberrypi,rp2350b-pinctrl";
+};
