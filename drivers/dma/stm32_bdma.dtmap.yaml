@@ -6,29 +6,22 @@ masters: st,stm32h7-bdma
 config: DMA_STM32_BDMA
 class: dma
 define: PBL_DMA_STM32_BDMA_DEFINE
-# The request line is the channel
+# The driver binds the request line to a channel
 provides:
-  dma: "PBL_DMA_CHAN(&{sym}, {0}, {0}, {1})"
+  dma: "PBL_DMA_CHAN(&{sym}, 0, {0}, {1})"
 args:
   - name: true
   - reg: 0
+  - clock: 0
+    optional: true
+  - prop: dma-requests
   - reg: 0
     of: dma-masters
   - clock: 0
     of: dma-masters
-  - irq: 0
+  - irqs: true
     of: dma-masters
-  - irq: 1
+    item: "PBL_DMA_STM32_BDMA_IRQ({sym}, {irq})"
+  - irqs: true
     of: dma-masters
-  - irq: 2
-    of: dma-masters
-  - irq: 3
-    of: dma-masters
-  - irq: 4
-    of: dma-masters
-  - irq: 5
-    of: dma-masters
-  - irq: 6
-    of: dma-masters
-  - irq: 7
-    of: dma-masters
+    wrap: PBL_DMA_STM32_BDMA_IRQS
