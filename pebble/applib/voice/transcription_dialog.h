@@ -7,7 +7,6 @@
 
 #include <applib/app_timer.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
-#include <applib/ui/property_animation.h>
 
 //! Callback from the dialog
 typedef void (*TranscriptionConfirmationCallback)(void *callback_context);
@@ -19,16 +18,8 @@ typedef struct TranscriptionDialog {
   TranscriptionConfirmationCallback callback;
   void *callback_context;
 
-  char *zero;
-  char missing;
-  bool was_pushed;
   bool select_pressed;
   bool keep_alive_on_select;
-  PropertyAnimation *animation;
-
-  // We cache this value so that we don't have to recompute it
-  // in our animation helpers.
-  uint32_t buffer_len;
 } TranscriptionDialog;
 
 //! Creates a TranscriptionDialog on the heap.
@@ -55,11 +46,11 @@ void app_transcription_dialog_push(TranscriptionDialog *transcription_dialog);
 //! @param transcription_dialog Pointer to the \ref TranscriptionDialog to pop
 void transcription_dialog_pop(TranscriptionDialog *transcription_dialog);
 
-//! Updates the text in a \ref TranscriptionDialog.  This causes the dialog to
-//! re-render and animate its contents.
+//! Updates the text in a \ref TranscriptionDialog.  Call it before pushing the
+//! dialog.
 //! @param transcription_dialog Pointer to the \ref TranscriptionDialog text to set
 //! @param transcription The text to display
-//! @param transcription_len The length of the text in the transcription
+//! @param transcription_len Unused
 void transcription_dialog_update_text(TranscriptionDialog *transcription_dialog,
                                       char *transcription, uint16_t transcription_len);
 
