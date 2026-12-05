@@ -28,7 +28,7 @@ controller structure, its operations and the calls only drivers make, as
 | --- | --- |
 | Directory | `drivers/can` |
 | Headers | `pbl/drivers/can.h`, `pbl/drivers/can/driver.h` |
-| Kconfig | `CONFIG_CAN`, enabled by the application |
+| Kconfig | `CONFIG_CAN`, enabled by the application, or `CONFIG_CAN_BUS` for the board's bus |
 | API | {apidoc}`API reference <drivers_can>` |
 
 ## Drivers
