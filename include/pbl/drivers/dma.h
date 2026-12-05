@@ -119,7 +119,7 @@ typedef void (*pbl_dma_callback_t)(void *arg, int status);
 struct pbl_dma_chan {
   /** Controller. */
   const struct pbl_dma_controller *ctrl;
-  /** Channel number, from 0. */
+  /** Channel number, from 0, unless the controller binds requests to channels itself. */
   uint8_t channel;
   /** Request line of the peripheral, from the controller's header. */
   uint8_t request;
