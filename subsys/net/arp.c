@@ -164,7 +164,17 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(spa.b, spa_b, sizeof(spa.b));
   memcpy(tpa.b, tpa_b, sizeof(tpa.b));
 
-  if (pbl_net__ipv4ll_arp_input(nif, op == ARP_OP_REQUEST, sha, &spa, &tpa) || !nif->ipv4_set) {
+  if (pbl_net__ipv4ll_arp_input(nif, op == ARP_OP_REQUEST, sha, &spa, &tpa)) {
+    goto drop;
+  }
+
+  // Without an address, only requests made before it went are completed, so what waits on them
+  // still leaves
+  if (!nif->ipv4_set) {
+    e = prv_valid_sender(nif, sha, &spa) ? prv_find(&spa) : nullptr;
+    if (e != nullptr && e->state == STATE_INCOMPLETE) {
+      prv_resolved(nif, e, sha);
+    }
     goto drop;
   }
 
@@ -215,6 +225,15 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
 
 drop:
   pbl_net__buf_free(b);
+}
+
+void pbl_net__arp_cancel(struct pbl_net__if *nif) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
+    if (s_cache[i].state == STATE_INCOMPLETE) {
+      nif->stats.tx_dropped += s_cache[i].pending != nullptr ? 1U : 0U;
+      prv_free(&s_cache[i]);
+    }
+  }
 }
 
 int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,

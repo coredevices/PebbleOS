@@ -222,6 +222,33 @@ void test_net_ipv4ll__address_defended_once_then_given_up(void) {
   cl_assert(!prv_ip_eq(prv_next_probe(), ours));
 }
 
+void test_net_ipv4ll__lost_address_not_used(void) {
+  struct pbl_net_ipv4_addr ours = prv_take();
+  const struct pbl_net_ipv4_addr peer = {{169U, 254U, 7U, 7U}};
+  struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
+
+  // A packet waits for the peer to be resolved
+  cl_assert(b != nullptr);
+  cl_assert(pbl_net__buf_put(b, 20U) != nullptr);
+  cl_assert_equal_i(pbl_net__arp_output(&s_nif, b, &peer), 0);
+
+  // The address goes in a conflict
+  prv_rx_arp(ARP_OP_REQUEST, s_peer_mac, &ours, &ours);
+  s_now_ms += 5000U;
+  prv_rx_arp(ARP_OP_REQUEST, s_peer_mac, &ours, &ours);
+  cl_assert(!s_nif.ipv4_set);
+  cl_assert(prv_ip_eq(s_nif.ipv4_addr, s_zero_ip));
+
+  // Neither the request nor the packet goes from it
+  s_num_tx = 0;
+  for (int i = 0; i < 4; i++) {
+    s_now_ms += 1000U;
+    pbl_net__arp_tick(&s_nif);
+  }
+  prv_rx_arp(ARP_OP_REPLY, s_peer_mac, &peer, &ours);
+  cl_assert_equal_i(s_num_tx, 0);
+}
+
 void test_net_ipv4ll__defended_again_after_the_interval(void) {
   struct pbl_net_ipv4_addr ours = prv_take();
 
