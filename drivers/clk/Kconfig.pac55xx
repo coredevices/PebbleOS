@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config CLK_PAC55XX
+    bool "Qorvo PAC55XX SCC"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_SCC_ENABLED
+    help
+      Clock controller of the Qorvo PAC55XX System and Clock Control.
