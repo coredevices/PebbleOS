@@ -24,10 +24,12 @@
  * port, except the connections a listening socket accepts on its port.
  *
  * Datagram sockets: a connected socket sends to its peer by default and only receives from it.
- * Datagrams received are copied into a buffer of the socket, of @c CONFIG_NET_UDP_RX_BYTES bytes;
- * those that find no room are dropped, as those to a port no socket holds, which are answered with
- * an ICMP port unreachable error. Datagrams are sent at once, never fragmented: one larger than
- * the link carries is refused.
+ * A socket receives the datagrams to its port sent to the groups any socket joined, with
+ * pbl_net_join(), unless it is bound to another address; datagrams it sends to groups stay on the
+ * link. Datagrams received are copied into a buffer of the socket, of @c CONFIG_NET_UDP_RX_BYTES
+ * bytes; those that find no room are dropped, as those to a port no socket holds, which are
+ * answered with an ICMP port unreachable error. Datagrams are sent at once, never fragmented: one
+ * larger than the link carries is refused.
  *
  * Stream sockets: a socket connects to a peer, or listens and accepts connections. Each
  * connection has a send buffer of @c CONFIG_NET_TCP_TX_BYTES bytes and a receive buffer of
@@ -262,6 +264,36 @@ int pbl_net_shutdown(int s);
  * @return 0 or @c -EBADF.
  */
 int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg);
+
+/**
+ * @brief Join a multicast group.
+ *
+ * Datagrams to the group come in, to the socket bound to their port, as long as one socket is in
+ * it; routers and switches on the link are told, with IGMP or MLD. Closing the socket leaves its
+ * groups.
+ *
+ * A group is joined on one interface: the one its scope names, else the one the socket is kept to
+ * with pbl_net_bind_to_if(), else the one packets to the group leave by.
+ *
+ * @param s Datagram socket.
+ * @param group Group, of the socket's family; the port is not used.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a stream socket, @c -EINVAL for an address that is not
+ * a group, @c -ENODEV without an interface to join it on, the loopback one not being one,
+ * @c -EADDRINUSE for a group the socket is in, or @c -ENOBUFS with @c CONFIG_NET_MCAST_GROUPS
+ * groups joined on the interface already.
+ */
+int pbl_net_join(int s, const struct pbl_net_sockaddr *group);
+
+/**
+ * @brief Leave a multicast group.
+ *
+ * @param s Datagram socket.
+ * @param group Group, as joined.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a stream socket, @c -EINVAL for an address that is not
+ * a group, @c -ENODEV without such an interface, or @c -EADDRNOTAVAIL for a group the socket is
+ * not in.
+ */
+int pbl_net_leave(int s, const struct pbl_net_sockaddr *group);
 
 /** @brief Keepalive of a stream socket: when and how often to probe an idle peer. */
 struct pbl_net_keepalive {

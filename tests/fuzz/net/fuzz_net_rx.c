@@ -217,7 +217,7 @@ static void prv_fix_checksums(uint8_t *f, size_t len) {
     pbl_put_be16(0U, &f[10]);
     pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, f, hl)), &f[10]);
 
-    if (f[9] == PBL_NET__IP_PROTO_ICMP && total >= hl + 4U) {
+    if ((f[9] == PBL_NET__IP_PROTO_ICMP || f[9] == PBL_NET__IP_PROTO_IGMP) && total >= hl + 4U) {
       pbl_put_be16(0U, &f[hl + 2U]);
       pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &f[hl], total - hl)), &f[hl + 2U]);
     } else if (f[9] == PBL_NET__IP_PROTO_TCP && total >= hl + 20U) {
@@ -287,15 +287,31 @@ static void prv_check_tx(const struct pbl_net__if *nif, const uint8_t *f, size_t
     CHECK(!offloaded);
     CHECK(len >= 28U);
   } else if (type == PBL_NET__ETHERTYPE_IPV4) {
-    CHECK(len >= PBL_NET__IPV4_HDR_LEN && f[0] == 0x45U);
-    CHECK(pbl_get_be16(&f[2]) == len);
+    size_t hl;
+
+    CHECK(len >= PBL_NET__IPV4_HDR_LEN && (f[0] >> 4) == 4U);
+    hl = (size_t)(f[0] & 0x0FU) * 4U;
+    // Options only on IGMP, a router alert
+    CHECK(hl == PBL_NET__IPV4_HDR_LEN ||
+          (hl == PBL_NET__IPV4_HDR_LEN + 4U && f[9] == PBL_NET__IP_PROTO_IGMP &&
+           memcmp(&f[20], (const uint8_t[4]){0x94, 4, 0, 0}, 4U) == 0));
+    CHECK(len >= hl && pbl_get_be16(&f[2]) == len);
     CHECK((f[12] & 0xF0U) != 0xE0U);
-    if (offloaded) {
+    if (offloaded && hl == PBL_NET__IPV4_HDR_LEN) {
       CHECK(pbl_get_be16(&f[10]) == 0U);
     } else {
-      CHECK(pbl_net__cksum_finish(pbl_net__cksum_add(0U, f, PBL_NET__IPV4_HDR_LEN)) == 0U);
+      CHECK(pbl_net__cksum_finish(pbl_net__cksum_add(0U, f, hl)) == 0U);
     }
-    if (f[9] == PBL_NET__IP_PROTO_TCP) {
+    // To groups: on the link, to their MAC address
+    if ((f[16] & 0xF0U) == 0xE0U) {
+      CHECK(f[8] == 1U);
+      CHECK(memcmp(f - ETH_HDR_LEN,
+                   (const uint8_t[6]){0x01, 0x00, 0x5E, f[17] & 0x7FU, f[18], f[19]}, 6U) == 0);
+    }
+    if (f[9] == PBL_NET__IP_PROTO_IGMP) {
+      CHECK((f[16] & 0xF0U) == 0xE0U && len >= hl + 8U);
+      CHECK(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &f[hl], len - hl)) == 0U);
+    } else if (f[9] == PBL_NET__IP_PROTO_TCP) {
       const uint8_t *t = &f[PBL_NET__IPV4_HDR_LEN];
       struct pbl_net_ipv4_addr src, dst;
 
@@ -374,7 +390,7 @@ static int prv_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
 
 static void prv_set_filter(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
                            size_t num_mcast) {
-  CHECK(num_mcast <= CONFIG_NET_IPV6_ADDRS + 1U);
+  CHECK(num_mcast <= 2U + CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS);
   for (size_t i = 0U; i < num_mcast; i++) {
     CHECK((mcast[i][0] & 0x01U) != 0U);
   }
@@ -391,6 +407,7 @@ static void prv_tick(uint32_t ms) {
     pbl_net__arp_tick(nif);
     pbl_net__nd_tick(nif);
     pbl_net__mld_tick(nif);
+    pbl_net__igmp_tick(nif);
     pbl_net__dhcp_tick(nif);
   }
   (void)pbl_net__tcp_tick();
@@ -541,6 +558,14 @@ static void prv_setup(uint8_t cfg) {
                      &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = ECHO_PORT}) == 0);
   CHECK(pbl_net_bind(s_echo[1],
                      &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = ECHO_PORT}) == 0);
+  CHECK(pbl_net_join(
+            s_echo[0],
+            &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = {{224, 0, 0, 251}}}) == 0);
+  CHECK(
+      pbl_net_join(s_echo[1], &(struct pbl_net_sockaddr){
+                                .family = PBL_NET_IPV6,
+                                .ipv6 = {{0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFB}}
+                              }) == 0);
 
   s_listen[0] = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
   s_listen[1] = pbl_net_socket(PBL_NET_IPV6, PBL_NET_STREAM);

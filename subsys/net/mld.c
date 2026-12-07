@@ -8,8 +8,9 @@
 
 #include <pbl/util/size.h>
 
-// MLDv2 (RFC 3810), as a listener of the solicited-node groups of our addresses, so switches that
-// snoop MLD forward them to us. All-nodes is never reported.
+// MLDv2 (RFC 3810), as a listener of the solicited-node groups of our addresses and the groups
+// sockets joined, in any-source mode, so switches that snoop MLD forward them to us. All-nodes is
+// never reported.
 
 #define MLD_QUERY        130U
 #define MLD_REPORT       143U
@@ -20,7 +21,10 @@
 #define RECORD_LEN       20U
 
 #define RECORD_MODE_IS_EXCLUDE   2U
+#define RECORD_CHANGE_TO_INCLUDE 3U
 #define RECORD_CHANGE_TO_EXCLUDE 4U
+
+#define GROUPS_MAX (CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS)
 
 static const struct pbl_net_ipv6_addr s_mld_routers = {
   {0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x16}
@@ -79,6 +83,10 @@ void pbl_net__mld_join(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *
   prv_send(nif, &g, 1U, RECORD_CHANGE_TO_EXCLUDE);
 }
 
+void pbl_net__mld_change(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *g, bool join) {
+  prv_send(nif, g, 1U, join ? RECORD_CHANGE_TO_EXCLUDE : RECORD_CHANGE_TO_INCLUDE);
+}
+
 void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net__ipv6_info *ip) {
   // Queries come from a router on the link, with a router alert, and never travel further
@@ -91,9 +99,30 @@ void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
   pbl_net__buf_free(b);
 }
 
+static void prv_add(struct pbl_net_ipv6_addr *groups, size_t *n,
+                    const struct pbl_net_ipv6_addr *g) {
+  for (size_t j = 0U; j < *n; j++) {
+    if (pbl_net__ipv6_eq(&groups[j], g)) {
+      return;
+    }
+  }
+  groups[(*n)++] = *g;
+}
+
 void pbl_net__mld_tick(struct pbl_net__if *nif) {
-  struct pbl_net_ipv6_addr groups[CONFIG_NET_IPV6_ADDRS];
+  struct pbl_net_ipv6_addr groups[GROUPS_MAX];
   size_t n = 0U;
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->groups); i++) {
+    struct pbl_net__group *g = &nif->groups[i];
+
+    if (g->family == PBL_NET_IPV6 && g->repeat) {
+      g->repeat = false;
+      if (!nif->mld_report_due && pbl_net__mcast_reported(g)) {
+        pbl_net__mld_change(nif, &g->ipv6, true);
+      }
+    }
+  }
 
   if (!nif->mld_report_due) {
     return;
@@ -101,21 +130,23 @@ void pbl_net__mld_tick(struct pbl_net__if *nif) {
 
   nif->mld_report_due = false;
 
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->groups); i++) {
+    const struct pbl_net__group *g = &nif->groups[i];
+
+    if (g->family == PBL_NET_IPV6 && pbl_net__mcast_reported(g)) {
+      prv_add(groups, &n, &g->ipv6);
+    }
+  }
+
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->ipv6_addrs); i++) {
     struct pbl_net_ipv6_addr g;
-    bool dup = false;
 
     if (nif->ipv6_addrs[i].state == PBL_NET__IPV6_ADDR_FREE) {
       continue;
     }
 
     pbl_net__ipv6_solicited_node(&nif->ipv6_addrs[i].addr, &g);
-    for (size_t j = 0U; j < n; j++) {
-      dup = dup || pbl_net__ipv6_eq(&groups[j], &g);
-    }
-    if (!dup) {
-      groups[n++] = g;
-    }
+    prv_add(groups, &n, &g);
   }
 
   if (n > 0U) {

@@ -480,6 +480,42 @@ int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg) {
   return ret;
 }
 
+static int prv_membership(int s, const struct pbl_net_sockaddr *group, bool join) {
+  struct prv_sock *so;
+  int ret;
+
+  if (group == nullptr) {
+    return -EINVAL;
+  }
+
+  if (!pbl_net__lock()) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type != PBL_NET_DGRAM) {
+    ret = -EOPNOTSUPP;
+  } else if (join) {
+    ret = pbl_net__udp_join(prv_udp(so), group);
+  } else {
+    ret = pbl_net__udp_leave(prv_udp(so), group);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
+int pbl_net_join(int s, const struct pbl_net_sockaddr *group) {
+  return prv_membership(s, group, true);
+}
+
+int pbl_net_leave(int s, const struct pbl_net_sockaddr *group) {
+  return prv_membership(s, group, false);
+}
+
 int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka) {
   struct prv_sock *so;
   int ret = 0;

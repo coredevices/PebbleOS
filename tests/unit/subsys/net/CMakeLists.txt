@@ -19,6 +19,7 @@ set(net_defines
   CONFIG_NET_DNS_SERVERS=3
   CONFIG_NET_DNS_CACHE=2
   CONFIG_NET_PMTU_ENTRIES=2
+  CONFIG_NET_MCAST_GROUPS=3
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
@@ -34,9 +35,11 @@ set(net_stack_sources
   subsys/net/icmpv4.c
   subsys/net/icmpv6.c
   subsys/net/iface.c
+  subsys/net/igmp.c
   subsys/net/ipv4.c
   subsys/net/ipv4ll.c
   subsys/net/ipv6.c
+  subsys/net/mcast.c
   subsys/net/mld.c
   subsys/net/nd.c
   subsys/net/ping.c

@@ -131,7 +131,85 @@ int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
 /* Sockets */
 
 void pbl_net__udp_close(struct pbl_net__sock *sk) {
+  PBL_NET__IF_FOREACH(nif) {
+    for (size_t i = 0U; i < CONFIG_NET_MCAST_GROUPS; i++) {
+      if ((sk->groups[nif->index - 1U] & (1UL << i)) != 0U) {
+        pbl_net__mcast_leave(nif, (int)i);
+      }
+    }
+  }
   memset(sk, 0, sizeof(*sk));
+}
+
+// The interface a group is joined on: the one its scope names, else the one the socket is kept
+// to, else the one packets to the group leave by
+static struct pbl_net__if *prv_group_if(const struct pbl_net__sock *sk,
+                                        const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif = group->scope != 0U  ? pbl_net__if_get(group->scope)
+                            : sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex)
+                                                : pbl_net__route(group);
+
+  return nif != nullptr && !nif->loopback ? nif : nullptr;
+}
+
+static bool prv_group_valid(const struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  if (group->family != sk->family) {
+    return false;
+  }
+
+  return group->family == PBL_NET_IPV4 ? pbl_net__ipv4_is_mcast(&group->ipv4)
+                                       : pbl_net__ipv6_is_mcast(&group->ipv6);
+}
+
+int pbl_net__udp_join(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif;
+  int i;
+
+  if (!prv_group_valid(sk, group)) {
+    return -EINVAL;
+  }
+
+  nif = prv_group_if(sk, group);
+  if (nif == nullptr) {
+    return -ENODEV;
+  }
+
+  i = pbl_net__mcast_find(nif, group);
+  if (i >= 0 && (sk->groups[nif->index - 1U] & (1UL << i)) != 0U) {
+    return -EADDRINUSE;
+  }
+
+  i = pbl_net__mcast_join(nif, group);
+  if (i < 0) {
+    return i;
+  }
+  sk->groups[nif->index - 1U] |= 1UL << i;
+
+  return 0;
+}
+
+int pbl_net__udp_leave(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group) {
+  struct pbl_net__if *nif;
+  int i;
+
+  if (!prv_group_valid(sk, group)) {
+    return -EINVAL;
+  }
+
+  nif = prv_group_if(sk, group);
+  if (nif == nullptr) {
+    return -ENODEV;
+  }
+
+  i = pbl_net__mcast_find(nif, group);
+  if (i < 0 || (sk->groups[nif->index - 1U] & (1UL << i)) == 0U) {
+    return -EADDRNOTAVAIL;
+  }
+
+  sk->groups[nif->index - 1U] &= ~(1UL << i);
+  pbl_net__mcast_leave(nif, i);
+
+  return 0;
 }
 
 int pbl_net__udp_open(uint8_t family, int fd) {
@@ -140,7 +218,7 @@ int pbl_net__udp_open(uint8_t family, int fd) {
 
     // Set in place: a whole socket, with its buffer, is too big for a caller's stack
     if (!sk->used) {
-      pbl_net__udp_close(sk);
+      memset(sk, 0, sizeof(*sk));
       sk->used = true;
       sk->fd = (int8_t)fd;
       sk->family = family;
@@ -340,8 +418,7 @@ static bool prv_dst_valid(const struct pbl_net_sockaddr *to) {
     return false;
   }
 
-  // No IPv4 multicast: there is no IGMP to join groups, nor mapping to the link for them
-  return to->family != PBL_NET_IPV4 || to->ipv4.b[0] < 224U || to->ipv4.b[0] > 239U;
+  return true;
 }
 
 int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
@@ -430,7 +507,9 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
   if (sk->family == PBL_NET_IPV4) {
     ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv4, &to->ipv4);
   } else {
-    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, 0U, nullptr);
+    // Datagrams to groups stay on the link, as with IPv4
+    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6,
+                               pbl_net__ipv6_is_mcast(&to->ipv6) ? 1U : 0U, nullptr);
   }
 
   return ret == 0 ? (int)len : ret;

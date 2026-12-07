@@ -23,6 +23,7 @@
 #define PBL_NET__IPV6_HDR_LEN    40U
 #define PBL_NET__IP_PROTO_HOPOPT 0U
 #define PBL_NET__IP_PROTO_ICMP   1U
+#define PBL_NET__IP_PROTO_IGMP   2U
 #define PBL_NET__IP_PROTO_TCP    6U
 #define PBL_NET__IP_PROTO_UDP    17U
 #define PBL_NET__IP_PROTO_ICMPV6 58U
@@ -174,6 +175,18 @@ struct pbl_net__dhcp {
   bool conflict;
 };
 
+// A group sockets joined, as many times as @c refs
+struct pbl_net__group {
+  uint8_t family;
+  uint8_t refs;
+  // The unsolicited report goes again on the next tick
+  bool repeat;
+  union {
+    struct pbl_net_ipv4_addr ipv4;
+    struct pbl_net_ipv6_addr ipv6;
+  };
+};
+
 struct pbl_net__if {
   // From 1 on, as sockets and the API name the interface: 0 while it is free
   uint8_t index;
@@ -203,6 +216,7 @@ struct pbl_net__if {
   uint16_t ipv6_mtu;
   // Those learnt on the link: from DHCP first, then from router advertisements
   struct pbl_net__dns_server dns[CONFIG_NET_DNS_SERVERS];
+  struct pbl_net__group groups[CONFIG_NET_MCAST_GROUPS];
   struct pbl_net__stats stats;
   struct pbl_net__arp_entry arp[CONFIG_NET_ARP_ENTRIES];
   struct pbl_net__nbr nbrs[CONFIG_NET_IPV6_NEIGHBORS];
@@ -214,6 +228,11 @@ struct pbl_net__if {
   bool ra_seen;
   // MLD queries are answered on the next tick, at most once a second however many come
   bool mld_report_due;
+  // IGMP queries too; IGMPv2 is spoken until then, while a router of that version is heard
+  bool igmp_report_due;
+  uint64_t igmp_v2_until;
+  // To report the groups anew when an address is taken, or the link comes
+  bool igmp_had_addr;
   struct pbl_net__ipv4ll ll;
   struct pbl_net__dhcp dhcp;
 };
@@ -325,7 +344,10 @@ struct pbl_net__ipv4_info {
   struct pbl_net_ipv4_addr src;
   struct pbl_net_ipv4_addr dst;
   uint8_t proto;
+  uint8_t ttl;
   bool to_us;
+  // Sent to a group we are in
+  bool mcast;
   // The packet from its header, for errors that quote it
   const uint8_t *pkt;
   size_t pkt_len;
@@ -340,6 +362,11 @@ void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_a
 const struct pbl_net_ipv4_addr *pbl_net__ipv4_src(const struct pbl_net__if *nif,
                                                   const struct pbl_net_ipv4_addr *dst);
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
+// Sends an IGMP message @p b to the group @p dst, with a router alert.
+int pbl_net__ipv4_output_igmp(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                              const struct pbl_net_ipv4_addr *dst);
+bool pbl_net__ipv4_is_mcast(const struct pbl_net_ipv4_addr *a);
+void pbl_net__ipv4_mcast_mac(const struct pbl_net_ipv4_addr *g, uint8_t mac[PBL_NET__MAC_LEN]);
 // Sends @p b from @p src, or from the address pbl_net__ipv4_src() gives without one.
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst);
@@ -381,6 +408,7 @@ bool pbl_net__ipv6_is_mcast(const struct pbl_net_ipv6_addr *a);
 bool pbl_net__ipv6_is_link_local(const struct pbl_net_ipv6_addr *a);
 bool pbl_net__ipv6_eq(const struct pbl_net_ipv6_addr *a, const struct pbl_net_ipv6_addr *b);
 void pbl_net__ipv6_solicited_node(const struct pbl_net_ipv6_addr *a, struct pbl_net_ipv6_addr *g);
+void pbl_net__ipv6_mcast_mac(const struct pbl_net_ipv6_addr *g, uint8_t mac[PBL_NET__MAC_LEN]);
 
 // Clears the addresses and starts over with a new link-local one.
 void pbl_net__ipv6_link_up(struct pbl_net__if *nif);
@@ -458,7 +486,36 @@ void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net__ipv6_info *ip);
 // Announces the group of @p addr, just joined.
 void pbl_net__mld_join(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *addr);
+// Reports the group @p g, which a socket joined, or which the last socket in it left.
+void pbl_net__mld_change(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *g, bool join);
 void pbl_net__mld_tick(struct pbl_net__if *nif);
+
+// IGMP
+void pbl_net__igmp_link_up(struct pbl_net__if *nif);
+void pbl_net__igmp_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
+                         const struct pbl_net__ipv4_info *ip);
+// Reports the group @p g, which a socket joined, or which the last socket in it left.
+void pbl_net__igmp_change(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *g, bool join);
+void pbl_net__igmp_tick(struct pbl_net__if *nif);
+
+// Groups sockets joined
+
+// Sets the controller's filter to the groups we are in.
+void pbl_net__mcast_update_filter(struct pbl_net__if *nif);
+// The slot of group @p a, or -ENOENT.
+int pbl_net__mcast_find(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *a);
+// Joins group @p a once more: returns its slot, or -ENOBUFS.
+int pbl_net__mcast_join(struct pbl_net__if *nif, const struct pbl_net_sockaddr *a);
+// Leaves the group of slot @p i once, reporting it gone after the last.
+void pbl_net__mcast_leave(struct pbl_net__if *nif, int i);
+// Reports the groups of @p family again, as joined, as when the link or an address comes.
+void pbl_net__mcast_rejoin(struct pbl_net__if *nif, uint8_t family);
+// Whether the group of @p g goes in reports.
+bool pbl_net__mcast_reported(const struct pbl_net__group *g);
+// Whether we are in the IPv4 group @p g, all hosts included.
+bool pbl_net__mcast_joined4(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *g);
+// Whether a socket joined the IPv6 group @p g.
+bool pbl_net__mcast_joined6(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *g);
 
 // Sockets: descriptors of the API, over UDP sockets and TCP connections
 
@@ -486,6 +543,8 @@ struct pbl_net__sock {
   size_t ring_head;
   size_t ring_used;
   uint32_t rx_dropped;
+  // Groups joined, by slot of each interface
+  uint32_t groups[CONFIG_NET_IFACES];
 };
 
 struct pbl_net__dgram {
@@ -505,6 +564,9 @@ int pbl_net__udp_open(uint8_t family, int fd);
 void pbl_net__udp_close(struct pbl_net__sock *sk);
 // As pbl_net_bind(), a port of 0 picking one.
 int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *addr);
+// As pbl_net_join() and pbl_net_leave().
+int pbl_net__udp_join(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group);
+int pbl_net__udp_leave(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group);
 // As pbl_net_sendto(), @p to given: the length sent, or a negative errno, -ENETDOWN for a link
 // that is down.
 int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,

@@ -78,12 +78,12 @@ static int prv_capture(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   return 0;
 }
 
-static uint8_t s_filter[CONFIG_NET_IPV6_ADDRS + 1][PBL_NET__MAC_LEN];
+static uint8_t s_filter[2 + CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS][PBL_NET__MAC_LEN];
 static size_t s_num_filter;
 
 static void prv_set_filter(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
                            size_t num_mcast) {
-  cl_assert(num_mcast <= CONFIG_NET_IPV6_ADDRS + 1);
+  cl_assert(num_mcast <= 2 + CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS);
   memcpy(s_filter, mcast, num_mcast * PBL_NET__MAC_LEN);
   s_num_filter = num_mcast;
 }

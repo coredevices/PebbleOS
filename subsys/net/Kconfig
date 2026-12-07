@@ -144,6 +144,14 @@ config NET_DNS_CACHE
       Names whose addresses are kept, for as long as their records say,
       an hour at most.
 
+config NET_MCAST_GROUPS
+    int "Multicast groups"
+    default 4
+    range 1 32
+    help
+      Groups that sockets may join at once on each interface, IPv4 and IPv6
+      together.
+
 config NET_PMTU_ENTRIES
     int "Path MTUs kept"
     default 4

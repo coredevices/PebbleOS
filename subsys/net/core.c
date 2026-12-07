@@ -223,6 +223,7 @@ static void prv_tick(struct pbl_work *work) {
     pbl_net__ipv4ll_tick(nif);
     pbl_net__nd_tick(nif);
     pbl_net__mld_tick(nif);
+    pbl_net__igmp_tick(nif);
     pbl_net__dhcp_tick(nif);
   }
   pbl_net__tcp_keepalive_tick();
@@ -280,6 +281,7 @@ static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   // found again
   if (up) {
     pbl_net__arp_reset(nif);
+    pbl_net__igmp_link_up(nif);
     pbl_net__ipv4ll_link_up(nif);
     pbl_net__ipv6_link_up(nif);
     pbl_net__dhcp_link_up(nif);
