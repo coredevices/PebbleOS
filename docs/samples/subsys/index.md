@@ -19,6 +19,7 @@ input/events.md
 loader/image.md
 logging/levels.md
 net/echo.md
+net/http_server.md
 net/shell.md
 pp/gatt.md
 pp/usb.md
