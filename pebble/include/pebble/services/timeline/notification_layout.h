@@ -58,6 +58,8 @@
 #define LAYOUT_TOP_BANNER_HEIGHT              \
   PBL_IF_RECT_ELSE(LAYOUT_BANNER_HEIGHT_RECT, \
                    LAYOUT_TOP_BANNER_HEIGHT_ROUND - STATUS_BAR_LAYER_HEIGHT)
+/** @brief Empty space below the content of a card on rectangular displays. */
+#define LAYOUT_CARD_BOTTOM_PADDING_RECT 18
 /** @brief Height of the white arrow layer. */
 #define LAYOUT_ARROW_HEIGHT PBL_IF_RECT_ELSE(19, 16)
 /** @brief Height of the layout text region: the display minus the status bar and arrow. */
