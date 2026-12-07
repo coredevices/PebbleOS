@@ -21,6 +21,7 @@ operations and state and the class state and initializer macros.
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
 | Nordic nRF5 QSPI | `nordic,nrf52840-qspi` | `CONFIG_SPI_MEM_NRF5_QSPI` |
+| Raspberry Pi RP2350 QMI | `raspberrypi,rp2350-qmi` | `CONFIG_SPI_MEM_RP2350_QMI` |
 | Memory on a SPI bus | `nordic,nrf54l15-spim` | `CONFIG_SPI_MEM_SPI` |
 | SiFli SF32LB MPI | `sifli,sf32lb57-mpi`, `sifli,sf32lb52-mpi` | `CONFIG_SPI_MEM_SF32LB_MPI` |
 
