@@ -32,6 +32,7 @@ jobs:
               - 'subsys/net/**'
               - 'tests/net/**'
               - 'tests/fuzz/net/**'
+              - 'third_party/mbedtls/**'
 
   net-tests:
     needs: changes-net
@@ -45,6 +46,9 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
+
+      - name: Fetch mbedTLS
+        run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
 
       - name: Run the network tests
         run: tests/net/run.sh -v

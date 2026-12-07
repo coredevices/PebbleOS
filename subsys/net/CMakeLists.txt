@@ -24,4 +24,5 @@ pbl_library_sources(
   udp.c
 )
 pbl_library_sources_ifdef(CONFIG_NET_SNTP sntp.c)
+pbl_library_sources_ifdef(CONFIG_NET_TLS tls.c)
 pbl_library_sources_ifdef(CONFIG_NET_SHELL shell.c)

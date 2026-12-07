@@ -16,7 +16,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --no-cache-dir \
-      kconfiglib PyYAML 'sh<2' packaging pyelftools intelhex pytest scapy
+      kconfiglib PyYAML 'sh<2' packaging pyelftools intelhex pytest scapy cryptography
 
 ENV PATH=/opt/venv/bin:$PATH \
     SDL_VIDEODRIVER=dummy

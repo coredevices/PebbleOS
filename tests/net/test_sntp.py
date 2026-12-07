@@ -3,35 +3,11 @@
 
 import errno
 import socket
-import subprocess
 import time
 
-import pytest
 from conftest import DUT_IPV4
 
 ECHO = 7
-
-
-@pytest.fixture
-def chrony(link, tmp_path):
-    """An NTP server on the host, serving its clock without touching it."""
-    conf = tmp_path / "chrony.conf"
-    conf.write_text(
-        "local stratum 8\n"
-        "allow all\n"
-        "cmdport 0\n"
-        f"pidfile {tmp_path / 'chronyd.pid'}\n"
-        f"driftfile {tmp_path / 'drift'}\n"
-    )
-    p = subprocess.Popen(
-        ["chronyd", "-d", "-x", "-f", str(conf)],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    time.sleep(1)
-    yield p
-    p.terminate()
-    p.wait()
 
 
 def _sntp(s, addr):
