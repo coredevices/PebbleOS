@@ -1746,6 +1746,36 @@ int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex) {
   return 0;
 }
 
+uint8_t pbl_net__tcp_poll(int conn) {
+  const struct pbl_net__tcp_conn *c = prv_conn(conn);
+  uint8_t ev = 0U;
+
+  if (c->state == PBL_NET__TCP_LISTEN) {
+    for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+      const struct pbl_net__tcp_conn *child = &pbl_net__tcp_conns[i];
+
+      if (child->state != PBL_NET__TCP_FREE && child->listener == conn && prv_synchronized(child)) {
+        return PBL_NET_POLLIN;
+      }
+    }
+    return 0U;
+  }
+
+  if (c->rx_len != 0U || c->fin_received || c->err != 0) {
+    ev |= PBL_NET_POLLIN;
+  }
+  if (c->err != 0) {
+    ev |= PBL_NET_POLLERR | PBL_NET_POLLHUP;
+  } else if (c->state == PBL_NET__TCP_CLOSED) {
+    ev |= PBL_NET_POLLHUP;
+  } else if ((c->state == PBL_NET__TCP_ESTABLISHED || c->state == PBL_NET__TCP_CLOSE_WAIT) &&
+             !c->fin_queued && c->tx_len < sizeof(c->tx)) {
+    ev |= PBL_NET_POLLOUT;
+  }
+
+  return ev;
+}
+
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr) {
   const struct pbl_net__tcp_conn *c = prv_conn(conn);
 

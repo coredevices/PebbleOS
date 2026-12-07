@@ -530,3 +530,20 @@ void test_net_udp__ipv6(void) {
                           9U, "hello", 5U, false));
   cl_assert_equal_i(s_num_tx, 0);
 }
+
+void test_net_udp__poll(void) {
+  int s = prv_bound4(7U);
+  struct pbl_net_pollfd p = {.fd = s, .events = PBL_NET_POLLIN | PBL_NET_POLLOUT};
+  uint8_t f[128], buf[8];
+
+  cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), 1);
+  cl_assert_equal_i(p.revents, PBL_NET_POLLOUT);
+
+  p.events = PBL_NET_POLLIN;
+  cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), 0);
+  net_test_rx(f, prv_udp4(f, &s_peer_ip, &s_our_ip, 5000U, 7U, "hi", 2U, false));
+  cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), 1);
+  cl_assert_equal_i(p.revents, PBL_NET_POLLIN);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 2);
+  cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), 0);
+}

@@ -8,7 +8,6 @@
 #include <string.h>
 
 #include <pbl/kernel/delay.h>
-#include <pbl/kernel/msgq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/http.h>
@@ -85,9 +84,7 @@ static const struct pbl_net_ipv4_config s_cfg = {
   .prefix_len = 24,
 };
 
-// Which socket something happened on
-static PBL_MSGQ_DEFINE(s_ready, sizeof(int), CONFIG_NET_SOCKETS * 2);
-static int s_ids[CONFIG_NET_SOCKETS];
+// What each socket waited for is
 static uint8_t s_kinds[CONFIG_NET_SOCKETS];
 static uint8_t s_buf[2048];
 
@@ -210,9 +207,6 @@ static void prv_reply(int s, const struct pbl_net_sockaddr *to, const char *what
 
 static void prv_track(int s, enum kind kind) {
   s_kinds[s] = (uint8_t)kind;
-  (void)pbl_net_set_notify(s, &s_ready, &s_ids[s]);
-  // Something may have come before
-  (void)pbl_msgq_put(&s_ready, &s_ids[s], PBL_NO_WAIT);
 }
 
 static enum kind prv_kind(enum pbl_net_sock_type type, uint16_t port) {
@@ -718,10 +712,6 @@ int main(void) {
   size_t n;
   int ret;
 
-  for (int i = 0; i < CONFIG_NET_SOCKETS; i++) {
-    s_ids[i] = i;
-  }
-
   ret = pbl_net_init();
   if (ret != 0) {
     printf("net: init failed (%d)\n", ret);
@@ -751,9 +741,22 @@ int main(void) {
   }
 
   for (;;) {
-    int id;
+    struct pbl_net_pollfd fds[CONFIG_NET_SOCKETS];
+    size_t n_fds = 0U;
 
-    if (pbl_msgq_get(&s_ready, &id, PBL_MSEC(POLL_MS)) == 0) {
+    for (int i = 0; i < CONFIG_NET_SOCKETS; i++) {
+      if (s_kinds[i] != KIND_NONE) {
+        fds[n_fds++] = (struct pbl_net_pollfd){.fd = i, .events = PBL_NET_POLLIN};
+      }
+    }
+
+    ret = pbl_net_poll(fds, n_fds, PBL_MSEC(POLL_MS));
+    for (size_t i = 0U; ret > 0 && i < n_fds; i++) {
+      int id = fds[i].fd;
+
+      if (fds[i].revents == 0U) {
+        continue;
+      }
       switch (s_kinds[id]) {
         case KIND_UDP:
           prv_udp(id);
