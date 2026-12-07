@@ -30,9 +30,16 @@ and starts the stack on it with the `-e` option of the native build (see
 connects back over TCP to the port a datagram `connect PORT` names, takes its
 IPv4 configuration from DHCP on a datagram `dhcp`, resolves the name of a
 datagram `resolve NAME 4|6`, asks the sender's NTP server for the time on a
-datagram `sntp`, and prints its IPv4 configuration and IPv6 addresses whenever
-they change, which the tests wait on. `dnsmasq` serves DHCP and DNS for the
-tests of those, and `chronyd` NTP, without touching the host's clock. The stack's MAC address is derived from the interface name.
+datagram `sntp`, setting its clock from it, and prints its IPv4 configuration
+and IPv6 addresses whenever they change, which the tests wait on. `dnsmasq`
+serves DHCP and DNS for the tests of those, and `chronyd` NTP, without touching
+the host's clock.
+
+For TLS, the tests make a CA and certificates with the `cryptography` package
+and hand them to the application in datagrams `tlsput ca|cert|key PEM`. A
+datagram `tls PORT NAME` connects back over TLS, checking the server is `NAME`,
+and port 4433 takes TLS sessions and echoes them. The clock is set over NTP
+first, as certificates are checked against it. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
 need a router run `radvd` on it, advertising `2001:db8:1::/64`.

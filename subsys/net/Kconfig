@@ -131,6 +131,42 @@ config NET_SNTP
     help
       Ask NTP servers for the time, with pbl_net_sntp_query().
 
+config NET_TLS
+    bool "TLS"
+    select MBEDTLS
+    help
+      TLS 1.2 and 1.3 sessions over stream sockets, on mbedTLS, with
+      pbl_net_tls_connect() and pbl_net_tls_accept().
+
+if NET_TLS
+
+config NET_TLS_SESSIONS
+    int "TLS sessions"
+    default 2
+    range 1 NET_SOCKETS
+    help
+      Sessions that can run at once. Each takes its record buffers and
+      handshake state from the heap, about 30 KB with the default
+      record lengths.
+
+config NET_TLS_IN_LEN
+    int "Incoming record length in bytes"
+    default 16384
+    range 512 16384
+    help
+      Largest record taken from a peer. Peers may send records of up to
+      16384 bytes, and a shorter limit fails with those that do.
+
+config NET_TLS_OUT_LEN
+    int "Outgoing record length in bytes"
+    default 4096
+    range 512 16384
+    help
+      Largest record sent. Longer sends are split in records of this
+      length.
+
+endif # NET_TLS
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

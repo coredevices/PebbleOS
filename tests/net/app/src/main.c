@@ -8,28 +8,51 @@
 #include <string.h>
 
 #include <pbl/kernel/msgq.h>
+#include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
+#include <pbl/net/tls.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
 #define POLL_MS   100U
 #define MAX_ADDRS 8U
 #define ECHO_PORT 7U
+#define TLS_PORT  4433U
+#define PEM_LEN   4096U
 
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
 // greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
 // addresses of the name, or the error; "sntp" asks the sender's NTP server for the time, and
-// answers with the error, the time in milliseconds since 1970 and the round trip.
+// answers with the error, the time in milliseconds since 1970 and the round trip, and sets the
+// wall clock from it.
+//
+// TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
+// "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
+// that the server is NAME, sends a greeting and echoes one message, and answers with the result.
+// Port 4433 takes TLS sessions, echoing until the peer closes, and prints how each went.
 
 enum kind {
   KIND_NONE,
   KIND_UDP,
   KIND_LISTENER,
   KIND_STREAM,
+  KIND_TLS_LISTENER,
+};
+
+// Credentials, as PEM: each one NUL-terminated, and its length counting the NUL
+static struct {
+  char pem[PEM_LEN];
+  size_t len;
+} s_pems[3];
+
+enum {
+  PEM_CA,
+  PEM_CERT,
+  PEM_KEY,
 };
 
 static const struct pbl_net_ipv4_config s_cfg = {
@@ -60,7 +83,7 @@ static void prv_track(int s, enum kind kind) {
   (void)pbl_msgq_put(&s_ready, &s_ids[s], PBL_NO_WAIT);
 }
 
-static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type) {
+static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type, uint16_t port) {
   int s = pbl_net_socket(family, type);
   int ret;
 
@@ -68,7 +91,7 @@ static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type) {
     return s;
   }
 
-  ret = pbl_net_bind(s, &(struct pbl_net_sockaddr){.family = (uint8_t)family, .port = ECHO_PORT});
+  ret = pbl_net_bind(s, &(struct pbl_net_sockaddr){.family = (uint8_t)family, .port = port});
   if (ret == 0 && type == PBL_NET_STREAM) {
     ret = pbl_net_listen(s, 4);
   }
@@ -76,7 +99,9 @@ static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type) {
     return ret;
   }
 
-  prv_track(s, type == PBL_NET_DGRAM ? KIND_UDP : KIND_LISTENER);
+  prv_track(s, type == PBL_NET_DGRAM ? KIND_UDP
+               : port == TLS_PORT    ? KIND_TLS_LISTENER
+                                     : KIND_LISTENER);
 
   return s;
 }
@@ -146,9 +171,95 @@ static void prv_sntp(int s, const struct pbl_net_sockaddr *from) {
 
   server.port = 0U;
   ret = pbl_net_sntp_query(&server, &t, PBL_SEC(5));
+  if (ret == 0) {
+    pbl_realtime_set((time_t)((t.utc_ms + pbl_uptime_ms() - t.uptime_ms) / 1000U));
+  }
   n = snprintf(reply, sizeof(reply), "%d %" PRIu64 " %" PRIu32, ret, t.utc_ms, t.delay_ms);
 
   (void)pbl_net_sendto(s, reply, (size_t)n, from);
+}
+
+static void prv_tls_put(const char *arg, size_t len) {
+  static const char *const names[] = {"ca ", "cert ", "key "};
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(names); i++) {
+    size_t n = strlen(names[i]);
+
+    if (len > n && memcmp(arg, names[i], n) == 0 && s_pems[i].len + len - n < PEM_LEN) {
+      memcpy(&s_pems[i].pem[s_pems[i].len], &arg[n], len - n);
+      s_pems[i].len += len - n;
+      s_pems[i].pem[s_pems[i].len] = '\0';
+    }
+  }
+}
+
+static struct pbl_net_tls_creds prv_creds(void) {
+  return (struct pbl_net_tls_creds){
+    .ca = s_pems[PEM_CA].len > 0U ? (const uint8_t *)s_pems[PEM_CA].pem : nullptr,
+    .ca_len = s_pems[PEM_CA].len + 1U,
+    .cert = s_pems[PEM_CERT].len > 0U ? (const uint8_t *)s_pems[PEM_CERT].pem : nullptr,
+    .cert_len = s_pems[PEM_CERT].len + 1U,
+    .key = s_pems[PEM_KEY].len > 0U ? (const uint8_t *)s_pems[PEM_KEY].pem : nullptr,
+    .key_len = s_pems[PEM_KEY].len + 1U,
+  };
+}
+
+static void prv_tls_connect(int u, const struct pbl_net_sockaddr *from, char *cmd) {
+  static const char greeting[] = "hello over tls\n";
+  const struct pbl_net_tls_creds creds = prv_creds();
+  struct pbl_net_sockaddr to = *from;
+  char *name = strchr(&cmd[4], ' ');
+  char reply[16];
+  int s, ret, len;
+
+  if (name == nullptr) {
+    return;
+  }
+  *name++ = '\0';
+  to.port = (uint16_t)atoi(&cmd[4]);
+
+  s = pbl_net_socket((enum pbl_net_family)to.family, PBL_NET_STREAM);
+  ret = s < 0 ? s : pbl_net_connect(s, &to, PBL_SEC(5));
+  if (ret == 0) {
+    ret = pbl_net_tls_connect(s, name, &creds, PBL_SEC(10));
+  }
+  if (ret == 0) {
+    ret = pbl_net_tls_send(s, greeting, sizeof(greeting) - 1U, PBL_SEC(5));
+  }
+  if (ret > 0) {
+    len = pbl_net_tls_recv(s, s_buf, sizeof(s_buf), PBL_SEC(5));
+    ret = len < 0 ? len : pbl_net_tls_send(s, s_buf, (size_t)len, PBL_SEC(5));
+    ret = ret < 0 ? ret : 0;
+  }
+  if (s >= 0) {
+    (void)pbl_net_tls_close(s);
+  }
+
+  len = snprintf(reply, sizeof(reply), "%d", ret);
+  (void)pbl_net_sendto(u, reply, (size_t)len, from);
+}
+
+// One session at a time, echoed until the peer closes
+static void prv_tls_accept(int l) {
+  const struct pbl_net_tls_creds creds = prv_creds();
+  int s, ret, len = 0;
+
+  while ((s = pbl_net_accept(l, nullptr, PBL_NO_WAIT)) >= 0) {
+    ret = pbl_net_tls_accept(s, &creds, PBL_SEC(10));
+    while (ret == 0 && (len = pbl_net_tls_recv(s, s_buf, sizeof(s_buf), PBL_SEC(5))) > 0) {
+      for (int off = 0; ret == 0 && off < len;) {
+        int n = pbl_net_tls_send(s, &s_buf[off], (size_t)(len - off), PBL_SEC(5));
+
+        ret = n < 0 ? n : 0;
+        off += n;
+      }
+    }
+    if (ret == 0 && len < 0) {
+      ret = len;
+    }
+    printf("net: tls accept %d\n", ret);
+    (void)pbl_net_tls_close(s);
+  }
 }
 
 static void prv_udp(int s) {
@@ -165,6 +276,12 @@ static void prv_udp(int s) {
       prv_resolve(s, &from, (char *)s_buf);
     } else if (len == 4 && memcmp(s_buf, "sntp", 4) == 0) {
       prv_sntp(s, &from);
+    } else if (len > 7 && memcmp(s_buf, "tlsput ", 7) == 0) {
+      prv_tls_put((const char *)&s_buf[7], (size_t)len - 7U);
+    } else if (len == 8 && memcmp(s_buf, "tlsclear", 8) == 0) {
+      memset(s_pems, 0, sizeof(s_pems));
+    } else if (len > 4 && memcmp(s_buf, "tls ", 4) == 0) {
+      prv_tls_connect(s, &from, (char *)s_buf);
     } else {
       (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     }
@@ -229,8 +346,12 @@ int main(void) {
     return ret;
   }
 
-  if (prv_open(PBL_NET_IPV4, PBL_NET_DGRAM) < 0 || prv_open(PBL_NET_IPV6, PBL_NET_DGRAM) < 0 ||
-      prv_open(PBL_NET_IPV4, PBL_NET_STREAM) < 0 || prv_open(PBL_NET_IPV6, PBL_NET_STREAM) < 0) {
+  if (prv_open(PBL_NET_IPV4, PBL_NET_DGRAM, ECHO_PORT) < 0 ||
+      prv_open(PBL_NET_IPV6, PBL_NET_DGRAM, ECHO_PORT) < 0 ||
+      prv_open(PBL_NET_IPV4, PBL_NET_STREAM, ECHO_PORT) < 0 ||
+      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, ECHO_PORT) < 0 ||
+      prv_open(PBL_NET_IPV4, PBL_NET_STREAM, TLS_PORT) < 0 ||
+      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, TLS_PORT) < 0) {
     printf("net: services failed\n");
     return -1;
   }
@@ -248,6 +369,9 @@ int main(void) {
           break;
         case KIND_STREAM:
           prv_stream(id);
+          break;
+        case KIND_TLS_LISTENER:
+          prv_tls_accept(id);
           break;
         default:
           break;
