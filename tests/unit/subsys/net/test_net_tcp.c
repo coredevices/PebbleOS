@@ -151,6 +151,7 @@ static void prv_tick(uint64_t ms) {
   for (uint64_t t = 0U; t < ms; t += 100U) {
     s_now_ms += 100U;
     (void)pbl_net__tcp_tick();
+    pbl_net__tcp_keepalive_tick();
   }
 }
 
@@ -940,4 +941,78 @@ void test_net_tcp__poll_connect(void) {
   s_dport = t.sport;
   prv_peer(RST | ACK, 0U, t.seq + 1U, 0U, nullptr, 0U);
   cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLOUT), PBL_NET_POLLERR | PBL_NET_POLLHUP);
+}
+
+void test_net_tcp__keepalive(void) {
+  static const struct pbl_net_keepalive ka = {.idle_s = 10U, .interval_s = 2U, .count = 3U};
+  int l = prv_listener(2);
+  uint8_t buf[4];
+  uint32_t iss;
+  struct tseg t;
+  int s;
+
+  // Taken from the listener
+  cl_assert_equal_i(pbl_net_set_keepalive(l, &ka), 0);
+  s = prv_established(l, &iss);
+
+  // Idle, which needs no fast timer: a probe below the window, answered, then idle again
+  prv_tick(9900U);
+  cl_assert_equal_i(s_num_tx, 0);
+  cl_assert(!pbl_net__tcp_tick());
+  prv_tick(100U);
+  cl_assert_equal_i(s_num_tx, 1);
+  t = prv_last();
+  cl_assert_equal_i(t.flags, ACK);
+  cl_assert_equal_i(t.seq, iss);
+  cl_assert_equal_i(t.len, 0U);
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  s_num_tx = 0;
+  prv_tick(9900U);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // Data received counts as the peer being there
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, "ping", 4U);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 4);
+  prv_tick(200U);
+  cl_assert_equal_i(prv_last().ack, PEER_ISS + 5U);
+  s_num_tx = 0;
+  prv_tick(9700U);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // Unanswered: three probes, then a reset
+  prv_tick(100U);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_tick(2000U);
+  prv_tick(2000U);
+  cl_assert_equal_i(s_num_tx, 3);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+  prv_tick(2000U);
+  cl_assert_equal_i(s_num_tx, 4);
+  cl_assert(prv_last().flags & RST);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ETIMEDOUT);
+}
+
+void test_net_tcp__keepalive_not_while_sending(void) {
+  static const struct pbl_net_keepalive ka = {.idle_s = 1U, .interval_s = 1U, .count = 1U};
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  cl_assert_equal_i(pbl_net_set_keepalive(s, &(struct pbl_net_keepalive){0}), -EINVAL);
+  cl_assert_equal_i(pbl_net_set_keepalive(s, &ka), 0);
+
+  // Data in flight is retransmitted instead
+  cl_assert_equal_i(pbl_net_send(s, "data", 4U, PBL_NO_WAIT), 4);
+  s_num_tx = 0;
+  prv_tick(1000U);
+  for (size_t i = 0U; i < (size_t)s_num_tx; i++) {
+    cl_assert_equal_i(prv_tx(i).len, 4U);
+  }
+
+  // Off
+  prv_peer(ACK, PEER_ISS + 1U, iss + 5U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(pbl_net_set_keepalive(s, nullptr), 0);
+  s_num_tx = 0;
+  prv_tick(5000U);
+  cl_assert_equal_i(s_num_tx, 0);
 }

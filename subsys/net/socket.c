@@ -480,6 +480,32 @@ int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg) {
   return ret;
 }
 
+int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka) {
+  struct prv_sock *so;
+  int ret = 0;
+
+  if (ka != nullptr && (ka->idle_s == 0U || ka->interval_s == 0U || ka->count == 0U)) {
+    return -EINVAL;
+  }
+
+  if (!pbl_net__lock()) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type != PBL_NET_STREAM) {
+    ret = -EOPNOTSUPP;
+  } else {
+    pbl_net__tcp_set_keepalive(so->id, ka);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
 static uint8_t prv_ready(const struct prv_sock *so) {
   if (so->type == PBL_NET_DGRAM) {
     return (prv_udp(so)->ring_used != 0U ? PBL_NET_POLLIN : 0U) | PBL_NET_POLLOUT;

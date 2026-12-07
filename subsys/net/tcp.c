@@ -17,7 +17,8 @@
 // SYN cookies once handshakes fill a listener (RFC 4987), and bounded state everywhere: a fixed
 // table of connections, fixed buffers, a few ranges of out-of-order data, and lifetimes for peers
 // that stop answering or never open their window. Window scaling (RFC 7323) is taken from the peer;
-// ours stays 0, the buffers being smaller than 64 KiB. Timestamps and SACK are not used.
+// ours stays 0, the buffers being smaller than 64 KiB. Timestamps and SACK are not used. Idle
+// connections are probed if asked (RFC 1122 4.2.3.6), as below the window.
 
 #define HDR_LEN 20U
 
@@ -547,11 +548,26 @@ static struct pbl_net__tcp_conn *prv_alloc(void) {
   return oldest;
 }
 
+static void prv_ka_arm(struct pbl_net__tcp_conn *c) {
+  c->ka_probes = 0U;
+  if (c->ka_idle_s != 0U) {
+    c->ka_at = prv_now() + c->ka_idle_s * 1000U;
+  }
+}
+
 static void prv_init_conn(struct pbl_net__tcp_conn *c, const struct pbl_net__if *nif) {
   c->mss = c->family == PBL_NET_IPV4 ? MSS_DEFAULT_IPV4 : MSS_DEFAULT_IPV6;
   c->rto_ms = RTO_INIT_MS;
   c->ssthresh = UINT32_MAX;
   c->ifindex = nif->index;
+  if (c->listener >= 0) {
+    const struct pbl_net__tcp_conn *l = &pbl_net__tcp_conns[c->listener];
+
+    c->ka_idle_s = l->ka_idle_s;
+    c->ka_interval_s = l->ka_interval_s;
+    c->ka_count = l->ka_count;
+  }
+  prv_ka_arm(c);
 }
 
 // Takes the MSS and window scale of the peer's SYN, and starts the congestion window (RFC 5681)
@@ -586,6 +602,7 @@ static void prv_finish(struct pbl_net__tcp_conn *c, int err) {
   c->delack_at = 0U;
   c->persist_at = 0U;
   c->timewait_at = 0U;
+  c->ka_at = 0U;
   prv_event(c);
 }
 
@@ -600,6 +617,7 @@ static void prv_time_wait(struct pbl_net__tcp_conn *c) {
   c->state = PBL_NET__TCP_TIME_WAIT;
   c->rto_at = 0U;
   c->persist_at = 0U;
+  c->ka_at = 0U;
   prv_arm(&c->timewait_at, TIMEWAIT_MS);
 }
 
@@ -993,6 +1011,11 @@ static void prv_process(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c, st
     return;
   }
 
+  // The peer is there
+  if (c->ka_at != 0U) {
+    prv_ka_arm(c);
+  }
+
   // A reset counts only exactly at rcv_nxt; anywhere else in the window it is challenged
   if ((s->flags & RST) != 0U) {
     if (s->seq != c->rcv_nxt) {
@@ -1293,6 +1316,27 @@ static void prv_persist_expired(struct pbl_net__if *nif, struct pbl_net__tcp_con
   prv_arm(&c->persist_at, c->rto_ms);
 }
 
+// Nothing received for long: with nothing to send, which would tell if the peer is gone, it is
+// asked for an ACK below the window, until it has failed to answer too often
+static void prv_ka_expired(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c) {
+  c->ka_at = 0U;
+
+  if (!prv_synchronized(c) || c->state == PBL_NET__TCP_TIME_WAIT || c->tx_len != 0U ||
+      c->snd_una != c->snd_max) {
+    prv_ka_arm(c);
+    return;
+  }
+
+  if (c->ka_probes >= c->ka_count) {
+    prv_abort(nif, c, -ETIMEDOUT);
+    return;
+  }
+
+  c->ka_probes++;
+  prv_send(nif, c, c->snd_una - 1U, ACK, 0U, 0U);
+  c->ka_at = prv_now() + c->ka_interval_s * 1000U;
+}
+
 bool pbl_net__tcp_tick(void) {
   uint64_t now = prv_now();
   bool armed = false;
@@ -1336,6 +1380,19 @@ bool pbl_net__tcp_tick(void) {
   }
 
   return armed;
+}
+
+void pbl_net__tcp_keepalive_tick(void) {
+  uint64_t now = prv_now();
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+    struct pbl_net__if *nif = prv_if(c);
+
+    if (c->state > PBL_NET__TCP_LISTEN && nif != nullptr && c->ka_at != 0U && now >= c->ka_at) {
+      prv_ka_expired(nif, c);
+    }
+  }
 }
 
 void pbl_net__tcp_addr_gone(const struct pbl_net_sockaddr *addr) {
@@ -1744,6 +1801,18 @@ int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex) {
   c->if_bound = ifindex != 0U;
 
   return 0;
+}
+
+void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka) {
+  struct pbl_net__tcp_conn *c = prv_conn(conn);
+
+  c->ka_idle_s = ka != nullptr ? ka->idle_s : 0U;
+  c->ka_interval_s = ka != nullptr ? ka->interval_s : 0U;
+  c->ka_count = ka != nullptr ? ka->count : 0U;
+  c->ka_at = 0U;
+  if (c->state > PBL_NET__TCP_LISTEN) {
+    prv_ka_arm(c);
+  }
 }
 
 uint8_t pbl_net__tcp_poll(int conn) {

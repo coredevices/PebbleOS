@@ -263,6 +263,31 @@ int pbl_net_shutdown(int s);
  */
 int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg);
 
+/** @brief Keepalive of a stream socket: when and how often to probe an idle peer. */
+struct pbl_net_keepalive {
+  /** Seconds without receiving anything before the first probe, at least 1. */
+  uint16_t idle_s;
+  /** Seconds between probes unanswered, at least 1. */
+  uint16_t interval_s;
+  /** Probes unanswered before the connection is given up, at least 1. */
+  uint8_t count;
+};
+
+/**
+ * @brief Probe the peer of an idle connection.
+ *
+ * Off by default. A connection that receives nothing for @ref pbl_net_keepalive.idle_s, with
+ * nothing to send, sends an empty segment that the peer acknowledges, then again every
+ * @ref pbl_net_keepalive.interval_s until it does; after @ref pbl_net_keepalive.count probes
+ * unanswered the connection is reset, its socket getting @c -ETIMEDOUT. Each of these times may
+ * come up to a second late. Connections that a listening socket accepts take its keepalive.
+ *
+ * @param s Stream socket.
+ * @param ka Keepalive, or NULL to turn it off.
+ * @return 0, @c -EBADF, @c -EOPNOTSUPP for a datagram socket, or @c -EINVAL for a value of 0.
+ */
+int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka);
+
 /** @brief Data, a connection or the end of the stream to receive. */
 #define PBL_NET_POLLIN 0x01U
 /** @brief Room to send. */

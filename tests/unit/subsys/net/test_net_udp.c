@@ -547,3 +547,9 @@ void test_net_udp__poll(void) {
   cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 2);
   cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), 0);
 }
+
+void test_net_udp__no_keepalive(void) {
+  static const struct pbl_net_keepalive ka = {.idle_s = 1U, .interval_s = 1U, .count = 1U};
+
+  cl_assert_equal_i(pbl_net_set_keepalive(prv_bound4(7U), &ka), -EOPNOTSUPP);
+}
