@@ -1,0 +1,11 @@
+# pac55723evk1 board configuration
+
+CONFIG_SOC_PAC55723=y
+
+CONFIG_UART=y
+
+# A break on the console's receive pin, PE3, holds the boot. The ET-UARTSWD
+# holds it low while the transmit pin, PE2, floats low.
+CONFIG_SOC_PAC55XX_RECOVERY_PORT_E=y
+CONFIG_SOC_PAC55XX_RECOVERY_PIN=3
+CONFIG_SOC_PAC55XX_RECOVERY_IDLE_PIN=2
