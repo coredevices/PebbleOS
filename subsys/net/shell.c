@@ -7,12 +7,15 @@
 #include <string.h>
 
 #include <pbl/kernel/thread.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/net.h>
+#include <pbl/net/sntp.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
+#include <pbl/util/time.h>
 
 #define PING_COUNT_DEF  4UL
 #define PING_COUNT_MAX  1000UL
@@ -23,6 +26,8 @@
 #define RESOLVE_ADDRS      4U
 #define RESOLVE_TIMEOUT_MS 5000U
 #define RESOLVE_NAME_LEN   254U
+
+#define SNTP_TIMEOUT_MS 5000U
 
 #define IPV4_STR_LEN 16U
 #define IPV6_STR_LEN 40U
@@ -256,26 +261,74 @@ static int prv_cmd_dns(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-// A name being resolved, on a thread of its own: resolving blocks and needs more stack than the
-// system work queue has
+// A command that blocks, on a thread of its own: resolving and asking for the time need more stack
+// than the system work queue has, and would hold it as long as they wait
 static struct {
   const struct pbl_shell *sh;
-  char name[RESOLVE_NAME_LEN];
-} s_resolve;
+  char arg[RESOLVE_NAME_LEN];
+  bool set;
+} s_job;
 
-PBL_THREAD_STACK_DEFINE(s_resolve_stack, CONFIG_NET_SHELL_THREAD_STACK_SIZE);
-static struct pbl_thread s_resolve_thread;
-static PBL_WORKQ_DEFINE(s_resolve_workq);
+PBL_THREAD_STACK_DEFINE(s_job_stack, CONFIG_NET_SHELL_THREAD_STACK_SIZE);
+static struct pbl_thread s_job_thread;
+static PBL_WORKQ_DEFINE(s_job_workq);
+
+static void prv_job_done(int ret) {
+  const struct pbl_shell *sh = s_job.sh;
+
+  s_job.sh = nullptr;
+  pbl_shell_cmd_done(sh, ret);
+}
+
+static int prv_job_submit(const struct pbl_shell *sh, const char *arg, struct pbl_work *work) {
+  static bool started;
+  int ret;
+
+  if (s_job.sh != nullptr) {
+    pbl_shell_error(sh, "a command is in progress");
+    return -EBUSY;
+  }
+
+  if (strlen(arg) >= sizeof(s_job.arg)) {
+    pbl_shell_error(sh, "invalid name '%s'", arg);
+    return -EINVAL;
+  }
+
+  if (!started) {
+    const struct pbl_thread_attr attr = {
+      .name = "net_shell",
+      .entry = pbl_workq_thread,
+      .arg = &s_job_workq,
+      .prio = CONFIG_NET_SHELL_THREAD_PRIO,
+      .privileged = true,
+      .stack = s_job_stack,
+      .stack_size = sizeof(s_job_stack),
+    };
+
+    ret = pbl_thread_create(&s_job_thread, &attr);
+    if (ret != 0) {
+      pbl_shell_error(sh, "starting the shell thread failed (%d)", ret);
+      return ret;
+    }
+    started = true;
+  }
+
+  s_job.sh = sh;
+  strcpy(s_job.arg, arg);
+  pbl_work_submit(&s_job_workq, work);
+
+  return -EINPROGRESS;
+}
 
 static void prv_resolve(struct pbl_work *work) {
   static const enum pbl_net_family families[] = {PBL_NET_IPV4, PBL_NET_IPV6};
-  const struct pbl_shell *sh = s_resolve.sh;
+  const struct pbl_shell *sh = s_job.sh;
   struct pbl_net_sockaddr addrs[RESOLVE_ADDRS];
   int found = 0;
   int ret = 0;
 
   for (size_t f = 0U; f < PBL_ARRAY_SIZE(families); f++) {
-    ret = pbl_net_resolve(s_resolve.name, families[f], addrs, PBL_ARRAY_SIZE(addrs),
+    ret = pbl_net_resolve(s_job.arg, families[f], addrs, PBL_ARRAY_SIZE(addrs),
                           PBL_MSEC(RESOLVE_TIMEOUT_MS));
     if (ret == -EINVAL) {
       break;
@@ -288,57 +341,95 @@ static void prv_resolve(struct pbl_work *work) {
   }
 
   if (found == 0) {
-    pbl_shell_error(sh, "resolving '%s' failed (%d)", s_resolve.name, ret);
+    pbl_shell_error(sh, "resolving '%s' failed (%d)", s_job.arg, ret);
     ret = ret < 0 ? ret : -ENOENT;
   } else {
     ret = 0;
   }
 
-  s_resolve.sh = nullptr;
-  pbl_shell_cmd_done(sh, ret);
+  prv_job_done(ret);
 }
 
 static PBL_WORK_DEFINE(s_resolve_work, prv_resolve);
 
 static int prv_cmd_resolve(const struct pbl_shell *sh, size_t argc, char **argv) {
-  static bool started;
+  return prv_job_submit(sh, argv[1], &s_resolve_work);
+}
+
+#ifdef CONFIG_NET_SNTP
+// An address, or the first address of a name, IPv4 first
+static int prv_address_of(const char *s, struct pbl_net_sockaddr *a) {
   int ret;
 
-  if (s_resolve.sh != nullptr) {
-    pbl_shell_error(sh, "a name is being resolved");
-    return -EBUSY;
+  memset(a, 0, sizeof(*a));
+  if (prv_parse_ipv4(s, &a->ipv4)) {
+    a->family = PBL_NET_IPV4;
+    return 0;
+  }
+  if (prv_parse_ipv6(s, &a->ipv6)) {
+    a->family = PBL_NET_IPV6;
+    return 0;
   }
 
-  if (strlen(argv[1]) >= sizeof(s_resolve.name)) {
-    pbl_shell_error(sh, "invalid name '%s'", argv[1]);
+  ret = pbl_net_resolve(s, PBL_NET_IPV4, a, 1U, PBL_MSEC(RESOLVE_TIMEOUT_MS));
+  if (ret <= 0 && ret != -EINVAL) {
+    ret = pbl_net_resolve(s, PBL_NET_IPV6, a, 1U, PBL_MSEC(RESOLVE_TIMEOUT_MS));
+  }
+
+  return ret < 0 ? ret : (ret == 0 ? -ENOENT : 0);
+}
+
+static void prv_sntp(struct pbl_work *work) {
+  const struct pbl_shell *sh = s_job.sh;
+  struct pbl_net_sockaddr server;
+  struct pbl_net_sntp_time t;
+  struct pbl_tm tm;
+  time_t secs;
+  int ret;
+
+  ret = prv_address_of(s_job.arg, &server);
+  if (ret != 0) {
+    pbl_shell_error(sh, "resolving '%s' failed (%d)", s_job.arg, ret);
+    prv_job_done(ret);
+    return;
+  }
+
+  ret = pbl_net_sntp_query(&server, &t, PBL_MSEC(SNTP_TIMEOUT_MS));
+  if (ret != 0) {
+    pbl_shell_error(sh, "asking '%s' failed (%d)", s_job.arg, ret);
+    prv_job_done(ret);
+    return;
+  }
+
+  // As it is now, not when the answer came
+  t.utc_ms += pbl_uptime_ms() - t.uptime_ms;
+  secs = (time_t)(t.utc_ms / 1000U);
+  (void)pbl_gmtime_r(&secs, &tm);
+  pbl_shell_print(sh, "%04d-%02d-%02d %02d:%02d:%02d.%03u UTC, delay %" PRIu32 " ms",
+                  tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec,
+                  (unsigned int)(t.utc_ms % 1000U), t.delay_ms);
+
+  if (s_job.set) {
+    pbl_realtime_set(secs);
+    pbl_shell_print(sh, "clock set");
+  }
+
+  prv_job_done(0);
+}
+
+static PBL_WORK_DEFINE(s_sntp_work, prv_sntp);
+
+static int prv_cmd_sntp(const struct pbl_shell *sh, size_t argc, char **argv) {
+  if (argc > 2 && strcmp(argv[2], "set") != 0) {
+    pbl_shell_error(sh, "invalid argument '%s'", argv[2]);
     return -EINVAL;
   }
 
-  if (!started) {
-    const struct pbl_thread_attr attr = {
-      .name = "net_shell",
-      .entry = pbl_workq_thread,
-      .arg = &s_resolve_workq,
-      .prio = CONFIG_NET_SHELL_THREAD_PRIO,
-      .privileged = true,
-      .stack = s_resolve_stack,
-      .stack_size = sizeof(s_resolve_stack),
-    };
+  s_job.set = argc > 2;
 
-    ret = pbl_thread_create(&s_resolve_thread, &attr);
-    if (ret != 0) {
-      pbl_shell_error(sh, "starting the resolver failed (%d)", ret);
-      return ret;
-    }
-    started = true;
-  }
-
-  s_resolve.sh = sh;
-  strcpy(s_resolve.name, argv[1]);
-  pbl_work_submit(&s_resolve_workq, &s_resolve_work);
-
-  return -EINPROGRESS;
+  return prv_job_submit(sh, argv[1], &s_sntp_work);
 }
+#endif
 
 static int prv_cmd_ipv6(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv6_addr addrs[CONFIG_NET_IPV6_ADDRS];
@@ -493,6 +584,10 @@ static const struct pbl_shell_cmd sub_net[] = {
   PBL_SHELL_CMD_ARG(ipv6, nullptr, "Show the IPv6 addresses", prv_cmd_ipv6, 1, 0),
   PBL_SHELL_CMD_ARG(dns, nullptr, "Show the DNS servers", prv_cmd_dns, 1, 0),
   PBL_SHELL_CMD_ARG(resolve, nullptr, "Resolve a name: <name>", prv_cmd_resolve, 2, 0),
+#ifdef CONFIG_NET_SNTP
+  PBL_SHELL_CMD_ARG(sntp, nullptr, "Ask an NTP server for the time: <server> [set]", prv_cmd_sntp,
+                    2, 1),
+#endif
   PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters", prv_cmd_stats, 1, 0),
   PBL_SHELL_CMD_ARG(ping, nullptr, "Send echo requests: <address> [count]", prv_cmd_ping, 2, 1),
   PBL_SHELL_SUBCMD_SET_END,

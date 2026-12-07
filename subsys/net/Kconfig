@@ -147,18 +147,20 @@ config NET_SHELL
     depends on SHELL
     help
       The net shell command, to show and set the addresses, show the
-      counters, ping hosts and resolve names.
+      counters, ping hosts, resolve names and, with NET_SNTP, ask NTP
+      servers for the time.
 
 if NET_SHELL
 
 config NET_SHELL_THREAD_PRIO
-    int "Resolver thread priority"
+    int "Shell thread priority"
     default 1
     help
-      Priority of the thread names are resolved on, 0 being the lowest.
+      Priority of the thread commands that wait run on, resolving names
+      or asking for the time, 0 being the lowest.
 
 config NET_SHELL_THREAD_STACK_SIZE
-    int "Resolver thread stack size in bytes"
+    int "Shell thread stack size in bytes"
     default 2048
 
 endif # NET_SHELL
