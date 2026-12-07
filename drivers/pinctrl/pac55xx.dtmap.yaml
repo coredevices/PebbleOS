@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-pinctrl
+config: PINCTRL_PAC55XX
+class: pinctrl
+pinctrl:
+  define: PBL_PINCTRL_PAC55XX_DT_STATE
+  # An impossible pin and function pair has no macro, and fails to compile
+  pin: "PAC55723_{pin}_{function}"
+  flags:
+    bias-disable: PBL_PINCTRL_PAC55XX_NO_PULL
+    bias-pull-up: PBL_PINCTRL_PAC55XX_PULL_UP
+    bias-pull-down: PBL_PINCTRL_PAC55XX_PULL_DOWN
+    drive-push-pull: PBL_PINCTRL_PAC55XX_PUSH_PULL
+    drive-open-drain: PBL_PINCTRL_PAC55XX_OPEN_DRAIN
+    input-enable: PBL_PINCTRL_PAC55XX_INPUT
+    input-schmitt-enable: PBL_PINCTRL_PAC55XX_SCHMITT_ENABLE
+  values:
+    drive-strength: "PBL_PINCTRL_PAC55XX_DRIVE_{value}MA"

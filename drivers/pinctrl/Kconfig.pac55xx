@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config PINCTRL_PAC55XX
+    bool "Qorvo PAC55XX pin controller"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_PINCTRL_ENABLED
+    help
+      Pin multiplexer and pin configuration of the Qorvo PAC55XX.
