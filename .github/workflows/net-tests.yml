@@ -62,6 +62,9 @@ jobs:
       - name: Fuzz the HTTP client and server
         run: tests/fuzz/net/run.sh http 60
 
+      - name: Fuzz the MQTT client
+        run: tests/fuzz/net/run.sh mqtt 60
+
       - name: Store the failing fuzz inputs
         if: failure()
         uses: actions/upload-artifact@v7

@@ -457,12 +457,44 @@ HTTP_SEEDS = {
 }
 
 
+# fuzz_mqtt: a byte for the size of each read and what the client does, then what the broker sends
+MQTT_QOS2, MQTT_REPLY = 0x01, 0x02
+CONNACK = b"\x20\x02\x00\x00"
+SUBACK = b"\x90\x03\x00\x01\x02"
+PUBACK = b"\x40\x02\x00\x02"
+MQTT_SEEDS = {
+    "connack": (0, CONNACK),
+    "refused": (0, b"\x20\x02\x00\x05"),
+    "publish_qos1": (
+        MQTT_REPLY,
+        CONNACK + SUBACK + PUBACK + b"\x32\x0a\x00\x03s/1\x00\x07temp" + b"\xd0\x00",
+    ),
+    "publish_qos2": (
+        MQTT_QOS2,
+        CONNACK
+        + SUBACK
+        + b"\x50\x02\x00\x02\x70\x02\x00\x02"
+        + b"\x34\x07\x00\x01t\x00\x09ab\x34\x07\x00\x01t\x00\x09ab\x62\x02\x00\x09",
+    ),
+    "publish_retained": (0, CONNACK + b"\x91\x03\x00\x01\x80" + b"\x31\x04\x00\x01tz"),
+    "publish_long": (
+        0,
+        CONNACK + SUBACK + PUBACK + b"\x32\xae\x02\x00\x01t\x00\x05" + bytes(300),
+    ),
+}
+
+
 def main():
     out = Path(sys.argv[-1])
     out.mkdir(parents=True, exist_ok=True)
     if "--dns" in sys.argv:
         for name, msg in DNS_SEEDS.items():
             (out / name).write_bytes(bytes(msg))
+        return
+    if "--mqtt" in sys.argv:
+        for name, (ops, msg) in MQTT_SEEDS.items():
+            for read in (0, 3 << 2, 255 & ~3):
+                (out / f"{name}_{read}").write_bytes(bytes([ops | read]) + msg)
         return
     if "--http" in sys.argv:
         for name, (side, msg) in HTTP_SEEDS.items():
