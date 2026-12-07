@@ -2,5 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 console_uart: uart0
+rng: trng
 system_clockevent: timer0
 system_clocksource: timer0
