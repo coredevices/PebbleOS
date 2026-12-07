@@ -220,4 +220,4 @@ const struct pbl_rtc_ops pbl_rtc_rp2350_ops = {
   .cancel_alarm = prv_cancel_alarm,
 };
 
-#include PBL_DT_INSTANCES(raspberrypi_rp2350_rtc)
+#include PBL_DT_INSTANCES(raspberrypi_rp2350_rtc_rtc)

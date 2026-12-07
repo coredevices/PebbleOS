@@ -47,3 +47,4 @@ const struct pbl_nvmem_ops pbl_nvmem_rtc_backup_ops = {
 
 #include PBL_DT_INSTANCES(sifli_sf32lb52_rtc_nvmem)
 #include PBL_DT_INSTANCES(qemu_pebble_rtc_nvmem)
+#include PBL_DT_INSTANCES(raspberrypi_rp2350_rtc_nvmem)

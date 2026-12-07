@@ -63,4 +63,14 @@ extern const struct pbl_nvmem_ops pbl_nvmem_rtc_backup_ops;
 #define PBL_NVMEM_QEMU_RTC_DEFINE(sym, _name, _base) \
   PBL_NVMEM_RTC_BACKUP_DEFINE(sym, _name, (_base) + 0x40U, 16U)
 
+/**
+ * @brief Define the backup registers of the RP2350 RTC.
+ *
+ * @param sym Symbol.
+ * @param _name Device name.
+ * @param _base RTC registers.
+ */
+#define PBL_NVMEM_RP2350_RTC_DEFINE(sym, _name, _base) \
+  PBL_NVMEM_RTC_BACKUP_DEFINE(sym, _name, (_base) + 0x00b0U, 8U)
+
 /** @} */
