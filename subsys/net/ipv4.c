@@ -15,6 +15,11 @@
 #define IPV4_FRAG_MASK 0x1FFFU
 #define IPV4_TTL       64U
 
+#define OPT_EOL  0U
+#define OPT_NOP  1U
+#define OPT_LSRR 0x83U
+#define OPT_SSRR 0x89U
+
 static bool prv_eq(const struct pbl_net_ipv4_addr *a, const struct pbl_net_ipv4_addr *b) {
   return memcmp(a->b, b->b, sizeof(a->b)) == 0;
 }
@@ -42,6 +47,34 @@ bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
   return limited || (nif->ipv4_set && host_all_ones && prv_on_link(nif, addr));
 }
 
+// Options are skipped, but source routes, which would have replies go the way they name
+static bool prv_options(const uint8_t *p, size_t len) {
+  size_t i = 0U;
+
+  while (i < len) {
+    uint8_t type = p[i];
+    size_t opt_len;
+
+    if (type == OPT_EOL) {
+      break;
+    }
+    if (type == OPT_NOP) {
+      i++;
+      continue;
+    }
+    if (i + 1U >= len) {
+      return false;
+    }
+    opt_len = p[i + 1U];
+    if (opt_len < 2U || i + opt_len > len || type == OPT_LSRR || type == OPT_SSRR) {
+      return false;
+    }
+    i += opt_len;
+  }
+
+  return true;
+}
+
 // Sources that cannot send to us: unspecified, loopback, multicast, broadcast and reserved
 static bool prv_martian_src(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *src) {
   return src->b[0] == 0U || src->b[0] == 127U || src->b[0] >= 224U ||
@@ -65,10 +98,11 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   const uint8_t *src = pbl_net__rd_bytes(&rd, 4U);
   const uint8_t *dst = pbl_net__rd_bytes(&rd, 4U);
 
-  // Options are not taken, nor fragments: no reassembly to exhaust
-  if (!pbl_net__rd_ok(&rd) || (vihl >> 4) != IPV4_VERSION || hdr_len != PBL_NET__IPV4_HDR_LEN ||
+  // Fragments are not taken: no reassembly to exhaust
+  if (!pbl_net__rd_ok(&rd) || (vihl >> 4) != IPV4_VERSION || hdr_len < PBL_NET__IPV4_HDR_LEN ||
       total_len < hdr_len || total_len > b->len || (frag & (IPV4_FLAG_MF | IPV4_FRAG_MASK)) != 0U ||
-      pbl_net__cksum_finish(pbl_net__cksum_add(0U, pbl_net__buf_data(b), hdr_len)) != 0U) {
+      pbl_net__cksum_finish(pbl_net__cksum_add(0U, pbl_net__buf_data(b), hdr_len)) != 0U ||
+      !prv_options(&pbl_net__buf_data(b)[PBL_NET__IPV4_HDR_LEN], hdr_len - PBL_NET__IPV4_HDR_LEN)) {
     goto drop;
   }
 

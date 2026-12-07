@@ -370,12 +370,6 @@ void test_net_ipv4__malformed_packets_dropped(void) {
   f[24] ^= 0xFFU;
   net_test_rx(f, n);
 
-  // Options
-  n = prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U);
-  f[14] = 0x46;
-  prv_fix_ip_cksum(f);
-  net_test_rx(f, n);
-
   // Header length below the minimum
   n = prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U);
   f[14] = 0x44;
@@ -421,6 +415,41 @@ void test_net_ipv4__malformed_packets_dropped(void) {
   f[14 + 20 + 8] ^= 0xFFU;
   net_test_rx(f, n);
 
+  cl_assert_equal_i(s_num_tx, 0);
+}
+
+// A ping of 8 bytes with the 4 bytes of options @p opts
+static size_t prv_ping_opts(uint8_t *f, const uint8_t opts[4]) {
+  size_t n = prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U);
+
+  memmove(&f[14 + 24], &f[14 + 20], n - 14U - 20U);
+  memcpy(&f[14 + 20], opts, 4);
+  f[14] = 0x46;
+  pbl_put_be16((uint16_t)(n - 14U + 4U), &f[16]);
+  prv_fix_ip_cksum(f);
+
+  return n + 4U;
+}
+
+void test_net_ipv4__options(void) {
+  uint8_t f[128];
+
+  prv_learn_peer();
+
+  // Skipped, a router alert among them
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 1, 1, 0}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x94, 4, 0, 0}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x88, 4, 0, 0}));
+  cl_assert_equal_i(s_num_tx, 3);
+  prv_assert_echo_reply(0, 8U);
+  s_num_tx = 0;
+
+  // Source routes, and options past the header or shorter than their own header
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x83, 3, 4, 1}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 0x89, 3, 4}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 0x88, 4, 0}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 1, 1, 0x88}));
+  net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x88, 1, 0, 0}));
   cl_assert_equal_i(s_num_tx, 0);
 }
 

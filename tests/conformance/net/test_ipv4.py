@@ -40,15 +40,19 @@ def test_fragment_dropped(dut, link):
     assert not ans
 
 
-def test_options_dropped(dut, link):
+def test_options(dut, link):
     run("ping", "-c", "1", "-W", "1", DUT_IPV4)
-    req = (
-        Ether(dst=_dut_mac(link))
-        / IP(src=HOST_IPV4, dst=DUT_IPV4, options=b"\x01\x01\x01\x01")
-        / ICMP()
-    )
-    ans, _ = srp(req, iface=link.ifname, timeout=1)
-    assert not ans
+    mac = _dut_mac(link)
+
+    def ping(options):
+        req = Ether(dst=mac) / IP(src=HOST_IPV4, dst=DUT_IPV4, options=options) / ICMP()
+        ans, _ = srp(req, iface=link.ifname, timeout=1)
+        return bool(ans)
+
+    # Skipped, but source routes, which would have replies go the way they name
+    assert ping(b"\x01\x01\x01\x01")
+    assert ping(b"\x94\x04\x00\x00")
+    assert not ping(b"\x83\x07\x04" + bytes(4) + b"\x00")
 
 
 def _dut_mac(link):
