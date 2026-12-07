@@ -11,6 +11,7 @@ if GPIO
 
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
+rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
 rsource "Kconfig.qemu"

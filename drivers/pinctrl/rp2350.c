@@ -136,6 +136,10 @@ static int prv_init(const struct pbl_pinctrl_controller *ctrl) {
   return prv_ensure_unreset(prv_ctrl(ctrl));
 }
 
+int pbl_pinctrl_rp2350_configure_pin(uint32_t pin_cfg) {
+  return prv_configure_pin(&pbl_pinctrl_rp2350_inst, pin_cfg);
+}
+
 const struct pbl_pinctrl_controller_ops pbl_pinctrl_rp2350_ops = {
   .init = prv_init,
   .configure = prv_configure,

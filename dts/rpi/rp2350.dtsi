@@ -107,6 +107,12 @@
 			reg-names = "io", "pads";
 			resets = <&resets RP2350_RST_IO_BANK0>, <&resets RP2350_RST_PADS_BANK0>;
 			reset-names = "io", "pads";
+			interrupts = <21>;
+			raspberrypi,sio = <&sio>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
 		};
 
 		uart0: serial@40070000 {
@@ -152,6 +158,11 @@
 			clocks = <&ticks RP2350_TICK_TIMER1>;
 			resets = <&resets RP2350_RST_TIMER1>;
 			status = "disabled";
+		};
+
+		sio: syscon@d0000000 {
+			compatible = "raspberrypi,rp2350-sio", "syscon";
+			reg = <0xd0000000 0x1000>;
 		};
 	};
 };

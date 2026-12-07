@@ -5,14 +5,17 @@
 $id: http://devicetree.org/schemas/pinctrl/raspberrypi,rp2350-pinctrl.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
-title: Raspberry Pi RP2350 pin controller
+title: Raspberry Pi RP2350 pin and GPIO controller
 
 maintainers:
   - Liam McLoughlin <lmcloughlin@google.com>
 
 description: |
-  Multiplexes peripheral functions onto Bank 0 GPIOs (IO_BANK0) and configures
-  the corresponding pad electrical properties (PADS_BANK0).
+  Multiplexes peripheral functions onto Bank 0 GPIOs (IO_BANK0), configures
+  pad electrical properties (PADS_BANK0), and provides GPIO and pin interrupt
+  control via IO_IRQ_BANK0 and the single-cycle IO (SIO) block. Interrupt
+  specifiers take two cells: pin number and trigger flags from
+  <dt-bindings/interrupt-controller/irq.h>.
 
 properties:
   compatible:
@@ -40,7 +43,36 @@ properties:
       - const: io
       - const: pads
 
+  interrupts:
+    maxItems: 1
+    description: IO_IRQ_BANK0 summary interrupt
+
+  raspberrypi,sio:
+    $ref: /schemas/types.yaml#/definitions/phandle
+    description: Single-cycle IO (SIO) register block for Bank 0 GPIO access.
+
+  gpio-controller: true
+
+  "#gpio-cells":
+    const: 2
+
+  ngpios:
+    minimum: 1
+    maximum: 48
+
+  gpio-reserved-ranges: true
+
+  interrupt-controller: true
+
+  "#interrupt-cells":
+    const: 2
+
 patternProperties:
+  '^.+-hog$':
+    type: object
+    required:
+      - gpio-hog
+
   '(-state|-[0-9]+)$':
     type: object
     description: A pin configuration state referenced by pinctrl-N.
@@ -83,6 +115,12 @@ required:
   - reg-names
   - resets
   - reset-names
+  - interrupts
+  - raspberrypi,sio
+  - gpio-controller
+  - "#gpio-cells"
+  - interrupt-controller
+  - "#interrupt-cells"
 
 additionalProperties: false
 
@@ -97,6 +135,13 @@ examples:
         reg-names = "io", "pads";
         resets = <&resets RP2350_RST_IO_BANK0>, <&resets RP2350_RST_PADS_BANK0>;
         reset-names = "io", "pads";
+        interrupts = <21>;
+        raspberrypi,sio = <&sio>;
+        gpio-controller;
+        #gpio-cells = <2>;
+        ngpios = <30>;
+        interrupt-controller;
+        #interrupt-cells = <2>;
 
         uart0_default: uart0-0 {
             pins1 {
