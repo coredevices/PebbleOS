@@ -1,0 +1,75 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_PAC55XX
+    bool
+    select SOC_FAMILY_PAC
+    select CPU_CORTEX_M4
+    select CPU_HAS_FPU
+    select PINCTRL
+    help
+      Qorvo PAC55XX series, selected by its SoCs.
+
+if SOC_PAC55XX
+
+config SOC_PAC55XX_RECOVERY
+    bool "Hold the boot while a pin is low"
+    default y
+    help
+      The SoC has no reset pin: an image that breaks the clocks or the
+      debug port at boot leaves no way to program another. With this,
+      the boot waits, before anything else, for as long as a pin stays
+      low, first held low for a few milliseconds: the debug port can
+      then take over. On the receive pin of a serial port, a break from
+      the host holds the boot. Production images should leave it out.
+
+if SOC_PAC55XX_RECOVERY
+
+choice SOC_PAC55XX_RECOVERY_PORT
+    prompt "Port of the recovery pin"
+    default SOC_PAC55XX_RECOVERY_PORT_F
+
+config SOC_PAC55XX_RECOVERY_PORT_A
+    bool "A"
+
+config SOC_PAC55XX_RECOVERY_PORT_B
+    bool "B"
+
+config SOC_PAC55XX_RECOVERY_PORT_C
+    bool "C"
+
+config SOC_PAC55XX_RECOVERY_PORT_D
+    bool "D"
+
+config SOC_PAC55XX_RECOVERY_PORT_E
+    bool "E"
+
+config SOC_PAC55XX_RECOVERY_PORT_F
+    bool "F"
+
+config SOC_PAC55XX_RECOVERY_PORT_G
+    bool "G"
+
+endchoice
+
+config SOC_PAC55XX_RECOVERY_PIN
+    int "Pin of the recovery pin"
+    default 3
+    range 0 7
+    help
+      Pin number within the port of the recovery pin, which the boot
+      pulls up while it reads it.
+
+config SOC_PAC55XX_RECOVERY_IDLE_PIN
+    int "Pin pulled up with the recovery pin"
+    default -1
+    range -1 7
+    help
+      Pin of the same port that the boot pulls up, to its idle level,
+      while it reads the recovery pin, or -1 for none. On a serial port,
+      the transmit pin: an isolated adapter may hold its own transmit
+      line low while the device's floats low.
+
+endif # SOC_PAC55XX_RECOVERY
+
+endif # SOC_PAC55XX
