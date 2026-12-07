@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "libs" / "pbl-cli")
 
 from pbl import lock, power
 from pbl.commands.power import start_voltage
-from pbl.lab import Lab
+from pbl.lab import Lab, UsbPort, _location_interface, port_present, resolve_usb
 from pbl.power import daemon
 from pbl.power.measurement import Measurement
 
@@ -166,3 +166,95 @@ def test_parent_holds(lock_dir):
         assert lock.parent_holds("port-x")
     assert not lock.parent_holds("port-x")
     assert not lock.parent_holds(None)
+
+
+PORTS = [
+    UsbPort("/dev/cu.usbmodem1134102", 0x2E8A, 0x000C, "E663709787823A2E", 2),
+    UsbPort("/dev/cu.usbmodemFB295258C1822", 0x1915, 0xC00A, "FB295258C182", 2),
+    UsbPort("/dev/cu.usbmodemFB295258C1824", 0x1915, 0xC00A, "FB295258C182", 4),
+    UsbPort("/dev/cu.usbmodemEE0399046A672", 0x1915, 0xC00A, "EE0399046A67", 2),
+    UsbPort("/dev/cu.usbmodem5B7A1355001", 0x1A86, 0x55D3, "5B7A135500", 1),
+    UsbPort("/dev/cu.wchusbserial5B7A1355001", 0x1A86, 0x55D3, "5B7A135500", 1),
+]
+
+
+@pytest.mark.parametrize(
+    "selector, port",
+    [
+        ("usb:2e8a:000c:E663709787823A2E", "/dev/cu.usbmodem1134102"),
+        ("usb:2e8a:c", "/dev/cu.usbmodem1134102"),
+        ("usb:1915:c00a:FB295258C182#0", "/dev/cu.usbmodemFB295258C1822"),
+        ("usb:1915:c00a:FB295258C182#1", "/dev/cu.usbmodemFB295258C1824"),
+        ("usb:1915:c00a:EE0399046A67", "/dev/cu.usbmodemEE0399046A672"),
+        ("usb:1a86:55d3:5B7A135500", "/dev/cu.wchusbserial5B7A1355001"),
+        ("usb:2e8a:000c:0000", None),
+    ],
+)
+def test_resolve_usb(selector, port):
+    assert resolve_usb(selector, PORTS) == port
+
+
+@pytest.mark.parametrize(
+    "selector, error",
+    [
+        ("usb:1915:c00a", "several devices"),
+        ("usb:1915:c00a:FB295258C182", r"2 serial ports \(#0 .*1822, #1 .*1824\)"),
+        ("usb:1915:c00a:FB295258C182#2", "has 2 serial ports"),
+        ("usb:2e8a", "expected usb:VID:PID"),
+        ("usb:2e8a:xyz", "expected usb:VID:PID"),
+        ("usb:2e8a:000c#a", "expected usb:VID:PID"),
+    ],
+)
+def test_resolve_usb_errors(selector, error):
+    with pytest.raises(ValueError, match=error):
+        resolve_usb(selector, PORTS)
+
+
+def test_lab_resolves_usb_ports():
+    lab_ = Lab.parse(
+        {
+            "watches": {
+                "asterix": {"board": "asterix", "serial": "usb:2e8a:000c"},
+                "obelix": {"board": "obelix", "serial": "usb:1a86:55d3:0000"},
+            },
+            "supplies": {
+                "ppk2": {"type": "ppk2", "port": "usb:1915:c00a:EE0399046A67"}
+            },
+            "dongles": {"a": {"port": "/dev/cu.usbmodem113101"}},
+        },
+        ports=PORTS,
+    )
+    assert lab_.watches["asterix"].serial == "/dev/cu.usbmodem1134102"
+    assert lab_.supplies["ppk2"].port == "/dev/cu.usbmodemEE0399046A672"
+    assert lab_.selectors == {
+        "/dev/cu.usbmodem1134102": "usb:2e8a:000c",
+        "/dev/cu.usbmodemEE0399046A672": "usb:1915:c00a:EE0399046A67",
+    }
+    # a missing device keeps its selector, and is not there
+    assert lab_.watches["obelix"].serial == "usb:1a86:55d3:0000"
+    assert port_present(lab_.watches["obelix"].serial) is False
+    assert lab_.dongles["a"].port == "/dev/cu.usbmodem113101"
+
+
+def test_lab_names_the_device_of_a_bad_usb_port():
+    with pytest.raises(ValueError, match="ppk2: usb:1915:c00a matches several"):
+        Lab.parse(
+            {"supplies": {"ppk2": {"type": "ppk2", "port": "usb:1915:c00a"}}},
+            ports=PORTS,
+        )
+
+
+def test_lab_without_usb_ports_lists_none(monkeypatch):
+    def fail():
+        raise AssertionError("listed USB ports")
+
+    monkeypatch.setattr("pbl.lab.usb_ports", fail)
+    lab()
+
+
+@pytest.mark.parametrize(
+    "location, interface",
+    [("1-1.3:1.0", 0), ("3-2.1.4:1.2", 2), ("1-1.3", None), (None, None)],
+)
+def test_location_interface(location, interface):
+    assert _location_interface(location) == interface
