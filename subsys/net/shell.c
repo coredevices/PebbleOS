@@ -29,157 +29,20 @@
 
 #define SNTP_TIMEOUT_MS 5000U
 
-#define IPV4_STR_LEN 16U
-#define IPV6_STR_LEN 40U
-
-// Dotted decimal, each part 0 to 255 without leading zeros
-static bool prv_parse_ipv4(const char *s, struct pbl_net_ipv4_addr *a) {
-  for (size_t i = 0U; i < sizeof(a->b); i++) {
-    unsigned int v = 0U;
-    size_t digits = 0U;
-
-    while (*s >= '0' && *s <= '9') {
-      if (digits > 0U && v == 0U) {
-        return false;
-      }
-      v = v * 10U + (unsigned int)(*s - '0');
-      if (v > 255U || ++digits > 3U) {
-        return false;
-      }
-      s++;
-    }
-
-    if (digits == 0U || *s != (i + 1U < sizeof(a->b) ? '.' : '\0')) {
-      return false;
-    }
-    a->b[i] = (uint8_t)v;
-    s++;
-  }
-
-  return true;
-}
-
-static int prv_hex(char c) {
-  if (c >= '0' && c <= '9') {
-    return c - '0';
-  }
-  if (c >= 'a' && c <= 'f') {
-    return c - 'a' + 10;
-  }
-  if (c >= 'A' && c <= 'F') {
-    return c - 'A' + 10;
-  }
-  return -1;
-}
-
-// Groups of up to four hex digits, with at most one "::" for a run of zero groups
-static bool prv_parse_ipv6(const char *s, struct pbl_net_ipv6_addr *a) {
-  uint16_t groups[8];
-  size_t n = 0U;
-  int gap = -1;
-
-  if (s[0] == ':' && s[1] == ':') {
-    gap = 0;
-    s += 2;
-  }
-
-  while (*s != '\0') {
-    unsigned int v = 0U;
-    size_t digits = 0U;
-
-    while (prv_hex(*s) >= 0) {
-      v = (v << 4) | (unsigned int)prv_hex(*s);
-      if (++digits > 4U) {
-        return false;
-      }
-      s++;
-    }
-
-    if (digits == 0U || n == PBL_ARRAY_SIZE(groups)) {
-      return false;
-    }
-    groups[n++] = (uint16_t)v;
-
-    if (*s == '\0') {
-      break;
-    }
-    if (*s != ':') {
-      return false;
-    }
-    s++;
-    if (*s == ':') {
-      if (gap >= 0) {
-        return false;
-      }
-      gap = (int)n;
-      s++;
-    } else if (*s == '\0') {
-      return false;
-    }
-  }
-
-  if ((gap < 0 && n != PBL_ARRAY_SIZE(groups)) || (gap >= 0 && n == PBL_ARRAY_SIZE(groups))) {
-    return false;
-  }
-
-  memset(a->b, 0, sizeof(a->b));
-  for (size_t i = 0U; i < n; i++) {
-    size_t pos = (gap >= 0 && i >= (size_t)gap) ? i + PBL_ARRAY_SIZE(groups) - n : i;
-
-    pbl_put_be16(groups[i], &a->b[pos * 2U]);
-  }
-
-  return true;
-}
-
-static void prv_ipv4_str(const struct pbl_net_ipv4_addr *a, char buf[IPV4_STR_LEN]) {
-  snprintf(buf, IPV4_STR_LEN, "%u.%u.%u.%u", a->b[0], a->b[1], a->b[2], a->b[3]);
-}
-
-// The longest run of two or more zero groups shortened to "::" (RFC 5952)
-static void prv_ipv6_str(const struct pbl_net_ipv6_addr *a, char buf[IPV6_STR_LEN]) {
-  size_t best = 0U, best_len = 0U;
-  size_t pos = 0U;
-
-  for (size_t i = 0U; i < 8U;) {
-    size_t len = 0U;
-
-    while (i + len < 8U && pbl_get_be16(&a->b[(i + len) * 2U]) == 0U) {
-      len++;
-    }
-    if (len > best_len) {
-      best = i;
-      best_len = len;
-    }
-    i += len > 0U ? len : 1U;
-  }
-
-  for (size_t i = 0U; i < 8U; i++) {
-    if (best_len >= 2U && i == best) {
-      pos += (size_t)snprintf(&buf[pos], IPV6_STR_LEN - pos, "::");
-      i += best_len - 1U;
-      continue;
-    }
-    pos += (size_t)snprintf(&buf[pos], IPV6_STR_LEN - pos, "%s%x",
-                            (i == 0U || (best_len >= 2U && i == best + best_len)) ? "" : ":",
-                            pbl_get_be16(&a->b[i * 2U]));
-  }
-}
-
 static int prv_cmd_ipv4(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv4_config cfg;
-  char addr[IPV4_STR_LEN], gw[IPV4_STR_LEN];
+  char addr[PBL_NET_IPV4_STR_LEN], gw[PBL_NET_IPV4_STR_LEN];
 
   if (pbl_net_get_ipv4(&cfg) != 0) {
     pbl_shell_print(sh, "no address");
     return 0;
   }
 
-  prv_ipv4_str(&cfg.addr, addr);
+  pbl_net_ipv4_to_str(&cfg.addr, addr);
   if (cfg.gateway.b[0] == 0U) {
     pbl_shell_print(sh, "%s/%u", addr, cfg.prefix_len);
   } else {
-    prv_ipv4_str(&cfg.gateway, gw);
+    pbl_net_ipv4_to_str(&cfg.gateway, gw);
     pbl_shell_print(sh, "%s/%u via %s", addr, cfg.prefix_len, gw);
   }
 
@@ -188,7 +51,7 @@ static int prv_cmd_ipv4(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static int prv_cmd_ipv4_set(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv4_config cfg = {0};
-  char addr[IPV4_STR_LEN];
+  char addr[PBL_NET_IPV4_STR_LEN];
   char *slash = strchr(argv[1], '/');
   unsigned long len;
   int ret;
@@ -202,7 +65,8 @@ static int prv_cmd_ipv4_set(const struct pbl_shell *sh, size_t argc, char **argv
   memcpy(addr, argv[1], (size_t)(slash - argv[1]));
   addr[slash - argv[1]] = '\0';
   cfg.prefix_len = (uint8_t)len;
-  if (!prv_parse_ipv4(addr, &cfg.addr) || (argc > 2 && !prv_parse_ipv4(argv[2], &cfg.gateway))) {
+  if (pbl_net_ipv4_from_str(addr, &cfg.addr) != 0 ||
+      (argc > 2 && pbl_net_ipv4_from_str(argv[2], &cfg.gateway) != 0)) {
     pbl_shell_error(sh, "invalid address");
     return -EINVAL;
   }
@@ -236,12 +100,12 @@ static int prv_cmd_ipv4_dhcp(const struct pbl_shell *sh, size_t argc, char **arg
 }
 
 static void prv_print_sockaddr(const struct pbl_shell *sh, const struct pbl_net_sockaddr *sa) {
-  char buf[IPV6_STR_LEN];
+  char buf[PBL_NET_IPV6_STR_LEN];
 
   if (sa->family == PBL_NET_IPV6) {
-    prv_ipv6_str(&sa->ipv6, buf);
+    pbl_net_ipv6_to_str(&sa->ipv6, buf);
   } else {
-    prv_ipv4_str(&sa->ipv4, buf);
+    pbl_net_ipv4_to_str(&sa->ipv4, buf);
   }
   pbl_shell_print(sh, "%s", buf);
 }
@@ -362,11 +226,11 @@ static int prv_address_of(const char *s, struct pbl_net_sockaddr *a) {
   int ret;
 
   memset(a, 0, sizeof(*a));
-  if (prv_parse_ipv4(s, &a->ipv4)) {
+  if (pbl_net_ipv4_from_str(s, &a->ipv4) == 0) {
     a->family = PBL_NET_IPV4;
     return 0;
   }
-  if (prv_parse_ipv6(s, &a->ipv6)) {
+  if (pbl_net_ipv6_from_str(s, &a->ipv6) == 0) {
     a->family = PBL_NET_IPV6;
     return 0;
   }
@@ -434,14 +298,14 @@ static int prv_cmd_sntp(const struct pbl_shell *sh, size_t argc, char **argv) {
 static int prv_cmd_ipv6(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv6_addr addrs[CONFIG_NET_IPV6_ADDRS];
   size_t n = pbl_net_get_ipv6(addrs, PBL_ARRAY_SIZE(addrs));
-  char buf[IPV6_STR_LEN];
+  char buf[PBL_NET_IPV6_STR_LEN];
 
   if (n == 0U) {
     pbl_shell_print(sh, "no address");
   }
 
   for (size_t i = 0U; i < n; i++) {
-    prv_ipv6_str(&addrs[i], buf);
+    pbl_net_ipv6_to_str(&addrs[i], buf);
     pbl_shell_print(sh, "%s", buf);
   }
 
@@ -466,7 +330,7 @@ static struct {
   bool v6;
   struct pbl_net_ipv4_addr a4;
   struct pbl_net_ipv6_addr a6;
-  char addr[IPV6_STR_LEN];
+  char addr[PBL_NET_IPV6_STR_LEN];
   unsigned long seq;
   unsigned long count;
   unsigned long received;
@@ -539,9 +403,9 @@ static int prv_cmd_ping(const struct pbl_shell *sh, size_t argc, char **argv) {
     return -EINVAL;
   }
 
-  if (prv_parse_ipv4(argv[1], &s_ping.a4)) {
+  if (pbl_net_ipv4_from_str(argv[1], &s_ping.a4) == 0) {
     s_ping.v6 = false;
-  } else if (prv_parse_ipv6(argv[1], &s_ping.a6)) {
+  } else if (pbl_net_ipv6_from_str(argv[1], &s_ping.a6) == 0) {
     s_ping.v6 = true;
   } else {
     pbl_shell_error(sh, "invalid address '%s'", argv[1]);

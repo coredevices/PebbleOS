@@ -22,6 +22,7 @@ set(net_defines
 )
 
 set(net_stack_sources
+  subsys/net/addr.c
   subsys/net/arp.c
   subsys/net/buf.c
   subsys/net/cksum.c
@@ -44,6 +45,7 @@ set(net_stack_sources
 
 pbl_clar_test(test_net_util
   SOURCES
+    subsys/net/addr.c
     subsys/net/buf.c
     subsys/net/cksum.c
     subsys/net/random.c

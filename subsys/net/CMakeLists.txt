@@ -3,6 +3,7 @@
 
 pbl_library()
 pbl_library_sources(
+  addr.c
   arp.c
   buf.c
   cksum.c
