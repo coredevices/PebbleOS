@@ -230,8 +230,8 @@ config NET_SHELL
     depends on SHELL
     help
       The net shell command, to show and set the addresses, show the
-      counters, ping hosts, resolve names and, with NET_SNTP, ask NTP
-      servers for the time.
+      counters, ping hosts, resolve names and, with NET_SNTP and
+      NET_HTTP, ask NTP servers for the time and get pages over HTTP.
 
 if NET_SHELL
 
@@ -239,12 +239,28 @@ config NET_SHELL_THREAD_PRIO
     int "Shell thread priority"
     default 1
     help
-      Priority of the thread commands that wait run on, resolving names
-      or asking for the time, 0 being the lowest.
+      Priority of the thread commands that wait run on, resolving names,
+      asking for the time or getting pages, 0 being the lowest.
 
 config NET_SHELL_THREAD_STACK_SIZE
     int "Shell thread stack size in bytes"
+    default 8192 if NET_SHELL_HTTPS
+    default 3072 if NET_HTTP
     default 2048
+
+config NET_SHELL_HTTPS
+    bool "HTTPS"
+    depends on NET_HTTP && NET_TLS
+    help
+      Let net http get pages over HTTPS, checking servers against the
+      CAs of NET_SHELL_HTTPS_CA.
+
+config NET_SHELL_HTTPS_CA
+    string "CAs for HTTPS"
+    depends on NET_SHELL_HTTPS
+    help
+      Absolute path of a PEM file with the CAs net http trusts, built
+      into the firmware.
 
 endif # NET_SHELL
 

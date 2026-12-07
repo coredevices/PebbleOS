@@ -10,6 +10,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/net/dns.h>
+#include <pbl/net/http.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
 #include <pbl/shell/shell.h>
@@ -28,6 +29,10 @@
 #define RESOLVE_NAME_LEN   254U
 
 #define SNTP_TIMEOUT_MS 5000U
+
+#define HTTP_TIMEOUT_MS 10000U
+#define HTTP_PRINT_MAX  2048U
+#define HTTP_LINE_LEN   128U
 
 static int prv_cmd_ipv4(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv4_config cfg;
@@ -125,8 +130,8 @@ static int prv_cmd_dns(const struct pbl_shell *sh, size_t argc, char **argv) {
   return 0;
 }
 
-// A command that blocks, on a thread of its own: resolving and asking for the time need more stack
-// than the system work queue has, and would hold it as long as they wait
+// A command that blocks, on a thread of its own: resolving, asking for the time and HTTP need more
+// stack than the system work queue has, and would hold it as long as they wait
 static struct {
   const struct pbl_shell *sh;
   char arg[RESOLVE_NAME_LEN];
@@ -154,7 +159,7 @@ static int prv_job_submit(const struct pbl_shell *sh, const char *arg, struct pb
   }
 
   if (strlen(arg) >= sizeof(s_job.arg)) {
-    pbl_shell_error(sh, "invalid name '%s'", arg);
+    pbl_shell_error(sh, "'%s' is too long", arg);
     return -EINVAL;
   }
 
@@ -292,6 +297,84 @@ static int prv_cmd_sntp(const struct pbl_shell *sh, size_t argc, char **argv) {
   s_job.set = argc > 2;
 
   return prv_job_submit(sh, argv[1], &s_sntp_work);
+}
+#endif
+
+#ifdef CONFIG_NET_HTTP
+// The body as text, line by line, up to HTTP_PRINT_MAX bytes
+static struct {
+  char line[HTTP_LINE_LEN];
+  size_t len;
+  size_t total;
+} s_http;
+
+static void prv_http_flush(void) {
+  if (s_http.len > 0U) {
+    s_http.line[s_http.len] = '\0';
+    pbl_shell_print(s_job.sh, "%s", s_http.line);
+    s_http.len = 0U;
+  }
+}
+
+static int prv_http_body(const void *data, size_t len, void *user) {
+  const char *p = data;
+
+  for (size_t i = 0U; i < len && s_http.total + i < HTTP_PRINT_MAX; i++) {
+    if (p[i] == '\n' || s_http.len == sizeof(s_http.line) - 1U) {
+      prv_http_flush();
+    }
+    if (p[i] != '\n' && p[i] != '\r') {
+      s_http.line[s_http.len++] = p[i] >= ' ' && p[i] < 0x7f ? p[i] : '.';
+    }
+  }
+  s_http.total += len;
+
+  return 0;
+}
+
+#ifdef CONFIG_NET_SHELL_HTTPS
+static const uint8_t s_https_ca[] = {
+#embed CONFIG_NET_SHELL_HTTPS_CA
+  , 0
+};
+
+static const struct pbl_net_tls_creds s_https_creds = {
+  .ca = s_https_ca,
+  .ca_len = sizeof(s_https_ca),
+};
+#endif
+
+static void prv_http(struct pbl_work *work) {
+  const struct pbl_shell *sh = s_job.sh;
+  struct pbl_net_http_response resp = {.on_body = prv_http_body};
+  struct pbl_net_http_request req = {.url = s_job.arg};
+  int ret;
+
+#ifdef CONFIG_NET_SHELL_HTTPS
+  req.tls = &s_https_creds;
+#endif
+  s_http.len = 0U;
+  s_http.total = 0U;
+
+  ret = pbl_net_http_request(&req, &resp, PBL_MSEC(HTTP_TIMEOUT_MS));
+  prv_http_flush();
+  if (s_http.total > HTTP_PRINT_MAX) {
+    pbl_shell_print(sh, "...");
+  }
+
+  if (ret != 0) {
+    pbl_shell_error(sh, "getting '%s' failed (%d)", s_job.arg, ret);
+  } else {
+    pbl_shell_print(sh, "status %d, %zu bytes", resp.status, s_http.total);
+  }
+
+  prv_job_done(ret);
+}
+
+static PBL_WORK_DEFINE(s_http_work, prv_http);
+
+static int prv_cmd_http(const struct pbl_shell *sh, size_t argc, char **argv) {
+  return prv_job_submit(sh, argv[1], &s_http_work);
 }
 #endif
 
@@ -451,6 +534,9 @@ static const struct pbl_shell_cmd sub_net[] = {
 #ifdef CONFIG_NET_SNTP
   PBL_SHELL_CMD_ARG(sntp, nullptr, "Ask an NTP server for the time: <server> [set]", prv_cmd_sntp,
                     2, 1),
+#endif
+#ifdef CONFIG_NET_HTTP
+  PBL_SHELL_CMD_ARG(http, nullptr, "Get a page: <url>", prv_cmd_http, 2, 0),
 #endif
   PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters", prv_cmd_stats, 1, 0),
   PBL_SHELL_CMD_ARG(ping, nullptr, "Send echo requests: <address> [count]", prv_cmd_ping, 2, 1),
