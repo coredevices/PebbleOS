@@ -176,10 +176,11 @@ uint16_t pbl_net__ipv4_cksum(const struct pbl_net_ipv4_addr *src,
   return pbl_net__cksum_finish(sum);
 }
 
-// Pushes the header of a packet from @p src to @p dst, with a router alert if asked
+// Pushes the header of a packet from @p src to @p dst, with a TTL of @p ttl or the default for
+// none, and a router alert if asked
 static int prv_header(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                       const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst,
-                      bool router_alert) {
+                      uint8_t ttl, bool router_alert) {
   size_t hdr_len = PBL_NET__IPV4_HDR_LEN + (router_alert ? OPT_RA_LEN : 0U);
   size_t total_len = (size_t)b->len + hdr_len;
   uint32_t id;
@@ -200,7 +201,7 @@ static int prv_header(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t p
   pbl_put_be16((uint16_t)total_len, &h[2]);
   pbl_put_be16((uint16_t)id, &h[4]);
   pbl_put_be16(IPV4_FLAG_DF, &h[6]);
-  h[8] = pbl_net__ipv4_is_mcast(dst) ? IPV4_MCAST_TTL : IPV4_TTL;
+  h[8] = ttl != 0U ? ttl : pbl_net__ipv4_is_mcast(dst) ? IPV4_MCAST_TTL : IPV4_TTL;
   h[9] = proto;
   pbl_put_be16(0U, &h[10]);
   memcpy(&h[12], src->b, 4U);
@@ -244,11 +245,11 @@ const struct pbl_net_ipv4_addr *pbl_net__ipv4_src(const struct pbl_net__if *nif,
 // Groups are on the link: no gateway, their MAC address mapped from them
 static int prv_mcast_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                             const struct pbl_net_ipv4_addr *src,
-                            const struct pbl_net_ipv4_addr *dst, bool router_alert) {
+                            const struct pbl_net_ipv4_addr *dst, uint8_t ttl, bool router_alert) {
   uint8_t mac[PBL_NET__MAC_LEN];
   int ret;
 
-  ret = prv_header(nif, b, proto, src, dst, router_alert);
+  ret = prv_header(nif, b, proto, src, dst, ttl, router_alert);
   if (ret != 0) {
     nif->stats.tx_dropped++;
     pbl_net__buf_free(b);
@@ -261,6 +262,12 @@ static int prv_mcast_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uin
 
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst) {
+  return pbl_net__ipv4_output_ttl(nif, b, proto, src, dst, 0U);
+}
+
+int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                             const struct pbl_net_ipv4_addr *src,
+                             const struct pbl_net_ipv4_addr *dst, uint8_t ttl) {
   const struct pbl_net_ipv4_addr *next_hop = dst;
   int ret;
 
@@ -275,7 +282,7 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   }
 
   if (nif->loopback) {
-    ret = prv_header(nif, b, proto, src, dst, false);
+    ret = prv_header(nif, b, proto, src, dst, ttl, false);
     if (ret != 0) {
       nif->stats.tx_dropped++;
       pbl_net__buf_free(b);
@@ -286,7 +293,7 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   }
 
   if (pbl_net__ipv4_is_mcast(dst)) {
-    return prv_mcast_output(nif, b, proto, src, dst, false);
+    return prv_mcast_output(nif, b, proto, src, dst, ttl, false);
   }
 
   if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
@@ -298,7 +305,7 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     next_hop = &nif->ipv4_gw;
   }
 
-  ret = prv_header(nif, b, proto, src, dst, false);
+  ret = prv_header(nif, b, proto, src, dst, ttl, false);
   if (ret != 0) {
     nif->stats.tx_dropped++;
     pbl_net__buf_free(b);
@@ -314,7 +321,7 @@ int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__b
   int ret;
 
   ret = prv_header(nif, b, proto, &(struct pbl_net_ipv4_addr){0},
-                   &(struct pbl_net_ipv4_addr){{0xFF, 0xFF, 0xFF, 0xFF}}, false);
+                   &(struct pbl_net_ipv4_addr){{0xFF, 0xFF, 0xFF, 0xFF}}, 0U, false);
   if (ret != 0) {
     nif->stats.tx_dropped++;
     pbl_net__buf_free(b);
@@ -326,5 +333,5 @@ int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__b
 
 int pbl_net__ipv4_output_igmp(struct pbl_net__if *nif, struct pbl_net__buf *b,
                               const struct pbl_net_ipv4_addr *dst) {
-  return prv_mcast_output(nif, b, PBL_NET__IP_PROTO_IGMP, &nif->ipv4_addr, dst, true);
+  return prv_mcast_output(nif, b, PBL_NET__IP_PROTO_IGMP, &nif->ipv4_addr, dst, 0U, true);
 }

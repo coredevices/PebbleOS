@@ -370,6 +370,10 @@ void pbl_net__ipv4_mcast_mac(const struct pbl_net_ipv4_addr *g, uint8_t mac[PBL_
 // Sends @p b from @p src, or from the address pbl_net__ipv4_src() gives without one.
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst);
+// As pbl_net__ipv4_output(), with a TTL of @p ttl, or the default for none.
+int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
+                             const struct pbl_net_ipv4_addr *src,
+                             const struct pbl_net_ipv4_addr *dst, uint8_t ttl);
 // Sends @p b from no address to all hosts on the link, as DHCP does before it has one.
 int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__buf *b,
                                       uint8_t proto);
@@ -567,6 +571,12 @@ int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *a
 // As pbl_net_join() and pbl_net_leave().
 int pbl_net__udp_join(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group);
 int pbl_net__udp_leave(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *group);
+// Sends @p len bytes of @p data by @p nif from port and address @p from, any address picked as
+// for @p to, with a TTL or hop limit of @p ttl, or the default for none: the length sent, or a
+// negative errno.
+int pbl_net__udp_output(struct pbl_net__if *nif, const struct pbl_net_sockaddr *from,
+                        const struct pbl_net_sockaddr *to, const void *data, size_t len,
+                        uint8_t ttl);
 // As pbl_net_sendto(), @p to given: the length sent, or a negative errno, -ENETDOWN for a link
 // that is down.
 int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
