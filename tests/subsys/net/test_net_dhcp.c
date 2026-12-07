@@ -494,8 +494,9 @@ void test_net_dhcp__replaces_the_link_local_address(void) {
   prv_link_local();
   ll = s_nif.ipv4_addr;
 
+  // Kept until the lease comes
   pbl_net__dhcp_start(&s_nif);
-  cl_assert(!s_nif.ipv4_set && !s_nif.ipv4_ll);
+  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
   prv_bound(3600U);
   cl_assert(!s_nif.ipv4_ll);
   cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
@@ -508,6 +509,53 @@ void test_net_dhcp__replaces_the_link_local_address(void) {
   }
   cl_assert_equal_i(s_num_tx, 0);
   cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+}
+
+// Runs both timers in 100 ms steps for @p ms
+static void prv_run_both(uint32_t ms) {
+  for (uint32_t t = 0U; t < ms; t += 100U) {
+    s_now_ms += 100U;
+    pbl_net__dhcp_tick(&s_nif);
+    pbl_net__ipv4ll_tick(&s_nif);
+  }
+}
+
+void test_net_dhcp__link_local_while_waiting(void) {
+  struct sent s;
+
+  // No server answers: a link-local address after 5 s
+  prv_run_both(4900U);
+  cl_assert(!s_nif.ipv4_set);
+  for (int i = 0; i < s_num_tx; i++) {
+    cl_assert_equal_i(prv_sent(i).type, DISCOVER);
+  }
+  prv_run_both(15000U);
+  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
+
+  // DHCP goes on from no address, and its lease replaces the link-local one
+  s_num_tx = 0;
+  prv_run_both(20000U);
+  s = prv_last();
+  cl_assert_equal_i(s.type, DISCOVER);
+  cl_assert_equal_i(s.src.b[0], 0U);
+  prv_reply(OFFER, s.xid, 3600U);
+  s = prv_last();
+  cl_assert_equal_i(s.type, REQUEST);
+  cl_assert_equal_i(s.src.b[0], 0U);
+  prv_reply(ACK, s.xid, 3600U);
+  prv_run_both(7000U);
+  cl_assert(s_nif.ipv4_set && !s_nif.ipv4_ll);
+  cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+}
+
+void test_net_dhcp__link_local_once_the_lease_is_lost(void) {
+  (void)prv_bound(20U);
+
+  // Expired, and no server answers
+  prv_run_both(15000U);
+  cl_assert(!s_nif.ipv4_set);
+  prv_run_both(15000U);
+  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
 }
 
 void test_net_dhcp__stopped_link_local_takes_its_address_again(void) {

@@ -116,13 +116,11 @@ void pbl_net__ipv4ll_reset(void) {
 }
 
 void pbl_net__ipv4ll_start(struct pbl_net__if *nif) {
-  if (nif->ipv4_set) {
+  if (nif->ipv4_set || s_ll.state != STATE_OFF) {
     return;
   }
 
-  if (s_ll.state == STATE_OFF) {
-    prv_pick(nif, true);
-  }
+  prv_pick(nif, true);
   prv_wait(pbl_net__now_ms());
 }
 

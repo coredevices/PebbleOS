@@ -340,7 +340,10 @@ int pbl_net_dhcp_start(void) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__dhcp_stop(&s_if);
-  s_if.ipv4_set = false;
+  // An address set goes; a link-local one stays until a lease comes
+  if (!s_if.ipv4_ll) {
+    s_if.ipv4_set = false;
+  }
   pbl_net__dhcp_start(&s_if);
   pbl_mutex_unlock(&s_lock);
 
