@@ -867,3 +867,77 @@ void test_net_tcp__address_gone_aborts(void) {
   cl_assert_equal_i(pbl_net__tcp_conns[0].state, PBL_NET__TCP_LISTEN);
   cl_assert_equal_i(pbl_net_close(l), 0);
 }
+
+static uint8_t prv_poll1(int s, uint8_t events) {
+  struct pbl_net_pollfd p = {.fd = s, .events = events};
+
+  cl_assert_equal_i(pbl_net_poll(&p, 1U, PBL_NO_WAIT), p.revents != 0U ? 1 : 0);
+  return p.revents;
+}
+
+void test_net_tcp__poll(void) {
+  static uint8_t big[CONFIG_NET_TCP_TX_BYTES];
+  const uint8_t both = PBL_NET_POLLIN | PBL_NET_POLLOUT;
+  int l = prv_listener(2);
+  struct pbl_net_pollfd fds[3];
+  uint8_t buf[8];
+  uint32_t iss;
+  int s;
+
+  // A listener is ready once a handshake is done
+  s_num_tx = 0;
+  prv_peer_syn(PEER_ISS);
+  iss = prv_last().seq;
+  cl_assert_equal_i(prv_poll1(l, both), 0U);
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(prv_poll1(l, both), PBL_NET_POLLIN);
+  s = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(s >= 0);
+  cl_assert_equal_i(prv_poll1(l, both), 0U);
+
+  // Room to send, then data to receive; only what is asked for is told
+  cl_assert_equal_i(prv_poll1(s, both), PBL_NET_POLLOUT);
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, "data", 4U);
+  cl_assert_equal_i(prv_poll1(s, both), both);
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLIN), PBL_NET_POLLIN);
+
+  // A full send buffer has no room
+  cl_assert_equal_i(pbl_net_send(s, big, sizeof(big), PBL_NO_WAIT), (int)sizeof(big));
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLOUT), 0U);
+
+  // Several at once, an invalid one and one left out
+  fds[0] = (struct pbl_net_pollfd){.fd = l, .events = PBL_NET_POLLIN};
+  fds[1] = (struct pbl_net_pollfd){.fd = s, .events = both};
+  fds[2] = (struct pbl_net_pollfd){.fd = -1, .events = both};
+  cl_assert_equal_i(pbl_net_poll(fds, 3U, PBL_NO_WAIT), 1);
+  cl_assert_equal_i(fds[0].revents, 0U);
+  cl_assert_equal_i(fds[1].revents, PBL_NET_POLLIN);
+  cl_assert_equal_i(fds[2].revents, 0U);
+
+  // The end of the stream is there to read once the data is
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), 4);
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLIN), 0U);
+  prv_peer(ACK | FIN, PEER_ISS + 5U, iss + 1U, 65535U, nullptr, 0U);
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLIN), PBL_NET_POLLIN);
+
+  // A reset is an error, always told
+  prv_peer(RST, PEER_ISS + 6U, 0U, 0U, nullptr, 0U);
+  cl_assert_equal_i(prv_poll1(s, 0U), PBL_NET_POLLERR | PBL_NET_POLLHUP);
+
+  cl_assert_equal_i(pbl_net_close(s), 0);
+  cl_assert_equal_i(prv_poll1(s, both), PBL_NET_POLLNVAL);
+  cl_assert_equal_i(pbl_net_poll(nullptr, 1U, PBL_NO_WAIT), -EINVAL);
+}
+
+void test_net_tcp__poll_connect(void) {
+  int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+  const struct pbl_net_sockaddr to = {.family = PBL_NET_IPV4, .port = PEER_PORT, .ipv4 = s_peer_ip};
+  struct tseg t;
+
+  cl_assert_equal_i(pbl_net_connect(s, &to, PBL_NO_WAIT), -EINPROGRESS);
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLIN | PBL_NET_POLLOUT), 0U);
+  t = prv_last();
+  s_dport = t.sport;
+  prv_peer(RST | ACK, 0U, t.seq + 1U, 0U, nullptr, 0U);
+  cl_assert_equal_i(prv_poll1(s, PBL_NET_POLLOUT), PBL_NET_POLLERR | PBL_NET_POLLHUP);
+}

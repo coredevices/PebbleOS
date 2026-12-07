@@ -632,6 +632,8 @@ void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
 // As pbl_net_bind_to_if(), @p ifindex an interface or 0.
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
+// What the socket of @p conn is ready for, as pbl_net_poll() events.
+uint8_t pbl_net__tcp_poll(int conn);
 
 // DHCPv4 client
 void pbl_net__dhcp_reset(struct pbl_net__if *nif);

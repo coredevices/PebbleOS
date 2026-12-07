@@ -12,7 +12,8 @@
 
 // The API of the sockets: descriptors over UDP sockets and TCP connections, whose state is under
 // the stack's lock. Threads waiting sleep outside it, on a semaphore of the socket given whenever
-// something changes for it.
+// something changes for it, or on one of their own for pbl_net_poll(), given whenever something
+// changes for any socket they wait for.
 
 struct prv_sock {
   bool used;
@@ -26,10 +27,19 @@ struct prv_sock {
   bool missed;
 };
 
+struct prv_poller {
+  struct pbl_sem sem;
+  const struct pbl_net_pollfd *fds;
+  size_t n;
+  struct prv_poller *next;
+};
+
 static struct prv_sock s_socks[CONFIG_NET_SOCKETS];
+static struct prv_poller *s_pollers;
 
 void pbl_net__sock_reset(void) {
   memset(s_socks, 0, sizeof(s_socks));
+  s_pollers = nullptr;
 }
 
 static struct prv_sock *prv_get(int s) {
@@ -50,6 +60,17 @@ static void prv_post(struct prv_sock *so) {
   }
 }
 
+static void prv_wake_pollers(int fd) {
+  for (struct prv_poller *p = s_pollers; p != nullptr; p = p->next) {
+    for (size_t i = 0U; i < p->n; i++) {
+      if (p->fds[i].fd == fd) {
+        pbl_sem_give(&p->sem);
+        break;
+      }
+    }
+  }
+}
+
 void pbl_net__sock_event(int fd) {
   struct prv_sock *so = prv_get(fd);
 
@@ -59,6 +80,7 @@ void pbl_net__sock_event(int fd) {
 
   pbl_sem_give(&so->sem);
   prv_post(so);
+  prv_wake_pollers(fd);
 }
 
 bool pbl_net__sock_missed(int fd) {
@@ -458,6 +480,89 @@ int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg) {
   return ret;
 }
 
+static uint8_t prv_ready(const struct prv_sock *so) {
+  if (so->type == PBL_NET_DGRAM) {
+    return (prv_udp(so)->ring_used != 0U ? PBL_NET_POLLIN : 0U) | PBL_NET_POLLOUT;
+  }
+
+  return pbl_net__tcp_poll(so->id);
+}
+
+static int prv_poll_scan(struct pbl_net_pollfd *fds, size_t n) {
+  int ready = 0;
+
+  for (size_t i = 0U; i < n; i++) {
+    const struct prv_sock *so;
+
+    fds[i].revents = 0U;
+    if (fds[i].fd < 0) {
+      continue;
+    }
+
+    so = prv_get(fds[i].fd);
+    fds[i].revents = so == nullptr
+                         ? PBL_NET_POLLNVAL
+                         : prv_ready(so) & (fds[i].events | PBL_NET_POLLERR | PBL_NET_POLLHUP);
+    if (fds[i].revents != 0U) {
+      ready++;
+    }
+  }
+
+  return ready;
+}
+
+int pbl_net_poll(struct pbl_net_pollfd *fds, size_t n, pbl_timeout_t timeout) {
+  uint64_t deadline = pbl_uptime_ticks() + timeout.ticks;
+  struct prv_poller self = {.fds = fds, .n = n};
+  int ready;
+
+  if (fds == nullptr && n != 0U) {
+    return -EINVAL;
+  }
+
+  pbl_sem_init(&self.sem, 0U, 1U);
+
+  if (!pbl_net__lock()) {
+    return -ENETDOWN;
+  }
+  self.next = s_pollers;
+  s_pollers = &self;
+
+  for (;;) {
+    pbl_timeout_t wait = timeout;
+    uint64_t now;
+
+    ready = prv_poll_scan(fds, n);
+    if (ready != 0 || pbl_timeout_is_no_wait(timeout)) {
+      break;
+    }
+
+    if (!pbl_timeout_is_forever(timeout)) {
+      now = pbl_uptime_ticks();
+      if (now >= deadline) {
+        break;
+      }
+      wait = PBL_TICKS((pbl_tick_t)(deadline - now));
+    }
+
+    pbl_net__unlock();
+    // Given by any event since the scan, so none is missed
+    (void)pbl_sem_take(&self.sem, wait);
+    (void)pbl_net__lock();
+  }
+
+  for (struct prv_poller **pp = &s_pollers; *pp != nullptr; pp = &(*pp)->next) {
+    if (*pp == &self) {
+      *pp = self.next;
+      break;
+    }
+  }
+
+  pbl_net__unlock();
+
+  return ready;
+}
+
 int pbl_net_close(int s) {
   bool locked = pbl_net__lock();
   struct prv_sock *so;
@@ -480,6 +585,7 @@ int pbl_net_close(int s) {
     so->q = nullptr;
     // A thread waiting on it wakes to find it closed
     pbl_sem_give(&so->sem);
+    prv_wake_pollers(s);
   }
 
   pbl_net__unlock();

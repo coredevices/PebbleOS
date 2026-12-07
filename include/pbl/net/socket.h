@@ -35,8 +35,9 @@
  * Closing a socket lets its connection finish sending on its own, or resets it if data it
  * received was left unread.
  *
- * A thread waits in the calls, or has a message posted to a queue of its own when something
- * changes for a socket, with pbl_net_set_notify(), then calls without waiting until @c -EAGAIN:
+ * A thread waits in the calls, waits for any of several sockets with pbl_net_poll(), or has a
+ * message posted to a queue of its own when something changes for a socket, with
+ * pbl_net_set_notify(), then calls without waiting until @c -EAGAIN:
  *
  * @code{.c}
  * static const struct event s_readable = {.type = EVENT_SOCKET};
@@ -261,6 +262,43 @@ int pbl_net_shutdown(int s);
  * @return 0 or @c -EBADF.
  */
 int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg);
+
+/** @brief Data, a connection or the end of the stream to receive. */
+#define PBL_NET_POLLIN 0x01U
+/** @brief Room to send. */
+#define PBL_NET_POLLOUT 0x02U
+/** @brief The connection failed or was reset; always reported. */
+#define PBL_NET_POLLERR 0x04U
+/** @brief The connection is over; always reported. */
+#define PBL_NET_POLLHUP 0x08U
+/** @brief Not a socket; always reported. */
+#define PBL_NET_POLLNVAL 0x10U
+
+/** @brief A socket to wait for, with pbl_net_poll(). */
+struct pbl_net_pollfd {
+  /** Socket, or a negative number for none. */
+  int fd;
+  /** What to wait for: @ref PBL_NET_POLLIN, @ref PBL_NET_POLLOUT, or both. */
+  uint8_t events;
+  /** What is ready: of @ref events, and errors. */
+  uint8_t revents;
+};
+
+/**
+ * @brief Wait until any of several sockets is ready.
+ *
+ * A stream socket is ready to receive with data waiting, the peer's end of the stream, or an
+ * error, and a listening one with a connection to accept; ready to send once connected with room
+ * in its send buffer. A datagram socket is ready to receive with a datagram waiting, and always
+ * ready to send.
+ *
+ * @param fds Sockets, their @ref pbl_net_pollfd.revents set.
+ * @param n Number of @p fds.
+ * @param timeout How long to wait.
+ * @return Number of sockets ready, 0 if none was in time, @c -EINVAL without @p fds, or
+ * @c -ENETDOWN before pbl_net_init().
+ */
+int pbl_net_poll(struct pbl_net_pollfd *fds, size_t n, pbl_timeout_t timeout);
 
 /**
  * @brief Close a socket.
