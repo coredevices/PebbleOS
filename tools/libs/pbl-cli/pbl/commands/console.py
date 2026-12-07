@@ -61,7 +61,7 @@ class Console(PblCommand):
             build.config.CONFIG_SOC_QEMU_PEBBLE or build.config.CONFIG_SOC_POSIX
         )
 
-        watch = self.lab_watch(build, args.tty)
+        device = self.lab_device(build, args.tty)
         baudrate = (
             args.baudrate or build.config.CONFIG_CONSOLE_BAUDRATE or DEFAULT_BAUDRATE
         )
@@ -71,11 +71,11 @@ class Console(PblCommand):
             tty = f"socket://localhost:{RTT_PORT}"
         elif args.tty:
             tty = args.tty
-        elif watch is not None and watch.serial:
-            tty = watch.serial
-            self.inf(f"lab: watch {watch.name} ({watch.board})")
+        elif device is not None and device.serial:
+            tty = device.serial
+            self.inf(f"lab: device {device.name} ({device.board})")
         else:
-            self.die("no console to attach to: pass --tty, or add the watch to a lab")
+            self.die("no console to attach to: pass --tty, or add the device to a lab")
 
         python = shlex.quote(sys.executable)
         terminal = shlex.quote(self.script("tools", "console.py"))

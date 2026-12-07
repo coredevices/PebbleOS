@@ -44,16 +44,15 @@ def pytest_addoption(parser):
         "--lab",
         metavar="PATH",
         default=default_lab_path(),
-        help="Lab file: the hardware wired to this host (watches, power "
+        help="Lab file: the hardware wired to this host (devices, power "
         "supplies, Bluetooth dongles), which the setup is taken from (default: "
         "$PBL_LAB, else ~/.config/pbl/lab.yaml); the options below override it",
     )
     group.addoption(
-        "--watch",
-        "--lab-watch",
-        dest="lab_watch",
+        "--lab-device",
+        dest="lab_device",
         metavar="NAME",
-        help="The lab's watch to test, when several run the build",
+        help="The lab's device to test, when several run the build",
     )
     group.addoption(
         "--phone",
@@ -243,7 +242,7 @@ def _resolve_setup(config, build, board, device_type):
             "voltage_mv": config.getoption("voltage_mv"),
             "bt_hci": config.getoption("bt_hci"),
             "ble_controller": config.getoption("ble_controller"),
-            "watch": config.getoption("lab_watch"),
+            "device": config.getoption("lab_device"),
             "phone": config.getoption("phone"),
         },
         lab,

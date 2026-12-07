@@ -3,9 +3,9 @@
 
 """A lab: the hardware wired to this host.
 
-A lab file (YAML) describes the wiring only: watches (board, debug serial
+A lab file (YAML) describes the wiring only: devices (board, debug serial
 port, debug probe, the supply powering them), power supplies and Bluetooth
-dongles. Commands that reach a watch take its ports from the lab when none
+dongles. Commands that reach a device take its ports from the lab when none
 are given on the command line, and the integration tests take their setup
 from it.
 """
@@ -36,7 +36,7 @@ def board_matches(board, board_target):
 
 
 @dataclasses.dataclass
-class Watch:
+class Device:
     name: str
     board: str
     serial: str = None
@@ -45,7 +45,7 @@ class Watch:
     #: The voltage the supply gives the device, in millivolts: required
     #: with a supply.
     voltage: int = None
-    #: Where the watch's own USB device sits on the host's bus, as
+    #: Where the board's own USB device sits on the host's bus, as
     #: ``<bus>-<port>[.<port>...]``.
     usb: str = None
 
@@ -72,7 +72,7 @@ class Dongle:
 @dataclasses.dataclass
 class Lab:
     path: str = None
-    watches: dict = dataclasses.field(default_factory=dict)
+    devices: dict = dataclasses.field(default_factory=dict)
     supplies: dict = dataclasses.field(default_factory=dict)
     dongles: dict = dataclasses.field(default_factory=dict)
     #: The USB selector each resolved port was given as, by port.
@@ -98,7 +98,9 @@ class Lab:
     def parse(cls, data, path=None, ports=None):
         """``ports``: the host's USB serial ports (:func:`usb_ports`), listed
         when a selector needs them and none are given."""
-        unknown = set(data) - {"watches", "supplies", "dongles"}
+        if "watches" in data:
+            raise ValueError("`watches` is now `devices`")
+        unknown = set(data) - {"devices", "supplies", "dongles"}
         if unknown:
             raise ValueError(f"unknown sections {sorted(unknown)}")
         lab = cls(path=path)
@@ -108,14 +110,14 @@ class Lab:
                 raise ValueError(f"supply {name}: unknown type {entry['type']!r}")
         for name, entry in (data.get("dongles") or {}).items():
             lab.dongles[name] = Dongle(name=name, **entry)
-        for name, entry in (data.get("watches") or {}).items():
-            lab.watches[name] = Watch(name=name, **entry)
+        for name, entry in (data.get("devices") or {}).items():
+            lab.devices[name] = Device(name=name, **entry)
         lab._check()
         lab._resolve_usb(ports)
         return lab
 
     def _resolve_usb(self, ports):
-        entries = [(watch, "serial") for watch in self.watches.values()]
+        entries = [(device, "serial") for device in self.devices.values()]
         entries += [(supply, "port") for supply in self.supplies.values()]
         entries += [(dongle, "port") for dongle in self.dongles.values()]
         for device, field in entries:
@@ -134,52 +136,52 @@ class Lab:
 
     def _check(self):
         powered = {}
-        for watch in self.watches.values():
-            _check_voltage(watch)
-            if watch.supply is None:
+        for device in self.devices.values():
+            _check_voltage(device)
+            if device.supply is None:
                 continue
-            if watch.supply not in self.supplies:
-                raise ValueError(f"watch {watch.name}: no supply {watch.supply!r}")
-            if watch.supply in powered:
+            if device.supply not in self.supplies:
+                raise ValueError(f"device {device.name}: no supply {device.supply!r}")
+            if device.supply in powered:
                 raise ValueError(
-                    f"supply {watch.supply} powers both {powered[watch.supply]} "
-                    f"and {watch.name}"
+                    f"supply {device.supply} powers both {powered[device.supply]} "
+                    f"and {device.name}"
                 )
-            powered[watch.supply] = watch.name
+            powered[device.supply] = device.name
 
     def powered_by(self, supply):
         """The device the supply called ``supply`` powers, or None."""
-        for device in self.watches.values():
+        for device in self.devices.values():
             if device.supply == supply:
                 return device
         return None
 
-    def watch_for(self, board_target, name=None):
-        """The watch running ``board_target``: the one called ``name``, or
-        the only one that matches. None when no watch matches."""
+    def device_for(self, board_target, name=None):
+        """The device running ``board_target``: the one called ``name``, or
+        the only one that matches. None when no device matches."""
         if name is not None:
-            if name not in self.watches:
-                raise LabError(f"{self.path}: no watch {name!r}")
-            watch = self.watches[name]
-            if not watch.matches(board_target):
+            if name not in self.devices:
+                raise LabError(f"{self.path}: no device {name!r}")
+            device = self.devices[name]
+            if not device.matches(board_target):
                 raise LabError(
-                    f"watch {name} is a {watch.board}, the build is for {board_target}"
+                    f"device {name} is a {device.board}, the build is for {board_target}"
                 )
-            return watch
-        matching = [w for w in self.watches.values() if w.matches(board_target)]
+            return device
+        matching = [d for d in self.devices.values() if d.matches(board_target)]
         if len(matching) > 1:
             names = ", ".join(w.name for w in matching)
             raise LabError(
-                f"several watches run {board_target} ({names}), "
-                "pick one with --watch"
+                f"several devices run {board_target} ({names}), "
+                "pick one with --device"
             )
         return matching[0] if matching else None
 
-    def watch_on(self, port):
-        """The watch whose debug serial port is ``port``, or None."""
-        for watch in self.watches.values():
-            if watch.serial and _same_port(watch.serial, port):
-                return watch
+    def device_on(self, port):
+        """The device whose debug serial port is ``port``, or None."""
+        for device in self.devices.values():
+            if device.serial and _same_port(device.serial, port):
+                return device
         return None
 
     def dongle_ports(self):

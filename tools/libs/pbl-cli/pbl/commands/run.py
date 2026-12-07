@@ -59,7 +59,7 @@ class Run(PblCommand):
                 extra_args=extra_args,
                 images=args.image,
                 provision=args.provision,
-                watch=self.lab_watch(build, args.tty),
+                device=self.lab_device(build, args.tty),
             )
             if "run" not in runner.capabilities().commands:
                 if extra_args:
