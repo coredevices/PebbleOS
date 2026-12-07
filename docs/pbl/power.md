@@ -1,6 +1,6 @@
 # `pbl power`
 
-Power the watch on, off or through a cycle, or measure the current it
+Power the device on, off or through a cycle, or measure the current it
 draws, with the supply the lab (see {doc}`lab`) wires to its battery
 terminals.
 
@@ -17,12 +17,12 @@ pbl power off
 `on` (and `cycle`) start a background process that holds the supply until
 `off`: some supplies, the PPK2 among them, cut the power when their port
 closes. Every other `pbl power` command talks to that process, so the
-watch stays powered in between, and any other command runs meanwhile.
+device stays powered in between, and any other command runs meanwhile.
 `status` shows whether it runs, the voltage and any measurement under way.
 Its log is next to the locks (see {ref}`pbl-lab-locks`).
 
-The supply is the one of the lab's watch for the build, the one of the
-watch given with `--watch`, or the one given with `--supply`. `--voltage`
+The supply is the one of the lab's device for the build, the one of the
+device given with `--device`, or the one given with `--supply`. `--voltage`
 sets what it supplies. Without it, `on` and `cycle` start the supply at
 the device's voltage in the lab (see {ref}`pbl-lab-file`), and a supply
 already on keeps its own. A supply that powers no device in the lab only

@@ -76,13 +76,13 @@ class RunnerConfig(NamedTuple):
     extra_args: tuple = ()  # passed on to the program a runner starts
     tty: str | None = None  # the device's serial port
     probe: str | None = None  # the debug probe, as the runner names it
-    watch: object | None = None  # pbl.lab.Watch, from the lab
+    device: object | None = None  # pbl.lab.Device, from the lab
     dry_run: bool = False
 
 
 class Runner(ABC):
     name = None
-    #: What the runner uses of a lab's watch: "serial" and/or "probe".
+    #: What the runner uses of a lab's device: "serial" and/or "probe".
     lab_ports = ()
 
     def __init__(self, cfg):
@@ -147,11 +147,11 @@ class Runner(ABC):
         locks = []
         if "serial" in self.lab_ports:
             locks.append((lock.serial_key(self.cfg.tty), f"serial port {self.cfg.tty}"))
-        if "probe" in self.lab_ports and self.cfg.watch is not None:
+        if "probe" in self.lab_ports and self.cfg.device is not None:
             locks.append(
                 (
-                    lock.probe_key(self.cfg.watch.name),
-                    f"watch {self.cfg.watch.name}'s debug probe",
+                    lock.probe_key(self.cfg.device.name),
+                    f"device {self.cfg.device.name}'s debug probe",
                 )
             )
         return locks

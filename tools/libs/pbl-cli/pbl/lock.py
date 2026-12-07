@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 """Locks on the ports wired to this host, so that sessions running in
-parallel do not use the same watch, probe or dongle at once.
+parallel do not use the same device, probe or dongle at once.
 
 A lock is a file holding an ``flock``, which the kernel drops when its
 process exits, so a crashed session never leaves one behind. The file
@@ -49,8 +49,8 @@ def serial_key(port):
     return "port-" + re.sub(r"^(tty|cu)\.", "", os.path.basename(port))
 
 
-def probe_key(watch_name):
-    return f"probe-{watch_name}"
+def probe_key(device_name):
+    return f"probe-{device_name}"
 
 
 def describe(holder):

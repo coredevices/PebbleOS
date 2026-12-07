@@ -21,7 +21,7 @@ class _DebugCommand(PblCommand):
 
     def do_run(self, args, unknown):
         build = self.build_dir()
-        run_on_device(build, args, self.name, watch=self.lab_watch(build, args.tty))
+        run_on_device(build, args, self.name, device=self.lab_device(build, args.tty))
 
 
 class Debug(_DebugCommand):
