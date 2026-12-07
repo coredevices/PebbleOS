@@ -26,6 +26,7 @@ add_executable(fuzz_net_rx
   ${base}/subsys/net/mld.c
   ${base}/subsys/net/nd.c
   ${base}/subsys/net/ping.c
+  ${base}/subsys/net/pmtu.c
   ${base}/subsys/net/random.c
   ${base}/subsys/net/socket.c
   ${base}/subsys/net/tcp.c
@@ -56,6 +57,7 @@ target_compile_definitions(fuzz_net_rx PRIVATE
   CONFIG_NET_TCP_RX_BYTES=2048
   CONFIG_NET_DNS_SERVERS=3
   CONFIG_NET_DNS_CACHE=2
+  CONFIG_NET_PMTU_ENTRIES=2
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )

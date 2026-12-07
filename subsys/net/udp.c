@@ -372,8 +372,8 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
     return -ENETDOWN;
   }
 
-  max = sk->family == PBL_NET_IPV4 ? (size_t)nif->mtu - PBL_NET__IPV4_HDR_LEN
-                                   : (size_t)nif->ipv6_mtu - PBL_NET__IPV6_HDR_LEN;
+  max = (size_t)pbl_net__pmtu(nif, to) -
+        (sk->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN);
   if (len > max - PBL_NET__UDP_HDR_LEN) {
     return -EMSGSIZE;
   }

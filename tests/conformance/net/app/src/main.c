@@ -43,7 +43,7 @@
 // sender's NTP server for the time, and answers with the error, the time in milliseconds since 1970
 // and the round trip, and sets the wall clock from it. "keepalive IDLE INTERVAL COUNT" sets the
 // keepalive of the TCP echo listeners, for the connections they accept next, all 0 for none, and
-// answers with the result.
+// answers with the result. "stats" answers with the counters of the interface.
 //
 // TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
 // "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
@@ -84,6 +84,7 @@ enum {
 static const struct pbl_net_ipv4_config s_cfg = {
   .addr = {{192, 0, 2, 2}},
   .prefix_len = 24,
+  .gateway = {{192, 0, 2, 1}},
 };
 
 // What each socket waited for is
@@ -687,6 +688,14 @@ static void prv_udp(int s) {
 
       server.port = 0U;
       printf("net: dns %d\n", pbl_net_set_dns(&server, 1U));
+    } else if (len == 5 && memcmp(s_buf, "stats", 5) == 0) {
+      struct pbl_net_stats st;
+
+      (void)pbl_net_get_stats(1, &st);
+      len = snprintf((char *)s_buf, sizeof(s_buf), "rx_dropped %u tx_dropped %u pmtu_updates %u",
+                     (unsigned int)st.rx_dropped, (unsigned int)st.tx_dropped,
+                     (unsigned int)st.pmtu_updates);
+      (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     } else if (len > 10 && memcmp(s_buf, "keepalive ", 10) == 0) {
       prv_keepalive(s, &from, (const char *)s_buf);
     } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {

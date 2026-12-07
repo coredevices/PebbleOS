@@ -133,6 +133,8 @@ struct pbl_net_stats {
   uint32_t arp_conflicts;
   /** IPv6 addresses found in use by another host. */
   uint32_t dad_failures;
+  /** Path MTUs lowered by routers' errors. */
+  uint32_t pmtu_updates;
 };
 
 /**

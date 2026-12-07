@@ -144,6 +144,14 @@ config NET_DNS_CACHE
       Names whose addresses are kept, for as long as their records say,
       an hour at most.
 
+config NET_PMTU_ENTRIES
+    int "Path MTUs kept"
+    default 4
+    range 1 32
+    help
+      Destinations whose path MTU a router told to be smaller than the
+      link's, kept ten minutes each.
+
 config NET_SNTP
     bool "SNTP client"
     help

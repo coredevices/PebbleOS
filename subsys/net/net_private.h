@@ -52,6 +52,7 @@ struct pbl_net__stats {
   uint32_t tx_dropped;
   uint32_t arp_conflicts;
   uint32_t dad_failures;
+  uint32_t pmtu_updates;
 };
 
 enum pbl_net__ipv6_addr_state {
@@ -228,6 +229,16 @@ static inline bool pbl_net__tx_csum(const struct pbl_net__if *nif, struct pbl_ne
 
   return true;
 }
+
+// Path MTUs
+
+void pbl_net__pmtu_reset(void);
+// The MTU of the path to @p dst, the port ignored: the link's unless a router told less.
+uint16_t pbl_net__pmtu(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *dst);
+// A router could not forward a packet to @p dst larger than @p mtu: returns whether the path MTU
+// went down.
+bool pbl_net__pmtu_update(struct pbl_net__if *nif, const struct pbl_net_sockaddr *dst,
+                          uint32_t mtu);
 
 // Monotonic time of the stack, in milliseconds.
 uint64_t pbl_net__now_ms(void);
@@ -643,6 +654,10 @@ int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
 // As pbl_net_set_keepalive(), @p ka checked.
 void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka);
+// A router could not forward a segment from @p local to @p remote, of sequence number @p seq,
+// larger than @p mtu: taken if a connection has that segment in flight.
+void pbl_net__tcp_pmtu(struct pbl_net__if *nif, const struct pbl_net_sockaddr *local,
+                       const struct pbl_net_sockaddr *remote, uint32_t seq, uint32_t mtu);
 // What the socket of @p conn is ready for, as pbl_net_poll() events.
 uint8_t pbl_net__tcp_poll(int conn);
 
