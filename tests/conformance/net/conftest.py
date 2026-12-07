@@ -23,6 +23,10 @@ HOST2_IPV4 = "198.51.100.1"
 DUT2_IPV4 = "198.51.100.2"
 PREFIX = "2001:db8:1::"
 ECHO = 7
+# A name the names fixture resolves to the host
+SERVER = "server.test"
+# A name with an IPv4 and an IPv6 address
+DUAL = "dual.test"
 
 conf.verb = 0
 
@@ -203,6 +207,34 @@ def dut2(firmware, link, link2):
     d.expect(r"net: if2 up .* ipv6 fe80:")
     yield d
     d.stop()
+
+
+@pytest.fixture
+def names(dut, link):
+    """DNS on the host for the test names, which the stack is told to use."""
+    p = subprocess.Popen(
+        [
+            "dnsmasq",
+            "--no-daemon",
+            "--conf-file=/dev/null",
+            f"--interface={link.ifname}",
+            "--bind-dynamic",
+            "--except-interface=lo",
+            "--no-resolv",
+            "--no-hosts",
+            f"--address=/{SERVER}/{HOST_IPV4}",
+            f"--address=/{DUAL}/{HOST_IPV4}",
+            f"--address=/{DUAL}/{link.ll()}",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    time.sleep(0.5)
+    udp().sendto(b"dns", (DUT_IPV4, ECHO))
+    dut.expect(r"net: dns 0")
+    yield
+    p.terminate()
+    p.wait()
 
 
 @pytest.fixture

@@ -106,3 +106,20 @@ target_compile_definitions(fuzz_http PRIVATE ${net_defines}
 )
 target_compile_options(fuzz_http PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
 target_link_options(fuzz_http PRIVATE ${sanitizers})
+
+add_executable(fuzz_mqtt
+  fuzz_mqtt.c
+  ${base}/subsys/net/addr.c
+  ${base}/subsys/net/mqtt.c
+)
+target_include_directories(fuzz_mqtt PRIVATE
+  ${base}/subsys/net
+  ${base}/include
+  ${base}/kernel/arch/posix/include
+)
+target_compile_definitions(fuzz_mqtt PRIVATE ${net_defines}
+  CONFIG_NET_MQTT_CLIENTS=1
+  CONFIG_NET_MQTT_RX_LEN=256
+)
+target_compile_options(fuzz_mqtt PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
+target_link_options(fuzz_mqtt PRIVATE ${sanitizers})

@@ -3,10 +3,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Fuzzes the network stack in the network test container:
-# tests/fuzz/net/run.sh [dns|http] [seconds] [libFuzzer arguments], the receive path by default,
-# the DNS parser or the HTTP client and server, or replays inputs:
-# tests/fuzz/net/run.sh [dns|http] FILE... The corpus grows in build/fuzz-net/corpus[-dns|-http]
-# and inputs that fail land in build/fuzz-net/artifacts.
+# tests/fuzz/net/run.sh [dns|http|mqtt] [seconds] [libFuzzer arguments], the receive path by
+# default, the DNS parser, the HTTP client and server or the MQTT client, or replays inputs:
+# tests/fuzz/net/run.sh [dns|http|mqtt] FILE... The corpus grows in
+# build/fuzz-net/corpus[-dns|-http|-mqtt] and inputs that fail land in build/fuzz-net/artifacts.
 
 set -e
 
@@ -18,7 +18,7 @@ target=fuzz_net_rx
 corpus=corpus
 seeds=""
 case "${1:-}" in
-  dns | http)
+  dns | http | mqtt)
     target=fuzz_$1
     corpus=corpus-$1
     seeds=--$1

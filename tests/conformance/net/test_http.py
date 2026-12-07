@@ -6,19 +6,15 @@ import http.client
 import http.server
 import socket
 import ssl
-import subprocess
 import threading
 import time
 
 import pytest
-from conftest import DUT_IPV4, ECHO, HOST_IPV4, send_creds, udp
+from conftest import DUAL, DUT_IPV4, ECHO, HOST_IPV4, SERVER, send_creds, udp
 from pki import Pki, pem
 
 HTTP = 8080
 HTTPS = 8443
-SERVER = "server.test"
-# A name with an IPv4 and an IPv6 address
-DUAL = "dual.test"
 # What the host server was asked
 SEEN = []
 BIG = bytes(i % 251 for i in range(100_000))
@@ -330,34 +326,6 @@ def https_server(clock, pki, tmp_path):
     yield srv.server_address[1]
     srv.shutdown()
     srv.server_close()
-
-
-@pytest.fixture
-def names(dut, link):
-    """DNS on the host for the test names, which the stack is told to use."""
-    p = subprocess.Popen(
-        [
-            "dnsmasq",
-            "--no-daemon",
-            "--conf-file=/dev/null",
-            f"--interface={link.ifname}",
-            "--bind-dynamic",
-            "--except-interface=lo",
-            "--no-resolv",
-            "--no-hosts",
-            f"--address=/{SERVER}/{HOST_IPV4}",
-            f"--address=/{DUAL}/{HOST_IPV4}",
-            f"--address=/{DUAL}/{link.ll()}",
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    time.sleep(0.5)
-    udp().sendto(b"dns", (DUT_IPV4, ECHO))
-    dut.expect(r"net: dns 0")
-    yield
-    p.terminate()
-    p.wait()
 
 
 def test_client_https(dut, names, pki, https_server):

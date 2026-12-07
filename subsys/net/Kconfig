@@ -265,6 +265,31 @@ config NET_HTTP_SERVER_TIMEOUT_MS
 
 endif # NET_HTTP
 
+config NET_MQTT
+    bool "MQTT"
+    help
+      MQTT 3.1.1 client, pbl_net_mqtt_connect(), over TLS with NET_TLS.
+
+if NET_MQTT
+
+config NET_MQTT_CLIENTS
+    int "Clients"
+    default 1
+    range 1 8
+    help
+      Clients that can be connected at once.
+
+config NET_MQTT_RX_LEN
+    int "Longest packet taken in bytes"
+    default 1024
+    range 64 65536
+    help
+      Longest packet taken from a broker, a message with its topic.
+      Each client has a buffer of this length. Longer messages are
+      acknowledged and dropped.
+
+endif # NET_MQTT
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

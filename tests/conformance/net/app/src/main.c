@@ -12,6 +12,7 @@
 #include <pbl/net/dns.h>
 #include <pbl/net/http.h>
 #include <pbl/net/mdns.h>
+#include <pbl/net/mqtt.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
@@ -63,6 +64,13 @@
 // "/moved" (a redirection), "/unescape?TEXT" (the query decoded), "/slow" (answers past the server
 // timeout) and "/refused" (a response with a field that cannot be sent), and print how each
 // connection went.
+//
+// MQTT: "mqttconn tcp|tls HOST PORT KEEPALIVE CLEAN ID [USER PASS]" connects a client, with
+// "gone" as its will to "will/ID", and answers with the result and whether the broker had a
+// session. "mqttsub QOS FILTER", "mqttunsub FILTER" and "mqttpub QOS RETAIN TOPIC PAYLOAD" answer
+// with the result, and "mqttdisc" disconnects. Messages are printed with their topic, quality of
+// service and retain flag; those saying "echo" are published back to "echo/reply" from the
+// callback. Errors taking in what comes are printed too.
 
 enum kind {
   KIND_NONE,
@@ -712,6 +720,121 @@ static void prv_mdns(int s, const struct pbl_net_sockaddr *from, const char *cmd
   (void)pbl_net_sendto(s, s_buf, strlen((char *)s_buf), from);
 }
 
+static struct pbl_net_mqtt *s_mqtt;
+static int s_mqtt_err;
+static char s_mqtt_strs[5][64];
+
+static void prv_mqtt_message(const struct pbl_net_mqtt_message *msg, void *user) {
+  static const char reply[] = "echoed";
+
+  printf("net: mqtt %s %u %u %.*s\n", msg->topic, msg->qos, msg->retain ? 1U : 0U,
+         (int)(msg->len < 64U ? msg->len : 64U), (const char *)msg->payload);
+  if (msg->len == 4U && memcmp(msg->payload, "echo", 4) == 0) {
+    (void)pbl_net_mqtt_publish(s_mqtt,
+                               &(struct pbl_net_mqtt_message){
+                                 .topic = "echo/reply",
+                                 .payload = reply,
+                                 .len = sizeof(reply) - 1U,
+                               },
+                               PBL_NO_WAIT);
+  }
+}
+
+static int prv_mqtt_connect(char *args, bool *session) {
+  static struct pbl_net_mqtt_message will = {.payload = "gone", .len = 4U, .qos = 1U};
+  static struct pbl_net_tls_creds creds;
+  static struct pbl_net_mqtt_config cfg;
+  char *mode = strtok(args, " ");
+  char *host = strtok(nullptr, " ");
+  char *port = strtok(nullptr, " ");
+  char *ka = strtok(nullptr, " ");
+  char *clean = strtok(nullptr, " ");
+  char *id = strtok(nullptr, " ");
+  char *user = strtok(nullptr, " ");
+  char *pass = strtok(nullptr, " ");
+
+  if (s_mqtt != nullptr || id == nullptr) {
+    return -EINVAL;
+  }
+
+  (void)snprintf(s_mqtt_strs[0], sizeof(s_mqtt_strs[0]), "%s", host);
+  (void)snprintf(s_mqtt_strs[1], sizeof(s_mqtt_strs[1]), "%s", id);
+  (void)snprintf(s_mqtt_strs[2], sizeof(s_mqtt_strs[2]), "will/%s", id);
+  (void)snprintf(s_mqtt_strs[3], sizeof(s_mqtt_strs[3]), "%s", user != nullptr ? user : "");
+  (void)snprintf(s_mqtt_strs[4], sizeof(s_mqtt_strs[4]), "%s", pass != nullptr ? pass : "");
+  will.topic = s_mqtt_strs[2];
+  creds = prv_creds();
+  cfg = (struct pbl_net_mqtt_config){
+    .host = s_mqtt_strs[0],
+    .port = (uint16_t)atoi(port),
+    .tls = strcmp(mode, "tls") == 0 ? &creds : nullptr,
+    .client_id = s_mqtt_strs[1],
+    .username = user != nullptr ? s_mqtt_strs[3] : nullptr,
+    .password = pass != nullptr ? s_mqtt_strs[4] : nullptr,
+    .keep_alive = (uint16_t)atoi(ka),
+    .clean_session = atoi(clean) != 0,
+    .will = &will,
+    .on_message = prv_mqtt_message,
+  };
+  s_mqtt_err = 0;
+
+  return pbl_net_mqtt_connect(&cfg, &s_mqtt, session, PBL_SEC(10));
+}
+
+static void prv_mqtt(int s, const struct pbl_net_sockaddr *from, char *cmd) {
+  bool session = false;
+  int ret = -ENOTCONN;
+
+  if (strncmp(cmd, "mqttconn ", 9) == 0) {
+    ret = prv_mqtt_connect(&cmd[9], &session);
+  } else if (s_mqtt == nullptr) {
+    // Not connected
+  } else if (strncmp(cmd, "mqttsub ", 8) == 0 && strlen(cmd) > 10U) {
+    ret = pbl_net_mqtt_subscribe(s_mqtt, &cmd[10], (uint8_t)(cmd[8] - '0'), PBL_SEC(5));
+  } else if (strncmp(cmd, "mqttunsub ", 10) == 0) {
+    ret = pbl_net_mqtt_unsubscribe(s_mqtt, &cmd[10], PBL_SEC(5));
+  } else if (strncmp(cmd, "mqttpub ", 8) == 0) {
+    char *qos = strtok(&cmd[8], " ");
+    char *retain = strtok(nullptr, " ");
+    char *topic = strtok(nullptr, " ");
+    char *payload = strtok(nullptr, "");
+
+    ret = -EINVAL;
+    if (topic != nullptr) {
+      ret = pbl_net_mqtt_publish(s_mqtt,
+                                 &(struct pbl_net_mqtt_message){
+                                   .topic = topic,
+                                   .payload = payload != nullptr ? payload : "",
+                                   .len = payload != nullptr ? strlen(payload) : 0U,
+                                   .qos = (uint8_t)atoi(qos),
+                                   .retain = atoi(retain) != 0,
+                                 },
+                                 PBL_SEC(5));
+    }
+  } else if (strcmp(cmd, "mqttdisc") == 0) {
+    ret = pbl_net_mqtt_disconnect(s_mqtt);
+    s_mqtt = nullptr;
+  }
+
+  (void)snprintf((char *)s_buf, sizeof(s_buf), "%d %d", ret, session ? 1 : 0);
+  (void)pbl_net_sendto(s, s_buf, strlen((char *)s_buf), from);
+}
+
+static void prv_mqtt_process(void) {
+  int ret;
+
+  if (s_mqtt == nullptr) {
+    return;
+  }
+
+  // Each error once, not that it stays unconnected
+  ret = pbl_net_mqtt_process(s_mqtt, PBL_NO_WAIT);
+  if (ret < 0 && ret != s_mqtt_err) {
+    printf("net: mqtt process %d\n", ret);
+  }
+  s_mqtt_err = ret == -EMSGSIZE ? 0 : (ret < 0 ? ret : s_mqtt_err);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -771,6 +894,8 @@ static void prv_udp(int s) {
     } else if ((len > 5 && memcmp(s_buf, "mdns ", 5) == 0) ||
                (len == 8 && memcmp(s_buf, "mdnshost", 8) == 0)) {
       prv_mdns(s, &from, (const char *)s_buf);
+    } else if (len > 4 && memcmp(s_buf, "mqtt", 4) == 0) {
+      prv_mqtt(s, &from, (char *)s_buf);
     } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {
       prv_http(s, &from, (char *)s_buf);
     } else {
@@ -889,6 +1014,8 @@ int main(void) {
           break;
       }
     }
+
+    prv_mqtt_process();
 
     // The IPv4 configuration whenever it changes, none as 0.0.0.0/0
     if (pbl_net_get_ipv4(1, &cfg) != 0) {

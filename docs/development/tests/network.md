@@ -68,6 +68,11 @@ tests browse and resolve it with the `zeroconf` package, query it as a legacy
 querier would, and claim its name, both while it probes and after it
 announces.
 
+For MQTT, datagrams `mqttconn`, `mqttsub`, `mqttunsub`, `mqttpub` and
+`mqttdisc` drive a client, which prints the messages it gets. The tests run
+`mosquitto` on the host as the broker, over TCP and TLS, and publish and
+subscribe with its command line clients.
+
 ## Fuzzing
 
 `tests/fuzz/net` runs the receive path of the stack under
@@ -100,6 +105,8 @@ tests/fuzz/net/run.sh build/fuzz-net/artifacts/crash-…
 `tests/fuzz/net/run.sh dns` fuzzes the DNS response parser instead, on its
 own, faster than through the receive path. `tests/fuzz/net/run.sh http` fuzzes
 the HTTP client and server: the input is a response to a request, or a request
-to serve, read a few bytes at a time.
+to serve, read a few bytes at a time. `tests/fuzz/net/run.sh mqtt` fuzzes the
+MQTT client on what a broker sends, as it connects, subscribes, publishes and
+takes messages in.
 
 CI fuzzes for five minutes on every change to the stack.
