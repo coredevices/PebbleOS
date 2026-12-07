@@ -160,6 +160,23 @@ config NET_PMTU_ENTRIES
       Destinations whose path MTU a router told to be smaller than the
       link's, kept ten minutes each.
 
+config NET_MDNS
+    bool "Multicast DNS responder"
+    help
+      Answers for a host name under .local and for DNS-SD services, as a
+      Multicast DNS responder. It joins two of the multicast groups.
+
+if NET_MDNS
+
+config NET_MDNS_SERVICES
+    int "DNS-SD services"
+    default 2
+    range 1 8
+    help
+      Services that can be advertised at once.
+
+endif # NET_MDNS
+
 config NET_SNTP
     bool "SNTP client"
     help

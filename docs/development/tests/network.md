@@ -62,6 +62,12 @@ of the group's family join or leave it, and `mcast GROUP PORT TEXT` sends to
 it. The tests send to groups from the host's stack, listen on them, and play
 the router with IGMP queries, checking the IGMP and MLD reports by sniffing.
 
+For Multicast DNS, a datagram `mdns HOST` starts the responder as `HOST`,
+advertising the HTTP server, and `mdnshost` answers with the name it has. The
+tests browse and resolve it with the `zeroconf` package, query it as a legacy
+querier would, and claim its name, both while it probes and after it
+announces.
+
 ## Fuzzing
 
 `tests/fuzz/net` runs the receive path of the stack under

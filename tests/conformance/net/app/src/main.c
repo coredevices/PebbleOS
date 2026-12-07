@@ -11,6 +11,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/http.h>
+#include <pbl/net/mdns.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
@@ -45,7 +46,9 @@
 // keepalive of the TCP echo listeners, for the connections they accept next, all 0 for none, and
 // answers with the result. "stats" answers with the counters of the interface. "join GROUP" and
 // "leave GROUP" have the echo socket of the group's family join or leave it, and "mcast GROUP PORT
-// TEXT" sends TEXT to the group from it; each answers with the result.
+// TEXT" sends TEXT to the group from it; each answers with the result. "mdns HOST" starts the
+// Multicast DNS responder as HOST, advertising the HTTP server, and "mdnshost" answers with the
+// host name it has.
 //
 // TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
 // "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
@@ -682,6 +685,33 @@ static void prv_group(int s, const struct pbl_net_sockaddr *from, char *cmd) {
   (void)pbl_net_sendto(s, s_buf, strlen((char *)s_buf), from);
 }
 
+static void prv_mdns(int s, const struct pbl_net_sockaddr *from, const char *cmd) {
+  static const char *const txt[] = {"path=/"};
+  static const struct pbl_net_mdns_service http = {
+    .instance = "PebbleOS test",
+    .type = "_http._tcp",
+    .port = HTTP_PORT,
+    .txt = txt,
+    .n_txt = 1U,
+  };
+  int ret;
+
+  if (strcmp(cmd, "mdnshost") == 0) {
+    ret = pbl_net_mdns_get_host((char *)s_buf, sizeof(s_buf));
+    if (ret != 0) {
+      (void)snprintf((char *)s_buf, sizeof(s_buf), "%d", ret);
+    }
+  } else {
+    ret = pbl_net_mdns_start(1, &cmd[5]);
+    if (ret == 0) {
+      ret = pbl_net_mdns_add_service(&http);
+    }
+    (void)snprintf((char *)s_buf, sizeof(s_buf), "%d", ret);
+  }
+
+  (void)pbl_net_sendto(s, s_buf, strlen((char *)s_buf), from);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -738,6 +768,9 @@ static void prv_udp(int s) {
                (len > 6 && memcmp(s_buf, "leave ", 6) == 0) ||
                (len > 6 && memcmp(s_buf, "mcast ", 6) == 0)) {
       prv_group(s, &from, (char *)s_buf);
+    } else if ((len > 5 && memcmp(s_buf, "mdns ", 5) == 0) ||
+               (len == 8 && memcmp(s_buf, "mdnshost", 8) == 0)) {
+      prv_mdns(s, &from, (const char *)s_buf);
     } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {
       prv_http(s, &from, (char *)s_buf);
     } else {

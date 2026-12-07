@@ -153,3 +153,15 @@ pbl_clar_test(test_net_loopback
   DEFINES
     ${net_defines}
 )
+
+pbl_clar_test(test_net_mdns
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/mdns.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_MDNS=1
+    CONFIG_NET_MDNS_SERVICES=2
+)
