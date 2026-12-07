@@ -12,8 +12,8 @@ command line. Tests only see the setup, so they run unchanged on any of:
   its Bluetooth and the phone;
 - the emulator or a native build, with a dongle for its Bluetooth and
   another for the phone;
-- a watch on its debug serial port, with the phone on a dongle;
-- a watch on its debug serial port, with a phone running CoreApp (not
+- a device on its debug serial port, with the phone on a dongle;
+- a device on its debug serial port, with a phone running CoreApp (not
   supported yet).
 """
 
@@ -23,10 +23,10 @@ from pbl.lab import Lab, LabError
 
 from harness.errors import HarnessError
 
-#: An emulated watch's Bluetooth through Bumble's software controllers,
+#: An emulated device's Bluetooth through Bumble's software controllers,
 #: which also give the phone one.
 VIRTUAL = "virtual"
-#: An emulated watch's Bluetooth through the lab's first dongle, the
+#: An emulated device's Bluetooth through the lab's first dongle, the
 #: phone's through its second.
 FROM_LAB = "lab"
 
@@ -59,10 +59,10 @@ class Setup:
     """What the tests run with."""
 
     device_type: str
-    watch: str = None
+    device: str = None
     serial: list = dataclasses.field(default_factory=list)
     serial_baud: int = None
-    #: The supply powering the watch: a :mod:`pbl.power` type, and its port.
+    #: The supply powering the device: a :mod:`pbl.power` type, and its port.
     supply_type: str = None
     supply_port: str = None
     #: What the supply supplies, in millivolts, and where that comes from.
@@ -70,11 +70,11 @@ class Setup:
     voltage_from: str = None
     #: The pid of the ``pbl power`` daemon holding the supply, if one does.
     supply_daemon: int = None
-    #: An emulated watch's Bluetooth: VIRTUAL, or a dongle's serial port
+    #: An emulated device's Bluetooth: VIRTUAL, or a dongle's serial port
     #: (for QEMU, any -serial spec).
     bt_hci: str = None
     phone: PhoneSetup = None
-    #: Where the watch's own USB device sits on the host's bus.
+    #: Where the board's own USB device sits on the host's bus.
     usb: str = None
 
     def lacks(self, need):
@@ -97,9 +97,9 @@ class Setup:
         from pbl import lock
 
         locks = [(lock.serial_key(port), f"serial port {port}") for port in self.serial]
-        if self.watch:
+        if self.device:
             locks.append(
-                (lock.probe_key(self.watch), f"watch {self.watch}'s debug probe")
+                (lock.probe_key(self.device), f"device {self.device}'s debug probe")
             )
         return locks
 
@@ -141,7 +141,7 @@ class Setup:
         return status
 
     def describe(self):
-        parts = [self.watch or self.device_type]
+        parts = [self.device or self.device_type]
         if self.serial:
             parts.append(f"serial {', '.join(self.serial)}")
         if self.supply_port:
@@ -160,7 +160,7 @@ def resolve(build, device_type, options, lab=None):
     """The setup for ``build``, from the command line's ``options`` and the
     lab's wiring: ``serial`` (list), ``serial_baud``, ``ppk2``,
     ``voltage_mv``, ``bt_hci`` (VIRTUAL, FROM_LAB or a serial port),
-    ``ble_controller``, ``phone`` (a PHONE_* type) and ``watch`` (the lab's
+    ``ble_controller``, ``phone`` (a PHONE_* type) and ``device`` (the lab's
     name for it)."""
     lab = lab or Lab()
     setup = Setup(device_type=device_type)
@@ -172,19 +172,19 @@ def resolve(build, device_type, options, lab=None):
 
     if device_type == "hardware" and build is not None:
         try:
-            watch = lab.watch_for(build.board_target, options.get("watch"))
+            device = lab.device_for(build.board_target, options.get("device"))
         except LabError as e:
             raise HarnessError(str(e)) from None
-        if watch is not None:
-            setup.watch = watch.name
-            setup.serial = [watch.serial] if watch.serial else []
-            setup.usb = watch.usb
-            if watch.supply is not None:
-                supply = lab.supplies[watch.supply]
+        if device is not None:
+            setup.device = device.name
+            setup.serial = [device.serial] if device.serial else []
+            setup.usb = device.usb
+            if device.supply is not None:
+                supply = lab.supplies[device.supply]
                 setup.supply_type, setup.supply_port = supply.type, supply.port
-            if watch.voltage is not None:
-                setup.voltage_mv = watch.voltage
-                setup.voltage_from = f"device {watch.name} in the lab"
+            if device.voltage is not None:
+                setup.voltage_mv = device.voltage
+                setup.voltage_from = f"device {device.name} in the lab"
         phone_controller = dongles[0] if dongles else None
     elif device_type in ("qemu", "native") and build is not None:
         if build.config.get("CONFIG_NIMBLE_HCI_UART"):
@@ -207,7 +207,7 @@ def resolve(build, device_type, options, lab=None):
         setup.voltage_mv = options["voltage_mv"]
         setup.voltage_from = "--voltage"
     if setup.supply_port is not None and setup.voltage_mv is None:
-        what = f"device {setup.watch}'s supply" if setup.watch else "the supply"
+        what = f"device {setup.device}'s supply" if setup.device else "the supply"
         raise HarnessError(
             f"{what} has no voltage in the lab; add `voltage:` or pass --voltage"
         )

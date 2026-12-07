@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # A lab: the hardware wired to this host. pbl reads it from --lab, else
-# $PBL_LAB, else ~/.config/pbl/lab.yaml. Commands that reach a watch take
-# its ports from the watch running the build; command-line options override
+# $PBL_LAB, else ~/.config/pbl/lab.yaml. Commands that reach a device take
+# its ports from the device running the build; command-line options override
 # it. `pbl lab` shows it.
 
-# Watches, by name. `board` may leave out the revision to match any.
+# Devices, by name. `board` may leave out the revision to match any.
 # `serial` is the debug serial port (console, sftool, serial debuggers),
 # `probe` the debug probe as the probe-rs runner names it, VID:PID[:SERIAL]
 # (the nrfutil runner takes its serial number), `supply` the one
@@ -15,7 +15,7 @@
 # the host's bus, as <bus>-<port>[.<port>...] (pyusb's bus and
 # port_numbers), for the USB tests to tell it from other boards with the
 # same IDs.
-watches:
+devices:
   obelix:
     board: obelix@pvt
     serial: /dev/tty.wchusbserial5B7A1355001
@@ -34,7 +34,7 @@ watches:
     usb: 1-1.3.4
 
 # Power supplies (see docs/pbl/power.md for the types); one powers one
-# watch at a time.
+# device at a time.
 supplies:
   ppk2:
     type: ppk2

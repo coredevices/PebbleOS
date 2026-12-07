@@ -50,7 +50,7 @@ name:
 - `--lab FILE` — the {ref}`lab file <pbl-lab-file>` describing the
   hardware wired to this host, which device commands take their ports
   from. It defaults to `$PBL_LAB`, else `~/.config/pbl/lab.yaml`.
-- `--watch NAME` — the lab's watch to use, when several run the build.
+- `--device NAME` — the lab's device to use, when several run the build.
 
 Separate build directories let several boards be built side by side:
 
@@ -113,7 +113,7 @@ The `probe-rs` runner needs [probe-rs](https://probe.rs). It takes the
 chip from the board's `support/probe-rs.yml`. Some platforms have a
 serial-based debugger, e.g. over the programmer's debug UART: give its
 port with `--tty`. `--probe` picks one of several debug probes. Both
-default to the lab's watch, see {doc}`lab`. Where
+default to the lab's device, see {doc}`lab`. Where
 probe-rs misreports the flash region to GDB, the file's `gdb-flash` gives
 it, so that GDB sets hardware breakpoints there.
 

@@ -61,10 +61,10 @@ def global_options():
         "else ~/.config/pbl/lab.yaml)",
     )
     group.add_argument(
-        "--watch",
+        "--device",
         metavar="NAME",
         default=argparse.SUPPRESS,
-        help="The lab's watch to use, when several run the build",
+        help="The lab's device to use, when several run the build",
     )
     group.add_argument(
         "--wait",
@@ -73,7 +73,7 @@ def global_options():
         const=float("inf"),
         type=float,
         default=argparse.SUPPRESS,
-        help="Wait for a port or watch another session is using, instead of "
+        help="Wait for a port or device another session is using, instead of "
         "failing right away: this long, or until canceled",
     )
     return parser
@@ -196,8 +196,8 @@ class PblCommand(ABC):
 
             path = getattr(self.args, "lab", None) or labs.default_path()
             if path is None:
-                if getattr(self.args, "watch", None):
-                    self.die("--watch needs a lab file: pass --lab or set $PBL_LAB")
+                if getattr(self.args, "device", None):
+                    self.die("--device needs a lab file: pass --lab or set $PBL_LAB")
                 self._lab = None
             else:
                 try:
@@ -206,10 +206,10 @@ class PblCommand(ABC):
                     self.die(str(e))
         return self._lab
 
-    def lab_watch(self, build, tty=None):
-        """The lab's watch for ``build``: the one given with --watch, the one
+    def lab_device(self, build, tty=None):
+        """The lab's device for ``build``: the one given with --device, the one
         on ``tty`` when a port is given, else the one running the build.
-        None on the emulator, without a lab, or when no watch matches."""
+        None on the emulator, without a lab, or when no device matches."""
         from pbl import lab as labs
 
         if build.config.CONFIG_SOC_QEMU_PEBBLE or build.config.CONFIG_SOC_POSIX:
@@ -217,21 +217,21 @@ class PblCommand(ABC):
         lab = self.lab()
         if lab is None:
             return None
-        name = getattr(self.args, "watch", None)
+        name = getattr(self.args, "device", None)
         try:
             if name is None and tty is not None:
-                watch = lab.watch_on(tty)
+                device = lab.device_on(tty)
             else:
-                watch = lab.watch_for(build.board, name)
+                device = lab.device_for(build.board, name)
         except labs.LabError as e:
             self.die(str(e))
-        if watch is not None and watch.supply is not None and not _in_session(watch):
-            self.wait_for_supply(lab.supplies[watch.supply])
-        return watch
+        if device is not None and device.supply is not None and not _in_session(device):
+            self.wait_for_supply(lab.supplies[device.supply])
+        return device
 
     def wait_for_supply(self, supply):
         """With --wait, wait until no other checkout keeps ``supply``, and
-        with it the watch, powered: its session is between commands."""
+        with it the device, powered: its session is between commands."""
         from pbl import lock, power
 
         if self.dry_run:
