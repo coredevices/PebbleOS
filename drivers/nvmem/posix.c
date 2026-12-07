@@ -32,3 +32,4 @@ const struct pbl_nvmem pbl_nvmem_posix = PBL_NVMEM_INIT(
     pbl_nvmem_posix, "retained", nullptr, nullptr, &s_ops,
     POSIX_HOST_RETAINED_WORDS * sizeof(uint32_t), sizeof(uint32_t), sizeof(uint32_t));
 PBL_DEVICE_REGISTER(pbl_nvmem_posix, &pbl_nvmem_posix.dev);
+PBL_DEVICE_EARLY(pbl_nvmem_posix, &pbl_nvmem_posix.dev);

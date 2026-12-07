@@ -9,6 +9,10 @@ The memory that survives a reset is the `retained` role, `RETAINED`. Its users
 each own a cell of it, at an offset of their own configuration; the memory
 gives the data no meaning.
 
+The drivers of memories that survive a reset mark their devices early (see
+{ref}`device-model-init`), so they work from reset on: a fault in the init of
+another device is recorded.
+
 Consumers include `include/pbl/drivers/nvmem.h`, where the memory
 is opaque. Memory drivers include `include/pbl/drivers/nvmem/driver.h`,
 which adds the memory structure and its operations.

@@ -37,6 +37,8 @@ extern const struct pbl_nvmem_ops pbl_nvmem_rtc_backup_ops;
  */
 #define PBL_NVMEM_RTC_BACKUP_DEFINE(sym, _name, _base, _num)                                \
   PBL_DEVICE_STATE_DEFINE(sym);                                                             \
+  extern const struct pbl_nvmem_rtc_backup sym##_inst;                                      \
+  PBL_DEVICE_EARLY(sym##_inst, &sym##_inst.nvmem.dev);                                      \
   PBL_DEVICE_INSTANCE(sym, struct pbl_nvmem_rtc_backup, struct pbl_nvmem, nvmem) {          \
     .nvmem = PBL_NVMEM_INIT(sym, _name, nullptr, nullptr, &pbl_nvmem_rtc_backup_ops,        \
                             (_num) * sizeof(uint32_t), sizeof(uint32_t), sizeof(uint32_t)), \
