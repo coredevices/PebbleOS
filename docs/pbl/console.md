@@ -5,11 +5,11 @@ running emulator, or to the native simulator under {doc}`debug`, which
 moves its console off the terminal.
 
 ```shell
-pbl console                       # the emulator, or the lab's watch
+pbl console                       # the emulator, or the lab's device
 pbl console --tty /dev/ttyACM0    # a watch
 ```
 
-On a watch, the port defaults to that of the {doc}`lab's <lab>` watch for the
+On a watch, the port defaults to that of the {doc}`lab's <lab>` device for the
 build, and the baud rate to the build's `CONFIG_CONSOLE_BAUDRATE`.
 
 A console on the firmware's own USB serial port (`CONFIG_USB_CDC_ACM`, the
