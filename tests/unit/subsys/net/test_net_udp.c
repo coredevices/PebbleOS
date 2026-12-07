@@ -62,7 +62,13 @@ static uint16_t prv_udp4_cksum(const struct pbl_net_ipv4_addr *src,
 static size_t prv_udp4(uint8_t *f, const struct pbl_net_ipv4_addr *src,
                        const struct pbl_net_ipv4_addr *dst, uint16_t sport, uint16_t dport,
                        const void *payload, size_t len, bool no_cksum) {
+  uint8_t mcast_mac[6];
   const uint8_t *eth_dst = dst->b[3] == 255U ? (const uint8_t *)s_bcast_mac : s_our_mac;
+
+  if (pbl_net__ipv4_is_mcast(dst)) {
+    pbl_net__ipv4_mcast_mac(dst, mcast_mac);
+    eth_dst = mcast_mac;
+  }
   size_t n = net_test_eth(f, eth_dst, s_peer_mac, PBL_NET__ETHERTYPE_IPV4);
   uint8_t *ip = &f[n];
   uint8_t *udp = &ip[IP4_LEN];
@@ -137,6 +143,7 @@ static void prv_tick(uint64_t ms) {
   s_now_ms += ms;
   pbl_net__nd_tick(&s_nif);
   pbl_net__mld_tick(&s_nif);
+  pbl_net__igmp_tick(&s_nif);
 }
 
 // The link-local address in use and the peer resolved, through a solicitation of its own for us
@@ -453,13 +460,6 @@ void test_net_udp__sent(void) {
   cl_assert_equal_i(pbl_net_sendto(s, big, sizeof(big), &to), -EMSGSIZE);
   cl_assert_equal_i(pbl_net_sendto(s, big, sizeof(big) - 1U, &to), (int)sizeof(big) - 1);
 
-  cl_assert_equal_i(pbl_net_sendto(s, "x", 1U,
-                                   &(struct pbl_net_sockaddr){
-                                     .family = PBL_NET_IPV4,
-                                     .port = 9000U,
-                                     .ipv4 = {{224, 0, 0, 1}}
-                                   }),
-                    -EINVAL);
   cl_assert_equal_i(
       pbl_net_sendto(s, "x", 1U, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = 9}),
       -EINVAL);
@@ -635,4 +635,354 @@ void test_net_udp__path_mtu(void) {
   cl_assert_equal_i(
       pbl_net__pmtu(&s_nif, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = s_ll}),
       1500U);
+}
+
+static const struct pbl_net_sockaddr s_group4 = {.family = PBL_NET_IPV4, .ipv4 = {{239, 1, 2, 3}}};
+static const struct pbl_net_sockaddr s_group6 = {
+  .family = PBL_NET_IPV6, .ipv6 = {{0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFB}}
+};
+
+static bool prv_filtered(const uint8_t mac[6]) {
+  for (size_t i = 0U; i < s_num_filter; i++) {
+    if (memcmp(s_filter[i], mac, 6) == 0) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The IGMP message of sent frame @p i, checked as such: to @p dst, on the link, with a router alert
+static const uint8_t *prv_igmp(int i, const struct pbl_net_ipv4_addr *dst, size_t *len) {
+  const uint8_t *ip = &s_tx[i][ETH_LEN];
+  uint8_t mac[6];
+  size_t hdr_len = (ip[0] & 0x0FU) * 4U;
+
+  pbl_net__ipv4_mcast_mac(dst, mac);
+  cl_assert(memcmp(s_tx[i], mac, 6) == 0);
+  cl_assert_equal_i(hdr_len, IP4_LEN + 4U);
+  cl_assert_equal_i(ip[8], 1);
+  cl_assert_equal_i(ip[9], PBL_NET__IP_PROTO_IGMP);
+  cl_assert(memcmp(&ip[12], s_our_ip.b, 4) == 0);
+  cl_assert(memcmp(&ip[16], dst->b, 4) == 0);
+  cl_assert(memcmp(&ip[20], (uint8_t[4]){0x94, 4, 0, 0}, 4) == 0);
+  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, hdr_len)), 0);
+  *len = pbl_get_be16(&ip[2]) - hdr_len;
+  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[hdr_len], *len)), 0);
+
+  return &ip[hdr_len];
+}
+
+// An IGMPv3 report of sent frame @p i, of a record of @p type for each of @p n groups
+static void prv_v3_report(int i, uint8_t type, const struct pbl_net_ipv4_addr *groups, size_t n) {
+  size_t len;
+  const uint8_t *p = prv_igmp(i, &(struct pbl_net_ipv4_addr){{224, 0, 0, 22}}, &len);
+
+  cl_assert_equal_i(p[0], 0x22);
+  cl_assert_equal_i(pbl_get_be16(&p[6]), n);
+  cl_assert_equal_i(len, 8U + n * 8U);
+  for (size_t j = 0U; j < n; j++) {
+    cl_assert_equal_i(p[8 + j * 8], type);
+    cl_assert(memcmp(&p[8 + j * 8 + 4], groups[j].b, 4) == 0);
+  }
+}
+
+// A query from @p src, of IGMPv3, or of IGMPv2 if @p v2, with a TTL of @p ttl
+static void prv_query_from(const struct pbl_net_ipv4_addr *src, bool v2, uint8_t ttl) {
+  static const struct pbl_net_ipv4_addr all_hosts = {{224, 0, 0, 1}};
+  uint8_t f[64];
+  size_t len = v2 ? 8U : 12U;
+  size_t n = net_test_eth(f, (const uint8_t[6]){0x01, 0x00, 0x5E, 0, 0, 1}, s_peer_mac,
+                          PBL_NET__ETHERTYPE_IPV4);
+  uint8_t *ip = &f[n];
+  uint8_t *q = &ip[IP4_LEN + 4U];
+
+  memset(ip, 0, IP4_LEN + 4U + len);
+  ip[0] = 0x46;
+  pbl_put_be16((uint16_t)(IP4_LEN + 4U + len), &ip[2]);
+  ip[8] = ttl;
+  ip[9] = PBL_NET__IP_PROTO_IGMP;
+  memcpy(&ip[12], src->b, 4);
+  memcpy(&ip[16], all_hosts.b, 4);
+  memcpy(&ip[20], (uint8_t[4]){0x94, 4, 0, 0}, 4);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, IP4_LEN + 4U)), &ip[10]);
+  q[0] = 0x11;
+  q[1] = 100U;
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, q, len)), &q[2]);
+  net_test_rx(f, n + IP4_LEN + 4U + len);
+}
+
+static void prv_query(bool v2, uint8_t ttl) {
+  prv_query_from(&s_peer_ip, v2, ttl);
+}
+
+void test_net_udp__join_ipv4(void) {
+  static const struct pbl_net_ipv4_addr other = {{239, 1, 2, 4}};
+  const uint8_t mac[6] = {0x01, 0x00, 0x5E, 0x01, 0x02, 0x03};
+  int s = prv_bound4(5000U);
+  uint8_t buf[16], f[128];
+  size_t n;
+
+  prv_learn_peer4();
+  prv_tick(0U);
+  cl_assert(!prv_filtered(mac));
+
+  // Reported at once, then again on the next tick
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), 0);
+  cl_assert(prv_filtered(mac));
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 4U, &s_group4.ipv4, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  prv_v3_report(1, 4U, &s_group4.ipv4, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  s_num_tx = 0;
+
+  // Datagrams to the group come in, to other groups not, and neither is answered with an error
+  n = prv_udp4(f, &s_peer_ip, &s_group4.ipv4, 4000U, 5000U, "mc", 2U, false);
+  net_test_rx(f, n);
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), 2);
+  cl_assert(memcmp(buf, "mc", 2) == 0);
+  n = prv_udp4(f, &s_peer_ip, &other, 4000U, 5000U, "mc", 2U, false);
+  net_test_rx(f, n);
+  n = prv_udp4(f, &s_peer_ip, &s_group4.ipv4, 4000U, 5001U, "mc", 2U, false);
+  net_test_rx(f, n);
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), -EAGAIN);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // The last to leave reports it, and the group is let through no more
+  cl_assert_equal_i(pbl_net_leave(s, &s_group4), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 3U, &s_group4.ipv4, 1U);
+  cl_assert(!prv_filtered(mac));
+  n = prv_udp4(f, &s_peer_ip, &s_group4.ipv4, 4000U, 5000U, "mc", 2U, false);
+  net_test_rx(f, n);
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), -EAGAIN);
+
+  pbl_net_close(s);
+  net_test_assert_no_leak();
+}
+
+void test_net_udp__join_shared(void) {
+  int a = prv_bound4(5000U);
+  int b = prv_bound4(5001U);
+
+  // One report for the group, however many sockets are in it, and its leave after the last
+  cl_assert_equal_i(pbl_net_join(a, &s_group4), 0);
+  cl_assert_equal_i(pbl_net_join(b, &s_group4), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(pbl_net_leave(a, &s_group4), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+
+  // Closing leaves
+  pbl_net_close(b);
+  cl_assert_equal_i(s_num_tx, 2);
+  prv_v3_report(1, 3U, &s_group4.ipv4, 1U);
+  cl_assert_equal_i(pbl_net__mcast_find(&s_nif, &s_group4), -ENOENT);
+  pbl_net_close(a);
+}
+
+void test_net_udp__join_errors(void) {
+  int s = prv_bound4(5000U);
+  int s6 = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
+  int t = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+
+  cl_assert_equal_i(
+      pbl_net_join(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = s_peer_ip}),
+      -EINVAL);
+  cl_assert_equal_i(pbl_net_join(s, &s_group6), -EINVAL);
+  cl_assert_equal_i(pbl_net_join(s, nullptr), -EINVAL);
+  cl_assert_equal_i(pbl_net_join(t, &s_group4), -EOPNOTSUPP);
+  cl_assert_equal_i(pbl_net_join(99, &s_group4), -EBADF);
+  cl_assert_equal_i(pbl_net_leave(s, &s_group4), -EADDRNOTAVAIL);
+
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), 0);
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), -EADDRINUSE);
+
+  // As many groups as there is room for, IPv4 and IPv6 together
+  cl_assert_equal_i(pbl_net_join(s6, &s_group6), 0);
+  cl_assert_equal_i(
+      pbl_net_join(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = {{239, 0, 0, 9}}}),
+      0);
+  cl_assert_equal_i(
+      pbl_net_join(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = {{239, 0, 0, 8}}}),
+      -ENOBUFS);
+
+  pbl_net_close(s);
+  pbl_net_close(s6);
+  pbl_net_close(t);
+  for (size_t i = 0U; i < CONFIG_NET_MCAST_GROUPS; i++) {
+    cl_assert_equal_i(s_nif.groups[i].refs, 0);
+  }
+}
+
+void test_net_udp__igmp_query(void) {
+  static const struct pbl_net_ipv4_addr groups[] = {{{239, 1, 2, 3}}, {{239, 0, 0, 9}}};
+  int s = prv_bound4(5000U);
+  size_t len;
+  const uint8_t *p;
+
+  prv_tick(0U);
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), 0);
+  cl_assert_equal_i(
+      pbl_net_join(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = groups[1]}), 0);
+  prv_tick(1000U);
+  s_num_tx = 0;
+
+  // A query from beyond the link is not answered
+  prv_query(false, 2U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // One answered with all the groups, once however many come
+  prv_query(false, 1U);
+  prv_query(false, 1U);
+  cl_assert_equal_i(s_num_tx, 0);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 2U, groups, 2U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 1);
+  s_num_tx = 0;
+
+  // As is that of a querier without an address
+  prv_query_from(&(struct pbl_net_ipv4_addr){0}, false, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 2U, groups, 2U);
+  s_num_tx = 0;
+
+  // An IGMPv2 router: its reports, one per group to the group, and leaves to all routers
+  prv_query(true, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  for (int i = 0; i < 2; i++) {
+    p = prv_igmp(i, &groups[i], &len);
+    cl_assert_equal_i(len, 8U);
+    cl_assert_equal_i(p[0], 0x16);
+    cl_assert(memcmp(&p[4], groups[i].b, 4) == 0);
+  }
+  cl_assert_equal_i(pbl_net_leave(s, &s_group4), 0);
+  p = prv_igmp(2, &(struct pbl_net_ipv4_addr){{224, 0, 0, 2}}, &len);
+  cl_assert_equal_i(p[0], 0x17);
+  cl_assert(memcmp(&p[4], s_group4.ipv4.b, 4) == 0);
+  s_num_tx = 0;
+
+  // IGMPv3 again once that router is no longer heard
+  prv_tick(260000U);
+  cl_assert_equal_i(
+      pbl_net_leave(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = groups[1]}), 0);
+  prv_v3_report(0, 3U, &groups[1], 1U);
+
+  pbl_net_close(s);
+  net_test_assert_no_leak();
+}
+
+void test_net_udp__igmp_address_later(void) {
+  int s = prv_bound4(5000U);
+
+  // Joined before there is an address: reported once there is one
+  s_nif.ipv4_set = false;
+  prv_tick(0U);
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), 0);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 0);
+  s_nif.ipv4_set = true;
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 4U, &s_group4.ipv4, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  pbl_net_close(s);
+}
+
+void test_net_udp__igmp_link_up(void) {
+  int s = prv_bound4(5000U);
+
+  prv_tick(0U);
+  cl_assert_equal_i(pbl_net_join(s, &s_group4), 0);
+  prv_query(true, 1U);
+  prv_tick(2000U);
+  s_num_tx = 0;
+
+  // The link may be another one, the address kept: reported to it, twice, the router forgotten
+  pbl_net__igmp_link_up(&s_nif);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 1);
+  prv_v3_report(0, 4U, &s_group4.ipv4, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  prv_v3_report(1, 4U, &s_group4.ipv4, 1U);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  pbl_net_close(s);
+}
+
+void test_net_udp__send_to_group(void) {
+  const struct pbl_net_sockaddr to4 = {
+    .family = PBL_NET_IPV4,
+    .port = 5353U,
+    .ipv4 = {{224, 0, 0, 251}}
+  };
+  struct pbl_net_sockaddr to6 = s_group6;
+  int s = prv_bound4(5353U);
+  int s6 = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
+
+  prv_ready6();
+
+  // Straight to the group's address, without resolving it, and kept on the link
+  s_nif.ipv4_gw = (struct pbl_net_ipv4_addr){{192, 168, 1, 1}};
+  cl_assert_equal_i(pbl_net_sendto(s, "q", 1U, &to4), 1);
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert(memcmp(s_tx[0], (uint8_t[6]){0x01, 0x00, 0x5E, 0, 0, 251}, 6) == 0);
+  cl_assert_equal_i(s_tx[0][ETH_LEN + 8], 1);
+
+  to6.port = 5353U;
+  cl_assert_equal_i(pbl_net_sendto(s6, "q", 1U, &to6), 1);
+  cl_assert_equal_i(s_num_tx, 2);
+  cl_assert(memcmp(s_tx[1], (uint8_t[6]){0x33, 0x33, 0, 0, 0, 0xFB}, 6) == 0);
+  cl_assert_equal_i(s_tx[1][ETH_LEN + 7], 1);
+
+  pbl_net_close(s);
+  pbl_net_close(s6);
+}
+
+void test_net_udp__join_ipv6(void) {
+  const uint8_t mac[6] = {0x33, 0x33, 0, 0, 0, 0xFB};
+  int s = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
+  uint8_t buf[16], f[128];
+  const uint8_t *icmp;
+  size_t n;
+
+  prv_ready6();
+  cl_assert_equal_i(
+      pbl_net_bind(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = 5353}), 0);
+
+  // An MLDv2 report of the group, at once and on the next tick
+  cl_assert_equal_i(pbl_net_join(s, &s_group6), 0);
+  cl_assert(prv_filtered(mac));
+  cl_assert_equal_i(s_num_tx, 1);
+  icmp = &s_tx[0][ETH_LEN + IP6_LEN + 8U];
+  cl_assert_equal_i(icmp[0], 143);
+  cl_assert_equal_i(pbl_get_be16(&icmp[6]), 1);
+  cl_assert_equal_i(icmp[8], 4);
+  cl_assert(memcmp(&icmp[12], s_group6.ipv6.b, 16) == 0);
+  prv_tick(1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  s_num_tx = 0;
+
+  n = prv_udp6(f, mac, &s_peer_ll, &s_group6.ipv6, 5353U, "mc", 2U, false);
+  net_test_rx(f, n);
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), 2);
+
+  cl_assert_equal_i(pbl_net_leave(s, &s_group6), 0);
+  cl_assert_equal_i(s_num_tx, 1);
+  icmp = &s_tx[0][ETH_LEN + IP6_LEN + 8U];
+  cl_assert_equal_i(icmp[8], 3);
+  cl_assert(!prv_filtered(mac));
+  net_test_rx(f, n);
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), -EAGAIN);
+
+  pbl_net_close(s);
+  net_test_assert_no_leak();
 }

@@ -329,6 +329,47 @@ void test_net_multi__bound_address_on_its_interface(void) {
   cl_assert_equal_i(s_num_tx, 0);
 }
 
+void test_net_multi__group_on_its_interface(void) {
+  static const uint8_t group_mac[6] = {0x01, 0x00, 0x5E, 0x01, 0x02, 0x03};
+  static const struct pbl_net_ipv4_addr group = {{239, 1, 2, 3}};
+  int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM);
+  struct pbl_net_sockaddr g = prv_to4(&group, 2U);
+  struct pbl_net_sockaddr from;
+  uint8_t f[128], buf[8];
+
+  cl_assert_equal_i(pbl_net_bind(s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = 7U}),
+                    0);
+  cl_assert_equal_i(pbl_net_join(s, &g), 0);
+  cl_assert(pbl_net__mcast_find(s_nif2, &g) >= 0);
+  cl_assert_equal_i(pbl_net__mcast_find(&s_nif, &g), -ENOENT);
+  // Reported by the interface it was joined on
+  cl_assert(s_num_tx > 0);
+  for (int i = 0; i < s_num_tx; i++) {
+    cl_assert_equal_i(s_tx_if[i], 2);
+  }
+  s_num_tx = 0;
+
+  // The group is not taken on the other interface
+  net_test_rx_on(&s_nif, f, prv_udp4(f, group_mac, &s_peer1, &group, 7U));
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), &from, PBL_NO_WAIT), -EAGAIN);
+  net_test_rx_on(s_nif2, f, prv_udp4(f, group_mac, &s_peer2, &group, 7U));
+  cl_assert_equal_i(pbl_net_recvfrom(s, buf, sizeof(buf), &from, PBL_NO_WAIT), 1);
+  cl_assert_equal_i(from.scope, 2);
+
+  g.scope = 1U;
+  cl_assert_equal_i(pbl_net_leave(s, &g), -EADDRNOTAVAIL);
+  g.scope = 3U;
+  cl_assert_equal_i(pbl_net_join(s, &g), -ENODEV);
+
+  // Without a scope, on the interface the socket is kept to
+  cl_assert_equal_i(pbl_net_bind_to_if(s, 2), 0);
+  g.scope = 0U;
+  cl_assert_equal_i(pbl_net_leave(s, &g), 0);
+  cl_assert_equal_i(pbl_net__mcast_find(s_nif2, &g), -ENOENT);
+  cl_assert_equal_i(pbl_net_close(s), 0);
+  s_num_tx = 0;
+}
+
 void test_net_multi__listener_kept_to_an_interface(void) {
   int l = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
   struct pbl_net_sockaddr from;

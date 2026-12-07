@@ -328,6 +328,31 @@ SEEDS = {
         / ICMPv6MLQuery2()
     )
     + time(60),
+    "igmp_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:01")
+        / IP(src=PEER_IP, dst="224.0.0.1", ttl=1, proto=2, options=b"\x94\x04\x00\x00")
+        / b"\x11\x64\x00\x00\x00\x00\x00\x00\x02\x7d\x00\x00"
+    )
+    + time(60),
+    "igmp_v2_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:01")
+        / IP(src=PEER_IP, dst="224.0.0.1", ttl=1, proto=2, options=b"\x94\x04\x00\x00")
+        / b"\x11\x64\x00\x00\x00\x00\x00\x00"
+    )
+    + time(60),
+    "udp_group": ARP_REQ
+    + frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=1)
+        / UDP(sport=5353, dport=7)
+        / b"group"
+    ),
+    "udp6_group": frame(
+        mcast("ff0200000000000000000000000000fb")
+        / IPv6(src=PEER_LL, dst="ff02::fb", hlim=1)
+        / UDP(sport=5353, dport=7)
+        / b"group"
+    ),
     "echo_all_nodes": frame(
         mcast("ff020000000000000000000000000001")
         / IPv6(src=PEER_LL, dst="ff02::1")

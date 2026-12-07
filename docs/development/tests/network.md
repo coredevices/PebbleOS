@@ -57,6 +57,11 @@ held by a process and reached through a veth pair, and have the host forward
 at most 1000 bytes of IPv4 or 1280 bytes of IPv6 to it; namespaces need the
 `SYS_ADMIN` capability in the container.
 
+For multicast, datagrams `join GROUP` and `leave GROUP` have the echo service
+of the group's family join or leave it, and `mcast GROUP PORT TEXT` sends to
+it. The tests send to groups from the host's stack, listen on them, and play
+the router with IGMP queries, checking the IGMP and MLD reports by sniffing.
+
 ## Fuzzing
 
 `tests/fuzz/net` runs the receive path of the stack under

@@ -1235,7 +1235,7 @@ void pbl_net__tcp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     .dst = {.family = PBL_NET_IPV4, .ipv4 = ip->dst},
   };
 
-  // Never to broadcasts
+  // Never to broadcasts or groups
   if (!ip->to_us) {
     nif->stats.rx_dropped++;
     pbl_net__buf_free(b);

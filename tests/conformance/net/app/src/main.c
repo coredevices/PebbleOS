@@ -43,7 +43,9 @@
 // sender's NTP server for the time, and answers with the error, the time in milliseconds since 1970
 // and the round trip, and sets the wall clock from it. "keepalive IDLE INTERVAL COUNT" sets the
 // keepalive of the TCP echo listeners, for the connections they accept next, all 0 for none, and
-// answers with the result. "stats" answers with the counters of the interface.
+// answers with the result. "stats" answers with the counters of the interface. "join GROUP" and
+// "leave GROUP" have the echo socket of the group's family join or leave it, and "mcast GROUP PORT
+// TEXT" sends TEXT to the group from it; each answers with the result.
 //
 // TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
 // "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
@@ -89,6 +91,8 @@ static const struct pbl_net_ipv4_config s_cfg = {
 
 // What each socket waited for is
 static uint8_t s_kinds[CONFIG_NET_SOCKETS];
+// The UDP echo sockets, IPv4 and IPv6
+static int s_echo[2];
 static uint8_t s_buf[2048];
 
 static void prv_print_ipv6(const struct pbl_net_ipv6_addr *addrs, size_t n) {
@@ -646,6 +650,38 @@ static void prv_keepalive(int u, const struct pbl_net_sockaddr *from, const char
   (void)pbl_net_sendto(u, s_buf, strlen((char *)s_buf), from);
 }
 
+static void prv_group(int s, const struct pbl_net_sockaddr *from, char *cmd) {
+  struct pbl_net_sockaddr g = {0};
+  char *op = strtok(cmd, " ");
+  char *addr = strtok(nullptr, " ");
+  char *port = strtok(nullptr, " ");
+  char *text = strtok(nullptr, "");
+  int u = -1;
+  int ret = -EINVAL;
+
+  if (addr != nullptr && pbl_net_ipv4_from_str(addr, &g.ipv4) == 0) {
+    g.family = PBL_NET_IPV4;
+    u = s_echo[0];
+  } else if (addr != nullptr && pbl_net_ipv6_from_str(addr, &g.ipv6) == 0) {
+    g.family = PBL_NET_IPV6;
+    u = s_echo[1];
+  }
+
+  if (u < 0) {
+    // Not a group address
+  } else if (strcmp(op, "join") == 0) {
+    ret = pbl_net_join(u, &g);
+  } else if (strcmp(op, "leave") == 0) {
+    ret = pbl_net_leave(u, &g);
+  } else if (port != nullptr && text != nullptr) {
+    g.port = (uint16_t)atoi(port);
+    ret = pbl_net_sendto(u, text, strlen(text), &g);
+  }
+
+  (void)snprintf((char *)s_buf, sizeof(s_buf), "%d", ret);
+  (void)pbl_net_sendto(s, s_buf, strlen((char *)s_buf), from);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -698,6 +734,10 @@ static void prv_udp(int s) {
       (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     } else if (len > 10 && memcmp(s_buf, "keepalive ", 10) == 0) {
       prv_keepalive(s, &from, (const char *)s_buf);
+    } else if ((len > 5 && memcmp(s_buf, "join ", 5) == 0) ||
+               (len > 6 && memcmp(s_buf, "leave ", 6) == 0) ||
+               (len > 6 && memcmp(s_buf, "mcast ", 6) == 0)) {
+      prv_group(s, &from, (char *)s_buf);
     } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {
       prv_http(s, &from, (char *)s_buf);
     } else {
@@ -762,9 +802,9 @@ int main(void) {
     return ret;
   }
 
-  if (prv_open(PBL_NET_IPV4, PBL_NET_DGRAM, ECHO_PORT) < 0 ||
-      prv_open(PBL_NET_IPV6, PBL_NET_DGRAM, ECHO_PORT) < 0 ||
-      prv_open(PBL_NET_IPV4, PBL_NET_STREAM, ECHO_PORT) < 0 ||
+  s_echo[0] = prv_open(PBL_NET_IPV4, PBL_NET_DGRAM, ECHO_PORT);
+  s_echo[1] = prv_open(PBL_NET_IPV6, PBL_NET_DGRAM, ECHO_PORT);
+  if (s_echo[0] < 0 || s_echo[1] < 0 || prv_open(PBL_NET_IPV4, PBL_NET_STREAM, ECHO_PORT) < 0 ||
       prv_open(PBL_NET_IPV6, PBL_NET_STREAM, ECHO_PORT) < 0 ||
       prv_open(PBL_NET_IPV4, PBL_NET_STREAM, TLS_PORT) < 0 ||
       prv_open(PBL_NET_IPV6, PBL_NET_STREAM, TLS_PORT) < 0 ||

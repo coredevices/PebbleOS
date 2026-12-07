@@ -13,14 +13,15 @@ static bool prv_is_multicast(const uint8_t *mac) {
   return (mac[0] & 0x01U) != 0U;
 }
 
-// For us, broadcast, or IPv6 multicast, whose groups IPv6 checks
+// For us, broadcast, or IPv4 or IPv6 multicast, whose groups IP checks
 static bool prv_accept(const struct pbl_net__if *nif, const uint8_t *dst, uint16_t type) {
   if (!prv_is_multicast(dst)) {
     return memcmp(dst, nif->mac, PBL_NET__MAC_LEN) == 0;
   }
 
   return memcmp(dst, s_broadcast, PBL_NET__MAC_LEN) == 0 ||
-         (type == PBL_NET__ETHERTYPE_IPV6 && dst[0] == 0x33U && dst[1] == 0x33U);
+         (type == PBL_NET__ETHERTYPE_IPV6 && dst[0] == 0x33U && dst[1] == 0x33U) ||
+         (type == PBL_NET__ETHERTYPE_IPV4 && dst[0] == 0x01U && dst[1] == 0x00U && dst[2] == 0x5EU);
 }
 
 // Never from a multicast source or from ourselves

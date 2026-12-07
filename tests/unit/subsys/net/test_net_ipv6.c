@@ -261,9 +261,11 @@ void test_net_ipv6__link_up_makes_tentative_link_local(void) {
 
   pbl_net__ipv6_solicited_node(&ifa->addr, &group);
   prv_mcast_mac(&group, mac);
-  cl_assert_equal_i(s_num_filter, 2);
+  // All nodes, all hosts of IPv4, and the solicited-node group
+  cl_assert_equal_i(s_num_filter, 3);
   cl_assert(memcmp(s_filter[0], (uint8_t[6]){0x33, 0x33, 0, 0, 0, 1}, 6) == 0);
-  cl_assert(memcmp(s_filter[1], mac, 6) == 0);
+  cl_assert(memcmp(s_filter[1], (uint8_t[6]){0x01, 0x00, 0x5E, 0, 0, 1}, 6) == 0);
+  cl_assert(memcmp(s_filter[2], mac, 6) == 0);
 }
 
 void test_net_ipv6__interface_id_hides_mac_and_is_stable(void) {
@@ -385,7 +387,7 @@ void test_net_ipv6__dad_gives_up(void) {
 
   cl_assert_equal_i(s_nif.stats.dad_failures, 4);
   cl_assert_equal_i(ifa->state, PBL_NET__IPV6_ADDR_FREE);
-  cl_assert_equal_i(s_num_filter, 1);
+  cl_assert_equal_i(s_num_filter, 2);
 }
 
 void test_net_ipv6__tentative_address_takes_nothing(void) {
@@ -794,7 +796,7 @@ void test_net_ipv6__autoconfiguration(void) {
   cl_assert(ifa != nullptr);
   cl_assert_equal_i(ifa->state, PBL_NET__IPV6_ADDR_TENTATIVE);
   cl_assert(memcmp(&ifa->addr.b[8], &s_ll.b[8], 8) != 0);
-  cl_assert_equal_i(s_num_filter, 3);
+  cl_assert_equal_i(s_num_filter, 4);
 
   prv_tick(1000U);
   prv_tick(1000U);
