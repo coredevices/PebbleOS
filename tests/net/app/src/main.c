@@ -7,9 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <pbl/kernel/delay.h>
 #include <pbl/kernel/msgq.h>
 #include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
+#include <pbl/net/http.h>
 #include <pbl/net/net.h>
 #include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
@@ -17,23 +19,35 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
-#define POLL_MS   100U
-#define MAX_ADDRS 8U
-#define ECHO_PORT 7U
-#define TLS_PORT  4433U
-#define PEM_LEN   4096U
+#define POLL_MS    100U
+#define MAX_ADDRS  8U
+#define ECHO_PORT  7U
+#define TLS_PORT   4433U
+#define HTTP_PORT  8080U
+#define HTTPS_PORT 8443U
+#define BODY_LEN   16384U
+#define PEM_LEN    4096U
 
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
 // greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
-// addresses of the name, or the error; "sntp" asks the sender's NTP server for the time, and
-// answers with the error, the time in milliseconds since 1970 and the round trip, and sets the
-// wall clock from it.
+// addresses of the name, or the error; "dns" takes the sender as DNS server; "sntp" asks the
+// sender's NTP server for the time, and answers with the error, the time in milliseconds since 1970
+// and the round trip, and sets the wall clock from it.
 //
 // TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
 // "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
 // that the server is NAME, sends a greeting and echoes one message, and answers with the result.
 // Port 4433 takes TLS sessions, echoing until the peer closes, and prints how each went.
+//
+// HTTP: "http METHOD URL [BODY]" makes a request, and answers with the result, the status, the
+// length and FNV-1a hash of the body and the Location field. A BODY of "@BYTES" is a pattern given
+// in pieces, in chunks with "@BYTES,chunks". Ports 8080 (HTTP) and 8443 (HTTPS, with the own
+// certificate) serve "/" (GET, HEAD), "/echo" (POST, the body back), "/big?BYTES" (GET, a
+// pattern), "/chunks?BYTES" (the pattern without its length), "/header" (the X-Echo field back),
+// "/moved" (a redirection), "/unescape?TEXT" (the query decoded), "/slow" (answers past the server
+// timeout) and "/refused" (a response with a field that cannot be sent), and print how each
+// connection went.
 
 enum kind {
   KIND_NONE,
@@ -41,6 +55,8 @@ enum kind {
   KIND_LISTENER,
   KIND_STREAM,
   KIND_TLS_LISTENER,
+  KIND_HTTP_LISTENER,
+  KIND_HTTPS_LISTENER,
 };
 
 // Credentials, as PEM: each one NUL-terminated, and its length counting the NUL
@@ -83,6 +99,23 @@ static void prv_track(int s, enum kind kind) {
   (void)pbl_msgq_put(&s_ready, &s_ids[s], PBL_NO_WAIT);
 }
 
+static enum kind prv_kind(enum pbl_net_sock_type type, uint16_t port) {
+  if (type == PBL_NET_DGRAM) {
+    return KIND_UDP;
+  }
+
+  switch (port) {
+    case TLS_PORT:
+      return KIND_TLS_LISTENER;
+    case HTTP_PORT:
+      return KIND_HTTP_LISTENER;
+    case HTTPS_PORT:
+      return KIND_HTTPS_LISTENER;
+    default:
+      return KIND_LISTENER;
+  }
+}
+
 static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type, uint16_t port) {
   int s = pbl_net_socket(family, type);
   int ret;
@@ -99,9 +132,7 @@ static int prv_open(enum pbl_net_family family, enum pbl_net_sock_type type, uin
     return ret;
   }
 
-  prv_track(s, type == PBL_NET_DGRAM ? KIND_UDP
-               : port == TLS_PORT    ? KIND_TLS_LISTENER
-                                     : KIND_LISTENER);
+  prv_track(s, prv_kind(type, port));
 
   return s;
 }
@@ -262,6 +293,223 @@ static void prv_tls_accept(int l) {
   }
 }
 
+struct prv_http_result {
+  size_t len;
+  uint32_t hash;
+  char location[128];
+};
+
+static int prv_on_header(const char *name, const char *value, void *user) {
+  struct prv_http_result *r = user;
+
+  if (strcmp(name, "Location") == 0) {
+    (void)snprintf(r->location, sizeof(r->location), "%s", value);
+  }
+
+  return 0;
+}
+
+static int prv_on_body(const void *data, size_t len, void *user) {
+  struct prv_http_result *r = user;
+  const uint8_t *p = data;
+
+  for (size_t i = 0U; i < len; i++) {
+    r->hash = (r->hash ^ p[i]) * 16777619U;
+  }
+  r->len += len;
+
+  return 0;
+}
+
+struct prv_http_upload {
+  size_t off;
+  size_t len;
+};
+
+static int prv_on_send(void *buf, size_t len, void *user) {
+  struct prv_http_upload *up = user;
+  uint8_t *p = buf;
+
+  len = PBL_MIN(len, up->len - up->off);
+  for (size_t i = 0U; i < len; i++) {
+    p[i] = (uint8_t)((up->off + i) % 251U);
+  }
+  up->off += len;
+
+  return (int)len;
+}
+
+static void prv_http(int u, const struct pbl_net_sockaddr *from, char *cmd) {
+  const struct pbl_net_tls_creds creds = prv_creds();
+  struct prv_http_result r = {.hash = 2166136261U, .location = "-"};
+  struct pbl_net_http_response resp = {
+    .on_header = prv_on_header,
+    .on_body = prv_on_body,
+    .user = &r,
+  };
+  struct pbl_net_http_request req = {.tls = creds.ca != nullptr ? &creds : nullptr};
+  struct prv_http_upload up = {0};
+  char reply[200];
+  char *url, *body;
+  int ret, len;
+
+  req.method = &cmd[5];
+  url = strchr(req.method, ' ');
+  if (url == nullptr) {
+    return;
+  }
+  *url++ = '\0';
+  req.url = url;
+  body = strchr(url, ' ');
+  if (body != nullptr) {
+    *body++ = '\0';
+    req.content_type = "text/plain";
+    if (body[0] == '@') {
+      up.len = (size_t)strtoul(&body[1], &body, 10);
+      req.on_send = prv_on_send;
+      req.user = &up;
+      req.body_len = body[0] == ',' ? 0U : up.len;
+    } else {
+      req.body = body;
+      req.body_len = strlen(body);
+    }
+  }
+
+  ret = pbl_net_http_request(&req, &resp, PBL_SEC(10));
+  len = snprintf(reply, sizeof(reply), "%d %d %zu %08" PRIx32 " %s", ret, resp.status, r.len,
+                 r.hash, r.location);
+  (void)pbl_net_sendto(u, reply, (size_t)len, from);
+}
+
+static int prv_http_handler(struct pbl_net_http_conn *c, const struct pbl_net_http_req *req,
+                            void *user) {
+  static const char hello[] = "hello over http\n";
+  static uint8_t body[BODY_LEN];
+  size_t len = 0U;
+  int ret;
+
+  if (strcmp(req->path, "/") == 0) {
+    if (strcmp(req->method, "GET") != 0 && strcmp(req->method, "HEAD") != 0) {
+      return -EOPNOTSUPP;
+    }
+    return pbl_net_http_respond(c, 200, "text/plain", hello, sizeof(hello) - 1U);
+  }
+
+  if (strcmp(req->path, "/echo") == 0) {
+    if (strcmp(req->method, "POST") != 0) {
+      return -EOPNOTSUPP;
+    }
+    if (req->content_length > sizeof(body)) {
+      return pbl_net_http_respond(c, 413, nullptr, nullptr, 0U);
+    }
+    while ((ret = pbl_net_http_read(c, &body[len], sizeof(body) - len)) > 0) {
+      len += (size_t)ret;
+    }
+    if (ret < 0) {
+      return ret;
+    }
+    return pbl_net_http_respond(c, 200, req->content_type[0] != '\0' ? req->content_type : nullptr,
+                                body, len);
+  }
+
+  // The body sent back as it comes, the response started before any of it is read
+  if (strcmp(req->path, "/stream") == 0) {
+    ret = pbl_net_http_respond_start(c, 200, nullptr, req->content_length);
+    while (ret == 0 && (ret = pbl_net_http_read(c, body, sizeof(body))) > 0) {
+      ret = pbl_net_http_write(c, body, (size_t)ret);
+    }
+    return ret;
+  }
+
+  if (strcmp(req->path, "/none") == 0) {
+    ret = pbl_net_http_respond(c, 204, nullptr, hello, 1U);
+    return ret != -EINVAL ? -EIO : pbl_net_http_respond(c, 204, nullptr, nullptr, 0U);
+  }
+
+  if (strcmp(req->path, "/chunks") == 0) {
+    size_t total = (size_t)strtoul(req->query, nullptr, 10);
+
+    ret = pbl_net_http_respond_start(c, 200, "application/octet-stream", PBL_NET_HTTP_UNKNOWN_LEN);
+    for (size_t off = 0U; ret == 0 && off < total; off += len) {
+      len = PBL_MIN(total - off, 1000U);
+      for (size_t i = 0U; i < len; i++) {
+        body[i] = (uint8_t)((off + i) % 251U);
+      }
+      ret = pbl_net_http_write(c, body, len);
+    }
+    return ret;
+  }
+
+  if (strcmp(req->path, "/header") == 0) {
+    const char *echo = pbl_net_http_get_header(c, "x-echo");
+    const struct pbl_net_http_header seen = {"X-Seen", echo};
+
+    if (echo == nullptr) {
+      return -EINVAL;
+    }
+    pbl_net_http_set_headers(c, &seen, 1U);
+    return pbl_net_http_respond(c, 200, "text/plain", echo, strlen(echo));
+  }
+
+  if (strcmp(req->path, "/slow") == 0) {
+    pbl_sleep_ms(CONFIG_NET_HTTP_SERVER_TIMEOUT_MS + 1000U);
+    return pbl_net_http_respond(c, 200, "text/plain", hello, sizeof(hello) - 1U);
+  }
+
+  if (strcmp(req->path, "/refused") == 0) {
+    const struct pbl_net_http_header bad = {"X Bad", "value"};
+
+    pbl_net_http_set_headers(c, &bad, 1U);
+    return pbl_net_http_respond(c, 200, nullptr, nullptr, 0U);
+  }
+
+  if (strcmp(req->path, "/moved") == 0) {
+    static const struct pbl_net_http_header location = {"Location", "/"};
+
+    pbl_net_http_set_headers(c, &location, 1U);
+    return pbl_net_http_respond(c, 302, nullptr, nullptr, 0U);
+  }
+
+  if (strcmp(req->path, "/unescape") == 0) {
+    char text[64];
+
+    (void)snprintf(text, sizeof(text), "%s", req->query);
+    if (pbl_net_http_unescape(text) != 0) {
+      return -EINVAL;
+    }
+    return pbl_net_http_respond(c, 200, "text/plain", text, strlen(text));
+  }
+
+  if (strcmp(req->path, "/big") == 0) {
+    size_t total = (size_t)strtoul(req->query, nullptr, 10);
+
+    ret = pbl_net_http_respond_start(c, 200, "application/octet-stream", total);
+    for (size_t off = 0U; ret == 0 && off < total; off += len) {
+      len = PBL_MIN(total - off, sizeof(body));
+      for (size_t i = 0U; i < len; i++) {
+        body[i] = (uint8_t)((off + i) % 251U);
+      }
+      ret = pbl_net_http_write(c, body, len);
+    }
+    return ret;
+  }
+
+  return -ENOENT;
+}
+
+static void prv_http_serve(int l, bool tls) {
+  const struct pbl_net_tls_creds creds = prv_creds();
+  const struct pbl_net_http_server srv = {
+    .handler = prv_http_handler,
+    .tls = tls ? &creds : nullptr,
+  };
+  int ret;
+
+  while ((ret = pbl_net_http_serve(l, &srv, PBL_NO_WAIT)) != -EAGAIN) {
+    printf("net: http serve %d\n", ret);
+  }
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -282,6 +530,13 @@ static void prv_udp(int s) {
       memset(s_pems, 0, sizeof(s_pems));
     } else if (len > 4 && memcmp(s_buf, "tls ", 4) == 0) {
       prv_tls_connect(s, &from, (char *)s_buf);
+    } else if (len == 3 && memcmp(s_buf, "dns", 3) == 0) {
+      struct pbl_net_sockaddr server = from;
+
+      server.port = 0U;
+      printf("net: dns %d\n", pbl_net_set_dns(&server, 1U));
+    } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {
+      prv_http(s, &from, (char *)s_buf);
     } else {
       (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     }
@@ -351,7 +606,11 @@ int main(void) {
       prv_open(PBL_NET_IPV4, PBL_NET_STREAM, ECHO_PORT) < 0 ||
       prv_open(PBL_NET_IPV6, PBL_NET_STREAM, ECHO_PORT) < 0 ||
       prv_open(PBL_NET_IPV4, PBL_NET_STREAM, TLS_PORT) < 0 ||
-      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, TLS_PORT) < 0) {
+      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, TLS_PORT) < 0 ||
+      prv_open(PBL_NET_IPV4, PBL_NET_STREAM, HTTP_PORT) < 0 ||
+      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, HTTP_PORT) < 0 ||
+      prv_open(PBL_NET_IPV4, PBL_NET_STREAM, HTTPS_PORT) < 0 ||
+      prv_open(PBL_NET_IPV6, PBL_NET_STREAM, HTTPS_PORT) < 0) {
     printf("net: services failed\n");
     return -1;
   }
@@ -372,6 +631,12 @@ int main(void) {
           break;
         case KIND_TLS_LISTENER:
           prv_tls_accept(id);
+          break;
+        case KIND_HTTP_LISTENER:
+          prv_http_serve(id, false);
+          break;
+        case KIND_HTTPS_LISTENER:
+          prv_http_serve(id, true);
           break;
         default:
           break;

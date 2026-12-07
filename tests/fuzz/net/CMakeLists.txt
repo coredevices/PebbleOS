@@ -76,3 +76,23 @@ get_target_property(net_defines fuzz_net_rx COMPILE_DEFINITIONS)
 target_compile_definitions(fuzz_dns PRIVATE ${net_defines})
 target_compile_options(fuzz_dns PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
 target_link_options(fuzz_dns PRIVATE ${sanitizers})
+
+add_executable(fuzz_http
+  fuzz_http.c
+  ${base}/subsys/net/addr.c
+  ${base}/subsys/net/http.c
+  ${base}/subsys/net/stream.c
+)
+target_include_directories(fuzz_http PRIVATE
+  ${base}/subsys/net
+  ${base}/include
+  ${base}/kernel/arch/posix/include
+)
+target_compile_definitions(fuzz_http PRIVATE ${net_defines}
+  CONFIG_NET_HTTP_LINE_LEN=128
+  CONFIG_NET_HTTP_SERVER_HEADERS_LEN=128
+  CONFIG_NET_HTTP_USER_AGENT="fuzz"
+  CONFIG_NET_HTTP_SERVER_TIMEOUT_MS=10000
+)
+target_compile_options(fuzz_http PRIVATE -std=c23 -g -O1 -Wall -Werror ${sanitizers})
+target_link_options(fuzz_http PRIVATE ${sanitizers})

@@ -170,6 +170,50 @@ endif # NET_TLS
 config NET_STREAM
     bool
 
+config NET_HTTP
+    bool "HTTP"
+    select NET_STREAM
+    help
+      HTTP/1.1 client and server, pbl_net_http_request() and
+      pbl_net_http_serve(), and HTTPS with NET_TLS.
+
+if NET_HTTP
+
+config NET_HTTP_LINE_LEN
+    int "Longest line in bytes"
+    default 512
+    range 128 8192
+    help
+      Longest request, status or header line taken. Each request has a
+      buffer of this length on the stack, and each connection served
+      two.
+
+config NET_HTTP_USER_AGENT
+    string "User-Agent of the client"
+    default "PebbleOS"
+    help
+      Sent with each request that has no User-Agent field of its own:
+      none if empty.
+
+config NET_HTTP_SERVER_HEADERS_LEN
+    int "Room for the header fields of a request in bytes"
+    default 512
+    range 64 8192
+    help
+      Room for the names and values of the header fields of a request,
+      which pbl_net_http_get_header() looks up, on the stack of each
+      connection served. A request with more is refused.
+
+config NET_HTTP_SERVER_TIMEOUT_MS
+    int "Server timeout in milliseconds"
+    default 10000
+    help
+      Time a connection served has from being accepted to its request
+      being read, and each time its handler waits to read more of the
+      body or to send more of the response.
+
+endif # NET_HTTP
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

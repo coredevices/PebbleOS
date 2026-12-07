@@ -317,12 +317,50 @@ SEEDS = {
 }
 
 
+# fuzz_http: a byte for the side and the size of each read, then a response or a request
+HTTP_CLIENT, HTTP_HEAD, HTTP_SERVER = 0x00, 0x02, 0x01
+HTTP_SEEDS = {
+    "response_length": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX: y \r\n\r\nhello",
+    ),
+    "response_chunked": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5;x=y\r\nhello\r\n0\r\nT: 1\r\n\r\n",
+    ),
+    "response_close": (HTTP_CLIENT, b"HTTP/1.0 200 OK\r\n\r\nuntil the end"),
+    "response_continue": (
+        HTTP_CLIENT,
+        b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 204 No Content\r\n\r\n",
+    ),
+    "response_head": (HTTP_HEAD, b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n"),
+    "request_get": (HTTP_SERVER, b"GET /a/b?c=d HTTP/1.1\r\nHost: x\r\n\r\n"),
+    "request_post": (
+        HTTP_SERVER,
+        (
+            b"POST /echo HTTP/1.1\r\nHost: x\r\nContent-Type: text/plain\r\nContent-Length: 5\r\n"
+            b"Expect: 100-continue\r\n\r\nhello"
+        ),
+    ),
+    "request_chunked": (
+        HTTP_SERVER,
+        b"POST / HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n",
+    ),
+    "request_head": (HTTP_SERVER, b"HEAD / HTTP/1.0\r\n\r\n"),
+}
+
+
 def main():
     out = Path(sys.argv[-1])
     out.mkdir(parents=True, exist_ok=True)
     if "--dns" in sys.argv:
         for name, msg in DNS_SEEDS.items():
             (out / name).write_bytes(bytes(msg))
+        return
+    if "--http" in sys.argv:
+        for name, (side, msg) in HTTP_SEEDS.items():
+            for read in (0, 7 << 2, 255 & ~3):
+                (out / f"{name}_{read}").write_bytes(bytes([side | read]) + msg)
         return
     for name, ops in SEEDS.items():
         for cfg in (0, CFG_LL_READY, CFG_LL_READY | CFG_TX_CSUM):

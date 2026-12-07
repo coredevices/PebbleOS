@@ -4,18 +4,21 @@
 import ipaddress
 import os
 import re
+import socket
 import subprocess
 import threading
 import time
 from pathlib import Path
 
 import pytest
+from pki import Pki, pem
 from scapy.all import AsyncSniffer, conf, get_if_hwaddr
 
 IFNAME = "tap0"
 HOST_IPV4 = "192.0.2.1"
 DUT_IPV4 = "192.0.2.2"
 PREFIX = "2001:db8:1::"
+ECHO = 7
 
 conf.verb = 0
 
@@ -196,6 +199,41 @@ def chrony(link, tmp_path):
     yield p
     p.terminate()
     p.wait()
+
+
+def udp():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(15)
+    return s
+
+
+def send_creds(u, ca=None, cert=None, key=None):
+    """Hands the stack certificates and a key, replacing those it had."""
+    # Datagrams sent while the host looks up the link address may arrive in another order
+    u.sendto(b"echo", (DUT_IPV4, ECHO))
+    assert u.recvfrom(16)[0] == b"echo"
+    u.sendto(b"tlsclear", (DUT_IPV4, ECHO))
+    for what, obj in (("ca", ca), ("cert", cert), ("key", key)):
+        if obj is not None:
+            data = pem(obj)
+            for i in range(0, len(data), 1024):
+                u.sendto(
+                    b"tlsput " + what.encode() + b" " + data[i : i + 1024],
+                    (DUT_IPV4, ECHO),
+                )
+
+
+@pytest.fixture
+def clock(dut, chrony):
+    """The wall clock of the stack, set from the host's over NTP."""
+    u = udp()
+    u.sendto(b"sntp", (DUT_IPV4, ECHO))
+    assert u.recvfrom(128)[0].split()[0] == b"0"
+
+
+@pytest.fixture(scope="module", params=["ec", "rsa"])
+def pki(request):
+    return Pki(request.param)
 
 
 def run(*cmd, check=True):
