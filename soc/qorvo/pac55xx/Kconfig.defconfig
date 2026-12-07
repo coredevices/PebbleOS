@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_PAC55XX
+
+config FLASH_BASE
+    default 0x00000000
+
+config NUM_IRQS
+    default 31
+
+endif # SOC_PAC55XX

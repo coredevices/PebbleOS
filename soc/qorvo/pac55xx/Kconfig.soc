@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_PAC55723
+    bool "Qorvo PAC55723"
+    select SOC_PAC55XX
+    help
+      The PAC55723, with a Cortex-M4F running at up to 150 MHz.

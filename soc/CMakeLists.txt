@@ -3,6 +3,7 @@
 
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NATIVE native)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_NRF nordic)
+pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_PAC qorvo)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_QEMU qemu)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_RPI raspberrypi)
 pbl_add_subdirectory_ifdef(CONFIG_SOC_FAMILY_SF32LB sifli)
