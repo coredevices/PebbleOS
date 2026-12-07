@@ -6,7 +6,8 @@ takes link-local ones once the link is up, in `169.254.0.0/16` for IPv4 and
 `fe80::/64` for IPv6, so a host plugged in directly reaches it without a
 DHCP server. It answers `ping` and `ping6` from such a host. On a network
 with a DHCP server, `net ipv4 dhcp` takes the address, gateway and DNS
-servers from it, and `net resolve` looks names up.
+servers from it, `net resolve` looks names up, and `net sntp` asks an NTP
+server for the time, setting the clock with `set`.
 
 ```text
 shell> net ipv4
@@ -27,6 +28,9 @@ shell> net dns
 shell> net resolve printer.lan
 192.168.1.40
 fd12:3456::40
+shell> net sntp pool.ntp.org set
+2026-12-07 18:04:12.371 UTC, delay 23 ms
+clock set
 ```
 
 ```{pebbleos-sample}
