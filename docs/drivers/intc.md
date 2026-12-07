@@ -6,6 +6,10 @@ consumer takes its line from the devicetree, requests it once, and enables it
 while it wants interrupts. SoC lines themselves are bound at build time and
 are not part of this class.
 
+A controller of many lines may keep state only for the lines the devicetree
+gives a consumer, to save memory: requesting any other line fails with
+`-EINVAL`.
+
 Consumers include `include/pbl/drivers/intc.h`, where the
 controller is opaque. Controller drivers include
 `include/pbl/drivers/intc/driver.h`, which adds the controller structure,
