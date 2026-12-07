@@ -4,3 +4,10 @@
 # 4 MiB external QSPI NOR flash on XIP.
 config FLASH_SIZE
     default 0x400000
+
+if FLASH_SPI_NOR
+
+config FLASH_SPI_NOR_W25Q32JV
+    default y
+
+endif
