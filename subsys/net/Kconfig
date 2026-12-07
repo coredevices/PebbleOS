@@ -142,7 +142,21 @@ config NET_SHELL
     depends on SHELL
     help
       The net shell command, to show and set the addresses, show the
-      counters and ping hosts.
+      counters, ping hosts and resolve names.
+
+if NET_SHELL
+
+config NET_SHELL_THREAD_PRIO
+    int "Resolver thread priority"
+    default 1
+    help
+      Priority of the thread names are resolved on, 0 being the lowest.
+
+config NET_SHELL_THREAD_STACK_SIZE
+    int "Resolver thread stack size in bytes"
+    default 2048
+
+endif # NET_SHELL
 
 module = NET
 module-str = Networking

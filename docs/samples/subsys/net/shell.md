@@ -4,7 +4,9 @@ This sample starts the network stack on the board's Ethernet controller,
 and leaves it to the `net` shell command. With no address set, the stack
 takes link-local ones once the link is up, in `169.254.0.0/16` for IPv4 and
 `fe80::/64` for IPv6, so a host plugged in directly reaches it without a
-DHCP server. It answers `ping` and `ping6` from such a host.
+DHCP server. It answers `ping` and `ping6` from such a host. On a network
+with a DHCP server, `net ipv4 dhcp` takes the address, gateway and DNS
+servers from it, and `net resolve` looks names up.
 
 ```text
 shell> net ipv4
@@ -17,6 +19,14 @@ reply from 169.254.10.1: seq=1 time=0 ms
 2 sent, 2 received
 shell> net ipv4 set 192.168.1.50/24 192.168.1.1
 shell> net ipv4 clear
+shell> net ipv4 dhcp
+shell> net ipv4
+192.168.1.23/24 via 192.168.1.1
+shell> net dns
+192.168.1.1
+shell> net resolve printer.lan
+192.168.1.40
+fd12:3456::40
 ```
 
 ```{pebbleos-sample}
