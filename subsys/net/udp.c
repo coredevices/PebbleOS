@@ -421,53 +421,27 @@ static bool prv_dst_valid(const struct pbl_net_sockaddr *to) {
   return true;
 }
 
-int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
-                      const struct pbl_net_sockaddr *to) {
-  struct pbl_net_sockaddr src = {.family = sk->family};
-  struct pbl_net__if *nif;
+int pbl_net__udp_output(struct pbl_net__if *nif, const struct pbl_net_sockaddr *from,
+                        const struct pbl_net_sockaddr *to, const void *data, size_t len,
+                        uint8_t ttl) {
+  struct pbl_net_sockaddr src = {.family = from->family};
   size_t max;
   struct pbl_net__buf *b;
   uint8_t *p;
   int ret;
 
-  if (to->family != sk->family) {
-    return -EAFNOSUPPORT;
-  }
-
-  if (!prv_dst_valid(to)) {
-    return -EINVAL;
-  }
-
-  nif = sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex) : pbl_net__route(to);
-  if (nif == nullptr) {
-    return -EADDRNOTAVAIL;
-  }
-  if (pbl_net__is_loopback(to) && !nif->loopback) {
-    return -EINVAL;
-  }
-  if (!nif->link_up) {
-    return -ENETDOWN;
-  }
-
   max = (size_t)pbl_net__pmtu(nif, to) -
-        (sk->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN);
+        (from->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN);
   if (len > max - PBL_NET__UDP_HDR_LEN) {
     return -EMSGSIZE;
   }
 
-  if (sk->local.port == 0U) {
-    ret = pbl_net__udp_bind(sk, &(struct pbl_net_sockaddr){.family = sk->family});
-    if (ret != 0) {
-      return ret;
-    }
-  }
-
-  if (!prv_addr_any(&sk->local)) {
-    if (!pbl_net__if_sends_from(nif, &sk->local)) {
+  if (!prv_addr_any(from)) {
+    if (!pbl_net__if_sends_from(nif, from)) {
       return -EADDRNOTAVAIL;
     }
-    src = sk->local;
-  } else if (sk->family == PBL_NET_IPV4) {
+    src = *from;
+  } else if (from->family == PBL_NET_IPV4) {
     if (!nif->ipv4_set) {
       return -EADDRNOTAVAIL;
     }
@@ -491,7 +465,7 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
     return -EMSGSIZE;
   }
 
-  pbl_put_be16(sk->local.port, &p[0]);
+  pbl_put_be16(from->port, &p[0]);
   pbl_put_be16(to->port, &p[2]);
   pbl_put_be16((uint16_t)(PBL_NET__UDP_HDR_LEN + len), &p[4]);
   pbl_put_be16(0U, &p[6]);
@@ -504,13 +478,49 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
     pbl_put_be16(cksum != 0U ? cksum : 0xFFFFU, &p[6]);
   }
 
-  if (sk->family == PBL_NET_IPV4) {
-    ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv4, &to->ipv4);
+  if (from->family == PBL_NET_IPV4) {
+    ret = pbl_net__ipv4_output_ttl(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv4, &to->ipv4, ttl);
   } else {
     // Datagrams to groups stay on the link, as with IPv4
-    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6,
-                               pbl_net__ipv6_is_mcast(&to->ipv6) ? 1U : 0U, nullptr);
+    if (ttl == 0U && pbl_net__ipv6_is_mcast(&to->ipv6)) {
+      ttl = 1U;
+    }
+    ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, ttl, nullptr);
   }
 
   return ret == 0 ? (int)len : ret;
+}
+
+int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
+                      const struct pbl_net_sockaddr *to) {
+  struct pbl_net__if *nif;
+  int ret;
+
+  if (to->family != sk->family) {
+    return -EAFNOSUPPORT;
+  }
+
+  if (!prv_dst_valid(to)) {
+    return -EINVAL;
+  }
+
+  nif = sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex) : pbl_net__route(to);
+  if (nif == nullptr) {
+    return -EADDRNOTAVAIL;
+  }
+  if (pbl_net__is_loopback(to) && !nif->loopback) {
+    return -EINVAL;
+  }
+  if (!nif->link_up) {
+    return -ENETDOWN;
+  }
+
+  if (sk->local.port == 0U) {
+    ret = pbl_net__udp_bind(sk, &(struct pbl_net_sockaddr){.family = sk->family});
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return pbl_net__udp_output(nif, &sk->local, to, data, len, 0U);
 }
