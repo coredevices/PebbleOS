@@ -218,4 +218,7 @@ extern const struct pbl_flash_nor_part pbl_flash_nor_mx25r6435f;
 /** @brief Puya PY25Q128HA. */
 extern const struct pbl_flash_nor_part pbl_flash_nor_py25q128ha;
 
+/** @brief Winbond W25Q32JV. */
+extern const struct pbl_flash_nor_part pbl_flash_nor_w25q32jv;
+
 /** @} */
