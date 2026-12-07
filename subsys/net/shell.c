@@ -451,6 +451,7 @@ static int prv_cmd_stats(const struct pbl_shell *sh, size_t argc, char **argv) {
   pbl_shell_print(sh, "tx dropped: %" PRIu32, stats.tx_dropped);
   pbl_shell_print(sh, "IPv4 address conflicts: %" PRIu32, stats.arp_conflicts);
   pbl_shell_print(sh, "IPv6 duplicate addresses: %" PRIu32, stats.dad_failures);
+  pbl_shell_print(sh, "path MTUs lowered: %" PRIu32, stats.pmtu_updates);
 
   return 0;
 }

@@ -138,6 +138,12 @@ static uint16_t prv_link_mss(const struct pbl_net__if *nif, uint8_t family) {
                                 : (uint16_t)(nif->ipv6_mtu - PBL_NET__IPV6_HDR_LEN - HDR_LEN);
 }
 
+// The most data a segment to @p dst carries on its path
+static uint16_t prv_path_mss(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *dst) {
+  return (uint16_t)(pbl_net__pmtu(nif, dst) - HDR_LEN -
+                    (dst->family == PBL_NET_IPV4 ? PBL_NET__IPV4_HDR_LEN : PBL_NET__IPV6_HDR_LEN));
+}
+
 /* Sequence numbers */
 
 struct tuple {
@@ -573,7 +579,7 @@ static void prv_init_conn(struct pbl_net__tcp_conn *c, const struct pbl_net__if 
 // Takes the MSS and window scale of the peer's SYN, and starts the congestion window (RFC 5681)
 static void prv_take_syn(const struct pbl_net__if *nif, struct pbl_net__tcp_conn *c,
                          const struct seg *s) {
-  uint16_t link = prv_link_mss(nif, c->family);
+  uint16_t link = prv_path_mss(nif, &c->remote);
 
   if (s->mss != 0U) {
     c->mss = s->mss;
@@ -820,7 +826,7 @@ static struct pbl_net__tcp_conn *prv_cookie_ack(struct pbl_net__if *nif,
   c->local = s->dst;
   c->remote = s->src;
   prv_init_conn(c, nif);
-  c->mss = PBL_MIN(s_cookie_mss[idx], prv_link_mss(nif, c->family));
+  c->mss = PBL_MIN(s_cookie_mss[idx], prv_path_mss(nif, &c->remote));
   c->cwnd = PBL_MIN(4U * c->mss, PBL_MAX(2U * c->mss, 4380U));
   c->irs = s->seq - 1U;
   c->rcv_nxt = s->seq;
@@ -1812,6 +1818,38 @@ void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka) {
   c->ka_at = 0U;
   if (c->state > PBL_NET__TCP_LISTEN) {
     prv_ka_arm(c);
+  }
+}
+
+void pbl_net__tcp_pmtu(struct pbl_net__if *nif, const struct pbl_net_sockaddr *local,
+                       const struct pbl_net_sockaddr *remote, uint32_t seq, uint32_t mtu) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+    uint16_t mss;
+
+    if (c->state <= PBL_NET__TCP_LISTEN || c->ifindex != nif->index ||
+        c->local.port != local->port || c->remote.port != remote->port ||
+        !prv_addr_eq(&c->local, local) || !prv_addr_eq(&c->remote, remote)) {
+      continue;
+    }
+
+    // Only for what is in flight, which someone off the path does not know (RFC 5927)
+    if (SEQ_LT(seq, c->snd_una) || SEQ_GEQ(seq, c->snd_max)) {
+      return;
+    }
+
+    // What was lost goes again in smaller segments, the congestion window as it was. Also when
+    // another connection had lowered the path already.
+    (void)pbl_net__pmtu_update(nif, remote, mtu);
+    mss = prv_path_mss(nif, remote);
+    if (mss < c->mss) {
+      c->mss = mss;
+      if (prv_synchronized(c)) {
+        c->snd_nxt = c->snd_una;
+        prv_output(nif, c);
+      }
+    }
+    return;
   }
 }
 

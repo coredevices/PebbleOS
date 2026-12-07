@@ -18,6 +18,7 @@ set(net_defines
   CONFIG_NET_TCP_RX_BYTES=2048
   CONFIG_NET_DNS_SERVERS=3
   CONFIG_NET_DNS_CACHE=2
+  CONFIG_NET_PMTU_ENTRIES=2
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )
@@ -39,6 +40,7 @@ set(net_stack_sources
   subsys/net/mld.c
   subsys/net/nd.c
   subsys/net/ping.c
+  subsys/net/pmtu.c
   subsys/net/random.c
   subsys/net/socket.c
   subsys/net/tcp.c

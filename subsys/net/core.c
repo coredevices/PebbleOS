@@ -346,6 +346,7 @@ int pbl_net_init(void) {
   pbl_net__buf_init();
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
+  pbl_net__pmtu_reset();
   pbl_net__ping_reset();
   pbl_net__udp_reset();
   pbl_net__tcp_reset();
@@ -747,6 +748,7 @@ int pbl_net_get_stats(int ifindex, struct pbl_net_stats *stats) {
     .tx_dropped = nif->stats.tx_dropped,
     .arp_conflicts = nif->stats.arp_conflicts,
     .dad_failures = nif->stats.dad_failures,
+    .pmtu_updates = nif->stats.pmtu_updates,
   };
   pbl_mutex_unlock(&s_lock);
 

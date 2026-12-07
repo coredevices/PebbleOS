@@ -13,6 +13,8 @@
 #define ICMP_ECHO_REQUEST 8U
 #define ICMP_HDR_LEN      8U
 
+#define ICMP_UNREACH_FRAG_NEEDED 4U
+
 // An error quotes as much of the packet as keeps it within 576 bytes (RFC 1812)
 #define ERROR_MAX_LEN 576U
 
@@ -96,6 +98,42 @@ void pbl_net__icmpv4_unreachable(struct pbl_net__if *nif, const struct pbl_net__
   (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, nullptr, &ip->src);
 }
 
+// A router could not forward a packet of ours without fragmenting it, which it may not: the MTU
+// it could follows the header, then the packet's header and start
+static void prv_frag_needed(struct pbl_net__if *nif, const uint8_t *p, size_t len) {
+  struct pbl_net_sockaddr src = {.family = PBL_NET_IPV4};
+  struct pbl_net_sockaddr dst = {.family = PBL_NET_IPV4};
+  const uint8_t *q = &p[ICMP_HDR_LEN];
+  uint32_t mtu = pbl_get_be16(&p[6]);
+  size_t ihl;
+
+  if (len < ICMP_HDR_LEN + PBL_NET__IPV4_HDR_LEN || (q[0] >> 4) != 4U || mtu == 0U) {
+    return;
+  }
+
+  ihl = (size_t)(q[0] & 0x0FU) * 4U;
+  memcpy(src.ipv4.b, &q[12], 4U);
+  memcpy(dst.ipv4.b, &q[16], 4U);
+  if (ihl < PBL_NET__IPV4_HDR_LEN || !nif->ipv4_set ||
+      memcmp(src.ipv4.b, nif->ipv4_addr.b, 4U) != 0) {
+    return;
+  }
+
+  // TCP checks that the segment is one of its own in flight
+  if (q[9] == PBL_NET__IP_PROTO_TCP) {
+    if (len >= ICMP_HDR_LEN + ihl + 8U) {
+      const uint8_t *t = &q[ihl];
+
+      src.port = pbl_get_be16(&t[0]);
+      dst.port = pbl_get_be16(&t[2]);
+      pbl_net__tcp_pmtu(nif, &src, &dst, pbl_get_be32(&t[4]), mtu);
+    }
+    return;
+  }
+
+  (void)pbl_net__pmtu_update(nif, &dst, mtu);
+}
+
 void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                            const struct pbl_net__ipv4_info *ip) {
   struct pbl_net__rd rd = pbl_net__rd(pbl_net__buf_data(b), b->len);
@@ -117,6 +155,8 @@ void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     const uint8_t *p = pbl_net__buf_data(b);
 
     pbl_net__ping_reply_ipv4(&ip->src, pbl_get_be16(&p[4]), pbl_get_be16(&p[6]));
+  } else if (type == ICMP_UNREACH && code == ICMP_UNREACH_FRAG_NEEDED && ip->to_us) {
+    prv_frag_needed(nif, pbl_net__buf_data(b), b->len);
   }
 
 out:

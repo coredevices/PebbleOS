@@ -13,6 +13,7 @@
 
 #define ICMP_UNREACH   3U
 #define ICMPV6_UNREACH 1U
+#define ICMPV6_TOO_BIG 2U
 #define NS             135U
 
 static const struct pbl_net_ipv4_addr s_our_ip = {{192, 168, 1, 10}};
@@ -552,4 +553,86 @@ void test_net_udp__no_keepalive(void) {
   static const struct pbl_net_keepalive ka = {.idle_s = 1U, .interval_s = 1U, .count = 1U};
 
   cl_assert_equal_i(pbl_net_set_keepalive(prv_bound4(7U), &ka), -EOPNOTSUPP);
+}
+
+void test_net_udp__path_mtu(void) {
+  static const struct pbl_net_ipv4_addr router4 = {{192, 168, 1, 1}};
+  static uint8_t big[1500];
+  const struct pbl_net_sockaddr to4 = {.family = PBL_NET_IPV4, .port = 9U, .ipv4 = s_peer_ip};
+  const struct pbl_net_sockaddr to6 = {.family = PBL_NET_IPV6, .port = 9U, .ipv6 = s_peer_ll};
+  int s4 = prv_bound4(7U);
+  int s6 = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
+  uint8_t f[256], msg[8 + IP6_LEN + UDP_LEN] = {ICMPV6_TOO_BIG};
+  uint8_t *ip = &f[ETH_LEN];
+  uint8_t *icmp = &ip[IP4_LEN];
+  size_t n;
+
+  prv_learn_peer4();
+  prv_ready6();
+
+  // IPv4: a router could only forward 1000 bytes of a datagram to the peer
+  n = net_test_eth(f, s_our_mac, s_peer_mac, PBL_NET__ETHERTYPE_IPV4);
+  memset(ip, 0, IP4_LEN + 8U + IP4_LEN + UDP_LEN);
+  ip[0] = 0x45;
+  pbl_put_be16(IP4_LEN + 8U + IP4_LEN + UDP_LEN, &ip[2]);
+  ip[8] = 64;
+  ip[9] = PBL_NET__IP_PROTO_ICMP;
+  memcpy(&ip[12], router4.b, 4);
+  memcpy(&ip[16], s_our_ip.b, 4);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, IP4_LEN)), &ip[10]);
+  icmp[0] = ICMP_UNREACH;
+  icmp[1] = 4U;
+  pbl_put_be16(1000U, &icmp[6]);
+  icmp[8] = 0x45;
+  icmp[8 + 9] = PBL_NET__IP_PROTO_UDP;
+  memcpy(&icmp[8 + 16], s_peer_ip.b, 4);
+
+  // Not believed for a packet that was not ours
+  memcpy(&icmp[8 + 12], s_other_ip.b, 4);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, icmp, 8U + IP4_LEN + UDP_LEN)),
+               &icmp[2]);
+  net_test_rx(f, n + IP4_LEN + 8U + IP4_LEN + UDP_LEN);
+  cl_assert_equal_i(s_nif.stats.pmtu_updates, 0U);
+
+  memcpy(&icmp[8 + 12], s_our_ip.b, 4);
+  pbl_put_be16(0U, &icmp[2]);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, icmp, 8U + IP4_LEN + UDP_LEN)),
+               &icmp[2]);
+  net_test_rx(f, n + IP4_LEN + 8U + IP4_LEN + UDP_LEN);
+
+  cl_assert_equal_i(pbl_net_sendto(s4, big, 1000U - IP4_LEN - UDP_LEN + 1U, &to4), -EMSGSIZE);
+  cl_assert_equal_i(pbl_net_sendto(s4, big, 1000U - IP4_LEN - UDP_LEN, &to4),
+                    (int)(1000U - IP4_LEN - UDP_LEN));
+
+  // IPv6: below the minimum MTU, which the path is then taken to be
+  cl_assert(s6 >= 0);
+  cl_assert_equal_i(pbl_net_bind(s6, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = 7}),
+                    0);
+  cl_assert_equal_i(pbl_net_sendto(s6, big, 1400U, &to6), 1400);
+  pbl_put_be32(1000U, &msg[4]);
+  pbl_put_be32(0x60000000U, &msg[8]);
+  msg[8 + 6] = PBL_NET__IP_PROTO_UDP;
+  memcpy(&msg[8 + 8], s_ll.b, 16);
+  memcpy(&msg[8 + 24], s_peer_ll.b, 16);
+  pbl_put_be16(pbl_net__ipv6_cksum(&s_peer_ll, &s_ll, PBL_NET__IP_PROTO_ICMPV6, msg, sizeof(msg)),
+               &msg[2]);
+  n = net_test_eth(f, s_our_mac, s_peer_mac, PBL_NET__ETHERTYPE_IPV6);
+  pbl_put_be32(0x60000000U, &f[n]);
+  pbl_put_be16(sizeof(msg), &f[n + 4]);
+  f[n + 6] = PBL_NET__IP_PROTO_ICMPV6;
+  f[n + 7] = 64U;
+  memcpy(&f[n + 8], s_peer_ll.b, 16);
+  memcpy(&f[n + 24], s_ll.b, 16);
+  memcpy(&f[n + IP6_LEN], msg, sizeof(msg));
+  net_test_rx(f, n + IP6_LEN + sizeof(msg));
+
+  cl_assert_equal_i(pbl_net_sendto(s6, big, 1400U, &to6), -EMSGSIZE);
+  cl_assert_equal_i(pbl_net_sendto(s6, big, 1280U - IP6_LEN - UDP_LEN, &to6),
+                    (int)(1280U - IP6_LEN - UDP_LEN));
+  cl_assert_equal_i(s_nif.stats.pmtu_updates, 2U);
+
+  // The IPv4 one was not taken for IPv6, nor the other way
+  cl_assert_equal_i(
+      pbl_net__pmtu(&s_nif, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = s_ll}),
+      1500U);
 }

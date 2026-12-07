@@ -11,7 +11,7 @@ git_dir=$(cd "$base" && cd "$(git rev-parse --git-common-dir)" && pwd)
 
 docker build -q -t pbl-net-test "$base/tests/conformance/net" > /dev/null
 
-exec docker run --rm --cap-add NET_ADMIN --device /dev/net/tun \
+exec docker run --rm --cap-add NET_ADMIN --cap-add SYS_ADMIN --device /dev/net/tun \
   --sysctl net.ipv6.conf.all.disable_ipv6=0 --sysctl net.ipv6.conf.all.forwarding=1 \
   -v "$base:$base" -v "$git_dir:$git_dir" -v pbl-net-test-build:/build \
   -w "$base/tests/conformance/net" -e PEBBLEOS_BASE="$base" -e NET_TEST_BUILD=/build \

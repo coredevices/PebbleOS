@@ -98,6 +98,7 @@ static void net_test_setup(void) {
   s_num_filter = 0;
   s_now_ms = 1000U;
   pbl_net__buf_init();
+  pbl_net__pmtu_reset();
   pbl_net__if_reset();
   (void)pbl_net__if_add(&s_capture_ops, nullptr, s_our_mac, 1500U);
   s_nif.link_up = true;

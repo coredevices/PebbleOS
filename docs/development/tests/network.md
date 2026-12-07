@@ -50,7 +50,12 @@ each body framing, and raw sockets for malformed messages either way; a
 datagram `dns` has the stack resolve names with `dnsmasq` on the host. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
-need a router run `radvd` on it, advertising `2001:db8:1::/64`.
+need a router run `radvd` on it, advertising `2001:db8:1::/64`. The host is
+the IPv4 gateway of the application, which answers a datagram `stats` with its
+counters. The path MTU tests put a host behind it in a network namespace,
+held by a process and reached through a veth pair, and have the host forward
+at most 1000 bytes of IPv4 or 1280 bytes of IPv6 to it; namespaces need the
+`SYS_ADMIN` capability in the container.
 
 ## Fuzzing
 

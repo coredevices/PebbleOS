@@ -20,6 +20,7 @@ pbl_library_sources(
   mld.c
   nd.c
   ping.c
+  pmtu.c
   random.c
   socket.c
   tcp.c

@@ -28,6 +28,7 @@ from scapy.all import (
     ICMPv6NDOptMTU,
     ICMPv6NDOptPrefixInfo,
     ICMPv6NDOptSrcLLAddr,
+    ICMPv6PacketTooBig,
     IPv6,
     IPv6ExtHdrDestOpt,
     IPv6ExtHdrFragment,
@@ -161,6 +162,38 @@ SEEDS = {
     + follow(tcp4("FA"))
     + follow(tcp4("A"))
     + time(255),
+    # Errors of a router for segments and datagrams of ours, too large for the path
+    "frag_needed": ARP_REQ
+    + frame(tcp4("S", seq=1000))
+    + follow(tcp4("PA", b"hello"))
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src="192.0.2.1", dst=OUR_IP)
+        / ICMP(type=3, code=4, nexthopmtu=1000)
+        / IP(src=OUR_IP, dst=PEER_IP)
+        / TCP(sport=80, dport=40000, seq=0)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IP(src="192.0.2.1", dst=OUR_IP)
+        / ICMP(type=3, code=4, nexthopmtu=600)
+        / IP(src=OUR_IP, dst=PEER_IP)
+        / UDP(sport=7, dport=40000)
+    ),
+    "packet_too_big": frame(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=ROUTER_LL, dst="fe80::1")
+        / ICMPv6PacketTooBig(mtu=1280)
+        / IPv6(src="fe80::1", dst=PEER_LL)
+        / TCP(sport=80, dport=40000, seq=0)
+    )
+    + frame(
+        Ether(src=PEER, dst=OURS)
+        / IPv6(src=ROUTER_LL, dst="fe80::1")
+        / ICMPv6PacketTooBig(mtu=1300)
+        / IPv6(src="fe80::1", dst=PEER_LL)
+        / UDP(sport=7, dport=40000)
+    ),
     "tcp_reset": ARP_REQ
     + frame(tcp4("S", seq=1000))
     + follow(tcp4("A"))

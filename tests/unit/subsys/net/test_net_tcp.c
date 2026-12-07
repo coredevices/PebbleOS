@@ -1016,3 +1016,124 @@ void test_net_tcp__keepalive_not_while_sending(void) {
   prv_tick(5000U);
   cl_assert_equal_i(s_num_tx, 0);
 }
+
+// A router's error for a segment of ours: its IP header and first bytes, after the MTU it could
+static void prv_frag_needed(const struct pbl_net_ipv4_addr *from, uint32_t seq, uint16_t mtu) {
+  static const struct pbl_net_ipv4_addr router = {{192, 168, 1, 1}};
+  uint8_t f[128];
+  size_t n = net_test_eth(f, s_our_mac, s_peer_mac, PBL_NET__ETHERTYPE_IPV4);
+  uint8_t *ip = &f[n];
+  uint8_t *icmp = &ip[IP4_LEN];
+  uint8_t *q = &icmp[8];
+  size_t ilen = 8U + IP4_LEN + 8U;
+
+  memset(ip, 0, IP4_LEN + ilen);
+  ip[0] = 0x45;
+  pbl_put_be16((uint16_t)(IP4_LEN + ilen), &ip[2]);
+  ip[8] = 64;
+  ip[9] = PBL_NET__IP_PROTO_ICMP;
+  memcpy(&ip[12], router.b, 4);
+  memcpy(&ip[16], s_our_ip.b, 4);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, IP4_LEN)), &ip[10]);
+
+  icmp[0] = 3U;
+  icmp[1] = 4U;
+  pbl_put_be16(mtu, &icmp[6]);
+  q[0] = 0x45;
+  pbl_put_be16(1500U, &q[2]);
+  q[8] = 63;
+  q[9] = PBL_NET__IP_PROTO_TCP;
+  memcpy(&q[12], from->b, 4);
+  memcpy(&q[16], s_peer_ip.b, 4);
+  pbl_put_be16(PORT, &q[IP4_LEN]);
+  pbl_put_be16(PEER_PORT, &q[IP4_LEN + 2U]);
+  pbl_put_be32(seq, &q[IP4_LEN + 4U]);
+  pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, icmp, ilen)), &icmp[2]);
+
+  net_test_rx(f, n + IP4_LEN + ilen);
+}
+
+void test_net_tcp__path_mtu(void) {
+  static const uint8_t opts[] = {2, 4, 0x05, 0xB4};
+  static uint8_t data[1460];
+  int l = prv_listener(2);
+  uint32_t iss;
+  struct tseg t;
+  int s;
+
+  prv_peer_opts(SYN, PEER_ISS, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  iss = prv_last().seq;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  s = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(s >= 0);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_send(s, data, sizeof(data), PBL_NO_WAIT), (int)sizeof(data));
+  cl_assert_equal_i(prv_last().len, 1460U);
+
+  // Not believed for a segment not in flight, or not from us
+  s_num_tx = 0;
+  prv_frag_needed(&s_our_ip, iss + 1461U, 1000U);
+  prv_frag_needed(&s_our_ip, iss, 1000U);
+  prv_frag_needed(&s_peer_ip, iss + 1U, 1000U);
+  cl_assert_equal_i(s_num_tx, 0);
+  cl_assert_equal_i(s_nif.stats.pmtu_updates, 0U);
+
+  // Sent again at once in segments the path carries
+  prv_frag_needed(&s_our_ip, iss + 100U, 1000U);
+  cl_assert_equal_i(s_nif.stats.pmtu_updates, 1U);
+  cl_assert_equal_i(s_num_tx, 2);
+  t = prv_tx(0);
+  cl_assert_equal_i(t.seq, iss + 1U);
+  cl_assert_equal_i(t.len, 960U);
+  t = prv_tx(1);
+  cl_assert_equal_i(t.seq, iss + 961U);
+  cl_assert_equal_i(t.len, 500U);
+
+  // A larger MTU is not taken, and a claim below the floor is taken as the floor
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1461U, 65535U, nullptr, 0U);
+  s_num_tx = 0;
+  cl_assert_equal_i(pbl_net_send(s, data, 1000U, PBL_NO_WAIT), 1000);
+  cl_assert_equal_i(prv_last().len, 960U);
+  s_num_tx = 0;
+  prv_frag_needed(&s_our_ip, iss + 1461U, 1400U);
+  cl_assert_equal_i(s_num_tx, 0);
+  prv_frag_needed(&s_our_ip, iss + 1461U, 68U);
+  cl_assert_equal_i(prv_tx(0).len, 552U - 40U);
+  cl_assert_equal_i(s_nif.stats.pmtu_updates, 2U);
+
+  // New connections to the peer start from it
+  cl_assert_equal_i(
+      pbl_net__pmtu(&s_nif, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = s_peer_ip}),
+      552U);
+
+  // Forgotten after ten minutes
+  s_now_ms += 10U * 60U * 1000U;
+  cl_assert_equal_i(
+      pbl_net__pmtu(&s_nif, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = s_peer_ip}),
+      1500U);
+}
+
+void test_net_tcp__path_mtu_lowered_by_another(void) {
+  static const uint8_t opts[] = {2, 4, 0x05, 0xB4};
+  static uint8_t data[1460];
+  const struct pbl_net_sockaddr peer = {.family = PBL_NET_IPV4, .ipv4 = s_peer_ip};
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s;
+
+  prv_peer_opts(SYN, PEER_ISS, 0U, 65535U, opts, sizeof(opts), nullptr, 0U);
+  iss = prv_last().seq;
+  prv_peer(ACK, PEER_ISS + 1U, iss + 1U, 65535U, nullptr, 0U);
+  s = pbl_net_accept(l, nullptr, PBL_NO_WAIT);
+  cl_assert(s >= 0);
+  cl_assert_equal_i(pbl_net_send(s, data, sizeof(data), PBL_NO_WAIT), (int)sizeof(data));
+  cl_assert_equal_i(prv_last().len, 1460U);
+
+  // The error of a connection that sent after another's lowered the path is taken as well
+  cl_assert(pbl_net__pmtu_update(&s_nif, &peer, 1000U));
+  s_num_tx = 0;
+  prv_frag_needed(&s_our_ip, iss + 100U, 1000U);
+  cl_assert_equal_i(s_num_tx, 2);
+  cl_assert_equal_i(prv_tx(0).len, 960U);
+  cl_assert_equal_i(prv_tx(1).len, 500U);
+}
