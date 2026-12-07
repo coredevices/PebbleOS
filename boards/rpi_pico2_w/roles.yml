@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Google LLC
 # SPDX-License-Identifier: Apache-2.0
 
+flash: flash0
 console_uart: uart0
 rng: trng
 system_clockevent: timer0
