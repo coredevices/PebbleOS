@@ -609,6 +609,12 @@ table position:
 - a device the tree cannot tell, as one inside the node of the device using
   it, is brought up by the driver's init with `pbl_device_init()`.
 
+A device used from reset on, such as the memory a fault handler records the
+fault in, is marked with `PBL_DEVICE_EARLY()`. The kernel brings those up
+with `pbl_device_init_early()` right after `pbl_soc_early_init()`, so a
+fault in another device's init is not lost. Their init, and those of their
+parents and deps, run without interrupts, heap or threads.
+
 `CONFIG_DEVICE_INIT_REVERSE` walks the table backwards, to check that nothing
 relies on its position. With `CONFIG_DEVICE_SHELL`, `device list` shows
 every device with its class, parent and state: ready, absent, or failed with

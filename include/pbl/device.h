@@ -178,6 +178,19 @@ struct pbl_mem_region {
   static const struct pbl_device *const sym##_device_entry PBL_ITERABLE_SECTION( \
       const struct pbl_device *const, devices, #sym) = (dev)
 
+/**
+ * @brief Initialize a registered device before the kernel starts, with pbl_device_init_early().
+ *
+ * For a device used from reset on, such as the memory a fault is recorded in. Its init, and those
+ * of its parent and deps, run without interrupts, heap or threads.
+ *
+ * @param sym Symbol of the device instance.
+ * @param dev Pointer to its struct pbl_device.
+ */
+#define PBL_DEVICE_EARLY(sym, dev)                                               \
+  static const struct pbl_device *const sym##_device_early PBL_ITERABLE_SECTION( \
+      const struct pbl_device *const, dev_early, #sym) = (dev)
+
 /** @brief Devices that device @c dev needs, on top of its parent. */
 struct pbl_device_depends {
   /** Device. */
@@ -315,6 +328,15 @@ bool pbl_device_is_ready(const struct pbl_device *dev);
  * @return True while its init runs, or the init of what it needs first.
  */
 bool pbl_device_is_initializing(const struct pbl_device *dev);
+
+/**
+ * @brief Initialize the devices of PBL_DEVICE_EARLY().
+ *
+ * Called by the kernel right after pbl_soc_early_init().
+ *
+ * @return Number of devices that failed or are not present.
+ */
+int pbl_device_init_early(void);
 
 /**
  * @brief Initialize every registered device.

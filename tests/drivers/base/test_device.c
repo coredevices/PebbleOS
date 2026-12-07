@@ -54,6 +54,7 @@ TEST_DEV_REGISTERED(s_sensor, 's', prv_init, &s_i2c.dev);
 PBL_DEVICE_DEPENDS(s_sensor, &s_sensor.dev, &s_gpio.dev);
 TEST_DEV_REGISTERED(s_gpio, 'g', prv_init, nullptr);
 TEST_DEV_REGISTERED(s_pmic, 'p', prv_init, &s_i2c.dev);
+PBL_DEVICE_EARLY(s_pmic, &s_pmic.dev);
 TEST_DEV_REGISTERED(s_i2c, 'i', prv_init, nullptr);
 PBL_DEVICE_DEPENDS(s_i2c, &s_i2c.dev, &s_gpio.dev);
 TEST_DEV_REGISTERED(s_mfd_child, 'c', prv_init, &s_mfd.dev);
@@ -150,6 +151,15 @@ void test_device__init_all(void) {
   cl_assert(pbl_device_is_ready(&s_noinit.dev));
   cl_assert(!pbl_device_is_ready(&s_absent.dev));
   cl_assert(!pbl_device_is_ready(&s_cycle_a.dev));
+}
+
+void test_device__init_early(void) {
+  cl_assert_equal_i(pbl_device_init_early(), 0);
+  cl_assert_equal_s(s_order, "gip");
+  cl_assert(pbl_device_is_ready(&s_pmic.dev));
+  cl_assert(!pbl_device_is_ready(&s_mfd.dev));
+  cl_assert_equal_i(pbl_device_init_all(), 1);
+  cl_assert_equal_i(strlen(s_order), 7);
 }
 
 void test_device__parent_inits_children(void) {

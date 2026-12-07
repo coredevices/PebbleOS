@@ -12,6 +12,7 @@
 PBL_LOG_MODULE_DEFINE(device, CONFIG_DEVICE_LOG_LEVEL);
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_device_depends, dev_deps);
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_device *const, dev_early);
 
 static int prv_init_list(const struct pbl_device *dev, const struct pbl_device *const *deps) {
   for (const struct pbl_device *const *dep = deps; *dep != nullptr; dep++) {
@@ -78,6 +79,18 @@ bool pbl_device_is_ready(const struct pbl_device *dev) {
 
 bool pbl_device_is_initializing(const struct pbl_device *dev) {
   return dev->state->status == PBL_DEVICE_INITIALIZING;
+}
+
+int pbl_device_init_early(void) {
+  int failures = 0;
+
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_device *const, dev_early, dev) {
+    if (pbl_device_init(*dev) != 0) {
+      failures++;
+    }
+  }
+
+  return failures;
 }
 
 int pbl_device_init_all(void) {
