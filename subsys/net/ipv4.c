@@ -28,7 +28,7 @@ static bool prv_eq(const struct pbl_net_ipv4_addr *a, const struct pbl_net_ipv4_
   return memcmp(a->b, b->b, sizeof(a->b)) == 0;
 }
 
-static bool prv_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr) {
+bool pbl_net__ipv4_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr) {
   for (size_t i = 0U; i < sizeof(addr->b); i++) {
     if ((addr->b[i] & nif->ipv4_mask.b[i]) != (nif->ipv4_addr.b[i] & nif->ipv4_mask.b[i])) {
       return false;
@@ -48,7 +48,7 @@ bool pbl_net__ipv4_is_broadcast(const struct pbl_net__if *nif,
     host_all_ones = host_all_ones && (addr->b[i] | nif->ipv4_mask.b[i]) == 0xFFU;
   }
 
-  return limited || (nif->ipv4_set && host_all_ones && prv_on_link(nif, addr));
+  return limited || (nif->ipv4_set && host_all_ones && pbl_net__ipv4_on_link(nif, addr));
 }
 
 // Options are skipped, but source routes, which would have replies go the way they name
@@ -296,7 +296,7 @@ int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, ui
     return prv_mcast_output(nif, b, proto, src, dst, ttl, false);
   }
 
-  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
+  if (!pbl_net__ipv4_is_broadcast(nif, dst) && !pbl_net__ipv4_on_link(nif, dst)) {
     if (nif->ipv4_gw.b[0] == 0U) {
       nif->stats.tx_dropped++;
       pbl_net__buf_free(b);

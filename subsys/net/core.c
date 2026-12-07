@@ -51,6 +51,9 @@ static struct pbl_work s_lo_work;
 static struct pbl_delayed_work s_tick;
 static struct pbl_delayed_work s_tcp_tick;
 static bool s_tcp_ticking;
+#ifdef CONFIG_NET_MDNS
+static struct pbl_delayed_work s_mdns_tick;
+#endif
 
 // The echo request awaiting its reply
 static struct {
@@ -158,6 +161,9 @@ static void prv_rx_work(struct pbl_work *work) {
 void pbl_net__event(struct pbl_net__if *nif, uint32_t events) {
   nif->events |= (uint8_t)events;
   pbl_work_submit(&s_workq, &s_event_work);
+#ifdef CONFIG_NET_MDNS
+  pbl_net__mdns_kick();
+#endif
 }
 
 // Runs on the network thread, without the lock: the callbacks may call the API
@@ -265,6 +271,24 @@ void pbl_net__tcp_kick(void) {
   }
 }
 
+#ifdef CONFIG_NET_MDNS
+static void prv_mdns_tick(struct pbl_work *work) {
+  uint32_t ms;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ms = pbl_net__mdns_tick();
+  pbl_mutex_unlock(&s_lock);
+
+  if (ms != UINT32_MAX) {
+    (void)pbl_delayed_work_schedule(&s_workq, &s_mdns_tick, PBL_MSEC(ms));
+  }
+}
+
+void pbl_net__mdns_kick(void) {
+  (void)pbl_delayed_work_reschedule(&s_workq, &s_mdns_tick, PBL_NO_WAIT);
+}
+#endif
+
 static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
   struct prv_eth *e = arg;
 
@@ -354,6 +378,9 @@ int pbl_net_init(void) {
   pbl_net__tcp_reset();
   pbl_net__sock_reset();
   pbl_net__dns_reset();
+#ifdef CONFIG_NET_MDNS
+  pbl_net__mdns_reset();
+#endif
 
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
   pbl_net__if_reset();
@@ -374,6 +401,9 @@ int pbl_net_init(void) {
   pbl_delayed_work_init(&s_ping_timeout, prv_ping_work);
   pbl_delayed_work_init(&s_tick, prv_tick);
   pbl_delayed_work_init(&s_tcp_tick, prv_tcp_tick);
+#ifdef CONFIG_NET_MDNS
+  pbl_delayed_work_init(&s_mdns_tick, prv_mdns_tick);
+#endif
 
   ret = pbl_thread_create(&s_thread, &attr);
   if (ret != 0) {

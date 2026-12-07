@@ -16,6 +16,7 @@
 #include <pbl/drivers/rng.h>
 #include <pbl/kernel/sem.h>
 #include <pbl/kernel/time.h>
+#include <pbl/net/mdns.h>
 #include <pbl/net/socket.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
@@ -126,6 +127,9 @@ void pbl_net__tcp_kick(void) {
 }
 
 void pbl_net__event(struct pbl_net__if *nif, uint32_t events) {
+}
+
+void pbl_net__mdns_kick(void) {
 }
 
 uint64_t pbl_net__now_ms(void) {
@@ -256,6 +260,36 @@ static void prv_fix_checksums(uint8_t *f, size_t len) {
   }
 }
 
+// An mDNS message sent: a probe or a response, its records filling it to the end
+static void prv_check_mdns(const uint8_t *m, size_t len) {
+  size_t off = 12U;
+  uint16_t flags;
+  size_t n;
+
+  CHECK(len >= 12U);
+  flags = pbl_get_be16(&m[2]);
+  CHECK(flags == 0U || flags == 0x8400U);
+  n = (size_t)pbl_get_be16(&m[4]);
+  for (size_t i = 0U; i < n + pbl_get_be16(&m[6]) + pbl_get_be16(&m[8]) + pbl_get_be16(&m[10]);
+       i++) {
+    // Names are not compressed
+    while (off < len && m[off] != 0U) {
+      CHECK(m[off] <= 63U);
+      off += 1U + m[off];
+    }
+    off++;
+    CHECK(off + 4U <= len);
+    if (i < n) {
+      off += 4U;
+    } else {
+      CHECK(off + 10U <= len);
+      off += 10U + pbl_get_be16(&m[off + 8U]);
+    }
+    CHECK(off <= len);
+  }
+  CHECK(off == len);
+}
+
 // A TCP segment sent: well formed, and remembered for the peer to follow
 static void prv_check_tcp(const uint8_t *t, size_t len) {
   size_t off = (size_t)(t[12] >> 4) * 4U;
@@ -302,9 +336,10 @@ static void prv_check_tx(const struct pbl_net__if *nif, const uint8_t *f, size_t
     } else {
       CHECK(pbl_net__cksum_finish(pbl_net__cksum_add(0U, f, hl)) == 0U);
     }
-    // To groups: on the link, to their MAC address
+    // To groups: on the link, to their MAC address; mDNS with a TTL of 255
     if ((f[16] & 0xF0U) == 0xE0U) {
-      CHECK(f[8] == 1U);
+      CHECK(f[8] == 1U ||
+            (f[8] == 255U && f[9] == PBL_NET__IP_PROTO_UDP && pbl_get_be16(&f[hl]) == 5353U));
       CHECK(memcmp(f - ETH_HDR_LEN,
                    (const uint8_t[6]){0x01, 0x00, 0x5E, f[17] & 0x7FU, f[18], f[19]}, 6U) == 0);
     }
@@ -335,6 +370,10 @@ static void prv_check_tx(const struct pbl_net__if *nif, const uint8_t *f, size_t
 
       CHECK(len >= PBL_NET__IPV4_HDR_LEN + PBL_NET__UDP_HDR_LEN);
       CHECK(pbl_get_be16(&udp[4]) == len - PBL_NET__IPV4_HDR_LEN);
+      if (pbl_get_be16(&udp[0]) == 5353U) {
+        prv_check_mdns(&udp[PBL_NET__UDP_HDR_LEN],
+                       len - PBL_NET__IPV4_HDR_LEN - PBL_NET__UDP_HDR_LEN);
+      }
       if (offloaded) {
         CHECK(pbl_get_be16(&udp[6]) == 0U);
       } else {
@@ -366,6 +405,9 @@ static void prv_check_tx(const struct pbl_net__if *nif, const uint8_t *f, size_t
     CHECK(off + sum_off + 2U <= len);
     if (proto == PBL_NET__IP_PROTO_UDP) {
       CHECK(pbl_get_be16(&f[off + 4U]) == len - off);
+      if (pbl_get_be16(&f[off]) == 5353U) {
+        prv_check_mdns(&f[off + 8U], len - off - 8U);
+      }
     } else if (proto == PBL_NET__IP_PROTO_TCP) {
       prv_check_tcp(&f[off], len - off);
     }
@@ -410,6 +452,7 @@ static void prv_tick(uint32_t ms) {
     pbl_net__igmp_tick(nif);
     pbl_net__dhcp_tick(nif);
   }
+  (void)pbl_net__mdns_tick();
   (void)pbl_net__tcp_tick();
   pbl_net__tcp_keepalive_tick();
 }
@@ -521,6 +564,15 @@ static void prv_tcp_echo(void) {
   }
 }
 
+static const char *const s_txt[] = {"path=/"};
+static const struct pbl_net_mdns_service s_http = {
+  .instance = "My Device",
+  .type = "_http._tcp",
+  .port = 80U,
+  .txt = s_txt,
+  .n_txt = 1U,
+};
+
 static void prv_setup(uint8_t cfg) {
   s_now_ms = 1000U;
   s_rng = 0x12345678U;
@@ -581,6 +633,15 @@ static void prv_setup(uint8_t cfg) {
   pbl_net__dhcp_reset(&s_nif);
   pbl_net__dhcp_reset(&s_nif2);
   pbl_net__dns_reset();
+
+  // The responder, with a service, probed and announced over IPv4
+  pbl_net__mdns_reset();
+  CHECK(pbl_net_mdns_start(1, "pebble") == 0);
+  CHECK(pbl_net_mdns_add_service(&s_http) == 0);
+  for (int i = 0; i < 12; i++) {
+    prv_tick(250U);
+  }
+
   if ((cfg & CFG_DHCP) != 0U) {
     s_nif.ipv4_set = false;
     pbl_net__dhcp_start(&s_nif);

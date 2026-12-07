@@ -374,6 +374,8 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
 int pbl_net__ipv4_output_ttl(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                              const struct pbl_net_ipv4_addr *src,
                              const struct pbl_net_ipv4_addr *dst, uint8_t ttl);
+// Whether @p addr is on the link of our IPv4 address.
+bool pbl_net__ipv4_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr);
 // Sends @p b from no address to all hosts on the link, as DHCP does before it has one.
 int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__buf *b,
                                       uint8_t proto);
@@ -760,6 +762,11 @@ void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
                               const struct pbl_net_sockaddr *addrs, size_t n, uint32_t lifetime_s);
 // @p name as a DNS name on the wire, lowercase: its length, or -EINVAL for a name that cannot be.
 int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX]);
+// Reads the name at @p *off of @p msg, following compression pointers, into @p out lowercase, and
+// its length into @p out_len. Each pointer must point before itself, so that names end; @p *off
+// moves past the name where it is. Returns false for a name that is malformed.
+bool pbl_net__dns_read_name(const uint8_t *msg, size_t len, size_t *off, uint8_t *out,
+                            size_t *out_len);
 // Takes the response @p msg to query @p id for @p qname of @p qtype: the number of addresses
 // written to @p addrs, their TTL in @p ttl_s, -ENOENT for no such name or no address of the
 // type, -EAGAIN for a server failure, or -EBADMSG for a message that is malformed or not the
@@ -767,6 +774,21 @@ int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX
 int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_t *qname,
                        size_t qname_len, uint16_t qtype, struct pbl_net_sockaddr *addrs, size_t max,
                        uint32_t *ttl_s);
+
+// Multicast DNS
+#define PBL_NET__MDNS_PORT 5353U
+
+void pbl_net__mdns_reset(void);
+// Whether the responder runs on @p nif.
+bool pbl_net__mdns_on(const struct pbl_net__if *nif);
+// Takes a datagram from @p src to port 5353 at @p dst, a group or our address, sent from the link.
+void pbl_net__mdns_input(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
+                         const struct pbl_net_sockaddr *dst, const uint8_t *msg, size_t len);
+// Probes, announces and checks the addresses: returns in how many milliseconds to be called again,
+// UINT32_MAX for never.
+uint32_t pbl_net__mdns_tick(void);
+// Has pbl_net__mdns_tick() called now.
+void pbl_net__mdns_kick(void);
 
 // SNTP
 // Takes an answer to the query sent with @p nonce as its transmit timestamp: when the server

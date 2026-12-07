@@ -374,6 +374,17 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
+#ifdef CONFIG_NET_MDNS
+  // Multicast DNS from the link, to the group or to us
+  if (dst.port == PBL_NET__MDNS_PORT && pbl_net__mdns_on(nif)) {
+    if (ip->mcast || pbl_net__ipv4_on_link(nif, &ip->src)) {
+      pbl_net__mdns_input(nif, &src, &dst, data, len);
+    }
+    pbl_net__buf_free(b);
+    return;
+  }
+#endif
+
   src.scope = nif->index;
   sk = prv_lookup(nif, &src, &dst);
   if (sk != nullptr) {
@@ -399,6 +410,16 @@ void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     pbl_net__buf_free(b);
     return;
   }
+
+#ifdef CONFIG_NET_MDNS
+  if (dst.port == PBL_NET__MDNS_PORT && pbl_net__mdns_on(nif)) {
+    if (ip->mcast || pbl_net__ipv6_is_link_local(&ip->src)) {
+      pbl_net__mdns_input(nif, &src, &dst, data, len);
+    }
+    pbl_net__buf_free(b);
+    return;
+  }
+#endif
 
   src.scope = nif->index;
   sk = prv_lookup(nif, &src, &dst);

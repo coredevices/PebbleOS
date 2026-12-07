@@ -353,6 +353,55 @@ SEEDS = {
         / UDP(sport=5353, dport=7)
         / b"group"
     ),
+    "mdns_query": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(id=0, qd=DNSQR(qname="pebble.local", qtype="A"))
+    ),
+    "mdns_browse": frame(
+        mcast("ff0200000000000000000000000000fb")
+        / IPv6(src=PEER_LL, dst="ff02::fb", hlim=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qd=DNSQR(qname="_http._tcp.local", qtype="PTR", unicastresponse=1),
+            an=DNSRR(
+                rrname="_http._tcp.local",
+                type="PTR",
+                ttl=4500,
+                rdata="My Device._http._tcp.local",
+            ),
+        )
+    ),
+    "mdns_legacy": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251")
+        / UDP(sport=40000, dport=5353)
+        / DNS(id=7, qd=DNSQR(qname="pebble.local", qtype="ALL"))
+    ),
+    "mdns_probe": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qd=DNSQR(qname="pebble.local", qtype="ALL"),
+            ns=DNSRR(rrname="pebble.local", type="A", rdata=PEER_IP),
+        )
+    ),
+    "mdns_conflict": frame(
+        Ether(src=PEER, dst="01:00:5e:00:00:fb")
+        / IP(src=PEER_IP, dst="224.0.0.251", ttl=255)
+        / UDP(sport=5353, dport=5353)
+        / DNS(
+            id=0,
+            qr=1,
+            aa=1,
+            an=DNSRR(rrname="pebble.local", type="A", rclass=0x8001, rdata=PEER_IP),
+        )
+    )
+    + time(20),
     "echo_all_nodes": frame(
         mcast("ff020000000000000000000000000001")
         / IPv6(src=PEER_LL, dst="ff02::1")

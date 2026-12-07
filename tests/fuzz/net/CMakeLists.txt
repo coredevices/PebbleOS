@@ -25,6 +25,7 @@ add_executable(fuzz_net_rx
   ${base}/subsys/net/ipv4ll.c
   ${base}/subsys/net/ipv6.c
   ${base}/subsys/net/mcast.c
+  ${base}/subsys/net/mdns.c
   ${base}/subsys/net/mld.c
   ${base}/subsys/net/nd.c
   ${base}/subsys/net/ping.c
@@ -60,7 +61,9 @@ target_compile_definitions(fuzz_net_rx PRIVATE
   CONFIG_NET_DNS_SERVERS=3
   CONFIG_NET_DNS_CACHE=2
   CONFIG_NET_PMTU_ENTRIES=2
-  CONFIG_NET_MCAST_GROUPS=3
+  CONFIG_NET_MCAST_GROUPS=4
+  CONFIG_NET_MDNS=1
+  CONFIG_NET_MDNS_SERVICES=2
   CONFIG_NET_UDP_RX_BYTES=2048
   CONFIG_NET_LOG_LEVEL=0
 )

@@ -144,10 +144,8 @@ int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX
   return (int)pos;
 }
 
-// Reads the name at @p *off, following compression pointers, into @p out lowercase. Each pointer
-// must point before itself, so that names end; @p *off moves past the name where it is.
-static bool prv_read_name(const uint8_t *msg, size_t len, size_t *off, uint8_t *out,
-                          size_t *out_len) {
+bool pbl_net__dns_read_name(const uint8_t *msg, size_t len, size_t *off, uint8_t *out,
+                            size_t *out_len) {
   size_t pos = *off;
   size_t n = 0U;
   uint32_t jumps = 0U;
@@ -236,7 +234,7 @@ int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_
     return -EBADMSG;
   }
 
-  if (!prv_read_name(msg, len, &off, name, &name_len) || off + 4U > len ||
+  if (!pbl_net__dns_read_name(msg, len, &off, name, &name_len) || off + 4U > len ||
       !prv_name_eq(name, name_len, qname, qname_len) || pbl_get_be16(&msg[off]) != qtype ||
       pbl_get_be16(&msg[off + 2U]) != CLASS_IN) {
     return -EBADMSG;
@@ -257,7 +255,7 @@ int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_
     uint16_t type, class, rdlen;
     uint32_t rttl;
 
-    if (!prv_read_name(msg, len, &off, name, &name_len) || off + 10U > len) {
+    if (!pbl_net__dns_read_name(msg, len, &off, name, &name_len) || off + 10U > len) {
       return -EBADMSG;
     }
     type = pbl_get_be16(&msg[off]);
@@ -277,7 +275,8 @@ int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_
       if (type == TYPE_CNAME) {
         size_t r = off;
 
-        if (++cnames > CNAMES_MAX || !prv_read_name(msg, off + rdlen, &r, target, &target_len) ||
+        if (++cnames > CNAMES_MAX ||
+            !pbl_net__dns_read_name(msg, off + rdlen, &r, target, &target_len) ||
             r != off + rdlen) {
           return -EBADMSG;
         }
