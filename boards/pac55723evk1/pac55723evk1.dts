@@ -1,0 +1,53 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/dts-v1/;
+
+#include "qorvo/pac55723.dtsi"
+#include "pac55723evk1-pinctrl.dtsi"
+
+/ {
+	model = "Qorvo PAC55723EVK1";
+	compatible = "qorvo,pac55723evk1", "qorvo,pac55723";
+};
+
+// The PLL on the trimmed 4 MHz reference, for the accuracy of the serial ports
+&scc {
+	assigned-clocks = <&scc PAC55723_SCC_CLK_FRCLK>, <&scc PAC55723_SCC_CLK_SCLK>,
+			  <&scc PAC55723_SCC_CLK_PLL>, <&scc PAC55723_SCC_CLK_HCLK>,
+			  <&scc PAC55723_SCC_CLK_PCLK>;
+	assigned-clock-parents = <&scc PAC55723_SCC_CLK_CLKREF>, <&scc PAC55723_SCC_CLK_PLL>,
+				 <0>, <0>, <0>;
+	assigned-clock-rates = <0>, <0>, <300000000>, <150000000>, <150000000>;
+};
+
+// Counts HCLK
+&systick {
+	clock-frequency = <150000000>;
+	status = "okay";
+};
+
+// J7, the serial port of the ET-UARTSWD, on PE2 and PE3
+&usartc {
+	pinctrl-0 = <&usartc_default>;
+	pinctrl-names = "default";
+	current-speed = <115200>;
+	status = "okay";
+};
+
+&gptimera {
+	status = "okay";
+};
+
+&internal_flash {
+	partitions {
+		compatible = "fixed-partitions";
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		partition@0 {
+			label = "code";
+			reg = <0x0 0x20000>;
+		};
+	};
+};

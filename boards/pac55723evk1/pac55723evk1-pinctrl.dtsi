@@ -1,0 +1,20 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+&pinctrl {
+	usartc_default: usartc-default-state {
+		tx-pins {
+			pins = "PE2";
+			function = "uscmosi";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rx-pins {
+			pins = "PE3";
+			function = "uscmiso";
+			input-enable;
+			bias-pull-up;
+		};
+	};
+};
