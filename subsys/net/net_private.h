@@ -156,6 +156,7 @@ int pbl_net__arp_request(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr
 
 // IPv4 link-local addresses (RFC 3927), taken while no other address is set
 void pbl_net__ipv4ll_reset(void);
+// Takes a link-local address, unless one is taken or being checked, or another address is set.
 void pbl_net__ipv4ll_start(struct pbl_net__if *nif);
 // Gives the link-local address up, if it has one, and takes none until started again.
 void pbl_net__ipv4ll_stop(struct pbl_net__if *nif);

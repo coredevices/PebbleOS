@@ -99,8 +99,9 @@ int pbl_net_clear_ipv4(void);
  *
  * The address, prefix, gateway and DNS servers come from a DHCP server (RFC 2131), the address
  * once nobody else on the link answers for it (RFC 5227), and the lease is renewed as it runs.
- * The configuration is taken again whenever the link comes up. It replaces the link-local
- * address; pbl_net_set_ipv4(), pbl_net_clear_ipv4() and pbl_net_dhcp_stop() stop it.
+ * The configuration is taken again whenever the link comes up. It replaces an address set. While
+ * no lease comes, a link-local address is kept, or taken after 5 s, until one does (RFC 3927).
+ * pbl_net_set_ipv4(), pbl_net_clear_ipv4() and pbl_net_dhcp_stop() stop it.
  *
  * @return 0, or @c -ENETDOWN before pbl_net_init().
  */

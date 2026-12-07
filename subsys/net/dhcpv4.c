@@ -69,6 +69,8 @@ PBL_LOG_MODULE_DECLARE(net, CONFIG_NET_LOG_LEVEL);
 #define ANNOUNCE_INTERVAL_MS 2000U
 #define DECLINE_WAIT_MS      10000U
 #define NAK_WAIT_MS          4000U
+// Without a lease by then, a link-local address is taken meanwhile (RFC 3927 1.9)
+#define LINK_LOCAL_WAIT_MS 5000U
 
 enum state {
   STATE_OFF,
@@ -114,6 +116,8 @@ static struct {
   uint64_t t1_ms;
   uint64_t t2_ms;
   uint64_t expire_ms;
+  // When link-local starts while no lease comes, 0 once it did
+  uint64_t link_local_ms;
   bool conflict;
 } s_dhcp;
 
@@ -453,11 +457,16 @@ static void prv_discover(struct pbl_net__if *nif, uint64_t delay_ms) {
   s_dhcp.backoff_s = BACKOFF_FIRST_S;
   s_dhcp.started_ms = prv_now();
   s_dhcp.next_ms = prv_now() + delay_ms;
+  s_dhcp.link_local_ms = prv_now() + LINK_LOCAL_WAIT_MS;
 }
 
 static void prv_bind(struct pbl_net__if *nif) {
   const struct offer *l = &s_dhcp.lease;
   uint64_t from = s_dhcp.requested_ms;
+
+  // The lease replaces a link-local address taken while waiting
+  pbl_net__ipv4ll_stop(nif);
+  s_dhcp.link_local_ms = 0U;
 
   nif->ipv4_addr = l->yiaddr;
   nif->ipv4_mask = l->mask;
@@ -585,6 +594,11 @@ void pbl_net__dhcp_tick(struct pbl_net__if *nif) {
     return;
   }
 
+  if (s_dhcp.state < STATE_BOUND && s_dhcp.link_local_ms != 0U && now >= s_dhcp.link_local_ms) {
+    s_dhcp.link_local_ms = 0U;
+    pbl_net__ipv4ll_start(nif);
+  }
+
   if (s_dhcp.state >= STATE_BOUND && now >= s_dhcp.expire_ms) {
     PBL_LOG_WRN("DHCP lease expired");
     prv_discover(nif, 0U);
@@ -657,7 +671,6 @@ void pbl_net__dhcp_tick(struct pbl_net__if *nif) {
 }
 
 void pbl_net__dhcp_start(struct pbl_net__if *nif) {
-  pbl_net__ipv4ll_stop(nif);
   prv_discover(nif, 0U);
 }
 
