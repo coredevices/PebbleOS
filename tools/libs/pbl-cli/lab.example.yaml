@@ -15,6 +15,11 @@
 # the host's bus, as <bus>-<port>[.<port>...] (pyusb's bus and
 # port_numbers), for the USB tests to tell it from other boards with the
 # same IDs.
+#
+# A serial port (`serial`, a supply's or a dongle's `port`) is a device path,
+# or the USB device providing it, usb:VID:PID[:SERIAL][#N], which keeps it
+# when the device moves to another USB port. #N picks one of a device's
+# serial ports, from 0 in USB interface order.
 watches:
   obelix:
     board: obelix@pvt
@@ -26,7 +31,7 @@ watches:
     voltage: 3800
   asterix:
     board: asterix
-    serial: /dev/tty.usbmodem0010500000001
+    serial: usb:1366:1051:001050000000
     probe: 1366:1051:001050000000
   stm32h747i-disco:
     board: stm32h747i_disco
@@ -38,7 +43,7 @@ watches:
 supplies:
   ppk2:
     type: ppk2
-    port: auto          # or the PPK2's data port
+    port: auto          # or the PPK2's data port, e.g. usb:1915:c00a:FB295258C182#0
 
 # Bluetooth dongles: nRF52840s running an H4 HCI UART firmware (see qemu.md),
 # by serial port. The integration tests' phone takes the first; the
