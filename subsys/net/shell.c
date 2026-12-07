@@ -6,7 +6,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <pbl/kernel/thread.h>
 #include <pbl/kernel/work.h>
+#include <pbl/net/dns.h>
 #include <pbl/net/net.h>
 #include <pbl/shell/shell.h>
 #include <pbl/util/byteorder.h>
@@ -17,6 +19,10 @@
 #define PING_LEN        56U
 #define PING_TIMEOUT_MS 1000U
 #define PING_GAP_MS     1000U
+
+#define RESOLVE_ADDRS      4U
+#define RESOLVE_TIMEOUT_MS 5000U
+#define RESOLVE_NAME_LEN   254U
 
 #define IPV4_STR_LEN 16U
 #define IPV6_STR_LEN 40U
@@ -214,6 +220,126 @@ static int prv_cmd_ipv4_clear(const struct pbl_shell *sh, size_t argc, char **ar
   return ret;
 }
 
+static int prv_cmd_ipv4_dhcp(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ret = pbl_net_dhcp_start();
+
+  if (ret != 0) {
+    pbl_shell_error(sh, "starting DHCP failed (%d)", ret);
+  }
+
+  return ret;
+}
+
+static void prv_print_sockaddr(const struct pbl_shell *sh, const struct pbl_net_sockaddr *sa) {
+  char buf[IPV6_STR_LEN];
+
+  if (sa->family == PBL_NET_IPV6) {
+    prv_ipv6_str(&sa->ipv6, buf);
+  } else {
+    prv_ipv4_str(&sa->ipv4, buf);
+  }
+  pbl_shell_print(sh, "%s", buf);
+}
+
+static int prv_cmd_dns(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_sockaddr servers[CONFIG_NET_DNS_SERVERS];
+  size_t n = pbl_net_get_dns(servers, PBL_ARRAY_SIZE(servers));
+
+  if (n == 0U) {
+    pbl_shell_print(sh, "no server");
+  }
+
+  for (size_t i = 0U; i < n; i++) {
+    prv_print_sockaddr(sh, &servers[i]);
+  }
+
+  return 0;
+}
+
+// A name being resolved, on a thread of its own: resolving blocks and needs more stack than the
+// system work queue has
+static struct {
+  const struct pbl_shell *sh;
+  char name[RESOLVE_NAME_LEN];
+} s_resolve;
+
+PBL_THREAD_STACK_DEFINE(s_resolve_stack, CONFIG_NET_SHELL_THREAD_STACK_SIZE);
+static struct pbl_thread s_resolve_thread;
+static PBL_WORKQ_DEFINE(s_resolve_workq);
+
+static void prv_resolve(struct pbl_work *work) {
+  static const enum pbl_net_family families[] = {PBL_NET_IPV4, PBL_NET_IPV6};
+  const struct pbl_shell *sh = s_resolve.sh;
+  struct pbl_net_sockaddr addrs[RESOLVE_ADDRS];
+  int found = 0;
+  int ret = 0;
+
+  for (size_t f = 0U; f < PBL_ARRAY_SIZE(families); f++) {
+    ret = pbl_net_resolve(s_resolve.name, families[f], addrs, PBL_ARRAY_SIZE(addrs),
+                          PBL_MSEC(RESOLVE_TIMEOUT_MS));
+    if (ret == -EINVAL) {
+      break;
+    }
+
+    for (int i = 0; i < ret; i++) {
+      prv_print_sockaddr(sh, &addrs[i]);
+      found++;
+    }
+  }
+
+  if (found == 0) {
+    pbl_shell_error(sh, "resolving '%s' failed (%d)", s_resolve.name, ret);
+    ret = ret < 0 ? ret : -ENOENT;
+  } else {
+    ret = 0;
+  }
+
+  s_resolve.sh = nullptr;
+  pbl_shell_cmd_done(sh, ret);
+}
+
+static PBL_WORK_DEFINE(s_resolve_work, prv_resolve);
+
+static int prv_cmd_resolve(const struct pbl_shell *sh, size_t argc, char **argv) {
+  static bool started;
+  int ret;
+
+  if (s_resolve.sh != nullptr) {
+    pbl_shell_error(sh, "a name is being resolved");
+    return -EBUSY;
+  }
+
+  if (strlen(argv[1]) >= sizeof(s_resolve.name)) {
+    pbl_shell_error(sh, "invalid name '%s'", argv[1]);
+    return -EINVAL;
+  }
+
+  if (!started) {
+    const struct pbl_thread_attr attr = {
+      .name = "net_shell",
+      .entry = pbl_workq_thread,
+      .arg = &s_resolve_workq,
+      .prio = CONFIG_NET_SHELL_THREAD_PRIO,
+      .privileged = true,
+      .stack = s_resolve_stack,
+      .stack_size = sizeof(s_resolve_stack),
+    };
+
+    ret = pbl_thread_create(&s_resolve_thread, &attr);
+    if (ret != 0) {
+      pbl_shell_error(sh, "starting the resolver failed (%d)", ret);
+      return ret;
+    }
+    started = true;
+  }
+
+  s_resolve.sh = sh;
+  strcpy(s_resolve.name, argv[1]);
+  pbl_work_submit(&s_resolve_workq, &s_resolve_work);
+
+  return -EINPROGRESS;
+}
+
 static int prv_cmd_ipv6(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv6_addr addrs[CONFIG_NET_IPV6_ADDRS];
   size_t n = pbl_net_get_ipv6(addrs, PBL_ARRAY_SIZE(addrs));
@@ -358,12 +484,15 @@ static const struct pbl_shell_cmd sub_net_ipv4[] = {
                     prv_cmd_ipv4_set, 2, 1),
   PBL_SHELL_CMD_ARG(clear, nullptr, "Clear the address, back to a link-local one",
                     prv_cmd_ipv4_clear, 1, 0),
+  PBL_SHELL_CMD_ARG(dhcp, nullptr, "Take the address from DHCP", prv_cmd_ipv4_dhcp, 1, 0),
   PBL_SHELL_SUBCMD_SET_END,
 };
 
 static const struct pbl_shell_cmd sub_net[] = {
   PBL_SHELL_CMD_ARG(ipv4, sub_net_ipv4, "Show the IPv4 address", prv_cmd_ipv4, 1, 0),
   PBL_SHELL_CMD_ARG(ipv6, nullptr, "Show the IPv6 addresses", prv_cmd_ipv6, 1, 0),
+  PBL_SHELL_CMD_ARG(dns, nullptr, "Show the DNS servers", prv_cmd_dns, 1, 0),
+  PBL_SHELL_CMD_ARG(resolve, nullptr, "Resolve a name: <name>", prv_cmd_resolve, 2, 0),
   PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters", prv_cmd_stats, 1, 0),
   PBL_SHELL_CMD_ARG(ping, nullptr, "Send echo requests: <address> [count]", prv_cmd_ping, 2, 1),
   PBL_SHELL_SUBCMD_SET_END,
