@@ -19,3 +19,4 @@ integration:
   - nrf52dk
   - nrf54l15dk/cpuapp
   - nrf54lm20dk/cpuapp
+  - rpi_pico2_w
