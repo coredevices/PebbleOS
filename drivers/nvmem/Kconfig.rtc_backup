@@ -4,7 +4,9 @@
 config NVMEM_RTC_BACKUP
     bool "RTC backup registers"
     default y
-    depends on DT_HAS_SIFLI_SF32LB52_RTC_ENABLED || DT_HAS_QEMU_PEBBLE_RTC_ENABLED
+    depends on DT_HAS_SIFLI_SF32LB52_RTC_ENABLED || \
+               DT_HAS_QEMU_PEBBLE_RTC_ENABLED || \
+               DT_HAS_RASPBERRYPI_RP2350_RTC_ENABLED
     help
-      Read and write access to the backup registers of the SF32LB52 and
-      QEMU RTCs, which survive a reset.
+      Read and write access to the backup registers of the SF32LB52,
+      QEMU, and RP2350 RTCs, which survive a reset.

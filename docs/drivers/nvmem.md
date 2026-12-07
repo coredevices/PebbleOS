@@ -26,7 +26,7 @@ which adds the memory structure and its operations.
 | --- | --- | --- |
 | POSIX retained words | — | `CONFIG_NVMEM_POSIX` |
 | Reserved memory | `coredevices,bootloader-retained`, `nvmem-rmem` | `CONFIG_NVMEM_RMEM` |
-| RTC backup registers | `sifli,sf32lb52-rtc`, `qemu,pebble-rtc` | `CONFIG_NVMEM_RTC_BACKUP` |
+| RTC backup registers | `sifli,sf32lb52-rtc`, `qemu,pebble-rtc`, `raspberrypi,rp2350-rtc` | `CONFIG_NVMEM_RTC_BACKUP` |
 | Nordic nRF FICR | `nordic,nrf52832-ficr`, `nordic,nrf54l15-ficr` | `CONFIG_NVMEM_NRF_FICR` |
 | SiFli SF32LB eFuse | `sifli,sf32lb57-efuse`, `sifli,sf32lb52-efuse` | `CONFIG_NVMEM_SF32LB` |
 | STM32 factory data | `st,stm32f4-otp` | `CONFIG_NVMEM_STM32_ROMEM` |
