@@ -36,11 +36,11 @@ class _ImageCommand(PblCommand):
     def _image(self, build, args, path):
         tty = args.tty
         if not tty:
-            watch = self.lab_watch(build)
-            if watch is None or not watch.serial:
-                self.die("no device to image: pass --tty, or add the watch to a lab")
-            tty = watch.serial
-            self.inf(f"lab: watch {watch.name} ({watch.board})")
+            device = self.lab_device(build)
+            if device is None or not device.serial:
+                self.die("no device to image: pass --tty, or add the device to a lab")
+            tty = device.serial
+            self.inf(f"lab: device {device.name} ({device.board})")
 
         tool_name = self._tool(build, args)
         tool = self.script("tools", tool_name + ".py")

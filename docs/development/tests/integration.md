@@ -95,8 +95,8 @@ what plays the phone. The same tests run on any of:
 | Watch, serial console | CoreApp | `--phone coreapp` (not supported yet) |
 
 The setup comes from the {doc}`lab file <../../pbl/lab>`, which describes
-the hardware wired to this host and the rest of `pbl` uses too: the watch
-running the build's board (`--watch` picks another), its supply, and a dongle for the phone. Options on the
+the hardware wired to this host and the rest of `pbl` uses too: the device
+running the build's board (`--lab-device` picks another), its supply, and a dongle for the phone. Options on the
 command line override it. A session on a watch holds the locks on all of
 those ports while it runs, its supply's only when no `pbl power` session
 holds it (see [](#current-measurement)). Tests that use neither the supply

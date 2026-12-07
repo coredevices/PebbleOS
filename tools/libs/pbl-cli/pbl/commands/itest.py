@@ -51,8 +51,8 @@ class ITest(PblCommand):
         lab_args = []
         if getattr(args, "lab", None):
             lab_args.append(f"--lab={args.lab}")
-        if getattr(args, "watch", None):
-            lab_args.append(f"--watch={args.watch}")
+        if getattr(args, "device", None):
+            lab_args.append(f"--lab-device={args.device}")
         return self.run_cmd(
             [
                 sys.executable,

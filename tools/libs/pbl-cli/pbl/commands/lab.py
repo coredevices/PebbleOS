@@ -26,9 +26,9 @@ class Lab(PblCommand):
         super().__init__(
             "lab",
             "Show the hardware wired to this host",
-            "Show the lab: the watches, power supplies and Bluetooth dongles "
+            "Show the lab: the devices, power supplies and Bluetooth dongles "
             "wired to this host, whether their ports are there, which session "
-            "holds them, and the watch the build runs on.",
+            "holds them, and the device the build runs on.",
         )
 
     def do_add_parser(self, parser_adder):
@@ -43,9 +43,9 @@ class Lab(PblCommand):
         status = {
             "path": lab.path if lab else None,
             "build": {"dir": str(build), "board": board} if board else None,
-            "watch": None,
-            "watch_error": None,
-            "watches": [],
+            "device": None,
+            "device_error": None,
+            "devices": [],
             "supplies": [],
             "dongles": [],
         }
@@ -53,22 +53,22 @@ class Lab(PblCommand):
             return status
         if board:
             try:
-                watch = lab.watch_for(board, getattr(args, "watch", None))
-                status["watch"] = watch.name if watch else None
+                device = lab.device_for(board, getattr(args, "device", None))
+                status["device"] = device.name if device else None
             except labs.LabError as e:
-                status["watch_error"] = str(e)
-        for watch in lab.watches.values():
-            status["watches"].append(
+                status["device_error"] = str(e)
+        for device in lab.devices.values():
+            status["devices"].append(
                 {
-                    "name": watch.name,
-                    "board": watch.board,
-                    "runs_build": bool(board) and watch.matches(board),
-                    "serial": _port(lab, watch.serial) if watch.serial else None,
-                    "probe": watch.probe,
-                    "probe_locked_by": lock.holder(lock.probe_key(watch.name)),
-                    "supply": watch.supply,
-                    "voltage_mv": watch.voltage,
-                    "usb": watch.usb,
+                    "name": device.name,
+                    "board": device.board,
+                    "runs_build": bool(board) and device.matches(board),
+                    "serial": _port(lab, device.serial) if device.serial else None,
+                    "probe": device.probe,
+                    "probe_locked_by": lock.holder(lock.probe_key(device.name)),
+                    "supply": device.supply,
+                    "voltage_mv": device.voltage,
+                    "usb": device.usb,
                 }
             )
         for supply in lab.supplies.values():
@@ -104,32 +104,32 @@ class Lab(PblCommand):
         print(f"lab: {status['path']}")
         if status["build"]:
             build = status["build"]
-            on = status["watch_error"] or (
-                f"on watch {status['watch']}"
-                if status["watch"]
-                else "on no watch in the lab"
+            on = status["device_error"] or (
+                f"on device {status['device']}"
+                if status["device"]
+                else "on no device in the lab"
             )
             print(f"build: {build['dir']} ({build['board']}), {on}")
-        if status["watches"]:
-            print("watches:")
-        for watch in status["watches"]:
-            mark = "*" if watch["name"] == status["watch"] else " "
-            print(f" {mark} {watch['name']}: {watch['board']}")
-            if watch["serial"]:
-                print(f"      serial: {self._port_text(watch['serial'])}")
-            if watch["probe"] or watch["probe_locked_by"]:
-                probe = watch["probe"] or "the board's default"
-                if watch["probe_locked_by"]:
-                    probe += f", in use by {lock.describe(watch['probe_locked_by'])}"
+        if status["devices"]:
+            print("devices:")
+        for device in status["devices"]:
+            mark = "*" if device["name"] == status["device"] else " "
+            print(f" {mark} {device['name']}: {device['board']}")
+            if device["serial"]:
+                print(f"      serial: {self._port_text(device['serial'])}")
+            if device["probe"] or device["probe_locked_by"]:
+                probe = device["probe"] or "the board's default"
+                if device["probe_locked_by"]:
+                    probe += f", in use by {lock.describe(device['probe_locked_by'])}"
                 print(f"      probe: {probe}")
-            voltage = f"{watch['voltage_mv']} mV" if watch["voltage_mv"] else None
-            if watch["supply"]:
+            voltage = f"{device['voltage_mv']} mV" if device["voltage_mv"] else None
+            if device["supply"]:
                 at = f" at {voltage}" if voltage else ""
-                print(f"      supply: {watch['supply']}{at}")
+                print(f"      supply: {device['supply']}{at}")
             elif voltage:
                 print(f"      voltage: {voltage}")
-            if watch["usb"]:
-                print(f"      usb: {watch['usb']}")
+            if device["usb"]:
+                print(f"      usb: {device['usb']}")
         if status["supplies"]:
             print("supplies:")
         for supply in status["supplies"]:

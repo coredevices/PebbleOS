@@ -24,7 +24,7 @@ def lab(**device):
     device = {"board": "stm32h747i_disco", "supply": "ppk2", **device}
     return Lab.parse(
         {
-            "watches": {"disco": {k: v for k, v in device.items() if v is not None}},
+            "devices": {"disco": {k: v for k, v in device.items() if v is not None}},
             "supplies": {"ppk2": {"type": "ppk2", "port": PORT}},
         }
     )

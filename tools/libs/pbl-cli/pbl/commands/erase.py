@@ -71,5 +71,5 @@ class Erase(PblCommand):
             args,
             "erase",
             erase_ranges=ranges,
-            watch=self.lab_watch(build, args.tty),
+            device=self.lab_device(build, args.tty),
         )
