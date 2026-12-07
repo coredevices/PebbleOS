@@ -12,6 +12,7 @@ from it.
 
 import dataclasses
 import os
+import sys
 
 from pbl import power
 
@@ -74,6 +75,8 @@ class Lab:
     watches: dict = dataclasses.field(default_factory=dict)
     supplies: dict = dataclasses.field(default_factory=dict)
     dongles: dict = dataclasses.field(default_factory=dict)
+    #: The USB selector each resolved port was given as, by port.
+    selectors: dict = dataclasses.field(default_factory=dict)
 
     @classmethod
     def load(cls, path):
@@ -92,7 +95,9 @@ class Lab:
             raise LabError(f"{path}: invalid lab file: {e}") from None
 
     @classmethod
-    def parse(cls, data, path=None):
+    def parse(cls, data, path=None, ports=None):
+        """``ports``: the host's USB serial ports (:func:`usb_ports`), listed
+        when a selector needs them and none are given."""
         unknown = set(data) - {"watches", "supplies", "dongles"}
         if unknown:
             raise ValueError(f"unknown sections {sorted(unknown)}")
@@ -106,7 +111,26 @@ class Lab:
         for name, entry in (data.get("watches") or {}).items():
             lab.watches[name] = Watch(name=name, **entry)
         lab._check()
+        lab._resolve_usb(ports)
         return lab
+
+    def _resolve_usb(self, ports):
+        entries = [(watch, "serial") for watch in self.watches.values()]
+        entries += [(supply, "port") for supply in self.supplies.values()]
+        entries += [(dongle, "port") for dongle in self.dongles.values()]
+        for device, field in entries:
+            selector = getattr(device, field)
+            if not is_usb_selector(selector):
+                continue
+            if ports is None:
+                ports = usb_ports()
+            try:
+                port = resolve_usb(selector, ports)
+            except ValueError as e:
+                raise ValueError(f"{device.name}: {e}") from None
+            if port is not None:
+                setattr(device, field, port)
+                self.selectors[port] = selector
 
     def _check(self):
         powered = {}
@@ -203,4 +227,135 @@ def port_present(port):
     None when it cannot tell (``auto``, sockets, Bumble transports)."""
     if port and port.startswith("/dev/"):
         return os.path.exists(port)
+    if is_usb_selector(port):
+        return False
     return None
+
+
+USB_PREFIX = "usb:"
+
+
+@dataclasses.dataclass(frozen=True)
+class UsbPort:
+    device: str
+    vid: int
+    pid: int
+    serial_number: str = None
+    #: The USB interface the port belongs to, None when unknown.
+    interface: int = None
+
+
+def is_usb_selector(port):
+    return isinstance(port, str) and port.startswith(USB_PREFIX)
+
+
+def parse_usb_selector(selector):
+    """``usb:VID:PID[:SERIAL][#N]`` as (vid, pid, serial, index)."""
+    spec, _, index = selector.removeprefix(USB_PREFIX).partition("#")
+    parts = spec.split(":", 2)
+    try:
+        if len(parts) < 2:
+            raise ValueError
+        vid, pid = int(parts[0], 16), int(parts[1], 16)
+        index = int(index) if index else None
+    except ValueError:
+        raise ValueError(
+            f"invalid USB port {selector!r}, expected usb:VID:PID[:SERIAL][#N]"
+        ) from None
+    if index is not None and index < 0:
+        raise ValueError(f"invalid USB port {selector!r}: negative port number")
+    serial = parts[2] if len(parts) > 2 and parts[2] else None
+    return vid, pid, serial, index
+
+
+def resolve_usb(selector, ports):
+    """The port of ``ports`` that ``selector`` names, or None when no device
+    matches. A device's ports are numbered from 0 in interface order; nodes
+    on the same interface are one port."""
+    vid, pid, serial, index = parse_usb_selector(selector)
+    matching = [
+        p
+        for p in ports
+        if p.vid == vid
+        and p.pid == pid
+        and (serial is None or p.serial_number == serial)
+    ]
+    if not matching:
+        return None
+    serials = sorted({p.serial_number or "" for p in matching})
+    if len(serials) > 1:
+        raise ValueError(
+            f"{selector} matches several devices ({', '.join(serials)}), "
+            "add the serial number"
+        )
+    interfaces = {}
+    for p in matching:
+        key = p.interface if p.interface is not None else p.device
+        interfaces.setdefault(key, []).append(p)
+    keys = sorted(interfaces, key=lambda k: (isinstance(k, str), k))
+    if index is None:
+        if len(keys) > 1:
+            choices = ", ".join(
+                f"#{i} {_preferred(interfaces[k]).device}" for i, k in enumerate(keys)
+            )
+            raise ValueError(
+                f"{selector} has {len(keys)} serial ports ({choices}), pick one"
+            )
+        index = 0
+    if index >= len(keys):
+        raise ValueError(f"{selector}: the device has {len(keys)} serial ports")
+    return _preferred(interfaces[keys[index]]).device
+
+
+def _preferred(nodes):
+    # macOS: a vendor driver's node beside the generic CDC one
+    return min(nodes, key=lambda p: ("usbmodem" in p.device, p.device))
+
+
+def usb_ports():
+    """The host's USB serial ports."""
+    try:
+        from serial.tools import list_ports
+    except ImportError:
+        raise ValueError("USB ports need pyserial") from None
+
+    interfaces = _macos_interfaces() if sys.platform == "darwin" else {}
+    ports = []
+    for p in list_ports.comports():
+        if p.vid is None:
+            continue
+        if sys.platform == "darwin":
+            interface = interfaces.get(p.device)
+        else:
+            interface = _location_interface(p.location)
+        ports.append(UsbPort(p.device, p.vid, p.pid, p.serial_number, interface))
+    return ports
+
+
+def _location_interface(location):
+    # Linux: <bus>-<ports>:<config>.<interface>
+    _, sep, tail = (location or "").rpartition(":")
+    if not sep:
+        return None
+    try:
+        return int(tail.partition(".")[2])
+    except ValueError:
+        return None
+
+
+def _macos_interfaces():
+    try:
+        from serial.tools import list_ports_osx as osx
+
+        interfaces = {}
+        for service in osx.GetIOServicesByType("IOSerialBSDClient"):
+            interface = osx.GetParentDeviceByType(service, "IOUSBHostInterface")
+            if interface is None:
+                continue
+            device = osx.get_string_property(service, "IOCalloutDevice")
+            interfaces[device] = osx.get_int_property(
+                interface, "bInterfaceNumber", osx.kCFNumberSInt32Type
+            )
+        return interfaces
+    except (ImportError, OSError, AttributeError, ValueError):
+        return {}

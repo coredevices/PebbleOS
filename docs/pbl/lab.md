@@ -23,8 +23,9 @@ supplies:
 ```
 
 `--json` prints the same for scripts and agents: per port, `present`
-(`false` when the device node is not there, `null` when it cannot tell)
-and `locked_by`, the session holding it, and per device its `voltage_mv`.
+(`false` when the device node is not there, `null` when it cannot tell),
+`usb`, the USB selector the lab gives it as, if any, and `locked_by`, the
+session holding it, and per device its `voltage_mv`.
 
 (pbl-lab-file)=
 
@@ -39,6 +40,34 @@ else. `pbl` reads it from `--lab`, else `$PBL_LAB`, else
 :language: yaml
 :lines: 4-
 ```
+
+A serial port, a watch's `serial` or a supply's or a dongle's `port`, is
+either a device path or the USB device providing it,
+`usb:VID:PID[:SERIAL][#N]`, with the IDs in hexadecimal. Device paths can
+change when a device is plugged into another USB port, as macOS names some
+devices after where they sit on the bus; the USB device's serial number
+does not. `pbl` looks the device up when it reads the lab file and uses the
+device path it has now, which `pbl lab` shows with the selector it came
+from:
+
+```yaml
+watches:
+  asterix:
+    board: asterix
+    serial: usb:2e8a:000c:E663709787823A2E
+supplies:
+  ppk2-asterix:
+    type: ppk2
+    port: usb:1915:c00a:F6B93626FD88#0
+```
+
+The serial number can be left out when only one device has those IDs. A
+device with several serial ports needs `#N`, its port from 0 in USB
+interface order; ports the OS shows twice, through two drivers, count once.
+A lab file whose selector matches several devices or ports does not load,
+and says which ones it matches; one whose device is not plugged in loads,
+and `pbl lab` shows the port as missing. On Linux, the paths under
+`/dev/serial/by-id/` are another way to name a port by its device.
 
 A device's `voltage` is the voltage its supply gives it, in millivolts:
 its battery's when the supply replaces a battery, its rail's for a board
