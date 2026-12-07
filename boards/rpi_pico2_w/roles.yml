@@ -4,3 +4,5 @@
 console_uart: uart0
 system_clockevent: timer0
 system_clocksource: timer0
+rtc: rtc
+retained: rtc
