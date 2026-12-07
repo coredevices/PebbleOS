@@ -16,6 +16,7 @@ server.
 | `qemu` | Proxy to the emulator, with the kernel's threads | 1233 |
 | `openocd` | OpenOCD | 3333 |
 | `probe-rs` | probe-rs | 1337 |
+| `jlink` | J-Link GDB Server | 2331 |
 | `native` | None: runs the simulator under gdb or lldb | |
 
 On QEMU boards the emulator has to be running already, e.g. with

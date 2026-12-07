@@ -90,6 +90,7 @@ board can be flashed with one runner and debugged with another;
 | `openocd` | asterix, stm32h747i_disco, nucleo_g431rb, rpi_pico2_w | flash (with resources), erase, debug, debugserver |
 | `nrfutil` | asterix, nrf52840dk, nrf52dk, nrf54l15dk, nrf54lm20dk | flash (with resources), erase |
 | `sftool` | obelix, getafix, sf32lb57_dpi_hdk | flash (with resources), erase |
+| `jlink` | | flash, debug, debugserver |
 | `probe-rs` | asterix, obelix, getafix, stm32h747i_disco, nucleo_g431rb, nrf52840dk, nrf52dk, nrf54l15dk, nrf54lm20dk, rpi_pico2_w | debug, debugserver |
 | `phone` | asterix, obelix, getafix | flash (always with resources) |
 | `qemu` | qemu_* | run, debug, debugserver |
@@ -116,6 +117,11 @@ port with `--tty`. `--probe` picks one of several debug probes. Both
 default to the lab's device, see {doc}`lab`. Where
 probe-rs misreports the flash region to GDB, the file's `gdb-flash` gives
 it, so that GDB sets hardware breakpoints there.
+
+The `jlink` runner needs the SEGGER J-Link software and a J-Link probe. It
+takes the device, as J-Link names it, from the board's `support/jlink.yml`,
+with its optional `interface` (SWD by default) and `speed` in kHz (4000 by
+default). `--probe` takes the serial number of one of several probes.
 
 The `phone` runner needs no programmer: it goes through the Pebble app's
 Developer Connection, at the phone address given with `--address`. It needs
