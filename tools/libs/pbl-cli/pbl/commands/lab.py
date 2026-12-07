@@ -8,11 +8,12 @@ from pbl import lock
 from pbl.command import PblCommand
 
 
-def _port(port):
+def _port(lab, port):
     present = labs.port_present(port)
     key = lock.serial_key(port)
     return {
         "port": port,
+        "usb": lab.selectors.get(port),
         "present": present,
         "locked_by": lock.holder(key) if key else None,
     }
@@ -62,7 +63,7 @@ class Lab(PblCommand):
                     "name": watch.name,
                     "board": watch.board,
                     "runs_build": bool(board) and watch.matches(board),
-                    "serial": _port(watch.serial) if watch.serial else None,
+                    "serial": _port(lab, watch.serial) if watch.serial else None,
                     "probe": watch.probe,
                     "probe_locked_by": lock.holder(lock.probe_key(watch.name)),
                     "supply": watch.supply,
@@ -72,15 +73,17 @@ class Lab(PblCommand):
             )
         for supply in lab.supplies.values():
             status["supplies"].append(
-                {"name": supply.name, "type": supply.type, **_port(supply.port)}
+                {"name": supply.name, "type": supply.type, **_port(lab, supply.port)}
             )
         for dongle in lab.dongles.values():
-            status["dongles"].append({"name": dongle.name, **_port(dongle.port)})
+            status["dongles"].append({"name": dongle.name, **_port(lab, dongle.port)})
         return status
 
     @staticmethod
     def _port_text(entry):
         text = entry["port"]
+        if entry["usb"]:
+            text += f" ({entry['usb']})"
         if entry["present"] is False:
             text += " (missing)"
         if entry["locked_by"] is not None:
