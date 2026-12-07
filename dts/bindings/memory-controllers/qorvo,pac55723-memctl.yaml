@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/memory-controllers/qorvo,pac55723-memctl.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 memory controller
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  The memory controller of the PAC55723 reads, writes and erases the embedded
+  flash and its information pages, with a read cache and wait states, and
+  corrects the errors of the SRAM.
+
+properties:
+  compatible:
+    const: qorvo,pac55723-memctl
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  "#address-cells":
+    const: 1
+
+  "#size-cells":
+    const: 1
+
+patternProperties:
+  "^flash@[0-9a-f]+$":
+    type: object
+    description: The embedded flash.
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    memory-controller@400d0000 {
+        compatible = "qorvo,pac55723-memctl";
+        reg = <0x400d0000 0x400>;
+        interrupts = <0>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+
+        flash@0 {
+            reg = <0x0 0x20000>;
+        };
+    };

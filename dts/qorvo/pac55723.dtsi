@@ -1,0 +1,126 @@
+// SPDX-FileCopyrightText: 2026 Core Devices LLC
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+#include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu0: cpu@0 {
+			compatible = "arm,cortex-m4";
+			device_type = "cpu";
+			reg = <0>;
+		};
+	};
+
+	sram0: memory@20000000 {
+		device_type = "memory";
+		reg = <0x20000000 0x8000>;
+	};
+
+	nvic: interrupt-controller@e000e100 {
+		compatible = "arm,v7m-nvic";
+		reg = <0xe000e100 0xc00>;
+		interrupt-controller;
+		#interrupt-cells = <1>;
+		#address-cells = <0>;
+		arm,num-irq-priority-bits = <3>;
+	};
+
+	// Counts HCLK, whose rate the board gives
+	systick: timer@e000e010 {
+		compatible = "arm,armv7m-systick";
+		reg = <0xe000e010 0x10>;
+		status = "disabled";
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		interrupt-parent = <&nvic>;
+		ranges;
+
+		usarta: serial@40020000 {
+			compatible = "qorvo,pac55723-uart";
+			reg = <0x40020000 0x10000>;
+			interrupts = <23>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			qorvo,scc = <&scc 28>;
+			status = "disabled";
+		};
+
+		usartb: serial@40030000 {
+			compatible = "qorvo,pac55723-uart";
+			reg = <0x40030000 0x10000>;
+			interrupts = <24>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			qorvo,scc = <&scc 29>;
+			status = "disabled";
+		};
+
+		usartc: serial@40040000 {
+			compatible = "qorvo,pac55723-uart";
+			reg = <0x40040000 0x10000>;
+			interrupts = <25>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			qorvo,scc = <&scc 30>;
+			status = "disabled";
+		};
+
+		usartd: serial@40050000 {
+			compatible = "qorvo,pac55723-uart";
+			reg = <0x40050000 0x10000>;
+			interrupts = <26>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			qorvo,scc = <&scc 31>;
+			status = "disabled";
+		};
+
+		gptimera: timer@400b0000 {
+			compatible = "qorvo,pac55723-gptimer";
+			reg = <0x400b0000 0x10000>;
+			interrupts = <28>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			status = "disabled";
+		};
+
+		gptimerb: timer@400c0000 {
+			compatible = "qorvo,pac55723-gptimer";
+			reg = <0x400c0000 0x10000>;
+			interrupts = <29>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			status = "disabled";
+		};
+
+		memctl: memory-controller@400d0000 {
+			compatible = "qorvo,pac55723-memctl";
+			reg = <0x400d0000 0x400>;
+			interrupts = <0>;
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			internal_flash: flash@0 {
+				reg = <0x0 0x20000>;
+			};
+		};
+
+		scc: clock-controller@400d0400 {
+			compatible = "qorvo,pac55723-scc";
+			reg = <0x400d0400 0x400>;
+			interrupts = <30>;
+			#clock-cells = <1>;
+		};
+
+		pinctrl: pinctrl@400d1400 {
+			compatible = "qorvo,pac55723-pinctrl";
+			reg = <0x400d1400 0x1c00>;
+			qorvo,scc = <&scc>;
+		};
+	};
+};
