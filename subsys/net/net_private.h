@@ -131,6 +131,8 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
 int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net_ipv4_addr *next_hop);
 void pbl_net__arp_tick(struct pbl_net__if *nif);
+// Gives up the requests in progress, and the packets waiting on them.
+void pbl_net__arp_cancel(struct pbl_net__if *nif);
 // Broadcasts a request for @p tpa from @p spa: a probe from 0.0.0.0, an announcement from @p tpa.
 int pbl_net__arp_request(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *spa,
                          const struct pbl_net_ipv4_addr *tpa);

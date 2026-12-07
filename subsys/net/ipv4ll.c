@@ -82,12 +82,18 @@ static void prv_wait(uint64_t now) {
   }
 }
 
-static void prv_release(struct pbl_net__if *nif) {
-  if (nif->ipv4_ll) {
-    nif->ipv4_set = false;
-    nif->ipv4_ll = false;
-    pbl_net__arp_reset();
+// Returns whether the address was in use
+static bool prv_release(struct pbl_net__if *nif) {
+  if (!nif->ipv4_ll) {
+    return false;
   }
+
+  nif->ipv4_set = false;
+  nif->ipv4_ll = false;
+  memset(&nif->ipv4_addr, 0, sizeof(nif->ipv4_addr));
+  memset(&nif->ipv4_mask, 0, sizeof(nif->ipv4_mask));
+
+  return true;
 }
 
 static void prv_conflict(struct pbl_net__if *nif) {
@@ -97,7 +103,10 @@ static void prv_conflict(struct pbl_net__if *nif) {
   }
   PBL_LOG_WRN("IPv4 link-local address conflict");
 
-  prv_release(nif);
+  // Another host has it now: nothing more goes from it
+  if (prv_release(nif)) {
+    pbl_net__arp_cancel(nif);
+  }
   prv_pick(nif, false);
   prv_wait(pbl_net__now_ms());
 }
@@ -118,14 +127,14 @@ void pbl_net__ipv4ll_start(struct pbl_net__if *nif) {
 }
 
 void pbl_net__ipv4ll_stop(struct pbl_net__if *nif) {
-  prv_release(nif);
+  (void)prv_release(nif);
   s_ll.state = STATE_OFF;
 }
 
 void pbl_net__ipv4ll_link_up(struct pbl_net__if *nif) {
   // Another link may hold the address: it is checked again
   if (s_ll.state != STATE_OFF) {
-    prv_release(nif);
+    (void)prv_release(nif);
     prv_wait(pbl_net__now_ms());
   }
 }

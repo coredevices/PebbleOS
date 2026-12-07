@@ -176,8 +176,10 @@ static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
 static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_if.link_up = up;
-  // The link may be another one now: addresses are checked again, routers found again
+  // The link may be another one now: neighbors are forgotten, addresses checked again, routers
+  // found again
   if (up) {
+    pbl_net__arp_reset();
     pbl_net__ipv4ll_link_up(&s_if);
     pbl_net__ipv6_link_up(&s_if);
   }
@@ -302,7 +304,6 @@ int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__ipv4ll_stop(&s_if);
-  pbl_net__arp_reset();
   s_if.ipv4_addr = cfg->addr;
   s_if.ipv4_mask = mask;
   s_if.ipv4_gw = cfg->gateway;
@@ -319,7 +320,6 @@ int pbl_net_clear_ipv4(void) {
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__ipv4ll_stop(&s_if);
-  pbl_net__arp_reset();
   s_if.ipv4_set = false;
   pbl_net__ipv4ll_start(&s_if);
   pbl_mutex_unlock(&s_lock);

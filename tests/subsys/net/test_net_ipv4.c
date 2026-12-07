@@ -566,3 +566,30 @@ void test_net_ipv4__ping_checks_its_size_and_address(void) {
   cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
   pbl_net__ping_end();
 }
+
+void test_net_ipv4__arp_completes_after_the_address_goes(void) {
+  uint8_t f[128];
+
+  net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
+  cl_assert_equal_i(s_num_tx, 1);
+
+  s_nif.ipv4_set = false;
+  net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
+  cl_assert_equal_i(s_num_tx, 2);
+  prv_assert_echo_reply(1, 8U);
+}
+
+void test_net_ipv4__arp_learns_nothing_else_without_an_address(void) {
+  uint8_t f[128];
+
+  s_nif.ipv4_set = false;
+  net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
+  net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_our_ip));
+  cl_assert_equal_i(s_num_tx, 0);
+
+  // Nothing was learned: a packet to the peer asks for it again
+  s_nif.ipv4_set = true;
+  net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
+  cl_assert_equal_i(s_num_tx, 1);
+  cl_assert_equal_i(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+}
