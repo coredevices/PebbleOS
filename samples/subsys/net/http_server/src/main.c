@@ -7,7 +7,6 @@
 #include <string.h>
 
 #include <pbl/console/console.h>
-#include <pbl/kernel/msgq.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/net/http.h>
@@ -81,10 +80,6 @@ static struct {
   {PBL_NET_IPV6, 443U, &s_https},
 };
 
-// Which listener has a connection waiting
-static PBL_MSGQ_DEFINE(s_ready, sizeof(size_t), PBL_ARRAY_SIZE(s_listeners) * 2U);
-static const size_t s_ids[] = {0U, 1U, 2U, 3U};
-
 static int prv_listen(size_t i) {
   int s = pbl_net_socket(s_listeners[i].family, PBL_NET_STREAM);
   int ret;
@@ -100,9 +95,6 @@ static int prv_listen(size_t i) {
   if (ret == 0) {
     ret = pbl_net_listen(s, 2);
   }
-  if (ret == 0) {
-    ret = pbl_net_set_notify(s, &s_ready, &s_ids[i]);
-  }
   s_listeners[i].s = s;
 
   return ret;
@@ -110,17 +102,26 @@ static int prv_listen(size_t i) {
 
 // One connection at a time, from any listener
 static void prv_serve(void *arg) {
+  struct pbl_net_pollfd fds[PBL_ARRAY_SIZE(s_listeners)];
+
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_listeners); i++) {
+    fds[i] = (struct pbl_net_pollfd){.fd = s_listeners[i].s, .events = PBL_NET_POLLIN};
+  }
+
   for (;;) {
-    size_t i;
-    int s;
+    (void)pbl_net_poll(fds, PBL_ARRAY_SIZE(fds), PBL_FOREVER);
 
-    if (pbl_msgq_get(&s_ready, &i, PBL_FOREVER) != 0) {
-      continue;
-    }
+    for (size_t i = 0U; i < PBL_ARRAY_SIZE(fds); i++) {
+      int ret, s;
 
-    while ((s = pbl_net_accept(s_listeners[i].s, nullptr, PBL_NO_WAIT)) >= 0) {
-      int ret = pbl_net_http_serve_conn(s, s_listeners[i].srv);
-
+      if (fds[i].revents == 0U) {
+        continue;
+      }
+      s = pbl_net_accept(s_listeners[i].s, nullptr, PBL_NO_WAIT);
+      if (s < 0) {
+        continue;
+      }
+      ret = pbl_net_http_serve_conn(s, s_listeners[i].srv);
       if (ret != 0) {
         printf("net: serving failed (%d)\n", ret);
       }
