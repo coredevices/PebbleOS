@@ -6,4 +6,5 @@
 
 &pinctrl {
 	compatible = "raspberrypi,rp2350b-pinctrl";
+	ngpios = <48>;
 };

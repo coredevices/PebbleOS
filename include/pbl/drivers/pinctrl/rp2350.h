@@ -70,7 +70,16 @@ struct pbl_pinctrl_rp2350 {
 
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_pinctrl_controller pbl_pinctrl_rp2350;
+extern const struct pbl_pinctrl_rp2350 pbl_pinctrl_rp2350_inst;
 extern const struct pbl_pinctrl_controller_ops pbl_pinctrl_rp2350_ops;
+
+/**
+ * @brief Configure a Bank 0 pin's function and pad options on the controller.
+ *
+ * @param pin_cfg Packed pin, function selector, and pad options.
+ * @return 0 on success, -EINVAL if the pin is out of range.
+ */
+int pbl_pinctrl_rp2350_configure_pin(uint32_t pin_cfg);
 /** @endcond */
 
 /** @brief The Bank 0 pin controller. */
