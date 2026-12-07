@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-uart
+config: UART_PAC55XX
+class: uart
+define: PBL_UART_PAC55XX_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - reg: 0
+    of: qorvo,scc
+  - prop: qorvo,scc
+    index: 1
+  - irq: 0
+  - clock: 0
+  - prop: current-speed
+    default: 115200
+  - pinctrl: default
+    optional: true

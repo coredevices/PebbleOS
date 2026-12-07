@@ -1,0 +1,65 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/serial/qorvo,pac55723-uart.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qorvo PAC55723 USART in UART mode
+
+maintainers:
+  - Gerard Marull-Paretas <gerard@teslabs.com>
+
+description: |
+  A USART of the PAC55723 works as a UART or as an SPI controller, which the
+  System and Clock Control selects.
+
+allOf:
+  - $ref: /schemas/serial/serial.yaml#
+
+properties:
+  compatible:
+    const: qorvo,pac55723-uart
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    maxItems: 1
+
+  current-speed:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description: Initial baud rate, in bits per second.
+
+  qorvo,scc:
+    $ref: /schemas/types.yaml#/definitions/phandle-array
+    items:
+      - items:
+          - description: The System and Clock Control.
+          - description: Bit of the USART mode in the CCSCTL register of the SCC.
+    description: The System and Clock Control, which selects the mode of the USART.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - qorvo,scc
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
+    serial@40040000 {
+        compatible = "qorvo,pac55723-uart";
+        reg = <0x40040000 0x10000>;
+        interrupts = <25>;
+        clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+        qorvo,scc = <&scc 30>;
+        current-speed = <115200>;
+    };
