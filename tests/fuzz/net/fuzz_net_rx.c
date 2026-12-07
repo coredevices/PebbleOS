@@ -394,6 +394,7 @@ static void prv_tick(uint32_t ms) {
     pbl_net__dhcp_tick(nif);
   }
   (void)pbl_net__tcp_tick();
+  pbl_net__tcp_keepalive_tick();
 }
 
 // Sets the sequence and acknowledgment numbers of a TCP segment in @p f as the peer of the last

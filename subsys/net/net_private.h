@@ -553,6 +553,11 @@ struct pbl_net__tcp_conn {
   uint8_t dupacks;
   uint8_t unacked_segs;
   uint16_t mss;
+  // Keepalive, off with an idle time of 0, and the probes sent unanswered
+  uint16_t ka_idle_s;
+  uint16_t ka_interval_s;
+  uint8_t ka_count;
+  uint8_t ka_probes;
   struct pbl_net_sockaddr local;
   struct pbl_net_sockaddr remote;
 
@@ -584,6 +589,7 @@ struct pbl_net__tcp_conn {
   uint64_t persist_at;
   uint64_t persist_until;
   uint64_t timewait_at;
+  uint64_t ka_at;
 
   // Bytes from snd_una on, sent or not
   uint8_t tx[CONFIG_NET_TCP_TX_BYTES];
@@ -606,6 +612,9 @@ void pbl_net__tcp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv6_info *ip);
 // Runs the timers of the connections. Returns whether any is armed.
 bool pbl_net__tcp_tick(void);
+// Probes the connections idle for long enough. Seconds are its resolution, so that those
+// connections do not keep pbl_net__tcp_tick() running.
+void pbl_net__tcp_keepalive_tick(void);
 // Asks for pbl_net__tcp_tick() to run soon, a timer being armed. Provided by the core.
 void pbl_net__tcp_kick(void);
 // Aborts the connections on @p addr, which is no longer ours: they end with -ECONNABORTED.
@@ -632,6 +641,8 @@ void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
 // As pbl_net_bind_to_if(), @p ifindex an interface or 0.
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
+// As pbl_net_set_keepalive(), @p ka checked.
+void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka);
 // What the socket of @p conn is ready for, as pbl_net_poll() events.
 uint8_t pbl_net__tcp_poll(int conn);
 

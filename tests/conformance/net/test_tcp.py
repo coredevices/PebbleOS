@@ -9,8 +9,8 @@ import threading
 import time
 
 import pytest
-from conftest import DUT_IPV4, HOST_IPV4, run
-from scapy.all import IP, TCP, Ether, sendp
+from conftest import DUT_IPV4, HOST_IPV4, run, udp
+from scapy.all import ARP, IP, TCP, Ether, sendp
 
 ECHO = 7
 
@@ -172,3 +172,78 @@ def test_blind_reset_ignored(dut, link):
     sendp(rsts, iface=link.ifname)
     assert _echo(s, b"survived") == b"survived"
     s.close()
+
+
+def _keepalive(idle, interval, count):
+    u = udp()
+    u.sendto(f"keepalive {idle} {interval} {count}".encode(), (DUT_IPV4, ECHO))
+    assert u.recv(16) == b"0"
+    u.close()
+
+
+@pytest.mark.parametrize("family", [socket.AF_INET, socket.AF_INET6])
+def test_keepalive_answered(dut, link, family):
+    _keepalive(1, 1, 2)
+    s = _connect(dut, link, family)
+    port = s.getsockname()[1]
+    sniffer = link.sniff(
+        lfilter=lambda p: TCP in p and p[TCP].sport == ECHO and p[TCP].dport == port
+    )
+    # Idle for several rounds of probes, each answered by the host, and up to a second late
+    time.sleep(7.5)
+    assert _echo(s, b"still here") == b"still here"
+    probes = [
+        p for p in sniffer.stop() if p[TCP].flags == "A" and len(p[TCP].payload) == 0
+    ]
+    assert len(probes) >= 3
+    s.close()
+
+
+def test_keepalive_gives_up(dut, link):
+    ghost_ip, ghost_mac, sport, iss = "192.0.2.99", "02:00:00:00:00:99", 40000, 1000
+    _keepalive(1, 1, 2)
+    _connect(dut, link, socket.AF_INET).close()
+    mac = _dut_mac(link)
+    seen = []
+
+    # A peer the host's stack does not know: it answers ARP, then nothing after the handshake
+    def answer(p):
+        if ARP in p and p[ARP].op == 1 and p[ARP].pdst == ghost_ip:
+            reply = ARP(
+                op=2,
+                hwsrc=ghost_mac,
+                psrc=ghost_ip,
+                hwdst=p[ARP].hwsrc,
+                pdst=p[ARP].psrc,
+            )
+            sendp(
+                Ether(src=ghost_mac, dst=p[ARP].hwsrc) / reply,
+                iface=link.ifname,
+                verbose=False,
+            )
+        elif IP in p and p[IP].dst == ghost_ip and TCP in p:
+            seen.append(p)
+
+    sniffer = link.sniff(prn=answer, store=False)
+    ip = Ether(src=ghost_mac, dst=mac) / IP(src=ghost_ip, dst=DUT_IPV4)
+    sendp(
+        ip / TCP(sport=sport, dport=ECHO, flags="S", seq=iss),
+        iface=link.ifname,
+        verbose=False,
+    )
+    deadline = time.monotonic() + 5
+    while not any(p[TCP].flags == "SA" for p in seen) and time.monotonic() < deadline:
+        time.sleep(0.05)
+    dut_iss = next(p[TCP].seq for p in seen if p[TCP].flags == "SA")
+    ack = TCP(sport=sport, dport=ECHO, flags="A", seq=iss + 1, ack=dut_iss + 1)
+    sendp(ip / ack, iface=link.ifname, verbose=False)
+
+    # Two probes unanswered a second apart after a second idle, then a reset, each up to a second
+    # late
+    time.sleep(7.5)
+    sniffer.stop()
+    probes = [p for p in seen if p[TCP].flags == "A" and p[TCP].seq == dut_iss]
+    resets = [p for p in seen if "R" in str(p[TCP].flags)]
+    assert len(probes) == 2
+    assert len(resets) == 1
+    assert resets[0].time > probes[-1].time

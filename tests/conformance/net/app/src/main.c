@@ -41,7 +41,9 @@
 // greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
 // addresses of the name, or the error; "dns" takes the sender as DNS server; "sntp" asks the
 // sender's NTP server for the time, and answers with the error, the time in milliseconds since 1970
-// and the round trip, and sets the wall clock from it.
+// and the round trip, and sets the wall clock from it. "keepalive IDLE INTERVAL COUNT" sets the
+// keepalive of the TCP echo listeners, for the connections they accept next, all 0 for none, and
+// answers with the result.
 //
 // TLS: "tlsput ca|cert|key PEM" appends to the trusted CAs, the own certificate or its key, and
 // "tlsclear" empties them. "tls PORT NAME" connects back to the sender's PORT over TLS, checking
@@ -620,6 +622,29 @@ static void prv_http_serve(int l, bool tls) {
   }
 }
 
+static void prv_keepalive(int u, const struct pbl_net_sockaddr *from, const char *cmd) {
+  unsigned int idle, interval, count;
+  struct pbl_net_keepalive ka;
+  int ret = -EINVAL;
+
+  if (sscanf(cmd, "keepalive %u %u %u", &idle, &interval, &count) == 3) {
+    ka = (struct pbl_net_keepalive){
+      .idle_s = (uint16_t)idle,
+      .interval_s = (uint16_t)interval,
+      .count = (uint8_t)count,
+    };
+    ret = 0;
+    for (int i = 0; i < CONFIG_NET_SOCKETS && ret == 0; i++) {
+      if (s_kinds[i] == KIND_LISTENER) {
+        ret = pbl_net_set_keepalive(i, idle != 0U ? &ka : nullptr);
+      }
+    }
+  }
+
+  (void)snprintf((char *)s_buf, sizeof(s_buf), "%d", ret);
+  (void)pbl_net_sendto(u, s_buf, strlen((char *)s_buf), from);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -662,6 +687,8 @@ static void prv_udp(int s) {
 
       server.port = 0U;
       printf("net: dns %d\n", pbl_net_set_dns(&server, 1U));
+    } else if (len > 10 && memcmp(s_buf, "keepalive ", 10) == 0) {
+      prv_keepalive(s, &from, (const char *)s_buf);
     } else if (len > 5 && memcmp(s_buf, "http ", 5) == 0) {
       prv_http(s, &from, (char *)s_buf);
     } else {

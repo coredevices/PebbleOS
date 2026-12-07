@@ -225,6 +225,7 @@ static void prv_tick(struct pbl_work *work) {
     pbl_net__mld_tick(nif);
     pbl_net__dhcp_tick(nif);
   }
+  pbl_net__tcp_keepalive_tick();
   pbl_mutex_unlock(&s_lock);
 
   pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));

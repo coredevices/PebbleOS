@@ -30,7 +30,8 @@ and starts the stack on it with the `-e` option of the native build (see
 connects back over TCP to the port a datagram `connect PORT` names, takes its
 IPv4 configuration from DHCP on a datagram `dhcp`, resolves the name of a
 datagram `resolve NAME 4|6`, asks the sender's NTP server for the time on a
-datagram `sntp`, setting its clock from it, and prints its IPv4 configuration
+datagram `sntp`, setting its clock from it, sets the keepalive of its TCP
+echo service on a datagram `keepalive IDLE INTERVAL COUNT`, and prints its IPv4 configuration
 and IPv6 addresses whenever they change, which the tests wait on. `dnsmasq`
 serves DHCP and DNS for the tests of those, and `chronyd` NTP, without touching
 the host's clock.
