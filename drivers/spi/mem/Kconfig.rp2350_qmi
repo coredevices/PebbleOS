@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config SPI_MEM_RP2350_QMI
+    bool "Raspberry Pi RP2350 QMI"
+    default y
+    depends on DT_HAS_RASPBERRYPI_RP2350_QMI_ENABLED
+    depends on ARCH_HAS_IRQ_WINDOW
+    select RAMFUNC
+    help
+      Support for a SPI NOR flash on the Raspberry Pi RP2350 QSPI Memory
+      Interface (QMI) controller.
