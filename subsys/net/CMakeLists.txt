@@ -23,4 +23,5 @@ pbl_library_sources(
   tcp.c
   udp.c
 )
+pbl_library_sources_ifdef(CONFIG_NET_SNTP sntp.c)
 pbl_library_sources_ifdef(CONFIG_NET_SHELL shell.c)

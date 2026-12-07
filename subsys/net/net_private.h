@@ -511,3 +511,11 @@ int pbl_net__dns_encode_name(const char *name, uint8_t out[PBL_NET__DNS_NAME_MAX
 int pbl_net__dns_parse(const uint8_t *msg, size_t len, uint16_t id, const uint8_t *qname,
                        size_t qname_len, uint16_t qtype, struct pbl_net_sockaddr *addrs, size_t max,
                        uint32_t *ttl_s);
+
+// SNTP
+// Takes an answer to the query sent with @p nonce as its transmit timestamp: when the server
+// received the query and sent the answer, in milliseconds since 1970. Returns 0, -ECONNREFUSED for
+// a kiss-o'-death, -EAGAIN for a server not synchronized, or -EBADMSG for a message that is
+// malformed or not the answer.
+int pbl_net__sntp_parse(const uint8_t *msg, size_t len, const uint8_t nonce[8], uint64_t *rx_ms,
+                        uint64_t *tx_ms);

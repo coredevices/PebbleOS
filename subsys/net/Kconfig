@@ -126,6 +126,11 @@ config NET_DNS_CACHE
       Names whose addresses are kept, for as long as their records say,
       an hour at most.
 
+config NET_SNTP
+    bool "SNTP client"
+    help
+      Ask NTP servers for the time, with pbl_net_sntp_query().
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3

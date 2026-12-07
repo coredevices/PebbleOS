@@ -2,6 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <errno.h>
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,6 +10,7 @@
 #include <pbl/kernel/msgq.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/net.h>
+#include <pbl/net/sntp.h>
 #include <pbl/net/socket.h>
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
@@ -20,7 +22,8 @@
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
 // greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
-// addresses of the name, or the error.
+// addresses of the name, or the error; "sntp" asks the sender's NTP server for the time, and
+// answers with the error, the time in milliseconds since 1970 and the round trip.
 
 enum kind {
   KIND_NONE,
@@ -135,6 +138,19 @@ static void prv_resolve(int s, const struct pbl_net_sockaddr *from, char *cmd) {
   (void)pbl_net_sendto(s, reply, PBL_MIN(n, sizeof(reply) - 1U), from);
 }
 
+static void prv_sntp(int s, const struct pbl_net_sockaddr *from) {
+  struct pbl_net_sockaddr server = *from;
+  struct pbl_net_sntp_time t = {0};
+  char reply[64];
+  int ret, n;
+
+  server.port = 0U;
+  ret = pbl_net_sntp_query(&server, &t, PBL_SEC(5));
+  n = snprintf(reply, sizeof(reply), "%d %" PRIu64 " %" PRIu32, ret, t.utc_ms, t.delay_ms);
+
+  (void)pbl_net_sendto(s, reply, (size_t)n, from);
+}
+
 static void prv_udp(int s) {
   struct pbl_net_sockaddr from;
   int len;
@@ -147,6 +163,8 @@ static void prv_udp(int s) {
       printf("net: dhcp %d\n", pbl_net_dhcp_start());
     } else if (len > 8 && memcmp(s_buf, "resolve ", 8) == 0) {
       prv_resolve(s, &from, (char *)s_buf);
+    } else if (len == 4 && memcmp(s_buf, "sntp", 4) == 0) {
+      prv_sntp(s, &from);
     } else {
       (void)pbl_net_sendto(s, s_buf, (size_t)len, &from);
     }
