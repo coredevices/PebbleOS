@@ -39,7 +39,14 @@ For TLS, the tests make a CA and certificates with the `cryptography` package
 and hand them to the application in datagrams `tlsput ca|cert|key PEM`. A
 datagram `tls PORT NAME` connects back over TLS, checking the server is `NAME`,
 and port 4433 takes TLS sessions and echoes them. The clock is set over NTP
-first, as certificates are checked against it. The stack's MAC address is derived from the interface name.
+first, as certificates are checked against it.
+
+For HTTP, a datagram `http METHOD URL [BODY]` makes a request and answers with
+its result, status, body length and hash, a `BODY` of `@BYTES` or
+`@BYTES,chunks` being given in pieces, and ports 8080 and 8443 serve HTTP
+and HTTPS. The tests run Python's HTTP server for the client, answering with
+each body framing, and raw sockets for malformed messages either way; a
+datagram `dns` has the stack resolve names with `dnsmasq` on the host. The stack's MAC address is derived from the interface name.
 
 Tests that watch the traffic sniff the interface with Scapy, and those that
 need a router run `radvd` on it, advertising `2001:db8:1::/64`.
@@ -74,6 +81,8 @@ tests/fuzz/net/run.sh build/fuzz-net/artifacts/crash-…
 ```
 
 `tests/fuzz/net/run.sh dns` fuzzes the DNS response parser instead, on its
-own, faster than through the receive path.
+own, faster than through the receive path. `tests/fuzz/net/run.sh http` fuzzes
+the HTTP client and server: the input is a response to a request, or a request
+to serve, read a few bytes at a time.
 
 CI fuzzes for five minutes on every change to the stack.
