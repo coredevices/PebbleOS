@@ -7,5 +7,7 @@ roles:
   - rtc
 boards:
   - stm32h747i_disco/m7
+  - rpi_pico2_w
 integration:
   - stm32h747i_disco/m7
+  - rpi_pico2_w
