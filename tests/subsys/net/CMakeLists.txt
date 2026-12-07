@@ -115,3 +115,13 @@ pbl_clar_test(test_net_dns
   DEFINES
     ${net_defines}
 )
+
+pbl_clar_test(test_net_sntp
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/sntp.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
