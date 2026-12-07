@@ -10,6 +10,7 @@ if UART
 
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
+rsource "Kconfig.pac55xx"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32"
 rsource "Kconfig.pl011"
