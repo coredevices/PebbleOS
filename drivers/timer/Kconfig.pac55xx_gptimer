@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config TIMER_PAC55XX_GPTIMER
+    bool "Qorvo PAC55XX GP timer"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_GPTIMER_ENABLED
+    select CLK
+    help
+      Clock source on a general-purpose timer of the Qorvo PAC55XX. It
+      stops in deep sleep.

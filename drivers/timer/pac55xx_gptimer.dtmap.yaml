@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-gptimer
+config: TIMER_PAC55XX_GPTIMER
+class: clocksource
+define: PBL_TIMER_PAC55XX_GPTIMER_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - clock: 0
