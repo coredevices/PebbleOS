@@ -44,6 +44,12 @@ struct pbl_net_ipv6_addr {
   uint8_t b[16];
 };
 
+/** @brief Room for an IPv4 address as text, with its terminating NUL. */
+#define PBL_NET_IPV4_STR_LEN 16U
+
+/** @brief Room for an IPv6 address as text, with its terminating NUL. */
+#define PBL_NET_IPV6_STR_LEN 40U
+
 /** @brief IPv4 configuration of the interface. */
 struct pbl_net_ipv4_config {
   /** Address. */
@@ -182,5 +188,41 @@ int pbl_net_ping_ipv4(const struct pbl_net_ipv4_addr *dst, size_t len, uint32_t 
  */
 int pbl_net_ping_ipv6(const struct pbl_net_ipv6_addr *dst, size_t len, uint32_t timeout_ms,
                       pbl_net_ping_cb_t cb, void *arg);
+
+/**
+ * @brief Parse an IPv4 address in dotted decimal.
+ *
+ * @param s Four parts of 0 to 255, without leading zeros, as in @c 192.0.2.1.
+ * @param[out] a Address, left as it is on an error.
+ * @return 0, or @c -EINVAL for text that is not an address.
+ */
+int pbl_net_ipv4_from_str(const char *s, struct pbl_net_ipv4_addr *a);
+
+/**
+ * @brief Parse an IPv6 address (RFC 4291).
+ *
+ * @param s Eight groups of up to four hex digits, a run of zero groups shortened to @c :: once at
+ * most, as in @c 2001:db8::1. Embedded IPv4 and zones are not taken.
+ * @param[out] a Address, left as it is on an error.
+ * @return 0, or @c -EINVAL for text that is not an address.
+ */
+int pbl_net_ipv6_from_str(const char *s, struct pbl_net_ipv6_addr *a);
+
+/**
+ * @brief Format an IPv4 address in dotted decimal.
+ *
+ * @param a Address.
+ * @param[out] buf Text.
+ */
+void pbl_net_ipv4_to_str(const struct pbl_net_ipv4_addr *a, char buf[PBL_NET_IPV4_STR_LEN]);
+
+/**
+ * @brief Format an IPv6 address, in lower case with the longest run of zero groups shortened
+ * (RFC 5952).
+ *
+ * @param a Address.
+ * @param[out] buf Text.
+ */
+void pbl_net_ipv6_to_str(const struct pbl_net_ipv6_addr *a, char buf[PBL_NET_IPV6_STR_LEN]);
 
 /** @} */

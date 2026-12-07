@@ -10,6 +10,7 @@
 #include <string.h>
 
 #include <pbl/drivers/rng.h>
+#include <pbl/net/net.h>
 
 #include <clar.h>
 
@@ -176,4 +177,52 @@ void test_net_util__parked_at_most_half_the_tx_pool(void) {
     pbl_net__buf_free(b[i]);
   }
   cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
+}
+
+void test_net_util__ipv4_text(void) {
+  static const char *const bad[] = {"",         "1.2.3",  "1.2.3.4.", "1.2.3.4.5", "256.0.0.1",
+                                    "01.2.3.4", "1..3.4", "1.2.3.4 ", "a.b.c.d",   "1234.0.0.1"};
+  struct pbl_net_ipv4_addr a = {{9, 9, 9, 9}};
+  char buf[PBL_NET_IPV4_STR_LEN];
+
+  cl_assert_equal_i(pbl_net_ipv4_from_str("192.0.2.255", &a), 0);
+  cl_assert(memcmp(a.b, (uint8_t[]){192, 0, 2, 255}, 4) == 0);
+  pbl_net_ipv4_to_str(&a, buf);
+  cl_assert_equal_s(buf, "192.0.2.255");
+
+  for (size_t i = 0U; i < sizeof(bad) / sizeof(bad[0]); i++) {
+    cl_assert_equal_i(pbl_net_ipv4_from_str(bad[i], &a), -EINVAL);
+    cl_assert(memcmp(a.b, (uint8_t[]){192, 0, 2, 255}, 4) == 0);
+  }
+}
+
+void test_net_util__ipv6_text(void) {
+  static const struct {
+    const char *in;
+    const char *out;
+  } good[] = {
+    {"2001:db8::1", "2001:db8::1"},
+    {"::", "::"},
+    {"::1", "::1"},
+    {"fe80::", "fe80::"},
+    {"2001:DB8:0:0:1:0:0:1", "2001:db8::1:0:0:1"},
+    {"2001:db8:0:1:1:1:1:1", "2001:db8:0:1:1:1:1:1"},
+    {"0:0:1:0:0:0:1:0", "0:0:1::1:0"},
+  };
+  static const char *const bad[] = {
+    "",        ":",  ":::", "1::2::3", "1:2:3:4:5:6:7",     "1:2:3:4:5:6:7:8:9",
+    "12345::", "1:", ":1",  "g::",     "::1:2:3:4:5:6:7:8", "1.2.3.4"
+  };
+  struct pbl_net_ipv6_addr a;
+  char buf[PBL_NET_IPV6_STR_LEN];
+
+  for (size_t i = 0U; i < sizeof(good) / sizeof(good[0]); i++) {
+    cl_assert_equal_i(pbl_net_ipv6_from_str(good[i].in, &a), 0);
+    pbl_net_ipv6_to_str(&a, buf);
+    cl_assert_equal_s(buf, good[i].out);
+  }
+
+  for (size_t i = 0U; i < sizeof(bad) / sizeof(bad[0]); i++) {
+    cl_assert_equal_i(pbl_net_ipv6_from_str(bad[i], &a), -EINVAL);
+  }
 }
