@@ -16,9 +16,9 @@ static int prv_cmd_list(const struct pbl_shell *sh, size_t argc, char **argv) {
                     pbl_device_is_ready(&intc->dev) ? "" : " (not ready)");
 
     for (uint16_t hwirq = 0U; hwirq < intc->num_irqs; hwirq++) {
-      const struct pbl_intc_line *line = &intc->lines[hwirq];
+      const struct pbl_intc_line *line = pbl_intc_line(intc, hwirq);
 
-      if (line->handler == nullptr) {
+      if (line == nullptr || line->handler == nullptr) {
         continue;
       }
 

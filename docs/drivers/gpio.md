@@ -5,6 +5,11 @@ its wiring flags (polarity, pulls, open drain), so callers deal in logical
 levels. GPIO ports also provide interrupt lines, through the
 {doc}`interrupt controller <intc>` class.
 
+A pin interrupts only if its port has a line for it. Where the lines come
+from a controller keeping state only for those the devicetree uses, an
+interrupt on another pin, as from the `gpio irq` shell command, fails with
+`-EINVAL`.
+
 Consumers include `include/pbl/drivers/gpio.h`, where the port is
 opaque. Port drivers include `include/pbl/drivers/gpio/driver.h`, which adds
 the port structure, its operations and the hogs.

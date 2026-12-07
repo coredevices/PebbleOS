@@ -109,6 +109,16 @@ static const struct pbl_intc s_intc_b =
                         s_shared_enabled, s_shared_owners);
 PBL_DEVICE_REGISTER(s_intc_b, &s_intc_b.dev);
 
+// A controller of four lines with state for lines 1 and 3 alone
+static struct pbl_intc_line s_slot_lines[2];
+static uint32_t s_slot_enabled[1];
+static const uint8_t s_slot_map[] = {PBL_INTC_NO_SLOT, 0, PBL_INTC_NO_SLOT, 1};
+
+PBL_DEVICE_STATE_DEFINE(s_intc_slots);
+static const struct pbl_intc s_intc_slots = PBL_INTC_INIT_SLOTS(
+    s_intc_slots, "intc_slots", nullptr, nullptr, &s_ops, s_slot_lines, s_slot_enabled, s_slot_map);
+PBL_DEVICE_REGISTER(s_intc_slots, &s_intc_slots.dev);
+
 static const struct pbl_irq_spec s_line1 = PBL_IRQ_SPEC(&s_intc, 1, PBL_IRQ_TYPE_EDGE_FALLING);
 static const struct pbl_irq_spec s_line3 = PBL_IRQ_SPEC(&s_intc, 3, PBL_IRQ_TYPE_LEVEL_LOW);
 static const struct pbl_irq_spec s_line_bad = PBL_IRQ_SPEC(&s_intc, 4, PBL_IRQ_TYPE_EDGE_RISING);
@@ -325,4 +335,30 @@ void test_intc__shared_lines(void) {
 
   cl_assert_equal_i(pbl_intc_free(&line_a), 0);
   cl_assert_equal_i(pbl_intc_request(&line_b, prv_handler, &s_arg_b), 0);
+}
+
+void test_intc__slots(void) {
+  static int s_arg;
+  const struct pbl_irq_spec none = PBL_IRQ_SPEC(&s_intc_slots, 2, PBL_IRQ_TYPE_EDGE_RISING);
+  const struct pbl_irq_spec line = PBL_IRQ_SPEC(&s_intc_slots, 3, PBL_IRQ_TYPE_EDGE_RISING);
+
+  cl_assert_equal_i(s_intc_slots.num_irqs, 4);
+  cl_assert_equal_i(pbl_device_init(&s_intc_slots.dev), 0);
+
+  // A line without a slot cannot be requested, nor dispatched
+  cl_assert_equal_i(pbl_intc_request(&none, prv_handler, &s_arg), -EINVAL);
+  cl_assert(pbl_intc_line(&s_intc_slots, 2U) == nullptr);
+
+  cl_assert_equal_i(pbl_intc_request(&line, prv_handler, &s_arg), 0);
+  cl_assert(s_slot_lines[1].handler == prv_handler);
+  cl_assert_equal_i(pbl_intc_enable(&line), 0);
+  cl_assert((s_slot_enabled[0] & (1U << 3)) != 0U);
+
+  pbl_intc_dispatch(&s_intc_slots, 3U);
+  cl_assert_equal_i(s_handler_calls, 1);
+  cl_assert(s_handler_arg == &s_arg);
+
+  cl_assert_equal_i(pbl_intc_disable(&line), 0);
+  cl_assert_equal_i(pbl_intc_free(&line), 0);
+  cl_assert(s_slot_lines[1].handler == nullptr);
 }
