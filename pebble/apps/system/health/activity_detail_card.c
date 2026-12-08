@@ -57,8 +57,7 @@ static void prv_set_distance(char *buffer, size_t buffer_size, int32_t current_d
 static void prv_set_avg(char *buffer, size_t buffer_size, int32_t daily_avg, void *i18n_owner) {
   int pos = 0;
 
-  pos += snprintf(buffer, buffer_size, PBL_IF_ROUND_ELSE("%s\n", "%s"),
-                  pbl_i18n_get("30 DAY AVG", i18n_owner));
+  pos += snprintf(buffer, buffer_size, "%s", pbl_i18n_get("30 DAY AVG", i18n_owner));
 
   if (daily_avg > 0) {
     snprintf(buffer + pos, buffer_size - pos, " %" PRId32, daily_avg);

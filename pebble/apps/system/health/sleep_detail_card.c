@@ -180,11 +180,7 @@ static void prv_set_deep_sleep(char *buffer, size_t buffer_size, int32_t sleep_d
 }
 
 static void prv_set_avg(char *buffer, size_t buffer_size, int32_t daily_avg, void *i18n_owner) {
-#if PBL_ROUND
-  int avg_len = snprintf(buffer, buffer_size, "%s\n", pbl_i18n_get("30 DAY AVG", i18n_owner));
-#else
   int avg_len = snprintf(buffer, buffer_size, "%s ", pbl_i18n_get("30 DAY", i18n_owner));
-#endif
 
   if (daily_avg <= 0) {
     strncpy(buffer + avg_len, EN_DASH, buffer_size - avg_len);
