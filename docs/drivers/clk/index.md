@@ -2,7 +2,8 @@
 
 A clock controller is a device that provides a set of clocks, each named by
 a number from the controller's header. A consumer holds a `struct pbl_clk`
-for each clock it uses.
+for each clock it uses. An optional clock may be absent, in which case
+enabling, disabling and setting it do nothing, while its rate is unknown.
 
 Consumers include `include/pbl/drivers/clk.h`, where the
 controller is opaque. Controller drivers include

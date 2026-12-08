@@ -53,6 +53,7 @@ static const struct pbl_clk_controller s_ctrl =
 static const struct pbl_clk s_clk0 = PBL_CLK(&s_ctrl, 0);
 static const struct pbl_clk s_clk3 = PBL_CLK(&s_ctrl, 3);
 static const struct pbl_clk s_clk_bad = PBL_CLK(&s_ctrl, 4);
+static const struct pbl_clk s_clk_none = PBL_CLK_NONE;
 
 void test_clk__initialize(void) {
   s_lock_depth = 0;
@@ -125,6 +126,23 @@ void test_clk__invalid_id(void) {
   cl_assert_equal_i(pbl_clk_disable(&s_clk_bad), -EINVAL);
   cl_assert(!pbl_clk_is_enabled(&s_clk_bad));
   cl_assert_equal_i(s_enable_calls, 0);
+}
+
+void test_clk__none_does_nothing(void) {
+  uint64_t rate_mhz;
+  struct pbl_clk parent;
+
+  cl_assert(!pbl_clk_is_connected(&s_clk_none));
+  cl_assert_equal_i(pbl_clk_init(&s_clk_none), 0);
+  cl_assert_equal_i(pbl_clk_enable(&s_clk_none), 0);
+  cl_assert(!pbl_clk_is_enabled(&s_clk_none));
+  cl_assert_equal_i(pbl_clk_disable(&s_clk_none), 0);
+  cl_assert_equal_i(pbl_clk_set_rate(&s_clk_none, 1000U), 0);
+  cl_assert_equal_i(pbl_clk_set_parent(&s_clk_none, &s_clk0), 0);
+  cl_assert(pbl_clk_get_rate(&s_clk_none, &rate_mhz) < 0);
+  cl_assert(pbl_clk_get_parent(&s_clk_none, &parent) < 0);
+  cl_assert_equal_i(s_enable_calls, 0);
+  cl_assert_equal_i(s_disable_calls, 0);
 }
 
 static uint64_t s_rates_mhz[2] = {32768000U, 9658250U};

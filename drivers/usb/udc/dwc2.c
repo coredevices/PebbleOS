@@ -975,28 +975,22 @@ static void prv_clocks_off(const struct pbl_udc_dwc2 *d) {
   if (d->phy != nullptr) {
     (void)pbl_phy_power_off(d->phy);
   }
-  if (pbl_clk_is_connected(&d->clk)) {
-    (void)pbl_clk_disable(&d->clk);
-  }
+  (void)pbl_clk_disable(&d->clk);
 }
 
 // The clock and the PHY on, then the core set up
 static int prv_power_up(const struct pbl_udc_dwc2 *d) {
   int ret;
 
-  if (pbl_clk_is_connected(&d->clk)) {
-    ret = pbl_clk_enable(&d->clk);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_clk_enable(&d->clk);
+  if (ret != 0) {
+    return ret;
   }
 
   if (d->phy != nullptr) {
     ret = pbl_phy_power_on(d->phy);
     if (ret != 0) {
-      if (pbl_clk_is_connected(&d->clk)) {
-        (void)pbl_clk_disable(&d->clk);
-      }
+      (void)pbl_clk_disable(&d->clk);
       return ret;
     }
   }
