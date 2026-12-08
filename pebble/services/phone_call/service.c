@@ -9,6 +9,8 @@
 #include <pbl/util/testing.h>
 
 #include <applib/event_service_client.h>
+#include <pebble/services/bluetooth/handsfree.h>
+#include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/ancs/ancs_phone_call.h>
@@ -30,6 +32,10 @@ PBL_LOG_MODULE_DEFINE(service_phone_call, CONFIG_SERVICE_PHONE_CALL_LOG_LEVEL);
 //! - We don't show the ongoing call UI because we must continue to poll so that we know when the
 //!   call ends, which consumes a lot of battery especially for longer calls. On iOS 9, we only
 //!   know when the phone stops ringing, we don't know what happens after the user accepts/rejects
+//! With hands-free (Bluetooth Classic) connected, on either:
+//! - The phone tells its calls there, and the watch answers, declines and hangs up there too.
+//! - What the other sources tell of the same call only gives who calls. A call they are the only
+//!   ones to tell, as some apps make, is shown from them once hands-free had its time to tell it.
 
 static bool s_call_in_progress = false;
 static PhoneCallSource s_call_source;
@@ -54,6 +60,108 @@ static void prv_handle_call_end(bool disconnected);
 static bool prv_call_is_ancs(void) {
   return (s_call_source == PhoneCallSource_ANCS_Legacy) || (s_call_source == PhoneCallSource_ANCS);
 }
+
+static bool prv_call_is_handsfree(void) {
+  return s_call_source == PhoneCallSource_Handsfree;
+}
+
+// These sources rely on the mobile app to tell when the phone has stopped ringing
+static bool prv_source_needs_mobile_app(PhoneCallSource source) {
+  return (source == PhoneCallSource_PP) || (source == PhoneCallSource_ANCS_Legacy);
+}
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+// How long hands-free has to tell a call another source told first
+#define HANDSFREE_WAIT_MS 1500
+
+// The incoming call of another source that waits for hands-free to tell it too
+static PebblePhoneEvent s_held_event;
+static EventedTimerID s_held_timer = EVENTED_TIMER_INVALID_ID;
+// Another source gave who calls, which hands-free only replaces with a name
+static bool s_caller_from_other_source;
+// The hands-free call was answered, on the watch or on the phone
+static bool s_handsfree_call_started;
+
+static void prv_handle_incoming_call(const PebblePhoneEvent *event);
+
+static bool prv_is_holding(void) {
+  return s_held_timer != EVENTED_TIMER_INVALID_ID;
+}
+
+static void prv_drop_held(void) {
+  if (!prv_is_holding()) {
+    return;
+  }
+
+  evented_timer_cancel(s_held_timer);
+  s_held_timer = EVENTED_TIMER_INVALID_ID;
+  phone_call_util_destroy_caller(s_held_event.caller);
+  s_held_event.caller = nullptr;
+}
+
+// Hands-free did not tell the call: it is the one of its source alone
+static void prv_held_timeout(void *data) {
+  s_held_timer = EVENTED_TIMER_INVALID_ID;
+  prv_handle_incoming_call(&s_held_event);
+  phone_call_util_destroy_caller(s_held_event.caller);
+  s_held_event.caller = nullptr;
+}
+
+static void prv_hold(const PebblePhoneEvent *event) {
+  prv_drop_held();
+  s_held_event = *event;
+  s_held_timer =
+      evented_timer_register(HANDSFREE_WAIT_MS, false /* repeating */, prv_held_timeout, nullptr);
+}
+
+static void prv_show_caller_from_other_source(PebblePhoneCaller *caller) {
+  if (caller) {
+    s_caller_from_other_source = true;
+    phone_ui_handle_caller_id(caller);
+  }
+}
+
+//! Sorts out what the other sources tell while hands-free is connected.
+//! @return true if the event is dealt with, and its caller with it
+static bool prv_handle_event_beside_handsfree(const PebblePhoneEvent *event) {
+  if (event->source == PhoneCallSource_Handsfree) {
+    // The call in progress stays with the source that told it first
+    if (s_call_in_progress && !prv_call_is_handsfree()) {
+      phone_call_util_destroy_caller(event->caller);
+      return true;
+    }
+    return false;
+  }
+
+  if (s_call_in_progress && prv_call_is_handsfree()) {
+    // Once the call is in course, another one told is a call that waits
+    if (event->type == PhoneEventType_Incoming && !s_handsfree_call_started) {
+      prv_show_caller_from_other_source(event->caller);
+    }
+    phone_call_util_destroy_caller(event->caller);
+    return true;
+  }
+
+  if (prv_is_holding()) {
+    const bool same_call = (event->source == s_held_event.source) &&
+                           ((event->type != PhoneEventType_Hide) ||
+                            (event->call_identifier == s_held_event.call_identifier));
+    if (same_call &&
+        ((event->type == PhoneEventType_Hide) || (event->type == PhoneEventType_End) ||
+         (event->type == PhoneEventType_Missed) || (event->type == PhoneEventType_Disconnect))) {
+      prv_drop_held();
+    }
+  }
+
+  if ((event->type == PhoneEventType_Incoming) && !s_call_in_progress &&
+      bt_handsfree_is_connected()) {
+    prv_hold(event);
+    return true;
+  }
+
+  return false;
+}
+#endif
 
 static void prv_poll_phone_for_status(void *context) {
   pp_get_phone_state();
@@ -94,8 +202,8 @@ static void prv_cancel_call_watchdog(void) {
 }
 
 static bool prv_should_show_ongoing_call_ui(void) {
-  // We only want to show the ongoing call UI on Android
-  return (s_call_source == PhoneCallSource_PP);
+  // We only want to show the ongoing call UI on Android, or with the call on hands-free
+  return (s_call_source == PhoneCallSource_PP) || prv_call_is_handsfree();
 }
 
 // hangup != decline. Decline == reject incoming call, Hangup == stop in progress call
@@ -126,7 +234,7 @@ static void prv_handle_incoming_call(const PebblePhoneEvent *event) {
 
   // If we're not on iOS9+, we need to be connected to the mobile app since it tells us when
   // the phone has stopped ringing
-  if ((event->source != PhoneCallSource_ANCS) && !s_mobile_app_is_connected) {
+  if (prv_source_needs_mobile_app(event->source) && !s_mobile_app_is_connected) {
     PBL_LOG_DBG("Ignoring incoming call. Mobile app is not connected. Call source: %d ",
                 event->source);
     return;
@@ -141,6 +249,16 @@ static void prv_handle_incoming_call(const PebblePhoneEvent *event) {
   phone_ui_handle_incoming_call(event->caller, prv_should_show_ongoing_call_ui(), s_call_source);
   PBL_ANALYTICS_ADD(phone_call_incoming_count, 1);
   PBL_ANALYTICS_TIMER_START(phone_call_time_ms);
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  s_caller_from_other_source = false;
+  s_handsfree_call_started = false;
+  if (prv_call_is_handsfree() && prv_is_holding()) {
+    // Another source told this call first, with who calls
+    prv_show_caller_from_other_source(s_held_event.caller);
+    prv_drop_held();
+  }
+#endif
 }
 
 static void prv_handle_outgoing_call(PebblePhoneEvent *event) {
@@ -171,6 +289,9 @@ static void prv_handle_call_start(void) {
       prv_call_end_common();
       phone_ui_handle_call_end(true /*call accepted*/, false /*disconnected*/);
     } else {
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+      s_handsfree_call_started = prv_call_is_handsfree();
+#endif
       phone_ui_handle_call_start(prv_can_hangup());
     }
   } else {
@@ -196,8 +317,13 @@ static void prv_handle_call_hide(PebblePhoneEvent *event) {
 
 static void prv_handle_call_end(bool disconnected) {
   if (s_call_in_progress) {
+    bool call_accepted = false;
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+    // A hands-free call that was in course ended, it was not declined
+    call_accepted = prv_call_is_handsfree() && s_handsfree_call_started && !disconnected;
+#endif
     prv_call_end_common();
-    phone_ui_handle_call_end(false /*call accepted*/, disconnected);
+    phone_ui_handle_call_end(call_accepted, disconnected);
   } else if (!disconnected) {
     PBL_LOG_DBG("Ignoring end call. A call is not in progress");
   }
@@ -205,6 +331,12 @@ static void prv_handle_call_end(bool disconnected) {
 
 static void prv_handle_caller_id(PebblePhoneEvent *event) {
   if (s_call_in_progress) {
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+    // A number does not replace what another source gave, which may be a name
+    if (s_caller_from_other_source && (!event->caller || !event->caller->name)) {
+      return;
+    }
+#endif
     phone_ui_handle_caller_id(event->caller);
   } else {
     PBL_LOG_DBG("Ignoring caller id. A call is not in progress");
@@ -219,6 +351,12 @@ PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context) {
     phone_call_util_destroy_caller(event.caller);
     return;
   }
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  if (prv_handle_event_beside_handsfree(&event)) {
+    return;
+  }
+#endif
 
   if (!(event.type == PhoneEventType_Incoming && s_call_watchdog_active)) {
     // Be careful not to spam the logs with the new iOS polling implementation
@@ -267,7 +405,7 @@ PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context) {
   }
 
   s_mobile_app_is_connected = e->bluetooth.comm_session_event.is_open;
-  if (!s_mobile_app_is_connected && (s_call_source != PhoneCallSource_ANCS)) {
+  if (!s_mobile_app_is_connected && prv_source_needs_mobile_app(s_call_source)) {
     prv_handle_call_end(true /* disconnected */);
   }
 }
@@ -315,6 +453,10 @@ void phone_call_answer(void) {
     // We don't show an ongoing call UI on iOS, so from this service's point of view the call is
     // now complete.
     prv_call_end_common();
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  } else if (prv_call_is_handsfree()) {
+    (void)bt_handsfree_answer();
+#endif
   } else {
     pp_answer_call(s_call_identifier);
   }
@@ -327,6 +469,12 @@ void phone_call_decline(void) {
     ancs_perform_action(s_call_identifier, PBL_BT_ANCS_ACTION_NEGATIVE);
     ancs_phone_call_temporarily_block_missed_calls();
     prv_cancel_call_watchdog();
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  } else if (prv_call_is_handsfree()) {
+    (void)bt_handsfree_hangup();
+    // iOS notifies a call declined here as a missed one
+    ancs_phone_call_temporarily_block_missed_calls();
+#endif
   } else {
     pp_decline_call(s_call_identifier);
   }
