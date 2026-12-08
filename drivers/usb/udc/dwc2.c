@@ -972,9 +972,7 @@ static int prv_start(const struct pbl_udc_dwc2 *d) {
 }
 
 static void prv_clocks_off(const struct pbl_udc_dwc2 *d) {
-  if (d->phy != nullptr) {
-    (void)pbl_phy_power_off(d->phy);
-  }
+  (void)pbl_phy_power_off(d->phy);
   (void)pbl_clk_disable(&d->clk);
 }
 
@@ -987,12 +985,10 @@ static int prv_power_up(const struct pbl_udc_dwc2 *d) {
     return ret;
   }
 
-  if (d->phy != nullptr) {
-    ret = pbl_phy_power_on(d->phy);
-    if (ret != 0) {
-      (void)pbl_clk_disable(&d->clk);
-      return ret;
-    }
+  ret = pbl_phy_power_on(d->phy);
+  if (ret != 0) {
+    (void)pbl_clk_disable(&d->clk);
+    return ret;
   }
 
   ret = prv_start(d);
@@ -1074,10 +1070,6 @@ static int prv_init(const struct pbl_udc *udc) {
   ret = pbl_pinctrl_select_state(d->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
   if (ret != 0) {
     return ret;
-  }
-
-  if (d->phy == nullptr) {
-    return prv_power_up(d);
   }
 
   if (pbl_phy_vbus_present(d->phy, &vbus) != 0) {

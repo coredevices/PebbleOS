@@ -36,6 +36,10 @@ int pbl_phy_dev_init(const struct pbl_device *dev) {
 int pbl_phy_power_on(const struct pbl_phy *phy) {
   int ret;
 
+  if (phy == nullptr) {
+    return 0;
+  }
+
   prv_lock(phy);
   ret = phy->ops->power_on(phy);
   prv_unlock(phy);
@@ -45,6 +49,10 @@ int pbl_phy_power_on(const struct pbl_phy *phy) {
 
 int pbl_phy_power_off(const struct pbl_phy *phy) {
   int ret;
+
+  if (phy == nullptr) {
+    return 0;
+  }
 
   prv_lock(phy);
   ret = phy->ops->power_off(phy);
@@ -56,7 +64,7 @@ int pbl_phy_power_off(const struct pbl_phy *phy) {
 int pbl_phy_vbus_present(const struct pbl_phy *phy, bool *present) {
   int ret;
 
-  if (phy->ops->vbus_present == nullptr) {
+  if (phy == nullptr || phy->ops->vbus_present == nullptr) {
     return -ENOTSUP;
   }
 
@@ -68,6 +76,10 @@ int pbl_phy_vbus_present(const struct pbl_phy *phy, bool *present) {
 }
 
 void pbl_phy_add_listener(const struct pbl_phy *phy, struct pbl_phy_listener *listener) {
+  if (phy == nullptr) {
+    return;
+  }
+
   prv_lock(phy);
   listener->next = phy->state->listeners;
   phy->state->listeners = listener;
