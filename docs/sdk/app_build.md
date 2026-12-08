@@ -87,6 +87,8 @@ watch of that class.
   it is one the binary requires: it is a constant in that binary again, and
   the binary is only for watches that have it. Here that is
   `rect-color+mic` and `round-color`.
+- `any` in place of a shape is one binary for both shapes, which asks the
+  watch for its shape when it runs: `any`, `any~color~mic`.
 - An entry that names a platform builds a binary for that display, which a
   watch of the platform prefers. The frozen platforms are only built for
   when named.

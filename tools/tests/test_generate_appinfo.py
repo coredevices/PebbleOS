@@ -98,6 +98,10 @@ class TestGenerateAppinfo(unittest.TestCase):
             # A platform gives what it gives
             self.assertIn(", 128, 6, 0 }", self.generate("emery"))
 
+    def test_flexible_build_for_both_shapes(self):
+        # The shape of neither
+        self.assertIn(", 1, 2, 0, 0, 0x0, 64, 6, ", self.generate("any-color"))
+
     def test_no_platform(self):
         source = self.generate(None)
         self.assertIn(".flags = 0,", source)
