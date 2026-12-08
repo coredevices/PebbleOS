@@ -180,6 +180,13 @@ pbl_clar_test(test_phone_call
     pebble/services/phone_call/service.c
 )
 
+pbl_clar_test(test_phone_call_handsfree
+  SOURCES
+    pebble/services/phone_call/service.c
+  DEFINES
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+)
+
 pbl_clar_test(test_debounced_connection_service
   SOURCES
     tests/fakes/fake_rtc.c
