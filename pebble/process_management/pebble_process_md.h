@@ -219,6 +219,8 @@ typedef enum {
 typedef enum {
   PLATFORM_DISPLAY_SHAPE_RECT = 0,
   PLATFORM_DISPLAY_SHAPE_ROUND = 1,
+  //! Of a flexible process built for both, which asks with platform_display_is_round()
+  PLATFORM_DISPLAY_SHAPE_ANY = 2,
 } PebblePlatformDisplayShape;
 
 //! Values of PebblePlatformInfo.display_color_depth
