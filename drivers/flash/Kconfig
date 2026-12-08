@@ -27,6 +27,7 @@ rsource "Kconfig.otp"
 rsource "Kconfig.spi_nor"
 rsource "Kconfig.qemu"
 rsource "Kconfig.nrf_rramc"
+rsource "Kconfig.pac55xx"
 rsource "Kconfig.posix"
 
 config FLASH_SHELL
