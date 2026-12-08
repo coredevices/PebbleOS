@@ -11,15 +11,19 @@
 #define FILL_COLOR       PBL_IF_COLOR_ELSE(GColorKellyGreen, GColorDarkGray)
 #define TODAY_FILL_COLOR PBL_IF_COLOR_ELSE(GColorMediumAquamarine, GColorDarkGray)
 
-#define DEFAULT_ZONES                                                                          \
-  {                                                                                            \
-    {.label = "Today", .progress = 700, .fill_color = TODAY_FILL_COLOR, .hide_typical = true}, \
-    {.label = "Wed", .progress = 1100, .fill_color = FILL_COLOR},                              \
-    {.label = "Tue", .progress = 400, .fill_color = FILL_COLOR},                               \
-    {.label = "Mon", .progress = 1300, .fill_color = FILL_COLOR},                              \
-    {.label = "Sun", .progress = 800, .fill_color = FILL_COLOR},                               \
-    {.label = "Sat", .progress = 700, .fill_color = FILL_COLOR},                               \
-    {.label = "Fri", .progress = 1200, .fill_color = FILL_COLOR},                              \
+#define DEFAULT_ZONES                                                              \
+  {                                                                                \
+    {.label = "Today",                                                             \
+     .value = "700",                                                               \
+     .progress = 700,                                                              \
+     .fill_color = TODAY_FILL_COLOR,                                               \
+     .hide_typical = true},                                                        \
+    {.label = "Wed", .value = "1100", .progress = 1100, .fill_color = FILL_COLOR}, \
+    {.label = "Tue", .value = "400", .progress = 400, .fill_color = FILL_COLOR},   \
+    {.label = "Mon", .value = "1300", .progress = 1300, .fill_color = FILL_COLOR}, \
+    {.label = "Sun", .value = "800", .progress = 800, .fill_color = FILL_COLOR},   \
+    {.label = "Sat", .value = "700", .progress = 700, .fill_color = FILL_COLOR},   \
+    {.label = "Fri", .value = "1200", .progress = 1200, .fill_color = FILL_COLOR}, \
   }
 
 static HealthDetailZone s_zones[] = DEFAULT_ZONES;

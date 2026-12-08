@@ -28,7 +28,7 @@ typedef struct HealthHrDetailCard {
 } HealthHrDetailCardData;
 
 #define DEFAULT_MAX_PROGRESS (10 * PBL_SEC_PER_MIN)
-#define CHART_HEIGHT PBL_IF_RECT_ELSE((PBL_DISPLAY_HEIGHT * 4) / 9, (PBL_DISPLAY_HEIGHT * 2) / 5)
+#define CHART_HEIGHT         ((PBL_DISPLAY_HEIGHT * 2) / 5)
 
 static void prv_draw_chart(GContext *ctx, const GRect *bounds, void *context) {
   HealthHrDetailCardData *card_data = context;
@@ -50,14 +50,14 @@ static void prv_set_zone(HealthDetailZone *zone, int32_t minutes, int32_t *max_p
                          const size_t buffer_size, const char *zone_label, void *i18n_owner) {
   *zone = (HealthDetailZone){
     .label = app_zalloc_check(buffer_size),
+    .value = app_zalloc_check(buffer_size),
     .progress = minutes * PBL_SEC_PER_MIN,
     .fill_color = PBL_IF_COLOR_ELSE(GColorSunsetOrange, GColorDarkGray),
   };
 
-  int pos = snprintf(zone->label, buffer_size, "%s ", pbl_i18n_get(zone_label, i18n_owner));
+  strncpy(zone->label, pbl_i18n_get(zone_label, i18n_owner), buffer_size - 1);
   if (zone->progress) {
-    health_util_format_hours_and_minutes(zone->label + pos, buffer_size - pos, zone->progress,
-                                         i18n_owner);
+    health_util_format_hours_and_minutes(zone->value, buffer_size, zone->progress, i18n_owner);
   }
 
   if (zone->progress > *max_progress) {
@@ -149,9 +149,7 @@ void health_hr_detail_card_destroy(Window *window) {
   for (int i = 0; i < card_data->num_headings; i++) {
     app_free(card_data->headings[i].primary_value);
   }
-  for (int i = 0; i < card_data->num_zones; i++) {
-    app_free(card_data->zones[i].label);
-  }
+  health_detail_card_free_zones(card_data->zones, card_data->num_zones);
   health_hr_chart_deinit(&card_data->chart);
   pbl_i18n_free_all(card_data);
   app_free(card_data);

@@ -53,6 +53,19 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
   return window;
 }
 
+#if PBL_RECT
+//! Pages down to the given page, as the down button would
+static void prv_show_page(HealthDetailCard *card, int page) {
+  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -page * PBL_DISPLAY_HEIGHT),
+                                  false);
+}
+#endif
+
+static const HealthData s_step_data = {
+  .step_data = {600, 900, 700, 1200, 1400, 1300, 1000},
+  .monthly_step_average = 1000,
+};
+
 // Tests
 //////////////////////
 
@@ -100,10 +113,7 @@ void test_health_activity_detail_card__render_no_distance(void) {
 }
 
 void test_health_activity_detail_card__render_step_data(void) {
-  HealthData health_data = {
-    .step_data = {600, 900, 700, 1200, 1400, 1300, 1000},
-    .monthly_step_average = 1000,
-  };
+  HealthData health_data = s_step_data;
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
@@ -126,6 +136,22 @@ void test_health_activity_detail_card__render_day_label_no_steps(void) {
 
 #if PBL_ROUND
   menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 2), MenuRowAlignCenter, false);
+#endif
+
+  window_render(&card->window, &s_ctx);
+
+  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+}
+
+void test_health_activity_detail_card__render_step_data_page_2(void) {
+  HealthData health_data = s_step_data;
+
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
+
+#if PBL_ROUND
+  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 5), MenuRowAlignCenter, false);
+#else
+  prv_show_page(card, 1);
 #endif
 
   window_render(&card->window, &s_ctx);
