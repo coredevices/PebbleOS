@@ -38,6 +38,7 @@ controller structure, its operations and the calls only drivers make, as
 | Fraunhofer IPMS CAN-CTRL | `sifli,sf32lb57-can` | `CONFIG_CAN_IPMS_CANFD` |
 | SocketCAN, on native builds |  | `CONFIG_CAN_SOCKETCAN` |
 | Console |  | `CONFIG_CAN_CONSOLE` |
+| Qorvo PAC55XX CAN | `qorvo,pac55723-can` | `CONFIG_CAN_PAC55XX` |
 
 The IPMS CAN-CTRL controllers of the SF32LB57 support neither loopback nor CAN
 FD.
@@ -50,6 +51,10 @@ The console controller carries CAN frames on the console's `C` frame channel
 over the console of a device without a CAN bus. An application uses it as
 `CONSOLE_CAN` (`pbl/drivers/can/console.h`), or makes it the `can_bus` role in
 its `roles.yml`.
+
+The PAC55XX controller supports neither loopback nor CAN FD, and sends one
+frame at a time. Its hardware filter cannot tell standard identifiers from
+extended ones, so it takes every frame and the driver applies the filters.
 
 ## Shell
 
