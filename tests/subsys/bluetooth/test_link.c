@@ -447,6 +447,27 @@ void test_link__disconnects_one_peer_or_all(void) {
   cl_assert_equal_i(s_terminations, 3);
 }
 
+void test_link__neither_listens_nor_stays_connected_once_stopped(void) {
+  cl_assert_equal_i(pbl_bt_link_start(), 0);
+  cl_assert_equal_i(pbl_bt_link_set_discoverable(true), 0);
+  prv_connected(s_a, HANDLE_A, 0);
+
+  cl_assert_equal_i(pbl_bt_link_stop(), 0);
+
+  cl_assert_equal_i(s_scan_mode, BLE_BR_GAP_SCAN_NONE);
+  cl_assert(!pbl_bt_link_is_discoverable());
+  cl_assert_equal_i(s_terminations, 1);
+  cl_assert_equal_i(s_terminated[0], HANDLE_A);
+
+  prv_disconnected(HANDLE_A, BLE_ERR_CONN_TERM_LOCAL);
+  prv_time_passes();
+  cl_assert_equal_i(s_scan_mode, BLE_BR_GAP_SCAN_NONE);
+  cl_assert_equal_i(s_pages, 0);
+
+  cl_assert_equal_i(pbl_bt_link_start(), 0);
+  cl_assert_equal_i(s_scan_mode, BLE_BR_GAP_SCAN_PAGE);
+}
+
 void test_link__stops_going_back_to_a_peer_it_disconnects_from(void) {
   struct pbl_bt_link_status status;
 
