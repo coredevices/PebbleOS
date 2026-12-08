@@ -33,6 +33,10 @@
  *
  * A consumer that depends on a clock's rate reads it with pbl_clk_get_rate() and, if the rate
  * can change at run time, registers a struct pbl_clk_notifier to follow it.
+ *
+ * A clock may be absent, PBL_CLK_NONE, for a consumer whose clock is optional: enabling,
+ * disabling, initializing it and setting its parent or rate do nothing and return 0. Its rate and
+ * parent are not known, so pbl_clk_get_rate() and pbl_clk_get_parent() fail.
  * @{
  */
 

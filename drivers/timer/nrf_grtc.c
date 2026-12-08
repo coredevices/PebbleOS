@@ -101,12 +101,10 @@ static int prv_start(const struct pbl_timer_nrf_grtc *grtc) {
   }
 
 #ifdef CONFIG_CLK
-  if (pbl_clk_is_connected(&grtc->clk)) {
-    int ret = pbl_clk_enable(&grtc->clk);
+  int ret = pbl_clk_enable(&grtc->clk);
 
-    if (ret != 0) {
-      return ret;
-    }
+  if (ret != 0) {
+    return ret;
   }
 #endif
 

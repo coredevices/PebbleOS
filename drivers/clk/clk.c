@@ -153,11 +153,19 @@ static int prv_get_rate(const struct pbl_clk *clk, uint64_t *rate_mhz, uint8_t d
 }
 
 int pbl_clk_init(const struct pbl_clk *clk) {
+  if (!pbl_clk_is_connected(clk)) {
+    return 0;
+  }
+
   return pbl_device_init(&clk->ctrl->dev) == 0 ? 0 : -ENODEV;
 }
 
 int pbl_clk_enable(const struct pbl_clk *clk) {
   int ret;
+
+  if (!pbl_clk_is_connected(clk)) {
+    return 0;
+  }
 
   if (prv_valid(clk)) {
     PBL_ASSERTN(prv_up(clk->ctrl));
@@ -172,6 +180,10 @@ int pbl_clk_enable(const struct pbl_clk *clk) {
 
 int pbl_clk_disable(const struct pbl_clk *clk) {
   int ret;
+
+  if (!pbl_clk_is_connected(clk)) {
+    return 0;
+  }
 
   pbl_irq_lock();
   ret = prv_disable(clk);
@@ -214,6 +226,10 @@ int pbl_clk_set_parent(const struct pbl_clk *clk, const struct pbl_clk *parent) 
   bool has_old;
   bool enabled;
   int ret;
+
+  if (!pbl_clk_is_connected(clk)) {
+    return 0;
+  }
 
   if (!prv_valid(clk) || !prv_valid(parent)) {
     return -EINVAL;
@@ -262,6 +278,10 @@ int pbl_clk_set_rate(const struct pbl_clk *clk, uint64_t rate_mhz) {
   struct pbl_clk parent;
   uint64_t parent_mhz = 0U;
   int ret;
+
+  if (!pbl_clk_is_connected(clk)) {
+    return 0;
+  }
 
   if (!prv_valid(clk)) {
     return -EINVAL;
