@@ -4,7 +4,7 @@
 menuconfig CRC
     bool "CRC"
     help
-      CRC-8 and CRC-32 computation (pbl/crc), in software or on a
+      CRC-8, CRC-16 and CRC-32 computation (pbl/crc), in software or on a
       hardware CRC unit.
 
 if CRC

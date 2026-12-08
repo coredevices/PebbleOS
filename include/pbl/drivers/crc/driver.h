@@ -23,6 +23,8 @@
 struct pbl_crc_ops {
   /** Optional. Bring the hardware up. */
   int (*init)(const struct pbl_crc *crc);
+  /** Optional. Process a prefix of the data as CRC-16/XMODEM, see pbl_crc_crc16_xmodem(). */
+  size_t (*crc16_xmodem)(const struct pbl_crc *crc, uint16_t *value, const void *data, size_t len);
   /** Optional. Process a prefix of the data as CRC-32/ISO-HDLC, see pbl_crc_crc32(). */
   size_t (*crc32)(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len);
   /** Optional. Process a prefix of the data as the legacy checksum, see pbl_crc_crc32_legacy(). */

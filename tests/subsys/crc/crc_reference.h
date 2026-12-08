@@ -6,6 +6,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
+static inline uint16_t ref_crc16_xmodem(uint16_t crc, const uint8_t *data, size_t len) {
+  for (size_t i = 0; i < len; i++) {
+    crc ^= (uint16_t)(data[i] << 8);
+    for (int bit = 0; bit < 8; bit++) {
+      crc = (uint16_t)((crc << 1) ^ ((crc & 0x8000U) ? 0x1021U : 0));
+    }
+  }
+  return crc;
+}
+
 static inline uint32_t ref_crc32(uint32_t crc, const uint8_t *data, size_t len) {
   crc = ~crc;
   for (size_t i = 0; i < len; i++) {
