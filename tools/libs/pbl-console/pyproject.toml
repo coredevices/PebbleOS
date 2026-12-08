@@ -9,6 +9,10 @@ dependencies = ["pyserial"]
 [project.optional-dependencies]
 protocol = ["libpebble2"]
 usb = ["libpebble2", "pyusb", "libusb-package"]
+can = ["python-can"]
+
+[project.entry-points."can.interface"]
+pbl-console = "pblconsole.can:ConsoleBus"
 
 [tool.setuptools]
 packages = ["pblconsole"]
