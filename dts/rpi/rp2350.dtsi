@@ -5,6 +5,7 @@
 
 #include <dt-bindings/clock/raspberrypi,rp2350-clocks.h>
 #include <dt-bindings/clock/raspberrypi,rp2350-ticks.h>
+#include <dt-bindings/dma/raspberrypi,rp2350-dma.h>
 #include <dt-bindings/pinctrl/rp2350-pinfunc.h>
 #include <dt-bindings/reset/raspberrypi,rp2350-resets.h>
 
@@ -197,6 +198,15 @@
 			clocks = <&ticks RP2350_TICK_TIMER1>;
 			resets = <&resets RP2350_RST_TIMER1>;
 			status = "disabled";
+		};
+
+		dma0: dma-controller@50000000 {
+			compatible = "raspberrypi,rp2350-dma";
+			reg = <0x50000000 0x4000>;
+			interrupts = <10>, <11>, <12>, <13>;
+			resets = <&resets RP2350_RST_DMA>;
+			#dma-cells = <3>;
+			dma-channels = <16>;
 		};
 
 		sio: syscon@d0000000 {

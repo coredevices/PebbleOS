@@ -20,5 +20,6 @@ its operations and the calls only providers make, as `pbl_dma_complete()`.
 
 | Driver | Compatible | Kconfig |
 | --- | --- | --- |
+| Raspberry Pi RP2350 DMA controller | `raspberrypi,rp2350-dma` | `CONFIG_DMA_RP2350` |
 | SiFli SF32LB DMA controller | `sifli,sf32lb57-gpdma`, `sifli,sf32lb52-dmac` | `CONFIG_DMA_SF32LB` |
 | ST STM32 BDMA and DMAMUX | `st,stm32h7-dmamux`, behind `st,stm32h7-bdma` or `st,stm32g4-dma` | `CONFIG_DMA_STM32_BDMA` |

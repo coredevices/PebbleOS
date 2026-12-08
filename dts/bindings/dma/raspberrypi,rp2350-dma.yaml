@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Google LLC
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/dma/raspberrypi,rp2350-dma.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Raspberry Pi RP2350 DMA controller
+
+maintainers:
+  - Liam McLoughlin <lmcloughlin@google.com>
+
+description:
+  Sixteen-channel DMA controller of the RP2350. DMA specifiers take three cells,
+  the channel (0 to 15), the transfer request signal (0 to 63) and channel
+  configuration flags (priority 0/1 and optional byte-swap). Request signals and
+  flags are named in dt-bindings/dma/raspberrypi,rp2350-dma.h.
+
+allOf:
+  - $ref: /schemas/dma/dma-controller.yaml#
+
+properties:
+  compatible:
+    const: raspberrypi,rp2350-dma
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    minItems: 1
+    maxItems: 4
+
+  resets:
+    maxItems: 1
+
+  '#dma-cells':
+    const: 3
+
+  dma-channels:
+    const: 16
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - resets
+  - '#dma-cells'
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    dma-controller@50000000 {
+        compatible = "raspberrypi,rp2350-dma";
+        reg = <0x50000000 0x4000>;
+        interrupts = <10>, <11>, <12>, <13>;
+        resets = <&resets 2>;
+        #dma-cells = <3>;
+        dma-channels = <16>;
+    };
