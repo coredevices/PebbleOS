@@ -33,10 +33,13 @@ config NIMBLE_BLE_SM_MITM
 config NIMBLE_BLE_SM_LVL
     default 4
 
+# With a dual-mode host, the BR/EDR link key is derived from the pairing.
 config NIMBLE_BLE_SM_OUR_KEY_DIST
+    default 9 if NIMBLE_BLE_BREDR
     default 1
 
 config NIMBLE_BLE_SM_THEIR_KEY_DIST
+    default 11 if NIMBLE_BLE_BREDR
     default 3
 
 choice NIMBLE_BLE_SM_IO_CAP_CHOICE
