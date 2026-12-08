@@ -182,6 +182,15 @@ void test_pebble_process_md__framebuffer_of_flexible_app(void) {
   PebbleProcessMdFlash md = prv_md_for_display(0, 0, OUR_SHAPE);
   md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
   prv_assert_framebuffer_size(&md, s_display_size);
+
+  // One built for both shapes draws to ours as well
+  md = prv_md_for_display(0, 0, PLATFORM_DISPLAY_SHAPE_ANY);
+  md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
+  prv_assert_framebuffer_size(&md, s_display_size);
+
+  // Only a flexible one is
+  md = prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT - 20, PLATFORM_DISPLAY_SHAPE_ANY);
+  prv_assert_framebuffer_size(&md, s_display_size);
 }
 
 void test_pebble_process_md__resources_match(void) {
