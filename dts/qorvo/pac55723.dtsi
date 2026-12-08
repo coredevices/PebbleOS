@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+#include <dt-bindings/gpio/gpio.h>
 
 / {
 	#address-cells = <1>;
@@ -71,12 +72,18 @@
 			};
 		};
 
-		usarta: serial@40020000 {
-			compatible = "qorvo,pac55723-uart";
+		// The SPI SOC bus to the analog subsystem, on PA3 to PA6, which no pin brings out
+		usarta: spi@40020000 {
+			compatible = "qorvo,pac55723-spi";
 			reg = <0x40020000 0x10000>;
 			interrupts = <23>;
 			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
 			qorvo,scc = <&scc 28>;
+			pinctrl-0 = <&usarta_default>;
+			pinctrl-names = "default";
+			cs-gpios = <&gpioa 6 GPIO_ACTIVE_LOW>;
+			#address-cells = <1>;
+			#size-cells = <0>;
 			status = "disabled";
 		};
 
@@ -159,6 +166,29 @@
 			#size-cells = <1>;
 			ranges = <0 0x400d1400 0x1c00>;
 			qorvo,scc = <&scc>;
+
+			usarta_default: usarta-default-state {
+				usasclk-pins {
+					pins = "PA3";
+					function = "usasclk";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				usamosi-pins {
+					pins = "PA4";
+					function = "usamosi";
+					drive-push-pull;
+					bias-disable;
+				};
+
+				usamiso-pins {
+					pins = "PA5";
+					function = "usamiso";
+					input-enable;
+					bias-disable;
+				};
+			};
 
 			gpioa: gpio@0 {
 				reg = <0x0 0x400>;
