@@ -25,6 +25,15 @@ config CAN_SOCKETCAN
       CAN controller of a native build, on a Linux CAN interface given
       with the -n option (pbl/drivers/can/socketcan.h).
 
+config CAN_CONSOLE
+    bool "Console"
+    depends on CONSOLE
+    select CONSOLE_INPUT
+    help
+      CAN controller on the console, whose frames a host sends and
+      receives on a console frame channel, to reach a CAN stack over
+      the console (pbl/drivers/can/console.h).
+
 config CAN_SHELL
     bool "Shell commands"
     default DRIVER_SHELL

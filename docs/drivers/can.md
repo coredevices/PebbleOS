@@ -37,12 +37,19 @@ controller structure, its operations and the calls only drivers make, as
 | --- | --- | --- |
 | Fraunhofer IPMS CAN-CTRL | `sifli,sf32lb57-can` | `CONFIG_CAN_IPMS_CANFD` |
 | SocketCAN, on native builds |  | `CONFIG_CAN_SOCKETCAN` |
+| Console |  | `CONFIG_CAN_CONSOLE` |
 
 The IPMS CAN-CTRL controllers of the SF32LB57 support neither loopback nor CAN
 FD.
 
 A native build joins the host's CAN interface given with its `-n` option, as
 `vcan0`, through SocketCAN, on Linux. The bit rates are the interface's.
+
+The console controller carries CAN frames on the console's `C` frame channel
+(see {doc}`../subsystems/console`), so a host reaches a CAN stack, as CANopen,
+over the console of a device without a CAN bus. An application uses it as
+`CONSOLE_CAN` (`pbl/drivers/can/console.h`), or makes it the `can_bus` role in
+its `roles.yml`.
 
 ## Shell
 
