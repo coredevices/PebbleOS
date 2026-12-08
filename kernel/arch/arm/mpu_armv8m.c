@@ -11,6 +11,9 @@
 
 #define TYPE_IDX(attr) (((attr) & PBL_MPU_TYPE_MSK) >> 3)
 
+// Regions start and end on 32-byte boundaries
+#define MPU_ARMV8M_GRANULE 32U
+
 // The 2-bit AP field cannot express two of the access attributes:
 //   - NO_ACCESS: AP=0b10 (RO priv only). Unprivileged code and privileged
 //     writes still fault, which is what a stack guard needs.
@@ -85,6 +88,13 @@ void arm_mpu_region_encode(unsigned int slot, const struct pbl_mpu_region *regio
           (ap << ARM_MPU_RBAR_AP_POS) | (xn ? ARM_MPU_RBAR_XN : 0U);
   *attr = ((region->base + region->size - 1U) & ARM_MPU_RLAR_LIMIT_MSK) |
           ((TYPE_IDX(region->attr)) << ARM_MPU_RLAR_ATTRINDX_POS) | ARM_MPU_RLAR_EN;
+}
+
+void arch_mpu_region_cover(uintptr_t *base, size_t *size) {
+  const uintptr_t end = *base + *size;
+
+  *base &= ~(uintptr_t)(MPU_ARMV8M_GRANULE - 1U);
+  *size = ((end + MPU_ARMV8M_GRANULE - 1U) & ~(uintptr_t)(MPU_ARMV8M_GRANULE - 1U)) - *base;
 }
 
 void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region) {

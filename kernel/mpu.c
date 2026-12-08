@@ -48,24 +48,17 @@ int pbl_mpu_region_add(const struct pbl_mpu_region *region) {
 extern const uint8_t __unpriv_ro_bss_start__[];
 extern const uint8_t __unpriv_ro_bss_size__[];
 extern const uint8_t __isr_stack_start__[];
-extern const uint8_t __FLASH_start__[];
-extern const uint8_t __FLASH_size__[];
 #ifdef CONFIG_KERNEL_NOCACHE
 extern uint8_t __nocache_start[];
 extern const uint8_t __nocache_size[];
 #endif
 
-static const struct pbl_mpu_region s_kernel_regions[] = {
+// The firmware first, grown at init to the smallest region the MPU covers around the image
+static struct pbl_mpu_region s_kernel_regions[] = {
   {
     .name = "firmware",
-#ifdef CONFIG_ARMV8_M_MAINLINE
     .base = CONFIG_FLASH_BASE + CONFIG_FLASH_OFFSET,
     .size = CONFIG_FW_FLASH_SIZE,
-#else
-    // ARMv7-M cannot line a region up with the image.
-    .base = (uintptr_t)__FLASH_start__,
-    .size = (size_t)__FLASH_size__,
-#endif
     .attr = PBL_MPU_P_RO_U_RO | PBL_MPU_NORMAL_WT | PBL_MPU_EXEC,
   },
 #ifdef CONFIG_USERSPACE
@@ -107,6 +100,7 @@ void mpu_init(void) {
   // A bootloader may have left the cache on: write back and drop the lines that zeroed it.
   pbl_dcache_flush_invalidate_range(__nocache_start, (size_t)__nocache_size);
 #endif
+  arch_mpu_region_cover(&s_kernel_regions[0].base, &s_kernel_regions[0].size);
   prv_regions_add(s_kernel_regions, PBL_ARRAY_SIZE(s_kernel_regions));
 #ifdef CONFIG_SOC_HAS_MPU_REGIONS
   prv_regions_add(pbl_soc_mpu_regions, pbl_soc_num_mpu_regions);
