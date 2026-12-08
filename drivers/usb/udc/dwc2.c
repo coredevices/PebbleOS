@@ -1078,7 +1078,7 @@ static int prv_init(const struct pbl_udc *udc) {
   }
 
   ret = pbl_pinctrl_select_state(d->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-  if (ret != 0 && ret != -ENOENT) {
+  if (ret != 0) {
     return ret;
   }
 

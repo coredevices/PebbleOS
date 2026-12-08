@@ -2,7 +2,8 @@
 
 A pin controller routes peripheral signals to pins and sets their pad options.
 A consumer selects its default state, from the board, before using its
-peripheral, and its sleep state, if any, after powering it down.
+peripheral, and its sleep state, if any, after powering it down. Selecting a
+state the board does not give does nothing.
 
 Consumers and boards include `include/pbl/drivers/pinctrl.h`, which
 has the pin states and where the controller is opaque. Controller drivers

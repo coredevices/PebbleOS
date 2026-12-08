@@ -37,7 +37,7 @@ int pbl_pinctrl_select_state(const struct pbl_pinctrl *pinctrl, enum pbl_pinctrl
 
   state = pinctrl->states[id];
   if (state == nullptr) {
-    return -ENOENT;
+    return 0;
   }
 
   return state->ctrl->ops->configure(state->ctrl, state->pins, state->num_pins, pinctrl->reg);
