@@ -43,6 +43,22 @@ void test_crc__crc8_reversed_is_crc8_of_reversed_bytes(void) {
                     pbl_crc8(0, reversed, sizeof(reversed)));
 }
 
+void test_crc__crc16_xmodem_check(void) {
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_check, strlen(s_check)), 0x31c3);
+  cl_assert_equal_i(pbl_crc16_xmodem(0x1234, nullptr, 0), 0x1234);
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_check, 0), 0);
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, sizeof(s_data)),
+                    ref_crc16_xmodem(0, s_data, sizeof(s_data)));
+}
+
+void test_crc__crc16_xmodem_streaming(void) {
+  const uint16_t whole = pbl_crc16_xmodem(0, s_data, sizeof(s_data));
+  for (size_t split = 0; split < sizeof(s_data); split += 97) {
+    const uint16_t head = pbl_crc16_xmodem(0, s_data, split);
+    cl_assert_equal_i(pbl_crc16_xmodem(head, &s_data[split], sizeof(s_data) - split), whole);
+  }
+}
+
 void test_crc__crc32_check(void) {
   cl_assert_equal_i(pbl_crc32(0, s_check, strlen(s_check)), 0xcbf43926);
   cl_assert_equal_i(pbl_crc32(0, nullptr, 0), 0);

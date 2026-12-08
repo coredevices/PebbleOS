@@ -21,6 +21,15 @@ int pbl_crc_dev_init(const struct pbl_device *dev) {
 
 // Before the unit is up, if it failed its self-test or lacks the algorithm, callers fall back to
 // software
+size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const void *data,
+                            size_t len) {
+  if (!pbl_device_is_ready(&crc->dev) || crc->ops->crc16_xmodem == nullptr) {
+    return 0;
+  }
+
+  return crc->ops->crc16_xmodem(crc, value, data, len);
+}
+
 size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len) {
   if (!pbl_device_is_ready(&crc->dev) || crc->ops->crc32 == nullptr) {
     return 0;

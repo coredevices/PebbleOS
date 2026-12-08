@@ -28,6 +28,18 @@ struct pbl_crc;
 extern const struct pbl_crc *const CRC;
 
 /**
+ * @brief Compute CRC-16/XMODEM on the unit.
+ *
+ * @param crc CRC unit.
+ * @param[in,out] value Running CRC-16/XMODEM value, as passed to pbl_crc16_xmodem().
+ * @param data Data to process.
+ * @param len Length of @p data in bytes.
+ * @return Number of bytes processed, a multiple of 4.
+ */
+size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const void *data,
+                            size_t len);
+
+/**
  * @brief Compute CRC-32/ISO-HDLC on the unit.
  *
  * @param crc CRC unit.

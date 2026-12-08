@@ -15,6 +15,18 @@ static size_t s_hw_bytes;
 
 const struct pbl_crc *const CRC = nullptr;
 
+size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const void *data,
+                            size_t len) {
+  s_hw_calls++;
+  if (!s_hw_available) {
+    return 0;
+  }
+  const size_t done = (len / 2) & ~(size_t)3;
+  *value = ref_crc16_xmodem(*value, data, done);
+  s_hw_bytes += done;
+  return done;
+}
+
 size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len) {
   s_hw_calls++;
   if (!s_hw_available) {
@@ -47,6 +59,29 @@ void test_crc_hw__initialize(void) {
   s_hw_available = true;
   s_hw_calls = 0;
   s_hw_bytes = 0;
+}
+
+void test_crc_hw__crc16_xmodem_partial_offload(void) {
+  const uint16_t expected = ref_crc16_xmodem(0, s_data, sizeof(s_data));
+
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, sizeof(s_data)), expected);
+  cl_assert_equal_i(s_hw_calls, 1);
+  cl_assert(s_hw_bytes > 0);
+
+  const uint16_t head = pbl_crc16_xmodem(0, s_data, 100);
+  cl_assert_equal_i(pbl_crc16_xmodem(head, &s_data[100], sizeof(s_data) - 100), expected);
+}
+
+void test_crc_hw__crc16_xmodem_short_stays_in_software(void) {
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, 15), ref_crc16_xmodem(0, s_data, 15));
+  cl_assert_equal_i(s_hw_calls, 0);
+}
+
+void test_crc_hw__crc16_xmodem_unavailable_falls_back(void) {
+  s_hw_available = false;
+  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, sizeof(s_data)),
+                    ref_crc16_xmodem(0, s_data, sizeof(s_data)));
+  cl_assert_equal_i(s_hw_calls, 1);
 }
 
 void test_crc_hw__crc32_partial_offload(void) {
