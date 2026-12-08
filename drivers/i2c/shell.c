@@ -67,8 +67,15 @@ static int prv_cmd_scan(const struct pbl_shell *sh, size_t argc, char **argv) {
   for (uint16_t addr = ADDR_FIRST; addr <= ADDR_LAST; addr++) {
     struct pbl_i2c_dev dev =
         PBL_I2C_DEV(PBL_CONTAINER_OF(bus_dev, const struct pbl_i2c_bus, dev), addr);
+    uint8_t byte;
+    int ret;
 
-    if (pbl_i2c_write(&dev, nullptr, 0U) == 0) {
+    ret = pbl_i2c_write(&dev, nullptr, 0U);
+    if (ret == -ENOTSUP) {
+      ret = pbl_i2c_read(&dev, &byte, sizeof(byte));
+    }
+
+    if (ret == 0) {
       pbl_shell_print(sh, "0x%02x", addr);
       found++;
     }
@@ -145,8 +152,7 @@ static int prv_cmd_write(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static const struct pbl_shell_cmd sub_i2c[] = {
   PBL_SHELL_CMD(list, nullptr, "List the buses", prv_cmd_list),
-  PBL_SHELL_CMD_ARG(scan, nullptr, "Probe every address with an empty write <bus>", prv_cmd_scan, 2,
-                    0),
+  PBL_SHELL_CMD_ARG(scan, nullptr, "Probe every address <bus>", prv_cmd_scan, 2, 0),
   PBL_SHELL_CMD_ARG(read, nullptr, "Read registers <bus> <addr> <reg> [len]", prv_cmd_read, 4, 1),
   PBL_SHELL_CMD_ARG(write, nullptr, "Write registers <bus> <addr> <reg> <byte>...", prv_cmd_write,
                     5, MAX_BYTES - 1U),
