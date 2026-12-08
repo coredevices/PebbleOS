@@ -841,3 +841,29 @@ void test_net_tcp__full_receive_buffer(void) {
   // Reading opens it again, and the peer is told
   cl_assert(prv_last().wnd >= 1024U);
 }
+
+void test_net_tcp__address_gone_aborts(void) {
+  static const struct pbl_net_ipv4_addr mask = {{255, 255, 255, 0}};
+  static const struct pbl_net_ipv4_addr other = {{192, 168, 1, 11}};
+  int l = prv_listener(2);
+  uint8_t buf[8];
+  uint32_t iss;
+  int s = prv_established(l, &iss);
+
+  // The same address set again keeps the connection
+  pbl_net__ipv4_set_addr(&s_nif, &s_our_ip, &mask, nullptr);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -EAGAIN);
+
+  // Another one ends it at once, with nothing sent from either
+  pbl_net__ipv4_set_addr(&s_nif, &other, &mask, nullptr);
+  cl_assert_equal_i(s_num_tx, 0);
+  cl_assert_equal_i(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ECONNABORTED);
+  cl_assert_equal_i(pbl_net_send(s, "x", 1U, PBL_NO_WAIT), -ECONNABORTED);
+  cl_assert_equal_i(pbl_net_close(s), 0);
+  cl_assert_equal_i(s_num_tx, 0);
+  cl_assert_equal_i(pbl_net__tcp_conns[1].state, PBL_NET__TCP_FREE);
+
+  // The listener on any address stays
+  cl_assert_equal_i(pbl_net__tcp_conns[0].state, PBL_NET__TCP_LISTEN);
+  cl_assert_equal_i(pbl_net_close(l), 0);
+}

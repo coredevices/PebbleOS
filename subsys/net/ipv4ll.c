@@ -88,10 +88,8 @@ static bool prv_release(struct pbl_net__if *nif) {
     return false;
   }
 
-  nif->ipv4_set = false;
   nif->ipv4_ll = false;
-  memset(&nif->ipv4_addr, 0, sizeof(nif->ipv4_addr));
-  memset(&nif->ipv4_mask, 0, sizeof(nif->ipv4_mask));
+  pbl_net__ipv4_set_addr(nif, nullptr, nullptr, nullptr);
 
   return true;
 }
@@ -198,10 +196,8 @@ void pbl_net__ipv4ll_tick(struct pbl_net__if *nif) {
         break;
       }
       // Nobody objected: the address is ours
-      nif->ipv4_addr = s_ll.addr;
-      nif->ipv4_mask = (struct pbl_net_ipv4_addr){{255U, 255U, 0U, 0U}};
-      nif->ipv4_gw = s_unspecified;
-      nif->ipv4_set = true;
+      pbl_net__ipv4_set_addr(nif, &s_ll.addr, &(struct pbl_net_ipv4_addr){{255U, 255U, 0U, 0U}},
+                             nullptr);
       nif->ipv4_ll = true;
       s_ll.conflicts = 0U;
       s_ll.state = STATE_ANNOUNCE;

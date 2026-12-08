@@ -441,10 +441,7 @@ static uint64_t prv_jitter_ms(uint32_t s) {
 
 static void prv_drop_address(struct pbl_net__if *nif) {
   if (s_dhcp.state >= STATE_BOUND && nif->ipv4_set) {
-    nif->ipv4_set = false;
-    memset(&nif->ipv4_addr, 0, sizeof(nif->ipv4_addr));
-    memset(&nif->ipv4_mask, 0, sizeof(nif->ipv4_mask));
-    memset(&nif->ipv4_gw, 0, sizeof(nif->ipv4_gw));
+    pbl_net__ipv4_set_addr(nif, nullptr, nullptr, nullptr);
     pbl_net__dns_set_servers(nif, PBL_NET__DNS_DHCP, nullptr, 0U, 0U);
   }
 }
@@ -468,10 +465,7 @@ static void prv_bind(struct pbl_net__if *nif) {
   pbl_net__ipv4ll_stop(nif);
   s_dhcp.link_local_ms = 0U;
 
-  nif->ipv4_addr = l->yiaddr;
-  nif->ipv4_mask = l->mask;
-  nif->ipv4_gw = l->has_router ? l->router : (struct pbl_net_ipv4_addr){0};
-  nif->ipv4_set = true;
+  pbl_net__ipv4_set_addr(nif, &l->yiaddr, &l->mask, l->has_router ? &l->router : nullptr);
   pbl_net__dns_set_servers(nif, PBL_NET__DNS_DHCP, l->dns, l->num_dns, l->lease_s);
 
   s_dhcp.state = STATE_BOUND;
