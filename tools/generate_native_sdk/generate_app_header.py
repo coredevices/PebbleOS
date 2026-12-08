@@ -128,6 +128,19 @@ def define_text(e, shared):
                 f"{signature} \\\n"
                 f"  (platform_has_feature({e.runtime_feature}) ? ({first}) : ({second}))\n"
             )
+        if e.runtime_call is not None:
+            # A binary built for neither of two kinds of watch asks which
+            # one it is on.
+            return (
+                f"#if defined({e.selected_by})\n"
+                f"{signature} ({first})\n"
+                f"#elif defined({e.rejected_by})\n"
+                f"{signature} ({second})\n"
+                "#else\n"
+                f"{signature} \\\n"
+                f"  ({e.runtime_call} ? ({first}) : ({second}))\n"
+                "#endif"
+            )
         return (
             f"#if defined({e.selected_by})\n"
             f"{signature} ({first})\n"
@@ -140,9 +153,12 @@ def define_text(e, shared):
 
 
 # Without the defines of the platform a shared header would quietly be that
-# of a platform that has nothing.
+# of a platform that has nothing. Only a flexible binary is built for both
+# shapes.
 PLATFORM_DEFINES_CHECK = """\
-#if defined(PBL_COLOR) == defined(PBL_BW) || defined(PBL_RECT) == defined(PBL_ROUND)
+#if defined(PBL_COLOR) == defined(PBL_BW) || \\
+    (defined(PBL_RECT) + defined(PBL_ROUND) + defined(PBL_ANY_SHAPE)) != 1 || \\
+    (defined(PBL_ANY_SHAPE) && !defined(PBL_FLEXIBLE))
 #error "Build with the defines of the platform, see its platform.json"
 #endif
 """

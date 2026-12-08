@@ -34,6 +34,8 @@ class FullExport(Export):
         self.selected_by = v.get("selectedBy")
         self.sdk_definition = v.get("sdkDefinition")
         self.runtime_feature = v.get("runtimeFeature")
+        self.rejected_by = v.get("rejectedBy")
+        self.runtime_call = v.get("runtimeCall")
 
     def complete(self):
         return self.full_definition is not None
@@ -62,9 +64,7 @@ class FunctionExport(FullExport):
 
 class StubbedFunctionExport(Export):
     def __init__(self, v, app_only, worker_only, deprecated):
-        super().__init__(
-            v, app_only, worker_only, deprecated
-        )
+        super().__init__(v, app_only, worker_only, deprecated)
 
         self.stub_return = v.get("stubReturn", "0")
         self.stub_definition = v.get("stubDefinition", None)
@@ -136,7 +136,9 @@ def parse_exports_list(
         if e.get("internal", False):
             if "addedRevision" in e:
                 raise RuntimeError(
-                    "Internal symbol {} should not have an addedRevision property".format(e["name"])
+                    "Internal symbol {} should not have an addedRevision property".format(
+                        e["name"]
+                    )
                 )
             else:
                 e["addedRevision"] = INTERNAL_REVISION
@@ -183,7 +185,9 @@ def parse_exports_list(
         elif e["type"] == "type" or e["type"] == "define":
             exports.append(FullExport(e, app_only, worker_only, deprecated))
         else:
-            raise RuntimeError('Unknown type "{}" in export "{}"'.format(e["type"], e["name"]))
+            raise RuntimeError(
+                'Unknown type "{}" in export "{}"'.format(e["type"], e["name"])
+            )
 
     return exports
 

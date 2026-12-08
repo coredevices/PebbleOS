@@ -248,6 +248,26 @@ class TestFlexible(unittest.TestCase):
         self.assertEqual(build["TAGS"], ["color", "rect"])
         self.assertEqual(build["REQUIRES"], [])
 
+    def test_built_for_both_shapes(self):
+        build = sdk_platform.flexible_build("any", True, requires=["microphone"])
+        self.assertEqual(build["NAME"], "any-color+mic")
+        # The define of neither shape: it asks the watch.
+        self.assertEqual(
+            build["DEFINES"],
+            ["PBL_FLEXIBLE", "PBL_COLOR", "PBL_ANY_SHAPE", "PBL_MICROPHONE"],
+        )
+        self.assertEqual(build["TAGS"], ["color", "mic"])
+        self.assertEqual(build["DESCRIPTOR"]["display"]["shape"], "any")
+        # No more than any platform of its colour depth gives.
+        for key in ("MAX_RESOURCES_SIZE", "MAX_FONT_GLYPH_SIZE"):
+            self.assertEqual(
+                build[key],
+                min(
+                    pebble_platforms["rect-color"][key],
+                    pebble_platforms["round-color"][key],
+                ),
+            )
+
     def test_required_features_are_given(self):
         build = sdk_platform.flexible_build(
             "round", False, requires=["speaker", "microphone"]
@@ -268,6 +288,7 @@ class TestFlexible(unittest.TestCase):
     def test_names(self):
         parse = sdk_platform.parse_flexible_name
         self.assertEqual(parse("rect-bw"), ("rect", False, []))
+        self.assertEqual(parse("any-color+mic"), ("any", True, ["microphone"]))
         self.assertEqual(
             parse("round-color+mic+health"), ("round", True, ["microphone", "health"])
         )
@@ -359,6 +380,24 @@ class TestFlexibleTargets(unittest.TestCase):
         self.assertEqual(self.targets(["bw~rect"]), ["rect-bw", "flint"])
         # No platform of the SDK is of that class.
         self.assertEqual(self.targets(["bw~round"]), [])
+
+    def test_one_binary_for_both_shapes(self):
+        # With the platforms of both shapes, for what does not know classes.
+        self.assertEqual(
+            self.targets(["any"]), ["any-color", "emery", "any-bw", "flint", "gabbro"]
+        )
+        self.assertEqual(self.targets(["any~color"]), ["any-color", "emery", "gabbro"])
+        self.assertEqual(
+            self.targets(["any~touch"]),
+            ["any-color+touch", "emery", "any-bw+touch", "gabbro"],
+        )
+        # Beside one for a shape, which a watch of that shape prefers.
+        self.assertEqual(
+            self.targets(["any~color", "round"]),
+            ["any-color", "emery", "gabbro", "round-color"],
+        )
+        with self.assertRaises(PlatformError):
+            self.targets(["any~rect"])
 
     def test_required_features(self):
         self.assertEqual(self.targets(["color~rect~mic"]), ["rect-color+mic", "emery"])

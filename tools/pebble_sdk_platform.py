@@ -230,7 +230,8 @@ def platform_from_descriptor(desc):
 
 
 def display_class(display):
-    """The class of a display: its shape and colour depth, "rect-color"."""
+    """The class of a display: its shape and colour depth, "rect-color". That
+    of a flexible binary built for both shapes is "any-color"."""
     return f"{display['shape']}-{'color' if display['color'] else 'bw'}"
 
 
@@ -238,7 +239,7 @@ def display_class(display):
 # asks for more: what every platform gives.
 FLEXIBLE_APP_MEMORY = 0x10000
 
-_FLEXIBLE_NAME = re.compile(r"(rect|round)-(bw|color)((?:\+[a-z]+)*)")
+_FLEXIBLE_NAME = re.compile(r"(rect|round|any)-(bw|color)((?:\+[a-z]+)*)")
 
 
 def flexible_name(shape, color, requires=()):
@@ -269,12 +270,12 @@ def parse_flexible_name(name):
 def _flexible_limits(shape, color):
     """What a flexible binary may take: no more than any platform of its
     class gives."""
-    display = {"shape": shape, "color": color}
     of_class = [
         p["DESCRIPTOR"]["limits"]
         for p in pebble_platforms.values()
         if "FROZEN_AT_REVISION" not in p
-        and display_class(p["DESCRIPTOR"]["display"]) == display_class(display)
+        and p["DESCRIPTOR"]["display"]["color"] == color
+        and shape in ("any", p["DESCRIPTOR"]["display"]["shape"])
     ] or [_FROZEN_LIMITS]
     limits = {key: min(limits[key] for limits in of_class) for key in _REQUIRED_LIMITS}
     limits["app_binary"] = limits["app_memory"] = FLEXIBLE_APP_MEMORY
@@ -286,7 +287,8 @@ def flexible_build(shape, color, requires=()):
     It is of a class instead of a platform, and runs on every display of
     that class: it is given no display size and no platform name. Of the
     features it is only given those it requires, which every watch it runs
-    on then has; it asks the watch for the others."""
+    on then has; it asks the watch for the others. One of the shape "any"
+    is given no shape either, and asks the watch for that too."""
     unknown = sorted(set(requires) - set(FEATURES))
     if unknown:
         raise PlatformError(f"unknown features {', '.join(unknown)}")
@@ -295,12 +297,13 @@ def flexible_build(shape, color, requires=()):
         raise PlatformError(f"{', '.join(untagged)} cannot be required")
     requires = [f for f in FEATURES if f in requires]
     name = flexible_name(shape, color, requires)
-    defines = [
-        "PBL_FLEXIBLE",
-        "PBL_COLOR" if color else "PBL_BW",
-        "PBL_ROUND" if shape == "round" else "PBL_RECT",
-    ]
-    tags = ["color" if color else "bw", shape]
+    defines = ["PBL_FLEXIBLE", "PBL_COLOR" if color else "PBL_BW"]
+    tags = ["color" if color else "bw"]
+    if shape == "any":
+        defines.append("PBL_ANY_SHAPE")
+    else:
+        defines.append("PBL_ROUND" if shape == "round" else "PBL_RECT")
+        tags.append(shape)
     for feature in requires:
         define, tag = FEATURES[feature]
         defines.append(define)
@@ -336,7 +339,8 @@ def flexible_targets(selectors, installed):
     binary for each class of display, and one for each platform it names.
     A targetPlatforms entry names a platform, or a class by "rect",
     "round", "color" and "bw", with the features its binary cannot run
-    without: "color~rect~mic". Without entries it is every class.
+    without: "color~rect~mic". Without entries it is every class. "any" in
+    place of a shape is one binary for both: "any", "any~color~mic".
 
     Until whatever installs a pbw knows flexible binaries, the platforms of
     a class that have those features are built for as well."""
@@ -366,7 +370,7 @@ def flexible_targets(selectors, installed):
                 add(selector)
             continue
         tags = set(filter(None, selector.split("~")))
-        unknown = sorted(tags - {"rect", "round", "color", "bw"} - set(by_tag))
+        unknown = sorted(tags - {"rect", "round", "any", "color", "bw"} - set(by_tag))
         if unknown:
             raise PlatformError(
                 f"targetPlatforms entry '{selector}': in a flexible project an entry "
@@ -374,6 +378,11 @@ def flexible_targets(selectors, installed):
                 f"{', '.join(unknown)} is neither"
             )
         requires = [by_tag[tag] for tag in tags if tag in by_tag]
+        if "any" in tags and not tags.isdisjoint({"rect", "round"}):
+            raise PlatformError(
+                f"targetPlatforms entry '{selector}': \"any\" is a binary for both "
+                f"shapes, in place of one for each"
+            )
         for shape, color in classes:
             if not tags.isdisjoint({"rect", "round"}) and shape not in tags:
                 continue
@@ -382,7 +391,7 @@ def flexible_targets(selectors, installed):
                 and ("color" if color else "bw") not in tags
             ):
                 continue
-            add(flexible_name(shape, color, requires))
+            add(flexible_name("any" if "any" in tags else shape, color, requires))
             for p in live:
                 features = pebble_platforms[p]["DESCRIPTOR"].get("features", [])
                 if (display(p)["shape"], display(p)["color"]) == (

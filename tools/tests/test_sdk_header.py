@@ -35,12 +35,16 @@ class Define:
         selected_by=None,
         sdk_definition=None,
         runtime_feature=None,
+        rejected_by=None,
+        runtime_call=None,
     ):
         self.name = name
         self.full_definition = full_definition
         self.selected_by = selected_by
         self.sdk_definition = sdk_definition
         self.runtime_feature = runtime_feature
+        self.rejected_by = rejected_by
+        self.runtime_call = runtime_call
 
 
 def _defines(exports):
@@ -98,6 +102,29 @@ class TestDefineText(unittest.TestCase):
             ],
         )
 
+    def test_shape_asked_at_run_time(self):
+        e = Define(
+            "PBL_IF_ROUND_ELSE",
+            "#define PBL_IF_ROUND_ELSE(if_true, if_false) (if_false)",
+            "PBL_ROUND",
+            rejected_by="PBL_RECT",
+            runtime_call="platform_display_is_round()",
+        )
+        self.assertEqual(
+            define_text(e, shared=True).splitlines(),
+            [
+                "#if defined(PBL_ROUND)",
+                "#define PBL_IF_ROUND_ELSE(if_true, if_false) (if_true)",
+                "#elif defined(PBL_RECT)",
+                "#define PBL_IF_ROUND_ELSE(if_true, if_false) (if_false)",
+                "#else",
+                "#define PBL_IF_ROUND_ELSE(if_true, if_false) \\",
+                "  (platform_display_is_round() ? (if_true) : (if_false))",
+                "#endif",
+            ],
+        )
+        self.assertEqual(define_text(e, shared=False), e.full_definition)
+
     def test_selected_has_to_pick_an_argument(self):
         e = Define("FOO", "#define FOO(a, b) (a + b)", "PBL_COLOR")
         with self.assertRaises(RuntimeError):
@@ -124,6 +151,14 @@ class TestExportedDefines(unittest.TestCase):
         for e in self.defines.values():
             if "selectedBy" in e:
                 self.assertIn(e["selectedBy"], known, e["name"])
+
+    def test_a_define_asked_at_run_time_has_both_of_its_defines(self):
+        for e in self.defines.values():
+            self.assertEqual("runtimeCall" in e, "rejectedBy" in e, e["name"])
+            if "rejectedBy" in e:
+                self.assertEqual(
+                    {e["selectedBy"], e["rejectedBy"]}, {"PBL_RECT", "PBL_ROUND"}
+                )
 
     def _platform_type(self, platform):
         lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
@@ -163,6 +198,17 @@ class TestExportedDefines(unittest.TestCase):
         self.assertEqual(of("rect", True), "PlatformTypeEmery")
         self.assertEqual(of("rect", False), "PlatformTypeFlint")
         self.assertEqual(of("round", True), "PlatformTypeGabbro")
+
+    def test_platform_type_of_a_build_for_both_shapes(self):
+        # Asked of the watch, so that what goes by it, as ACTION_BAR_WIDTH
+        # does, is right on either.
+        lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
+        for color in (True, False):
+            build = sdk_platform.flexible_build("any", color)
+            (line,) = active_lines(lines, _defined(build))
+            self.assertIn("platform_display_is_round() ? PlatformTypeGabbro :", line)
+        for platform in pebble_platforms.values():
+            self.assertNotIn("PBL_ANY_SHAPE", _defined(platform))
 
     def test_run_time_features_are_features(self):
         # PlatformFeature<Name> counts the features in the table's order.

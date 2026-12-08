@@ -33,7 +33,7 @@ def platform_info_initializer(desc, app_memory=None):
     flexible = desc.get("flexible", False)
     display = desc["display"]
     # PebblePlatformDisplayShape
-    shape = {"rect": 0, "round": 1}[display["shape"]]
+    shape = {"rect": 0, "round": 1, "any": 2}[display["shape"]]
     # 64 colours, or black and white
     color_depth = 6 if display["color"] else 1
     has = desc["requires"] if flexible else desc.get("features", [])
@@ -67,9 +67,7 @@ def _platform_info(platform_name, app_info):
     platform = pebble_platforms[platform_name]
     if "FROZEN_AT_REVISION" in platform:
         return None
-    return platform_info_initializer(
-        platform["DESCRIPTOR"], app_info.get("appMemory")
-    )
+    return platform_info_initializer(platform["DESCRIPTOR"], app_info.get("appMemory"))
 
 
 def generate_appinfo_c(app_info, output_filename, platform_name=None):
@@ -78,9 +76,9 @@ def generate_appinfo_c(app_info, output_filename, platform_name=None):
         app_uuid = uuid.UUID(app_info["uuid"])
     except KeyError:
         raise RuntimeError("Could not find $.uuid in appinfo.json")
-    uuid_initializer_string = "{{ {} }}".format(", ".join(
-        [f"0x{b:02X}" for b in app_uuid.bytes]
-    ))
+    uuid_initializer_string = "{{ {} }}".format(
+        ", ".join([f"0x{b:02X}" for b in app_uuid.bytes])
+    )
 
     try:
         name = app_info["shortName"]

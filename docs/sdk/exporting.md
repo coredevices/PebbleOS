@@ -110,6 +110,10 @@ instead, by the defines an app is built with:
 - `runtimeFeature`, with `selectedBy`, names the `PlatformFeature` a
   flexible binary asks the watch for when the define is not given
   ({doc}`platforms`).
+- `rejectedBy` and `runtimeCall`, with `selectedBy`, are for a macro that
+  one of two defines decides, as `PBL_ROUND` and `PBL_RECT` do
+  `PBL_IF_ROUND_ELSE`: `rejectedBy` names the define that picks the second
+  argument, and a binary built with neither evaluates `runtimeCall`.
 
 The generator fails if either gives the build's platform something else
 than its firmware has. Headers of the frozen platforms keep the plain

@@ -310,6 +310,8 @@
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeFlint",
                 "#elif defined(PBL_PLATFORM_GABBRO)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeGabbro",
+                "#elif defined(PBL_ANY_SHAPE)",
+                "#define PBL_PLATFORM_TYPE_CURRENT (platform_display_is_round() ? PlatformTypeGabbro : PBL_IF_COLOR_ELSE(PlatformTypeEmery, PlatformTypeFlint))",
                 "#elif defined(PBL_ROUND)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeGabbro",
                 "#elif defined(PBL_COLOR)",
@@ -1767,11 +1769,15 @@
             }, {
               "type": "define",
               "name": "PBL_IF_RECT_ELSE",
-              "selectedBy": "PBL_RECT"
+              "selectedBy": "PBL_RECT",
+              "rejectedBy": "PBL_ROUND",
+              "runtimeCall": "!platform_display_is_round()"
             }, {
               "type": "define",
               "name": "PBL_IF_ROUND_ELSE",
-              "selectedBy": "PBL_ROUND"
+              "selectedBy": "PBL_ROUND",
+              "rejectedBy": "PBL_RECT",
+              "runtimeCall": "platform_display_is_round()"
             }, {
               "type": "define",
               "name": "PBL_IF_BW_ELSE",
