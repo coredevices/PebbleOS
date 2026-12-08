@@ -21,7 +21,7 @@ size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const vo
   if (!s_hw_available) {
     return 0;
   }
-  const size_t done = (len / 2) & ~(size_t)3;
+  const size_t done = len / 2;
   *value = ref_crc16_xmodem(*value, data, done);
   s_hw_bytes += done;
   return done;

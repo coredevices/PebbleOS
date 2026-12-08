@@ -9,9 +9,11 @@ every CRC in software.
 The CRC unit class, `struct pbl_crc`, sits under `CONFIG_CRC_HW`, which the
 application enables. Its drivers select the hidden `CONFIG_CRC_HW_ACCEL`
 symbol and implement one operation per algorithm the hardware computes,
-leaving the others out. Each takes a running value
-and a buffer, processes a prefix of it that is a whole number of 32-bit
-words, and returns its length in bytes.
+leaving the others out. Each takes a running value and a buffer, processes a
+prefix of it, and returns its length in bytes. A CRC-16 or CRC-32 operation
+may process any length, the whole buffer when the unit can take its last
+bytes one at a time; the legacy checksum, defined on 32-bit words, is
+processed in whole words.
 The subsystem calls the unit of the `crc` role.
 
 The subsystem includes `include/pbl/drivers/crc.h`, where the unit is
