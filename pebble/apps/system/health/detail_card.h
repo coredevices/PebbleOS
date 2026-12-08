@@ -19,12 +19,6 @@
 //! Size of a zone's label and value buffers
 #define HEALTH_DETAIL_ZONE_TEXT_SIZE (32)
 
-//! Tall rectangular displays (e.g. emery) get larger fonts, roomier rows and an optional hero
-//! header
-#if PBL_RECT && PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
-#define HEALTH_DETAIL_TALL_RECT 1
-#endif
-
 //! Large displays (e.g. emery, gabbro) get larger fonts and roomier blocks
 #if PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
 #define HEALTH_DETAIL_LARGE 1
@@ -67,8 +61,7 @@ typedef struct HealthDetailChart {
 
 typedef void (*HealthDetailHeaderDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
-//! A full-width section drawn above everything else on tall rectangular displays (a hero page);
-//! the content below it starts on the next page
+//! A page of its own drawn ahead of everything else (a hero page)
 typedef struct HealthDetailHeader {
   int16_t height;
   HealthDetailHeaderDrawCallback draw;
@@ -90,7 +83,7 @@ typedef struct HealthDetailCardConfig {
   //! Chart the zones, one bar per day, under the headings and subtitles
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
-  const HealthDetailHeader *header; //!< Optional, NULL for none (tall rectangular displays only)
+  const HealthDetailHeader *header; //!< Optional, NULL for none
   void *data;
 } HealthDetailCardConfig;
 
@@ -152,6 +145,13 @@ void health_detail_card_set_render_day_zones(HealthDetailZone *zones, int16_t *n
                                              bool show_crown, GColor fill_color,
                                              GColor today_fill_color, int32_t *day_data,
                                              void *i18n_owner);
+
+//! Where content spanning the given rows of a page goes: inside the page's margins, and on round
+//! displays narrowed to fit the circle
+//! @param page the page, as passed to a HealthDetailHeaderDrawCallback
+//! @param y the top of the content, relative to the page
+//! @param h the height of the content
+GRect health_detail_card_page_column(const GRect *page, int16_t y, int16_t h);
 
 //! Frees the labels and values of zones set by health_detail_card_set_render_day_zones
 void health_detail_card_free_zones(HealthDetailZone *zones, int16_t num_zones);

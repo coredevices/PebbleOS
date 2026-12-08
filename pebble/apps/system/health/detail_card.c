@@ -59,6 +59,8 @@
 #define PAGE_MARGIN (35)
 //! Space between the content and the edge of the circle
 #define ROUND_EDGE_PAD (4)
+//! Room at the sides kept for the page dots
+#define ROUND_DOTS_CLEARANCE (14)
 #elif defined(HEALTH_DETAIL_LARGE)
 //! Margin around the content of a page, the page dots sit in the right one
 #define PAGE_MARGIN (10)
@@ -195,10 +197,25 @@ static GRect prv_round_column(const GRect *bounds, int16_t y, int16_t h) {
   const int32_t r = bounds->size.w / 2;
   const int32_t center_y = bounds->size.h / 2;
   const int32_t far_dy = PBL_MAX(PBL_ABS(y - center_y), PBL_ABS(y + h - center_y));
-  const int16_t half_w = integer_sqrt(PBL_MAX((r * r) - (far_dy * far_dy), 0)) - ROUND_EDGE_PAD;
+  // Clear of the page dots, where the circle is widest
+  const int16_t half_w =
+      PBL_MIN(integer_sqrt(PBL_MAX((r * r) - (far_dy * far_dy), 0)) - ROUND_EDGE_PAD,
+              r - ROUND_DOTS_CLEARANCE);
   return GRect(r - half_w, y, 2 * half_w, h);
 }
 #endif
+
+GRect health_detail_card_page_column(const GRect *page, int16_t y, int16_t h) {
+#if PBL_ROUND
+  const GRect bounds = GRect(0, 0, page->size.w, page->size.h);
+  GRect rect = prv_round_column(&bounds, y, h);
+#else
+  GRect rect = GRect(PAGE_MARGIN, y, page->size.w - (2 * PAGE_MARGIN), h);
+#endif
+  rect.origin.x += page->origin.x;
+  rect.origin.y += page->origin.y;
+  return rect;
+}
 
 //! Tallest content a page holds
 static int16_t prv_page_max_content_height(const HealthDetailCard *detail_card) {
