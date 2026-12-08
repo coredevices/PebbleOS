@@ -21,6 +21,13 @@ static int s_pp_count;
 
 static int s_acked = -1;
 
+#define TEST_CHANNEL 'T'
+
+static uint8_t s_test[PBL_CONSOLE_FRAME_MTU];
+static size_t s_test_len;
+static int s_test_count;
+static int s_test_acked = -1;
+
 static char s_tx[2048];
 static size_t s_tx_len;
 
@@ -65,6 +72,18 @@ void pbl_pp_console_ack(uint8_t seq) {
 
 void pbl_console__imaging_handle_frame(const void *data, size_t len) {
 }
+
+static void prv_test_receive(const void *data, size_t len) {
+  memcpy(s_test, data, len);
+  s_test_len = len;
+  s_test_count++;
+}
+
+static void prv_test_ack(uint8_t seq) {
+  s_test_acked = seq;
+}
+
+PBL_CONSOLE_CHANNEL_DEFINE(test, TEST_CHANNEL, prv_test_receive, prv_test_ack);
 
 static void prv_text_input(char c) {
   if (s_text_len < sizeof(s_text)) {
@@ -138,6 +157,9 @@ void test_console_frame__initialize(void) {
   s_task_queue_full = false;
   s_task_cb = nullptr;
   s_acked = -1;
+  s_test_len = 0;
+  s_test_count = 0;
+  s_test_acked = -1;
   // Leaves the sequence number state from the previous test behind.
   prv_feed_frame(0, "reset");
   s_pp_count = 0;
@@ -375,4 +397,43 @@ void test_console_frame__short_ack_is_ignored(void) {
   prv_run_task();
 
   cl_assert_equal_i(s_acked, -1);
+}
+
+void test_console_frame__channel_receiver_gets_its_frames(void) {
+  char frame[64];
+  const size_t len = prv_encode(frame, TEST_CHANNEL, 5, "xyz", 3);
+
+  prv_feed(frame, len);
+  prv_run_task();
+
+  cl_assert_equal_i(s_test_count, 1);
+  cl_assert_equal_i(s_test_len, 3);
+  cl_assert(memcmp(s_test, "xyz", 3) == 0);
+  cl_assert_equal_i(s_pp_count, 0);
+  prv_assert_ack(5);
+
+  prv_feed_frame(6, "pp");
+  cl_assert_equal_i(s_test_count, 1);
+  cl_assert_equal_i(s_pp_count, 1);
+}
+
+void test_console_frame__channel_receiver_gets_acks(void) {
+  char ack[64];
+  const size_t len = prv_encode_ack(ack, 42);
+
+  prv_feed(ack, len);
+  prv_run_task();
+
+  cl_assert_equal_i(s_test_acked, 42);
+}
+
+void test_console_frame__channel_receiver_ignores_damaged_acks(void) {
+  char ack[64];
+  const size_t len = prv_encode_ack(ack, 42);
+
+  ack[3] = (ack[3] == 'A') ? 'B' : 'A';
+  prv_feed(ack, len);
+  prv_run_task();
+
+  cl_assert_equal_i(s_test_acked, -1);
 }
