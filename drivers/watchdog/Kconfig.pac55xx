@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config WATCHDOG_PAC55XX
+    bool "Qorvo PAC55XX"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_WWDT_ENABLED
+    select CLK
+    select WATCHDOG_RUNS_WHILE_HALTED
+    help
+      Support for the Qorvo PAC55XX windowed watchdog.

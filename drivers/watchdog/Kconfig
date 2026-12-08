@@ -33,6 +33,7 @@ config WATCHDOG_RUNS_WHILE_HALTED
       The watchdog keeps counting while a debugger has the CPU stopped,
       so the task watchdog stops it while one is attached.
 
+rsource "Kconfig.pac55xx"
 rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32_iwdg"
