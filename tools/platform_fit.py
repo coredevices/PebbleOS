@@ -12,13 +12,23 @@ manifest.json: name, abi, display, features and limits.app_memory. A
 flexible binary is marked `flexible`, has a display without a size, and
 lists the features it cannot run without as `requires`. One built for both
 shapes has the shape "any", and one built for both colour depths the colour
-"any".
+"any". Its display may say the largest it draws to, as
+`maxWidth` and `maxHeight`.
 """
 
 # Oldest first. A platform that is not listed is newer than these.
 AGE = ("aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro")
 
 SHAPES = ("rect", "round")
+
+
+def _drawn(display, built_for):
+    """What a flexible binary draws to on a display: all of it, up to the
+    largest it draws to."""
+    return (
+        min(display["width"], built_for.get("maxWidth") or display["width"]),
+        min(display["height"], built_for.get("maxHeight") or display["height"]),
+    )
 
 
 def fits(watch, binary):
@@ -43,6 +53,13 @@ def fits(watch, binary):
     ):
         return False
     if binary.get("flexible"):
+        # A larger display shows it in a part of itself, which a round one
+        # cannot.
+        if display["shape"] == "round" and _drawn(display, built_for) != (
+            display["width"],
+            display["height"],
+        ):
+            return False
         # A feature this does not know is one the watch does not have.
         return set(binary.get("requires", [])) <= set(watch.get("features", []))
     return (
@@ -55,9 +72,11 @@ def _rank(watch, binary):
     display, built_for = watch["display"], binary["display"]
     name = binary["name"]
     flexible = binary.get("flexible", False)
-    # A flexible binary draws to the whole display.
-    drawn = display if flexible else built_for
-    area = drawn["width"] * drawn["height"]
+    if flexible:
+        width, height = _drawn(display, built_for)
+    else:
+        width, height = built_for["width"], built_for["height"]
+    area = width * height
     return (
         name != watch["name"],
         flexible or built_for != display,
