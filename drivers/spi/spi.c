@@ -35,9 +35,7 @@ static bool prv_cs_level(const struct pbl_spi_dev *dev, bool active) {
 static void prv_cs_set(const struct pbl_spi_dev *dev, bool active) {
   const struct pbl_gpio *cs = &dev->bus->cs_gpios[dev->cs];
 
-  if (pbl_gpio_is_connected(cs)) {
-    (void)pbl_gpio_set_raw(cs, prv_cs_level(dev, active));
-  }
+  (void)pbl_gpio_set_raw(cs, prv_cs_level(dev, active));
 }
 
 static void prv_end(const struct pbl_spi_bus *bus) {
@@ -98,10 +96,6 @@ int pbl_spi_setup(const struct pbl_spi_dev *dev) {
   }
 
   cs = &bus->cs_gpios[dev->cs];
-  if (!pbl_gpio_is_connected(cs)) {
-    return 0;
-  }
-
   ret = pbl_gpio_init(cs);
   if (ret != 0) {
     return ret;

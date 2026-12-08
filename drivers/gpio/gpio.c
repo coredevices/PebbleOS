@@ -56,30 +56,51 @@ int pbl_gpio_port_dev_init(const struct pbl_device *dev) {
 }
 
 int pbl_gpio_init(const struct pbl_gpio *gpio) {
+  if (!pbl_gpio_is_connected(gpio)) {
+    return 0;
+  }
+
   return pbl_device_init(&gpio->port->dev) == 0 ? 0 : -ENODEV;
 }
 
 bool pbl_gpio_can_sleep(const struct pbl_gpio *gpio) {
-  return gpio->port->ops->can_sleep;
+  return pbl_gpio_is_connected(gpio) && gpio->port->ops->can_sleep;
 }
 
 int pbl_gpio_configure(const struct pbl_gpio *gpio, uint32_t flags) {
+  if (!pbl_gpio_is_connected(gpio)) {
+    return 0;
+  }
+
   PBL_ASSERTN(pbl_device_is_ready(&gpio->port->dev));
 
   return prv_configure(gpio->port, gpio->pin, flags | gpio->flags);
 }
 
 int pbl_gpio_get_raw(const struct pbl_gpio *gpio) {
+  if (!pbl_gpio_is_connected(gpio)) {
+    return 0;
+  }
+
   return gpio->port->ops->get(gpio->port, gpio->pin);
 }
 
 int pbl_gpio_set_raw(const struct pbl_gpio *gpio, bool level) {
+  if (!pbl_gpio_is_connected(gpio)) {
+    return 0;
+  }
+
   return gpio->port->ops->set(gpio->port, gpio->pin, level);
 }
 
 int pbl_gpio_get(const struct pbl_gpio *gpio) {
-  int level = pbl_gpio_get_raw(gpio);
+  int level;
 
+  if (!pbl_gpio_is_connected(gpio)) {
+    return 0;
+  }
+
+  level = pbl_gpio_get_raw(gpio);
   if (level < 0) {
     return level;
   }
@@ -92,7 +113,7 @@ int pbl_gpio_set(const struct pbl_gpio *gpio, bool active) {
 }
 
 int pbl_gpio_to_irq(const struct pbl_gpio *gpio, uint32_t type, struct pbl_irq_spec *spec) {
-  if (gpio->port->intc == nullptr) {
+  if (!pbl_gpio_is_connected(gpio) || gpio->port->intc == nullptr) {
     return -ENOTSUP;
   }
 

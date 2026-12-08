@@ -3,7 +3,8 @@
 A GPIO port is an SoC port or a peripheral with GPIOs on it. A pin carries
 its wiring flags (polarity, pulls, open drain), so callers deal in logical
 levels. GPIO ports also provide interrupt lines, through the
-{doc}`interrupt controller <intc>` class.
+{doc}`interrupt controller <intc>` class. An optional pin may be absent, in
+which case configuring and driving it do nothing and it reads as inactive.
 
 A pin interrupts only if its port has a line for it. Where the lines come
 from a controller keeping state only for those the devicetree uses, an

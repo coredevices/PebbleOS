@@ -13,28 +13,14 @@ static const struct pbl_regulator_fixed *prv_fixed(const struct pbl_regulator *r
 
 // A rail without an enable GPIO is always on
 static int prv_set(const struct pbl_regulator_fixed *fixed, bool on) {
-  if (!pbl_gpio_is_connected(&fixed->enable)) {
-    return 0;
-  }
-
   return pbl_gpio_set_raw(&fixed->enable, fixed->active_high == on);
 }
 
 static int prv_init(const struct pbl_regulator *reg) {
   const struct pbl_regulator_fixed *fixed = prv_fixed(reg);
-  int ret;
 
-  if (!pbl_gpio_is_connected(&fixed->enable)) {
-    return 0;
-  }
-
-  ret = pbl_gpio_configure(&fixed->enable,
-                           fixed->active_high ? PBL_GPIO_OUTPUT_LOW : PBL_GPIO_OUTPUT_HIGH);
-  if (ret != 0) {
-    return ret;
-  }
-
-  return 0;
+  return pbl_gpio_configure(&fixed->enable,
+                            fixed->active_high ? PBL_GPIO_OUTPUT_LOW : PBL_GPIO_OUTPUT_HIGH);
 }
 
 static int prv_enable(const struct pbl_regulator *reg) {

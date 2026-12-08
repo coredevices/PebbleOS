@@ -655,11 +655,9 @@ static int prv_init(const struct pbl_sensor *sensor) {
   state->setup = &s_default_setup;
   state->latency_us = PBL_SENSOR_LATENCY_NONE;
 
-  if (pbl_gpio_is_connected(&gh->reset)) {
-    ret = pbl_gpio_configure(&gh->reset, PBL_GPIO_OUTPUT_INACTIVE);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_gpio_configure(&gh->reset, PBL_GPIO_OUTPUT_INACTIVE);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = prv_reset(gh);

@@ -185,6 +185,24 @@ void test_gpio__to_irq_unsupported(void) {
   cl_assert_equal_i(pbl_gpio_to_irq(&gpio, PBL_IRQ_TYPE_EDGE_RISING, &spec), -ENOTSUP);
 }
 
+void test_gpio__none_does_nothing(void) {
+  const struct pbl_gpio gpio = PBL_GPIO_NONE;
+  struct pbl_irq_spec spec;
+
+  s_level = true;
+  cl_assert(!pbl_gpio_is_connected(&gpio));
+  cl_assert_equal_i(pbl_gpio_init(&gpio), 0);
+  cl_assert(!pbl_gpio_can_sleep(&gpio));
+  cl_assert_equal_i(pbl_gpio_configure(&gpio, PBL_GPIO_OUTPUT_ACTIVE), 0);
+  cl_assert_equal_i(pbl_gpio_set(&gpio, false), 0);
+  cl_assert_equal_i(pbl_gpio_set_raw(&gpio, false), 0);
+  cl_assert_equal_i(pbl_gpio_get(&gpio), 0);
+  cl_assert_equal_i(pbl_gpio_get_raw(&gpio), 0);
+  cl_assert_equal_i(pbl_gpio_to_irq(&gpio, PBL_IRQ_TYPE_EDGE_RISING, &spec), -ENOTSUP);
+  cl_assert_equal_i(s_flags, 0U);
+  cl_assert(s_level);
+}
+
 void test_gpio__class(void) {
   cl_assert_equal_p(pbl_device_find(&pbl_gpio_port_class, "port_noirq"), &s_port_noirq.dev);
 }

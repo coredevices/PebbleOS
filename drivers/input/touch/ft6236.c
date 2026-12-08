@@ -162,11 +162,9 @@ static int prv_init(const struct pbl_touch *touch) {
   state->ft = ft;
   pbl_work_init(&state->work, prv_work);
 
-  if (pbl_gpio_is_connected(&ft->reset)) {
-    ret = pbl_gpio_configure(&ft->reset, PBL_GPIO_OUTPUT_ACTIVE);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_gpio_configure(&ft->reset, PBL_GPIO_OUTPUT_ACTIVE);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = pbl_pinctrl_select_state(&ft->pinctrl, PBL_PINCTRL_STATE_DEFAULT);

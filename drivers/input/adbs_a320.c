@@ -78,14 +78,6 @@ static void prv_isr(void *arg) {
   (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &ofn->state->work, PBL_NO_WAIT);
 }
 
-static int prv_gpio_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  if (!pbl_gpio_is_connected(gpio)) {
-    return 0;
-  }
-
-  return pbl_gpio_configure(gpio, flags);
-}
-
 int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   const struct pbl_input_adbs_a320 *ofn =
       PBL_CONTAINER_OF(dev, const struct pbl_input_adbs_a320, dev);
@@ -98,13 +90,13 @@ int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
   ofn->state->ofn = ofn;
   pbl_delayed_work_init(&ofn->state->work, prv_work);
 
-  ret = prv_gpio_init(&ofn->shutdown, PBL_GPIO_OUTPUT_INACTIVE);
+  ret = pbl_gpio_configure(&ofn->shutdown, PBL_GPIO_OUTPUT_INACTIVE);
   if (ret != 0) {
     return ret;
   }
 
   // The address straps are taken on the release of NRST
-  ret = prv_gpio_init(&ofn->reset, PBL_GPIO_OUTPUT_ACTIVE);
+  ret = pbl_gpio_configure(&ofn->reset, PBL_GPIO_OUTPUT_ACTIVE);
   if (ret != 0) {
     return ret;
   }
@@ -131,7 +123,7 @@ int pbl_input_adbs_a320_init(const struct pbl_device *dev) {
     return ret;
   }
 
-  ret = prv_gpio_init(&ofn->motion, PBL_GPIO_INPUT);
+  ret = pbl_gpio_configure(&ofn->motion, PBL_GPIO_INPUT);
   if (ret != 0) {
     return ret;
   }
