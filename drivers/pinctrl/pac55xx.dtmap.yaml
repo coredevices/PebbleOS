@@ -16,5 +16,7 @@ pinctrl:
     drive-open-drain: PBL_PINCTRL_PAC55XX_OPEN_DRAIN
     input-enable: PBL_PINCTRL_PAC55XX_INPUT
     input-schmitt-enable: PBL_PINCTRL_PAC55XX_SCHMITT_ENABLE
+    output-low: PBL_PINCTRL_PAC55XX_OUTPUT_LOW
+    output-high: PBL_PINCTRL_PAC55XX_OUTPUT_HIGH
   values:
     drive-strength: "PBL_PINCTRL_PAC55XX_DRIVE_{value}MA"

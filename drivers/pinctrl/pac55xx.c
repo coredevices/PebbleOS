@@ -38,7 +38,7 @@ static void prv_configure_pin(const struct pbl_pinctrl_pac55xx *pac, uint32_t cf
     ds |= SCC_PXDS_ST(pin);
   }
   if (mode == 0U) {
-    mode = GPIO_MODE_INPUT;
+    mode = (cfg & PBL_PINCTRL_PAC55XX_OUT_SET) != 0U ? GPIO_MODE_PUSH_PULL : GPIO_MODE_INPUT;
   }
 
   pbl_irq_lock();
@@ -49,6 +49,11 @@ static void prv_configure_pin(const struct pbl_pinctrl_pac55xx *pac, uint32_t cf
   pbl_modifyl(ds_mask, ds, pac->scc + PAC55XX_SCC_PXDS_OFFSET(port));
   pbl_modifyl(SCC_PXMUXSEL_MASK(pin), func << (4U * pin),
               pac->scc + PAC55XX_SCC_PXMUXSEL_OFFSET(port));
+  if ((cfg & PBL_PINCTRL_PAC55XX_OUT_SET) != 0U) {
+    pbl_writel(PBL_BIT(pin),
+               gpio + ((cfg & PBL_PINCTRL_PAC55XX_OUT_HIGH) != 0U ? PAC55XX_GPIO_DOSET_OFFSET
+                                                                  : PAC55XX_GPIO_DOCLEAR_OFFSET));
+  }
   pbl_modifyl(GPIO_MODE_MASK(pin), mode << (2U * pin), gpio + PAC55XX_GPIO_MODE_OFFSET);
   pbl_irq_unlock();
 }
