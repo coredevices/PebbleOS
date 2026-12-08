@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-pinctrl
+config: GPIO_PAC55XX
+class: [gpio, intc]
+define: PBL_GPIO_PAC55XX_DEFINE
+symbol:
+  gpio: "{sym}"
+  intc: "{sym}_intc"
+children:
+  property: gpio-controller
+args:
+  - name: true
+  - reg: 0
+  - irq: 0
+  - prop: ngpios
+    default: 8
+  - reg: 0
+    of: qorvo,scc
+    up: true
+  - reg: 0
+    up: true

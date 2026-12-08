@@ -29,7 +29,58 @@ properties:
     $ref: /schemas/types.yaml#/definitions/phandle
     description: The System and Clock Control.
 
+  '#address-cells':
+    const: 1
+
+  '#size-cells':
+    const: 1
+
+  ranges: true
+
 patternProperties:
+  '^gpio@[0-9a-f]+$':
+    type: object
+    description: A GPIO port, whose pins also interrupt.
+    additionalProperties: false
+
+    properties:
+      reg:
+        description: The registers of the port, from those of port A.
+        maxItems: 1
+
+      interrupts:
+        maxItems: 1
+
+      gpio-controller: true
+
+      '#gpio-cells':
+        const: 2
+
+      interrupt-controller: true
+
+      '#interrupt-cells':
+        const: 2
+
+      ngpios:
+        minimum: 1
+        maximum: 8
+
+      gpio-line-names: true
+
+    patternProperties:
+      '^.+-hog(-[0-9]+)?$':
+        type: object
+        required:
+          - gpio-hog
+
+    required:
+      - reg
+      - interrupts
+      - gpio-controller
+      - '#gpio-cells'
+      - interrupt-controller
+      - '#interrupt-cells'
+
   '-state$':
     type: object
     description: A pin configuration state, referenced from pinctrl-N.
@@ -94,7 +145,19 @@ examples:
     pinctrl@400d1400 {
         compatible = "qorvo,pac55723-pinctrl";
         reg = <0x400d1400 0x1c00>;
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges = <0 0x400d1400 0x1c00>;
         qorvo,scc = <&scc>;
+
+        gpio@1000 {
+            reg = <0x1000 0x400>;
+            interrupts = <19>;
+            gpio-controller;
+            #gpio-cells = <2>;
+            interrupt-controller;
+            #interrupt-cells = <2>;
+        };
 
         usartc_default: usartc-default-state {
             tx-pins {
