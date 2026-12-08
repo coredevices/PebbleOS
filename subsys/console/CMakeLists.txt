@@ -6,6 +6,7 @@ pbl_library_sources(
   console.c
   frame.c
 )
+pbl_iterable_section(con_channels)
 pbl_library_sources_ifdef(CONFIG_CONSOLE_IMAGING imaging.c)
 if(CONFIG_CONSOLE_IMAGING)
   pbl_iterable_section(con_img_regs)

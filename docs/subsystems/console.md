@@ -44,6 +44,10 @@ sequence from wedging the console.
 | `P` | The Pebble protocol |
 | `B` | Flash imaging |
 
+Other channels have a receiver, defined with `PBL_CONSOLE_CHANNEL_DEFINE()`,
+whose function gets the payload of each new frame on the channel, and
+optionally every acknowledgment from the host.
+
 The host sends one frame at a time, and repeats it after a second without
 acknowledgment. The firmware handles a frame on SysWorkq and acknowledges it
 afterwards, so the acknowledgment says that it was handled, and whatever the
