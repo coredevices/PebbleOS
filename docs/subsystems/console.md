@@ -43,6 +43,7 @@ sequence from wedging the console.
 | `A` | Acknowledgment, of the sequence number in its payload |
 | `P` | The Pebble protocol |
 | `B` | Flash imaging |
+| `C` | CAN frames of the console CAN controller |
 
 Other channels have a receiver, defined with `PBL_CONSOLE_CHANNEL_DEFINE()`,
 whose function gets the payload of each new frame on the channel, and
