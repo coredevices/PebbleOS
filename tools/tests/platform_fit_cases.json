@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size and lists the features it requires. One of the shape 'any' is built for both shapes, one of the colour 'any' for both colour depths.",
+  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size, at most the largest it draws to, and lists the features it requires. One of the shape 'any' is built for both shapes, one of the colour 'any' for both colour depths.",
   "age": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
   "platforms": {
     "aplite": {"name": "aplite", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["compass"], "limits": {"app_memory": 24576}},
@@ -34,7 +34,10 @@
     "any": {"name": "any", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": "any"}, "requires": [], "limits": {"app_memory": 65536}},
     "any+mic": {"name": "any+mic", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": "any"}, "requires": ["microphone"], "limits": {"app_memory": 65536}},
     "anycolor": {"name": "anycolor", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": "any"}, "features": [], "limits": {"app_memory": 65536}},
-    "anyshape": {"name": "anyshape", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "any", "color": false}, "features": [], "limits": {"app_memory": 65536}}
+    "anyshape": {"name": "anyshape", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "any", "color": false}, "features": [], "limits": {"app_memory": 65536}},
+    "rect-bw<=240": {"name": "rect-bw", "abi": "armv7m", "flexible": true, "display": {"shape": "rect", "color": false, "maxWidth": 240, "maxHeight": 240}, "requires": [], "limits": {"app_memory": 65536}},
+    "round-color<=260": {"name": "round-color", "abi": "armv7m", "flexible": true, "display": {"shape": "round", "color": true, "maxWidth": 260, "maxHeight": 260}, "requires": [], "limits": {"app_memory": 65536}},
+    "round-color<=512": {"name": "round-color", "abi": "armv7m", "flexible": true, "display": {"shape": "round", "color": true, "maxWidth": 512, "maxHeight": 512}, "requires": [], "limits": {"app_memory": 65536}}
   },
   "cases": [
     {
@@ -288,6 +291,30 @@
       "watch": "flint",
       "binaries": ["anycolor", "any"],
       "expected": ["any"]
+    },
+    {
+      "name": "A display larger than a flexible binary draws to shows it in a part of itself",
+      "watch": "wide",
+      "binaries": ["flint", "rect-bw<=240"],
+      "expected": ["rect-bw", "flint"]
+    },
+    {
+      "name": "The largest a flexible binary draws to is nothing to a smaller display",
+      "watch": "paper",
+      "binaries": ["flint", "rect-bw<=240"],
+      "expected": ["rect-bw", "flint"]
+    },
+    {
+      "name": "A round display cannot show a flexible binary in a part of itself",
+      "watch": "orb",
+      "binaries": ["gabbro", "round-color<=260"],
+      "expected": ["gabbro"]
+    },
+    {
+      "name": "A round display no larger than a flexible binary draws to",
+      "watch": "orb",
+      "binaries": ["gabbro", "round-color<=512"],
+      "expected": ["round-color", "gabbro"]
     }
   ]
 }

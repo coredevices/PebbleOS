@@ -220,8 +220,11 @@ Fields are only added at the end and the length grows with them, so a reader
 skips what it does not know. It also ignores the feature bits it does not
 know, and takes a display shape it does not know as one it cannot show.
 
-A flexible binary has a display width and height of zero, and the app
-memory it asks for. Its features are those it *requires*: the firmware does
+The display width and height of a flexible binary are the largest it draws
+to, zero for any, and it has the app memory it asks for. A rectangular
+display larger than that gives it a framebuffer of that size and shows it
+as it does an app built for a smaller display; a round one cannot, and
+gives it its own. Its features are those it *requires*: the firmware does
 not launch it on a watch that lacks one of them and tells the user so, and
 gives it a framebuffer of the display's size. The features of any other binary say what its platform
 has and are not held against the watch. Firmware that predates the flag
@@ -262,8 +265,8 @@ binary to a watch without knowing the platform's name:
 It is the part of `platform.json` a binary is matched by. A directory whose
 manifest has no `platform` is of the platform it is named after.
 
-A flexible binary has no display size, and lists the features it requires
-in place of those of a platform:
+A flexible binary has no display size, at most the largest it draws to,
+and lists the features it requires in place of those of a platform:
 
 ```json
 "platform": {
@@ -271,7 +274,7 @@ in place of those of a platform:
   "name": "rect-color+mic",
   "abi": "armv7m",
   "flexible": true,
-  "display": { "shape": "rect", "color": true },
+  "display": { "shape": "rect", "color": true, "maxWidth": 512, "maxHeight": 512 },
   "requires": ["microphone"],
   "limits": { "app_memory": 65536 }
 }
@@ -376,7 +379,9 @@ A binary **fits** a watch when
   for both colour depths, and
 - it needs no more app memory than the watch gives.
 
-A flexible binary has no display size to compare. It fits when the watch
+A flexible binary has no display size to compare. A display larger than
+the `maxWidth` or `maxHeight` it may have shows it in a part of itself,
+which a round one cannot: that one it does not fit. It fits when the watch
 also has every feature it requires, and a feature the installer has not
 heard of is one the watch lacks. The features of a binary built for a
 platform are not part of the rule: the firmware answers for hardware that
@@ -388,7 +393,7 @@ is missing. Among the binaries that fit, the best is, in this order,
    for both colour depths, and of several the one that requires the most
    features,
 4. one for the largest display, where a flexible binary counts as one for
-   the watch's display,
+   as much of the watch's display as it draws to,
 5. a flexible one built for the watch's shape before one built for both,
 6. one of the watch's colour depth,
 7. that of the newest platform, where a platform the installer has not
