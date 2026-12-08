@@ -25,6 +25,10 @@ properties:
   interrupts:
     maxItems: 1
 
+  clocks:
+    description: HCLK, which the flash is read and programmed at, divided.
+    maxItems: 1
+
   "#address-cells":
     const: 1
 
@@ -39,15 +43,19 @@ patternProperties:
 required:
   - compatible
   - reg
+  - clocks
 
 additionalProperties: false
 
 examples:
   - |
+    #include <dt-bindings/clock/qorvo,pac55723-scc.h>
+
     memory-controller@400d0000 {
         compatible = "qorvo,pac55723-memctl";
         reg = <0x400d0000 0x400>;
         interrupts = <0>;
+        clocks = <&scc PAC55723_SCC_CLK_HCLK>;
         #address-cells = <1>;
         #size-cells = <1>;
 

@@ -102,6 +102,7 @@
 			compatible = "qorvo,pac55723-memctl";
 			reg = <0x400d0000 0x400>;
 			interrupts = <0>;
+			clocks = <&scc PAC55723_SCC_CLK_HCLK>;
 			#address-cells = <1>;
 			#size-cells = <1>;
 

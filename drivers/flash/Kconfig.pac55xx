@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config FLASH_PAC55XX
+    bool "Qorvo PAC55XX"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_MEMCTL_ENABLED
+    select CLK
+    select RAMFUNC
+    help
+      Support for the internal flash of the Qorvo PAC55XX.
