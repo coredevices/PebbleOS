@@ -307,10 +307,9 @@ void test_ancs_pebble_actions__test_group_sms(void) {
 
   cl_assert(item);
 
-  // We no longer show the reply action on group SMS messages (a less confusing UX)
-  // Before the phone would reject the message right away.
-  cl_assert_equal_i(item->action_group.num_actions, 1);
+  cl_assert_equal_i(item->action_group.num_actions, 2);
   cl_assert_equal_i(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  cl_assert_equal_i(item->action_group.actions[1].type, TimelineItemActionTypeAncsResponse);
 }
 
 // void test_ancs_pebble_actions__test_email(void) {

@@ -296,20 +296,9 @@ static void prv_populate_attributes(
   }
 }
 
-static bool prv_should_hide_reply_because_group_sms(const TimelineItemAction *action,
-                                                    const struct pbl_bt_ancs_attr *app_id,
-                                                    const struct pbl_bt_ancs_attr *subtitle) {
-  if (action->type != TimelineItemActionTypeAncsResponse) {
-    return false;
-  }
-
-  return ancs_notifications_util_is_group_sms(app_id, subtitle);
-}
-
 static void prv_populate_actions(TimelineItem *item, uint8_t **buffer, uint8_t *buf_end,
                                  const struct pbl_bt_ancs_attr *positive_action,
                                  const struct pbl_bt_ancs_attr *negative_action,
-                                 const struct pbl_bt_ancs_attr *subtitle,
                                  const struct pbl_bt_ancs_attr *app_id,
                                  const TimelineItemActionGroup *pebble_actions,
                                  bool is_voice_mail) {
@@ -329,10 +318,6 @@ static void prv_populate_actions(TimelineItem *item, uint8_t **buffer, uint8_t *
   if (pebble_actions) {
     for (int i = 0; i < pebble_actions->num_actions; i++) {
       TimelineItemAction *pbl_action = &pebble_actions->actions[i];
-      if (prv_should_hide_reply_because_group_sms(pbl_action, app_id, subtitle)) {
-        continue;
-      }
-
       *buffer = prv_fill_pebble_ancs_action(buffer, buf_end, action, pbl_action);
       action++;
     }
@@ -419,9 +404,6 @@ TimelineItem *ancs_item_create_and_populate(const struct pbl_bt_ancs_attr *const
   if (notif_prefs) {
     for (int i = 0; i < notif_prefs->action_group.num_actions; i++) {
       TimelineItemAction *action = &notif_prefs->action_group.actions[i];
-      if (prv_should_hide_reply_because_group_sms(action, app_id, subtitle)) {
-        continue;
-      }
       required_space_for_strings += attribute_list_get_buffer_size(&action->attr_list);
       num_pebble_actions++;
     }
@@ -445,9 +427,6 @@ TimelineItem *ancs_item_create_and_populate(const struct pbl_bt_ancs_attr *const
   if (notif_prefs) {
     for (int i = 0; i < notif_prefs->action_group.num_actions; i++) {
       TimelineItemAction *action = &notif_prefs->action_group.actions[i];
-      if (prv_should_hide_reply_because_group_sms(action, app_id, subtitle)) {
-        continue;
-      }
 
       attributes_per_action[action_idx++] = action->attr_list.num_attributes;
     }
@@ -496,7 +475,7 @@ TimelineItem *ancs_item_create_and_populate(const struct pbl_bt_ancs_attr *const
                           app_metadata, notif_prefs, has_multimedia);
 
   uint8_t *buf_end = buffer + required_space_for_strings;
-  prv_populate_actions(item, &buffer, buf_end, positive_action, negative_action, subtitle, app_id,
+  prv_populate_actions(item, &buffer, buf_end, positive_action, negative_action, app_id,
                        notif_prefs ? &notif_prefs->action_group : nullptr,
                        notif->category == PBL_BT_ANCS_CATEGORY_VOICEMAIL);
 
