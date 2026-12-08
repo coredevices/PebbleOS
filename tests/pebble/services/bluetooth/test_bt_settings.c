@@ -18,6 +18,18 @@ void test_bt_settings__initialize(void) {
 
 void test_bt_settings__defaults(void) {
   cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+  cl_assert_equal_b(bt_settings_get_handsfree(), false);
+}
+
+void test_bt_settings__persist_each_setting(void) {
+  bt_settings_set_handsfree(true);
+  cl_assert_equal_b(bt_settings_get_handsfree(), true);
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+
+  bt_settings_set_airplane_mode(true);
+  bt_settings_set_handsfree(false);
+  cl_assert_equal_b(bt_settings_get_handsfree(), false);
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), true);
 }
 
 void test_bt_settings__persist(void) {

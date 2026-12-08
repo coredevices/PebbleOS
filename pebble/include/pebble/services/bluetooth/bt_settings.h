@@ -26,4 +26,18 @@ bool bt_settings_get_airplane_mode(void);
  */
 void bt_settings_set_airplane_mode(bool enable);
 
+/**
+ * @brief Get the hands-free calls setting.
+ *
+ * @return True if hands-free calls are on; false by default.
+ */
+bool bt_settings_get_handsfree(void);
+
+/**
+ * @brief Store the hands-free calls setting.
+ *
+ * @param enable True to turn hands-free calls on.
+ */
+void bt_settings_set_handsfree(bool enable);
+
 /** @} */
