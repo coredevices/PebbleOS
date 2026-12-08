@@ -364,13 +364,42 @@ class TestFlexible(unittest.TestCase):
                 "name": "rect-color+mic",
                 "abi": "armv7m",
                 "flexible": True,
-                "display": {"shape": "rect", "color": True},
+                "display": {
+                    "shape": "rect",
+                    "color": True,
+                    "maxWidth": 512,
+                    "maxHeight": 512,
+                },
                 "requires": ["microphone"],
                 "limits": {"app_memory": 0x10000},
             },
         )
         description = sdk_platform.bundle_description("rect-bw", app_memory=0x20000)
         self.assertEqual(description["limits"], {"app_memory": 0x20000})
+
+    def test_the_largest_display_a_project_asks_for(self):
+        description = sdk_platform.bundle_description(
+            "rect-bw", max_display={"width": 400, "height": 240}
+        )
+        self.assertEqual(
+            description["display"],
+            {"shape": "rect", "color": False, "maxWidth": 400, "maxHeight": 240},
+        )
+        # No limit on a side
+        description = sdk_platform.bundle_description(
+            "rect-bw", max_display={"width": 0, "height": 240}
+        )
+        self.assertEqual(
+            description["display"], {"shape": "rect", "color": False, "maxHeight": 240}
+        )
+        description = sdk_platform.bundle_description("rect-bw", max_display={})
+        self.assertEqual(description["display"], {"shape": "rect", "color": False})
+        # A platform has the display it has
+        description = sdk_platform.bundle_description(
+            "emery", max_display={"width": 100, "height": 100}
+        )
+        self.assertEqual(description["display"]["width"], 200)
+        self.assertNotIn("maxWidth", description["display"])
 
     def test_resources_by_tag(self):
         self.assertTrue(sdk_platform.platform_matches("rect-color+mic", ["mic"]))

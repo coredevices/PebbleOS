@@ -147,6 +147,29 @@ def _app_memory(info):
     return app_memory
 
 
+def _max_display(info):
+    """The largest display a flexible project asks to draw to, or None."""
+    max_display = info.get("maxDisplay")
+    if max_display is None:
+        return None
+    if not info.get("flexible"):
+        raise ProjectError(
+            "maxDisplay is for flexible projects: a platform has the display it has"
+        )
+    if not (
+        isinstance(max_display, dict)
+        and set(max_display) <= {"width", "height"}
+        and all(
+            isinstance(side, int) and not isinstance(side, bool) and 0 <= side <= 0xFFFF
+            for side in max_display.values()
+        )
+    ):
+        raise ProjectError(
+            'maxDisplay is {"width": pixels, "height": pixels}, 0 for no limit'
+        )
+    return max_display
+
+
 def _flexible_builds(info, installed, sdk_root):
     """What a flexible project builds."""
     try:
@@ -528,6 +551,7 @@ def configure(args):
     # so for several platforms.
     requested = info.get("targetPlatforms") or installed
     app_memory = _app_memory(info)
+    _max_display(info)
     platforms, names = [], []
     if info.get("flexible") and project_type == "moddable":
         raise ProjectError("A Moddable project cannot be flexible yet")
@@ -1376,7 +1400,9 @@ def bundle(args):
                 "sdk_version": dict(zip(("major", "minor"), pinfo["sdk_version"])),
                 "subfolder": pinfo["bundle_dir"],
                 "platform": bundle_description(
-                    platform, project["info"].get("appMemory")
+                    platform,
+                    project["info"].get("appMemory"),
+                    project["info"].get("maxDisplay"),
                 ),
             }
         )

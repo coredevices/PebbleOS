@@ -292,5 +292,34 @@ class TestResourcePacks(unittest.TestCase):
         self.assertTrue(packs[1]["color"])
 
 
+class TestMaxDisplay(unittest.TestCase):
+    def test_a_project_that_does_not_say(self):
+        self.assertIsNone(pebble_build._max_display({"flexible": True}))
+
+    def test_what_a_flexible_project_asks_for(self):
+        asked = {"width": 400, "height": 0}
+        info = {"flexible": True, "maxDisplay": asked}
+        self.assertEqual(pebble_build._max_display(info), asked)
+
+    def test_only_a_flexible_project_may_ask(self):
+        with self.assertRaises(pebble_build.ProjectError):
+            pebble_build._max_display({"maxDisplay": {"width": 400}})
+
+    def test_what_is_not_a_size(self):
+        not_sizes = (
+            400,
+            [400, 240],
+            {"width": "400"},
+            {"width": -1},
+            {"width": True},
+            {"width": 70000},
+            {"depth": 1},
+        )
+        for asked in not_sizes:
+            info = {"flexible": True, "maxDisplay": asked}
+            with self.subTest(asked), self.assertRaises(pebble_build.ProjectError):
+                pebble_build._max_display(info)
+
+
 if __name__ == "__main__":
     unittest.main()

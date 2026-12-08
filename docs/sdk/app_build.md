@@ -78,7 +78,8 @@ which runs natively on every watch.
 ```json
 "flexible": true,
 "targetPlatforms": ["color~rect~mic", "round", "basalt"],
-"appMemory": 131072
+"appMemory": 131072,
+"maxDisplay": { "width": 400, "height": 240 }
 ```
 
 - Without `targetPlatforms` it builds `any`, one binary for every display,
@@ -98,6 +99,9 @@ which runs natively on every watch.
   features are built for as well.
 - `appMemory` is what the flexible binaries get for their code and heap, in
   bytes, in place of 64K. They then only fit watches that give that much.
+- `maxDisplay` is the largest display the flexible binaries draw to, in
+  place of 512 by 512; 0 for a side is no limit. A larger display shows the
+  app in a part of itself, as it does one built for a smaller display.
 
 A resource file with a size tag (`icon~200w.png`) is for displays at least
 that large in a flexible project. Each flexible binary gets a resource pack

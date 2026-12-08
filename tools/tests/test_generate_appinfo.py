@@ -85,9 +85,9 @@ class TestGenerateAppinfo(unittest.TestCase):
         self.assertIn(
             "PROCESS_INFO_PLATFORM_OTHER | PROCESS_INFO_HAS_PLATFORM_INFO", source
         )
-        # No display size, the feature it requires, 64K
+        # The largest display it draws to, the feature it requires, 64K
         self.assertIn(
-            "1, 0, 0, 0, 0x1, 64, 6, PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE | "
+            "1, 0, 512, 512, 0x1, 64, 6, PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE | "
             "PROCESS_PLATFORM_INFO_FLAG_RESOURCE_SET }",
             source,
         )
@@ -100,9 +100,15 @@ class TestGenerateAppinfo(unittest.TestCase):
 
     def test_flexible_build_for_both_shapes(self):
         # The shape of neither
-        self.assertIn(", 1, 2, 0, 0, 0x0, 64, 6, ", self.generate("any-color"))
+        self.assertIn(", 1, 2, 512, 512, 0x0, 64, 6, ", self.generate("any-color"))
         # Neither a colour depth.
-        self.assertIn(", 1, 2, 0, 0, 0x0, 64, 0, ", self.generate("any"))
+        self.assertIn(", 1, 2, 512, 512, 0x0, 64, 0, ", self.generate("any"))
+
+    def test_flexible_build_that_asks_for_a_largest_display(self):
+        with patch.dict(APP_INFO, maxDisplay={"width": 400, "height": 0}):
+            self.assertIn(", 1, 400, 0, 0x0, ", self.generate("round-bw"))
+            # A platform has the display it has
+            self.assertIn(", 0, 200, 228, ", self.generate("emery"))
 
     def test_no_platform(self):
         source = self.generate(None)
