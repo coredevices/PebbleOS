@@ -115,6 +115,28 @@
 			#interrupt-cells = <2>;
 		};
 
+		i2c0: i2c@40090000 {
+			compatible = "raspberrypi,rp2350-i2c", "snps,designware-i2c";
+			reg = <0x40090000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <36>;
+			clocks = <&clocks RP2350_CLK_SYS>;
+			resets = <&resets RP2350_RST_I2C0>;
+			status = "disabled";
+		};
+
+		i2c1: i2c@40098000 {
+			compatible = "raspberrypi,rp2350-i2c", "snps,designware-i2c";
+			reg = <0x40098000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <37>;
+			clocks = <&clocks RP2350_CLK_SYS>;
+			resets = <&resets RP2350_RST_I2C1>;
+			status = "disabled";
+		};
+
 		uart0: serial@40070000 {
 			compatible = "arm,pl011", "arm,primecell";
 			reg = <0x40070000 0x1000>;
