@@ -8,7 +8,7 @@
     "chalk": {"name": "chalk", "abi": "armv7m", "display": {"width": 180, "height": 180, "shape": "round", "color": true}, "features": ["microphone", "smartstrap", "smartstrap_power", "health", "compass"], "limits": {"app_memory": 65536}},
     "diorite": {"name": "diorite", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["microphone", "smartstrap", "health"], "limits": {"app_memory": 65536}},
     "emery": {"name": "emery", "abi": "armv7m", "display": {"width": 200, "height": 228, "shape": "rect", "color": true}, "features": ["microphone", "smartstrap", "smartstrap_power", "health", "compass", "touch", "rgb_backlight", "speaker"], "limits": {"app_memory": 131072}},
-    "flint": {"name": "flint", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["microphone", "health", "compass", "speaker"], "limits": {"app_memory": 65536}},
+    "flint": {"name": "flint", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["microphone", "health", "compass", "speaker", "barometer"], "limits": {"app_memory": 65536}},
     "gabbro": {"name": "gabbro", "abi": "armv7m", "display": {"width": 260, "height": 260, "shape": "round", "color": true}, "features": ["microphone", "health", "compass", "touch"], "limits": {"app_memory": 131072}},
     "slate": {"name": "slate", "abi": "armv7m", "display": {"width": 240, "height": 280, "shape": "rect", "color": true}, "features": ["touch"], "limits": {"app_memory": 131072}},
     "granite": {"name": "granite", "abi": "armv7m", "display": {"width": 240, "height": 280, "shape": "rect", "color": true}, "features": [], "limits": {"app_memory": 131072}},
