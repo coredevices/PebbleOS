@@ -45,6 +45,11 @@ typedef enum PlatformFeature {
 //! to its firmware
 bool platform_has_feature(PlatformFeature feature);
 
+//! Whether the display of the watch the app is running on is round. An app built for one shape
+//! knows it as \ref PBL_IF_ROUND_ELSE; one built for both asks.
+//! @return true if the display is round, false if it is rectangular
+bool platform_display_is_round(void);
+
 //! @internal
 //! The features of the platform, as the bits of PebblePlatformFeature.
 uint32_t platform_get_features(void);
