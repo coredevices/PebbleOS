@@ -168,6 +168,11 @@
 			status = "disabled";
 		};
 
+		crc: crc@400d1000 {
+			compatible = "qorvo,pac55723-crc";
+			reg = <0x400d1000 0x400>;
+		};
+
 		// Ports B, D and G have no pins on the PAC55723
 		pinctrl: pinctrl@400d1400 {
 			compatible = "qorvo,pac55723-pinctrl";

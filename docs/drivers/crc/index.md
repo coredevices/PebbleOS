@@ -32,6 +32,7 @@ so callers never see a failure.
 ```{toctree}
 :maxdepth: 1
 
+pac55xx.md
 sf32lb.md
 stm32.md
 ```
