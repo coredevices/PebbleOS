@@ -9,6 +9,7 @@ menuconfig DMA
 
 if DMA
 
+rsource "Kconfig.rp2350"
 rsource "Kconfig.sf32lb"
 rsource "Kconfig.stm32h7"
 rsource "Kconfig.stm32h7_bdma"
