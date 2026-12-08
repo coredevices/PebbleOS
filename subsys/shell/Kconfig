@@ -40,6 +40,22 @@ config SHELL_RX_BUFF_SIZE
       Characters an interactive shell queues from its backend before they
       are processed.
 
+config SHELL_HISTORY
+    bool "Command history"
+    default y
+    help
+      Recall earlier command lines of an interactive shell with the up and
+      down arrow keys, or Ctrl-P and Ctrl-N.
+
+config SHELL_HISTORY_BUFF_SIZE
+    int "Command history buffer size"
+    depends on SHELL_HISTORY
+    range 32 4096
+    default 512
+    help
+      Bytes of command lines kept per shell instance, each line taking its
+      length plus one. The oldest lines are dropped to make room.
+
 config DRIVER_SHELL
     bool "Driver shell commands"
     help

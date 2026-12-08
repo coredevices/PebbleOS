@@ -63,6 +63,11 @@ struct pbl_shell_ctx {
   volatile uint8_t rx_head;
   volatile uint8_t rx_tail;
   char rx[CONFIG_SHELL_RX_BUFF_SIZE];
+#ifdef CONFIG_SHELL_HISTORY
+  uint16_t hist_len;
+  uint16_t hist_pos;
+  char hist[CONFIG_SHELL_HISTORY_BUFF_SIZE];
+#endif
 };
 /** @endcond */
 

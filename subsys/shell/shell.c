@@ -14,6 +14,7 @@
 #define ESC_NONE  0
 #define ESC_START 1
 #define ESC_CSI   2
+#define ESC_SS3   3
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_shell_cmd, shell_root);
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_shell_subcmd_entry, shell_subcmds);
@@ -463,16 +464,92 @@ static void prv_complete(const struct pbl_shell *sh) {
   prv_write(sh, ctx->line, ctx->len);
 }
 
+#ifdef CONFIG_SHELL_HISTORY
+// Lines are kept oldest first, each NUL-terminated; hist_pos == hist_len when not browsing.
+static size_t prv_history_prev(const struct pbl_shell_ctx *ctx, size_t pos) {
+  pos--;
+  while (pos > 0 && ctx->hist[pos - 1] != '\0') {
+    pos--;
+  }
+
+  return pos;
+}
+
+static void prv_history_add(struct pbl_shell_ctx *ctx) {
+  size_t len = ctx->len;
+  size_t i = 0;
+
+  while (i < len && (ctx->line[i] == ' ' || ctx->line[i] == '\t')) {
+    i++;
+  }
+
+  if (i < len) {
+    size_t last = (ctx->hist_len > 0) ? prv_history_prev(ctx, ctx->hist_len) : 0;
+
+    if (ctx->hist_len == 0 || ctx->hist_len - last - 1 != len ||
+        memcmp(&ctx->hist[last], ctx->line, len) != 0) {
+      while (ctx->hist_len + len + 1 > sizeof(ctx->hist)) {
+        size_t drop = strlen(ctx->hist) + 1;
+
+        memmove(ctx->hist, &ctx->hist[drop], ctx->hist_len - drop);
+        ctx->hist_len -= drop;
+      }
+
+      memcpy(&ctx->hist[ctx->hist_len], ctx->line, len);
+      ctx->hist[ctx->hist_len + len] = '\0';
+      ctx->hist_len += len + 1;
+    }
+  }
+
+  ctx->hist_pos = ctx->hist_len;
+}
+
+static void prv_history_move(const struct pbl_shell *sh, bool up) {
+  struct pbl_shell_ctx *ctx = sh->ctx;
+  size_t pos = ctx->hist_pos;
+
+  if (up) {
+    if (pos == 0) {
+      prv_puts(sh, "\a");
+      return;
+    }
+    pos = prv_history_prev(ctx, pos);
+  } else {
+    if (pos == ctx->hist_len) {
+      prv_puts(sh, "\a");
+      return;
+    }
+    pos += strlen(&ctx->hist[pos]) + 1;
+  }
+
+  ctx->hist_pos = pos;
+  ctx->len = (pos < ctx->hist_len) ? strlen(&ctx->hist[pos]) : 0;
+  memcpy(ctx->line, &ctx->hist[pos], ctx->len);
+
+  prv_puts(sh, "\r\x1b[K");
+  pbl_shell_redraw(sh);
+}
+#endif
+
+static void prv_handle_esc(const struct pbl_shell *sh, char c) {
+#ifdef CONFIG_SHELL_HISTORY
+  if (c == 'A' || c == 'B') {
+    prv_history_move(sh, c == 'A');
+  }
+#endif
+}
+
 static void prv_handle_char(const struct pbl_shell *sh, char c) {
   struct pbl_shell_ctx *ctx = sh->ctx;
 
   if (ctx->esc == ESC_START) {
-    ctx->esc = (c == '[') ? ESC_CSI : ESC_NONE;
+    ctx->esc = (c == '[') ? ESC_CSI : (c == 'O') ? ESC_SS3 : ESC_NONE;
     return;
   }
-  if (ctx->esc == ESC_CSI) {
-    if (c >= 0x40 && c <= 0x7e) {
+  if (ctx->esc == ESC_SS3 || ctx->esc == ESC_CSI) {
+    if (ctx->esc == ESC_SS3 || (c >= 0x40 && c <= 0x7e)) {
       ctx->esc = ESC_NONE;
+      prv_handle_esc(sh, c);
     }
     return;
   }
@@ -487,6 +564,9 @@ static void prv_handle_char(const struct pbl_shell *sh, char c) {
     case '\r':
     case '\n':
       ctx->busy = true;
+#ifdef CONFIG_SHELL_HISTORY
+      prv_history_add(ctx);
+#endif
       prv_puts(sh, "\r\n");
       prv_unlock(sh);
       prv_run(sh);
@@ -495,6 +575,9 @@ static void prv_handle_char(const struct pbl_shell *sh, char c) {
     case 0x03:
       prv_puts(sh, "^C\r\n");
       ctx->len = 0;
+#ifdef CONFIG_SHELL_HISTORY
+      ctx->hist_pos = ctx->hist_len;
+#endif
       prv_print_prompt(sh);
       break;
     case 0x08:
@@ -509,6 +592,12 @@ static void prv_handle_char(const struct pbl_shell *sh, char c) {
     case '\t':
       prv_complete(sh);
       break;
+#ifdef CONFIG_SHELL_HISTORY
+    case 0x10:
+    case 0x0e:
+      prv_history_move(sh, c == 0x10);
+      break;
+#endif
     case 0x1b:
       ctx->esc = ESC_START;
       break;

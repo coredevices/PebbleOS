@@ -68,8 +68,9 @@ run on, so their output goes back where the command came from. Commands of
 every instance run on SysWorkq.
 
 - **Interactive** instances (with a prompt) feed received characters with
-  `pbl_shell_input_from_isr()`. The core does line editing, echo, the prompt
-  and tab completion of command names on SysWorkq.
+  `pbl_shell_input_from_isr()`. The core does line editing, echo, the prompt,
+  tab completion of command names and, with `CONFIG_SHELL_HISTORY`, recall
+  of earlier lines with the arrow keys on SysWorkq.
 - **Line** instances (no prompt) submit whole command lines with
   `pbl_shell_execute_line()`, and get a `done` callback when the command
   finishes.
