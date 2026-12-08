@@ -14,4 +14,14 @@
 			bias-pull-up;
 		};
 	};
+
+	i2c1_default: i2c1-0 {
+		pins {
+			pinmux = <RP2350_PINMUX(26, RP2350_FUNC_I2C)>, /* I2C1_SDA */
+				 <RP2350_PINMUX(27, RP2350_FUNC_I2C)>; /* I2C1_SCL */
+			input-enable;
+			input-schmitt-enable;
+			bias-pull-up;
+		};
+	};
 };
