@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 console_uart: usartc
+crc: crc
 flash: memctl
 watchdog: wwdt
 system_clocksource: gptimera
