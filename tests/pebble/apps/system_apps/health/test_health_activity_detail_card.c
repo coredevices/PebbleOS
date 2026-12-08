@@ -53,13 +53,17 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
   return window;
 }
 
-#if PBL_RECT
 //! Pages down to the given page, as the down button would
 static void prv_show_page(HealthDetailCard *card, int page) {
   scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -page * PBL_DISPLAY_HEIGHT),
                                   false);
 }
-#endif
+
+//! Pages down to the last page
+static void prv_show_last_page(HealthDetailCard *card) {
+  const int16_t content_h = scroll_layer_get_content_size(&card->scroll_layer).h;
+  prv_show_page(card, (content_h / PBL_DISPLAY_HEIGHT) - 1);
+}
 
 static const HealthData s_step_data = {
   .step_data = {600, 900, 700, 1200, 1400, 1300, 1000},
@@ -117,10 +121,6 @@ void test_health_activity_detail_card__render_step_data(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 3), MenuRowAlignCenter, false);
-#endif
-
   window_render(&card->window, &s_ctx);
 
   cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
@@ -134,9 +134,7 @@ void test_health_activity_detail_card__render_day_label_no_steps(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 2), MenuRowAlignCenter, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
@@ -148,11 +146,7 @@ void test_health_activity_detail_card__render_step_data_page_2(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 5), MenuRowAlignCenter, false);
-#else
   prv_show_page(card, 1);
-#endif
 
   window_render(&card->window, &s_ctx);
 

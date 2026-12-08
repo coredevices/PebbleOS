@@ -10,7 +10,6 @@
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/gdraw_command_image.h>
 #include <applib/platform.h>
-#include <applib/ui/content_indicator_private.h>
 #include <applib/ui/ui.h>
 
 #define MAX_NUM_HEADINGS  (2)
@@ -24,6 +23,11 @@
 //! header
 #if PBL_RECT && PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
 #define HEALTH_DETAIL_TALL_RECT 1
+#endif
+
+//! Large displays (e.g. emery, gabbro) get larger fonts and roomier blocks
+#if PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
+#define HEALTH_DETAIL_LARGE 1
 #endif
 
 typedef struct HealthDetailHeading {
@@ -52,10 +56,10 @@ typedef struct HealthDetailZone {
 
 typedef void (*HealthDetailChartDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
-//! A chart boxed in with the first heading below it, filling a page of its own; on round displays
-//! it gets a row of its own, the heading above it
+//! A chart on a page of its own with the first heading: on rectangular displays boxed in, filling
+//! the page, with the heading below it; on round displays centered, with the heading above it
 typedef struct HealthDetailChart {
-  int16_t height;  //!< Round displays only, on rectangular ones the chart fills its page
+  int16_t height;  //!< Round displays only, rectangular ones fill the page
   GColor bg_color; //!< Fill behind the chart
   HealthDetailChartDrawCallback draw;
   void *context;
@@ -83,7 +87,7 @@ typedef struct HealthDetailCardConfig {
   int32_t weekly_max;
   int16_t num_zones;
   HealthDetailZone *zones;
-  //! Rectangular displays: chart the zones, one bar per day, under the headings and subtitles
+  //! Chart the zones, one bar per day, under the headings and subtitles
   bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none (tall rectangular displays only)
@@ -92,16 +96,8 @@ typedef struct HealthDetailCardConfig {
 
 typedef struct HealthDetailCard {
   Window window;
-#if PBL_ROUND
-  MenuLayer menu_layer;
-  Layer down_arrow_layer;
-  Layer up_arrow_layer;
-  ContentIndicator down_indicator;
-  ContentIndicator up_indicator;
-#else
   ScrollLayer scroll_layer;
   Layer page_dots_layer;
-#endif
 
   GColor bg_color;
   EventServiceInfo dark_mode_event_info; //!< Only subscribed if the background follows the theme

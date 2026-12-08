@@ -118,12 +118,8 @@ void test_health_sleep_detail_card__render_sleep_data_1(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 1), MenuRowAlignCenter, false);
-#else
   // Page down once, as the down button would
   scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
-#endif
 
   window_render(&card->window, &s_ctx);
 
@@ -144,14 +140,10 @@ void test_health_sleep_detail_card__render_sleep_data_2(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 7), MenuRowAlignCenter, false);
-#else
   GPoint offset = scroll_layer_get_content_offset(&card->scroll_layer);
   offset.y -= scroll_layer_get_content_size(&card->scroll_layer).h;
 
   scroll_layer_set_content_offset(&card->scroll_layer, offset, false);
-#endif
 
   window_render(&card->window, &s_ctx);
 

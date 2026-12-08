@@ -67,13 +67,8 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
 }
 
 static void prv_show_zones(HealthDetailCard *card) {
-#if PBL_ROUND
-  // The chart and headings pages come first, show the second zone
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 3), MenuRowAlignCenter, false);
-#else
   // Page down once, as the down button would
   scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
-#endif
   window_render(&card->window, &s_ctx);
 }
 

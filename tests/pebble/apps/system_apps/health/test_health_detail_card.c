@@ -71,6 +71,13 @@ static Window *prv_create_card_and_render(HealthDetailCardConfig *config) {
   return window;
 }
 
+//! Pages down to the last page, as the down button would
+static void prv_show_last_page(HealthDetailCard *card) {
+  const int16_t content_h = scroll_layer_get_content_size(&card->scroll_layer).h;
+  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, PBL_DISPLAY_HEIGHT - content_h),
+                                  false);
+}
+
 // Tests
 //////////////////////
 
@@ -198,9 +205,7 @@ void test_health_detail_card__render_zones(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 3), MenuRowAlignCenter, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
@@ -234,9 +239,7 @@ void test_health_detail_card__render_bg_and_zone_colors(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 2), MenuRowAlignCenter, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
@@ -273,9 +276,7 @@ void test_health_detail_card__render_crown(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 2), MenuRowAlignCenter, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
@@ -303,9 +304,7 @@ void test_health_detail_card__render_zone_hide_typical(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 1), MenuRowAlignCenter, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
@@ -333,14 +332,7 @@ void test_health_detail_card__scroll_down(void) {
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
 
-#if PBL_ROUND
-  menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 7), MenuRowAlignCenter, false);
-#else
-  GPoint offset = scroll_layer_get_content_offset(&card->scroll_layer);
-  offset.y -= scroll_layer_get_content_size(&card->scroll_layer).h;
-
-  scroll_layer_set_content_offset(&card->scroll_layer, offset, false);
-#endif
+  prv_show_last_page(card);
 
   window_render(&card->window, &s_ctx);
 
