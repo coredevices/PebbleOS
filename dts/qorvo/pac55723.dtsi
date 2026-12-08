@@ -124,6 +124,14 @@
 			status = "disabled";
 		};
 
+		can: can@400a0000 {
+			compatible = "qorvo,pac55723-can";
+			reg = <0x400a0000 0x10000>;
+			interrupts = <27>;
+			clocks = <&scc PAC55723_SCC_CLK_PCLK>;
+			status = "disabled";
+		};
+
 		gptimera: timer@400b0000 {
 			compatible = "qorvo,pac55723-gptimer";
 			reg = <0x400b0000 0x10000>;

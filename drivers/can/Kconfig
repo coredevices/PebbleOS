@@ -16,6 +16,7 @@ menuconfig CAN
 if CAN
 
 rsource "Kconfig.ipms_canfd"
+rsource "Kconfig.pac55xx"
 
 config CAN_SOCKETCAN
     bool "SocketCAN"
