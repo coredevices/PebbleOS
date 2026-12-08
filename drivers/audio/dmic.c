@@ -34,7 +34,7 @@ static int prv_prepare(const struct pbl_audio_codec *codec, enum pbl_audio_dir d
 static int prv_unprepare(const struct pbl_audio_codec *codec, enum pbl_audio_dir dir) {
   const struct pbl_audio_dmic *dmic = prv_dmic(codec);
 
-  return (dmic->vref != nullptr) ? pbl_regulator_disable(dmic->vref) : 0;
+  return pbl_regulator_disable(dmic->vref);
 }
 
 const struct pbl_audio_codec_ops pbl_audio_dmic_ops = {

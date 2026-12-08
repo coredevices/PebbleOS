@@ -66,6 +66,10 @@ static int prv_enable_locked(const struct pbl_regulator *reg) {
 int pbl_regulator_enable(const struct pbl_regulator *reg) {
   int ret;
 
+  if (reg == nullptr) {
+    return 0;
+  }
+
   PBL_ASSERTN(pbl_device_is_ready(&reg->dev));
 
   if (reg->always_on) {
@@ -99,7 +103,7 @@ static int prv_disable_locked(const struct pbl_regulator *reg) {
 int pbl_regulator_disable(const struct pbl_regulator *reg) {
   int ret;
 
-  if (reg->always_on) {
+  if (reg == nullptr || reg->always_on) {
     return 0;
   }
 
@@ -112,6 +116,10 @@ int pbl_regulator_disable(const struct pbl_regulator *reg) {
 
 int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms) {
   int ret;
+
+  if (reg == nullptr) {
+    return -ENOTSUP;
+  }
 
   PBL_ASSERTN(pbl_device_is_ready(&reg->dev));
 
@@ -131,5 +139,5 @@ int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms) 
 }
 
 bool pbl_regulator_is_enabled(const struct pbl_regulator *reg) {
-  return reg->always_on || (reg->state->use_count > 0);
+  return reg == nullptr || reg->always_on || (reg->state->use_count > 0);
 }

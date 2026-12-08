@@ -1060,11 +1060,9 @@ static int prv_init(const struct pbl_udc *udc) {
     return -EINVAL;
   }
 
-  if (d->supply != nullptr) {
-    ret = pbl_regulator_enable(d->supply);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(d->supply);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = pbl_pinctrl_select_state(d->pinctrl, PBL_PINCTRL_STATE_DEFAULT);

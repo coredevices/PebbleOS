@@ -108,15 +108,13 @@ static int prv_init(const struct pbl_als *als) {
   const struct pbl_als_opt3001 *dev = prv_get(als);
   int ret;
 
-  if (dev->supply != nullptr) {
-    ret = pbl_regulator_enable(dev->supply);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(dev->supply);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = prv_probe(dev);
-  if (ret != 0 && dev->supply != nullptr) {
+  if (ret != 0) {
     (void)pbl_regulator_disable(dev->supply);
   }
 

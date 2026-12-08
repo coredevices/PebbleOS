@@ -68,22 +68,16 @@ static int prv_power_down(const struct pbl_audio_amp_gpio *amp) {
 
   pbl_busy_wait_us(amp->settle_us);
 
-  if (amp->supply != nullptr) {
-    return pbl_regulator_disable(amp->supply);
-  }
-
-  return 0;
+  return pbl_regulator_disable(amp->supply);
 }
 
 static int prv_enable(const struct pbl_audio_amp *a) {
   const struct pbl_audio_amp_gpio *amp = prv_amp(a);
   int ret;
 
-  if (amp->supply != nullptr) {
-    ret = pbl_regulator_enable(amp->supply);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(amp->supply);
+  if (ret != 0) {
+    return ret;
   }
 
   ret = prv_power_up(amp);

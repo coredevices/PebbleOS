@@ -176,11 +176,9 @@ static int prv_init(const struct pbl_ram *ram) {
   uint16_t id0;
   int ret;
 
-  if (hram->vcc != nullptr) {
-    ret = pbl_regulator_enable(hram->vcc);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_regulator_enable(hram->vcc);
+  if (ret != 0) {
+    return ret;
   }
   // It may just have been powered
   pbl_busy_wait_us(POWER_UP_US);
@@ -208,9 +206,7 @@ static int prv_init(const struct pbl_ram *ram) {
   return 0;
 
 err_vcc:
-  if (hram->vcc != nullptr) {
-    (void)pbl_regulator_disable(hram->vcc);
-  }
+  (void)pbl_regulator_disable(hram->vcc);
 
   return ret;
 }
