@@ -326,9 +326,18 @@ GSize process_metadata_get_app_framebuffer_size(const PebbleProcessMd *md) {
   // An app that says which display it was built for draws to a framebuffer of that size
   const PebblePlatformInfo *platform_info = process_metadata_get_platform_info(md);
   if (platform_info) {
-    // One built for every display of its class draws to this one's
+    // One built for every display of its class draws to this one's, up to the largest it says
+    // it draws to
     if (platform_info->flags & PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE) {
-      return display_size;
+      GSize size = display_size;
+      if ((platform_info->display_width > 0) && (platform_info->display_width < size.w)) {
+        size.w = platform_info->display_width;
+      }
+      if ((platform_info->display_height > 0) && (platform_info->display_height < size.h)) {
+        size.h = platform_info->display_height;
+      }
+      // A round display cannot show an app in a part of itself
+      return PBL_IF_ROUND_ELSE(display_size, size);
     }
     const GSize size = GSize(platform_info->display_width, platform_info->display_height);
     const bool round = (platform_info->display_shape == PLATFORM_DISPLAY_SHAPE_ROUND);

@@ -193,6 +193,25 @@ void test_pebble_process_md__framebuffer_of_flexible_app(void) {
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
+void test_pebble_process_md__framebuffer_of_flexible_app_for_smaller_displays(void) {
+  // One that draws to no display as large as ours gets a part of it, which only a rectangular
+  // display can show
+  PebbleProcessMdFlash md = prv_md_for_display(120, 140, OUR_SHAPE);
+  md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
+  prv_assert_framebuffer_size(&md, PBL_IF_ROUND_ELSE(s_display_size, GSize(120, 140)));
+
+  // Each side has a limit of its own, or none
+  md = prv_md_for_display(0, 100, OUR_SHAPE);
+  md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
+  prv_assert_framebuffer_size(&md,
+                              PBL_IF_ROUND_ELSE(s_display_size, GSize(PBL_DISPLAY_WIDTH, 100)));
+
+  // A limit our display is within is none
+  md = prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT + 300, OUR_SHAPE);
+  md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
+  prv_assert_framebuffer_size(&md, s_display_size);
+}
+
 void test_pebble_process_md__resources_match(void) {
   // The one pack the app was built with, by its CRC
   PebbleProcessMdFlash md = prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT, OUR_SHAPE);
