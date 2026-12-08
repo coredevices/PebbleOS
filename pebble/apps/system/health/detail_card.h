@@ -6,6 +6,7 @@
 #include "data.h"
 #include "progress.h"
 
+#include <applib/app_timer.h>
 #include <applib/event_service_client.h>
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/gdraw_command_image.h>
@@ -116,6 +117,15 @@ typedef struct HealthDetailCard {
 
   HealthDetailChart chart;   //!< No chart when draw is NULL
   HealthDetailHeader header; //!< No header when draw is NULL
+
+  //! A button page turn feeds the paper a step at a time, printing each new strip
+  AppTimer *feed_timer;
+  int16_t feed_y;      //!< Content offset of the current step
+  int16_t feed_target; //!< Content offset the feed stops at
+  int16_t print_line;  //!< Content rows from here down are still blank paper
+  int16_t print_sweep; //!< Columns of the newest strip printed so far
+  uint8_t feed_tick;
+  int8_t feed_dir; //!< 1 feeds out and prints, -1 feeds back
 
   void *data;
 } HealthDetailCard;

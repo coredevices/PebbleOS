@@ -67,9 +67,17 @@
 #else
 #define PAGE_MARGIN (8)
 #endif
-#define PAGE_DOT_RADIUS  (2)
-#define PAGE_DOT_SPACING (9)
-#define MAX_NUM_PAGES    (4)
+//! Depth of the torn edge where two pages meet, and the gap between its halves
+#define TEAR_DEPTH (5)
+#define TEAR_GAP   (2)
+//! A button page turn feeds the paper out in this many steps
+#define FEED_STEPS   (12)
+#define FEED_TICK_MS (20)
+//! Ticks per step when printing: lurch, settle, then the head prints the new strip in two passes
+#define PRINT_TICKS_PER_STEP (4)
+#define PAGE_DOT_RADIUS      (2)
+#define PAGE_DOT_SPACING     (9)
+#define MAX_NUM_PAGES        (4)
 
 //! How a zone row is laid out: its label and value on one line, its bar below them
 typedef struct ZoneRowStyle {
@@ -612,6 +620,38 @@ static void prv_draw_page(HealthDetailCard *detail_card, GContext *ctx,
   }
 }
 
+static uint32_t prv_tear_rand(uint32_t *seed) {
+  *seed = ((*seed * 1103515245) + 12345) & 0x7fffffff;
+  return *seed;
+}
+
+//! The torn edge where two pages meet at content row \a y: a jagged gap with frayed edges
+static void prv_draw_tear(GContext *ctx, int16_t y, int16_t w, GColor bg) {
+  const GColor gap = PBL_IF_COLOR_ELSE(GColorBlack, gcolor_legible_over(bg));
+  uint32_t seed = 7 + w;
+  bool up = true;
+  int16_t x0 = 0;
+  int16_t p0 = prv_tear_rand(&seed) % 2;
+  while (x0 < w) {
+    const int16_t x1 = x0 + 2 + (prv_tear_rand(&seed) % 4);
+    up = !up;
+    const int16_t p1 = up ? (prv_tear_rand(&seed) % 2) : TEAR_DEPTH - (prv_tear_rand(&seed) % 2);
+    for (int16_t x = x0; x < x1 && x < w; x++) {
+      const int16_t p = p0 + (((p1 - p0) * (x - x0)) + ((x1 - x0) / 2)) / (x1 - x0);
+      const int16_t top = y - (TEAR_DEPTH - p);
+      graphics_context_set_fill_color(ctx, gap);
+      graphics_fill_rect(ctx, &GRect(x, top, 1, TEAR_DEPTH + TEAR_GAP));
+#if PBL_COLOR
+      graphics_context_set_stroke_color(ctx, GColorLightGray);
+      graphics_draw_pixel(ctx, GPoint(x, top - 1));
+      graphics_draw_pixel(ctx, GPoint(x, top + TEAR_DEPTH + TEAR_GAP));
+#endif
+    }
+    x0 = x1;
+    p0 = p1;
+  }
+}
+
 static void prv_health_detail_scroll_layer_update_proc(Layer *layer, GContext *ctx) {
   ScrollLayer *scroll_layer = (ScrollLayer *)layer->parent;
   HealthDetailCard *detail_card = (HealthDetailCard *)scroll_layer->context;
@@ -619,6 +659,22 @@ static void prv_health_detail_scroll_layer_update_proc(Layer *layer, GContext *c
   const HealthDetailPages pages = prv_get_pages(detail_card);
   for (int i = 0; i < pages.count; i++) {
     prv_draw_page(detail_card, ctx, &pages, i);
+  }
+
+  const int16_t w = layer->bounds.size.w;
+  const int16_t page_h = prv_page_height(detail_card);
+  if (detail_card->feed_timer && (detail_card->feed_dir > 0)) {
+    // Paper the head hasn't printed yet is blank
+    const int16_t bottom = detail_card->feed_y + page_h + 1;
+    if (bottom > detail_card->print_line) {
+      graphics_context_set_fill_color(ctx, detail_card->bg_color);
+      graphics_fill_rect(ctx,
+                         &GRect(detail_card->print_sweep, detail_card->print_line,
+                                w - detail_card->print_sweep, bottom - detail_card->print_line));
+    }
+  }
+  for (int i = 1; i < pages.count; i++) {
+    prv_draw_tear(ctx, i * page_h, w, detail_card->bg_color);
   }
 
   scroll_layer_set_content_size(
@@ -660,9 +716,103 @@ static void prv_page_dots_update_proc(Layer *layer, GContext *ctx) {
   }
 }
 
+static void prv_feed_stop(HealthDetailCard *detail_card) {
+  if (detail_card->feed_timer) {
+    app_timer_cancel(detail_card->feed_timer);
+    detail_card->feed_timer = NULL;
+  }
+  layer_mark_dirty(&detail_card->scroll_layer.content_sublayer);
+}
+
+static void prv_feed_set_offset(HealthDetailCard *detail_card, int16_t y) {
+  detail_card->feed_y = y;
+  scroll_layer_set_content_offset(&detail_card->scroll_layer, GPoint(0, -y), false);
+}
+
+static void prv_feed_tick(void *context) {
+  HealthDetailCard *detail_card = context;
+  detail_card->feed_timer = NULL;
+  const int16_t page_h = prv_page_height(detail_card);
+  const int16_t step = (page_h + FEED_STEPS - 1) / FEED_STEPS;
+  bool done;
+  if (detail_card->feed_dir < 0) {
+    prv_feed_set_offset(detail_card, PBL_MAX(detail_card->feed_target, detail_card->feed_y - step));
+    done = (detail_card->feed_y == detail_card->feed_target);
+  } else {
+    switch (detail_card->feed_tick++ % PRINT_TICKS_PER_STEP) {
+      case 0: {
+        // Lurch a pixel past the step, a fresh strip of blank paper
+        const int16_t next = PBL_MIN(detail_card->feed_target, detail_card->feed_y + step);
+        detail_card->print_sweep = 0;
+        prv_feed_set_offset(detail_card, (next < detail_card->feed_target) ? (next + 1) : next);
+        detail_card->feed_y = next;
+        break;
+      }
+      case 1:
+        prv_feed_set_offset(detail_card, detail_card->feed_y);
+        break;
+      case 2:
+        detail_card->print_sweep = detail_card->window.layer.bounds.size.w / 2;
+        break;
+      default:
+        detail_card->print_sweep = detail_card->window.layer.bounds.size.w;
+        detail_card->print_line = detail_card->feed_y + page_h;
+        break;
+    }
+    layer_mark_dirty(&detail_card->scroll_layer.content_sublayer);
+    done = (detail_card->feed_y == detail_card->feed_target) &&
+           ((detail_card->feed_tick % PRINT_TICKS_PER_STEP) == 0);
+  }
+  if (!done) {
+    detail_card->feed_timer = app_timer_register(FEED_TICK_MS, prv_feed_tick, detail_card);
+  }
+}
+
+static void prv_feed_page(HealthDetailCard *detail_card, int dir) {
+  const int16_t page_h = prv_page_height(detail_card);
+  if (detail_card->feed_timer) {
+    // Finish the running turn at once
+    prv_feed_stop(detail_card);
+    prv_feed_set_offset(detail_card, detail_card->feed_target);
+  }
+  const int16_t y = -scroll_layer_get_content_offset(&detail_card->scroll_layer).y;
+  const int current = (y + (page_h / 2)) / page_h;
+  const int next = current + dir;
+  if (next < 0 || next >= prv_get_pages(detail_card).count) {
+    return;
+  }
+  detail_card->feed_y = current * page_h;
+  detail_card->feed_target = next * page_h;
+  detail_card->feed_dir = dir;
+  detail_card->feed_tick = 0;
+  detail_card->print_line = detail_card->feed_y + page_h;
+  detail_card->print_sweep = detail_card->window.layer.bounds.size.w;
+  detail_card->feed_timer = app_timer_register(0, prv_feed_tick, detail_card);
+}
+
+static void prv_up_click_handler(ClickRecognizerRef recognizer, void *context) {
+  prv_feed_page(context, -1);
+}
+
+static void prv_down_click_handler(ClickRecognizerRef recognizer, void *context) {
+  prv_feed_page(context, 1);
+}
+
+static void prv_click_config_provider(void *context) {
+  window_single_click_subscribe(BUTTON_ID_UP, prv_up_click_handler);
+  window_single_click_subscribe(BUTTON_ID_DOWN, prv_down_click_handler);
+  window_set_click_context(BUTTON_ID_UP, context);
+  window_set_click_context(BUTTON_ID_DOWN, context);
+}
+
 static void prv_content_offset_changed(ScrollLayer *scroll_layer, void *context) {
   HealthDetailCard *detail_card = context;
   layer_mark_dirty(&detail_card->page_dots_layer);
+  // A touch drag takes over from a running feed
+  if (detail_card->feed_timer &&
+      (-scroll_layer_get_content_offset(scroll_layer).y != detail_card->feed_y)) {
+    prv_feed_stop(detail_card);
+  }
 }
 
 static void prv_dark_mode_change_handler(PebbleEvent *event, void *context) {
@@ -682,6 +832,7 @@ HealthDetailCard *health_detail_card_create(const HealthDetailCardConfig *config
   scroll_layer_set_context(&detail_card->scroll_layer, detail_card);
   scroll_layer_set_callbacks(&detail_card->scroll_layer,
                              (ScrollLayerCallbacks){
+                               .click_config_provider = prv_click_config_provider,
                                .content_offset_changed_handler = prv_content_offset_changed,
                              });
   scroll_layer_set_paging(&detail_card->scroll_layer, true);
@@ -711,6 +862,9 @@ void health_detail_card_destroy(HealthDetailCard *detail_card) {
   }
   if (detail_card->dark_mode_event_info.handler) {
     event_service_client_unsubscribe(&detail_card->dark_mode_event_info);
+  }
+  if (detail_card->feed_timer) {
+    app_timer_cancel(detail_card->feed_timer);
   }
   gdraw_command_image_destroy(detail_card->icon_crown);
   layer_deinit(&detail_card->page_dots_layer);
