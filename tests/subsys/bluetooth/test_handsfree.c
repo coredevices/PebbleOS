@@ -217,6 +217,8 @@ static uint8_t s_event_addr[PBL_BT_LINK_ADDR_LEN];
 static char s_event_name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 static unsigned int s_events;
 static unsigned int s_events_of[PBL_BT_HANDSFREE_EVENT_COMMAND + 1];
+/* Whether it gives back the audio it is told of */
+static bool s_refuse;
 
 static void prv_event(const struct pbl_bt_handsfree_event *event, void *arg) {
   const bool caller = event->type == PBL_BT_HANDSFREE_EVENT_CALLER ||
@@ -228,6 +230,10 @@ static void prv_event(const struct pbl_bt_handsfree_event *event, void *arg) {
            caller && event->caller.name != nullptr ? event->caller.name : "");
   s_events++;
   s_events_of[event->type]++;
+
+  if (s_refuse && event->type == PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED) {
+    cl_assert_equal_i(pbl_bt_handsfree_set_audio(event->addr, false), 0);
+  }
 }
 
 static void prv_link(enum pbl_bt_link_event_type type, uint16_t handle, const uint8_t *addr) {
@@ -330,6 +336,7 @@ void test_handsfree__initialize(void) {
   s_aec = false;
   s_events = 0U;
   memset(s_events_of, 0, sizeof(s_events_of));
+  s_refuse = false;
 
   cl_assert_equal_i(pbl_bt_handsfree_init(&config, prv_event, nullptr), 0);
   cl_assert_equal_i(pbl_bt_handsfree_set_volume(PBL_BT_HANDSFREE_VOLUME_MAX), 0);
@@ -882,6 +889,39 @@ void test_handsfree__audio_that_cannot_be_had(void) {
   s_start_ret = 0;
   prv_audio(HANDLE_A, true);
   cl_assert_equal_i(s_event.type, PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED);
+  cl_assert_equal_i(s_busy_count, 1);
+  cl_assert_equal_i(s_pauses, 1);
+  prv_audio(HANDLE_A, false);
+}
+
+void test_handsfree__audio_that_is_refused(void) {
+  struct pbl_bt_handsfree_status status;
+
+  prv_serve(HANDLE_A, s_a);
+  prv_indicator(HANDLE_A, BLE_BR_HFP_HF_IND_CALL, 1);
+
+  /* Given back as it is told: neither stream starts, and nothing is held */
+  s_refuse = true;
+  prv_audio(HANDLE_A, true);
+  cl_assert_equal_i(s_events_of[PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED], 1);
+  cl_assert_equal_i(s_events_of[PBL_BT_HANDSFREE_EVENT_AUDIO_FAILED], 0);
+  cl_assert_equal_s(s_command, "audio off");
+  cl_assert_equal_i(s_commanded, HANDLE_A);
+  cl_assert(!s_streams);
+  cl_assert_equal_i(s_busy_count, 0);
+  cl_assert_equal_i(s_pauses, 0);
+
+  prv_audio(HANDLE_A, false);
+  cl_assert_equal_i(s_event.type, PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED);
+  cl_assert_equal_i(s_busy_count, 0);
+  cl_assert_equal_i(s_pauses, 0);
+  cl_assert_equal_i(pbl_bt_handsfree_get_status(nullptr, &status), 0);
+  cl_assert(!status.audio);
+
+  /* Audio that is not refused is taken as any other */
+  s_refuse = false;
+  prv_audio(HANDLE_A, true);
+  cl_assert(s_streams);
   cl_assert_equal_i(s_busy_count, 1);
   cl_assert_equal_i(s_pauses, 1);
   prv_audio(HANDLE_A, false);
