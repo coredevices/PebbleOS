@@ -20,6 +20,7 @@
 #include <applib/ui/ui.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/alerts_private.h>
+#include <pebble/services/timeline/notification_layout.h>
 
 // Offset between vibe intensity menu item index and vibe intensity enum values
 #define INTENSITY_ROW_OFFSET 1
@@ -33,7 +34,7 @@ enum NotificationsItem {
   NotificationsItemFilter,
   NotificationsItemTextSize,
   NotificationsItemWindowTimeout,
-#if PBL_BW
+#if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
   NotificationsItemDesignStyle,
 #endif
   NotificationsItemVibeDelay,
@@ -199,7 +200,7 @@ static void prv_window_timeout_menu_push(SettingsNotificationsData *data) {
 // Design Style
 ////////////////////////
 
-#if PBL_BW
+#if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
 static const char *s_design_style_labels[] = {
   /// Standard notification design option (default)
   pbl_i18n_noop("Classic"),
@@ -227,7 +228,7 @@ static void prv_design_style_menu_push(SettingsNotificationsData *data) {
                             PBL_ARRAY_SIZE(s_design_style_labels), true /* icons_enabled */,
                             s_design_style_labels, data);
 }
-#endif /* PBL_BW */
+#endif /* PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE */
 
 // Vibe Delay
 ////////////////////////
@@ -361,14 +362,14 @@ static void prv_draw_row_cb(SettingsCallbacks *context, GContext *ctx, const Lay
       subtitle = s_window_timeouts_labels[prv_window_timeout_get_selection_index()];
       break;
     }
-#if PBL_BW
+#if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
     case NotificationsItemDesignStyle: {
       /// String within Settings->Notifications that describes the notification design style
       title = pbl_i18n_noop("Banner Style");
       subtitle = s_design_style_labels[prv_design_style_get_selection_index()];
       break;
     }
-#endif /* PBL_BW */
+#endif /* PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE */
     case NotificationsItemVibeDelay: {
       /// String within Settings->Notifications that describes when vibration happens
       title = pbl_i18n_noop("Vibe Timing");
@@ -422,11 +423,11 @@ static void prv_select_click_cb(SettingsCallbacks *context, uint16_t row) {
     case NotificationsItemWindowTimeout:
       prv_window_timeout_menu_push(data);
       break;
-#if PBL_BW
+#if PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE
     case NotificationsItemDesignStyle:
       prv_design_style_menu_push(data);
       break;
-#endif /* PBL_BW */
+#endif /* PBL_BW && !NOTIFICATION_LAYOUT_BANNER_TITLE */
     case NotificationsItemVibeDelay:
       prv_vibe_delay_menu_push(data);
       break;
