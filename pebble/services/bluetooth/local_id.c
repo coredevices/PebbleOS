@@ -8,6 +8,9 @@
 #include <pbl/bluetooth/gap.h>
 #include <pbl/logging/logging.h>
 
+#ifdef CONFIG_NIMBLE_BLE_BREDR
+#include <host/ble_br_gap.h>
+#endif
 #include <host/ble_hs.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <services/gap/ble_svc_gap.h>
@@ -24,6 +27,13 @@ static void prv_apply_device_name(void) {
   if (rc != 0) {
     PBL_LOG_ERR("Could not set the device name (%d)", rc);
   }
+
+#ifdef CONFIG_NIMBLE_BLE_BREDR
+  rc = ble_br_gap_set_name(s_device_name);
+  if (rc != 0) {
+    PBL_LOG_ERR("Could not set the Classic device name (%d)", rc);
+  }
+#endif
 }
 
 void bt_local_id_handle_start(void) {

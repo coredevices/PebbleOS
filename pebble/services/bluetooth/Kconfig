@@ -43,6 +43,19 @@ config SERVICE_BLUETOOTH_ADV_RECONNECT
       discovery. Without it, only discovery is advertised, so that a phone
       can always find and pair the device, bonded or not.
 
+config SERVICE_BLUETOOTH_HANDSFREE
+    bool "Hands-free calls"
+    depends on BT_HANDSFREE
+    depends on SERVICE_PHONE_CALL
+    depends on SETTINGS
+    help
+      Take the calls of the phone over Bluetooth Classic, with their
+      audio on the microphone and the speaker once a call is answered on
+      the device. The phone gets its Classic link key from the pairing
+      over Low Energy. While the hands-free service of the phone is
+      connected, its calls are shown from there instead of from the
+      notifications or the phone app.
+
 module = SERVICE_BLUETOOTH
 module-str = Bluetooth
 source "subsys/logging/Kconfig.template.log_level"

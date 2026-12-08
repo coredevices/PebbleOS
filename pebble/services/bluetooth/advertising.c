@@ -39,6 +39,17 @@ PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 #define CHURN_WINDOW_S  60
 #define CHURN_THRESHOLD 3
 
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+/*
+ * A phone that pairs gets the Classic link key too, and connects there. Also with the calls off,
+ * when its pages time out, so that turning them on needs no new pairing.
+ */
+#define DISCOVERY_FLAGS BLE_HS_ADV_F_DISC_GEN
+#else
+/* No BR/EDR, or dual-mode hosts try a classic page, which times out. */
+#define DISCOVERY_FLAGS (BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP)
+#endif
+
 static int prv_set_discovery_fields(void) {
   struct PBL_PACKED {
     uint16_t company_id;
@@ -58,8 +69,7 @@ static int prv_set_discovery_fields(void) {
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
   static const ble_uuid16_t uuid = BLE_UUID16_INIT(PBL_BT_PPS_UUID_16BIT);
   struct ble_hs_adv_fields fields = {
-    /* No BR/EDR, or dual-mode hosts try a classic page, which times out. */
-    .flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP,
+    .flags = DISCOVERY_FLAGS,
     .uuids16 = &uuid,
     .num_uuids16 = 1,
     .uuids16_is_complete = 1,

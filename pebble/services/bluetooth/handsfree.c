@@ -1,0 +1,383 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <stdatomic.h>
+
+#include <pbl/bluetooth/handsfree.h>
+#include <pbl/bluetooth/link.h>
+#include <pbl/bluetooth/phonebook.h>
+#include <pbl/drivers/audio.h>
+#include <pbl/drivers/power/charger.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/kernel/work.h>
+#include <pbl/logging/logging.h>
+
+#include <host/ble_br_gap.h>
+#include <kernel/events.h>
+#include <pebble/services/bluetooth/bt_settings.h>
+#include <pebble/services/bluetooth/handsfree.h>
+#include <pebble/services/phone_call_util.h>
+
+PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
+
+#define CLASS_OF_DEVICE \
+  (BLE_BR_GAP_COD_SERVICE_AUDIO | BLE_BR_GAP_COD_MAJOR_AUDIO_VIDEO | BLE_BR_GAP_COD_MINOR_HANDSFREE)
+
+/* A phone that brings the audio of a call answered here does so well within this. */
+#define TAKE_AUDIO_DELAY_MS 1500
+
+/* What the audio path asks for: the speaker is right next to the microphone. */
+static struct pbl_bt_handsfree_config s_config = {
+  .mic_gain_mdb = 18000,
+  .speaker_headroom_mdb = 6000,
+  .volume_step_mdb = 1000,
+#ifdef CONFIG_BT_HANDSFREE_AEC
+  .aec_delay_ms = 20U,
+  .aec_span_ms = 10U,
+#endif
+};
+
+static bool s_initialized;
+static PBL_MUTEX_DEFINE(s_lock);
+/* s_lock guards the two. */
+static bool s_enabled;
+static bool s_running;
+static atomic_bool s_connected;
+/* Set once a call is answered here, until that call ends. */
+static atomic_bool s_audio_wanted;
+/* Only the host thread touches what follows. */
+static enum pbl_bt_handsfree_call s_call;
+#ifdef CONFIG_CHARGER_HIGH_LOAD
+static bool s_high_load;
+#endif
+
+static void prv_take_audio(struct pbl_work *work);
+static PBL_DELAYED_WORK_DEFINE(s_take_audio_work, prv_take_audio);
+
+static void prv_put_phone_event(PhoneEventType type, const char *number, const char *name) {
+  PebbleEvent event = {
+    .type = PEBBLE_PHONE_EVENT,
+    .phone = {
+      .type = type,
+      .source = PhoneCallSource_Handsfree,
+    },
+  };
+
+  if (type == PhoneEventType_Incoming || type == PhoneEventType_CallerID) {
+    event.phone.caller = phone_call_util_create_caller(number, name);
+  }
+
+  event_put(&event);
+}
+
+/* The speaker draws more than the default battery discharge limit allows. */
+static void prv_high_load(bool on) {
+#ifdef CONFIG_CHARGER_HIGH_LOAD
+  if (on == s_high_load) {
+    return;
+  }
+
+  s_high_load = on;
+  if (on) {
+    (void)pbl_charger_high_load_request(CHARGER);
+  } else {
+    (void)pbl_charger_high_load_release(CHARGER);
+  }
+#endif
+}
+
+/* A phone that brought the audio while the call rang had it refused, and may not bring it again. */
+static void prv_take_audio(struct pbl_work *work) {
+  struct pbl_bt_handsfree_status status;
+
+  if (!atomic_load(&s_audio_wanted) || pbl_bt_handsfree_get_status(nullptr, &status) != 0 ||
+      status.call != PBL_BT_HANDSFREE_CALL_ACTIVE || status.audio) {
+    return;
+  }
+
+  (void)pbl_bt_handsfree_set_audio(nullptr, true);
+}
+
+static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
+  const enum pbl_bt_handsfree_call previous = s_call;
+
+  s_call = event->call.state;
+  PBL_LOG_DBG("Call state %d", (int)s_call);
+
+  switch (s_call) {
+    case PBL_BT_HANDSFREE_CALL_INCOMING:
+      atomic_store(&s_audio_wanted, false);
+      /* The call in course ended with another one waiting. */
+      if (previous == PBL_BT_HANDSFREE_CALL_ACTIVE) {
+        prv_put_phone_event(PhoneEventType_End, nullptr, nullptr);
+      }
+      prv_put_phone_event(PhoneEventType_Incoming, event->call.number, nullptr);
+      break;
+    case PBL_BT_HANDSFREE_CALL_ACTIVE:
+      prv_put_phone_event(PhoneEventType_Start, nullptr, nullptr);
+      if (atomic_load(&s_audio_wanted)) {
+        (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &s_take_audio_work,
+                                          PBL_MSEC(TAKE_AUDIO_DELAY_MS));
+      }
+      break;
+    case PBL_BT_HANDSFREE_CALL_IDLE:
+      atomic_store(&s_audio_wanted, false);
+      if (previous == PBL_BT_HANDSFREE_CALL_INCOMING) {
+        prv_put_phone_event(PhoneEventType_Hide, nullptr, nullptr);
+      } else if (previous == PBL_BT_HANDSFREE_CALL_ACTIVE) {
+        prv_put_phone_event(PhoneEventType_End, nullptr, nullptr);
+      }
+      break;
+    default:
+      break;
+  }
+}
+
+static void prv_handle_audio_disconnected(void) {
+  struct pbl_audio_caps caps;
+
+  prv_high_load(false);
+
+  /* The other users of the microphone leave its gain alone. */
+  if (pbl_audio_get_caps(MIC, PBL_AUDIO_CAPTURE, &caps) == 0) {
+    (void)pbl_audio_set_gain(MIC, PBL_AUDIO_CAPTURE, caps.gain_default_mdb);
+  }
+}
+
+/* Runs on the host thread. */
+static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void *arg) {
+  switch (event->type) {
+    case PBL_BT_HANDSFREE_EVENT_SERVICE_CONNECTED:
+      PBL_LOG_INFO("Hands-free connected");
+      atomic_store(&s_connected, true);
+      break;
+    case PBL_BT_HANDSFREE_EVENT_SERVICE_FAILED:
+      PBL_LOG_WRN("Hands-free connection failed (%d)", event->status);
+      break;
+    case PBL_BT_HANDSFREE_EVENT_SERVICE_DISCONNECTED:
+      PBL_LOG_INFO("Hands-free disconnected");
+      atomic_store(&s_connected, false);
+      atomic_store(&s_audio_wanted, false);
+      if (s_call != PBL_BT_HANDSFREE_CALL_IDLE) {
+        /* The call goes on at the phone, which the event that follows does not tell. */
+        s_call = PBL_BT_HANDSFREE_CALL_IDLE;
+        prv_put_phone_event(PhoneEventType_Disconnect, nullptr, nullptr);
+      }
+      break;
+    case PBL_BT_HANDSFREE_EVENT_CALL:
+      if (event->call.state != s_call) {
+        prv_handle_call(event);
+      }
+      break;
+    case PBL_BT_HANDSFREE_EVENT_CALLER:
+      if (!event->caller.repeated) {
+        prv_put_phone_event(PhoneEventType_CallerID, event->caller.number, event->caller.name);
+      }
+      break;
+    case PBL_BT_HANDSFREE_EVENT_CALLER_NAME:
+      prv_put_phone_event(PhoneEventType_CallerID, event->caller.number, event->caller.name);
+      break;
+    case PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED:
+      if (!atomic_load(&s_audio_wanted)) {
+        PBL_LOG_DBG("Audio of a call not answered here, refused");
+        (void)pbl_bt_handsfree_set_audio(event->addr, false);
+        break;
+      }
+      PBL_LOG_INFO("Call audio connected, wideband %d", (int)event->audio.wideband);
+      prv_high_load(true);
+      break;
+    case PBL_BT_HANDSFREE_EVENT_AUDIO_FAILED:
+      PBL_LOG_WRN("Call audio failed (%d), streams %d", event->audio_failed.status,
+                  (int)event->audio_failed.streams);
+      break;
+    case PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED:
+      PBL_LOG_INFO("Call audio disconnected");
+      prv_handle_audio_disconnected();
+      break;
+    default:
+      break;
+  }
+}
+
+/* Runs on the host thread. */
+static void prv_link_event(const struct pbl_bt_link_event *event, void *arg) {
+  switch (event->type) {
+    case PBL_BT_LINK_EVENT_UP:
+      PBL_LOG_INFO("Classic connected");
+      break;
+    case PBL_BT_LINK_EVENT_DOWN:
+      PBL_LOG_INFO("Classic disconnected, reason 0x%03x", (unsigned int)event->down.reason);
+      break;
+    case PBL_BT_LINK_EVENT_UNTRUSTED:
+      PBL_LOG_WRN("The phone has no Classic key for the device");
+      break;
+    default:
+      break;
+  }
+}
+
+static struct pbl_bt_link_listener s_link_listener = {.fn = prv_link_event};
+
+/* Runs on the host thread. Phones pair over Low Energy only: the device is never discoverable. */
+static void prv_br_gap_event(const struct ble_br_gap_event *event, void *arg) {
+  if (event->type == BLE_BR_GAP_EVENT_USER_CONFIRM) {
+    (void)ble_br_gap_user_confirm(event->user_confirm.addr, false);
+  }
+}
+
+void bt_handsfree_init(void) {
+  int ret;
+
+  if (ble_br_gap_set_class_of_device(CLASS_OF_DEVICE) != 0) {
+    PBL_LOG_ERR("Could not set the class of device");
+  }
+
+  pbl_bt_link_init(prv_br_gap_event, nullptr);
+  pbl_bt_link_listener_register(&s_link_listener);
+
+  s_config.mic = MIC;
+  s_config.speaker = SPEAKER;
+  ret = pbl_bt_handsfree_init(&s_config, prv_handsfree_event, nullptr);
+  if (ret != 0) {
+    PBL_LOG_ERR("No hands-free calls (%d)", ret);
+    return;
+  }
+
+#ifdef CONFIG_BT_PHONEBOOK
+  ret = pbl_bt_phonebook_init(nullptr, nullptr);
+  if (ret != 0) {
+    PBL_LOG_WRN("No copy of the contacts (%d)", ret);
+  }
+#endif
+
+  s_enabled = bt_settings_get_handsfree();
+  s_initialized = true;
+}
+
+/* s_lock must be held. */
+static void prv_link_start(void) {
+  const int ret = pbl_bt_link_start();
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Classic link failed to start (%d)", ret);
+  }
+}
+
+void bt_handsfree_handle_start(void) {
+  if (!s_initialized) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_running = true;
+  if (s_enabled) {
+    prv_link_start();
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
+void bt_handsfree_handle_stop(void) {
+  if (!s_initialized) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  s_running = false;
+  if (s_enabled) {
+    (void)pbl_bt_link_stop();
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
+bool bt_handsfree_is_enabled(void) {
+  bool enabled;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  enabled = s_enabled;
+  pbl_mutex_unlock(&s_lock);
+
+  return enabled;
+}
+
+void bt_handsfree_set_enabled(bool enabled) {
+  if (!s_initialized) {
+    return;
+  }
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  if (enabled != s_enabled) {
+    s_enabled = enabled;
+    bt_settings_set_handsfree(enabled);
+    if (s_running && enabled) {
+      prv_link_start();
+    } else if (s_running) {
+      (void)pbl_bt_link_stop();
+    }
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
+void bt_handsfree_handle_bond_deleted(const uint8_t *addr) {
+  if (!s_initialized) {
+    return;
+  }
+
+  (void)pbl_bt_link_disconnect(addr);
+#ifdef CONFIG_BT_PHONEBOOK
+  (void)pbl_bt_phonebook_clear(addr);
+#endif
+}
+
+bool bt_handsfree_is_connected(void) {
+  return atomic_load(&s_connected);
+}
+
+int bt_handsfree_answer(void) {
+  int ret;
+
+  atomic_store(&s_audio_wanted, true);
+  ret = pbl_bt_handsfree_answer(nullptr);
+  if (ret != 0) {
+    atomic_store(&s_audio_wanted, false);
+    PBL_LOG_ERR("Could not answer the call (%d)", ret);
+  }
+
+  return ret;
+}
+
+int bt_handsfree_hangup(void) {
+  const int ret = pbl_bt_handsfree_hangup(nullptr);
+
+  if (ret != 0) {
+    PBL_LOG_ERR("Could not end the call (%d)", ret);
+  }
+
+  return ret;
+}
+
+#ifdef CONFIG_SHELL
+#include <errno.h>
+#include <string.h>
+
+#include <pbl/shell/shell.h>
+
+static int prv_cmd_calls(const struct pbl_shell *sh, size_t argc, char **argv) {
+  if (argc > 1) {
+    if (strcmp(argv[1], "on") == 0) {
+      bt_handsfree_set_enabled(true);
+    } else if (strcmp(argv[1], "off") == 0) {
+      bt_handsfree_set_enabled(false);
+    } else {
+      pbl_shell_error(sh, "invalid mode '%s'", argv[1]);
+      return -EINVAL;
+    }
+  }
+
+  pbl_shell_print(sh, "Calls %s, hands-free %s", bt_handsfree_is_enabled() ? "on" : "off",
+                  bt_handsfree_is_connected() ? "connected" : "not connected");
+  return 0;
+}
+
+PBL_SHELL_SUBCMD_ADD(sub_pebble_bt, calls, nullptr, "Hands-free calls [on|off]", prv_cmd_calls, 1,
+                     1);
+#endif
