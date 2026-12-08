@@ -8,7 +8,8 @@ every CRC in software.
 
 The CRC unit class, `struct pbl_crc`, sits under `CONFIG_CRC_HW`, which the
 application enables. Its drivers select the hidden `CONFIG_CRC_HW_ACCEL`
-symbol and implement one operation per algorithm. Each takes a running value
+symbol and implement one operation per algorithm the hardware computes,
+leaving the others out. Each takes a running value
 and a buffer, processes a prefix of it that is a whole number of 32-bit
 words, and returns its length in bytes.
 The subsystem calls the unit of the `crc` role.
@@ -20,8 +21,9 @@ macros.
 
 Returning less than the full length is always allowed: the subsystem
 finishes in software. The class returns 0 before the device is ready, as
-when its self-test failed, and a driver returns 0 whenever the hardware
-cannot be used for any other reason, so callers never see a failure.
+when its self-test failed, and for an algorithm the driver leaves out, and a
+driver returns 0 whenever the hardware cannot be used for any other reason,
+so callers never see a failure.
 
 ## Implementations
 

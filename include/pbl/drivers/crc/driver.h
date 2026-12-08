@@ -23,9 +23,9 @@
 struct pbl_crc_ops {
   /** Optional. Bring the hardware up. */
   int (*init)(const struct pbl_crc *crc);
-  /** Process a prefix of the data as CRC-32/ISO-HDLC, see pbl_crc_crc32(). */
+  /** Optional. Process a prefix of the data as CRC-32/ISO-HDLC, see pbl_crc_crc32(). */
   size_t (*crc32)(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len);
-  /** Process a prefix of the data as the legacy checksum, see pbl_crc_crc32_legacy(). */
+  /** Optional. Process a prefix of the data as the legacy checksum, see pbl_crc_crc32_legacy(). */
   size_t (*crc32_legacy)(const struct pbl_crc *crc, uint32_t *reg, const void *data, size_t len);
 };
 

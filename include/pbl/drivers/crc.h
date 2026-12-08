@@ -17,8 +17,8 @@
  *
  * Each function processes a prefix of the data, a whole number of 32-bit words, and returns its
  * length in bytes. It returns 0 without touching the running value when the unit cannot take the
- * request, before it is ready or for any other reason; the CRC subsystem computes whatever is
- * left in software.
+ * request, before it is ready, for an algorithm it lacks or for any other reason; the CRC
+ * subsystem computes whatever is left in software.
  * @{
  */
 
