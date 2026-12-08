@@ -292,10 +292,11 @@ typedef struct PBL_PACKED {
   //! Size of the record in bytes. Fields are only added at the end, so a reader skips those it
   //! does not know.
   uint8_t length;
-  uint8_t abi;             //!< PebblePlatformAbi, in pebble_process_md.h
-  uint8_t display_shape;   //!< PebblePlatformDisplayShape
-  uint16_t display_width;  //!< In pixels
-  uint16_t display_height; //!< In pixels
+  uint8_t abi;           //!< PebblePlatformAbi, in pebble_process_md.h
+  uint8_t display_shape; //!< PebblePlatformDisplayShape
+  //! In pixels. Of a flexible process, the largest display it draws to: 0 for any
+  uint16_t display_width;
+  uint16_t display_height; //!< As display_width
   uint32_t features;       //!< Bitwise OR of PebblePlatformFeature
   uint16_t app_memory_kib; //!< Memory the process needs for its code and heap, in KiB
   //! Bits of colour a pixel has: 1 on a black and white display, 6 for 64 colours, 0 for a
@@ -306,8 +307,8 @@ typedef struct PBL_PACKED {
 
 #define PROCESS_PLATFORM_INFO_VERSION 1
 
-//! The process is built for every display of its shape and colour depth: it has no display size,
-//! and its features are those it cannot run without.
+//! The process is built for every display of its shape and colour depth: its display size is the
+//! largest it draws to, and its features are those it cannot run without.
 #define PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE (1 << 0)
 
 //! The process works with any of a set of resource packs, which whatever installs it picks from
