@@ -648,14 +648,53 @@ void test_scroll_layer_touch__snap_at_edge_schedules_nothing(void) {
   scroll_layer_deinit(&sl);
 }
 
-// Paging scroll layers never fling: a coast would break page alignment (and the create-path moook
-// interpolation), so the liftoff keeps its plain snap semantics.
-void test_scroll_layer_touch__snap_paging_never_flings(void) {
+// Paging scroll layers never coast: a liftoff settles on a whole page instead. A drag of a quarter
+// page or more moves on to the next page.
+void test_scroll_layer_touch__snap_paging_far_drag_turns_page(void) {
   ScrollLayer sl;
   prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
   scroll_layer_set_paging(&sl, true);
   cl_assert(scroll_layer_get_paging(&sl));
-  scroll_layer_touch_handle_snap(&sl, GPoint(0, 0), GPoint(0, -100), GPoint(0, -2000));
+  scroll_layer_touch_handle_pan_update(&sl, GPoint(0, 0), GPoint(0, -100));
+  scroll_layer_touch_handle_snap(&sl, GPoint(0, 0), GPoint(0, -100), GPoint(0, 0));
+  Animation *anim = property_animation_get_animation(sl.animation);
+  cl_assert(anim != nullptr);
+  cl_assert(animation_is_scheduled(anim));
+  cl_assert_equal_i(s_anim_to.y, -300);
+  cl_assert_equal_i(animation_get_duration(anim, false, false), TOUCH_PAGE_SNAP_MS);
+  scroll_layer_deinit(&sl);
+}
+
+// A short, slow drag springs back to the page it started from.
+void test_scroll_layer_touch__snap_paging_short_drag_springs_back(void) {
+  ScrollLayer sl;
+  prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
+  scroll_layer_set_paging(&sl, true);
+  scroll_layer_set_content_offset(&sl, GPoint(0, -300), false);
+  scroll_layer_touch_handle_pan_update(&sl, GPoint(0, -300), GPoint(0, 40));
+  scroll_layer_touch_handle_snap(&sl, GPoint(0, -300), GPoint(0, 40), GPoint(0, 100));
+  cl_assert(animation_is_scheduled(property_animation_get_animation(sl.animation)));
+  cl_assert_equal_i(s_anim_to.y, -300);
+  scroll_layer_deinit(&sl);
+}
+
+// A short flick turns the page too, but never past the last page.
+void test_scroll_layer_touch__snap_paging_flick_turns_page_within_bounds(void) {
+  ScrollLayer sl;
+  prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
+  scroll_layer_set_paging(&sl, true);
+  scroll_layer_set_content_offset(&sl, GPoint(0, -300), false);
+  scroll_layer_touch_handle_pan_update(&sl, GPoint(0, -300), GPoint(0, 20));
+  scroll_layer_touch_handle_snap(&sl, GPoint(0, -300), GPoint(0, 20), GPoint(0, 1000));
+  cl_assert_equal_i(s_anim_to.y, 0);
+  scroll_layer_deinit(&sl);
+
+  prv_make_tall_scroll(&sl, GRect(0, 0, 200, 300), 900);
+  scroll_layer_set_paging(&sl, true);
+  scroll_layer_set_content_offset(&sl, GPoint(0, -600), false);
+  scroll_layer_touch_handle_snap(&sl, GPoint(0, -600), GPoint(0, -20), GPoint(0, -1000));
+  // Already on the last page: nothing to settle
+  cl_assert_equal_i(scroll_layer_get_content_offset(&sl).y, -600);
   cl_assert(sl.animation == nullptr);
   scroll_layer_deinit(&sl);
 }

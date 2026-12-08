@@ -177,6 +177,31 @@ static void prv_scroll_touch_fling_stopped(Animation *animation, bool finished, 
   scroll_layer_touch_fling_cleanup((ScrollLayer *)context);
 }
 
+//! Settles a paging layer on a whole page: the next one in the drag's direction when the drag
+//! went far or fast enough, else back on the page the drag started from
+static void prv_scroll_touch_snap_to_page(ScrollLayer *scroll_layer, int16_t page_h, int16_t base_y,
+                                          int16_t released_y, int32_t velocity_y) {
+  const int16_t content_h = scroll_layer_get_content_size(scroll_layer).h;
+  const int last_page = PBL_MAX(PBL_DIV_ROUND_UP(content_h, page_h) - 1, 0);
+  int page = PBL_CLAMP((-base_y + (page_h / 2)) / page_h, 0, last_page);
+
+  const int16_t dy = released_y - base_y;
+  const bool far = PBL_ABS(dy) >= (page_h / TOUCH_PAGE_SNAP_FRACTION);
+  const bool fast = PBL_ABS(velocity_y) >= TOUCH_FLING_MIN_VELOCITY_PX_S;
+  if (dy < 0 && (far || fast)) {
+    page++;
+  } else if (dy > 0 && (far || fast)) {
+    page--;
+  }
+  page = PBL_CLAMP(page, 0, last_page);
+
+  const int16_t target_y = (int16_t)(-page * page_h);
+  if (target_y == scroll_layer_get_content_offset(scroll_layer).y) {
+    return;
+  }
+  scroll_layer_touch_settle(scroll_layer, GPoint(0, target_y), TOUCH_PAGE_SNAP_MS);
+}
+
 void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoint final_delta,
                                     GPoint velocity) {
   const int16_t released_y = prv_scroll_touch_clamp_offset_y(scroll_layer, base.y + final_delta.y);
@@ -188,13 +213,17 @@ void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoi
                                               prv_scroll_touch_fling_stopped, scroll_layer);
     return;
   }
-  // Coast: project where the finger's velocity carries the content and decelerate there. The
-  // coast starts from the current (last throttled) offset, so the unthrottled residual is
-  // absorbed into the animation instead of jumping instantly at liftoff. Paging keeps its snap
-  // semantics (a coast would break page alignment).
   const int32_t v =
       PBL_CLAMP((int32_t)velocity.y, -TOUCH_FLING_MAX_VELOCITY_PX_S, TOUCH_FLING_MAX_VELOCITY_PX_S);
-  if (PBL_ABS(v) >= TOUCH_FLING_MIN_VELOCITY_PX_S && !scroll_layer_get_paging(scroll_layer)) {
+  const int16_t page_h = prv_scroll_layer_get_paging_height(scroll_layer);
+  if (page_h) {
+    prv_scroll_touch_snap_to_page(scroll_layer, page_h, base.y, released_y, v);
+    return;
+  }
+  // Coast: project where the finger's velocity carries the content and decelerate there. The
+  // coast starts from the current (last throttled) offset, so the unthrottled residual is
+  // absorbed into the animation instead of jumping instantly at liftoff.
+  if (PBL_ABS(v) >= TOUCH_FLING_MIN_VELOCITY_PX_S) {
     const int32_t projected_y = released_y + (v * TOUCH_FLING_TAU_MS) / 1000;
     const int16_t target_y = prv_scroll_touch_clamp_offset_y(
         scroll_layer, (int16_t)PBL_CLAMP(projected_y, INT16_MIN, INT16_MAX));
