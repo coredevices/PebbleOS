@@ -15,9 +15,10 @@
  *
  * A CRC unit is a struct pbl_crc device, whose drivers select @c CRC_HW_ACCEL.
  *
- * Each function processes a prefix of the data, a whole number of 32-bit words, and returns its
- * length in bytes. It returns 0 without touching the running value when the unit cannot take the
- * request, before it is ready, for an algorithm it lacks or for any other reason; the CRC
+ * Each function processes a prefix of the data and returns its length in bytes: any length for
+ * CRC-16 and CRC-32, which a unit may take whole, and whole 32-bit words for the legacy checksum,
+ * which is defined on words. It returns 0 without touching the running value when the unit cannot
+ * take the request, before it is ready, for an algorithm it lacks or for any other reason; the CRC
  * subsystem computes whatever is left in software.
  * @{
  */
@@ -34,7 +35,7 @@ extern const struct pbl_crc *const CRC;
  * @param[in,out] value Running CRC-16/XMODEM value, as passed to pbl_crc16_xmodem().
  * @param data Data to process.
  * @param len Length of @p data in bytes.
- * @return Number of bytes processed, a multiple of 4.
+ * @return Number of bytes processed.
  */
 size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const void *data,
                             size_t len);
@@ -46,7 +47,7 @@ size_t pbl_crc_crc16_xmodem(const struct pbl_crc *crc, uint16_t *value, const vo
  * @param[in,out] value Running CRC-32/ISO-HDLC value, as passed to pbl_crc32().
  * @param data Data to process.
  * @param len Length of @p data in bytes.
- * @return Number of bytes processed, a multiple of 4.
+ * @return Number of bytes processed.
  */
 size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len);
 
