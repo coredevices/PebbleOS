@@ -19,9 +19,10 @@ int pbl_crc_dev_init(const struct pbl_device *dev) {
   return crc->ops->init(crc);
 }
 
-// Before the unit is up, or if it failed its self-test, callers fall back to software
+// Before the unit is up, if it failed its self-test or lacks the algorithm, callers fall back to
+// software
 size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *data, size_t len) {
-  if (!pbl_device_is_ready(&crc->dev)) {
+  if (!pbl_device_is_ready(&crc->dev) || crc->ops->crc32 == nullptr) {
     return 0;
   }
 
@@ -30,7 +31,7 @@ size_t pbl_crc_crc32(const struct pbl_crc *crc, uint32_t *value, const void *dat
 
 size_t pbl_crc_crc32_legacy(const struct pbl_crc *crc, uint32_t *reg, const void *data,
                             size_t len) {
-  if (!pbl_device_is_ready(&crc->dev)) {
+  if (!pbl_device_is_ready(&crc->dev) || crc->ops->crc32_legacy == nullptr) {
     return 0;
   }
 
