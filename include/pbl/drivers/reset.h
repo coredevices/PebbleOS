@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -22,6 +23,9 @@
  *
  * pbl_reset_reset(&s_rst);
  * @endcode
+ *
+ * A line may be absent, PBL_RESET_NONE, for a consumer whose reset is optional: the calls on it do
+ * nothing and return 0.
  * @{
  */
 
@@ -42,6 +46,19 @@ struct pbl_reset {
  * @param _id Line number, from the controller's binding header.
  */
 #define PBL_RESET(_ctrl, _id) {.ctrl = (_ctrl), .id = (_id)}
+
+/** @brief Initializer for a struct pbl_reset without a line. */
+#define PBL_RESET_NONE PBL_RESET(nullptr, 0)
+
+/**
+ * @brief Check whether a reset reference has a line.
+ *
+ * @param rst Reset line.
+ * @return false for @ref PBL_RESET_NONE.
+ */
+static inline bool pbl_reset_is_connected(const struct pbl_reset *rst) {
+  return rst->ctrl != nullptr;
+}
 
 /**
  * @brief Bring up the controller of a reset line, for a user that runs before the devices are
