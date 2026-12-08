@@ -125,7 +125,10 @@ the peer is played, and answered with as many samples of the microphone.
   while it is here: between calls they may serve others, at other gains.
 
 The event that tells the audio is here comes before the streams start, which
-is the time for the application to give the speaker the power it needs. If
+is the time for the application to give the speaker the power it needs, or to
+refuse audio it has no use for, as that of a call taken on the peer: audio
+given back from that event starts neither stream, holds nothing, and the
+event that the audio is gone follows. If
 the microphone or the speaker then fails to start, an event tells so and the
 audio is given back to the peer, which carries on with the call itself: the
 link may sleep and the phone book sync again at once, and the event that the
@@ -204,4 +207,5 @@ peers: the service and its failures, which peer an event is about and which
 one a command goes to, with and without its address, what the host refuses
 and what became of a command, the commands of the subsystem itself, the two
 gains, who calls, from the copy or from the peer later, what the audio holds
-while it is here, and audio that cannot be had or played.
+while it is here, audio that cannot be had or played, and audio that is
+refused.

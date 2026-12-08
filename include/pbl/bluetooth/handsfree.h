@@ -73,7 +73,9 @@ enum pbl_bt_handsfree_event_type {
   PBL_BT_HANDSFREE_EVENT_CALLER_NAME,
   /**
    * The audio of the call is here: @c audio. The streams start once the function returns, which
-   * is the time to give the speaker the power it needs.
+   * is the time to give the speaker the power it needs. If the audio is given back from the
+   * event, with @ref pbl_bt_handsfree_set_audio, they do not start, and
+   * @ref PBL_BT_HANDSFREE_EVENT_AUDIO_DISCONNECTED follows.
    */
   PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED,
   /**
@@ -398,8 +400,10 @@ int pbl_bt_handsfree_set_mic_gain(uint8_t gain);
 /**
  * @brief Take the audio of the call, or give it back to the peer.
  *
- * Giving it back while it is being taken cancels that, and no event follows. No
- * @ref PBL_BT_HANDSFREE_EVENT_COMMAND follows either way.
+ * Giving it back while it is being taken cancels that, and no event follows. Giving it back
+ * from @ref PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED refuses audio the peer brought: the
+ * microphone and the speaker are not started. No @ref PBL_BT_HANDSFREE_EVENT_COMMAND follows
+ * either way.
  *
  * @param addr Address of the peer whose call it is, or @c nullptr for the peer the commands go
  *        to.

@@ -61,6 +61,9 @@ static struct peer *s_active;
 static struct peer *s_audio;
 /* The link is kept active, and the phone book held back, for the audio */
 static bool s_audio_held;
+/* The peer whose audio the application is being told of, and whether it gave it back at once */
+static const struct peer *s_audio_telling;
+static bool s_audio_refused;
 /* What the peers are told of the speaker and of the microphone */
 static uint8_t s_volume = PBL_BT_HANDSFREE_VOLUME_MAX;
 static uint8_t s_mic_gain = PBL_BT_HANDSFREE_VOLUME_MAX;
@@ -388,7 +391,15 @@ static void prv_audio_connected(struct peer *peer, const struct ble_br_hfp_hf_ev
   out.type = PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED;
   out.audio.wideband = wideband;
   PBL_LOG_DBG("Audio connected, %s", out.audio.wideband ? "wideband" : "narrowband");
+  s_audio_refused = false;
+  s_audio_telling = peer;
   prv_emit(peer, &out);
+  s_audio_telling = nullptr;
+  if (s_audio_refused) {
+    /* Nothing is to be heard or said here */
+    prv_audio_release(peer);
+    return;
+  }
 
   ret = pbl_bt_handsfree__audio_start(out.audio.wideband);
   if (ret != 0) {
@@ -549,6 +560,7 @@ int pbl_bt_handsfree_init(const struct pbl_bt_handsfree_config *config,
   s_active = nullptr;
   s_audio = nullptr;
   s_audio_held = false;
+  s_audio_telling = nullptr;
 
   ret = pbl_bt_handsfree__audio_init(config);
   if (ret != 0) {
@@ -728,6 +740,7 @@ int pbl_bt_handsfree_set_mic_gain(uint8_t gain) {
 static int prv_set_audio_call(void *arg) {
   const struct command_args *args = arg;
   const struct peer *peer = prv_target(args->addr);
+  int rc;
 
   if (peer == nullptr) {
     return -ENOTCONN;
@@ -737,7 +750,12 @@ static int prv_set_audio_call(void *arg) {
     return prv_errno(ble_br_hfp_hf_audio_connect(peer->link_handle));
   }
 
-  return prv_errno(ble_br_hfp_hf_audio_disconnect(peer->link_handle));
+  rc = ble_br_hfp_hf_audio_disconnect(peer->link_handle);
+  if (rc == 0 && peer == s_audio_telling) {
+    s_audio_refused = true;
+  }
+
+  return prv_errno(rc);
 }
 
 int pbl_bt_handsfree_set_audio(const uint8_t *addr, bool on) {
