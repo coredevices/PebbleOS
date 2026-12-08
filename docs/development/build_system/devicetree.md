@@ -773,6 +773,12 @@ partitions {
 An application lays out the rest in its overlay, deleting `code` when it
 runs from elsewhere.
 
+The MPU keeps the image read-only, from `CONFIG_FLASH_OFFSET` for
+`CONFIG_FW_FLASH_SIZE` bytes, rounded out to what a region covers: 32 bytes on
+ARMv8-M, eighths of an aligned power-of-two block on ARMv7-M. A partition the
+CPU writes, as one for data in internal flash, must stay clear of that, as a
+`code` partition of seven eighths of the flash leaves the last eighth.
+
 The partitions of the flash serving the `flash` role become
 `devicetree/partitions.h`, with `PART_<LABEL>_OFFSET`, `PART_<LABEL>_SIZE` and
 `PART_<LABEL>` for each, as the C layouts of `include/pbl/board/` give them

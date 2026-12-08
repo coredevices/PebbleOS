@@ -38,6 +38,9 @@ void arch_mpu_enable(void);
 
 void arch_mpu_region_set(unsigned int slot, const struct pbl_mpu_region *region);
 
+//! Grows a range to the smallest one around it that a region can cover exactly.
+void arch_mpu_region_cover(uintptr_t *base, size_t *size);
+
 //! Copies into the P_RW_U_RO region in @p slot, negative if there is none yet.
 void arch_mpu_user_ro_write(int slot, void *dst, const void *src, size_t n);
 
