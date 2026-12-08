@@ -48,7 +48,7 @@ extern const struct pbl_uart_ops pbl_uart_pl011_ops;
  * @param _clk UART clock, from PBL_CLK().
  * @param _baudrate Initial baud rate, in bits per second.
  * @param _pinctrl Default pin control state, or NULL.
- * @param _rst Reset line, from PBL_RESET(), or empty initializer.
+ * @param _rst Reset line, from PBL_RESET(), or PBL_RESET_NONE.
  */
 #define PBL_UART_PL011_DEFINE(sym, _name, _base, _irq, _clk, _baudrate, _pinctrl, _rst) \
   PBL_UART_STATE_DEFINE(sym);                                                           \

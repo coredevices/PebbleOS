@@ -15,4 +15,4 @@ args:
   - pinctrl: default
     optional: true
   - reset: 0
-    default: "{}"
+    optional: true

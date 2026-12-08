@@ -52,6 +52,7 @@ static const struct pbl_reset_controller s_ctrl =
 
 static const struct pbl_reset s_rst = PBL_RESET(&s_ctrl, 2);
 static const struct pbl_reset s_rst_bad = PBL_RESET(&s_ctrl, 4);
+static const struct pbl_reset s_rst_none = PBL_RESET_NONE;
 
 void test_reset__initialize(void) {
   s_lock_depth = 0;
@@ -82,4 +83,15 @@ void test_reset__invalid_id(void) {
   cl_assert_equal_i(pbl_reset_assert(&s_rst_bad), -EINVAL);
   cl_assert_equal_i(pbl_reset_deassert(&s_rst_bad), -EINVAL);
   cl_assert_equal_s(s_log, "");
+}
+
+void test_reset__none_does_nothing(void) {
+  cl_assert(!pbl_reset_is_connected(&s_rst_none));
+  cl_assert(pbl_reset_is_connected(&s_rst));
+  cl_assert_equal_i(pbl_reset_init(&s_rst_none), 0);
+  cl_assert_equal_i(pbl_reset_assert(&s_rst_none), 0);
+  cl_assert_equal_i(pbl_reset_deassert(&s_rst_none), 0);
+  cl_assert_equal_i(pbl_reset_reset(&s_rst_none), 0);
+  cl_assert_equal_s(s_log, "");
+  cl_assert_equal_i(s_lock_depth, 0);
 }

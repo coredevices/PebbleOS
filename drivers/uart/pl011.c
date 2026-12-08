@@ -47,15 +47,14 @@ static int prv_early_init(const struct pbl_uart *uart) {
     return ret;
   }
 
-  if (pl011->rst.ctrl != nullptr) {
-    ret = pbl_reset_init(&pl011->rst);
-    if (ret != 0) {
-      return ret;
-    }
-    ret = pbl_reset_reset(&pl011->rst);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_reset_init(&pl011->rst);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_reset_reset(&pl011->rst);
+  if (ret != 0) {
+    return ret;
   }
 
   if (pl011->pinctrl.states[PBL_PINCTRL_STATE_DEFAULT] != nullptr) {
