@@ -31,6 +31,7 @@ passkey with the host.
 | --- | --- |
 | `pbl_bt_link_listener_register()` | Adds a taker of the events: a client, or the application |
 | `pbl_bt_link_start()` | Takes connections, and goes back to a peer |
+| `pbl_bt_link_stop()` | Takes no connections, and disconnects from every peer |
 | `pbl_bt_link_set_discoverable()` | Lets peers find the device and pair with it over Classic, for a while, or not |
 | `pbl_bt_link_connect()`, `pbl_bt_link_disconnect()` | Connect to the peer to go back to, or to a given one, and have the clients connect their services; disconnect from a peer, or from all |
 | `pbl_bt_link_client_ready()`, `pbl_bt_link_client_failed()` | A client that gates tells that its service is connected over a link, or could not be |

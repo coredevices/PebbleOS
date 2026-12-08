@@ -72,6 +72,7 @@ static struct link s_links[LINKS];
 /* The peer to go back to, or the one seen last */
 static uint8_t s_last[BLE_DEV_ADDR_LEN];
 static bool s_last_known;
+static bool s_listening;
 static bool s_discoverable;
 /* The time it is discoverable for runs: its timeout is one to act on */
 static bool s_discoverable_waiting;
@@ -168,7 +169,7 @@ static void prv_set_last(const uint8_t *addr) {
 static int prv_scan_update(void) {
   uint8_t mode = BLE_BR_GAP_SCAN_NONE;
 
-  if (prv_links_up() < LINKS) {
+  if (s_listening && prv_links_up() < LINKS) {
     mode = BLE_BR_GAP_SCAN_PAGE;
     if (s_discoverable) {
       mode |= BLE_BR_GAP_SCAN_INQUIRY;
@@ -589,8 +590,10 @@ static int prv_start_call(void *arg) {
   }
 
   /* Peers that know the device connect; finding it is another matter */
+  s_listening = true;
   ret = prv_scan_update();
   if (ret != 0) {
+    s_listening = false;
     return ret;
   }
 
@@ -695,6 +698,27 @@ static int prv_disconnect_call(void *arg) {
 
 int pbl_bt_link_disconnect(const uint8_t *addr) {
   return ble_br_gap_call(prv_disconnect_call, (void *)addr);
+}
+
+static int prv_stop_call(void *arg) {
+  int ret = 0;
+
+  s_listening = false;
+  if (s_discoverable) {
+    ret = prv_set_discoverable(false);
+  } else {
+    ret = prv_scan_update();
+  }
+
+  if (prv_disconnect_call(nullptr) == -EIO) {
+    ret = -EIO;
+  }
+
+  return ret;
+}
+
+int pbl_bt_link_stop(void) {
+  return ble_br_gap_call(prv_stop_call, nullptr);
 }
 
 static int prv_client_ready_call(void *arg) {
