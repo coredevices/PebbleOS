@@ -292,7 +292,7 @@ static void prv_init(void) {
   app_state_set_user_data(data);
 
   Window *window = &data->window;
-  window_init(window, WINDOW_NAME("Send Text"));
+  window_init(window, WINDOW_NAME("Chat"));
   window_set_user_data(window, data);
 
   Layer *window_root_layer = &window->layer;
@@ -385,7 +385,7 @@ const PebbleProcessMd *send_text_app_get_info(void) {
           .main_func = prv_main,
           .uuid = UUID_SEND_TEXT_DATA_SOURCE,
         },
-    .name = pbl_i18n_noop("Send Text"),
+    .name = pbl_i18n_noop("Chat"),
     .icon_resource_id = RESOURCE_ID_SEND_TEXT_APP_GLANCE,
   };
 
