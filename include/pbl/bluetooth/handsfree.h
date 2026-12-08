@@ -36,6 +36,8 @@
  * @ref PBL_BT_HANDSFREE_VOLUME_MAX, which the device and the peer tell each other. At the highest
  * the speaker is @c speaker_headroom_mdb under its highest gain and the microphone at
  * @c mic_gain_mdb; each step under it takes @c volume_step_mdb off. Both start at the highest.
+ * The two devices are set to their gains each time the audio of a call starts, and while it is
+ * here: between calls they may serve others, at other gains.
  *
  * The events are given on the thread of the Bluetooth host. The functions may be called from
  * any thread, also from an event: they run on that thread and wait for it.
@@ -368,7 +370,8 @@ int pbl_bt_handsfree_hangup(const uint8_t *addr);
 int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number);
 
 /**
- * @brief Set the volume: the speaker is set to it, and the peer told.
+ * @brief Set the volume: the speaker is set to it, now or when the audio of a call starts, and
+ * the peer told.
  *
  * The peer told is the one the commands go to. Without the service of a peer, the peer is told
  * when its service connects, as it is every time. A volume the peer sets takes its place.
@@ -381,7 +384,8 @@ int pbl_bt_handsfree_dial(const uint8_t *addr, const char *number);
 int pbl_bt_handsfree_set_volume(uint8_t gain);
 
 /**
- * @brief Set the microphone gain: the microphone is set to it, and the peer told.
+ * @brief Set the microphone gain: the microphone is set to it, now or when the audio of a call
+ * starts, and the peer told.
  *
  * As @ref pbl_bt_handsfree_set_volume.
  *

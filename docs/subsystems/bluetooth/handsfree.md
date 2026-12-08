@@ -120,7 +120,9 @@ the peer is played, and answered with as many samples of the microphone.
   that either side may set and tells the other. At 15 the speaker is at its
   highest gain less `speaker_headroom_mdb`, and the microphone at
   `mic_gain_mdb`; each step under it takes `volume_step_mdb` off. Both start
-  at 15, and the peer is told them each time its service connects.
+  at 15, and the peer is told them each time its service connects. The two
+  devices are set to their gains each time the audio of a call starts, and
+  while it is here: between calls they may serve others, at other gains.
 
 The event that tells the audio is here comes before the streams start, which
 is the time for the application to give the speaker the power it needs. If
