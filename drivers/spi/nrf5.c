@@ -59,9 +59,7 @@ static void prv_pins_set(const struct pbl_spi_bus *bus, bool active) {
   }
 
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pins); i++) {
-    if (pbl_gpio_is_connected(pins[i])) {
-      (void)pbl_gpio_configure(pins[i], flags[i]);
-    }
+    (void)pbl_gpio_configure(pins[i], flags[i]);
   }
 }
 

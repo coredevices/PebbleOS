@@ -32,14 +32,6 @@ static void prv_event_clear(const struct pbl_spi_nrf54l *spi, uint32_t offset) {
   (void)prv_getreg(spi, offset);
 }
 
-static int prv_pin_init(const struct pbl_gpio *gpio, uint32_t flags) {
-  if (!pbl_gpio_is_connected(gpio)) {
-    return 0;
-  }
-
-  return pbl_gpio_configure(gpio, flags);
-}
-
 static int prv_init(const struct pbl_spi_bus *bus) {
   const struct pbl_spi_nrf54l *spi = prv_spi(bus);
   int ret;
@@ -49,17 +41,17 @@ static int prv_init(const struct pbl_spi_bus *bus) {
   }
 
   // SCK needs its input buffer connected
-  ret = prv_pin_init(&spi->sck, PBL_GPIO_OUTPUT_LOW | PBL_GPIO_INPUT);
+  ret = pbl_gpio_configure(&spi->sck, PBL_GPIO_OUTPUT_LOW | PBL_GPIO_INPUT);
   if (ret != 0) {
     return ret;
   }
 
-  ret = prv_pin_init(&spi->mosi, PBL_GPIO_OUTPUT_LOW);
+  ret = pbl_gpio_configure(&spi->mosi, PBL_GPIO_OUTPUT_LOW);
   if (ret != 0) {
     return ret;
   }
 
-  ret = prv_pin_init(&spi->miso, PBL_GPIO_INPUT);
+  ret = pbl_gpio_configure(&spi->miso, PBL_GPIO_INPUT);
   if (ret != 0) {
     return ret;
   }

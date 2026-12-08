@@ -191,19 +191,15 @@ static int prv_init(const struct pbl_audio_dai *dai) {
     return ret;
   }
 
-  if (pbl_gpio_is_connected(&i2s->sdout)) {
-    ret = pbl_gpio_configure(&i2s->sdout, PBL_GPIO_OUTPUT_LOW);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_gpio_configure(&i2s->sdout, PBL_GPIO_OUTPUT_LOW);
+  if (ret != 0) {
+    return ret;
   }
 
   // The codec leaves its data output floating when not recording
-  if (pbl_gpio_is_connected(&i2s->sdin)) {
-    ret = pbl_gpio_configure(&i2s->sdin, PBL_GPIO_INPUT | PBL_GPIO_PULL_DOWN);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_gpio_configure(&i2s->sdin, PBL_GPIO_INPUT | PBL_GPIO_PULL_DOWN);
+  if (ret != 0) {
+    return ret;
   }
 
   pbl_irq_enable(i2s->irq);

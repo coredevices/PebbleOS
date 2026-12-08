@@ -14,16 +14,8 @@ static const struct pbl_backlight_pwm *prv_get(const struct pbl_backlight *bl) {
 
 static int prv_init(const struct pbl_backlight *bl) {
   const struct pbl_backlight_pwm *dev = prv_get(bl);
-  int ret;
 
-  if (pbl_gpio_is_connected(&dev->enable)) {
-    ret = pbl_gpio_configure(&dev->enable, PBL_GPIO_OUTPUT_INACTIVE);
-    if (ret != 0) {
-      return ret;
-    }
-  }
-
-  return 0;
+  return pbl_gpio_configure(&dev->enable, PBL_GPIO_OUTPUT_INACTIVE);
 }
 
 static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness) {
@@ -37,16 +29,12 @@ static int prv_set_brightness(const struct pbl_backlight *bl, uint8_t brightness
       return ret;
     }
 
-    if (pbl_gpio_is_connected(&dev->enable)) {
-      (void)pbl_gpio_set(&dev->enable, false);
-    }
+    (void)pbl_gpio_set(&dev->enable, false);
 
     return 0;
   }
 
-  if (pbl_gpio_is_connected(&dev->enable)) {
-    (void)pbl_gpio_set(&dev->enable, true);
-  }
+  (void)pbl_gpio_set(&dev->enable, true);
 
   pbl_pwm_init_state(&dev->pwm, &state);
   ret = pbl_pwm_set_relative_duty_cycle(&state, brightness, PBL_BACKLIGHT_BRIGHTNESS_MAX);

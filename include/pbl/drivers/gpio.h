@@ -48,6 +48,9 @@
  * initialized, as an input or as an output at a level, for lines no driver takes, e.g. the reset
  * of a part that is not used. They are defined with PBL_GPIO_HOG_DEFINE(), whatever the driver
  * of the port, and need @c CONFIG_GPIO_HOG. A hogged pin is not for consumers.
+ *
+ * A pin may be absent, PBL_GPIO_NONE, for a consumer whose pin is optional: configuring and
+ * driving it do nothing and return 0, it reads as inactive, and it has no interrupt line.
  * @{
  */
 
@@ -204,7 +207,7 @@ int pbl_gpio_set_raw(const struct pbl_gpio *gpio, bool level);
  * @param gpio Pin.
  * @param type Trigger type, physical.
  * @param[out] spec Line.
- * @return 0, or @c -ENOTSUP if the port cannot interrupt.
+ * @return 0, or @c -ENOTSUP if the pin is absent or its port cannot interrupt.
  */
 int pbl_gpio_to_irq(const struct pbl_gpio *gpio, uint32_t type, struct pbl_irq_spec *spec);
 
