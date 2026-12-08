@@ -149,3 +149,39 @@ void test_health_sleep_detail_card__render_sleep_data_2(void) {
 
   cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
+
+// Two sleep sessions with a spell awake between them, each with restful stretches
+static void prv_add_night(HealthData *health_data) {
+  const time_t fell_asleep = 1700000000;
+  const struct {
+    ActivitySessionType type;
+    int start_min;
+    int length_min;
+  } sessions[] = {
+    {ActivitySessionType_Sleep, 0, 247},         {ActivitySessionType_RestfulSleep, 37, 55},
+    {ActivitySessionType_RestfulSleep, 167, 40}, {ActivitySessionType_Sleep, 259, 263},
+    {ActivitySessionType_RestfulSleep, 307, 45}, {ActivitySessionType_RestfulSleep, 417, 20},
+  };
+  for (unsigned i = 0; i < PBL_ARRAY_SIZE(sessions); i++) {
+    health_data->activity_sessions[i] = (ActivitySession){
+      .type = sessions[i].type,
+      .start_utc = fell_asleep + (sessions[i].start_min * PBL_SEC_PER_MIN),
+      .length_min = sessions[i].length_min,
+    };
+  }
+  health_data->num_activity_sessions = PBL_ARRAY_SIZE(sessions);
+}
+
+void test_health_sleep_detail_card__render_sleep_stages(void) {
+  HealthData health_data = {
+    .sleep_data[0] = (7 * PBL_SEC_PER_HOUR) + (55 * PBL_SEC_PER_MIN),
+    .deep_sleep = (2 * PBL_SEC_PER_HOUR) + (40 * PBL_SEC_PER_MIN),
+    .sleep_start = (23 * PBL_SEC_PER_HOUR) + (3 * PBL_SEC_PER_MIN),
+    .sleep_end = (7 * PBL_SEC_PER_HOUR) + (45 * PBL_SEC_PER_MIN),
+    .monthly_sleep_average = (8 * PBL_SEC_PER_HOUR) + (17 * PBL_SEC_PER_MIN),
+  };
+  prv_add_night(&health_data);
+
+  prv_create_card_and_render(&health_data);
+  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+}
