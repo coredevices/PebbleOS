@@ -4,11 +4,30 @@
 /dts-v1/;
 
 #include "qorvo/pac55723.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
 #include "pac55723evk1-pinctrl.dtsi"
 
 / {
 	model = "Qorvo PAC55723EVK1";
 	compatible = "qorvo,pac55723evk1", "qorvo,pac55723";
+
+	// S1 and S2, to ground
+	buttons: gpio-keys {
+		compatible = "gpio-keys";
+
+		button-1 {
+			label = "S1";
+			gpios = <&gpioe 1 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_1>;
+		};
+
+		button-2 {
+			label = "S2";
+			gpios = <&gpioe 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+			linux,code = <KEY_2>;
+		};
+	};
 };
 
 // The PLL on the trimmed 4 MHz reference, for the accuracy of the serial ports
@@ -39,15 +58,41 @@
 	status = "okay";
 };
 
+&gpioa {
+	status = "okay";
+};
+
+&gpioc {
+	status = "okay";
+};
+
+&gpioe {
+	status = "okay";
+};
+
+&gpiof {
+	status = "okay";
+};
+
+&wwdt {
+	status = "okay";
+};
+
 &internal_flash {
 	partitions {
 		compatible = "fixed-partitions";
 		#address-cells = <1>;
 		#size-cells = <1>;
 
+		// The MPU keeps the code read-only, by eighths of the flash
 		partition@0 {
 			label = "code";
-			reg = <0x0 0x20000>;
+			reg = <0x0 0x1c000>;
+		};
+
+		partition@1c000 {
+			label = "storage";
+			reg = <0x1c000 0x4000>;
 		};
 	};
 };

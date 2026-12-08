@@ -24,6 +24,7 @@ controller, which it pairs with a three-phase power stage.
 - **Power stage**: three half-bridges of six 60 V N-channel MOSFETs, driven by
   the SoC's gate drivers. Each phase has a 10 mΩ low-side shunt, sensed by
   the differential amplifiers of the SoC's analog front end.
+- **Buttons**: S1 and S2, on PE1 and PE0
 
 ### Connectors
 
@@ -55,6 +56,11 @@ host and the probe stay apart from the power stage. Its micro-USB port,
 J9, gives the host the serial port: its J3 cable takes the TX and RX lines
 to J7 on the board, and its J2 cable the SWD lines, on PF0 and PF1. The SWD
 probe plugs into the debug headers on its left.
+
+## Flash layout
+
+The image takes the first 112 KiB of the flash, the `code` partition. The
+last 16 KiB, the `storage` partition, are left for data.
 
 ## Flashing
 
