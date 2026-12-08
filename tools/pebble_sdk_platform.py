@@ -246,6 +246,12 @@ def display_class(display):
 # asks for more: what every platform gives.
 FLEXIBLE_APP_MEMORY = 0x10000
 
+# The largest display a flexible binary draws to unless its project says
+# otherwise: larger than any display there is, so that an app is not laid
+# out on one nobody could have tried it on. A larger display shows it as it
+# does an app built for a smaller one.
+FLEXIBLE_MAX_DISPLAY = (512, 512)
+
 _FLEXIBLE_NAME = re.compile(r"(?:(any)|(rect|round|any)-(bw|color|any))((?:\+[a-z]+)*)")
 
 
@@ -608,19 +614,35 @@ def _load_platforms():
     )
 
 
-def bundle_description(platform_name, app_memory=None):
+def flexible_max_display(asked=None):
+    """The largest display a flexible binary draws to, (width, height) with 0
+    for a side without a limit: what its project asks for, or what this SDK
+    gives a project that does not say."""
+    if asked is None:
+        return FLEXIBLE_MAX_DISPLAY
+    return (asked.get("width", 0), asked.get("height", 0))
+
+
+def bundle_description(platform_name, app_memory=None, max_display=None):
     """What a pbw says of the platform one of its binaries was built for: the
     part of the platform's description a binary is matched to a watch by. A
-    flexible binary has no display size, and says what it requires in place
-    of what its platform has; `app_memory` is what its project asks for."""
+    flexible binary has no display size, only the largest it draws to, and
+    says what it requires in place of what its platform has; `app_memory`
+    and `max_display` are what its project asks for."""
     desc = pebble_platforms[platform_name]["DESCRIPTOR"]
     if desc.get("flexible"):
+        display = dict(desc["display"])
+        max_width, max_height = flexible_max_display(max_display)
+        if max_width:
+            display["maxWidth"] = max_width
+        if max_height:
+            display["maxHeight"] = max_height
         return {
             "version": DESCRIPTOR_VERSION,
             "name": desc["name"],
             "abi": desc["abi"],
             "flexible": True,
-            "display": dict(desc["display"]),
+            "display": display,
             "requires": list(desc["requires"]),
             "limits": {"app_memory": app_memory or desc["limits"]["app_memory"]},
         }

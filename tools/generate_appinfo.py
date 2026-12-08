@@ -24,11 +24,12 @@ def generate_appinfo(input_filename, output_filename):
     generate_appinfo_c(app_info, output_filename)
 
 
-def platform_info_initializer(desc, app_memory=None):
+def platform_info_initializer(desc, app_memory=None, max_display=None):
     """The PebblePlatformInfo of a platform, from its description. A flexible
-    binary has no display size, and its features are those it requires;
-    `app_memory` is what its project asks for in place of the default."""
-    from pebble_sdk_platform import ABIS, FEATURES
+    binary's display size is the largest it draws to, and its features are
+    those it requires; `app_memory` and `max_display` are what its project
+    asks for in place of the defaults."""
+    from pebble_sdk_platform import ABIS, FEATURES, flexible_max_display
 
     flexible = desc.get("flexible", False)
     display = desc["display"]
@@ -40,13 +41,17 @@ def platform_info_initializer(desc, app_memory=None):
     features = sum(1 << bit for bit, feature in enumerate(FEATURES) if feature in has)
     if not (flexible and app_memory):
         app_memory = desc["limits"]["app_memory"]
+    if flexible:
+        width, height = flexible_max_display(max_display)
+    else:
+        width, height = display["width"], display["height"]
     fields = (
         "PROCESS_PLATFORM_INFO_VERSION",
         "sizeof(PebblePlatformInfo)",
         str(ABIS.index(desc["abi"]) + 1),
         str(shape),
-        str(display.get("width", 0)),
-        str(display.get("height", 0)),
+        str(width),
+        str(height),
         f"{features:#x}",
         # What an app of the platform is given, rounded up
         str(-(-app_memory // 1024)),
@@ -67,7 +72,9 @@ def _platform_info(platform_name, app_info):
     platform = pebble_platforms[platform_name]
     if "FROZEN_AT_REVISION" in platform:
         return None
-    return platform_info_initializer(platform["DESCRIPTOR"], app_info.get("appMemory"))
+    return platform_info_initializer(
+        platform["DESCRIPTOR"], app_info.get("appMemory"), app_info.get("maxDisplay")
+    )
 
 
 def generate_appinfo_c(app_info, output_filename, platform_name=None):

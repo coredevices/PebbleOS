@@ -267,6 +267,16 @@ black and white on a colour watch too, and its `~color`, `~round` and size
 tagged files are not used. Building the package warns about each resource
 this leaves something out of.
 
+## The largest display
+
+A flexible binary draws to displays up to 512 by 512 pixels. A larger one
+shows the app in a part of itself, in a bezel or scaled, as it does an app
+built for a smaller display: nobody has seen the layout on a display like
+that. An app that is ready for more, or that should stay smaller, says so
+with `"maxDisplay": {"width": 800, "height": 480}` in `package.json`, where
+0 is no limit. A round display cannot show an app in a part of itself, so a
+flexible binary is not installed on one larger than that.
+
 ## Memory
 
 A flexible binary is given 64K for its code and heap, whatever the watch
