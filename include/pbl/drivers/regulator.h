@@ -23,6 +23,10 @@
  * // use the device
  * pbl_regulator_disable(dev->vdd);
  * @endcode
+ *
+ * A rail may be absent, @c nullptr, for a consumer whose supply is optional: it counts as an
+ * always-on rail the board does not describe, so enabling and disabling it do nothing and return
+ * 0. It cannot be power cycled.
  * @{
  */
 
@@ -55,7 +59,7 @@ int pbl_regulator_disable(const struct pbl_regulator *reg);
  *
  * @param reg Regulator.
  * @param off_ms Time off, in milliseconds. Output capacitors keep the rail up for a while.
- * @return 0, -EBUSY if the rail has users, or a negative errno.
+ * @return 0, -EBUSY if the rail has users, -ENOTSUP if it is absent, or a negative errno.
  */
 int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms);
 
@@ -63,7 +67,7 @@ int pbl_regulator_power_cycle(const struct pbl_regulator *reg, uint32_t off_ms);
  * @brief Check whether a rail is on.
  *
  * @param reg Regulator.
- * @return True if the rail is always-on or has users.
+ * @return True if the rail is absent, always-on or has users.
  */
 bool pbl_regulator_is_enabled(const struct pbl_regulator *reg);
 
