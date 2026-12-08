@@ -48,6 +48,11 @@ void scroll_layer_touch_handle_snap(ScrollLayer *scroll_layer, GPoint base, GPoi
 #define TOUCH_FLING_MAX_DURATION_MS   (3 * TOUCH_FLING_TAU_MS)
 #define TOUCH_FLING_MIN_DISTANCE_PX   3
 
+//! A paging layer moves on a page once a drag covers this fraction of a page (or is a fling)
+#define TOUCH_PAGE_SNAP_FRACTION 4
+//! How long a paging layer takes to settle on a page after a drag
+#define TOUCH_PAGE_SNAP_MS 200
+
 //! How long the animated return from a rubber-band overscroll takes.
 #define TOUCH_OVERSCROLL_SPRING_BACK_MS 200
 
