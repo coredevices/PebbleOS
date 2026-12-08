@@ -117,6 +117,14 @@
 			#clock-cells = <1>;
 		};
 
+		wwdt: watchdog@400d0800 {
+			compatible = "qorvo,pac55723-wwdt";
+			reg = <0x400d0800 0x400>;
+			interrupts = <1>;
+			clocks = <&scc PAC55723_SCC_CLK_ROSC>;
+			status = "disabled";
+		};
+
 		// Ports B, D and G have no pins on the PAC55723
 		pinctrl: pinctrl@400d1400 {
 			compatible = "qorvo,pac55723-pinctrl";
