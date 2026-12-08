@@ -50,11 +50,13 @@ static const LayoutColors s_default_notification_colors_alternative = {
   .bg_color = {.argb = GColorBlackARGB8},
 };
 
+#if !NOTIFICATION_LAYOUT_BANNER_TITLE
 static const LayoutColors s_default_notification_colors_standard = {
   .primary_color = {.argb = GColorBlackARGB8},
   .secondary_color = {.argb = GColorBlackARGB8},
   .bg_color = {.argb = GColorLightGrayARGB8},
 };
+#endif
 #endif
 
 LayoutLayer *layout_create(LayoutId id, const LayoutLayerConfig *config) {
@@ -94,6 +96,8 @@ const LayoutColors *layout_get_colors(const LayoutLayer *layout) {
 const LayoutColors *layout_get_notification_colors(const LayoutLayer *layout) {
 #if PBL_COLOR
   return layout_get_colors(layout);
+#elif NOTIFICATION_LAYOUT_BANNER_TITLE
+  return &s_default_notification_colors_alternative;
 #else
   const bool use_alternative_design = alerts_preferences_get_notification_alternative_design();
   return use_alternative_design ? &s_default_notification_colors_alternative

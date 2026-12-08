@@ -16,7 +16,7 @@
  * @ingroup services_timeline
  * @brief Layout of notifications and reminders (LayoutIdNotification, LayoutIdReminder).
  *
- * Only the card mode is rendered. The card shows a banner with the tiny icon (and, on large
+ * Only the card mode is rendered. The card shows a banner with the tiny icon (and, on
  * rectangular displays, a banner title naming the app, chat or sender), then the title, subtitle,
  * location, body (or a large emoji when the body is a single Jumboji, see
  * @ref services_timeline_notification_jumboji_table), an optional phone-supplied image and the
@@ -24,8 +24,8 @@
  * @{
  */
 
-//! Large rectangular displays (200x228+) use the full-width icon+title notification banner.
-#if PBL_RECT && (PBL_DISPLAY_HEIGHT >= 200)
+//! Rectangular displays use the full-width icon+title notification banner.
+#if PBL_RECT
 #define NOTIFICATION_LAYOUT_BANNER_TITLE 1
 #else
 #define NOTIFICATION_LAYOUT_BANNER_TITLE 0
