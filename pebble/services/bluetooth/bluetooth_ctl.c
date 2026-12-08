@@ -17,6 +17,7 @@
 #include <pebble/services/bluetooth/bt_settings.h>
 #include <pebble/services/bluetooth/dis.h>
 #include <pebble/services/bluetooth/gateway.h>
+#include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/bluetooth/pairability.h>
@@ -70,6 +71,9 @@ static void prv_start(void) {
   bt_battery_level_start();
 #endif
   bt_pairability_init();
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  bt_handsfree_handle_start();
+#endif
 }
 
 static void prv_stop(void) {
@@ -79,6 +83,9 @@ static void prv_stop(void) {
 
 #ifdef CONFIG_BT_SERVICE_BAS
   bt_battery_level_stop();
+#endif
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  bt_handsfree_handle_stop();
 #endif
   bt_link_deinit();
   bt_advertising_deinit();
@@ -166,6 +173,9 @@ void bt_ctl_set_airplane_mode_async(bool enabled) {
 
 void bt_ctl_init(void) {
   bt_dis_init();
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  bt_handsfree_init();
+#endif
 #ifdef CONFIG_SETTINGS
   s_airplane_mode = bt_settings_get_airplane_mode();
 #endif

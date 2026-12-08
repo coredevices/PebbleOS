@@ -14,6 +14,7 @@
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
+#include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/pairability.h>
 #include <syscfg/syscfg.h>
@@ -142,6 +143,10 @@ static void prv_bond_deleted(const ble_addr_t *addr) {
   if (pbl_bt_bond_get(addr, nullptr) == 0) {
     return;
   }
+
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  bt_handsfree_handle_bond_deleted(addr->val);
+#endif
 
   if (!bt_ctl_is_bluetooth_running()) {
     return;
