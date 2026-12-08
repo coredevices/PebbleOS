@@ -84,3 +84,6 @@
 0021-dt-bindings-arm-stm32-Add-NUCLEO-G431RB.patch:
   type: permanent
   reason: Upstream describes no STM32G4 part.
+0022-dt-bindings-i2c-snps-designware-i2c-Add-RP2350.patch:
+  type: permanent
+  reason: Upstream describes no RP2350 part.
