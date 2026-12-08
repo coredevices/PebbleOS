@@ -68,7 +68,7 @@ static void prv_draw_hero_stat_block(GContext *ctx, const GRect *block, GColor f
 }
 
 //! Hero page for tall rectangular displays: session time range, week chart, stat blocks.
-//! The per-day zone list starts below the display and scrolls in as the second page.
+//! The per-day zone list follows on the pages after it.
 static void prv_draw_hero(GContext *ctx, const GRect *bounds, void *context) {
   HealthSleepDetailCardData *card_data = context;
   HealthData *health_data = card_data->health_data;
@@ -210,7 +210,7 @@ Window *health_sleep_detail_card_create(HealthData *health_data) {
       health_data_sleep_get(health_data), card_data);
 
 #ifdef HEALTH_DETAIL_TALL_RECT
-  // Hero page up top; the per-day zone list starts below the display and scrolls in as page 2
+  // Hero page up top; the per-day zone list follows on the pages after it
   const HealthDetailCardConfig config = {
     .daily_avg = card_data->daily_avg,
     .weekly_max = card_data->weekly_max,
@@ -276,6 +276,7 @@ Window *health_sleep_detail_card_create(HealthData *health_data) {
     .bg_color = PBL_IF_COLOR_ELSE(GColorOxfordBlue, GColorWhite),
     .num_zones = card_data->num_zones,
     .zones = card_data->zones,
+    .show_week_chart = true,
     .data = card_data,
   };
 
@@ -293,9 +294,7 @@ void health_sleep_detail_card_destroy(Window *window) {
   for (int i = 0; i < card_data->num_subtitles; i++) {
     app_free(card_data->subtitles[i].label);
   }
-  for (int i = 0; i < card_data->num_zones; i++) {
-    app_free(card_data->zones[i].label);
-  }
+  health_detail_card_free_zones(card_data->zones, card_data->num_zones);
   pbl_i18n_free_all(card_data);
   app_free(card_data);
   health_detail_card_destroy(card);

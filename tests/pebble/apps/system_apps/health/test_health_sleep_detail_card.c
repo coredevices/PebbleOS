@@ -121,12 +121,8 @@ void test_health_sleep_detail_card__render_sleep_data_1(void) {
 #if PBL_ROUND
   menu_layer_set_selected_index(&card->menu_layer, MenuIndex(0, 1), MenuRowAlignCenter, false);
 #else
-  GPoint offset = scroll_layer_get_content_offset(&card->scroll_layer);
-
-  // scroll past sleep session, deep sleep and avg
-  offset.y -= 114;
-
-  scroll_layer_set_content_offset(&card->scroll_layer, offset, false);
+  // Page down once, as the down button would
+  scroll_layer_set_content_offset(&card->scroll_layer, GPoint(0, -PBL_DISPLAY_HEIGHT), false);
 #endif
 
   window_render(&card->window, &s_ctx);

@@ -17,6 +17,9 @@
 #define MAX_NUM_SUBTITLES (2)
 #define MAX_NUM_ZONES     (7)
 
+//! Size of a zone's label and value buffers
+#define HEALTH_DETAIL_ZONE_TEXT_SIZE (32)
+
 //! Tall rectangular displays (e.g. emery) get larger fonts, roomier rows and an optional hero
 //! header
 #if PBL_RECT && PBL_DISPLAY_HEIGHT > LEGACY_2X_DISP_ROWS
@@ -40,6 +43,7 @@ typedef struct HealthDetailSubtitle {
 
 typedef struct HealthDetailZone {
   char *label;
+  char *value; //!< Shown after the label, right-aligned on rectangular displays; may be empty
   bool show_crown;
   bool hide_typical;
   GColor fill_color;
@@ -48,9 +52,10 @@ typedef struct HealthDetailZone {
 
 typedef void (*HealthDetailChartDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
-//! A chart boxed in above the first heading; on round displays it gets a row of its own, below it
+//! A chart boxed in with the first heading below it, filling a page of its own; on round displays
+//! it gets a row of its own, the heading above it
 typedef struct HealthDetailChart {
-  int16_t height;
+  int16_t height;  //!< Round displays only, on rectangular ones the chart fills its page
   GColor bg_color; //!< Fill behind the chart
   HealthDetailChartDrawCallback draw;
   void *context;
@@ -59,7 +64,7 @@ typedef struct HealthDetailChart {
 typedef void (*HealthDetailHeaderDrawCallback)(GContext *ctx, const GRect *bounds, void *context);
 
 //! A full-width section drawn above everything else on tall rectangular displays (a hero page);
-//! the content below it scrolls in as a second page
+//! the content below it starts on the next page
 typedef struct HealthDetailHeader {
   int16_t height;
   HealthDetailHeaderDrawCallback draw;
@@ -78,6 +83,8 @@ typedef struct HealthDetailCardConfig {
   int32_t weekly_max;
   int16_t num_zones;
   HealthDetailZone *zones;
+  //! Rectangular displays: chart the zones, one bar per day, under the headings and subtitles
+  bool show_week_chart;
   const HealthDetailChart *chart;   //!< Optional, NULL for none
   const HealthDetailHeader *header; //!< Optional, NULL for none (tall rectangular displays only)
   void *data;
@@ -93,6 +100,7 @@ typedef struct HealthDetailCard {
   ContentIndicator up_indicator;
 #else
   ScrollLayer scroll_layer;
+  Layer page_dots_layer;
 #endif
 
   GColor bg_color;
@@ -115,11 +123,10 @@ typedef struct HealthDetailCard {
 
   int16_t num_zones;
   HealthDetailZone *zones;
+  bool show_week_chart;
 
   HealthDetailChart chart;   //!< No chart when draw is NULL
   HealthDetailHeader header; //!< No header when draw is NULL
-
-  int16_t y_origin;
 
   void *data;
 } HealthDetailCard;
@@ -149,3 +156,6 @@ void health_detail_card_set_render_day_zones(HealthDetailZone *zones, int16_t *n
                                              bool show_crown, GColor fill_color,
                                              GColor today_fill_color, int32_t *day_data,
                                              void *i18n_owner);
+
+//! Frees the labels and values of zones set by health_detail_card_set_render_day_zones
+void health_detail_card_free_zones(HealthDetailZone *zones, int16_t num_zones);
