@@ -180,6 +180,10 @@ struct pbl_net__ipv4_info {
   size_t pkt_len;
 };
 
+// Sets the address, or clears it without @p addr. The connections on one that goes are aborted.
+void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr,
+                            const struct pbl_net_ipv4_addr *mask,
+                            const struct pbl_net_ipv4_addr *gw);
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *dst);
@@ -450,6 +454,8 @@ void pbl_net__tcp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 bool pbl_net__tcp_tick(struct pbl_net__if *nif);
 // Asks for pbl_net__tcp_tick() to run soon, a timer being armed. Provided by the core.
 void pbl_net__tcp_kick(void);
+// Aborts the connections on @p addr, which is no longer ours: they end with -ECONNABORTED.
+void pbl_net__tcp_addr_gone(const struct pbl_net_sockaddr *addr);
 
 // The API of a connection, as the socket layer calls it: conn is its index.
 // Returns a free connection of @p family for descriptor @p fd, or -EMFILE.

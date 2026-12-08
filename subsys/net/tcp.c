@@ -1330,6 +1330,18 @@ bool pbl_net__tcp_tick(struct pbl_net__if *nif) {
   return armed;
 }
 
+void pbl_net__tcp_addr_gone(const struct pbl_net_sockaddr *addr) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
+    struct pbl_net__tcp_conn *c = &pbl_net__tcp_conns[i];
+
+    // Nothing is sent: it would not go from the address
+    if (c->state > PBL_NET__TCP_LISTEN && c->family == addr->family &&
+        prv_addr_eq(&c->local, addr)) {
+      prv_finish(c, -ECONNABORTED);
+    }
+  }
+}
+
 void pbl_net__tcp_reset(void) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__tcp_conns); i++) {
     prv_free(&pbl_net__tcp_conns[i]);

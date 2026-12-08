@@ -309,10 +309,7 @@ int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__dhcp_stop(&s_if);
   pbl_net__ipv4ll_stop(&s_if);
-  s_if.ipv4_addr = cfg->addr;
-  s_if.ipv4_mask = mask;
-  s_if.ipv4_gw = cfg->gateway;
-  s_if.ipv4_set = true;
+  pbl_net__ipv4_set_addr(&s_if, &cfg->addr, &mask, &cfg->gateway);
   pbl_mutex_unlock(&s_lock);
 
   return 0;
@@ -326,7 +323,7 @@ int pbl_net_clear_ipv4(void) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   pbl_net__dhcp_stop(&s_if);
   pbl_net__ipv4ll_stop(&s_if);
-  s_if.ipv4_set = false;
+  pbl_net__ipv4_set_addr(&s_if, nullptr, nullptr, nullptr);
   pbl_net__ipv4ll_start(&s_if);
   pbl_mutex_unlock(&s_lock);
 
@@ -342,7 +339,7 @@ int pbl_net_dhcp_start(void) {
   pbl_net__dhcp_stop(&s_if);
   // An address set goes; a link-local one stays until a lease comes
   if (!s_if.ipv4_ll) {
-    s_if.ipv4_set = false;
+    pbl_net__ipv4_set_addr(&s_if, nullptr, nullptr, nullptr);
   }
   pbl_net__dhcp_start(&s_if);
   pbl_mutex_unlock(&s_lock);

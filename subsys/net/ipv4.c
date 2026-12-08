@@ -158,6 +158,22 @@ static int prv_header(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t p
   return 0;
 }
 
+void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr,
+                            const struct pbl_net_ipv4_addr *mask,
+                            const struct pbl_net_ipv4_addr *gw) {
+  static const struct pbl_net_ipv4_addr none;
+
+  if (nif->ipv4_set && (addr == nullptr || !prv_eq(addr, &nif->ipv4_addr))) {
+    pbl_net__tcp_addr_gone(
+        &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .ipv4 = nif->ipv4_addr});
+  }
+
+  nif->ipv4_set = addr != nullptr;
+  nif->ipv4_addr = addr != nullptr ? *addr : none;
+  nif->ipv4_mask = addr != nullptr ? *mask : none;
+  nif->ipv4_gw = addr != nullptr && gw != nullptr ? *gw : none;
+}
+
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
                          const struct pbl_net_ipv4_addr *dst) {
   const struct pbl_net_ipv4_addr *next_hop = dst;
