@@ -124,6 +124,8 @@ patternProperties:
           drive-open-drain: true
           input-enable: true
           input-schmitt-enable: true
+          output-low: true
+          output-high: true
 
           drive-strength:
             description: Minimum drive strength of an output, in mA.
