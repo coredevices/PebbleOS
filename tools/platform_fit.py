@@ -10,7 +10,8 @@ of cases all of them are held to, this one included.
 A platform is described as in the `platform` object of a pbw's
 manifest.json: name, abi, display, features and limits.app_memory. A
 flexible binary is marked `flexible`, has a display without a size, and
-lists the features it cannot run without as `requires`.
+lists the features it cannot run without as `requires`. One built for both
+shapes has the shape "any".
 """
 
 # Oldest first. A platform that is not listed is newer than these.
@@ -23,10 +24,13 @@ def fits(watch, binary):
     """Whether a watch runs a binary built for another platform, or a
     flexible one built for every display of a shape and colour depth."""
     display, built_for = watch["display"], binary["display"]
+    shape = built_for["shape"]
+    if shape == "any" and binary.get("flexible") and display["shape"] in SHAPES:
+        shape = display["shape"]
     if not (
         binary["abi"] == watch["abi"]
-        and built_for["shape"] in SHAPES
-        and built_for["shape"] == display["shape"]
+        and shape in SHAPES
+        and shape == display["shape"]
         and (display["color"] or not built_for["color"])
         and binary["limits"]["app_memory"] <= watch["limits"]["app_memory"]
     ):
@@ -53,6 +57,8 @@ def _rank(watch, binary):
         not (flexible and built_for["color"] == display["color"]),
         -len(binary.get("requires", [])) if flexible else 0,
         -area,
+        # One built for the watch's shape before one that asks for it.
+        flexible and built_for["shape"] != display["shape"],
         built_for["color"] != display["color"],
         -(AGE.index(name) if name in AGE else len(AGE)),
         name,

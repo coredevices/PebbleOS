@@ -132,6 +132,16 @@ is meant for every watch of that class. `flexible_build()` in
   window.
 - No `PBL_PLATFORM_<NAME>`. `PBL_PLATFORM_TYPE_CURRENT` is the platform
   the class is most like.
+
+A class of the shape `any`, `any-color` or `any-bw`, is one binary for both
+shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
+and asks the watch with `platform_display_is_round()`:
+`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do, and so does
+`PBL_PLATFORM_TYPE_CURRENT`, with what goes by it (`ACTION_BAR_WIDTH`,
+`STATUS_BAR_LAYER_HEIGHT`). None of them is a constant in such a binary.
+Its record and its manifest have the shape `any` (2 in the record), which
+only a flexible binary has. A resource tagged `~rect` or `~round` is not
+picked for it yet.
 - No feature define, as watches of a class differ in their features. The
   app asks the watch it runs on with `platform_has_feature()`, and
   `PBL_IF_MICROPHONE_ELSE` and `PBL_IF_HEALTH_ELSE` do so too: both of

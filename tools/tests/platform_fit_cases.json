@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size and lists the features it requires.",
+  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size and lists the features it requires. One of the shape 'any' is built for both shapes.",
   "age": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
   "platforms": {
     "aplite": {"name": "aplite", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["compass"], "limits": {"app_memory": 24576}},
@@ -27,7 +27,11 @@
     "rect-color+laser": {"name": "rect-color+laser", "abi": "armv7m", "flexible": true, "display": {"shape": "rect", "color": true}, "requires": ["laser"], "limits": {"app_memory": 65536}},
     "rect-color@128k": {"name": "rect-color", "abi": "armv7m", "flexible": true, "display": {"shape": "rect", "color": true}, "requires": [], "limits": {"app_memory": 131072}},
     "rect-bw": {"name": "rect-bw", "abi": "armv7m", "flexible": true, "display": {"shape": "rect", "color": false}, "requires": [], "limits": {"app_memory": 65536}},
-    "round-color": {"name": "round-color", "abi": "armv7m", "flexible": true, "display": {"shape": "round", "color": true}, "requires": [], "limits": {"app_memory": 65536}}
+    "round-color": {"name": "round-color", "abi": "armv7m", "flexible": true, "display": {"shape": "round", "color": true}, "requires": [], "limits": {"app_memory": 65536}},
+    "any-color": {"name": "any-color", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": true}, "requires": [], "limits": {"app_memory": 65536}},
+    "any-color+mic": {"name": "any-color+mic", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": true}, "requires": ["microphone"], "limits": {"app_memory": 65536}},
+    "any-bw": {"name": "any-bw", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": false}, "requires": [], "limits": {"app_memory": 65536}},
+    "anyshape": {"name": "anyshape", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "any", "color": false}, "features": [], "limits": {"app_memory": 65536}}
   },
   "cases": [
     {
@@ -215,6 +219,36 @@
       "watch": "slate",
       "binaries": ["emery", "rect-color@128k"],
       "expected": ["rect-color", "emery"]
+    },
+    {
+      "name": "A flexible binary built for both shapes, on a rectangular display",
+      "watch": "slate",
+      "binaries": ["basalt", "any-color", "any-bw"],
+      "expected": ["any-color", "any-bw", "basalt"]
+    },
+    {
+      "name": "A flexible binary built for both shapes, on a round display",
+      "watch": "orb",
+      "binaries": ["gabbro", "any-color", "any-bw"],
+      "expected": ["any-color", "any-bw", "gabbro"]
+    },
+    {
+      "name": "One built for the shape of the watch comes before one built for both",
+      "watch": "orb",
+      "binaries": ["any-color", "round-color", "rect-color"],
+      "expected": ["round-color", "any-color"]
+    },
+    {
+      "name": "Of flexible binaries the one that requires the most, whatever its shape",
+      "watch": "emery",
+      "binaries": ["rect-color", "any-color+mic", "any-color"],
+      "expected": ["any-color+mic", "rect-color", "any-color"]
+    },
+    {
+      "name": "Only a flexible binary is built for both shapes",
+      "watch": "flint",
+      "binaries": ["anyshape", "any-bw"],
+      "expected": ["any-bw"]
     }
   ]
 }
