@@ -23,6 +23,9 @@
  * ...
  * ret = pbl_phy_power_off(phy);
  * @endcode
+ *
+ * A PHY may be absent, @c nullptr, for a controller whose PHY is optional: powering it on and off
+ * do nothing and return 0, and it does not sense VBUS.
  * @{
  */
 
@@ -58,7 +61,7 @@ int pbl_phy_power_off(const struct pbl_phy *phy);
  *
  * @param phy PHY.
  * @param[out] present True while VBUS is present.
- * @return 0, @c -ENOTSUP if the PHY does not sense VBUS, or another negative errno.
+ * @return 0, @c -ENOTSUP if the PHY is absent or does not sense VBUS, or another negative errno.
  */
 int pbl_phy_vbus_present(const struct pbl_phy *phy, bool *present);
 

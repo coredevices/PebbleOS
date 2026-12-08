@@ -3,7 +3,8 @@
 A PHY is the transceiver of a controller, as the USB PHY of a USB
 controller. The controller takes it from its devicetree `phys` property and
 powers it on before using the bus. A USB PHY that senses VBUS also reports
-it coming and going, which a USB device controller follows.
+it coming and going, which a USB device controller follows. An optional PHY
+may be absent, in which case powering it does nothing and it senses no VBUS.
 
 Consumers include `include/pbl/drivers/phy.h`, where the PHY is
 opaque. PHY drivers include `include/pbl/drivers/phy/driver.h`, which adds
