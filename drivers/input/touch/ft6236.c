@@ -170,7 +170,7 @@ static int prv_init(const struct pbl_touch *touch) {
   }
 
   ret = pbl_pinctrl_select_state(&ft->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-  if (ret != 0 && ret != -ENOENT) {
+  if (ret != 0) {
     return ret;
   }
 

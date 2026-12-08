@@ -42,7 +42,7 @@ static const struct pbl_mipi_dsi_stm32 *prv_dsi(const struct pbl_mipi_dsi_host *
 }
 
 static bool prv_te_pin(const struct pbl_mipi_dsi_stm32 *dsi) {
-  return dsi->pinctrl.states[PBL_PINCTRL_STATE_DEFAULT] != nullptr;
+  return pbl_pinctrl_has_state(&dsi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
 }
 
 static inline uint32_t prv_getreg(const struct pbl_mipi_dsi_stm32 *dsi, uint32_t offset) {
@@ -155,11 +155,9 @@ static int prv_attach(const struct pbl_mipi_dsi_host *host, const struct pbl_mip
     return ret;
   }
 
-  if (prv_te_pin(dsi)) {
-    ret = pbl_pinctrl_select_state(&dsi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-    if (ret != 0) {
-      return ret;
-    }
+  ret = pbl_pinctrl_select_state(&dsi->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
+  if (ret != 0) {
+    return ret;
   }
 
   pbl_modifyl(0U, DSI_WRPCR_REGEN, dsi->base + STM32_DSI_WRPCR_OFFSET);

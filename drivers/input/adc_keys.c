@@ -80,7 +80,7 @@ int pbl_input_adc_keys_init(const struct pbl_device *dev) {
   int ret;
 
   ret = pbl_pinctrl_select_state(&keys->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
-  if (ret != 0 && ret != -ENOENT) {
+  if (ret != 0) {
     return ret;
   }
 

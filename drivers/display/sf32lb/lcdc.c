@@ -351,7 +351,7 @@ static int prv_init(const struct pbl_display *disp) {
 
   // Power cycle the panel with its inputs as the sleep state leaves them, e.g. driven low
   ret = pbl_pinctrl_select_state(&lcdc->pinctrl, PBL_PINCTRL_STATE_SLEEP);
-  if (ret != 0 && ret != -ENOENT) {
+  if (ret != 0) {
     return ret;
   }
 

@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
@@ -30,6 +31,9 @@
  *
  * pbl_pinctrl_select_state(&dev->pinctrl, PBL_PINCTRL_STATE_DEFAULT);
  * @endcode
+ *
+ * Selecting a state the board does not give does nothing, so a consumer whose pins are optional,
+ * or that has no sleep state, selects its states the same way either way.
  *
  * Controllers need no initialization, so states can be selected before the devices are
  * initialized, e.g. for the debug console. A controller may have a state of its own, a hog, for
@@ -98,11 +102,23 @@ struct pbl_pinctrl {
   }
 
 /**
+ * @brief Check whether the board gives a state.
+ *
+ * @param pinctrl Pin states of the peripheral.
+ * @param id State.
+ * @return true if the state has pins to select.
+ */
+static inline bool pbl_pinctrl_has_state(const struct pbl_pinctrl *pinctrl,
+                                         enum pbl_pinctrl_state_id id) {
+  return id < PBL_PINCTRL_STATE_COUNT && pinctrl->states[id] != nullptr;
+}
+
+/**
  * @brief Configure the pins of a state.
  *
  * @param pinctrl Pin states of the peripheral.
  * @param id State.
- * @return 0, @c -ENOENT if the board gives no such state, or another negative errno.
+ * @return 0, also if the board gives no such state, or a negative errno.
  */
 int pbl_pinctrl_select_state(const struct pbl_pinctrl *pinctrl, enum pbl_pinctrl_state_id id);
 
