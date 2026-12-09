@@ -12,18 +12,6 @@ pbl_clar_test(test_codepoint
     pebble/applib/fonts/codepoint.c
 )
 
-pbl_clar_test(test_bidi
-  SOURCES
-    pebble/applib/graphics/bidi.c
-    pebble/applib/graphics/arabic_shaping.c
-    pebble/applib/fonts/codepoint.c
-)
-
-pbl_clar_test(test_arabic_shaping
-  SOURCES
-    pebble/applib/graphics/arabic_shaping.c
-)
-
 pbl_clar_test(test_char_iterator
   MODULES text
   SOURCES

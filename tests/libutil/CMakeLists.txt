@@ -62,3 +62,7 @@ pbl_clar_test(test_hash)
 pbl_clar_test(test_utf8)
 
 pbl_clar_test(test_utf8_iterator)
+
+pbl_clar_test(test_bidi)
+
+pbl_clar_test(test_arabic_shaping)

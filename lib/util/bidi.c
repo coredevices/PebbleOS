@@ -2,16 +2,15 @@
 /* SPDX-FileCopyrightText: 2026 Khalid Nuaim (kaluaim) */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "bidi.h"
-
-#include "arabic_shaping.h"
-
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
+#include <pbl/util/arabic_shaping.h>
+#include <pbl/util/bidi.h>
 #include <pbl/util/size.h>
 #include <pbl/util/utf8_string.h>
-
-#include <applib/fonts/codepoint.h>
 
 // Bidirectional character classes, coarsened from UAX 9 to the ones that
 // change the outcome for a single line of text.
@@ -51,7 +50,7 @@ static const BidiMirrorPair s_mirror_pairs[] = {
 
 #define MAX_MIRRORED_CODEPOINT 0x2265
 
-static BidiClass prv_ascii_class(Codepoint cp) {
+static BidiClass prv_ascii_class(uint32_t cp) {
   if (cp >= '0' && cp <= '9') {
     return BidiClassEN;
   }
@@ -82,7 +81,7 @@ static BidiClass prv_ascii_class(Codepoint cp) {
 //! Non-spacing marks across every block this engine can meet. A mark must never
 //! resolve on its own: W1 gives it the class of its base, and the reversal keeps
 //! it behind that base. Kept in one place so a new block cannot be half-covered.
-static bool prv_is_combining_mark(Codepoint cp) {
+static bool prv_is_combining_mark(uint32_t cp) {
   return (cp >= 0x0300 &&
           cp <=
               0x036F) || // Combining diacritical marks
@@ -105,7 +104,7 @@ static bool prv_is_combining_mark(Codepoint cp) {
          (cp >= 0xFE20 && cp <= 0xFE2F);   // Combining half marks
 }
 
-static BidiClass prv_class(Codepoint cp) {
+static BidiClass prv_class(uint32_t cp) {
   if (cp < 0x0080) {
     return prv_ascii_class(cp);
   }
@@ -170,10 +169,14 @@ static BidiClass prv_class(Codepoint cp) {
   if (cp >= 0x2000 && cp <= 0x2BFF) { // Punctuation, symbols, arrows, math
     return BidiClassON;
   }
-  if (codepoint_is_emoji(cp) || codepoint_is_regional_indicator(cp)) {
+  if (cp >= 0x1F100 && cp <= 0x1FAFF) { // Enclosed alphanumerics, emoji and pictographs
     return BidiClassON;
   }
   return BidiClassL;
+}
+
+static bool prv_is_regional_indicator(uint32_t cp) {
+  return (cp >= 0x1F1E6) && (cp <= 0x1F1FF);
 }
 
 //! Decode the codepoint at @p pos and return its class, setting @p next to the
@@ -184,7 +187,7 @@ static BidiClass prv_class_at(const uint8_t *pos, const uint8_t *end, uint8_t **
     return BidiClassON;
   }
 
-  Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)pos, next);
+  uint32_t cp = pbl_utf8_peek_codepoint((uint8_t *)pos, next);
   if (cp == 0 || *next == nullptr || *next > end) {
     *next = nullptr;
     return BidiClassON;
@@ -489,7 +492,7 @@ static bool prv_resolve_span(const uint8_t *line_start, uint8_t *pos, const uint
   return true;
 }
 
-bool bidi_is_needed(const uint8_t *start, const uint8_t *end) {
+bool pbl_bidi_is_needed(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
@@ -524,7 +527,7 @@ bool bidi_is_needed(const uint8_t *start, const uint8_t *end) {
   return false;
 }
 
-bool bidi_paragraph_is_rtl(const uint8_t *start, const uint8_t *end) {
+bool pbl_bidi_paragraph_is_rtl(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
@@ -551,8 +554,8 @@ bool bidi_paragraph_is_rtl(const uint8_t *start, const uint8_t *end) {
   return false;
 }
 
-uint8_t *bidi_next_run(const uint8_t *line_start, uint8_t *pos, const uint8_t *end,
-                       bool para_is_rtl, uint8_t *run_level) {
+uint8_t *pbl_bidi_next_run(const uint8_t *line_start, uint8_t *pos, const uint8_t *end,
+                           bool para_is_rtl, uint8_t *run_level) {
   if (line_start == nullptr || pos == nullptr || end == nullptr || run_level == nullptr ||
       pos >= end) {
     return pos;
@@ -592,7 +595,7 @@ uint8_t *bidi_next_run(const uint8_t *line_start, uint8_t *pos, const uint8_t *e
   return cur;
 }
 
-Codepoint bidi_mirror_codepoint(Codepoint cp) {
+uint32_t pbl_bidi_mirror_codepoint(uint32_t cp) {
   if (cp > MAX_MIRRORED_CODEPOINT) {
     return cp;
   }
@@ -609,7 +612,7 @@ Codepoint bidi_mirror_codepoint(Codepoint cp) {
   return cp;
 }
 
-size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size) {
+size_t pbl_bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size) {
   if (dest == nullptr || dest_size == 0) {
     return 0;
   }
@@ -623,7 +626,7 @@ size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_
   const uint8_t *end = src;
   while (end < limit && *end != '\0') {
     uint8_t *next = nullptr;
-    Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)end, &next);
+    uint32_t cp = pbl_utf8_peek_codepoint((uint8_t *)end, &next);
     if (cp == 0 || next == nullptr || next > limit) {
       break;
     }
@@ -642,7 +645,7 @@ size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_
     // keeps its logical order inside the reversed run.
     while (base > src) {
       uint8_t *next = nullptr;
-      Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)base, &next);
+      uint32_t cp = pbl_utf8_peek_codepoint((uint8_t *)base, &next);
       if (cp == 0 || next == nullptr || prv_class(cp) != BidiClassNSM) {
         break;
       }
@@ -658,7 +661,7 @@ size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_
     // when this one completes a pair, so the pair still names the same country
     // once the run has been reversed. An odd trailing indicator stands alone.
     uint8_t *base_next = nullptr;
-    if (codepoint_is_regional_indicator(pbl_utf8_peek_codepoint((uint8_t *)base, &base_next)) &&
+    if (prv_is_regional_indicator(pbl_utf8_peek_codepoint((uint8_t *)base, &base_next)) &&
         (base_next != nullptr)) {
       size_t preceding = 0;
       const uint8_t *scan = base;
@@ -666,8 +669,7 @@ size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_
         const uint8_t *prev = pbl_utf8_get_previous((uint8_t *)src, (uint8_t *)scan);
         uint8_t *prev_next = nullptr;
         if ((prev == nullptr) ||
-            !codepoint_is_regional_indicator(
-                pbl_utf8_peek_codepoint((uint8_t *)prev, &prev_next)) ||
+            !prv_is_regional_indicator(pbl_utf8_peek_codepoint((uint8_t *)prev, &prev_next)) ||
             (prev_next == nullptr)) {
           break;
         }
@@ -695,7 +697,7 @@ size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_
   return dest_offset;
 }
 
-bool bidi_contains_arabic(const uint8_t *start, const uint8_t *end) {
+bool pbl_bidi_contains_arabic(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
@@ -703,11 +705,11 @@ bool bidi_contains_arabic(const uint8_t *start, const uint8_t *end) {
   uint8_t *ptr = (uint8_t *)start;
   while (ptr < end && *ptr != '\0') {
     uint8_t *next = nullptr;
-    Codepoint cp = pbl_utf8_peek_codepoint(ptr, &next);
+    uint32_t cp = pbl_utf8_peek_codepoint(ptr, &next);
     if (cp == 0 || next == nullptr) {
       break;
     }
-    if (arabic_is_shapeable(cp)) {
+    if (pbl_arabic_is_shapeable(cp)) {
       return true;
     }
     ptr = next;

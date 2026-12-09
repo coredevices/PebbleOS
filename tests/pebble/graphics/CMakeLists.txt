@@ -78,8 +78,6 @@ set(graphics_draw_text_sources
   tests/fakes/fake_display.c
   pebble/applib/graphics/text_render.c
   pebble/applib/graphics/text_layout.c
-  pebble/applib/graphics/bidi.c
-  pebble/applib/graphics/arabic_shaping.c
   pebble/applib/graphics/perimeter.c
   pebble/applib/graphics/text_resources.c
   subsys/logging/hexdump.c

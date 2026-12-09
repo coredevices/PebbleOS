@@ -11,8 +11,6 @@
 //!      - The character iterator uses a UTF-8 iterator to advance through the
 //!        UTF-8 encoded unicode codepoints.
 
-#include "arabic_shaping.h"
-#include "bidi.h"
 #include "graphics.h"
 #include "graphics_private.h"
 #include "gtypes.h"
@@ -26,6 +24,8 @@
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/arabic_shaping.h>
+#include <pbl/util/bidi.h>
 #include <pbl/util/hash.h>
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
@@ -213,7 +213,7 @@ static Codepoint prv_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint 
   if (shaped_cp != curr_cp || *consumed_next) {
     return shaped_cp;
   }
-  return arabic_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
+  return pbl_arabic_shape_pair(prev_cp, curr_cp, next_cp, consumed_next);
 }
 
 bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_params,
@@ -266,16 +266,17 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
     Codepoint next_cp = utf8_iter_state->codepoint;
 
     if (state == WordStateGrowing || state == WordStateIdeograph) {
-      if (skip_ligature_member && !arabic_is_transparent(curr_cp)) {
+      if (skip_ligature_member && !pbl_arabic_is_transparent(curr_cp)) {
         // Folded into the preceding pair: already counted.
         skip_ligature_member = false;
-      } else if (arabic_is_transparent(curr_cp)) {
+      } else if (pbl_arabic_is_transparent(curr_cp)) {
         // A mark keeps its own width but is not reshaped.
         word->width_px +=
             prv_codepoint_get_horizontal_advance(&ctx->font_cache, text_box_params->font, curr_cp);
       } else {
-        Codepoint shape_next =
-            arabic_is_transparent(next_cp) ? prv_peek_next_letter(curr_pos, bounds_end) : next_cp;
+        Codepoint shape_next = pbl_arabic_is_transparent(next_cp)
+                                   ? prv_peek_next_letter(curr_pos, bounds_end)
+                                   : next_cp;
         bool consumed_next = false;
         Codepoint width_cp = prv_shape_pair(prev_cp, curr_cp, shape_next, &consumed_next);
         word->width_px +=
@@ -284,7 +285,7 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
       }
     }
 
-    if (!arabic_is_transparent(curr_cp)) {
+    if (!pbl_arabic_is_transparent(curr_cp)) {
       prev_cp = curr_cp;
     }
     curr_cp = next_cp;
@@ -600,7 +601,7 @@ static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end) {
     if (cp == 0 || next == nullptr) {
       break;
     }
-    if (!arabic_is_transparent(cp)) {
+    if (!pbl_arabic_is_transparent(cp)) {
       return cp;
     }
     after = next;
@@ -667,7 +668,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
   if (is_rendering && line->start != nullptr && text_box_params->utf8_bounds != nullptr &&
       text_box_params->utf8_bounds->end != nullptr &&
       text_box_params->utf8_bounds->end > line->start &&
-      bidi_is_needed(line->start, text_box_params->utf8_bounds->end)) {
+      pbl_bidi_is_needed(line->start, text_box_params->utf8_bounds->end)) {
 // Run descriptor for BiDi reordering
 #define MAX_BIDI_SEGMENTS 16
     typedef struct {
@@ -682,7 +683,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
     uint8_t *line_start = (uint8_t *)line->start;
     uint8_t *line_end = (uint8_t *)text_box_params->utf8_bounds->end;
     uint8_t *ptr = line_start;
-    const bool line_is_rtl = bidi_paragraph_is_rtl(
+    const bool line_is_rtl = pbl_bidi_paragraph_is_rtl(
         prv_paragraph_start(text_box_params->utf8_bounds, line_start), line_end);
     int total_width_px = 0;
 
@@ -692,7 +693,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
            num_segments < MAX_BIDI_SEGMENTS) {
       uint8_t *segment_start = ptr;
       uint8_t segment_level = line_is_rtl ? 1 : 0;
-      uint8_t *run_end = bidi_next_run(line_start, ptr, line_end, line_is_rtl, &segment_level);
+      uint8_t *run_end = pbl_bidi_next_run(line_start, ptr, line_end, line_is_rtl, &segment_level);
       const bool segment_is_rtl = ((segment_level & 1) != 0);
       if (run_end <= ptr) {
         break;
@@ -722,12 +723,12 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           continue;
         }
 
-        if (skip_ligature_member && !arabic_is_transparent(seg_cp)) {
+        if (skip_ligature_member && !pbl_arabic_is_transparent(seg_cp)) {
           // Folded into the preceding pair: already counted.
           skip_ligature_member = false;
         } else {
           Codepoint width_cp;
-          if (arabic_is_transparent(seg_cp)) {
+          if (pbl_arabic_is_transparent(seg_cp)) {
             // A mark keeps its own width but is not reshaped.
             width_cp = seg_cp;
           } else {
@@ -737,7 +738,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             skip_ligature_member = consumed_next;
           }
           if (segment_is_rtl) {
-            width_cp = bidi_mirror_codepoint(width_cp);
+            width_cp = pbl_bidi_mirror_codepoint(width_cp);
           }
           int glyph_width = prv_codepoint_get_horizontal_advance(&ctx->font_cache,
                                                                  text_box_params->font, width_cp);
@@ -748,7 +749,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           segment_width_px += glyph_width;
         }
 
-        if (!arabic_is_transparent(seg_cp)) {
+        if (!pbl_arabic_is_transparent(seg_cp)) {
           prev_seg_cp = seg_cp;
         }
         segment_end = seg_next;
@@ -822,22 +823,23 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
           render_len = rtl_buffer_size - 4;
         }
 
-        if (bidi_contains_arabic(seg->start, seg->end)) {
+        if (pbl_bidi_contains_arabic(seg->start, seg->end)) {
           uint8_t *shaped_buffer = applib_malloc(rtl_buffer_size);
           if (shaped_buffer) {
             size_t shaped_len =
-                arabic_shape_text(seg->start, render_len, shaped_buffer, rtl_buffer_size - 1);
+                pbl_arabic_shape_text(seg->start, render_len, shaped_buffer, rtl_buffer_size - 1);
             if (shaped_len > 0) {
               shaped_buffer[shaped_len] = '\0';
               reversed_len =
-                  bidi_reverse_run(shaped_buffer, shaped_len, rtl_buffer, rtl_buffer_size - 1);
+                  pbl_bidi_reverse_run(shaped_buffer, shaped_len, rtl_buffer, rtl_buffer_size - 1);
             }
             applib_free(shaped_buffer);
           }
         }
 
         if (reversed_len == 0) {
-          reversed_len = bidi_reverse_run(seg->start, render_len, rtl_buffer, rtl_buffer_size - 1);
+          reversed_len =
+              pbl_bidi_reverse_run(seg->start, render_len, rtl_buffer, rtl_buffer_size - 1);
         }
 
         if (reversed_len > 0) {
@@ -856,7 +858,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
 
             // L4: mirrored glyphs such as brackets face the other way inside
             // an RTL run.
-            rcp = bidi_mirror_codepoint(rcp);
+            rcp = pbl_bidi_mirror_codepoint(rcp);
 
             // Fold an emoji pair the same way the width pass did. The reversal
             // keeps a flag's two regional indicators in order, so folding here
@@ -910,12 +912,12 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             continue;
           }
 
-          if (skip_pair_member && !arabic_is_transparent(scp)) {
+          if (skip_pair_member && !pbl_arabic_is_transparent(scp)) {
             // Folded into the preceding pair: already drawn, adds no width.
             skip_pair_member = false;
           } else {
             Codepoint draw_cp;
-            if (arabic_is_transparent(scp)) {
+            if (pbl_arabic_is_transparent(scp)) {
               // A mark keeps its own width and glyph.
               draw_cp = scp;
             } else {
@@ -943,7 +945,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
             walked_width_px += glyph_width;
           }
 
-          if (!arabic_is_transparent(scp)) {
+          if (!pbl_arabic_is_transparent(scp)) {
             prev_seg_cp = scp;
           }
           sptr = snext;
@@ -1035,7 +1037,7 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
     if (consumed_next) {
       skip_ligature_member = true;
     }
-    if (!arabic_is_transparent(current_codepoint)) {
+    if (!pbl_arabic_is_transparent(current_codepoint)) {
       prev_shaped_cp = current_codepoint;
     }
 
@@ -1054,12 +1056,12 @@ uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_bo
 
     consumed_next = false;
     current_folded = false;
-    if (skip_ligature_member && !arabic_is_transparent(current_codepoint)) {
+    if (skip_ligature_member && !pbl_arabic_is_transparent(current_codepoint)) {
       // Folded into the preceding pair: adds no width.
       next_glyph_width_px = 0;
       skip_ligature_member = false;
       current_folded = true;
-    } else if (arabic_is_transparent(current_codepoint)) {
+    } else if (pbl_arabic_is_transparent(current_codepoint)) {
       // A mark keeps its own width but is not reshaped.
       current_draw_cp = current_codepoint;
       next_glyph_width_px = prv_codepoint_get_horizontal_advance(
@@ -1455,9 +1457,9 @@ static void prv_line_justify(Line *line, const TextBoxParams *const text_box_par
   // logical order is not right-aligned on its own.
   if (effective_alignment == GTextAlignmentLeft && line->start != nullptr &&
       text_box_params->utf8_bounds != nullptr && text_box_params->utf8_bounds->end != nullptr &&
-      bidi_is_needed(line->start, text_box_params->utf8_bounds->end)) {
-    if (bidi_paragraph_is_rtl(prv_paragraph_start(text_box_params->utf8_bounds, line->start),
-                              text_box_params->utf8_bounds->end)) {
+      pbl_bidi_is_needed(line->start, text_box_params->utf8_bounds->end)) {
+    if (pbl_bidi_paragraph_is_rtl(prv_paragraph_start(text_box_params->utf8_bounds, line->start),
+                                  text_box_params->utf8_bounds->end)) {
       effective_alignment = GTextAlignmentRight;
     }
   }
