@@ -170,10 +170,10 @@ def _max_display(info):
     return max_display
 
 
-def _flexible_builds(info, installed, sdk_root):
+def _flexible_builds(info, installed, sdk_root, package=False):
     """What a flexible project builds."""
     try:
-        builds = flexible_targets(info.get("targetPlatforms"), installed)
+        builds = flexible_targets(info.get("targetPlatforms"), installed, package)
     except PlatformError as e:
         raise ProjectError(str(e)) from None
     if builds and sdk_component(sdk_root, builds[0], "include/pebble.h") is None:
@@ -556,7 +556,9 @@ def configure(args):
     if info.get("flexible") and project_type == "moddable":
         raise ProjectError("A Moddable project cannot be flexible yet")
     if info.get("flexible"):
-        platforms = _flexible_builds(info, installed, sdk_root)
+        platforms = _flexible_builds(
+            info, installed, sdk_root, project_type == "package"
+        )
         # What installs the pbw only knows platforms by name.
         names = [p for p in platforms if p in pebble_platforms]
     else:

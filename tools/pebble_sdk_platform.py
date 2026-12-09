@@ -355,17 +355,17 @@ def flexible_build(shape, color, requires=()):
     return platform
 
 
-def flexible_targets(selectors, installed):
+def flexible_targets(selectors, installed, package=False):
     """What a flexible project builds, out of the platforms an SDK has:
     without targetPlatforms one binary for every display, "any". An entry
     narrows that down to a class by "rect" or "round" and "color" or "bw",
     with the features its binary cannot run without: "rect~color" is a
     binary for rectangular colour displays, "color" one for colour displays
     of both shapes, "mic" one for every display with a microphone. An entry
-    may also name a platform.
+    may also name a platform, which is then built for as well.
 
-    Until whatever installs a pbw knows flexible binaries, the platforms an
-    entry is for that have those features are built for as well."""
+    A Pebble package is also built for the platforms an entry is for that
+    have those features, so that an app built for a platform can use it."""
     live = [p for p in installed if "FROZEN_AT_REVISION" not in pebble_platforms[p]]
     if not live:
         raise PlatformError("This SDK has no platform to build a flexible binary for")
@@ -409,10 +409,11 @@ def flexible_targets(selectors, installed):
         if not of_class:
             continue
         add(flexible_name(shape, color, requires))
-        for p in of_class:
-            features = pebble_platforms[p]["DESCRIPTOR"].get("features", [])
-            if set(requires) <= set(features):
-                add(p)
+        if package:
+            for p in of_class:
+                features = pebble_platforms[p]["DESCRIPTOR"].get("features", [])
+                if set(requires) <= set(features):
+                    add(p)
     return builds
 
 

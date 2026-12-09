@@ -15,8 +15,7 @@ In the `pebble` object of `package.json`:
 ```
 
 Without `targetPlatforms` that builds `any`, one binary for every display,
-and for now a binary for each platform, which a watch of that platform
-prefers. To keep reaching the frozen platforms, name them:
+and nothing else. To keep reaching the frozen platforms, name them:
 
 ```json
 "flexible": true,
