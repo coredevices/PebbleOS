@@ -20,6 +20,7 @@
 
 #include <fake_app_manager.h>
 #include <fake_pbl_malloc.h>
+#include <fake_pebble_tasks.h>
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>

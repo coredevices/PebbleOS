@@ -50,6 +50,7 @@ void prefs_sync_init(void) {
 #include <fake_cron.h>
 #include <fake_events.h>
 #include <fake_pbl_std.h>
+#include <fake_pebble_tasks.h>
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>

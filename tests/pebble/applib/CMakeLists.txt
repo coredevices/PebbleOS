@@ -37,6 +37,7 @@ pbl_clar_test(test_persist
     pebble/services/process_management/app_file.c
     pebble/services/persist/service.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fixtures/resources/builtin_resources.auto.c
 )
 
@@ -44,6 +45,7 @@ pbl_clar_test(test_pbl_std
   SOURCES
     pebble/applib/pbl_std/pbl_std.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_spi_flash.c
 )
 
@@ -53,6 +55,7 @@ pbl_clar_test(test_strftime
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_spi_flash.c
 )
 
@@ -73,6 +76,7 @@ pbl_clar_test(test_text_resources
     pebble/applib/fonts/fonts.c
     pebble/applib/graphics/text_resources.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/pebble/applib/test_text_resources_font_stub.c
 )
 
@@ -96,6 +100,7 @@ pbl_clar_test(test_system_resource_language_fonts
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_spi_flash.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fixtures/resources/pfs_resource_table.c
@@ -146,6 +151,7 @@ pbl_clar_test(test_app_glance
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_settings.c
 )
 

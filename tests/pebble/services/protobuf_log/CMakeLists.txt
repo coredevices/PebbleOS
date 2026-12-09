@@ -10,6 +10,7 @@ pbl_clar_test(test_protobuf_log
     pebble/services/protobuf_log/protobuf_log_test.c
     pebble/services/protobuf_log/protobuf_log_util.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/pebble/services/protobuf_log/protobuf_log_test_helpers.c
   LIBS nanopb protobuf_log_schemas
 )

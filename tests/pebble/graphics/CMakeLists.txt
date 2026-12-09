@@ -96,6 +96,7 @@ set(graphics_draw_text_sources
   drivers/flash/crc.c
   tests/fakes/fake_fonts.c
   tests/fakes/fake_rtc.c
+  tests/fakes/fake_tz_storage.c
   tests/fakes/fake_spi_flash.c
   tests/fixtures/resources/builtin_resources.auto.c
   tests/fixtures/resources/pfs_resource_table.c
@@ -140,6 +141,7 @@ pbl_clar_test(test_graphics_draw_text_flow
     pebble/applib/graphics/text_resources.c
     subsys/logging/hexdump.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   PLATFORMS gabbro
   TEST_IMAGES
 )

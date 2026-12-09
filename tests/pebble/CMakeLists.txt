@@ -64,6 +64,7 @@ pbl_clar_test(test_alarm_smart
     pebble/services/blob_db/timeline_item_storage.c
     tests/fakes/fake_clock.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
@@ -76,6 +77,7 @@ pbl_clar_test(test_battery_monitor
     pebble/services/battery/battery_monitor.c
     tests/fakes/fake_battery.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
 
@@ -86,6 +88,7 @@ pbl_clar_test(test_alerts
     pebble/services/notifications/alerts.c
     tests/fakes/fake_battery.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_tick)
@@ -106,6 +109,7 @@ pbl_clar_test(test_data_logging
     pebble/services/data_logging/dls_syscalls.c
     tests/fakes/fake_session.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/applib/data_logging.c
     kernel/timezone.c
     pebble/services/clock/time.c
@@ -125,6 +129,7 @@ pbl_clar_test(test_app_manager
     kernel/heap.c
     kernel/mpu_region.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_process_manager
@@ -162,6 +167,7 @@ pbl_clar_test(test_timeline_api
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_blob_db.c
 )
 
@@ -205,4 +211,5 @@ pbl_clar_test(test_qemu_serial
   SOURCES
     pebble/debug/qemu/serial_util.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )

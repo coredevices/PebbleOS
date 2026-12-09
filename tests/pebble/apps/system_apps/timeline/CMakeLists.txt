@@ -14,6 +14,7 @@ pbl_clar_test(test_timeline_list_view
     tests/fakes/fake_graphics_context.c
     tests/fakes/fake_property_animation.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/graphics/gpath_builder.c
@@ -73,6 +74,7 @@ pbl_clar_test(test_timeline_no_events
     tests/fakes/fake_graphics_context.c
     tests/fakes/fake_property_animation.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/graphics/gpath_builder.c

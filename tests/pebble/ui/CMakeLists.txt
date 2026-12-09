@@ -57,6 +57,7 @@ pbl_clar_test(test_scroll_layer_touch
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
 )
@@ -78,6 +79,7 @@ pbl_clar_test(test_status_bar_layer
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES FONT_KEY_GOTHIC_14="RESOURCE_ID_GOTHIC_14"
 )
 
@@ -93,6 +95,7 @@ pbl_clar_test(test_animation
     pebble/applib/ui/layer.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_gbitmap_png.c
     pebble/services/animation_service/service.c
   DEFINES DUMA_DISABLED
@@ -128,6 +131,7 @@ pbl_clar_test(test_kino_reel
     tests/fakes/fake_resource_syscalls.c
     tests/fakes/fake_applib_resource.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   TEST_IMAGES
 )
 
@@ -153,6 +157,7 @@ pbl_clar_test(test_kino_player
     tests/stubs/stubs_animation.c
     tests/fakes/fake_resource_syscalls.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   TEST_IMAGES
 )
 
@@ -187,6 +192,7 @@ pbl_clar_test(test_modal_touch_nav
     tests/fakes/fake_animation.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -214,6 +220,7 @@ pbl_clar_test(test_menu_layer
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
 )
@@ -237,6 +244,7 @@ pbl_clar_test(test_action_menu_layer
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
   PLATFORMS emery gabbro
@@ -246,6 +254,7 @@ pbl_clar_test(test_menu_text_scroll
   SOURCES
     pebble/applib/ui/menu_text_scroll.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_menu_layer_system_cells
@@ -259,6 +268,7 @@ pbl_clar_test(test_menu_layer_system_cells
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/shell/system_theme.c
@@ -280,6 +290,7 @@ pbl_clar_test(test_action_menu_window
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/action_menu_hierarchy.c
@@ -311,6 +322,7 @@ pbl_clar_test(test_notification_window
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/action_button.c
@@ -363,6 +375,7 @@ pbl_clar_test(test_simple_dialog
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/fixtures/screen_grid.c
     tests/stubs/stubs_system_theme.c
@@ -397,6 +410,7 @@ pbl_clar_test(test_emoji_fonts
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     tests/fakes/fake_fonts.c
@@ -414,6 +428,7 @@ pbl_clar_test(test_emoji_glyphs
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/pebble/resources/normal/base/pbf\""
   TEST_IMAGES
 )
@@ -429,6 +444,7 @@ pbl_clar_test(test_expandable_dialog
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/action_bar_layer.c
@@ -460,6 +476,7 @@ pbl_clar_test(test_actionable_dialog
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/action_bar_layer.c
@@ -494,6 +511,7 @@ pbl_clar_test(test_selection_windows
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/ui/date_time_selection_window_private.c
@@ -536,6 +554,7 @@ pbl_clar_test(test_timeline_peek
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fixtures/screen_grid.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
@@ -574,6 +593,7 @@ pbl_clar_test(test_option_menu_window
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fixtures/screen_grid.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c

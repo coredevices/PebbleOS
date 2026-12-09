@@ -3,14 +3,11 @@
 
 #include "fake_rtc.h"
 
-#include <string.h>
-
 static uint64_t s_tick_count;
 static uint64_t s_tick_auto_increment;
 
 static time_t s_time_base;
 static uint16_t s_time_ms_base;
-static TimezoneInfo s_tzinfo;
 
 // Kernel wall clock and uptime
 ////////////////////////////////////
@@ -31,33 +28,6 @@ uint64_t pbl_uptime_ticks(void) {
   uint64_t result = s_tick_count;
   s_tick_count += s_tick_auto_increment;
   return result;
-}
-
-time_t sys_get_time(void) {
-  return pbl_realtime();
-}
-
-uint64_t sys_get_ticks(void) {
-  return pbl_uptime_ticks();
-}
-
-// Timezone storage
-////////////////////////////////////
-
-void tz_storage_save(const TimezoneInfo *tz_info) {
-  s_tzinfo = *tz_info;
-}
-
-void tz_storage_load(TimezoneInfo *tz_info) {
-  *tz_info = s_tzinfo;
-}
-
-bool tz_storage_is_set(void) {
-  return memcmp(s_tzinfo.tm_zone, "\0\0\0\0", 4) != 0;
-}
-
-void tz_storage_clear(void) {
-  memset(&s_tzinfo, 0, sizeof(s_tzinfo));
 }
 
 // Fake functions

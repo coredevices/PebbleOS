@@ -19,6 +19,7 @@ pbl_clar_test(test_calendar
     pebble/services/timeline/timeline.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_settings.c
 )
 
@@ -32,6 +33,7 @@ pbl_clar_test(test_timeline_peek_event
     pebble/services/timeline/timeline.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fakes/fake_settings.c
 )
 
@@ -46,6 +48,7 @@ pbl_clar_test(test_timeline_model
   MODULES settings timeline_item time rand
   SOURCES
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
     pebble/services/blob_db/pin_db.c
@@ -93,6 +96,7 @@ pbl_clar_test(test_timeline_layouts
     tests/fakes/fake_clock.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/fixtures/resources/timeline_resource_table.auto.c
     tests/fixtures/screen_grid.c
     tests/stubs/stubs_animation.c
@@ -134,5 +138,6 @@ pbl_clar_test(test_swap_layer_touch
     pebble/services/timeline/swap_layer.c
     tests/fakes/fake_animation.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )

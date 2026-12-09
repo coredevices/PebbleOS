@@ -14,6 +14,7 @@ pbl_clar_test(test_workout_summary
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -63,6 +64,7 @@ set(workout_active_args
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -118,6 +120,7 @@ pbl_clar_test(test_workout_dialog
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c

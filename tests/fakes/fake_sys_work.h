@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include "fake_pebble_tasks.h"
-
 #include <stdint.h>
 #include <string.h>
 
@@ -21,7 +19,6 @@ typedef struct {
 } SysWorkCallbackNode;
 
 static ListNode *s_sys_work_callback_head = nullptr;
-static bool s_invoke_as_current = false;
 static uint32_t sys_work_available_space = ~(uint32_t)0;
 
 bool pbl_sys_work_call(pbl_work_call_fn_t cb, void *data) {
@@ -56,23 +53,11 @@ void fake_sys_work_set_num_free(uint32_t space) {
 }
 
 ////////////////////////////////////
-// Stub:
-//
-void stub_invoke_sys_work_as_current(void) {
-  s_invoke_as_current = !s_invoke_as_current;
-}
-
-////////////////////////////////////
 // Fake manipulation:
 //
 void *s_fake_sys_work_current_cb;
 
 void fake_sys_work_callbacks_invoke(int num_to_invoke) {
-  PebbleTask current_task = pebble_task_get_current();
-  if (!s_invoke_as_current) {
-    stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
-  }
-
   // Start at tail ("oldest" callback):
   SysWorkCallbackNode *node = (SysWorkCallbackNode *)list_get_tail(s_sys_work_callback_head);
   while (node && num_to_invoke) {
@@ -90,8 +75,6 @@ void fake_sys_work_callbacks_invoke(int num_to_invoke) {
     sys_work_available_space++;
     num_to_invoke--;
   }
-
-  stub_pebble_tasks_set_current(current_task);
 }
 
 void fake_sys_work_callbacks_invoke_pending(void) {

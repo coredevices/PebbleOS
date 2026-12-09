@@ -8,36 +8,6 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/kernel/malloc.h>
 
-PBL_WEAK void *app_malloc(size_t bytes) {
-  return malloc(bytes);
-}
-
-PBL_WEAK void *app_malloc_check(size_t bytes) {
-  return malloc(bytes);
-}
-
-PBL_WEAK void *app_zalloc(size_t bytes) {
-  void *ptr = app_malloc(bytes);
-  memset(ptr, 0, bytes);
-  return ptr;
-}
-
-PBL_WEAK void *app_zalloc_check(size_t bytes) {
-  return app_zalloc(bytes);
-}
-
-PBL_WEAK void *app_calloc(size_t count, size_t size) {
-  return calloc(count, size);
-}
-
-PBL_WEAK void *app_calloc_check(size_t count, size_t size) {
-  return app_calloc(count, size);
-}
-
-PBL_WEAK void app_free(void *ptr) {
-  free(ptr);
-}
-
 // Set to make pbl_malloc/pbl_zalloc/pbl_strdup return NULL, for OOM testing.
 static bool s_pbl_malloc_should_fail = false;
 

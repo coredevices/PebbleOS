@@ -55,8 +55,10 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/tests/stubs/default/compiled_with_legacy2_sdk.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/heap.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/logging.c"
+  "${PEBBLEOS_ROOT}/tests/stubs/default/app_log.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/process_regions.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/pbl_malloc.c"
+  "${PEBBLEOS_ROOT}/tests/stubs/default/app_malloc.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/pebble_tasks.c"
 )
 set_target_properties(pebble_renderer PROPERTIES

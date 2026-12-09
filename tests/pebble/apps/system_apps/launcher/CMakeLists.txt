@@ -14,6 +14,7 @@ pbl_clar_test(test_launcher_menu_layer
     pebble/applib/ui/window.c
     subsys/logging/hexdump.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/applib/template_string.c
     pebble/applib/ui/content_indicator.c
     pebble/applib/ui/kino/kino_reel_custom.c
