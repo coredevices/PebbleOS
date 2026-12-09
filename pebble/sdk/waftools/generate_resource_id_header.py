@@ -1,9 +1,8 @@
 # SPDX-FileCopyrightText: 2024 Google LLC
 # SPDX-License-Identifier: Apache-2.0
 
-from waflib import Task, TaskGen
-
 from resources import generators
+from waflib import Task, TaskGen
 
 
 class generate_resource_id_header(Task.Task):

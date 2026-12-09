@@ -16,7 +16,7 @@ project(pebble LANGUAGES C ASM)
 
 # The SDK platform the firmware offers apps: the one of Kconfig.platform its
 # settings for the board pick. Tools are told it by name, and find what it
-# is like in tools/pebble_sdk_platform.py.
+# is like in pebble/tools/pebble_sdk_platform.py.
 set(PBL_PLATFORM_NAME ${CONFIG_PLATFORM_NAME})
 message(STATUS "Platform: ${PBL_PLATFORM_NAME}")
 

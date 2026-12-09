@@ -1097,7 +1097,7 @@ static void set_color_orientation(GlobeView *view, int32_t latitude_e2, int32_t 
 }
 
 // The globe blobs are stored raw-deflate compressed in the pack ([u32 LE
-// inflated_size][raw DEFLATE stream], tools/deflate_resource.py) and inflated
+// inflated_size][raw DEFLATE stream], pebble/tools/deflate_resource.py) and inflated
 // here via uzlib (the same raw-deflate decoder uPNG uses).
 // Buffers come from malloc_try — the app-task heap free() and the allocator
 // gdraw_command_sequence_destroy's munmap-or-free path pair with, so the

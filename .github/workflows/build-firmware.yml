@@ -464,7 +464,7 @@ jobs:
             exit 1
           fi
           mkdir merged
-          python3 tools/merge_pbz.py \
+          python3 pebble/tools/merge_pbz.py \
             --slot0-pbz "firmware-${BOARD}_slot0/normal_${BOARD}_${version}_slot0.pbz" \
             --slot1-pbz "firmware-${BOARD}_slot1/normal_${BOARD}_${version}_slot1.pbz" \
             --output "merged/normal_${BOARD}_${version}.pbz"

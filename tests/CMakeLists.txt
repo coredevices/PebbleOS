@@ -124,7 +124,7 @@ add_subdirectory(${PBL_BASE}/third_party/speex ${CMAKE_BINARY_DIR}/third_party/s
 add_subdirectory(${PBL_BASE}/lib/kraepelin ${CMAKE_BINARY_DIR}/lib/kraepelin)
 add_subdirectory(${PBL_BASE}/lib/vanhees ${CMAKE_BINARY_DIR}/lib/vanhees)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
-add_subdirectory(${PBL_BASE}/tools/pdc2png ${CMAKE_BINARY_DIR}/tools/pdc2png)
+add_subdirectory(${PBL_BASE}/pebble/tools/pdc2png ${CMAKE_BINARY_DIR}/tools/pdc2png)
 set(PBL_PROTO_INCLUDE_DIR ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto)
 
 add_subdirectory(vendor/duma)
@@ -163,10 +163,10 @@ if(PBL_TEST_IMAGES)
     file(CONFIGURE OUTPUT ${listing} CONTENT "${contents}\n")
     add_custom_command(
       OUTPUT ${stamp}
-      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/test_images.py convert
+      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/test_images.py convert
               --src ${images} --out ${PBL_TEST_IMAGE_DIR}
               --files ${listing} --stamp ${stamp}
-      DEPENDS ${inputs} ${PBL_BASE}/tools/cmake/test_images.py
+      DEPENDS ${inputs} ${PBL_BASE}/pebble/tools/cmake/test_images.py
       COMMENT "Converting test image fixtures (${batch}/${PBL_TEST_IMAGE_BATCHES})"
       VERBATIM
     )
@@ -178,10 +178,10 @@ if(PBL_TEST_IMAGES)
   # other fixture through the converter again.
   add_custom_command(
     OUTPUT ${pbl_test_images_stamp}
-    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/test_images.py pdc
+    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/test_images.py pdc
             --src ${images} --out ${PBL_TEST_IMAGE_DIR}
             --pdc2png $<TARGET_FILE:pdc2png> --stamp ${pbl_test_images_stamp}
-    DEPENDS ${stamps} pdc2png ${PBL_BASE}/tools/cmake/test_images.py
+    DEPENDS ${stamps} pdc2png ${PBL_BASE}/pebble/tools/cmake/test_images.py
     COMMENT "Rendering the reference PDC fixtures"
     VERBATIM
   )

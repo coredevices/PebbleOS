@@ -15,11 +15,10 @@ import subprocess
 import sys
 import uuid
 
-import wafshim
 import yaml
-from wafshim import REPO_ROOT
 
-wafshim.setup_path()
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 
 import gitinfo
 

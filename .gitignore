@@ -38,12 +38,12 @@ uart*.log
 serial_dump.txt
 
 a.out
-tools/font/ttf
+pebble/tools/font/ttf
 roundrect.h
 log.txt
 .DS_Store
-tools/bitmaps/*.h
-tools/bitmaps/*.pbi
+pebble/tools/bitmaps/*.h
+pebble/tools/bitmaps/*.pbi
 
 mfg_release/
 

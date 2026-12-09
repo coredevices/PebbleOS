@@ -49,7 +49,7 @@ PROCESS_INFO_ALLOW_JS = 1 << 3
 PROCESS_INFO_HAS_WORKER = 1 << 4
 
 # Max app size, including the struct and reloc table. Fallback for callers that pass no limit; the
-# build passes the platform's MAX_APP_BINARY_SIZE from tools/pebble_sdk_platform.py.
+# build passes the platform's MAX_APP_BINARY_SIZE from pebble/tools/pebble_sdk_platform.py.
 # Note that even if the app is smaller than this, it still may be too big, as it needs to share this
 # space with applib/ which changes in size from release to release.
 MAX_APP_BINARY_SIZE = 0x10000

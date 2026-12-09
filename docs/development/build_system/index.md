@@ -146,6 +146,7 @@ samples/              applications other than the firmware, each showing
                       one part of PebbleOS
 cmake/toolchain/      the bare-metal ARM and RISC-V, and host toolchains
 tools/cmake/          the generators the build shells out to
+pebble/tools/cmake/   the firmware's own generators: resources, bundle, SDK
 ```
 
 The unit tests are a CMake project of their own, built for the host out of

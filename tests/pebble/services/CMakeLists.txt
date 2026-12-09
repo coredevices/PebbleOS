@@ -7,9 +7,9 @@ set(timezone_fixture ${CMAKE_CURRENT_BINARY_DIR}/timezone_fixture.auto.h)
 set(timezones_olson ${PBL_BASE}/pebble/resources/normal/base/tzdata/timezones_olson.txt)
 add_custom_command(
   OUTPUT ${timezone_fixture}
-  COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/resources.py tzdata-header
+  COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/resources.py tzdata-header
           --input ${timezones_olson} --output ${timezone_fixture}
-  DEPENDS ${timezones_olson} ${PBL_BASE}/tools/cmake/resources.py
+  DEPENDS ${timezones_olson} ${PBL_BASE}/pebble/tools/cmake/resources.py
   COMMENT "Generating timezone test fixture"
   VERBATIM
 )

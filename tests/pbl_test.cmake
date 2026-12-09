@@ -78,7 +78,7 @@ function(_pbl_test_platform_defines platform out_defines out_bitdepth)
   get_property(defines GLOBAL PROPERTY PBL_TEST_PLATFORM_${platform})
   if(NOT defines)
     execute_process(
-      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/platform_config.py ${platform}
+      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/platform_config.py ${platform}
       RESULT_VARIABLE ret
       OUTPUT_VARIABLE defines
     )
@@ -88,8 +88,8 @@ function(_pbl_test_platform_defines platform out_defines out_bitdepth)
     set_property(GLOBAL PROPERTY PBL_TEST_PLATFORM_${platform} "${defines}")
     set_property(DIRECTORY ${CMAKE_SOURCE_DIR} APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
       ${PBL_BASE}/pebble/Kconfig.platform ${PBL_BASE}/pebble/platforms/Kconfig.${platform}
-      ${PBL_BASE}/tools/cmake/platform_config.py
-      ${PBL_BASE}/tools/pebble_sdk_platform.py)
+      ${PBL_BASE}/pebble/tools/cmake/platform_config.py
+      ${PBL_BASE}/pebble/tools/pebble_sdk_platform.py)
   endif()
 
   if("CONFIG_PLATFORM_COLOR=1" IN_LIST defines)
@@ -332,7 +332,7 @@ function(_pbl_test_add id)
     list(APPEND defines
       "TEST_IMAGES_PATH=\"${PBL_TEST_IMAGE_DIR}\""
       "TEST_OUTPUT_PATH=\"${PBL_TEST_FAILED_DIR}\""
-      "PBI2PNG_EXE=\"${PBL_BASE}/tools/pbi2png.py\"")
+      "PBI2PNG_EXE=\"${PBL_BASE}/pebble/tools/pbi2png.py\"")
   endif()
 
   set(options -Wno-unused-command-line-argument)

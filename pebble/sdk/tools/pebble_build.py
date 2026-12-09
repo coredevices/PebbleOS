@@ -968,11 +968,10 @@ def _check_published_media(project, platform, files):
 
 
 def resources(args):
+    from resources import generators
     from resources.resource_map import resource_generator
     from resources.types.resource_object import ResourceObject
     from wafshim import Node, Task
-
-    from resources import generators
 
     project = _load_project(args.project)
     platform = args.platform

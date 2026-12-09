@@ -233,7 +233,7 @@ int version_compare(Version a, Version b);
 //! @internal
 // WARNING: changes in this struct must be reflected in:
 // - pebble/sdk/tools/inject_metadata.py
-// - tools/app_header.py
+// - pebble/tools/app_header.py
 // - iOS/PebblePrivateKit/PebblePrivateKit/PBBundle.m
 typedef struct PBL_PACKED {
   char header[8];          //!< Sentinal value, should always be 'PBLAPP'
@@ -288,7 +288,7 @@ typedef struct PBL_PACKED {
 //! What the platform a process was built for is like. It follows the GNU build ID note, which
 //! follows PebbleProcessInfo, so neither moves; PROCESS_INFO_HAS_PLATFORM_INFO says it is there.
 // WARNING: changes in this struct must be reflected in:
-// - tools/generate_appinfo.py
+// - pebble/tools/generate_appinfo.py
 typedef struct PBL_PACKED {
   uint8_t version; //!< PROCESS_PLATFORM_INFO_VERSION
   //! Size of the record in bytes. Fields are only added at the end, so a reader skips those it
