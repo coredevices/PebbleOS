@@ -5,6 +5,5 @@ config SOC_STM32G4
     bool
     select SOC_FAMILY_STM32
     select CPU_HAS_FPU
-    select PINCTRL
     help
       ST STM32G4 series, selected by its SoCs.

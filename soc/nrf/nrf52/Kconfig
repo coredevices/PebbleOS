@@ -6,7 +6,6 @@ config SOC_NRF52
     select SOC_FAMILY_NRF
     select CPU_CORTEX_M4
     select CPU_HAS_FPU
-    select CRC
     select FLASH_IDLE_PM if FLASH && CPU_IDLE
     select SOC_HAS_POWER_OFF
     select SOC_HAS_UNIQUE_ID
