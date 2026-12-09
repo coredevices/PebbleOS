@@ -39,6 +39,7 @@
 #include <pebble/boot/version.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/blob_db/api.h>
+#include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <pebble/services/light.h>
 #include <pebble/services/stationary.h>
@@ -84,6 +85,9 @@ enum {
   DebuggingItemCompactSettingsDbs,
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
   DebuggingItemHrmTest,
+#endif
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  DebuggingItemHandsfreeCalls,
 #endif
   DebuggingItem_Count,
 };
@@ -551,6 +555,9 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
 #if defined(CONFIG_SERVICE_HRM) && defined(CONFIG_DEMO_APP_HRM_TEST)
   [DebuggingItemHrmTest] = pbl_i18n_noop("HRM Test"),
 #endif
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  [DebuggingItemHandsfreeCalls] = pbl_i18n_noop("Hands-free Calls"),
+#endif
 };
 
 static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_layer,
@@ -606,6 +613,12 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
     subtitle_text =
         pbl_i18n_get(s_sleep_algorithm_labels[activity_prefs_get_sleep_algorithm()], data);
   }
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+  else if (cell_index->row == DebuggingItemHandsfreeCalls) {
+    subtitle_text =
+        bt_handsfree_is_enabled() ? pbl_i18n_get("Enabled", data) : pbl_i18n_get("Disabled", data);
+  }
+#endif
   menu_cell_basic_draw(ctx, cell_layer, title, subtitle_text, nullptr);
 }
 
@@ -665,6 +678,11 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
         .id = APP_ID_HRM_TEST,
         .common.reason = APP_LAUNCH_USER,
       });
+      break;
+#endif
+#ifdef CONFIG_SERVICE_BLUETOOTH_HANDSFREE
+    case DebuggingItemHandsfreeCalls:
+      bt_handsfree_set_enabled(!bt_handsfree_is_enabled());
       break;
 #endif
     default:
