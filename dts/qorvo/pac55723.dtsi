@@ -46,6 +46,31 @@
 		interrupt-parent = <&nvic>;
 		ranges;
 
+		info: efuse@100000 {
+			compatible = "qorvo,pac55723-info";
+			reg = <0x00100000 0x800>;
+			read-only;
+
+			nvmem-layout {
+				compatible = "fixed-layout";
+				#address-cells = <1>;
+				#size-cells = <1>;
+
+				info_unique_id: unique-id@0 {
+					reg = <0x0 0xc>;
+				};
+
+				// ADC offset in counts and gain in counts per volt, both Q16
+				info_adc_offset: adc-offset@414 {
+					reg = <0x414 0x4>;
+				};
+
+				info_adc_gain: adc-gain@418 {
+					reg = <0x418 0x4>;
+				};
+			};
+		};
+
 		usarta: serial@40020000 {
 			compatible = "qorvo,pac55723-uart";
 			reg = <0x40020000 0x10000>;

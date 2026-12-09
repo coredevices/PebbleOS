@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-info
+config: NVMEM_PAC55XX_INFO
+class: nvmem
+symbol: pbl_nvmem_pac55xx_info
+define: PBL_NVMEM_PAC55XX_INFO_DEFINE
+args:
+  - name: true
+  - reg: 0
+  - size: 0
