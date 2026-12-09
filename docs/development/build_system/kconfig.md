@@ -34,7 +34,7 @@ defaults and location.
 ### SoCs
 
 A series of SoCs has its code and its Kconfig in `soc/<vendor>/<series>/`,
-as `soc/sf32lb/sf32lb52x`, the QEMU machine `soc/qemu/pebble` and the host
+as `soc/sifli/sf32lb52x`, the QEMU machine `soc/qemu/pebble` and the host
 `soc/native/posix`:
 
 | File | Contents |

@@ -19,7 +19,7 @@ PBL_COREDUMP_REGION_DEFINE(ram, &__RAM_start__, (size_t)&__RAM_size__);
 `PBL_COREDUMP_LATE_REGION_DEFINE()` is for memory whose read could hang or fault.
 Those regions go after the threads, so the rest of the dump is saved by then,
 and can have a function to make them readable. The LCPU RAM on the SF32LB52 is
-one, in `soc/sf32lb/sf32lb52x/coredump.c`.
+one, in `soc/sifli/sf32lb52x/coredump.c`.
 
 An image is a header followed by chunks, in the order regions, special
 registers, threads, late regions. `pbl/coredump/format.h` documents the format,

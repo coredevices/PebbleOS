@@ -8,7 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/i2c/driver.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_i2c_nrf5 nRF5 I2C

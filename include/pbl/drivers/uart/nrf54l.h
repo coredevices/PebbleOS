@@ -8,7 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/uart/driver.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_uart_nrf54l nRF54L
