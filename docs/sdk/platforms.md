@@ -165,6 +165,15 @@ the watch with `platform_display_is_color()`: `PBL_IF_COLOR_ELSE`,
 manifest has the colour `any` and its record a colour depth of 0, which
 only a flexible binary has.
 
+A black and white display does not draw an image of more than four
+colours, so such a binary does not have one set of resources. Its default
+resource pack is the one of the black and white build of its class, and it
+has {ref}`resource packs <resource-packs>` for colour displays, made as
+those of the colour build are: from the files tagged `~color` in place of
+those tagged `~bw`, and with images in colour. The code is the same for
+both, so what it makes for itself has to go by the watch: a bitmap of
+`GBitmapFormat8Bit` cannot be created on a black and white display.
+
 A flexible build has a name, its class and the resource tags of the
 features it requires joined by `+`: `rect-color`, `rect-color+mic`. The
 builds look it up by that name like a platform, and it is the binary's
@@ -280,6 +289,12 @@ beside the default pack and the manifest lists them:
   largest `minHeight`, among the packs whose minimums the watch's display
   meets. If none does, or the installer knows nothing of packs, it is the
   default pack under `resources`, which is for the smallest displays.
+- A pack with `"color": true` is for colour displays only, and a binary
+  built for both colour depths has them:
+  `{ "name": "app_resources~color.pbpack", "minWidth": 0, "minHeight": 0, "color": true, ... }`.
+  A colour display gets the largest of these whose minimums it meets, before
+  any pack without the mark. Where the colour pack of a size would be no
+  other than what a colour display gets without it, there is none.
 - All packs of a binary carry the ID of their set, so the binary launches
   with any of them and with no pack of another build.
 

@@ -35,6 +35,7 @@ from pebble_sdk_platform import (
     PlatformError,
     bezel_platforms,
     bundle_description,
+    flexible_name,
     flexible_targets,
     parse_flexible_name,
     pebble_platforms,
@@ -181,10 +182,12 @@ def _flexible_builds(info, installed, sdk_root):
 class _Bld:
     """What the resource generators expect of their build context."""
 
-    def __init__(self, project_dir, build_dir, platform, breakpoint_size=None):
+    def __init__(
+        self, project_dir, build_dir, platform, breakpoint_size=None, color=None
+    ):
         import wafshim
 
-        self.env = wafshim.Env(PLATFORM_NAME=platform)
+        self.env = wafshim.Env(PLATFORM_NAME=_resource_platform(platform, color))
         if breakpoint_size is not None:
             self.env.RESOURCE_BREAKPOINT = breakpoint_size
         self.variant = ""
@@ -192,6 +195,23 @@ class _Bld:
 
     def fatal(self, msg):
         raise ProjectError(msg)
+
+
+def _resource_depths(platform):
+    """The colour depths a build has resources of its own for: both for a
+    binary built for both, which is installed with those of the watch's."""
+    desc = pebble_platforms[platform]["DESCRIPTOR"]
+    return [False, True] if desc["display"]["color"] == "any" else [None]
+
+
+def _resource_platform(platform, color=None):
+    """The build a binary's resources are made as those of. One built for
+    both colour depths has those of the build for one of them: black and
+    white, which every display shows, unless `color`."""
+    desc = pebble_platforms[platform]["DESCRIPTOR"]
+    if desc["display"]["color"] != "any":
+        return platform
+    return flexible_name(desc["display"]["shape"], bool(color), desc["requires"])
 
 
 def _load_generators():
@@ -214,12 +234,18 @@ def _default_breakpoint(project, platform):
     return (display.get("width", 0), display.get("height", 0))
 
 
-def _chosen_pack(packs, display, default):
+def _chosen_pack(packs, display, default, color_packs=()):
     """What a display gets of [((min width, min height), pack)]: the pack for
-    the largest width, then height, that the display has, or the default.
+    the largest width, then height, that the display has, or the default. A
+    colour display gets one of `color_packs` if it has the size of any.
     This is the rule of whatever installs the app."""
-    fits = [p for p in packs if p[0][0] <= display[0] and p[0][1] <= display[1]]
-    return max(fits, key=lambda p: p[0])[1] if fits else default
+    for candidates in (color_packs, packs):
+        fits = [
+            p for p in candidates if p[0][0] <= display[0] and p[0][1] <= display[1]
+        ]
+        if fits:
+            return max(fits, key=lambda p: p[0])[1]
+    return default
 
 
 def _resource_breakpoints(project, platform):
@@ -241,24 +267,28 @@ def _resource_breakpoints(project, platform):
     return sorted((w, h) for w in widths for h in heights if (w, h) != (0, 0))
 
 
-def _pack_name(breakpoint_size):
-    """app_resources~200w~228h.pbpack"""
+def _pack_name(breakpoint_size, color=False):
+    """app_resources~200w~228h.pbpack, app_resources~color~200w.pbpack"""
     width, height = breakpoint_size
-    tags = ([f"{width}w"] if width else []) + ([f"{height}h"] if height else [])
+    tags = ["color"] if color else []
+    tags += ([f"{width}w"] if width else []) + ([f"{height}h"] if height else [])
     return "~".join(["app_resources", *tags]) + ".pbpack"
 
 
-def _resource_definitions(project, platform, breakpoint_size=None):
+def _resource_definitions(project, platform, breakpoint_size=None, color=None):
     """The resources the project declares for one platform, as resource
     definitions, with the per-platform compatibility rewrites applied. For
     a flexible binary, those of its pack for displays of at least
-    breakpoint_size."""
+    breakpoint_size, and of the colour depth `color` if it is built for
+    both."""
     from resources.resource_map import resource_generator
 
     _load_generators()
     if breakpoint_size is None:
         breakpoint_size = _default_breakpoint(project, platform)
-    bld = _Bld(project["project_dir"], project["build_dir"], platform, breakpoint_size)
+    bld = _Bld(
+        project["project_dir"], project["build_dir"], platform, breakpoint_size, color
+    )
     sdk_version = tuple(project["platforms"][platform]["sdk_version"])
     definitions = []
     for r in project["resources"]:
@@ -366,9 +396,12 @@ def _package_resources(project, platform):
 
 def _resource_inputs(project, platform):
     inputs = []
-    for breakpoint_size in [None, *_resource_breakpoints(project, platform)]:
-        for d in _resource_definitions(project, platform, breakpoint_size):
-            inputs.extend(os.path.join(project["project_dir"], s) for s in d.sources)
+    for color in _resource_depths(platform):
+        for breakpoint_size in [None, *_resource_breakpoints(project, platform)]:
+            for d in _resource_definitions(project, platform, breakpoint_size, color):
+                inputs.extend(
+                    os.path.join(project["project_dir"], s) for s in d.sources
+                )
     inputs.extend(_package_resources(project, platform).values())
     return sorted(set(inputs))
 
@@ -949,56 +982,79 @@ def resources(args):
         shutil.rmtree(packs_dir, ignore_errors=True)
         packs = []
         default_sources = [d.sources for d in definitions]
-        built = []
-        for breakpoint_size in _resource_breakpoints(project, platform):
-            pack_definitions = _resource_definitions(project, platform, breakpoint_size)
-            if [d.name for d in pack_definitions] != [d.name for d in definitions]:
-                raise ProjectError(
-                    f"The resources of {platform} for displays of at least "
-                    f"{breakpoint_size[0]} x {breakpoint_size[1]} are not those of the "
-                    "smaller ones: a variant for a display size has to be of a resource "
-                    "every display has"
+        # What is built so far as [((min width, min height), what it holds)]:
+        # of the packs every display takes the files they are made of, and
+        # of all of them their CRC, to leave out a pack for a colour display
+        # that is no other than what such a display gets without it.
+        built, built_crcs, built_color_crcs = [], [], []
+        breakpoints = _resource_breakpoints(project, platform)
+        for color in _resource_depths(platform):
+            for breakpoint_size in ([(0, 0)] if color else []) + breakpoints:
+                pack_definitions = _resource_definitions(
+                    project, platform, breakpoint_size, color
                 )
-            # The same files as the pack such a display gets without this
-            # one: no pack of its own.
-            sources = [d.sources for d in pack_definitions]
-            if sources == _chosen_pack(built, breakpoint_size, default_sources):
-                continue
-            built.append((breakpoint_size, sources))
-            if published_media:
-                pack_files = {d.name: d.sources[0] for d in pack_definitions}
-                _check_published_media(project, platform, {**files, **pack_files})
+                if [d.name for d in pack_definitions] != [d.name for d in definitions]:
+                    raise ProjectError(
+                        f"The resources of {platform} for "
+                        f"{'colour ' if color else ''}displays of at least "
+                        f"{breakpoint_size[0]} x {breakpoint_size[1]} are not those of "
+                        "the others: a variant for a display has to be of a resource "
+                        "every display has"
+                    )
+                # The same files as the pack such a display gets without this
+                # one: no pack of its own.
+                sources = [d.sources for d in pack_definitions]
+                if not color:
+                    if sources == _chosen_pack(built, breakpoint_size, default_sources):
+                        continue
+                    built.append((breakpoint_size, sources))
+                if published_media:
+                    pack_files = {d.name: d.sources[0] for d in pack_definitions}
+                    _check_published_media(project, platform, {**files, **pack_files})
 
-            name = _pack_name(breakpoint_size)
-            pack_bld = _Bld(
-                project["project_dir"], build_dir, platform, breakpoint_size
-            )
-            pack_reso_dir = os.path.join(packs_dir, os.path.splitext(name)[0])
-            pack_resos = []
-            for d in pack_definitions:
-                source = d.sources[0]
-                rel = declared.get(d.name) or os.path.basename(source)
-                out = os.path.join(pack_reso_dir, f"{rel}.{d.name}.reso")
-                os.makedirs(os.path.dirname(out), exist_ok=True)
-                task = Task(pack_bld, [Node(source)], [Node(out)], path=pack_bld.path)
-                resource_generator.generate_object(task, d).dump(Node(out))
-                pack_resos.append(out)
-            pack_ball = os.path.join(pack_reso_dir, "resources.resball")
-            generators.build_resource_ball(
-                pack_resos + shared_resos,
-                Node(pack_ball),
-                resource_id_mapping=id_mapping,
-            )
-            pack_path = os.path.join(packs_dir, name)
-            crcs.append(generators.build_pbpack(pack_ball, pack_path))
-            packs.append(
-                {
+                name = _pack_name(breakpoint_size, color)
+                pack_bld = _Bld(
+                    project["project_dir"], build_dir, platform, breakpoint_size, color
+                )
+                pack_reso_dir = os.path.join(packs_dir, os.path.splitext(name)[0])
+                pack_resos = []
+                for d in pack_definitions:
+                    source = d.sources[0]
+                    rel = declared.get(d.name) or os.path.basename(source)
+                    out = os.path.join(pack_reso_dir, f"{rel}.{d.name}.reso")
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    task = Task(
+                        pack_bld, [Node(source)], [Node(out)], path=pack_bld.path
+                    )
+                    resource_generator.generate_object(task, d).dump(Node(out))
+                    pack_resos.append(out)
+                pack_ball = os.path.join(pack_reso_dir, "resources.resball")
+                generators.build_resource_ball(
+                    pack_resos + shared_resos,
+                    Node(pack_ball),
+                    resource_id_mapping=id_mapping,
+                )
+                pack_path = os.path.join(packs_dir, name)
+                crc = generators.build_pbpack(pack_ball, pack_path)
+                if color:
+                    if crc == _chosen_pack(
+                        built_crcs, breakpoint_size, crcs[0], built_color_crcs
+                    ):
+                        os.remove(pack_path)
+                        continue
+                    built_color_crcs.append((breakpoint_size, crc))
+                else:
+                    built_crcs.append((breakpoint_size, crc))
+                crcs.append(crc)
+                pack = {
                     "name": name,
                     "file": pack_path,
                     "minWidth": breakpoint_size[0],
                     "minHeight": breakpoint_size[1],
                 }
-            )
+                if color:
+                    pack["color"] = True
+                packs.append(pack)
 
         if project["platforms"][platform].get("flexible"):
             # What the binary knows its packs by. Never 0, which is what a
