@@ -15,8 +15,8 @@
 
 static struct pbl_heap s_app_heap;
 
-PBL_WEAK bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_type,
-                                  int16_t obstruction_origin_y) {
+PBL_WEAK bool app_state_configure(struct pbl_memory_segment *app_state_ram,
+                                  ProcessAppSDKType sdk_type, int16_t obstruction_origin_y) {
   return true;
 }
 

@@ -7,6 +7,6 @@
 #include <process_management/process_loader.h>
 
 void *PBL_WEAK process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
-                                   MemorySegment *segment) {
+                                   struct pbl_memory_segment *segment) {
   return app_md->main_func;
 }

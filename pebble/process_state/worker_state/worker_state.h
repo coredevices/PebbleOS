@@ -19,10 +19,10 @@
 
 struct _reent;
 
-typedef struct MemorySegment MemorySegment;
+struct pbl_memory_segment;
 
 //! Allocate worker state in the worker task's RAM segment
-bool worker_state_configure(MemorySegment *worker_state_segment);
+bool worker_state_configure(struct pbl_memory_segment *worker_state_segment);
 
 //! Reset ourselves to a blank slate
 void worker_state_init(void);

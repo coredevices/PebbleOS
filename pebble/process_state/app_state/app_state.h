@@ -63,14 +63,14 @@ typedef struct AppStateInitParams {
   int16_t obstruction_origin_y;
 } AppStateInitParams;
 
-typedef struct MemorySegment MemorySegment;
+struct pbl_memory_segment;
 
 typedef struct JsRuntimeContext JsRuntimeContext;
 typedef struct JsMemoryAPIContext JsMemoryAPIContext;
 
 //! Allocate memory in the process' address space for AppState data and
 //! perform initial configuration.
-bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_type,
+bool app_state_configure(struct pbl_memory_segment *app_state_ram, ProcessAppSDKType sdk_type,
                          int16_t obstruction_origin_y);
 
 //! Finish initializing AppState from within the running app task.

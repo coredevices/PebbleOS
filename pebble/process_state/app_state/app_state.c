@@ -4,6 +4,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/mpu.h>
+#include <pbl/util/memory_segment.h>
 
 #include <applib/app_message/app_message_internal.h>
 #include <applib/event_service_client.h>
@@ -20,7 +21,6 @@
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/touch_nav.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/util/segment.h>
 #include <pebble/services/touch/touch.h>
 #include <process_management/app_install_types.h>
 #include <process_management/app_manager.h>
@@ -144,10 +144,10 @@ typedef struct {
 
 PBL_KERNEL_READONLY_DATA static AppState *s_app_state_ptr;
 
-bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_type,
+bool app_state_configure(struct pbl_memory_segment *app_state_ram, ProcessAppSDKType sdk_type,
                          int16_t obstruction_origin_y) {
   PBL_KERNEL_READONLY_DATA_SET(s_app_state_ptr,
-                               memory_segment_split(app_state_ram, nullptr, sizeof(AppState)));
+                               pbl_memory_segment_split(app_state_ram, nullptr, sizeof(AppState)));
   if (!s_app_state_ptr) {
     return false;
   }
@@ -164,13 +164,14 @@ bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_typ
     // 3.x basalt platforms.
 
     s_app_state_ptr->legacy2_framebuffer =
-        memory_segment_split(app_state_ram, nullptr, sizeof(GBitmap));
+        pbl_memory_segment_split(app_state_ram, nullptr, sizeof(GBitmap));
     if (!s_app_state_ptr->legacy2_framebuffer) {
       return false;
     }
 
     uint16_t row_size = gbitmap_format_get_row_size_bytes(LEGACY_2X_DISP_COLS, GBitmapFormat1Bit);
-    void *fb_data = memory_segment_split(app_state_ram, nullptr, row_size * LEGACY_2X_DISP_ROWS);
+    void *fb_data =
+        pbl_memory_segment_split(app_state_ram, nullptr, row_size * LEGACY_2X_DISP_ROWS);
     if (!fb_data) {
       return false;
     }

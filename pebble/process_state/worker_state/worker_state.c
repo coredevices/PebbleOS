@@ -3,7 +3,8 @@
 
 #include <string.h>
 
-#include <kernel/util/segment.h>
+#include <pbl/util/memory_segment.h>
+
 #include <process_management/process_manager.h>
 #include <process_state/worker_state/worker_state.h>
 #include <syscall/syscall.h>
@@ -48,9 +49,9 @@ static_assert(sizeof(WorkerState) <= CONFIG_WORKER_RAM_RUNTIME_SIZE);
 
 PBL_KERNEL_READONLY_DATA static WorkerState *s_worker_state_ptr;
 
-bool worker_state_configure(MemorySegment *worker_state_ram) {
+bool worker_state_configure(struct pbl_memory_segment *worker_state_ram) {
   PBL_KERNEL_READONLY_DATA_SET(
-      s_worker_state_ptr, memory_segment_split(worker_state_ram, nullptr, sizeof(WorkerState)));
+      s_worker_state_ptr, pbl_memory_segment_split(worker_state_ram, nullptr, sizeof(WorkerState)));
   return s_worker_state_ptr != nullptr;
 }
 

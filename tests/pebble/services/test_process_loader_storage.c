@@ -10,9 +10,9 @@
 #include <pbl/crc/crc.h>
 #include <pbl/fs/fs.h>
 #include <pbl/util/math.h>
+#include <pbl/util/memory_segment.h>
 
 #include <clar.h>
-#include <kernel/util/segment.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_info.h>
@@ -188,15 +188,16 @@ static void prv_load_fixture(const char *name) {
   cl_assert_equal_i(s_image_len, st.st_size);
 }
 
-static void *prv_load_from_resource(PebbleProcessMdResource *md, MemorySegment *segment) {
+static void *prv_load_from_resource(PebbleProcessMdResource *md,
+                                    struct pbl_memory_segment *segment) {
   process_metadata_init_with_resource_header(md, prv_header(), 1, PebbleTask_App);
-  *segment = (MemorySegment){s_ram, s_ram + sizeof(s_ram)};
+  *segment = (struct pbl_memory_segment){s_ram, s_ram + sizeof(s_ram)};
   return process_loader_load(&md->common, PebbleTask_App, segment);
 }
 
-static void *prv_load_from_flash(PebbleProcessMdFlash *md, MemorySegment *segment) {
+static void *prv_load_from_flash(PebbleProcessMdFlash *md, struct pbl_memory_segment *segment) {
   process_metadata_init_with_flash_header(md, prv_header(), 1, PebbleTask_App, nullptr, nullptr);
-  *segment = (MemorySegment){s_ram, s_ram + sizeof(s_ram)};
+  *segment = (struct pbl_memory_segment){s_ram, s_ram + sizeof(s_ram)};
   return process_loader_load(&md->common, PebbleTask_App, segment);
 }
 
@@ -227,7 +228,7 @@ void test_process_loader_storage__loads_an_image_over_64k(void) {
   prv_build_wide_image();
 
   PebbleProcessMdResource md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
   cl_assert_equal_p(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
@@ -249,7 +250,7 @@ void test_process_loader_storage__loads_an_image_over_64k_from_flash(void) {
   prv_build_wide_image();
 
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   void *entry = prv_load_from_flash(&md, &segment);
 
   cl_assert_equal_p(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
@@ -262,7 +263,7 @@ void test_process_loader_storage__refuses_a_virtual_size_past_the_segment(void) 
   prv_set_crc();
 
   PebbleProcessMdResource md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
   cl_assert_equal_p(entry, nullptr);
@@ -274,7 +275,7 @@ void test_process_loader_storage__loads_an_existing_sdk_app(void) {
   cl_assert_equal_i(prv_header()->struct_version.minor, 0x00);
 
   PebbleProcessMdResource md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
   cl_assert(entry != nullptr);
@@ -292,7 +293,7 @@ void test_process_loader_storage__ignores_the_high_bytes_in_a_0x10_00_image(void
   prv_set_crc();
 
   PebbleProcessMdResource md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
   cl_assert(entry != nullptr);
@@ -306,7 +307,7 @@ void test_process_loader_storage__loads_legacy_app_and_worker_from_flash(void) {
     const PebbleTask task = tasks[i];
     PebbleProcessMdFlash md;
     process_metadata_init_with_flash_header(&md, prv_header(), 1, task, nullptr, nullptr);
-    MemorySegment segment = {s_ram, s_ram + sizeof(s_ram)};
+    struct pbl_memory_segment segment = {s_ram, s_ram + sizeof(s_ram)};
     cl_assert(process_loader_load(&md.common, task, &segment) != nullptr);
     char expected_name[APP_FILENAME_MAX_LENGTH];
     app_storage_get_file_name(expected_name, sizeof(expected_name), 1, task);
@@ -321,7 +322,7 @@ void test_process_loader_storage__accepts_legacy_entry_at_0x82(void) {
   s_image[0x83] = 0x47;
   prv_set_crc();
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
 }
 
@@ -336,7 +337,7 @@ void test_process_loader_storage__accepts_legacy_relocation_at_0x82(void) {
   s_image_len = load_size + sizeof(slot);
   prv_set_crc();
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
   uint32_t relocated;
   memcpy(&relocated, &s_ram[0x82], sizeof(relocated));
@@ -347,7 +348,7 @@ void test_process_loader_storage__refuses_entry_in_wide_header(void) {
   prv_build_wide_image();
   prv_header()->offset = 0x82;
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   cl_assert_equal_p(prv_load_from_flash(&md, &segment), nullptr);
 }
 
@@ -356,7 +357,7 @@ void test_process_loader_storage__refuses_relocation_in_wide_header(void) {
   const uint32_t slot = 0x82;
   memcpy(&s_image[WIDE_LOAD_SIZE], &slot, sizeof(slot));
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   cl_assert_equal_p(prv_load_from_flash(&md, &segment), nullptr);
 }
 
@@ -368,7 +369,7 @@ void test_process_loader_storage__loads_small_image_with_large_bss(void) {
   prv_header()->virtual_size_hi = WIDE_VIRTUAL_SIZE >> 16;
   prv_set_crc();
   PebbleProcessMdFlash md;
-  MemorySegment segment;
+  struct pbl_memory_segment segment;
   cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
   cl_assert_equal_p(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
 }

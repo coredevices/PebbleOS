@@ -127,7 +127,6 @@ pbl_clar_test(test_app_manager
     pebble/process_management/pebble_process_md.c
     pebble/process_management/process_runtime.c
     pebble/process_management/process_regions.c
-    pebble/kernel/util/segment.c
     kernel/heap.c
     kernel/mpu_region.c
     tests/fakes/fake_rtc.c
