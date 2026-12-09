@@ -34,8 +34,8 @@ def platform_info_initializer(desc, app_memory=None):
     display = desc["display"]
     # PebblePlatformDisplayShape
     shape = {"rect": 0, "round": 1, "any": 2}[display["shape"]]
-    # 64 colours, or black and white
-    color_depth = 6 if display["color"] else 1
+    # 64 colours, or black and white; 0 for one built for both
+    color_depth = {"any": 0, True: 6, False: 1}[display["color"]]
     has = desc["requires"] if flexible else desc.get("features", [])
     features = sum(1 << bit for bit, feature in enumerate(FEATURES) if feature in has)
     if not (flexible and app_memory):

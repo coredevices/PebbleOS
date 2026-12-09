@@ -156,8 +156,9 @@ class TestExportedDefines(unittest.TestCase):
         for e in self.defines.values():
             self.assertEqual("runtimeCall" in e, "rejectedBy" in e, e["name"])
             if "rejectedBy" in e:
-                self.assertEqual(
-                    {e["selectedBy"], e["rejectedBy"]}, {"PBL_RECT", "PBL_ROUND"}
+                self.assertIn(
+                    {e["selectedBy"], e["rejectedBy"]},
+                    ({"PBL_RECT", "PBL_ROUND"}, {"PBL_COLOR", "PBL_BW"}),
                 )
 
     def _platform_type(self, platform):
@@ -198,17 +199,38 @@ class TestExportedDefines(unittest.TestCase):
         self.assertEqual(of("rect", True), "PlatformTypeEmery")
         self.assertEqual(of("rect", False), "PlatformTypeFlint")
         self.assertEqual(of("round", True), "PlatformTypeGabbro")
+        self.assertEqual(of("round", "any"), "PlatformTypeGabbro")
+        # Asked of the watch.
+        lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
+        build = sdk_platform.flexible_build("rect", "any")
+        (line,) = active_lines(lines, _defined(build))
+        self.assertTrue(
+            line.endswith("PBL_IF_COLOR_ELSE(PlatformTypeEmery, PlatformTypeFlint)")
+        )
+
+    def test_colour_depth_asked_at_run_time(self):
+        for name, first, call in (
+            ("COLOR_FALLBACK", "color", "platform_display_is_color()"),
+            ("PBL_IF_COLOR_ELSE", "if_true", "platform_display_is_color()"),
+            ("PBL_IF_BW_ELSE", "if_true", "!platform_display_is_color()"),
+        ):
+            e = self.defines[name]
+            self.assertEqual(e["runtimeCall"], call, name)
+            self.assertEqual(
+                e["selectedBy"], "PBL_BW" if call.startswith("!") else "PBL_COLOR"
+            )
 
     def test_platform_type_of_a_build_for_both_shapes(self):
         # Asked of the watch, so that what goes by it, as ACTION_BAR_WIDTH
         # does, is right on either.
         lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
-        for color in (True, False):
+        for color in (True, False, "any"):
             build = sdk_platform.flexible_build("any", color)
             (line,) = active_lines(lines, _defined(build))
             self.assertIn("platform_display_is_round() ? PlatformTypeGabbro :", line)
         for platform in pebble_platforms.values():
             self.assertNotIn("PBL_ANY_SHAPE", _defined(platform))
+            self.assertNotIn("PBL_ANY_COLOR", _defined(platform))
 
     def test_run_time_features_are_features(self):
         # PlatformFeature<Name> counts the features in the table's order.

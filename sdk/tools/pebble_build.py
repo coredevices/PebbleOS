@@ -167,8 +167,8 @@ def _flexible_builds(info, installed, sdk_root):
             if "FROZEN_AT_REVISION" not in pebble_platforms[p]
             and desc["display"]["shape"]
             in ("any", pebble_platforms[p]["DESCRIPTOR"]["display"]["shape"])
-            and pebble_platforms[p]["DESCRIPTOR"]["display"]["color"]
-            == desc["display"]["color"]
+            and desc["display"]["color"]
+            in ("any", pebble_platforms[p]["DESCRIPTOR"]["display"]["color"])
         ]
         if gives and app_memory > max(gives):
             _warn(
