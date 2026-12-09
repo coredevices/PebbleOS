@@ -17,6 +17,10 @@ from scapy.all import AsyncSniffer, conf, get_if_hwaddr
 IFNAME = "tap0"
 HOST_IPV4 = "192.0.2.1"
 DUT_IPV4 = "192.0.2.2"
+# The second link, which the stack is not configured on until a test does
+IFNAME2 = "tap1"
+HOST2_IPV4 = "198.51.100.1"
+DUT2_IPV4 = "198.51.100.2"
 PREFIX = "2001:db8:1::"
 ECHO = 7
 
@@ -69,6 +73,17 @@ def link():
     _sh("ip", "link", "del", IFNAME, check=False)
 
 
+@pytest.fixture
+def link2():
+    """The host end of a second link, removed afterwards."""
+    _sh("ip", "tuntap", "add", IFNAME2, "mode", "tap")
+    _sh("ip", "addr", "add", f"{HOST2_IPV4}/24", "dev", IFNAME2)
+    _sh("ip", "link", "set", IFNAME2, "up")
+    conf.ifaces.reload()
+    yield Link(IFNAME2)
+    _sh("ip", "link", "del", IFNAME2, check=False)
+
+
 class Link:
     def __init__(self, ifname):
         self.ifname = ifname
@@ -95,14 +110,14 @@ class Link:
 
 
 class Dut:
-    """The stack under test: a native build on the TAP interface."""
+    """The stack under test: a native build on the TAP interfaces."""
 
-    def __init__(self, exe, ifname):
+    def __init__(self, exe, *ifnames):
         self._cond = threading.Condition()
         self.log = []
         self.addrs = None
         self.proc = subprocess.Popen(
-            [str(exe), "-e", ifname],
+            [str(exe)] + [arg for ifname in ifnames for arg in ("-e", ifname)],
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
@@ -177,6 +192,17 @@ def start_dut(firmware, link):
 @pytest.fixture
 def dut(start_dut):
     return start_dut()
+
+
+@pytest.fixture
+def dut2(firmware, link, link2):
+    """The stack under test on both links: configured on the first, up on the second."""
+    d = Dut(firmware, link.ifname, link2.ifname)
+    d.expect(r"net: ipv4 ")
+    d.ipv6()
+    d.expect(r"net: if2 up .* ipv6 fe80:")
+    yield d
+    d.stop()
 
 
 @pytest.fixture
