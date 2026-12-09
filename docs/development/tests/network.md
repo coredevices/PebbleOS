@@ -63,9 +63,9 @@ tests/fuzz/net/run.sh 600
 
 The first argument is how long to fuzz, in seconds, 60 by default; the others
 go to libFuzzer. The harness feeds the stack frames and the passing of time,
-with a deterministic clock and random numbers, on an interface configured as
-the tests' with a link-local address either checked or still being checked,
-and with checksum offload or without. Frames may have their IP length and
+with a deterministic clock and random numbers, on either of two interfaces,
+the first configured as the tests' with a link-local address either checked or
+still being checked, and with checksum offload or without. Frames may have their IP length and
 checksums made right first, so that mutations reach past them.
 
 Each input fails on a sanitizer error or a failed assertion in the stack, on

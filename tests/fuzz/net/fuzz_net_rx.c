@@ -20,11 +20,12 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
-// The receive path of the stack, fed frames and the passing of time by the fuzzer, with a
-// deterministic clock and random numbers. Every frame the stack sends is checked, and every
-// buffer must come back once its state is reset.
+// The receive path of the stack, fed frames on either of two interfaces and the passing of time
+// by the fuzzer, with a deterministic clock and random numbers. Every frame the stack sends is
+// checked, and every buffer must come back once its state is reset.
 //
-// The input is a configuration byte, then operations, each an opcode byte and its operand:
+// The input is a configuration byte, then operations, each an opcode byte and its operand. A
+// frame is for the second interface if the opcode byte has its top bit set:
 //   frame:        a 16-bit length and the frame, injected as it is
 //   fixed frame:  the same, with its IP length and its IPv4, ICMP and ICMPv6 checksums made right
 //                 first, so that mutations get past them
@@ -37,6 +38,8 @@
 #define OP_TIME        2U
 #define OP_TCP_FRAME   3U
 #define OP_COUNT       4U
+// With a frame, on the second interface
+#define OP_SECOND_IF 0x80U
 
 #define CFG_TX_CSUM  0x01U
 #define CFG_LL_READY 0x02U
@@ -58,7 +61,8 @@
 
 #define ECHO_PORT 7U
 
-#define s_nif (pbl_net__ifs[0])
+#define s_nif  (pbl_net__ifs[0])
+#define s_nif2 (pbl_net__ifs[1])
 static uint64_t s_now_ms;
 // UDP echo sockets, so datagrams taken are sent back
 static int s_echo[2];
@@ -81,6 +85,7 @@ static uint32_t s_dhcp_xid;
 static uint32_t s_rng;
 
 static const uint8_t s_our_mac[PBL_NET__MAC_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x01};
+static const uint8_t s_mac2[PBL_NET__MAC_LEN] = {0x02, 0x00, 0x00, 0x00, 0x00, 0x11};
 
 // A failed assertion in the stack is a finding
 [[noreturn]] void pbl_panic_bare_at(const char *filename, int line) {
@@ -267,11 +272,12 @@ static void prv_check_tcp(const uint8_t *t, size_t len) {
 }
 
 // What the stack sends must be well formed, its checksums right or left to the controller
-static void prv_check_tx(const uint8_t *f, size_t len, bool offloaded) {
+static void prv_check_tx(const struct pbl_net__if *nif, const uint8_t *f, size_t len,
+                         bool offloaded) {
   uint16_t type;
 
   CHECK(len >= ETH_HDR_LEN && len <= ETH_HDR_LEN + PBL_NET__MTU);
-  CHECK(memcmp(&f[6], s_our_mac, PBL_NET__MAC_LEN) == 0);
+  CHECK(memcmp(&f[6], nif->mac, PBL_NET__MAC_LEN) == 0);
 
   type = pbl_get_be16(&f[12]);
   f += ETH_HDR_LEN;
@@ -360,7 +366,7 @@ static void prv_check_tx(const uint8_t *f, size_t len, bool offloaded) {
 }
 
 static int prv_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
-  prv_check_tx(pbl_net__buf_data(b), b->len, (b->flags & PBL_NET__BUF_TX_CSUM) != 0U);
+  prv_check_tx(nif, pbl_net__buf_data(b), b->len, (b->flags & PBL_NET__BUF_TX_CSUM) != 0U);
   pbl_net__buf_free(b);
 
   return 0;
@@ -381,10 +387,12 @@ static const struct pbl_net__if_ops s_ops = {
 
 static void prv_tick(uint32_t ms) {
   s_now_ms += ms;
-  pbl_net__arp_tick(&s_nif);
-  pbl_net__nd_tick(&s_nif);
-  pbl_net__mld_tick(&s_nif);
-  pbl_net__dhcp_tick(&s_nif);
+  PBL_NET__IF_FOREACH(nif) {
+    pbl_net__arp_tick(nif);
+    pbl_net__nd_tick(nif);
+    pbl_net__mld_tick(nif);
+    pbl_net__dhcp_tick(nif);
+  }
   (void)pbl_net__tcp_tick();
 }
 
@@ -432,7 +440,7 @@ static void prv_follow(uint8_t *f, size_t len) {
   pbl_put_be32(s_last_next, &f[off + 8U]);
 }
 
-static void prv_rx(const uint8_t *data, size_t len, uint8_t op) {
+static void prv_rx(struct pbl_net__if *nif, const uint8_t *data, size_t len, uint8_t op) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
   uint8_t *p;
 
@@ -454,7 +462,7 @@ static void prv_rx(const uint8_t *data, size_t len, uint8_t op) {
     prv_fix_checksums(p, len);
   }
 
-  pbl_net__eth_input(&s_nif, b);
+  pbl_net__eth_input(nif, b);
 }
 
 static void prv_echo(void) {
@@ -510,6 +518,13 @@ static void prv_setup(uint8_t cfg) {
   s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
   s_nif.ipv4_gw = (struct pbl_net_ipv4_addr){{192, 0, 2, 1}};
 
+  (void)pbl_net__if_add(&s_ops, nullptr, s_mac2, PBL_NET__MTU);
+  s_nif2.link_up = true;
+  s_nif2.tx_csum = s_nif.tx_csum;
+  s_nif2.ipv4_set = true;
+  s_nif2.ipv4_addr = (struct pbl_net_ipv4_addr){{198, 51, 100, 2}};
+  s_nif2.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
+
   pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
@@ -517,6 +532,7 @@ static void prv_setup(uint8_t cfg) {
   pbl_net__tcp_reset();
   pbl_net__sock_reset();
   pbl_net__ipv6_link_up(&s_nif);
+  pbl_net__ipv6_link_up(&s_nif2);
 
   s_echo[0] = pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM);
   s_echo[1] = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
@@ -537,6 +553,7 @@ static void prv_setup(uint8_t cfg) {
   s_have_last = false;
   s_have_dhcp = false;
   pbl_net__dhcp_reset(&s_nif);
+  pbl_net__dhcp_reset(&s_nif2);
   pbl_net__dns_reset();
   if ((cfg & CFG_DHCP) != 0U) {
     s_nif.ipv4_set = false;
@@ -560,7 +577,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   prv_setup(data[0]);
 
   while (i < size) {
-    uint8_t op = data[i++] % OP_COUNT;
+    struct pbl_net__if *nif = (data[i] & OP_SECOND_IF) != 0U ? &s_nif2 : &s_nif;
+    uint8_t op = (data[i++] & ~OP_SECOND_IF) % OP_COUNT;
 
     if (op == OP_TIME) {
       if (i < size) {
@@ -582,15 +600,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
       len = ETH_HDR_LEN + PBL_NET__MTU;
     }
 
-    prv_rx(&data[i], len, op);
+    prv_rx(nif, &data[i], len, op);
     prv_echo();
     prv_tcp_echo();
     i += len;
   }
 
   // Whatever waits for an address is dropped with it; every buffer is back then
-  pbl_net__arp_reset(&s_nif);
-  pbl_net__ipv6_link_up(&s_nif);
+  PBL_NET__IF_FOREACH(nif) {
+    pbl_net__arp_reset(nif);
+    pbl_net__ipv6_link_up(nif);
+  }
   CHECK(pbl_net__buf_available(PBL_NET__BUF_RX) == CONFIG_NET_BUF_RX_COUNT);
   CHECK(pbl_net__buf_available(PBL_NET__BUF_TX) == CONFIG_NET_BUF_TX_COUNT);
 
