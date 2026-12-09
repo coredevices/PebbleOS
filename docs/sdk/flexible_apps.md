@@ -117,6 +117,38 @@ function works as it did. What no longer works:
 A project narrowed down to one shape or colour depth (`"rect"`, `"color"`,
 `"rect~color"`) gets the define of it and the constants back.
 
+### Laying out for both shapes
+
+The shape is known when the window loads, so that is when the layout is
+made. In the order to reach for them:
+
+- Start from `layer_get_bounds()` in one function that places everything.
+  Most of what differed between the shapes then follows from the size, and
+  so does a display of a size no watch has yet. A round display is not
+  180 pixels across any more.
+- A single value that differs takes the macro, which reads as it did:
+
+  ```c
+  const GRect area = grect_inset(bounds, GEdgeInsets(PBL_IF_ROUND_ELSE(bounds.size.w / 7, 4)));
+  ```
+
+- Two designs that differ throughout are both kept, and one is taken when
+  the app starts. Both are in the binary:
+
+  ```c
+  static const Layout s_rect = {.time_y = 20, .date_y = 110};
+  static const Layout s_round = {.time_y = 46, .date_y = 124};
+
+  const Layout *layout = platform_display_is_round() ? &s_round : &s_rect;
+  ```
+
+- Artwork made for a shape is a resource: a `~round` file beside the plain
+  one has the same ID, and the watch is sent its own (see Resources).
+
+An app whose two layouts cannot share a binary names the shapes:
+`"targetPlatforms": ["rect", "round"]` builds one for each, and each has
+`PBL_RECT` or `PBL_ROUND` again.
+
 ## Tuning for a platform
 
 ```c
