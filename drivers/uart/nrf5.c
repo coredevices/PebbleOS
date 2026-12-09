@@ -7,7 +7,7 @@
 #include <pbl/drivers/uart/nrf5.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/nrf/ppi.h>
+#include <pbl/soc/nordic/ppi.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>

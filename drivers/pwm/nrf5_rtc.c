@@ -7,7 +7,7 @@
 #include <pbl/drivers/gpio/nrf5_gpiote.h>
 #include <pbl/drivers/pwm/nrf5_rtc.h>
 #include <pbl/kernel/mmio.h>
-#include <pbl/soc/nrf/ppi.h>
+#include <pbl/soc/nordic/ppi.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/units.h>

@@ -8,7 +8,7 @@
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/spi/driver.h>
 #include <pbl/kernel/irq.h>
-#include <pbl/soc/nrf/psel.h>
+#include <pbl/soc/nordic/psel.h>
 
 /**
  * @defgroup drivers_spi_nrf54l Nordic nRF54L SPIM

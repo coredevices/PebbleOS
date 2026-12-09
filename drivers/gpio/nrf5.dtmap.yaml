@@ -8,7 +8,7 @@ define: PBL_GPIO_NRF5_DEFINE
 symbol:
   gpio: "{sym}"
   intc: "{sym}_intc"
-header: pbl/soc/nrf/psel.h
+header: pbl/soc/nordic/psel.h
 provides:
   # Cells are <pin flags>: the pin select value peripherals route the pin by
   psel: "PBL_SOC_NRF_PSEL({prop:nordic,port}, {0})"
