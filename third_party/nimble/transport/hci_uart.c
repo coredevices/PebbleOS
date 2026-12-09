@@ -19,7 +19,7 @@
 #include <os/os_mbuf.h>
 // clang-format on
 #include <nimble/hci_common.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <nimble/transport.h>
 #include <nimble/transport/hci_h4.h>
 #include <nimble/transport_impl.h>
@@ -203,6 +203,6 @@ int ble_transport_to_ll_iso_impl(struct os_mbuf *om) {
   return 0;
 }
 
-struct pbl_thread *nimble_port_pebble_hci_thread(void) {
+struct pbl_thread *nimble_port_pbl_hci_thread(void) {
   return &s_hci_thread;
 }

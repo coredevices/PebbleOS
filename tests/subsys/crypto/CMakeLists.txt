@@ -10,7 +10,7 @@ set(mbedtls_includes
   third_party/mbedtls/mbedtls/include
   third_party/mbedtls/include
 )
-set(mbedtls_defines "MBEDTLS_CONFIG_FILE=\"pebble_mbedtls_config.h\"")
+set(mbedtls_defines "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\"")
 
 pbl_clar_test(test_sha256
   SOURCES

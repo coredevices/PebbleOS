@@ -129,7 +129,7 @@ pbl_clar_test(test_responsiveness
 
 pbl_clar_test(test_nimble_port
   SOURCES
-    third_party/nimble/port/npl_os_pebble.c
+    third_party/nimble/port/npl_os_pbl.c
     tests/fakes/fake_rtc.c
     tests/stubs/stubs_nimble_port.c
   INCLUDES

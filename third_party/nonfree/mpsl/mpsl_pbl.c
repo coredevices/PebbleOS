@@ -18,7 +18,7 @@
 #include <devicetree/regs.h>
 #include <hardware/nrf54l_clock.h>
 #include <hardware/nrf54l_rramc.h>
-#include <mpsl_pebble.h>
+#include <mpsl_pbl.h>
 
 #undef UNUSED
 #include <mpsl.h>
@@ -52,9 +52,9 @@ static struct {
 } s_ts;
 
 static void prv_low_prio_work(struct pbl_work *work) {
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
   mpsl_low_priority_process();
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
 }
 
 static PBL_WORK_DEFINE(s_low_prio, prv_low_prio_work);
@@ -140,23 +140,23 @@ static int prv_timeslot_once(uint32_t length_us) {
     },
   };
 
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
   if (mpsl_timeslot_session_open(prv_timeslot_cb, &session) != 0) {
-    mpsl_pebble_unlock();
+    mpsl_pbl_unlock();
     return -EIO;
   }
   if (mpsl_timeslot_request(session, &s_ts.req) != 0) {
     ret = -EIO;
   }
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
 
   if (ret == 0 && pbl_sem_take(&s_ts.idle, PBL_MSEC(TIMESLOT_TIMEOUT_MS)) != 0) {
     ret = -ETIMEDOUT;
   }
 
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
   (void)mpsl_timeslot_session_close(session);
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
 
   if (ret == 0 && !s_ts.ran) {
     ret = -ETIMEDOUT;
@@ -165,7 +165,7 @@ static int prv_timeslot_once(uint32_t length_us) {
   return ret;
 }
 
-int mpsl_pebble_timeslot_run(void (*fn)(void *arg), void *arg, uint32_t length_us) {
+int mpsl_pbl_timeslot_run(void (*fn)(void *arg), void *arg, uint32_t length_us) {
   int ret = -ETIMEDOUT;
 
   if (!s_started) {
@@ -184,23 +184,23 @@ int mpsl_pebble_timeslot_run(void (*fn)(void *arg), void *arg, uint32_t length_u
   return ret;
 }
 
-void mpsl_pebble_lock(void) {
+void mpsl_pbl_lock(void) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 }
 
-void mpsl_pebble_unlock(void) {
+void mpsl_pbl_unlock(void) {
   pbl_mutex_unlock(&s_lock);
 }
 
-int mpsl_pebble_hfxo(bool on) {
+int mpsl_pbl_hfxo(bool on) {
   uint32_t running = 0U;
   int32_t ret;
   int err;
 
-  mpsl_pebble_lock();
+  mpsl_pbl_lock();
   ret = on ? mpsl_clock_hfclk_src_request(MPSL_CLOCK_HF_SRC_XO, prv_hfxo_started)
            : mpsl_clock_hfclk_src_release(MPSL_CLOCK_HF_SRC_XO);
-  mpsl_pebble_unlock();
+  mpsl_pbl_unlock();
   if (ret != 0) {
     return -EIO;
   }
@@ -215,7 +215,7 @@ int mpsl_pebble_hfxo(bool on) {
   return err;
 }
 
-int mpsl_pebble_init(void) {
+int mpsl_pbl_init(void) {
   static const mpsl_clock_lfclk_cfg_t lfclk = {
     .source = MPSL_CLOCK_LF_SRC_XTAL,
     .accuracy_ppm = LFXO_ACCURACY_PPM,

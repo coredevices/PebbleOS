@@ -9,7 +9,7 @@
 #endif
 
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 
 PBL_LOG_MODULE_DEFINE(nimble, CONFIG_NIMBLE_LOG_LEVEL);
 
@@ -40,7 +40,7 @@ static void prv_host_main(void *arg) {
   }
 }
 
-void nimble_port_pebble_init(void) {
+void nimble_port_pbl_init(void) {
   struct pbl_thread_attr host_attr = {
     .name = "NimbleHost",
     .entry = prv_host_main,
@@ -66,12 +66,12 @@ void nimble_port_pebble_init(void) {
 #endif
 }
 
-struct pbl_thread *nimble_port_pebble_host_thread(void) {
+struct pbl_thread *nimble_port_pbl_host_thread(void) {
   return &s_host_thread;
 }
 
 #if NIMBLE_CFG_CONTROLLER
-struct pbl_thread *nimble_port_pebble_ll_thread(void) {
+struct pbl_thread *nimble_port_pbl_ll_thread(void) {
   return &s_ll_thread;
 }
 #endif
