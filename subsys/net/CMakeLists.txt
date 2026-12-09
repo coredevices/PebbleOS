@@ -26,4 +26,5 @@ pbl_library_sources(
 )
 pbl_library_sources_ifdef(CONFIG_NET_SNTP sntp.c)
 pbl_library_sources_ifdef(CONFIG_NET_TLS tls.c)
+pbl_library_sources_ifdef(CONFIG_NET_STREAM stream.c)
 pbl_library_sources_ifdef(CONFIG_NET_SHELL shell.c)
