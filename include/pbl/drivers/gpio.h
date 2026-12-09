@@ -201,6 +201,77 @@ int pbl_gpio_get_raw(const struct pbl_gpio *gpio);
  */
 int pbl_gpio_set_raw(const struct pbl_gpio *gpio, bool level);
 
+/** @brief Most pins of a struct pbl_gpio_array. */
+#define PBL_GPIO_ARRAY_MAX 32U
+
+/**
+ * @brief Pins read or driven together, prepared once by pbl_gpio_array_init().
+ *
+ * Pins all on one port that reads or drives several at once are read or driven in one go, and
+ * pins following each other on it, in order, without rearranging their bits; others one by one.
+ * Absent pins are left out, and do not keep the others from being handled at once.
+ */
+struct pbl_gpio_array {
+  /** @cond INTERNAL_HIDDEN */
+  const struct pbl_gpio *gpios;
+  const struct pbl_gpio_port *port;
+  uint32_t mask;
+  uint32_t invert;
+  uint8_t num;
+  uint8_t bank;
+  uint8_t first;
+  bool in_order;
+  bool get_multiple;
+  bool set_multiple;
+  /** @endcond */
+};
+
+/**
+ * @brief Prepare pins to be read or driven together.
+ *
+ * @param[out] array Array.
+ * @param gpios Pins, kept by the array.
+ * @param num Number of pins, up to @ref PBL_GPIO_ARRAY_MAX.
+ * @return 0, or @c -EINVAL for too many pins.
+ */
+int pbl_gpio_array_init(struct pbl_gpio_array *array, const struct pbl_gpio *gpios, size_t num);
+
+/**
+ * @brief Read the logical levels of pins.
+ *
+ * @param array Pins.
+ * @param[out] values Bit n set if pin n is active.
+ * @return 0 or a negative errno.
+ */
+int pbl_gpio_array_get(const struct pbl_gpio_array *array, uint32_t *values);
+
+/**
+ * @brief Drive the logical levels of pins.
+ *
+ * @param array Pins.
+ * @param values Bit n set to activate pin n.
+ * @return 0 or a negative errno.
+ */
+int pbl_gpio_array_set(const struct pbl_gpio_array *array, uint32_t values);
+
+/**
+ * @brief Read the physical levels of pins.
+ *
+ * @param array Pins.
+ * @param[out] values Bit n set if pin n is high.
+ * @return 0 or a negative errno.
+ */
+int pbl_gpio_array_get_raw(const struct pbl_gpio_array *array, uint32_t *values);
+
+/**
+ * @brief Drive the physical levels of pins.
+ *
+ * @param array Pins.
+ * @param values Bit n set to drive pin n high.
+ * @return 0 or a negative errno.
+ */
+int pbl_gpio_array_set_raw(const struct pbl_gpio_array *array, uint32_t values);
+
 /**
  * @brief Get the interrupt line of a pin.
  *
