@@ -24,7 +24,7 @@ static void prv_reset_into_prf(void) {
   reboot_reason_set(&reason);
   (void)bootbit_set(BOOTBIT_FORCE_PRF);
   services_set_runlevel(RunLevel_BareMinimum);
-  pbl_reboot();
+  pbl_reboot_cmd("recovery");
 }
 
 void fw_reset_into_prf(void) {
