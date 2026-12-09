@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "sdk" / "tools"))
+sys.path.insert(0, str(ROOT / "pebble" / "sdk" / "tools"))
 
 import inject_metadata
 import stm32_crc

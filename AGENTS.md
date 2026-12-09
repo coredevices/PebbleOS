@@ -8,8 +8,8 @@ PebbleOS is the operating system running on Pebble smartwatches.
 - `drivers`: hardware drivers
 - `pebble`: the Pebble application, the watch firmware built on PebbleOS
 - `pebble/resources`: firmware resources (icons, fonts, etc.)
+- `pebble/sdk`: application SDK generation files
 - `samples`: other applications built on PebbleOS, e.g. `hello_world`
-- `sdk`: application SDK generation files
 - `subsys`: OS subsystems, e.g. logging
 - `tests`: tests
 - `third_party`: third-party code in git submodules, also includes glue code
@@ -19,7 +19,7 @@ PebbleOS is the operating system running on Pebble smartwatches.
   console, etc.
 - `tools/libs/pbl-cli`: the `pbl` developer CLI
 - `tools/cmake`: generators the CMake builds shell out to
-- `sdk/waftools`: waf plugins bundled into the SDK app developers build with
+- `pebble/sdk/waftools`: waf plugins bundled into the SDK app developers build with
 
 ## Documentation
 

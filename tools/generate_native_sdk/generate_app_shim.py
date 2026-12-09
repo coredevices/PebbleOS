@@ -76,6 +76,7 @@ def gen_shim_asm(functions):
 
 ENTRY_SRC = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "pebble",
     "sdk",
     "libpebble",
     "entry.c",

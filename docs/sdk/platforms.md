@@ -66,7 +66,7 @@ config PLATFORM_MICROPHONE
 endif # PLATFORM_SLATE
 ```
 
-The platform is added to `sdk/platforms.yml`, with the board its SDK is
+The platform is added to `pebble/sdk/platforms.yml`, with the board its SDK is
 built on ({doc}`building`).
 
 The same file states the RAM of its apps, `APP_RAM_4X_SEGMENT_SIZE` and

@@ -1,8 +1,8 @@
 **/*.template.c
 **/*.template.h
 pebble/apps/samples/fps_test/src/test_bitmaps.h
-sdk/defaults/lib/lib.c
-sdk/defaults/lib/lib.h
+pebble/sdk/defaults/lib/lib.c
+pebble/sdk/defaults/lib/lib.h
 pebble/apps/demo/demo_images/*
 pebble/apps/demo/fps_test_bitmaps.h
 tools/clar/*

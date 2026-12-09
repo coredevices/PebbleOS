@@ -15,7 +15,7 @@ import sys
 import zipfile
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SDK_ROOT = os.path.join(REPO_ROOT, "sdk")
+SDK_ROOT = os.path.join(REPO_ROOT, "pebble", "sdk")
 
 # Copied to the SDK's common/tools, where sdk_paths puts them on the app
 # build's import path.
@@ -106,7 +106,7 @@ def _check_templates(defaults):
 
 
 def _build_waf(work_dir, output):
-    """The waf app developers build with, carrying sdk/waftools as waflib
+    """The waf app developers build with, carrying pebble/sdk/waftools as waflib
     extras. Its vendored wscript wants a clean directory of its own, so it
     gets a copy of the tree rather than the checkout."""
     shutil.rmtree(work_dir, ignore_errors=True)

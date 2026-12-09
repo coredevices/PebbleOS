@@ -12,7 +12,7 @@ from pbl.command import PblCommand
 
 DEFAULT_BUILD_DIR = "build-sdk"
 # The platforms the SDK is packaged for, with the board each is built on.
-PLATFORMS_FILE = os.path.join("sdk", "platforms.yml")
+PLATFORMS_FILE = os.path.join("pebble", "sdk", "platforms.yml")
 SDK_DIR = "sdk-core"
 
 # What the tool that installs the SDK reads beside the SDK itself.

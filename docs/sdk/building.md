@@ -42,13 +42,13 @@ pbl configure --board $BOARD
 pbl build sdk
 ```
 
-`tools/cmake/sdk.py` copies the common files from `sdk/` into
-`build/sdk/common/` — the app project templates under `sdk/defaults/`, and
+`tools/cmake/sdk.py` copies the common files from `pebble/sdk/` into
+`build/sdk/common/` — the app project templates under `pebble/sdk/defaults/`, and
 the tools and resource pipeline the app build shares with the firmware —
-and the CMake package apps are built with, `sdk/cmake/`, into
-`build/sdk/cmake/` ({doc}`app_build`). It also bundles `sdk/waftools/` into
+and the CMake package apps are built with, `pebble/sdk/cmake/`, into
+`build/sdk/cmake/` ({doc}`app_build`). It also bundles `pebble/sdk/waftools/` into
 the deprecated `waf` binary older projects build with. That waf is the only
-one left in the tree: everything it needs lives under `sdk/`, and it is
+one left in the tree: everything it needs lives under `pebble/sdk/`, and it is
 built out of tree, so packaging leaves the checkout untouched.
 
 It also writes `build/sdk/<platform>/platform.json`, the description of the
@@ -72,7 +72,7 @@ A released SDK holds every platform. {doc}`../pbl/sdk` builds it:
 pbl sdk $VERSION --frozen $FROZEN --tarball
 ```
 
-Each platform is built on the board `sdk/platforms.yml` gives it. For each
+Each platform is built on the board `pebble/sdk/platforms.yml` gives it. For each
 of them the command configures a build of the SDK shell firmware for the
 platform and builds two targets:
 
@@ -117,5 +117,5 @@ sdk-core/
     <frozen platform>/     include/, lib/, qemu/
 ```
 
-Both app builds read `package.json` through `sdk/tools/pebble_project.py`;
-the CMake build's steps are `sdk/tools/pebble_build.py`.
+Both app builds read `package.json` through `pebble/sdk/tools/pebble_project.py`;
+the CMake build's steps are `pebble/sdk/tools/pebble_build.py`.

@@ -233,7 +233,7 @@ def cmd_inject_metadata(args):
     copy, keeping the untouched original around for inspection."""
     import shutil
 
-    sys.path.insert(0, os.path.join(REPO_ROOT, "sdk", "tools"))
+    sys.path.insert(0, os.path.join(REPO_ROOT, "pebble", "sdk", "tools"))
     import inject_metadata
 
     shutil.copy(args.input, args.output)
