@@ -130,10 +130,10 @@ as in `rect-any`, `any-color` and `rect-color`. `flexible_build()` in
   colour depth `PBL_COLOR` or `PBL_BW`. What goes by them is then the
   constant it is in any build: `PBL_IF_ROUND_ELSE` by the shape,
   `PBL_IF_COLOR_ELSE` and `COLOR_FALLBACK` by the colour depth. A class of
-  both asks the watch (below). `PBL_PLATFORM_TYPE_CURRENT`, and with it
-  `ACTION_BAR_WIDTH` and `STATUS_BAR_LAYER_HEIGHT`, is a constant where
+  both asks the watch (below). `PBL_PLATFORM_TYPE_CURRENT` is a constant where
   the shape and the colour depth are known or the shape is round, and so
-  not in `rect-any`.
+  not in `rect-any`. What goes by it, `ACTION_BAR_WIDTH` and
+  `STATUS_BAR_LAYER_HEIGHT`, is a constant expression where both are known.
 - No `PBL_DISPLAY_WIDTH` and `PBL_DISPLAY_HEIGHT`, so a size written into
   the source does not compile. The app lays out from the bounds of its
   window.
@@ -156,9 +156,10 @@ description, without a system call. It is part of the SDK since revision
 A class of the shape `any` (`any`, `any-color`, `any-bw`) is one binary for
 both shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
 and asks the watch with `platform_display_is_round()`:
-`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do, and so does
-`PBL_PLATFORM_TYPE_CURRENT`, with what goes by it (`ACTION_BAR_WIDTH`,
-`STATUS_BAR_LAYER_HEIGHT`). None of them is a constant in such a binary.
+`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do. `PBL_PLATFORM_TYPE_CURRENT`
+is `platform_get_type()`, the platform the system draws the app as, and
+`PBL_PLATFORM_SWITCH` reads its platform once, so what goes by it
+(`ACTION_BAR_WIDTH`, `STATUS_BAR_LAYER_HEIGHT`) asks once for each use. None of them is a constant in such a binary.
 Its record and its manifest have the shape `any` (2 in the record), which
 only a flexible binary has.
 

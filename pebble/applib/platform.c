@@ -6,6 +6,7 @@
 #include <pbl/util/bits.h>
 
 #include <process_management/pebble_process_md.h>
+#include <process_management/process_manager.h>
 
 // PlatformFeature counts the bits of PebblePlatformFeature.
 #define ASSERT_SAME_BIT(feature, bit) \
@@ -66,4 +67,8 @@ bool platform_display_is_color(void) {
 
 bool platform_display_is_round(void) {
   return PBL_IF_ROUND_ELSE(true, false);
+}
+
+PlatformType platform_get_type(void) {
+  return process_manager_current_platform();
 }

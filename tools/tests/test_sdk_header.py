@@ -135,6 +135,15 @@ class TestDefineText(unittest.TestCase):
         self.assertEqual(active_lines(lines, {"A", "B"}), ["a"])
         self.assertEqual(active_lines(lines, {"B"}), ["b"])
         self.assertEqual(active_lines(lines, set()), ["c"])
+        either = [
+            "#if defined(A) || defined(B)",
+            "a",
+            "#elif defined(C)",
+            "c",
+            "#endif",
+        ]
+        self.assertEqual(active_lines(either, {"B", "C"}), ["a"])
+        self.assertEqual(active_lines(either, {"C"}), ["c"])
         with self.assertRaises(RuntimeError):
             active_lines(["#if A > 1", "a", "#endif"], set())
 
@@ -204,11 +213,7 @@ class TestExportedDefines(unittest.TestCase):
         lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
         build = sdk_platform.flexible_build("rect", "any")
         (line,) = active_lines(lines, _defined(build))
-        self.assertTrue(
-            line.endswith(
-                "(platform_display_is_color() ? PlatformTypeEmery : PlatformTypeFlint)"
-            )
-        )
+        self.assertTrue(line.endswith(" platform_get_type()"))
 
     def test_colour_depth_asked_at_run_time(self):
         for name, first, call in (
@@ -229,10 +234,30 @@ class TestExportedDefines(unittest.TestCase):
         for color in (True, False, "any"):
             build = sdk_platform.flexible_build("any", color)
             (line,) = active_lines(lines, _defined(build))
-            self.assertIn("platform_display_is_round() ? PlatformTypeGabbro :", line)
+            self.assertTrue(line.endswith(" platform_get_type()"))
         for platform in pebble_platforms.values():
             self.assertNotIn("PBL_ANY_SHAPE", _defined(platform))
             self.assertNotIn("PBL_ANY_COLOR", _defined(platform))
+
+    def test_the_switch_reads_its_platform_once_where_it_is_asked(self):
+        # PBL_PLATFORM_TYPE_CURRENT is a call there, and the firmware's
+        # definition has its platform in every comparison.
+        lines = self.defines["PBL_PLATFORM_SWITCH_DEFAULT"]["sdkDefinition"]
+        for shape, color in (("any", "any"), ("any", True), ("rect", "any")):
+            build = sdk_platform.flexible_build(shape, color)
+            text = " ".join(active_lines(lines, _defined(build)))
+            self.assertEqual(text.count("(PLAT)"), 1)
+            self.assertEqual(text.count("_pbl_plat =="), 7)
+        plain = active_lines(lines, set())
+        self.assertEqual(" ".join(plain).count("(PLAT) =="), 7)
+        for build in (
+            sdk_platform.flexible_build("rect", True),
+            sdk_platform.flexible_build("round", True),
+            *pebble_platforms.values(),
+        ):
+            self.assertEqual(active_lines(lines, _defined(build)), plain)
+        for name in ("ACTION_BAR_WIDTH", "STATUS_BAR_LAYER_HEIGHT"):
+            self.assertNotIn("sdkDefinition", self.defines[name])
 
     def test_defines_a_build_for_any_display_refuses(self):
         # What goes by them in the preprocessor would be for no display.

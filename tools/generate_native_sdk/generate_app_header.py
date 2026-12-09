@@ -84,24 +84,27 @@ def selected_argument(e):
     return m.group(2), m.group(3), m.group(4) == m.group(2)
 
 
-CONDITION_RE = re.compile(r"#(if|elif) defined\((\w+)\)")
+CONDITION_RE = re.compile(r"#(?:if|elif) defined\(\w+\)(?: \|\| defined\(\w+\))*")
 
 
 def active_lines(lines, defined):
-    """The lines of a one-level #if defined() chain a set of defines leaves."""
+    """The lines of a one-level #if defined() chain a set of defines leaves.
+    A condition is one define, or several joined by ||."""
     active = []
     taken = False
     current = False
     for line in lines:
-        m = CONDITION_RE.fullmatch(line)
-        if m:
-            current = not taken and m.group(2) in defined
+        if CONDITION_RE.fullmatch(line):
+            names = re.findall(r"defined\((\w+)\)", line)
+            current = not taken and any(name in defined for name in names)
         elif line == "#else":
             current = not taken
         elif line == "#endif":
             current = False
         elif line.startswith(("#if", "#elif")):
-            raise RuntimeError(f"sdkDefinition: only '#if defined(X)' chains: {line}")
+            raise RuntimeError(
+                f"sdkDefinition: only '#if defined(X) || defined(Y)' chains: {line}"
+            )
         elif current:
             active.append(line)
         taken = taken or current

@@ -55,6 +55,11 @@ bool platform_display_is_round(void);
 //! @return true if the display has colours, false if it is black and white
 bool platform_display_is_color(void);
 
+//! The platform the system draws the app as. An app built for one platform knows it as
+//! \ref PBL_PLATFORM_TYPE_CURRENT; one built for more than one kind of display asks.
+//! @return The platform of the watch the app is running on, or the one it is most like
+PlatformType platform_get_type(void);
+
 //! @internal
 //! The features of the platform, as the bits of PebblePlatformFeature.
 uint32_t platform_get_features(void);
