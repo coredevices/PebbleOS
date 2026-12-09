@@ -170,12 +170,22 @@ PLATFORM_DEFINES_CHECK = """\
 # the define from here on, and shows this line with what to do instead.
 ANY_DEFINES_REFUSED = """\
 #if defined(PBL_ANY_SHAPE)
-#pragma GCC poison PBL_ROUND PBL_RECT  // One binary for both shapes: use PBL_IF_ROUND_ELSE() or platform_display_is_round(), or narrow targetPlatforms down to "rect" or "round"
+#pragma GCC poison PBL_ROUND PBL_RECT  // One binary for both shapes: use {round}platform_display_is_round(), or narrow targetPlatforms down to "rect" or "round"
 #endif
 #if defined(PBL_ANY_COLOR)
-#pragma GCC poison PBL_COLOR PBL_BW  // One binary for both colour depths: use PBL_IF_COLOR_ELSE(), COLOR_FALLBACK() or platform_display_is_color(), or narrow targetPlatforms down to "color" or "bw"
+#pragma GCC poison PBL_COLOR PBL_BW  // One binary for both colour depths: use {color}platform_display_is_color(), or narrow targetPlatforms down to "color" or "bw"
 #endif
 """
+
+
+def any_defines_refused(header_type):
+    """The end of a shared header. A worker has the calls, not the macros
+    of the graphics group."""
+    app = header_type == "app"
+    return ANY_DEFINES_REFUSED.format(
+        round="PBL_IF_ROUND_ELSE() or " if app else "",
+        color="PBL_IF_COLOR_ELSE(), COLOR_FALLBACK() or " if app else "",
+    )
 
 
 def make_app_header(
@@ -291,7 +301,7 @@ def make_app_header(
 
         format_export_list(exports_tree)
         if shared:
-            f.write(ANY_DEFINES_REFUSED)
+            f.write(any_defines_refused(header_type))
 
         with open(output_filename, "w") as out:
             out.write(apply_renames(f.getvalue(), collect_type_renames(exports_tree)))
