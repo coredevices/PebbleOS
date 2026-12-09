@@ -6,3 +6,4 @@ flash: memctl
 watchdog: wwdt
 system_clocksource: gptimera
 system_clockevent: systick
+socinfo: info

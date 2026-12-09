@@ -4,6 +4,7 @@
 compatible:
   - nordic,nrf52832-ficr
   - nordic,nrf54l15-ficr
+  - qorvo,pac55723-info
   - sifli,sf32lb52-efuse
   - sifli,sf32lb57-efuse
 config: SOCINFO

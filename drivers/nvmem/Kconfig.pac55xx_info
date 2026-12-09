@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config NVMEM_PAC55XX_INFO
+    bool "PAC55XX information pages"
+    default y
+    depends on DT_HAS_QORVO_PAC55723_INFO_ENABLED
+    help
+      Read access to the information pages of the PAC55XX flash, holding
+      its unique ID and the factory trims of its clocks and analog blocks.
