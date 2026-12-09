@@ -154,11 +154,11 @@ def define_text(e, shared):
 
 # Without the defines of the platform a shared header would quietly be that
 # of a platform that has nothing. Only a flexible binary is built for both
-# shapes.
+# shapes or colour depths.
 PLATFORM_DEFINES_CHECK = """\
-#if defined(PBL_COLOR) == defined(PBL_BW) || \\
+#if (defined(PBL_COLOR) + defined(PBL_BW) + defined(PBL_ANY_COLOR)) != 1 || \\
     (defined(PBL_RECT) + defined(PBL_ROUND) + defined(PBL_ANY_SHAPE)) != 1 || \\
-    (defined(PBL_ANY_SHAPE) && !defined(PBL_FLEXIBLE))
+    ((defined(PBL_ANY_SHAPE) || defined(PBL_ANY_COLOR)) && !defined(PBL_FLEXIBLE))
 #error "Build with the defines of the platform, see its platform.json"
 #endif
 """

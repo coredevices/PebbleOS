@@ -314,6 +314,8 @@
                 "#define PBL_PLATFORM_TYPE_CURRENT (platform_display_is_round() ? PlatformTypeGabbro : PBL_IF_COLOR_ELSE(PlatformTypeEmery, PlatformTypeFlint))",
                 "#elif defined(PBL_ROUND)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeGabbro",
+                "#elif defined(PBL_ANY_COLOR)",
+                "#define PBL_PLATFORM_TYPE_CURRENT PBL_IF_COLOR_ELSE(PlatformTypeEmery, PlatformTypeFlint)",
                 "#elif defined(PBL_COLOR)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeEmery",
                 "#elif defined(PBL_BW)",
@@ -1769,7 +1771,9 @@
             }, {
               "type": "define",
               "name": "COLOR_FALLBACK",
-              "selectedBy": "PBL_COLOR"
+              "selectedBy": "PBL_COLOR",
+              "rejectedBy": "PBL_BW",
+              "runtimeCall": "platform_display_is_color()"
             }, {
               "type": "define",
               "name": "PBL_IF_RECT_ELSE",
@@ -1785,11 +1789,15 @@
             }, {
               "type": "define",
               "name": "PBL_IF_BW_ELSE",
-              "selectedBy": "PBL_BW"
+              "selectedBy": "PBL_BW",
+              "rejectedBy": "PBL_COLOR",
+              "runtimeCall": "!platform_display_is_color()"
             }, {
               "type": "define",
               "name": "PBL_IF_COLOR_ELSE",
-              "selectedBy": "PBL_COLOR"
+              "selectedBy": "PBL_COLOR",
+              "rejectedBy": "PBL_BW",
+              "runtimeCall": "platform_display_is_color()"
             }, {
               "type": "type",
               "name": "GPoint"

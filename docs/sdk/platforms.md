@@ -126,22 +126,14 @@ is meant for every watch of that class. `flexible_build()` in
 - `PBL_FLEXIBLE`, `PBL_COLOR` or `PBL_BW`, and `PBL_RECT` or `PBL_ROUND`.
   Shape and colour depth are the class, so `PBL_IF_ROUND_ELSE`,
   `PBL_IF_COLOR_ELSE`, `COLOR_FALLBACK`, `ACTION_BAR_WIDTH` and
-  `STATUS_BAR_LAYER_HEIGHT` are the constants they are in any build.
+  `STATUS_BAR_LAYER_HEIGHT` are the constants they are in any build,
+  unless the class has `any` for one of the two (below).
 - No `PBL_DISPLAY_WIDTH` and `PBL_DISPLAY_HEIGHT`, so a size written into
   the source does not compile. The app lays out from the bounds of its
   window.
 - No `PBL_PLATFORM_<NAME>`. `PBL_PLATFORM_TYPE_CURRENT` is the platform
   the class is most like.
 
-A class of the shape `any`, `any-color` or `any-bw`, is one binary for both
-shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
-and asks the watch with `platform_display_is_round()`:
-`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do, and so does
-`PBL_PLATFORM_TYPE_CURRENT`, with what goes by it (`ACTION_BAR_WIDTH`,
-`STATUS_BAR_LAYER_HEIGHT`). None of them is a constant in such a binary.
-Its record and its manifest have the shape `any` (2 in the record), which
-only a flexible binary has. A resource tagged `~rect` or `~round` is not
-picked for it yet.
 - No feature define, as watches of a class differ in their features. The
   app asks the watch it runs on with `platform_has_feature()`, and
   `PBL_IF_MICROPHONE_ELSE` and `PBL_IF_HEALTH_ELSE` do so too: both of
@@ -154,6 +146,24 @@ picked for it yet.
 `platform_has_feature()` is answered by the firmware from its platform's
 description, without a system call. It is part of the SDK since revision
 116, in every build.
+
+A class of the shape `any`, `any-color` or `any-bw`, is one binary for both
+shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
+and asks the watch with `platform_display_is_round()`:
+`PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do, and so does
+`PBL_PLATFORM_TYPE_CURRENT`, with what goes by it (`ACTION_BAR_WIDTH`,
+`STATUS_BAR_LAYER_HEIGHT`). None of them is a constant in such a binary.
+Its record and its manifest have the shape `any` (2 in the record), which
+only a flexible binary has. A resource tagged `~rect` or `~round` is not
+picked for it yet.
+
+A class of the colour depth `any` is one binary for colour and black and
+white displays, and `any-any` is one binary for every display of an ABI.
+It is given `PBL_ANY_COLOR` in place of `PBL_COLOR` or `PBL_BW` and asks
+the watch with `platform_display_is_color()`: `PBL_IF_COLOR_ELSE`,
+`PBL_IF_BW_ELSE` and `COLOR_FALLBACK` do, and are no constants in it. Its
+manifest has the colour `any` and its record a colour depth of 0, which
+only a flexible binary has.
 
 A flexible build has a name, its class and the resource tags of the
 features it requires joined by `+`: `rect-color`, `rect-color+mic`. The

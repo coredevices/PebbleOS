@@ -101,6 +101,8 @@ class TestGenerateAppinfo(unittest.TestCase):
     def test_flexible_build_for_both_shapes(self):
         # The shape of neither
         self.assertIn(", 1, 2, 0, 0, 0x0, 64, 6, ", self.generate("any-color"))
+        # Neither a colour depth.
+        self.assertIn(", 1, 2, 0, 0, 0x0, 64, 0, ", self.generate("any-any"))
 
     def test_no_platform(self):
         source = self.generate(None)
