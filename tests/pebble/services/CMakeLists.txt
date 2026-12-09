@@ -212,7 +212,7 @@ pbl_clar_test(test_timezone_database
   SOURCES
     tests/fakes/fake_spi_flash.c
     pebble/services/timezone_database/service.c
-  OVERRIDES test_timezone  DEPENDS pbl_timezone_fixture
+  DEPENDS pbl_timezone_fixture
 )
 
 pbl_clar_test(test_wakeup
