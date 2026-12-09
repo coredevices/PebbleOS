@@ -5,6 +5,7 @@ config BT_PRF_STORE
     bool "PRF store"
     depends on NIMBLE
     depends on FLASH
+    select CRC
     help
       The bonding and root keys the recovery firmware and the normal
       firmware share, in a flash partition of its own
