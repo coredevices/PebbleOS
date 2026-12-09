@@ -221,7 +221,8 @@ int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *a
 /* Input */
 
 // The one socket that takes a datagram: one socket of a family holds a port
-static struct pbl_net__sock *prv_lookup(const struct pbl_net_sockaddr *src,
+static struct pbl_net__sock *prv_lookup(const struct pbl_net__if *nif,
+                                        const struct pbl_net_sockaddr *src,
                                         const struct pbl_net_sockaddr *dst) {
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(pbl_net__socks); i++) {
     struct pbl_net__sock *sk = &pbl_net__socks[i];
@@ -231,6 +232,10 @@ static struct pbl_net__sock *prv_lookup(const struct pbl_net_sockaddr *src,
     }
 
     if (!prv_addr_any(&sk->local) && !prv_addr_eq(&sk->local, dst)) {
+      return nullptr;
+    }
+
+    if (sk->ifindex != 0U && sk->ifindex != nif->index) {
       return nullptr;
     }
 
@@ -291,7 +296,8 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
-  sk = prv_lookup(&src, &dst);
+  src.scope = nif->index;
+  sk = prv_lookup(nif, &src, &dst);
   if (sk != nullptr) {
     prv_deliver(sk, &src, data, len);
   } else {
@@ -316,11 +322,8 @@ void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
-  if (pbl_net__ipv6_is_link_local(&src.ipv6)) {
-    src.scope = nif->index;
-  }
-
-  sk = prv_lookup(&src, &dst);
+  src.scope = nif->index;
+  sk = prv_lookup(nif, &src, &dst);
   if (sk != nullptr) {
     prv_deliver(sk, &src, data, len);
   } else {
@@ -358,7 +361,7 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
     return -EINVAL;
   }
 
-  nif = pbl_net__route(to);
+  nif = sk->ifindex != 0U ? pbl_net__if_get(sk->ifindex) : pbl_net__route(to);
   if (nif == nullptr) {
     return -EADDRNOTAVAIL;
   }

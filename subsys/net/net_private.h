@@ -445,6 +445,8 @@ struct pbl_net__sock {
   int8_t fd;
   bool connected;
   uint8_t family;
+  // The one interface it sends by and takes from, or 0 for any
+  uint8_t ifindex;
   // Bound once the port is set; the address may stay any
   struct pbl_net_sockaddr local;
   struct pbl_net_sockaddr peer;
@@ -510,6 +512,8 @@ struct pbl_net__tcp_conn {
   uint8_t family;
   // Interface its segments go through, 0 before there is one
   uint8_t ifindex;
+  // Kept to that interface by its socket
+  bool if_bound;
   // Socket descriptor, or -1 for a connection no socket has: closed, or waiting to be accepted
   int8_t fd;
   // Listener of a connection not accepted yet, or -1
@@ -606,6 +610,8 @@ int pbl_net__tcp_shutdown(int conn);
 // Gives the connection up: it finishes on its own, or is reset with data left unread.
 void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
+// As pbl_net_bind_to_if(), @p ifindex an interface or 0.
+int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
 
 // DHCPv4 client
 void pbl_net__dhcp_reset(struct pbl_net__if *nif);

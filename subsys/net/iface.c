@@ -159,6 +159,10 @@ struct pbl_net__if *pbl_net__ipv6_owner(const struct pbl_net_ipv6_addr *addr, ui
 }
 
 struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst) {
+  if (dst->scope != 0U) {
+    return pbl_net__if_get(dst->scope);
+  }
+
   return dst->family == PBL_NET_IPV4 ? pbl_net__ipv4_route(&dst->ipv4)
                                      : pbl_net__ipv6_route(&dst->ipv6, dst->scope);
 }

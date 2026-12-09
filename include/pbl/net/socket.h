@@ -76,7 +76,11 @@ enum pbl_net_sock_type {
 struct pbl_net_sockaddr {
   /** Family, a @ref pbl_net_family. */
   uint8_t family;
-  /** Interface of a link-local IPv6 address, from 1 on; 0 for the one the stack picks. */
+  /**
+   * Interface, from 1 on: the one a datagram or a connection came on, and, given with a
+   * destination, the one to send by, as a link-local address needs with several interfaces. 0
+   * lets the stack pick.
+   */
   uint8_t scope;
   /** Port, in host order; 0 for any. */
   uint16_t port;
@@ -213,6 +217,19 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
  */
 int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
                      pbl_timeout_t timeout);
+
+/**
+ * @brief Keep a socket to one interface.
+ *
+ * It then sends by that interface alone, by its networks and its gateway whatever the others
+ * have, and takes only what comes on it. Set before connecting or listening.
+ *
+ * @param s Socket.
+ * @param ifindex Interface, or 0 for any again.
+ * @return 0, @c -EBADF, @c -ENODEV without such an interface, or @c -EISCONN for a stream socket
+ * connected or listening.
+ */
+int pbl_net_bind_to_if(int s, int ifindex);
 
 /**
  * @brief Finish sending on a stream socket.
