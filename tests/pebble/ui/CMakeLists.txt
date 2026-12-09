@@ -8,6 +8,7 @@ pbl_clar_test(test_layer
     tests/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
   DEFINES CONFIG_TOUCH
+  PLATFORMS emery gabbro
 )
 
 pbl_clar_test(test_action_bar_layer

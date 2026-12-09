@@ -355,6 +355,19 @@ void layer_get_global_frame(const Layer *layer, GRect *global_frame_out);
 GRect layer_get_unobstructed_bounds_by_value(const Layer *layer);
 void layer_get_unobstructed_bounds(const Layer *layer, GRect *bounds_out);
 
+//! Get the part of a layer's bounds that is safe to draw in: all of which is seen, whatever the
+//! display. On a rectangular display that is its unobstructed bounds. A round display cuts the
+//! corners of what is drawn to it, and there it is what of those lies in the largest upright
+//! rectangle within the display.
+//!
+//! It is a place for content that must not be cut, such as text and controls. Draw backgrounds
+//! to the bounds of the layer all the same.
+//! @param layer The layer for which to get the safe bounds.
+//! @return The safe bounds of the layer, in its own coordinate system.
+//! @see layer_get_unobstructed_bounds
+GRect layer_get_safe_bounds_by_value(const Layer *layer);
+void layer_get_safe_bounds(const Layer *layer, GRect *bounds_out);
+
 //! Get the area next to the system Listening indicator, for the app's own content while it uses
 //! the microphone. On rectangular displays the indicator is a bar along the bottom of the screen
 //! that shrinks into a square in the bottom-left corner after a few seconds. The bar's height stays

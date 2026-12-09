@@ -3,6 +3,7 @@
 
 #include <pbl/util/size.h>
 
+#include <applib/graphics/framebuffer.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/layer_private.h>
 #include <applib/ui/window.h>
@@ -503,6 +504,40 @@ void test_layer__get_unobstructed_bounds(void) {
   // Bounds are in the layer's own coordinates, so its offset within its parent counts
   cl_assert_equal_grect(layer_get_unobstructed_bounds_by_value(&content), GRect(0, 0, 200, 170));
   cl_assert_equal_grect(layer_get_unobstructed_bounds_by_value(&inner), GRect(0, 0, 100, 140));
+}
+
+void test_layer__get_safe_bounds(void) {
+  // A 260x260 display, round where the platform is
+  s_app_state_framebuffer = &(FrameBuffer){.size = GSize(260, 260)};
+  s_unobstructed_area = GRect(0, 0, 260, 260);
+  Window window = {};
+  layer_init(&window.layer, &GRect(0, 0, 260, 260));
+  window.layer.window = &window;
+  Layer content;
+  layer_init(&content, &GRect(20, 60, 240, 100));
+  layer_add_child(&window.layer, &content);
+
+  // A round display leaves the square within its circle, a rectangular one everything
+  cl_assert_equal_grect(layer_get_safe_bounds_by_value(&window.layer),
+                        PBL_IF_ROUND_ELSE(GRect(39, 39, 182, 182), GRect(0, 0, 260, 260)));
+  // In the layer's own coordinates, and no more than its bounds
+  cl_assert_equal_grect(layer_get_safe_bounds_by_value(&content),
+                        PBL_IF_ROUND_ELSE(GRect(19, 0, 182, 100), GRect(0, 0, 240, 100)));
+
+  // No more than is unobstructed either
+  s_unobstructed_area = GRect(0, 0, 260, 200);
+  cl_assert_equal_grect(layer_get_safe_bounds_by_value(&window.layer),
+                        PBL_IF_ROUND_ELSE(GRect(39, 39, 182, 161), GRect(0, 0, 260, 200)));
+
+  // The corners of the square are within the circle of a display of 180 as well
+  s_app_state_framebuffer = &(FrameBuffer){.size = GSize(180, 180)};
+  s_unobstructed_area = GRect(0, 0, 180, 180);
+  layer_set_frame(&window.layer, &GRect(0, 0, 180, 180));
+  cl_assert_equal_grect(layer_get_safe_bounds_by_value(&window.layer),
+                        PBL_IF_ROUND_ELSE(GRect(27, 27, 126, 126), GRect(0, 0, 180, 180)));
+
+  cl_assert_equal_grect(layer_get_safe_bounds_by_value(NULL), GRectZero);
+  s_app_state_framebuffer = NULL;
 }
 
 void test_layer__get_mic_accessory_bounds(void) {

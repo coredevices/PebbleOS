@@ -130,10 +130,21 @@ made. In the order to reach for them:
   Most of what differed between the shapes then follows from the size, and
   so does a display of a size no watch has yet. A round display is not
   180 pixels across any more.
+- Content that must not be cut by the corners of a round display goes in
+  `layer_get_safe_bounds()`: the bounds of the layer on a rectangular
+  display, and what of them lies in the largest upright rectangle within
+  a round one. Backgrounds are still drawn to the bounds.
+
+  ```c
+  const GRect bounds = layer_get_bounds(layer);
+  graphics_fill_rect(ctx, bounds, 0, GCornerNone);
+  const GRect area = layer_get_safe_bounds(layer);
+  ```
+
 - A single value that differs takes the macro, which reads as it did:
 
   ```c
-  const GRect area = grect_inset(bounds, GEdgeInsets(PBL_IF_ROUND_ELSE(bounds.size.w / 7, 4)));
+  const int margin = PBL_IF_ROUND_ELSE(12, 4);
   ```
 
 - Two designs that differ throughout are both kept, and one is taken when
