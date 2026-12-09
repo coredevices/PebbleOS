@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 %YAML 1.2
 ---
-$id: http://devicetree.org/schemas/soc/rpi/raspberrypi,rp2350-psm.yaml#
+$id: http://devicetree.org/schemas/soc/raspberrypi/raspberrypi,rp2350-psm.yaml#
 $schema: http://devicetree.org/meta-schemas/core.yaml#
 
 title: Raspberry Pi RP2350 power-on state machine (PSM)
