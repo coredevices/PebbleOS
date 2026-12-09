@@ -15,6 +15,16 @@ pbl_clar_test(test_remote_input
     CONFIG_SERVICE_TOUCH
 )
 
+pbl_clar_test(test_pp
+  SOURCES
+    pebble/kernel/pp.c
+    subsys/pp/session.c
+    subsys/pp/send_queue.c
+  INCLUDES subsys/pp
+  DEFINES
+    CONFIG_PP_LOG_LEVEL=0
+)
+
 pbl_clar_test(test_rand
   MODULES rand
 )

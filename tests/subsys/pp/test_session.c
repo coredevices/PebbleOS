@@ -10,8 +10,6 @@
 #include <pbl/pp/transport.h>
 
 #include <clar.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////
@@ -19,13 +17,13 @@
 #include <fake_kernel_malloc.h>
 #include <fake_sys_work.h>
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
-  pbl_sys_work_call(callback, data);
+void pbl_pp_main_call(void (*fn)(void *data), void *data) {
+  pbl_sys_work_call(fn, data);
 }
 
-static bool s_in_launcher_task;
-bool launcher_task_is_current_task(void) {
-  return s_in_launcher_task;
+static bool s_in_main;
+bool pbl_pp_main_is_current(void) {
+  return s_in_main;
 }
 
 static int s_version_request_count;
@@ -34,23 +32,6 @@ void pbl_pp__version_request(struct pbl_pp_session *session) {
 }
 
 void pbl_pp__receive_drop(struct pbl_pp_session *session) {
-}
-
-static int s_system_events_open;
-static int s_system_events_closed;
-static int s_app_events_open;
-static int s_app_events_closed;
-
-void event_put(PebbleEvent *event) {
-  if (event->type != PEBBLE_COMM_SESSION_EVENT) {
-    return;
-  }
-  const bool is_open = event->bluetooth.comm_session_event.is_open;
-  if (event->bluetooth.comm_session_event.is_system) {
-    is_open ? ++s_system_events_open : ++s_system_events_closed;
-  } else {
-    is_open ? ++s_app_events_open : ++s_app_events_closed;
-  }
 }
 
 // Listener
@@ -127,12 +108,8 @@ static const struct pbl_pp_transport s_qemu = {
 void test_session__initialize(void) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_mark();
-  s_in_launcher_task = false;
+  s_in_main = false;
   s_version_request_count = 0;
-  s_system_events_open = 0;
-  s_system_events_closed = 0;
-  s_app_events_open = 0;
-  s_app_events_closed = 0;
   memset(s_listener_events, 0, sizeof(s_listener_events));
   s_listener_saw_open_session = false;
   s_send_next_count = 0;
@@ -165,28 +142,6 @@ void test_session__basic_open_close(void) {
   cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_CLOSED], 1);
   cl_assert_equal_b(s_listener_saw_open_session, true);
   cl_assert_equal_p(pbl_pp_session_get_system(), nullptr);
-}
-
-void test_session__system_events(void) {
-  struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert_equal_p(pbl_pp_session_get_system(), session);
-  pbl_pp_session_close(session);
-
-  cl_assert_equal_i(s_system_events_open, 1);
-  cl_assert_equal_i(s_system_events_closed, 1);
-  cl_assert_equal_i(s_app_events_open, 0);
-  cl_assert_equal_i(s_app_events_closed, 0);
-}
-
-void test_session__hybrid_events(void) {
-  struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_HYBRID);
-  cl_assert_equal_p(pbl_pp_session_get_system(), session);
-  pbl_pp_session_close(session);
-
-  cl_assert_equal_i(s_system_events_open, 1);
-  cl_assert_equal_i(s_system_events_closed, 1);
-  cl_assert_equal_i(s_app_events_open, 1);
-  cl_assert_equal_i(s_app_events_closed, 1);
 }
 
 void test_session__last_system_session_wins(void) {
@@ -320,9 +275,9 @@ void test_session__send_next_now_keeps_pending_flag(void) {
 }
 
 void test_session__in_send_task(void) {
-  s_in_launcher_task = true;
+  s_in_main = true;
   cl_assert_equal_b(pbl_pp__in_send_task(), true);
-  s_in_launcher_task = false;
+  s_in_main = false;
   cl_assert_equal_b(pbl_pp__in_send_task(), false);
 }
 
