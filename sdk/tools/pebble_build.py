@@ -915,6 +915,7 @@ def resources(args):
         for suffix in ("", "_WHITE", "_BLACK"):
             declared[r["name"] + suffix] = r.get("file", "")
     own_resos = []
+    own_data = {}
     files = {}
     for d in definitions:
         source = d.sources[0]
@@ -922,7 +923,9 @@ def resources(args):
         out = os.path.join(reso_dir, f"{rel}.{d.name}.reso")
         os.makedirs(os.path.dirname(out), exist_ok=True)
         task = Task(bld, [Node(source)], [Node(out)], path=bld.path)
-        resource_generator.generate_object(task, d).dump(Node(out))
+        obj = resource_generator.generate_object(task, d)
+        obj.dump(Node(out))
+        own_data[d.name] = obj.data
         own_resos.append((f"{platform}/{rel}.{d.name}.reso", out))
         files[d.name] = source
 
@@ -995,6 +998,39 @@ def resources(args):
             os.path.join(out_dir, "package_resources.json"),
             json.dumps(own_resos, indent=2),
         )
+        # A package brings one of each resource, which an app has in every
+        # pack: what a kind or size of display would have had of its own is
+        # not in it.
+        differing = set()
+        for variant in _resource_variants(platform):
+            marked = variant != _EVERY_DISPLAY
+            sizes = _resource_breakpoints(project, platform)
+            for size in ([(0, 0)] if marked else []) + sizes:
+                kind_bld = _Bld(
+                    project["project_dir"], build_dir, platform, size, variant
+                )
+                kind = _resource_definitions(project, platform, size, variant)
+                differing |= {d.name for d in kind} ^ set(own_data)
+                for d in kind:
+                    if d.name not in own_data:
+                        continue
+                    out = os.path.join(out_dir, "kinds", f"{d.name}.reso")
+                    task = Task(
+                        kind_bld, [Node(d.sources[0])], [Node(out)], path=kind_bld.path
+                    )
+                    if (
+                        resource_generator.generate_object(task, d).data
+                        != (own_data[d.name])
+                    ):
+                        differing.add(d.name)
+        if differing:
+            _warn(
+                f"{', '.join(sorted(differing))}: not the same for every display "
+                f"{platform} is for, by its colours, shape or size. An app gets a "
+                "package's resources as they are for the smallest rectangular black "
+                "and white display, on every watch: draw what differs in the app, or "
+                "narrow the package's targetPlatforms down"
+            )
     else:
         default_pack = os.path.join(out_dir, "app_resources.pbpack")
         crcs = [generators.build_pbpack(ball, default_pack)]
