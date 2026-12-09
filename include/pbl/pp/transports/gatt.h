@@ -62,7 +62,7 @@ void pbl_pp_gatt_destroy(void);
 /**
  * @brief Look for the PPoGATT service of the phone, and open a session with it.
  *
- * Only the service of the Pebble app is accepted. If the phone shows several, e.g. a stale one
+ * Only the system service is accepted. If the phone shows several, e.g. a stale one
  * of an earlier run of the app, the last one found is kept.
  *
  * @param conn_handle The connection of the phone.

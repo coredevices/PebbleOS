@@ -280,5 +280,5 @@ def test_forward_app_service_refused(dut, watch, phones):
     phone = phones(ppogatt=FORWARD, forward_meta=_meta(0, 1, APP_UUID))
     with pytest.raises(WatchTimeout):
         phone.connect()
-    dut.wait_for_log(r"Not the service of the Pebble app", 10, since)
+    dut.wait_for_log(r"Not the system service", 10, since)
     assert not dut.logs.find(SESSION_OPENED, since)
