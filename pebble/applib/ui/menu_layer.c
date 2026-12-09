@@ -4,7 +4,7 @@
 #include "menu_layer.h"
 
 #include "menu_layer_private.h"
-#include "vibes.h"
+#include "vibes_private.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -314,12 +314,7 @@ static bool prv_menu_index_is_last_index(MenuLayer *menu_layer, const MenuIndex 
 }
 
 static void prv_vibe_pulse(void) {
-  uint32_t const segments[] = {50};
-  VibePattern pat = {
-    .durations = segments,
-    .num_segments = PBL_ARRAY_SIZE(segments),
-  };
-  vibes_enqueue_custom_pattern(pat);
+  vibes_play_effect(VibeEffect_Thud);
 }
 
 //! Handle the menu scroll wrap around
