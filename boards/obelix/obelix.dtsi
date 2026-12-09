@@ -196,6 +196,7 @@
 		awinic,lra-f0-hz = <240>;
 		awinic,lra-f0-tolerance-hz = <20>;
 		awinic,lra-rated-microvolt = <1200000>;
+		awinic,lra-overdrive-microvolt = <2160000>;
 		awinic,output-gain-percent = <93>;
 	};
 

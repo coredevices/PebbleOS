@@ -40,6 +40,11 @@ properties:
   awinic,lra-rated-microvolt:
     description: Rated drive voltage of the LRA, RMS.
 
+  awinic,lra-overdrive-microvolt:
+    description:
+      Largest drive voltage of the LRA for effects of a few cycles, RMS. The
+      rated voltage when absent.
+
   awinic,output-gain-percent:
     description:
       Measured output as a percentage of what the chip's model predicts, as
@@ -81,6 +86,7 @@ examples:
             awinic,lra-f0-hz = <240>;
             awinic,lra-f0-tolerance-hz = <20>;
             awinic,lra-rated-microvolt = <1200000>;
+            awinic,lra-overdrive-microvolt = <2160000>;
             awinic,output-gain-percent = <93>;
         };
     };
