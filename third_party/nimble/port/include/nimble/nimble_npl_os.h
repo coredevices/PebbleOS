@@ -66,7 +66,7 @@ struct ble_npl_sem {
   struct pbl_sem handle;
 };
 
-#include "npl_pebble.h"
+#include "npl_pbl.h"
 
 static inline bool ble_npl_os_started(void) {
   return pbl_kernel_is_started();
@@ -82,15 +82,15 @@ static inline void ble_npl_eventq_init(struct ble_npl_eventq *evq) {
 
 static inline struct ble_npl_event *ble_npl_eventq_get(struct ble_npl_eventq *evq,
                                                        ble_npl_time_t tmo) {
-  return npl_pebble_eventq_get(evq, tmo);
+  return npl_pbl_eventq_get(evq, tmo);
 }
 
 static inline void ble_npl_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev) {
-  npl_pebble_eventq_put(evq, ev);
+  npl_pbl_eventq_put(evq, ev);
 }
 
 static inline void ble_npl_eventq_remove(struct ble_npl_eventq *evq, struct ble_npl_event *ev) {
-  npl_pebble_eventq_remove(evq, ev);
+  npl_pbl_eventq_remove(evq, ev);
 }
 
 static inline void ble_npl_event_run(struct ble_npl_event *ev) {
@@ -120,27 +120,27 @@ static inline void ble_npl_event_set_arg(struct ble_npl_event *ev, void *arg) {
 }
 
 static inline ble_npl_error_t ble_npl_mutex_init(struct ble_npl_mutex *mu) {
-  return npl_pebble_mutex_init(mu);
+  return npl_pbl_mutex_init(mu);
 }
 
 static inline ble_npl_error_t ble_npl_mutex_pend(struct ble_npl_mutex *mu, ble_npl_time_t timeout) {
-  return npl_pebble_mutex_pend(mu, timeout);
+  return npl_pbl_mutex_pend(mu, timeout);
 }
 
 static inline ble_npl_error_t ble_npl_mutex_release(struct ble_npl_mutex *mu) {
-  return npl_pebble_mutex_release(mu);
+  return npl_pbl_mutex_release(mu);
 }
 
 static inline ble_npl_error_t ble_npl_sem_init(struct ble_npl_sem *sem, uint16_t tokens) {
-  return npl_pebble_sem_init(sem, tokens);
+  return npl_pbl_sem_init(sem, tokens);
 }
 
 static inline ble_npl_error_t ble_npl_sem_pend(struct ble_npl_sem *sem, ble_npl_time_t timeout) {
-  return npl_pebble_sem_pend(sem, timeout);
+  return npl_pbl_sem_pend(sem, timeout);
 }
 
 static inline ble_npl_error_t ble_npl_sem_release(struct ble_npl_sem *sem) {
-  return npl_pebble_sem_release(sem);
+  return npl_pbl_sem_release(sem);
 }
 
 static inline uint16_t ble_npl_sem_get_count(struct ble_npl_sem *sem) {
@@ -149,29 +149,29 @@ static inline uint16_t ble_npl_sem_get_count(struct ble_npl_sem *sem) {
 
 static inline void ble_npl_callout_init(struct ble_npl_callout *co, struct ble_npl_eventq *evq,
                                         ble_npl_event_fn *ev_cb, void *ev_arg) {
-  npl_pebble_callout_init(co, evq, ev_cb, ev_arg);
+  npl_pbl_callout_init(co, evq, ev_cb, ev_arg);
 }
 
 static inline ble_npl_error_t ble_npl_callout_reset(struct ble_npl_callout *co,
                                                     ble_npl_time_t ticks) {
-  return npl_pebble_callout_reset(co, ticks);
+  return npl_pbl_callout_reset(co, ticks);
 }
 
 static inline void ble_npl_callout_stop(struct ble_npl_callout *co) {
-  npl_pebble_callout_stop(co);
+  npl_pbl_callout_stop(co);
 }
 
 static inline bool ble_npl_callout_is_active(struct ble_npl_callout *co) {
-  return npl_pebble_callout_is_active(co);
+  return npl_pbl_callout_is_active(co);
 }
 
 static inline ble_npl_time_t ble_npl_callout_get_ticks(struct ble_npl_callout *co) {
-  return npl_pebble_callout_get_ticks(co);
+  return npl_pbl_callout_get_ticks(co);
 }
 
 static inline uint32_t ble_npl_callout_remaining_ticks(struct ble_npl_callout *co,
                                                        ble_npl_time_t time) {
-  return npl_pebble_callout_remaining_ticks(co, time);
+  return npl_pbl_callout_remaining_ticks(co, time);
 }
 
 static inline void ble_npl_callout_set_arg(struct ble_npl_callout *co, void *arg) {
@@ -196,11 +196,11 @@ static inline ble_npl_time_t ble_npl_time_get(void) {
 }
 
 static inline ble_npl_error_t ble_npl_time_ms_to_ticks(uint32_t ms, ble_npl_time_t *out_ticks) {
-  return npl_pebble_time_ms_to_ticks(ms, out_ticks);
+  return npl_pbl_time_ms_to_ticks(ms, out_ticks);
 }
 
 static inline ble_npl_error_t ble_npl_time_ticks_to_ms(ble_npl_time_t ticks, uint32_t *out_ms) {
-  return npl_pebble_time_ticks_to_ms(ticks, out_ms);
+  return npl_pbl_time_ticks_to_ms(ticks, out_ms);
 }
 
 static inline ble_npl_time_t ble_npl_time_ms_to_ticks32(uint32_t ms) {

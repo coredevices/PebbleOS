@@ -60,7 +60,7 @@ struct ble_npl_eventq *nimble_port_get_dflt_eventq(void) {
   return nullptr;
 }
 
-void npl_pebble_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev) {
+void npl_pbl_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev) {
   s_queue_event = ev;
 }
 

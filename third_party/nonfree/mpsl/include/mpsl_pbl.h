@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 /**
- * @defgroup mpsl_pebble MPSL
+ * @defgroup mpsl_pbl MPSL
  * @brief PebbleOS glue of the Nordic multiprotocol service layer, from the nonfree libraries, on
  * the nRF54L.
  *
@@ -16,7 +16,7 @@
  * zero-latency, so no lock delays them.
  *
  * The clock driver starts it before anything uses a clock, and from then on takes the crystals
- * through it. Its low-priority processing runs on a thread of its own, under mpsl_pebble_lock(),
+ * through it. Its low-priority processing runs on a thread of its own, under mpsl_pbl_lock(),
  * which the protocol stacks also take around their own calls into it.
  * @{
  */
@@ -28,7 +28,7 @@
  *
  * @return 0 or a negative errno.
  */
-int mpsl_pebble_init(void);
+int mpsl_pbl_init(void);
 
 /**
  * @brief Request or release the HFXO.
@@ -38,7 +38,7 @@ int mpsl_pebble_init(void);
  * @param on Request if true, release otherwise.
  * @return 0 or a negative errno.
  */
-int mpsl_pebble_hfxo(bool on);
+int mpsl_pbl_hfxo(bool on);
 
 /**
  * @brief Run a function in a timeslot, while no radio event runs.
@@ -52,12 +52,12 @@ int mpsl_pebble_hfxo(bool on);
  * @param length_us Length of the timeslot, in microseconds.
  * @return 0, -ETIMEDOUT if no timeslot was granted, or another negative errno.
  */
-int mpsl_pebble_timeslot_run(void (*fn)(void *arg), void *arg, uint32_t length_us);
+int mpsl_pbl_timeslot_run(void (*fn)(void *arg), void *arg, uint32_t length_us);
 
 /** @brief Take the lock around calls into the MPSL and the stacks on it. */
-void mpsl_pebble_lock(void);
+void mpsl_pbl_lock(void);
 
-/** @brief Release the lock taken with mpsl_pebble_lock(). */
-void mpsl_pebble_unlock(void);
+/** @brief Release the lock taken with mpsl_pbl_lock(). */
+void mpsl_pbl_unlock(void);
 
 /** @} */

@@ -59,7 +59,7 @@ their commands.
 Beneath it sits NimBLE (`third_party/nimble`), which can also be used on its
 own, with
 `CONFIG_NIMBLE`: its port runs the host, and the link layer when the
-controller is in the image, on threads that `nimble_port_pebble_init()`
+controller is in the image, on threads that `nimble_port_pbl_init()`
 starts, and the {doc}`NimBLE samples <../samples/index>` use its API
 directly. The HCI transport is chosen per SoC (`NIMBLE_HCI`): the
 NimBLE controller on the nRF52 radio, the Nordic SoftDevice Controller on
@@ -76,13 +76,13 @@ PebbleOS side of it is split by what it does:
 
 | Directory | Contents |
 | --- | --- |
-| `port/` | The NPL on the kernel, `nimble_port_pebble_init()` and the threads it starts, the nRF52 interrupts and the TRNG |
+| `port/` | The NPL on the kernel, `nimble_port_pbl_init()` and the threads it starts, the nRF52 interrupts and the TRNG |
 | `transport/` | The HCI transports, chosen with `NIMBLE_HCI`, and the identity address the controller is given |
 | `store/` | The backends NimBLE's config store persists in |
 
 An application brings NimBLE up as on its other ports: `nimble_port_init()`,
 then `ble_hs_cfg`, the store with `ble_store_config_init()` and the GATT
-services, then `nimble_port_pebble_init()`. The store keeps the keys of bonded
+services, then `nimble_port_pbl_init()`. The store keeps the keys of bonded
 peers and their CCCDs where its backend, `NIMBLE_STORE_BACKEND`, says:
 
 | Backend | Keeps |

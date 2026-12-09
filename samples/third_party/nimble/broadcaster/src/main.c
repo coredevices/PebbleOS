@@ -12,7 +12,7 @@
 #include <host/ble_hs.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 
 /* Reserved for testing by the Bluetooth SIG. */
 #define COMPANY_ID 0xFFFFU
@@ -51,7 +51,7 @@ int main(void) {
   nimble_port_init();
   ble_hs_cfg.sync_cb = prv_on_sync;
   ble_hs_cfg.reset_cb = prv_on_reset;
-  nimble_port_pebble_init();
+  nimble_port_pbl_init();
 
   /* The host starts on its own thread, and is ready once in sync with the controller. */
   pbl_sem_take(&s_synced, PBL_FOREVER);

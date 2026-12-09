@@ -27,7 +27,7 @@
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/util/task_init.h>
 #include <mfg/mfg_info.h>
-#include <nimble/nimble_port_pebble.h>
+#include <nimble/nimble_port_pbl.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/boot_splash.h>
 #include <pebble/services/clock.h>
@@ -203,12 +203,12 @@ int main(void) {
   qemu_serial_init();
 #endif
   pbl_bt_init();
-  pebble_task_register(PebbleTask_BTHost, nimble_port_pebble_host_thread());
+  pebble_task_register(PebbleTask_BTHost, nimble_port_pbl_host_thread());
 #if NIMBLE_CFG_CONTROLLER
-  pebble_task_register(PebbleTask_BTController, nimble_port_pebble_ll_thread());
+  pebble_task_register(PebbleTask_BTController, nimble_port_pbl_ll_thread());
 #endif
 #if defined(CONFIG_NIMBLE_HCI_SF32LB) || defined(CONFIG_NIMBLE_HCI_UART)
-  pebble_task_register(PebbleTask_BTHCI, nimble_port_pebble_hci_thread());
+  pebble_task_register(PebbleTask_BTHCI, nimble_port_pbl_hci_thread());
 #endif
 
   services_init();
