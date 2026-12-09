@@ -86,6 +86,7 @@ ARG_KINDS = {
     "reg",
     "prop",
     "strings",
+    "props",
     "irq",
     "irqs",
     "clock",
@@ -168,7 +169,7 @@ def provided_kind(arg):
 
 def absent_value(absent, arg):
     """What an absent optional argument stands for, None to leave it out."""
-    if arg.get("all") or arg.get("variadic") or "list" in arg:
+    if arg.get("all") or arg.get("variadic") or "list" in arg or "props" in arg:
         return None
     return absent.get(provided_kind(arg))
 
@@ -299,6 +300,7 @@ class Spec:
         trailing = [
             (bool(arg.get("optional")) and absent_value(self.absent, arg) is None)
             or "list" in arg
+            or "props" in arg
             or ("prop" in arg and "item" in arg)
             or ("irqs" in arg and "item" not in arg)
             for arg in self.args
@@ -1597,6 +1599,20 @@ class Generator:
                 rows = [cells[i : i + width] for i in range(0, len(cells), width)]
                 return ", ".join(arg["item"].format(*row) for row in rows)
             return str(node.u32(key))
+        if kind == "props":
+            # The properties named with a prefix, as the modes of a reboot mode
+            if "item" not in arg:
+                raise dev.error(f"{arg}: 'props' needs 'item'")
+            names = sorted(p for p in node.props if p.startswith(key))
+            if not names:
+                return None
+            items = []
+            for prop in names:
+                name = prop.removeprefix(key)
+                if not name:
+                    raise dev.error(f"'{prop}' has no name after '{key}'")
+                items.append(arg["item"].format(name=name, value=node.u32(prop)))
+            return ", ".join(items)
         if kind == "strings":
             if not node.has(key):
                 return None
