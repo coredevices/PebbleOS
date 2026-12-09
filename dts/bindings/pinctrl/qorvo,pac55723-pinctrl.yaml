@@ -101,9 +101,11 @@ patternProperties:
               pattern: '^P[A-G][0-7]$'
 
           function:
-            description: The selection of the peripheral multiplexer.
+            description: |
+              The selection of the peripheral multiplexer, or analog for the
+              analog input of the pin, its digital input off.
             enum: [
-              canrxd, cantxd, emuxc, emuxd, extclk, frclk, gpio, i2cscl,
+              analog, canrxd, cantxd, emuxc, emuxd, extclk, frclk, gpio, i2cscl,
               i2csda, tapwm0, tapwm1, tapwm2, tapwm3, tapwm4, tapwm5,
               tapwm6, tapwm7, taqepidx, taqeppha, taqepphb, tbpwm0,
               tbpwm1, tbpwm2, tbpwm3, tbpwm4, tbpwm5, tbpwm6, tbpwm7,
