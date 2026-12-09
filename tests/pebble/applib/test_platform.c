@@ -47,6 +47,10 @@ void test_platform__display_shape(void) {
   cl_assert_equal_b(platform_display_is_round(), PBL_IF_ROUND_ELSE(true, false));
 }
 
+void test_platform__display_color(void) {
+  cl_assert_equal_b(platform_display_is_color(), PBL_IF_COLOR_ELSE(true, false));
+}
+
 void test_platform__unknown_feature(void) {
   // One an app built with a newer SDK may ask for.
   cl_assert(!platform_has_feature((PlatformFeature)31));

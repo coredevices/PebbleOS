@@ -343,6 +343,10 @@
               "type": "function",
               "name": "platform_display_is_round",
               "addedRevision": "118"
+            }, {
+              "type": "function",
+              "name": "platform_display_is_color",
+              "addedRevision": "118"
             }
           ]
         }, {

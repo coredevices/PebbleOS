@@ -50,6 +50,11 @@ bool platform_has_feature(PlatformFeature feature);
 //! @return true if the display is round, false if it is rectangular
 bool platform_display_is_round(void);
 
+//! Whether the display of the watch the app is running on has colours. An app built for one
+//! colour depth knows it as \ref PBL_IF_COLOR_ELSE; one built for both asks.
+//! @return true if the display has colours, false if it is black and white
+bool platform_display_is_color(void);
+
 //! @internal
 //! The features of the platform, as the bits of PebblePlatformFeature.
 uint32_t platform_get_features(void);
