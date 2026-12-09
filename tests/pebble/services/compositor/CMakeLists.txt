@@ -5,7 +5,6 @@ pbl_clar_test(test_compositor
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/services/compositor/compositor.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_compositor_display
@@ -18,5 +17,4 @@ pbl_clar_test(test_compositor_display
     CONFIG_DRIVER_DISPLAY_LOG_LEVEL=0
     CONFIG_DISPLAY_UPDATE_TIMEOUT_MS=200
     CONFIG_BOARD_DISPLAY_CORNERS=1
-  OVERRIDES dummy_board
 )

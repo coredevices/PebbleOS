@@ -15,21 +15,18 @@ pbl_clar_test(test_app_inbox
   SOURCES
     pebble/applib/app_inbox.c
     pebble/services/app_inbox_service/service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_outbox
   SOURCES
     pebble/applib/app_outbox.c
     pebble/services/app_outbox_service/service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_cpu_cache
   SOURCES
     pebble/applib/cpu_cache.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_persist
@@ -41,7 +38,6 @@ pbl_clar_test(test_persist
     pebble/services/persist/service.c
     tests/fakes/fake_rtc.c
     tests/fixtures/resources/builtin_resources.auto.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_pbl_std
@@ -49,7 +45,6 @@ pbl_clar_test(test_pbl_std
     pebble/applib/pbl_std/pbl_std.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_spi_flash.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_strftime
@@ -59,7 +54,6 @@ pbl_clar_test(test_strftime
     pebble/applib/pbl_std/timelocal.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_spi_flash.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_text_render
@@ -69,7 +63,6 @@ pbl_clar_test(test_text_render
     pebble/applib/graphics/text_render.c
     pebble/applib/fonts/codepoint.c
     tests/fakes/fake_gbitmap_png.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_text_resources
@@ -81,7 +74,6 @@ pbl_clar_test(test_text_resources
     pebble/applib/graphics/text_resources.c
     tests/fakes/fake_rtc.c
     tests/pebble/applib/test_text_resources_font_stub.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_system_resource_language_fonts
@@ -107,7 +99,7 @@ pbl_clar_test(test_system_resource_language_fonts
     tests/fakes/fake_spi_flash.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fixtures/resources/pfs_resource_table.c
-  OVERRIDES dummy_board language_fonts
+  OVERRIDES language_fonts
 )
 
 pbl_clar_test(test_bitmap_layer
@@ -116,7 +108,6 @@ pbl_clar_test(test_bitmap_layer
     pebble/applib/ui/bitmap_layer.c
     pebble/applib/ui/layer.c
     tests/fakes/fake_gbitmap_png.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_unobstructed_area_service
@@ -125,31 +116,26 @@ pbl_clar_test(test_unobstructed_area_service
     pebble/applib/ui/layer.c
     pebble/applib/unobstructed_area_service.c
     tests/fakes/fake_events.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_touch_service
   SOURCES
     pebble/applib/touch_service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_dark_mode_service
   SOURCES
     pebble/applib/dark_mode_service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_notification_service
   SOURCES
     pebble/applib/notification_service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_accel_service
   SOURCES
     pebble/applib/accel_service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_glance
@@ -161,13 +147,11 @@ pbl_clar_test(test_app_glance
     pebble/services/timeline/attribute.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_template_string
   SOURCES
     pebble/applib/template_string.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_platform

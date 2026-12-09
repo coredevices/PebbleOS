@@ -167,7 +167,6 @@ pbl_clar_test(test_window_stack
     pebble/kernel/ui/modals/modal_manager.c
     tests/fakes/fake_animation.c
     tests/fakes/fake_events.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_modal_touch_nav
@@ -189,7 +188,6 @@ pbl_clar_test(test_modal_touch_nav
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
   DEFINES CONFIG_TOUCH
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_content_indicator
@@ -269,7 +267,6 @@ pbl_clar_test(test_menu_layer_system_cells
     tests/fixtures/screen_grid.c
     tests/fixtures/resources/timeline_resource_table.auto.c
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -299,7 +296,6 @@ pbl_clar_test(test_action_menu_window
     pebble/applib/ui/shadows.c
   DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/resources/normal/base/pbf\""
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -353,7 +349,6 @@ pbl_clar_test(test_notification_window
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_NOTIFICATION_IMAGE_RECENTS=0
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -384,7 +379,6 @@ pbl_clar_test(test_simple_dialog
     pebble/applib/ui/shadows.c
     pebble/applib/ui/content_indicator.c
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -406,7 +400,6 @@ pbl_clar_test(test_emoji_fonts
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     tests/fakes/fake_fonts.c
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -422,7 +415,6 @@ pbl_clar_test(test_emoji_glyphs
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
   DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/resources/normal/base/pbf\""
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -454,7 +446,6 @@ pbl_clar_test(test_expandable_dialog
     pebble/applib/ui/window.c
   PLATFORMS gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -482,7 +473,6 @@ pbl_clar_test(test_actionable_dialog
     pebble/applib/ui/window.c
   PLATFORMS gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -520,7 +510,6 @@ pbl_clar_test(test_selection_windows
     kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -573,7 +562,6 @@ pbl_clar_test(test_timeline_peek
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -607,6 +595,5 @@ pbl_clar_test(test_option_menu_window
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )

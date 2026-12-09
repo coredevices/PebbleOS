@@ -10,7 +10,7 @@ pbl_clar_test(test_timeline
     pebble/services/timeline/timeline.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
-  OVERRIDES dummy_board applib_malloc
+  OVERRIDES applib_malloc
 )
 
 pbl_clar_test(test_pin_db
@@ -59,7 +59,6 @@ pbl_clar_test(test_app_db
   SOURCES
     tests/fakes/fake_rtc.c
     pebble/services/blob_db/app_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_glance_db
@@ -69,7 +68,6 @@ pbl_clar_test(test_app_glance_db
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
     tests/fakes/fake_events.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_contacts_db
@@ -77,7 +75,6 @@ pbl_clar_test(test_contacts_db
   SOURCES
     tests/fakes/fake_rtc.c
     pebble/services/blob_db/contacts_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_watch_app_prefs_db
@@ -85,7 +82,6 @@ pbl_clar_test(test_watch_app_prefs_db
   SOURCES
     tests/fakes/fake_rtc.c
     pebble/services/blob_db/watch_app_prefs_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_reminder_db
@@ -96,7 +92,6 @@ pbl_clar_test(test_reminder_db
     tests/fakes/fake_settings.c
     pebble/services/blob_db/reminder_db.c
     pebble/services/blob_db/sync_util.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_notif_db
@@ -106,7 +101,6 @@ pbl_clar_test(test_notif_db
     tests/fakes/fake_rtc.c
     pebble/services/notifications/notification_storage.c
     pebble/services/blob_db/notif_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_weather_db
@@ -115,7 +109,6 @@ pbl_clar_test(test_weather_db
     tests/fakes/fake_rtc.c
     pebble/services/blob_db/weather_db.c
     tests/pebble/services/blob_db/weather_data_shared.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_prefs_db
@@ -130,7 +123,6 @@ pbl_clar_test(test_prefs_db
     CONFIG_ALS_BITS=12
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_ios_notif_pref_db
@@ -141,7 +133,6 @@ pbl_clar_test(test_ios_notif_pref_db
     tests/fakes/fake_settings.c
     pebble/services/blob_db/sync_util.c
     pebble/services/blob_db/ios_notif_pref_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_health_db
@@ -149,5 +140,4 @@ pbl_clar_test(test_health_db
   SOURCES
     tests/fakes/fake_settings.c
     pebble/services/blob_db/health_db.c
-  OVERRIDES dummy_board
 )

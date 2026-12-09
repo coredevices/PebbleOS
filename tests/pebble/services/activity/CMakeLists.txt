@@ -25,7 +25,6 @@ pbl_clar_test(test_activity
     CONFIG_SERVICE_ACTIVITY_BATCH_SAMPLES=25
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_activity_insights
@@ -42,7 +41,6 @@ pbl_clar_test(test_activity_insights
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES CONFIG_SERVICE_HRM
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_kraepelin_algorithm
@@ -56,13 +54,11 @@ pbl_clar_test(test_kraepelin_algorithm
     tests/pebble/services/activity/kraepelin_reference/raw_stats.c
   LIBS libkraepelin
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_vanhees
   LIBS libvanhees libkraepelin
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_activity_algorithm_kraepelin
@@ -80,19 +76,16 @@ pbl_clar_test(test_activity_algorithm_kraepelin
     CONFIG_SERVICE_ACTIVITY_SLEEP_MAX_AVG_VMC=180
     CONFIG_SERVICE_ACTIVITY_NOT_WORN_MIN_WORN_VMC=4
     CONFIG_SERVICE_ACTIVITY_NOT_WORN_MAX_LOW_VMC_RUN_M=180
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_health_util
   SOURCES
     pebble/services/activity/health_util.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_hr_util
   SOURCES
     pebble/services/activity/hr_util.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_workout_service
@@ -103,13 +96,11 @@ pbl_clar_test(test_workout_service
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
   DEFINES CONFIG_SERVICE_HRM
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_activity_calculators
   SOURCES
     pebble/services/activity/activity_calculators.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_health_permission
@@ -118,5 +109,4 @@ pbl_clar_test(test_health_permission
     pebble/services/blob_db/app_db.c
     tests/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_ACTIVITY
-  OVERRIDES dummy_board
 )

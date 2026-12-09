@@ -58,7 +58,6 @@ pbl_clar_test(test_timeline_list_view
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -118,6 +117,5 @@ pbl_clar_test(test_timeline_no_events
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )

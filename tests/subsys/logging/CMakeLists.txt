@@ -6,7 +6,6 @@ pbl_clar_test(test_log_flash
     subsys/logging/backends/flash_storage.c
     tests/fakes/fake_spi_flash.c
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_log_modules

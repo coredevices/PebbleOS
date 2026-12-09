@@ -46,7 +46,6 @@ pbl_clar_test(test_health_card_view
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -89,7 +88,6 @@ pbl_clar_test(test_health_activity_summary_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -132,7 +130,6 @@ pbl_clar_test(test_health_sleep_summary_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -176,7 +173,6 @@ pbl_clar_test(test_health_hr_summary_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -218,7 +214,6 @@ pbl_clar_test(test_health_activity_detail_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -260,7 +255,6 @@ pbl_clar_test(test_health_sleep_detail_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -303,7 +297,6 @@ pbl_clar_test(test_health_hr_detail_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -344,7 +337,6 @@ pbl_clar_test(test_health_detail_card
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -359,5 +351,4 @@ pbl_clar_test(test_health_hr_chart
     tests/fakes/fake_gbitmap_get_data_row.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
 )

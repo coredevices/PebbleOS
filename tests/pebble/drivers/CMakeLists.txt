@@ -8,7 +8,6 @@ pbl_clar_test(test_flash_api
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_FLASH_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_spi_nor
@@ -26,7 +25,6 @@ pbl_clar_test(test_spi_nor
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_FLASH_LOG_LEVEL=0
     CONFIG_DRIVER_SPI_MEM_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_i2c
@@ -36,7 +34,6 @@ pbl_clar_test(test_i2c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_I2C_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_accel_sim
@@ -48,7 +45,6 @@ pbl_clar_test(test_accel_sim
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_mag_sim
@@ -60,7 +56,6 @@ pbl_clar_test(test_mag_sim
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_ppg_sim
@@ -72,7 +67,6 @@ pbl_clar_test(test_ppg_sim
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_sensor
@@ -82,7 +76,6 @@ pbl_clar_test(test_sensor
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_flash_partition

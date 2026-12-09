@@ -12,7 +12,3 @@ extern const uint8_t BOARD_DISPLAY_CORNERS[];
 //! Number of @ref BOARD_DISPLAY_CORNERS entries.
 extern const uint8_t BOARD_DISPLAY_NUM_CORNERS;
 #endif
-
-#ifdef CONFIG_BOARD_HEADER
-#include CONFIG_BOARD_HEADER
-#endif

@@ -101,7 +101,6 @@ pbl_clar_test(test_pfs
   SOURCES
     subsys/logging/hexdump.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 ```
 

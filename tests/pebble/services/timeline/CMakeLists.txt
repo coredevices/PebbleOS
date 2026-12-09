@@ -7,7 +7,6 @@ pbl_clar_test(test_reminders
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/blob_db/reminder_db.c
     pebble/services/timeline/reminders.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_calendar
@@ -21,7 +20,6 @@ pbl_clar_test(test_calendar
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_timeline_peek_event
@@ -35,7 +33,6 @@ pbl_clar_test(test_timeline_peek_event
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_attribute
@@ -53,7 +50,6 @@ pbl_clar_test(test_timeline_model
     pebble/services/timeline/timeline.c
     pebble/services/blob_db/pin_db.c
     pebble/apps/system/timeline/model.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_timeline_resources
@@ -61,7 +57,6 @@ pbl_clar_test(test_timeline_resources
     pebble/process_management/pebble_process_info.c
     pebble/services/timeline/timeline_resources.c
     tests/fixtures/resources/timeline_resource_table.auto.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_alarm_layout
@@ -73,7 +68,6 @@ pbl_clar_test(test_alarm_layout
     pebble/services/clock/time.c
   PLATFORMS emery gabbro
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_timeline_layouts
@@ -124,7 +118,6 @@ pbl_clar_test(test_timeline_layouts
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -142,5 +135,4 @@ pbl_clar_test(test_swap_layer_touch
     tests/fakes/fake_animation.c
     tests/fakes/fake_rtc.c
   DEFINES CONFIG_TOUCH
-  OVERRIDES dummy_board
 )

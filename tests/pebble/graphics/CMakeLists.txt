@@ -114,7 +114,6 @@ pbl_clar_test(test_graphics_draw_text_${BIT_DEPTH_NAME}
   SOURCE ${CMAKE_CURRENT_BINARY_DIR}/test_graphics_draw_text_${BIT_DEPTH_NAME}.c
   SOURCES ${graphics_draw_text_sources}
   PLATFORMS emery
-  OVERRIDES dummy_board
   INCLUDES ${CMAKE_CURRENT_SOURCE_DIR}
   TEST_IMAGES
 )
@@ -145,7 +144,6 @@ pbl_clar_test(test_graphics_draw_text_flow
     subsys/logging/hexdump.c
     tests/fakes/fake_rtc.c
   PLATFORMS gabbro
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -264,7 +262,6 @@ pbl_clar_test(test_gdraw_command_transforms
     pebble/applib/graphics/gdraw_command_list.c
     pebble/applib/graphics/gdraw_command_image.c
     pebble/applib/graphics/gdraw_command_transforms.c
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 

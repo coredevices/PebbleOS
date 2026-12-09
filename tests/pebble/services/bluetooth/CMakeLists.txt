@@ -73,7 +73,6 @@ pbl_clar_test(test_bt_settings
   SOURCES
     pebble/services/bluetooth/bt_settings.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_prf_store

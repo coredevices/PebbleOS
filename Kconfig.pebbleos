@@ -176,12 +176,6 @@ config BOARD_TARGET
       Board the image is built for, with its revision, core and variant,
       as BOARD[@REVISION][/CORE][/VARIANT]: e.g. nrf54l15dk/cpuapp.
 
-config BOARD_HEADER
-    string
-    default "$(BOARD)/$(BOARD).h"
-    help
-      Header of the board, relative to boards/. pbl/board.h includes it.
-
 config RESOURCES_BOARD
     string
     help
