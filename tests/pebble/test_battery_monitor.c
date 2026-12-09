@@ -15,6 +15,7 @@
 #include <pbl/logging/logging.h>
 
 #include <fake_battery.h>
+#include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>

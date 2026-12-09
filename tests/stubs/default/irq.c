@@ -18,9 +18,6 @@ PBL_WEAK bool pbl_in_isr(void) {
   return false;
 }
 
-PBL_WEAK void sys_psleep(int millis) {
-}
-
 PBL_WEAK unsigned int arch_irq_lock(void) {
   return 0;
 }

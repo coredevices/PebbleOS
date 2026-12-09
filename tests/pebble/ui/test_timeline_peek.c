@@ -33,6 +33,7 @@
 #include <fixtures/load_test_resources.h>
 #include <fixtures/screen_grid.h>
 #include <pebble/services/time.h>
+#include <services/clock/tz_storage.h>
 
 void clock_get_until_time(char *buffer, int buf_size, time_t timestamp, int max_relative_hrs) {
   snprintf(buffer, buf_size, "In 5 minutes");

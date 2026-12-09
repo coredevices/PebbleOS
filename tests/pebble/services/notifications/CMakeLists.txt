@@ -12,6 +12,7 @@ pbl_clar_test(test_notification_storage
   SOURCES
     pebble/services/notifications/notification_storage.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs_notifications
@@ -31,6 +32,7 @@ pbl_clar_test(test_ancs_notifications_util
   SOURCES
     pebble/services/notifications/ancs/ancs_notifications_util.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs_filtering
@@ -51,6 +53,7 @@ pbl_clar_test(test_nexmo
     pebble/services/timeline/attributes_actions.c
     pebble/services/timeline/attribute_group.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs
@@ -63,6 +66,7 @@ pbl_clar_test(test_ancs
     tests/fakes/fake_gattc_service.c
     tests/fakes/fake_kernel_services_notifications.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/services/notifications/ancs/ancs_notifications.c
     pebble/services/notifications/ancs/ancs_notifications_util.c
     pebble/services/notifications/ancs/ancs_item.c

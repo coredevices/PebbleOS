@@ -39,6 +39,7 @@ pbl_clar_test(test_pairability
   SOURCES
     pebble/services/bluetooth/pairability.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
@@ -54,4 +55,5 @@ pbl_clar_test(test_bt_settings
   SOURCES
     pebble/services/bluetooth/bt_settings.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
 )

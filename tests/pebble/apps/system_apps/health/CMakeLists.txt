@@ -12,6 +12,7 @@ pbl_clar_test(test_health_card_view
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -60,6 +61,7 @@ pbl_clar_test(test_health_activity_summary_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -102,6 +104,7 @@ pbl_clar_test(test_health_sleep_summary_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -144,6 +147,7 @@ pbl_clar_test(test_health_hr_summary_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -187,6 +191,7 @@ pbl_clar_test(test_health_activity_detail_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -228,6 +233,7 @@ pbl_clar_test(test_health_sleep_detail_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -269,6 +275,7 @@ pbl_clar_test(test_health_hr_detail_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
@@ -311,6 +318,7 @@ pbl_clar_test(test_health_detail_card
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/stubs/stubs_animation.c
     tests/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c

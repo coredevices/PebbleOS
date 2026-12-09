@@ -15,6 +15,7 @@ pbl_clar_test(test_activity
     tests/fakes/fake_accel_service.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES
@@ -39,6 +40,7 @@ pbl_clar_test(test_activity_insights
     tests/fakes/fake_settings.c
     tests/fakes/fake_kernel_services_notifications.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES CONFIG_SERVICE_HRM
@@ -47,6 +49,7 @@ pbl_clar_test(test_activity_insights
 pbl_clar_test(test_kraepelin_algorithm
   SOURCES
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
     tests/pebble/services/activity/step_samples.c
     tests/pebble/services/activity/sleep_samples_v1.c
     tests/pebble/services/activity/kraepelin_reference/fourier.c
@@ -64,6 +67,7 @@ pbl_clar_test(test_activity_algorithm_kraepelin
     tests/fakes/fake_accel_service.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES
     DUMA_DISABLED
     CONFIG_SERVICE_HRM
@@ -91,6 +95,7 @@ pbl_clar_test(test_workout_service
     pebble/services/activity/workout_service.c
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
+    tests/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_HRM
 )
 

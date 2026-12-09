@@ -24,6 +24,7 @@
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
+#include <services/clock/tz_storage.h>
 
 // Stubs
 ////////////////////////////////////

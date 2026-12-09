@@ -10,6 +10,7 @@
 #include <fake_rtc.h>
 #include <fake_work.h>
 #include <pebble/services/time.h>
+#include <services/clock/tz_storage.h>
 
 static int s_rand = 0;
 

@@ -15,7 +15,6 @@
 #include <pbl/util/list.h>
 
 #include <clar_asserts.h>
-#include <pebble/services/app_session.h>
 
 extern void fake_sys_work_callbacks_invoke_pending(void);
 
@@ -76,10 +75,6 @@ struct pbl_pp_session *pbl_pp_session_get_app(void) {
 
 void pbl_pp_session_reset(struct pbl_pp_session *session) {
   cl_assert_(false, "Not implemented: pbl_pp_session_reset");
-}
-
-struct pbl_pp_session *app_session_get_current(void) {
-  return prv_get_hybrid();
 }
 
 void pbl_pp_session_close(struct pbl_pp_session *session) {
