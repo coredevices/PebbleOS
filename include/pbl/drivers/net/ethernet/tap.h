@@ -14,14 +14,20 @@
  * <tt>ip tuntap add tap0 mode tap user $USER</tt>. The link is up while it is attached. The MAC
  * address is locally administered, derived from the interface name, so instances on different
  * interfaces differ. Received frames are filtered as a controller would.
+ *
+ * @c CONFIG_ETH_TAP_COUNT gives a second controller, on the interface of a second @c -e.
  * @{
  */
 
 /** @cond INTERNAL_HIDDEN */
 extern const struct pbl_eth pbl_eth_tap;
+extern const struct pbl_eth pbl_eth_tap_1;
 /** @endcond */
 
 /** @brief The TAP Ethernet controller. */
 #define TAP_ETH (&pbl_eth_tap)
+
+/** @brief The second TAP Ethernet controller, with @c CONFIG_ETH_TAP_COUNT of 2. */
+#define TAP_ETH_1 (&pbl_eth_tap_1)
 
 /** @} */
