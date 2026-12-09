@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: qorvo,pac55723-afe
+config: MFD_PAC55XX_AFE
+class: pac55xx_afe
+define: PBL_MFD_PAC55XX_AFE_DEFINE
+args:
+  - name: true
+  - parent: spi
+  - reg: 0
+  - prop: spi-max-frequency
+  - flag: system-power-controller
+  - flag: qorvo,push-button
