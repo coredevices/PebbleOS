@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/drivers/haptics.h>
 #include <pbl/drivers/sensor.h>
-#include <pbl/drivers/vibe.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
@@ -64,9 +64,9 @@ static int s_vibe_ctl_count = 0;
 static int8_t s_last_strength_set = 0;
 static int s_strength_set_count = 0;
 
-const struct pbl_vibe *const VIBE = nullptr;
+const struct pbl_haptics *const HAPTICS = nullptr;
 
-int pbl_vibe_start(const struct pbl_vibe *vibe, int8_t strength) {
+int pbl_haptics_start(const struct pbl_haptics *vibe, int8_t strength) {
   s_last_strength_set = strength;
   s_strength_set_count++;
   s_vibe_on = true;
@@ -74,7 +74,7 @@ int pbl_vibe_start(const struct pbl_vibe *vibe, int8_t strength) {
   return 0;
 }
 
-int pbl_vibe_stop(const struct pbl_vibe *vibe) {
+int pbl_haptics_stop(const struct pbl_haptics *vibe) {
   s_vibe_on = false;
   s_vibe_ctl_count++;
   return 0;

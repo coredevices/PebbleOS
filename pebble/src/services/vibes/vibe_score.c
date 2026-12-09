@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/haptics.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
@@ -185,7 +185,7 @@ unsigned int vibe_score_get_repeat_delay_ms(VibeScore *score) {
 
 void vibe_score_do_vibe(VibeScore *score) {
   PBL_ASSERTN(score);
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
   struct pbl_generic_attr *notes_attribute =
       pbl_generic_attr_find(&score->attr_list, VibeAttributeId_Notes, score->attr_list_size);
   struct pbl_generic_attr *pattern_attribute =
@@ -203,7 +203,7 @@ void vibe_score_do_vibe(VibeScore *score) {
     }
     if (note->brake_duration_ms > 0) {
       sys_vibe_pattern_enqueue_step_raw(note->brake_duration_ms,
-                                        pbl_vibe_get_braking_strength(VIBE));
+                                        pbl_haptics_get_braking_strength(HAPTICS));
     }
   }
   sys_vibe_pattern_trigger_start();
