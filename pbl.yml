@@ -18,6 +18,11 @@ commands:
       - name: bundle
         class: Bundle
         help: Package the firmware into a .pbz bundle
+  - file: pebble/tools/pbl_commands/feed.py
+    commands:
+      - name: feed
+        class: Feed
+        help: Feed simulated phone data to the emulator
   - file: pebble/tools/pbl_commands/image.py
     commands:
       - name: image_resources

@@ -6,7 +6,7 @@ import struct
 import time
 import uuid
 
-from pbl.feeds import BlobDb, Feed
+from feeds import BlobDb, Feed
 
 ANDROID_DATA_SOURCE = uuid.UUID("ed429c16-f674-4220-95da-454f303f15e2")
 

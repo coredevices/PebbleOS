@@ -85,9 +85,10 @@ colors the firmware draws.
 The mouse drives the touchscreen: click and drag, or scroll with the wheel
 or two fingers on a trackpad, which drags a finger from the pointer.
 
-From a shell, {doc}`../../pbl/emulator` taps, swipes, captures the screen
-and feeds phone data over the Pebble protocol, in a session on the console
-port {doc}`../../pbl/run` serves next to the terminal.
+From a shell, {doc}`../../pbl/emulator` taps, swipes and captures the
+screen, and {doc}`../../pbl/feed` feeds phone data, over the Pebble protocol
+in a session on the console port {doc}`../../pbl/run` serves next to the
+terminal.
 
 ### Console
 

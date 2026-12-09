@@ -119,13 +119,13 @@ pbl emulator screenshot   # writes build/screenshot.png
 
 ### Phone data
 
-There is no phone attached, but {doc}`pbl emulator feed <../../pbl/emulator>`
+There is no phone attached, but {doc}`../../pbl/feed`
 writes what the phone app would, such as weather, music, notifications and calendar events, in a
 Pebble protocol session on the console port. The port serves one client, so it needs
 {doc}`../../pbl/console` detached:
 
 ```shell
-pbl emulator feed weather
+pbl feed weather
 ```
 
 ### Apps
@@ -170,7 +170,7 @@ session.
 | --- | --- |
 | The launching terminal | Interactive QEMU monitor |
 | `build/qemu-mon.sock` | Socket monitor, used by `pbl emulator screenshot` and scripts |
-| `localhost:12345` | Serial console, used by `pbl console`, and by `pbl emulator feed` and the `pebble` tool for the Pebble protocol; one client at a time |
+| `localhost:12345` | Serial console, used by `pbl console`, and by `pbl feed` and the `pebble` tool for the Pebble protocol; one client at a time |
 | `localhost:12344` | QEMU serial protocol, which drives the emulated hardware, used by `pbl emulator mic` and the `pebble` tool |
 | `localhost:1234` | GDB server |
 | `uart1.log` | The first UART's output, in the repository root |

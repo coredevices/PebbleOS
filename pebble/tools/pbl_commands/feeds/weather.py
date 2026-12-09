@@ -10,7 +10,7 @@ import struct
 import time
 import uuid
 
-from pbl.feeds import BlobDb, Feed
+from feeds import BlobDb, Feed
 
 PREFS_KEY = b"weatherApp"
 

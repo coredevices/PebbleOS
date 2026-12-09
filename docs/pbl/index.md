@@ -29,9 +29,9 @@ command's own options.
 | --- | --- | --- |
 | {doc}`configure` | {doc}`run` | {doc}`bundle` |
 | {doc}`build` | {doc}`console` | {doc}`sdk` |
-| {doc}`menuconfig` | {doc}`debug` | {doc}`image_resources` |
-| {doc}`clean` | {doc}`debugserver` | {doc}`image_recovery` |
-| {doc}`test` | {doc}`emulator` | |
+| {doc}`menuconfig` | {doc}`debug` | {doc}`feed` |
+| {doc}`clean` | {doc}`debugserver` | {doc}`image_resources` |
+| {doc}`test` | {doc}`emulator` | {doc}`image_recovery` |
 | {doc}`itest` | {doc}`erase` | |
 | {doc}`samples` | {doc}`lab` | |
 | | {doc}`power` | |
@@ -161,6 +161,7 @@ power.md
 
 bundle.md
 sdk.md
+feed.md
 image_resources.md
 image_recovery.md
 ```
