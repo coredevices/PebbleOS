@@ -3,9 +3,11 @@
 Integration tests run the firmware as it ships, on the emulator or on a
 real watch, and drive it from the outside: pressing buttons, comparing
 screenshots, reading logs and measuring current. They are written in
-Python with [pytest](https://docs.pytest.org) and live in
-`tests/integration`, next to the harness that runs them
-(`tests/integration/harness`). Unit tests, which build parts of the
+Python with [pytest](https://docs.pytest.org) and live in integration test
+roots: `tests/integration`, which has the harness that runs them
+(`tests/integration/harness`) and the OS's tests, and
+`pebble/tests/integration` for the Pebble application (see
+[](#integration-test-roots)). Unit tests, which build parts of the
 firmware for the host, are described in [](unit.md).
 
 ## Running
@@ -33,11 +35,14 @@ The process's output, sanitizer reports included, is in `native.log` with
 the rest of the results.
 
 Anything `pbl itest` does not recognize goes straight to pytest, which it
-runs from `tests/integration`, so the usual selection options work:
+runs on every root unless tests in one are given, so the usual selection
+options work:
 
-- `bluetooth`, `--ignore=bluetooth`: by area
+- `pebble/tests/integration/bluetooth`,
+  `--ignore=pebble/tests/integration/bluetooth`: by area
 - `-k settings`: by name
-- `ui/test_navigation.py::test_settings`: a single file or test
+- `pebble/tests/integration/ui/test_navigation.py::test_settings`: a single
+  file or test
 - `--integration`: what CI runs, see below
 - `--collect-only -q`: list the tests without running them
 - `-n 4`: run on four emulators or native watches at once, one per
@@ -47,8 +52,9 @@ runs from `tests/integration`, so the usual selection options work:
 `pbl itest` is only a convenience; the same run is
 
 ```shell
-cd tests/integration
-pytest --build-dir=../../build
+PYTHONPATH=tests/integration:pebble/tests/integration \
+    pytest -c tests/integration/pytest.ini --rootdir . --build-dir=build \
+    tests/integration pebble/tests/integration
 ```
 
 When calling pytest directly, pass paths as `--option=value`: pytest
@@ -195,7 +201,7 @@ setup's phone, and `connect()` pairs and opens the Pebble protocol session
 (`phone.pebble`), confirming the pairing on the watch. `pair()` connects
 too, but leaves the pairing to the test: `number()` is the code the phone
 shows, `answer()` the phone's answer and `result()` whether it paired,
-while `harness.helpers.pairing` reads the watch's prompt (`pebble bt pairing`)
+while `pebble_harness.pairing` reads the watch's prompt (`pebble bt pairing`)
 and answers it. A Bumble phone can also be another phone to the watch,
 `phones(address=...)`, with a bond of its own, and host the PPoGATT
 service itself, `phones(ppogatt="forward")`, instead of using the one the
@@ -207,7 +213,7 @@ the watch late, as over a link with peripheral latency
 (`late_acks=LateAcks(...)`); its `link` reads the watch's
 GATT characteristics, resets the PPoGATT session and records the
 parameters the watch asks for.
-`harness.helpers.firmware` installs a firmware bundle through a phone, as
+`pebble_harness.firmware` installs a firmware bundle through a phone, as
 the phone app does:
 
 ```python
@@ -219,7 +225,7 @@ def test_version(phones):
 `phone.inbox` keeps every message the watch sends the phone, from the
 start of the session; `mark()` and `wait(endpoint, match, timeout, since)`
 work as the log's do, and `phone.send(endpoint, payload)` sends raw
-payloads. `harness.helpers.blobdb` writes blob DB records and timeline
+payloads. `pebble_harness.blobdb` writes blob DB records and timeline
 items as the phone app does. The `bluetooth/test_*_endpoints.py` tests
 cover the Pebble protocol endpoints the watch serves the phone this way.
 
@@ -345,12 +351,13 @@ be added there.
 
 ## Writing a test
 
-Tests are grouped by area in subdirectories of `tests/integration`
-(`system`, `ui`, `notifications`, `voice`, `power`, `usb`). A test asks for the fixtures it
-needs:
+Tests are grouped by area in subdirectories of a root: the OS's in
+`tests/integration` (`usb`, `classic`), the application's in
+`pebble/tests/integration` (`system`, `ui`, `notifications`, `voice`,
+`bluetooth`, `power`, `prf`). A test asks for the fixtures it needs:
 
 ```python
-from harness.helpers.ui import Button
+from pebble_harness.ui import Button
 
 
 def test_settings(ui, snapshot):
@@ -380,8 +387,8 @@ The fixtures:
 - `power`: current measurement, below.
 - `build`: the build under test (`board`, `platform`, `config`).
 
-`harness.helpers.notifications` inserts notifications as the phone app
-would, and `harness.helpers.voice.VoicePhone` answers dictation sessions
+`pebble_harness.notifications` inserts notifications as the phone app
+would, and `pebble_harness.voice.VoicePhone` answers dictation sessions
 (`pebble voice start` on the shell) as the phone app would, recording the audio
 frames it receives.
 
@@ -393,7 +400,8 @@ reproducible.
 ## Screenshot comparison
 
 `snapshot.assert_match(image, name)` compares a screenshot with
-`golden/<board>/<platform>/<test module>/<name>.png`, the board with its
+`pebble/tests/integration/golden/<board>/<platform>/<test module>/<name>.png`,
+the board with its
 core, as `qemu_pebble/m33`. Screenshots are the framebuffer
 as the firmware renders it, taken over the Pebble protocol when a
 connection carries it and from the emulator's display otherwise.
@@ -410,7 +418,7 @@ than one platform, and a real watch renders what its own
 settings say: e.g. the status bar clock follows its timezone and 12/24h
 preference. Parts of the screen that legitimately change can be left out
 with `mask`,
-a list of `harness.helpers.snapshot.Region(x, y, w, h)`; `tolerance` allows
+a list of `pebble_harness.snapshot.Region(x, y, w, h)`; `tolerance` allows
 small per-channel differences and `max_diff_pixels` a number of differing
 pixels.
 
@@ -560,6 +568,19 @@ it again (`host_write_kbps`, `host_read_kbps`), and eject it. macOS does not
 mount new disks while the screen is locked: those tests are then skipped. A
 build with `-DCONFIG_SAMPLE_READ_ONLY=y` checks the read-only disk instead.
 
+(integration-test-roots)=
+
+## Test roots
+
+The integration test roots are listed under `tests.integration` in
+`pbl.yml`, the harness's first. `pbl itest` runs them in one pytest
+session, with each on the Python path. A root's `conftest.py` loads its
+plugin, e.g. `pebble/tests/integration/pebble_harness/plugin.py`, which
+holds its fixtures (`ui`, `snapshot`, `phones`, `main_bundle`) and
+implements the harness's hooks (`harness/hooks.py`) for its application:
+closing what it shows at boot, confirming a pairing on the device and
+leaving a screenshot of a failure.
+
 ## Extending the harness
 
 - A new connection backend is a `Connection` subclass in a module of
@@ -568,4 +589,8 @@ build with `-DCONFIG_SAMPLE_READ_ONLY=y` checks the read-only disk instead.
 - A new kind of device is a `DeviceAdapter` subclass in `harness/device`,
   registered in `harness/device/factory.py`.
 - Helpers built on the device go in `harness/helpers`, with a fixture in
-  `harness/fixtures.py`.
+  `harness/fixtures.py`; those built on an application go in its root's
+  plugin, as `pebble/tests/integration/pebble_harness`.
+- What the harness does differently with an application, at boot, when a
+  pairing is to be confirmed or when a test fails, its root's plugin does
+  in the hooks of `harness/hooks.py`.

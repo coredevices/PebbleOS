@@ -14,11 +14,11 @@ class ITest(PblCommand):
         super().__init__(
             "itest",
             "Run the integration tests",
-            "Run the pytest integration tests in tests/integration against the "
-            "build, on the emulator or a real device. Anything this command "
-            "does not recognize is passed straight to pytest, from "
-            "tests/integration, e.g. --device-serial TTY, --integration, -k settings "
-            "or ui/test_navigation.py.",
+            "Run the pytest integration tests of every integration test root "
+            "(tests/integration first, which has the harness) against the build, "
+            "on the emulator or a real device. Anything this command does not "
+            "recognize is passed straight to pytest, e.g. --device-serial TTY, "
+            "--integration, -k settings or a test file in a root.",
             accepts_unknown_args=True,
         )
 
@@ -41,13 +41,15 @@ class ITest(PblCommand):
         elif build.config.CONFIG_SOC_POSIX and not args.no_build:
             self.cmake_build(build, msg="Build failed")
 
-        tests = os.path.join(self.topdir, "tests", "integration")
-        # Load the harness up front: pytest only loads conftest.py early when
-        # no argument looks like a path outside tests/integration (a tty does).
+        roots = self.workspace.test_roots("integration")
+        harness = roots[0]
         env = dict(os.environ)
         env["PYTHONPATH"] = os.pathsep.join(
-            p for p in (tests, env.get("PYTHONPATH")) if p
+            p for p in (*roots, env.get("PYTHONPATH")) if p
         )
+        # A root's conftest.py loads its plugins, which pytest only takes from
+        # the paths it is given: every root unless tests in one are selected.
+        selected = any(_in_roots(arg, roots) for arg in unknown)
         lab_args = []
         if getattr(args, "lab", None):
             lab_args.append(f"--lab={args.lab}")
@@ -59,15 +61,23 @@ class ITest(PblCommand):
                 "-m",
                 "pytest",
                 "-c",
-                os.path.join(tests, "pytest.ini"),
+                os.path.join(harness, "pytest.ini"),
                 "--rootdir",
-                tests,
+                self.topdir,
                 "-p",
                 "harness.plugin",
                 f"--build-dir={build}",
                 *lab_args,
                 *unknown,
+                *([] if selected else roots),
             ],
-            cwd=tests,
             env=env,
         )
+
+
+def _in_roots(arg, roots):
+    """Whether ``arg`` names tests in one of ``roots``: a path, or a node ID."""
+    if arg.startswith("-"):
+        return False
+    path = os.path.abspath(arg.split("::")[0])
+    return any(path == root or path.startswith(root + os.sep) for root in roots)
