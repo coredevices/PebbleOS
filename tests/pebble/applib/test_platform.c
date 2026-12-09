@@ -57,3 +57,7 @@ void test_platform__unknown_feature(void) {
   cl_assert(!platform_has_feature((PlatformFeature)32));
   cl_assert(!platform_has_feature((PlatformFeature)-1));
 }
+
+void test_platform__type(void) {
+  cl_assert_equal_i(platform_get_type(), PBL_PLATFORM_TYPE_CURRENT);
+}

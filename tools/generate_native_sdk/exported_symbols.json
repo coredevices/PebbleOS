@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "119",
+  "revision" : "120",
   "version" : "2.0",
   "files": [
     "pebble/applib/status.h",
@@ -310,12 +310,10 @@
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeFlint",
                 "#elif defined(PBL_PLATFORM_GABBRO)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeGabbro",
-                "#elif defined(PBL_ANY_SHAPE)",
-                "#define PBL_PLATFORM_TYPE_CURRENT (platform_display_is_round() ? PlatformTypeGabbro : platform_display_is_color() ? PlatformTypeEmery : PlatformTypeFlint)",
                 "#elif defined(PBL_ROUND)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeGabbro",
-                "#elif defined(PBL_ANY_COLOR)",
-                "#define PBL_PLATFORM_TYPE_CURRENT (platform_display_is_color() ? PlatformTypeEmery : PlatformTypeFlint)",
+                "#elif defined(PBL_ANY_SHAPE) || defined(PBL_ANY_COLOR)",
+                "#define PBL_PLATFORM_TYPE_CURRENT platform_get_type()",
                 "#elif defined(PBL_COLOR)",
                 "#define PBL_PLATFORM_TYPE_CURRENT PlatformTypeEmery",
                 "#elif defined(PBL_BW)",
@@ -328,6 +326,32 @@
             }, {
               "type": "define",
               "name": "PBL_PLATFORM_SWITCH_DEFAULT",
+              "sdkDefinition": [
+                "#if defined(PBL_ANY_SHAPE) || defined(PBL_ANY_COLOR)",
+                "#define PBL_PLATFORM_SWITCH_DEFAULT(PLAT, DEFAULT, APLITE, BASALT, CHALK, DIORITE, EMERY, FLINT, \\",
+                "                                    GABBRO) \\",
+                "  ({ const PlatformType _pbl_plat = (PLAT); \\",
+                "     (_pbl_plat == PlatformTypeFlint) ? (FLINT) \\",
+                "     : (_pbl_plat == PlatformTypeEmery) ? (EMERY) \\",
+                "     : (_pbl_plat == PlatformTypeDiorite) ? (DIORITE) \\",
+                "     : (_pbl_plat == PlatformTypeChalk) ? (CHALK) \\",
+                "     : (_pbl_plat == PlatformTypeBasalt) ? (BASALT) \\",
+                "     : (_pbl_plat == PlatformTypeAplite) ? (APLITE) \\",
+                "     : (_pbl_plat == PlatformTypeGabbro) ? (GABBRO) \\",
+                "     : (DEFAULT); })",
+                "#else",
+                "#define PBL_PLATFORM_SWITCH_DEFAULT(PLAT, DEFAULT, APLITE, BASALT, CHALK, DIORITE, EMERY, FLINT, \\",
+                "                                    GABBRO) \\",
+                "  (((PLAT) == PlatformTypeFlint) ? (FLINT) \\",
+                "   : ((PLAT) == PlatformTypeEmery) ? (EMERY) \\",
+                "   : ((PLAT) == PlatformTypeDiorite) ? (DIORITE) \\",
+                "   : ((PLAT) == PlatformTypeChalk) ? (CHALK) \\",
+                "   : ((PLAT) == PlatformTypeBasalt) ? (BASALT) \\",
+                "   : ((PLAT) == PlatformTypeAplite) ? (APLITE) \\",
+                "   : ((PLAT) == PlatformTypeGabbro) ? (GABBRO) \\",
+                "   : (DEFAULT))",
+                "#endif"
+              ],
               "addedRevision": "87"
             }, {
               "type": "define",
@@ -349,6 +373,10 @@
               "type": "function",
               "name": "platform_display_is_color",
               "addedRevision": "118"
+            }, {
+              "type": "function",
+              "name": "platform_get_type",
+              "addedRevision": "120"
             }
           ]
         }, {
