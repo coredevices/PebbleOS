@@ -190,7 +190,8 @@ typedef enum {
 // sdk.major:0x5 .minor:0x72 -- Add notification count service (rev 115)
 // sdk.major:0x5 .minor:0x73 -- Add platform_has_feature() (rev 116)
 // sdk.major:0x5 .minor:0x74 -- Add the pressure service (rev 117)
-// sdk.major:0x5 .minor:0x75 -- Add platform_display_is_round() (rev 118)
+// sdk.major:0x5 .minor:0x75 -- Add platform_display_is_round() and platform_display_is_color() (rev
+// 118)
 
 #define PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR 0x5
 #define PROCESS_INFO_CURRENT_SDK_VERSION_MINOR 0x75

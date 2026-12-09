@@ -60,6 +60,10 @@ bool platform_has_feature(PlatformFeature feature) {
   return (platform_get_features() & PBL_BIT(feature)) != 0;
 }
 
+bool platform_display_is_color(void) {
+  return PBL_IF_COLOR_ELSE(true, false);
+}
+
 bool platform_display_is_round(void) {
   return PBL_IF_ROUND_ELSE(true, false);
 }
