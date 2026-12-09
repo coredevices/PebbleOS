@@ -44,6 +44,23 @@
 		interrupt-parent = <&nvic>;
 		ranges;
 
+		xip: cache@400c8000 {
+			compatible = "raspberrypi,rp2350-xip";
+			reg = <0x400c8000 0x4000>, <0x18000000 0x4000000>;
+			reg-names = "ctrl", "maint";
+		};
+
+		qmi: spi@400d0000 {
+			compatible = "raspberrypi,rp2350-qmi";
+			reg = <0x400d0000 0x4000>, <0x10000000 0x1000000>;
+			reg-names = "qmi", "qmi_mm";
+			raspberrypi,xip-cache = <&xip>;
+			clocks = <&clocks RP2350_CLK_SYS>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
 		resets: reset-controller@40020000 {
 			compatible = "raspberrypi,rp2350-resets";
 			reg = <0x40020000 0x4000>;
