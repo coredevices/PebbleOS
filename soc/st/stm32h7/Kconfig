@@ -9,7 +9,6 @@ config SOC_STM32H7
     select CPU_HAS_FPU_DOUBLE if CPU_CORTEX_M7
     select CPU_HAS_ICACHE if CPU_CORTEX_M7
     select CPU_HAS_DCACHE if CPU_CORTEX_M7
-    select PINCTRL
     select SOC_HAS_IDLE_STATES
     select SOC_HAS_POWER_OFF
     select SOC_STM32_HAS_WAKEUP_PINS
