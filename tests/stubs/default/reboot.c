@@ -9,6 +9,14 @@ PBL_WEAK void pbl_reboot(void) {
   PBL_ASSERT(false, "System reset triggered!");
 }
 
+PBL_WEAK void pbl_reboot_cmd(const char *cmd) {
+  PBL_ASSERT(false, "System reset triggered!");
+}
+
+PBL_WEAK const char *pbl_sys_off_get_cmd(void) {
+  return nullptr;
+}
+
 PBL_WEAK void pbl_power_off(void) {
   PBL_ASSERT(false, "System power-off triggered!");
 }
