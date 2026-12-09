@@ -134,21 +134,58 @@ static bool prv_zip_find(const uint8_t *zip, size_t len, const char *name, ZipEn
   return false;
 }
 
-//! The display a resource pack is for at least, from what follows "app_resources" in its name:
-//! "~200w~228h.pbpack". A side without a tag is 0.
-static bool prv_pack_size(const char *tags, size_t len, unsigned *width, unsigned *height) {
+#if defined(CONFIG_PLATFORM_ROUND)
+#define DISPLAY_SHAPE    "round"
+#define DISPLAY_IS_ROUND true
+#else
+#define DISPLAY_SHAPE    "rect"
+#define DISPLAY_IS_ROUND false
+#endif
+#if defined(CONFIG_PLATFORM_COLOR)
+#define DISPLAY_IS_COLOR true
+#else
+#define DISPLAY_IS_COLOR false
+#endif
+
+//! What a resource pack is for, from what follows "app_resources" in its name.
+typedef struct {
+  bool round; //!< Round displays only
+  bool color; //!< Colour displays only
+  //! The display it is for at least. A side without a tag is 0.
+  unsigned width;
+  unsigned height;
+} PackTags;
+
+static bool prv_take(const char *tags, size_t len, size_t *at, const char *word) {
+  const size_t word_len = strlen(word);
+  if (len - *at < word_len || memcmp(tags + *at, word, word_len) != 0) {
+    return false;
+  }
+  *at += word_len;
+  return true;
+}
+
+//! "~round~color~200w~228h.pbpack"
+static bool prv_pack_tags(const char *tags, size_t len, PackTags *out) {
   static const char suffix[] = ".pbpack";
   const size_t suffix_len = sizeof(suffix) - 1;
   if (len < suffix_len || memcmp(tags + len - suffix_len, suffix, suffix_len) != 0) {
     return false;
   }
   len -= suffix_len;
-  *width = 0;
-  *height = 0;
+  *out = (PackTags){};
   size_t at = 0;
   while (at < len) {
     if (tags[at++] != '~') {
       return false;
+    }
+    if (prv_take(tags, len, &at, "round")) {
+      out->round = true;
+      continue;
+    }
+    if (prv_take(tags, len, &at, "color")) {
+      out->color = true;
+      continue;
     }
     unsigned value = 0;
     size_t digits = 0;
@@ -160,9 +197,9 @@ static bool prv_pack_size(const char *tags, size_t len, unsigned *width, unsigne
       return false;
     }
     if (tags[at] == 'w') {
-      *width = value;
+      out->width = value;
     } else if (tags[at] == 'h') {
-      *height = value;
+      out->height = value;
     } else {
       return false;
     }
@@ -171,8 +208,20 @@ static bool prv_pack_size(const char *tags, size_t len, unsigned *width, unsigne
   return true;
 }
 
-//! The resource pack of a directory for the largest display that is no larger than this one:
-//! what whoever installs a pbw sends in place of the default pack.
+//! Whether a display takes one pack before another: one for its shape, then one for colour
+//! displays, then the one for the larger display.
+static bool prv_pack_is_better(const PackTags *a, const PackTags *b) {
+  if (a->round != b->round) {
+    return a->round;
+  }
+  if (a->color != b->color) {
+    return a->color;
+  }
+  return (a->width != b->width) ? (a->width > b->width) : (a->height > b->height);
+}
+
+//! The resource pack of a directory for this kind of display and the largest one that is no
+//! larger than it: what whoever installs a pbw sends in place of the default pack.
 static bool prv_zip_find_resource_pack(const uint8_t *zip, size_t len, const char *directory,
                                        char *name, size_t name_size) {
   if (len < 22) {
@@ -185,11 +234,10 @@ static bool prv_zip_find_resource_pack(const uint8_t *zip, size_t len, const cha
     }
     eocd--;
   }
-  char prefix[112];
+  char prefix[128];
   const size_t prefix_len = (size_t)snprintf(prefix, sizeof(prefix), "%sapp_resources", directory);
   bool found = false;
-  unsigned best_width = 0;
-  unsigned best_height = 0;
+  PackTags best = {};
   const uint16_t count = pbl_get_le16(zip + eocd + 10);
   size_t at = pbl_get_le32(zip + eocd + 16);
   for (uint16_t i = 0; i < count; i++) {
@@ -203,17 +251,18 @@ static bool prv_zip_find_resource_pack(const uint8_t *zip, size_t len, const cha
       break;
     }
     const char *this_name = (const char *)zip + at + 46;
-    unsigned width;
-    unsigned height;
+    PackTags tags;
+    // The one without tags is the default pack.
     if (this_len > prefix_len && this_len < name_size &&
         memcmp(this_name, prefix, prefix_len) == 0 &&
-        prv_pack_size(this_name + prefix_len, this_len - prefix_len, &width, &height) &&
-        (width + height > 0) && width <= CONFIG_PLATFORM_DISPLAY_WIDTH &&
-        height <= CONFIG_PLATFORM_DISPLAY_HEIGHT &&
-        (!found || width > best_width || (width == best_width && height > best_height))) {
+        prv_pack_tags(this_name + prefix_len, this_len - prefix_len, &tags) &&
+        (tags.round || tags.color || (tags.width + tags.height > 0)) &&
+        (!tags.round || DISPLAY_IS_ROUND) && (!tags.color || DISPLAY_IS_COLOR) &&
+        tags.width <= CONFIG_PLATFORM_DISPLAY_WIDTH &&
+        tags.height <= CONFIG_PLATFORM_DISPLAY_HEIGHT &&
+        (!found || prv_pack_is_better(&tags, &best))) {
       found = true;
-      best_width = width;
-      best_height = height;
+      best = tags;
       memcpy(name, this_name, this_len);
       name[this_len] = '\0';
     }
@@ -326,64 +375,79 @@ static void prv_install_files(void *data) {
 
 // The directory of a flexible binary is named after its class and the
 // resource tags of the features it requires, in the order of
-// PebblePlatformFeature: rect-color+mic+health.
-#if defined(CONFIG_PLATFORM_ROUND)
-#define FLEXIBLE_CLASS "round-color"
-#elif defined(CONFIG_PLATFORM_COLOR)
-#define FLEXIBLE_CLASS "rect-color"
+// PebblePlatformFeature: rect-color+mic+health. Its class is a shape and a
+// colour depth, either of which may be "any", and "any" for both.
+//
+// The classes this platform runs, as docs/sdk/platforms.md ranks them: of
+// its colour depth, of both, and in black and white. In each the one of
+// its shape, then the one of both shapes.
+static const char *const s_flexible_classes[][2] = {
+#if defined(CONFIG_PLATFORM_COLOR)
+  {DISPLAY_SHAPE "-color", "any-color"},
+  {DISPLAY_SHAPE "-any", "any"},
+  {DISPLAY_SHAPE "-bw", "any-bw"},
 #else
-#define FLEXIBLE_CLASS "rect-bw"
+  {DISPLAY_SHAPE "-bw", "any-bw"},
+  {DISPLAY_SHAPE "-any", "any"},
 #endif
+};
 
 // By bit of PebblePlatformFeature. One without a tag cannot be required.
 static const char *const s_feature_tags[] = {
-  "mic", "strap", "strappower", "health", "compass", "touch", nullptr, "speaker",
+  "mic", "strap", "strappower", "health", "compass", "touch", nullptr, "speaker", "barometer",
 };
 
-//! The flexible binary of this platform's class that requires the most of
-//! the features the platform has.
+//! The flexible binary this platform runs first: of the classes that come
+//! first, the one that requires the most of the features the platform has.
 static bool prv_find_flexible(Install *install, char *directory, size_t size) {
   const uint32_t has = platform_get_features();
-  int best = -1;
-  for (uint32_t requires = 0; requires < (1u << PBL_ARRAY_SIZE(s_feature_tags)); requires++) {
-    const int count = __builtin_popcount(requires);
-    if ((requires & ~has) || count <= best) {
-      continue;
-    }
-    char name[96];
-    int at = snprintf(name, sizeof(name), FLEXIBLE_CLASS);
-    bool tagged = true;
-    for (unsigned bit = 0; bit < PBL_ARRAY_SIZE(s_feature_tags); bit++) {
-      if (!(requires & (1u << bit))) {
+  for (unsigned rank = 0; rank < PBL_ARRAY_SIZE(s_flexible_classes); rank++) {
+    int best = -1;
+    for (uint32_t requires = 0; requires < (1u << PBL_ARRAY_SIZE(s_feature_tags)); requires++) {
+      const int count = __builtin_popcount(requires);
+      if ((requires & ~has) || count <= best) {
         continue;
       }
-      if (!s_feature_tags[bit]) {
-        tagged = false;
-        break;
+      char tags[80] = "";
+      int at = 0;
+      bool tagged = true;
+      for (unsigned bit = 0; bit < PBL_ARRAY_SIZE(s_feature_tags); bit++) {
+        if (!(requires & (1u << bit))) {
+          continue;
+        }
+        if (!s_feature_tags[bit]) {
+          tagged = false;
+          break;
+        }
+        at += snprintf(tags + at, sizeof(tags) - at, "+%s", s_feature_tags[bit]);
       }
-      at += snprintf(name + at, sizeof(name) - at, "+%s", s_feature_tags[bit]);
+      if (!tagged) {
+        continue;
+      }
+      for (unsigned i = 0; i < PBL_ARRAY_SIZE(s_flexible_classes[rank]); i++) {
+        char file[128];
+        snprintf(file, sizeof(file), "%s%s/pebble-app.bin", s_flexible_classes[rank][i], tags);
+        ZipEntry app;
+        if (prv_zip_find(install->pbw, install->len, file, &app)) {
+          best = count;
+          install->app = app;
+          snprintf(directory, size, "%s%s/", s_flexible_classes[rank][i], tags);
+          break;
+        }
+      }
     }
-    if (!tagged) {
-      continue;
-    }
-    snprintf(name + at, sizeof(name) - at, "/");
-    char file[sizeof(name) + 16];
-    snprintf(file, sizeof(file), "%spebble-app.bin", name);
-    ZipEntry app;
-    if (prv_zip_find(install->pbw, install->len, file, &app)) {
-      best = count;
-      install->app = app;
-      snprintf(directory, size, "%s", name);
+    if (best >= 0) {
+      return true;
     }
   }
-  return best >= 0;
+  return false;
 }
 
 static void prv_install(void *data) {
   Install *install = data;
   const char *platform = nullptr;
   char flexible[96];
-  char name[112];
+  char name[128];
   for (unsigned i = 0; i < PBL_ARRAY_SIZE(s_platforms) && !platform; i++) {
     snprintf(name, sizeof(name), "%spebble-app.bin", s_platforms[i]);
     if (prv_zip_find(install->pbw, install->len, name, &install->app)) {
