@@ -58,7 +58,9 @@ class Sdk(PblCommand):
 
     def do_run(self, args, unknown):
         from pbl.build import BuildDir
-        from tools.pebble_sdk_platform import pebble_platforms
+
+        sys.path.insert(0, self.script("pebble", "tools"))
+        from pebble_sdk_platform import pebble_platforms
 
         base = getattr(args, "build_dir", None) or os.path.join(
             self.topdir, DEFAULT_BUILD_DIR
@@ -122,7 +124,7 @@ class Sdk(PblCommand):
         self.check_cmd(
             [
                 sys.executable,
-                self.script("tools", "build_sdk.py"),
+                self.script("pebble", "tools", "build_sdk.py"),
                 *frozen,
                 "--autoconf",
                 build.join("autoconf.h"),

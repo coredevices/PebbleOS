@@ -4,9 +4,9 @@ Pebble Draw Commands are the vector-graphics format behind
 `GDrawCommand`: an image (`.pdc` / PDCI) or animation sequence (PDCS) of
 stroke/fill commands rendered at runtime. The packed structs and file
 magics are defined in `pebble/applib/graphics/gdraw_command_private.h`;
-files are generated from SVG or JSON by `tools/generate_pdcs/` (the
+files are generated from SVG or JSON by `pebble/tools/generate_pdcs/` (the
 serializers and format docstring live in
-`tools/generate_pdcs/pebble_commands.py`), and `tools/pdc2png` renders
+`pebble/tools/generate_pdcs/pebble_commands.py`), and `pebble/tools/pdc2png` renders
 them back to PNG. All multi-byte fields are little-endian.
 
 ## Draw command
@@ -34,8 +34,8 @@ so source coordinates must sit on the half-pixel grid: multiples of
 0.5 px for paths and circles, 0.125 px (1/8) for precise paths. Off-grid
 points are snapped to the nearest supported coordinate and flagged
 (`convert_to_pebble_coordinates` in
-`tools/generate_pdcs/pebble_commands.py` and the annotation emitted by
-`tools/libs/pblconvert/pblconvert/svg2pdc/pdc.py`).
+`pebble/tools/generate_pdcs/pebble_commands.py` and the annotation emitted by
+`pebble/tools/libs/pblconvert/pblconvert/svg2pdc/pdc.py`).
 
 ## File containers
 

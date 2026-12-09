@@ -11,7 +11,7 @@ build alone does not surface it to apps:
    `pebble/syscall/<area>_syscalls.c` or alongside the implementation it
    wraps.
 2. **Register the symbol** in
-   `tools/generate_native_sdk/exported_symbols.json` under the matching
+   `pebble/tools/generate_native_sdk/exported_symbols.json` under the matching
    group, with an `addedRevision` matching the new SDK revision.
 3. **Bump the SDK revision** in
    `pebble/process_management/pebble_process_info.h`: increment
@@ -95,7 +95,7 @@ Each exported symbol has a `type` of `function`, `define`, `type`,
 A `group` nests further `exports` under a `name`. Functions support
 additional flags (`internal`, `removed`, `deprecated`, `appOnly`,
 `workerOnly`, `implName`, `skipDefinition`) — see existing entries and
-`tools/generate_native_sdk/exports.py` for their meaning.
+`pebble/tools/generate_native_sdk/exports.py` for their meaning.
 
 A `define` whose value depends on the platform cannot be copied from the
 firmware, which only has the value of the platform it is built for, while the

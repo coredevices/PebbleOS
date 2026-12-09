@@ -1,13 +1,12 @@
 # SPDX-FileCopyrightText: 2024 Google LLC
 # SPDX-License-Identifier: Apache-2.0
 
+from resources import generators
 from resources.resource_map import resource_generator
 from resources.resource_map.resource_generator_js import (
     JsResourceGenerator,  # noqa: F401
 )
 from waflib import Node, Task, TaskGen
-
-from resources import generators
 
 
 class reso(Task.Task):

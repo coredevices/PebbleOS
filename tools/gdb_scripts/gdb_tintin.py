@@ -1362,7 +1362,7 @@ FilesInfo()
 class PNGDump(gdb.Command):
     """Dump a GBitmap or framebuffer to a png file."""
 
-    sys.path.append(os.path.abspath("."))
+    sys.path.append(os.path.abspath(os.path.join("pebble", "tools")))
 
     def __init__(self):
         super().__init__(
@@ -1374,7 +1374,7 @@ class PNGDump(gdb.Command):
         print("pbl to_png <gbitmap | framebuffer> [filename]")
 
     def invoke(self, unicode_args, from_tty):
-        from tools.pbi2png import (
+        from pbi2png import (
             palette_size,
             pbi_format,
             pbi_is_palettized,

@@ -6,6 +6,7 @@
 
 # Called after pbl_resources().
 function(pbl_bundle)
+  set(bundle_py ${PBL_BASE}/pebble/tools/cmake/bundle.py)
   set(elf ${PROJECT_BINARY_DIR}/pebbleos.elf)
   set(bin ${PROJECT_BINARY_DIR}/pebbleos.bin)
 
@@ -27,10 +28,10 @@ function(pbl_bundle)
     set(sizes_stamp ${PROJECT_BINARY_DIR}/pebbleos.sizes)
     add_custom_command(
       OUTPUT ${sizes_stamp}
-      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} size-resources
+      COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${bundle_py} size-resources
               --config ${PBL_DOTCONFIG} --pbpack ${PBL_PBPACK}
       COMMAND ${CMAKE_COMMAND} -E touch ${sizes_stamp}
-      DEPENDS pebbleos ${PBL_PBPACK} ${PBL_FIRMWARE_PY}
+      DEPENDS pebbleos ${PBL_PBPACK} ${bundle_py}
       WORKING_DIRECTORY ${PBL_BASE}
       COMMENT "Checking resource size"
       VERBATIM
@@ -47,7 +48,7 @@ function(pbl_bundle)
     list(APPEND bundle_args --loghash ${PBL_LOG_DICT})
   endif()
   add_custom_target(bundle
-    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_FIRMWARE_PY} bundle ${bundle_args}
+    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${bundle_py} bundle ${bundle_args}
     DEPENDS pbl_firmware
     WORKING_DIRECTORY ${PBL_BASE}
     COMMENT "Bundling firmware"
@@ -57,7 +58,7 @@ function(pbl_bundle)
   # What the SDK emulates the platform with, next to its headers.
   if(CONFIG_SOC_QEMU_PEBBLE AND PBL_PBPACK)
     add_custom_target(sdk_emulator
-      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/sdk_emulator.py
+      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/sdk_emulator.py
               --platform ${PBL_PLATFORM_NAME} --config ${PBL_DOTCONFIG}
               --elf ${elf}
               --spi-flash ${PROJECT_BINARY_DIR}/qemu_spi_flash.bin

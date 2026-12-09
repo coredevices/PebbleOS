@@ -8,8 +8,8 @@
 define_property(GLOBAL PROPERTY PBL_DYNAMIC_RESOURCES
   BRIEF_DOCS "Resources produced by the build itself (stored apps, timezones)")
 
-set(PBL_RESOURCES_PY ${PBL_BASE}/tools/cmake/resources.py)
-set(PBL_RESOURCES_GENERATORS_PY ${PBL_BASE}/tools/resources/generators.py)
+set(PBL_RESOURCES_PY ${PBL_BASE}/pebble/tools/cmake/resources.py)
+set(PBL_RESOURCES_GENERATORS_PY ${PBL_BASE}/pebble/tools/resources/generators.py)
 
 # A .reso another build step produces, added to the resource ball after
 # the ones the resource maps declare.

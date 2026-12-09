@@ -3,7 +3,7 @@
 PBI is the raw bitmap format used for image resources and `GBitmap` data.
 The authoritative description is the Doxygen block in
 `pebble/applib/graphics/gbitmap_pbi.h`; files are produced by
-`tools/bitmapgen.py` (shipped in the app SDK) and loaded by
+`pebble/tools/bitmapgen.py` (shipped in the app SDK) and loaded by
 `gbitmap_init_with_data()` in `pebble/applib/graphics/gbitmap.c`. The
 `info_flags` bit layout is `BitmapInfo` in
 `pebble/applib/graphics/gtypes.h`.

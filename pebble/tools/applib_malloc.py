@@ -1,0 +1,207 @@
+# SPDX-FileCopyrightText: 2024 Google LLC
+# SPDX-License-Identifier: Apache-2.0
+
+import argparse
+import json
+import os
+import string
+import sys
+
+import sh
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+
+from cross_compile import tool
+
+
+class ApplibType:
+    def __init__(self, type_dict):
+        self.name = type_dict["name"]
+
+        self.check_size = 1  # C preproc bool: 1 = true, 0 = false
+        self.min_sdk = 0
+        self.size_2x = type_dict.get("size_2x", 0)
+        self.size_3x_direct_padding = type_dict.get("size_3x_padding", 0)
+        self.size_3x = type_dict.get("size_3x", 0)
+
+        self.dependencies = type_dict.get("dependencies", [])
+
+        self.total_3x_padding = None
+
+    def get_total_3x_padding(self, all_types):
+        """Return the amount of padding to use for the 3x version of the struct including both
+        the direct padding we add for this struct in particular as well as all padding needed
+        for all dependant structs.
+        """
+
+        if self.total_3x_padding is not None:
+            # We have it cached, just return the previously calculated value
+            return self.total_3x_padding
+
+        self.total_3x_padding = self.size_3x_direct_padding
+
+        for d in self.dependencies:
+            parent = next(filter(lambda t: d == t.name, all_types))
+            self.total_3x_padding += parent.get_total_3x_padding(all_types)
+
+        return self.total_3x_padding
+
+    def __repr__(self):
+        return f"<{self.__class__.__name__} {self.name}>"
+
+
+def get_types(data):
+    return [ApplibType(t) for t in data["types"] if "name" in t]
+
+
+def writeline(f, str=""):
+    f.write(str + "\n")
+
+
+def write_template(f, filepath, replace):
+    with open(filepath) as template_file:
+        template = string.Template(template_file.read())
+        f.write(template.safe_substitute(**replace) + "\n")
+
+
+def generate_header(data, output_filename):
+    all_types = get_types(data)
+
+    with open(output_filename, "w") as f:
+        write_template(
+            f,
+            "pebble/tools/applib_malloc.template.h",
+            {
+                "filename": output_filename,
+            },
+        )
+
+        for t in all_types:
+            write_template(f, "pebble/tools/applib_malloc_type.template.h", t.__dict__)
+
+
+def generate_implementation(data, output_filename, min_sdk, disable_size_checks=False):
+    all_types = get_types(data)
+    with open(output_filename, "w") as f:
+        includes = [f'#include "{h}"' for h in data["headers"]]
+        applib_enum_types = [f"ApplibType_{t.name}" for t in all_types]
+        applib_malloc_types = [
+            f"{{ sizeof({t.name}), {t.size_2x:d}, {t.size_3x:d} }}" for t in all_types
+        ]
+
+        write_template(
+            f,
+            "pebble/tools/applib_malloc.template.c",
+            {
+                "filename": os.path.basename(output_filename),
+                "includes": "\n".join(includes),
+                "applib_enum_types": ",\n  ".join(applib_enum_types),
+                "applib_malloc_types": ",\n  ".join(applib_malloc_types),
+            },
+        )
+
+        for t in all_types:
+            t.min_sdk = min_sdk
+            t.check_size = 0 if disable_size_checks else 1
+            t.get_total_3x_padding(all_types)  # Populate the value
+            write_template(f, "pebble/tools/applib_malloc_type.template.c", t.__dict__)
+
+
+def generate_files(
+    json_filename, header_filename, impl_filename, min_sdk, disable_size_checks=False
+):
+    with open(json_filename) as f:
+        data = json.load(f)
+
+    generate_header(data, header_filename)
+    generate_implementation(data, impl_filename, min_sdk, disable_size_checks)
+
+
+def _get_sizeof_type(elf_filename, typename):
+    def _run_gdb(cmd):
+        running_cmd = sh.Command(tool("gdb"))(elf_filename, batch=True, nx=True, ex=cmd)
+        result = str(running_cmd)
+
+        # Strip escape sequences if present
+        if result[0] == "\x1b":
+            result = result[8:]
+
+        return result.strip()
+
+    gdb_output = _run_gdb(f"p sizeof({typename})")
+
+    if len(gdb_output) == 0:
+        # Sometimes gdb is dumb and fails at interpreting a typedef, try again with a struct prefix
+        gdb_output = _run_gdb(f"p sizeof(struct {typename})")
+
+    if len(gdb_output) == 0:
+        raise RuntimeError(f"Failed to get sizeof for type {typename}")
+
+    # Looks like "$1 = 44", we want the "44"
+    return int(gdb_output.split()[2])
+
+
+def dump_sizes(json_filename, elf_filename):
+    with open(json_filename) as f:
+        data = json.load(f)
+
+    all_types = get_types(data)
+    fmt_str = "%30s %10s %10s %10s %16s %16s %16s  %s"
+
+    print(
+        fmt_str
+        % (
+            "Type",
+            "sizeof()",
+            "Size 2.x",
+            "Size 3.x",
+            "direct padding",
+            "total padding",
+            "calculated size",
+            "dependencies",
+        )
+    )
+
+    for t in all_types:
+        type_sizeof = _get_sizeof_type(elf_filename, t.name)
+
+        calculated_size = type_sizeof + t.get_total_3x_padding(all_types)
+        if not t.size_3x or calculated_size == t.size_3x:
+            calculated_size_str = str(calculated_size)
+        else:
+            calculated_size_str = (
+                f"{calculated_size:d} <{calculated_size - t.size_3x:d}>"
+            )
+
+        print(
+            fmt_str
+            % (
+                t.name,
+                type_sizeof,
+                t.size_2x,
+                t.size_3x,
+                t.size_3x_direct_padding,
+                t.get_total_3x_padding(all_types),
+                calculated_size_str,
+                t.dependencies,
+            )
+        )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--json",
+        type=str,
+        default="pebble/applib/applib_malloc.json",
+        help="Specify the JSON file to use",
+    )
+    parser.add_argument(
+        "--elf",
+        type=str,
+        default="build/pebbleos.elf",
+        help="Specify the ELF file to use",
+    )
+
+    args = parser.parse_args()
+    dump_sizes(args.json, args.elf)

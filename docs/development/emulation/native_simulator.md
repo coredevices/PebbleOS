@@ -149,7 +149,7 @@ address. The host of that URL has to allow other origins.
 Apps call the firmware through the SDK's jump table, using the 32-bit ARM
 calling convention, while the firmware is a host program, often a 64-bit one. A thunk
 per SDK function, generated from the SDK's `pebble.h` by
-`tools/samsa/generate_thunks.py`, converts each call: pointers into the
+`pebble/tools/samsa/generate_thunks.py`, converts each call: pointers into the
 app's RAM are mapped to the host, firmware objects outside it are handed to
 the app as handles, structures whose layout differs are converted field by
 field, and function pointers become host trampolines that call back into

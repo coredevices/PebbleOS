@@ -9,8 +9,8 @@
 # pebble/cmake/sdk.cmake and docs/sdk/building.md.
 
 function(pbl_native_sdk)
-  set(script ${PBL_BASE}/tools/generate_native_sdk/generate_pebble_native_sdk_files.py)
-  set(symbols ${PBL_BASE}/tools/generate_native_sdk/exported_symbols.json)
+  set(script ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_pebble_native_sdk_files.py)
+  set(symbols ${PBL_BASE}/pebble/tools/generate_native_sdk/exported_symbols.json)
   set(sdk_dir ${PROJECT_BINARY_DIR}/sdk/${CONFIG_PLATFORM_ABI})
 
   # The headers the generator parses, as listed in exported_symbols.json.
@@ -48,8 +48,8 @@ for f in files:
             ${symbols} ${PBL_BASE} ${PROJECT_BINARY_DIR}
             ${PBL_PLATFORM_NAME}
     DEPENDS ${script} ${symbols} ${headers}
-            ${PBL_BASE}/tools/generate_native_sdk/generate_app_header.py
-            ${PBL_BASE}/tools/generate_native_sdk/generate_app_shim.py
+            ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_app_header.py
+            ${PBL_BASE}/pebble/tools/generate_native_sdk/generate_app_shim.py
             ${PBL_BASE}/pebble/sdk/libpebble/entry.c
     WORKING_DIRECTORY ${PBL_BASE}
     COMMENT "Generating native SDK shims"
@@ -59,7 +59,7 @@ for f in files:
   set(fonts_header ${sdk_dir}/include/pebble_fonts.h)
   add_custom_command(
     OUTPUT ${fonts_header}
-    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/cmake/generate.py sdk-fonts-header
+    COMMAND ${PBL_TOOLCHAIN_ENV} ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/generate.py sdk-fonts-header
             --input ${symbols} --output ${fonts_header}
             --platform ${PBL_PLATFORM_NAME}
     DEPENDS ${symbols} ${outputs}

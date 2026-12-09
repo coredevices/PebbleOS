@@ -229,8 +229,8 @@ typedef enum {
 #define PLATFORM_DISPLAY_COLOR_DEPTH_BW        1
 #define PLATFORM_DISPLAY_COLOR_DEPTH_64_COLORS 6
 
-// In the order of FEATURES in tools/pebble_sdk_platform.py. A reader ignores the bits it does not
-// know.
+// In the order of FEATURES in pebble/tools/pebble_sdk_platform.py. A reader ignores the bits it
+// does not know.
 typedef enum {
   PLATFORM_FEATURE_MICROPHONE = PBL_BIT(0),
   PLATFORM_FEATURE_SMARTSTRAP = PBL_BIT(1),

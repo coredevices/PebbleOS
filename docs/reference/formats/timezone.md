@@ -3,8 +3,8 @@
 The firmware's timezone list is a binary resource
 (`RESOURCE_ID_TIMEZONE_DATABASE`) built from an IANA tzdata snapshot
 (`pebble/resources/normal/base/tzdata/timezones_olson.txt`) by
-`tools/timezones.py`, wired into the resource build by
-`tools/cmake/resources.py`. It is read by
+`pebble/tools/timezones.py`, wired into the resource build by
+`pebble/tools/cmake/resources.py`. It is read by
 `pebble/services/timezone_database/service.c`; the DST-rule struct is
 `TimezoneDSTRule` in `pebble/include/pebble/services/timezone_database.h`.
 
@@ -42,7 +42,7 @@ then end rule:
 
 Rule id 0 ("no DST") is counted in `dst_rule_count` but not stored, so
 rule id _n_ lives at `(n - 1) × 16` bytes into the section. The mapping
-from tzdata rule names to ids (`dstzone_list` in `tools/timezones.py`)
+from tzdata rule names to ids (`dstzone_list` in `pebble/tools/timezones.py`)
 is append-only: the firmware hardcodes some ids (e.g. Brazil = 6), so
 the order must never change between database releases.
 

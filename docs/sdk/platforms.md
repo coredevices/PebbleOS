@@ -29,7 +29,7 @@ CONFIG_PLATFORM_EMERY=y
 Neither a board nor these settings can describe or alter a platform, so two
 boards of one platform cannot differ. The frozen platforms (Aplite, Basalt, Chalk and Diorite),
 which no firmware is built for, are described in
-`tools/pebble_sdk_platform.py`.
+`pebble/tools/pebble_sdk_platform.py`.
 
 ## Adding a platform
 
@@ -73,7 +73,7 @@ The same file states the RAM of its apps, `APP_RAM_4X_SEGMENT_SIZE` and
 `APP_RAM_4X_RUNTIME_SIZE`. The RAM of the 2.x and 3.x apps it runs follows
 from its shape and colour depth.
 
-No tool is told about the platform. `tools/pebble_sdk_platform.py` derives
+No tool is told about the platform. `pebble/tools/pebble_sdk_platform.py` derives
 from the description what the builds read:
 
 - the defines apps are compiled with: `PBL_PLATFORM_SLATE`, `PBL_COLOR` or
@@ -123,7 +123,7 @@ another display shows it in a bezel. A flexible binary is built for a
 class a project gets unless it says otherwise is `any`, every display of
 the ABI. A project may narrow it down to a shape, a colour depth or both,
 as in `rect-any`, `any-color` and `rect-color`. `flexible_build()` in
-`tools/pebble_sdk_platform.py` says what a binary is compiled with:
+`pebble/tools/pebble_sdk_platform.py` says what a binary is compiled with:
 
 - `PBL_FLEXIBLE`.
 - For a class of one shape `PBL_RECT` or `PBL_ROUND`, and for one of one
@@ -404,9 +404,9 @@ is missing. Among the binaries that fit, the best is, in this order,
 Watches of the frozen platforms are not asked: they take the directories
 they always took.
 
-`tools/tests/platform_fit_cases.json` is a table of watches, binaries and
+`pebble/tools/tests/platform_fit_cases.json` is a table of watches, binaries and
 the order they come out in, which every implementation of the rule is held
-to. `tools/platform_fit.py` is one, there to check the table. The native
+to. `pebble/tools/platform_fit.py` is one, there to check the table. The native
 simulator, which installs a pbw itself, goes by directory names: after the
 binary of its own platform it takes a flexible one whose name lists only
 features it has, then the binaries of other platforms in the order above.

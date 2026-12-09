@@ -1,0 +1,83 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+#
+# Renders a PDC into a PNG, which is how the tests' PDC baselines are
+# produced. It runs on the host and is built by the unit test build.
+
+file(GLOB pdc2png_sources CONFIGURE_DEPENDS src/*.c)
+
+add_executable(pdc2png
+  ${pdc2png_sources}
+  ${PBL_BASE}/third_party/upng/upng/upng.c
+  ${PBL_BASE}/third_party/uzlib/uzlib/src/tinflate.c
+  ${PBL_BASE}/third_party/uzlib/uzlib/src/adler32.c
+  ${PBL_BASE}/third_party/uzlib/uzlib/src/crc32.c
+  ${PBL_BASE}/pebble/applib/graphics/8_bit/bitblt_private.c
+  ${PBL_BASE}/pebble/applib/graphics/8_bit/framebuffer.c
+  ${PBL_BASE}/pebble/applib/graphics/bitblt.c
+  ${PBL_BASE}/pebble/applib/graphics/framebuffer.c
+  ${PBL_BASE}/pebble/applib/graphics/gbitmap.c
+  ${PBL_BASE}/pebble/applib/graphics/gbitmap_png.c
+  ${PBL_BASE}/pebble/applib/graphics/gcolor_definitions.c
+  ${PBL_BASE}/pebble/applib/graphics/gdraw_command.c
+  ${PBL_BASE}/pebble/applib/graphics/gdraw_command_frame.c
+  ${PBL_BASE}/pebble/applib/graphics/gdraw_command_image.c
+  ${PBL_BASE}/pebble/applib/graphics/gdraw_command_list.c
+  ${PBL_BASE}/pebble/applib/graphics/gdraw_command_sequence.c
+  ${PBL_BASE}/pebble/applib/graphics/gpath.c
+  ${PBL_BASE}/pebble/applib/graphics/graphics.c
+  ${PBL_BASE}/pebble/applib/graphics/graphics_circle.c
+  ${PBL_BASE}/pebble/applib/graphics/graphics_line.c
+  ${PBL_BASE}/pebble/applib/graphics/graphics_private.c
+  ${PBL_BASE}/pebble/applib/graphics/graphics_private_raw.c
+  ${PBL_BASE}/pebble/applib/graphics/gtypes.c
+  ${PBL_BASE}/lib/util/gmtime.c
+  ${PBL_BASE}/lib/util/keyed_circular_cache.c
+  ${PBL_BASE}/lib/util/math.c
+  ${PBL_BASE}/lib/util/platform.c
+  ${PBL_BASE}/lib/util/time.c
+  ${PBL_BASE}/lib/util/trig.c
+  ${PBL_BASE}/tests/stubs/default/app_state.c
+  ${PBL_BASE}/tests/stubs/default/applib_resource.c
+  ${PBL_BASE}/tests/stubs/default/heap.c
+  ${PBL_BASE}/tests/stubs/default/logging.c
+  ${PBL_BASE}/tests/stubs/default/process_regions.c
+  ${PBL_BASE}/tests/stubs/default/pbl_malloc.c
+  ${PBL_BASE}/tests/stubs/default/resources.c
+  ${PBL_BASE}/tests/stubs/default/syscalls.c
+)
+
+target_include_directories(pdc2png PRIVATE
+  ${PBL_BASE}/tests/stubs
+  ${PBL_BASE}/tests/pebble/graphics
+  ${PBL_BASE}/third_party/upng
+  ${PBL_BASE}/third_party/upng/upng
+  ${PBL_BASE}/third_party/uzlib/uzlib/src
+  ${PBL_BASE}/tests/overrides/default
+  ${PBL_BASE}/include
+  ${PBL_BASE}/kernel/arch/posix/include
+  ${PBL_BASE}/subsys
+  ${PBL_BASE}/pebble/include
+  ${PBL_BASE}/pebble
+)
+
+# pdc2png resolves pbi2png against its own directory, so it gets a copy.
+add_custom_command(TARGET pdc2png POST_BUILD
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          ${PBL_BASE}/pebble/tools/pbi2png.py $<TARGET_FILE_DIR:pdc2png>/pbi2png.py
+  VERBATIM)
+
+target_compile_definitions(pdc2png PRIVATE
+  UNITTEST
+  CONFIG_SCREEN_COLOR_DEPTH_BITS=8
+  CONFIG_PLATFORM_COLOR=1
+  CONFIG_PLATFORM_DISPLAY_WIDTH=144
+  CONFIG_PLATFORM_DISPLAY_HEIGHT=168
+  CONFIG_PLATFORM_MAX_FONT_GLYPH_SIZE=512
+  CONFIG_BOARD_OBELIX=1
+  CONFIG_PLATFORM_EMERY=1
+  "PBI2PNG_EXE=\"pbi2png.py\""
+  "UPNG_CONFIG_FILE=\"upng_config.h\""
+  UZLIB_CONF_PARANOID_CHECKS=1
+  UZLIB_CONF_LENGTHS_IN_STATE=1
+)
