@@ -132,7 +132,7 @@ class TestChosenPack(unittest.TestCase):
     def test_resources_of_a_build_for_more_than_one_kind_of_display(self):
         variants = pebble_build._resource_variants
         self.assertEqual(
-            variants("any-any+mic"),
+            variants("any+mic"),
             [(False, False), (False, True), (True, False), (True, True)],
         )
         self.assertEqual(variants("any-color"), [(False, False), (True, False)])
@@ -142,8 +142,8 @@ class TestChosenPack(unittest.TestCase):
         # Those of the build for one kind: rectangular and black and white
         # by default.
         platform = pebble_build._resource_platform
-        self.assertEqual(platform("any-any+mic"), "rect-bw+mic")
-        self.assertEqual(platform("any-any+mic", (True, True)), "round-color+mic")
+        self.assertEqual(platform("any+mic"), "rect-bw+mic")
+        self.assertEqual(platform("any+mic", (True, True)), "round-color+mic")
         self.assertEqual(platform("rect-any", (False, True)), "rect-color")
         self.assertEqual(platform("any-color", (True, True)), "round-color")
         self.assertEqual(platform("rect-color", (True, True)), "rect-color")
@@ -198,7 +198,7 @@ class TestResourcePacks(unittest.TestCase):
     RAW = ({"type": "raw", "name": "DATA", "file": "data.bin"},)
 
     def test_a_colour_pack_of_a_build_for_both_colour_depths(self):
-        packs = self._packs("any-any", self.IMAGE, {"image.png": (255, 0, 0)})
+        packs = self._packs("any", self.IMAGE, {"image.png": (255, 0, 0)})
         self.assertEqual(
             packs,
             [
@@ -212,7 +212,7 @@ class TestResourcePacks(unittest.TestCase):
         )
 
     def test_no_colour_pack_of_what_is_the_same_in_colour(self):
-        self.assertEqual(self._packs("any-any", self.RAW, {"data.bin": None}), [])
+        self.assertEqual(self._packs("any", self.RAW, {"data.bin": None}), [])
 
     def test_no_colour_pack_of_a_build_for_one_colour_depth(self):
         files = {"image.png": (255, 0, 0)}
@@ -225,7 +225,7 @@ class TestResourcePacks(unittest.TestCase):
             "image~200w.png": (0, 255, 0),
             "image~bw.png": (255, 255, 255),
         }
-        packs = self._packs("any-any", self.IMAGE, files)
+        packs = self._packs("any", self.IMAGE, files)
         self.assertEqual(
             [(p["name"], p.get("color", False)) for p in packs],
             # A black and white display of any size gets image~bw.png.
@@ -237,7 +237,7 @@ class TestResourcePacks(unittest.TestCase):
 
     def test_packs_for_round_displays(self):
         files = {"image.png": (255, 255, 255), "image~round.png": (0, 0, 0)}
-        packs = self._packs("any-any", self.IMAGE, files)
+        packs = self._packs("any", self.IMAGE, files)
         # Black and white in colour too: no pack for colour displays.
         self.assertEqual(
             packs,
@@ -251,7 +251,7 @@ class TestResourcePacks(unittest.TestCase):
             ],
         )
         files["image~round~color.png"] = (255, 0, 0)
-        packs = self._packs("any-any", self.IMAGE, files)
+        packs = self._packs("any", self.IMAGE, files)
         self.assertEqual(
             [p["name"] for p in packs],
             ["app_resources~round.pbpack", "app_resources~round~color.pbpack"],

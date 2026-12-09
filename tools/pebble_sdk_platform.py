@@ -235,8 +235,10 @@ def _color_tag(color):
 
 def display_class(display):
     """The class of a display: its shape and colour depth, "rect-color". That
-    of a flexible binary built for both shapes is "any-color", and for both
-    colour depths too "any-any"."""
+    of a flexible binary built for both shapes is "any-color", for both
+    colour depths "rect-any", and for every display "any"."""
+    if (display["shape"], display["color"]) == ("any", "any"):
+        return "any"
     return f"{display['shape']}-{_color_tag(display['color'])}"
 
 
@@ -244,7 +246,7 @@ def display_class(display):
 # asks for more: what every platform gives.
 FLEXIBLE_APP_MEMORY = 0x10000
 
-_FLEXIBLE_NAME = re.compile(r"(rect|round|any)-(bw|color|any)((?:\+[a-z]+)*)")
+_FLEXIBLE_NAME = re.compile(r"(?:(any)|(rect|round|any)-(bw|color|any))((?:\+[a-z]+)*)")
 
 
 def flexible_name(shape, color, requires=()):
@@ -262,15 +264,16 @@ def parse_flexible_name(name):
     if not m:
         return None
     by_tag = {tag: feature for feature, (_, tag) in FEATURES.items() if tag}
-    tags = m.group(3).split("+")[1:]
+    tags = m.group(4).split("+")[1:]
     if any(tag not in by_tag for tag in tags):
         return None
     requires = [by_tag[tag] for tag in tags]
-    color = "any" if m.group(2) == "any" else m.group(2) == "color"
+    shape = m.group(1) or m.group(2)
+    color = "any" if m.group(3) in (None, "any") else m.group(3) == "color"
     # One name for one build.
-    if name != flexible_name(m.group(1), color, requires):
+    if name != flexible_name(shape, color, requires):
         return None
-    return m.group(1), color, requires
+    return shape, color, requires
 
 
 def _flexible_limits(shape, color):
@@ -347,27 +350,18 @@ def flexible_build(shape, color, requires=()):
 
 
 def flexible_targets(selectors, installed):
-    """What a flexible project builds, out of the platforms an SDK has: a
-    binary for each class of display, and one for each platform it names.
-    A targetPlatforms entry names a platform, or a class by "rect",
-    "round", "color" and "bw", with the features its binary cannot run
-    without: "color~rect~mic". Without entries it is every class. "any" in
-    place of a shape is one binary for both shapes and colour depths, or for
-    both shapes of the colour depth it names: "any", "any~mic", "any~color".
+    """What a flexible project builds, out of the platforms an SDK has:
+    without targetPlatforms one binary for every display, "any". An entry
+    narrows that down to a class by "rect" or "round" and "color" or "bw",
+    with the features its binary cannot run without: "rect~color" is a
+    binary for rectangular colour displays, "color" one for colour displays
+    of both shapes, "mic" one for every display with a microphone. An entry
+    may also name a platform.
 
-    Until whatever installs a pbw knows flexible binaries, the platforms of
-    a class that have those features are built for as well."""
+    Until whatever installs a pbw knows flexible binaries, the platforms an
+    entry is for that have those features are built for as well."""
     live = [p for p in installed if "FROZEN_AT_REVISION" not in pebble_platforms[p]]
-
-    def display(platform):
-        return pebble_platforms[platform]["DESCRIPTOR"]["display"]
-
-    # The classes the SDK has a platform of, in the order of the platforms.
-    classes = []
-    for p in live:
-        if (display(p)["shape"], display(p)["color"]) not in classes:
-            classes.append((display(p)["shape"], display(p)["color"]))
-    if not classes:
+    if not live:
         raise PlatformError("This SDK has no platform to build a flexible binary for")
 
     by_tag = {tag: feature for feature, (_, tag) in FEATURES.items() if tag}
@@ -391,32 +385,28 @@ def flexible_targets(selectors, installed):
                 f"{', '.join(unknown)} is neither"
             )
         requires = [by_tag[tag] for tag in tags if tag in by_tag]
-        if "any" in tags and not tags.isdisjoint({"rect", "round"}):
+        shapes, colors = tags & {"rect", "round"}, tags & {"color", "bw"}
+        if len(shapes) > 1 or len(colors) > 1 or ("any" in tags and shapes):
             raise PlatformError(
-                f"targetPlatforms entry '{selector}': \"any\" is a binary for both "
-                f"shapes, in place of one for each"
+                f"targetPlatforms entry '{selector}': an entry is for one shape or "
+                f"both, and for one colour depth or both"
             )
-        if "any" in tags and tags.isdisjoint({"color", "bw"}):
-            add(flexible_name("any", "any", requires))
-        for shape, color in classes:
-            if not tags.isdisjoint({"rect", "round"}) and shape not in tags:
-                continue
-            if (
-                not tags.isdisjoint({"color", "bw"})
-                and ("color" if color else "bw") not in tags
-            ):
-                continue
-            if "any" not in tags:
-                add(flexible_name(shape, color, requires))
-            elif not tags.isdisjoint({"color", "bw"}):
-                add(flexible_name("any", color, requires))
-            for p in live:
-                features = pebble_platforms[p]["DESCRIPTOR"].get("features", [])
-                if (display(p)["shape"], display(p)["color"]) == (
-                    shape,
-                    color,
-                ) and set(requires) <= set(features):
-                    add(p)
+        shape = min(shapes, default="any")
+        color = "color" in colors if colors else "any"
+        # The platforms of the SDK the binary is for.
+        of_class = [
+            p
+            for p in live
+            if shape in ("any", pebble_platforms[p]["DESCRIPTOR"]["display"]["shape"])
+            and color in ("any", pebble_platforms[p]["DESCRIPTOR"]["display"]["color"])
+        ]
+        if not of_class:
+            continue
+        add(flexible_name(shape, color, requires))
+        for p in of_class:
+            features = pebble_platforms[p]["DESCRIPTOR"].get("features", [])
+            if set(requires) <= set(features):
+                add(p)
     return builds
 
 

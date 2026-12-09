@@ -270,7 +270,7 @@ class TestFlexible(unittest.TestCase):
 
     def test_built_for_both_colour_depths(self):
         build = sdk_platform.flexible_build("any", "any", requires=["microphone"])
-        self.assertEqual(build["NAME"], "any-any+mic")
+        self.assertEqual(build["NAME"], "any+mic")
         # The define of neither depth: it asks the watch.
         self.assertEqual(
             build["DEFINES"],
@@ -311,7 +311,10 @@ class TestFlexible(unittest.TestCase):
         parse = sdk_platform.parse_flexible_name
         self.assertEqual(parse("rect-bw"), ("rect", False, []))
         self.assertEqual(parse("any-color+mic"), ("any", True, ["microphone"]))
-        self.assertEqual(parse("any-any+mic"), ("any", "any", ["microphone"]))
+        self.assertEqual(parse("any+mic"), ("any", "any", ["microphone"]))
+        self.assertEqual(parse("any"), ("any", "any", []))
+        self.assertEqual(parse("rect-any"), ("rect", "any", []))
+        self.assertIsNone(parse("any-any"))
         self.assertEqual(
             parse("round-color+mic+health"), ("round", True, ["microphone", "health"])
         )
@@ -386,63 +389,43 @@ class TestFlexibleTargets(unittest.TestCase):
     def targets(self, selectors, installed=None):
         return sdk_platform.flexible_targets(selectors, installed or self.ALL)
 
-    def test_every_class_by_default(self):
-        # With the platforms of each class, for what does not know classes.
-        self.assertEqual(
-            self.targets(None),
-            ["rect-color", "emery", "rect-bw", "flint", "round-color", "gabbro"],
-        )
+    def test_one_binary_for_every_display_by_default(self):
+        # With the platforms, for what does not know flexible binaries.
+        self.assertEqual(self.targets(None), ["any", "emery", "flint", "gabbro"])
         self.assertEqual(self.targets([]), self.targets(None))
-        self.assertEqual(self.targets(None, ["flint"]), ["rect-bw", "flint"])
+        self.assertEqual(self.targets(["any"]), self.targets(None))
+        self.assertEqual(self.targets(None, ["flint"]), ["any", "flint"])
 
-    def test_classes(self):
-        self.assertEqual(self.targets(["round"]), ["round-color", "gabbro"])
-        self.assertEqual(
-            self.targets(["rect"]), ["rect-color", "emery", "rect-bw", "flint"]
-        )
+    def test_narrowed_down_to_a_class(self):
+        self.assertEqual(self.targets(["round"]), ["round-any", "gabbro"])
+        self.assertEqual(self.targets(["rect"]), ["rect-any", "emery", "flint"])
+        self.assertEqual(self.targets(["color"]), ["any-color", "emery", "gabbro"])
+        self.assertEqual(self.targets(["any~bw"]), ["any-bw", "flint"])
         self.assertEqual(self.targets(["bw~rect"]), ["rect-bw", "flint"])
+        self.assertEqual(self.targets(["rect~color"]), ["rect-color", "emery"])
         # No platform of the SDK is of that class.
         self.assertEqual(self.targets(["bw~round"]), [])
-
-    def test_one_binary_for_every_display(self):
-        # With the platforms, for what does not know classes.
-        self.assertEqual(self.targets(["any"]), ["any-any", "emery", "flint", "gabbro"])
-        # Flint has no touch.
-        self.assertEqual(
-            self.targets(["any~touch"]), ["any-any+touch", "emery", "gabbro"]
-        )
-
-    def test_one_binary_for_both_shapes(self):
-        # Of the colour depth it names.
-        self.assertEqual(self.targets(["any~color"]), ["any-color", "emery", "gabbro"])
-        self.assertEqual(self.targets(["any~bw"]), ["any-bw", "flint"])
         # Beside one for a shape, which a watch of that shape prefers.
         self.assertEqual(
-            self.targets(["any~color", "round"]),
+            self.targets(["color", "round~color"]),
             ["any-color", "emery", "gabbro", "round-color"],
         )
-        with self.assertRaises(PlatformError):
-            self.targets(["any~rect"])
+        for entry in ("any~rect", "rect~round", "color~bw"):
+            with self.assertRaises(PlatformError):
+                self.targets([entry])
 
     def test_required_features(self):
         self.assertEqual(self.targets(["color~rect~mic"]), ["rect-color+mic", "emery"])
         # Flint has no touch: nothing but the flexible binary.
-        self.assertEqual(self.targets(["bw~touch"]), ["rect-bw+touch"])
+        self.assertEqual(self.targets(["bw~touch"]), ["any-bw+touch"])
         self.assertEqual(
-            self.targets(["touch~mic"]),
-            [
-                "rect-color+mic+touch",
-                "emery",
-                "rect-bw+mic+touch",
-                "round-color+mic+touch",
-                "gabbro",
-            ],
+            self.targets(["touch~mic"]), ["any+mic+touch", "emery", "gabbro"]
         )
 
     def test_platforms_by_name(self):
         self.assertEqual(
             self.targets(["round", "basalt", "gabbro"]),
-            ["round-color", "gabbro", "basalt"],
+            ["round-any", "gabbro", "basalt"],
         )
         # One the SDK does not have.
         self.assertEqual(self.targets(["emery"], ["flint"]), [])
