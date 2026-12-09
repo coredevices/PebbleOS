@@ -23,7 +23,7 @@ wafshim.setup_path()
 from resources.resource_map import resource_generator
 from resources.types.resource_declaration import ResourceDeclaration
 
-RESOURCES_DIR = os.path.join(REPO_ROOT, "resources")
+RESOURCES_DIR = os.path.join(REPO_ROOT, "pebble", "resources")
 
 # How many resources one generator process builds. Small enough that the
 # batches still fill the cores, large enough that start-up is not the bill.
@@ -143,7 +143,7 @@ def get_resources_dict(bld, variant, config=frozenset()):
     for item in resources_dict["media"]:
         if "characterList" in item:
             item["characterList"] = os.path.abspath(
-                os.path.join("resources", item["characterList"])
+                os.path.join(RESOURCES_DIR, item["characterList"])
             )
 
     if is_recovery:
@@ -170,8 +170,8 @@ def definition_deps(definition):
 def reso_output(definition, builddir):
     """Where a resource's .reso lands: next to the source it is built
     from, under the build directory."""
-    source = Node(os.path.join(RESOURCES_DIR, definition.sources[0]))
-    return os.path.join(builddir, f"{source.relpath()}.{definition.name}.reso")
+    source = os.path.join("resources", definition.sources[0])
+    return os.path.join(builddir, f"{source}.{definition.name}.reso")
 
 
 def cmd_manifest(args):

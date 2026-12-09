@@ -113,47 +113,47 @@
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_BLUETOOTH",
-      "file": "../third_party/resources/iconography/icons/25px_Connect_to_watch.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Connect_to_watch.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_NOTIFICATIONS",
-      "file": "../third_party/resources/iconography/icons/25px_SMS.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_SMS.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_VIBRATIONS",
-      "file": "../third_party/resources/iconography/icons/25px_Vibrating_watch.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Vibrating_watch.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_QUIET_TIME",
-      "file": "../third_party/resources/iconography/icons/25px_Sleep.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Sleep.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_TIMELINE",
-      "file": "../third_party/resources/iconography/icons/25px_Timeline_weather.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Timeline_weather.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_QUICK_LAUNCH",
-      "file": "../third_party/resources/iconography/icons/25px_Rocket.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Rocket.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_DATE_TIME",
-      "file": "../third_party/resources/iconography/icons/25px_Calendar.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Calendar.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_DISPLAY",
-      "file": "../third_party/resources/iconography/icons/25px_Send_to_watch_unchecked.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Send_to_watch_unchecked.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_HEALTH",
-      "file": "../third_party/resources/iconography/icons/25px_Heart_empty.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Heart_empty.svg"
     },
     {
       "type": "pbi",
@@ -163,12 +163,12 @@
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_BACKGROUND_APP",
-      "file": "../third_party/resources/iconography/icons/25px_Locker.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_Locker.svg"
     },
     {
       "type": "pbi",
       "name": "SETTINGS_MENU_ICON_SYSTEM",
-      "file": "../third_party/resources/iconography/icons/25px_About.svg"
+      "file": "../../third_party/resources/iconography/icons/25px_About.svg"
     },
     {
       "type": "pbi",
@@ -2077,332 +2077,332 @@
     {
       "type": "pdc",
       "name": "NOTIFICATION_AIRMAIL_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Airmail_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Airmail_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_AIRMAIL_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Airmail_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Airmail_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_AIRMAIL_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Airmail_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Airmail_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BEEPER_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Beeper_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Beeper_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BEEPER_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Beeper_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Beeper_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BEEPER_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Beeper_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Beeper_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BLUESKY_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Bluesky_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Bluesky_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BLUESKY_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Bluesky_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Bluesky_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_BLUESKY_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Bluesky_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Bluesky_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DISCORD_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Discord_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Discord_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DISCORD_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Discord_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Discord_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DISCORD_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Discord_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Discord_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DUOLINGO_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Duolingo_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Duolingo_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DUOLINGO_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Duolingo_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Duolingo_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_DUOLINGO_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Duolingo_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Duolingo_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_EBAY_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/eBay_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/eBay_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_EBAY_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/eBay_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/eBay_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_EBAY_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/eBay_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/eBay_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ELEMENT_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Element_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Element_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ELEMENT_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Element_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Element_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ELEMENT_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Element_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Element_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_CHAT_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Chat_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Chat_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_CHAT_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Chat_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Chat_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_CHAT_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Chat_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Chat_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_TASKS_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Tasks_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Tasks_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_TASKS_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Tasks_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Tasks_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_GOOGLE_TASKS_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Google_Tasks_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Google_Tasks_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_HOME_ASSISTANT_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Home_Assistant_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Home_Assistant_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_HOME_ASSISTANT_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Home_Assistant_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Home_Assistant_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_HOME_ASSISTANT_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Home_Assistant_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Home_Assistant_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_OUTLOOK_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Outlook_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Outlook_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_OUTLOOK_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Outlook_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Outlook_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_OUTLOOK_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Outlook_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Outlook_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SIGNAL_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Signal_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Signal_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SIGNAL_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Signal_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Signal_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SIGNAL_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Signal_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Signal_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_STEAM_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Steam_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Steam_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_STEAM_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Steam_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Steam_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_STEAM_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Steam_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Steam_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TEAMS_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Teams_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Teams_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TEAMS_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Teams_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Teams_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TEAMS_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Teams_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Teams_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_THREADS_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Threads_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Threads_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_THREADS_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Threads_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Threads_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_THREADS_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Threads_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Threads_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TWITCH_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Twitch_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Twitch_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TWITCH_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Twitch_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Twitch_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TWITCH_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Twitch_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Twitch_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_UNIFI_PROTECT_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Unifi_Protect_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Unifi_Protect_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_UNIFI_PROTECT_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Unifi_Protect_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Unifi_Protect_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_UNIFI_PROTECT_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Unifi_Protect_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Unifi_Protect_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_YOUTUBE_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Youtube_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Youtube_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_YOUTUBE_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Youtube_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Youtube_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_YOUTUBE_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Youtube_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Youtube_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ZOOM_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Zoom_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Zoom_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ZOOM_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Zoom_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Zoom_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_ZOOM_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Zoom_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Zoom_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_REDDIT_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Reddit_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Reddit_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_REDDIT_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Reddit_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Reddit_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_REDDIT_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Reddit_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Reddit_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SWARM_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Swarm_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Swarm_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SWARM_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Swarm_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Swarm_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_SWARM_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Swarm_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Swarm_80px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TAPO_TINY",
-      "file": "../third_party/resources/iconography/brand-logos/Tapo_25px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Tapo_25px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TAPO_SMALL",
-      "file": "../third_party/resources/iconography/brand-logos/Tapo_50px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Tapo_50px.svg"
     },
     {
       "type": "pdc",
       "name": "NOTIFICATION_TAPO_LARGE",
-      "file": "../third_party/resources/iconography/brand-logos/Tapo_80px.svg"
+      "file": "../../third_party/resources/iconography/brand-logos/Tapo_80px.svg"
     },
     {
       "type": "pdc",

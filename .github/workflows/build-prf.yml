@@ -35,7 +35,6 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'resources/**'
               - 'soc/**'
               - 'subsys/**'
               - 'third_party/**'

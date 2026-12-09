@@ -31,7 +31,6 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'resources/**'
               - 'samples/third_party/nimble/hfp_hf/**'
               - 'sdk/**'
               - 'soc/**'
