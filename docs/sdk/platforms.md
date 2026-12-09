@@ -128,10 +128,12 @@ as in `rect-any`, `any-color` and `rect-color`. `flexible_build()` in
 - `PBL_FLEXIBLE`.
 - For a class of one shape `PBL_RECT` or `PBL_ROUND`, and for one of one
   colour depth `PBL_COLOR` or `PBL_BW`. What goes by them is then the
-  constant it is in any build: `PBL_IF_ROUND_ELSE`, `ACTION_BAR_WIDTH` and
-  `STATUS_BAR_LAYER_HEIGHT` by the shape, `PBL_IF_COLOR_ELSE` and
-  `COLOR_FALLBACK` by the colour depth. A class of both asks the watch
-  (below).
+  constant it is in any build: `PBL_IF_ROUND_ELSE` by the shape,
+  `PBL_IF_COLOR_ELSE` and `COLOR_FALLBACK` by the colour depth. A class of
+  both asks the watch (below). `PBL_PLATFORM_TYPE_CURRENT`, and with it
+  `ACTION_BAR_WIDTH` and `STATUS_BAR_LAYER_HEIGHT`, is a constant where
+  the shape and the colour depth are known or the shape is round, and so
+  not in `rect-any`.
 - No `PBL_DISPLAY_WIDTH` and `PBL_DISPLAY_HEIGHT`, so a size written into
   the source does not compile. The app lays out from the bounds of its
   window.
@@ -206,12 +208,12 @@ header's flags says the record is there.
 | 0xA8 | 1 | version (1) |
 | 0xA9 | 1 | length of the record in bytes (16) |
 | 0xAA | 1 | ABI (1 is `armv7m`) |
-| 0xAB | 1 | display shape: 0 rectangular, 1 round |
+| 0xAB | 1 | display shape: 0 rectangular, 1 round, 2 either (flexible binaries only) |
 | 0xAC | 2 | display width |
 | 0xAE | 2 | display height |
 | 0xB0 | 4 | features, one bit each in the order of the list above |
 | 0xB4 | 2 | app memory the binary needs, in KiB |
-| 0xB6 | 1 | bits of colour of a pixel: 1 for black and white, 6 for 64 colours |
+| 0xB6 | 1 | bits of colour of a pixel: 1 for black and white, 6 for 64 colours, 0 for either (flexible binaries only) |
 | 0xB7 | 1 | flags: bit 0 is set in a flexible binary, bit 1 in one with a set of resource packs |
 
 Fields are only added at the end and the length grows with them, so a reader
@@ -368,7 +370,8 @@ with what each directory's manifest says, by one rule.
 A binary **fits** a watch when
 
 - it is of the watch's ABI,
-- its display has the watch's shape and is no larger in either direction,
+- its display has the watch's shape, or it is a flexible binary built for
+  both shapes, and is no larger in either direction,
 - it has no colour if the watch has none, or is a flexible binary built
   for both colour depths, and
 - it needs no more app memory than the watch gives.
@@ -386,10 +389,11 @@ is missing. Among the binaries that fit, the best is, in this order,
    features,
 4. one for the largest display, where a flexible binary counts as one for
    the watch's display,
-5. one of the watch's colour depth,
-6. that of the newest platform, where a platform the installer has not
+5. a flexible one built for the watch's shape before one built for both,
+6. one of the watch's colour depth,
+7. that of the newest platform, where a platform the installer has not
    heard of is newer than those it has, and
-7. the first by name.
+8. the first by name.
 
 Watches of the frozen platforms are not asked: they take the directories
 they always took.
