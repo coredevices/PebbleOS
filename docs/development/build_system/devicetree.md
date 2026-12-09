@@ -72,7 +72,7 @@ flowchart TD
   dtmap["dtmap.py"]
   specs["*.dtmap.yaml, *.class.yaml, *.regs.yaml"]
   roles["roles.yml"]
-  out["devicetree/devices.h<br/>devicetree/partitions.h<br/>devicetree/idle_states.h<br/>devicetree/regs.h<br/>devicetree/instances/*.inc<br/>devicetree/roles.c"]
+  out["pbl/devicetree/devices.h<br/>pbl/devicetree/partitions.h<br/>pbl/devicetree/idle_states.h<br/>pbl/devicetree/regs.h<br/>pbl/devicetree/instances/*.inc<br/>pbl/devicetree/roles.c"]
   drv["drivers"]
   dts --> dtc --> dtb --> kdt --> kconfig --> cfg --> dtmap
   dtb --> dtmap
@@ -104,7 +104,7 @@ flowchart TD
    to it.
 3. **Generate.** At build time, `dtmap.py` reads the compiled tree, the
    resolved `.config` and the specs of the drivers, and writes, under
-   `generated/include/devicetree/`:
+   `generated/include/pbl/devicetree/`:
    - `instances/<compatible>.inc` for every driver with a spec: one call to
      its instance macro per enabled node it binds to, followed by the devices
      it needs; see [](#devicetree-init-order). The file exists, empty, on
@@ -381,7 +381,7 @@ The add-ons of the board add theirs in their `roles.yml`; see
 there replaces the board's, and `null` removes it. A class object of the node is taken, so a node implementing
 several classes, as a display with its backlight, can have several roles.
 
-`dtmap.py` writes `devicetree/roles.c`, defining each role whose symbol is
+`dtmap.py` writes `pbl/devicetree/roles.c`, defining each role whose symbol is
 enabled:
 
 ```c
@@ -511,7 +511,7 @@ type is the device itself, or `false` for objects that are not devices, as
 pin states.
 
 A class whose header keeps its object opaque to its users names the header
-of its drivers with `driver-include`. Only `devicetree/deps.c`, which lists
+of its drivers with `driver-include`. Only `pbl/devicetree/deps.c`, which lists
 the devices each instance needs first, includes it.
 
 A class takes what the nodes of its devices have in common with `entries`, so
@@ -701,16 +701,16 @@ config I2C_SOC
 The devices a node refers to are initialized before its own: the provider of
 each clock, reset, DMA channel, GPIO, interrupt, PWM, mailbox and supply, and
 the devices reached with `self`, as a panel through a port. The generator
-lists them in `devicetree/deps.c`, points the instance at its list, and
+lists them in `pbl/devicetree/deps.c`, points the instance at its list, and
 `pbl_device_init()` brings them up first, so the order of the device table
 does not matter:
 
 ```c
-/* devicetree/instances/vendor_sensor.inc */
+/* pbl/devicetree/instances/vendor_sensor.inc */
 PBL_SENSOR_VENDOR_DEFINE(dt_sensor, ...);
 PBL_DEVICE_DEPENDS_LIST(dt_sensor, &dt_sensor.dev);
 
-/* devicetree/deps.c */
+/* pbl/devicetree/deps.c */
 PBL_DEVICE_DEPS_DEFINE(dt_sensor, &dt_ldo1.dev, &dt_gpio0.dev, &dt_rcc.dev, &dt_timer1_pwm.dev);
 ```
 
@@ -735,10 +735,10 @@ needs:
 ## Using devices
 
 Code reaches a labelled device as `dt_<label>`, declared in
-`devicetree/devices.h` with the type of its class:
+`pbl/devicetree/devices.h` with the type of its class:
 
 ```c
-#include <devicetree/devices.h>
+#include <pbl/devicetree/devices.h>
 
 pbl_display_clear(&dt_lcdc0);
 ```
@@ -781,7 +781,7 @@ CPU writes, as one for data in internal flash, must stay clear of that, as a
 `code` partition of seven eighths of the flash leaves the last eighth.
 
 The partitions of the flash serving the `flash` role become
-`devicetree/partitions.h`, with `PART_<LABEL>_OFFSET`, `PART_<LABEL>_SIZE` and
+`pbl/devicetree/partitions.h`, with `PART_<LABEL>_OFFSET`, `PART_<LABEL>_SIZE` and
 `PART_<LABEL>` for each, as the C layouts of `include/pbl/board/` give them
 for boards without a tree. `CONFIG_BOARD_PARTITIONS_DT` selects them, and
 `pbl` reads the generated file to find a partition. Partitions on other
@@ -845,7 +845,7 @@ cpus {
 };
 ```
 
-They become `devicetree/idle_states.h`, with
+They become `pbl/devicetree/idle_states.h`, with
 `PBL_DT_IDLE_STATE_<LABEL>_ENTRY_LATENCY_US`, `_EXIT_LATENCY_US` and
 `_MIN_RESIDENCY_US` for each labelled state. The SoC, which knows how to
 enter each state, fills its {doc}`idle states <../../kernel/idle>` from
@@ -878,7 +878,7 @@ The driver takes its base and size with `reg` and `size` read `of:
 memory-region`, and with `memory: memory-region` the RAM the region is in,
 when that is a device, as a PSRAM in the window of its controller or an SDRAM
 under its controller, so that it can keep it powered. A region in a RAM whose driver is not enabled fails the
-build. Every region also becomes `devicetree/reserved_memory.h`,
+build. Every region also becomes `pbl/devicetree/reserved_memory.h`,
 whose `PBL_DT_RESERVED_MEMORY_FOREACH(fn)` calls `fn(base, size)` for each:
 the scratch heap leaves those in the external RAM out.
 
@@ -893,7 +893,7 @@ config: SOC_SF32LB52
 labels: [hpsys_rcc, pmuc]
 ```
 
-When the symbol is set, `devicetree/regs.h` has `PBL_DT_REG_<LABEL>` and
+When the symbol is set, `pbl/devicetree/regs.h` has `PBL_DT_REG_<LABEL>` and
 `PBL_DT_SIZE_<LABEL>` for the first `reg` entry of each, translated through the
 `ranges` above as for instances. A label may also name another entry, as
 `{label: flash0, reg: mem}`, which gives `PBL_DT_REG_FLASH0_MEM` and

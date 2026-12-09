@@ -8,13 +8,13 @@
 #include <errno.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/devices.h>
+#include <pbl/devicetree/regs.h>
 #include <pbl/drivers/nvmem.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/devices.h>
-#include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_pmuc.h>
 #include <hardware/sf32lb52_rtc.h>

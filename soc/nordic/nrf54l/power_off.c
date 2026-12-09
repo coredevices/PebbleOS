@@ -3,10 +3,10 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
 
-#include <devicetree/regs.h>
 #include <hardware/nrf54l_clock.h>
 #include <hardware/nrf54l_memconf.h>
 #include <hardware/nrf54l_oscillators.h>

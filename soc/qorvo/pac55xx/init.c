@@ -3,13 +3,13 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/pac55xx_gpio.h>
 #include <hardware/pac55xx_memctl.h>
 #include <hardware/pac55xx_scc.h>

@@ -3,6 +3,7 @@
 
 #include <errno.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/drivers/intc.h>
 #include <pbl/kernel/idle.h>
 #include <pbl/kernel/irq.h>
@@ -12,7 +13,6 @@
 #include <pbl/soc/st/pwr.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/stm32_gpio.h>
 #include <hardware/stm32h7_exti.h>
 #include <hardware/stm32h7_pwr.h>

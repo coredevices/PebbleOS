@@ -4,10 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
-
-#include <devicetree/regs.h>
 
 extern const uint8_t __ramfunc_start[];
 extern const uint8_t __ramfunc_size[];

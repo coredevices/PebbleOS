@@ -5,9 +5,9 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/mmio.h>
 
-#include <devicetree/regs.h>
 #include <hardware/sf32lb52_lpsys_aon.h>
 #include <hardware/sf32lb52_lpsys_rcc.h>
 

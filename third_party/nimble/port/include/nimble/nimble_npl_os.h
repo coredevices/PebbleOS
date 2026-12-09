@@ -23,9 +23,9 @@
 #include <string.h>
 
 #if NRF52_SERIES
+#include <pbl/devicetree/devices.h>
 #include <pbl/drivers/clk.h>
 
-#include <devicetree/devices.h>
 #include <dt-bindings/clock/nordic,nrf52832-clock.h>
 #endif
 

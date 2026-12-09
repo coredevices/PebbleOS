@@ -189,7 +189,7 @@ def body(gen):
 
 
 def instances(gen, name):
-    return gen.instances()[f"devicetree/instances/{name}.inc"]
+    return gen.instances()[f"pbl/devicetree/instances/{name}.inc"]
 
 
 def test_instances_go_to_their_driver(tmp_path):
@@ -209,11 +209,11 @@ def test_instance_files_only_include_class_headers(tmp_path):
     assert set(re.findall(r"#include <(.+)>", instances(gen, "acme_bus"))) == {
         "clk.h",
         "intc.h",
-        "devicetree/devices.h",
+        "pbl/devicetree/devices.h",
     }
     assert set(re.findall(r"#include <(.+)>", instances(gen, "acme_sensor"))) == {
         "bus.h",
-        "devicetree/devices.h",
+        "pbl/devicetree/devices.h",
     }
 
 
@@ -293,9 +293,9 @@ def test_no_tree_gives_empty_files():
     gen.run()
     assert not body(gen)
     assert sorted(gen.instances()) == [
-        "devicetree/instances/acme_bus.inc",
-        "devicetree/instances/acme_pinctrl.inc",
-        "devicetree/instances/acme_sensor.inc",
+        "pbl/devicetree/instances/acme_bus.inc",
+        "pbl/devicetree/instances/acme_pinctrl.inc",
+        "pbl/devicetree/instances/acme_sensor.inc",
     ]
     assert "extern" not in gen.header()
 
@@ -2437,8 +2437,8 @@ def test_instance_files_of_specs_sharing_one_of_their_compatibles(tmp_path):
         },
     )
     assert dtmap.instance_files(dtmap.load_specs(tmp_path)) == [
-        "devicetree/instances/acme_one_clk.inc",
-        "devicetree/instances/acme_two_bus.inc",
+        "pbl/devicetree/instances/acme_one_clk.inc",
+        "pbl/devicetree/instances/acme_two_bus.inc",
     ]
 
 
@@ -2450,7 +2450,7 @@ def test_instance_file_of_a_spec_for_several_compatibles(tmp_path):
         },
     )
     assert dtmap.instance_files(dtmap.load_specs(tmp_path)) == [
-        "devicetree/instances/panel.inc",
+        "pbl/devicetree/instances/panel.inc",
     ]
 
 
@@ -2489,14 +2489,14 @@ def test_main_only_writes_what_changed_and_drops_stale_files(tmp_path, monkeypat
     )
     (tmp_path / ".config").write_text("")
     out = tmp_path / "out"
-    stale = out / "devicetree" / "instances" / "gone.inc"
+    stale = out / "pbl" / "devicetree" / "instances" / "gone.inc"
     stale.parent.mkdir(parents=True)
     stale.write_text("")
     argv = ["dtmap.py", "--srcdir", str(tmp_path), "--outdir", str(out)]
     monkeypatch.setattr(sys, "argv", [*argv, "--config", str(tmp_path / ".config")])
     dtmap.main()
     assert not stale.exists()
-    files = [out / "devicetree" / "devices.h", stale.with_name("acme_a.inc")]
+    files = [out / "pbl" / "devicetree" / "devices.h", stale.with_name("acme_a.inc")]
     for path in files:
         os.utime(path, (1, 1))
     dtmap.main()
@@ -2552,7 +2552,7 @@ def test_a_needed_device_is_listed_once(tmp_path):
         "bus.h",
         "clk.h",
         "gpio.h",
-        "devicetree/devices.h",
+        "pbl/devicetree/devices.h",
     }
 
 
@@ -2618,7 +2618,7 @@ def test_only_dependency_lists_include_driver_headers(tmp_path):
     assert set(re.findall(r"#include <(.+)>", gen.deps_source())) == {
         "clk/driver.h",
         "intc.h",
-        "devicetree/devices.h",
+        "pbl/devicetree/devices.h",
         "pbl/device.h",
     }
     assert "clk/driver.h" not in instances(gen, "acme_bus")
@@ -3370,7 +3370,7 @@ def roles_c(tmp_path, chosen, config=ALL, roles=ROLES, **kwargs):
 
 def test_roles_point_at_their_device(tmp_path):
     source = roles_c(tmp_path, {"sensor": "sensor", "main_bus": "bus"})
-    assert "#include <devicetree/devices.h>" in source
+    assert "#include <pbl/devicetree/devices.h>" in source
     assert "#include <sensor.h>" in source
     assert "const struct sensor *const SENSOR = &dt_sensor;" in source
     assert "const struct bus *const MAIN_BUS = &dt_bus;" in source

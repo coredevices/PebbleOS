@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include <devicetree/regs.h>
+#include <pbl/devicetree/regs.h>
+
 #include <riscv_cpu.h>
 
 //! Line the CPU raises to switch threads, at the first level above the threads'.

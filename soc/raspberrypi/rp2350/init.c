@@ -1,13 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/barrier.h>
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/rp2350_clocks.h>
 #include <hardware/rp2350_qmi.h>
 #include <hardware/rp2350_reg.h>

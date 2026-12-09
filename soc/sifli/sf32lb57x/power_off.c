@@ -5,12 +5,12 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
 
-#include <devicetree/regs.h>
 #include <hardware/sf32lb57_pmuc.h>
 
 #define PMUC(reg) (PBL_DT_REG_PMUC + SF32LB57_PMUC_##reg##_OFFSET)

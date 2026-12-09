@@ -3,12 +3,12 @@
 
 #include <errno.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/soc/nordic/ppi.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/nrf52_ppi.h>
 
 #ifdef CONFIG_NIMBLE_DRIVER_NRF5X

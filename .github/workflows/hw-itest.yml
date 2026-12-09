@@ -130,7 +130,7 @@ jobs:
             build/pebbleos.bin
             build/system_resources.pbpack
             build/log.dict.json
-            build/generated/include/devicetree/partitions.h
+            build/generated/include/pbl/devicetree/partitions.h
             build/normal_*.pbz
 
   test:
