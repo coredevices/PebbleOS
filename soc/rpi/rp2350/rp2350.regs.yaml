@@ -5,3 +5,8 @@
 config: SOC_RP2350
 labels:
   - clocks
+  - qmi
+  - label: qmi
+    reg: qmi_mm
+  - label: xip
+    reg: maint
