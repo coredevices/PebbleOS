@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-sys.path.insert(0, str(ROOT / "sdk" / "tools"))
+sys.path.insert(0, str(ROOT / "pebble" / "sdk" / "tools"))
 # After tools, which has the resources package its resources.py would hide.
 sys.path.append(str(ROOT / "tools" / "cmake"))
 

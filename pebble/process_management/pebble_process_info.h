@@ -232,7 +232,7 @@ int version_compare(Version a, Version b);
 
 //! @internal
 // WARNING: changes in this struct must be reflected in:
-// - sdk/tools/inject_metadata.py
+// - pebble/sdk/tools/inject_metadata.py
 // - tools/app_header.py
 // - iOS/PebblePrivateKit/PebblePrivateKit/PBBundle.m
 typedef struct PBL_PACKED {

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "sdk" / "tools"))
+sys.path.insert(0, str(ROOT / "pebble" / "sdk" / "tools"))
 
 from pebble_project import undeclared_health_error, undeclared_moddable_health_error
 

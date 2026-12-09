@@ -6,5 +6,5 @@ target-version = "py311"
 
 [lint]
 exclude = [
-    "sdk/waf/waflib/**/*.py"
+    "pebble/sdk/waf/waflib/**/*.py"
 ]
