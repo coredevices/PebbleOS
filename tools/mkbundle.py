@@ -143,20 +143,22 @@ class PebbleBundle:
         self.has_resources = True
         return True
 
-    def add_resource_pack(self, path, min_width, min_height):
+    def add_resource_pack(self, path, min_width, min_height, color=False):
         """A pack of the same resources for displays of at least a size, for
-        whatever installs the bundle to send in place of the default one."""
+        whatever installs the bundle to send in place of the default one.
+        One for `color` is for colour displays only."""
         check_paths(path)
         self.bundle_files.append(path)
-        self.bundle_manifest.setdefault("resourcePacks", []).append(
-            {
-                "name": os.path.basename(path),
-                "minWidth": min_width,
-                "minHeight": min_height,
-                "size": flen(path),
-                "crc": stm32crc(path),
-            }
-        )
+        pack = {
+            "name": os.path.basename(path),
+            "minWidth": min_width,
+            "minHeight": min_height,
+            "size": flen(path),
+            "crc": stm32crc(path),
+        }
+        if color:
+            pack["color"] = True
+        self.bundle_manifest.setdefault("resourcePacks", []).append(pack)
 
     def add_loghash(self, loghash_path):
         if self.has_loghash:
@@ -374,7 +376,8 @@ def make_watchapp_bundle(
         'sdk_version' -- version of SDK used to build binary
         'subfolder' -- path to subfolder in PBW for platform binary
         'resource_packs' -- (optional) the resources for larger displays, as
-                            {'file', 'minWidth', 'minHeight'}
+                            {'file', 'minWidth', 'minHeight'}, with
+                            'color' for one that is for colour displays
         'layouts' -- (optional) path to the platform's layouts.json, by default
                      build/<subfolder>/layouts.json if it exists
         'platform' -- (optional) what the platform the binary was built for is
@@ -427,6 +430,7 @@ def make_watchapp_bundle(
                     os.path.expanduser(pack["file"]),
                     pack["minWidth"],
                     pack["minHeight"],
+                    pack.get("color", False),
                 )
 
         bundle.bundle_files.append(platform_bundle)
