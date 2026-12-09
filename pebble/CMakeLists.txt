@@ -34,12 +34,14 @@ if(VARIANT STREQUAL "prf" AND NOT CONFIG_RECOVERY_FW)
   message(FATAL_ERROR "VARIANT=prf but CONFIG_RECOVERY_FW is not set")
 endif()
 
+list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
+
 include(gettext)
 include(nanopb)
 include(resources)
+include(bundle)
 
 # The app SDK, the firmware's own.
-list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(native_sdk)
 include(sdk)
 
@@ -127,3 +129,4 @@ if(CONFIG_RECOVERY_FW)
 else()
   pbl_resources()
 endif()
+pbl_bundle()

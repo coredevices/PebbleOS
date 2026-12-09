@@ -192,28 +192,24 @@ def cmd_qemu_image_micro(args):
     img.tobinfile(args.output, start=0x00000000, end=flash_end - 1)
 
 
-def qemu_resources_offset(config_path):
-    regions = _flash_regions(config_path)
-    if "SYSTEM_RESOURCES_BANK_0" not in regions:
-        sys.exit("qemu-image-spi: the board has no system-resources-bank-0 partition")
-    return regions["SYSTEM_RESOURCES_BANK_0"][0]
-
-
 def cmd_qemu_image_spi(args):
-    image_size = 32 * 1024 * 1024
-    resources = b""
-    resources_begin = 0
-    if args.pbpack:
-        with open(args.pbpack, "rb") as f:
-            resources = f.read()
-        resources_begin = qemu_resources_offset(args.config)
+    image = bytearray(b"\xff" * (32 * 1024 * 1024))
+    regions = _flash_regions(args.config) if args.place else {}
+    for place in args.place:
+        partition, path = place.split("=", 1)
+        name = partition.upper().replace("-", "_")
+        if name not in regions:
+            sys.exit(f"qemu-image-spi: the board has no {partition} partition")
+        offset, size = regions[name]
+        with open(path, "rb") as f:
+            data = f.read()
+        if len(data) > size:
+            sys.exit(f"qemu-image-spi: {path} does not fit {partition}")
+        image[offset : offset + len(data)] = data
 
     pprint(f"Writing SPI flash image to {args.output}")
     with open(args.output, "wb") as f:
-        # Pad the region ahead of the system resources with 0xff
-        f.write(b"\xff" * resources_begin)
-        f.write(resources)
-        f.write(b"\xff" * (image_size - resources_begin - len(resources)))
+        f.write(image)
 
 
 def main():
@@ -248,7 +244,7 @@ def main():
 
     p = sub.add_parser("qemu-image-spi")
     p.add_argument("--config", required=True)
-    p.add_argument("--pbpack")
+    p.add_argument("--place", action="append", default=[], metavar="PARTITION=FILE")
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_qemu_image_spi)
 

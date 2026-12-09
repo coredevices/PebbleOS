@@ -269,7 +269,9 @@ gives it with `pbl_emscripten_page(SHELL <file> FILES <files>...)`: an
 Emscripten shell file and what it loads next to it. The firmware's is
 `pebble/emscripten/shell.html`, drawing the watch of its platform from
 `pebble/emscripten/frames/<platform>`. Without one, a build gets Emscripten's
-default page: the display and the log.
+default page: the display and the log. `pbl_emscripten_preload(<file> <path>)`
+puts a file at a path of the page's file system: the firmware preloads its
+system resource pack where the flash driver looks for it.
 
 Things the linker script provides on the target, such as the heaps, the app
 RAM and the build ID, are plain objects in `soc/native/posix/memory.c`.
