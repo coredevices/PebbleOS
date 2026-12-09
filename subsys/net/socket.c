@@ -86,23 +86,23 @@ static void prv_init(int fd, uint8_t type, int id) {
 
 // Repeats @p op under the lock until it is done or the time is up: it returns -EAGAIN while it
 // has to wait, for an event of the socket
-static int prv_wait(int s, pbl_timeout_t timeout,
-                    int (*op)(struct pbl_net__if *nif, struct prv_sock *so, void *arg), void *arg) {
+static int prv_wait(int s, pbl_timeout_t timeout, int (*op)(struct prv_sock *so, void *arg),
+                    void *arg) {
   uint64_t deadline = pbl_uptime_ticks() + timeout.ticks;
 
   for (;;) {
-    struct pbl_net__if *nif = pbl_net__lock();
+    bool locked = pbl_net__lock();
     struct prv_sock *so;
     pbl_timeout_t wait = timeout;
     uint64_t now;
     int ret;
 
-    if (nif == nullptr) {
+    if (!locked) {
       return -EBADF;
     }
 
     so = prv_get(s);
-    ret = so != nullptr ? op(nif, so, arg) : -EBADF;
+    ret = so != nullptr ? op(so, arg) : -EBADF;
 
     pbl_net__unlock();
 
@@ -126,7 +126,6 @@ static int prv_wait(int s, pbl_timeout_t timeout,
 }
 
 int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type) {
-  struct pbl_net__if *nif;
   int fd, id;
 
   if (family != PBL_NET_IPV4 && family != PBL_NET_IPV6) {
@@ -137,8 +136,7 @@ int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type) {
     return -EPROTONOSUPPORT;
   }
 
-  nif = pbl_net__lock();
-  if (nif == nullptr) {
+  if (!pbl_net__lock()) {
     return -ENETDOWN;
   }
 
@@ -159,11 +157,11 @@ int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type) {
 }
 
 int pbl_net_bind(int s, const struct pbl_net_sockaddr *addr) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   int ret;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -171,9 +169,9 @@ int pbl_net_bind(int s, const struct pbl_net_sockaddr *addr) {
   if (so == nullptr) {
     ret = -EBADF;
   } else if (so->type == PBL_NET_DGRAM) {
-    ret = pbl_net__udp_bind(nif, prv_udp(so), addr);
+    ret = pbl_net__udp_bind(prv_udp(so), addr);
   } else {
-    ret = pbl_net__tcp_bind(nif, so->id, addr);
+    ret = pbl_net__tcp_bind(so->id, addr);
   }
 
   pbl_net__unlock();
@@ -181,8 +179,7 @@ int pbl_net_bind(int s, const struct pbl_net_sockaddr *addr) {
   return ret;
 }
 
-static int prv_udp_connect(struct pbl_net__if *nif, struct pbl_net__sock *sk,
-                           const struct pbl_net_sockaddr *addr) {
+static int prv_udp_connect(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *addr) {
   int ret = 0;
 
   if (addr->family != sk->family) {
@@ -196,7 +193,7 @@ static int prv_udp_connect(struct pbl_net__if *nif, struct pbl_net__sock *sk,
   }
 
   if (sk->local.port == 0U) {
-    ret = pbl_net__udp_bind(nif, sk, &(struct pbl_net_sockaddr){.family = sk->family});
+    ret = pbl_net__udp_bind(sk, &(struct pbl_net_sockaddr){.family = sk->family});
   }
 
   if (ret == 0) {
@@ -207,18 +204,18 @@ static int prv_udp_connect(struct pbl_net__if *nif, struct pbl_net__sock *sk,
   return ret;
 }
 
-static int prv_connected(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
+static int prv_connected(struct prv_sock *so, void *arg) {
   int ret = pbl_net__tcp_status(so->id);
 
   return ret == -EINPROGRESS ? -EAGAIN : ret;
 }
 
 int pbl_net_connect(int s, const struct pbl_net_sockaddr *addr, pbl_timeout_t timeout) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   int ret;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -226,9 +223,9 @@ int pbl_net_connect(int s, const struct pbl_net_sockaddr *addr, pbl_timeout_t ti
   if (so == nullptr) {
     ret = -EBADF;
   } else if (so->type == PBL_NET_DGRAM) {
-    ret = prv_udp_connect(nif, prv_udp(so), addr);
+    ret = prv_udp_connect(prv_udp(so), addr);
   } else {
-    ret = pbl_net__tcp_connect(nif, so->id, addr);
+    ret = pbl_net__tcp_connect(so->id, addr);
   }
 
   pbl_net__unlock();
@@ -247,11 +244,11 @@ int pbl_net_connect(int s, const struct pbl_net_sockaddr *addr, pbl_timeout_t ti
 }
 
 int pbl_net_listen(int s, int backlog) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   int ret;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -261,7 +258,7 @@ int pbl_net_listen(int s, int backlog) {
   } else if (so->type != PBL_NET_STREAM) {
     ret = -EOPNOTSUPP;
   } else {
-    ret = pbl_net__tcp_listen(nif, so->id, backlog);
+    ret = pbl_net__tcp_listen(so->id, backlog);
   }
 
   pbl_net__unlock();
@@ -273,7 +270,7 @@ struct accept_arg {
   struct pbl_net_sockaddr *from;
 };
 
-static int prv_accept(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
+static int prv_accept(struct prv_sock *so, void *arg) {
   struct accept_arg *a = arg;
   int fd, id;
 
@@ -310,7 +307,7 @@ struct io_arg {
   struct pbl_net_sockaddr *from;
 };
 
-static int prv_send(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
+static int prv_send(struct prv_sock *so, void *arg) {
   struct io_arg *io = arg;
 
   if (so->type == PBL_NET_DGRAM) {
@@ -319,13 +316,10 @@ static int prv_send(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
     if (!sk->connected) {
       return -ENOTCONN;
     }
-    if (!nif->link_up) {
-      return -ENETDOWN;
-    }
-    return pbl_net__udp_send(nif, sk, io->buf, io->len, &sk->peer);
+    return pbl_net__udp_send(sk, io->buf, io->len, &sk->peer);
   }
 
-  return pbl_net__tcp_send(nif, so->id, io->buf, io->len);
+  return pbl_net__tcp_send(so->id, io->buf, io->len);
 }
 
 int pbl_net_send(int s, const void *data, size_t len, pbl_timeout_t timeout) {
@@ -334,7 +328,7 @@ int pbl_net_send(int s, const void *data, size_t len, pbl_timeout_t timeout) {
   return prv_wait(s, timeout, prv_send, &io);
 }
 
-static int prv_recv(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
+static int prv_recv(struct prv_sock *so, void *arg) {
   struct io_arg *io = arg;
   int ret;
 
@@ -342,7 +336,7 @@ static int prv_recv(struct pbl_net__if *nif, struct prv_sock *so, void *arg) {
     return pbl_net__udp_recv(prv_udp(so), io->buf, io->len, io->from);
   }
 
-  ret = pbl_net__tcp_recv(nif, so->id, io->buf, io->len);
+  ret = pbl_net__tcp_recv(so->id, io->buf, io->len);
   if (ret >= 0 && io->from != nullptr) {
     (void)pbl_net__tcp_peer(so->id, io->from);
   }
@@ -364,12 +358,12 @@ int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from
 }
 
 int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_sockaddr *to) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   struct pbl_net__sock *sk;
   int ret;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -380,10 +374,8 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
     ret = -EOPNOTSUPP;
   } else if (sk = prv_udp(so), to == nullptr && !sk->connected) {
     ret = -EDESTADDRREQ;
-  } else if (!nif->link_up) {
-    ret = -ENETDOWN;
   } else {
-    ret = pbl_net__udp_send(nif, sk, data, len, to != nullptr ? to : &sk->peer);
+    ret = pbl_net__udp_send(sk, data, len, to != nullptr ? to : &sk->peer);
   }
 
   pbl_net__unlock();
@@ -392,11 +384,11 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
 }
 
 int pbl_net_shutdown(int s) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   int ret;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -406,7 +398,7 @@ int pbl_net_shutdown(int s) {
   } else if (so->type != PBL_NET_STREAM) {
     ret = -EOPNOTSUPP;
   } else {
-    ret = pbl_net__tcp_shutdown(nif, so->id);
+    ret = pbl_net__tcp_shutdown(so->id);
   }
 
   pbl_net__unlock();
@@ -418,7 +410,7 @@ int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg) {
   struct prv_sock *so;
   int ret = 0;
 
-  if (pbl_net__lock() == nullptr) {
+  if (!pbl_net__lock()) {
     return -EBADF;
   }
 
@@ -441,11 +433,11 @@ int pbl_net_set_notify(int s, struct pbl_msgq *q, const void *msg) {
 }
 
 int pbl_net_close(int s) {
-  struct pbl_net__if *nif = pbl_net__lock();
+  bool locked = pbl_net__lock();
   struct prv_sock *so;
   int ret = 0;
 
-  if (nif == nullptr) {
+  if (!locked) {
     return -EBADF;
   }
 
@@ -456,7 +448,7 @@ int pbl_net_close(int s) {
     if (so->type == PBL_NET_DGRAM) {
       pbl_net__udp_close(prv_udp(so));
     } else {
-      pbl_net__tcp_close(nif, so->id);
+      pbl_net__tcp_close(so->id);
     }
     so->used = false;
     so->q = nullptr;

@@ -13,6 +13,7 @@ pbl_library_sources(
   eth.c
   icmpv4.c
   icmpv6.c
+  iface.c
   ipv4.c
   ipv4ll.c
   ipv6.c

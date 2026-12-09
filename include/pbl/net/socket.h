@@ -76,6 +76,8 @@ enum pbl_net_sock_type {
 struct pbl_net_sockaddr {
   /** Family, a @ref pbl_net_family. */
   uint8_t family;
+  /** Interface of a link-local IPv6 address, from 1 on; 0 for the one the stack picks. */
+  uint8_t scope;
   /** Port, in host order; 0 for any. */
   uint16_t port;
   /** Address of the family; all zeros for any. */

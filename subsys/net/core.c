@@ -32,7 +32,8 @@ static struct pbl_thread s_thread;
 // touched under it only
 static PBL_MUTEX_DEFINE(s_lock);
 
-static struct pbl_net__if s_if;
+// The interface of the Ethernet controller
+static struct pbl_net__if *s_eth_if;
 static bool s_started;
 static struct pbl_work s_rx_work;
 static struct pbl_delayed_work s_tick;
@@ -60,14 +61,14 @@ uint64_t pbl_net__now_ms(void) {
   return pbl_uptime_ms();
 }
 
-struct pbl_net__if *pbl_net__lock(void) {
+bool pbl_net__lock(void) {
   if (!s_started) {
-    return nullptr;
+    return false;
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 
-  return &s_if;
+  return true;
 }
 
 void pbl_net__unlock(void) {
@@ -104,7 +105,7 @@ static const struct pbl_net__if_ops s_eth_ops = {
 };
 
 static void prv_rx_work(struct pbl_work *work) {
-  const struct pbl_eth *eth = s_if.ctx;
+  const struct pbl_eth *eth = s_eth_if->ctx;
   uint32_t n;
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
@@ -118,7 +119,7 @@ static void prv_rx_work(struct pbl_work *work) {
       if (ret < 0) {
         break;
       }
-      s_if.stats.rx_dropped++;
+      s_eth_if->stats.rx_dropped++;
       continue;
     }
 
@@ -132,7 +133,7 @@ static void prv_rx_work(struct pbl_work *work) {
     }
 
     b->len = (uint16_t)ret;
-    pbl_net__eth_input(&s_if, b);
+    pbl_net__eth_input(s_eth_if, b);
   }
 
   pbl_mutex_unlock(&s_lock);
@@ -144,11 +145,13 @@ static void prv_rx_work(struct pbl_work *work) {
 
 static void prv_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  pbl_net__arp_tick(&s_if);
-  pbl_net__ipv4ll_tick(&s_if);
-  pbl_net__nd_tick(&s_if);
-  pbl_net__mld_tick(&s_if);
-  pbl_net__dhcp_tick(&s_if);
+  PBL_NET__IF_FOREACH(nif) {
+    pbl_net__arp_tick(nif);
+    pbl_net__ipv4ll_tick(nif);
+    pbl_net__nd_tick(nif);
+    pbl_net__mld_tick(nif);
+    pbl_net__dhcp_tick(nif);
+  }
   pbl_mutex_unlock(&s_lock);
 
   pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));
@@ -156,7 +159,7 @@ static void prv_tick(struct pbl_work *work) {
 
 static void prv_tcp_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  s_tcp_ticking = pbl_net__tcp_tick(&s_if);
+  s_tcp_ticking = pbl_net__tcp_tick();
   if (s_tcp_ticking) {
     pbl_delayed_work_schedule_next(&s_tcp_tick, pbl_ms_to_ticks(TCP_TICK_MS));
   }
@@ -176,14 +179,14 @@ static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
 
 static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  s_if.link_up = up;
+  s_eth_if->link_up = up;
   // The link may be another one now: neighbors are forgotten, addresses checked again, routers
   // found again
   if (up) {
-    pbl_net__arp_reset(&s_if);
-    pbl_net__ipv4ll_link_up(&s_if);
-    pbl_net__ipv6_link_up(&s_if);
-    pbl_net__dhcp_link_up(&s_if);
+    pbl_net__arp_reset(s_eth_if);
+    pbl_net__ipv4ll_link_up(s_eth_if);
+    pbl_net__ipv6_link_up(s_eth_if);
+    pbl_net__dhcp_link_up(s_eth_if);
   }
   pbl_mutex_unlock(&s_lock);
 
@@ -228,9 +231,10 @@ int pbl_net_init(void) {
 
   pbl_eth_get_addr(ETHERNET, mac);
   static_assert(PBL_ETH_MTU == PBL_NET__MTU);
-  pbl_net__if_init(&s_if, &s_eth_ops, (void *)ETHERNET, mac, PBL_NET__MTU);
-  s_if.tx_csum = (pbl_eth_get_caps(ETHERNET) & PBL_ETH_CAP_TX_CSUM) != 0U;
-  pbl_net__ipv4ll_start(&s_if);
+  pbl_net__if_reset();
+  s_eth_if = pbl_net__if_add(&s_eth_ops, (void *)ETHERNET, mac, PBL_NET__MTU);
+  s_eth_if->tx_csum = (pbl_eth_get_caps(ETHERNET) & PBL_ETH_CAP_TX_CSUM) != 0U;
+  pbl_net__ipv4ll_start(s_eth_if);
 
   pbl_work_init(&s_rx_work, prv_rx_work);
   pbl_work_init(&s_ping_work, prv_ping_work);
@@ -304,9 +308,9 @@ int pbl_net_set_ipv4(const struct pbl_net_ipv4_config *cfg) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  pbl_net__dhcp_stop(&s_if);
-  pbl_net__ipv4ll_stop(&s_if);
-  pbl_net__ipv4_set_addr(&s_if, &cfg->addr, &mask, &cfg->gateway);
+  pbl_net__dhcp_stop(s_eth_if);
+  pbl_net__ipv4ll_stop(s_eth_if);
+  pbl_net__ipv4_set_addr(s_eth_if, &cfg->addr, &mask, &cfg->gateway);
   pbl_mutex_unlock(&s_lock);
 
   return 0;
@@ -318,10 +322,10 @@ int pbl_net_clear_ipv4(void) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  pbl_net__dhcp_stop(&s_if);
-  pbl_net__ipv4ll_stop(&s_if);
-  pbl_net__ipv4_set_addr(&s_if, nullptr, nullptr, nullptr);
-  pbl_net__ipv4ll_start(&s_if);
+  pbl_net__dhcp_stop(s_eth_if);
+  pbl_net__ipv4ll_stop(s_eth_if);
+  pbl_net__ipv4_set_addr(s_eth_if, nullptr, nullptr, nullptr);
+  pbl_net__ipv4ll_start(s_eth_if);
   pbl_mutex_unlock(&s_lock);
 
   return 0;
@@ -333,12 +337,12 @@ int pbl_net_dhcp_start(void) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  pbl_net__dhcp_stop(&s_if);
+  pbl_net__dhcp_stop(s_eth_if);
   // An address set goes; a link-local one stays until a lease comes
-  if (!s_if.ipv4_ll) {
-    pbl_net__ipv4_set_addr(&s_if, nullptr, nullptr, nullptr);
+  if (!s_eth_if->ipv4_ll) {
+    pbl_net__ipv4_set_addr(s_eth_if, nullptr, nullptr, nullptr);
   }
-  pbl_net__dhcp_start(&s_if);
+  pbl_net__dhcp_start(s_eth_if);
   pbl_mutex_unlock(&s_lock);
 
   return 0;
@@ -350,9 +354,9 @@ int pbl_net_dhcp_stop(void) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (pbl_net__dhcp_running(&s_if)) {
-    pbl_net__dhcp_stop(&s_if);
-    pbl_net__ipv4ll_start(&s_if);
+  if (pbl_net__dhcp_running(s_eth_if)) {
+    pbl_net__dhcp_stop(s_eth_if);
+    pbl_net__ipv4ll_start(s_eth_if);
   }
   pbl_mutex_unlock(&s_lock);
 
@@ -362,23 +366,27 @@ int pbl_net_dhcp_stop(void) {
 int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg) {
   int ret = 0;
 
+  if (!s_started) {
+    return -EADDRNOTAVAIL;
+  }
+
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 
-  if (!s_if.ipv4_set) {
+  if (!s_eth_if->ipv4_set) {
     ret = -EADDRNOTAVAIL;
   } else {
     uint8_t len = 0U;
 
     for (size_t i = 0U; i < 4U; i++) {
-      for (uint8_t bit = 0x80U; bit != 0U && (s_if.ipv4_mask.b[i] & bit) != 0U; bit >>= 1) {
+      for (uint8_t bit = 0x80U; bit != 0U && (s_eth_if->ipv4_mask.b[i] & bit) != 0U; bit >>= 1) {
         len++;
       }
     }
 
     *cfg = (struct pbl_net_ipv4_config){
-      .addr = s_if.ipv4_addr,
+      .addr = s_eth_if->ipv4_addr,
       .prefix_len = len,
-      .gateway = s_if.ipv4_gw
+      .gateway = s_eth_if->ipv4_gw
     };
   }
 
@@ -390,13 +398,17 @@ int pbl_net_get_ipv4(struct pbl_net_ipv4_config *cfg) {
 size_t pbl_net_get_ipv6(struct pbl_net_ipv6_addr *addrs, size_t max) {
   size_t n = 0U;
 
+  if (!s_started) {
+    return 0U;
+  }
+
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_if.ipv6_addrs) && n < max; i++) {
-    const struct pbl_net__ipv6_ifaddr *ifa = &s_if.ipv6_addrs[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_eth_if->ipv6_addrs) && n < max; i++) {
+    const struct pbl_net__ipv6_ifaddr *ifa = &s_eth_if->ipv6_addrs[i];
 
-    if (s_if.link_up && (ifa->state == PBL_NET__IPV6_ADDR_PREFERRED ||
-                         ifa->state == PBL_NET__IPV6_ADDR_DEPRECATED)) {
+    if (s_eth_if->link_up && (ifa->state == PBL_NET__IPV6_ADDR_PREFERRED ||
+                              ifa->state == PBL_NET__IPV6_ADDR_DEPRECATED)) {
       addrs[n++] = ifa->addr;
     }
   }
@@ -441,6 +453,7 @@ static void prv_ping_replied(void) {
 
 static int prv_ping(bool v6, const void *dst, size_t len, uint32_t timeout_ms, pbl_net_ping_cb_t cb,
                     void *arg) {
+  struct pbl_net__if *nif;
   int ret;
 
   if (!s_started) {
@@ -456,8 +469,13 @@ static int prv_ping(bool v6, const void *dst, size_t len, uint32_t timeout_ms, p
 
   s_ping.start_ms = pbl_uptime_ms();
   s_ping.replied = false;
-  ret = v6 ? pbl_net__ping_ipv6(&s_if, dst, s_ping.seq, len, prv_ping_replied)
-           : pbl_net__ping_ipv4(&s_if, dst, s_ping.seq, len, prv_ping_replied);
+  nif = v6 ? pbl_net__ipv6_route(dst, 0U) : pbl_net__ipv4_route(dst);
+  if (nif == nullptr) {
+    ret = -EADDRNOTAVAIL;
+  } else {
+    ret = v6 ? pbl_net__ping_ipv6(nif, dst, s_ping.seq, len, prv_ping_replied)
+             : pbl_net__ping_ipv4(nif, dst, s_ping.seq, len, prv_ping_replied);
+  }
   s_ping.seq++;
   if (ret == 0) {
     s_ping.cb = cb;
@@ -481,12 +499,17 @@ int pbl_net_ping_ipv6(const struct pbl_net_ipv6_addr *dst, size_t len, uint32_t 
 }
 
 void pbl_net_get_stats(struct pbl_net_stats *stats) {
+  if (!s_started) {
+    *stats = (struct pbl_net_stats){0};
+    return;
+  }
+
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   *stats = (struct pbl_net_stats){
-    .rx_dropped = s_if.stats.rx_dropped,
-    .tx_dropped = s_if.stats.tx_dropped,
-    .arp_conflicts = s_if.stats.arp_conflicts,
-    .dad_failures = s_if.stats.dad_failures,
+    .rx_dropped = s_eth_if->stats.rx_dropped,
+    .tx_dropped = s_eth_if->stats.tx_dropped,
+    .arp_conflicts = s_eth_if->stats.arp_conflicts,
+    .dad_failures = s_eth_if->stats.dad_failures,
   };
   pbl_mutex_unlock(&s_lock);
 }

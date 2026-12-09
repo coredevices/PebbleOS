@@ -13,12 +13,6 @@ static bool prv_is_multicast(const uint8_t *mac) {
   return (mac[0] & 0x01U) != 0U;
 }
 
-void pbl_net__if_init(struct pbl_net__if *nif, const struct pbl_net__if_ops *ops, void *ctx,
-                      const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu) {
-  *nif = (struct pbl_net__if){.ops = ops, .ctx = ctx, .mtu = mtu};
-  memcpy(nif->mac, mac, PBL_NET__MAC_LEN);
-}
-
 // For us, broadcast, or IPv6 multicast, whose groups IPv6 checks
 static bool prv_accept(const struct pbl_net__if *nif, const uint8_t *dst, uint16_t type) {
   if (!prv_is_multicast(dst)) {

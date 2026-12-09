@@ -150,7 +150,7 @@ static void prv_learn_peer(void) {
 static void prv_tick(uint64_t ms) {
   for (uint64_t t = 0U; t < ms; t += 100U) {
     s_now_ms += 100U;
-    (void)pbl_net__tcp_tick(&s_nif);
+    (void)pbl_net__tcp_tick();
   }
 }
 

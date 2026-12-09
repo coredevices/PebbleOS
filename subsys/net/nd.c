@@ -690,6 +690,27 @@ int pbl_net__nd_next_hop(const struct pbl_net__if *nif, const struct pbl_net_ipv
   return -ENETUNREACH;
 }
 
+bool pbl_net__nd_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->prefixes); i++) {
+    if (nif->prefixes[i].used &&
+        prv_prefix_match(dst, &nif->prefixes[i].prefix, nif->prefixes[i].len)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+bool pbl_net__nd_has_router(const struct pbl_net__if *nif) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->routers); i++) {
+    if (nif->routers[i].used) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                        const struct pbl_net_ipv6_addr *next_hop) {
   struct pbl_net__nbr *e = prv_nbr_find(nif, next_hop);

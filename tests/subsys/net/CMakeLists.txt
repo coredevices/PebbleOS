@@ -5,6 +5,7 @@ set(net_defines
   CONFIG_NET_BUF_SIZE=1568
   CONFIG_NET_BUF_RX_COUNT=4
   CONFIG_NET_BUF_TX_COUNT=3
+  CONFIG_NET_IFACES=1
   CONFIG_NET_ARP_ENTRIES=4
   CONFIG_NET_IPV6_ADDRS=3
   CONFIG_NET_IPV6_NEIGHBORS=3
@@ -31,6 +32,7 @@ set(net_stack_sources
   subsys/net/eth.c
   subsys/net/icmpv4.c
   subsys/net/icmpv6.c
+  subsys/net/iface.c
   subsys/net/ipv4.c
   subsys/net/ipv4ll.c
   subsys/net/ipv6.c

@@ -54,9 +54,13 @@ struct cache_entry {
 };
 
 static struct cache_entry s_cache[CONFIG_NET_DNS_CACHE];
+// The servers set, of no interface, asked before those the interfaces learnt
+static struct pbl_net_sockaddr s_static[CONFIG_NET_DNS_SERVERS];
+static size_t s_num_static;
 
 void pbl_net__dns_reset(void) {
   memset(s_cache, 0, sizeof(s_cache));
+  s_num_static = 0U;
 }
 
 /* Servers */
@@ -68,8 +72,17 @@ void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
   struct pbl_net__dns_server kept[CONFIG_NET_DNS_SERVERS];
   size_t k = 0U;
 
+  if (source == PBL_NET__DNS_STATIC) {
+    s_num_static = PBL_MIN(n, PBL_ARRAY_SIZE(s_static));
+    for (size_t i = 0U; i < s_num_static; i++) {
+      s_static[i] = addrs[i];
+      s_static[i].port = DNS_PORT;
+    }
+    return;
+  }
+
   // Kept in order of source, the new ones in place of the old of theirs
-  for (uint8_t src = PBL_NET__DNS_STATIC; src <= PBL_NET__DNS_RDNSS; src++) {
+  for (uint8_t src = PBL_NET__DNS_DHCP; src <= PBL_NET__DNS_RDNSS; src++) {
     if (src == source) {
       for (size_t i = 0U; i < n && k < PBL_ARRAY_SIZE(kept); i++) {
         kept[k] =
@@ -338,37 +351,39 @@ static void prv_cache_add(const uint8_t *name, size_t len, uint8_t family,
 /* The API */
 
 int pbl_net_set_dns(const struct pbl_net_sockaddr *servers, size_t n) {
-  struct pbl_net__if *nif;
-
   for (size_t i = 0U; i < n; i++) {
     if (servers[i].family != PBL_NET_IPV4 && servers[i].family != PBL_NET_IPV6) {
       return -EINVAL;
     }
   }
 
-  nif = pbl_net__lock();
-  if (nif == nullptr) {
+  if (!pbl_net__lock()) {
     return -ENETDOWN;
   }
 
-  pbl_net__dns_set_servers(nif, PBL_NET__DNS_STATIC, servers, n, UINT32_MAX);
+  pbl_net__dns_set_servers(nullptr, PBL_NET__DNS_STATIC, servers, n, UINT32_MAX);
   pbl_net__unlock();
 
   return 0;
 }
 
 size_t pbl_net_get_dns(struct pbl_net_sockaddr *servers, size_t max) {
-  struct pbl_net__if *nif = pbl_net__lock();
   uint64_t now = pbl_net__now_ms();
   size_t n = 0U;
 
-  if (nif == nullptr) {
+  if (!pbl_net__lock()) {
     return 0U;
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->dns) && n < max; i++) {
-    if (nif->dns[i].source != PBL_NET__DNS_NONE && nif->dns[i].until_ms > now) {
-      servers[n++] = nif->dns[i].addr;
+  for (size_t i = 0U; i < s_num_static && n < max; i++) {
+    servers[n++] = s_static[i];
+  }
+
+  PBL_NET__IF_FOREACH(nif) {
+    for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->dns) && n < max; i++) {
+      if (nif->dns[i].source != PBL_NET__DNS_NONE && nif->dns[i].until_ms > now) {
+        servers[n++] = nif->dns[i].addr;
+      }
     }
   }
 
@@ -449,7 +464,7 @@ int pbl_net_resolve(const char *name, enum pbl_net_family family, struct pbl_net
     return qname_len;
   }
 
-  if (pbl_net__lock() == nullptr) {
+  if (!pbl_net__lock()) {
     return -ENETDOWN;
   }
   e = prv_cache_find(qname, (size_t)qname_len, (uint8_t)family);
@@ -485,7 +500,7 @@ int pbl_net_resolve(const char *name, enum pbl_net_family family, struct pbl_net
 
       ret = prv_query(&servers[i], qname, (size_t)qname_len, qtype, addrs, max, &ttl_s, wait);
       if (ret > 0) {
-        if (pbl_net__lock() != nullptr) {
+        if (pbl_net__lock()) {
           prv_cache_add(qname, (size_t)qname_len, (uint8_t)family, addrs, (size_t)ret, ttl_s);
           pbl_net__unlock();
         }
