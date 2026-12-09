@@ -172,6 +172,7 @@ void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_a
   nif->ipv4_addr = addr != nullptr ? *addr : none;
   nif->ipv4_mask = addr != nullptr ? *mask : none;
   nif->ipv4_gw = addr != nullptr && gw != nullptr ? *gw : none;
+  pbl_net__event(nif, PBL_NET_EVENT_IPV4);
 }
 
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,

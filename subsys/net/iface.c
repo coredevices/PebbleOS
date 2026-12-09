@@ -19,7 +19,13 @@ struct pbl_net__if *pbl_net__if_add(const struct pbl_net__if_ops *ops, void *ctx
     struct pbl_net__if *nif = &pbl_net__ifs[i];
 
     if (nif->index == 0U) {
-      *nif = (struct pbl_net__if){.ops = ops, .ctx = ctx, .mtu = mtu, .index = (uint8_t)(i + 1U)};
+      *nif = (struct pbl_net__if){
+        .ops = ops,
+        .ctx = ctx,
+        .mtu = mtu,
+        .index = (uint8_t)(i + 1U),
+        .metric = PBL_NET_METRIC_DEFAULT,
+      };
       memcpy(nif->mac, mac, PBL_NET__MAC_LEN);
       return nif;
     }
@@ -51,9 +57,14 @@ static uint8_t prv_ipv4_match(const struct pbl_net__if *nif, const struct pbl_ne
   return len;
 }
 
-// Whether @p nif is a better choice than @p best, both fit: one whose link is up, then the first
+// Whether @p nif is a better choice than @p best, both fit: one whose link is up, then the one of
+// the lowest metric, then the first
 static bool prv_better(const struct pbl_net__if *nif, const struct pbl_net__if *best) {
-  return best == nullptr || (nif->link_up && !best->link_up);
+  if (best == nullptr || nif->link_up != best->link_up) {
+    return best == nullptr || nif->link_up;
+  }
+
+  return nif->metric < best->metric;
 }
 
 struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst) {

@@ -519,7 +519,7 @@ static void prv_udp(int s) {
     if (len > 8 && memcmp(s_buf, "connect ", 8) == 0) {
       prv_connect_back(&from, (const char *)s_buf);
     } else if (len == 4 && memcmp(s_buf, "dhcp", 4) == 0) {
-      printf("net: dhcp %d\n", pbl_net_dhcp_start());
+      printf("net: dhcp %d\n", pbl_net_dhcp_start(1));
     } else if (len > 8 && memcmp(s_buf, "resolve ", 8) == 0) {
       prv_resolve(s, &from, (char *)s_buf);
     } else if (len == 4 && memcmp(s_buf, "sntp", 4) == 0) {
@@ -595,7 +595,7 @@ int main(void) {
     return ret;
   }
 
-  ret = pbl_net_set_ipv4(&s_cfg);
+  ret = pbl_net_set_ipv4(1, &s_cfg);
   if (ret != 0) {
     printf("net: address failed (%d)\n", ret);
     return ret;
@@ -644,7 +644,7 @@ int main(void) {
     }
 
     // The IPv4 configuration whenever it changes, none as 0.0.0.0/0
-    if (pbl_net_get_ipv4(&cfg) != 0) {
+    if (pbl_net_get_ipv4(1, &cfg) != 0) {
       cfg = (struct pbl_net_ipv4_config){0};
     }
     if (memcmp(&cfg, &last_cfg, sizeof(cfg)) != 0) {
@@ -653,7 +653,7 @@ int main(void) {
       last_cfg = cfg;
     }
 
-    n = pbl_net_get_ipv6(addrs, MAX_ADDRS);
+    n = pbl_net_get_ipv6(1, addrs, MAX_ADDRS);
     if (n != n_last || memcmp(addrs, last, n * sizeof(addrs[0])) != 0) {
       prv_print_ipv6(addrs, n);
       memcpy(last, addrs, n * sizeof(addrs[0]));

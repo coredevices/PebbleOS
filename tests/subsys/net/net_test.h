@@ -48,6 +48,9 @@ void pbl_net__unlock(void) {
 void pbl_net__tcp_kick(void) {
 }
 
+void pbl_net__event(struct pbl_net__if *nif, uint32_t events) {
+}
+
 const struct pbl_rng *const RNG = nullptr;
 
 int pbl_rng_read(const struct pbl_rng *rng, void *buf, size_t len) {
