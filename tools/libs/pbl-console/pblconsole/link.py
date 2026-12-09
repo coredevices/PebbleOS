@@ -13,7 +13,8 @@ import time
 import zlib
 
 DEFAULT_BAUDRATE = 1000000
-PROMPT = "pebble> "
+# The second one is that of firmware up to v4.41.
+PROMPTS = ("pbl> ", "pebble> ")
 CTRL_C = b"\x03"
 # Printed by the firmware to clear the input line before a log line.
 CLEAR_LINE = "\x1b[K"
@@ -211,10 +212,10 @@ class ConsoleLink:
         if match is not None:
             self._emit(line, match.groups())
         elif self._command is None:
-            if not line.startswith(PROMPT.strip()):
+            if not line.startswith(tuple(p.strip() for p in PROMPTS)):
                 self._emit(line, None)
         elif not self._echoed:
-            self._echoed = line == f"{PROMPT}{self._command}".strip()
+            self._echoed = line in (f"{p}{self._command}".strip() for p in PROMPTS)
         else:
             self._output.append(line)
 
@@ -276,7 +277,7 @@ class ConsoleLink:
                     raise ConsoleTimeout(f"frame not acknowledged on {self.url}")
 
     def _at_prompt(self):
-        return self._partial.rpartition("\r")[2].replace(CLEAR_LINE, "") == PROMPT
+        return self._partial.rpartition("\r")[2].replace(CLEAR_LINE, "") in PROMPTS
 
     def wait_prompt(self, timeout):
         """Get to an empty prompt, which needs the firmware to have booted."""

@@ -143,7 +143,7 @@ static const struct pbl_shell_backend_api s_shell_api = {
   .unlock = prv_shell_unlock,
 };
 
-PBL_SHELL_DEFINE(shell_uart, "pebble> ", &s_shell_api, nullptr);
+PBL_SHELL_DEFINE(shell_uart, "pbl> ", &s_shell_api, nullptr);
 
 #endif
 
