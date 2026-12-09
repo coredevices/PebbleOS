@@ -34,11 +34,56 @@
 #define HTTP_PRINT_MAX  2048U
 #define HTTP_LINE_LEN   128U
 
+// The interface a command is for: the one named first, taken off the arguments, else the first
+static int prv_if_arg(size_t *argc, char ***argv) {
+  int ifindex = *argc > 1U ? pbl_net_if_by_name((*argv)[1]) : -ENODEV;
+
+  if (ifindex < 0) {
+    return pbl_net_if_next(0);
+  }
+
+  (*argc)--;
+  (*argv)++;
+
+  return ifindex;
+}
+
+static int prv_cmd_if(const struct pbl_shell *sh, size_t argc, char **argv) {
+  struct pbl_net_if_info info;
+
+  for (int i = pbl_net_if_next(0); i != 0; i = pbl_net_if_next(i)) {
+    if (pbl_net_if_get_info(i, &info) != 0) {
+      continue;
+    }
+    pbl_shell_print(sh, "%d: %s %s mtu %u metric %u %02x:%02x:%02x:%02x:%02x:%02x", i, info.name,
+                    info.link_up ? "up" : "down", info.mtu, info.metric, info.mac[0], info.mac[1],
+                    info.mac[2], info.mac[3], info.mac[4], info.mac[5]);
+  }
+
+  return 0;
+}
+
+static int prv_cmd_if_metric(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ifindex = pbl_net_if_by_name(argv[1]);
+  unsigned long metric;
+
+  if (ifindex < 0) {
+    pbl_shell_error(sh, "no interface '%s'", argv[1]);
+    return -ENODEV;
+  }
+  if (pbl_shell_strtoul(argv[2], &metric) != 0 || metric > UINT16_MAX) {
+    pbl_shell_error(sh, "invalid metric '%s'", argv[2]);
+    return -EINVAL;
+  }
+
+  return pbl_net_if_set_metric(ifindex, (uint16_t)metric);
+}
+
 static int prv_cmd_ipv4(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv4_config cfg;
   char addr[PBL_NET_IPV4_STR_LEN], gw[PBL_NET_IPV4_STR_LEN];
 
-  if (pbl_net_get_ipv4(&cfg) != 0) {
+  if (pbl_net_get_ipv4(prv_if_arg(&argc, &argv), &cfg) != 0) {
     pbl_shell_print(sh, "no address");
     return 0;
   }
@@ -55,15 +100,16 @@ static int prv_cmd_ipv4(const struct pbl_shell *sh, size_t argc, char **argv) {
 }
 
 static int prv_cmd_ipv4_set(const struct pbl_shell *sh, size_t argc, char **argv) {
+  int ifindex = prv_if_arg(&argc, &argv);
   struct pbl_net_ipv4_config cfg = {0};
   char addr[PBL_NET_IPV4_STR_LEN];
-  char *slash = strchr(argv[1], '/');
+  char *slash = argc > 1U ? strchr(argv[1], '/') : nullptr;
   unsigned long len;
   int ret;
 
   if (slash == nullptr || (size_t)(slash - argv[1]) >= sizeof(addr) ||
       pbl_shell_strtoul(slash + 1, &len) != 0 || len > 32UL) {
-    pbl_shell_error(sh, "invalid address '%s', not <address>/<prefix length>", argv[1]);
+    pbl_shell_error(sh, "invalid address, not <address>/<prefix length>");
     return -EINVAL;
   }
 
@@ -71,12 +117,12 @@ static int prv_cmd_ipv4_set(const struct pbl_shell *sh, size_t argc, char **argv
   addr[slash - argv[1]] = '\0';
   cfg.prefix_len = (uint8_t)len;
   if (pbl_net_ipv4_from_str(addr, &cfg.addr) != 0 ||
-      (argc > 2 && pbl_net_ipv4_from_str(argv[2], &cfg.gateway) != 0)) {
+      (argc > 2U && pbl_net_ipv4_from_str(argv[2], &cfg.gateway) != 0)) {
     pbl_shell_error(sh, "invalid address");
     return -EINVAL;
   }
 
-  ret = pbl_net_set_ipv4(&cfg);
+  ret = pbl_net_set_ipv4(ifindex, &cfg);
   if (ret != 0) {
     pbl_shell_error(sh, "setting the address failed (%d)", ret);
   }
@@ -85,7 +131,7 @@ static int prv_cmd_ipv4_set(const struct pbl_shell *sh, size_t argc, char **argv
 }
 
 static int prv_cmd_ipv4_clear(const struct pbl_shell *sh, size_t argc, char **argv) {
-  int ret = pbl_net_clear_ipv4();
+  int ret = pbl_net_clear_ipv4(prv_if_arg(&argc, &argv));
 
   if (ret != 0) {
     pbl_shell_error(sh, "clearing the address failed (%d)", ret);
@@ -95,7 +141,7 @@ static int prv_cmd_ipv4_clear(const struct pbl_shell *sh, size_t argc, char **ar
 }
 
 static int prv_cmd_ipv4_dhcp(const struct pbl_shell *sh, size_t argc, char **argv) {
-  int ret = pbl_net_dhcp_start();
+  int ret = pbl_net_dhcp_start(prv_if_arg(&argc, &argv));
 
   if (ret != 0) {
     pbl_shell_error(sh, "starting DHCP failed (%d)", ret);
@@ -380,7 +426,7 @@ static int prv_cmd_http(const struct pbl_shell *sh, size_t argc, char **argv) {
 
 static int prv_cmd_ipv6(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_ipv6_addr addrs[CONFIG_NET_IPV6_ADDRS];
-  size_t n = pbl_net_get_ipv6(addrs, PBL_ARRAY_SIZE(addrs));
+  size_t n = pbl_net_get_ipv6(prv_if_arg(&argc, &argv), addrs, PBL_ARRAY_SIZE(addrs));
   char buf[PBL_NET_IPV6_STR_LEN];
 
   if (n == 0U) {
@@ -398,7 +444,9 @@ static int prv_cmd_ipv6(const struct pbl_shell *sh, size_t argc, char **argv) {
 static int prv_cmd_stats(const struct pbl_shell *sh, size_t argc, char **argv) {
   struct pbl_net_stats stats;
 
-  pbl_net_get_stats(&stats);
+  if (pbl_net_get_stats(prv_if_arg(&argc, &argv), &stats) != 0) {
+    return -ENODEV;
+  }
   pbl_shell_print(sh, "rx dropped: %" PRIu32, stats.rx_dropped);
   pbl_shell_print(sh, "tx dropped: %" PRIu32, stats.tx_dropped);
   pbl_shell_print(sh, "IPv4 address conflicts: %" PRIu32, stats.arp_conflicts);
@@ -518,17 +566,26 @@ static int prv_cmd_ping(const struct pbl_shell *sh, size_t argc, char **argv) {
 }
 
 static const struct pbl_shell_cmd sub_net_ipv4[] = {
-  PBL_SHELL_CMD_ARG(set, nullptr, "Set the address: <address>/<prefix length> [gateway]",
-                    prv_cmd_ipv4_set, 2, 1),
-  PBL_SHELL_CMD_ARG(clear, nullptr, "Clear the address, back to a link-local one",
-                    prv_cmd_ipv4_clear, 1, 0),
-  PBL_SHELL_CMD_ARG(dhcp, nullptr, "Take the address from DHCP", prv_cmd_ipv4_dhcp, 1, 0),
+  PBL_SHELL_CMD_ARG(set, nullptr,
+                    "Set the address: [interface] <address>/<prefix length> [gateway]",
+                    prv_cmd_ipv4_set, 2, 2),
+  PBL_SHELL_CMD_ARG(clear, nullptr, "Clear the address, back to a link-local one: [interface]",
+                    prv_cmd_ipv4_clear, 1, 1),
+  PBL_SHELL_CMD_ARG(dhcp, nullptr, "Take the address from DHCP: [interface]", prv_cmd_ipv4_dhcp, 1,
+                    1),
+  PBL_SHELL_SUBCMD_SET_END,
+};
+
+static const struct pbl_shell_cmd sub_net_if[] = {
+  PBL_SHELL_CMD_ARG(metric, nullptr, "Set the metric: <interface> <metric>", prv_cmd_if_metric, 3,
+                    0),
   PBL_SHELL_SUBCMD_SET_END,
 };
 
 static const struct pbl_shell_cmd sub_net[] = {
-  PBL_SHELL_CMD_ARG(ipv4, sub_net_ipv4, "Show the IPv4 address", prv_cmd_ipv4, 1, 0),
-  PBL_SHELL_CMD_ARG(ipv6, nullptr, "Show the IPv6 addresses", prv_cmd_ipv6, 1, 0),
+  PBL_SHELL_CMD_ARG(if, sub_net_if, "Show the interfaces", prv_cmd_if, 1, 0),
+  PBL_SHELL_CMD_ARG(ipv4, sub_net_ipv4, "Show the IPv4 address: [interface]", prv_cmd_ipv4, 1, 1),
+  PBL_SHELL_CMD_ARG(ipv6, nullptr, "Show the IPv6 addresses: [interface]", prv_cmd_ipv6, 1, 1),
   PBL_SHELL_CMD_ARG(dns, nullptr, "Show the DNS servers", prv_cmd_dns, 1, 0),
   PBL_SHELL_CMD_ARG(resolve, nullptr, "Resolve a name: <name>", prv_cmd_resolve, 2, 0),
 #ifdef CONFIG_NET_SNTP
@@ -538,7 +595,7 @@ static const struct pbl_shell_cmd sub_net[] = {
 #ifdef CONFIG_NET_HTTP
   PBL_SHELL_CMD_ARG(http, nullptr, "Get a page: <url>", prv_cmd_http, 2, 0),
 #endif
-  PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters", prv_cmd_stats, 1, 0),
+  PBL_SHELL_CMD_ARG(stats, nullptr, "Show the counters: [interface]", prv_cmd_stats, 1, 1),
   PBL_SHELL_CMD_ARG(ping, nullptr, "Send echo requests: <address> [count]", prv_cmd_ping, 2, 1),
   PBL_SHELL_SUBCMD_SET_END,
 };

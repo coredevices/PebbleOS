@@ -159,6 +159,7 @@ void pbl_net__ipv6_del_addr(struct pbl_net__if *nif, struct pbl_net__ipv6_ifaddr
   pbl_net__tcp_addr_gone(&(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .ipv6 = ifa->addr});
   *ifa = (struct pbl_net__ipv6_ifaddr){0};
   prv_update_filter(nif);
+  pbl_net__event(nif, PBL_NET_EVENT_IPV6);
 }
 
 struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_find_addr(struct pbl_net__if *nif,

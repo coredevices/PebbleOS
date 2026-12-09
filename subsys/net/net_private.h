@@ -176,6 +176,11 @@ struct pbl_net__dhcp {
 struct pbl_net__if {
   // From 1 on, as sockets and the API name the interface: 0 while it is free
   uint8_t index;
+  char name[PBL_NET_IF_NAME_LEN];
+  // Among the interfaces with a gateway or a router, the lowest wins
+  uint16_t metric;
+  // What changed, a set of enum pbl_net_event, until the subscribers are told
+  uint8_t events;
   const struct pbl_net__if_ops *ops;
   void *ctx;
   uint8_t mac[PBL_NET__MAC_LEN];
@@ -238,13 +243,17 @@ extern struct pbl_net__if pbl_net__ifs[CONFIG_NET_IFACES];
     if (nif->index != 0U)
 
 void pbl_net__if_reset(void);
+// Has the subscribers told that @p events, of enum pbl_net_event, happened on @p nif. Provided by
+// the core.
+void pbl_net__event(struct pbl_net__if *nif, uint32_t events);
 // Takes an interface, down and without addresses: NULL when there is none left.
 struct pbl_net__if *pbl_net__if_add(const struct pbl_net__if_ops *ops, void *ctx,
                                     const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
 struct pbl_net__if *pbl_net__if_get(uint8_t index);
 // The interface packets to @p dst leave from: the one on whose network it is, the longest prefix
 // first, else one with a gateway or a router, else any, one with an address first; of those that
-// fit as well, one whose link is up. A scope names the interface. NULL without interfaces.
+// fit as well, one whose link is up, then the one of the lowest metric. A scope names the
+// interface. NULL without interfaces.
 struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst);
 struct pbl_net__if *pbl_net__ipv6_route(const struct pbl_net_ipv6_addr *dst, uint8_t scope);
 struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst);

@@ -38,6 +38,20 @@ shell> net http http://192.168.1.40/
 status 200, 39 bytes
 ```
 
+On a board with several Ethernet controllers each is an interface, which
+`net if` lists. The commands that show or set the configuration take the name
+of one first, and are for the first interface without:
+
+```text
+shell> net if
+1: eth0 up mtu 1500 metric 100 02:00:00:12:34:56
+2: eth1 down mtu 1500 metric 100 02:00:00:12:34:57
+shell> net ipv4 eth1
+no address
+shell> net ipv4 dhcp eth1
+shell> net if metric eth1 50
+```
+
 ```{pebbleos-sample}
 :path: samples/subsys/net/shell
 :sources: src/main.c

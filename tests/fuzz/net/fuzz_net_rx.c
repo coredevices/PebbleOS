@@ -120,6 +120,9 @@ void pbl_net__unlock(void) {
 void pbl_net__tcp_kick(void) {
 }
 
+void pbl_net__event(struct pbl_net__if *nif, uint32_t events) {
+}
+
 uint64_t pbl_net__now_ms(void) {
   return s_now_ms;
 }

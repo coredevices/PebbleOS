@@ -479,6 +479,7 @@ static void prv_slaac(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *p
     ifa->preferred_until_ms = prv_deadline(now, preferred_s);
     if (ifa->state == PBL_NET__IPV6_ADDR_DEPRECATED && preferred_s > 0U) {
       ifa->state = PBL_NET__IPV6_ADDR_PREFERRED;
+      pbl_net__event(nif, PBL_NET_EVENT_IPV6);
     }
 
     if (valid_s > TWO_HOURS_S || until > ifa->valid_until_ms) {
@@ -762,6 +763,7 @@ static void prv_addrs_tick(struct pbl_net__if *nif, uint64_t now) {
           ifa->dad_ms = now;
         } else if (now - ifa->dad_ms >= RETRANS_MS) {
           ifa->state = PBL_NET__IPV6_ADDR_PREFERRED;
+          pbl_net__event(nif, PBL_NET_EVENT_IPV6);
           PBL_LOG_DBG("IPv6 address ready");
         }
         break;
