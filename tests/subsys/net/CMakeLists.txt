@@ -5,7 +5,7 @@ set(net_defines
   CONFIG_NET_BUF_SIZE=1568
   CONFIG_NET_BUF_RX_COUNT=4
   CONFIG_NET_BUF_TX_COUNT=3
-  CONFIG_NET_IFACES=1
+  CONFIG_NET_IFACES=2
   CONFIG_NET_ARP_ENTRIES=4
   CONFIG_NET_IPV6_ADDRS=3
   CONFIG_NET_IPV6_NEIGHBORS=3
@@ -124,6 +124,15 @@ pbl_clar_test(test_net_sntp
   SOURCES
     ${net_stack_sources}
     subsys/net/sntp.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+)
+
+pbl_clar_test(test_net_multi
+  SOURCES
+    ${net_stack_sources}
   INCLUDES
     subsys/net
   DEFINES

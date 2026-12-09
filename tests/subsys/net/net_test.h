@@ -25,6 +25,8 @@
 static uint8_t s_tx[NET_TEST_MAX_TX][CONFIG_NET_BUF_SIZE];
 static size_t s_tx_len[NET_TEST_MAX_TX];
 static uint8_t s_tx_flags[NET_TEST_MAX_TX];
+// The interface each went by
+static uint8_t s_tx_if[NET_TEST_MAX_TX];
 static int s_num_tx;
 static uint64_t s_now_ms;
 static uint32_t s_rng;
@@ -70,6 +72,7 @@ static int prv_capture(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(s_tx[s_num_tx], pbl_net__buf_data(b), b->len);
   s_tx_len[s_num_tx] = b->len;
   s_tx_flags[s_num_tx] = b->flags;
+  s_tx_if[s_num_tx] = nif->index;
   s_num_tx++;
   pbl_net__buf_free(b);
   return 0;
@@ -105,14 +108,19 @@ static void net_test_setup(void) {
   cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
 }
 
-// Feeds a frame in, as the driver would
-[[maybe_unused]] static void net_test_rx(const void *frame, size_t len) {
+// Feeds a frame in, as the driver of @p nif would
+[[maybe_unused]] static void net_test_rx_on(struct pbl_net__if *nif, const void *frame,
+                                            size_t len) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
 
   cl_assert(b != nullptr);
   cl_assert(len <= sizeof(b->data));
   memcpy(pbl_net__buf_put(b, len), frame, len);
-  pbl_net__eth_input(&s_nif, b);
+  pbl_net__eth_input(nif, b);
+}
+
+[[maybe_unused]] static void net_test_rx(const void *frame, size_t len) {
+  net_test_rx_on(&s_nif, frame, len);
 }
 
 [[maybe_unused]] static size_t net_test_eth(uint8_t *f, const uint8_t *dst, const uint8_t *src,
