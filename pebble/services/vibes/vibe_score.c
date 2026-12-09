@@ -183,7 +183,7 @@ unsigned int vibe_score_get_repeat_delay_ms(VibeScore *score) {
   return 0;
 }
 
-void vibe_score_do_vibe(VibeScore *score) {
+void vibe_score_do_vibe_scaled(VibeScore *score, uint8_t percent) {
   PBL_ASSERTN(score);
 #ifdef CONFIG_VIBE
   struct pbl_generic_attr *notes_attribute =
@@ -196,10 +196,12 @@ void vibe_score_do_vibe(VibeScore *score) {
   VibeNoteIndex *pattern_list = prv_vibe_score_get_pattern_list(pattern_attribute);
   unsigned int pattern_length = prv_vibe_score_get_pattern_length(pattern_attribute);
 
+  const int32_t scale = (percent > 100) ? 100 : percent;
   for (unsigned int i = 0; i < pattern_length; i++) {
     VibeNote *note = &note_list[pattern_list[i]];
     if (note->vibe_duration_ms > 0) {
-      sys_vibe_pattern_enqueue_step_raw(note->vibe_duration_ms, note->strength);
+      sys_vibe_pattern_enqueue_step_raw(note->vibe_duration_ms,
+                                        ((int32_t)note->strength * scale) / 100);
     }
     if (note->brake_duration_ms > 0) {
       sys_vibe_pattern_enqueue_step_raw(note->brake_duration_ms,
@@ -208,6 +210,10 @@ void vibe_score_do_vibe(VibeScore *score) {
   }
   sys_vibe_pattern_trigger_start();
 #endif
+}
+
+void vibe_score_do_vibe(VibeScore *score) {
+  vibe_score_do_vibe_scaled(score, 100);
 }
 
 VibeScore *vibe_score_create_with_resource(uint32_t resource_id) {
