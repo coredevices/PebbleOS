@@ -6,6 +6,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
@@ -14,7 +15,6 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/graphics_line.h>
 #include <applib/graphics/text.h>
-#include <applib/graphics/utf8.h>
 #include <applib/ui/window_stack.h>
 #include <kernel/ui/kernel_ui.h>
 #include <pebble/services/clock.h>
@@ -320,8 +320,8 @@ void status_bar_layer_set_title(StatusBarLayer *status_bar_layer, const char *te
                                 bool animated) {
   // copies the contents at text into title_text_buffer for display, truncating on a codepoint
   // boundary so multi-byte titles stay valid UTF-8
-  utf8_truncate_with_ellipsis(text, status_bar_layer->config.title_text_buffer,
-                              TITLE_TEXT_BUFFER_SIZE);
+  pbl_utf8_truncate_with_ellipsis(text, status_bar_layer->config.title_text_buffer,
+                                  TITLE_TEXT_BUFFER_SIZE);
   if (revert) { // revert title text back to clock time after STATUS_BAR_LAYER_TITLE_TIMEOUT
     if (status_bar_layer->title_timer_id != nullptr) {
       app_timer_cancel(status_bar_layer->title_timer_id);

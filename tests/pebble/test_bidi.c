@@ -30,15 +30,15 @@ typedef struct {
 //! direction, so level-2 nesting inside a level-1 region is covered.
 static void prv_assert_levels(const char *text, const ExpectedLevelRun *expected,
                               int num_expected) {
-  utf8_t *start = (utf8_t *)text;
-  const utf8_t *end = start + strlen(text);
+  uint8_t *start = (uint8_t *)text;
+  const uint8_t *end = start + strlen(text);
   const bool para_is_rtl = bidi_paragraph_is_rtl(start, end);
 
-  utf8_t *pos = start;
+  uint8_t *pos = start;
   int index = 0;
   while (pos < end) {
     uint8_t run_level = 0;
-    utf8_t *run_end = bidi_next_run(start, pos, end, para_is_rtl, &run_level);
+    uint8_t *run_end = bidi_next_run(start, pos, end, para_is_rtl, &run_level);
     cl_assert(run_end > pos);
     cl_assert_lt(index, num_expected);
     cl_assert_equal_i((int)(pos - start), (int)expected[index].offset);
@@ -53,15 +53,15 @@ static void prv_assert_levels(const char *text, const ExpectedLevelRun *expected
 //! Split `text` into runs the way the render path does and compare the result
 //! against the expected offsets, lengths and directions.
 static void prv_assert_runs(const char *text, const ExpectedRun *expected, int num_expected) {
-  utf8_t *start = (utf8_t *)text;
-  const utf8_t *end = start + strlen(text);
+  uint8_t *start = (uint8_t *)text;
+  const uint8_t *end = start + strlen(text);
   const bool para_is_rtl = bidi_paragraph_is_rtl(start, end);
 
-  utf8_t *pos = start;
+  uint8_t *pos = start;
   int index = 0;
   while (pos < end) {
     uint8_t run_level = 0;
-    utf8_t *run_end = bidi_next_run(start, pos, end, para_is_rtl, &run_level);
+    uint8_t *run_end = bidi_next_run(start, pos, end, para_is_rtl, &run_level);
     cl_assert(run_end > pos);
     cl_assert_lt(index, num_expected);
     cl_assert_equal_i((int)(pos - start), (int)expected[index].offset);
@@ -74,9 +74,9 @@ static void prv_assert_runs(const char *text, const ExpectedRun *expected, int n
 }
 
 static void prv_assert_reversed(const char *text, const char *expected) {
-  utf8_t buffer[64];
+  uint8_t buffer[64];
   const size_t length =
-      bidi_reverse_run((const utf8_t *)text, strlen(text), buffer, sizeof(buffer));
+      bidi_reverse_run((const uint8_t *)text, strlen(text), buffer, sizeof(buffer));
   cl_assert_equal_i((int)length, (int)strlen(expected));
   cl_assert_equal_s((const char *)buffer, expected);
 }
@@ -86,35 +86,36 @@ static void prv_assert_reversed(const char *text, const char *expected) {
 
 void test_bidi__not_needed_for_latin_text(void) {
   const char *text = "Hello (world) 123";
-  cl_assert(!bidi_is_needed((const utf8_t *)text, (const utf8_t *)text + strlen(text)));
+  cl_assert(!bidi_is_needed((const uint8_t *)text, (const uint8_t *)text + strlen(text)));
 
   const char *accented = "Café (naïve)";
-  cl_assert(!bidi_is_needed((const utf8_t *)accented, (const utf8_t *)accented + strlen(accented)));
+  cl_assert(
+      !bidi_is_needed((const uint8_t *)accented, (const uint8_t *)accented + strlen(accented)));
 }
 
 void test_bidi__needed_for_arabic_and_hebrew(void) {
   const char *arabic = "Hello مرحبا";
-  cl_assert(bidi_is_needed((const utf8_t *)arabic, (const utf8_t *)arabic + strlen(arabic)));
+  cl_assert(bidi_is_needed((const uint8_t *)arabic, (const uint8_t *)arabic + strlen(arabic)));
 
   const char *hebrew = "Hello שלום";
-  cl_assert(bidi_is_needed((const utf8_t *)hebrew, (const utf8_t *)hebrew + strlen(hebrew)));
+  cl_assert(bidi_is_needed((const uint8_t *)hebrew, (const uint8_t *)hebrew + strlen(hebrew)));
 }
 
 void test_bidi__paragraph_direction(void) {
   const char *rtl = "الرسالة (Hello) وصلت";
-  cl_assert(bidi_paragraph_is_rtl((const utf8_t *)rtl, (const utf8_t *)rtl + strlen(rtl)));
+  cl_assert(bidi_paragraph_is_rtl((const uint8_t *)rtl, (const uint8_t *)rtl + strlen(rtl)));
 
   // Digits and punctuation are not strong, so the Arabic word decides.
   const char *leading_digits = "123 مرحبا";
-  cl_assert(bidi_paragraph_is_rtl((const utf8_t *)leading_digits,
-                                  (const utf8_t *)leading_digits + strlen(leading_digits)));
+  cl_assert(bidi_paragraph_is_rtl((const uint8_t *)leading_digits,
+                                  (const uint8_t *)leading_digits + strlen(leading_digits)));
 
   const char *ltr = "Say (שלום) now";
-  cl_assert(!bidi_paragraph_is_rtl((const utf8_t *)ltr, (const utf8_t *)ltr + strlen(ltr)));
+  cl_assert(!bidi_paragraph_is_rtl((const uint8_t *)ltr, (const uint8_t *)ltr + strlen(ltr)));
 
   const char *neutral = " (123) ";
   cl_assert(
-      !bidi_paragraph_is_rtl((const utf8_t *)neutral, (const utf8_t *)neutral + strlen(neutral)));
+      !bidi_paragraph_is_rtl((const uint8_t *)neutral, (const uint8_t *)neutral + strlen(neutral)));
 }
 
 void test_bidi__mirror_codepoint(void) {
@@ -479,7 +480,7 @@ void test_bidi__gate_matches_the_class_table(void) {
     "\ufb2a\ufb2b", // Hebrew presentation forms
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(rtl_blocks); i++) {
-    const utf8_t *s = (const utf8_t *)rtl_blocks[i];
+    const uint8_t *s = (const uint8_t *)rtl_blocks[i];
     cl_assert(bidi_is_needed(s, s + strlen(rtl_blocks[i])));
     cl_assert(bidi_paragraph_is_rtl(s, s + strlen(rtl_blocks[i])));
   }
@@ -498,11 +499,13 @@ void test_bidi__hebrew_inside_a_latin_paragraph(void) {
 
 void test_bidi__contains_arabic(void) {
   const char *arabic = "hi مرحبا";
-  cl_assert(bidi_contains_arabic((const utf8_t *)arabic, (const utf8_t *)arabic + strlen(arabic)));
+  cl_assert(
+      bidi_contains_arabic((const uint8_t *)arabic, (const uint8_t *)arabic + strlen(arabic)));
 
   const char *hebrew = "hi שלום";
-  cl_assert(!bidi_contains_arabic((const utf8_t *)hebrew, (const utf8_t *)hebrew + strlen(hebrew)));
+  cl_assert(
+      !bidi_contains_arabic((const uint8_t *)hebrew, (const uint8_t *)hebrew + strlen(hebrew)));
 
   const char *latin = "hi there";
-  cl_assert(!bidi_contains_arabic((const utf8_t *)latin, (const utf8_t *)latin + strlen(latin)));
+  cl_assert(!bidi_contains_arabic((const uint8_t *)latin, (const uint8_t *)latin + strlen(latin)));
 }

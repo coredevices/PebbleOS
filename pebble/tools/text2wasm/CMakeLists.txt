@@ -34,7 +34,7 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/bitblt.c"
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/8_bit/bitblt_private.c"
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/text_render.c"
-  "${PEBBLEOS_ROOT}/pebble/applib/graphics/utf8.c"
+  "${PEBBLEOS_ROOT}/lib/util/utf8_string.c"
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/text_layout.c"
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/bidi.c"
   "${PEBBLEOS_ROOT}/pebble/applib/graphics/arabic_shaping.c"

@@ -85,7 +85,6 @@ pbl_test_module(png
 
 pbl_test_module(text
   SOURCES
-    pebble/applib/graphics/utf8.c
     pebble/applib/fonts/codepoint.c
     pebble/applib/graphics/arabic_shaping.c
     pebble/applib/graphics/bidi.c

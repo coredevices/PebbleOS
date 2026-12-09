@@ -16,13 +16,13 @@
 
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/fonts/fonts_private.h>
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/text.h>
 #include <applib/graphics/text_resources.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 #include <dirent.h>
 #include <resource/resource.h>
@@ -184,8 +184,8 @@ static bool prv_check_atlas(FontInfo *font, const Codepoint *codepoints, size_t 
   graphics_context_set_text_color(&s_ctx, GColorBlack);
 
   for (size_t i = 0; i < count; i++) {
-    utf8_t text[5] = {};
-    utf8_encode_codepoint(codepoints[i], text);
+    uint8_t text[5] = {};
+    pbl_utf8_encode_codepoint(codepoints[i], text);
     const GRect box = {
       .origin =
           {(i % columns) * cell.w + CELL_PADDING - bounds.origin.x,

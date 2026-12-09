@@ -522,7 +522,6 @@ pbl_clar_test(test_text_layer_flow
 pbl_clar_test(test_jumboji
   SOURCES
     pebble/applib/fonts/codepoint.c
-    pebble/applib/graphics/utf8.c
     pebble/services/timeline/notification_layout.c
 )
 

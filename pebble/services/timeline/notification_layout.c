@@ -498,7 +498,7 @@ PBL_T_STATIC ResourceId prv_get_emoji_icon_by_string(const EmojiEntry *table, co
     return INVALID_RESOURCE;
   }
   Codepoint emoji_codepoint = NULL_CODEPOINT;
-  utf8_each_codepoint(str, prv_each_emoji_codepoint, &emoji_codepoint);
+  pbl_utf8_each_codepoint(str, prv_each_emoji_codepoint, &emoji_codepoint);
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(s_emoji_table); i++) {
     const EmojiEntry *emoji = &s_emoji_table[i];
     if (emoji->codepoint == emoji_codepoint) {

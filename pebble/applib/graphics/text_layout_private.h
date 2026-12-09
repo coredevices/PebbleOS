@@ -7,16 +7,16 @@
 
 #include "gtypes.h"
 #include "text.h"
-#include "utf8.h"
 
 #include <stdint.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/fonts/codepoint.h>
 
 typedef struct {
-  const Utf8Bounds *utf8_bounds; //<! start and end of utf-8 codepoints
+  const struct pbl_utf8_bounds *utf8_bounds; //<! start and end of utf-8 codepoints
   GRect box;
   GFont font;
   GTextOverflowMode overflow_mode;
@@ -26,7 +26,7 @@ typedef struct {
 
 //! Parameters required to render a line
 typedef struct {
-  utf8_t *start;
+  uint8_t *start;
   GPoint origin; //<! Relative to text_box_params origin
   int16_t height_px;
   int16_t width_px;
@@ -52,8 +52,8 @@ typedef struct {
 //!   - Newlines are treated as stand-alone words so as to not mess up the height
 //!     and width word metrics
 typedef struct {
-  utf8_t *start;
-  utf8_t *end;
+  uint8_t *start;
+  uint8_t *end;
   int16_t width_px;
 } Word;
 
@@ -62,7 +62,7 @@ typedef struct {
 typedef struct {
   const TextBoxParams *text_box_params;
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 } CharIterState;
 
 //! Uses character iterator to iterate over characters
@@ -88,13 +88,13 @@ typedef struct {
 } TextDrawState;
 
 void char_iter_init(Iterator *char_iter, CharIterState *char_iter_state,
-                    const TextBoxParams *const text_box_params, utf8_t *start);
+                    const TextBoxParams *const text_box_params, uint8_t *start);
 void word_iter_init(Iterator *word_iter, WordIterState *word_iter_state, GContext *ctx,
-                    const TextBoxParams *const text_box_params, utf8_t *start);
+                    const TextBoxParams *const text_box_params, uint8_t *start);
 void line_iter_init(Iterator *line_iter, LineIterState *line_iter_state, GContext *ctx);
 
 bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_params,
-               utf8_t *start);
+               uint8_t *start);
 
 bool char_iter_next(IteratorState state);
 bool char_iter_prev(IteratorState state);

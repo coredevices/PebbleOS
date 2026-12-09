@@ -7,17 +7,6 @@ pbl_clar_test(test_clar
     pebble/applib/graphics/gtypes.c
 )
 
-pbl_clar_test(test_utf8
-  SOURCES
-    pebble/applib/graphics/utf8.c
-    tests/fakes/fake_gbitmap_png.c
-)
-
-pbl_clar_test(test_utf8_iterator
-  SOURCES
-    pebble/applib/graphics/utf8.c
-)
-
 pbl_clar_test(test_codepoint
   SOURCES
     pebble/applib/fonts/codepoint.c
@@ -27,14 +16,12 @@ pbl_clar_test(test_bidi
   SOURCES
     pebble/applib/graphics/bidi.c
     pebble/applib/graphics/arabic_shaping.c
-    pebble/applib/graphics/utf8.c
     pebble/applib/fonts/codepoint.c
 )
 
 pbl_clar_test(test_arabic_shaping
   SOURCES
     pebble/applib/graphics/arabic_shaping.c
-    pebble/applib/graphics/utf8.c
 )
 
 pbl_clar_test(test_char_iterator
@@ -183,7 +170,6 @@ pbl_clar_test(test_pebble_process_md
 
 pbl_clar_test(test_phone_formatting
   SOURCES
-    pebble/applib/graphics/utf8.c
     pebble/popups/phone_formatting.c
 )
 

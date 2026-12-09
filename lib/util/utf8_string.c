@@ -1,37 +1,21 @@
-#include "utf8.h"
 
-#include <inttypes.h>
+/* SPDX-FileCopyrightText: 2024 Google LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/assert.h>
-#include <pbl/logging/logging.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <string.h>
+
+#include <pbl/util/assert.h>
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/utf8.h>
+#include <pbl/util/utf8_string.h>
 
-//! Print all code points in a c-string (debugging)
-//! @param s A null-terminated c-string
-void utf8_print_code_points(utf8_t *s) {
-  uint32_t codepoint;
-  uint8_t state = 0;
-
-  for (; *s; ++s) {
-    if (!pbl_utf8_decode(&state, &codepoint, *s)) {
-      PBL_LOG_ALWAYS("U+%04" PRIX32, codepoint);
-    }
-  }
-
-  if (state != PBL_UTF8_ACCEPT) {
-    PBL_LOG_ALWAYS("String is not well-formed");
-  }
-}
-
-////////////////////////////////////////////////////////////
-// Private API
-
-//! Peek at the string and return the next codepoint
-uint32_t utf8_peek_codepoint(utf8_t *stream, utf8_t **next_ptr) {
+uint32_t pbl_utf8_peek_codepoint(uint8_t *stream, uint8_t **next_ptr) {
   uint32_t codepoint = 0;
   uint8_t state = 0;
 
@@ -57,7 +41,7 @@ uint32_t utf8_peek_codepoint(utf8_t *stream, utf8_t **next_ptr) {
   return 0;
 }
 
-utf8_t *utf8_get_next(utf8_t *stream) {
+uint8_t *pbl_utf8_get_next(uint8_t *stream) {
   uint32_t codepoint = 0;
   uint8_t state = 0;
 
@@ -77,7 +61,7 @@ utf8_t *utf8_get_next(utf8_t *stream) {
 }
 
 // see http://stackoverflow.com/questions/22257486/iterate-backwards-through-a-utf8-multibyte-string
-utf8_t *utf8_get_previous(utf8_t *start, utf8_t *stream) {
+uint8_t *pbl_utf8_get_previous(uint8_t *start, uint8_t *stream) {
   do {
     if (stream <= start) {
       return nullptr;
@@ -88,13 +72,9 @@ utf8_t *utf8_get_previous(utf8_t *start, utf8_t *stream) {
   return stream;
 }
 
-////////////////////////////////////////////////////////////
-// Public API
-
-//! Return NULL if not successful in decoding text
-utf8_t *utf8_get_end(const char *text) {
+static uint8_t *prv_get_end(const char *text) {
   if (text == nullptr) {
-    return (utf8_t *)text;
+    return (uint8_t *)text;
   }
 
   uint8_t *stream = (uint8_t *)text;
@@ -111,19 +91,19 @@ utf8_t *utf8_get_end(const char *text) {
     return nullptr;
   }
 
-  return (utf8_t *)stream;
+  return (uint8_t *)stream;
 }
 
-bool utf8_is_valid_string(const char *char_stream) {
-  return (utf8_get_end(char_stream) != nullptr);
+bool pbl_utf8_is_valid_string(const char *char_stream) {
+  return (prv_get_end(char_stream) != nullptr);
 }
 
-Utf8Bounds utf8_get_bounds(bool *const success, char const *text) {
-  Utf8Bounds bounds;
-  bounds.start = (utf8_t *)text;
+struct pbl_utf8_bounds pbl_utf8_get_bounds(bool *const success, char const *text) {
+  struct pbl_utf8_bounds bounds;
+  bounds.start = (uint8_t *)text;
   bounds.end = bounds.start;
 
-  utf8_t *end = utf8_get_end(text);
+  uint8_t *end = prv_get_end(text);
 
   if (nullptr == end) {
     *success = false;
@@ -135,23 +115,9 @@ Utf8Bounds utf8_get_bounds(bool *const success, char const *text) {
   return bounds;
 }
 
-bool utf8_bounds_init(Utf8Bounds *bounds, const char *text) {
-  bounds->start = (utf8_t *)text;
-  bounds->end = bounds->start;
-
-  utf8_t *end = utf8_get_end(text);
-
-  if (end == nullptr) {
-    return false;
-  }
-
-  bounds->end = end;
-  return true;
-}
-
-bool utf8_iter_next(IteratorState state) {
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)state;
-  PBL_ASSERTN(utf8_iter_state);
+bool pbl_utf8_iter_next(IteratorState state) {
+  struct pbl_utf8_iter_state *utf8_iter_state = (struct pbl_utf8_iter_state *)state;
+  PBL_UTIL_ASSERT(utf8_iter_state);
 
   utf8_iter_state->codepoint = 0; // Invalidate the cached codepoint
 
@@ -170,13 +136,13 @@ bool utf8_iter_next(IteratorState state) {
   }
 
   utf8_iter_state->codepoint =
-      utf8_peek_codepoint(utf8_iter_state->current, &utf8_iter_state->next);
+      pbl_utf8_peek_codepoint(utf8_iter_state->current, &utf8_iter_state->next);
   return true;
 }
 
-bool utf8_iter_prev(IteratorState state) {
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)state;
-  PBL_ASSERTN(utf8_iter_state);
+bool pbl_utf8_iter_prev(IteratorState state) {
+  struct pbl_utf8_iter_state *utf8_iter_state = (struct pbl_utf8_iter_state *)state;
+  PBL_UTIL_ASSERT(utf8_iter_state);
 
   utf8_iter_state->codepoint = 0;
 
@@ -185,56 +151,56 @@ bool utf8_iter_prev(IteratorState state) {
   }
 
   utf8_iter_state->current =
-      utf8_get_previous(utf8_iter_state->bounds->start, utf8_iter_state->current);
+      pbl_utf8_get_previous(utf8_iter_state->bounds->start, utf8_iter_state->current);
   utf8_iter_state->codepoint =
-      utf8_peek_codepoint(utf8_iter_state->current, &utf8_iter_state->next);
+      pbl_utf8_peek_codepoint(utf8_iter_state->current, &utf8_iter_state->next);
   return true;
 }
 
-void utf8_iter_init(Iterator *utf8_iter, Utf8IterState *utf8_iter_state, Utf8Bounds const *bounds,
-                    utf8_t *start) {
-  PBL_ASSERTN(utf8_iter_state);
-  PBL_ASSERTN(bounds);
+void pbl_utf8_iter_init(Iterator *utf8_iter, struct pbl_utf8_iter_state *utf8_iter_state,
+                        struct pbl_utf8_bounds const *bounds, uint8_t *start) {
+  PBL_UTIL_ASSERT(utf8_iter_state);
+  PBL_UTIL_ASSERT(bounds);
 
   utf8_iter_state->bounds = bounds;
-  PBL_ASSERTN(start >= bounds->start);
-  PBL_ASSERTN(start <= bounds->end);
+  PBL_UTIL_ASSERT(start >= bounds->start);
+  PBL_UTIL_ASSERT(start <= bounds->end);
   utf8_iter_state->current = start;
-  utf8_iter_state->codepoint = utf8_peek_codepoint(start, &utf8_iter_state->next);
+  utf8_iter_state->codepoint = pbl_utf8_peek_codepoint(start, &utf8_iter_state->next);
 
-  iter_init(utf8_iter, (IteratorCallback)utf8_iter_next, utf8_iter_prev,
+  iter_init(utf8_iter, (IteratorCallback)pbl_utf8_iter_next, pbl_utf8_iter_prev,
             (IteratorState)utf8_iter_state);
 }
 
-size_t utf8_encode_codepoint(Codepoint codepoint, utf8_t *dest) {
+size_t pbl_utf8_encode_codepoint(uint32_t codepoint, uint8_t *dest) {
   if (codepoint < 0x80) {
-    dest[0] = (utf8_t)codepoint;
+    dest[0] = (uint8_t)codepoint;
     return 1;
   } else if (codepoint < 0x800) {
-    dest[0] = (utf8_t)(0xC0 | (codepoint >> 6));
-    dest[1] = (utf8_t)(0x80 | (codepoint & 0x3F));
+    dest[0] = (uint8_t)(0xC0 | (codepoint >> 6));
+    dest[1] = (uint8_t)(0x80 | (codepoint & 0x3F));
     return 2;
   } else if (codepoint < 0x10000) {
-    dest[0] = (utf8_t)(0xE0 | (codepoint >> 12));
-    dest[1] = (utf8_t)(0x80 | ((codepoint >> 6) & 0x3F));
-    dest[2] = (utf8_t)(0x80 | (codepoint & 0x3F));
+    dest[0] = (uint8_t)(0xE0 | (codepoint >> 12));
+    dest[1] = (uint8_t)(0x80 | ((codepoint >> 6) & 0x3F));
+    dest[2] = (uint8_t)(0x80 | (codepoint & 0x3F));
     return 3;
   } else if (codepoint <= 0x10FFFF) {
-    dest[0] = (utf8_t)(0xF0 | (codepoint >> 18));
-    dest[1] = (utf8_t)(0x80 | ((codepoint >> 12) & 0x3F));
-    dest[2] = (utf8_t)(0x80 | ((codepoint >> 6) & 0x3F));
-    dest[3] = (utf8_t)(0x80 | (codepoint & 0x3F));
+    dest[0] = (uint8_t)(0xF0 | (codepoint >> 18));
+    dest[1] = (uint8_t)(0x80 | ((codepoint >> 12) & 0x3F));
+    dest[2] = (uint8_t)(0x80 | ((codepoint >> 6) & 0x3F));
+    dest[3] = (uint8_t)(0x80 | (codepoint & 0x3F));
     return 4;
   }
   return 0; // Invalid codepoint
 }
 
-size_t utf8_copy_character(utf8_t *dest, utf8_t *origin, size_t length) {
-  utf8_t *next_char = utf8_get_next(origin);
+size_t pbl_utf8_copy_character(uint8_t *dest, uint8_t *origin, size_t length) {
+  uint8_t *next_char = pbl_utf8_get_next(origin);
   // If next_char is NULL, we were asked to copy the last character, so just take the end of the
   // string.
   if (next_char == nullptr) {
-    next_char = utf8_get_end((char *)origin);
+    next_char = prv_get_end((char *)origin);
     // If we can't get the end, bail out.
     if (next_char == nullptr) {
       return 0;
@@ -249,9 +215,9 @@ size_t utf8_copy_character(utf8_t *dest, utf8_t *origin, size_t length) {
   return len;
 }
 
-size_t utf8_get_size_truncate(const char *text, size_t max_size) {
-  PBL_ASSERTN(text);
-  PBL_ASSERTN(max_size > 0);
+size_t pbl_utf8_get_size_truncate(const char *text, size_t max_size) {
+  PBL_UTIL_ASSERT(text);
+  PBL_UTIL_ASSERT(max_size > 0);
 
   size_t len = strnlen(text, max_size);
   if (len == 0) {
@@ -262,15 +228,15 @@ size_t utf8_get_size_truncate(const char *text, size_t max_size) {
   if (max_size == len) {
     // src[len] is be valid because strnlen indicated that the source string is at least len
     // characters, therefore len can, at worst, only be the end of the string
-    utf8_t *end = utf8_get_previous((utf8_t *)text, (utf8_t *)&text[len]);
-    len = end - (utf8_t *)text;
+    uint8_t *end = pbl_utf8_get_previous((uint8_t *)text, (uint8_t *)&text[len]);
+    len = end - (uint8_t *)text;
   }
 
   return len;
 }
 
-size_t utf8_truncate_with_ellipsis(const char *in_string, char *out_buffer, size_t max_length) {
-  const char ellipsis[] = UTF8_ELLIPSIS_STRING;
+size_t pbl_utf8_truncate_with_ellipsis(const char *in_string, char *out_buffer, size_t max_length) {
+  const char ellipsis[] = PBL_UTF8_ELLIPSIS;
   const size_t ellipsis_length = PBL_ARRAY_SIZE(ellipsis);
   if (max_length < ellipsis_length) {
     return 0;
@@ -279,8 +245,9 @@ size_t utf8_truncate_with_ellipsis(const char *in_string, char *out_buffer, size
   const size_t clamped_in_length_bytes =
       PBL_MIN(in_length_bytes, max_length - (ellipsis_length - 1));
   if (in_length_bytes > max_length) {
-    // finds where the ellipsis should start, by asking utf8_get_size_truncate
-    const size_t ellipsis_start_offset = utf8_get_size_truncate(in_string, clamped_in_length_bytes);
+    // finds where the ellipsis should start, by asking pbl_utf8_get_size_truncate
+    const size_t ellipsis_start_offset =
+        pbl_utf8_get_size_truncate(in_string, clamped_in_length_bytes);
     strncpy(out_buffer, in_string, ellipsis_start_offset);
     strncpy(&out_buffer[ellipsis_start_offset], ellipsis, ellipsis_length);
     return ellipsis_start_offset + ellipsis_length;
@@ -290,17 +257,17 @@ size_t utf8_truncate_with_ellipsis(const char *in_string, char *out_buffer, size
   return in_length_bytes;
 }
 
-bool utf8_each_codepoint(const char *str, Utf8EachCodepoint callback, void *context) {
+bool pbl_utf8_each_codepoint(const char *str, pbl_utf8_codepoint_cb_t callback, void *context) {
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, str);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, str);
   if (!success) {
     return false;
   }
 
-  utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
+  pbl_utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
 
   int i = 0;
   while (utf8_iter_state.codepoint && callback(i++, utf8_iter_state.codepoint, context) &&

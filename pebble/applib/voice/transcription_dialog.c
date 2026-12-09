@@ -4,10 +4,10 @@
 #include "transcription_dialog.h"
 
 #include <pbl/kernel/assert.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gtypes.h>
-#include <applib/graphics/utf8.h>
 #include <applib/ui/action_bar_layer.h>
 #include <applib/ui/animation.h>
 #include <applib/ui/scroll_layer.h>
@@ -27,19 +27,19 @@ static void prv_show_next_character(TranscriptionDialog *transcription_dialog, i
   Dialog *dialog = expandable_dialog_get_dialog((ExpandableDialog *)transcription_dialog);
 
   // Find the current index
-  utf8_t *cursor = (utf8_t *)dialog->buffer;
+  uint8_t *cursor = (uint8_t *)dialog->buffer;
   int16_t current_idx = 0;
-  while (cursor < (utf8_t *)transcription_dialog->zero) {
-    cursor = utf8_get_next(cursor);
+  while (cursor < (uint8_t *)transcription_dialog->zero) {
+    cursor = pbl_utf8_get_next(cursor);
     current_idx++;
   }
-  PBL_ASSERTN(cursor == (utf8_t *)transcription_dialog->zero);
+  PBL_ASSERTN(cursor == (uint8_t *)transcription_dialog->zero);
   PBL_ASSERTN(current_idx <= to_idx);
 
   // Restore the missing character, then get the start of the next codepoint.
   *transcription_dialog->zero = transcription_dialog->missing;
   while (current_idx++ < to_idx) {
-    cursor = utf8_get_next(cursor);
+    cursor = pbl_utf8_get_next(cursor);
   }
 
   char *next = (char *)cursor;
@@ -102,10 +102,10 @@ static void prv_start_text_animation(TranscriptionDialog *transcription_dialog) 
 
   int16_t count = 0;
   int16_t begin = 0;
-  utf8_t *cursor = (utf8_t *)dialog->buffer;
-  while ((cursor = utf8_get_next(cursor))) {
+  uint8_t *cursor = (uint8_t *)dialog->buffer;
+  while ((cursor = pbl_utf8_get_next(cursor))) {
     count++;
-    if (cursor == (utf8_t *)transcription_dialog->zero) {
+    if (cursor == (uint8_t *)transcription_dialog->zero) {
       begin = count;
     }
   }

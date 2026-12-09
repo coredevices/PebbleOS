@@ -4,10 +4,12 @@
 
 #pragma once
 
-#include "utf8.h"
-
 #include <stddef.h>
 #include <stdint.h>
+
+#include <pbl/util/utf8_string.h>
+
+#include <applib/fonts/codepoint.h>
 
 //! Minimal bidirectional text engine, a subset of Unicode UAX 9.
 //!
@@ -26,14 +28,14 @@
 //! @param start Pointer to start of UTF-8 string
 //! @param end Pointer to end of UTF-8 string (exclusive)
 //! @return true if the range contains at least one right-to-left character
-bool bidi_is_needed(const utf8_t *start, const utf8_t *end);
+bool bidi_is_needed(const uint8_t *start, const uint8_t *end);
 
 //! Resolve the paragraph direction of a UTF-8 range (UAX 9 P2/P3).
 //! The first strong character wins; ranges without one are left-to-right.
 //! @param start Pointer to start of UTF-8 string
 //! @param end Pointer to end of UTF-8 string (exclusive)
 //! @return true if the paragraph reads right-to-left
-bool bidi_paragraph_is_rtl(const utf8_t *start, const utf8_t *end);
+bool bidi_paragraph_is_rtl(const uint8_t *start, const uint8_t *end);
 
 //! Find the extent of the directional run starting at @p pos.
 //!
@@ -48,8 +50,8 @@ bool bidi_paragraph_is_rtl(const utf8_t *start, const utf8_t *end);
 //! @param para_is_rtl Paragraph direction, from \ref bidi_paragraph_is_rtl
 //! @param[out] run_level Embedding level of the returned run
 //! @return Pointer to the first codepoint after the run, or @p pos on failure
-utf8_t *bidi_next_run(const utf8_t *line_start, utf8_t *pos, const utf8_t *end, bool para_is_rtl,
-                      uint8_t *run_level);
+uint8_t *bidi_next_run(const uint8_t *line_start, uint8_t *pos, const uint8_t *end,
+                       bool para_is_rtl, uint8_t *run_level);
 
 //! Return the mirrored form of a codepoint (UAX 9 L4).
 //! Glyphs such as brackets are drawn mirrored inside a right-to-left run.
@@ -63,10 +65,10 @@ Codepoint bidi_mirror_codepoint(Codepoint cp);
 //! @param dest Destination buffer for the reversed string
 //! @param dest_size Size of destination buffer in bytes
 //! @return Number of bytes written to dest (excluding null terminator), or 0 on failure
-size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t dest_size);
+size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size);
 
 //! Check if a UTF-8 string range contains any shapeable Arabic letters.
 //! @param start Pointer to start of UTF-8 string
 //! @param end Pointer to end of UTF-8 string (exclusive)
 //! @return true if the range contains at least one shapeable Arabic letter
-bool bidi_contains_arabic(const utf8_t *start, const utf8_t *end);
+bool bidi_contains_arabic(const uint8_t *start, const uint8_t *end);

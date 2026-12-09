@@ -23,7 +23,6 @@ pbl_clar_test(test_ancs_notifications
     pebble/services/notifications/ancs/ancs_phone_call.c
     pebble/services/phone_call/util.c
     pebble/applib/fonts/codepoint.c
-    pebble/applib/graphics/utf8.c
     tests/fakes/fake_events.c
 )
 

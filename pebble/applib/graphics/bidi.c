@@ -5,11 +5,11 @@
 #include "bidi.h"
 
 #include "arabic_shaping.h"
-#include "utf8.h"
 
 #include <string.h>
 
 #include <pbl/util/size.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/fonts/codepoint.h>
 
@@ -178,13 +178,13 @@ static BidiClass prv_class(Codepoint cp) {
 
 //! Decode the codepoint at @p pos and return its class, setting @p next to the
 //! following codepoint. @p next is NULL when nothing could be decoded.
-static BidiClass prv_class_at(const utf8_t *pos, const utf8_t *end, utf8_t **next) {
+static BidiClass prv_class_at(const uint8_t *pos, const uint8_t *end, uint8_t **next) {
   *next = nullptr;
   if (pos == nullptr || pos >= end || *pos == '\0') {
     return BidiClassON;
   }
 
-  Codepoint cp = utf8_peek_codepoint((utf8_t *)pos, next);
+  Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)pos, next);
   if (cp == 0 || *next == nullptr || *next > end) {
     *next = nullptr;
     return BidiClassON;
@@ -207,15 +207,15 @@ static bool prv_class_has_side(BidiClass cls) {
 //! paragraph stands for when nothing strong precedes it. Feeds W2, which turns
 //! a European number after an Arabic letter into an Arabic number, and W7,
 //! which gives one after Latin text that text's direction.
-static BidiClass prv_prev_strong(const utf8_t *line_start, const utf8_t *pos, const utf8_t *end,
+static BidiClass prv_prev_strong(const uint8_t *line_start, const uint8_t *pos, const uint8_t *end,
                                  bool para_is_rtl) {
-  utf8_t *cur = (utf8_t *)pos;
+  uint8_t *cur = (uint8_t *)pos;
   while (cur > line_start) {
-    cur = utf8_get_previous((utf8_t *)line_start, cur);
+    cur = pbl_utf8_get_previous((uint8_t *)line_start, cur);
     if (cur == nullptr) {
       break;
     }
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(cur, end, &next);
     if (next == nullptr) {
       break;
@@ -232,23 +232,23 @@ static BidiClass prv_prev_strong(const utf8_t *line_start, const utf8_t *pos, co
 
 //! W7: true when the strong character before a European number is left-to-right,
 //! so the number stops acting as right-to-left towards the neutrals around it.
-static bool prv_number_follows_ltr(const utf8_t *line_start, const utf8_t *pos, const utf8_t *end,
-                                   bool para_is_rtl) {
+static bool prv_number_follows_ltr(const uint8_t *line_start, const uint8_t *pos,
+                                   const uint8_t *end, bool para_is_rtl) {
   return prv_prev_strong(line_start, pos, end, para_is_rtl) == BidiClassL;
 }
 
 //! W2: true when the strong character before a European number is an Arabic
 //! letter, which makes it an Arabic number: separators still bind (W4) but
 //! terminators (W5) and the plus and minus signs no longer do.
-static bool prv_number_follows_arabic(const utf8_t *line_start, const utf8_t *pos,
-                                      const utf8_t *end, bool para_is_rtl) {
+static bool prv_number_follows_arabic(const uint8_t *line_start, const uint8_t *pos,
+                                      const uint8_t *end, bool para_is_rtl) {
   return prv_prev_strong(line_start, pos, end, para_is_rtl) == BidiClassAL;
 }
 
 //! Direction the class at @p pos contributes to a neighbouring neutral, with W7
 //! applied to European numbers.
-static bool prv_resolved_side_is_rtl(const utf8_t *line_start, const utf8_t *pos, const utf8_t *end,
-                                     bool para_is_rtl, BidiClass cls) {
+static bool prv_resolved_side_is_rtl(const uint8_t *line_start, const uint8_t *pos,
+                                     const uint8_t *end, bool para_is_rtl, BidiClass cls) {
   if (cls == BidiClassEN) {
     return !prv_number_follows_ltr(line_start, pos, end, para_is_rtl);
   }
@@ -256,15 +256,15 @@ static bool prv_resolved_side_is_rtl(const utf8_t *line_start, const utf8_t *pos
 }
 
 //! Direction of the last strong class or number before @p pos.
-static bool prv_prev_side(const utf8_t *line_start, const utf8_t *pos, const utf8_t *end,
+static bool prv_prev_side(const uint8_t *line_start, const uint8_t *pos, const uint8_t *end,
                           bool para_is_rtl, bool *is_rtl) {
-  utf8_t *cur = (utf8_t *)pos;
+  uint8_t *cur = (uint8_t *)pos;
   while (cur > line_start) {
-    cur = utf8_get_previous((utf8_t *)line_start, cur);
+    cur = pbl_utf8_get_previous((uint8_t *)line_start, cur);
     if (cur == nullptr) {
       break;
     }
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(cur, end, &next);
     if ((next == nullptr) || (cls == BidiClassB)) {
       break;
@@ -278,11 +278,11 @@ static bool prv_prev_side(const utf8_t *line_start, const utf8_t *pos, const utf
 }
 
 //! Direction of the first strong class or number at or after @p pos.
-static bool prv_next_side(const utf8_t *line_start, const utf8_t *pos, const utf8_t *end,
+static bool prv_next_side(const uint8_t *line_start, const uint8_t *pos, const uint8_t *end,
                           bool para_is_rtl, bool *is_rtl) {
-  utf8_t *cur = (utf8_t *)pos;
+  uint8_t *cur = (uint8_t *)pos;
   while (cur < end && *cur != '\0') {
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(cur, end, &next);
     if ((next == nullptr) || (cls == BidiClassB)) {
       break;
@@ -296,10 +296,10 @@ static bool prv_next_side(const utf8_t *line_start, const utf8_t *pos, const utf
   return false;
 }
 
-static utf8_t *prv_skip_terminators(utf8_t *pos, const utf8_t *end) {
-  utf8_t *cur = pos;
+static uint8_t *prv_skip_terminators(uint8_t *pos, const uint8_t *end) {
+  uint8_t *cur = pos;
   while (cur < end && *cur != '\0') {
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     if (prv_class_at(cur, end, &next) != BidiClassET || next == nullptr) {
       break;
     }
@@ -312,13 +312,13 @@ static utf8_t *prv_skip_terminators(utf8_t *pos, const utf8_t *end) {
 //! (UAX 9 W4-W6). @p pos must point at a digit of class @p num_cls. After an
 //! Arabic letter (@p after_arabic) W2 makes European digits Arabic numbers, so
 //! both kinds of digit join and the Arabic-number rules apply.
-static utf8_t *prv_scan_number(utf8_t *pos, const utf8_t *end, BidiClass num_cls,
-                               bool after_arabic) {
+static uint8_t *prv_scan_number(uint8_t *pos, const uint8_t *end, BidiClass num_cls,
+                                bool after_arabic) {
   const bool european = (num_cls == BidiClassEN) && !after_arabic;
-  utf8_t *cur = pos;
+  uint8_t *cur = pos;
   bool after_digit = true;
   while (cur < end && *cur != '\0') {
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(cur, end, &next);
     if (next == nullptr) {
       break;
@@ -333,7 +333,7 @@ static utf8_t *prv_scan_number(utf8_t *pos, const utf8_t *end, BidiClass num_cls
     // W4: a separator surrounded by numbers of the same class joins them. W4
     // runs before W5, so a separator that follows a terminator does not.
     if ((cls == BidiClassCS) || (cls == BidiClassES && european)) {
-      utf8_t *after = nullptr;
+      uint8_t *after = nullptr;
       const BidiClass after_cls = prv_class_at(next, end, &after);
       const bool after_is_digit =
           (after_cls == num_cls) ||
@@ -357,15 +357,15 @@ static utf8_t *prv_scan_number(utf8_t *pos, const utf8_t *end, BidiClass num_cls
 
 //! Class a non-spacing mark inherits (UAX 9 W1). A mark takes the class of the
 //! character it follows, or Other Neutral when nothing precedes it.
-static BidiClass prv_inherited_class(const utf8_t *line_start, const utf8_t *pos,
-                                     const utf8_t *end) {
-  utf8_t *cur = (utf8_t *)pos;
+static BidiClass prv_inherited_class(const uint8_t *line_start, const uint8_t *pos,
+                                     const uint8_t *end) {
+  uint8_t *cur = (uint8_t *)pos;
   while (cur > line_start) {
-    cur = utf8_get_previous((utf8_t *)line_start, cur);
+    cur = pbl_utf8_get_previous((uint8_t *)line_start, cur);
     if (cur == nullptr) {
       break;
     }
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(cur, end, &next);
     if (next == nullptr) {
       break;
@@ -390,9 +390,9 @@ static uint8_t prv_level_for_dir(bool is_rtl, bool para_is_rtl) {
 //! Resolve the direction of the span starting at @p pos and report where it
 //! ends. A span is one strong character, a number with its weak neighbours, or
 //! a stretch of neutrals resolved together.
-static bool prv_resolve_span(const utf8_t *line_start, utf8_t *pos, const utf8_t *end,
-                             bool para_is_rtl, uint8_t *span_level, utf8_t **span_end) {
-  utf8_t *next = nullptr;
+static bool prv_resolve_span(const uint8_t *line_start, uint8_t *pos, const uint8_t *end,
+                             bool para_is_rtl, uint8_t *span_level, uint8_t **span_end) {
+  uint8_t *next = nullptr;
   BidiClass cls = prv_class_at(pos, end, &next);
   if (next == nullptr) {
     return false;
@@ -439,8 +439,8 @@ static bool prv_resolve_span(const utf8_t *line_start, utf8_t *pos, const utf8_t
   // A terminator run directly ahead of a European number belongs to it (W5),
   // unless W2 made that number Arabic.
   if (cls == BidiClassET) {
-    utf8_t *number = prv_skip_terminators(pos, end);
-    utf8_t *after = nullptr;
+    uint8_t *number = prv_skip_terminators(pos, end);
+    uint8_t *after = nullptr;
     if (prv_class_at(number, end, &after) == BidiClassEN && after != nullptr &&
         !prv_number_follows_arabic(line_start, number, end, para_is_rtl)) {
       *span_level = prv_number_follows_ltr(line_start, number, end, para_is_rtl)
@@ -452,16 +452,16 @@ static bool prv_resolve_span(const utf8_t *line_start, utf8_t *pos, const utf8_t
   }
 
   // Neutral stretch, up to the next strong character or number.
-  utf8_t *stretch_end = pos;
+  uint8_t *stretch_end = pos;
   while (stretch_end < end && *stretch_end != '\0') {
-    utf8_t *stretch_next = nullptr;
+    uint8_t *stretch_next = nullptr;
     BidiClass stretch_cls = prv_class_at(stretch_end, end, &stretch_next);
     if (stretch_next == nullptr || prv_class_has_side(stretch_cls) || (stretch_cls == BidiClassB)) {
       break;
     }
     if (stretch_cls == BidiClassET) {
-      utf8_t *number = prv_skip_terminators(stretch_end, end);
-      utf8_t *after = nullptr;
+      uint8_t *number = prv_skip_terminators(stretch_end, end);
+      uint8_t *after = nullptr;
       if (prv_class_at(number, end, &after) == BidiClassEN && after != nullptr &&
           !prv_number_follows_arabic(line_start, number, end, para_is_rtl)) {
         break;
@@ -489,7 +489,7 @@ static bool prv_resolve_span(const utf8_t *line_start, utf8_t *pos, const utf8_t
   return true;
 }
 
-bool bidi_is_needed(const utf8_t *start, const utf8_t *end) {
+bool bidi_is_needed(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
@@ -498,9 +498,9 @@ bool bidi_is_needed(const utf8_t *start, const utf8_t *end) {
   // strong right-to-left, so the gate and the class table agree. Continuation
   // bytes are 0x80-0xBF and never match a lead tested here, so scanning byte by
   // byte is safe and pure-ASCII text costs one comparison per byte.
-  for (const utf8_t *ptr = start; ptr < end && *ptr != '\0'; ptr++) {
-    const utf8_t lead = *ptr;
-    const utf8_t next = ((ptr + 1) < end) ? ptr[1] : 0;
+  for (const uint8_t *ptr = start; ptr < end && *ptr != '\0'; ptr++) {
+    const uint8_t lead = *ptr;
+    const uint8_t next = ((ptr + 1) < end) ? ptr[1] : 0;
 
     if (lead == 0xD6) {
       // U+0590 upwards is Hebrew; Armenian shares this lead byte below it.
@@ -524,14 +524,14 @@ bool bidi_is_needed(const utf8_t *start, const utf8_t *end) {
   return false;
 }
 
-bool bidi_paragraph_is_rtl(const utf8_t *start, const utf8_t *end) {
+bool bidi_paragraph_is_rtl(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
 
-  utf8_t *ptr = (utf8_t *)start;
+  uint8_t *ptr = (uint8_t *)start;
   while (ptr < end && *ptr != '\0') {
-    utf8_t *next = nullptr;
+    uint8_t *next = nullptr;
     BidiClass cls = prv_class_at(ptr, end, &next);
     if (next == nullptr) {
       break;
@@ -551,15 +551,15 @@ bool bidi_paragraph_is_rtl(const utf8_t *start, const utf8_t *end) {
   return false;
 }
 
-utf8_t *bidi_next_run(const utf8_t *line_start, utf8_t *pos, const utf8_t *end, bool para_is_rtl,
-                      uint8_t *run_level) {
+uint8_t *bidi_next_run(const uint8_t *line_start, uint8_t *pos, const uint8_t *end,
+                       bool para_is_rtl, uint8_t *run_level) {
   if (line_start == nullptr || pos == nullptr || end == nullptr || run_level == nullptr ||
       pos >= end) {
     return pos;
   }
 
   uint8_t level = prv_level_for_dir(para_is_rtl, para_is_rtl);
-  utf8_t *cur = nullptr;
+  uint8_t *cur = nullptr;
   if (!prv_resolve_span(line_start, pos, end, para_is_rtl, &level, &cur)) {
     return pos;
   }
@@ -568,18 +568,18 @@ utf8_t *bidi_next_run(const utf8_t *line_start, utf8_t *pos, const utf8_t *end, 
   // The separator itself is the whole run: resolving already stepped past it,
   // so the check below would otherwise look at the next paragraph's first
   // character and let the run continue across the break.
-  utf8_t *first = nullptr;
+  uint8_t *first = nullptr;
   if (prv_class_at(pos, end, &first) == BidiClassB) {
     return cur;
   }
 
   while (cur < end && *cur != '\0') {
-    utf8_t *peek = nullptr;
+    uint8_t *peek = nullptr;
     if (prv_class_at(cur, end, &peek) == BidiClassB) {
       break;
     }
     uint8_t span_level = 0;
-    utf8_t *span_end = nullptr;
+    uint8_t *span_end = nullptr;
     if (!prv_resolve_span(line_start, cur, end, para_is_rtl, &span_level, &span_end)) {
       break;
     }
@@ -609,7 +609,7 @@ Codepoint bidi_mirror_codepoint(Codepoint cp) {
   return cp;
 }
 
-size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t dest_size) {
+size_t bidi_reverse_run(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size) {
   if (dest == nullptr || dest_size == 0) {
     return 0;
   }
@@ -619,11 +619,11 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
   }
 
   // Bound the input to the first null byte or undecodable sequence.
-  const utf8_t *limit = src + src_len;
-  const utf8_t *end = src;
+  const uint8_t *limit = src + src_len;
+  const uint8_t *end = src;
   while (end < limit && *end != '\0') {
-    utf8_t *next = nullptr;
-    Codepoint cp = utf8_peek_codepoint((utf8_t *)end, &next);
+    uint8_t *next = nullptr;
+    Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)end, &next);
     if (cp == 0 || next == nullptr || next > limit) {
       break;
     }
@@ -631,9 +631,9 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
   }
 
   size_t dest_offset = 0;
-  const utf8_t *tail = end;
+  const uint8_t *tail = end;
   while (tail > src) {
-    const utf8_t *base = utf8_get_previous((utf8_t *)src, (utf8_t *)tail);
+    const uint8_t *base = pbl_utf8_get_previous((uint8_t *)src, (uint8_t *)tail);
     if (base == nullptr) {
       break;
     }
@@ -641,12 +641,12 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
     // Combining marks are emitted after the base they attach to, so a cluster
     // keeps its logical order inside the reversed run.
     while (base > src) {
-      utf8_t *next = nullptr;
-      Codepoint cp = utf8_peek_codepoint((utf8_t *)base, &next);
+      uint8_t *next = nullptr;
+      Codepoint cp = pbl_utf8_peek_codepoint((uint8_t *)base, &next);
       if (cp == 0 || next == nullptr || prv_class(cp) != BidiClassNSM) {
         break;
       }
-      const utf8_t *prev = utf8_get_previous((utf8_t *)src, (utf8_t *)base);
+      const uint8_t *prev = pbl_utf8_get_previous((uint8_t *)src, (uint8_t *)base);
       if (prev == nullptr) {
         break;
       }
@@ -657,16 +657,17 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
     // sequence the way the renderer pairs them. Step back onto the first member
     // when this one completes a pair, so the pair still names the same country
     // once the run has been reversed. An odd trailing indicator stands alone.
-    utf8_t *base_next = nullptr;
-    if (codepoint_is_regional_indicator(utf8_peek_codepoint((utf8_t *)base, &base_next)) &&
+    uint8_t *base_next = nullptr;
+    if (codepoint_is_regional_indicator(pbl_utf8_peek_codepoint((uint8_t *)base, &base_next)) &&
         (base_next != nullptr)) {
       size_t preceding = 0;
-      const utf8_t *scan = base;
+      const uint8_t *scan = base;
       while (scan > src) {
-        const utf8_t *prev = utf8_get_previous((utf8_t *)src, (utf8_t *)scan);
-        utf8_t *prev_next = nullptr;
+        const uint8_t *prev = pbl_utf8_get_previous((uint8_t *)src, (uint8_t *)scan);
+        uint8_t *prev_next = nullptr;
         if ((prev == nullptr) ||
-            !codepoint_is_regional_indicator(utf8_peek_codepoint((utf8_t *)prev, &prev_next)) ||
+            !codepoint_is_regional_indicator(
+                pbl_utf8_peek_codepoint((uint8_t *)prev, &prev_next)) ||
             (prev_next == nullptr)) {
           break;
         }
@@ -674,7 +675,7 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
         scan = prev;
       }
       if ((preceding % 2) == 1) {
-        const utf8_t *pair_start = utf8_get_previous((utf8_t *)src, (utf8_t *)base);
+        const uint8_t *pair_start = pbl_utf8_get_previous((uint8_t *)src, (uint8_t *)base);
         if (pair_start != nullptr) {
           base = pair_start;
         }
@@ -694,15 +695,15 @@ size_t bidi_reverse_run(const utf8_t *src, size_t src_len, utf8_t *dest, size_t 
   return dest_offset;
 }
 
-bool bidi_contains_arabic(const utf8_t *start, const utf8_t *end) {
+bool bidi_contains_arabic(const uint8_t *start, const uint8_t *end) {
   if (start == nullptr || end == nullptr || start >= end) {
     return false;
   }
 
-  utf8_t *ptr = (utf8_t *)start;
+  uint8_t *ptr = (uint8_t *)start;
   while (ptr < end && *ptr != '\0') {
-    utf8_t *next = nullptr;
-    Codepoint cp = utf8_peek_codepoint(ptr, &next);
+    uint8_t *next = nullptr;
+    Codepoint cp = pbl_utf8_peek_codepoint(ptr, &next);
     if (cp == 0 || next == nullptr) {
       break;
     }

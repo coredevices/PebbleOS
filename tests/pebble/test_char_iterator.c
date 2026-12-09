@@ -6,10 +6,10 @@
 #include <stdlib.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/text_layout_private.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 
 ///////////////////////////////////////////////////////////
@@ -36,7 +36,7 @@ void test_char_iterator__initialize(void) {
 
 void test_char_iterator__test_string_empty(void) {
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -46,7 +46,8 @@ void test_char_iterator__test_string_empty(void) {
   Iterator char_iter;
   CharIterState char_iter_state;
   char_iter_init(&char_iter, &char_iter_state, &text_box_params, utf8_bounds.start);
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   cl_assert(utf8_iter_state->codepoint == 0);
   cl_assert(!iter_next(&char_iter));
@@ -57,11 +58,12 @@ void test_char_iterator__test_string_empty(void) {
 void test_char_iterator__decode_test_string_length_one(void) {
   Iterator char_iter;
   CharIterState char_iter_state;
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   // Single-byte/ASCII
   bool success = false;
-  const Utf8Bounds utf8_bounds_single_byte = utf8_get_bounds(&success, "A");
+  const struct pbl_utf8_bounds utf8_bounds_single_byte = pbl_utf8_get_bounds(&success, "A");
   cl_assert(success);
 
   const TextBoxParams text_box_params_single_byte = (TextBoxParams){
@@ -78,7 +80,7 @@ void test_char_iterator__decode_test_string_length_one(void) {
 
   // Multi-byte char
   success = false;
-  const Utf8Bounds utf8_bounds_multi_byte = utf8_get_bounds(&success, "\xc3\xb0");
+  const struct pbl_utf8_bounds utf8_bounds_multi_byte = pbl_utf8_get_bounds(&success, "\xc3\xb0");
   cl_assert(success);
 
   const TextBoxParams text_box_params_multi_byte = (TextBoxParams){
@@ -97,11 +99,12 @@ void test_char_iterator__decode_test_string_length_one(void) {
 void test_char_iterator__decode_test_string_with_formatting_char(void) {
   Iterator char_iter;
   CharIterState char_iter_state;
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   // Skip over codepoints that aren't newline and < 0x20
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "A\nB\x01\x02");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "A\nB\x01\x02");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -123,11 +126,13 @@ void test_char_iterator__decode_test_string_with_formatting_char(void) {
 void test_char_iterator__decode_test_string_with_initial_formatting_char(void) {
   Iterator char_iter;
   CharIterState char_iter_state;
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   // Skip over codepoints that aren't newline and < 0x20
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "\x02\x11\x41\nB\x01 \x02");
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "\x02\x11\x41\nB\x01 \x02");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){

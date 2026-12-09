@@ -5,8 +5,9 @@
 #include <string.h>
 
 #include <pbl/kernel/work.h>
+#include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/utf8.h>
+#include <applib/fonts/codepoint.h>
 #include <kernel/events.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
@@ -32,19 +33,19 @@ static void prv_put_call_event(PhoneEventType type, uint32_t call_identifier,
 
 static void prv_strip_formatting_chars(char *text) {
   const size_t len = strlen(text);
-  utf8_t *w_cursor = (uint8_t *)text;
-  utf8_t *r_cursor = (uint8_t *)text;
+  uint8_t *w_cursor = (uint8_t *)text;
+  uint8_t *r_cursor = (uint8_t *)text;
 
-  utf8_t *next;
+  uint8_t *next;
   uint32_t codepoint;
   while (true) {
-    codepoint = utf8_peek_codepoint(r_cursor, &next);
+    codepoint = pbl_utf8_peek_codepoint(r_cursor, &next);
     if (codepoint == 0) {
       break;
     }
 
     if (!codepoint_is_formatting_indicator(codepoint)) {
-      uint8_t c_len = utf8_copy_character(w_cursor, r_cursor, len);
+      uint8_t c_len = pbl_utf8_copy_character(w_cursor, r_cursor, len);
       w_cursor += c_len;
     }
 
