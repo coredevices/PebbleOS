@@ -1,8 +1,8 @@
 # Moving an app to flexible binaries
 
 A project built for platforms by name gets a binary for each, and runs in a
-bezel on every display it has no binary for. A flexible project gets a
-binary for each class of display, which fills every watch of the class
+bezel on every display it has no binary for. A flexible project gets one
+binary that fills every watch
 ({doc}`platforms`, {doc}`app_build`). This page is about what changes in the
 project and its source.
 
@@ -14,15 +14,18 @@ In the `pebble` object of `package.json`:
 "flexible": true
 ```
 
-Without `targetPlatforms` that builds `rect-color`, `rect-bw` and
-`round-color`, and for now a binary for each platform of those classes,
-which a watch of that platform prefers. To keep reaching the frozen
-platforms, name them:
+Without `targetPlatforms` that builds `any`, one binary for every display,
+and for now a binary for each platform, which a watch of that platform
+prefers. To keep reaching the frozen platforms, name them:
 
 ```json
 "flexible": true,
-"targetPlatforms": ["rect", "round", "aplite", "basalt", "chalk", "diorite"]
+"targetPlatforms": ["any", "aplite", "basalt", "chalk", "diorite"]
 ```
+
+An entry may narrow the binary down to a shape or a colour depth, as
+`rect~color` does. Such a binary knows what it was narrowed to when it is
+built, and is for those watches only.
 
 A flexible project builds with CMake; `pebble convert-project` ports a
 `wscript`.
@@ -41,6 +44,8 @@ anyway:
 | A table of points, `#define TOP_RIGHT 72` | Compiles; drawn for one display | Running it |
 | `#if defined(PBL_PLATFORM_EMERY)` | Compiles; takes the `#else` everywhere | `pebble doctor` |
 | `#if defined(PBL_HEALTH)` | Compiles; the feature is left out | `pebble doctor` |
+| `#if defined(PBL_ROUND)`, `#if defined(PBL_COLOR)` | Compiles; takes the `#else` everywhere | Running it |
+| `PBL_IF_ROUND_ELSE(a, b)`, `COLOR_FALLBACK(a, b)` | Asks the watch when it runs | Nothing to find |
 | `PBL_IF_HEALTH_ELSE(a, b)` | Asks the watch when it runs | Nothing to find |
 | A resource with `"targetPlatforms": ["emery"]` | In no flexible binary | Configuring warns |
 
@@ -88,9 +93,28 @@ A table of points drawn for one display, the hour marks of a watchface for
 one, is the largest change: compute the points from the bounds, or scale the
 table when the window loads. A table that was `const` then lives in RAM.
 
-Shape and colour depth are the class, so `PBL_IF_ROUND_ELSE`,
-`PBL_IF_COLOR_ELSE`, `COLOR_FALLBACK`, `PBL_ROUND` and `PBL_COLOR` work as
-they did.
+## Shape and colour depth
+
+One binary runs on round and rectangular, colour and black and white
+displays, so it finds out which when it runs. `PBL_IF_ROUND_ELSE`,
+`PBL_IF_RECT_ELSE`, `PBL_IF_COLOR_ELSE`, `PBL_IF_BW_ELSE` and
+`COLOR_FALLBACK` ask the watch, as `platform_display_is_round()` and
+`platform_display_is_color()` do, and so does what goes by the shape:
+`ACTION_BAR_WIDTH`, `STATUS_BAR_LAYER_HEIGHT`. Code that uses them in a
+function works as it did. What no longer works:
+
+- They are not constants, so they cannot set a `static` or size an array.
+  Set the value when the app starts, and size the array for the larger
+  case.
+- `#if defined(PBL_ROUND)` and `#if defined(PBL_COLOR)` take the `#else`
+  everywhere: neither define is given. Use the macros, or the two
+  functions.
+- A bitmap of more than four colours that the app creates itself, as with
+  `gbitmap_create_blank(size, GBitmapFormat8Bit)`, is not created on a
+  black and white display. Check, and use `GBitmapFormat1Bit` there.
+
+A project narrowed down to one shape or colour depth (`"rect"`, `"color"`,
+`"rect~color"`) gets the define of it and the constants back.
 
 ## Tuning for a platform
 
@@ -146,17 +170,16 @@ that still builds for those keeps their code under `#if`:
 **Require the feature.** A binary only for watches that have it.
 
 ```json
-"targetPlatforms": ["rect~health", "round~health"]
+"targetPlatforms": ["health"]
 ```
 
-That builds `rect-color+health`, `rect-bw+health` and `round-color+health`.
-In those `PBL_HEALTH` is defined and `PBL_IF_HEALTH_ELSE` is a constant, so
+That builds `any+health`. In it `PBL_HEALTH` is defined and `PBL_IF_HEALTH_ELSE` is a constant, so
 feature code stays as it is and the unused branch is not shipped. A watch
 without the feature is not offered the app, unless the project also builds
-the plain binary of the class:
+the plain binary:
 
 ```json
-"targetPlatforms": ["rect~health", "rect", "round~health", "round"]
+"targetPlatforms": ["health", "any"]
 ```
 
 A watch then takes the binary that requires the most of what it has.
@@ -166,15 +189,18 @@ Which to pick:
 | | Ask when it runs | Require |
 | --- | --- | --- |
 | Source changes for feature code | `#ifdef` becomes a check | None |
-| Binaries per class | One | One per set of features, plus the plain one to reach every watch |
+| Binaries | One | One per set of features, plus the plain one to reach every watch |
 | Watches without the feature | Run the app | Need the plain binary, or do not get the app |
 | Size | Both branches ship | Only the branch that is used |
 
 ## Resources
 
 - A resource picks its variant by tags as before: `icon~color.png`,
-  `icon~bw.png`, `icon~round.png`. A flexible binary has the tags of its
-  class and of the features it requires.
+  `icon~bw.png`, `icon~round.png`. The one binary comes with a resource
+  pack for each kind of display those files differ for, and whatever
+  installs the app sends the one for the watch: an image is in colour on a
+  colour display, and `icon~round.png` is what a round display gets.
+- The features a binary requires are tags too.
 - A resource's own `targetPlatforms` has to say what it is for with tags. One
   that names platforms is in no flexible binary, and configuring the project
   warns about it.

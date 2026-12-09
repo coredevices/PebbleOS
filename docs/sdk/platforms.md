@@ -119,15 +119,19 @@ name, with `targetPlatforms` ({doc}`app_build`).
 
 A binary built for a platform is right for one display, and a watch with
 another display shows it in a bezel. A flexible binary is built for a
-*class* instead, a display shape and colour depth such as `rect-color`, and
-is meant for every watch of that class. `flexible_build()` in
-`tools/pebble_sdk_platform.py` says what it is compiled with:
+*class* of displays instead and is meant for every watch of that class. The
+class a project gets unless it says otherwise is `any`, every display of
+the ABI. A project may narrow it down to a shape, a colour depth or both,
+as in `rect-any`, `any-color` and `rect-color`. `flexible_build()` in
+`tools/pebble_sdk_platform.py` says what a binary is compiled with:
 
-- `PBL_FLEXIBLE`, `PBL_COLOR` or `PBL_BW`, and `PBL_RECT` or `PBL_ROUND`.
-  Shape and colour depth are the class, so `PBL_IF_ROUND_ELSE`,
-  `PBL_IF_COLOR_ELSE`, `COLOR_FALLBACK`, `ACTION_BAR_WIDTH` and
-  `STATUS_BAR_LAYER_HEIGHT` are the constants they are in any build,
-  unless the class has `any` for one of the two (below).
+- `PBL_FLEXIBLE`.
+- For a class of one shape `PBL_RECT` or `PBL_ROUND`, and for one of one
+  colour depth `PBL_COLOR` or `PBL_BW`. What goes by them is then the
+  constant it is in any build: `PBL_IF_ROUND_ELSE`, `ACTION_BAR_WIDTH` and
+  `STATUS_BAR_LAYER_HEIGHT` by the shape, `PBL_IF_COLOR_ELSE` and
+  `COLOR_FALLBACK` by the colour depth. A class of both asks the watch
+  (below).
 - No `PBL_DISPLAY_WIDTH` and `PBL_DISPLAY_HEIGHT`, so a size written into
   the source does not compile. The app lays out from the bounds of its
   window.
@@ -147,32 +151,32 @@ is meant for every watch of that class. `flexible_build()` in
 description, without a system call. It is part of the SDK since revision
 116, in every build.
 
-A class of the shape `any`, `any-color` or `any-bw`, is one binary for both
-shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
+A class of the shape `any` (`any`, `any-color`, `any-bw`) is one binary for
+both shapes. It is given `PBL_ANY_SHAPE` in place of `PBL_RECT` or `PBL_ROUND`
 and asks the watch with `platform_display_is_round()`:
 `PBL_IF_ROUND_ELSE` and `PBL_IF_RECT_ELSE` do, and so does
 `PBL_PLATFORM_TYPE_CURRENT`, with what goes by it (`ACTION_BAR_WIDTH`,
 `STATUS_BAR_LAYER_HEIGHT`). None of them is a constant in such a binary.
 Its record and its manifest have the shape `any` (2 in the record), which
-only a flexible binary has. A resource tagged `~rect` or `~round` is not
-picked for it yet.
+only a flexible binary has.
 
-A class of the colour depth `any` is one binary for colour and black and
-white displays, and `any-any` is one binary for every display of an ABI.
-It is given `PBL_ANY_COLOR` in place of `PBL_COLOR` or `PBL_BW` and asks
+A class of the colour depth `any` (`any`, `rect-any`, `round-any`) is one
+binary for colour and black and white displays. It is given `PBL_ANY_COLOR` in place of `PBL_COLOR` or `PBL_BW` and asks
 the watch with `platform_display_is_color()`: `PBL_IF_COLOR_ELSE`,
 `PBL_IF_BW_ELSE` and `COLOR_FALLBACK` do, and are no constants in it. Its
 manifest has the colour `any` and its record a colour depth of 0, which
 only a flexible binary has.
 
 A black and white display does not draw an image of more than four
-colours, so such a binary does not have one set of resources. Its default
-resource pack is the one of the black and white build of its class, and it
-has {ref}`resource packs <resource-packs>` for colour displays, made as
-those of the colour build are: from the files tagged `~color` in place of
-those tagged `~bw`, and with images in colour. The code is the same for
-both, so what it makes for itself has to go by the watch: a bitmap of
-`GBitmapFormat8Bit` cannot be created on a black and white display.
+colours, and a project may have a file for each shape, so such a binary
+does not have one set of resources. Its default resource pack is the one
+of the rectangular, black and white build of its class, which every
+display shows. It has {ref}`resource packs <resource-packs>` for round
+displays and for colour displays, each made as those of the build for that
+shape and colour depth are: from the files tagged `~round` or `~color`,
+and with images in colour. The code is the same for all, so what it makes
+for itself has to go by the watch: a bitmap of `GBitmapFormat8Bit` cannot
+be created on a black and white display.
 
 A flexible build has a name, its class and the resource tags of the
 features it requires joined by `+`: `rect-color`, `rect-color+mic`. The
@@ -289,12 +293,16 @@ beside the default pack and the manifest lists them:
   largest `minHeight`, among the packs whose minimums the watch's display
   meets. If none does, or the installer knows nothing of packs, it is the
   default pack under `resources`, which is for the smallest displays.
-- A pack with `"color": true` is for colour displays only, and a binary
-  built for both colour depths has them:
-  `{ "name": "app_resources~color.pbpack", "minWidth": 0, "minHeight": 0, "color": true, ... }`.
-  A colour display gets the largest of these whose minimums it meets, before
-  any pack without the mark. Where the colour pack of a size would be no
-  other than what a colour display gets without it, there is none.
+- A pack with `"color": true` is for colour displays only, and one with
+  `"shape": "round"` for round displays only. A binary built for both
+  colour depths or both shapes has them:
+  `{ "name": "app_resources~round~color.pbpack", "minWidth": 0, "minHeight": 0, "shape": "round", "color": true, ... }`.
+  Of the packs a display may take, it gets one for its shape before one for
+  every shape, then one for colour displays before one for every colour
+  depth, and then the largest by the minimums. An installer skips a pack
+  with a mark it does not know. Where the pack for a kind of display and
+  size would be no other than what such a display gets without it, there is
+  none.
 - All packs of a binary carry the ID of their set, so the binary launches
   with any of them and with no pack of another build.
 
