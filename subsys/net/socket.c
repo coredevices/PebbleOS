@@ -383,6 +383,32 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
   return ret;
 }
 
+int pbl_net_bind_to_if(int s, int ifindex) {
+  bool locked = pbl_net__lock();
+  struct prv_sock *so;
+  int ret = 0;
+
+  if (!locked) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (ifindex < 0 || ifindex > UINT8_MAX ||
+             (ifindex != 0 && pbl_net__if_get((uint8_t)ifindex) == nullptr)) {
+    ret = -ENODEV;
+  } else if (so->type == PBL_NET_DGRAM) {
+    prv_udp(so)->ifindex = (uint8_t)ifindex;
+  } else {
+    ret = pbl_net__tcp_bind_to_if(so->id, (uint8_t)ifindex);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
 int pbl_net_shutdown(int s) {
   bool locked = pbl_net__lock();
   struct prv_sock *so;
