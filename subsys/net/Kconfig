@@ -36,11 +36,21 @@ config NET_BUF_TX_COUNT
 
 config NET_IFACES
     int "Interfaces"
+    default 2 if NET_LOOPBACK
     default 1
     range 1 8
     help
-      Interfaces the stack can run. Each has its own addresses, neighbors
-      and routers: the options that size those count for one interface.
+      Interfaces the stack can run, the loopback one among them. Each has
+      its own addresses, neighbors and routers: the options that size
+      those count for one interface.
+
+config NET_LOOPBACK
+    bool "Loopback interface"
+    help
+      An interface, lo, with the addresses 127.0.0.1 and ::1, by which
+      the device reaches its own services: what is sent to those and to
+      the addresses of the other interfaces comes back in, without
+      leaving the device.
 
 config NET_ARP_ENTRIES
     int "ARP cache entries"

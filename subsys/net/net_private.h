@@ -187,6 +187,8 @@ struct pbl_net__if {
   uint16_t mtu;
   // The controller inserts the checksums of IP packets without extension headers
   bool tx_csum;
+  // The loopback interface: no link layer nor neighbors, and every address of the stack is its
+  bool loopback;
   bool link_up;
   bool ipv4_set;
   // The IPv4 address is a link-local one the stack took
@@ -250,6 +252,14 @@ void pbl_net__event(struct pbl_net__if *nif, uint32_t events);
 struct pbl_net__if *pbl_net__if_add(const struct pbl_net__if_ops *ops, void *ctx,
                                     const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
 struct pbl_net__if *pbl_net__if_get(uint8_t index);
+// The loopback interface, or NULL without one.
+struct pbl_net__if *pbl_net__if_loopback(void);
+// Adds the loopback interface, with its addresses. Returns NULL without room.
+struct pbl_net__if *pbl_net__lo_add(void);
+// Takes in what was sent by the loopback interface.
+void pbl_net__lo_poll(struct pbl_net__if *nif);
+// Has pbl_net__lo_poll() run soon. Provided by the core.
+void pbl_net__lo_kick(void);
 // The interface packets to @p dst leave from: the one on whose network it is, the longest prefix
 // first, else one with a gateway or a router, else any, one with an address first; of those that
 // fit as well, one whose link is up, then the one of the lowest metric. A scope names the
@@ -261,6 +271,11 @@ struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst);
 struct pbl_net__if *pbl_net__ipv4_owner(const struct pbl_net_ipv4_addr *addr);
 struct pbl_net__if *pbl_net__ipv6_owner(const struct pbl_net_ipv6_addr *addr, uint8_t scope);
 struct pbl_net__if *pbl_net__owner(const struct pbl_net_sockaddr *addr);
+// Whether @p addr is a loopback one, which no other interface than the loopback one reaches.
+bool pbl_net__is_loopback(const struct pbl_net_sockaddr *addr);
+// Whether packets may leave @p nif from @p addr: an address of its own, or any of the stack for
+// the loopback interface.
+bool pbl_net__if_sends_from(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *addr);
 
 // Ethernet
 void pbl_net__eth_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
@@ -309,9 +324,14 @@ struct pbl_net__ipv4_info {
 void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *addr,
                             const struct pbl_net_ipv4_addr *mask,
                             const struct pbl_net_ipv4_addr *gw);
+// The address packets to @p dst leave @p nif from: the destination itself by the loopback
+// interface, as it is an address of the stack.
+const struct pbl_net_ipv4_addr *pbl_net__ipv4_src(const struct pbl_net__if *nif,
+                                                  const struct pbl_net_ipv4_addr *dst);
 void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
+// Sends @p b from @p src, or from the address pbl_net__ipv4_src() gives without one.
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
-                         const struct pbl_net_ipv4_addr *dst);
+                         const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst);
 // Sends @p b from no address to all hosts on the link, as DHCP does before it has one.
 int pbl_net__ipv4_output_unconfigured(struct pbl_net__if *nif, struct pbl_net__buf *b,
                                       uint8_t proto);

@@ -107,6 +107,9 @@ int pbl_net_socket(enum pbl_net_family family, enum pbl_net_sock_type type);
 /**
  * @brief Bind a socket to a local address and port.
  *
+ * A socket bound to an address sends from it, and so only by the interface that has it, or by
+ * the loopback one.
+ *
  * @param s Socket, not bound yet.
  * @param addr Local address of the socket's family, any or one of the interface's, and port, or 0
  * for one picked at random.
@@ -126,9 +129,10 @@ int pbl_net_bind(int s, const struct pbl_net_sockaddr *addr);
  * @param addr Peer, of the socket's family, with a unicast address and a port.
  * @param timeout How long a stream socket waits for the connection; with @ref PBL_NO_WAIT it
  * returns @c -EINPROGRESS, and later calls tell how it went.
- * @return 0, @c -EBADF, @c -EAFNOSUPPORT, @c -EINVAL for a peer without an address or port,
- * @c -EINPROGRESS or @c -EALREADY while connecting, @c -EISCONN if connected or listening,
- * @c -EADDRNOTAVAIL without a local address or with another connection between the same addresses
+ * @return 0, @c -EBADF, @c -EAFNOSUPPORT, @c -EINVAL for a peer without an address or port, or
+ * with a loopback address no loopback interface reaches, @c -EINPROGRESS or @c -EALREADY while
+ * connecting, @c -EISCONN if connected or listening, @c -EADDRNOTAVAIL without a local address
+ * for the interface the peer is reached by or with another connection between the same addresses
  * and ports, @c -ECONNREFUSED, @c -ETIMEDOUT, or an error of pbl_net_bind().
  */
 int pbl_net_connect(int s, const struct pbl_net_sockaddr *addr, pbl_timeout_t timeout);
@@ -198,8 +202,9 @@ int pbl_net_recv(int s, void *buf, size_t len, pbl_timeout_t timeout);
  * @param to Destination, or NULL for the peer of a connected socket.
  * @return Length of the payload, @c -EBADF, @c -EOPNOTSUPP for a stream socket,
  * @c -EDESTADDRREQ without a destination, @c -EAFNOSUPPORT, @c -EINVAL for a destination without
- * an address or port, or an IPv4 multicast one, @c -EMSGSIZE for a datagram the link cannot carry
- * whole, @c -ENOBUFS without a free buffer, @c -EADDRNOTAVAIL without a source address,
+ * an address or port, an IPv4 multicast one, or a loopback one no loopback interface reaches,
+ * @c -EMSGSIZE for a datagram the link cannot carry whole, @c -ENOBUFS without a free buffer,
+ * @c -EADDRNOTAVAIL without a source address for the interface the destination is reached by,
  * @c -ENETUNREACH without a route, or @c -ENETDOWN while the link is down.
  */
 int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_sockaddr *to);

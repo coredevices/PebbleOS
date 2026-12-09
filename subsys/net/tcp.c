@@ -244,7 +244,7 @@ static int prv_xmit(struct pbl_net__if *nif, const struct pbl_net_sockaddr *src,
   }
 
   if (src->family == PBL_NET_IPV4) {
-    return pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_TCP, &dst->ipv4);
+    return pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_TCP, &src->ipv4, &dst->ipv4);
   }
 
   return pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_TCP, &src->ipv6, &dst->ipv6, 0U, nullptr);
@@ -1532,9 +1532,12 @@ int pbl_net__tcp_connect(int conn, const struct pbl_net_sockaddr *addr) {
   if (nif == nullptr) {
     return -EADDRNOTAVAIL;
   }
-  if (addr->family == PBL_NET_IPV4 ? addr->ipv4.b[0] >= 224U || addr->ipv4.b[0] == 127U ||
-                                         pbl_net__ipv4_is_broadcast(nif, &addr->ipv4)
-                                   : pbl_net__ipv6_is_mcast(&addr->ipv6)) {
+  if (pbl_net__is_loopback(addr) && !nif->loopback) {
+    return -EINVAL;
+  }
+  if (addr->family == PBL_NET_IPV4
+          ? addr->ipv4.b[0] >= 224U || pbl_net__ipv4_is_broadcast(nif, &addr->ipv4)
+          : pbl_net__ipv6_is_mcast(&addr->ipv6)) {
     return -EINVAL;
   }
   if (!nif->link_up) {
@@ -1542,12 +1545,16 @@ int pbl_net__tcp_connect(int conn, const struct pbl_net_sockaddr *addr) {
   }
 
   local = c->local;
-  if (addr->family == PBL_NET_IPV4) {
+  if (!prv_addr_any(&local)) {
+    if (!pbl_net__if_sends_from(nif, &local)) {
+      return -EADDRNOTAVAIL;
+    }
+  } else if (addr->family == PBL_NET_IPV4) {
     if (!nif->ipv4_set) {
       return -EADDRNOTAVAIL;
     }
-    local.ipv4 = nif->ipv4_addr;
-  } else if (prv_addr_any(&local)) {
+    local.ipv4 = *pbl_net__ipv4_src(nif, &addr->ipv4);
+  } else {
     ret = pbl_net__ipv6_select_src(nif, &addr->ipv6, &local.ipv6);
     if (ret != 0) {
       return ret;

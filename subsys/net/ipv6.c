@@ -205,6 +205,12 @@ int pbl_net__ipv6_select_src(const struct pbl_net__if *nif, const struct pbl_net
   const struct pbl_net__ipv6_ifaddr *best = nullptr;
   int best_score = 0;
 
+  // An address of the stack: from itself
+  if (nif->loopback) {
+    *src = *dst;
+    return 0;
+  }
+
   if (pbl_net__ipv6_is_link_local(dst) ||
       (pbl_net__ipv6_is_mcast(dst) && (dst->b[1] & 0x0FU) <= 2U)) {
     const struct pbl_net_ipv6_addr *ll = pbl_net__ipv6_link_local(nif);
@@ -332,12 +338,18 @@ void pbl_net__ipv6_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(info.src.b, src, sizeof(info.src.b));
   memcpy(info.dst.b, dst, sizeof(info.dst.b));
 
-  if (prv_martian_src(nif, &info.src)) {
+  // From the stack itself on the loopback interface, to any of its addresses
+  if (!nif->loopback && prv_martian_src(nif, &info.src)) {
     goto drop;
   }
 
   // Tentative addresses take nothing: their duplicate checks come to the solicited-node group
   ifa = pbl_net__ipv6_find_addr(nif, &info.dst);
+  if (ifa == nullptr && nif->loopback) {
+    struct pbl_net__if *owner = pbl_net__ipv6_owner(&info.dst, 0U);
+
+    ifa = owner != nullptr ? pbl_net__ipv6_find_addr(owner, &info.dst) : nullptr;
+  }
   if (ifa != nullptr) {
     if (!prv_usable(ifa)) {
       goto drop;
@@ -416,7 +428,9 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     goto drop;
   }
 
-  if (pbl_net__ipv6_is_mcast(dst)) {
+  if (nif->loopback) {
+    next_hop = dst;
+  } else if (pbl_net__ipv6_is_mcast(dst)) {
     next_hop = nullptr;
   } else if (next_hop == nullptr) {
     ret = pbl_net__nd_next_hop(nif, dst, &nh);
@@ -438,6 +452,10 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   h[7] = hop_limit != 0U ? hop_limit : nif->ipv6_hop_limit;
   memcpy(&h[8], src->b, PBL_NET__IPV6_ADDR_LEN);
   memcpy(&h[24], dst->b, PBL_NET__IPV6_ADDR_LEN);
+
+  if (nif->loopback) {
+    return nif->ops->send(nif, b);
+  }
 
   if (next_hop == nullptr) {
     uint8_t mac[PBL_NET__MAC_LEN];

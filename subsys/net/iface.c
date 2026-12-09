@@ -42,6 +42,16 @@ struct pbl_net__if *pbl_net__if_get(uint8_t index) {
   return &pbl_net__ifs[index - 1U];
 }
 
+struct pbl_net__if *pbl_net__if_loopback(void) {
+  PBL_NET__IF_FOREACH(nif) {
+    if (nif->loopback) {
+      return nif;
+    }
+  }
+
+  return nullptr;
+}
+
 static uint8_t prv_ipv4_match(const struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *dst) {
   uint8_t len = 0U;
 
@@ -71,8 +81,17 @@ struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst) {
   struct pbl_net__if *on_link = nullptr, *via_gw = nullptr, *any = nullptr, *none = nullptr;
   uint8_t on_link_len = 0U;
 
+  // To an address of the stack
+  if (pbl_net__ipv4_owner(dst) != nullptr && pbl_net__if_loopback() != nullptr) {
+    return pbl_net__if_loopback();
+  }
+
   PBL_NET__IF_FOREACH(nif) {
     uint8_t len;
+
+    if (nif->loopback) {
+      continue;
+    }
 
     // Without an address it is still where a packet would have gone: the caller says why not
     if (!nif->ipv4_set) {
@@ -105,7 +124,12 @@ struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst) {
 
 struct pbl_net__if *pbl_net__ipv4_owner(const struct pbl_net_ipv4_addr *addr) {
   PBL_NET__IF_FOREACH(nif) {
-    if (nif->ipv4_set && memcmp(nif->ipv4_addr.b, addr->b, sizeof(addr->b)) == 0) {
+    if (!nif->ipv4_set) {
+      continue;
+    }
+    // The whole network of the loopback interface is its own
+    if (nif->loopback ? prv_ipv4_match(nif, addr) != 0U
+                      : memcmp(nif->ipv4_addr.b, addr->b, sizeof(addr->b)) == 0) {
       return nif;
     }
   }
@@ -119,11 +143,18 @@ struct pbl_net__if *pbl_net__ipv6_route(const struct pbl_net_ipv6_addr *dst, uin
   bool link = pbl_net__ipv6_is_link_local(dst) ||
               (pbl_net__ipv6_is_mcast(dst) && (dst->b[1] & 0x0FU) <= 2U);
 
+  if (pbl_net__ipv6_owner(dst, scope) != nullptr && pbl_net__if_loopback() != nullptr) {
+    return pbl_net__if_loopback();
+  }
+
   if (scope != 0U) {
     return pbl_net__if_get(scope);
   }
 
   PBL_NET__IF_FOREACH(nif) {
+    if (nif->loopback) {
+      continue;
+    }
     if (!link && pbl_net__nd_on_link(nif, dst) && prv_better(nif, on_link)) {
       on_link = nif;
     }
@@ -159,6 +190,10 @@ struct pbl_net__if *pbl_net__ipv6_owner(const struct pbl_net_ipv6_addr *addr, ui
 }
 
 struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst) {
+  if (pbl_net__owner(dst) != nullptr && pbl_net__if_loopback() != nullptr) {
+    return pbl_net__if_loopback();
+  }
+
   if (dst->scope != 0U) {
     return pbl_net__if_get(dst->scope);
   }
@@ -170,4 +205,20 @@ struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst) {
 struct pbl_net__if *pbl_net__owner(const struct pbl_net_sockaddr *addr) {
   return addr->family == PBL_NET_IPV4 ? pbl_net__ipv4_owner(&addr->ipv4)
                                       : pbl_net__ipv6_owner(&addr->ipv6, addr->scope);
+}
+
+bool pbl_net__is_loopback(const struct pbl_net_sockaddr *addr) {
+  static const struct pbl_net_ipv6_addr s_lo = {.b = {[PBL_NET__IPV6_ADDR_LEN - 1U] = 1U}};
+
+  return addr->family == PBL_NET_IPV4 ? addr->ipv4.b[0] == 127U
+                                      : memcmp(addr->ipv6.b, s_lo.b, sizeof(s_lo.b)) == 0;
+}
+
+bool pbl_net__if_sends_from(const struct pbl_net__if *nif, const struct pbl_net_sockaddr *addr) {
+  const struct pbl_net__if *owner =
+      addr->family == PBL_NET_IPV4
+          ? pbl_net__ipv4_owner(&addr->ipv4)
+          : pbl_net__ipv6_owner(&addr->ipv6, nif->loopback ? 0U : nif->index);
+
+  return owner != nullptr && (nif->loopback || owner == nif);
 }

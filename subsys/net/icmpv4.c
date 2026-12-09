@@ -53,7 +53,7 @@ static void prv_echo_reply(struct pbl_net__if *nif, const struct pbl_net__buf *r
     pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, p, req->len)), &p[2]);
   }
 
-  (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, &ip->src);
+  (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, nullptr, &ip->src);
 }
 
 // Errors only for packets to our address, so never for broadcasts, and never for ICMP, whose
@@ -93,7 +93,7 @@ void pbl_net__icmpv4_unreachable(struct pbl_net__if *nif, const struct pbl_net__
     pbl_put_be16(pbl_net__cksum_finish(pbl_net__cksum_add(0U, p, ICMP_HDR_LEN + quote)), &p[2]);
   }
 
-  (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, &ip->src);
+  (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_ICMP, nullptr, &ip->src);
 }
 
 void pbl_net__icmpv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
