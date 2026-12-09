@@ -13,7 +13,7 @@ sys.path.insert(0, root_dir)
 sys.path.insert(0, os.path.join(root_dir, "generate_native_sdk"))
 
 import pebble_sdk_platform as sdk_platform
-from generate_app_header import ANY_DEFINES_REFUSED, active_lines, define_text
+from generate_app_header import active_lines, any_defines_refused, define_text
 from pebble_sdk_platform import pebble_platforms
 
 SYMBOLS = os.path.join(root_dir, "generate_native_sdk", "exported_symbols.json")
@@ -205,7 +205,9 @@ class TestExportedDefines(unittest.TestCase):
         build = sdk_platform.flexible_build("rect", "any")
         (line,) = active_lines(lines, _defined(build))
         self.assertTrue(
-            line.endswith("PBL_IF_COLOR_ELSE(PlatformTypeEmery, PlatformTypeFlint)")
+            line.endswith(
+                "(platform_display_is_color() ? PlatformTypeEmery : PlatformTypeFlint)"
+            )
         )
 
     def test_colour_depth_asked_at_run_time(self):
@@ -236,7 +238,7 @@ class TestExportedDefines(unittest.TestCase):
         # What goes by them in the preprocessor would be for no display.
         def refused(build):
             lines = []
-            for chain in ANY_DEFINES_REFUSED.split("#endif\n"):
+            for chain in any_defines_refused("app").split("#endif\n"):
                 lines += active_lines(chain.splitlines(), _defined(build))
             return {name for line in lines for name in line.split("//")[0].split()[3:]}
 
@@ -249,6 +251,14 @@ class TestExportedDefines(unittest.TestCase):
         self.assertEqual(refused(sdk_platform.flexible_build("round", False)), set())
         for platform in pebble_platforms.values():
             self.assertEqual(refused(platform), set())
+
+    def test_a_worker_is_not_pointed_at_what_it_lacks(self):
+        # The macros of the graphics group are no part of pebble_worker.h.
+        lines = self.defines["PBL_PLATFORM_TYPE_CURRENT"]["sdkDefinition"]
+        for text in ("\n".join(lines), any_defines_refused("worker")):
+            self.assertNotIn("PBL_IF_", text)
+            self.assertNotIn("COLOR_FALLBACK", text)
+        self.assertIn("PBL_IF_ROUND_ELSE()", any_defines_refused("app"))
 
     def test_run_time_features_are_features(self):
         # PlatformFeature<Name> counts the features in the table's order.
