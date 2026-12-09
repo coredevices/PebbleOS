@@ -6,5 +6,5 @@ Audio streams to speakers and from microphones, and vibration motors.
 :maxdepth: 1
 
 audio.md
-vibe.md
+haptics.md
 ```

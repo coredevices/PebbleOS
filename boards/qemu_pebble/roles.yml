@@ -17,9 +17,9 @@ touch: touchscreen
 ppg:
   symbol: SIM_PPG
   include: pbl/drivers/sensor/sim.h
-vibe:
-  symbol: SIM_VIBE
-  include: pbl/drivers/vibe/sim.h
+haptics:
+  symbol: SIM_HAPTICS
+  include: pbl/drivers/haptics/sim.h
 mic:
   symbol: SIM_MIC
   include: pbl/drivers/audio/sim.h

@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/haptics.h>
 
 #include <applib/app.h>
 #include <applib/ui/app_window_stack.h>
@@ -15,9 +15,9 @@ static void selected_pwm_percentage(NumberWindow *nw, void *ctx) {
   static bool on = true;
   int8_t val = number_window_get_value(nw);
   if (on) {
-    (void)pbl_vibe_start(VIBE, val);
+    (void)pbl_haptics_start(HAPTICS, val);
   } else {
-    (void)pbl_vibe_stop(VIBE);
+    (void)pbl_haptics_stop(HAPTICS);
   }
   on = !on;
 }

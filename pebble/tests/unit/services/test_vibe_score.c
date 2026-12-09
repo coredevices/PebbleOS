@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/haptics.h>
 
 #include <pbl_test.h>
 #include <pebble/services/vibes/vibe_score.h>
@@ -21,9 +21,9 @@ const uint8_t *sys_resource_read_only_bytes(ResAppNum app_num, uint32_t resource
   return nullptr;
 }
 
-const struct pbl_vibe *const VIBE = nullptr;
+const struct pbl_haptics *const HAPTICS = nullptr;
 
-int8_t pbl_vibe_get_braking_strength(const struct pbl_vibe *vibe) {
+int8_t pbl_haptics_get_braking_strength(const struct pbl_haptics *vibe) {
   return -100;
 }
 

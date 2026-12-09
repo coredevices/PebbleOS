@@ -23,7 +23,7 @@
 static const SettingsModuleGetMetadata s_submodule_registry[] = {
   [SettingsMenuItemBluetooth] = settings_bluetooth_get_info,
   [SettingsMenuItemNotifications] = settings_notifications_get_info,
-#if defined(CONFIG_VIBE) || defined(CONFIG_SPEAKER)
+#if defined(CONFIG_HAPTICS) || defined(CONFIG_SPEAKER)
   [SettingsMenuItemVibrations] = settings_vibe_patterns_get_info,
 #endif
   [SettingsMenuItemQuietTime] = settings_quiet_time_get_info,

@@ -16,8 +16,8 @@
 #ifdef CONFIG_AUDIO_SIM_MIC
 #include <pbl/drivers/audio/sim.h>
 #endif
-#ifdef CONFIG_VIBE_SIM
-#include <pbl/drivers/vibe/sim.h>
+#ifdef CONFIG_HAPTICS_SIM
+#include <pbl/drivers/haptics/sim.h>
 #endif
 
 #include <pbl/drivers/uart.h>
@@ -343,10 +343,10 @@ static const QemuMessageHandler *prv_find_handler(uint16_t protocol_id) {
   return nullptr;
 }
 
-#ifdef CONFIG_VIBE_SIM
+#ifdef CONFIG_HAPTICS_SIM
 static bool s_vibe_on;
 
-static void prv_vibe_observer(const struct pbl_vibe *vibe, int8_t strength, void *arg) {
+static void prv_vibe_observer(const struct pbl_haptics *vibe, int8_t strength, void *arg) {
   bool on = (strength != 0);
 
   if (on == s_vibe_on) {
@@ -379,8 +379,8 @@ void qemu_serial_init(void) {
       pbl_charger_sim_get_percent(),
       battery_curve_lookup_voltage_by_percent(pbl_charger_sim_get_percent(), plugged), plugged);
 #endif
-#ifdef CONFIG_VIBE_SIM
-  pbl_vibe_sim_set_observer(VIBE, prv_vibe_observer, nullptr);
+#ifdef CONFIG_HAPTICS_SIM
+  pbl_haptics_sim_set_observer(HAPTICS, prv_vibe_observer, nullptr);
 #endif
 }
 

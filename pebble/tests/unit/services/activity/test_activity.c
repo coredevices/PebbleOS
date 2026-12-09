@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stdio.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/haptics.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>

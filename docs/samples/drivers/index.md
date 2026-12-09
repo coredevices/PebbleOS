@@ -22,5 +22,5 @@ rtc_alarm.md
 sensor.md
 speaker.md
 touch.md
-vibe.md
+haptics.md
 ```

@@ -78,7 +78,7 @@ enum {
 #ifdef CONFIG_SENSOR_ACCEL
   DebuggingItemAccelShakeLogInfo,
 #endif
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
   DebuggingItemVibeLogInfo,
 #endif
   DebuggingItemSleepAlgorithm,
@@ -547,7 +547,7 @@ static const char *s_debugging_titles[DebuggingItem_Count] = {
 #ifdef CONFIG_SENSOR_ACCEL
   [DebuggingItemAccelShakeLogInfo] = pbl_i18n_noop("Shake Log Info"),
 #endif
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
   [DebuggingItemVibeLogInfo] = pbl_i18n_noop("Vibe Log Info"),
 #endif
   [DebuggingItemSleepAlgorithm] = pbl_i18n_noop("Sleep Algorithm"),
@@ -603,7 +603,7 @@ static void prv_debugging_draw_row_callback(GContext *ctx, const Layer *cell_lay
                                                                    : pbl_i18n_get("Disabled", data);
   }
 #endif
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
   else if (cell_index->row == DebuggingItemVibeLogInfo) {
     subtitle_text = shell_prefs_get_vibe_log_info_enabled() ? pbl_i18n_get("Enabled", data)
                                                             : pbl_i18n_get("Disabled", data);
@@ -661,7 +661,7 @@ static void prv_debugging_select_callback(MenuLayer *menu_layer, MenuIndex *cell
       shell_prefs_set_accel_shake_log_info_enabled(!shell_prefs_get_accel_shake_log_info_enabled());
       break;
 #endif
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
     case DebuggingItemVibeLogInfo:
       shell_prefs_set_vibe_log_info_enabled(!shell_prefs_get_vibe_log_info_enabled());
       break;
