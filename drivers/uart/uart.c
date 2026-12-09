@@ -108,24 +108,47 @@ int pbl_uart_config_get(const struct pbl_uart *uart, struct pbl_uart_config *cfg
   return 0;
 }
 
+static bool prv_tx_ready(const struct pbl_uart *uart) {
+  return uart->ops->tx_ready == nullptr || uart->ops->tx_ready(uart);
+}
+
+// Waiting with interrupts enabled, a byte taking longer than many an interrupt may wait
 void pbl_uart_poll_out(const struct pbl_uart *uart, uint8_t c) {
+  bool sent = false;
+
   if (!prv_can_send(uart)) {
     return;
   }
 
-  pbl_irq_lock();
-  uart->ops->poll_out(uart, c);
-  pbl_irq_unlock();
+  while (!sent) {
+    while (!prv_tx_ready(uart)) {
+    }
+
+    // Unless an interrupt took the room meanwhile
+    pbl_irq_lock();
+    if (prv_tx_ready(uart)) {
+      uart->ops->poll_out(uart, c);
+      sent = true;
+    }
+    pbl_irq_unlock();
+  }
 }
 
 void pbl_uart_flush(const struct pbl_uart *uart) {
-  if (!prv_can_send(uart) || uart->ops->flush == nullptr) {
+  if (!prv_can_send(uart)) {
     return;
   }
 
-  pbl_irq_lock();
-  uart->ops->flush(uart);
-  pbl_irq_unlock();
+  if (uart->ops->tx_idle != nullptr) {
+    while (!uart->ops->tx_idle(uart)) {
+    }
+  }
+
+  if (uart->ops->flush != nullptr) {
+    pbl_irq_lock();
+    uart->ops->flush(uart);
+    pbl_irq_unlock();
+  }
 }
 
 int pbl_uart_rx_enable(const struct pbl_uart *uart, pbl_uart_rx_callback_t cb, void *arg) {

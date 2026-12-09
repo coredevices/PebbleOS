@@ -26,10 +26,16 @@ static inline void prv_putreg(const struct pbl_uart_pl011 *pl011, uint32_t offse
   pbl_writel(value, pl011->base + offset);
 }
 
-static void prv_flush(const struct pbl_uart *uart) {
-  const struct pbl_uart_pl011 *pl011 = prv_pl011(uart);
+static bool prv_tx_ready(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_pl011(uart), PL011_UARTFR_OFFSET) & PL011_UARTFR_TXFF) == 0U;
+}
 
-  while ((prv_getreg(pl011, PL011_UARTFR_OFFSET) & PL011_UARTFR_BUSY) != 0U) {
+static bool prv_tx_idle(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_pl011(uart), PL011_UARTFR_OFFSET) & PL011_UARTFR_BUSY) == 0U;
+}
+
+static void prv_flush(const struct pbl_uart *uart) {
+  while (!prv_tx_idle(uart)) {
   }
 }
 
@@ -150,11 +156,9 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
 }
 
 static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
-  const struct pbl_uart_pl011 *pl011 = prv_pl011(uart);
-
-  while ((prv_getreg(pl011, PL011_UARTFR_OFFSET) & PL011_UARTFR_TXFF) != 0U) {
+  while (!prv_tx_ready(uart)) {
   }
-  prv_putreg(pl011, PL011_UARTDR_OFFSET, c);
+  prv_putreg(prv_pl011(uart), PL011_UARTDR_OFFSET, c);
 }
 
 static int prv_rx_enable(const struct pbl_uart *uart) {
@@ -201,8 +205,9 @@ const struct pbl_uart_ops pbl_uart_pl011_ops = {
   .init = prv_init,
   .early_init = prv_early_init,
   .configure = prv_configure,
+  .tx_ready = prv_tx_ready,
   .poll_out = prv_poll_out,
-  .flush = prv_flush,
+  .tx_idle = prv_tx_idle,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };

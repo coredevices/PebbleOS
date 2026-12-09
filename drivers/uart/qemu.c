@@ -67,13 +67,13 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
   return 0;
 }
 
-static void prv_flush(const struct pbl_uart *uart) {
-  while ((prv_getreg(prv_qemu(uart), UART_STATE_OFFSET) & STATE_TX_READY) == 0U) {
-  }
+static bool prv_tx_ready(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_qemu(uart), UART_STATE_OFFSET) & STATE_TX_READY) != 0U;
 }
 
 static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
-  prv_flush(uart);
+  while (!prv_tx_ready(uart)) {
+  }
   prv_putreg(prv_qemu(uart), UART_DATA_OFFSET, c);
 }
 
@@ -107,8 +107,9 @@ const struct pbl_uart_ops pbl_uart_qemu_ops = {
   .init = prv_init,
   .early_init = prv_early_init,
   .configure = prv_configure,
+  .tx_ready = prv_tx_ready,
   .poll_out = prv_poll_out,
-  .flush = prv_flush,
+  .tx_idle = prv_tx_ready,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };

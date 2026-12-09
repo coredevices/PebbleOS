@@ -33,7 +33,8 @@ struct pbl_uart_state {
 /**
  * @brief Port driver operations.
  *
- * Called with interrupts locked, except init().
+ * Called with interrupts locked, except init(), tx_ready() and tx_idle(), which only read the port
+ * so that the class waits on them with interrupts enabled.
  */
 struct pbl_uart_ops {
   /** Set the port up. Returns 0 or a negative errno. */
@@ -45,9 +46,13 @@ struct pbl_uart_ops {
   int (*early_init)(const struct pbl_uart *uart);
   /** Apply line settings. Returns 0 or a negative errno. */
   int (*configure)(const struct pbl_uart *uart, const struct pbl_uart_config *cfg);
+  /** Optional. Whether the port has room for a byte. */
+  bool (*tx_ready)(const struct pbl_uart *uart);
   /** Send a byte, waiting for room. */
   void (*poll_out)(const struct pbl_uart *uart, uint8_t c);
-  /** Optional. Wait until the bytes sent have left the port. */
+  /** Optional. Whether the bytes sent have left the port. */
+  bool (*tx_idle)(const struct pbl_uart *uart);
+  /** Optional. Wait until the bytes sent have left the port, once tx_idle() holds. */
   void (*flush)(const struct pbl_uart *uart);
   /**
    * Start reception, handing bytes to pbl_uart_receive(). Returns 0 or a negative errno. May be

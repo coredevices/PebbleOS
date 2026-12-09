@@ -176,10 +176,18 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
   return 0;
 }
 
+static bool prv_tx_ready(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_sf32lb(uart), SF32LB52_USART_ISR_OFFSET) & UART_ISR_TXE) != 0U;
+}
+
+static bool prv_tx_idle(const struct pbl_uart *uart) {
+  return (prv_getreg(prv_sf32lb(uart), SF32LB52_USART_ISR_OFFSET) & UART_ISR_TC) != 0U;
+}
+
 static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
   const struct pbl_uart_sf32lb *usart = prv_sf32lb(uart);
 
-  while ((prv_getreg(usart, SF32LB52_USART_ISR_OFFSET) & UART_ISR_TXE) == 0U) {
+  while (!prv_tx_ready(uart)) {
   }
   prv_putreg(usart, SF32LB52_USART_TDR_OFFSET, c);
   usart->state->tx_pending = true;
@@ -284,7 +292,9 @@ const struct pbl_uart_ops pbl_uart_sf32lb_ops = {
   .init = prv_init,
   .early_init = prv_early_init,
   .configure = prv_configure,
+  .tx_ready = prv_tx_ready,
   .poll_out = prv_poll_out,
+  .tx_idle = prv_tx_idle,
   .flush = prv_flush,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
