@@ -15,6 +15,9 @@ and copied to RAM at boot. Code gets there in one of three ways:
 
 Without `CONFIG_RAMFUNC` all three are no-ops and the code stays in flash.
 
+Time-critical interrupt handlers may go there too, for speed: see
+[](interrupts.md).
+
 ## Layout
 
 The linker scripts document the memory map. `kernel/pebbleos.ld` explains
