@@ -4,6 +4,7 @@
 #include <pbl/kernel/compiler.h>
 
 #include <applib/ui/vibes.h>
+#include <applib/ui/vibes_private.h>
 
 void PBL_WEAK vibes_long_pulse(void) {
 }
@@ -18,4 +19,13 @@ void PBL_WEAK vibes_cancel(void) {
 }
 
 void PBL_WEAK vibes_enqueue_custom_pattern(VibePattern pattern) {
+}
+
+void PBL_WEAK vibes_play_effect(VibeEffect effect) {
+}
+
+void PBL_WEAK vibes_play_effect_scaled(VibeEffect effect, uint8_t scale) {
+}
+
+void PBL_WEAK vibes_hold(uint32_t duration_ms, uint8_t scale) {
 }

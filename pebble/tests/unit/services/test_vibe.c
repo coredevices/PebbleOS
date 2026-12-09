@@ -5,11 +5,13 @@
 #include <pbl/drivers/sensor.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
+#include <pbl/util/bits.h>
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
 #include <applib/ui/vibes.h>
+#include <applib/ui/vibes_private.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
@@ -51,6 +53,8 @@ void pbl_mutex_assert_held(const struct pbl_mutex *mutex, bool held) {
 // declarations
 bool sys_vibe_pattern_enqueue_step_raw(uint32_t step_duration_ms, int32_t strength);
 bool sys_vibe_pattern_enqueue_step(uint32_t step_duration_ms, bool on);
+bool sys_vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale);
+void sys_vibe_pattern_hold(uint32_t duration_ms, uint8_t scale);
 void sys_vibe_pattern_trigger_start(void);
 void sys_vibe_pattern_clear(void);
 void sys_vibe_history_start_collecting(void);
@@ -65,6 +69,16 @@ static int8_t s_last_strength_set = 0;
 static int s_strength_set_count = 0;
 
 const struct pbl_haptics *const HAPTICS = nullptr;
+
+static struct pbl_haptics_props s_props = {
+  .caps = PBL_HAPTICS_CAP_AMPLITUDE,
+};
+static uint8_t s_last_primitive;
+static int s_play_count;
+
+const struct pbl_haptics_props *pbl_haptics_get_props(const struct pbl_haptics *haptics) {
+  return &s_props;
+}
 
 int pbl_haptics_off(const struct pbl_haptics *haptics) {
   s_vibe_on = false;
@@ -81,6 +95,19 @@ int pbl_haptics_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
   s_vibe_on = true;
   s_vibe_ctl_count++;
   return 0;
+}
+
+int pbl_haptics_play(const struct pbl_haptics *haptics, enum pbl_haptics_primitive primitive,
+                     uint8_t scale, uint32_t *duration_ms) {
+  s_last_primitive = primitive;
+  s_last_strength_set = scale;
+  s_play_count++;
+  *duration_ms = 30;
+  return 0;
+}
+
+uint64_t pbl_uptime_ms(void) {
+  return pbl_uptime_ticks() * 1000U / PBL_TICK_HZ;
 }
 
 const struct pbl_sensor *const ACCEL = nullptr;
@@ -105,6 +132,14 @@ static uint64_t prv_get_current_time() {
 static void prv_snap_ticks_to_wall(void) {
   const uint64_t wall_ms = prv_get_current_time();
   fake_rtc_set_ticks(PBL_DIV_ROUND_UP(wall_ms * PBL_TICK_HZ, PBL_MSEC_PER_SEC));
+}
+
+// The first step of a pattern starts from the work queue
+static void prv_start_vibes(void) {
+  struct pbl_delayed_work *timer = fake_work_get_next();
+  pbl_test_assert(timer != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(timer), 0);
+  fake_work_fire(timer);
 }
 
 static void prv_run_vibes() {
@@ -143,9 +178,13 @@ PBL_TEST_SETUP(vibe) {
   s_strength_set_count = 0;
   s_vibe_on = false;
   s_vibe_ctl_count = 0;
+  s_play_count = 0;
+  s_props.primitives = 0;
 }
 
 PBL_TEST_TEARDOWN(vibe) {
+  sys_vibe_pattern_clear();
+  fake_work_cleanup();
 }
 
 PBL_TEST(vibe, check_vibe_history) {
@@ -201,6 +240,7 @@ PBL_TEST(vibe, history_stop_during_active_pulse_reclaims_history) {
 
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
+  prv_start_vibes();
   pbl_test_assert(s_vibe_on);
   pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 2);
 
@@ -221,6 +261,7 @@ PBL_TEST(vibe, history_restart_after_active_stop_stays_bounded) {
 
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
+  prv_start_vibes();
   sys_vibe_history_stop_collecting();
   sys_vibe_pattern_clear();
   pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
@@ -253,6 +294,7 @@ PBL_TEST(vibe, history_prunes_old_entries_and_preserves_active_pulse) {
   prv_snap_ticks_to_wall();
   const uint64_t active_time = prv_get_current_time();
   vibes_long_pulse();
+  prv_start_vibes();
   pbl_test_assert(s_vibe_on);
   pbl_test_assert(!sys_vibe_history_was_vibrating(old_time));
   pbl_test_assert(sys_vibe_history_was_vibrating(active_time));
@@ -274,6 +316,7 @@ PBL_TEST(vibe, history_stop_before_start_event_lock_does_not_append) {
   // Collection stops on another task before this event acquires its lock.
   s_before_history_lock = sys_vibe_history_stop_collecting;
   vibes_long_pulse();
+  prv_start_vibes();
   pbl_test_assert(s_before_history_lock == NULL);
   pbl_test_assert(s_vibe_on);
   pbl_test_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
@@ -291,6 +334,7 @@ PBL_TEST(vibe, history_stop_before_end_event_lock_does_not_use_freed_entry) {
 
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
+  prv_start_vibes();
   pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 2);
 
   s_before_history_lock = sys_vibe_history_stop_collecting;
@@ -312,7 +356,7 @@ PBL_TEST(vibe, custom_pattern_with_amplitudes) {
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
   // Pattern engine turns motor off via vibe_ctl(false) at end
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
   // All 3 segments set strength (no alternation — every segment has an amplitude)
   pbl_test_assert(s_strength_set_count >= 3);
 }
@@ -327,7 +371,7 @@ PBL_TEST(vibe, custom_pattern_with_amplitudes_clamped) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
   // Clamped to 100, verify it was set
   pbl_test_assert_eq(s_last_strength_set, 100);
 }
@@ -368,7 +412,7 @@ PBL_TEST(vibe, custom_pattern_with_amplitudes_single) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
   pbl_test_assert_eq(s_last_strength_set, 50);
 }
 
@@ -382,7 +426,7 @@ PBL_TEST(vibe, custom_pattern_with_zero_amplitude) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
   // Amplitude 0 segments use vibe_ctl(false), not vibe_set_strength(0),
   // so only the non-zero segment (100) calls vibe_set_strength
   pbl_test_assert(s_strength_set_count >= 1);
@@ -405,7 +449,7 @@ PBL_TEST(vibe, custom_pattern_with_amplitudes_verifies_strength) {
   // Last strength set was 25 (third segment)
   pbl_test_assert_eq(s_last_strength_set, 25);
   // Motor is off after pattern completes
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
 }
 
 // A vibe started on the App task defaults to VibePatternOwner_App; a clear for a
@@ -415,15 +459,16 @@ PBL_TEST(vibe, clear_for_owner_scopes_to_owner) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
   sys_vibe_pattern_trigger_start();
-  pbl_test_assert(s_vibe_on);
+  prv_start_vibes();
+  pbl_test_assert_eq(s_vibe_on, true);
 
   // A clear for a different owner is a no-op: the pattern keeps running.
   vibe_pattern_clear_for_owner(VibePatternOwner_Notification);
-  pbl_test_assert(s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, true);
 
   // A clear for the owning source stops it.
   vibe_pattern_clear_for_owner(VibePatternOwner_App);
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 }
@@ -433,11 +478,12 @@ PBL_TEST(vibe, clear_ignores_owner) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
   sys_vibe_pattern_trigger_start();
-  pbl_test_assert(s_vibe_on);
+  prv_start_vibes();
+  pbl_test_assert_eq(s_vibe_on, true);
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
   sys_vibe_pattern_clear();
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
 }
 
 PBL_TEST(vibe, custom_pattern_ramp_down) {
@@ -455,5 +501,141 @@ PBL_TEST(vibe, custom_pattern_ramp_down) {
   // Last strength was 25
   pbl_test_assert_eq(s_last_strength_set, 25);
   // Motor is off after pattern completes
-  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_vibe_on, false);
+}
+
+PBL_TEST(vibe, effect_plays_primitive_at_default_strength) {
+  s_props.primitives = PBL_BIT(PBL_HAPTICS_PRIMITIVE_CLICK);
+  vibes_set_default_vibe_strength(60);
+
+  vibes_play_effect(VibeEffect_Click);
+  prv_run_vibes();
+
+  pbl_test_assert_eq(s_play_count, 1);
+  pbl_test_assert_eq(s_last_primitive, PBL_HAPTICS_PRIMITIVE_CLICK);
+  pbl_test_assert_eq(s_last_strength_set, 60);
+  pbl_test_assert_eq(s_vibe_on, false);
+
+  vibes_set_default_vibe_strength(VIBE_STRENGTH_MAX);
+}
+
+PBL_TEST(vibe, effect_without_primitive_is_a_pulse) {
+  vibes_play_effect(VibeEffect_Thud);
+  prv_start_vibes();
+
+  pbl_test_assert_eq(s_play_count, 0);
+  pbl_test_assert_eq(s_vibe_on, true);
+  pbl_test_assert_eq(s_last_strength_set, VIBE_STRENGTH_MAX);
+
+  prv_run_vibes();
+  pbl_test_assert_eq(s_vibe_on, false);
+}
+
+PBL_TEST(vibe, scaled_effect_scales_the_default_strength) {
+  s_props.primitives = PBL_BIT(PBL_HAPTICS_PRIMITIVE_TICK);
+  vibes_set_default_vibe_strength(60);
+
+  vibes_play_effect_scaled(VibeEffect_Tick, 50);
+  prv_run_vibes();
+
+  pbl_test_assert_eq(s_play_count, 1);
+  pbl_test_assert_eq(s_last_strength_set, 30);
+
+  vibes_set_default_vibe_strength(VIBE_STRENGTH_MAX);
+}
+
+PBL_TEST(vibe, invalid_effect_is_rejected) {
+  pbl_test_assert(!sys_vibe_pattern_enqueue_effect((VibeEffect)3, 100));
+}
+
+PBL_TEST(vibe, negative_strength_is_a_pause) {
+  pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(100, 100));
+  pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(50, -100));
+  sys_vibe_pattern_trigger_start();
+  prv_start_vibes();
+  pbl_test_assert_eq(s_vibe_on, true);
+
+  struct pbl_delayed_work *timer = fake_work_get_next();
+  fake_rtc_increment_time_ms(fake_work_timeout_ms(timer));
+  prv_snap_ticks_to_wall();
+  fake_work_fire(timer);
+  pbl_test_assert_eq(s_vibe_on, false);
+  pbl_test_assert_eq(s_strength_set_count, 1);
+}
+
+PBL_TEST(vibe, pattern_is_freed_when_done_or_cleared) {
+  sys_vibe_history_stop_collecting();
+  const int baseline = fake_pbl_malloc_num_net_allocs();
+
+  vibes_short_pulse();
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+  prv_run_vibes();
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
+
+  vibes_short_pulse();
+  prv_start_vibes();
+  vibes_cancel();
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert_eq(s_vibe_on, false);
+}
+
+PBL_TEST(vibe, hold_vibrates_for_a_time) {
+  const int baseline = fake_pbl_malloc_num_net_allocs();
+
+  vibes_hold(70, 50);
+  prv_start_vibes();
+  pbl_test_assert_eq(s_vibe_on, true);
+  pbl_test_assert_eq(s_last_strength_set, 50);
+  pbl_test_assert_eq(fake_work_timeout_ms(fake_work_get_next()), 70);
+
+  prv_run_vibes();
+  pbl_test_assert_eq(s_vibe_on, false);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
+}
+
+PBL_TEST(vibe, hold_again_changes_strength_without_stopping) {
+  vibes_hold(70, 50);
+  prv_start_vibes();
+  const int ctl_count = s_vibe_ctl_count;
+
+  fake_rtc_increment_time_ms(40);
+  prv_snap_ticks_to_wall();
+  vibes_hold(70, 20);
+  prv_start_vibes();
+
+  // One more call to the driver, a new strength, and no stop in between
+  pbl_test_assert_eq(s_vibe_ctl_count, ctl_count + 1);
+  pbl_test_assert_eq(s_vibe_on, true);
+  pbl_test_assert_eq(s_last_strength_set, 20);
+  pbl_test_assert_eq(fake_work_timeout_ms(fake_work_get_next()), 70);
+
+  prv_run_vibes();
+  pbl_test_assert_eq(s_vibe_on, false);
+}
+
+PBL_TEST(vibe, hold_replaces_a_pattern_of_the_same_owner) {
+  sys_vibe_history_stop_collecting();
+  const int baseline = fake_pbl_malloc_num_net_allocs();
+
+  vibes_long_pulse();
+  prv_start_vibes();
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+
+  vibes_hold(70, 100);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
+  prv_run_vibes();
+  pbl_test_assert_eq(s_vibe_on, false);
+}
+
+PBL_TEST(vibe, hold_does_not_take_over_another_owner) {
+  vibe_pattern_set_owner(VibePatternOwner_Alarm);
+  vibes_long_pulse();
+  prv_start_vibes();
+
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  vibes_hold(70, 20);
+  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+
+  pbl_test_assert_eq(s_last_strength_set, VIBE_STRENGTH_MAX);
+  pbl_test_assert_eq(fake_work_timeout_ms(fake_work_get_next()), 500);
 }

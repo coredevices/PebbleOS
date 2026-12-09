@@ -29,6 +29,9 @@ config SENSOR_ACCEL
 config HAPTICS
     default y
 
+config HAPTICS_PLAYER
+    default y
+
 config ALS
     default y
 
