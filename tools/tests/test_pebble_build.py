@@ -89,39 +89,65 @@ class TestChosenPack(unittest.TestCase):
         self.assertEqual(pebble_build._chosen_pack([], (144, 168), "d"), "d")
 
     def test_a_colour_display_gets_a_colour_pack(self):
-        packs = [((200, 0), "w")]
-        color = [((0, 0), "c"), ((260, 0), "cw")]
+        color = (False, True)
+        packs = [((200, 0), "w"), ((0, 0), "c", color), ((260, 0), "cw", color)]
         chosen = pebble_build._chosen_pack
         self.assertEqual(chosen(packs, (144, 168), "d", color), "c")
         # Before a pack for a larger display that is not a colour one.
         self.assertEqual(chosen(packs, (200, 228), "d", color), "c")
         self.assertEqual(chosen(packs, (260, 260), "d", color), "cw")
+        # A black and white display gets none of them.
+        self.assertEqual(chosen(packs, (260, 260), "d"), "w")
         # None of its size: what a black and white display gets.
-        self.assertEqual(chosen(packs, (200, 228), "d", [((260, 0), "cw")]), "w")
+        packs = [((200, 0), "w"), ((260, 0), "cw", color)]
+        self.assertEqual(chosen(packs, (200, 228), "d", color), "w")
+
+    def test_a_round_display_gets_a_round_pack(self):
+        packs = [
+            ((0, 0), "c", (False, True)),
+            ((0, 0), "r", (True, False)),
+            ((0, 0), "rc", (True, True)),
+        ]
+        chosen = pebble_build._chosen_pack
+        self.assertEqual(chosen(packs, (260, 260), "d", (True, True)), "rc")
+        self.assertEqual(chosen(packs, (260, 260), "d", (True, False)), "r")
+        self.assertEqual(chosen(packs, (200, 228), "d", (False, True)), "c")
+        self.assertEqual(chosen(packs, (144, 168), "d"), "d")
+        # One for its shape before one for colour displays of every shape.
+        self.assertEqual(chosen(packs[:2], (260, 260), "d", (True, True)), "r")
 
     def test_pack_names(self):
         self.assertEqual(
             pebble_build._pack_name((200, 228)), "app_resources~200w~228h.pbpack"
         )
         self.assertEqual(
-            pebble_build._pack_name((0, 0), color=True), "app_resources~color.pbpack"
+            pebble_build._pack_name((0, 0), (False, True)),
+            "app_resources~color.pbpack",
         )
         self.assertEqual(
-            pebble_build._pack_name((200, 0), color=True),
-            "app_resources~color~200w.pbpack",
+            pebble_build._pack_name((200, 0), (True, True)),
+            "app_resources~round~color~200w.pbpack",
         )
 
-    def test_resources_of_a_build_for_both_colour_depths(self):
-        self.assertEqual(pebble_build._resource_depths("any-any+mic"), [False, True])
-        self.assertEqual(pebble_build._resource_depths("any-color"), [None])
-        self.assertEqual(pebble_build._resource_depths("emery"), [None])
-        # Those of the build for one depth: black and white by default.
+    def test_resources_of_a_build_for_more_than_one_kind_of_display(self):
+        variants = pebble_build._resource_variants
+        self.assertEqual(
+            variants("any-any+mic"),
+            [(False, False), (False, True), (True, False), (True, True)],
+        )
+        self.assertEqual(variants("any-color"), [(False, False), (True, False)])
+        self.assertEqual(variants("rect-any"), [(False, False), (False, True)])
+        self.assertEqual(variants("rect-bw"), [(False, False)])
+        self.assertEqual(variants("emery"), [(False, False)])
+        # Those of the build for one kind: rectangular and black and white
+        # by default.
         platform = pebble_build._resource_platform
-        self.assertEqual(platform("any-any+mic"), "any-bw+mic")
-        self.assertEqual(platform("any-any+mic", False), "any-bw+mic")
-        self.assertEqual(platform("rect-any", True), "rect-color")
-        self.assertEqual(platform("any-color", True), "any-color")
-        self.assertEqual(platform("flint", True), "flint")
+        self.assertEqual(platform("any-any+mic"), "rect-bw+mic")
+        self.assertEqual(platform("any-any+mic", (True, True)), "round-color+mic")
+        self.assertEqual(platform("rect-any", (False, True)), "rect-color")
+        self.assertEqual(platform("any-color", (True, True)), "round-color")
+        self.assertEqual(platform("rect-color", (True, True)), "rect-color")
+        self.assertEqual(platform("flint", (True, True)), "flint")
 
 
 class TestResourcePacks(unittest.TestCase):
@@ -191,7 +217,7 @@ class TestResourcePacks(unittest.TestCase):
     def test_no_colour_pack_of_a_build_for_one_colour_depth(self):
         files = {"image.png": (255, 0, 0)}
         self.assertEqual(self._packs("any-color", self.IMAGE, files), [])
-        self.assertEqual(self._packs("any-bw", self.IMAGE, files), [])
+        self.assertEqual(self._packs("rect-bw", self.IMAGE, files), [])
 
     def test_colour_packs_for_larger_displays(self):
         files = {
@@ -208,6 +234,30 @@ class TestResourcePacks(unittest.TestCase):
                 ("app_resources~color~200w.pbpack", True),
             ],
         )
+
+    def test_packs_for_round_displays(self):
+        files = {"image.png": (255, 255, 255), "image~round.png": (0, 0, 0)}
+        packs = self._packs("any-any", self.IMAGE, files)
+        # Black and white in colour too: no pack for colour displays.
+        self.assertEqual(
+            packs,
+            [
+                {
+                    "name": "app_resources~round.pbpack",
+                    "minWidth": 0,
+                    "minHeight": 0,
+                    "shape": "round",
+                }
+            ],
+        )
+        files["image~round~color.png"] = (255, 0, 0)
+        packs = self._packs("any-any", self.IMAGE, files)
+        self.assertEqual(
+            [p["name"] for p in packs],
+            ["app_resources~round.pbpack", "app_resources~round~color.pbpack"],
+        )
+        self.assertEqual(packs[1]["shape"], "round")
+        self.assertTrue(packs[1]["color"])
 
 
 if __name__ == "__main__":
