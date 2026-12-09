@@ -15,6 +15,7 @@
 
 #include <applib/app_logging.h>
 #include <applib/applib_malloc.auto.h>
+#include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/ui/recognizer/recognizer.h>
 #include <applib/ui/recognizer/recognizer_list.h>
@@ -344,6 +345,36 @@ void layer_get_unobstructed_bounds(const Layer *layer, GRect *bounds_out) {
   prv_screen_point_to_layer(layer, &area.origin);
   layer_get_bounds(layer, bounds_out);
   grect_clip(bounds_out, &area);
+}
+
+//! The inset of the largest upright rectangle of the proportions of a round display that lies
+//! within it: half of what 1/sqrt(2) of a side leaves, rounded up so the corners stay inside.
+static int16_t prv_round_display_inset(int16_t side) {
+  return (side - ((int32_t)side * 181) / 256 + 1) / 2;
+}
+
+void layer_get_safe_bounds(const Layer *layer, GRect *bounds_out) {
+  PBL_ASSERT_TASK(PebbleTask_App);
+  if (!layer || !bounds_out) {
+    return;
+  }
+  layer_get_unobstructed_bounds(layer, bounds_out);
+  const FrameBuffer *fb = app_state_get_framebuffer();
+  if (!PBL_IF_ROUND_ELSE(true, false) || !fb) {
+    return;
+  }
+  // A round display cuts the corners of what is drawn to it
+  GRect area = grect_inset(
+      (GRect){.size = fb->size},
+      GEdgeInsets(prv_round_display_inset(fb->size.h), prv_round_display_inset(fb->size.w)));
+  prv_screen_point_to_layer(layer, &area.origin);
+  grect_clip(bounds_out, &area);
+}
+
+GRect layer_get_safe_bounds_by_value(const Layer *layer) {
+  GRect bounds = GRectZero;
+  layer_get_safe_bounds(layer, &bounds);
+  return bounds;
 }
 
 bool layer_get_mic_accessory_bounds(const Layer *layer, GRect *bounds_out) {

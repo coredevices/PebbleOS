@@ -2,7 +2,7 @@
   "_notes": [ "You need to increase the revision for each change of this file AND",
               "increase PROCESS_INFO_CURRENT_SDK_VERSION_MINOR in pebble_process_info.h"
             ],
-  "revision" : "118",
+  "revision" : "119",
   "version" : "2.0",
   "files": [
     "pebble/applib/status.h",
@@ -2708,6 +2708,11 @@
               "implName": "layer_get_unobstructed_bounds_by_value",
               "addedRevision": "83",
               "stubDefinition": "#define layer_get_unobstructed_bounds(layer) layer_get_bounds(layer)"
+            }, {
+              "type": "function",
+              "name": "layer_get_safe_bounds",
+              "implName": "layer_get_safe_bounds_by_value",
+              "addedRevision": "119"
             }, {
               "type": "function",
               "name": "layer_convert_point_to_screen",
