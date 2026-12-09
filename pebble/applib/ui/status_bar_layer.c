@@ -43,12 +43,20 @@ static PBL_ALWAYS_INLINE StatusBarClockSize prv_clock_size(StatusBarLayerMode mo
     case StatusBarLayerModeClockLargeBoldOutlined:
       return StatusBarClockSizeLargeBold;
     case StatusBarLayerModeClockExtraLargeBold:
+    case StatusBarLayerModeClockExtraLargeBoldOutlined:
       return StatusBarClockSizeExtraLargeBold;
     case StatusBarLayerModeClockHuge:
+    case StatusBarLayerModeClockHugeOutlined:
       return StatusBarClockSizeHuge;
     default:
       return StatusBarClockSizeDefault;
   }
+}
+
+static PBL_ALWAYS_INLINE bool prv_mode_is_outlined(StatusBarLayerMode mode) {
+  return mode == StatusBarLayerModeClockLargeBoldOutlined ||
+         mode == StatusBarLayerModeClockExtraLargeBoldOutlined ||
+         mode == StatusBarLayerModeClockHugeOutlined;
 }
 
 // Big & Bold or larger: centered vertically in a taller bar, and kept clear of the info text.
@@ -631,10 +639,10 @@ static void prv_status_bar_layer_render_text(GContext *ctx, const StatusBarLayer
     return;
   }
   const GRect text_box = GRect(x_start, y, width, font_height);
-  // In the outlined mode, draw a 1px black outline for legibility over busy backgrounds (e.g. album
-  // art): the glyphs are drawn black at the 8 surrounding offsets first, then the foreground on
-  // top.
-  if (config && config->mode == StatusBarLayerModeClockLargeBoldOutlined) {
+  // In the outlined modes, draw a 1px black outline for legibility over busy backgrounds (e.g.
+  // album art): the glyphs are drawn black at the 8 surrounding offsets first, then the foreground
+  // on top.
+  if (config && prv_mode_is_outlined(config->mode)) {
     static const GPoint k_outline_offsets[] = {
       {-1, -1}, {0, -1}, {1, -1}, {-1, 0}, {1, 0}, {-1, 1}, {0, 1}, {1, 1},
     };
