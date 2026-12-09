@@ -13,8 +13,10 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
+#include <pbl/util/units.h>
 
 PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
@@ -82,6 +84,7 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define AW862XX_WAVCFG9_SEQ1LOOP_MASK     PBL_GENMASK(7, 4)
 #define AW862XX_WAVCFG9_LOOP_INFINITE     (0x0FU)
 #define AW862XX_PLAYCFG2_GAIN_UNITY       (0x80U)
+#define AW862XX_PLAYCFG2_GAIN_MAX         (0xFFU)
 #define AW862XX_RMS_TO_PEAK_MILLI         (1414U)
 #define AW862XX_VBAT_REFER_MV             (4200U)
 #define AW862XX_VBAT_MIN_MV               (3000U)
@@ -409,7 +412,7 @@ static int prv_load_ram_image(const struct pbl_haptics_aw86225 *dev) {
 //! GAIN_CHANGEABLE lets PLAYCFG2 writes take effect mid-playback; otherwise
 //! the gain is latched at GO.
 static int prv_config_ram_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loop,
-                                   uint8_t amplitude) {
+                                   uint8_t gain) {
   int ret;
 
   ret =
@@ -437,7 +440,7 @@ static int prv_config_ram_playback(const struct pbl_haptics_aw86225 *dev, uint8_
     {AW862XX_REG_WAVCFG1, AW862XX_RAM_WAVEFORM},
     {AW862XX_REG_WAVCFG2, AW862XX_WAVCFG_END},
     {AW862XX_REG_WAVCFG9, PBL_FIELD_PREP(AW862XX_WAVCFG9_SEQ1LOOP_MASK, loop)},
-    {AW862XX_REG_PLAYCFG2, prv_gain(dev, amplitude)},
+    {AW862XX_REG_PLAYCFG2, gain},
   };
 
   for (size_t i = 0; i < PBL_ARRAY_SIZE(regs); i++) {
@@ -635,7 +638,8 @@ static int prv_init(const struct pbl_haptics *haptics) {
 
 //! Playback must be stopped.
 static int prv_start_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loop,
-                              uint8_t amplitude) {
+                              uint8_t amplitude, uint16_t percent) {
+  uint32_t gain;
   int ret;
 
   ret = prv_update_vbat(dev);
@@ -643,7 +647,10 @@ static int prv_start_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loo
     PBL_LOG_WRN("VBAT detection failed (%d)", ret);
   }
 
-  ret = prv_config_ram_playback(dev, loop, amplitude);
+  // Overdrive is limited to what the gain register holds
+  gain = (uint32_t)prv_gain(dev, amplitude) * percent / 100U;
+
+  ret = prv_config_ram_playback(dev, loop, PBL_MIN(gain, AW862XX_PLAYCFG2_GAIN_MAX));
   if (ret != 0) {
     PBL_LOG_ERR("Could not configure the playback (%d)", ret);
     return ret;
@@ -660,10 +667,20 @@ static int prv_start_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loo
 
 static int prv_off(const struct pbl_haptics *haptics) {
   const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  bool standby = false;
   int ret;
 
   if (dev->state->playback == PBL_HAPTICS_AW86225_IDLE) {
     return 0;
+  }
+
+  // A primitive that ended left the chip in standby
+  if (dev->state->playback == PBL_HAPTICS_AW86225_PRIMITIVE) {
+    ret = prv_is_standby(dev, &standby);
+    if (ret == 0 && standby) {
+      dev->state->playback = PBL_HAPTICS_AW86225_IDLE;
+      return 0;
+    }
   }
 
   ret = prv_stop_playback(dev);
@@ -690,12 +707,62 @@ static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
     return ret;
   }
 
-  ret = prv_start_playback(dev, AW862XX_WAVCFG9_LOOP_INFINITE, amplitude);
+  ret = prv_start_playback(dev, AW862XX_WAVCFG9_LOOP_INFINITE, amplitude, 100U);
   if (ret != 0) {
     return ret;
   }
 
   dev->state->playback = PBL_HAPTICS_AW86225_ON;
+
+  return 0;
+}
+
+//! The chip plays the cycles and brakes by itself, then goes to standby.
+static int prv_play(const struct pbl_haptics *haptics, enum pbl_haptics_primitive primitive,
+                    uint8_t scale, uint32_t *duration_ms) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  const uint8_t cycles = dev->state->primitives[primitive].cycles;
+  int ret;
+
+  if (cycles == 0U) {
+    return -ENOTSUP; // not set to anything the chip can time
+  }
+
+  ret = prv_off(haptics);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_start_playback(dev, cycles - 1U, scale, dev->state->primitives[primitive].percent);
+  if (ret != 0) {
+    return ret;
+  }
+
+  dev->state->playback = PBL_HAPTICS_AW86225_PRIMITIVE;
+
+  // BRK_TIME counts half cycles
+  *duration_ms = PBL_DIV_ROUND_UP((2U * cycles + AW862XX_CONTCFG10_BRK_TIME) * PBL_MSEC_PER_SEC,
+                                  2U * dev->haptics.props.f0_hz);
+
+  return 0;
+}
+
+static int prv_set_primitive(const struct pbl_haptics *haptics,
+                             enum pbl_haptics_primitive primitive,
+                             const struct pbl_haptics_primitive_cfg *cfg) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  const uint64_t cycles =
+      ((uint64_t)cfg->duration_us * haptics->props.f0_hz + PBL_USEC_PER_SEC / 2U) /
+      PBL_USEC_PER_SEC;
+
+  if (cycles == 0U || cycles > PBL_HAPTICS_AW86225_CYCLES_MAX) {
+    return -ERANGE;
+  }
+
+  dev->state->primitives[primitive] = (struct pbl_haptics_aw86225_primitive){
+    .cycles = (uint8_t)cycles,
+    .percent = cfg->amplitude,
+  };
 
   return 0;
 }
@@ -792,6 +859,8 @@ const struct pbl_haptics_ops pbl_haptics_aw86225_ops = {
   .init = prv_init,
   .on = prv_on,
   .off = prv_off,
+  .play = prv_play,
+  .set_primitive = prv_set_primitive,
   .calibrate = prv_calibrate,
   .set_calibration = prv_set_calibration,
 };

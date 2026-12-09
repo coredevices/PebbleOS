@@ -36,7 +36,7 @@ macros.
 
 | Driver | Compatible | Kconfig | Primitives |
 | --- | --- | --- | --- |
-| Awinic AW86225 | `awinic,aw86225` | `CONFIG_HAPTICS_AW86225` | — |
+| Awinic AW86225 | `awinic,aw86225` | `CONFIG_HAPTICS_AW86225` | tick, click, thud |
 | Awinic AW86233 | `awinic,aw86233` | `CONFIG_HAPTICS_AW8623X` | — |
 | TI DRV2604 | `ti,drv2604` | `CONFIG_HAPTICS_DRV2604` | — |
 | Simulator | — | `CONFIG_HAPTICS_SIM` | — |

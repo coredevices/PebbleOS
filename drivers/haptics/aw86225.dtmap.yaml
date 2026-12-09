@@ -14,5 +14,7 @@ args:
   - prop: awinic,lra-rated-microvolt
   - prop: awinic,output-gain-percent
     default: 100
+  - prop: awinic,lra-overdrive-microvolt
+    default: 0
   - supply: vdd
     optional: true
