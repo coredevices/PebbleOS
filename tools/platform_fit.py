@@ -11,7 +11,8 @@ A platform is described as in the `platform` object of a pbw's
 manifest.json: name, abi, display, features and limits.app_memory. A
 flexible binary is marked `flexible`, has a display without a size, and
 lists the features it cannot run without as `requires`. One built for both
-shapes has the shape "any".
+shapes has the shape "any", and one built for both colour depths the colour
+"any".
 """
 
 # Oldest first. A platform that is not listed is newer than these.
@@ -27,11 +28,17 @@ def fits(watch, binary):
     shape = built_for["shape"]
     if shape == "any" and binary.get("flexible") and display["shape"] in SHAPES:
         shape = display["shape"]
+    color = built_for["color"]
+    if color == "any":
+        # Only a flexible binary asks the watch.
+        if not binary.get("flexible"):
+            return False
+        color = display["color"]
     if not (
         binary["abi"] == watch["abi"]
         and shape in SHAPES
         and shape == display["shape"]
-        and (display["color"] or not built_for["color"])
+        and (display["color"] or not color)
         and binary["limits"]["app_memory"] <= watch["limits"]["app_memory"]
     ):
         return False
@@ -54,7 +61,13 @@ def _rank(watch, binary):
     return (
         name != watch["name"],
         flexible or built_for != display,
-        not (flexible and built_for["color"] == display["color"]),
+        # One built for the watch's colour depth before one that asks for
+        # it, and that before one that draws in black and white.
+        0
+        if flexible and built_for["color"] == display["color"]
+        else 1
+        if flexible and built_for["color"] == "any"
+        else 2,
         -len(binary.get("requires", [])) if flexible else 0,
         -area,
         # One built for the watch's shape before one that asks for it.

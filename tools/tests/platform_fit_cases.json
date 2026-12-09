@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size and lists the features it requires. One of the shape 'any' is built for both shapes.",
+  "about": "Which binaries of a pbw fit a watch, best first. See docs/sdk/platforms.md, 'Which binary a watch runs'. A case names its watch and binaries in 'platforms'; a binary's directory in the pbw is its name. A flexible binary has no display size and lists the features it requires. One of the shape 'any' is built for both shapes, one of the colour 'any' for both colour depths.",
   "age": ["aplite", "basalt", "chalk", "diorite", "emery", "flint", "gabbro"],
   "platforms": {
     "aplite": {"name": "aplite", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": false}, "features": ["compass"], "limits": {"app_memory": 24576}},
@@ -31,6 +31,9 @@
     "any-color": {"name": "any-color", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": true}, "requires": [], "limits": {"app_memory": 65536}},
     "any-color+mic": {"name": "any-color+mic", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": true}, "requires": ["microphone"], "limits": {"app_memory": 65536}},
     "any-bw": {"name": "any-bw", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": false}, "requires": [], "limits": {"app_memory": 65536}},
+    "any-any": {"name": "any-any", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": "any"}, "requires": [], "limits": {"app_memory": 65536}},
+    "any-any+mic": {"name": "any-any+mic", "abi": "armv7m", "flexible": true, "display": {"shape": "any", "color": "any"}, "requires": ["microphone"], "limits": {"app_memory": 65536}},
+    "anycolor": {"name": "anycolor", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "rect", "color": "any"}, "features": [], "limits": {"app_memory": 65536}},
     "anyshape": {"name": "anyshape", "abi": "armv7m", "display": {"width": 144, "height": 168, "shape": "any", "color": false}, "features": [], "limits": {"app_memory": 65536}}
   },
   "cases": [
@@ -249,6 +252,42 @@
       "watch": "flint",
       "binaries": ["anyshape", "any-bw"],
       "expected": ["any-bw"]
+    },
+    {
+      "name": "One flexible binary built for every display, on a black and white one",
+      "watch": "chalkboard",
+      "binaries": ["any-any", "aplite"],
+      "expected": ["any-any", "aplite"]
+    },
+    {
+      "name": "One flexible binary built for every display, on a round colour one",
+      "watch": "orb",
+      "binaries": ["any-any", "gabbro"],
+      "expected": ["any-any", "gabbro"]
+    },
+    {
+      "name": "One built for the colour depth of the watch comes before one built for both, and that before one in black and white",
+      "watch": "emery",
+      "binaries": ["rect-bw", "any-any", "any-color"],
+      "expected": ["any-color", "any-any", "rect-bw"]
+    },
+    {
+      "name": "A black and white watch does not run a colour binary beside one built for both",
+      "watch": "flint",
+      "binaries": ["any-color", "any-any", "rect-bw"],
+      "expected": ["rect-bw", "any-any"]
+    },
+    {
+      "name": "A binary built for every display that requires a feature, on a watch without it",
+      "watch": "chalkboard",
+      "binaries": ["any-any+mic", "any-any"],
+      "expected": ["any-any"]
+    },
+    {
+      "name": "Only a flexible binary is built for both colour depths",
+      "watch": "flint",
+      "binaries": ["anycolor", "any-any"],
+      "expected": ["any-any"]
     }
   ]
 }
