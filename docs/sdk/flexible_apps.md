@@ -260,9 +260,12 @@ Which to pick:
 A flexible app needs its Pebble packages to be flexible too
 ({doc}`app_build`). A package is moved the same way as an app.
 
-A package's resources come from its build for rectangular black and white
-displays in every pack of a binary for both shapes or colour depths: its
-`~color` and `~round` files are not used there.
+A package brings one of each of its resources, which the app has in every
+pack. In a binary for both shapes or colour depths that is the one for the
+smallest rectangular black and white display: an image of the package is
+black and white on a colour watch too, and its `~color`, `~round` and size
+tagged files are not used. Building the package warns about each resource
+this leaves something out of.
 
 ## Memory
 

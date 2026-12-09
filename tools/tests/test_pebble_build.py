@@ -153,7 +153,7 @@ class TestChosenPack(unittest.TestCase):
 class TestResourcePacks(unittest.TestCase):
     """The packs the resources step builds for a flexible binary."""
 
-    def _packs(self, platform, media, files):
+    def _packs(self, platform, media, files, project_type="native"):
         import png
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -165,7 +165,7 @@ class TestResourcePacks(unittest.TestCase):
                 else:
                     png.from_array([[*rgb] * 8] * 8, "RGB").save(path)
             project = {
-                "type": "native",
+                "type": project_type,
                 "name": "app",
                 "project_dir": tmp,
                 "build_dir": os.path.join(tmp, "build"),
@@ -187,6 +187,8 @@ class TestResourcePacks(unittest.TestCase):
             finally:
                 os.chdir(cwd)
             out = os.path.join(tmp, "build", platform)
+            if project_type == "package":
+                return None
             with open(os.path.join(out, "resource_packs.json")) as f:
                 packs = json.load(f)
             for pack in packs:
@@ -209,6 +211,36 @@ class TestResourcePacks(unittest.TestCase):
                     "color": True,
                 }
             ],
+        )
+
+    def _package_warning(self, platform, media, files):
+        import contextlib
+        import io
+
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            self._packs(platform, media, files, project_type="package")
+        return err.getvalue()
+
+    def test_a_package_says_what_its_one_resource_leaves_out(self):
+        # In colour, for a round display and for a larger one.
+        for files in (
+            {"image.png": (255, 0, 0)},
+            {"image.png": (0, 0, 0), "image~round.png": (255, 255, 255)},
+            {"image.png": (0, 0, 0), "image~200w.png": (255, 255, 255)},
+        ):
+            warning = self._package_warning("any", self.IMAGE, files)
+            self.assertIn("warning: IMAGE: not the same for every display", warning)
+
+    def test_a_package_with_one_resource_for_every_display(self):
+        self.assertEqual(
+            self._package_warning("any", self.IMAGE, {"image.png": (0, 0, 0)}), ""
+        )
+        self.assertEqual(self._package_warning("any", self.RAW, {"data.bin": None}), "")
+        # A build for one kind of display has that kind's.
+        self.assertEqual(
+            self._package_warning("rect-color", self.IMAGE, {"image.png": (255, 0, 0)}),
+            "",
         )
 
     def test_no_colour_pack_of_what_is_the_same_in_colour(self):
