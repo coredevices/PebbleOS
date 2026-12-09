@@ -260,6 +260,11 @@ pbl_clar_test(test_line_layout
     pebble/tests/unit/fakes/fake_gbitmap_png.c
 )
 
+pbl_clar_test(test_gentle_wake_ramp
+  SOURCES
+    pebble/services/vibes/gentle_wake_ramp.c
+)
+
 pbl_clar_test(test_alarm
   MODULES settings timeline_item time rand
   SOURCES
