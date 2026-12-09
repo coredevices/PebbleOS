@@ -46,6 +46,10 @@ class Test(PblCommand):
 
     def do_run(self, args, unknown):
         build = self.test_dir()
+        roots = [
+            os.path.relpath(root, self.topdir)
+            for root in self.workspace.test_roots("unit")
+        ]
 
         rc = self.run_cmd(
             [
@@ -58,6 +62,7 @@ class Test(PblCommand):
                 args.generator,
                 "-DPBL_TEST_COVERAGE=" + ("ON" if args.coverage else "OFF"),
                 "-DPBL_TEST_IMAGES=" + ("OFF" if args.no_images else "ON"),
+                "-DPBL_TEST_ROOTS=" + ";".join(roots),
             ]
         )
         if rc:
@@ -81,10 +86,10 @@ class Test(PblCommand):
         rc = self.run_cmd(cmd + unknown)
 
         if args.coverage:
-            rc = self._lcov_report(build) or rc
+            rc = self._lcov_report(build, roots) or rc
         return rc
 
-    def _lcov_report(self, build):
+    def _lcov_report(self, build, roots):
         """Turn the gcov data the run produced into lcov.info and HTML."""
         info = build.join("lcov.info")
         html = build.join("lcov-html")
@@ -92,7 +97,7 @@ class Test(PblCommand):
         steps = [
             ["lcov", "--capture", "--directory", str(build), "--output-file", info],
             # The tests themselves are not what the report is about.
-            ["lcov", "--remove", info, "tests/**", "-o", info],
+            ["lcov", "--remove", info, *[f"{r}/**" for r in roots], "-o", info],
             ["genhtml", info, "--output-directory", html],
         ]
         for step in steps:
