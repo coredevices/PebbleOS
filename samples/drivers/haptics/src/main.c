@@ -1,69 +1,71 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <stdint.h>
 #include <stdio.h>
 
 #include <pbl/drivers/haptics.h>
 #include <pbl/kernel/delay.h>
+#include <pbl/util/bits.h>
+#include <pbl/util/size.h>
 
-#define PULSES   3
-#define PULSE_MS 150
-#define PAUSE_MS 350
-#define BRAKE_MS 40
+#define PULSE_MS 200
+#define GAP_MS   300
 
-static int prv_pulse(int8_t strength, int8_t braking) {
+static const char *const s_primitives[PBL_HAPTICS_PRIMITIVE_COUNT] = {
+  [PBL_HAPTICS_PRIMITIVE_TICK] = "tick",
+  [PBL_HAPTICS_PRIMITIVE_CLICK] = "click",
+  [PBL_HAPTICS_PRIMITIVE_THUD] = "thud",
+};
+
+static int prv_pulse(uint8_t amplitude) {
   int ret;
 
-  ret = pbl_haptics_start(HAPTICS, strength);
+  ret = pbl_haptics_on(HAPTICS, amplitude);
   if (ret != 0) {
-    fprintf(stderr, "vibe: start failed (%d)\n", ret);
+    fprintf(stderr, "haptics: on failed (%d)\n", ret);
     return ret;
   }
+
   pbl_sleep_ms(PULSE_MS);
 
-  /* Driving the motor against itself for a moment stops it sooner. */
-  if (braking != VIBE_STRENGTH_OFF) {
-    ret = pbl_haptics_start(HAPTICS, braking);
-    if (ret != 0) {
-      fprintf(stderr, "vibe: brake failed (%d)\n", ret);
-      return ret;
-    }
-    pbl_sleep_ms(BRAKE_MS);
-  }
-
-  ret = pbl_haptics_stop(HAPTICS);
+  ret = pbl_haptics_off(HAPTICS);
   if (ret != 0) {
-    fprintf(stderr, "vibe: stop failed (%d)\n", ret);
+    fprintf(stderr, "haptics: off failed (%d)\n", ret);
   }
 
   return ret;
 }
 
 int main(void) {
-  int8_t braking = pbl_haptics_get_braking_strength(HAPTICS);
+  const struct pbl_haptics_props *props = pbl_haptics_get_props(HAPTICS);
+  static const uint8_t amplitudes[] = {PBL_HAPTICS_AMPLITUDE_MAX, 60, 30};
+  uint32_t duration_ms;
   int ret;
 
-  for (int i = 0; i < PULSES; i++) {
-    ret = prv_pulse(VIBE_STRENGTH_MAX, VIBE_STRENGTH_OFF);
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(amplitudes); i++) {
+    ret = prv_pulse(amplitudes[i]);
     if (ret != 0) {
-      return ret;
+      return 1;
     }
-    printf("vibe: pulse %d\n", i + 1);
-    pbl_sleep_ms(PAUSE_MS);
+
+    printf("haptics: pulse at %u\n", amplitudes[i]);
+    pbl_sleep_ms(GAP_MS);
   }
 
-  if (braking == VIBE_STRENGTH_OFF) {
-    printf("vibe: no braking\n");
-  } else {
-    for (int i = 0; i < PULSES; i++) {
-      ret = prv_pulse(VIBE_STRENGTH_MAX, braking);
-      if (ret != 0) {
-        return ret;
-      }
-      printf("vibe: braked pulse %d, braking at %d\n", i + 1, braking);
-      pbl_sleep_ms(PAUSE_MS);
+  for (size_t i = 0; i < PBL_ARRAY_SIZE(s_primitives); i++) {
+    if ((props->primitives & PBL_BIT(i)) == 0U) {
+      continue;
     }
+
+    ret = pbl_haptics_play(HAPTICS, (enum pbl_haptics_primitive)i, PBL_HAPTICS_AMPLITUDE_MAX,
+                           &duration_ms);
+    if (ret != 0) {
+      fprintf(stderr, "haptics: play failed (%d)\n", ret);
+      return 1;
+    }
+
+    printf("haptics: %s, %u ms\n", s_primitives[i], (unsigned int)duration_ms);
+    pbl_sleep_ms(duration_ms + GAP_MS);
   }
 
   printf("Sample done\n");

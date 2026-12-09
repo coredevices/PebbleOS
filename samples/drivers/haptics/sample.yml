@@ -1,9 +1,8 @@
-description: Short pulses of the vibration motor, then the same pulses braked where it can brake
+description: Pulses of the haptic actuator at three amplitudes, then the primitives it has
 expect:
-  - 'vibe: pulse 1'
-  - 'vibe: pulse 2'
-  - 'vibe: pulse 3'
-  - 'vibe: (no braking|braked pulse 3, braking at -?\d+)'
+  - 'haptics: pulse at 100'
+  - 'haptics: pulse at 60'
+  - 'haptics: pulse at 30'
   - 'Sample done'
 roles:
   - haptics

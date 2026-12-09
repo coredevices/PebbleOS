@@ -3,8 +3,6 @@
 
 #include <string.h>
 
-#include <pbl/drivers/haptics.h>
-
 #include <pbl_test.h>
 #include <pebble/services/vibes/vibe_score.h>
 
@@ -19,12 +17,6 @@ ResAppNum sys_get_current_resource_num(void) {
 const uint8_t *sys_resource_read_only_bytes(ResAppNum app_num, uint32_t resource_id,
                                             size_t *num_bytes_out) {
   return nullptr;
-}
-
-const struct pbl_haptics *const HAPTICS = nullptr;
-
-int8_t pbl_haptics_get_braking_strength(const struct pbl_haptics *vibe) {
-  return -100;
 }
 
 // fake
@@ -106,13 +98,13 @@ PBL_TEST(vibe_score, double_pulse) {
   pbl_test_assert_eq(s_vibe_queue[0].duration_ms, 15);
   pbl_test_assert_eq(s_vibe_queue[0].strength, 100);
   pbl_test_assert_eq(s_vibe_queue[1].duration_ms, 9);
-  pbl_test_assert_eq(s_vibe_queue[1].strength, -100);
+  pbl_test_assert_eq(s_vibe_queue[1].strength, 0);
   pbl_test_assert_eq(s_vibe_queue[2].duration_ms, 100);
   pbl_test_assert_eq(s_vibe_queue[2].strength, 0);
   pbl_test_assert_eq(s_vibe_queue[3].duration_ms, 15);
   pbl_test_assert_eq(s_vibe_queue[3].strength, 100);
   pbl_test_assert_eq(s_vibe_queue[4].duration_ms, 9);
-  pbl_test_assert_eq(s_vibe_queue[4].strength, -100);
+  pbl_test_assert_eq(s_vibe_queue[4].strength, 0);
 }
 
 PBL_TEST(vibe_score, repeat_delay_is_valid) {

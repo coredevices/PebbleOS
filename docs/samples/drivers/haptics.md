@@ -1,12 +1,11 @@
-# Vibration: Pulses and braking
+# Haptics: Pulses and primitives
 
-This sample buzzes the vibration motor three times. Then, if its driver can
-brake, it buzzes three more times, each time driving the motor at the braking
-strength from `pbl_haptics_get_braking_strength()` for a moment before stopping
-it, which ends the buzz sooner.
+This sample vibrates the haptic actuator three times, at a lower amplitude
+each time. Then it plays each primitive the driver has, such as a tick or a
+click, and prints how long it takes.
 
-On a watch, feel the difference between the two sets of pulses. The
-emulator's simulated motor cannot brake.
+On a device, feel the pulses get weaker and the primitives end sharply. The
+emulator's simulated actuator has no primitives.
 
 ```{pebbleos-sample}
 :path: samples/drivers/haptics

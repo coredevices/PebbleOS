@@ -4,6 +4,7 @@
 
 #include <pbl/board/partitions.h>
 #include <pbl/drivers/flash.h>
+#include <pbl/drivers/haptics.h>
 
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/mfg/mfg_serials.h>
@@ -31,12 +32,17 @@ void mfg_info_get_hw_version(char *hw_version, size_t hw_version_size) {
 
 #define CURRENT_DATA_VERSION 0
 
+#define HAPTICS_CALI_UNSET 0xFF
+
 typedef struct {
   uint32_t data_version;
 
   uint32_t color;
   char model[MFG_INFO_MODEL_STRING_LENGTH]; //!< Null terminated model string
-  uint8_t vibe_cali; //!< Vibration motor trim, MFG_INFO_VIBE_CALI_INVALID if unset
+  uint8_t haptics_cali_legacy; //!< One byte haptics calibration, HAPTICS_CALI_UNSET if unset
+  uint8_t reserved[3];         //!< Was padding, of unknown content
+  uint8_t haptics_cali_len;    //!< Size of haptics_cali, HAPTICS_CALI_UNSET if unset
+  uint8_t haptics_cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX]; //!< Haptics calibration
 } MfgData;
 
 static void prv_update_struct(const MfgData *data) {
@@ -81,7 +87,8 @@ static int prv_read_struct(MfgData *data) {
 #endif
     strncpy(result.model, CONFIG_MFG_INFO_MODEL, sizeof(result.model));
     result.model[MFG_INFO_MODEL_STRING_LENGTH - 1] = '\0';
-    result.vibe_cali = MFG_INFO_VIBE_CALI_INVALID;
+    result.haptics_cali_legacy = HAPTICS_CALI_UNSET;
+    result.haptics_cali_len = HAPTICS_CALI_UNSET;
   }
 
   *data = result;
@@ -127,16 +134,40 @@ void mfg_info_set_model(const char *model) {
   prv_update_struct(&data);
 }
 
-uint8_t mfg_info_get_vibe_cali(void) {
-  return prv_fetch_struct().vibe_cali;
+size_t mfg_info_get_haptics_cali(uint8_t *cali) {
+  MfgData data = prv_fetch_struct();
+
+  if (data.haptics_cali_len != 0U && data.haptics_cali_len <= sizeof(data.haptics_cali)) {
+    memcpy(cali, data.haptics_cali, data.haptics_cali_len);
+    return data.haptics_cali_len;
+  }
+
+  // Units calibrated when the calibration was a single byte
+  if (data.haptics_cali_legacy != HAPTICS_CALI_UNSET) {
+    cali[0] = data.haptics_cali_legacy;
+    return 1U;
+  }
+
+  return 0U;
 }
 
-void mfg_info_set_vibe_cali(uint8_t cali) {
+void mfg_info_set_haptics_cali(const uint8_t *cali, size_t len) {
   MfgData data;
 
   if (prv_read_struct(&data) != 0) {
     return;
   }
-  data.vibe_cali = cali;
+
+  data.haptics_cali_legacy = HAPTICS_CALI_UNSET;
+  data.haptics_cali_len = HAPTICS_CALI_UNSET;
+  if (len != 0U && len <= sizeof(data.haptics_cali)) {
+    data.haptics_cali_len = (uint8_t)len;
+    memcpy(data.haptics_cali, cali, len);
+    // Where the firmware that knew a single byte looks for it
+    if (len == 1U) {
+      data.haptics_cali_legacy = cali[0];
+    }
+  }
+
   prv_update_struct(&data);
 }

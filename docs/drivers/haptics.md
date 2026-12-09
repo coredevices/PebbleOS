@@ -1,11 +1,27 @@
-# Vibration motor
+# Haptics
 
-A vibration motor runs at a strength until stopped, with active braking and
-calibration where the part has them.
+A haptic actuator vibrates at an amplitude until turned off, or plays a
+primitive: a short effect, such as a tick or a click, that the driver starts
+and the hardware ends by itself. Its properties tell what it is and can do:
+the kind of actuator, its resonant frequency, whether it takes an amplitude,
+brakes when it stops and can be calibrated, and the primitives it has.
 
-Users include `include/pbl/drivers/haptics.h`, where the motor is opaque.
-Motor drivers include `include/pbl/drivers/haptics/driver.h`, which adds the
-motor structure, its operations and the class state and initializer macros.
+How a primitive is best driven depends on the actuator and on what it is
+mounted in: how long it is driven for, and how hard, up to the
+`amplitude_max` of the properties, which is above 100 when the actuator may
+be overdriven for a few cycles. An actuator starts with the primitives of
+`CONFIG_HAPTICS_TICK_US`, `CONFIG_HAPTICS_TICK_AMPLITUDE` and their click and
+thud counterparts, whose defaults suit most actuators and which a board sets
+to the ones tuned for it. `pbl_haptics_set_primitive()` sets one at run
+time.
+
+Calibration matches the driver to its actuator. Its result is a few bytes
+the application persists and applies on later boots.
+
+Users include `include/pbl/drivers/haptics.h`, where the actuator is opaque.
+Drivers include `include/pbl/drivers/haptics/driver.h`, which adds the
+actuator structure, its operations and the class state and initializer
+macros.
 
 | | |
 | --- | --- |
@@ -18,9 +34,9 @@ motor structure, its operations and the class state and initializer macros.
 
 ## Drivers
 
-| Driver | Compatible | Kconfig |
-| --- | --- | --- |
-| Awinic AW86225 | `awinic,aw86225` | `CONFIG_HAPTICS_AW86225` |
-| Awinic AW86233 | `awinic,aw86233` | `CONFIG_HAPTICS_AW8623X` |
-| TI DRV2604 | `ti,drv2604` | `CONFIG_HAPTICS_DRV2604` |
-| Simulator | — | `CONFIG_HAPTICS_SIM` |
+| Driver | Compatible | Kconfig | Primitives |
+| --- | --- | --- | --- |
+| Awinic AW86225 | `awinic,aw86225` | `CONFIG_HAPTICS_AW86225` | — |
+| Awinic AW86233 | `awinic,aw86233` | `CONFIG_HAPTICS_AW8623X` | — |
+| TI DRV2604 | `ti,drv2604` | `CONFIG_HAPTICS_DRV2604` | — |
+| Simulator | — | `CONFIG_HAPTICS_SIM` | — |
