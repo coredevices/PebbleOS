@@ -298,7 +298,8 @@ typedef struct PBL_PACKED {
   uint16_t display_height; //!< In pixels
   uint32_t features;       //!< Bitwise OR of PebblePlatformFeature
   uint16_t app_memory_kib; //!< Memory the process needs for its code and heap, in KiB
-  //! Bits of colour a pixel has: 1 on a black and white display, 6 for 64 colours
+  //! Bits of colour a pixel has: 1 on a black and white display, 6 for 64 colours, 0 for a
+  //! flexible process built for both
   uint8_t display_color_depth;
   uint8_t flags; //!< Bitwise OR of PROCESS_PLATFORM_INFO_FLAG_*
 } PebblePlatformInfo;
