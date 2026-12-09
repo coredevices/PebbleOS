@@ -14,13 +14,13 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/event_service_client.h>
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/text_render.h>
-#include <applib/graphics/utf8.h>
 #include <applib/ui/action_bar_layer.h>
 #include <applib/ui/animation.h>
 #include <applib/ui/animation_interpolate.h>
@@ -1478,7 +1478,7 @@ PBL_SYSCALL(size_t, sys_voice_get_transcription_from_event, (IN, PebbleVoiceServ
     return strlen(e->data->sentence);
   }
 
-  const size_t len = utf8_get_size_truncate(e->data->sentence, buffer_size);
+  const size_t len = pbl_utf8_get_size_truncate(e->data->sentence, buffer_size);
   memcpy(buffer, e->data->sentence, len);
   buffer[len] = '\0';
 

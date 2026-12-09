@@ -9,13 +9,13 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/fonts/codepoint.h>
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/text.h>
-#include <applib/graphics/utf8.h>
 #include <applib/platform.h>
 #include <applib/ui/animation.h>
 #include <applib/ui/menu_layer.h>
@@ -329,7 +329,7 @@ static PBL_NOINLINE void prv_cell_column_draw(GContext *ctx, struct Layer const 
 
     GFont label_font = font;
     if (sel_idx != i &&
-        !codepoint_is_emoji(utf8_peek_codepoint((utf8_t *)items[i].label, nullptr))) {
+        !codepoint_is_emoji(pbl_utf8_peek_codepoint((uint8_t *)items[i].label, nullptr))) {
       // Textual labels get the muted unselected font; keep the bold font for emoji labels so
       // their glyph size matches the focused cell.
       label_font = prv_get_thin_unselected_text_font(aml);

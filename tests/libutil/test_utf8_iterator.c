@@ -8,8 +8,8 @@
 #include <stdlib.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 
 // Stubs
@@ -20,7 +20,7 @@
 
 void test_utf8_iterator__decode_test_string_empty(void) {
   bool success = false;
-  utf8_get_bounds(&success, "");
+  pbl_utf8_get_bounds(&success, "");
   cl_assert(success);
 }
 
@@ -28,16 +28,16 @@ void test_utf8_iterator__decode_test_string_empty(void) {
 void test_utf8_iterator__decode_test_single_codepoint_string_single_byte(void) {
   // Mutable types
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 
   // Immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "A");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "A");
   cl_assert(utf8_bounds.end - utf8_bounds.start == 1);
   cl_assert(success);
 
   // Init mutable types
-  utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
+  pbl_utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
 
   // Tests
   cl_assert(!iter_next(&utf8_iter));
@@ -49,16 +49,16 @@ void test_utf8_iterator__decode_test_single_codepoint_string_single_byte(void) {
 void test_utf8_iterator__decode_test_single_codepoint_string_multi_byte(void) {
   // Mutable types
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 
   // Immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "\xc3\xb0");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "\xc3\xb0");
   cl_assert(utf8_bounds.end - utf8_bounds.start == 2);
   cl_assert(success);
 
   // Init mutable types
-  utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
+  pbl_utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
 
   // Tests
   cl_assert(!iter_next(&utf8_iter));
@@ -69,17 +69,17 @@ void test_utf8_iterator__decode_test_single_codepoint_string_multi_byte(void) {
 void test_utf8_iterator__decode_valid_string(void) {
   // Mutable types
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 
   // Immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, s_valid_test_string);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, s_valid_test_string);
   cl_assert(success);
 
   const int NUM_VALID_CODEPOINTS = sizeof(s_valid_test_codepoints) / sizeof(uint32_t);
 
   // Init mutable types
-  utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
+  pbl_utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.start);
 
   // Tests
   int i = 0;
@@ -105,17 +105,17 @@ void test_utf8_iterator__decode_valid_string(void) {
 void test_utf8_iterator__decode_valid_string_backwards(void) {
   // Mutable types
   Iterator utf8_iter;
-  Utf8IterState utf8_iter_state;
+  struct pbl_utf8_iter_state utf8_iter_state;
 
   // Immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, s_valid_test_string);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, s_valid_test_string);
   cl_assert(success);
 
   const int NUM_VALID_CODEPOINTS = sizeof(s_valid_test_codepoints) / sizeof(uint32_t);
 
   // Init mutable types
-  utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.end);
+  pbl_utf8_iter_init(&utf8_iter, &utf8_iter_state, &utf8_bounds, utf8_bounds.end);
 
   // Tests
   int i = NUM_VALID_CODEPOINTS;
@@ -139,9 +139,9 @@ static void *s_context;
 
 static int s_each_count = 0;
 
-static bool prv_each_codepoint(int index, Codepoint codepoint, void *context) {
+static bool prv_each_codepoint(int index, uint32_t codepoint, void *context) {
   static int s_index = 0;
-  static Codepoint s_codes[] = {0xf0, 'a'};
+  static uint32_t s_codes[] = {0xf0, 'a'};
   cl_assert_equal_i(s_codes[index], codepoint);
   cl_assert_equal_i(s_index++, index);
   cl_assert_equal_p(context, &s_context);
@@ -155,13 +155,13 @@ void test_utf8_iterator__each_codepoint(void) {
       "\xc3\xb0"
       "a";
   s_each_count = 0;
-  cl_assert_equal_b(utf8_each_codepoint(str, prv_each_codepoint, context), true);
+  cl_assert_equal_b(pbl_utf8_each_codepoint(str, prv_each_codepoint, context), true);
   cl_assert_equal_i(s_each_count, 2);
 }
 
-static bool prv_each_codepoint_break(int index, Codepoint codepoint, void *context) {
+static bool prv_each_codepoint_break(int index, uint32_t codepoint, void *context) {
   static int s_index = 0;
-  static Codepoint s_codes[] = {'a', 'b', 'c', 'd', 'e'};
+  static uint32_t s_codes[] = {'a', 'b', 'c', 'd', 'e'};
   cl_assert_equal_i(s_index++, index);
   cl_assert_equal_i(s_codes[index], codepoint);
   cl_assert_equal_p(context, &s_context);
@@ -173,7 +173,7 @@ void test_utf8_iterator__each_codepoint_break(void) {
   void *context = &s_context;
   const char *str = "abcde";
   s_each_count = 0;
-  cl_assert_equal_b(utf8_each_codepoint(str, prv_each_codepoint_break, context), true);
+  cl_assert_equal_b(pbl_utf8_each_codepoint(str, prv_each_codepoint_break, context), true);
   cl_assert_equal_i(s_each_count, 3);
 }
 
@@ -181,7 +181,7 @@ void test_utf8_iterator__each_codepoint_invalid(void) {
   void *context = &s_context;
   const char *str = "\xc3\x28";
   s_each_count = 0;
-  cl_assert_equal_b(utf8_each_codepoint(str, prv_each_codepoint, context), false);
+  cl_assert_equal_b(pbl_utf8_each_codepoint(str, prv_each_codepoint, context), false);
   cl_assert_equal_i(s_each_count, 0);
 }
 
@@ -189,6 +189,6 @@ void test_utf8_iterator__each_codepoint_empty_string(void) {
   void *context = (void *)(uintptr_t)0x42;
   const char *str = "";
   s_each_count = 0;
-  cl_assert_equal_b(utf8_each_codepoint(str, prv_each_codepoint, context), true);
+  cl_assert_equal_b(pbl_utf8_each_codepoint(str, prv_each_codepoint, context), true);
   cl_assert_equal_i(s_each_count, 0);
 }

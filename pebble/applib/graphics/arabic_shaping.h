@@ -3,9 +3,9 @@
 
 #pragma once
 
-#include "utf8.h"
-
 #include <stddef.h>
+
+#include <pbl/util/utf8_string.h>
 
 #include <applib/fonts/codepoint.h>
 
@@ -61,4 +61,4 @@ Codepoint arabic_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint next
 //! @param dest_size Size of destination buffer in bytes
 //! @return Number of bytes written to dest (excluding null terminator),
 //!         or 0 on failure
-size_t arabic_shape_text(const utf8_t *src, size_t src_len, utf8_t *dest, size_t dest_size);
+size_t arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size);

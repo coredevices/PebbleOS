@@ -7,11 +7,11 @@
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gcontext.h>
 #include <applib/graphics/text_resources.h>
-#include <applib/graphics/utf8.h>
 #include <applib/preferred_content_size.h>
 #include <applib/ui/action_button.h>
 #include <applib/ui/ui.h>
@@ -386,7 +386,7 @@ static void prv_anchor_title(TimelineLayout *layout) {
     .font = title->font,
     .top = font_height,
   };
-  utf8_each_codepoint(title->text, prv_measure_title_glyph, &metrics);
+  pbl_utf8_each_codepoint(title->text, prv_measure_title_glyph, &metrics);
   if (metrics.top >= metrics.bottom) {
     container->node.offset.y = -container->node.cached_size.h / 2;
     return;

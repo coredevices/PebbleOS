@@ -7,10 +7,10 @@
 #include <string.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/text_layout_private.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 #include <stubs_text_resources.h>
 
@@ -44,7 +44,7 @@ void test_word_iterator__test_string_empty(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -67,7 +67,7 @@ void test_word_iterator__test_unprintable(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, (char[]){0x10, 0x0});
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, (char[]){0x10, 0x0});
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -90,7 +90,7 @@ void test_word_iterator__test_string_single_word(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "Animal\x02style");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "Animal\x02style");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -113,7 +113,7 @@ void test_word_iterator__test_string_consecutive_newlines(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "In\n\n\nN\nout");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "In\n\n\nN\nout");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -164,9 +164,9 @@ void test_word_iterator__test_em_space_word_break(void) {
   FontInfo font_info = {.max_height = 10};
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success,
-                                                 "AB\xe2\x80\x83"
-                                                 "CD");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success,
+                                                                 "AB\xe2\x80\x83"
+                                                                 "CD");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -190,9 +190,9 @@ void test_word_iterator__test_no_break_space_no_word_break(void) {
   FontInfo font_info = {.max_height = 10};
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success,
-                                                 "AB\xc2\xa0"
-                                                 "CD");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success,
+                                                                 "AB\xc2\xa0"
+                                                                 "CD");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -214,7 +214,7 @@ void test_word_iterator__test_string_terminating_newlines(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "\nIn\nout\n");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "\nIn\nout\n");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){

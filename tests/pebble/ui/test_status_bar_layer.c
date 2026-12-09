@@ -2,8 +2,8 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/util/list.h>
+#include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/utf8.h>
 #include <applib/ui/status_bar_layer.h>
 #include <clar.h>
 #include <resource/resource.h>
@@ -110,7 +110,7 @@ void test_status_bar_layer__set_title_utf8_truncated(void) {
   const char *title = status_bar_layer_get_title(&status_bar);
   cl_assert(strlen(title) < TITLE_TEXT_BUFFER_SIZE);
   cl_assert_equal_s(title, "ПІДСВІЧЕ…");
-  cl_assert(utf8_is_valid_string(title));
+  cl_assert(pbl_utf8_is_valid_string(title));
 }
 
 //! The larger clock modes size the bar the same way, each to its own per-platform height.

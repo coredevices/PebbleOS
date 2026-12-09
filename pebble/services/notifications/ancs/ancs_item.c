@@ -7,8 +7,8 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
+#include <pbl/util/utf8_string.h>
 
-#include <applib/graphics/utf8.h>
 #include <pebble/services/notifications/ancs/ancs_item.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
@@ -30,7 +30,7 @@ PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_L
 // AttributeIdTitle + AttributeIdAncsAction. See prv_fill_native_ancs_action
 static const int NUM_NATIVE_ANCS_ACTION_ATTRS = 2;
 
-static const char s_utf8_ellipsis[] = UTF8_ELLIPSIS_STRING;
+static const char s_utf8_ellipsis[] = PBL_UTF8_ELLIPSIS;
 
 static int prv_add_ellipsis(char *buffer, int length) {
   // Note: s_utf8_ellipsis is null terminated

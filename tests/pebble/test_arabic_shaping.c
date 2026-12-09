@@ -3,8 +3,9 @@
 
 #include <string.h>
 
+#include <pbl/util/utf8_string.h>
+
 #include <applib/graphics/arabic_shaping.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 
 ///////////////////////////////////////////////////////////
@@ -15,14 +16,14 @@
 
 // Shape `in`, decode the result into `cps`, return the codepoint count.
 static size_t prv_shape(const char *in, Codepoint *cps, size_t max) {
-  utf8_t out[128];
-  size_t len = arabic_shape_text((const utf8_t *)in, strlen(in), out, sizeof(out) - 1);
+  uint8_t out[128];
+  size_t len = arabic_shape_text((const uint8_t *)in, strlen(in), out, sizeof(out) - 1);
   out[len] = '\0';
   size_t count = 0;
-  utf8_t *ptr = out;
+  uint8_t *ptr = out;
   while (*ptr != '\0' && count < max) {
-    utf8_t *next = nullptr;
-    Codepoint cp = utf8_peek_codepoint(ptr, &next);
+    uint8_t *next = nullptr;
+    Codepoint cp = pbl_utf8_peek_codepoint(ptr, &next);
     if (cp == 0 || next == nullptr) {
       break;
     }

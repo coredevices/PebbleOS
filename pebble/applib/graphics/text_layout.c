@@ -20,7 +20,6 @@
 #include "text_layout_private.h"
 #include "text_render.h"
 #include "text_resources.h"
-#include "utf8.h"
 
 #include <limits.h>
 #include <stdint.h>
@@ -31,6 +30,7 @@
 #include <pbl/util/iterator.h>
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/fonts/codepoint.h>
@@ -50,13 +50,14 @@ static bool prv_codepoint_is_invisible(Codepoint cp) {
 //! paragraph, so a wrapped line must not resolve its own base direction or the
 //! alignment flips part way down. '\n' cannot appear as a UTF-8 continuation
 //! byte, so a plain byte scan is safe here.
-static utf8_t *prv_paragraph_start(const Utf8Bounds *bounds, const utf8_t *line_start) {
+static uint8_t *prv_paragraph_start(const struct pbl_utf8_bounds *bounds,
+                                    const uint8_t *line_start) {
   if (bounds == nullptr || bounds->start == nullptr || line_start == nullptr) {
-    return (utf8_t *)line_start;
+    return (uint8_t *)line_start;
   }
-  for (const utf8_t *ptr = line_start; ptr > bounds->start; ptr--) {
+  for (const uint8_t *ptr = line_start; ptr > bounds->start; ptr--) {
     if (ptr[-1] == '\n') {
-      return (utf8_t *)ptr;
+      return (uint8_t *)ptr;
     }
   }
   return bounds->start;
@@ -131,11 +132,12 @@ static int8_t prv_codepoint_get_horizontal_advance(FontCache *const font_cache, 
 
 //! @note can be init to a null-termination character
 void char_iter_init(Iterator *char_iter, CharIterState *char_iter_state,
-                    const TextBoxParams *const text_box_params, utf8_t *start) {
+                    const TextBoxParams *const text_box_params, uint8_t *start) {
   Iterator *utf8_iter = &char_iter_state->utf8_iter;
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state->utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state->utf8_iter_state;
 
-  utf8_iter_init(utf8_iter, utf8_iter_state, text_box_params->utf8_bounds, start);
+  pbl_utf8_iter_init(utf8_iter, utf8_iter_state, text_box_params->utf8_bounds, start);
 
   char_iter_state->text_box_params = text_box_params;
 
@@ -201,7 +203,7 @@ WordState word_state_update(WordState state, Codepoint codepoint) {
 
 //! @return true if init to new word, false otherwise (ie end of text)
 //! @note assumes 'start' is not NULL, but does not assume 'start' is valid start of word
-static Codepoint prv_peek_next_letter(utf8_t *pos, const utf8_t *end);
+static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end);
 
 // Pair shaping shared by the measuring and rendering passes; emoji pairs fold
 // first, then the existing script shaping runs.
@@ -215,7 +217,7 @@ static Codepoint prv_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint 
 }
 
 bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_params,
-               utf8_t *start) {
+               uint8_t *start) {
   word->width_px = 0;
 
   if (*start == NULL_CODEPOINT) {
@@ -228,7 +230,8 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
   Iterator char_iter;
   CharIterState char_iter_state;
   char_iter_init(&char_iter, &char_iter_state, text_box_params, start);
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   bool success = prv_char_iter_next_start_of_word(&char_iter);
   if (!success) {
@@ -254,11 +257,11 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
   // keep their own width but are stepped over when picking joining context,
   // like the renderer.
   bool skip_ligature_member = false;
-  const utf8_t *bounds_end =
+  const uint8_t *bounds_end =
       (text_box_params->utf8_bounds != nullptr) ? text_box_params->utf8_bounds->end : nullptr;
 
   do {
-    utf8_t *curr_pos = utf8_iter_state->current;
+    uint8_t *curr_pos = utf8_iter_state->current;
     iter_next(&char_iter);
     Codepoint next_cp = utf8_iter_state->codepoint;
 
@@ -294,7 +297,7 @@ bool word_init(GContext *ctx, Word *word, const TextBoxParams *const text_box_pa
 }
 
 void word_iter_init(Iterator *word_iter, WordIterState *word_iter_state, GContext *ctx,
-                    const TextBoxParams *const text_box_params, utf8_t *start) {
+                    const TextBoxParams *const text_box_params, uint8_t *start) {
   *word_iter_state = (WordIterState){.ctx = ctx, .text_box_params = text_box_params};
 
   word_init(ctx, &word_iter_state->current, text_box_params, start);
@@ -335,7 +338,8 @@ static int16_t prv_layout_get_line_spacing_delta(GTextLayoutCacheRef layout) {
 //! @return is_success
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter) {
   CharIterState *char_iter_state = (CharIterState *)char_iter->state;
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state->utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state->utf8_iter_state;
 
   // the first codepoint could be invalid, iter_next takes care of the others
   Codepoint codepoint = utf8_iter_state->codepoint;
@@ -428,7 +432,7 @@ bool char_iter_next(IteratorState state) {
 
   Codepoint codepoint;
   Iterator *utf8_iter = &char_iter_state->utf8_iter;
-  Utf8IterState *utf8_iter_state = &char_iter_state->utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state = &char_iter_state->utf8_iter_state;
 
   while (true) {
     if (utf8_iter_state->current >= utf8_iter_state->bounds->end) {
@@ -462,7 +466,7 @@ bool char_iter_prev(IteratorState state) {
 
   Codepoint codepoint;
   Iterator *utf8_iter = &char_iter_state->utf8_iter;
-  Utf8IterState *utf8_iter_state = &char_iter_state->utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state = &char_iter_state->utf8_iter_state;
 
   while (true) {
     if (utf8_iter_state->current <= utf8_iter_state->bounds->start) {
@@ -503,7 +507,7 @@ bool word_trim_preceding_codepoint(GContext *ctx, Word *word, const Codepoint co
   CharIterState char_iter_state;
   char_iter_init(&char_iter, &char_iter_state, text_box_params, word->start);
 
-  Utf8IterState *utf8_iter_state = &char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state = &char_iter_state.utf8_iter_state;
 
   if (utf8_iter_state->codepoint != codepoint) {
     return false;
@@ -584,15 +588,15 @@ void update_dimensions_char_visitor_cb(GContext *ctx, const TextBoxParams *const
 // and bounded by `end`. Returns 0 at a line/text boundary. Lets the width pass
 // fold a Lam-Alef (even across an intervening harakat) into one ligature advance
 // and pick the same joining context the renderer shapes with.
-static Codepoint prv_peek_next_letter(utf8_t *pos, const utf8_t *end) {
+static Codepoint prv_peek_next_letter(uint8_t *pos, const uint8_t *end) {
   if (pos == nullptr) {
     return 0;
   }
-  utf8_t *after = nullptr;
-  utf8_peek_codepoint(pos, &after);
+  uint8_t *after = nullptr;
+  pbl_utf8_peek_codepoint(pos, &after);
   while (after != nullptr && (end == nullptr || after < end) && *after != '\0' && *after != '\n') {
-    utf8_t *next = nullptr;
-    Codepoint cp = utf8_peek_codepoint(after, &next);
+    uint8_t *next = nullptr;
+    Codepoint cp = pbl_utf8_peek_codepoint(after, &next);
     if (cp == 0 || next == nullptr) {
       break;
     }
@@ -621,9 +625,9 @@ static int prv_shaped_glyph_advance(GContext *ctx, const TextBoxParams *text_box
 //! Used to update line dimensions and render characters
 //! Traverse until end of line->width_px if rendering chars, else text_box_params width
 //! if updating line dimensions
-//! @return utf8_t* pointer to last visited character
-utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box_params,
-                  CharVisitorCallback char_visitor_cb) {
+//! @return uint8_t* pointer to last visited character
+uint8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box_params,
+                   CharVisitorCallback char_visitor_cb) {
   PBL_ASSERTN(char_visitor_cb);
 
   // Render pre-loads glyph bitmaps below; measure must not, or the deep flash load overflows.
@@ -667,17 +671,17 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
 // Run descriptor for BiDi reordering
 #define MAX_BIDI_SEGMENTS 16
     typedef struct {
-      utf8_t *start;
-      utf8_t *end;
+      uint8_t *start;
+      uint8_t *end;
       uint8_t level;
     } BiDiSegment;
 
     BiDiSegment segments[MAX_BIDI_SEGMENTS];
     int num_segments = 0;
 
-    utf8_t *line_start = (utf8_t *)line->start;
-    utf8_t *line_end = (utf8_t *)text_box_params->utf8_bounds->end;
-    utf8_t *ptr = line_start;
+    uint8_t *line_start = (uint8_t *)line->start;
+    uint8_t *line_end = (uint8_t *)text_box_params->utf8_bounds->end;
+    uint8_t *ptr = line_start;
     const bool line_is_rtl = bidi_paragraph_is_rtl(
         prv_paragraph_start(text_box_params->utf8_bounds, line_start), line_end);
     int total_width_px = 0;
@@ -686,9 +690,9 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
     while (ptr < line_end && *ptr != '\0' && *ptr != '\n' &&
            total_width_px + suffix_width_px <= available_horiz_px &&
            num_segments < MAX_BIDI_SEGMENTS) {
-      utf8_t *segment_start = ptr;
+      uint8_t *segment_start = ptr;
       uint8_t segment_level = line_is_rtl ? 1 : 0;
-      utf8_t *run_end = bidi_next_run(line_start, ptr, line_end, line_is_rtl, &segment_level);
+      uint8_t *run_end = bidi_next_run(line_start, ptr, line_end, line_is_rtl, &segment_level);
       const bool segment_is_rtl = ((segment_level & 1) != 0);
       if (run_end <= ptr) {
         break;
@@ -699,7 +703,7 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
       // form, so the width here agrees with the shaped width used by the
       // layout (word_init) and with the draw pass below — otherwise letters at
       // the line edge get truncated and a gap appears.
-      utf8_t *segment_end = ptr;
+      uint8_t *segment_end = ptr;
       int segment_width_px = 0;
       Codepoint prev_seg_cp = 0;
       // prv_shape_pair() may combine this codepoint with the next into one
@@ -707,8 +711,8 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
       // counted, so skip it on the following iteration.
       bool skip_ligature_member = false;
       while (segment_end < run_end && *segment_end != '\0' && *segment_end != '\n') {
-        utf8_t *seg_next = nullptr;
-        Codepoint seg_cp = utf8_peek_codepoint(segment_end, &seg_next);
+        uint8_t *seg_next = nullptr;
+        Codepoint seg_cp = pbl_utf8_peek_codepoint(segment_end, &seg_next);
         if (seg_cp == 0 || seg_next == nullptr)
           break;
 
@@ -799,8 +803,8 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
 
     // Pass 3: Render segments in (possibly reordered) visual order
     int walked_width_px = 0;
-    utf8_t *last_visited_char = nullptr;
-    utf8_t rtl_buffer[128];
+    uint8_t *last_visited_char = nullptr;
+    uint8_t rtl_buffer[128];
     const size_t rtl_buffer_size = sizeof(rtl_buffer);
 
     for (int seg_idx = 0; seg_idx < num_segments; seg_idx++) {
@@ -819,7 +823,7 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
         }
 
         if (bidi_contains_arabic(seg->start, seg->end)) {
-          utf8_t *shaped_buffer = applib_malloc(rtl_buffer_size);
+          uint8_t *shaped_buffer = applib_malloc(rtl_buffer_size);
           if (shaped_buffer) {
             size_t shaped_len =
                 arabic_shape_text(seg->start, render_len, shaped_buffer, rtl_buffer_size - 1);
@@ -839,10 +843,10 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
         if (reversed_len > 0) {
           rtl_buffer[reversed_len] = '\0';
 
-          utf8_t *rptr = rtl_buffer;
+          uint8_t *rptr = rtl_buffer;
           while (*rptr != '\0') {
-            utf8_t *rnext = nullptr;
-            Codepoint rcp = utf8_peek_codepoint(rptr, &rnext);
+            uint8_t *rnext = nullptr;
+            Codepoint rcp = pbl_utf8_peek_codepoint(rptr, &rnext);
             if (rcp == 0 || rnext == nullptr)
               break;
             if (prv_codepoint_is_invisible(rcp)) {
@@ -859,14 +863,14 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
             // draws one glyph and advances once, matching the measurement.
             Codepoint rnext_cp = 0;
             if (*rnext != '\0') {
-              utf8_t *rpeek = nullptr;
-              rnext_cp = utf8_peek_codepoint(rnext, &rpeek);
+              uint8_t *rpeek = nullptr;
+              rnext_cp = pbl_utf8_peek_codepoint(rnext, &rpeek);
             }
             bool rconsumed_next = false;
             rcp = emoji_shape_pair(rcp, rnext_cp, &rconsumed_next);
             if (rconsumed_next) {
-              utf8_t *rskip = nullptr;
-              if (utf8_peek_codepoint(rnext, &rskip) != 0 && rskip != nullptr) {
+              uint8_t *rskip = nullptr;
+              if (pbl_utf8_peek_codepoint(rnext, &rskip) != 0 && rskip != nullptr) {
                 rnext = rskip;
               }
             }
@@ -893,12 +897,12 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
       } else {
         // LTR segment: render folding pairs exactly like the pass-1 width
         // measurement above, so both passes agree on what gets drawn.
-        utf8_t *sptr = seg->start;
+        uint8_t *sptr = seg->start;
         Codepoint prev_seg_cp = 0;
         bool skip_pair_member = false;
         while (sptr < seg->end) {
-          utf8_t *snext = nullptr;
-          Codepoint scp = utf8_peek_codepoint(sptr, &snext);
+          uint8_t *snext = nullptr;
+          Codepoint scp = pbl_utf8_peek_codepoint(sptr, &snext);
           if (scp == 0 || snext == nullptr)
             break;
           if (prv_codepoint_is_invisible(scp)) {
@@ -972,7 +976,8 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
   Iterator char_iter;
   CharIterState char_iter_state;
   char_iter_init(&char_iter, &char_iter_state, text_box_params, line->start);
-  Utf8IterState *utf8_iter_state = (Utf8IterState *)&char_iter_state.utf8_iter_state;
+  struct pbl_utf8_iter_state *utf8_iter_state =
+      (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
   bool is_newline_as_space = text_box_params->overflow_mode == GTextOverflowModeFill;
   Codepoint current_codepoint = utf8_iter_state->codepoint;
@@ -984,7 +989,7 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
     }
   }
 
-  const utf8_t *text_end =
+  const uint8_t *text_end =
       (text_box_params->utf8_bounds != nullptr) ? text_box_params->utf8_bounds->end : nullptr;
 
   int walked_width_px = 0;
@@ -998,7 +1003,7 @@ utf8_t *walk_line(GContext *ctx, Line *line, const TextBoxParams *const text_box
       prv_shaped_glyph_advance(ctx, text_box_params, prev_shaped_cp, current_codepoint, peek_cp,
                                &consumed_next, &current_draw_cp);
 
-  utf8_t *last_visited_char = nullptr;
+  uint8_t *last_visited_char = nullptr;
 
   while (walked_width_px + next_glyph_width_px + suffix_width_px <= available_horiz_px) {
     GRect cursor = {
@@ -1410,8 +1415,8 @@ bool line_add_word(GContext *ctx, Line *line, Word *word,
     // [CJK] - when breaking a Katakana word, you probably don't want to add a hyphen. And to
     // a Japanese user, a hyphen with Katakana looks like a long (chou-on) sound mark.
     line->suffix_codepoint = HYPHEN_CODEPOINT;
-    utf8_t *last_visited = walk_line(ctx, line, text_box_params,
-                                     (CharVisitorCallback)update_dimensions_char_visitor_cb);
+    uint8_t *last_visited = walk_line(ctx, line, text_box_params,
+                                      (CharVisitorCallback)update_dimensions_char_visitor_cb);
     last_visited = (last_visited == nullptr) ? (word->start) : last_visited;
 
     // Trim the word
@@ -1420,7 +1425,7 @@ bool line_add_word(GContext *ctx, Line *line, Word *word,
     int truncated_word_length_px = (line->width_px - suffix_width_px);
     PBL_ASSERTN(word->width_px >= truncated_word_length_px);
     word->width_px -= truncated_word_length_px;
-    word->start = utf8_get_next(last_visited);
+    word->start = pbl_utf8_get_next(last_visited);
 
     return false;
   }
@@ -1545,7 +1550,7 @@ static inline void prv_text_walk_lines(GContext *ctx, TextLayout *const layout,
     return;
   }
 
-  const Utf8Bounds *utf8_bounds = text_box->utf8_bounds;
+  const struct pbl_utf8_bounds *utf8_bounds = text_box->utf8_bounds;
 
   bool is_string_empty = (utf8_bounds->start == utf8_bounds->end);
   if (is_string_empty) {
@@ -1582,7 +1587,7 @@ static void prv_graphics_text_layout_update(GContext *ctx, const char *text, GFo
   PBL_ASSERTN(layout);
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, text);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, text);
   if (!success) {
     layout->max_used_size = GSizeZero;
     PBL_LOG_DBG("Invalid UTF8");
@@ -1672,7 +1677,7 @@ void graphics_draw_text(GContext *ctx, const char *text, GFont const font, GRect
   }
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, text);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, text);
   if (!success) {
     PBL_LOG_DBG("Invalid UTF8");
     return;

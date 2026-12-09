@@ -7,8 +7,7 @@
 #include <stdint.h>
 
 #include <pbl/kernel/compiler.h>
-
-#include <applib/graphics/utf8.h>
+#include <pbl/util/utf8_string.h>
 
 /**
  * @defgroup services_voice_transcription Transcription
@@ -46,7 +45,7 @@ typedef struct PBL_PACKED {
   /** Length of @ref data in bytes. */
   uint16_t length;
   /** UTF-8 text, not zero terminated. */
-  utf8_t data[];
+  uint8_t data[];
 } TranscriptionWord;
 
 /** @brief Sentence, a serialized list of words. */

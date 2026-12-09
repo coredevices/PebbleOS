@@ -64,15 +64,6 @@ static const uint32_t s_valid_gothic_codepoints[] = {
 
 // 你好, or "hello"
 #define NIHAO "\xe4\xbd\xa0\xe5\xa5\xbd"
-// WORD_JOIN codepoints added between each character to prevent
-// this word from being broken up between lines
-#define NIHAO_JOINED "\xe4\xbd\xa0\xe2\x81\xa0\xe5\xa5\xbd"
 // Only the first character from NIHAO
 #define NIHAO_FIRST_CHARACTER       "\xe4\xbd\xa0"
 #define NIHAO_FIRST_CHARACTER_BYTES 3
-
-// 你好吗 or "how are you"
-#define NIHAOMA "\xe4\xbd\xa0\xe5\xa5\xbd\xe5\x90\x97"
-// WORD_JOIN codepoints added between each character to prevent
-// this word from being broken up between lines
-#define NIHAOMA_JOINED "\xe4\xbd\xa0\xe2\x81\xa0\xe5\xa5\xbd\xe2\x81\xa0\xe5\x90\x97"

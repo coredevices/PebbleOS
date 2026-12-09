@@ -77,7 +77,6 @@ set(graphics_draw_text_sources
   tests/fakes/fake_gbitmap_png.c
   tests/fakes/fake_display.c
   pebble/applib/graphics/text_render.c
-  pebble/applib/graphics/utf8.c
   pebble/applib/graphics/text_layout.c
   pebble/applib/graphics/bidi.c
   pebble/applib/graphics/arabic_shaping.c

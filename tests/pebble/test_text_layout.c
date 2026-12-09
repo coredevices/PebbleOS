@@ -4,12 +4,12 @@
 #include <string.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/text.h>
 #include <applib/graphics/text_layout_private.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 #include <stubs_text_resources.h>
 

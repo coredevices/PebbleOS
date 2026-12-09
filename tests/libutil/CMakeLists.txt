@@ -58,3 +58,7 @@ pbl_clar_test(test_mktime)
 pbl_clar_test(test_freq_track)
 
 pbl_clar_test(test_hash)
+
+pbl_clar_test(test_utf8)
+
+pbl_clar_test(test_utf8_iterator)

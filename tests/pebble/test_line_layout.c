@@ -1,20 +1,26 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "utf8_test_data.h"
-
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <pbl/util/iterator.h>
+#include <pbl/util/utf8_string.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/text_layout_private.h>
-#include <applib/graphics/utf8.h>
 #include <clar.h>
 #include <stubs_text_resources.h>
+
+// 你好, or "hello"
+#define NIHAO "\xe4\xbd\xa0\xe5\xa5\xbd"
+// WORD_JOIN codepoints added between each character to prevent
+// this word from being broken up between lines
+#define NIHAO_JOINED "\xe4\xbd\xa0\xe2\x81\xa0\xe5\xa5\xbd"
+// 你好吗 or "how are you", joined
+#define NIHAOMA_JOINED "\xe4\xbd\xa0\xe2\x81\xa0\xe5\xa5\xbd\xe2\x81\xa0\xe5\x90\x97"
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -39,7 +45,7 @@ void test_line_layout__initialize(void) {
   graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
 }
 
-void line_reset(Line *line, utf8_t *start) {
+void line_reset(Line *line, uint8_t *start) {
   line->start = start;
   line->origin = GPoint(0, 0);
   line->height_px = 0;
@@ -58,7 +64,8 @@ void test_line_layout__lam_alef_width_counts_ligature_once(void) {
   Line line = {};
 
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "\xD8\xA8\xD9\x84\xD8\xA7"); // بلا
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "\xD8\xA8\xD9\x84\xD8\xA7"); // بلا
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -85,8 +92,8 @@ void test_line_layout__lam_alef_width_transparent_to_harakat(void) {
   Line line = {};
 
   bool success = false;
-  const Utf8Bounds utf8_bounds =
-      utf8_get_bounds(&success, "\xD8\xA8\xD9\x84\xD9\x8E\xD8\xA7"); // بلَا
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "\xD8\xA8\xD9\x84\xD9\x8E\xD8\xA7"); // بلَا
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -110,7 +117,7 @@ void test_line_layout__test_line_add_word_no_overflow(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "Foo bar");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "Foo bar");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -146,7 +153,7 @@ void test_line_layout__test_line_add_word_exact_bounds(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "Foo bar");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "Foo bar");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -183,7 +190,7 @@ void test_line_layout__test_line_add_word_horizontal_overflow(void) {
   bool success = false;
 
   const char *sentence = "Foo bar";
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, sentence);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, sentence);
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -222,7 +229,7 @@ void test_line_layout__test_line_add_word_ideographs(void) {
   bool success = false;
 
   const char *sentence = NIHAO_JOINED NIHAO NIHAOMA_JOINED NIHAO_JOINED NIHAO_JOINED;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, sentence);
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, sentence);
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -311,7 +318,8 @@ void test_line_layout__test_line_add_words_multi_line(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "Foo b\n\n\nar \nanimalstyle");
+  const struct pbl_utf8_bounds utf8_bounds =
+      pbl_utf8_get_bounds(&success, "Foo b\n\n\nar \nanimalstyle");
   cl_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
@@ -451,7 +459,7 @@ void test_line_layout__test_walk_lines_down(void) {
 
   // Allocate immutable types
   bool success = false;
-  const Utf8Bounds utf8_bounds = utf8_get_bounds(&success, "\n\n\0");
+  const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "\n\n\0");
   cl_assert(success);
 
   s_ctx.text_draw_state.text_box = (TextBoxParams){
