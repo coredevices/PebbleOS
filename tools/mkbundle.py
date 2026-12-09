@@ -143,10 +143,11 @@ class PebbleBundle:
         self.has_resources = True
         return True
 
-    def add_resource_pack(self, path, min_width, min_height, color=False):
+    def add_resource_pack(self, path, min_width, min_height, color=False, shape=None):
         """A pack of the same resources for displays of at least a size, for
         whatever installs the bundle to send in place of the default one.
-        One for `color` is for colour displays only."""
+        One for `color` is for colour displays only, one for a `shape` for
+        displays of that shape."""
         check_paths(path)
         self.bundle_files.append(path)
         pack = {
@@ -156,6 +157,8 @@ class PebbleBundle:
             "size": flen(path),
             "crc": stm32crc(path),
         }
+        if shape:
+            pack["shape"] = shape
         if color:
             pack["color"] = True
         self.bundle_manifest.setdefault("resourcePacks", []).append(pack)
@@ -377,7 +380,8 @@ def make_watchapp_bundle(
         'subfolder' -- path to subfolder in PBW for platform binary
         'resource_packs' -- (optional) the resources for larger displays, as
                             {'file', 'minWidth', 'minHeight'}, with
-                            'color' for one that is for colour displays
+                            'color' and 'shape' for one that is for colour
+                            displays or those of a shape
         'layouts' -- (optional) path to the platform's layouts.json, by default
                      build/<subfolder>/layouts.json if it exists
         'platform' -- (optional) what the platform the binary was built for is
@@ -431,6 +435,7 @@ def make_watchapp_bundle(
                     pack["minWidth"],
                     pack["minHeight"],
                     pack.get("color", False),
+                    pack.get("shape"),
                 )
 
         bundle.bundle_files.append(platform_bundle)
