@@ -7,6 +7,7 @@ import re
 import socket
 import time
 
+import pytest
 from conftest import DUT2_IPV4, DUT_IPV4, ECHO, HOST2_IPV4, HOST_IPV4, run, udp
 from scapy.all import IP, UDP
 
@@ -138,3 +139,30 @@ def test_link_local_answered_on_its_link(dut2, link2):
     assert s.recvfrom(100)[0] == b"if 2"
     s.sendto(b"echoed on the second link", to)
     assert s.recvfrom(100)[0] == b"echoed on the second link"
+
+
+@pytest.mark.parametrize("addr", ["127.0.0.1", DUT_IPV4, "::1", "ll"])
+def test_loopback(dut, link, addr):
+    # Its own addresses answer, and nothing leaves the device
+    addr = dut.ipv6()[0] if addr == "ll" else addr
+    sniffer = link.sniff(filter="icmp or icmp6[0] == 128 or icmp6[0] == 129")
+    assert _cmd(f"ping {addr}") == "ping 0"
+    dut.expect(r"net: ping 0")
+    assert len(sniffer.stop()) == 0
+
+
+def test_loopback_not_from_the_link(dut, link):
+    # The loopback address is not reached from outside
+    run(
+        "ip",
+        "route",
+        "add",
+        "127.0.0.1/32",
+        "dev",
+        link.ifname,
+        "table",
+        "local",
+        check=False,
+    )
+    out = run("ping", "-c", "1", "-W", "1", "-I", link.ifname, "127.0.0.1", check=False)
+    assert out.returncode != 0
