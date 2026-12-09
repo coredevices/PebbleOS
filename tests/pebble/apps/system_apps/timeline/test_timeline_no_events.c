@@ -43,7 +43,7 @@ static void prv_create_no_events_and_render(bool past) {
   prv_setup_no_events_peek(&s_data.app);
   peek_layer_play(&s_data.app.peek_layer);
   fake_animation_complete(s_data.app.peek_layer.kino_layer.player.animation);
-  fake_evented_timer_trigger(s_data.app.peek_layer.hidden_fields_timer);
+  app_timer_trigger(s_data.app.peek_layer.hidden_fields_timer);
 
   window_set_on_screen(window, true, true);
   window_render(window, fake_graphics_context_get_context());

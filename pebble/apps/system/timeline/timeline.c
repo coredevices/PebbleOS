@@ -190,11 +190,9 @@ static void prv_swap_timeline(void *data) {
   }
 }
 
-static void prv_cleanup_timer(EventedTimerID *timer) {
-  if (evented_timer_exists(*timer)) {
-    evented_timer_cancel(*timer);
-    *timer = EVENTED_TIMER_INVALID_ID;
-  }
+static void prv_cleanup_timer(AppTimer **timer) {
+  app_timer_cancel(*timer);
+  *timer = nullptr;
 }
 
 #if ANIMATION_DOT
@@ -214,7 +212,7 @@ static void prv_intro_or_exit_anim_started(Animation *anim, void *context) {
 static void prv_exit_anim_stopped(Animation *animation, bool finished, void *context) {
   // we must use a timer to allow the last frame to render
   const int exit_timeout_ms = 2 * ANIMATION_TARGET_FRAME_INTERVAL_MS;
-  evented_timer_register(exit_timeout_ms, false, prv_exit_timer_callback, context);
+  app_timer_register(exit_timeout_ms, prv_exit_timer_callback, context);
 }
 #endif
 
@@ -351,8 +349,11 @@ static void prv_inactive_timer_callback(void *data) {
 
 static void prv_inactive_timer_refresh(TimelineAppData *data) {
   static const uint32_t INACTIVITY_TIMEOUT_MS = 30 * 1000;
-  s_app_data->inactive_timer_id = evented_timer_register_or_reschedule(
-      s_app_data->inactive_timer_id, INACTIVITY_TIMEOUT_MS, prv_inactive_timer_callback, data);
+  if (s_app_data->inactive_timer_id == nullptr ||
+      !app_timer_reschedule(s_app_data->inactive_timer_id, INACTIVITY_TIMEOUT_MS)) {
+    s_app_data->inactive_timer_id =
+        app_timer_register(INACTIVITY_TIMEOUT_MS, prv_inactive_timer_callback, data);
+  }
 }
 
 /////////////////////////////////////
@@ -517,7 +518,7 @@ static void prv_hide_day_sep_stopped(Animation *animation, bool finished, void *
 
 static void prv_hide_day_sep(void *context) {
   TimelineAppData *data = context;
-  data->day_separator_timer_id = EVENTED_TIMER_INVALID_ID;
+  data->day_separator_timer_id = nullptr;
   if (!prv_set_state(data, TimelineAppStateHideDaySeparator)) {
     return;
   }
@@ -561,8 +562,7 @@ static void prv_select_click_handler(ClickRecognizerRef recognizer, void *contex
 
 static void prv_set_day_sep_timer(TimelineAppData *data) {
   const int DAY_SEP_TIMEOUT_MS = 1000;
-  data->day_separator_timer_id =
-      evented_timer_register(DAY_SEP_TIMEOUT_MS, false, prv_hide_day_sep, data);
+  data->day_separator_timer_id = app_timer_register(DAY_SEP_TIMEOUT_MS, prv_hide_day_sep, data);
 }
 
 static void prv_day_sep_show_stopped(Animation *animation, bool finished, void *context) {
@@ -826,7 +826,7 @@ static void prv_scale_peek_to_first_pin_icon(TimelineAppData *data, uint32_t dur
 
 static void prv_intro_timer_callback(void *context) {
   TimelineAppData *data = context;
-  data->intro_timer_id = EVENTED_TIMER_INVALID_ID;
+  data->intro_timer_id = nullptr;
 
   // if we are already hiding the peek, we were in a mini peek
   const bool was_mini_peek = (data->state == TimelineAppStateHidePeek);
@@ -880,10 +880,8 @@ static void prv_peek_did_focus_handler(PebbleEvent *e, void *context) {
   if (data->state == TimelineAppStateNoEvents) {
     window_set_click_config_provider_with_context(&data->timeline_window, prv_click_config_provider,
                                                   data);
-  } else if (data->state == TimelineAppStatePeek &&
-             data->intro_timer_id == EVENTED_TIMER_INVALID_ID) {
-    data->intro_timer_id =
-        evented_timer_register(PEEK_SHOW_TIME_MS, false, prv_intro_timer_callback, data);
+  } else if (data->state == TimelineAppStatePeek && data->intro_timer_id == nullptr) {
+    data->intro_timer_id = app_timer_register(PEEK_SHOW_TIME_MS, prv_intro_timer_callback, data);
   }
 }
 

@@ -11,8 +11,8 @@
 
 #include <fake_animation.h>
 #include <fake_app_state.h>
+#include <fake_app_timer.h>
 #include <fake_content_indicator.h>
-#include <fake_evented_timer.h>
 #include <fake_graphics_context.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
