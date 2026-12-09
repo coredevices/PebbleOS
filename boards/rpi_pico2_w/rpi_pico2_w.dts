@@ -3,7 +3,7 @@
 
 /dts-v1/;
 
-#include "rpi/rp2350a.dtsi"
+#include "raspberrypi/rp2350a.dtsi"
 #include "rpi_pico2_w-pinctrl.dtsi"
 
 / {
