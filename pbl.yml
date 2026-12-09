@@ -12,11 +12,22 @@ build:
 # Commands living outside the CLI package. Each entry names a Python file
 # and the PblCommand subclasses in it; they are only imported when one of
 # them is the command being run.
-#
-# commands:
-#   - file: tools/pbl_commands/example.py
-#     commands:
-#       - name: example
-#         class: Example
-#         help: what it does
-commands: []
+commands:
+  - file: pebble/tools/pbl_commands/bundle.py
+    commands:
+      - name: bundle
+        class: Bundle
+        help: Package the firmware into a .pbz bundle
+  - file: pebble/tools/pbl_commands/image.py
+    commands:
+      - name: image_resources
+        class: ImageResources
+        help: Image the system resources over serial
+      - name: image_recovery
+        class: ImageRecovery
+        help: Image the recovery firmware over serial
+  - file: pebble/tools/pbl_commands/sdk.py
+    commands:
+      - name: sdk
+        class: Sdk
+        help: Package the SDK of every platform
