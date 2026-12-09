@@ -28,6 +28,14 @@
 #define BODY_LEN   16384U
 #define PEM_LEN    4096U
 
+// Interfaces: the first has 192.0.2.2/24, and its addresses are printed whenever they change.
+// Each event of another is printed with what the interface then has: "net: ifN up|down ipv4
+// A.B.C.D/LEN ipv6 ADDR...". "ipv4 IF A.B.C.D/LEN [GATEWAY]" configures an interface, "dhcp IF"
+// takes its configuration from DHCP, "metric IF METRIC" sets its metric, "whoami" answers with
+// the interface the datagram came on, and "send BIND SCOPE ADDRESS PORT" sends a datagram from a
+// socket of its own, kept to interface BIND unless 0, to ADDRESS by interface SCOPE unless 0, and
+// answers with the result.
+//
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
 // greeting and closes; "dhcp" configures IPv4 with DHCP; "resolve NAME 4|6" answers with the
@@ -90,6 +98,94 @@ static void prv_print_ipv6(const struct pbl_net_ipv6_addr *addrs, size_t n) {
     }
   }
   printf("\n");
+}
+
+// The events of the interfaces after the first, each with what the interface has
+static void prv_event(int ifindex, uint32_t events, void *arg) {
+  struct pbl_net_ipv6_addr addrs[MAX_ADDRS];
+  struct pbl_net_ipv4_config cfg = {0};
+  struct pbl_net_if_info info;
+  size_t n;
+
+  if (ifindex == 1 || pbl_net_if_get_info(ifindex, &info) != 0) {
+    return;
+  }
+
+  (void)pbl_net_get_ipv4(ifindex, &cfg);
+  n = pbl_net_get_ipv6(ifindex, addrs, MAX_ADDRS);
+  printf("net: if%d %s ipv4 %u.%u.%u.%u/%u ipv6", ifindex, info.link_up ? "up" : "down",
+         cfg.addr.b[0], cfg.addr.b[1], cfg.addr.b[2], cfg.addr.b[3], cfg.prefix_len);
+  for (size_t i = 0U; i < n; i++) {
+    char text[PBL_NET_IPV6_STR_LEN];
+
+    pbl_net_ipv6_to_str(&addrs[i], text);
+    printf(" %s", text);
+  }
+  printf("\n");
+}
+
+static struct pbl_net_event_sub s_sub = {.cb = prv_event};
+
+// "ipv4 IF A.B.C.D/LEN [GATEWAY]"
+static int prv_set_ipv4(char *cmd) {
+  struct pbl_net_ipv4_config cfg = {0};
+  char *ifname = strtok(cmd, " ");
+  char *addr = strtok(nullptr, "/");
+  char *len = strtok(nullptr, " ");
+  char *gw = strtok(nullptr, " ");
+
+  if (ifname == nullptr || addr == nullptr || len == nullptr ||
+      pbl_net_ipv4_from_str(addr, &cfg.addr) != 0 ||
+      (gw != nullptr && pbl_net_ipv4_from_str(gw, &cfg.gateway) != 0)) {
+    return -EINVAL;
+  }
+  cfg.prefix_len = (uint8_t)atoi(len);
+
+  return pbl_net_set_ipv4(atoi(ifname), &cfg);
+}
+
+// "send BIND SCOPE ADDRESS PORT"
+static int prv_send_from(char *cmd) {
+  static const char text[] = "from the stack";
+  char *bind = strtok(cmd, " ");
+  char *scope = strtok(nullptr, " ");
+  char *addr = strtok(nullptr, " ");
+  char *port = strtok(nullptr, " ");
+  struct pbl_net_sockaddr to = {0};
+  int s, ret;
+
+  if (bind == nullptr || scope == nullptr || addr == nullptr || port == nullptr) {
+    return -EINVAL;
+  }
+
+  if (pbl_net_ipv4_from_str(addr, &to.ipv4) == 0) {
+    to.family = PBL_NET_IPV4;
+  } else if (pbl_net_ipv6_from_str(addr, &to.ipv6) == 0) {
+    to.family = PBL_NET_IPV6;
+  } else {
+    return -EINVAL;
+  }
+  to.scope = (uint8_t)atoi(scope);
+  to.port = (uint16_t)atoi(port);
+
+  s = pbl_net_socket((enum pbl_net_family)to.family, PBL_NET_DGRAM);
+  if (s < 0) {
+    return s;
+  }
+  ret = pbl_net_bind_to_if(s, atoi(bind));
+  if (ret == 0) {
+    ret = pbl_net_sendto(s, text, sizeof(text) - 1U, &to);
+  }
+  (void)pbl_net_close(s);
+
+  return ret;
+}
+
+static void prv_reply(int s, const struct pbl_net_sockaddr *to, const char *what, int value) {
+  char text[32];
+  int len = snprintf(text, sizeof(text), "%s %d", what, value);
+
+  (void)pbl_net_sendto(s, text, (size_t)len, to);
 }
 
 static void prv_track(int s, enum kind kind) {
@@ -520,6 +616,21 @@ static void prv_udp(int s) {
       prv_connect_back(&from, (const char *)s_buf);
     } else if (len == 4 && memcmp(s_buf, "dhcp", 4) == 0) {
       printf("net: dhcp %d\n", pbl_net_dhcp_start(1));
+    } else if (len > 5 && memcmp(s_buf, "dhcp ", 5) == 0) {
+      prv_reply(s, &from, "dhcp", pbl_net_dhcp_start(atoi((const char *)&s_buf[5])));
+    } else if (len > 5 && memcmp(s_buf, "ipv4 ", 5) == 0) {
+      prv_reply(s, &from, "ipv4", prv_set_ipv4((char *)&s_buf[5]));
+    } else if (len > 7 && memcmp(s_buf, "metric ", 7) == 0) {
+      char *metric = strchr((char *)&s_buf[7], ' ');
+
+      prv_reply(s, &from, "metric",
+                metric == nullptr
+                    ? -EINVAL
+                    : pbl_net_if_set_metric(atoi((const char *)&s_buf[7]), (uint16_t)atoi(metric)));
+    } else if (len == 6 && memcmp(s_buf, "whoami", 6) == 0) {
+      prv_reply(s, &from, "if", from.scope);
+    } else if (len > 5 && memcmp(s_buf, "send ", 5) == 0) {
+      prv_reply(s, &from, "send", prv_send_from((char *)&s_buf[5]));
     } else if (len > 8 && memcmp(s_buf, "resolve ", 8) == 0) {
       prv_resolve(s, &from, (char *)s_buf);
     } else if (len == 4 && memcmp(s_buf, "sntp", 4) == 0) {
@@ -594,6 +705,8 @@ int main(void) {
     printf("net: init failed (%d)\n", ret);
     return ret;
   }
+
+  pbl_net_subscribe(&s_sub);
 
   ret = pbl_net_set_ipv4(1, &s_cfg);
   if (ret != 0) {
