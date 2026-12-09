@@ -15,6 +15,7 @@ coredump.md
 crc.md
 crypto.md
 fs.md
+haptics.md
 i18n.md
 input.md
 logging.md
