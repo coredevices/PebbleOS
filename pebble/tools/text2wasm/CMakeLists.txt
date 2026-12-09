@@ -50,16 +50,16 @@ add_executable(pebble_renderer
   "${PEBBLEOS_ROOT}/lib/util/trig.c"
   "${PEBBLEOS_ROOT}/lib/util/iterator.c"
   "${PEBBLEOS_ROOT}/lib/util/utf8.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/app_state.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/applib_resource.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/compiled_with_legacy2_sdk.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/app_state.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/applib_resource.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/compiled_with_legacy2_sdk.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/heap.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/logging.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/app_log.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/process_regions.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/app_log.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/process_regions.c"
   "${PEBBLEOS_ROOT}/tests/stubs/default/pbl_malloc.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/app_malloc.c"
-  "${PEBBLEOS_ROOT}/tests/stubs/default/pebble_tasks.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/app_malloc.c"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs/default/pebble_tasks.c"
 )
 set_target_properties(pebble_renderer PROPERTIES
   OUTPUT_NAME renderer
@@ -68,10 +68,14 @@ set_target_properties(pebble_renderer PROPERTIES
 )
 target_include_directories(pebble_renderer PRIVATE
   "${OVERRIDES}"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/overrides/default"
   "${PEBBLEOS_ROOT}/tests/overrides/default"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/stubs"
   "${PEBBLEOS_ROOT}/tests/stubs"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/fakes"
   "${PEBBLEOS_ROOT}/tests/fakes"
   "${PEBBLEOS_ROOT}/tests/test_includes"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit"
   "${PEBBLEOS_ROOT}/tests"
   "${PEBBLEOS_ROOT}/include"
   "${PEBBLEOS_ROOT}/include/pbl"
@@ -80,7 +84,7 @@ target_include_directories(pebble_renderer PRIVATE
   "${PEBBLEOS_ROOT}/pebble/include"
   "${PEBBLEOS_ROOT}/pebble"
   "${PEBBLEOS_ROOT}/third_party/upng/upng"
-  "${PEBBLEOS_ROOT}/tests/fixtures"
+  "${PEBBLEOS_ROOT}/pebble/tests/unit/fixtures"
 )
 target_compile_definitions(pebble_renderer PRIVATE
   UNITTEST

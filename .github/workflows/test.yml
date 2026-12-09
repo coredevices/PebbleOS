@@ -34,6 +34,7 @@ jobs:
               - 'third_party/**'
               - 'tools/**'
               - 'SDK_VERSION'
+              - 'pbl.yml'
               - 'requirements.txt'
 
   build-test:

@@ -4,17 +4,36 @@
 # The unit test build.
 #
 # Every test is a standalone executable: the clar harness generated from
-# the test file, the test itself, and the handful of firmware sources it
-# exercises, compiled against the fakes and stubs under tests/. Tests
-# declare themselves with pbl_clar_test(); nothing is built until
+# the test file, the test itself, and the handful of sources it exercises,
+# compiled against the fakes and stubs of its test root. Tests declare
+# themselves with pbl_clar_test(); nothing is built until
 # pbl_test_finalize() runs, so a source needed by several tests with the
-# same compile flags is compiled once and shared, the way the waf build
-# this replaces did.
+# same compile flags is compiled once and shared.
+#
+# A test root is a directory of tests, tests/ being the first. Another
+# root's CMakeLists.txt extends what its tests see, then adds them with
+# pbl_test_add_dirs(); what it sets stays in its directory scope:
+#
+#   PBL_TEST_INCLUDES_HEAD/TAIL  header directories
+#   PBL_TEST_DEFINES             preprocessor defines
+#   PBL_TEST_STUB_DIRS           directories of weak default stubs
+#   PBL_TEST_OVERRIDE_DIRS       where OVERRIDES directories are looked up
+#   PBL_TEST_FIXTURE_DIR         CLAR_FIXTURE_PATH
+#   PBL_TEST_PLATFORMS           what PLATFORMS may name, 'default' first
+#   PBL_TEST_PLATFORM_HOOK       function(<platform> <defines> <includes>
+#                                <substitutions>) giving what a platform
+#                                adds; substitutions are NAME=VALUE, for
+#                                @NAME@ in SOURCES
+#   PBL_TEST_OPTIONS             extra flags pbl_clar_test() takes; each
+#                                <OPTION> brings PBL_TEST_OPTION_<OPTION>_
+#                                DEFINES, _DEPENDS and _FIXTURES
 
 define_property(GLOBAL PROPERTY PBL_TESTS
   BRIEF_DOCS "Registered clar tests, materialized by pbl_test_finalize()")
 
-set(PBL_TEST_PLATFORMS default emery gabbro flint)
+set(PBL_TEST_PLATFORMS default)
+set(PBL_TEST_PLATFORM_HOOK "")
+set(PBL_TEST_OPTIONS "")
 
 # The tests build for the host with clang, at -O0 with symbols.
 set(PBL_TEST_C_FLAGS
@@ -32,7 +51,7 @@ set(PBL_TEST_C_FLAGS
 )
 
 # Headers every test sees, in the order the compiler must find them:
-# the overrides, fakes and stubs ahead of the firmware.
+# the overrides, fakes and stubs ahead of the sources.
 set(PBL_TEST_INCLUDES_HEAD
   include
 )
@@ -45,8 +64,6 @@ set(PBL_TEST_INCLUDES_TAIL
   include
   kernel/arch/posix/include
   subsys
-  pebble/include
-  pebble
   third_party/uzlib/uzlib/src
   third_party/upng
   third_party/upng/upng
@@ -54,61 +71,35 @@ set(PBL_TEST_INCLUDES_TAIL
   third_party/tinymt/TinyMT/tinymt
   third_party/fff/fff
 )
+set(PBL_TEST_STUB_DIRS tests/stubs/default)
+set(PBL_TEST_OVERRIDE_DIRS tests/overrides)
+set(PBL_TEST_FIXTURE_DIR tests/fixtures)
+
+# Add every directory under the current one that declares tests, except
+# those matching <exclude>, a regular expression.
+function(pbl_test_add_dirs)
+  cmake_parse_arguments(ARG "" "EXCLUDE" "" ${ARGN})
+  file(GLOB_RECURSE list_files CONFIGURE_DEPENDS
+       RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} */CMakeLists.txt)
+  list(SORT list_files)
+  foreach(list_file ${list_files})
+    get_filename_component(dir ${list_file} DIRECTORY)
+    if(NOT ARG_EXCLUDE OR NOT dir MATCHES "${ARG_EXCLUDE}")
+      add_subdirectory(${dir})
+    endif()
+  endforeach()
+endfunction()
 
 function(pbl_test_init)
   set_property(GLOBAL PROPERTY PBL_TESTS "")
 
   set(PBL_TEST_OBJ_DIR ${CMAKE_BINARY_DIR}/objects CACHE INTERNAL "")
-  set(PBL_TEST_IMAGE_DIR ${CMAKE_BINARY_DIR}/test_images CACHE INTERNAL "")
-  # Where a failing render drops what it produced, for the eye to judge.
-  set(PBL_TEST_FAILED_DIR ${CMAKE_BINARY_DIR}/failed CACHE INTERNAL "")
-  file(MAKE_DIRECTORY ${PBL_TEST_FAILED_DIR})
 endfunction()
 
 # Tests are named after their source file; a test that is not built at
 # all is listed here rather than deleted, so it can be picked back up.
 function(pbl_test_broken)
   set_property(GLOBAL APPEND PROPERTY PBL_TEST_BROKEN ${ARGN})
-endfunction()
-
-# A test platform is an SDK platform: its Kconfig.platform symbols and
-# colour depth. Tests load no defconfig, so the symbols the firmware
-# sources expect are injected here. No board symbol is defined.
-function(_pbl_test_platform_defines platform out_defines out_bitdepth)
-  get_property(defines GLOBAL PROPERTY PBL_TEST_PLATFORM_${platform})
-  if(NOT defines)
-    execute_process(
-      COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/pebble/tools/cmake/platform_config.py ${platform}
-      RESULT_VARIABLE ret
-      OUTPUT_VARIABLE defines
-    )
-    if(NOT ret EQUAL 0)
-      message(FATAL_ERROR "Cannot evaluate test platform '${platform}'")
-    endif()
-    set_property(GLOBAL PROPERTY PBL_TEST_PLATFORM_${platform} "${defines}")
-    set_property(DIRECTORY ${CMAKE_SOURCE_DIR} APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-      ${PBL_BASE}/pebble/Kconfig.platform ${PBL_BASE}/pebble/platforms/Kconfig.${platform}
-      ${PBL_BASE}/pebble/tools/cmake/platform_config.py
-      ${PBL_BASE}/pebble/tools/pebble_sdk_platform.py)
-  endif()
-
-  if("CONFIG_PLATFORM_COLOR=1" IN_LIST defines)
-    set(bitdepth 8)
-  else()
-    set(bitdepth 1)
-  endif()
-
-  # app_manager.c sizes app segments from these; the values are the ones
-  # the old sdk_memory_limits.auto.h test override carried.
-  list(APPEND defines
-    "PLATFORM_NAME=\"${platform}\""
-    CONFIG_SCREEN_COLOR_DEPTH_BITS=${bitdepth}
-    CONFIG_APP_RAM_2X_SEGMENT_SIZE=23900
-    CONFIG_APP_RAM_3X_SEGMENT_SIZE=65536
-    CONFIG_APP_RAM_4X_SEGMENT_SIZE=65536
-  )
-  set(${out_defines} ${defines} PARENT_SCOPE)
-  set(${out_bitdepth} ${bitdepth} PARENT_SCOPE)
 endfunction()
 
 # Declare a named group of sources tests can pull in with MODULES.
@@ -151,20 +142,21 @@ endfunction()
 #
 #   SOURCE     the test's own .c file
 #   MODULES    groups of sources declared with pbl_test_module()
-#   SOURCES    the firmware sources under test, relative to the repository
-#              root; @PLATFORM@ and @BITDEPTH@ expand per platform
-#   PLATFORMS  which platforms to build it for (default: 'default',
-#              which is emery without the platform-specific fixtures)
+#   SOURCES    the sources under test, relative to the repository root;
+#              @NAME@ expands to what the platform substitutes for it
+#   PLATFORMS  which of the root's platforms to build it for (default:
+#              'default')
 #   DEFINES    extra preprocessor defines
 #   INCLUDES   extra header directories
-#   OVERRIDES  directories under tests/overrides/ that come first on the
-#              header search path
+#   OVERRIDES  directories in the root's override directories that come
+#              first on the header search path
 #   LIBS       extra libraries to link
 #   DEPENDS    targets that have to be built first, for a test that needs
 #              a generated header
-#   TEST_IMAGES  the test renders against the image fixtures
+#
+# and any of the root's PBL_TEST_OPTIONS.
 function(pbl_clar_test name)
-  cmake_parse_arguments(ARG "TEST_IMAGES" "SOURCE"
+  cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE"
     "MODULES;SOURCES;PLATFORMS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS" ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "pbl_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
@@ -212,7 +204,26 @@ function(pbl_clar_test name)
     set_property(GLOBAL PROPERTY PBL_TEST_${id}_OVERRIDES "${ARG_OVERRIDES}")
     set_property(GLOBAL PROPERTY PBL_TEST_${id}_LIBS "${ARG_LIBS}")
     set_property(GLOBAL PROPERTY PBL_TEST_${id}_DEPENDS "${ARG_DEPENDS}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_IMAGES "${ARG_TEST_IMAGES}")
+
+    # What the root gives its tests, as it stands where the test is declared.
+    set(fixtures "")
+    foreach(option ${PBL_TEST_OPTIONS})
+      if(ARG_${option})
+        set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEFINES
+          ${PBL_TEST_OPTION_${option}_DEFINES})
+        set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEPENDS
+          ${PBL_TEST_OPTION_${option}_DEPENDS})
+        list(APPEND fixtures ${PBL_TEST_OPTION_${option}_FIXTURES})
+      endif()
+    endforeach()
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_FIXTURES "${fixtures}")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HEAD "${PBL_TEST_INCLUDES_HEAD}")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_TAIL "${PBL_TEST_INCLUDES_TAIL}")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_DEFINES
+      "${PBL_TEST_DEFINES};CLAR_FIXTURE_PATH=\"${PBL_BASE}/${PBL_TEST_FIXTURE_DIR}/\"")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_STUBS "${PBL_TEST_STUB_DIRS}")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_OVERRIDES "${PBL_TEST_OVERRIDE_DIRS}")
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HOOK "${PBL_TEST_PLATFORM_HOOK}")
   endforeach()
 endfunction()
 
@@ -256,7 +267,11 @@ function(_pbl_test_stubs out key flags)
     return()
   endif()
 
-  file(GLOB sources CONFIGURE_DEPENDS ${PBL_BASE}/tests/stubs/default/*.c)
+  set(sources "")
+  foreach(dir ${ARGN})
+    file(GLOB dir_sources CONFIGURE_DEPENDS ${PBL_BASE}/${dir}/*.c)
+    list(APPEND sources ${dir_sources})
+  endforeach()
   list(REMOVE_ITEM sources ${PBL_BASE}/tests/stubs/default/fatal.c)
   set(objects "")
   foreach(source ${sources})
@@ -282,22 +297,24 @@ function(pbl_test_finalize)
 endfunction()
 
 function(_pbl_test_add id)
-  foreach(field NAME PLATFORM DIR BINDIR SOURCE MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS DEPENDS IMAGES)
+  foreach(field NAME PLATFORM DIR BINDIR SOURCE MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS
+                DEPENDS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS ROOT_OVERRIDES
+                ROOT_HOOK)
     get_property(${field} GLOBAL PROPERTY PBL_TEST_${id}_${field})
   endforeach()
 
   if(PLATFORM STREQUAL "default")
-    # The default platform is emery, told apart so tests can pick the
-    # platform-neutral fixtures.
-    set(platform emery)
-    set(platform_default 1)
     set(binary runme)
   else()
-    set(platform ${PLATFORM})
-    set(platform_default 0)
     set(binary runme_${PLATFORM})
   endif()
-  _pbl_test_platform_defines(${platform} platform_defines bitdepth)
+  set(platform_defines "")
+  set(platform_includes "")
+  set(substitutions "")
+  if(ROOT_HOOK)
+    cmake_language(CALL ${ROOT_HOOK} ${PLATFORM}
+                   platform_defines platform_includes substitutions)
+  endif()
 
   file(RELATIVE_PATH reldir ${PBL_BASE} ${DIR})
   set(test_dir ${BINDIR}/${id})
@@ -305,17 +322,29 @@ function(_pbl_test_add id)
   # Header search path: overrides first, then the shared list, with the
   # platform's resource headers and anything the test asked for.
   set(head "")
-  foreach(dir ${PBL_TEST_INCLUDES_HEAD})
+  foreach(dir ${ROOT_HEAD})
     list(APPEND head ${PBL_BASE}/${dir})
   endforeach()
   set(rest "")
   foreach(dir ${OVERRIDES})
-    list(APPEND rest ${PBL_BASE}/tests/overrides/${dir})
+    set(found "")
+    foreach(base ${ROOT_OVERRIDES})
+      if(NOT found AND IS_DIRECTORY ${PBL_BASE}/${base}/${dir})
+        set(found ${PBL_BASE}/${base}/${dir})
+      endif()
+    endforeach()
+    if(NOT found)
+      message(FATAL_ERROR "${id}: override directory '${dir}' not found")
+    endif()
+    list(APPEND rest ${found})
   endforeach()
-  foreach(dir ${PBL_TEST_INCLUDES_TAIL})
-    list(APPEND rest ${PBL_BASE}/${dir})
+  foreach(dir ${ROOT_TAIL} ${platform_includes})
+    if(IS_ABSOLUTE ${dir})
+      list(APPEND rest ${dir})
+    else()
+      list(APPEND rest ${PBL_BASE}/${dir})
+    endif()
   endforeach()
-  list(APPEND rest ${PBL_BASE}/tests/overrides/default/resources/${platform})
   foreach(dir ${INCLUDES})
     if(IS_ABSOLUTE ${dir})
       list(APPEND rest ${dir})
@@ -323,32 +352,25 @@ function(_pbl_test_add id)
       list(APPEND rest ${PBL_BASE}/${dir})
     endif()
   endforeach()
-  list(APPEND rest ${PBL_PROTO_INCLUDE_DIR} ${PBL_BASE}/include/pbl)
+  list(APPEND rest ${PBL_BASE}/include/pbl)
   set(includes ${head} ${rest})
 
-  set(defines ${PBL_TEST_DEFINES} ${DEFINES} UNITTEST
-      PLATFORM_DEFAULT=${platform_default} ${platform_defines})
-  if(IMAGES)
-    list(APPEND defines
-      "TEST_IMAGES_PATH=\"${PBL_TEST_IMAGE_DIR}\""
-      "TEST_OUTPUT_PATH=\"${PBL_TEST_FAILED_DIR}\""
-      "PBI2PNG_EXE=\"${PBL_BASE}/pebble/tools/pbi2png.py\"")
-  endif()
+  set(defines ${ROOT_DEFINES} ${DEFINES} UNITTEST ${platform_defines})
 
   set(options -Wno-unused-command-line-argument)
 
   # Everything that changes the generated code, and nothing that does
   # not: two tests agreeing on all of it share their objects.
   set(flags ${PBL_TEST_C_FLAGS} ${options})
-  foreach(define ${PBL_TEST_DEFINES} ${defines})
+  foreach(define ${defines})
     list(APPEND flags -D${define})
   endforeach()
   foreach(dir ${includes})
     list(APPEND flags -I${dir})
   endforeach()
-  string(MD5 key "${flags}")
+  string(MD5 key "${flags};${ROOT_STUBS}")
 
-  _pbl_test_stubs(stubs ${key} "${flags}")
+  _pbl_test_stubs(stubs ${key} "${flags}" ${ROOT_STUBS})
 
   _pbl_test_module_sources(module_sources ${id} ${MODULES})
   list(APPEND module_sources ${SOURCES})
@@ -356,8 +378,11 @@ function(_pbl_test_add id)
 
   set(objects "")
   foreach(source ${module_sources})
-    string(REPLACE "@PLATFORM@" "${platform}" source "${source}")
-    string(REPLACE "@BITDEPTH@" "${bitdepth}" source "${source}")
+    foreach(substitution ${substitutions})
+      string(REGEX REPLACE "=.*" "" from "${substitution}")
+      string(REGEX REPLACE "^[^=]*=" "" to "${substitution}")
+      string(REPLACE "@${from}@" "${to}" source "${source}")
+    endforeach()
     if(NOT IS_ABSOLUTE ${source})
       set(source ${PBL_BASE}/${source})
     endif()
@@ -400,16 +425,13 @@ function(_pbl_test_add id)
     list(APPEND libs duma pthread)
   endif()
   target_link_libraries(${id} PRIVATE ${libs} m)
-  if(IMAGES)
-    add_dependencies(${id} pbl_test_images)
-  endif()
   if(DEPENDS)
     add_dependencies(${id} ${DEPENDS})
   endif()
 
   add_test(NAME ${id} COMMAND $<TARGET_FILE:${id}> WORKING_DIRECTORY ${test_dir})
-  set_tests_properties(${id} PROPERTIES LABELS "${reldir};${platform}")
-  if(IMAGES)
-    set_tests_properties(${id} PROPERTIES FIXTURES_REQUIRED pbl_test_failed_dir)
+  set_tests_properties(${id} PROPERTIES LABELS "${reldir};${PLATFORM}")
+  if(FIXTURES)
+    set_tests_properties(${id} PROPERTIES FIXTURES_REQUIRED "${FIXTURES}")
   endif()
 endfunction()

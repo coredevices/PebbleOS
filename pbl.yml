@@ -9,6 +9,13 @@ build:
   dir: build
   test-dir: build-test
 
+# Directories of tests, the OS's own first. Each unit test root is a
+# directory the unit test project adds.
+tests:
+  unit:
+    - tests
+    - pebble/tests/unit
+
 # Commands living outside the CLI package. Each entry names a Python file
 # and the PblCommand subclasses in it; they are only imported when one of
 # them is the command being run.

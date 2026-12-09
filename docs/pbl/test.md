@@ -1,8 +1,9 @@
 # `pbl test`
 
-Build and run the unit tests on the host. They are a CMake project of their
-own, configured into `build-test/`; anything `pbl test` does not recognize
-is passed to ctest.
+Build and run the unit tests of every unit test root (`tests.unit` in
+`pbl.yml`) on the host. They are a CMake project of their own, configured
+into `build-test/`; anything `pbl test` does not recognize is passed to
+ctest.
 
 ```shell
 pbl test

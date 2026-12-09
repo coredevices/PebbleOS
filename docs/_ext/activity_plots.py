@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-SAMPLES = ROOT / "tests" / "fixtures" / "activity" / "step_samples"
+SAMPLES = ROOT / "pebble" / "tests" / "unit" / "fixtures" / "activity" / "step_samples"
 
 RATE_HZ = 25
 EPOCH_S = 5

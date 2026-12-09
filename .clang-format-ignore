@@ -6,7 +6,7 @@ pebble/sdk/defaults/lib/lib.h
 pebble/apps/demo/demo_images/*
 pebble/apps/demo/fps_test_bitmaps.h
 tools/clar/*
-tests/fixtures/**
+pebble/tests/unit/fixtures/**
 third_party/nimble/port/include/syscfg/syscfg.h
 tests/vendor/duma/*
 lib/pdm/pdm_tables.h
