@@ -354,7 +354,8 @@ A binary **fits** a watch when
 
 - it is of the watch's ABI,
 - its display has the watch's shape and is no larger in either direction,
-- it has no colour if the watch has none, and
+- it has no colour if the watch has none, or is a flexible binary built
+  for both colour depths, and
 - it needs no more app memory than the watch gives.
 
 A flexible binary has no display size to compare. It fits when the watch
@@ -365,8 +366,9 @@ is missing. Among the binaries that fit, the best is, in this order,
 
 1. that of the watch's own platform,
 2. one for the very display of the watch,
-3. a flexible one of the watch's colour depth, and of several the one that
-   requires the most features,
+3. a flexible one of the watch's colour depth, then a flexible one built
+   for both colour depths, and of several the one that requires the most
+   features,
 4. one for the largest display, where a flexible binary counts as one for
    the watch's display,
 5. one of the watch's colour depth,
