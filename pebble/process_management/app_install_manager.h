@@ -91,11 +91,10 @@ typedef struct {
 } AppInstallEntry;
 
 typedef enum {
-  APP_AVAILABLE = 0,         //< occurs on app installation
-  APP_REMOVED = 1,           //< occurs on app removal
-  APP_ICON_NAME_UPDATED = 2, //< occurs when app (metadata) has been updated
-  APP_UPGRADED = 3,          //< occurs when app is getting removed prior to upgrade
-  APP_DB_CLEARED = 4,        //< occurs when app is getting removed prior to upgrade
+  APP_AVAILABLE = 0,  //< occurs on app installation
+  APP_REMOVED = 1,    //< occurs on app removal
+  APP_UPGRADED = 2,   //< occurs when app is getting removed prior to upgrade
+  APP_DB_CLEARED = 3, //< occurs when app is getting removed prior to upgrade
   NUM_INSTALL_EVENT_TYPES,
 } InstallEventType;
 
@@ -226,9 +225,6 @@ const PebbleProcessMd *app_install_get_md(AppInstallId id, bool worker);
 
 //! Release a md that was previously allocated by app_install_get_md.
 void app_install_release_md(const PebbleProcessMd *md);
-
-//! Retrieves the custom name for an application if it has sent a new application name
-const char *app_install_get_custom_app_name(AppInstallId install_id);
 
 bool app_install_is_prioritized(AppInstallId install_id);
 

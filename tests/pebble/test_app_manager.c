@@ -314,10 +314,6 @@ void watchface_set_default_install_id(AppInstallId id) {
 void compositor_reset_app_framebuffer_ownership(void) {
 }
 
-const char *app_install_get_custom_app_name(AppInstallId install_id) {
-  return nullptr;
-}
-
 void status_bar_push_text(const char *text) {
 }
 

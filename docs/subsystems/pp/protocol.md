@@ -37,7 +37,6 @@ endpoint's own format, most of them little endian.
 | `0x0021` | Phone | | `pebble/services/phone_pp/service.c` |
 | `0x0030` | AppMessage | | `pebble/services/app_message/app_message_receiver.c` |
 | `0x0031` | Launcher AppMessage | | `pebble/process_management/launcher_app_message.c` |
-| `0x0032` | App customization | | `pebble/process_management/app_custom_icon.c` |
 | `0x0033` | BLE control | yes | `pebble/services/bluetooth/pp_ble_control.c` |
 | `0x0034` | App run state | | `pebble/process_management/app_run_state.c` |
 | `0x0035` | Imaging | | `pebble/services/imaging/imaging.c` |
