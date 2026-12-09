@@ -153,48 +153,75 @@ class TestChosenPack(unittest.TestCase):
 class TestResourcePacks(unittest.TestCase):
     """The packs the resources step builds for a flexible binary."""
 
-    def _packs(self, platform, media, files, project_type="native"):
+    def _resources(self, tmp, platform, media, files, project_type, libraries=()):
+        """Runs the resources step of a project in tmp, and gives where its
+        output is."""
         import png
 
+        os.makedirs(os.path.join(tmp, "resources"))
+        for name, rgb in files.items():
+            path = os.path.join(tmp, "resources", name)
+            if rgb is None:
+                Path(path).write_bytes(b"raw")
+            else:
+                png.from_array([[*rgb] * 8] * 8, "RGB").save(path)
+        project = {
+            "type": project_type,
+            "name": "app",
+            "project_dir": tmp,
+            "build_dir": os.path.join(tmp, "build"),
+            "info": {"flexible": True},
+            "resources_dir": "resources",
+            "resources": list(media),
+            "published_media": [],
+            "libraries": list(libraries),
+            "platforms": {platform: {"sdk_version": [5, 0x75], "flexible": True}},
+        }
+        path = os.path.join(tmp, "project.json")
+        with open(path, "w") as f:
+            json.dump(project, f)
+        cwd = os.getcwd()
+        try:
+            pebble_build.resources(argparse.Namespace(project=path, platform=platform))
+        finally:
+            os.chdir(cwd)
+        return os.path.join(tmp, "build", platform)
+
+    def _packs(self, platform, media, files, libraries=()):
         with tempfile.TemporaryDirectory() as tmp:
-            os.makedirs(os.path.join(tmp, "resources"))
-            for name, rgb in files.items():
-                path = os.path.join(tmp, "resources", name)
-                if rgb is None:
-                    Path(path).write_bytes(b"raw")
-                else:
-                    png.from_array([[*rgb] * 8] * 8, "RGB").save(path)
-            project = {
-                "type": project_type,
-                "name": "app",
-                "project_dir": tmp,
-                "build_dir": os.path.join(tmp, "build"),
-                "info": {"flexible": True},
-                "resources_dir": "resources",
-                "resources": list(media),
-                "published_media": [],
-                "libraries": [],
-                "platforms": {platform: {"sdk_version": [5, 0x75], "flexible": True}},
-            }
-            path = os.path.join(tmp, "project.json")
-            with open(path, "w") as f:
-                json.dump(project, f)
-            cwd = os.getcwd()
-            try:
-                pebble_build.resources(
-                    argparse.Namespace(project=path, platform=platform)
-                )
-            finally:
-                os.chdir(cwd)
-            out = os.path.join(tmp, "build", platform)
-            if project_type == "package":
-                return None
+            out = self._resources(tmp, platform, media, files, "native", libraries)
             with open(os.path.join(out, "resource_packs.json")) as f:
                 packs = json.load(f)
             for pack in packs:
                 self.assertTrue(os.path.exists(pack.pop("file")))
             self.assertTrue(os.path.exists(os.path.join(out, "app_resources.pbpack")))
             return packs
+
+    def _package(self, tmp, platform, media, files):
+        """A Pebble package built for a platform, as an app has it: its
+        resources laid out as its dist is."""
+        import contextlib
+        import io
+        import shutil
+
+        src = os.path.join(tmp, "src")
+        os.makedirs(src)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            out = self._resources(src, platform, media, files, "package")
+        self.assertEqual(err.getvalue(), "")
+        with open(os.path.join(out, "package_resources.json")) as f:
+            resos = json.load(f)
+        lib = os.path.join(tmp, "lib")
+        os.makedirs(os.path.join(lib, "include", "lib", platform))
+        for rel, path in resos:
+            os.makedirs(os.path.dirname(os.path.join(lib, "resources", rel)))
+            shutil.copy(path, os.path.join(lib, "resources", rel))
+        return {
+            "name": "lib",
+            "path": lib,
+            "pebble": {"resources": {"media": list(media)}},
+        }, sorted(rel for rel, _ in resos)
 
     IMAGE = ({"type": "bitmap", "name": "IMAGE", "file": "image.png"},)
     RAW = ({"type": "raw", "name": "DATA", "file": "data.bin"},)
@@ -213,35 +240,50 @@ class TestResourcePacks(unittest.TestCase):
             ],
         )
 
-    def _package_warning(self, platform, media, files):
-        import contextlib
-        import io
-
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            self._packs(platform, media, files, project_type="package")
-        return err.getvalue()
-
-    def test_a_package_says_what_its_one_resource_leaves_out(self):
-        # In colour, for a round display and for a larger one.
-        for files in (
-            {"image.png": (255, 0, 0)},
-            {"image.png": (0, 0, 0), "image~round.png": (255, 255, 255)},
-            {"image.png": (0, 0, 0), "image~200w.png": (255, 255, 255)},
-        ):
-            warning = self._package_warning("any", self.IMAGE, files)
-            self.assertIn("warning: IMAGE: not the same for every display", warning)
+    def test_a_package_brings_what_differs_by_display(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {"image.png": (255, 0, 0), "image~round~200w.png": (255, 255, 255)}
+            _, resos = self._package(tmp, "any", self.IMAGE, files)
+            self.assertEqual(
+                resos,
+                [
+                    "any/image.png.IMAGE.reso",
+                    # The same image in colour, and a white one on a larger
+                    # round display, which is no other in colour.
+                    "any/~color/image.png.IMAGE.reso",
+                    "any/~round~200w/image.png.IMAGE.reso",
+                ],
+            )
 
     def test_a_package_with_one_resource_for_every_display(self):
-        self.assertEqual(
-            self._package_warning("any", self.IMAGE, {"image.png": (0, 0, 0)}), ""
-        )
-        self.assertEqual(self._package_warning("any", self.RAW, {"data.bin": None}), "")
-        # A build for one kind of display has that kind's.
-        self.assertEqual(
-            self._package_warning("rect-color", self.IMAGE, {"image.png": (255, 0, 0)}),
-            "",
-        )
+        for platform, media, files in (
+            ("any", self.IMAGE, {"image.png": (0, 0, 0)}),
+            ("any", self.RAW, {"data.bin": None}),
+            # A build for one kind of display has that kind's.
+            ("rect-color", self.IMAGE, {"image.png": (255, 0, 0)}),
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                _, resos = self._package(tmp, platform, media, files)
+                self.assertEqual(len(resos), 1, resos)
+
+    def test_an_app_has_its_packages_resources_for_each_display(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {"image.png": (255, 0, 0), "image~round~200w.png": (255, 255, 255)}
+            lib, _ = self._package(tmp, "any", self.IMAGE, files)
+            # The app has no resource of its own, and so no size of its own.
+            packs = self._packs("any", (), {}, [lib])
+            self.assertEqual(
+                [p["name"] for p in packs],
+                [
+                    "app_resources~color.pbpack",
+                    "app_resources~round~200w.pbpack",
+                ],
+            )
+
+    def test_an_app_with_a_package_that_is_the_same_on_every_display(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            lib, _ = self._package(tmp, "any", self.RAW, {"data.bin": None})
+            self.assertEqual(self._packs("any", (), {}, [lib]), [])
 
     def test_no_colour_pack_of_what_is_the_same_in_colour(self):
         self.assertEqual(self._packs("any", self.RAW, {"data.bin": None}), [])

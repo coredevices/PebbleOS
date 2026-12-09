@@ -307,6 +307,10 @@ def _resource_breakpoints(project, platform):
             (width, height), _ = size_of_tags(os.path.splitext(name)[0].split("~")[1:])
             widths.add(width)
             heights.add(height)
+    for kinds in _package_resource_kinds(project, platform).values():
+        for (width, height), _, _ in kinds:
+            widths.add(width)
+            heights.add(height)
     return sorted((w, h) for w in widths for h in heights if (w, h) != (0, 0))
 
 
@@ -316,6 +320,27 @@ def _pack_name(breakpoint_size, variant=_EVERY_DISPLAY):
     tags = [tag for tag, marked in zip(("round", "color"), variant) if marked]
     tags += ([f"{width}w"] if width else []) + ([f"{height}h"] if height else [])
     return "~".join(["app_resources", *tags]) + ".pbpack"
+
+
+def _kind_dir(breakpoint_size, variant=_EVERY_DISPLAY):
+    """~round~color~200w: where a package keeps what a resource is for one
+    kind and size of display, named as the pack of an app is."""
+    return os.path.splitext(_pack_name(breakpoint_size, variant))[0].removeprefix(
+        "app_resources"
+    )
+
+
+def _kind_of_dir(name):
+    """The (size, variant) a package's directory of resources is for, or
+    None if it is none of those."""
+    from resources.find_resource_filename import size_of_tags
+
+    if not name.startswith("~"):
+        return None
+    size, others = size_of_tags(name.split("~")[1:])
+    if not others <= {"round", "color"}:
+        return None
+    return size, ("round" in others, "color" in others)
 
 
 def _resource_definitions(project, platform, breakpoint_size=None, variant=None):
@@ -441,6 +466,43 @@ def _package_resources(project, platform):
     return resos
 
 
+def _package_resource_kinds(project, platform):
+    """What the project's Pebble packages bring for a kind or size of
+    display beside _package_resources, as {name: [(size, path, variant)]}
+    in the form _chosen_pack takes."""
+    kinds = {}
+    for lib in project.get("libraries", []):
+        media = lib.get("pebble", {}).get("resources", {}).get("media")
+        build = media and _package_build(lib, platform)
+        if not build:
+            continue
+        resources_dir = os.path.join(lib["path"], "resources", build)
+        if not os.path.isdir(resources_dir):
+            continue
+        for name in sorted(os.listdir(resources_dir)):
+            kind = _kind_of_dir(name)
+            if kind is None:
+                continue
+            for resource in media:
+                reso = os.path.join(
+                    resources_dir, name, f"{resource['file']}.{resource['name']}.reso"
+                )
+                if os.path.exists(reso):
+                    kinds.setdefault(resource["name"], []).append(
+                        (kind[0], reso, kind[1])
+                    )
+    return kinds
+
+
+def _package_resources_for(lib_resos, kinds, breakpoint_size, variant):
+    """The package resources a pack for a kind and size of display has, in
+    the order of lib_resos."""
+    return [
+        _chosen_pack(kinds.get(name, []), breakpoint_size, default, variant)
+        for name, default in lib_resos.items()
+    ]
+
+
 def _resource_inputs(project, platform):
     inputs = []
     for variant in _resource_variants(platform):
@@ -450,6 +512,8 @@ def _resource_inputs(project, platform):
                     os.path.join(project["project_dir"], s) for s in d.sources
                 )
     inputs.extend(_package_resources(project, platform).values())
+    for kinds in _package_resource_kinds(project, platform).values():
+        inputs.extend(path for _, path, _ in kinds)
     return sorted(set(inputs))
 
 
@@ -963,8 +1027,10 @@ def resources(args):
     files.update(lib_resos)
 
     reso_paths = [path for _, path in own_resos] + list(lib_resos.values())
-    # What every pack of a flexible binary has after the project's own.
-    shared_resos = list(lib_resos.values())
+    # What every pack of a flexible binary has after the project's own and
+    # those of its packages, which a pack has for its kind of display.
+    lib_kinds = _package_resource_kinds(project, platform)
+    shared_resos = []
     published_media = project["published_media"]
     id_mapping = None
     if published_media and not is_package:
@@ -1018,14 +1084,14 @@ def resources(args):
         os.remove(path + ".tmp")
 
     if is_package:
-        _write_if_changed(
-            os.path.join(out_dir, "package_resources.json"),
-            json.dumps(own_resos, indent=2),
-        )
-        # A package brings one of each resource, which an app has in every
-        # pack: what a kind or size of display would have had of its own is
-        # not in it.
-        differing = set()
+        # A package brings what a resource is for each kind and size of
+        # display beside the one for every display, where it is another than
+        # such a display gets without it: an app has it in the pack for
+        # that display.
+        kinds_dir = os.path.join(out_dir, "kinds")
+        shutil.rmtree(kinds_dir, ignore_errors=True)
+        kinds = {}
+        missing = set()
         for variant in _resource_variants(platform):
             marked = variant != _EVERY_DISPLAY
             sizes = _resource_breakpoints(project, platform)
@@ -1034,27 +1100,36 @@ def resources(args):
                     project["project_dir"], build_dir, platform, size, variant
                 )
                 kind = _resource_definitions(project, platform, size, variant)
-                differing |= {d.name for d in kind} ^ set(own_data)
+                missing |= {d.name for d in kind} ^ set(own_data)
                 for d in kind:
                     if d.name not in own_data:
                         continue
-                    out = os.path.join(out_dir, "kinds", f"{d.name}.reso")
+                    rel = declared.get(d.name) or os.path.basename(d.sources[0])
+                    rel = os.path.join(_kind_dir(size, variant), f"{rel}.{d.name}.reso")
+                    out = os.path.join(kinds_dir, rel)
                     task = Task(
                         kind_bld, [Node(d.sources[0])], [Node(out)], path=kind_bld.path
                     )
-                    if (
-                        resource_generator.generate_object(task, d).data
-                        != (own_data[d.name])
-                    ):
-                        differing.add(d.name)
-        if differing:
+                    obj = resource_generator.generate_object(task, d)
+                    has = kinds.setdefault(d.name, [])
+                    if obj.data == _chosen_pack(has, size, own_data[d.name], variant):
+                        continue
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    obj.dump(Node(out))
+                    has.append((size, obj.data, variant))
+                    own_resos.append((f"{platform}/{rel}", out))
+        if missing:
             _warn(
-                f"{', '.join(sorted(differing))}: not the same for every display "
-                f"{platform} is for, by its colours, shape or size. An app gets a "
-                "package's resources as they are for the smallest rectangular black "
-                "and white display, on every watch: draw what differs in the app, or "
-                "narrow the package's targetPlatforms down"
+                f"{', '.join(sorted(missing))}: not a resource of every display "
+                f"{platform} is for. An app has one set of resource IDs, so it gets "
+                "a package's resources as the smallest rectangular black and white "
+                "display has them: give the resource a file for each display in "
+                "place of its targetPlatforms"
             )
+        _write_if_changed(
+            os.path.join(out_dir, "package_resources.json"),
+            json.dumps(own_resos, indent=2),
+        )
     else:
         default_pack = os.path.join(out_dir, "app_resources.pbpack")
         crcs = [generators.build_pbpack(ball, default_pack)]
@@ -1065,7 +1140,7 @@ def resources(args):
         packs_dir = os.path.join(out_dir, "packs")
         shutil.rmtree(packs_dir, ignore_errors=True)
         packs = []
-        default_sources = [d.sources for d in definitions]
+        default_sources = [d.sources for d in definitions] + list(lib_resos.values())
         # What is built so far, as _chosen_pack takes it: of the packs for
         # every display the files they are made of, and of all of them their
         # CRC, to leave out a pack for a kind of display that is no other
@@ -1095,7 +1170,10 @@ def resources(args):
                     )
                 # The same files as the pack such a display gets without this
                 # one: no pack of its own.
-                sources = [d.sources for d in pack_definitions]
+                lib_pack_resos = _package_resources_for(
+                    lib_resos, lib_kinds, breakpoint_size, variant
+                )
+                sources = [d.sources for d in pack_definitions] + lib_pack_resos
                 if not marked:
                     if sources == _chosen_pack(built, breakpoint_size, default_sources):
                         continue
@@ -1126,7 +1204,7 @@ def resources(args):
                     pack_resos.append(out)
                 pack_ball = os.path.join(pack_reso_dir, "resources.resball")
                 generators.build_resource_ball(
-                    pack_resos + shared_resos,
+                    pack_resos + lib_pack_resos + shared_resos,
                     Node(pack_ball),
                     resource_id_mapping=id_mapping,
                 )
