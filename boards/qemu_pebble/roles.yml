@@ -39,3 +39,4 @@ rng:
 system_clocksource: rtc
 system_clockevent: systick
 reset_cause: sysctrl
+reboot_mode: reboot_mode

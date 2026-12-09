@@ -11,7 +11,11 @@ maintainers:
 
 description:
   Real-time clock of the QEMU Pebble machines, following the host clock, with a free-running
-  tick counter and sixteen backup registers.
+  tick counter and sixteen backup registers, which it exposes as a non-volatile
+  memory.
+
+allOf:
+  - $ref: /schemas/nvmem/nvmem.yaml#
 
 properties:
   compatible:
@@ -24,7 +28,7 @@ required:
   - compatible
   - reg
 
-additionalProperties: false
+unevaluatedProperties: false
 
 examples:
   - |
