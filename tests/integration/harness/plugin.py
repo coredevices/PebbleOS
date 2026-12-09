@@ -40,6 +40,12 @@ FIXTURE_NEEDS = {
 }
 
 
+def pytest_addhooks(pluginmanager):
+    from harness import hooks
+
+    pluginmanager.add_hookspecs(hooks)
+
+
 def pytest_addoption(parser):
     group = parser.getgroup("PebbleOS integration")
     group.addoption(

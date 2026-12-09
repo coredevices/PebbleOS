@@ -112,9 +112,9 @@ class Workspace:
         return self._dir("build", "test-dir", "PBL_TEST_DIR", "build-test")
 
     def test_roots(self, kind):
-        """The directories of ``kind`` (unit) tests, absolute, the
-        checkout's own first."""
-        default = {"unit": ["tests"]}[kind]
+        """The directories of ``kind`` (unit or integration) tests, absolute,
+        the checkout's own first."""
+        default = {"unit": ["tests"], "integration": ["tests/integration"]}[kind]
         roots = self._section("tests").get(kind, default)
         if not isinstance(roots, list) or not all(isinstance(r, str) for r in roots):
             raise WorkspaceError(

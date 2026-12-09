@@ -145,6 +145,7 @@ def device_object(request, build, results_dir, lab_setup, lab_locks, supply):
             ble_controller=lab_setup.phone.controller if lab_setup.phone else None,
             power_supply=supply,
             main_build=Build(main_build) if main_build else None,
+            hook=config.hook,
         )
     )
     try:
@@ -210,11 +211,11 @@ def _device_test_session(request):
                 "call", "device log", "\n".join(str(r) for r in tail)
             )
             try:
-                from harness.helpers.ui import Ui
-
-                Ui(dut).screenshot().save(os.path.join(results, "failure.png"))
+                request.config.hook.pytest_pbl_device_failure(
+                    device=dut, results_dir=results
+                )
             except Exception as e:  # noqa: BLE001
-                request.node.add_report_section("call", "failure screenshot", str(e))
+                request.node.add_report_section("call", "failure report", str(e))
 
 
 @pytest.fixture
@@ -223,35 +224,6 @@ def prompt(dut):
     if not dut.has(Capability.PROMPT):
         pytest.skip("no connection offers the prompt")
     return dut.prompt
-
-
-@pytest.fixture
-def ui(dut):
-    """UI helpers, starting from the watchface."""
-    from harness.helpers.ui import Ui
-
-    if not (dut.has(Capability.PROMPT) or dut.has(Capability.PROTOCOL)):
-        pytest.skip("no connection can drive the UI")
-    ui = Ui(dut)
-    ui.go_home()
-    return ui
-
-
-@pytest.fixture
-def snapshot(request, build, test_results_dir):
-    """Screenshot comparison against the board's golden images."""
-    from harness.helpers.snapshot import Snapshot
-
-    module = os.path.splitext(os.path.basename(request.node.path))[0]
-    golden_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), "golden")
-    return Snapshot(
-        golden_dir,
-        build.board,
-        build.platform,
-        module,
-        test_results_dir,
-        update=request.config.getoption("update_golden"),
-    )
 
 
 @pytest.fixture
@@ -264,51 +236,6 @@ def power(supply, dut, test_results_dir):
     from harness.helpers.power import Power
 
     return Power(supply, dut, test_results_dir)
-
-
-@pytest.fixture
-def phones(dut, lab_setup, test_results_dir):
-    """Make phones: ``phones()`` is the setup's phone. A Bumble phone can
-    also be another phone to the watch (``address``, ``name``) and host the
-    PPoGATT service itself (``ppogatt="forward"``). They run Android, or iOS
-    with ANCS and AMS (``os="ios"``). They start each test with
-    no bonds, which they keep for the rest of it."""
-    from harness.helpers.phone import forget_bonds, make_phone
-
-    reason = lab_setup.lacks("phone")
-    if reason:
-        pytest.skip(reason)
-    forget_bonds(test_results_dir)
-    made = []
-
-    def make(**options):
-        phone = make_phone(dut, lab_setup.phone, test_results_dir, **options)
-        made.append(phone)
-        return phone
-
-    try:
-        yield make
-    finally:
-        for phone in made:
-            phone.disconnect()
-
-
-@pytest.fixture(scope="session")
-def main_bundle(request):
-    """The normal firmware bundle given with --main-build."""
-    import glob
-
-    from harness.build import Build
-    from harness.helpers.firmware import FirmwareBundle
-
-    path = request.config.getoption("main_build")
-    if path is None:
-        pytest.skip("no normal firmware: pass --main-build")
-    main = Build(path)
-    bundles = sorted(glob.glob(main.join("normal_*.pbz")), key=os.path.getmtime)
-    if not bundles:
-        pytest.fail(f"no firmware bundle in {path}: run 'pbl build bundle' there")
-    return FirmwareBundle(bundles[-1])
 
 
 @pytest.fixture(scope="session")
