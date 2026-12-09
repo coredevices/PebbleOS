@@ -1,9 +1,21 @@
 /* SPDX-FileCopyrightText: 2026 Ahmed Hussein */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "arabic_shaping.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 #include <pbl/kernel/compiler.h>
+#include <pbl/util/arabic_shaping.h>
+#include <pbl/util/utf8_string.h>
+
+//! Arabic letter contextual form types
+typedef enum {
+  ARABIC_FORM_ISOLATED = 0, //!< Letter stands alone
+  ARABIC_FORM_FINAL = 1,    //!< End of word (connects right only)
+  ARABIC_FORM_INITIAL = 2,  //!< Beginning of word (connects left only)
+  ARABIC_FORM_MEDIAL = 3    //!< Middle of word (connects both sides)
+} ArabicForm;
 
 // Caps codepoints per shaping call. Sized to match walk_line's 128-byte
 // shape buffer (~64 Arabic codepoints at 2 UTF-8 bytes each).
@@ -156,7 +168,7 @@ static const ArabicShapingEntry s_shaping_table[] = {
 
 // Find shaping entry for a base codepoint using linear search
 // Returns NULL if not found
-static const ArabicShapingEntry *prv_find_shaping_entry(Codepoint cp) {
+static const ArabicShapingEntry *prv_find_shaping_entry(uint32_t cp) {
   // Quick bounds check
   if (cp < 0x0621 || cp > 0x064A) {
     return nullptr;
@@ -172,7 +184,7 @@ static const ArabicShapingEntry *prv_find_shaping_entry(Codepoint cp) {
   return nullptr;
 }
 
-bool arabic_is_shapeable(Codepoint cp) {
+bool pbl_arabic_is_shapeable(uint32_t cp) {
   return prv_find_shaping_entry(cp) != nullptr;
 }
 
@@ -193,7 +205,7 @@ static bool prv_connects_right(const ArabicShapingEntry *entry) {
 }
 
 // Get the presentation form codepoint for a letter based on its context
-static Codepoint prv_get_shaped_codepoint(const ArabicShapingEntry *entry, ArabicForm form) {
+static uint32_t prv_get_shaped_codepoint(const ArabicShapingEntry *entry, ArabicForm form) {
   if (entry == nullptr) {
     return 0;
   }
@@ -220,7 +232,7 @@ static Codepoint prv_get_shaped_codepoint(const ArabicShapingEntry *entry, Arabi
   }
 }
 
-Codepoint arabic_shape_codepoint(Codepoint prev_cp, Codepoint curr_cp, Codepoint next_cp) {
+uint32_t pbl_arabic_shape_codepoint(uint32_t prev_cp, uint32_t curr_cp, uint32_t next_cp) {
   const ArabicShapingEntry *entry = prv_find_shaping_entry(curr_cp);
   if (entry == nullptr) {
     return curr_cp;
@@ -265,7 +277,7 @@ static const LamAlefLigature s_lam_alef[] = {
   {0x0627, 0xFEFB, 0xFEFC}, // Lam + plain Alef
 };
 
-static const LamAlefLigature *prv_find_lam_alef(Codepoint curr, Codepoint next) {
+static const LamAlefLigature *prv_find_lam_alef(uint32_t curr, uint32_t next) {
   if (curr != 0x0644) {
     return nullptr;
   }
@@ -277,8 +289,8 @@ static const LamAlefLigature *prv_find_lam_alef(Codepoint curr, Codepoint next) 
   return nullptr;
 }
 
-Codepoint arabic_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint next_cp,
-                            bool *consumed_next) {
+uint32_t pbl_arabic_shape_pair(uint32_t prev_cp, uint32_t curr_cp, uint32_t next_cp,
+                               bool *consumed_next) {
   *consumed_next = false;
 
   // Lam-Alef ligature: curr (Lam) + next (an Alef variant) becomes one glyph.
@@ -290,22 +302,22 @@ Codepoint arabic_shape_pair(Codepoint prev_cp, Codepoint curr_cp, Codepoint next
     return prev_connects ? lig->final_form : lig->isolated;
   }
 
-  return arabic_shape_codepoint(prev_cp, curr_cp, next_cp);
+  return pbl_arabic_shape_codepoint(prev_cp, curr_cp, next_cp);
 }
 
-bool arabic_is_transparent(Codepoint cp) {
+bool pbl_arabic_is_transparent(uint32_t cp) {
   return (cp >= 0x0610 && cp <= 0x061A) || (cp >= 0x064B && cp <= 0x065F) || (cp == 0x0670) ||
          (cp >= 0x06D6 && cp <= 0x06DC) || (cp >= 0x06DF && cp <= 0x06E4) ||
          (cp >= 0x06E7 && cp <= 0x06E8) || (cp >= 0x06EA && cp <= 0x06ED);
 }
 
-size_t arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size) {
+size_t pbl_arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size_t dest_size) {
   if (src == nullptr || dest == nullptr || src_len == 0 || dest_size == 0) {
     return 0;
   }
 
   // First pass: collect all codepoints into an array
-  Codepoint codepoints[MAX_SHAPE_CODEPOINTS];
+  uint32_t codepoints[MAX_SHAPE_CODEPOINTS];
   size_t num_codepoints = 0;
 
   uint8_t *ptr = (uint8_t *)src;
@@ -313,7 +325,7 @@ size_t arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size
 
   while (ptr < end && *ptr != '\0' && num_codepoints < MAX_SHAPE_CODEPOINTS) {
     uint8_t *next = nullptr;
-    Codepoint cp = pbl_utf8_peek_codepoint(ptr, &next);
+    uint32_t cp = pbl_utf8_peek_codepoint(ptr, &next);
     if (cp == 0 || next == nullptr) {
       break;
     }
@@ -329,21 +341,21 @@ size_t arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size
   size_t dest_offset = 0;
 
   for (size_t i = 0; i < num_codepoints; i++) {
-    Codepoint curr_cp = codepoints[i];
+    uint32_t curr_cp = codepoints[i];
 
     // Skip transparent marks so a diacritic between two letters does not break
     // their join.
-    Codepoint prev_cp = 0;
+    uint32_t prev_cp = 0;
     for (size_t j = i; j > 0; j--) {
-      if (!arabic_is_transparent(codepoints[j - 1])) {
+      if (!pbl_arabic_is_transparent(codepoints[j - 1])) {
         prev_cp = codepoints[j - 1];
         break;
       }
     }
-    Codepoint next_cp = 0;
+    uint32_t next_cp = 0;
     size_t next_idx = num_codepoints;
     for (size_t j = i + 1; j < num_codepoints; j++) {
-      if (!arabic_is_transparent(codepoints[j])) {
+      if (!pbl_arabic_is_transparent(codepoints[j])) {
         next_cp = codepoints[j];
         next_idx = j;
         break;
@@ -352,7 +364,7 @@ size_t arabic_shape_text(const uint8_t *src, size_t src_len, uint8_t *dest, size
 
     // Lam-Alef collapses two letters into one ligature glyph.
     bool consumed_next = false;
-    Codepoint shaped_cp = arabic_shape_pair(prev_cp, curr_cp, next_cp, &consumed_next);
+    uint32_t shaped_cp = pbl_arabic_shape_pair(prev_cp, curr_cp, next_cp, &consumed_next);
 
     // Encode the shaped codepoint to UTF-8. Ensure room for at least 4 bytes.
     if (dest_offset + 4 >= dest_size) {
