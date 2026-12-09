@@ -349,6 +349,7 @@ class header, as `SPEAKER`:
 | `rtc` | `rtc` | `RTC` |
 | `watchdog` | `watchdog` | `WATCHDOG` |
 | `reset_cause` | `reset_cause` | `RESET_CAUSE` |
+| `reboot_mode` | `reboot_mode` | `REBOOT_MODE` |
 | `battery` | `battery` | |
 | `charger` | `charger` | `CHARGER` |
 | `can_bus` | `can` | `CAN_BUS` |

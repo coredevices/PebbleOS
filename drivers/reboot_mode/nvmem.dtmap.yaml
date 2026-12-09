@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+compatible: nvmem-reboot-mode
+config: REBOOT_MODE_NVMEM
+class: reboot_mode
+define: PBL_REBOOT_MODE_NVMEM_DEFINE
+args:
+  - name: true
+  - nvmem-cell: reboot-mode
+  - props: mode-
+    item: '{{"{name}", {value}}}'
+    optional: true

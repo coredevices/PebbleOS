@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menuconfig REBOOT_MODE
+    bool "Reboot mode"
+    help
+      Reboot mode class (pbl/drivers/reboot_mode.h) and its drivers: the
+      command of a restart, recorded for the next boot.
+
+if REBOOT_MODE
+
+rsource "Kconfig.nvmem"
+
+endif # REBOOT_MODE
