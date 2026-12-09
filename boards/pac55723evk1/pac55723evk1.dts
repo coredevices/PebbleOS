@@ -54,6 +54,16 @@
 	status = "okay";
 };
 
+&usarta {
+	status = "okay";
+};
+
+// Powers the system off in hibernate mode, which only a power cycle ends
+&afe {
+	system-power-controller;
+	status = "okay";
+};
+
 &gptimera {
 	status = "okay";
 };
