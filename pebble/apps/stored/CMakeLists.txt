@@ -7,7 +7,7 @@
 # is wrapped as a resource.
 #
 # Adding an app here also needs a raw resource entry named
-# STORED_APP_<APPNAME> in resources/normal/base/resource_map.json (file:
+# STORED_APP_<APPNAME> in pebble/resources/normal/base/resource_map.json (file:
 # normal/raw/app_<appname>.bin) and an entry in the system app registry.
 
 # Apps are built the way a third-party app is: the SDK's own flags and

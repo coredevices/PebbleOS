@@ -294,7 +294,7 @@ pbl_clar_test(test_action_menu_window
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
     pebble/applib/ui/shadows.c
-  DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/resources/normal/base/pbf\""
+  DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/pebble/resources/normal/base/pbf\""
   PLATFORMS emery gabbro flint
   TEST_IMAGES
 )
@@ -414,7 +414,7 @@ pbl_clar_test(test_emoji_glyphs
     subsys/logging/hexdump.c
     tests/fakes/fake_gbitmap_get_data_row.c
     tests/fakes/fake_rtc.c
-  DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/resources/normal/base/pbf\""
+  DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/pebble/resources/normal/base/pbf\""
   TEST_IMAGES
 )
 

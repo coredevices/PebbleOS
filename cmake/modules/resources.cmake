@@ -45,7 +45,7 @@ function(pbl_resources)
   # The timezone database is built straight into a resource.
   if(NOT ARG_BUILTIN_ONLY)
     set(tzdata ${PROJECT_BINARY_DIR}/resources/normal/base/tzdata/tzdata.bin.reso)
-    set(olson ${PBL_BASE}/resources/normal/base/tzdata/timezones_olson.txt)
+    set(olson ${PBL_BASE}/pebble/resources/normal/base/tzdata/timezones_olson.txt)
     pbl_resource_command(
       OUTPUT ${tzdata}
       ARGS tzdata --input ${olson} --output ${tzdata}
@@ -171,9 +171,9 @@ function(pbl_resources)
     pbl_resource_command(
       OUTPUT ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
       ARGS layouts --manifest ${manifest}
-           --template ${PBL_BASE}/resources/normal/base/layouts/layouts.json.in
+           --template ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
            --output ${PROJECT_BINARY_DIR}/resources/layouts.json.auto
-      DEPENDS ${manifest} ${PBL_BASE}/resources/normal/base/layouts/layouts.json.in
+      DEPENDS ${manifest} ${PBL_BASE}/pebble/resources/normal/base/layouts/layouts.json.in
       COMMENT "Generating layouts.json"
     )
     list(APPEND generated

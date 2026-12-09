@@ -28,7 +28,6 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'resources/**'
               - 'sdk/**'
               - 'soc/**'
               - 'subsys/**'
