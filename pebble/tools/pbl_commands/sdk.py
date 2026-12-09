@@ -10,6 +10,8 @@ import tarfile
 
 from pbl.command import PblCommand
 
+PEBBLE_TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 DEFAULT_BUILD_DIR = "build-sdk"
 # The platforms the SDK is packaged for, with the board each is built on.
 PLATFORMS_FILE = os.path.join("pebble", "sdk", "platforms.yml")
@@ -59,7 +61,7 @@ class Sdk(PblCommand):
     def do_run(self, args, unknown):
         from pbl.build import BuildDir
 
-        sys.path.insert(0, self.script("pebble", "tools"))
+        sys.path.insert(0, PEBBLE_TOOLS)
         from pebble_sdk_platform import pebble_platforms
 
         base = getattr(args, "build_dir", None) or os.path.join(
@@ -124,7 +126,7 @@ class Sdk(PblCommand):
         self.check_cmd(
             [
                 sys.executable,
-                self.script("pebble", "tools", "build_sdk.py"),
+                os.path.join(PEBBLE_TOOLS, "build_sdk.py"),
                 *frozen,
                 "--autoconf",
                 build.join("autoconf.h"),

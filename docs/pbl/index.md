@@ -25,18 +25,19 @@ command's own options.
 
 ## Commands
 
-| Build | Device |
-| --- | --- |
-| {doc}`configure` | {doc}`run` |
-| {doc}`build` | {doc}`console` |
-| {doc}`bundle` | {doc}`debug` |
-| {doc}`menuconfig` | {doc}`debugserver` |
-| {doc}`clean` | {doc}`emulator` |
-| {doc}`test` | {doc}`image_resources` |
-| {doc}`itest` | {doc}`image_recovery` |
-| {doc}`samples` | {doc}`erase` |
-| {doc}`sdk` | {doc}`lab` |
-| | {doc}`power` |
+| Build | Device | Pebble application |
+| --- | --- | --- |
+| {doc}`configure` | {doc}`run` | {doc}`bundle` |
+| {doc}`build` | {doc}`console` | {doc}`sdk` |
+| {doc}`menuconfig` | {doc}`debug` | {doc}`image_resources` |
+| {doc}`clean` | {doc}`debugserver` | {doc}`image_recovery` |
+| {doc}`test` | {doc}`emulator` | |
+| {doc}`itest` | {doc}`erase` | |
+| {doc}`samples` | {doc}`lab` | |
+| | {doc}`power` | |
+
+The Pebble application's commands are extension commands, declared in
+`pbl.yml` and kept in `pebble/tools/pbl_commands/` ({doc}`extending`).
 
 ## Shared options
 
@@ -133,13 +134,11 @@ libpebble2.
 
 configure.md
 build.md
-bundle.md
 menuconfig.md
 clean.md
 test.md
 itest.md
 samples.md
-sdk.md
 ```
 
 ```{toctree}
@@ -151,11 +150,19 @@ console.md
 debug.md
 debugserver.md
 emulator.md
-image_resources.md
-image_recovery.md
 erase.md
 lab.md
 power.md
+```
+
+```{toctree}
+:hidden:
+:caption: Pebble application
+
+bundle.md
+sdk.md
+image_resources.md
+image_recovery.md
 ```
 
 ```{toctree}

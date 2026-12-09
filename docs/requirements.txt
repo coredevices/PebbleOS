@@ -8,3 +8,4 @@ sphinxcontrib-mermaid~=2.1
 kconfiglib~=14.1
 matplotlib~=3.11
 numpy~=2.5
+PyYAML~=6.0
