@@ -105,11 +105,15 @@ function works as it did. What no longer works:
 
 - They are not constants, so they cannot set a `static` or size an array.
   Set the value when the app starts, and size the array for the larger
-  case.
+  case. The compiler says so for a `static`, a `case` and an array outside
+  a function; an array in a function compiles, with its size worked out
+  when it runs.
 - `#if defined(PBL_ROUND)` and `#if defined(PBL_COLOR)` do not compile:
   neither define is given, so either branch would be for no display, and
   the compiler refuses the name. Use the macros or the two functions, or
-  narrow `targetPlatforms` down to what the code was written for.
+  narrow `targetPlatforms` down to what the code was written for. The
+  names are refused from the end of `pebble.h` on: a check above the
+  include is not found.
 - A bitmap of more than four colours that the app creates itself, as with
   `gbitmap_create_blank(size, GBitmapFormat8Bit)`, is not created on a
   black and white display. Check, and use `GBitmapFormat1Bit` there.
@@ -237,6 +241,10 @@ Which to pick:
 - A resource's own `targetPlatforms` has to say what it is for with tags. One
   that names platforms is in no flexible binary, and configuring the project
   warns about it.
+- One binary has one set of resource IDs, so a resource is for every display
+  the binary runs on. One with `"targetPlatforms": ["color"]` cannot be in a
+  binary for both colour depths, and the build says so: give it a file for
+  each kind of display, or narrow the project down.
 - A size tag is a breakpoint in a flexible project: `icon~200w.png` is for
   displays at least 200 wide, `icon~260w~260h.png` for those at least 260
   both ways, and a display gets the file for the largest size that is no
@@ -251,6 +259,10 @@ Which to pick:
 
 A flexible app needs its Pebble packages to be flexible too
 ({doc}`app_build`). A package is moved the same way as an app.
+
+A package's resources come from its build for rectangular black and white
+displays in every pack of a binary for both shapes or colour depths: its
+`~color` and `~round` files are not used there.
 
 ## Memory
 
