@@ -110,3 +110,8 @@ pbl_clar_test(test_timezone
   SOURCES
     kernel/timezone.c
 )
+
+pbl_clar_test(test_mpu_region
+  SOURCES
+    kernel/mpu_region.c
+)

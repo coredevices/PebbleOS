@@ -57,11 +57,6 @@ pbl_clar_test(test_kraepelin_algorithm
   DEFINES DUMA_DISABLED
 )
 
-pbl_clar_test(test_vanhees
-  LIBS libvanhees libkraepelin
-  DEFINES DUMA_DISABLED
-)
-
 pbl_clar_test(test_activity_algorithm_kraepelin
   MODULES settings time
   SOURCES

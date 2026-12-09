@@ -188,3 +188,49 @@ pbl_clar_test(test_handsfree_audio
     # The codec puts alignas where C23 does not take it: the host needs no alignment
     "alignas(x)="
 )
+
+pbl_clar_test(test_prf_backend
+  SOURCES
+    third_party/nimble/store/prf_backend.c
+    third_party/nimble/store/prf_sync.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/store/config/src
+    third_party/nimble/store
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_STORE_CONFIG_PERSIST=1
+)
+
+pbl_clar_test(test_prf_store
+  SOURCES
+    subsys/bluetooth/prf_store/legacy.c
+    tests/fakes/fake_spi_flash.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    subsys/bluetooth/prf_store
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+)
+
+pbl_clar_test(test_prf_store_records
+  SOURCES
+    subsys/bluetooth/prf_store/records.c
+    tests/fakes/fake_spi_flash.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    subsys/bluetooth/prf_store
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+)
