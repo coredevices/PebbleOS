@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Generates the instance file of each driver, which is empty if the board has
-# no such device, devicetree/devices.h, and devicetree/roles.c and
-# devicetree/deps.c, built into the library calling this. A board's tree is
+# no such device, pbl/devicetree/devices.h, and pbl/devicetree/roles.c and
+# pbl/devicetree/deps.c, built into the library calling this. A board's tree is
 # compiled, and the roles files of the board and the application merged, by
 # tools/cmake/kconfig.py before Kconfig runs. Files that do not change keep
 # their time, so the stamp is what tells when they were last generated.
@@ -12,7 +12,7 @@ function(pbl_devicetree)
   set(tool ${PBL_BASE}/tools/devicetree)
   set(outdir ${CMAKE_BINARY_DIR}/generated/include)
   set(stamp ${CMAKE_BINARY_DIR}/devicetree/generated.stamp)
-  set(outputs ${outdir}/devicetree/devices.h)
+  set(outputs ${outdir}/pbl/devicetree/devices.h)
   foreach(output ${PBL_DT_OUTPUTS})
     list(APPEND outputs ${outdir}/${output})
   endforeach()
@@ -38,5 +38,5 @@ function(pbl_devicetree)
   )
   add_custom_target(pbl_devicetree DEPENDS ${stamp})
   add_dependencies(pbl_generated_headers pbl_devicetree)
-  pbl_library_sources(${outdir}/devicetree/roles.c ${outdir}/devicetree/deps.c)
+  pbl_library_sources(${outdir}/pbl/devicetree/roles.c ${outdir}/pbl/devicetree/deps.c)
 endfunction()

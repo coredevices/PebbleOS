@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/fatal.h>
@@ -15,7 +16,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 
-#include <devicetree/regs.h>
 #include <hardware/nrf54l_clock.h>
 #include <hardware/nrf54l_rramc.h>
 #include <mpsl_pbl.h>

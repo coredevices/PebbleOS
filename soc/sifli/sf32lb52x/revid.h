@@ -5,10 +5,10 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/mmio.h>
 
-#include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 
 // Chip revision, HPSYS_CFG_IDR_REVID_*. Inline, for code running with the flash down.

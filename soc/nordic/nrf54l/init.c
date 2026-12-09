@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/time.h>
 
-#include <devicetree/regs.h>
 #include <hardware/nrf54l_cache.h>
 #include <hardware/nrf54l_ficr.h>
 #include <hardware/nrf54l_oscillators.h>

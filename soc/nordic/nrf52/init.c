@@ -4,12 +4,12 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/init.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/kernel/reboot.h>
 #include <pbl/kernel/time.h>
 
-#include <devicetree/regs.h>
 #include <hardware/nrf52_approtect.h>
 #include <hardware/nrf52_ficr.h>
 #include <hardware/nrf52_nvmc.h>

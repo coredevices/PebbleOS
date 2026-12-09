@@ -4,10 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/util/size.h>
-
-#include <devicetree/regs.h>
 
 const struct pbl_mpu_region pbl_soc_mpu_regions[] = {
   {

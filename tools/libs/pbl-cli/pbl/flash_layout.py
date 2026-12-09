@@ -18,7 +18,7 @@ _UNITS = {"KIB": 1024, "MIB": 1024 * 1024}
 
 def _header(build):
     if build.config.get("CONFIG_BOARD_PARTITIONS_DT") is True:
-        return build.join("generated", "include", "devicetree", "partitions.h")
+        return build.join("generated", "include", "pbl", "devicetree", "partitions.h")
     for layout in _LAYOUTS:
         if build.config.get(f"CONFIG_BOARD_PARTITIONS_{layout.upper()}") is True:
             return os.path.join(

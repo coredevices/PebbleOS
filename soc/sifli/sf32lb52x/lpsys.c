@@ -6,13 +6,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/delay.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mmio.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_aon.h>
 #include <hardware/sf32lb52_lpsys_aon.h>
 

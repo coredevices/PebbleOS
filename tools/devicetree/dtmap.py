@@ -11,15 +11,15 @@ which classes the driver implements and where each macro argument comes from.
 Classes are the software model and live in *.class.yaml files, unknown to the tree and the bindings.
 Instance files only include class headers, so drivers do not need to know each other.
 
-The devices each instance needs first are listed in devicetree/deps.c, the one file that includes
+The devices each instance needs first are listed in pbl/devicetree/deps.c, the one file that includes
 the driver headers of their classes, so that a class may keep its object opaque to its users.
 
 A labelled node is reached from other code as dt_<label>, of the type of its class, declared in
-devicetree/devices.h.
+pbl/devicetree/devices.h.
 
 Roles name the device code uses for a purpose, as ACCEL or CONSOLE_UART. Classes list the roles of
 their devices, and roles.yml files of the board and the application give each role a device, which
-devicetree/roles.c points the role at.
+pbl/devicetree/roles.c points the role at.
 """
 
 import argparse
@@ -461,7 +461,7 @@ def as_spec_lists(specs):
 
 
 def instance_file(spec):
-    return f"devicetree/instances/{spec.file}.inc"
+    return f"pbl/devicetree/instances/{spec.file}.inc"
 
 
 def instance_files(specs):
@@ -662,7 +662,7 @@ class Generator:
         self.needs = {}
         # Instances of classes needing roles, completed once every device is known
         self.role_needs = []
-        # The dependency lists of devicetree/deps.c, and the headers they need
+        # The dependency lists of pbl/devicetree/deps.c, and the headers they need
         self.dep_lists = []
         self.dep_includes = set()
         self.unbound = []
@@ -1018,7 +1018,7 @@ class Generator:
                     raise consumer.error(
                         f"'{kind}' from {node.path}, which needs a label"
                     )
-                self.out.includes.add("devicetree/devices.h")
+                self.out.includes.add("pbl/devicetree/devices.h")
                 return symbol
             if int(key) >= len(cells):
                 raise consumer.error(f"'{kind}' from {node.path} lacks cell {key}")
@@ -1342,7 +1342,7 @@ class Generator:
         if spec is None:
             raise dev.error(f"{ctrl.node.path} is no pin controller")
         sym = self._pin_state(dev, spec, states[0])
-        self.out.includes.add("devicetree/devices.h")
+        self.out.includes.add("pbl/devicetree/devices.h")
         return f"&{sym}"
 
     def _pin_state(self, consumer, spec, state):
@@ -1365,7 +1365,7 @@ class Generator:
             )
         ]
         out = self.outputs[instance_file(spec)]
-        out.includes.add("devicetree/devices.h")
+        out.includes.add("pbl/devicetree/devices.h")
         out.body.append(f"{spec.pinctrl['define']}({', '.join([sym, *pins])});")
         self._declare(spec.class_info[spec.classes[0]], sym)
         self.pin_states[state.path] = sym
@@ -1769,8 +1769,8 @@ class Generator:
         return result
 
     def deps_source(self):
-        """devicetree/deps.c: the devices each instance needs first."""
-        includes = {"devicetree/devices.h", "pbl/device.h", *self.dep_includes}
+        """pbl/devicetree/deps.c: the devices each instance needs first."""
+        includes = {"pbl/devicetree/devices.h", "pbl/device.h", *self.dep_includes}
         lines = ["/* Generated from the board devicetree. */", ""]
         lines += [f"#include <{include}>" for include in sorted(includes)]
         if self.dep_lists:
@@ -1795,8 +1795,8 @@ class Generator:
 
 
 PARTITIONS = "fixed-partitions"
-PARTITIONS_HEADER = "devicetree/partitions.h"
-REGS_HEADER = "devicetree/regs.h"
+PARTITIONS_HEADER = "pbl/devicetree/partitions.h"
+REGS_HEADER = "pbl/devicetree/regs.h"
 REGS_KEYS = {"config", "labels", "props", "compatible"}
 REGS_PROP_KEYS = {"label", "prop"}
 KIB = 1024
@@ -1883,7 +1883,7 @@ def partitions_header(tree, flash=None):
     return "\n".join(lines) + "\n"
 
 
-RESERVED_MEMORY_HEADER = "devicetree/reserved_memory.h"
+RESERVED_MEMORY_HEADER = "pbl/devicetree/reserved_memory.h"
 
 
 def reserved_memory_header(tree):
@@ -1908,7 +1908,7 @@ def reserved_memory_header(tree):
 
 
 IDLE_STATE = "arm,idle-state"
-IDLE_STATES_HEADER = "devicetree/idle_states.h"
+IDLE_STATES_HEADER = "pbl/devicetree/idle_states.h"
 IDLE_STATE_PROPS = ("entry-latency-us", "exit-latency-us", "min-residency-us")
 
 
@@ -2040,8 +2040,8 @@ def regs_header(tree, regs, config):
     return "\n".join(lines) + "\n"
 
 
-ROLES_SOURCE = "devicetree/roles.c"
-DEPS_SOURCE = "devicetree/deps.c"
+ROLES_SOURCE = "pbl/devicetree/roles.c"
+DEPS_SOURCE = "pbl/devicetree/deps.c"
 ROLES_FILE = "roles.yml"
 
 
@@ -2107,7 +2107,7 @@ def merge_roles(paths):
 
 
 def roles_source(gen, roles, chosen, config):
-    """devicetree/roles.c: each role pointing at its device.
+    """pbl/devicetree/roles.c: each role pointing at its device.
 
     A role needed by an enabled Kconfig symbol must have a device with a driver. Other roles are
     left out while their symbol is disabled, or their device has no driver.
@@ -2115,7 +2115,7 @@ def roles_source(gen, roles, chosen, config):
     labels = set()
     if gen.tree is not None:
         labels = {label for node in gen.tree.nodes() for label in node.labels}
-    includes = {"devicetree/devices.h"}
+    includes = {"pbl/devicetree/devices.h"}
     lines = []
     for role, device in sorted(chosen.items()):
         if role not in roles:
@@ -2483,7 +2483,7 @@ def main():
         sys.exit(f"devicetree: {error}")
 
     outputs = {
-        "devicetree/devices.h": generator.header(),
+        "pbl/devicetree/devices.h": generator.header(),
         PARTITIONS_HEADER: partitions,
         IDLE_STATES_HEADER: idle_states,
         RESERVED_MEMORY_HEADER: reserved_memory,
@@ -2494,8 +2494,8 @@ def main():
     }
     for name, text in outputs.items():
         write_if_changed(Path(args.outdir) / name, text.encode())
-    for path in (Path(args.outdir) / "devicetree" / "instances").glob("*.inc"):
-        if f"devicetree/instances/{path.name}" not in outputs:
+    for path in (Path(args.outdir) / "pbl" / "devicetree" / "instances").glob("*.inc"):
+        if f"pbl/devicetree/instances/{path.name}" not in outputs:
             path.unlink()
 
 

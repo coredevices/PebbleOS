@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/devicetree/idle_states.h>
+#include <pbl/devicetree/regs.h>
 #include <pbl/drivers/flash.h>
 #include <pbl/drivers/ram.h>
 #include <pbl/kernel/idle.h>
@@ -13,8 +15,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <devicetree/idle_states.h>
-#include <devicetree/regs.h>
 #include <hardware/sf32lb57_hpsys_aon.h>
 
 #define HPSYS_AON(reg) (PBL_DT_REG_HPSYS_AON + SF32LB57_HPSYS_AON_##reg##_OFFSET)

@@ -6,11 +6,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/section.h>
 #include <pbl/util/math.h>
 
-#include <devicetree/regs.h>
 #include <pbl_arch_mmio.h>
 #include <soc_irqs.h>
 

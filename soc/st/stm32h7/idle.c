@@ -13,8 +13,9 @@
 #include <pbl/drivers/ram.h>
 #endif
 
-#include <devicetree/idle_states.h>
-#include <devicetree/regs.h>
+#include <pbl/devicetree/idle_states.h>
+#include <pbl/devicetree/regs.h>
+
 #include <hardware/stm32h7_pwr.h>
 #include <hardware/stm32h7_rcc.h>
 

@@ -6,6 +6,7 @@
 
 #include <stdint.h>
 
+#include <pbl/devicetree/regs.h>
 #include <pbl/drivers/pinctrl/sf32lb52.h>
 #include <pbl/drivers/pinctrl/sf32lb52_pins.h>
 #include <pbl/kernel/delay.h>
@@ -14,7 +15,6 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/bits.h>
 
-#include <devicetree/regs.h>
 #include <hardware/sf32lb52_hpsys_aon.h>
 #include <hardware/sf32lb52_hpsys_cfg.h>
 #include <hardware/sf32lb52_hpsys_rcc.h>

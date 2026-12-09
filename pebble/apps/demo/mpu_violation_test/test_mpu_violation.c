@@ -22,7 +22,7 @@
 #include <syscall/syscall.h>
 
 #ifdef CONFIG_SOC_QEMU_PEBBLE
-#include <devicetree/regs.h>
+#include <pbl/devicetree/regs.h>
 
 #define FLASH_MAP_BASE PBL_DT_REG_FLASH0_MEM
 #else
