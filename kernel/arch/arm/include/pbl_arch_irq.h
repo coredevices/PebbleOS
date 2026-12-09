@@ -48,7 +48,7 @@ struct arch_irq_prio {
 #define ARCH_IRQ_PRIO(_n)     ARCH_IRQ_PRIO_(_n)
 #define ARCH_IRQ_PRIO_(_n)    pbl_irq_prio_##_n
 
-#define ARCH_IRQ_DECLARE(_n, _name, _prio, _flags)                                                 \
+#define ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr)                                          \
   static_assert((_prio) >= 0 && (_prio) <= ARCH_IRQ_PRIO_LOWEST, _name ": priority out of range"); \
   static_assert(!((_flags) & PBL_IRQ_ZERO_LATENCY) || ARCH_IRQ_PRIO_OFFSET > ARCH_IRQ_PRIO_ZLI,    \
                 _name ": PBL_IRQ_ZERO_LATENCY needs CONFIG_KERNEL_ZERO_LATENCY_IRQS");             \
@@ -58,17 +58,17 @@ struct arch_irq_prio {
         .prio = ((_flags) & PBL_IRQ_ZERO_LATENCY) ? ARCH_IRQ_PRIO_ZLI                              \
                                                   : (_prio) + ARCH_IRQ_PRIO_OFFSET,                \
   };                                                                                               \
-  void ARCH_IRQ_HANDLER(_n)(void)
+  _attr void ARCH_IRQ_HANDLER(_n)(void)
 
-#define ARCH_IRQ_CONNECT(_n, _name, _prio, _isr, _arg, _flags) \
-  ARCH_IRQ_DECLARE(_n, _name, _prio, _flags);                  \
-  void ARCH_IRQ_HANDLER(_n)(void) {                            \
-    _isr(_arg);                                                \
-  }                                                            \
+#define ARCH_IRQ_CONNECT(_n, _name, _prio, _isr, _arg, _flags, _attr) \
+  ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr);                  \
+  void ARCH_IRQ_HANDLER(_n)(void) {                                   \
+    _isr(_arg);                                                       \
+  }                                                                   \
   static_assert(1, "")
 
-#define ARCH_IRQ_DIRECT(_n, _name, _prio, _flags) \
-  ARCH_IRQ_DECLARE(_n, _name, _prio, _flags);     \
+#define ARCH_IRQ_DIRECT(_n, _name, _prio, _flags, _attr) \
+  ARCH_IRQ_DECLARE(_n, _name, _prio, _flags, _attr);     \
   void ARCH_IRQ_HANDLER(_n)(void)
 
 #define ARCH_NVIC_ISER(i) (0xE000E100UL + ((i) * 4U))
