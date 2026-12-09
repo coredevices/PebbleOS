@@ -12,6 +12,7 @@ if SPI
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
 rsource "Kconfig.pac55xx"
+rsource "Kconfig.pl022"
 rsource "Kconfig.sf32lb57"
 
 config SPI_SHELL
