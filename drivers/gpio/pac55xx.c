@@ -79,10 +79,29 @@ static int prv_set(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
   return 0;
 }
 
+static int prv_get_multiple(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask,
+                            uint32_t *bits) {
+  *bits = prv_getreg(prv_port(port), PAC55XX_GPIO_IN_OFFSET);
+
+  return 0;
+}
+
+static int prv_set_multiple(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask,
+                            uint32_t bits) {
+  const struct pbl_gpio_pac55xx *gpio = prv_port(port);
+
+  prv_putreg(gpio, PAC55XX_GPIO_DOSET_OFFSET, bits & mask);
+  prv_putreg(gpio, PAC55XX_GPIO_DOCLEAR_OFFSET, ~bits & mask);
+
+  return 0;
+}
+
 const struct pbl_gpio_port_ops pbl_gpio_pac55xx_port_ops = {
   .configure = prv_configure,
   .get = prv_get,
   .set = prv_set,
+  .get_multiple = prv_get_multiple,
+  .set_multiple = prv_set_multiple,
 };
 
 // Interrupts work on inputs alone, which the line leaves its pin as
