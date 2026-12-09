@@ -4,7 +4,6 @@
 #include <errno.h>
 #include <string.h>
 
-#include <pbl/board.h>
 #include <pbl/drivers/display/driver.h>
 #include <pbl/kernel/timer.h>
 
@@ -82,12 +81,6 @@ static void prv_mark_rows(int16_t y0, int16_t y1) {
 static uint8_t prv_pixel(uint16_t x, uint16_t y) {
   return framebuffer_get_line(&s_fb, y)[x];
 }
-
-// Board
-///////////////////////////////////////////////////////////
-
-const uint8_t BOARD_DISPLAY_CORNERS[] = {3, 1};
-const uint8_t BOARD_DISPLAY_NUM_CORNERS = 2;
 
 // Display
 ///////////////////////////////////////////////////////////

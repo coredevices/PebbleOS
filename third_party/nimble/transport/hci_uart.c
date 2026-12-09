@@ -6,7 +6,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include <pbl/board.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>
