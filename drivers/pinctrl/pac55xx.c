@@ -37,7 +37,9 @@ static void prv_configure_pin(const struct pbl_pinctrl_pac55xx *pac, uint32_t cf
   if ((cfg & PBL_PINCTRL_PAC55XX_SCHMITT) != 0U) {
     ds |= SCC_PXDS_ST(pin);
   }
-  if (mode == 0U) {
+  if ((cfg & PBL_PINCTRL_PAC55XX_ANALOG) != 0U) {
+    mode = GPIO_MODE_ANALOG;
+  } else if (mode == 0U) {
     mode = (cfg & PBL_PINCTRL_PAC55XX_OUT_SET) != 0U ? GPIO_MODE_PUSH_PULL : GPIO_MODE_INPUT;
   }
 
