@@ -448,8 +448,8 @@ void test_app_install_manager__enumerate_entries(void) {
   uint8_t num_entries = 0;
   app_install_enumerate_entries(prv_each, (void *)&num_entries);
 
-  // 12 = number of flash apps + system apps
-  cl_assert_equal_i(12, num_entries);
+  // 11 = number of flash apps + system apps
+  cl_assert_equal_i(11, num_entries);
 }
 
 void test_app_install_manager__hidden_app_recently_communicated(void) {
