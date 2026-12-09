@@ -167,6 +167,9 @@ config NET_TLS_OUT_LEN
 
 endif # NET_TLS
 
+config NET_STREAM
+    bool
+
 config NET_THREAD_PRIO
     int "Thread priority"
     default 3
