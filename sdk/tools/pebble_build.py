@@ -1019,12 +1019,19 @@ def resources(args):
                     project, platform, breakpoint_size, variant
                 )
                 if [d.name for d in pack_definitions] != [d.name for d in definitions]:
+                    differing = sorted(
+                        {d.name for d in pack_definitions}
+                        ^ {d.name for d in definitions}
+                    )
                     raise ProjectError(
-                        f"The resources of {platform} as "
-                        f"{_resource_platform(platform, variant)} for displays of at "
-                        f"least {breakpoint_size[0]} x {breakpoint_size[1]} are not "
-                        "those of the others: a variant for a display has to be of a "
-                        "resource every display has"
+                        f"{', '.join(differing) or 'The resources'}: not the same in "
+                        f"{platform} as {_resource_platform(platform, variant)} for "
+                        f"displays of at least {breakpoint_size[0]} x "
+                        f"{breakpoint_size[1]} as for the others. One binary has one "
+                        "set of resource IDs, so a resource is for every display it "
+                        "runs on: give it a file for each (as in icon~color.png) in "
+                        "place of its targetPlatforms, or narrow the project's "
+                        "targetPlatforms down to the displays it is for"
                     )
                 # The same files as the pack such a display gets without this
                 # one: no pack of its own.
