@@ -5,9 +5,6 @@
 
 #include <pebble/services/evented_timer.h>
 
-void PBL_WEAK evented_timer_init(void) {
-}
-
 void PBL_WEAK evented_timer_clear_process_timers(PebbleTask task) {
 }
 

@@ -47,9 +47,6 @@ typedef uintptr_t EventedTimerID;
  */
 typedef void (*EventedTimerCallback)(void *data);
 
-/** @brief Initialize the evented timer service, once at startup. */
-void evented_timer_init(void);
-
 /**
  * @brief Cancel all timers of a task, without calling their callbacks.
  *

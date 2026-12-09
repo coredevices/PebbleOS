@@ -38,7 +38,6 @@
 #include <pebble/services/debounced_connection_service.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
-#include <pebble/services/evented_timer.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
@@ -622,7 +621,6 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
   battery_charger_init();
   battery_monitor_init();
-  evented_timer_init();
 #ifdef CONFIG_SENSOR_MAG
   ecompass_service_init();
 #endif
