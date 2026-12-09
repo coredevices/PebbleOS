@@ -77,7 +77,6 @@ pbl_clar_test(test_alarm
     subsys/cron/cron.c
     pebble/services/blob_db/timeline_item_storage.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_alarm_smart
@@ -93,7 +92,6 @@ pbl_clar_test(test_alarm_smart
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_battery_monitor
@@ -104,7 +102,6 @@ pbl_clar_test(test_battery_monitor
     tests/fakes/fake_battery.c
     tests/fakes/fake_rtc.c
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_alerts
@@ -114,7 +111,6 @@ pbl_clar_test(test_alerts
     pebble/services/notifications/alerts.c
     tests/fakes/fake_battery.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_tick)
@@ -138,7 +134,6 @@ pbl_clar_test(test_data_logging
     pebble/applib/data_logging.c
     kernel/timezone.c
     pebble/services/clock/time.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_mpu_region
@@ -161,7 +156,6 @@ pbl_clar_test(test_app_manager
     kernel/heap.c
     kernel/mpu_region.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_process_manager
@@ -169,7 +163,6 @@ pbl_clar_test(test_process_manager
     pebble/applib/platform.c
     pebble/process_management/pebble_process_info.c
     pebble/process_management/process_manager.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_syscall_define
@@ -202,7 +195,6 @@ pbl_clar_test(test_timeline_api
     pebble/services/timeline/timeline.c
     tests/fakes/fake_rtc.c
     tests/stubs/stubs_blob_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_run_state
@@ -245,5 +237,4 @@ pbl_clar_test(test_qemu_serial
   SOURCES
     pebble/debug/qemu/serial_util.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )

@@ -47,7 +47,6 @@ pbl_clar_test(test_workout_summary
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -92,7 +91,6 @@ set(workout_active_args
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
@@ -147,12 +145,10 @@ pbl_clar_test(test_workout_dialog
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
-  OVERRIDES dummy_board
   TEST_IMAGES
 )
 
 pbl_clar_test(test_workout_utils
   SOURCES
     pebble/apps/system/workout/utils.c
-  OVERRIDES dummy_board
 )

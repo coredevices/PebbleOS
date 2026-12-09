@@ -49,6 +49,5 @@ pbl_clar_test(test_launcher_menu_layer
     kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
   TEST_IMAGES
 )

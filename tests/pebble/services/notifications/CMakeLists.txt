@@ -5,7 +5,6 @@ pbl_clar_test(test_alerts_preferences
   MODULES settings
   SOURCES
     pebble/services/notifications/alerts_preferences.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_notification_storage
@@ -13,7 +12,6 @@ pbl_clar_test(test_notification_storage
   SOURCES
     pebble/services/notifications/notification_storage.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_ancs_notifications

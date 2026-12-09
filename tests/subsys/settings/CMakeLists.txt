@@ -8,5 +8,4 @@ pbl_clar_test(test_settings
     tests/fakes/fake_rtc.c
     subsys/logging/hexdump.c
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )

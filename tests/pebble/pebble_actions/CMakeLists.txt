@@ -14,7 +14,6 @@ pbl_clar_test(test_ancs_pebble_actions
     pebble/services/timeline/actions_endpoint.c
     pebble/services/timeline/timeline.c
     pebble/services/timeline/timeline_actions.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_timeline_actions
@@ -24,5 +23,4 @@ pbl_clar_test(test_timeline_actions
     pebble/services/timeline/actions_endpoint.c
     pebble/services/timeline/timeline.c
     pebble/services/timeline/timeline_actions.c
-  OVERRIDES dummy_board
 )

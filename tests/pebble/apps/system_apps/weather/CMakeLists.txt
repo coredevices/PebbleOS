@@ -36,6 +36,5 @@ pbl_clar_test(test_weather_app_layout
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
-  OVERRIDES dummy_board
   TEST_IMAGES
 )

@@ -6,5 +6,4 @@ pbl_clar_test(test_mfg_serials
     pebble/mfg/mfg_serials.c
   DEFINES CONFIG_FLASH_OTP=1
   PLATFORMS emery
-  OVERRIDES dummy_board
 )

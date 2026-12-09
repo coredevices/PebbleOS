@@ -133,7 +133,7 @@ toolchain, to generate the app SDK, finds it the same way in
 Kconfig.pebbleos      the configuration tree of PebbleOS, which the
                       application's Kconfig sources
 boards/<board>/       defconfig, Kconfig, manifest and device definitions
-                      (<board>.c, <board>.h) of each board
+                      (<board>.c) of each board
 pebble/               the firmware: CMakeLists.txt, Kconfig, prj*.conf and
                       boards/, as any application
 pebble/cmake/         the firmware's own modules: the app SDK

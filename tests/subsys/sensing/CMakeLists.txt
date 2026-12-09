@@ -12,5 +12,4 @@ pbl_clar_test(test_sensing
     CONFIG_SENSING_LOG_LEVEL=0
     CONFIG_SENSING_SENSORS=2
     CONFIG_SENSING_BUFFER_FRAMES=40
-  OVERRIDES dummy_board
 )

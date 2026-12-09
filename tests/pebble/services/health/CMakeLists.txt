@@ -8,5 +8,4 @@ pbl_clar_test(test_health
     pebble/process_management/pebble_process_info.c
     tests/fakes/fake_rtc.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
-  OVERRIDES dummy_board
 )

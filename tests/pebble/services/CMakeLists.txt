@@ -35,7 +35,6 @@ pbl_clar_test(test_put_bytes
     tests/fakes/fake_rtc.c
     tests/fakes/fake_spi_flash.c
   PLATFORMS emery gabbro flint
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_get_bytes
@@ -54,7 +53,6 @@ pbl_clar_test(test_language_pack
     pebble/services/language_pack/language_pack.c
     tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_language_pack_storage
@@ -79,7 +77,6 @@ pbl_clar_test(test_language_pack_storage
     tests/fakes/fake_rtc.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fixtures/resources/pfs_resource_table.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_tick_timer
@@ -101,7 +98,6 @@ pbl_clar_test(test_contacts
     pebble/services/contacts/attributes_address.c
     pebble/services/contacts/contacts.c
     pebble/services/blob_db/contacts_db.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_evented_timer
@@ -155,7 +151,6 @@ pbl_clar_test(test_light
     CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT=25
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_als_screen_compensation
@@ -163,7 +158,6 @@ pbl_clar_test(test_als_screen_compensation
     pebble/services/light/als_screen_compensation_math.c
     pebble/services/light/als_screen_compensation_region.c
   DEFINES CONFIG_ALS_SCREEN_COMPENSATION CONFIG_ALS_BITS=16
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_phone_pp
@@ -172,7 +166,6 @@ pbl_clar_test(test_phone_pp
     tests/fakes/fake_session.c
     pebble/services/phone_call/util.c
     pebble/services/phone_pp/service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_phone_call
@@ -213,7 +206,6 @@ pbl_clar_test(test_clock
     pebble/services/clock/service.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_timezone_database
@@ -230,7 +222,6 @@ pbl_clar_test(test_wakeup
     pebble/services/wakeup/service.c
     tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_migrate_wakeup
@@ -240,7 +231,6 @@ pbl_clar_test(test_migrate_wakeup
     pebble/services/wakeup/service.c
     tests/fakes/fake_bootbit.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_registry_endpoint
@@ -262,7 +252,6 @@ pbl_clar_test(test_speaker_service
     pebble/services/speaker/track_player.c
     tests/fakes/fake_events.c
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_transcription
@@ -276,7 +265,6 @@ pbl_clar_test(test_voice
     pebble/services/voice/voice.c
     tests/fakes/fake_events.c
   DEFINES CONFIG_MIC
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_voice_endpoint
@@ -286,7 +274,6 @@ pbl_clar_test(test_voice_endpoint
     pebble/services/voice_endpoint/service.c
     tests/fakes/fake_session.c
   DEFINES CONFIG_MIC
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_cache
@@ -296,13 +283,11 @@ pbl_clar_test(test_app_cache
     pebble/services/app_cache/service.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_events.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_mic_manager
   SOURCES
     pebble/services/mic_manager/mic_manager.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_mic_stream
@@ -310,7 +295,6 @@ pbl_clar_test(test_mic_stream
     pebble/services/mic_stream/mic_stream.c
     pebble/services/mic_manager/mic_manager.c
     tests/fakes/fake_events.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_install_manager
@@ -332,7 +316,7 @@ pbl_clar_test(test_app_install_manager
     tests/fakes/fake_rtc.c
     tests/fixtures/resources/builtin_resources.auto.c
     tests/fakes/fake_system_app_registry_apps.c
-  OVERRIDES dummy_board fake_app_registry
+  OVERRIDES fake_app_registry
 )
 
 pbl_clar_test(test_app_menu_data_source
@@ -356,7 +340,7 @@ pbl_clar_test(test_app_menu_data_source
     tests/fakes/fake_rtc.c
     tests/fakes/fake_system_app_registry_apps.c
     tests/fixtures/resources/builtin_resources.auto.c
-  OVERRIDES dummy_board fake_app_registry
+  OVERRIDES fake_app_registry
 )
 
 pbl_clar_test(test_process_loader_storage
@@ -371,7 +355,6 @@ pbl_clar_test(test_process_loader_storage
     subsys/loader/loader.c
   DEFINES
     CONFIG_LOADER_LOG_LEVEL=0
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_fetch_endpoint
@@ -380,7 +363,6 @@ pbl_clar_test(test_app_fetch_endpoint
     pebble/services/app_fetch_endpoint/service.c
     tests/fakes/fake_events.c
     tests/fakes/fake_session.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_accel_manager
@@ -399,7 +381,6 @@ pbl_clar_test(test_accel_manager
     CONFIG_SENSING_BUFFER_FRAMES=200
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MIN=1000
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=9000
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_file
@@ -414,7 +395,6 @@ pbl_clar_test(test_do_not_disturb
     pebble/services/notifications/do_not_disturb.c
     subsys/cron/cron.c
     tests/fakes/fake_rtc.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_weather_service
@@ -424,7 +404,6 @@ pbl_clar_test(test_weather_service
     pebble/services/blob_db/weather_db.c
     pebble/services/weather/weather_service.c
     tests/pebble/services/blob_db/weather_data_shared.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_vibe
@@ -469,7 +448,6 @@ pbl_clar_test(test_hrm_manager
     tests/fakes/fake_events.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_accel_service.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_app_glance_service
@@ -479,7 +457,6 @@ pbl_clar_test(test_app_glance_service
     pebble/services/timeline/attribute.c
     tests/fakes/fake_rtc.c
     tests/fakes/fake_settings.c
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_clock_time
@@ -496,7 +473,6 @@ pbl_clar_test(test_mic_capture
     tests/fakes/fake_events.c
     tests/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_MIC_CAPTURE
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_voice_speex
@@ -504,7 +480,6 @@ pbl_clar_test(test_voice_speex
   DEFINES CONFIG_SCRATCH_HEAP_SIZE=1048576
   LIBS speex
   INCLUDES third_party/speex third_party/speex/speex/include
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_prf_update
@@ -513,7 +488,6 @@ pbl_clar_test(test_prf_update
     tests/fakes/fake_bootbit.c
     tests/fakes/fake_spi_flash.c
   DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_ams

@@ -21,7 +21,6 @@ pbl_clar_test(test_battery_ui_fsm
     CONFIG_BATTERY_WARNING_SECOND_PERCENT=0
     CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5
     CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_battery_ui_fsm_percent
@@ -35,7 +34,6 @@ pbl_clar_test(test_battery_ui_fsm_percent
     CONFIG_BATTERY_WARNING_SECOND_PERCENT=8
     CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5
     CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_dark_mode_updater

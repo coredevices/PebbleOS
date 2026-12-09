@@ -7,7 +7,6 @@ pbl_clar_test(test_fs
     tests/fakes/fake_rtc.c
   PLATFORMS emery
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_pfs
@@ -17,7 +16,6 @@ pbl_clar_test(test_pfs
     tests/fakes/fake_rtc.c
   PLATFORMS emery
   DEFINES DUMA_DISABLED
-  OVERRIDES dummy_board
 )
 
 pbl_clar_test(test_fat

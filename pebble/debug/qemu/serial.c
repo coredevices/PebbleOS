@@ -20,7 +20,6 @@
 #include <pbl/drivers/vibe/sim.h>
 #endif
 
-#include <pbl/board.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/time.h>
