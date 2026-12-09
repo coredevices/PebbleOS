@@ -471,8 +471,6 @@ void test_app_menu_data_source__complete_sorted_order(void) {
   AppInstallId desired_order[] = {
     // Quick Launch only
     APP_ID_QUIET_TIME_TOGGLE,
-    // Override apps
-    APP_ID_SPORTS,
     // Storage (smallest first) defined by `storage_order`
     APP_ID_NOTIFICATIONS,
     BG_COUNTER_APP_ID,
@@ -484,6 +482,7 @@ void test_app_menu_data_source__complete_sorted_order(void) {
     APP_ID_ALARMS,
     APP_ID_WATCHFACES,
     APP_ID_WORKOUT,
+    APP_ID_ON_COMMUNICATION,
     // Install ID (smallest first)
     MENU_LAYER_APP_ID,
     BIG_TIME_APP_ID,

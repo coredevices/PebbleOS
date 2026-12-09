@@ -13,7 +13,7 @@ extern const PebbleProcessMd *watchfaces_get_app_info(void);
 extern const PebbleProcessMd *settings_get_app_info(void);
 extern const PebbleProcessMd *quiet_time_toggle_get_app_info(void);
 extern const PebbleProcessMd *workout_app_get_info(void);
-extern const PebbleProcessMd *sports_app_get_info(void);
+extern const PebbleProcessMd *on_communication_app_get_info(void);
 
 static const AppRegistryEntry APP_RECORDS[] = {
 
@@ -33,5 +33,7 @@ static const AppRegistryEntry APP_RECORDS[] = {
    .type = AppInstallStorageFw,
    .md_fn = &quiet_time_toggle_get_app_info},
   {.id = APP_ID_WORKOUT, .type = AppInstallStorageFw, .md_fn = &workout_app_get_info},
-  {.id = APP_ID_SPORTS, .type = AppInstallStorageFw, .md_fn = &sports_app_get_info},
+  {.id = APP_ID_ON_COMMUNICATION,
+   .type = AppInstallStorageFw,
+   .md_fn = &on_communication_app_get_info},
 };

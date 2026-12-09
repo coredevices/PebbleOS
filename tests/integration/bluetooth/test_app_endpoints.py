@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Apps from the phone: starting and stopping them, app messages both
-ways, fetching an app the watch does not have, and the launcher order."""
+"""Apps from the phone: starting and stopping them, app messages,
+fetching an app the watch does not have, and the launcher order."""
 
 import re
 import struct
@@ -11,7 +11,6 @@ import uuid
 
 import pytest
 from harness.helpers.blobdb import BlobDB, Database, Status
-from harness.helpers.ui import Button, Ui
 
 pytestmark = pytest.mark.integration_boards("qemu_pebble/m33", "getafix@dvt2")
 
@@ -43,9 +42,7 @@ APP_ORDER_SUCCESS = 0x01
 APP_ORDER_INVALID = 0x03
 
 SETTINGS_UUID = uuid.UUID("07e0d9cb-8957-4bf7-9d42-35bf47caadfe")
-SPORTS_UUID = uuid.UUID("4dab81a6-d2fc-458a-992c-7a1f3b96a970")
-SPORTS_TIME_KEY = 0
-SPORTS_STATE_KEY = 4
+MUSIC_UUID = uuid.UUID("1f03293d-47af-4f28-b960-f2b02a6dd757")
 APP_START_S = 10.0
 
 
@@ -163,31 +160,10 @@ def test_launcher_app_message(prompt, phone, home):
 
 
 @pytest.mark.usefixtures("only_phone")
-def test_app_message(dut, prompt, phone, home):
-    """App messages reach the app they are for, and the app's reach the
-    phone; one for an app that is not running is refused."""
-    phone.send(APP_RUN_STATE_ENDPOINT, bytes([RUN_STATE_START]) + SPORTS_UUID.bytes)
-    _wait_app(prompt, "Sports")
-
-    reply = _send_push(
-        phone, APP_MESSAGE_ENDPOINT, 0x21, SPORTS_UUID, [(SPORTS_TIME_KEY, "12:34")]
-    )
-    assert reply == ACK
-    reply = _send_push(
-        phone, APP_MESSAGE_ENDPOINT, 0x22, uuid.uuid4(), [(SPORTS_TIME_KEY, "12:34")]
-    )
+def test_app_message(phone, home):
+    """An app message for an app that is not running is refused."""
+    reply = _send_push(phone, APP_MESSAGE_ENDPOINT, 0x22, uuid.uuid4(), [(0, "12:34")])
     assert reply == NACK
-
-    since = phone.inbox.mark()
-    Ui(dut).press(Button.SELECT)
-    message = phone.inbox.wait(
-        APP_MESSAGE_ENDPOINT,
-        lambda p: p[0] == PUSH and p[2:18] == SPORTS_UUID.bytes,
-        10,
-        since,
-    )
-    assert struct.pack("<I", SPORTS_STATE_KEY) in message[19:]
-    phone.send(APP_MESSAGE_ENDPOINT, bytes([ACK, message[1]]))
 
 
 def _app_entry(app_uuid, name):
@@ -233,6 +209,6 @@ def _app_order(phone, count, uuids):
 def test_app_order(phone):
     """The launcher order is taken when it is well formed, refused once
     otherwise."""
-    uuids = [SETTINGS_UUID, SPORTS_UUID]
+    uuids = [SETTINGS_UUID, MUSIC_UUID]
     assert _app_order(phone, len(uuids), uuids) == (bytes([APP_ORDER_SUCCESS]), 1)
     assert _app_order(phone, len(uuids) + 1, uuids) == (bytes([APP_ORDER_INVALID]), 1)

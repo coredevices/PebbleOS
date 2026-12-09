@@ -216,12 +216,12 @@ static const Uuid tictoc_uuid = {0x8f, 0x3c, 0x86, 0x86, 0x31, 0xa1, 0x4f, 0x5f,
 static const Uuid music_uuid = {0x1f, 0x03, 0x29, 0x3d, 0x47, 0xaf, 0x4f, 0x28,
                                 0xb9, 0x60, 0xf2, 0xb0, 0x2a, 0x6d, 0xd7, 0x57};
 
-static const Uuid sports_uuid = {0x4d, 0xab, 0x81, 0xa6, 0xd2, 0xfc, 0x45, 0x8a,
-                                 0x99, 0x2c, 0x7a, 0x1f, 0x3b, 0x96, 0xa9, 0x70};
+static const Uuid on_communication_uuid = {0x4d, 0xab, 0x81, 0xa6, 0xd2, 0xfc, 0x45, 0x8a,
+                                           0x99, 0x2c, 0x7a, 0x1f, 0x3b, 0x96, 0xa9, 0x70};
 
 AppInstallId tictoc_id;
 AppInstallId music_id;
-AppInstallId sports_id;
+AppInstallId on_communication_id;
 AppInstallId bg_counter_id;
 AppInstallId menu_layer_id;
 
@@ -238,11 +238,11 @@ void test_app_install_manager__initialize(void) {
 
   tictoc_id = app_install_get_id_for_uuid(&tictoc_uuid);
   music_id = app_install_get_id_for_uuid(&music_uuid);
-  sports_id = app_install_get_id_for_uuid(&sports_uuid);
+  on_communication_id = app_install_get_id_for_uuid(&on_communication_uuid);
 
   cl_assert_equal_i(-69, tictoc_id);
   cl_assert_equal_i(-3, music_id);
-  cl_assert_equal_i(-53, sports_id);
+  cl_assert_equal_i(-53, on_communication_id);
 
   // load system resources
   load_resource_fixture_in_flash(RESOURCES_FIXTURE_PATH, SYSTEM_RESOURCES_FIXTURE_NAME, false);
@@ -306,8 +306,8 @@ void test_app_install_manager__compare_app_entry_retrieve_methods(void) {
   cl_assert_equal_b(true, app_install_get_entry_for_uuid(&music_uuid, &uuid_entry));
   cl_assert_equal_b(true, app_install_entries_equal(&id_entry, &uuid_entry));
 
-  cl_assert_equal_b(true, app_install_get_entry_for_install_id(sports_id, &id_entry));
-  cl_assert_equal_b(true, app_install_get_entry_for_uuid(&sports_uuid, &uuid_entry));
+  cl_assert_equal_b(true, app_install_get_entry_for_install_id(on_communication_id, &id_entry));
+  cl_assert_equal_b(true, app_install_get_entry_for_uuid(&on_communication_uuid, &uuid_entry));
   cl_assert_equal_b(true, app_install_entries_equal(&id_entry, &uuid_entry));
 
   cl_assert_equal_b(true, app_install_get_entry_for_install_id(bg_counter_id, &id_entry));
@@ -322,7 +322,7 @@ void test_app_install_manager__compare_app_entry_retrieve_methods(void) {
 void test_app_install_manager__is_watchface_via_install_id(void) {
   cl_assert_equal_b(true, app_install_is_watchface(tictoc_id));
   cl_assert_equal_b(false, app_install_is_watchface(music_id));
-  cl_assert_equal_b(false, app_install_is_watchface(sports_id));
+  cl_assert_equal_b(false, app_install_is_watchface(on_communication_id));
   cl_assert_equal_b(false, app_install_is_watchface(bg_counter_id));
   cl_assert_equal_b(false, app_install_is_watchface(menu_layer_id));
 
@@ -332,7 +332,7 @@ void test_app_install_manager__is_watchface_via_install_id(void) {
 void test_app_install_manager__is_watchface_via_entry(void) {
   cl_assert_equal_b(true, prv_app_install_is_watchface(tictoc_id));
   cl_assert_equal_b(false, prv_app_install_is_watchface(music_id));
-  cl_assert_equal_b(false, prv_app_install_is_watchface(sports_id));
+  cl_assert_equal_b(false, prv_app_install_is_watchface(on_communication_id));
   cl_assert_equal_b(false, prv_app_install_is_watchface(bg_counter_id));
   cl_assert_equal_b(false, prv_app_install_is_watchface(menu_layer_id));
 
@@ -347,8 +347,8 @@ void test_app_install_manager__get_uuid_for_install_id(void) {
   cl_assert_equal_uuid(uuid, tictoc_uuid);
   cl_assert_equal_b(true, app_install_get_uuid_for_install_id(music_id, &uuid));
   cl_assert_equal_uuid(uuid, music_uuid);
-  cl_assert_equal_b(true, app_install_get_uuid_for_install_id(sports_id, &uuid));
-  cl_assert_equal_uuid(uuid, sports_uuid);
+  cl_assert_equal_b(true, app_install_get_uuid_for_install_id(on_communication_id, &uuid));
+  cl_assert_equal_uuid(uuid, on_communication_uuid);
   cl_assert_equal_b(false, app_install_get_uuid_for_install_id(CRAZY_ID, &uuid));
   cl_assert_equal_uuid(uuid, UUID_INVALID);
 }
@@ -356,7 +356,7 @@ void test_app_install_manager__get_uuid_for_install_id(void) {
 void test_app_install_manager__has_worker(void) {
   cl_assert_equal_b(false, app_install_has_worker(tictoc_id));
   cl_assert_equal_b(false, app_install_has_worker(music_id));
-  cl_assert_equal_b(false, app_install_has_worker(sports_id));
+  cl_assert_equal_b(false, app_install_has_worker(on_communication_id));
   cl_assert_equal_b(true, app_install_has_worker(bg_counter_id));
   cl_assert_equal_b(false, app_install_has_worker(menu_layer_id));
 
@@ -366,7 +366,7 @@ void test_app_install_manager__has_worker(void) {
 void test_app_install_manager__is_hidden(void) {
   cl_assert_equal_b(false, app_install_is_hidden(tictoc_id));
   cl_assert_equal_b(false, app_install_is_hidden(music_id));
-  cl_assert_equal_b(true, app_install_is_hidden(sports_id));
+  cl_assert_equal_b(true, app_install_is_hidden(on_communication_id));
   cl_assert_equal_b(false, app_install_is_hidden(bg_counter_id));
   cl_assert_equal_b(false, app_install_is_hidden(menu_layer_id));
 
@@ -404,12 +404,12 @@ void test_app_install_manager__get_md(void) {
   cl_assert_equal_i(ProcessStorageBuiltin, music_md->process_storage);
   app_install_release_md(music_md);
 
-  const PebbleProcessMd *sports_md = app_install_get_md(sports_id, false);
-  cl_assert(sports_md != nullptr);
-  cl_assert_equal_b(false, sports_md->has_worker);
-  cl_assert_equal_i(ProcessTypeApp, sports_md->process_type);
-  cl_assert_equal_i(ProcessStorageBuiltin, sports_md->process_storage);
-  app_install_release_md(sports_md);
+  const PebbleProcessMd *on_communication_md = app_install_get_md(on_communication_id, false);
+  cl_assert(on_communication_md != nullptr);
+  cl_assert_equal_b(false, on_communication_md->has_worker);
+  cl_assert_equal_i(ProcessTypeApp, on_communication_md->process_type);
+  cl_assert_equal_i(ProcessStorageBuiltin, on_communication_md->process_storage);
+  app_install_release_md(on_communication_md);
 
   const PebbleProcessMd *bg_counter_md = app_install_get_md(bg_counter_id, false);
   cl_assert(bg_counter_md != nullptr);
@@ -453,25 +453,25 @@ void test_app_install_manager__hidden_app_recently_communicated(void) {
   fake_rtc_init(0, INIT_TIME);
 
   AppInstallEntry entry;
-  cl_assert(true == app_install_get_entry_for_install_id(sports_id, &entry));
+  cl_assert(true == app_install_get_entry_for_install_id(on_communication_id, &entry));
   // hidden before communication
   cl_assert(true == app_install_entry_is_hidden(&entry));
 
   // simulates multiple messages from app
   for (int i = 0; i < 10; i++) {
     // visible after communication
-    app_install_mark_prioritized(sports_id, true /* can_expire */);
+    app_install_mark_prioritized(on_communication_id, true /* can_expire */);
     cl_assert(false == app_install_entry_is_hidden(&entry));
   }
 
   // clear and ensure hidden
-  app_install_unmark_prioritized(sports_id);
+  app_install_unmark_prioritized(on_communication_id);
   cl_assert(true == app_install_entry_is_hidden(&entry));
 
   // simulates multiple messages from app
   for (int i = 0; i < 10; i++) {
     // visible after communication
-    app_install_mark_prioritized(sports_id, true /* can_expire */);
+    app_install_mark_prioritized(on_communication_id, true /* can_expire */);
     cl_assert(false == app_install_entry_is_hidden(&entry));
   }
 
