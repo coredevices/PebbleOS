@@ -33,6 +33,13 @@ config SERVICE_COMPOSITOR_PARTIAL_FRAMES_WHOLE_SCREEN
       show on the next frame, at the cost of comparing the whole screen
       on every frame.
 
+config SERVICE_COMPOSITOR_DISPLAY_CORNERS
+    string "Display corners hidden by the glass"
+    help
+      Pixels the glass hides at each end of the first rows of the display,
+      mirrored in the last rows, as comma-separated counts from the top
+      row. The compositor blacks them out. Empty for none.
+
 module = SERVICE_COMPOSITOR
 module-str = Compositor
 source "subsys/logging/Kconfig.template.log_level"

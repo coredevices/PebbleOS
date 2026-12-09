@@ -4,13 +4,13 @@
 #include <string.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/board.h>
 #include <pbl/drivers/display.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
+#include <pbl/util/size.h>
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcolor_definitions.h>
@@ -35,9 +35,10 @@ static bool s_flush_banding;
 static uint16_t s_flush_next_y;
 static struct pbl_display_buffer s_flush_buf;
 
-// Corner pixels hidden by the display mounting, drawn into the framebuffer for the flush and
-// undone after it. Holds the bytes of each masked row: [row][left, right][byte]
-#ifdef CONFIG_BOARD_DISPLAY_CORNERS
+// Corner pixels hidden by the glass, drawn into the framebuffer for the flush and undone after
+// it. Holds the bytes of each masked row: [row][left, right][byte]
+#ifdef COMPOSITOR_DISPLAY_CORNERS
+static const uint8_t s_corners[] = {COMPOSITOR_DISPLAY_CORNERS};
 static uint8_t *s_saved_corners;
 static uint8_t s_corner_bytes;
 
@@ -56,16 +57,16 @@ static void prv_mask_pixel(uint8_t *line, uint16_t x) {
 }
 
 static uint8_t prv_corner_row(uint16_t y, uint8_t *save_idx) {
-  const uint8_t rows = BOARD_DISPLAY_NUM_CORNERS;
+  const uint8_t rows = PBL_ARRAY_SIZE(s_corners);
 
   if (y < rows) {
     *save_idx = y;
-    return BOARD_DISPLAY_CORNERS[y];
+    return s_corners[y];
   }
 
   if (y >= PBL_DISPLAY_HEIGHT - rows) {
     *save_idx = rows + (PBL_DISPLAY_HEIGHT - y - 1);
-    return BOARD_DISPLAY_CORNERS[PBL_DISPLAY_HEIGHT - y - 1];
+    return s_corners[PBL_DISPLAY_HEIGHT - y - 1];
   }
 
   return 0;
@@ -109,7 +110,7 @@ static void prv_flush_finish(void *data) {
 
   s_flush_banding = false;
 
-#ifdef CONFIG_BOARD_DISPLAY_CORNERS
+#ifdef COMPOSITOR_DISPLAY_CORNERS
   prv_corners_apply(compositor_get_framebuffer(), false);
 #endif
 
@@ -190,15 +191,15 @@ void compositor_display_init(void) {
   PBL_ASSERTN(props->round_mask != nullptr);
 #endif
 
-#ifdef CONFIG_BOARD_DISPLAY_CORNERS
+#ifdef COMPOSITOR_DISPLAY_CORNERS
   uint8_t max_width = 0;
-  for (uint8_t i = 0; i < BOARD_DISPLAY_NUM_CORNERS; i++) {
-    max_width = PBL_MAX(max_width, BOARD_DISPLAY_CORNERS[i]);
+  for (uint8_t i = 0; i < PBL_ARRAY_SIZE(s_corners); i++) {
+    max_width = PBL_MAX(max_width, s_corners[i]);
   }
 
   if (max_width > 0) {
     s_corner_bytes = PIXEL_BYTE(max_width - 1) + 1;
-    s_saved_corners = pbl_malloc_check(BOARD_DISPLAY_NUM_CORNERS * 2 * 2 * s_corner_bytes);
+    s_saved_corners = pbl_malloc_check(PBL_ARRAY_SIZE(s_corners) * 2 * 2 * s_corner_bytes);
   }
 #endif
 }
@@ -223,7 +224,7 @@ void compositor_display_update(void (*handle_update_complete_cb)(bool success)) 
   s_update_complete_handler = handle_update_complete_cb;
   s_flush_start_ticks = pbl_uptime_ticks();
 
-#ifdef CONFIG_BOARD_DISPLAY_CORNERS
+#ifdef COMPOSITOR_DISPLAY_CORNERS
   prv_corners_apply(fb, true);
 #endif
 

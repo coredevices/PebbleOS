@@ -22,3 +22,9 @@ else()
 endif()
 pbl_library()
 pbl_library_sources(${sources})
+
+if(NOT CONFIG_SERVICE_COMPOSITOR_DISPLAY_CORNERS STREQUAL "")
+  pbl_library_compile_definitions(
+    COMPOSITOR_DISPLAY_CORNERS=${CONFIG_SERVICE_COMPOSITOR_DISPLAY_CORNERS}
+  )
+endif()

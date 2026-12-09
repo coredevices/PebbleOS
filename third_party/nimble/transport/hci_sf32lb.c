@@ -10,7 +10,6 @@
 #include <string.h>
 
 #include <pbl/bluetooth/id_addr.h>
-#include <pbl/board.h>
 #include <pbl/drivers/mbox.h>
 #include <pbl/drivers/remoteproc/sf32lb.h>
 #include <pbl/kernel/assert.h>
