@@ -3,7 +3,6 @@
 
 pbl_clar_test(test_session
   SOURCES
-    pebble/kernel/pp.c
     subsys/pp/session.c
     subsys/pp/send_queue.c
   INCLUDES subsys/pp
@@ -65,10 +64,8 @@ pbl_clar_test(test_meta
 )
 
 pbl_clar_test(test_ppogatt
-  MODULES rand
   SOURCES
     kernel/timezone.c
-    pebble/services/clock/time.c
     subsys/logging/hexdump.c
     subsys/pp/transports/gatt/ppogatt.c
     tests/fakes/fake_gatt_client_operations.c
@@ -86,10 +83,8 @@ pbl_clar_test(test_ppogatt
 )
 
 pbl_clar_test(test_ppogatt_reversed
-  MODULES rand
   SOURCES
     kernel/timezone.c
-    pebble/services/clock/time.c
     subsys/logging/hexdump.c
     subsys/pp/transports/gatt/ppogatt.c
     tests/fakes/fake_gatt_client_operations.c
