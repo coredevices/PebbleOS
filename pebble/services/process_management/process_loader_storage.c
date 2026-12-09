@@ -11,8 +11,8 @@
 #include <pbl/fs/fs.h>
 #include <pbl/loader/loader.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/memory_segment.h>
 
-#include <kernel/util/segment.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_loader.h>
@@ -35,7 +35,7 @@ static bool prv_verify_checksum(const PebbleProcessInfo *app_info, const uint8_t
   }
 }
 
-static void *prv_offset_to_address(MemorySegment *segment, size_t offset) {
+static void *prv_offset_to_address(struct pbl_memory_segment *segment, size_t offset) {
   return (char *)segment->start + offset;
 }
 
@@ -120,7 +120,7 @@ static uint32_t prv_runtime_address(void *ctx, const void *addr) {
 // ---------------------------------------------------------------------------------------------
 static bool prv_load_sdk_process(const PebbleProcessInfo *info, const PebbleProcessMd *app_md,
                                  PebbleTask task, const struct pbl_loader_source *src,
-                                 MemorySegment *destination) {
+                                 struct pbl_memory_segment *destination) {
   if (!prv_validate_process_info(info) || !prv_process_info_matches_md(info, app_md)) {
     return false;
   }
@@ -133,7 +133,7 @@ static bool prv_load_sdk_process(const PebbleProcessInfo *info, const PebbleProc
     .reloc_offset = process_info_get_load_size(info),
     .reloc_count = info->num_reloc_entries,
   };
-  const size_t segment_size = memory_segment_get_size(destination);
+  const size_t segment_size = pbl_memory_segment_get_size(destination);
 
   if (pbl_loader_copy(&img, src, destination->start, segment_size) < 0) {
     return false;
@@ -184,7 +184,7 @@ static int prv_file_read(void *ctx, size_t offset, void *buf, size_t len) {
 }
 
 static bool prv_load_from_flash(const PebbleProcessMd *app_md, PebbleTask task,
-                                MemorySegment *destination) {
+                                struct pbl_memory_segment *destination) {
   PebbleProcessInfo info;
   AppStorageGetAppInfoResult result;
   AppInstallId app_id = process_metadata_get_code_bank_num(app_md);
@@ -225,7 +225,7 @@ static int prv_resource_read(void *ctx, size_t offset, void *buf, size_t len) {
 }
 
 static bool prv_load_from_resource(const PebbleProcessMdResource *app_md, PebbleTask task,
-                                   MemorySegment *destination) {
+                                   struct pbl_memory_segment *destination) {
   uint32_t resource_id = app_md->bin_resource_id;
   const struct pbl_loader_source src = {.read = prv_resource_read, .ctx = &resource_id};
 
@@ -239,7 +239,7 @@ static bool prv_load_from_resource(const PebbleProcessMdResource *app_md, Pebble
 }
 
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
-                          MemorySegment *destination) {
+                          struct pbl_memory_segment *destination) {
   if (app_md->process_storage == ProcessStorageFlash) {
     if (!prv_load_from_flash(app_md, task, destination)) {
       return nullptr;
@@ -258,7 +258,7 @@ void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
   size_t loaded_size = process_metadata_get_size_bytes(app_md);
   if (loaded_size) {
     void *main_func = prv_offset_to_address(destination, (uintptr_t)app_md->main_func);
-    if (!memory_segment_split(destination, nullptr, loaded_size)) {
+    if (!pbl_memory_segment_split(destination, nullptr, loaded_size)) {
       return nullptr;
     }
     // Set the THUMB bit on the function pointer.

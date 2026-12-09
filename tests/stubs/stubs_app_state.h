@@ -15,7 +15,7 @@
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <process_state/app_state/app_state.h>
 
-bool app_state_configure(MemorySegment *app_state_ram, ProcessAppSDKType sdk_type,
+bool app_state_configure(struct pbl_memory_segment *app_state_ram, ProcessAppSDKType sdk_type,
                          int16_t obstruction_origin_y);
 
 void app_state_init(void);

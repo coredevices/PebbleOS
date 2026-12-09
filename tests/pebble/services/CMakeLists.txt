@@ -346,7 +346,6 @@ pbl_clar_test(test_app_menu_data_source
 pbl_clar_test(test_process_loader_storage
   SOURCES
     lib/util/build_id.c
-    pebble/kernel/util/segment.c
     pebble/process_management/pebble_process_info.c
     pebble/process_management/pebble_process_md.c
     pebble/services/process_management/app_storage.c

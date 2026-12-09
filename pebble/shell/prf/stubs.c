@@ -139,7 +139,7 @@ AppInstallId worker_preferences_get_default_worker(void) {
 
 #include <process_management/process_loader.h>
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
-                          MemorySegment *destination) {
+                          struct pbl_memory_segment *destination) {
   return app_md->main_func;
 }
 

@@ -14,6 +14,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
+#include <pbl/util/memory_segment.h>
 
 #include <applib/app_launch_reason.h>
 #include <applib/app_message/app_message_internal.h>
@@ -23,7 +24,6 @@
 #include <kernel/event_loop.h>
 #include <kernel/ui/kernel_ui.h>
 #include <kernel/ui/modals/modal_manager.h>
-#include <kernel/util/segment.h>
 #include <kernel/util/task_init.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
@@ -256,8 +256,8 @@ static size_t prv_get_app_stack_size(const PebbleProcessMd *app_md) {
   }
 }
 
-PBL_T_STATIC MemorySegment prv_get_app_ram_segment(void) {
-  return (MemorySegment){__APP_RAM__, __APP_RAM_end__};
+PBL_T_STATIC struct pbl_memory_segment prv_get_app_ram_segment(void) {
+  return (struct pbl_memory_segment){__APP_RAM__, __APP_RAM_end__};
 }
 
 // System apps run privileged, and a Moddable app runs its VM in a syscall on this stack.
@@ -317,21 +317,21 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   // ...and the smaller one is carved out of the stack, so all apps keep the same usable size.
   const size_t stack_size = prv_get_app_stack_size(app_md) - CONFIG_KERNEL_USER_STACK_GUARD_SIZE;
 
-  MemorySegment app_ram = prv_get_app_ram_segment();
+  struct pbl_memory_segment app_ram = prv_get_app_ram_segment();
 
   memset((char *)app_ram.start + stack_guard_size, 0,
-         memory_segment_get_size(&app_ram) - stack_guard_size);
+         pbl_memory_segment_get_size(&app_ram) - stack_guard_size);
 
-  MemorySegment app_segment;
-  PBL_ASSERTN(memory_segment_split(&app_ram, &app_segment, app_segment_size));
-  PBL_ASSERTN(memory_segment_split(&app_segment, nullptr, stack_guard_size));
+  struct pbl_memory_segment app_segment;
+  PBL_ASSERTN(pbl_memory_segment_split(&app_ram, &app_segment, app_segment_size));
+  PBL_ASSERTN(pbl_memory_segment_split(&app_segment, nullptr, stack_guard_size));
   // No (accessible) memory segments can be placed between the top of APP_RAM
   // and the end of stack. Stacks always grow towards lower memory addresses, so
   // we want a stack overflow to touch the stack guard region before it begins
   // to clobber actual data. And syscalls assume that the stack is always at the
   // top of APP_RAM; violating this assumption will result in syscalls sometimes
   // failing when the app hasn't done anything wrong.
-  void *stack = memory_segment_split(&app_segment, nullptr, stack_size);
+  void *stack = pbl_memory_segment_split(&app_segment, nullptr, stack_size);
   PBL_ASSERTN(stack);
   s_app_stack_top = (char *)stack + stack_size;
   s_app_task_context.load_start = app_segment.start;

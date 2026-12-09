@@ -5,7 +5,7 @@
 
 #include <kernel/pebble_tasks.h>
 
-typedef struct MemorySegment MemorySegment;
+struct pbl_memory_segment;
 typedef struct PebbleProcessMd PebbleProcessMd;
 
 //! Load the process image specified by app_md into memory.
@@ -21,4 +21,4 @@ typedef struct PebbleProcessMd PebbleProcessMd;
 //! @return pointer to process's entry point function, or NULL if the
 //!     process loading failed.
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
-                          MemorySegment *destination);
+                          struct pbl_memory_segment *destination);

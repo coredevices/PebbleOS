@@ -12,9 +12,9 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/memory_segment.h>
 
 #include <kernel/pebble_tasks.h>
-#include <kernel/util/segment.h>
 #include <kernel/util/task_init.h>
 #include <pebble/services/light.h>
 #include <pebble/services/speaker/speaker_service.h>
@@ -177,20 +177,20 @@ bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, c
   // ...and the smaller one is carved out of the stack, so all workers keep the same usable size.
   const size_t stack_size = prv_get_worker_stack_size(app_md) - CONFIG_KERNEL_USER_STACK_GUARD_SIZE;
 
-  MemorySegment worker_ram = {__WORKER_RAM__, __WORKER_RAM_end__};
+  struct pbl_memory_segment worker_ram = {__WORKER_RAM__, __WORKER_RAM_end__};
   memset((char *)worker_ram.start + stack_guard_size, 0,
-         memory_segment_get_size(&worker_ram) - stack_guard_size);
+         pbl_memory_segment_get_size(&worker_ram) - stack_guard_size);
 
-  MemorySegment worker_segment;
-  PBL_ASSERTN(memory_segment_split(&worker_ram, &worker_segment, worker_segment_size));
-  PBL_ASSERTN(memory_segment_split(&worker_segment, nullptr, stack_guard_size));
+  struct pbl_memory_segment worker_segment;
+  PBL_ASSERTN(pbl_memory_segment_split(&worker_ram, &worker_segment, worker_segment_size));
+  PBL_ASSERTN(pbl_memory_segment_split(&worker_segment, nullptr, stack_guard_size));
   // No (accessible) memory segments can be placed between the top of WORKER_RAM
   // and the end of stack. Stacks always grow towards lower memory addresses, so
   // we want a stack overflow to touch the stack guard region before it begins
   // to clobber actual data. And syscalls assume that the stack is always at the
   // top of WORKER_RAM; violating this assumption will result in syscalls
   // sometimes failing when the worker hasn't done anything wrong.
-  void *stack = memory_segment_split(&worker_segment, nullptr, stack_size);
+  void *stack = pbl_memory_segment_split(&worker_segment, nullptr, stack_size);
   PBL_ASSERTN(stack);
   s_worker_stack_top = (char *)stack + stack_size;
   s_worker_task_context.load_start = worker_segment.start;

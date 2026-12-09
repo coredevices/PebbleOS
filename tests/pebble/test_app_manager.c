@@ -4,6 +4,7 @@
 #include <errno.h>
 
 #include <pbl/kernel/heap.h>
+#include <pbl/util/memory_segment.h>
 
 #include <applib/app_comm.h>
 #include <applib/graphics/framebuffer.h>
@@ -11,7 +12,6 @@
 #include <applib/ui/window_stack_private.h>
 #include <clar.h>
 #include <fff.h>
-#include <kernel/util/segment.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/vibe_pattern.h>
 #include <popups/crashed_ui.h>
@@ -120,8 +120,8 @@ char __APP_RAM_end__;
 char __WORKER_RAM__[1024 * 12];
 char __WORKER_RAM_end__;
 
-MemorySegment prv_get_app_ram_segment(void) {
-  return (MemorySegment){__APP_RAM__, &__APP_RAM__[1024 * 128]};
+struct pbl_memory_segment prv_get_app_ram_segment(void) {
+  return (struct pbl_memory_segment){__APP_RAM__, &__APP_RAM__[1024 * 128]};
 }
 
 size_t prv_get_stack_guard_size(const PebbleProcessMd *app_md) {
@@ -241,7 +241,8 @@ const char *pebble_task_get_name(PebbleTask task) {
   return "?";
 }
 
-void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task, MemorySegment *segment) {
+void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
+                          struct pbl_memory_segment *segment) {
   if (app_md == (PebbleProcessMd *)&s_borked_app) {
     return nullptr;
   } else {

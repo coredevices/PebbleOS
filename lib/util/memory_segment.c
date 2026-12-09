@@ -1,9 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "segment.h"
+#include <stddef.h>
+#include <stdint.h>
 
-#include <pbl/kernel/assert.h>
+#include <pbl/util/assert.h>
+#include <pbl/util/memory_segment.h>
 
 // Remove once the Bamboo build agents build unit tests with a more
 // C11-compliant compiler (i.e. clang >= 3.5)
@@ -11,8 +13,8 @@
 typedef long double max_align_t;
 #endif
 
-static void prv_assert_sane_segment(MemorySegment *segment) {
-  PBL_ASSERT(segment->start <= segment->end, "Segment end points before segment start");
+static void prv_assert_sane_segment(struct pbl_memory_segment *segment) {
+  PBL_UTIL_ASSERT(segment->start <= segment->end);
 }
 
 static void *prv_align(void *ptr) {
@@ -21,18 +23,18 @@ static void *prv_align(void *ptr) {
   return (void *)((c + alignof(max_align_t) - 1) & ~(alignof(max_align_t) - 1));
 }
 
-size_t memory_segment_get_size(MemorySegment *segment) {
+size_t pbl_memory_segment_get_size(struct pbl_memory_segment *segment) {
   prv_assert_sane_segment(segment);
   return (size_t)((uintptr_t)segment->end - (uintptr_t)segment->start);
 }
 
-void memory_segment_align(MemorySegment *segment) {
+void pbl_memory_segment_align(struct pbl_memory_segment *segment) {
   segment->start = prv_align(segment->start);
   prv_assert_sane_segment(segment);
 }
 
-void *memory_segment_split(MemorySegment *restrict parent, MemorySegment *restrict child,
-                           size_t size) {
+void *pbl_memory_segment_split(struct pbl_memory_segment *restrict parent,
+                               struct pbl_memory_segment *restrict child, size_t size) {
   prv_assert_sane_segment(parent);
   char *child_start = prv_align(parent->start);
   void *child_end = child_start + size;
@@ -48,7 +50,7 @@ void *memory_segment_split(MemorySegment *restrict parent, MemorySegment *restri
   parent->start = adjusted_parent_start;
 
   if (child) {
-    *child = (MemorySegment){
+    *child = (struct pbl_memory_segment){
       .start = child_start,
       .end = child_end,
     };
