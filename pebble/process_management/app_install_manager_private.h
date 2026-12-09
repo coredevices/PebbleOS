@@ -9,7 +9,7 @@
 
 typedef void (*InstallCallbackDoneCallback)(void *);
 
-//! Used by app_custom_icon and app_db, so invoke add/remove/update/app_db_clear callbacks.
+//! Used by app_db to invoke add/remove/update/app_db_clear callbacks.
 //! This function takes care of calling the callbacks on the proper task, so this function
 //! can be called from any task.
 //! @return false if a callback is already in progress

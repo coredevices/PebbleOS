@@ -3,7 +3,6 @@
 
 #include "app_install_manager.h"
 
-#include "app_custom_icon.h"
 #include "app_install_manager_private.h"
 #include "app_manager.h"
 #include "worker_manager.h"
@@ -475,15 +474,6 @@ bool app_install_do_callbacks(InstallEventType event_type, AppInstallId install_
   launcher_task_add_callback(app_install_launcher_task_callback, nullptr);
 
   return true;
-}
-
-const char *app_install_get_custom_app_name(AppInstallId install_id) {
-  const char *name = app_custom_get_title(install_id);
-  if (name) {
-    return name;
-  }
-
-  return nullptr;
 }
 
 uint32_t app_install_entry_get_icon_resource_id(const AppInstallEntry *entry) {

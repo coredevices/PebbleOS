@@ -44,10 +44,6 @@ bool build_id_contains_gnu_build_id(const ElfExternalNote *note) {
   return false;
 }
 
-const char *app_custom_get_title(AppInstallId app_id) {
-  return "";
-}
-
 int pin_db_delete_with_parent(const TimelineItemId *parent_id) {
   return 0;
 }

@@ -29,10 +29,6 @@
 void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
 }
 
-const char *app_custom_get_title(AppInstallId app_id) {
-  return nullptr;
-}
-
 void crashed_ui_show_worker_crash(AppInstallId install_id) {
 }
 
