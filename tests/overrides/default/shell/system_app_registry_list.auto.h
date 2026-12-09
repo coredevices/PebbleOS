@@ -48,5 +48,4 @@ static const AppRegistryEntry APP_RECORDS[] = {
    .type = AppInstallStorageFw,
    .md_fn = &battery_critical_get_app_info},
   {.id = APP_ID_HEALTH_APP, .type = AppInstallStorageFw, .md_fn = &health_app_get_info},
-  {.id = APP_ID_SPORTS, .type = AppInstallStorageFw, .md_fn = &sports_app_get_info},
 };

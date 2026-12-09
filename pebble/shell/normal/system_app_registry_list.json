@@ -668,11 +668,6 @@
       "md_fn": "airplane_mode_toggle_get_app_info"
     },
     {
-      "id": -97,
-      "enum": "SPORTS",
-      "md_fn": "sports_app_get_info"
-    },
-    {
       "id": -32,
       "enum": "TIMELINE_FULL",
       "md_fn": "timeline_full_get_app_info"

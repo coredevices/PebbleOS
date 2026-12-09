@@ -16,5 +16,4 @@
 #define APP_ID_LAUNCHER_MENU      ((AppInstallId) - 54)
 #define APP_ID_WEATHER            ((AppInstallId) - 59)
 #define APP_ID_BATTERY_CRITICAL   ((AppInstallId) - 62)
-#define APP_ID_SPORTS             ((AppInstallId) - 53)
 #define APP_ID_HEALTH_APP         ((AppInstallId) - 82)

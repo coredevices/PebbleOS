@@ -118,14 +118,14 @@ const PebbleProcessMd *workout_app_get_info(void) {
   return (const PebbleProcessMd *)&s_workout_app_info;
 }
 
-const PebbleProcessMd *sports_app_get_info(void) {
-  static const PebbleProcessMdSystem s_sports_app_info = {
+const PebbleProcessMd *on_communication_app_get_info(void) {
+  static const PebbleProcessMdSystem s_on_communication_app_info = {
     .common =
         {.uuid =
              {0x4d, 0xab, 0x81, 0xa6, 0xd2, 0xfc, 0x45, 0x8a, 0x99, 0x2c, 0x7a, 0x1f, 0x3b, 0x96,
               0xa9, 0x70},
          .visibility = ProcessVisibilityShownOnCommunication},
-    .name = "Sports",
+    .name = "On Communication",
   };
-  return (const PebbleProcessMd *)&s_sports_app_info;
+  return (const PebbleProcessMd *)&s_on_communication_app_info;
 }
