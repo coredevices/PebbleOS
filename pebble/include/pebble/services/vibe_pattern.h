@@ -11,7 +11,7 @@
  * @ingroup services
  * @brief Vibration motor sequencing and strength control.
  *
- * Plays queued patterns of (duration, strength) steps on the haptic actuator.
+ * Plays queued patterns of (duration, strength) steps and effects on the haptic actuator.
  * Strengths range from 0, off, to 100. Each pattern has an owner, so cancellation can be scoped:
  * a notification dismiss must not stop an alarm vibe.
  *
@@ -30,6 +30,16 @@
 #define VIBE_STRENGTH_MAX 100
 /** @brief Stopped. */
 #define VIBE_STRENGTH_OFF 0
+
+/** @brief Short effects, played by the haptics driver where it has them. */
+typedef enum VibeEffect {
+  /** Lightest effect. */
+  VibeEffect_Tick = 0,
+  /** Sharp tap. */
+  VibeEffect_Click,
+  /** Heavy tap. */
+  VibeEffect_Thud,
+} VibeEffect;
 
 /** @brief Source that started a vibe pattern. */
 typedef enum VibePatternOwner {
