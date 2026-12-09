@@ -190,9 +190,14 @@ config DISPLAY_SDL_ROUND
     depends on DISPLAY_SDL
 
 config RESOURCES_BOARD
+    string
     default "qemu_emery" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_EMERY
     default "qemu_flint" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_FLINT
     default "qemu_gabbro" if (BOARD_NATIVE || BOARD_QEMU_PEBBLE) && PLATFORM_GABBRO
+    help
+      Board whose resource maps (pebble/resources/*/<board>/resource_map.json)
+      the firmware uses, for boards that share another board's. Empty to
+      use the board's own.
 
 # The SDK platform, and what follows from it.
 rsource "Kconfig.platform"

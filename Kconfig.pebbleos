@@ -176,13 +176,6 @@ config BOARD_TARGET
       Board the image is built for, with its revision, core and variant,
       as BOARD[@REVISION][/CORE][/VARIANT]: e.g. nrf54l15dk/cpuapp.
 
-config RESOURCES_BOARD
-    string
-    help
-      Board whose resource maps (pebble/resources/*/<board>/resource_map.json)
-      the firmware uses, for boards that share another board's. Empty to
-      use the board's own.
-
 config SRAM_BASE
     hex
     default $(dt_memory_free_addr,sram0) if $(dt_has_nodelabel,sram0)

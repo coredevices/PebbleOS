@@ -34,7 +34,7 @@ flowchart TD
   cfg[".config, autoconf.h, config.cmake"]
   cmake["pebble/CMakeLists.txt, cmake/modules/<br/>third_party, lib, kernel, soc, subsys, drivers, pebble"]
   libs["Object and static libraries<br/>one pbl_library() per directory"]
-  gen["Resource pack, generated headers<br/>pbl_resources(), tools/cmake/ generators"]
+  gen["Resource pack, generated headers<br/>pbl_resources() in pebble/cmake/, tools/cmake/ generators"]
   link["pbl_link_firmware()"]
   out["pebbleos.elf, .hex, .bin,<br/>log hash dictionary"]
   in --> kconfig --> cfg --> cmake
@@ -136,7 +136,8 @@ boards/<board>/       defconfig, Kconfig, manifest and device definitions
                       (<board>.c) of each board
 pebble/               the firmware: CMakeLists.txt, Kconfig, prj*.conf and
                       boards/, as any application
-pebble/cmake/         the firmware's own modules: the app SDK
+pebble/cmake/         the firmware's own modules: resources, bundle,
+                      app SDK
 cmake/modules/        the build model, split by concern; os.cmake adds
                       PebbleOS itself
 cmake/PebbleOSConfig.cmake
