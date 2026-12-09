@@ -82,55 +82,16 @@ enum state {
   STATE_REBINDING,
 };
 
-// What a message from a server says, checked
-struct offer {
-  uint8_t type;
-  struct pbl_net_ipv4_addr yiaddr;
-  struct pbl_net_ipv4_addr server;
-  struct pbl_net_ipv4_addr mask;
-  struct pbl_net_ipv4_addr router;
-  struct pbl_net_sockaddr dns[2];
-  uint8_t num_dns;
-  uint32_t lease_s;
-  uint32_t t1_s;
-  uint32_t t2_s;
-  bool has_server;
-  bool has_mask;
-  bool has_router;
-};
-
-static struct {
-  uint8_t state;
-  uint32_t xid;
-  uint8_t tries;
-  uint32_t backoff_s;
-  uint64_t started_ms;
-  // The next send, probe or step: 0 for none
-  uint64_t next_ms;
-  struct offer lease;
-  uint8_t probes;
-  uint8_t announces;
-  uint64_t announce_ms;
-  // When the last request went: the lease runs from then (RFC 2131 4.4.1)
-  uint64_t requested_ms;
-  uint64_t t1_ms;
-  uint64_t t2_ms;
-  uint64_t expire_ms;
-  // When link-local starts while no lease comes, 0 once it did
-  uint64_t link_local_ms;
-  bool conflict;
-} s_dhcp;
-
 static uint64_t prv_now(void) {
   return pbl_net__now_ms();
 }
 
-void pbl_net__dhcp_reset(void) {
-  memset(&s_dhcp, 0, sizeof(s_dhcp));
+void pbl_net__dhcp_reset(struct pbl_net__if *nif) {
+  memset(&nif->dhcp, 0, sizeof(nif->dhcp));
 }
 
-bool pbl_net__dhcp_running(void) {
-  return s_dhcp.state != STATE_OFF;
+bool pbl_net__dhcp_running(const struct pbl_net__if *nif) {
+  return nif->dhcp.state != STATE_OFF;
 }
 
 /* Addresses */
@@ -192,14 +153,14 @@ static uint8_t *prv_opt(uint8_t *p, uint8_t code, const void *data, uint8_t len)
 static void prv_send(struct pbl_net__if *nif, uint8_t type) {
   static const uint8_t params[] = {OPT_MASK,      OPT_ROUTER, OPT_DNS, OPT_LEASE,
                                    OPT_SERVER_ID, OPT_T1,     OPT_T2};
-  bool bound =
-      s_dhcp.state == STATE_RENEWING || s_dhcp.state == STATE_REBINDING || (type == MSG_RELEASE);
+  bool bound = nif->dhcp.state == STATE_RENEWING || nif->dhcp.state == STATE_REBINDING ||
+               (type == MSG_RELEASE);
   struct pbl_net_ipv4_addr src = bound ? nif->ipv4_addr : (struct pbl_net_ipv4_addr){0};
-  struct pbl_net_ipv4_addr dst = type == MSG_RELEASE || s_dhcp.state == STATE_RENEWING
-                                     ? s_dhcp.lease.server
+  struct pbl_net_ipv4_addr dst = type == MSG_RELEASE || nif->dhcp.state == STATE_RENEWING
+                                     ? nif->dhcp.lease.server
                                      : (struct pbl_net_ipv4_addr){{0xFF, 0xFF, 0xFF, 0xFF}};
   uint8_t client_id[1U + PBL_NET__MAC_LEN] = {HTYPE_ETH};
-  uint32_t secs = (uint32_t)((prv_now() - s_dhcp.started_ms) / 1000U);
+  uint32_t secs = (uint32_t)((prv_now() - nif->dhcp.started_ms) / 1000U);
   struct pbl_net__buf *b;
   uint8_t *p, *m, *o;
   uint16_t cksum;
@@ -217,7 +178,7 @@ static void prv_send(struct pbl_net__if *nif, uint8_t type) {
   m[0] = OP_REQUEST;
   m[1] = HTYPE_ETH;
   m[2] = PBL_NET__MAC_LEN;
-  pbl_put_be32(s_dhcp.xid, &m[4]);
+  pbl_put_be32(nif->dhcp.xid, &m[4]);
   pbl_put_be16((uint16_t)PBL_MIN(secs, 0xFFFFU), &m[8]);
   // Replies broadcast while we have no address to take them at
   pbl_put_be16(bound ? 0U : FLAG_BROADCAST, &m[10]);
@@ -238,12 +199,12 @@ static void prv_send(struct pbl_net__if *nif, uint8_t type) {
     o = prv_opt(o, OPT_MAX_SIZE, max_size, sizeof(max_size));
     o = prv_opt(o, OPT_PARAMS, params, sizeof(params));
   }
-  if ((type == MSG_REQUEST && s_dhcp.state == STATE_REQUESTING) || type == MSG_DECLINE) {
-    o = prv_opt(o, OPT_REQUESTED, s_dhcp.lease.yiaddr.b, 4U);
+  if ((type == MSG_REQUEST && nif->dhcp.state == STATE_REQUESTING) || type == MSG_DECLINE) {
+    o = prv_opt(o, OPT_REQUESTED, nif->dhcp.lease.yiaddr.b, 4U);
   }
-  if ((type == MSG_REQUEST && s_dhcp.state == STATE_REQUESTING) || type == MSG_DECLINE ||
+  if ((type == MSG_REQUEST && nif->dhcp.state == STATE_REQUESTING) || type == MSG_DECLINE ||
       type == MSG_RELEASE) {
-    o = prv_opt(o, OPT_SERVER_ID, s_dhcp.lease.server.b, 4U);
+    o = prv_opt(o, OPT_SERVER_ID, nif->dhcp.lease.server.b, 4U);
   }
   *o = OPT_END;
 
@@ -263,7 +224,7 @@ static void prv_send(struct pbl_net__if *nif, uint8_t type) {
 }
 
 // Options of a message, walked within it: false for one malformed or to be refused
-static bool prv_parse_options(const uint8_t *p, size_t len, struct offer *o) {
+static bool prv_parse_options(const uint8_t *p, size_t len, struct pbl_net__dhcp_offer *o) {
   size_t i = 0U;
   bool seen[256] = {false};
 
@@ -357,7 +318,8 @@ static bool prv_parse_options(const uint8_t *p, size_t len, struct offer *o) {
 }
 
 // A message for us, its values checked against each other: false for anything to ignore
-static bool prv_parse(struct pbl_net__if *nif, const uint8_t *data, size_t len, struct offer *o) {
+static bool prv_parse(struct pbl_net__if *nif, const uint8_t *data, size_t len,
+                      struct pbl_net__dhcp_offer *o) {
   struct pbl_net__rd rd = pbl_net__rd(data, len);
   uint8_t op = pbl_net__rd_u8(&rd);
   uint8_t htype = pbl_net__rd_u8(&rd);
@@ -375,10 +337,10 @@ static bool prv_parse(struct pbl_net__if *nif, const uint8_t *data, size_t len, 
   chaddr = pbl_net__rd_bytes(&rd, 16U);
   (void)pbl_net__rd_skip(&rd, 192U);
 
-  *o = (struct offer){0};
+  *o = (struct pbl_net__dhcp_offer){0};
 
   if (!pbl_net__rd_ok(&rd) || len < MIN_LEN || op != OP_REPLY || htype != HTYPE_ETH ||
-      hlen != PBL_NET__MAC_LEN || xid != s_dhcp.xid ||
+      hlen != PBL_NET__MAC_LEN || xid != nif->dhcp.xid ||
       memcmp(chaddr, nif->mac, PBL_NET__MAC_LEN) != 0 || pbl_get_be32(&data[FIXED_LEN]) != MAGIC ||
       !prv_parse_options(&data[MIN_LEN], len - MIN_LEN, o) || !o->has_server ||
       !prv_unicast(&o->server)) {
@@ -423,11 +385,11 @@ static bool prv_parse(struct pbl_net__if *nif, const uint8_t *data, size_t len, 
 
 /* States */
 
-static void prv_new_xid(void) {
+static void prv_new_xid(struct pbl_net__if *nif) {
   uint32_t r = 0U;
 
   (void)pbl_net__random_u32(&r);
-  s_dhcp.xid = r;
+  nif->dhcp.xid = r;
 }
 
 // A delay of @p s seconds, give or take one (RFC 2131 4.1)
@@ -440,7 +402,7 @@ static uint64_t prv_jitter_ms(uint32_t s) {
 }
 
 static void prv_drop_address(struct pbl_net__if *nif) {
-  if (s_dhcp.state >= STATE_BOUND && nif->ipv4_set) {
+  if (nif->dhcp.state >= STATE_BOUND && nif->ipv4_set) {
     pbl_net__ipv4_set_addr(nif, nullptr, nullptr, nullptr);
     pbl_net__dns_set_servers(nif, PBL_NET__DNS_DHCP, nullptr, 0U, 0U);
   }
@@ -448,35 +410,35 @@ static void prv_drop_address(struct pbl_net__if *nif) {
 
 static void prv_discover(struct pbl_net__if *nif, uint64_t delay_ms) {
   prv_drop_address(nif);
-  prv_new_xid();
-  s_dhcp.state = STATE_SELECTING;
-  s_dhcp.tries = 0U;
-  s_dhcp.backoff_s = BACKOFF_FIRST_S;
-  s_dhcp.started_ms = prv_now();
-  s_dhcp.next_ms = prv_now() + delay_ms;
-  s_dhcp.link_local_ms = prv_now() + LINK_LOCAL_WAIT_MS;
+  prv_new_xid(nif);
+  nif->dhcp.state = STATE_SELECTING;
+  nif->dhcp.tries = 0U;
+  nif->dhcp.backoff_s = BACKOFF_FIRST_S;
+  nif->dhcp.started_ms = prv_now();
+  nif->dhcp.next_ms = prv_now() + delay_ms;
+  nif->dhcp.link_local_ms = prv_now() + LINK_LOCAL_WAIT_MS;
 }
 
 static void prv_bind(struct pbl_net__if *nif) {
-  const struct offer *l = &s_dhcp.lease;
-  uint64_t from = s_dhcp.requested_ms;
+  const struct pbl_net__dhcp_offer *l = &nif->dhcp.lease;
+  uint64_t from = nif->dhcp.requested_ms;
 
   // The lease replaces a link-local address taken while waiting
   pbl_net__ipv4ll_stop(nif);
-  s_dhcp.link_local_ms = 0U;
+  nif->dhcp.link_local_ms = 0U;
 
   pbl_net__ipv4_set_addr(nif, &l->yiaddr, &l->mask, l->has_router ? &l->router : nullptr);
   pbl_net__dns_set_servers(nif, PBL_NET__DNS_DHCP, l->dns, l->num_dns, l->lease_s);
 
-  s_dhcp.state = STATE_BOUND;
+  nif->dhcp.state = STATE_BOUND;
   if (l->lease_s == UINT32_MAX) {
-    s_dhcp.t1_ms = s_dhcp.t2_ms = s_dhcp.expire_ms = UINT64_MAX;
+    nif->dhcp.t1_ms = nif->dhcp.t2_ms = nif->dhcp.expire_ms = UINT64_MAX;
   } else {
-    s_dhcp.t1_ms = from + (uint64_t)l->t1_s * 1000U;
-    s_dhcp.t2_ms = from + (uint64_t)l->t2_s * 1000U;
-    s_dhcp.expire_ms = from + (uint64_t)l->lease_s * 1000U;
+    nif->dhcp.t1_ms = from + (uint64_t)l->t1_s * 1000U;
+    nif->dhcp.t2_ms = from + (uint64_t)l->t2_s * 1000U;
+    nif->dhcp.expire_ms = from + (uint64_t)l->lease_s * 1000U;
   }
-  s_dhcp.next_ms = s_dhcp.t1_ms;
+  nif->dhcp.next_ms = nif->dhcp.t1_ms;
 
   PBL_LOG_DBG("DHCP bound, lease %lu s", (unsigned long)l->lease_s);
 }
@@ -485,67 +447,68 @@ static void prv_bind(struct pbl_net__if *nif) {
 static void prv_announce(struct pbl_net__if *nif) {
   uint64_t now = prv_now();
 
-  (void)pbl_net__arp_request(nif, &s_dhcp.lease.yiaddr, &s_dhcp.lease.yiaddr);
-  s_dhcp.announces++;
-  s_dhcp.announce_ms = now + ANNOUNCE_INTERVAL_MS;
-  s_dhcp.next_ms =
-      s_dhcp.announces < ANNOUNCES ? PBL_MIN(s_dhcp.announce_ms, s_dhcp.t1_ms) : s_dhcp.t1_ms;
+  (void)pbl_net__arp_request(nif, &nif->dhcp.lease.yiaddr, &nif->dhcp.lease.yiaddr);
+  nif->dhcp.announces++;
+  nif->dhcp.announce_ms = now + ANNOUNCE_INTERVAL_MS;
+  nif->dhcp.next_ms = nif->dhcp.announces < ANNOUNCES
+                          ? PBL_MIN(nif->dhcp.announce_ms, nif->dhcp.t1_ms)
+                          : nif->dhcp.t1_ms;
 }
 
 static void prv_send_request(struct pbl_net__if *nif) {
   uint64_t now = prv_now();
 
   prv_send(nif, MSG_REQUEST);
-  s_dhcp.requested_ms = now;
+  nif->dhcp.requested_ms = now;
 
-  if (s_dhcp.state == STATE_REQUESTING) {
-    s_dhcp.next_ms = now + prv_jitter_ms(s_dhcp.backoff_s);
-    s_dhcp.backoff_s = PBL_MIN(s_dhcp.backoff_s * 2U, BACKOFF_MAX_S);
+  if (nif->dhcp.state == STATE_REQUESTING) {
+    nif->dhcp.next_ms = now + prv_jitter_ms(nif->dhcp.backoff_s);
+    nif->dhcp.backoff_s = PBL_MIN(nif->dhcp.backoff_s * 2U, BACKOFF_MAX_S);
   } else {
     // Half the time left, no less than a minute (RFC 2131 4.4.5)
-    uint64_t until = s_dhcp.state == STATE_RENEWING ? s_dhcp.t2_ms : s_dhcp.expire_ms;
+    uint64_t until = nif->dhcp.state == STATE_RENEWING ? nif->dhcp.t2_ms : nif->dhcp.expire_ms;
     uint64_t half = until > now ? (until - now) / 2U : 0U;
 
-    s_dhcp.next_ms = now + PBL_MAX(half, (uint64_t)RENEW_MIN_S * 1000U);
-    if (s_dhcp.next_ms > until) {
-      s_dhcp.next_ms = until;
+    nif->dhcp.next_ms = now + PBL_MAX(half, (uint64_t)RENEW_MIN_S * 1000U);
+    if (nif->dhcp.next_ms > until) {
+      nif->dhcp.next_ms = until;
     }
   }
 }
 
 void pbl_net__dhcp_input(struct pbl_net__if *nif, const uint8_t *data, size_t len) {
-  struct offer o;
+  struct pbl_net__dhcp_offer o;
 
-  if (s_dhcp.state == STATE_OFF || s_dhcp.state == STATE_PROBING || s_dhcp.state == STATE_BOUND ||
-      !prv_parse(nif, data, len, &o)) {
+  if (nif->dhcp.state == STATE_OFF || nif->dhcp.state == STATE_PROBING ||
+      nif->dhcp.state == STATE_BOUND || !prv_parse(nif, data, len, &o)) {
     return;
   }
 
-  switch (s_dhcp.state) {
+  switch (nif->dhcp.state) {
     case STATE_SELECTING:
       if (o.type == MSG_OFFER) {
-        s_dhcp.lease = o;
-        s_dhcp.state = STATE_REQUESTING;
-        s_dhcp.tries = 0U;
-        s_dhcp.backoff_s = BACKOFF_FIRST_S;
+        nif->dhcp.lease = o;
+        nif->dhcp.state = STATE_REQUESTING;
+        nif->dhcp.tries = 0U;
+        nif->dhcp.backoff_s = BACKOFF_FIRST_S;
         prv_send_request(nif);
       }
       break;
 
     case STATE_REQUESTING:
       // Only the server whose offer we took, for the address it offered
-      if (!prv_eq(&o.server, &s_dhcp.lease.server)) {
+      if (!prv_eq(&o.server, &nif->dhcp.lease.server)) {
         break;
       }
       if (o.type == MSG_NAK) {
         prv_discover(nif, NAK_WAIT_MS);
-      } else if (o.type == MSG_ACK && prv_eq(&o.yiaddr, &s_dhcp.lease.yiaddr)) {
-        s_dhcp.lease = o;
-        s_dhcp.state = STATE_PROBING;
-        s_dhcp.probes = 0U;
-        s_dhcp.announces = 0U;
-        s_dhcp.conflict = false;
-        s_dhcp.next_ms = prv_now();
+      } else if (o.type == MSG_ACK && prv_eq(&o.yiaddr, &nif->dhcp.lease.yiaddr)) {
+        nif->dhcp.lease = o;
+        nif->dhcp.state = STATE_PROBING;
+        nif->dhcp.probes = 0U;
+        nif->dhcp.announces = 0U;
+        nif->dhcp.conflict = false;
+        nif->dhcp.next_ms = prv_now();
       }
       break;
 
@@ -553,11 +516,12 @@ void pbl_net__dhcp_input(struct pbl_net__if *nif, const uint8_t *data, size_t le
     case STATE_REBINDING:
       // Rebinding asks every server, and any may answer
       if (o.type == MSG_NAK &&
-          (s_dhcp.state == STATE_REBINDING || prv_eq(&o.server, &s_dhcp.lease.server))) {
+          (nif->dhcp.state == STATE_REBINDING || prv_eq(&o.server, &nif->dhcp.lease.server))) {
         prv_discover(nif, NAK_WAIT_MS);
       } else if (o.type == MSG_ACK && prv_eq(&o.yiaddr, &nif->ipv4_addr) &&
-                 (s_dhcp.state == STATE_REBINDING || prv_eq(&o.server, &s_dhcp.lease.server))) {
-        s_dhcp.lease = o;
+                 (nif->dhcp.state == STATE_REBINDING ||
+                  prv_eq(&o.server, &nif->dhcp.lease.server))) {
+        nif->dhcp.lease = o;
         prv_bind(nif);
       }
       break;
@@ -569,56 +533,57 @@ void pbl_net__dhcp_input(struct pbl_net__if *nif, const uint8_t *data, size_t le
 
 void pbl_net__dhcp_arp(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr *spa,
                        const struct pbl_net_ipv4_addr *tpa, bool request) {
-  const struct pbl_net_ipv4_addr *probed = &s_dhcp.lease.yiaddr;
+  const struct pbl_net_ipv4_addr *probed = &nif->dhcp.lease.yiaddr;
 
   // Someone has it, or probes for it too
-  if (s_dhcp.state == STATE_PROBING &&
+  if (nif->dhcp.state == STATE_PROBING &&
       (prv_eq(spa, probed) || (request && prv_zero(spa) && prv_eq(tpa, probed)))) {
-    if (!s_dhcp.conflict) {
+    if (!nif->dhcp.conflict) {
       nif->stats.arp_conflicts++;
     }
-    s_dhcp.conflict = true;
+    nif->dhcp.conflict = true;
   }
 }
 
 void pbl_net__dhcp_tick(struct pbl_net__if *nif) {
   uint64_t now = prv_now();
 
-  if (s_dhcp.state == STATE_OFF || !nif->link_up) {
+  if (nif->dhcp.state == STATE_OFF || !nif->link_up) {
     return;
   }
 
-  if (s_dhcp.state < STATE_BOUND && s_dhcp.link_local_ms != 0U && now >= s_dhcp.link_local_ms) {
-    s_dhcp.link_local_ms = 0U;
+  if (nif->dhcp.state < STATE_BOUND && nif->dhcp.link_local_ms != 0U &&
+      now >= nif->dhcp.link_local_ms) {
+    nif->dhcp.link_local_ms = 0U;
     pbl_net__ipv4ll_start(nif);
   }
 
-  if (s_dhcp.state >= STATE_BOUND && now >= s_dhcp.expire_ms) {
+  if (nif->dhcp.state >= STATE_BOUND && now >= nif->dhcp.expire_ms) {
     PBL_LOG_WRN("DHCP lease expired");
     prv_discover(nif, 0U);
     return;
   }
 
-  if (s_dhcp.state == STATE_PROBING && s_dhcp.conflict) {
+  if (nif->dhcp.state == STATE_PROBING && nif->dhcp.conflict) {
     PBL_LOG_WRN("DHCP address in use");
     prv_send(nif, MSG_DECLINE);
     prv_discover(nif, DECLINE_WAIT_MS);
     return;
   }
 
-  if (s_dhcp.next_ms == 0U || now < s_dhcp.next_ms) {
+  if (nif->dhcp.next_ms == 0U || now < nif->dhcp.next_ms) {
     return;
   }
 
-  switch (s_dhcp.state) {
+  switch (nif->dhcp.state) {
     case STATE_SELECTING:
       prv_send(nif, MSG_DISCOVER);
-      s_dhcp.next_ms = now + prv_jitter_ms(s_dhcp.backoff_s);
-      s_dhcp.backoff_s = PBL_MIN(s_dhcp.backoff_s * 2U, BACKOFF_MAX_S);
+      nif->dhcp.next_ms = now + prv_jitter_ms(nif->dhcp.backoff_s);
+      nif->dhcp.backoff_s = PBL_MIN(nif->dhcp.backoff_s * 2U, BACKOFF_MAX_S);
       break;
 
     case STATE_REQUESTING:
-      if (++s_dhcp.tries > REQUEST_TRIES) {
+      if (++nif->dhcp.tries > REQUEST_TRIES) {
         prv_discover(nif, 0U);
       } else {
         prv_send_request(nif);
@@ -626,10 +591,10 @@ void pbl_net__dhcp_tick(struct pbl_net__if *nif) {
       break;
 
     case STATE_PROBING:
-      if (s_dhcp.probes < PROBES) {
-        (void)pbl_net__arp_request(nif, &(struct pbl_net_ipv4_addr){0}, &s_dhcp.lease.yiaddr);
-        s_dhcp.probes++;
-        s_dhcp.next_ms = now + (s_dhcp.probes < PROBES ? PROBE_WAIT_MS : ANNOUNCE_WAIT_MS);
+      if (nif->dhcp.probes < PROBES) {
+        (void)pbl_net__arp_request(nif, &(struct pbl_net_ipv4_addr){0}, &nif->dhcp.lease.yiaddr);
+        nif->dhcp.probes++;
+        nif->dhcp.next_ms = now + (nif->dhcp.probes < PROBES ? PROBE_WAIT_MS : ANNOUNCE_WAIT_MS);
       } else {
         prv_bind(nif);
         prv_announce(nif);
@@ -637,20 +602,20 @@ void pbl_net__dhcp_tick(struct pbl_net__if *nif) {
       break;
 
     case STATE_BOUND:
-      if (s_dhcp.announces < ANNOUNCES && now >= s_dhcp.announce_ms) {
+      if (nif->dhcp.announces < ANNOUNCES && now >= nif->dhcp.announce_ms) {
         prv_announce(nif);
       }
-      if (now >= s_dhcp.t1_ms) {
-        prv_new_xid();
-        s_dhcp.started_ms = now;
-        s_dhcp.state = STATE_RENEWING;
+      if (now >= nif->dhcp.t1_ms) {
+        prv_new_xid(nif);
+        nif->dhcp.started_ms = now;
+        nif->dhcp.state = STATE_RENEWING;
         prv_send_request(nif);
       }
       break;
 
     case STATE_RENEWING:
-      if (now >= s_dhcp.t2_ms) {
-        s_dhcp.state = STATE_REBINDING;
+      if (now >= nif->dhcp.t2_ms) {
+        nif->dhcp.state = STATE_REBINDING;
       }
       prv_send_request(nif);
       break;
@@ -669,15 +634,15 @@ void pbl_net__dhcp_start(struct pbl_net__if *nif) {
 }
 
 void pbl_net__dhcp_stop(struct pbl_net__if *nif) {
-  if (s_dhcp.state >= STATE_BOUND) {
+  if (nif->dhcp.state >= STATE_BOUND) {
     prv_send(nif, MSG_RELEASE);
     prv_drop_address(nif);
   }
-  s_dhcp.state = STATE_OFF;
+  nif->dhcp.state = STATE_OFF;
 }
 
 void pbl_net__dhcp_link_up(struct pbl_net__if *nif) {
-  if (s_dhcp.state != STATE_OFF) {
+  if (nif->dhcp.state != STATE_OFF) {
     prv_discover(nif, 0U);
   }
 }

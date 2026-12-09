@@ -36,16 +36,6 @@ enum prv_state {
   STATE_BOUND,
 };
 
-static struct {
-  uint8_t state;
-  uint8_t sent;
-  uint8_t conflicts;
-  struct pbl_net_ipv4_addr addr;
-  uint64_t next_ms;
-  // 0 before the first defense
-  uint64_t defended_ms;
-} s_ll;
-
 static const struct pbl_net_ipv4_addr s_unspecified;
 
 static uint32_t prv_rand(uint32_t max) {
@@ -58,7 +48,7 @@ static uint32_t prv_rand(uint32_t max) {
 
 // The first candidate comes from the MAC address, so a host mostly gets the same one on every
 // boot; those after a conflict are random
-static void prv_pick(const struct pbl_net__if *nif, bool first) {
+static void prv_pick(struct pbl_net__if *nif, bool first) {
   static const uint8_t key[16];
   uint32_t host;
 
@@ -69,16 +59,16 @@ static void prv_pick(const struct pbl_net__if *nif, bool first) {
   }
 
   host += FIRST_HOST;
-  s_ll.addr = (struct pbl_net_ipv4_addr){{169U, 254U, (uint8_t)(host >> 8), (uint8_t)host}};
+  nif->ll.addr = (struct pbl_net_ipv4_addr){{169U, 254U, (uint8_t)(host >> 8), (uint8_t)host}};
 }
 
-static void prv_wait(uint64_t now) {
-  s_ll.state = STATE_WAIT;
-  s_ll.sent = 0U;
-  s_ll.defended_ms = 0U;
-  s_ll.next_ms = now + prv_rand(PROBE_WAIT_MS);
-  if (s_ll.conflicts >= MAX_CONFLICTS) {
-    s_ll.next_ms += RATE_LIMIT_INTERVAL_MS;
+static void prv_wait(struct pbl_net__if *nif, uint64_t now) {
+  nif->ll.state = STATE_WAIT;
+  nif->ll.sent = 0U;
+  nif->ll.defended_ms = 0U;
+  nif->ll.next_ms = now + prv_rand(PROBE_WAIT_MS);
+  if (nif->ll.conflicts >= MAX_CONFLICTS) {
+    nif->ll.next_ms += RATE_LIMIT_INTERVAL_MS;
   }
 }
 
@@ -96,8 +86,8 @@ static bool prv_release(struct pbl_net__if *nif) {
 
 static void prv_conflict(struct pbl_net__if *nif) {
   nif->stats.arp_conflicts++;
-  if (s_ll.conflicts < MAX_CONFLICTS) {
-    s_ll.conflicts++;
+  if (nif->ll.conflicts < MAX_CONFLICTS) {
+    nif->ll.conflicts++;
   }
   PBL_LOG_WRN("IPv4 link-local address conflict");
 
@@ -106,32 +96,32 @@ static void prv_conflict(struct pbl_net__if *nif) {
     pbl_net__arp_cancel(nif);
   }
   prv_pick(nif, false);
-  prv_wait(pbl_net__now_ms());
+  prv_wait(nif, pbl_net__now_ms());
 }
 
-void pbl_net__ipv4ll_reset(void) {
-  s_ll = (typeof(s_ll)){0};
+void pbl_net__ipv4ll_reset(struct pbl_net__if *nif) {
+  nif->ll = (typeof(nif->ll)){0};
 }
 
 void pbl_net__ipv4ll_start(struct pbl_net__if *nif) {
-  if (nif->ipv4_set || s_ll.state != STATE_OFF) {
+  if (nif->ipv4_set || nif->ll.state != STATE_OFF) {
     return;
   }
 
   prv_pick(nif, true);
-  prv_wait(pbl_net__now_ms());
+  prv_wait(nif, pbl_net__now_ms());
 }
 
 void pbl_net__ipv4ll_stop(struct pbl_net__if *nif) {
   (void)prv_release(nif);
-  s_ll.state = STATE_OFF;
+  nif->ll.state = STATE_OFF;
 }
 
 void pbl_net__ipv4ll_link_up(struct pbl_net__if *nif) {
   // Another link may hold the address: it is checked again
-  if (s_ll.state != STATE_OFF) {
+  if (nif->ll.state != STATE_OFF) {
     (void)prv_release(nif);
-    prv_wait(pbl_net__now_ms());
+    prv_wait(nif, pbl_net__now_ms());
   }
 }
 
@@ -145,27 +135,27 @@ bool pbl_net__ipv4ll_arp_input(struct pbl_net__if *nif, bool request,
     return false;
   }
 
-  switch (s_ll.state) {
+  switch (nif->ll.state) {
     case STATE_WAIT:
     case STATE_PROBE:
       // Another host has the candidate, or probes it too
-      if (memcmp(spa->b, s_ll.addr.b, sizeof(spa->b)) == 0 ||
+      if (memcmp(spa->b, nif->ll.addr.b, sizeof(spa->b)) == 0 ||
           (request && memcmp(spa->b, s_unspecified.b, sizeof(spa->b)) == 0 &&
-           memcmp(tpa->b, s_ll.addr.b, sizeof(tpa->b)) == 0)) {
+           memcmp(tpa->b, nif->ll.addr.b, sizeof(tpa->b)) == 0)) {
         prv_conflict(nif);
         return true;
       }
       return false;
     case STATE_ANNOUNCE:
     case STATE_BOUND:
-      if (memcmp(spa->b, s_ll.addr.b, sizeof(spa->b)) != 0) {
+      if (memcmp(spa->b, nif->ll.addr.b, sizeof(spa->b)) != 0) {
         return false;
       }
       // Defended once in a while; a second conflict soon after gives the address up
-      if (s_ll.defended_ms == 0U || now - s_ll.defended_ms >= DEFEND_INTERVAL_MS) {
+      if (nif->ll.defended_ms == 0U || now - nif->ll.defended_ms >= DEFEND_INTERVAL_MS) {
         nif->stats.arp_conflicts++;
-        s_ll.defended_ms = now;
-        (void)pbl_net__arp_request(nif, &s_ll.addr, &s_ll.addr);
+        nif->ll.defended_ms = now;
+        (void)pbl_net__arp_request(nif, &nif->ll.addr, &nif->ll.addr);
       } else {
         prv_conflict(nif);
       }
@@ -178,38 +168,38 @@ bool pbl_net__ipv4ll_arp_input(struct pbl_net__if *nif, bool request,
 void pbl_net__ipv4ll_tick(struct pbl_net__if *nif) {
   uint64_t now = pbl_net__now_ms();
 
-  if (s_ll.state == STATE_OFF || !nif->link_up || now < s_ll.next_ms) {
+  if (nif->ll.state == STATE_OFF || !nif->link_up || now < nif->ll.next_ms) {
     return;
   }
 
-  switch (s_ll.state) {
+  switch (nif->ll.state) {
     case STATE_WAIT:
-      s_ll.state = STATE_PROBE;
+      nif->ll.state = STATE_PROBE;
       [[fallthrough]];
     case STATE_PROBE:
-      if (s_ll.sent < PROBE_NUM) {
-        (void)pbl_net__arp_request(nif, &s_unspecified, &s_ll.addr);
-        s_ll.sent++;
-        s_ll.next_ms =
-            now + (s_ll.sent < PROBE_NUM ? PROBE_MIN_MS + prv_rand(PROBE_MAX_MS - PROBE_MIN_MS)
-                                         : ANNOUNCE_WAIT_MS);
+      if (nif->ll.sent < PROBE_NUM) {
+        (void)pbl_net__arp_request(nif, &s_unspecified, &nif->ll.addr);
+        nif->ll.sent++;
+        nif->ll.next_ms =
+            now + (nif->ll.sent < PROBE_NUM ? PROBE_MIN_MS + prv_rand(PROBE_MAX_MS - PROBE_MIN_MS)
+                                            : ANNOUNCE_WAIT_MS);
         break;
       }
       // Nobody objected: the address is ours
-      pbl_net__ipv4_set_addr(nif, &s_ll.addr, &(struct pbl_net_ipv4_addr){{255U, 255U, 0U, 0U}},
+      pbl_net__ipv4_set_addr(nif, &nif->ll.addr, &(struct pbl_net_ipv4_addr){{255U, 255U, 0U, 0U}},
                              nullptr);
       nif->ipv4_ll = true;
-      s_ll.conflicts = 0U;
-      s_ll.state = STATE_ANNOUNCE;
-      s_ll.sent = 0U;
+      nif->ll.conflicts = 0U;
+      nif->ll.state = STATE_ANNOUNCE;
+      nif->ll.sent = 0U;
       PBL_LOG_DBG("IPv4 link-local address taken");
       [[fallthrough]];
     case STATE_ANNOUNCE:
-      (void)pbl_net__arp_request(nif, &s_ll.addr, &s_ll.addr);
-      s_ll.sent++;
-      s_ll.next_ms = now + ANNOUNCE_INTERVAL_MS;
-      if (s_ll.sent >= ANNOUNCE_NUM) {
-        s_ll.state = STATE_BOUND;
+      (void)pbl_net__arp_request(nif, &nif->ll.addr, &nif->ll.addr);
+      nif->ll.sent++;
+      nif->ll.next_ms = now + ANNOUNCE_INTERVAL_MS;
+      if (nif->ll.sent >= ANNOUNCE_NUM) {
+        nif->ll.state = STATE_BOUND;
       }
       break;
     default:

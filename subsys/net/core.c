@@ -180,7 +180,7 @@ static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
   // The link may be another one now: neighbors are forgotten, addresses checked again, routers
   // found again
   if (up) {
-    pbl_net__arp_reset();
+    pbl_net__arp_reset(&s_if);
     pbl_net__ipv4ll_link_up(&s_if);
     pbl_net__ipv6_link_up(&s_if);
     pbl_net__dhcp_link_up(&s_if);
@@ -218,15 +218,12 @@ int pbl_net_init(void) {
   }
 
   pbl_net__buf_init();
-  pbl_net__arp_reset();
-  pbl_net__ipv4ll_reset();
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__ping_reset();
   pbl_net__udp_reset();
   pbl_net__tcp_reset();
   pbl_net__sock_reset();
-  pbl_net__dhcp_reset();
   pbl_net__dns_reset();
 
   pbl_eth_get_addr(ETHERNET, mac);
@@ -353,7 +350,7 @@ int pbl_net_dhcp_stop(void) {
   }
 
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  if (pbl_net__dhcp_running()) {
+  if (pbl_net__dhcp_running(&s_if)) {
     pbl_net__dhcp_stop(&s_if);
     pbl_net__ipv4ll_start(&s_if);
   }

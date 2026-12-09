@@ -298,7 +298,7 @@ void pbl_net__udp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
   }
 
   // Replies of DHCP servers, which come before we have an address
-  if (dst.port == PORT_DHCP_CLIENT && src.port == PORT_DHCP_SERVER && pbl_net__dhcp_running()) {
+  if (dst.port == PORT_DHCP_CLIENT && src.port == PORT_DHCP_SERVER && pbl_net__dhcp_running(nif)) {
     pbl_net__dhcp_input(nif, data, len);
     pbl_net__buf_free(b);
     return;

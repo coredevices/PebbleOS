@@ -27,17 +27,6 @@ enum prv_state {
   STATE_REACHABLE,
 };
 
-struct pbl_net__arp_entry {
-  uint8_t state;
-  uint8_t requests;
-  struct pbl_net_ipv4_addr ip;
-  uint8_t mac[PBL_NET__MAC_LEN];
-  uint64_t time_ms;
-  struct pbl_net__buf *pending;
-};
-
-static struct pbl_net__arp_entry s_cache[CONFIG_NET_ARP_ENTRIES];
-
 static const uint8_t s_broadcast[PBL_NET__MAC_LEN] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 static const uint8_t s_zero_mac[PBL_NET__MAC_LEN] = {0};
 static const struct pbl_net_ipv4_addr s_zero_ip;
@@ -51,16 +40,17 @@ static void prv_free(struct pbl_net__arp_entry *e) {
   *e = (struct pbl_net__arp_entry){0};
 }
 
-void pbl_net__arp_reset(void) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
-    prv_free(&s_cache[i]);
+void pbl_net__arp_reset(struct pbl_net__if *nif) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->arp); i++) {
+    prv_free(&nif->arp[i]);
   }
 }
 
-static struct pbl_net__arp_entry *prv_find(const struct pbl_net_ipv4_addr *ip) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
-    if (s_cache[i].state != STATE_FREE && prv_ip_eq(&s_cache[i].ip, ip)) {
-      return &s_cache[i];
+static struct pbl_net__arp_entry *prv_find(struct pbl_net__if *nif,
+                                           const struct pbl_net_ipv4_addr *ip) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->arp); i++) {
+    if (nif->arp[i].state != STATE_FREE && prv_ip_eq(&nif->arp[i].ip, ip)) {
+      return &nif->arp[i];
     }
   }
 
@@ -69,11 +59,11 @@ static struct pbl_net__arp_entry *prv_find(const struct pbl_net_ipv4_addr *ip) {
 
 // A free entry, else the oldest resolved one: pending resolutions are never evicted for new ones,
 // so a flood of addresses to resolve cannot push out the ones in progress
-static struct pbl_net__arp_entry *prv_alloc(void) {
+static struct pbl_net__arp_entry *prv_alloc(struct pbl_net__if *nif) {
   struct pbl_net__arp_entry *oldest = nullptr;
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
-    struct pbl_net__arp_entry *e = &s_cache[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->arp); i++) {
+    struct pbl_net__arp_entry *e = &nif->arp[i];
 
     if (e->state == STATE_FREE) {
       return e;
@@ -176,7 +166,7 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   // Without an address, only requests made before it went are completed, so what waits on them
   // still leaves
   if (!nif->ipv4_set) {
-    e = prv_valid_sender(nif, sha, &spa) ? prv_find(&spa) : nullptr;
+    e = prv_valid_sender(nif, sha, &spa) ? prv_find(nif, &spa) : nullptr;
     if (e != nullptr && e->state == STATE_INCOMPLETE) {
       prv_resolved(nif, e, sha);
     }
@@ -207,7 +197,7 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   }
 
   for_us = prv_ip_eq(&tpa, &nif->ipv4_addr);
-  e = prv_find(&spa);
+  e = prv_find(nif, &spa);
 
   // An entry is created or changed by a packet for us, or completes a request of ours: others
   // seen on the wire cannot redirect our traffic
@@ -215,7 +205,7 @@ void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
     prv_resolved(nif, e, sha);
   } else if (for_us) {
     if (e == nullptr) {
-      e = prv_alloc();
+      e = prv_alloc(nif);
     }
     if (e != nullptr) {
       e->ip = spa;
@@ -233,10 +223,10 @@ drop:
 }
 
 void pbl_net__arp_cancel(struct pbl_net__if *nif) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
-    if (s_cache[i].state == STATE_INCOMPLETE) {
-      nif->stats.tx_dropped += s_cache[i].pending != nullptr ? 1U : 0U;
-      prv_free(&s_cache[i]);
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->arp); i++) {
+    if (nif->arp[i].state == STATE_INCOMPLETE) {
+      nif->stats.tx_dropped += nif->arp[i].pending != nullptr ? 1U : 0U;
+      prv_free(&nif->arp[i]);
     }
   }
 }
@@ -249,13 +239,13 @@ int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return pbl_net__eth_output(nif, b, s_broadcast, PBL_NET__ETHERTYPE_IPV4);
   }
 
-  e = prv_find(next_hop);
+  e = prv_find(nif, next_hop);
   if (e != nullptr && e->state == STATE_REACHABLE) {
     return pbl_net__eth_output(nif, b, e->mac, PBL_NET__ETHERTYPE_IPV4);
   }
 
   if (e == nullptr) {
-    e = prv_alloc();
+    e = prv_alloc(nif);
     if (e == nullptr) {
       nif->stats.tx_dropped++;
       pbl_net__buf_free(b);
@@ -284,8 +274,8 @@ int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
 void pbl_net__arp_tick(struct pbl_net__if *nif) {
   uint64_t now = pbl_net__now_ms();
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_cache); i++) {
-    struct pbl_net__arp_entry *e = &s_cache[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->arp); i++) {
+    struct pbl_net__arp_entry *e = &nif->arp[i];
 
     if (e->state == STATE_REACHABLE && now - e->time_ms >= REACHABLE_MS) {
       prv_free(e);

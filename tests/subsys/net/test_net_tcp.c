@@ -191,7 +191,7 @@ static int prv_established(int l, uint32_t *iss) {
 
 void test_net_tcp__initialize(void) {
   net_test_setup();
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__udp_reset();
   pbl_net__tcp_reset();
@@ -206,7 +206,7 @@ void test_net_tcp__initialize(void) {
 }
 
 void test_net_tcp__cleanup(void) {
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 

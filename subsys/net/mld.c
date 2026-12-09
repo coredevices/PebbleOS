@@ -26,11 +26,8 @@ static const struct pbl_net_ipv6_addr s_mld_routers = {
   {0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x16}
 };
 
-// Queries are answered on the next tick, at most once a second however many come
-static bool s_report_due;
-
-void pbl_net__mld_reset(void) {
-  s_report_due = false;
+void pbl_net__mld_reset(struct pbl_net__if *nif) {
+  nif->mld_report_due = false;
 }
 
 static void prv_send(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *groups, size_t n,
@@ -88,7 +85,7 @@ void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
   if ((b->len == MLD_V1_QUERY_LEN || b->len >= MLD_V2_QUERY_LEN) &&
       pbl_net__ipv6_is_link_local(&ip->src) && ip->hop_limit == 1U && ip->router_alert &&
       pbl_net__buf_data(b)[1] == 0U) {
-    s_report_due = true;
+    nif->mld_report_due = true;
   }
 
   pbl_net__buf_free(b);
@@ -98,11 +95,11 @@ void pbl_net__mld_tick(struct pbl_net__if *nif) {
   struct pbl_net_ipv6_addr groups[CONFIG_NET_IPV6_ADDRS];
   size_t n = 0U;
 
-  if (!s_report_due) {
+  if (!nif->mld_report_due) {
     return;
   }
 
-  s_report_due = false;
+  nif->mld_report_due = false;
 
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->ipv6_addrs); i++) {
     struct pbl_net_ipv6_addr g;
