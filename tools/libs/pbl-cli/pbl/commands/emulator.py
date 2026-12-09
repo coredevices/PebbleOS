@@ -6,7 +6,6 @@ import os
 
 from pbl import emulator, mic
 from pbl.command import PblCommand, global_options
-from pbl.feeds import Watch, builtin_feeds
 
 
 class Emulator(PblCommand):
@@ -16,11 +15,10 @@ class Emulator(PblCommand):
         super().__init__(
             "emulator",
             "Interact with the running emulator",
-            "Capture the screen of, inject touches into, play audio into the "
-            "microphone of, or feed phone data to the emulator 'pbl run' is "
-            "running: QEMU, or the firmware as a native program.",
+            "Capture the screen of, inject touches into, or play audio into the "
+            "microphone of the emulator 'pbl run' is running: QEMU, or the "
+            "firmware as a native program.",
         )
-        self.feeds = builtin_feeds()
 
     def do_add_parser(self, parser_adder):
         parser = self.add_subparser(parser_adder)
@@ -116,27 +114,6 @@ class Emulator(PblCommand):
             "(default: %(default)s)",
         )
 
-        feed = add(
-            "feed",
-            "Feed simulated phone data",
-            "Write into the running emulator what the phone app would, so "
-            "features that depend on the phone can be exercised without one.",
-        )
-        feed.add_argument(
-            "--host",
-            default=f"127.0.0.1:{emulator.CONSOLE_PORT}",
-            help="host:port of the emulator's console (default: %(default)s)",
-        )
-        feeds = feed.add_subparsers(dest="feed", metavar="FEED", required=True)
-        for f in self.feeds.values():
-            subparser = feeds.add_parser(
-                f.name,
-                help=f.help,
-                description=f.description or f.help,
-                parents=[global_options()],
-            )
-            f.add_arguments(subparser)
-        self.feed_parser = feed
         return parser
 
     def do_run(self, args, unknown):
@@ -190,17 +167,3 @@ class Emulator(PblCommand):
             mic.stream(transport, source, paced=not args.live)
         except KeyboardInterrupt:
             pass
-
-    def _feed(self, target, args):
-        feed = self.feeds[args.feed]
-
-        if self.dry_run:
-            watch = Watch()
-        else:
-            host, _, port = args.host.rpartition(":")
-            watch = Watch(emulator.connect_watch(host or "127.0.0.1", int(port)))
-
-        try:
-            feed.run(args, watch, self.inf)
-        except ValueError as e:
-            self.feed_parser.error(str(e))

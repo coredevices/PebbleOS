@@ -10,7 +10,7 @@ import struct
 import threading
 import time
 
-from pbl.feeds import Feed
+from feeds import Feed
 
 # MusicEndpointCmdID
 (

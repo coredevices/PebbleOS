@@ -9,7 +9,7 @@ import struct
 import time
 import uuid
 
-from pbl.feeds import BlobDb, Feed
+from feeds import BlobDb, Feed
 
 EVENT_NAMESPACE = uuid.UUID("9f1d1c6a-0b2e-4b4a-8d3f-6e5c4a3b2c1d")
 CALENDAR_DATA_SOURCE = uuid.UUID("6c6c6fc2-1912-4d25-8396-3547d1dfac5b")
