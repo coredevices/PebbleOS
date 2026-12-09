@@ -6,6 +6,7 @@
 #include <pbl/util/size.h>
 
 #include <pebble/applib/ui/vibes.h>
+#include <pebble/applib/ui/vibes_private.h>
 #include <pebble/syscall/syscall.h>
 
 #define PATTERN_FROM_DURATIONS(pat, array)                        \
@@ -33,6 +34,19 @@ void vibes_double_pulse(void) {
   VibePattern pat;
   PATTERN_FROM_DURATIONS(pat, DOUBLE_PULSE_DURATIONS);
   vibes_enqueue_custom_pattern(pat);
+}
+
+void vibes_play_effect_scaled(VibeEffect effect, uint8_t scale) {
+  sys_vibe_pattern_enqueue_effect(effect, scale);
+  sys_vibe_pattern_trigger_start();
+}
+
+void vibes_play_effect(VibeEffect effect) {
+  vibes_play_effect_scaled(effect, 100);
+}
+
+void vibes_hold(uint32_t duration_ms, uint8_t scale) {
+  sys_vibe_pattern_hold(duration_ms, scale);
 }
 
 void vibes_cancel(void) {
