@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <stdbool.h>
+
 #include <pbl/drivers/gpio.h>
 #include <pbl/drivers/haptics/driver.h>
 #include <pbl/drivers/i2c.h>
@@ -23,10 +25,18 @@
  * @{
  */
 
+/** @brief DRV2604 driver state, owned by the driver. */
+struct pbl_haptics_drv2604_state {
+  /** Vibrating. */
+  bool on;
+};
+
 /** @brief DRV2604 haptic driver. */
 struct pbl_haptics_drv2604 {
-  /** Vibration motor, child of the I2C bus. */
-  struct pbl_haptics vibe;
+  /** Haptic actuator, child of the I2C bus. */
+  struct pbl_haptics haptics;
+  /** Driver state. */
+  struct pbl_haptics_drv2604_state *state;
   /** I2C device. */
   struct pbl_i2c_dev i2c;
   /** Enable line. */
@@ -51,7 +61,7 @@ extern const struct pbl_haptics_ops pbl_haptics_drv2604_ops;
 /**
  * @brief Define a DRV2604.
  *
- * @param sym Symbol of the instance, a struct pbl_haptics; the motor is @c sym.vibe.
+ * @param sym Symbol of the instance, a struct pbl_haptics; the actuator is @c sym.haptics.
  * @param _bus I2C bus.
  * @param _addr 7-bit I2C address.
  * @param _enable Enable line (struct pbl_gpio).
@@ -59,14 +69,18 @@ extern const struct pbl_haptics_ops pbl_haptics_drv2604_ops;
  * @param _rated_mv Rated voltage of the actuator, in millivolts.
  * @param _overdrive_mv Overdrive voltage of the actuator, in millivolts.
  */
-#define PBL_HAPTICS_DRV2604_DEFINE(sym, _bus, _addr, _enable, _mode, _rated_mv, _overdrive_mv) \
-  PBL_HAPTICS_STATE_DEFINE(sym);                                                               \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, vibe) {             \
-    .vibe = PBL_HAPTICS_INIT(sym, "drv2604", &(_bus)->dev, &pbl_haptics_drv2604_ops,           \
-                             VIBE_STRENGTH_MIN),                                               \
-    .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable, .mode = (_mode),                       \
-    .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                                           \
-    .od_clamp = DRV2604_VOLTAGE_REG(_overdrive_mv),                                            \
+#define PBL_HAPTICS_DRV2604_DEFINE(sym, _bus, _addr, _enable, _mode, _rated_mv, _overdrive_mv)    \
+  PBL_HAPTICS_STATE_DEFINE(sym);                                                                  \
+  static struct pbl_haptics_drv2604_state sym##_drv2604_state;                                    \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, haptics) {             \
+    .haptics =                                                                                    \
+        PBL_HAPTICS_INIT(sym, "drv2604", &(_bus)->dev, &pbl_haptics_drv2604_ops,                  \
+                         .actuator = PBL_HAPTICS_ACTUATOR_LRA,                                    \
+                         .caps = PBL_HAPTICS_CAP_AMPLITUDE | PBL_HAPTICS_CAP_BRAKE |              \
+                                 ((_mode) == DRV260X_LRA_MODE ? PBL_HAPTICS_CAP_CALIBRATE : 0U)), \
+    .state = &sym##_drv2604_state, .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,            \
+    .mode = (_mode), .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                             \
+    .od_clamp = DRV2604_VOLTAGE_REG(_overdrive_mv),                                               \
   }
 
 /** @} */

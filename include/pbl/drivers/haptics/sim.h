@@ -10,7 +10,7 @@
 /**
  * @defgroup drivers_haptics_sim Simulator
  * @ingroup drivers_haptics
- * @brief Simulated vibration motor, reporting its strength to an observer.
+ * @brief Simulated haptic actuator, reporting its amplitude to an observer.
  * @{
  */
 
@@ -18,37 +18,37 @@
 extern const struct pbl_haptics pbl_haptics_sim;
 /** @endcond */
 
-/** @brief The simulated vibration motor. */
+/** @brief The simulated haptic actuator. */
 #define SIM_HAPTICS (&pbl_haptics_sim)
 
 /**
- * @brief Strength change observer.
+ * @brief Amplitude change observer.
  *
  * Called with the device lock held.
  *
- * @param vibe Device.
- * @param strength New strength, 0 when stopped.
+ * @param haptics Device.
+ * @param amplitude New amplitude, 0 when off.
  * @param arg Argument passed to pbl_haptics_sim_set_observer().
  */
-typedef void (*pbl_haptics_sim_observer_t)(const struct pbl_haptics *vibe, int8_t strength,
+typedef void (*pbl_haptics_sim_observer_t)(const struct pbl_haptics *haptics, uint8_t amplitude,
                                            void *arg);
 
 /**
- * @brief Set the observer called whenever the motor strength changes.
+ * @brief Set the observer called whenever the amplitude changes.
  *
- * @param vibe Device.
+ * @param haptics Device.
  * @param observer Observer, or NULL for none.
  * @param arg Argument passed to @p observer.
  */
-void pbl_haptics_sim_set_observer(const struct pbl_haptics *vibe,
+void pbl_haptics_sim_set_observer(const struct pbl_haptics *haptics,
                                   pbl_haptics_sim_observer_t observer, void *arg);
 
 /**
- * @brief Get the motor strength.
+ * @brief Get the amplitude.
  *
- * @param vibe Device.
- * @return Strength, 0 when stopped.
+ * @param haptics Device.
+ * @return Amplitude, 0 when off.
  */
-int8_t pbl_haptics_sim_get_strength(const struct pbl_haptics *vibe);
+uint8_t pbl_haptics_sim_get_amplitude(const struct pbl_haptics *haptics);
 
 /** @} */

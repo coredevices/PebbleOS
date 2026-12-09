@@ -8,6 +8,7 @@
 #include <pbl/drivers/haptics/driver.h>
 #include <pbl/drivers/haptics/drv2604.h>
 #include <pbl/drivers/i2c.h>
+#include <pbl/kernel/delay.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/bits.h>
 #include <pbl/util/misc.h>
@@ -15,9 +16,10 @@
 
 #include <dt-bindings/input/ti-drv260x.h>
 
-PBL_LOG_MODULE_DECLARE(driver_haptics, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_haptics_drv2604, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
 #define DRV2604_STATUS                      0x00
+#define DRV2604_STATUS_DIAG_RESULT          PBL_BIT(3)
 #define DRV2604_MODE                        0x01
 #define DRV2604_MODE_MODE_MASK              PBL_GENMASK(2, 0)
 #define DRV2604_MODE_TRIGGER                PBL_FIELD_PREP(DRV2604_MODE_MODE_MASK, 0x0)
@@ -66,8 +68,21 @@ PBL_LOG_MODULE_DECLARE(driver_haptics, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
    DRV2604_CONTROL2_SAMPLE_TIME(3) | DRV2604_CONTROL2_BLANKING_TIME(1) | \
    DRV2604_CONTROL2_IDISS_TIME(1))
 
-static const struct pbl_haptics_drv2604 *prv_get(const struct pbl_haptics *vibe) {
-  return PBL_CONTAINER_OF(vibe, const struct pbl_haptics_drv2604, vibe);
+#define DRV2604_A_CAL_COMP_DEFAULT 0x0D
+#define DRV2604_A_CAL_BEMF_DEFAULT 0x80
+
+// With a zero input the closed loop brakes the actuator
+#define DRV2604_BRAKE_MS 20
+
+// AUTO_CAL_TIME of 3 takes up to 1.2 s
+#define DRV2604_AUTOCAL_POLL_MS 50
+#define DRV2604_AUTOCAL_RETRIES 40
+
+// A_CAL_COMP, A_CAL_BEMF and BEMF_GAIN
+#define DRV2604_CALIBRATION_SIZE 3U
+
+static const struct pbl_haptics_drv2604 *prv_get(const struct pbl_haptics *haptics) {
+  return PBL_CONTAINER_OF(haptics, const struct pbl_haptics_drv2604, haptics);
 }
 
 static int prv_read_register(const struct pbl_haptics_drv2604 *dev, uint8_t reg, uint8_t *val) {
@@ -102,15 +117,15 @@ static int prv_write_registers(const struct pbl_haptics_drv2604 *dev, const uint
   return 0;
 }
 
-static int prv_init(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_drv2604 *dev = prv_get(vibe);
+static int prv_init(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
   const uint8_t config[][2] = {
     {DRV2604_MODE, DRV2604_MODE_TRIGGER},
     {DRV2604_FBCTL, DRV2604_FBCTL_LRA_CFG},
     {DRV2604_RATED_VOLTAGE, dev->rated_voltage},
     {DRV2604_OD_CLAMP, dev->od_clamp},
-    {DRV2604_A_CAL_COMP, 0x0D},
-    {DRV2604_A_CAL_BEMF, 0x80},
+    {DRV2604_A_CAL_COMP, DRV2604_A_CAL_COMP_DEFAULT},
+    {DRV2604_A_CAL_BEMF, DRV2604_A_CAL_BEMF_DEFAULT},
     {DRV2604_CONTROL1, DRV2604_CONTROL1_CFG},
     {DRV2604_CONTROL2, DRV2604_CONTROL2_CFG},
     {DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_TRIGGER},
@@ -144,9 +159,9 @@ static int prv_init(const struct pbl_haptics *vibe) {
   return ret;
 }
 
-// RTP input is signed (BIDIR_INPUT), so negative strengths brake
-static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
-  const struct pbl_haptics_drv2604 *dev = prv_get(vibe);
+// The RTP input is signed (BIDIR_INPUT)
+static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
   int ret;
 
   ret = pbl_gpio_set(&dev->enable, true);
@@ -159,24 +174,58 @@ static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
     return ret;
   }
 
-  return prv_write_register(dev, DRV2604_RTP_INPUT, (uint8_t)(strength * 0x7F / 100));
+  ret = prv_write_register(dev, DRV2604_RTP_INPUT, (uint8_t)(amplitude * 0x7F / 100));
+  if (ret != 0) {
+    return ret;
+  }
+
+  dev->state->on = true;
+
+  return 0;
 }
 
-static int prv_stop(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_drv2604 *dev = prv_get(vibe);
+static int prv_off(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
   int ret;
+
+  if (dev->state->on) {
+    ret = prv_write_register(dev, DRV2604_RTP_INPUT, 0U);
+    if (ret == 0) {
+      pbl_sleep_ms(DRV2604_BRAKE_MS);
+    }
+  }
 
   // Standby too, in case the enable line is not connected
   ret = prv_write_register(dev, DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_RTP);
 
   (void)pbl_gpio_set(&dev->enable, false);
 
+  dev->state->on = false;
+
   return ret;
 }
 
-// The result stays in the chip, so there is nothing to persist
-static int prv_calibrate(const struct pbl_haptics *vibe, uint8_t *cali) {
-  const struct pbl_haptics_drv2604 *dev = prv_get(vibe);
+static int prv_wait_autocal(const struct pbl_haptics_drv2604 *dev) {
+  uint8_t val;
+  int ret;
+
+  for (unsigned int i = 0; i < DRV2604_AUTOCAL_RETRIES; i++) {
+    pbl_sleep_ms(DRV2604_AUTOCAL_POLL_MS);
+
+    ret = prv_read_register(dev, DRV2604_GO, &val);
+    if (ret != 0) {
+      return ret;
+    }
+
+    if ((val & DRV2604_GO_GO) == 0U) {
+      return 0;
+    }
+  }
+
+  return -ETIMEDOUT;
+}
+
+static int prv_autocal(const struct pbl_haptics_drv2604 *dev, uint8_t *data) {
   const uint8_t autocal[][2] = {
     {DRV2604_MODE, DRV2604_MODE_AUTOCAL},
     {DRV2604_FBCTL,
@@ -188,19 +237,130 @@ static int prv_calibrate(const struct pbl_haptics *vibe, uint8_t *cali) {
     {DRV2604_CONTROL4, DRV2604_CONTROL4_AUTO_CAL_TIME(3)},
     {DRV2604_GO, DRV2604_GO_GO},
   };
+  uint8_t val;
+  int ret;
+
+  ret = prv_write_registers(dev, autocal, PBL_ARRAY_SIZE(autocal));
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_wait_autocal(dev);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_read_register(dev, DRV2604_STATUS, &val);
+  if (ret != 0) {
+    return ret;
+  }
+
+  if ((val & DRV2604_STATUS_DIAG_RESULT) != 0U) {
+    return -EIO;
+  }
+
+  ret = prv_read_register(dev, DRV2604_A_CAL_COMP, &data[0]);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_read_register(dev, DRV2604_A_CAL_BEMF, &data[1]);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_read_register(dev, DRV2604_FBCTL, &val);
+  if (ret != 0) {
+    return ret;
+  }
+
+  data[2] = PBL_FIELD_GET(DRV2604_FBCTL_BEMF_GAIN_MASK, val);
+
+  return 0;
+}
+
+static int prv_write_calibration(const struct pbl_haptics_drv2604 *dev, uint8_t comp, uint8_t bemf,
+                                 uint8_t bemf_gain) {
+  const uint8_t regs[][2] = {
+    {DRV2604_A_CAL_COMP, comp},
+    {DRV2604_A_CAL_BEMF, bemf},
+    {DRV2604_FBCTL, DRV2604_FBCTL_LRA | DRV2604_FBCTL_FB_BRAKE_FACTOR(2) |
+                        DRV2604_FBCTL_LOOP_GAIN(2) | DRV2604_FBCTL_BEMF_GAIN(bemf_gain)},
+  };
+
+  return prv_write_registers(dev, regs, PBL_ARRAY_SIZE(regs));
+}
+
+static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_t *len) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
+  int ret;
+  int ret_standby;
 
   if (dev->mode == DRV260X_LRA_NO_CAL_MODE) {
     return -ENOTSUP;
   }
 
-  return prv_write_registers(dev, autocal, PBL_ARRAY_SIZE(autocal));
+  ret = pbl_gpio_set(&dev->enable, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_autocal(dev, data);
+  if (ret != 0) {
+    PBL_LOG_ERR("Calibration failed (%d)", ret);
+    (void)prv_write_calibration(dev, DRV2604_A_CAL_COMP_DEFAULT, DRV2604_A_CAL_BEMF_DEFAULT, 2U);
+  }
+
+  ret_standby = prv_write_register(dev, DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_RTP);
+  (void)pbl_gpio_set(&dev->enable, false);
+  dev->state->on = false;
+  if (ret != 0) {
+    return ret;
+  }
+  if (ret_standby != 0) {
+    return ret_standby;
+  }
+
+  *len = DRV2604_CALIBRATION_SIZE;
+
+  return 0;
+}
+
+static int prv_set_calibration(const struct pbl_haptics *haptics, const uint8_t *data, size_t len) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
+  int ret;
+  int ret_enable;
+
+  if (len != DRV2604_CALIBRATION_SIZE || data[2] > DRV2604_FBCTL_BEMF_GAIN_MASK) {
+    return -EINVAL;
+  }
+
+  if (dev->state->on) {
+    return -EBUSY;
+  }
+
+  ret = pbl_gpio_set(&dev->enable, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_write_calibration(dev, data[0], data[1], data[2]);
+
+  // Disabling the chip keeps its registers
+  ret_enable = pbl_gpio_set(&dev->enable, false);
+  if (ret != 0) {
+    return ret;
+  }
+
+  return ret_enable;
 }
 
 const struct pbl_haptics_ops pbl_haptics_drv2604_ops = {
   .init = prv_init,
-  .start = prv_start,
-  .stop = prv_stop,
+  .on = prv_on,
+  .off = prv_off,
   .calibrate = prv_calibrate,
+  .set_calibration = prv_set_calibration,
 };
 
 #include PBL_DT_INSTANCES(ti_drv2604)

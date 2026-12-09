@@ -6,5 +6,5 @@ config HAPTICS_SIM
     default y
     depends on SOC_QEMU_PEBBLE || SOC_POSIX
     help
-      Simulated vibration motor, reporting its state through its
+      Simulated haptic actuator, reporting its state through its
       simulator API (pbl/drivers/haptics/sim.h).
