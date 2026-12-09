@@ -5,7 +5,6 @@ pbl_clar_test(test_fs
   MODULES pfs
   SOURCES
     tests/fakes/fake_rtc.c
-  PLATFORMS emery
   DEFINES DUMA_DISABLED
 )
 
@@ -14,7 +13,6 @@ pbl_clar_test(test_pfs
   SOURCES
     subsys/logging/hexdump.c
     tests/fakes/fake_rtc.c
-  PLATFORMS emery
   DEFINES DUMA_DISABLED
 )
 
