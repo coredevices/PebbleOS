@@ -5,8 +5,8 @@
 #include <stddef.h>
 
 #include <pbl/analytics/analytics.h>
+#include <pbl/drivers/haptics.h>
 #include <pbl/drivers/sensor.h>
-#include <pbl/drivers/vibe.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
@@ -224,7 +224,7 @@ static void prv_update_strength_analytics(uint8_t new_strength_pct) {
 
 //! Turn the vibe motor on or off.
 //!
-//! This function should be used instead of pbl_vibe_start() so that the vibe
+//! This function should be used instead of pbl_haptics_start() so that the vibe
 //! history is kept in sync with the vibe state.
 //! The caller must be holding s_vibe_pattern_mutex
 static void prv_vibes_set_vibe_strength(int32_t new_strength) {
@@ -240,8 +240,8 @@ static void prv_vibes_set_vibe_strength(int32_t new_strength) {
   prv_update_strength_analytics(new_strength_pct);
 
   if (new_strength != VIBE_STRENGTH_OFF) {
-#ifdef CONFIG_VIBE
-    (void)pbl_vibe_start(VIBE, new_strength);
+#ifdef CONFIG_HAPTICS
+    (void)pbl_haptics_start(HAPTICS, new_strength);
 #endif
     s_last_vibe_active_tick = pbl_uptime_ticks();
     if (s_vibe_strength == VIBE_STRENGTH_OFF) {
@@ -250,8 +250,8 @@ static void prv_vibes_set_vibe_strength(int32_t new_strength) {
       prv_vibe_history_start_event();
     }
   } else {
-#ifdef CONFIG_VIBE
-    (void)pbl_vibe_stop(VIBE);
+#ifdef CONFIG_HAPTICS
+    (void)pbl_haptics_stop(HAPTICS);
 #endif
     if (s_vibe_strength != VIBE_STRENGTH_OFF) {
       // Transitioning from on to off; stamp the end so the shake holdoff runs

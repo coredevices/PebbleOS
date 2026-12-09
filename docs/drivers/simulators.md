@@ -13,7 +13,7 @@ devices they do not emulate, and any board can swap one in for testing.
 | Charger | `CHARGER_SIM` | `SIM_CHARGER` | `pbl/drivers/power/charger/sim.h` |
 | Magnetometer | `SENSOR_MAG_SIM` | `SIM_MAG` | `pbl/drivers/sensor/sim.h` |
 | Temperature | `SENSOR_TEMP_SIM` | `SIM_TEMP` | `pbl/drivers/sensor/sim.h` |
-| Vibration | `VIBE_SIM` | `SIM_VIBE` | `pbl/drivers/vibe/sim.h` |
+| Vibration | `HAPTICS_SIM` | `SIM_HAPTICS` | `pbl/drivers/haptics/sim.h` |
 
 Each simulator is a single device its driver defines, with no devicetree
 node. A board or an application selects it for a role in its `roles.yml`
