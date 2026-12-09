@@ -25,6 +25,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
 #include <pebble/services/time.h>
+#include <pebble/services/vibes/gentle_wake_ramp.h>
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <resource/resource_ids.auto.h>
@@ -98,6 +99,12 @@ typedef struct {
   int vibe_count;
   VibeScore *vibe_score;
 
+  // Gentle wake plays the alarm's own score at a growing fraction of its strength. The cadence
+  // stays the score's, so the pattern does not change.
+  bool gentle_wake;
+  uint32_t gentle_elapsed_ms;
+  uint32_t vibe_interval_ms;
+
 #ifdef CONFIG_SPEAKER
   // Speaker playback state. sound_active is the single source of truth: it must
   // be cleared *before* speaker_service_stop() so any in-flight finish event
@@ -132,6 +139,7 @@ static void prv_stop_animation_kernel_main_cb(void *callback_context) {
 static void prv_stop_vibes(void) {
   PBL_LOG_DBG("Alarm vibe: stop, played=%d/%d", s_alarm_popup_data->vibe_count,
               s_alarm_popup_data->max_vibes);
+  s_alarm_popup_data->gentle_wake = false;
   if (s_vibe_repeating) {
     s_vibe_repeating = false;
     pbl_delayed_work_cancel(&s_vibe_timer);
@@ -228,11 +236,26 @@ static void prv_vibe_kernel_main_cb(void *callback_context) {
   if (s_alarm_popup_data) {
     if (s_alarm_popup_data->vibe_count < s_alarm_popup_data->max_vibes) {
       s_alarm_popup_data->vibe_count++;
-      PBL_LOG_DBG("Alarm vibe: play %d/%d, fixed_pulse=%d", s_alarm_popup_data->vibe_count,
-                  s_alarm_popup_data->max_vibes, s_alarm_popup_data->vibe_score == nullptr);
+
+      // Gentle wake plays the alarm's own score, at a fraction of its strength that grows
+      // until the ramp is over; the pattern and its cadence are the score's either way.
+      uint8_t percent = 100;
+      if (s_alarm_popup_data->gentle_wake) {
+        const unsigned int elapsed_s = s_alarm_popup_data->gentle_elapsed_ms / PBL_MSEC_PER_SEC;
+        percent = gentle_wake_ramp_get_percent(elapsed_s);
+        s_alarm_popup_data->gentle_elapsed_ms += s_alarm_popup_data->vibe_interval_ms;
+        if (percent >= 100) {
+          PBL_LOG_DBG("Alarm vibe: gentle wake done, playing at full strength");
+          s_alarm_popup_data->gentle_wake = false;
+        }
+      }
+
+      PBL_LOG_DBG("Alarm vibe: play %d/%d, strength %u, fixed_pulse=%d",
+                  s_alarm_popup_data->vibe_count, s_alarm_popup_data->max_vibes,
+                  (unsigned int)percent, s_alarm_popup_data->vibe_score == nullptr);
       vibes_cancel();
       if (s_alarm_popup_data->vibe_score) {
-        vibe_score_do_vibe(s_alarm_popup_data->vibe_score);
+        vibe_score_do_vibe_scaled(s_alarm_popup_data->vibe_score, percent);
       } else {
         vibes_long_pulse();
       }
@@ -260,7 +283,7 @@ static void prv_vibe(struct pbl_work *work) {
   }
 }
 
-static void prv_start_vibes(void) {
+static void prv_start_vibes(bool gentle_wake) {
   s_alarm_popup_data->vibe_count = 0;
   if (low_power_is_active()) {
     s_alarm_popup_data->vibe_score = vibe_client_get_score(VibeClient_AlarmsLPM);
@@ -285,10 +308,17 @@ static void prv_start_vibes(void) {
                               : TINTIN_VIBE_REPEAT_INTERVAL_MS;
   }
   s_alarm_popup_data->max_vibes = PBL_DIV_ROUND_UP(VIBE_DURATION, vibe_repeat_interval_ms);
-  PBL_LOG_DBG("Alarm vibe: start, low_power=%d, interval=%ums, max=%d", low_power_is_active(),
-              vibe_repeat_interval_ms, s_alarm_popup_data->max_vibes);
-  launcher_task_add_callback(prv_vibe_kernel_main_cb, nullptr);
+  s_alarm_popup_data->vibe_interval_ms = vibe_repeat_interval_ms;
   s_vibe_period_ticks = pbl_ms_to_ticks(vibe_repeat_interval_ms);
+
+  // Low power mode plays a fixed, power-optimised score, which a ramp would defeat.
+  s_alarm_popup_data->gentle_wake = gentle_wake && !low_power_is_active();
+  s_alarm_popup_data->gentle_elapsed_ms = 0;
+
+  PBL_LOG_DBG("Alarm vibe: start, low_power=%d, interval=%ums, max=%d, gentle=%d",
+              low_power_is_active(), vibe_repeat_interval_ms, s_alarm_popup_data->max_vibes,
+              s_alarm_popup_data->gentle_wake);
+  launcher_task_add_callback(prv_vibe_kernel_main_cb, nullptr);
   s_vibe_repeating = true;
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_vibe_timer, PBL_TICKS(s_vibe_period_ticks));
 }
@@ -401,7 +431,7 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
   const bool have_info = (alarm_id != ALARM_INVALID_ID) && alarm_get_info(alarm_id, &info);
   const bool vibe_on = !have_info || info.vibrate_enabled;
   if (vibe_on) {
-    prv_start_vibes();
+    prv_start_vibes(have_info && info.gentle_wake);
   }
 #ifdef CONFIG_SPEAKER
   if (have_info) {
