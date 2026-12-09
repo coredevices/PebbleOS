@@ -184,7 +184,7 @@ static int prv_bound4(uint16_t port) {
 
 void test_net_udp__initialize(void) {
   net_test_setup();
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__udp_reset();
@@ -199,8 +199,8 @@ void test_net_udp__initialize(void) {
 }
 
 void test_net_udp__cleanup(void) {
-  pbl_net__arp_reset();
-  pbl_net__nd_reset();
+  pbl_net__arp_reset(&s_nif);
+  pbl_net__nd_reset(&s_nif);
   net_test_assert_no_leak();
 }
 

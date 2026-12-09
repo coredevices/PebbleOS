@@ -206,14 +206,14 @@ static uint32_t prv_bound(uint32_t lease_s) {
 
 void test_net_dhcp__initialize(void) {
   net_test_setup();
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__udp_reset();
   pbl_net__tcp_reset();
   pbl_net__sock_reset();
-  pbl_net__dhcp_reset();
+  pbl_net__dhcp_reset(&s_nif);
   pbl_net__dns_reset();
-  pbl_net__ipv4ll_reset();
+  pbl_net__ipv4ll_reset(&s_nif);
   cl_assert_equal_i(pbl_net__random_init(), 0);
   pbl_net__dhcp_start(&s_nif);
 }
@@ -221,7 +221,7 @@ void test_net_dhcp__initialize(void) {
 void test_net_dhcp__cleanup(void) {
   pbl_net__dhcp_stop(&s_nif);
   pbl_net__ipv4ll_stop(&s_nif);
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 
@@ -582,7 +582,7 @@ void test_net_dhcp__release_waits_for_arp_after_the_address_goes(void) {
   const uint8_t *f;
 
   prv_bound(3600U);
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
 
   pbl_net__dhcp_stop(&s_nif);
   cl_assert(!s_nif.ipv4_set);

@@ -117,7 +117,7 @@ static size_t prv_echo_reply_to(uint8_t *f, int idx, const struct pbl_net_ipv4_a
 
 void test_net_ipv4__initialize(void) {
   net_test_setup();
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__ping_reset();
   s_replies = 0;
@@ -128,7 +128,7 @@ void test_net_ipv4__initialize(void) {
 }
 
 void test_net_ipv4__cleanup(void) {
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 
@@ -316,7 +316,7 @@ void test_net_ipv4__arp_keeps_one_packet_per_address(void) {
   uint8_t f[128];
 
   prv_learn_peer();
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   for (int i = 0; i < 5; i++) {
     net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
   }

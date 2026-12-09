@@ -85,13 +85,13 @@ static struct pbl_net_ipv4_addr prv_next_probe(void) {
 
 void test_net_ipv4ll__initialize(void) {
   net_test_setup();
-  pbl_net__arp_reset();
-  pbl_net__ipv4ll_reset();
+  pbl_net__arp_reset(&s_nif);
+  pbl_net__ipv4ll_reset(&s_nif);
 }
 
 void test_net_ipv4ll__cleanup(void) {
   pbl_net__ipv4ll_stop(&s_nif);
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 
@@ -129,7 +129,7 @@ void test_net_ipv4ll__first_candidate_comes_from_the_mac(void) {
   first = prv_next_probe();
 
   pbl_net__ipv4ll_stop(&s_nif);
-  pbl_net__ipv4ll_reset();
+  pbl_net__ipv4ll_reset(&s_nif);
   s_rng += 1000U;
   pbl_net__ipv4ll_start(&s_nif);
   cl_assert(prv_ip_eq(prv_next_probe(), first));

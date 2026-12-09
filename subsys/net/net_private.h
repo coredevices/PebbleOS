@@ -90,6 +90,89 @@ struct pbl_net__dns_server {
   uint64_t until_ms;
 };
 
+// A neighbor found with ARP, or being looked for
+struct pbl_net__arp_entry {
+  uint8_t state;
+  uint8_t requests;
+  struct pbl_net_ipv4_addr ip;
+  uint8_t mac[PBL_NET__MAC_LEN];
+  uint64_t time_ms;
+  struct pbl_net__buf *pending;
+};
+
+// A neighbor found with neighbor discovery, or being looked for
+struct pbl_net__nbr {
+  uint8_t state;
+  uint8_t probes;
+  struct pbl_net_ipv6_addr ip;
+  uint8_t mac[PBL_NET__MAC_LEN];
+  uint64_t time_ms;
+  struct pbl_net__buf *pending;
+};
+
+struct pbl_net__router {
+  bool used;
+  struct pbl_net_ipv6_addr ip;
+  uint64_t until_ms;
+};
+
+struct pbl_net__prefix {
+  bool used;
+  uint8_t len;
+  struct pbl_net_ipv6_addr prefix;
+  uint64_t until_ms;
+};
+
+// The IPv4 link-local address taken or being checked
+struct pbl_net__ipv4ll {
+  uint8_t state;
+  uint8_t sent;
+  uint8_t conflicts;
+  struct pbl_net_ipv4_addr addr;
+  uint64_t next_ms;
+  // 0 before the first defense
+  uint64_t defended_ms;
+};
+
+// What a message from a server says, checked
+struct pbl_net__dhcp_offer {
+  uint8_t type;
+  struct pbl_net_ipv4_addr yiaddr;
+  struct pbl_net_ipv4_addr server;
+  struct pbl_net_ipv4_addr mask;
+  struct pbl_net_ipv4_addr router;
+  struct pbl_net_sockaddr dns[2];
+  uint8_t num_dns;
+  uint32_t lease_s;
+  uint32_t t1_s;
+  uint32_t t2_s;
+  bool has_server;
+  bool has_mask;
+  bool has_router;
+};
+
+struct pbl_net__dhcp {
+  uint8_t state;
+  uint32_t xid;
+  uint8_t tries;
+  uint32_t backoff_s;
+  uint64_t started_ms;
+  // The next send, probe or step: 0 for none
+  uint64_t next_ms;
+  struct pbl_net__dhcp_offer lease;
+  uint8_t probes;
+  uint8_t announces;
+  uint64_t announce_ms;
+  // When the last request went: the lease runs from then (RFC 2131 4.4.1)
+  uint64_t requested_ms;
+  uint64_t t1_ms;
+  uint64_t t2_ms;
+  uint64_t expire_ms;
+  // When link-local starts while no lease comes, 0 once it did
+  uint64_t link_local_ms;
+  bool conflict;
+};
+
 struct pbl_net__if {
   const struct pbl_net__if_ops *ops;
   void *ctx;
@@ -111,6 +194,18 @@ struct pbl_net__if {
   // Static ones first, then from DHCP, then from router advertisements
   struct pbl_net__dns_server dns[CONFIG_NET_DNS_SERVERS];
   struct pbl_net__stats stats;
+  struct pbl_net__arp_entry arp[CONFIG_NET_ARP_ENTRIES];
+  struct pbl_net__nbr nbrs[CONFIG_NET_IPV6_NEIGHBORS];
+  struct pbl_net__router routers[CONFIG_NET_IPV6_ROUTERS];
+  struct pbl_net__prefix prefixes[CONFIG_NET_IPV6_PREFIXES];
+  // Router solicitations sent, the last one when, until an advertisement comes
+  uint8_t rs_count;
+  uint64_t rs_ms;
+  bool ra_seen;
+  // MLD queries are answered on the next tick, at most once a second however many come
+  bool mld_report_due;
+  struct pbl_net__ipv4ll ll;
+  struct pbl_net__dhcp dhcp;
 };
 
 // Whether the controller inserts the checksums of @p b, an IP packet without extension headers,
@@ -143,7 +238,7 @@ int pbl_net__eth_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const uint8_t dst[PBL_NET__MAC_LEN], uint16_t type);
 
 // ARP
-void pbl_net__arp_reset(void);
+void pbl_net__arp_reset(struct pbl_net__if *nif);
 void pbl_net__arp_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
 int pbl_net__arp_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net_ipv4_addr *next_hop);
@@ -155,7 +250,7 @@ int pbl_net__arp_request(struct pbl_net__if *nif, const struct pbl_net_ipv4_addr
                          const struct pbl_net_ipv4_addr *tpa);
 
 // IPv4 link-local addresses (RFC 3927), taken while no other address is set
-void pbl_net__ipv4ll_reset(void);
+void pbl_net__ipv4ll_reset(struct pbl_net__if *nif);
 // Takes a link-local address, unless one is taken or being checked, or another address is set.
 void pbl_net__ipv4ll_start(struct pbl_net__if *nif);
 // Gives the link-local address up, if it has one, and takes none until started again.
@@ -270,7 +365,7 @@ void pbl_net__icmpv6_unreachable(struct pbl_net__if *nif, const struct pbl_net__
 #define PBL_NET__ICMPV6_UNREACH_PORT 4U
 
 // Neighbor discovery and address autoconfiguration
-void pbl_net__nd_reset(void);
+void pbl_net__nd_reset(struct pbl_net__if *nif);
 void pbl_net__nd_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                        const struct pbl_net__ipv6_info *ip);
 // Returns 0, or -ENETUNREACH without a route.
@@ -294,7 +389,7 @@ void pbl_net__ping_reply_ipv4(const struct pbl_net_ipv4_addr *src, uint16_t id, 
 void pbl_net__ping_reply_ipv6(const struct pbl_net_ipv6_addr *src, uint16_t id, uint16_t seq);
 
 // Multicast listener discovery
-void pbl_net__mld_reset(void);
+void pbl_net__mld_reset(struct pbl_net__if *nif);
 void pbl_net__mld_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                         const struct pbl_net__ipv6_info *ip);
 // Announces the group of @p addr, just joined.
@@ -478,11 +573,11 @@ void pbl_net__tcp_close(struct pbl_net__if *nif, int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
 
 // DHCPv4 client
-void pbl_net__dhcp_reset(void);
+void pbl_net__dhcp_reset(struct pbl_net__if *nif);
 // Starts the client from the beginning, or stops it, giving the address up.
 void pbl_net__dhcp_start(struct pbl_net__if *nif);
 void pbl_net__dhcp_stop(struct pbl_net__if *nif);
-bool pbl_net__dhcp_running(void);
+bool pbl_net__dhcp_running(const struct pbl_net__if *nif);
 // The link came up: the client starts over, as the link may be another one.
 void pbl_net__dhcp_link_up(struct pbl_net__if *nif);
 // A message from a server: the UDP payload of a datagram from port 67 to 68.

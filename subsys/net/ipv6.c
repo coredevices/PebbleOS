@@ -184,8 +184,8 @@ void pbl_net__ipv6_link_up(struct pbl_net__if *nif) {
   struct pbl_net_ipv6_addr ll;
   uint8_t counter = 0U;
 
-  pbl_net__nd_reset();
-  pbl_net__mld_reset();
+  pbl_net__nd_reset(nif);
+  pbl_net__mld_reset(nif);
   memset(nif->ipv6_addrs, 0, sizeof(nif->ipv6_addrs));
   nif->ipv6_hop_limit = HOP_LIMIT;
   nif->ipv6_mtu = nif->mtu;

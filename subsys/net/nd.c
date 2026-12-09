@@ -60,35 +60,6 @@ enum prv_nbr_state {
   NBR_PROBE,
 };
 
-struct pbl_net__nbr {
-  uint8_t state;
-  uint8_t probes;
-  struct pbl_net_ipv6_addr ip;
-  uint8_t mac[PBL_NET__MAC_LEN];
-  uint64_t time_ms;
-  struct pbl_net__buf *pending;
-};
-
-struct pbl_net__router {
-  bool used;
-  struct pbl_net_ipv6_addr ip;
-  uint64_t until_ms;
-};
-
-struct pbl_net__prefix {
-  bool used;
-  uint8_t len;
-  struct pbl_net_ipv6_addr prefix;
-  uint64_t until_ms;
-};
-
-static struct pbl_net__nbr s_nbrs[CONFIG_NET_IPV6_NEIGHBORS];
-static struct pbl_net__router s_routers[CONFIG_NET_IPV6_ROUTERS];
-static struct pbl_net__prefix s_prefixes[CONFIG_NET_IPV6_PREFIXES];
-static uint8_t s_rs_count;
-static uint64_t s_rs_ms;
-static bool s_ra_seen;
-
 static const struct pbl_net_ipv6_addr s_all_nodes = {
   {0xFF, 0x02, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x01}
 };
@@ -101,22 +72,23 @@ static void prv_nbr_free(struct pbl_net__nbr *e) {
   *e = (struct pbl_net__nbr){0};
 }
 
-void pbl_net__nd_reset(void) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_nbrs); i++) {
-    prv_nbr_free(&s_nbrs[i]);
+void pbl_net__nd_reset(struct pbl_net__if *nif) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->nbrs); i++) {
+    prv_nbr_free(&nif->nbrs[i]);
   }
 
-  memset(s_routers, 0, sizeof(s_routers));
-  memset(s_prefixes, 0, sizeof(s_prefixes));
-  s_rs_count = 0U;
-  s_rs_ms = 0U;
-  s_ra_seen = false;
+  memset(nif->routers, 0, sizeof(nif->routers));
+  memset(nif->prefixes, 0, sizeof(nif->prefixes));
+  nif->rs_count = 0U;
+  nif->rs_ms = 0U;
+  nif->ra_seen = false;
 }
 
-static struct pbl_net__nbr *prv_nbr_find(const struct pbl_net_ipv6_addr *ip) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_nbrs); i++) {
-    if (s_nbrs[i].state != NBR_FREE && pbl_net__ipv6_eq(&s_nbrs[i].ip, ip)) {
-      return &s_nbrs[i];
+static struct pbl_net__nbr *prv_nbr_find(struct pbl_net__if *nif,
+                                         const struct pbl_net_ipv6_addr *ip) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->nbrs); i++) {
+    if (nif->nbrs[i].state != NBR_FREE && pbl_net__ipv6_eq(&nif->nbrs[i].ip, ip)) {
+      return &nif->nbrs[i];
     }
   }
 
@@ -124,11 +96,12 @@ static struct pbl_net__nbr *prv_nbr_find(const struct pbl_net_ipv6_addr *ip) {
 }
 
 // A free entry, else the oldest resolved one: resolutions in progress are never evicted
-static struct pbl_net__nbr *prv_nbr_alloc(const struct pbl_net_ipv6_addr *ip) {
+static struct pbl_net__nbr *prv_nbr_alloc(struct pbl_net__if *nif,
+                                          const struct pbl_net_ipv6_addr *ip) {
   struct pbl_net__nbr *oldest = nullptr;
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_nbrs); i++) {
-    struct pbl_net__nbr *e = &s_nbrs[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->nbrs); i++) {
+    struct pbl_net__nbr *e = &nif->nbrs[i];
 
     if (e->state == NBR_FREE) {
       oldest = e;
@@ -170,10 +143,10 @@ static void prv_nbr_set(struct pbl_net__if *nif, struct pbl_net__nbr *e, const u
 // Learns the address a neighbor gave in a solicitation for us or an advertisement of a router
 static void prv_nbr_learn(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *ip,
                           const uint8_t *mac) {
-  struct pbl_net__nbr *e = prv_nbr_find(ip);
+  struct pbl_net__nbr *e = prv_nbr_find(nif, ip);
 
   if (e == nullptr) {
-    e = prv_nbr_alloc(ip);
+    e = prv_nbr_alloc(nif, ip);
     if (e != nullptr) {
       prv_nbr_set(nif, e, mac, NBR_STALE);
     }
@@ -377,10 +350,10 @@ static void prv_ns_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
   prv_send_na(nif, &target, &ip->src, NA_FLAG_SOLICITED | NA_FLAG_OVERRIDE);
 }
 
-static void prv_router_del(const struct pbl_net_ipv6_addr *ip) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_routers); i++) {
-    if (s_routers[i].used && pbl_net__ipv6_eq(&s_routers[i].ip, ip)) {
-      s_routers[i].used = false;
+static void prv_router_del(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *ip) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->routers); i++) {
+    if (nif->routers[i].used && pbl_net__ipv6_eq(&nif->routers[i].ip, ip)) {
+      nif->routers[i].used = false;
     }
   }
 }
@@ -411,7 +384,7 @@ static void prv_na_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
     return;
   }
 
-  e = prv_nbr_find(&target);
+  e = prv_nbr_find(nif, &target);
   if (e == nullptr) {
     return;
   }
@@ -431,7 +404,7 @@ static void prv_na_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
   }
 
   if ((flags & NA_FLAG_ROUTER) == 0U) {
-    prv_router_del(&target);
+    prv_router_del(nif, &target);
   }
 }
 
@@ -451,12 +424,12 @@ static bool prv_prefix_match(const struct pbl_net_ipv6_addr *a, const struct pbl
   return bits == 0U || ((a->b[bytes] ^ p->b[bytes]) & (uint8_t)(0xFFU << (8U - bits))) == 0U;
 }
 
-static void prv_onlink_update(const struct pbl_net_ipv6_addr *prefix, uint8_t len,
-                              uint32_t valid_s) {
+static void prv_onlink_update(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *prefix,
+                              uint8_t len, uint32_t valid_s) {
   struct pbl_net__prefix *slot = nullptr;
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_prefixes); i++) {
-    struct pbl_net__prefix *p = &s_prefixes[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->prefixes); i++) {
+    struct pbl_net__prefix *p = &nif->prefixes[i];
 
     if (p->used && p->len == len && pbl_net__ipv6_eq(&p->prefix, prefix)) {
       slot = p;
@@ -553,7 +526,7 @@ static void prv_prefix_opt(struct pbl_net__if *nif, struct pbl_net__rd *body) {
   }
 
   if ((flags & PIO_FLAG_ON_LINK) != 0U) {
-    prv_onlink_update(&prefix, len, valid_s);
+    prv_onlink_update(nif, &prefix, len, valid_s);
   }
 
   if ((flags & PIO_FLAG_AUTO) != 0U && len == SLAAC_PLEN && preferred_s <= valid_s) {
@@ -561,11 +534,12 @@ static void prv_prefix_opt(struct pbl_net__if *nif, struct pbl_net__rd *body) {
   }
 }
 
-static void prv_router_update(const struct pbl_net_ipv6_addr *ip, uint16_t lifetime_s) {
+static void prv_router_update(struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *ip,
+                              uint16_t lifetime_s) {
   struct pbl_net__router *slot = nullptr;
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_routers); i++) {
-    struct pbl_net__router *r = &s_routers[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->routers); i++) {
+    struct pbl_net__router *r = &nif->routers[i];
 
     if (r->used && pbl_net__ipv6_eq(&r->ip, ip)) {
       slot = r;
@@ -577,7 +551,7 @@ static void prv_router_update(const struct pbl_net_ipv6_addr *ip, uint16_t lifet
   }
 
   if (lifetime_s == 0U) {
-    prv_router_del(ip);
+    prv_router_del(nif, ip);
   } else if (slot != nullptr) {
     *slot = (struct pbl_net__router){
       .used = true,
@@ -626,13 +600,13 @@ static void prv_ra_input(struct pbl_net__if *nif, struct pbl_net__rd *rd,
     return;
   }
 
-  s_ra_seen = true;
+  nif->ra_seen = true;
 
   if (cur_hop_limit != 0U) {
     nif->ipv6_hop_limit = cur_hop_limit;
   }
 
-  prv_router_update(&ip->src, lifetime_s);
+  prv_router_update(nif, &ip->src, lifetime_s);
 
   if (sllao != nullptr) {
     prv_nbr_learn(nif, &ip->src, sllao);
@@ -698,16 +672,17 @@ int pbl_net__nd_next_hop(const struct pbl_net__if *nif, const struct pbl_net_ipv
     return 0;
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_prefixes); i++) {
-    if (s_prefixes[i].used && prv_prefix_match(dst, &s_prefixes[i].prefix, s_prefixes[i].len)) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->prefixes); i++) {
+    if (nif->prefixes[i].used &&
+        prv_prefix_match(dst, &nif->prefixes[i].prefix, nif->prefixes[i].len)) {
       *next_hop = *dst;
       return 0;
     }
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_routers); i++) {
-    if (s_routers[i].used) {
-      *next_hop = s_routers[i].ip;
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->routers); i++) {
+    if (nif->routers[i].used) {
+      *next_hop = nif->routers[i].ip;
       return 0;
     }
   }
@@ -717,7 +692,7 @@ int pbl_net__nd_next_hop(const struct pbl_net__if *nif, const struct pbl_net_ipv
 
 int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                        const struct pbl_net_ipv6_addr *next_hop) {
-  struct pbl_net__nbr *e = prv_nbr_find(next_hop);
+  struct pbl_net__nbr *e = prv_nbr_find(nif, next_hop);
 
   if (e != nullptr && e->state != NBR_INCOMPLETE) {
     if (e->state == NBR_STALE) {
@@ -728,7 +703,7 @@ int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
   }
 
   if (e == nullptr) {
-    e = prv_nbr_alloc(next_hop);
+    e = prv_nbr_alloc(nif, next_hop);
     if (e == nullptr) {
       nif->stats.tx_dropped++;
       pbl_net__buf_free(b);
@@ -784,8 +759,8 @@ static void prv_addrs_tick(struct pbl_net__if *nif, uint64_t now) {
 }
 
 static void prv_nbrs_tick(struct pbl_net__if *nif, uint64_t now) {
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_nbrs); i++) {
-    struct pbl_net__nbr *e = &s_nbrs[i];
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->nbrs); i++) {
+    struct pbl_net__nbr *e = &nif->nbrs[i];
     uint64_t age = now - e->time_ms;
 
     switch (e->state) {
@@ -829,22 +804,22 @@ void pbl_net__nd_tick(struct pbl_net__if *nif) {
   prv_addrs_tick(nif, now);
 
   ll = pbl_net__ipv6_link_local(nif);
-  if (ll != nullptr && !s_ra_seen && s_rs_count < MAX_RS &&
-      (s_rs_count == 0U || now - s_rs_ms >= RS_INTERVAL_MS)) {
-    s_rs_count++;
-    s_rs_ms = now;
+  if (ll != nullptr && !nif->ra_seen && nif->rs_count < MAX_RS &&
+      (nif->rs_count == 0U || now - nif->rs_ms >= RS_INTERVAL_MS)) {
+    nif->rs_count++;
+    nif->rs_ms = now;
     prv_send_rs(nif, ll);
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_routers); i++) {
-    if (s_routers[i].used && now >= s_routers[i].until_ms) {
-      s_routers[i].used = false;
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->routers); i++) {
+    if (nif->routers[i].used && now >= nif->routers[i].until_ms) {
+      nif->routers[i].used = false;
     }
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_prefixes); i++) {
-    if (s_prefixes[i].used && now >= s_prefixes[i].until_ms) {
-      s_prefixes[i].used = false;
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(nif->prefixes); i++) {
+    if (nif->prefixes[i].used && now >= nif->prefixes[i].until_ms) {
+      nif->prefixes[i].used = false;
     }
   }
 

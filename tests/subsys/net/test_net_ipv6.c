@@ -242,7 +242,7 @@ void test_net_ipv6__initialize(void) {
 }
 
 void test_net_ipv6__cleanup(void) {
-  pbl_net__nd_reset();
+  pbl_net__nd_reset(&s_nif);
   net_test_assert_no_leak();
 }
 

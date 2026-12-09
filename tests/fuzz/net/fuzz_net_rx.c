@@ -506,7 +506,7 @@ static void prv_setup(uint8_t cfg) {
   s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
   s_nif.ipv4_gw = (struct pbl_net_ipv4_addr){{192, 0, 2, 1}};
 
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
   pbl_net__icmpv6_reset();
   pbl_net__udp_reset();
@@ -532,7 +532,7 @@ static void prv_setup(uint8_t cfg) {
   s_num_streams = 0U;
   s_have_last = false;
   s_have_dhcp = false;
-  pbl_net__dhcp_reset();
+  pbl_net__dhcp_reset(&s_nif);
   pbl_net__dns_reset();
   if ((cfg & CFG_DHCP) != 0U) {
     s_nif.ipv4_set = false;
@@ -585,7 +585,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size) {
   }
 
   // Whatever waits for an address is dropped with it; every buffer is back then
-  pbl_net__arp_reset();
+  pbl_net__arp_reset(&s_nif);
   pbl_net__ipv6_link_up(&s_nif);
   CHECK(pbl_net__buf_available(PBL_NET__BUF_RX) == CONFIG_NET_BUF_RX_COUNT);
   CHECK(pbl_net__buf_available(PBL_NET__BUF_TX) == CONFIG_NET_BUF_TX_COUNT);
