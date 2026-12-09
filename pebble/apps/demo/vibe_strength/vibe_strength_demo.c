@@ -13,11 +13,11 @@
 
 static void selected_pwm_percentage(NumberWindow *nw, void *ctx) {
   static bool on = true;
-  int8_t val = number_window_get_value(nw);
+  uint8_t val = number_window_get_value(nw);
   if (on) {
-    (void)pbl_haptics_start(HAPTICS, val);
+    (void)pbl_haptics_on(HAPTICS, val);
   } else {
-    (void)pbl_haptics_stop(HAPTICS);
+    (void)pbl_haptics_off(HAPTICS);
   }
   on = !on;
 }
@@ -28,11 +28,11 @@ static void handle_init(void) {
   app_state_set_user_data(vibe_num_window);
 
   uint8_t scale_granularity = 5; // 5 percent at a time
-  uint8_t curr_percent = VIBE_STRENGTH_MAX;
+  uint8_t curr_percent = PBL_HAPTICS_AMPLITUDE_MAX;
 
   number_window_set_value(vibe_num_window, curr_percent);
-  number_window_set_max(vibe_num_window, VIBE_STRENGTH_MAX);
-  number_window_set_min(vibe_num_window, VIBE_STRENGTH_MIN);
+  number_window_set_max(vibe_num_window, PBL_HAPTICS_AMPLITUDE_MAX);
+  number_window_set_min(vibe_num_window, 0);
   number_window_set_step_size(vibe_num_window, scale_granularity);
 
   app_window_stack_push(number_window_get_window(vibe_num_window), true);

@@ -8,12 +8,14 @@
 
 #define CURRENT_DATA_VERSION 0
 
+#define HAPTICS_CALI_UNSET 0xFF
+
 typedef struct {
   uint32_t data_version;
 
   uint32_t color;
   char model[MFG_INFO_MODEL_STRING_LENGTH]; //!< Null terminated model string
-  uint8_t vibe_cali; //!< Vibration motor trim, MFG_INFO_VIBE_CALI_INVALID if unset
+  uint8_t haptics_cali; //!< One byte haptics calibration, HAPTICS_CALI_UNSET if unset
 } MfgData;
 
 static void prv_update_struct(const MfgData *data) {
@@ -32,7 +34,7 @@ static MfgData prv_fetch_struct(void) {
     result.color = WATCH_INFO_COLOR_COREDEVICES_PT2_BLACK_GREY;
     strncpy(result.model, "obelix", sizeof(result.model));
     result.model[MFG_INFO_MODEL_STRING_LENGTH - 1] = '\0';
-    result.vibe_cali = MFG_INFO_VIBE_CALI_INVALID;
+    result.haptics_cali = HAPTICS_CALI_UNSET;
   }
 
   return result;
@@ -60,13 +62,15 @@ void mfg_info_set_model(const char *model) {
   prv_update_struct(&data);
 }
 
-uint8_t mfg_info_get_vibe_cali(void) {
-  return prv_fetch_struct().vibe_cali;
+size_t mfg_info_get_haptics_cali(uint8_t *cali) {
+  cali[0] = prv_fetch_struct().haptics_cali;
+
+  return (cali[0] != HAPTICS_CALI_UNSET) ? 1U : 0U;
 }
 
-void mfg_info_set_vibe_cali(uint8_t cali) {
+void mfg_info_set_haptics_cali(const uint8_t *cali, size_t len) {
   MfgData data = prv_fetch_struct();
-  data.vibe_cali = cali;
+  data.haptics_cali = (len == 1U) ? cali[0] : HAPTICS_CALI_UNSET;
   prv_update_struct(&data);
 }
 

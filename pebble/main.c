@@ -67,9 +67,10 @@ static void init_drivers(void) {
   (void)pbl_flash_partition_protect(PART_SAFE_FIRMWARE);
 
 #ifdef CONFIG_HAPTICS
-  uint8_t vibe_cali = mfg_info_get_vibe_cali();
-  if (vibe_cali != MFG_INFO_VIBE_CALI_INVALID) {
-    (void)pbl_haptics_set_calibration(HAPTICS, vibe_cali);
+  uint8_t haptics_cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX];
+  size_t haptics_cali_len = mfg_info_get_haptics_cali(haptics_cali);
+  if (haptics_cali_len != 0U) {
+    (void)pbl_haptics_set_calibration(HAPTICS, haptics_cali, haptics_cali_len);
   }
 #endif
 }

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 menuconfig HAPTICS
-    bool "Vibration motor"
+    bool "Haptics"
     help
-      Vibration motor class (pbl/drivers/haptics.h) and its drivers.
+      Haptic actuator class (pbl/drivers/haptics.h) and its drivers.
 
 if HAPTICS
 
@@ -13,7 +13,56 @@ config HAPTICS_SHELL
     default DRIVER_SHELL
     depends on SHELL
     help
-      The vibe shell command, to drive and calibrate the motor.
+      The haptics shell command, to drive and calibrate the actuator.
+
+menu "Primitives"
+
+config HAPTICS_TICK_US
+    int "Tick duration (us)"
+    default 12500
+    help
+      Time the actuator is driven for a tick. The default suits most
+      actuators; a board sets the one tuned for its actuator and what it
+      is mounted in.
+
+config HAPTICS_TICK_AMPLITUDE
+    int "Tick amplitude (%)"
+    default 100
+    help
+      Drive of a tick as a percentage of the rated drive of the actuator.
+      Above 100 the actuator is overdriven, as far as its driver allows.
+
+config HAPTICS_CLICK_US
+    int "Click duration (us)"
+    default 20000
+    help
+      Time the actuator is driven for a click. The default suits most
+      actuators; a board sets the one tuned for its actuator and what it
+      is mounted in.
+
+config HAPTICS_CLICK_AMPLITUDE
+    int "Click amplitude (%)"
+    default 100
+    help
+      Drive of a click as a percentage of the rated drive of the actuator.
+      Above 100 the actuator is overdriven, as far as its driver allows.
+
+config HAPTICS_THUD_US
+    int "Thud duration (us)"
+    default 40000
+    help
+      Time the actuator is driven for a thud. The default suits most
+      actuators; a board sets the one tuned for its actuator and what it
+      is mounted in.
+
+config HAPTICS_THUD_AMPLITUDE
+    int "Thud amplitude (%)"
+    default 100
+    help
+      Drive of a thud as a percentage of the rated drive of the actuator.
+      Above 100 the actuator is overdriven, as far as its driver allows.
+
+endmenu
 
 rsource "Kconfig.aw86225"
 rsource "Kconfig.aw8623x"
@@ -21,7 +70,7 @@ rsource "Kconfig.drv2604"
 rsource "Kconfig.sim"
 
 module = DRIVER_HAPTICS
-module-str = Vibration motor
+module-str = Haptics
 source "subsys/logging/Kconfig.template.log_level"
 
 endif # HAPTICS

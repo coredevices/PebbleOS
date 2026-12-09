@@ -346,8 +346,8 @@ static const QemuMessageHandler *prv_find_handler(uint16_t protocol_id) {
 #ifdef CONFIG_HAPTICS_SIM
 static bool s_vibe_on;
 
-static void prv_vibe_observer(const struct pbl_haptics *vibe, int8_t strength, void *arg) {
-  bool on = (strength != 0);
+static void prv_vibe_observer(const struct pbl_haptics *haptics, uint8_t amplitude, void *arg) {
+  bool on = (amplitude != 0);
 
   if (on == s_vibe_on) {
     return;

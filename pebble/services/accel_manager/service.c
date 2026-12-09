@@ -10,7 +10,6 @@
 #include <inttypes.h>
 
 #include <pbl/analytics/analytics.h>
-#include <pbl/drivers/haptics.h>
 #include <pbl/drivers/sensor.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>

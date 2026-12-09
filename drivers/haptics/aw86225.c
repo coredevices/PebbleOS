@@ -16,7 +16,7 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
-PBL_LOG_MODULE_DECLARE(driver_haptics, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_haptics_aw86225, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
 #define AW862XX_REG_SRST      (0x00)
 #define AW862XX_REG_PLAYCFG2  (0x07)
@@ -118,8 +118,8 @@ static const uint8_t s_sine_cycle[] = {
   0x83, 0x87, 0x8d, 0x95, 0x9e, 0xa9, 0xb5, 0xc3, 0xd1, 0xe0, 0xf0,
 };
 
-static const struct pbl_haptics_aw86225 *prv_get(const struct pbl_haptics *vibe) {
-  return PBL_CONTAINER_OF(vibe, const struct pbl_haptics_aw86225, vibe);
+static const struct pbl_haptics_aw86225 *prv_get(const struct pbl_haptics *haptics) {
+  return PBL_CONTAINER_OF(haptics, const struct pbl_haptics_aw86225, haptics);
 }
 
 static int prv_read_register(const struct pbl_haptics_aw86225 *dev, uint8_t reg, uint8_t *val) {
@@ -252,11 +252,11 @@ static int prv_stop_playback(const struct pbl_haptics_aw86225 *dev) {
   return standby ? 0 : -ETIMEDOUT;
 }
 
-static uint8_t prv_gain_for_strength(const struct pbl_haptics_aw86225 *dev, uint8_t strength) {
+static uint8_t prv_gain(const struct pbl_haptics_aw86225 *dev, uint8_t amplitude) {
   const uint32_t vbat_mv =
       (dev->state->vbat_mv != 0U) ? dev->state->vbat_mv : AW862XX_VBAT_REFER_MV;
   uint32_t gain =
-      (uint32_t)strength * AW862XX_PLAYCFG2_GAIN_UNITY * AW862XX_VBAT_REFER_MV / (100U * vbat_mv);
+      (uint32_t)amplitude * AW862XX_PLAYCFG2_GAIN_UNITY * AW862XX_VBAT_REFER_MV / (100U * vbat_mv);
 
   if (gain > AW862XX_PLAYCFG2_GAIN_LIMIT) {
     gain = AW862XX_PLAYCFG2_GAIN_LIMIT;
@@ -321,8 +321,8 @@ static int prv_update_vbat(const struct pbl_haptics_aw86225 *dev) {
   }
 
   dev->state->vbat_mv = vbat_mv;
-  PBL_LOG_DBG("VBAT %u mV, full-strength gain %u", (unsigned int)vbat_mv,
-              prv_gain_for_strength(dev, VIBE_STRENGTH_MAX));
+  PBL_LOG_DBG("VBAT %u mV, full-amplitude gain %u", (unsigned int)vbat_mv,
+              prv_gain(dev, PBL_HAPTICS_AMPLITUDE_MAX));
 
   return 0;
 }
@@ -405,9 +405,11 @@ static int prv_load_ram_image(const struct pbl_haptics_aw86225 *dev) {
   return ret_raminit;
 }
 
+//! Queues the sine cycle @p loop + 1 times, or forever with AW862XX_WAVCFG9_LOOP_INFINITE.
 //! GAIN_CHANGEABLE lets PLAYCFG2 writes take effect mid-playback; otherwise
 //! the gain is latched at GO.
-static int prv_config_ram_playback(const struct pbl_haptics_aw86225 *dev) {
+static int prv_config_ram_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loop,
+                                   uint8_t amplitude) {
   int ret;
 
   ret =
@@ -434,9 +436,8 @@ static int prv_config_ram_playback(const struct pbl_haptics_aw86225 *dev) {
   const uint8_t regs[][2] = {
     {AW862XX_REG_WAVCFG1, AW862XX_RAM_WAVEFORM},
     {AW862XX_REG_WAVCFG2, AW862XX_WAVCFG_END},
-    {AW862XX_REG_WAVCFG9,
-     PBL_FIELD_PREP(AW862XX_WAVCFG9_SEQ1LOOP_MASK, AW862XX_WAVCFG9_LOOP_INFINITE)},
-    {AW862XX_REG_PLAYCFG2, prv_gain_for_strength(dev, dev->state->strength)},
+    {AW862XX_REG_WAVCFG9, PBL_FIELD_PREP(AW862XX_WAVCFG9_SEQ1LOOP_MASK, loop)},
+    {AW862XX_REG_PLAYCFG2, prv_gain(dev, amplitude)},
   };
 
   for (size_t i = 0; i < PBL_ARRAY_SIZE(regs); i++) {
@@ -477,12 +478,12 @@ static int prv_start_f0_detection(const struct pbl_haptics_aw86225 *dev) {
     {AW862XX_REG_CONTCFG1,
      AW862XX_CONTCFG1_EDGE_FREQ_NONE | AW862XX_CONTCFG1_SIN_MODE_COS | AW862XX_CONTCFG1_EN_F0_DET},
     {AW862XX_REG_CONTCFG7, AW862XX_CONTCFG7_FULL_SCALE},
-    {AW862XX_REG_CONTCFG2, 24000U / dev->f0_hz},
+    {AW862XX_REG_CONTCFG2, 24000U / dev->haptics.props.f0_hz},
     {AW862XX_REG_CONTCFG8, AW862XX_CONTCFG8_F0_DET_DRV1_TIME},
     {AW862XX_REG_CONTCFG9, AW862XX_CONTCFG9_F0_DET_DRV2_TIME},
     {AW862XX_REG_CONTCFG10, AW862XX_CONTCFG10_BRK_TIME},
     {AW862XX_REG_CONTCFG11, AW862XX_CONTCFG11_TRACK_MARGIN},
-    {AW862XX_REG_CONTCFG3, 24000U / dev->f0_hz - 8U - 8U - 15U},
+    {AW862XX_REG_CONTCFG3, 24000U / dev->haptics.props.f0_hz - 8U - 8U - 15U},
     {AW862XX_REG_PLAYCFG4, AW862XX_PLAYCFG4_GO},
   };
 
@@ -574,7 +575,7 @@ static int prv_detect_f0(const struct pbl_haptics_aw86225 *dev, int *f0) {
 //! LRA's F0 tolerance so a bad calibration cannot detune the drive.
 static bool prv_trim_in_range(const struct pbl_haptics_aw86225 *dev, uint8_t trim) {
   int steps = (trim < 32) ? (int)trim : (int)trim - 64;
-  int offset_hz = (int)dev->f0_hz * steps * AW862XX_F0_CALI_LSB_PERMYRIAD / 10000;
+  int offset_hz = (int)dev->haptics.props.f0_hz * steps * AW862XX_F0_CALI_LSB_PERMYRIAD / 10000;
 
   return (offset_hz >= -(int)dev->f0_tolerance_hz) && (offset_hz <= (int)dev->f0_tolerance_hz);
 }
@@ -615,8 +616,8 @@ static int prv_probe(const struct pbl_haptics_aw86225 *dev) {
   return 0;
 }
 
-static int prv_init(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_aw86225 *dev = prv_get(vibe);
+static int prv_init(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
   int ret;
 
   ret = pbl_regulator_enable(dev->supply);
@@ -632,30 +633,17 @@ static int prv_init(const struct pbl_haptics *vibe) {
   return ret;
 }
 
-static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
-  const struct pbl_haptics_aw86225 *dev = prv_get(vibe);
+//! Playback must be stopped.
+static int prv_start_playback(const struct pbl_haptics_aw86225 *dev, uint8_t loop,
+                              uint8_t amplitude) {
   int ret;
-
-  if (strength < 0) {
-    strength = -strength;
-  }
-  if (strength > VIBE_STRENGTH_MAX) {
-    strength = VIBE_STRENGTH_MAX;
-  }
-
-  dev->state->strength = strength;
-
-  if (dev->state->playing) {
-    return prv_write_register(dev, AW862XX_REG_PLAYCFG2,
-                              prv_gain_for_strength(dev, dev->state->strength));
-  }
 
   ret = prv_update_vbat(dev);
   if (ret != 0) {
     PBL_LOG_WRN("VBAT detection failed (%d)", ret);
   }
 
-  ret = prv_config_ram_playback(dev);
+  ret = prv_config_ram_playback(dev, loop, amplitude);
   if (ret != 0) {
     PBL_LOG_ERR("Could not configure the playback (%d)", ret);
     return ret;
@@ -667,33 +655,64 @@ static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
     return ret;
   }
 
-  dev->state->playing = true;
-
   return 0;
 }
 
-static int prv_stop(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_aw86225 *dev = prv_get(vibe);
+static int prv_off(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
   int ret;
+
+  if (dev->state->playback == PBL_HAPTICS_AW86225_IDLE) {
+    return 0;
+  }
 
   ret = prv_stop_playback(dev);
   if (ret != 0) {
     PBL_LOG_ERR("Could not confirm the playback stop (%d)", ret);
+    return ret;
   }
 
-  dev->state->playing = false;
+  dev->state->playback = PBL_HAPTICS_AW86225_IDLE;
 
-  return ret;
+  return 0;
+}
+
+static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  int ret;
+
+  if (dev->state->playback == PBL_HAPTICS_AW86225_ON) {
+    return prv_write_register(dev, AW862XX_REG_PLAYCFG2, prv_gain(dev, amplitude));
+  }
+
+  ret = prv_off(haptics);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_start_playback(dev, AW862XX_WAVCFG9_LOOP_INFINITE, amplitude);
+  if (ret != 0) {
+    return ret;
+  }
+
+  dev->state->playback = PBL_HAPTICS_AW86225_ON;
+
+  return 0;
 }
 
 // Refer to DG_AW862XX_Software_Design_Guide_CN_V1.1
-static int prv_calibrate(const struct pbl_haptics *vibe, uint8_t *cali) {
-  const struct pbl_haptics_aw86225 *dev = prv_get(vibe);
-  const int f0_min = (int)dev->f0_hz - (int)dev->f0_tolerance_hz;
-  const int f0_max = (int)dev->f0_hz + (int)dev->f0_tolerance_hz;
+static int prv_calibrate(const struct pbl_haptics *haptics, uint8_t *data, size_t *len) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  const int f0_min = (int)dev->haptics.props.f0_hz - (int)dev->f0_tolerance_hz;
+  const int f0_max = (int)dev->haptics.props.f0_hz + (int)dev->f0_tolerance_hz;
   int f0 = 0;
   int step;
   int ret;
+
+  ret = prv_off(haptics);
+  if (ret != 0) {
+    return ret;
+  }
 
   // Measure F0 with a neutral trim
   ret = prv_set_trim(dev, 0U);
@@ -708,14 +727,15 @@ static int prv_calibrate(const struct pbl_haptics *vibe, uint8_t *cali) {
   }
 
   if (f0 < f0_min || f0 > f0_max) {
-    PBL_LOG_ERR("F0 out of range (measured %d Hz, expected %d +/- %d Hz)", f0, (int)dev->f0_hz,
-                (int)dev->f0_tolerance_hz);
+    PBL_LOG_ERR("F0 out of range (measured %d Hz, expected %d +/- %d Hz)", f0,
+                (int)dev->haptics.props.f0_hz, (int)dev->f0_tolerance_hz);
     return -ERANGE;
   }
 
   // TRIM_LRA is a 6-bit two's complement step of AW862XX_F0_CALI_LSB_PERMYRIAD (0.24%),
   // nearly +/- 7%: pick the step that brings F0 closest to the nominal frequency.
-  step = 100000 * (f0 - (int)dev->f0_hz) / ((int)dev->f0_hz * AW862XX_F0_CALI_LSB_PERMYRIAD);
+  step = 100000 * (f0 - (int)dev->haptics.props.f0_hz) /
+         ((int)dev->haptics.props.f0_hz * AW862XX_F0_CALI_LSB_PERMYRIAD);
   if (step >= 0) {
     step = (step % 10 >= 5) ? (step / 10 + 1) : (step / 10);
   } else {
@@ -733,15 +753,22 @@ static int prv_calibrate(const struct pbl_haptics *vibe, uint8_t *cali) {
 
   PBL_LOG_DBG("F0 measured %d Hz, trim 0x%02x", f0, dev->state->trim_lra);
 
-  *cali = dev->state->trim_lra;
+  data[0] = dev->state->trim_lra;
+  *len = 1U;
 
   return 0;
 }
 
-static int prv_set_calibration(const struct pbl_haptics *vibe, uint8_t cali) {
-  const struct pbl_haptics_aw86225 *dev = prv_get(vibe);
-  const uint8_t trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, cali);
+static int prv_set_calibration(const struct pbl_haptics *haptics, const uint8_t *data, size_t len) {
+  const struct pbl_haptics_aw86225 *dev = prv_get(haptics);
+  uint8_t trim;
   int ret;
+
+  if (len != 1U) {
+    return -EINVAL;
+  }
+
+  trim = PBL_FIELD_GET(AW862XX_TRIMCFG3_TRIM_LRA_MASK, data[0]);
 
   if (!prv_trim_in_range(dev, trim)) {
     PBL_LOG_WRN("Ignoring calibration trim 0x%02x, out of the F0 tolerance", trim);
@@ -763,8 +790,8 @@ static int prv_set_calibration(const struct pbl_haptics *vibe, uint8_t cali) {
 
 const struct pbl_haptics_ops pbl_haptics_aw86225_ops = {
   .init = prv_init,
-  .start = prv_start,
-  .stop = prv_stop,
+  .on = prv_on,
+  .off = prv_off,
   .calibrate = prv_calibrate,
   .set_calibration = prv_set_calibration,
 };

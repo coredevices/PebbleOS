@@ -66,16 +66,19 @@ static int s_strength_set_count = 0;
 
 const struct pbl_haptics *const HAPTICS = nullptr;
 
-int pbl_haptics_start(const struct pbl_haptics *vibe, int8_t strength) {
-  s_last_strength_set = strength;
-  s_strength_set_count++;
-  s_vibe_on = true;
+int pbl_haptics_off(const struct pbl_haptics *haptics) {
+  s_vibe_on = false;
   s_vibe_ctl_count++;
   return 0;
 }
 
-int pbl_haptics_stop(const struct pbl_haptics *vibe) {
-  s_vibe_on = false;
+int pbl_haptics_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
+  if (amplitude == 0) {
+    return pbl_haptics_off(haptics);
+  }
+  s_last_strength_set = amplitude;
+  s_strength_set_count++;
+  s_vibe_on = true;
   s_vibe_ctl_count++;
   return 0;
 }

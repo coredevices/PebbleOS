@@ -15,7 +15,7 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
-PBL_LOG_MODULE_DECLARE(driver_haptics, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
+PBL_LOG_MODULE_DEFINE(driver_haptics_aw8623x, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
 #define AW8623X_PLAYCFG3                0x08U
 #define AW8623X_PLAYCFG3_BRK_EN         PBL_BIT(2)
@@ -71,10 +71,8 @@ PBL_LOG_MODULE_DECLARE(driver_haptics, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define AW8623X_STOP_RETRIES    40
 #define AW8623X_STOP_POLL_MS    2
 
-#define AW8623X_LRA_F0_HZ 235U
-
-static const struct pbl_haptics_aw8623x *prv_get(const struct pbl_haptics *vibe) {
-  return PBL_CONTAINER_OF(vibe, const struct pbl_haptics_aw8623x, vibe);
+static const struct pbl_haptics_aw8623x *prv_get(const struct pbl_haptics *haptics) {
+  return PBL_CONTAINER_OF(haptics, const struct pbl_haptics_aw8623x, haptics);
 }
 
 static int prv_read_register(const struct pbl_haptics_aw8623x *dev, uint8_t reg, uint8_t *val) {
@@ -127,8 +125,8 @@ static int prv_wait_for_standby(const struct pbl_haptics_aw8623x *dev) {
   return -ETIMEDOUT;
 }
 
-static int prv_set_strength(const struct pbl_haptics_aw8623x *dev, uint8_t strength) {
-  const uint8_t scale = ((uint16_t)strength * AW8623X_CONTCFG7_DRV2_LVL_MAX) / 100U;
+static int prv_set_amplitude(const struct pbl_haptics_aw8623x *dev, uint8_t amplitude) {
+  const uint8_t scale = ((uint16_t)amplitude * AW8623X_CONTCFG7_DRV2_LVL_MAX) / 100U;
   int ret;
 
   ret = prv_write_register(
@@ -170,8 +168,8 @@ static int prv_probe(const struct pbl_haptics_aw8623x *dev) {
   // F0 detection disables automatic braking; normal playback only needs tracking.
   const uint8_t config[][2] = {
     {AW8623X_CONTCFG1, AW8623X_CONTCFG1_EDGE_FRE_NONE | AW8623X_CONTCFG1_SIN_MODE_COS},
-    {AW8623X_CONTCFG2, AW8623X_CONTCFG2_CONF_F0(AW8623X_LRA_F0_HZ)},
-    {AW8623X_CONTCFG3, AW8623X_CONTCFG3_DRV_WIDTH(AW8623X_LRA_F0_HZ)},
+    {AW8623X_CONTCFG2, AW8623X_CONTCFG2_CONF_F0(PBL_HAPTICS_AW8623X_F0_HZ)},
+    {AW8623X_CONTCFG3, AW8623X_CONTCFG3_DRV_WIDTH(PBL_HAPTICS_AW8623X_F0_HZ)},
     {AW8623X_PLAYCFG3, AW8623X_PLAYCFG3_BRK_EN | PBL_FIELD_PREP(AW8623X_PLAYCFG3_PLAY_MODE_MASK,
                                                                 AW8623X_PLAYCFG3_PLAY_MODE_CONT)},
     {AW8623X_VBATCTRL, AW8623X_VBATCTRL_VBAT_MODE_HW},
@@ -185,16 +183,16 @@ static int prv_probe(const struct pbl_haptics_aw8623x *dev) {
     }
   }
 
-  ret = prv_set_strength(dev, dev->state->strength);
+  ret = prv_set_amplitude(dev, dev->state->amplitude);
   if (ret != 0) {
-    PBL_LOG_ERR("Could not set the strength (%d)", ret);
+    PBL_LOG_ERR("Could not set the amplitude (%d)", ret);
   }
 
   return ret;
 }
 
-static int prv_init(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_aw8623x *dev = prv_get(vibe);
+static int prv_init(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_aw8623x *dev = prv_get(haptics);
   int ret;
 
   ret = pbl_regulator_enable(dev->supply);
@@ -210,13 +208,13 @@ static int prv_init(const struct pbl_haptics *vibe) {
   return ret;
 }
 
-static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
-  const struct pbl_haptics_aw8623x *dev = prv_get(vibe);
+static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
+  const struct pbl_haptics_aw8623x *dev = prv_get(haptics);
   int ret;
 
-  dev->state->strength = (strength < 0) ? -strength : strength;
+  dev->state->amplitude = amplitude;
 
-  ret = prv_set_strength(dev, dev->state->strength);
+  ret = prv_set_amplitude(dev, dev->state->amplitude);
   if (ret != 0) {
     return ret;
   }
@@ -240,8 +238,8 @@ static int prv_start(const struct pbl_haptics *vibe, int8_t strength) {
   return prv_write_register(dev, AW8623X_PLAYCFG4, AW8623X_PLAYCFG4_GO);
 }
 
-static int prv_stop(const struct pbl_haptics *vibe) {
-  const struct pbl_haptics_aw8623x *dev = prv_get(vibe);
+static int prv_off(const struct pbl_haptics *haptics) {
+  const struct pbl_haptics_aw8623x *dev = prv_get(haptics);
   int ret;
 
   ret = prv_write_register(dev, AW8623X_PLAYCFG4, AW8623X_PLAYCFG4_STOP);
@@ -264,13 +262,13 @@ static int prv_stop(const struct pbl_haptics *vibe) {
 
   PBL_LOG_ERR("Could not confirm the playback stop (%d), resetting the chip", ret);
 
-  return prv_init(vibe);
+  return prv_init(haptics);
 }
 
 const struct pbl_haptics_ops pbl_haptics_aw8623x_ops = {
   .init = prv_init,
-  .start = prv_start,
-  .stop = prv_stop,
+  .on = prv_on,
+  .off = prv_off,
 };
 
 #include PBL_DT_INSTANCES(awinic_aw86233)
