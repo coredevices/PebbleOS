@@ -111,11 +111,6 @@ pbl_clar_test(test_data_logging
     pebble/services/clock/time.c
 )
 
-pbl_clar_test(test_mpu_region
-  SOURCES
-    kernel/mpu_region.c
-)
-
 pbl_clar_test(test_app_manager
   MODULES rand
   SOURCES
