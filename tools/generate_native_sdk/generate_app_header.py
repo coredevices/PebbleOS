@@ -164,6 +164,20 @@ PLATFORM_DEFINES_CHECK = """\
 """
 
 
+# A binary built for both shapes or both colour depths is given the define of
+# neither, so code that goes by one in the preprocessor is that of no
+# display: it compiles, and draws for the wrong one. The compiler refuses
+# the define from here on, and shows this line with what to do instead.
+ANY_DEFINES_REFUSED = """\
+#if defined(PBL_ANY_SHAPE)
+#pragma GCC poison PBL_ROUND PBL_RECT  // One binary for both shapes: use PBL_IF_ROUND_ELSE() or platform_display_is_round(), or narrow targetPlatforms down to "rect" or "round"
+#endif
+#if defined(PBL_ANY_COLOR)
+#pragma GCC poison PBL_COLOR PBL_BW  // One binary for both colour depths: use PBL_IF_COLOR_ELSE(), COLOR_FALLBACK() or platform_display_is_color(), or narrow targetPlatforms down to "color" or "bw"
+#endif
+"""
+
+
 def make_app_header(
     exports_tree, output_filename, header_type, inject_text, shared=True
 ):
@@ -276,6 +290,8 @@ def make_app_header(
                 format_export(e)
 
         format_export_list(exports_tree)
+        if shared:
+            f.write(ANY_DEFINES_REFUSED)
 
         with open(output_filename, "w") as out:
             out.write(apply_renames(f.getvalue(), collect_type_renames(exports_tree)))
