@@ -23,6 +23,9 @@
 /** @brief Class of the GPIO ports. */
 extern const struct pbl_device_class pbl_gpio_port_class;
 
+/** @brief Pins of a bank, those get_multiple() and set_multiple() take at once. */
+#define PBL_GPIO_BANK_PINS 32U
+
 /** @brief Port driver operations. Levels and flags are physical. */
 struct pbl_gpio_port_ops {
   /**
@@ -34,6 +37,19 @@ struct pbl_gpio_port_ops {
   int (*get)(const struct pbl_gpio_port *port, uint8_t pin);
   /** Drive a pin. Returns 0 or a negative errno. */
   int (*set)(const struct pbl_gpio_port *port, uint8_t pin, bool level);
+  /**
+   * Optional, with or without set_multiple(). Read the pins of @p mask in bank @p bank at once,
+   * bit n of @p bits for pin @ref PBL_GPIO_BANK_PINS * @p bank + n; other bits are ignored.
+   * Returns 0 or a negative errno.
+   */
+  int (*get_multiple)(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask,
+                      uint32_t *bits);
+  /**
+   * Optional, with or without get_multiple(). Drive the pins of @p mask in bank @p bank at
+   * once, pin @ref PBL_GPIO_BANK_PINS * @p bank + n to bit n of @p bits. Returns 0 or a negative
+   * errno.
+   */
+  int (*set_multiple)(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask, uint32_t bits);
   /** Whether the calls may block, as for a port behind a bus: not from interrupts then. */
   bool can_sleep;
 };

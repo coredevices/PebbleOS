@@ -38,6 +38,84 @@ static const struct pbl_gpio_port s_port =
     PBL_GPIO_PORT_INIT(s_port, "port", nullptr, nullptr, &s_ops, 8U, &s_intc);
 PBL_DEVICE_REGISTER(s_port, &s_port.dev);
 
+static uint64_t s_bits;
+static uint8_t s_bank;
+static uint32_t s_get_mask;
+static uint32_t s_set_mask;
+static int s_multiple_calls;
+static int s_multiple_ret;
+
+static int prv_get_pin(const struct pbl_gpio_port *port, uint8_t pin) {
+  return (s_bits >> pin) & 1U;
+}
+
+static int prv_set_pin(const struct pbl_gpio_port *port, uint8_t pin, bool level) {
+  s_bits = level ? (s_bits | (1ULL << pin)) : (s_bits & ~(1ULL << pin));
+  return 0;
+}
+
+static int prv_get_multiple(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask,
+                            uint32_t *bits) {
+  s_multiple_calls++;
+  s_bank = bank;
+  s_get_mask = mask;
+  if (s_multiple_ret != 0) {
+    return s_multiple_ret;
+  }
+  *bits = (uint32_t)(s_bits >> (32U * bank));
+  return 0;
+}
+
+static int prv_set_multiple(const struct pbl_gpio_port *port, uint8_t bank, uint32_t mask,
+                            uint32_t bits) {
+  unsigned int shift = 32U * bank;
+
+  s_multiple_calls++;
+  s_bank = bank;
+  s_set_mask = mask;
+  if (s_multiple_ret != 0) {
+    return s_multiple_ret;
+  }
+  s_bits = (s_bits & ~((uint64_t)mask << shift)) | ((uint64_t)(bits & mask) << shift);
+  return 0;
+}
+
+static const struct pbl_gpio_port_ops s_multiple_ops = {
+  .configure = prv_configure,
+  .get = prv_get_pin,
+  .set = prv_set_pin,
+  .get_multiple = prv_get_multiple,
+  .set_multiple = prv_set_multiple,
+};
+
+static const struct pbl_gpio_port_ops s_single_ops = {
+  .configure = prv_configure,
+  .get = prv_get_pin,
+  .set = prv_set_pin,
+};
+
+PBL_DEVICE_STATE_DEFINE(s_port_multiple);
+static const struct pbl_gpio_port s_port_multiple = PBL_GPIO_PORT_INIT(
+    s_port_multiple, "port_multiple", nullptr, nullptr, &s_multiple_ops, 48U, nullptr);
+PBL_DEVICE_REGISTER(s_port_multiple, &s_port_multiple.dev);
+
+static const struct pbl_gpio_port_ops s_get_multiple_ops = {
+  .configure = prv_configure,
+  .get = prv_get_pin,
+  .set = prv_set_pin,
+  .get_multiple = prv_get_multiple,
+};
+
+PBL_DEVICE_STATE_DEFINE(s_port_get_multiple);
+static const struct pbl_gpio_port s_port_get_multiple = PBL_GPIO_PORT_INIT(
+    s_port_get_multiple, "port_get_multiple", nullptr, nullptr, &s_get_multiple_ops, 8U, nullptr);
+PBL_DEVICE_REGISTER(s_port_get_multiple, &s_port_get_multiple.dev);
+
+PBL_DEVICE_STATE_DEFINE(s_port_single);
+static const struct pbl_gpio_port s_port_single =
+    PBL_GPIO_PORT_INIT(s_port_single, "port_single", nullptr, nullptr, &s_single_ops, 8U, nullptr);
+PBL_DEVICE_REGISTER(s_port_single, &s_port_single.dev);
+
 PBL_DEVICE_STATE_DEFINE(s_port_noirq);
 static const struct pbl_gpio_port s_port_noirq =
     PBL_GPIO_PORT_INIT(s_port_noirq, "port_noirq", nullptr, nullptr, &s_ops, 8U, nullptr);
@@ -205,4 +283,227 @@ void test_gpio__none_does_nothing(void) {
 
 void test_gpio__class(void) {
   cl_assert_equal_p(pbl_device_find(&pbl_gpio_port_class, "port_noirq"), &s_port_noirq.dev);
+}
+
+void test_gpio__array_in_one_call(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_multiple, 5, 0),
+    PBL_GPIO(&s_port_multiple, 1, PBL_GPIO_ACTIVE_LOW),
+    PBL_GPIO(&s_port_multiple, 3, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 3), 0);
+
+  s_bits = (1U << 7) | (1U << 5) | (1U << 1);
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get_raw(&array, &values), 0);
+  cl_assert_equal_i(values, 0x3);
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x1);
+  cl_assert_equal_i(s_get_mask, (1U << 5) | (1U << 1) | (1U << 3));
+
+  s_bits = 0U;
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x4), 0);
+  cl_assert_equal_i(s_bits, (1U << 3) | (1U << 1));
+  cl_assert_equal_i(s_set_mask, (1U << 5) | (1U << 1) | (1U << 3));
+  cl_assert_equal_i(s_multiple_calls, 3);
+}
+
+void test_gpio__array_in_order(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_multiple, 4, 0),
+    PBL_GPIO(&s_port_multiple, 5, PBL_GPIO_ACTIVE_LOW),
+    PBL_GPIO(&s_port_multiple, 6, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 3), 0);
+
+  s_bits = (1U << 7) | (1U << 6) | (1U << 2);
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x6);
+
+  s_bits = 0xffU;
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), 0);
+  cl_assert_equal_i(s_bits, 0xffU & ~(1U << 6));
+}
+
+void test_gpio__array_one_by_one(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_single, 2, 0),
+    PBL_GPIO(&s_port_multiple, 0, PBL_GPIO_ACTIVE_LOW),
+    PBL_GPIO_NONE,
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 3), 0);
+
+  s_bits = 1U << 2;
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x3);
+
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x6), 0);
+  cl_assert_equal_i(s_bits, 0U);
+  cl_assert_equal_i(s_multiple_calls, 0);
+}
+
+void test_gpio__array_upper_bank(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_multiple, 40, 0),
+    PBL_GPIO(&s_port_multiple, 41, PBL_GPIO_ACTIVE_LOW),
+    PBL_GPIO(&s_port_multiple, 42, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 3), 0);
+
+  s_bits = (1ULL << 42) | (1ULL << 10) | (1ULL << 9);
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x6);
+  cl_assert_equal_i(s_bank, 1);
+  cl_assert_equal_i(s_get_mask, 0x7U << 8);
+
+  s_bits = 0U;
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), 0);
+  cl_assert(s_bits == ((1ULL << 41) | (1ULL << 40)));
+  cl_assert_equal_i(s_multiple_calls, 2);
+}
+
+void test_gpio__array_across_banks(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_multiple, 31, 0),
+    PBL_GPIO(&s_port_multiple, 32, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 2), 0);
+
+  s_bits = 1ULL << 32;
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x2);
+
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), 0);
+  cl_assert(s_bits == (1ULL << 31));
+  cl_assert_equal_i(s_multiple_calls, 0);
+}
+
+void test_gpio__array_full_bank(void) {
+  struct pbl_gpio gpios[PBL_GPIO_ARRAY_MAX];
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  for (uint8_t n = 0U; n < PBL_GPIO_ARRAY_MAX; n++) {
+    gpios[n] = (struct pbl_gpio)PBL_GPIO(&s_port_multiple, n, 0);
+  }
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, PBL_GPIO_ARRAY_MAX), 0);
+
+  s_bits = (1ULL << 32) | 0x80000001U;
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert(values == 0x80000001U);
+  cl_assert(s_get_mask == UINT32_MAX);
+
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x40000002U), 0);
+  cl_assert(s_bits == ((1ULL << 32) | 0x40000002U));
+  cl_assert_equal_i(s_multiple_calls, 2);
+}
+
+void test_gpio__array_absent_pin(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_multiple, 4, 0),
+    PBL_GPIO_NONE,
+    PBL_GPIO(&s_port_multiple, 6, PBL_GPIO_ACTIVE_LOW),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 3), 0);
+
+  s_bits = (1U << 4) | (1U << 0);
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x5);
+  cl_assert_equal_i(s_get_mask, (1U << 4) | (1U << 6));
+
+  s_bits = 0U;
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x3), 0);
+  cl_assert_equal_i(s_bits, (1U << 6) | (1U << 4));
+  cl_assert_equal_i(s_multiple_calls, 2);
+}
+
+void test_gpio__array_get_only(void) {
+  const struct pbl_gpio gpios[] = {
+    PBL_GPIO(&s_port_get_multiple, 1, 0),
+    PBL_GPIO(&s_port_get_multiple, 2, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, 2), 0);
+
+  s_bits = 1U << 2;
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0x2);
+  cl_assert_equal_i(s_multiple_calls, 1);
+
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), 0);
+  cl_assert_equal_i(s_bits, 1U << 1);
+  cl_assert_equal_i(s_multiple_calls, 1);
+}
+
+void test_gpio__array_error(void) {
+  const struct pbl_gpio in_order[] = {
+    PBL_GPIO(&s_port_multiple, 0, 0),
+    PBL_GPIO(&s_port_multiple, 1, 0),
+  };
+  const struct pbl_gpio any[] = {
+    PBL_GPIO(&s_port_multiple, 1, 0),
+    PBL_GPIO(&s_port_multiple, 0, 0),
+  };
+  struct pbl_gpio_array array;
+  uint32_t values = 0xa5U;
+
+  s_multiple_ret = -EIO;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, in_order, 2), 0);
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), -EIO);
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), -EIO);
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, any, 2), 0);
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), -EIO);
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), -EIO);
+  cl_assert_equal_i(values, 0xa5);
+
+  s_multiple_ret = 0;
+}
+
+void test_gpio__array_empty(void) {
+  struct pbl_gpio_array array;
+  uint32_t values = 0xa5U;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, nullptr, 0), 0);
+
+  s_multiple_calls = 0;
+  cl_assert_equal_i(pbl_gpio_array_get(&array, &values), 0);
+  cl_assert_equal_i(values, 0);
+  cl_assert_equal_i(pbl_gpio_array_set(&array, 0x1), 0);
+  cl_assert_equal_i(s_multiple_calls, 0);
+}
+
+void test_gpio__array_too_long(void) {
+  struct pbl_gpio gpios[PBL_GPIO_ARRAY_MAX + 1U] = {0};
+  struct pbl_gpio_array array;
+
+  cl_assert_equal_i(pbl_gpio_array_init(&array, gpios, PBL_GPIO_ARRAY_MAX + 1U), -EINVAL);
 }
