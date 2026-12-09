@@ -513,7 +513,7 @@ Animation *timeline_relbar_layer_create_animation(TimelineLayer *layer, uint32_t
                                                   InterpolateInt64Function interpolate) {
   bool force_rel_bar_anim = false;
   // Cancel previous fast scroll timer since user has clicked again
-  evented_timer_cancel(layer->relbar_layer.rel_bar_timer);
+  app_timer_cancel(layer->relbar_layer.rel_bar_timer);
   if (timeline_animation_interpolate_moook_second_half == interpolate) {
     force_rel_bar_anim = true;
     if (duration == TIMELINE_UP_DOWN_ANIMATION_DURATION_MS) {
@@ -526,7 +526,7 @@ Animation *timeline_relbar_layer_create_animation(TimelineLayer *layer, uint32_t
       // Setup a timer to display bars after a fraction of the input duration (i.e. if the user
       // has stopped scrolling fast)
       layer->relbar_layer.rel_bar_timer =
-          evented_timer_register(REL_BAR_TIMER_DELAY(duration), false, prv_rel_bar_show, layer);
+          app_timer_register(REL_BAR_TIMER_DELAY(duration), prv_rel_bar_show, layer);
 
       // Don't schedule animation
       return nullptr;

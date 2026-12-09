@@ -6,12 +6,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/trig.h>
 
+#include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/ui/kino/kino_reel/scale_segmented.h>
 #include <applib/ui/kino/kino_reel/transform.h>
 #include <applib/ui/kino/kino_reel/unfold.h>
 #include <kernel/ui/kernel_ui.h>
-#include <pebble/services/evented_timer.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <shell/system_theme.h>
@@ -146,8 +146,8 @@ void peek_layer_init(PeekLayer *peek_layer, const GRect *frame) {
 }
 
 void peek_layer_deinit(PeekLayer *peek_layer) {
-  evented_timer_cancel(peek_layer->hidden_fields_timer);
-  peek_layer->hidden_fields_timer = EVENTED_TIMER_INVALID_ID;
+  app_timer_cancel(peek_layer->hidden_fields_timer);
+  peek_layer->hidden_fields_timer = nullptr;
   kino_layer_deinit(&peek_layer->kino_layer);
   text_layer_deinit(&peek_layer->title.text_layer);
   text_layer_deinit(&peek_layer->number.text_layer);
@@ -257,7 +257,7 @@ static void prv_scale_to_did_stop(KinoLayer *kino_layer, bool finished, void *co
 //! This is called after the scale to is complete
 static void prv_scale_to_timer_callback(void *data) {
   PeekLayer *peek_layer = data;
-  peek_layer->hidden_fields_timer = EVENTED_TIMER_INVALID_ID;
+  peek_layer->hidden_fields_timer = nullptr;
   peek_layer_set_fields_hidden(peek_layer, false);
 }
 
@@ -337,8 +337,8 @@ void peek_layer_set_scale_to_image(PeekLayer *peek_layer, const TimelineResource
                            },
                            peek_layer);
 
-  peek_layer->hidden_fields_timer = evented_timer_register(PEEK_LAYER_SCALE_DURATION, false,
-                                                           prv_scale_to_timer_callback, peek_layer);
+  peek_layer->hidden_fields_timer =
+      app_timer_register(PEEK_LAYER_SCALE_DURATION, prv_scale_to_timer_callback, peek_layer);
 }
 
 void peek_layer_set_scale_to(PeekLayer *peek_layer, GRect icon_to) {

@@ -58,8 +58,8 @@ static void prv_show_peek_layer(ProgressWindow *data) {
     layer_add_child(root_layer, (Layer *)peek_layer);
 
     const int standing_ms = 1 * PBL_MSEC_PER_SEC;
-    data->peek_layer_timer = evented_timer_register(PEEK_LAYER_UNFOLD_DURATION + standing_ms, false,
-                                                    prv_finished_failure_callback, data);
+    data->peek_layer_timer = app_timer_register(PEEK_LAYER_UNFOLD_DURATION + standing_ms,
+                                                prv_finished_failure_callback, data);
   } else {
     prv_finished_failure_callback(data);
   }
@@ -170,9 +170,9 @@ static void prv_schedule_progress_failure_animation(ProgressWindow *data, uint32
 
 //! Used to clean up the application's data before exiting
 static void prv_cancel_fake_progress_timer(ProgressWindow *data) {
-  if (data->fake_progress_timer != EVENTED_TIMER_INVALID_ID) {
-    evented_timer_cancel(data->fake_progress_timer);
-    data->fake_progress_timer = EVENTED_TIMER_INVALID_ID;
+  if (data->fake_progress_timer != nullptr) {
+    app_timer_cancel(data->fake_progress_timer);
+    data->fake_progress_timer = nullptr;
   }
 }
 
@@ -188,10 +188,10 @@ static void prv_fake_update_progress(void *context) {
 
   if (data->progress_percent >= data->max_fake_progress_percent) {
     // Hit the max, we're done
-    data->fake_progress_timer = EVENTED_TIMER_INVALID_ID;
+    data->fake_progress_timer = nullptr;
   } else {
-    data->fake_progress_timer = evented_timer_register(FAKE_PROGRESS_UPDATE_INTERVAL, false,
-                                                       prv_fake_update_progress, data);
+    data->fake_progress_timer =
+        app_timer_register(FAKE_PROGRESS_UPDATE_INTERVAL, prv_fake_update_progress, data);
   }
 }
 
@@ -290,7 +290,7 @@ void progress_window_init(ProgressWindow *data) {
   data->is_peek_layer_used = false;
 
   data->fake_progress_timer =
-      evented_timer_register(FAKE_PROGRESS_UPDATE_INTERVAL, false, prv_fake_update_progress, data);
+      app_timer_register(FAKE_PROGRESS_UPDATE_INTERVAL, prv_fake_update_progress, data);
   prv_set_progress(data, INITIAL_PERCENT);
 }
 
@@ -305,9 +305,9 @@ void progress_window_deinit(ProgressWindow *data) {
 
   prv_cancel_fake_progress_timer(data);
 
-  if (data->peek_layer_timer != EVENTED_TIMER_INVALID_ID) {
-    evented_timer_cancel(data->peek_layer_timer);
-    data->peek_layer_timer = EVENTED_TIMER_INVALID_ID;
+  if (data->peek_layer_timer != nullptr) {
+    app_timer_cancel(data->peek_layer_timer);
+    data->peek_layer_timer = nullptr;
   }
 }
 

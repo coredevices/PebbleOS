@@ -10,11 +10,11 @@
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
+#include <applib/app_timer.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <apps/prf/mfg_test_result.h>
-#include <pebble/services/evented_timer.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
 
@@ -33,7 +33,7 @@ typedef enum {
   STATE_RESULT,
 } TestState;
 
-static EventedTimerID s_timer;
+static AppTimer *s_timer;
 
 typedef struct {
   Window window;
@@ -213,12 +213,11 @@ static void prv_handle_init(void) {
 
   app_window_stack_push(window, true /* Animated */);
 
-  s_timer =
-      evented_timer_register(SAMPLE_INTERVAL_MS, true /* repeating */, prv_update_display, data);
+  s_timer = app_timer_register_repeatable(SAMPLE_INTERVAL_MS, prv_update_display, data, true);
 }
 
 static void prv_handle_deinit(void) {
-  evented_timer_cancel(s_timer);
+  app_timer_cancel(s_timer);
   (void)pbl_sensor_attr_set(MAG, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
                             PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &(int32_t){0});
 }

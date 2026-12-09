@@ -53,7 +53,6 @@ pbl_clar_test(test_timeline_list_view
     tests/fakes/fake_settings.c
     tests/fixtures/resources/timeline_resource_table.auto.c
     tests/fixtures/screen_grid.c
-    tests/stubs/stubs_evented_timer.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
@@ -112,7 +111,6 @@ pbl_clar_test(test_timeline_no_events
     pebble/shell/system_theme_style.c
     tests/fakes/fake_settings.c
     tests/fixtures/resources/timeline_resource_table.auto.c
-    tests/stubs/stubs_evented_timer.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro

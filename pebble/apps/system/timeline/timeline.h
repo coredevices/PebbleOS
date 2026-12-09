@@ -8,9 +8,9 @@
 #include "peek_layer.h"
 #include "pin_window.h"
 
+#include <applib/app_timer.h>
 #include <applib/ui/action_menu_layer.h>
 #include <applib/ui/ui.h>
-#include <pebble/services/evented_timer.h>
 #include <popups/timeline/timeline_item_layer.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
@@ -54,9 +54,9 @@ typedef struct {
   EventServiceInfo blobdb_event_info;
   EventServiceInfo focus_event_info;
 
-  EventedTimerID inactive_timer_id;      //!< To go back to watchface after inactivity
-  EventedTimerID intro_timer_id;         //!< To perform the intro animation after a peek
-  EventedTimerID day_separator_timer_id; //!< To hide the day separator after a moment
+  AppTimer *inactive_timer_id;      //!< To go back to watchface after inactivity
+  AppTimer *intro_timer_id;         //!< To perform the intro animation after a peek
+  AppTimer *day_separator_timer_id; //!< To hide the day separator after a moment
 
   TimelineModel timeline_model;
 

@@ -13,10 +13,10 @@
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
+#include <applib/app_timer.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <apps/prf/mfg_test_result.h>
-#include <pebble/services/evented_timer.h>
 #include <pebble/services/light.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
@@ -49,7 +49,7 @@ typedef enum {
 
 #define AMBIENT_READING_STR_LEN 64
 
-static EventedTimerID s_timer;
+static AppTimer *s_timer;
 
 typedef struct {
   Window *window;
@@ -204,9 +204,7 @@ static void prv_handle_init(void) {
   app_state_set_user_data(data);
   app_window_stack_push(data->window, true);
 
-  // Register evented timer for 100ms updates
-  s_timer =
-      evented_timer_register(SAMPLE_INTERVAL_MS, true /* repeating */, prv_update_display, data);
+  s_timer = app_timer_register_repeatable(SAMPLE_INTERVAL_MS, prv_update_display, data, true);
 
   PBL_LOG_INFO("ALS test initialized - range: %d-%d", ALS_MIN_VALUE, ALS_MAX_VALUE);
 }
@@ -214,8 +212,7 @@ static void prv_handle_init(void) {
 static void prv_handle_deinit(void) {
   AmbientLightAppData *data = app_state_get_user_data();
 
-  // Cancel evented timer
-  evented_timer_cancel(s_timer);
+  app_timer_cancel(s_timer);
 
   text_layer_destroy(data->status_text_layer);
   text_layer_destroy(data->reading_text_layer);
