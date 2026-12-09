@@ -21,5 +21,4 @@ typedef struct WorkoutController {
   //! Heart rate readings so far, optional. The dashboard beats its heart on each new one.
   int32_t (*get_hr_samples)(void *data);
   const char *(*get_distance_string)(const char *miles_string, const char *km_string);
-  char *(*get_custom_metric_label_string)(void);
 } WorkoutController;
