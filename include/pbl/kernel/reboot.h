@@ -115,10 +115,28 @@ struct pbl_sys_off_handler {
 /**
  * @brief Restart the system in order.
  *
- * Runs the @ref PBL_SYS_OFF_RESTART_PREPARE handlers, then the @ref PBL_SYS_OFF_RESTART ones.
- * Callable from any context.
+ * Same as pbl_reboot_cmd() without a command. Callable from any context.
  */
 [[noreturn]] void pbl_reboot(void);
+
+/**
+ * @brief Restart the system in order, with a command for the next boot.
+ *
+ * Runs the @ref PBL_SYS_OFF_RESTART_PREPARE handlers, then the @ref PBL_SYS_OFF_RESTART ones,
+ * which get the command with pbl_sys_off_get_cmd(), e.g. to record it for the next boot. When
+ * restarts are requested while one is in progress, the first one's command is kept.
+ * Callable from any context.
+ *
+ * @param cmd Command, e.g. @c "recovery", or NULL. Must outlive the restart.
+ */
+[[noreturn]] void pbl_reboot_cmd(const char *cmd);
+
+/**
+ * @brief Get the command of the restart in progress, for restart handlers.
+ *
+ * @return The command passed to pbl_reboot_cmd(), NULL if none.
+ */
+const char *pbl_sys_off_get_cmd(void);
 
 /**
  * @brief Power off the system in order.

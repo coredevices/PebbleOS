@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+config REBOOT_MODE_NVMEM
+    bool "NVMEM"
+    default y
+    depends on DT_HAS_NVMEM_REBOOT_MODE_ENABLED
+    select NVMEM
+    help
+      Reboot mode recorded in a cell of a non-volatile memory.

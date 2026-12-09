@@ -18,6 +18,7 @@
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_sys_off_handler, sys_off);
 
 static atomic_bool s_in_progress;
+static const char *s_cmd;
 
 // Handlers are few, so they are ordered here rather than by the linker, which
 // host builds don't use.
@@ -69,10 +70,21 @@ static void prv_prepare(enum pbl_sys_off_mode mode) {
   }
 }
 
-[[noreturn]] void pbl_reboot(void) {
+[[noreturn]] void pbl_reboot_cmd(const char *cmd) {
+  if (!atomic_load(&s_in_progress)) {
+    s_cmd = cmd;
+  }
   prv_prepare(PBL_SYS_OFF_RESTART_PREPARE);
   prv_run(PBL_SYS_OFF_RESTART);
   prv_reset();
+}
+
+[[noreturn]] void pbl_reboot(void) {
+  pbl_reboot_cmd(nullptr);
+}
+
+const char *pbl_sys_off_get_cmd(void) {
+  return s_cmd;
 }
 
 [[noreturn]] void pbl_power_off(void) {

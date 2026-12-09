@@ -11,6 +11,7 @@ mfd.md
 syscon.md
 rng.md
 reset_cause.md
+reboot_mode.md
 crc/index.md
 crypto/index.md
 ```

@@ -33,7 +33,7 @@ static void prv_reset_kernel_bg_cb(void *unused) {
   PBL_LOG_ALWAYS("Rebooting to install firmware...");
   RebootReason reason = {RebootReasonCode_SoftwareUpdate, 0};
   reboot_reason_set(&reason);
-  pbl_reboot();
+  pbl_reboot_cmd("update");
 }
 
 static void prv_ui_update_reset_delay_timer_callback(struct pbl_work *work) {

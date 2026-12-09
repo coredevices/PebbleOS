@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+class: reboot_mode
+type: struct pbl_reboot_mode
+include: pbl/drivers/reboot_mode.h
+driver-include: pbl/drivers/reboot_mode/driver.h
+roles:
+  reboot_mode: REBOOT_MODE

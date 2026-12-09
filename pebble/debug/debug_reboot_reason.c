@@ -3,9 +3,13 @@
 
 #include "debug.h"
 
+#include <string.h>
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/coredump/coredump.h>
+#include <pbl/drivers/reboot_mode.h>
 #include <pbl/logging/logging.h>
+#include <pbl/util/size.h>
 
 #include <kernel/event_loop.h>
 #include <popups/crashed_ui.h>
@@ -30,9 +34,42 @@ static void prv_collect_reboot_reason(void) {
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_reboot_reason);
 
+#ifdef CONFIG_REBOOT_MODE
+static RebootReasonCode prv_code_of_reboot_mode(void) {
+  static const struct {
+    const char *mode;
+    RebootReasonCode code;
+  } s_modes[] = {
+    {"recovery", RebootReasonCode_PrfReset},
+    {"update", RebootReasonCode_SoftwareUpdate},
+    {"factory-reset", RebootReasonCode_FactoryResetReset},
+  };
+  const char *mode;
+
+  if ((pbl_reboot_mode_get(REBOOT_MODE, &mode) != 0) || (mode == nullptr)) {
+    return RebootReasonCode_Unknown;
+  }
+
+  PBL_LOG_DBG("Reboot mode: %s", mode);
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_modes); i++) {
+    if (strcmp(s_modes[i].mode, mode) == 0) {
+      return s_modes[i].code;
+    }
+  }
+
+  return RebootReasonCode_Unknown;
+}
+#endif
+
 void debug_reboot_reason_print(pbl_reset_cause_t reset_causes) {
   RebootReason reason;
   reboot_reason_get(&reason);
+#ifdef CONFIG_REBOOT_MODE
+  // The command of a restart that recorded no reason
+  if (reason.code == RebootReasonCode_Unknown) {
+    reason.code = prv_code_of_reboot_mode();
+  }
+#endif
   // The hardware watchdog reset the system before software could record why
   if (reason.code == RebootReasonCode_Unknown && (reset_causes & PBL_RESET_CAUSE_WATCHDOG) != 0U) {
     reason = (RebootReason){.code = RebootReasonCode_Watchdog};

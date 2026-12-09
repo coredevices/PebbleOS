@@ -756,7 +756,10 @@ OCV_DTS = PMIC_DTS.replace(
 
 
 def battery_generate(
-    tmp_path, config=(*ALL, "PMIC", "CHARGER", "BATTERY"), dts=OCV_DTS
+    tmp_path,
+    config=(*ALL, "PMIC", "CHARGER", "BATTERY"),
+    dts=OCV_DTS,
+    spec=BATTERY_SPEC,
 ):
     classes = {**CLASSES, **PMIC_CLASSES, "battery": BATTERY_CLASS}
     charger = {
@@ -768,7 +771,7 @@ def battery_generate(
     ]
     for s in group:
         s.file = f"acme_pmic_{s.classes[0]}"
-    battery = dtmap.Spec("battery", BATTERY_SPEC, classes)
+    battery = dtmap.Spec("battery", spec, classes)
     return generate(
         tmp_path,
         config=config,
@@ -802,6 +805,45 @@ def test_prop_rows_of_another_width_fail(tmp_path):
     dts = OCV_DTS.replace("<3300000 0>;", "<3300000>;")
     with pytest.raises(DtError, match="not rows of 2 cells"):
         battery_generate(tmp_path, dts=dts)
+
+
+MODES_SPEC = {
+    **BATTERY_SPEC,
+    "args": [
+        {"prop": "charge-current-microamp"},
+        {"props": "mode-", "item": '{{"{name}", {value}}}', "optional": True},
+    ],
+}
+MODES_DTS = PMIC_DTS.replace(
+    "charge-current-microamp = <190000>;",
+    "charge-current-microamp = <190000>;\n"
+    "        mode-recovery = <1>;\n        mode-bootloader = <2>;",
+)
+
+
+def test_prefixed_props_become_items(tmp_path):
+    gen = battery_generate(tmp_path, dts=MODES_DTS, spec=MODES_SPEC)
+    assert (
+        'BATTERY_DEFINE(dt_battery, 190000, {"bootloader", 2}, {"recovery", 1});'
+        in instances(gen, "simple_battery")
+    )
+
+
+def test_absent_prefixed_props_end_the_arguments(tmp_path):
+    gen = battery_generate(tmp_path, dts=PMIC_DTS, spec=MODES_SPEC)
+    assert "BATTERY_DEFINE(dt_battery, 190000);" in instances(gen, "simple_battery")
+
+
+def test_prefixed_prop_without_name_fails(tmp_path):
+    dts = MODES_DTS.replace("mode-recovery = <1>;", "mode- = <1>;")
+    with pytest.raises(DtError, match="no name after"):
+        battery_generate(tmp_path, dts=dts, spec=MODES_SPEC)
+
+
+def test_prefixed_props_must_come_last():
+    args = [{"props": "mode-", "item": "{value}"}, {"prop": "other"}]
+    with pytest.raises(DtError, match="must come last"):
+        dtmap.Spec("s", {**BATTERY_SPEC, "args": args}, {"battery": BATTERY_CLASS})
 
 
 def test_phandle_to_a_node_without_driver_fails(tmp_path):

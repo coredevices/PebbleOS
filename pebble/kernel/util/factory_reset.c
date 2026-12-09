@@ -62,7 +62,7 @@ static void prv_factory_reset_non_pfs_data() {
 void factory_reset_set_reason_and_reset(void) {
   RebootReason reason = {RebootReasonCode_FactoryResetReset, 0};
   reboot_reason_set(&reason);
-  pbl_reboot();
+  pbl_reboot_cmd("factory-reset");
 }
 
 static void prv_factory_reset_post(bool should_shutdown) {

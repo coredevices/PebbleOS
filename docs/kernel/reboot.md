@@ -3,6 +3,8 @@
 `pbl/kernel/reboot.h` restarts or powers off the system:
 
 - `pbl_reboot()` restarts in order;
+- `pbl_reboot_cmd()` restarts in order with a command for the next boot, such
+  as `"recovery"`, which restart handlers get with `pbl_sys_off_get_cmd()`;
 - `pbl_power_off()` powers off in order;
 - `pbl_power_cut()` cuts the power of the whole system in order, if the
   power-cut handlers can do it now, and restarts if that fails after all;
