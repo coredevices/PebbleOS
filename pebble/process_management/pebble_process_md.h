@@ -224,6 +224,8 @@ typedef enum {
 } PebblePlatformDisplayShape;
 
 //! Values of PebblePlatformInfo.display_color_depth
+//! Of a flexible process built for both, which asks with platform_display_is_color()
+#define PLATFORM_DISPLAY_COLOR_DEPTH_ANY       0
 #define PLATFORM_DISPLAY_COLOR_DEPTH_BW        1
 #define PLATFORM_DISPLAY_COLOR_DEPTH_64_COLORS 6
 
