@@ -3,6 +3,7 @@
 
 #include <dt-bindings/clock/qorvo,pac55723-scc.h>
 #include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/interrupt-controller/irq.h>
 
 / {
 	#address-cells = <1>;
@@ -72,7 +73,8 @@
 			};
 		};
 
-		// The SPI SOC bus to the analog subsystem, on PA3 to PA6, which no pin brings out
+		// The SPI SOC bus to the analog subsystem, on PA3 to PA6, and its protection interrupt on PA7,
+		// which no pin brings out
 		usarta: spi@40020000 {
 			compatible = "qorvo,pac55723-spi";
 			reg = <0x40020000 0x10000>;
@@ -85,6 +87,14 @@
 			#address-cells = <1>;
 			#size-cells = <0>;
 			status = "disabled";
+
+			afe: afe@0 {
+				compatible = "qorvo,pac55723-afe";
+				reg = <0>;
+				spi-max-frequency = <10000000>;
+				interrupts-extended = <&gpioa 7 IRQ_TYPE_LEVEL_LOW>;
+				status = "disabled";
+			};
 		};
 
 		usartb: serial@40030000 {

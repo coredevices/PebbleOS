@@ -16,3 +16,4 @@ device of its own class; see {ref}`device-model-mfd`.
 | --- | --- | --- |
 | Nordic nPM1300 | `nordic,npm1300` | `CONFIG_MFD_NPM1300` |
 | Nordic nRF54L CRACEN | `nordic,nrf54l15-cracen`, `nordic,nrf54lm20a-cracen` | `CONFIG_MFD_NRF_CRACEN` |
+| Qorvo PAC55XX analog front end | `qorvo,pac55723-afe` | `CONFIG_MFD_PAC55XX_AFE` |
