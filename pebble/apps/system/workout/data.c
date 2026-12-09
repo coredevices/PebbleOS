@@ -93,10 +93,6 @@ void workout_data_fill_metric_value(WorkoutMetricType type, char *buffer, size_t
                                                i18n_owner);
       break;
     }
-    case WorkoutMetricType_Speed:
-      // Not part of the workout service yet
-    case WorkoutMetricType_Custom:
-      // Sports app only
     case WorkoutMetricType_None:
     case WorkoutMetricTypeCount:
       break;

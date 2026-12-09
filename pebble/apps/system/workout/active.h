@@ -4,25 +4,13 @@
 #pragma once
 
 #include "controller.h"
-#include "metrics.h"
 
 #include <pebble/services/activity/activity.h>
 
 typedef struct WorkoutActiveWindow WorkoutActiveWindow;
-
-WorkoutActiveWindow *workout_active_create_triple_layout(WorkoutMetricType top_metric,
-                                                         WorkoutMetricType middle_metric,
-                                                         int num_scrollable_metrics,
-                                                         WorkoutMetricType *scrollable_metrics,
-                                                         void *workout_data,
-                                                         WorkoutController *workout_controller);
 
 WorkoutActiveWindow *workout_active_create_for_activity_type(ActivitySessionType type,
                                                              void *workout_data,
                                                              WorkoutController *workout_controller);
 
 void workout_active_window_push(WorkoutActiveWindow *window);
-
-void workout_active_update_scrollable_metrics(WorkoutActiveWindow *active_window,
-                                              int num_scrollable_metrics,
-                                              WorkoutMetricType *scrollable_metrics);
