@@ -34,7 +34,8 @@
 // takes its configuration from DHCP, "metric IF METRIC" sets its metric, "whoami" answers with
 // the interface the datagram came on, and "send BIND SCOPE ADDRESS PORT" sends a datagram from a
 // socket of its own, kept to interface BIND unless 0, to ADDRESS by interface SCOPE unless 0, and
-// answers with the result.
+// answers with the result. "ping ADDRESS" sends an echo request, and prints "net: ping RESULT"
+// once it ends.
 //
 // Services for the tests: UDP and TCP echo on port 7 over both families, and commands as
 // datagrams to port 7: "connect PORT" opens a TCP connection back to the sender, which sends a
@@ -179,6 +180,25 @@ static int prv_send_from(char *cmd) {
   (void)pbl_net_close(s);
 
   return ret;
+}
+
+static void prv_pinged(int result, uint32_t rtt_ms, void *arg) {
+  printf("net: ping %d\n", result);
+}
+
+// "ping ADDRESS"
+static int prv_ping(const char *addr) {
+  struct pbl_net_ipv4_addr v4;
+  struct pbl_net_ipv6_addr v6;
+
+  if (pbl_net_ipv4_from_str(addr, &v4) == 0) {
+    return pbl_net_ping_ipv4(&v4, 32U, 1000U, prv_pinged, nullptr);
+  }
+  if (pbl_net_ipv6_from_str(addr, &v6) == 0) {
+    return pbl_net_ping_ipv6(&v6, 32U, 1000U, prv_pinged, nullptr);
+  }
+
+  return -EINVAL;
 }
 
 static void prv_reply(int s, const struct pbl_net_sockaddr *to, const char *what, int value) {
@@ -629,6 +649,8 @@ static void prv_udp(int s) {
                     : pbl_net_if_set_metric(atoi((const char *)&s_buf[7]), (uint16_t)atoi(metric)));
     } else if (len == 6 && memcmp(s_buf, "whoami", 6) == 0) {
       prv_reply(s, &from, "if", from.scope);
+    } else if (len > 5 && memcmp(s_buf, "ping ", 5) == 0) {
+      prv_reply(s, &from, "ping", prv_ping((const char *)&s_buf[5]));
     } else if (len > 5 && memcmp(s_buf, "send ", 5) == 0) {
       prv_reply(s, &from, "send", prv_send_from((char *)&s_buf[5]));
     } else if (len > 8 && memcmp(s_buf, "resolve ", 8) == 0) {
