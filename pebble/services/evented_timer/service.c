@@ -210,9 +210,6 @@ static void prv_work(struct pbl_work *work) {
 // ========================================================================================================
 // External API
 
-void evented_timer_init(void) {
-}
-
 void evented_timer_clear_process_timers(PebbleTask task) {
   PBL_ASSERT_TASK(PebbleTask_KernelMain);
 
