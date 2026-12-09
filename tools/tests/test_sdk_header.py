@@ -13,7 +13,7 @@ sys.path.insert(0, root_dir)
 sys.path.insert(0, os.path.join(root_dir, "generate_native_sdk"))
 
 import pebble_sdk_platform as sdk_platform
-from generate_app_header import active_lines, define_text
+from generate_app_header import ANY_DEFINES_REFUSED, active_lines, define_text
 from pebble_sdk_platform import pebble_platforms
 
 SYMBOLS = os.path.join(root_dir, "generate_native_sdk", "exported_symbols.json")
@@ -231,6 +231,24 @@ class TestExportedDefines(unittest.TestCase):
         for platform in pebble_platforms.values():
             self.assertNotIn("PBL_ANY_SHAPE", _defined(platform))
             self.assertNotIn("PBL_ANY_COLOR", _defined(platform))
+
+    def test_defines_a_build_for_any_display_refuses(self):
+        # What goes by them in the preprocessor would be for no display.
+        def refused(build):
+            lines = []
+            for chain in ANY_DEFINES_REFUSED.split("#endif\n"):
+                lines += active_lines(chain.splitlines(), _defined(build))
+            return {name for line in lines for name in line.split("//")[0].split()[3:]}
+
+        shape, color = {"PBL_ROUND", "PBL_RECT"}, {"PBL_COLOR", "PBL_BW"}
+        self.assertEqual(
+            refused(sdk_platform.flexible_build("any", "any")), shape | color
+        )
+        self.assertEqual(refused(sdk_platform.flexible_build("rect", "any")), color)
+        self.assertEqual(refused(sdk_platform.flexible_build("any", True)), shape)
+        self.assertEqual(refused(sdk_platform.flexible_build("round", False)), set())
+        for platform in pebble_platforms.values():
+            self.assertEqual(refused(platform), set())
 
     def test_run_time_features_are_features(self):
         # PlatformFeature<Name> counts the features in the table's order.

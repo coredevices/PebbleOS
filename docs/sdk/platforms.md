@@ -160,6 +160,13 @@ and asks the watch with `platform_display_is_round()`:
 Its record and its manifest have the shape `any` (2 in the record), which
 only a flexible binary has.
 
+Code that goes by `PBL_RECT` or `PBL_ROUND` in the preprocessor would be
+for neither shape in such a binary, and by `PBL_COLOR` or `PBL_BW` for
+neither colour depth in one of the colour depth `any`. `pebble.h` ends by
+refusing those names (`#pragma GCC poison`), so such code is an error
+there and not a wrong drawing on the watch. It compiles as before in a
+class that has the shape, or the colour depth.
+
 A class of the colour depth `any` (`any`, `rect-any`, `round-any`) is one
 binary for colour and black and white displays. It is given `PBL_ANY_COLOR` in place of `PBL_COLOR` or `PBL_BW` and asks
 the watch with `platform_display_is_color()`: `PBL_IF_COLOR_ELSE`,

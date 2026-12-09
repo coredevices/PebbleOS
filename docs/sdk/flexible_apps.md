@@ -44,7 +44,7 @@ anyway:
 | A table of points, `#define TOP_RIGHT 72` | Compiles; drawn for one display | Running it |
 | `#if defined(PBL_PLATFORM_EMERY)` | Compiles; takes the `#else` everywhere | `pebble doctor` |
 | `#if defined(PBL_HEALTH)` | Compiles; the feature is left out | `pebble doctor` |
-| `#if defined(PBL_ROUND)`, `#if defined(PBL_COLOR)` | Compiles; takes the `#else` everywhere | Running it |
+| `#if defined(PBL_ROUND)`, `#if defined(PBL_COLOR)` | Does not compile in a binary for both | The compiler |
 | `PBL_IF_ROUND_ELSE(a, b)`, `COLOR_FALLBACK(a, b)` | Asks the watch when it runs | Nothing to find |
 | `PBL_IF_HEALTH_ELSE(a, b)` | Asks the watch when it runs | Nothing to find |
 | A resource with `"targetPlatforms": ["emery"]` | In no flexible binary | Configuring warns |
@@ -106,9 +106,10 @@ function works as it did. What no longer works:
 - They are not constants, so they cannot set a `static` or size an array.
   Set the value when the app starts, and size the array for the larger
   case.
-- `#if defined(PBL_ROUND)` and `#if defined(PBL_COLOR)` take the `#else`
-  everywhere: neither define is given. Use the macros, or the two
-  functions.
+- `#if defined(PBL_ROUND)` and `#if defined(PBL_COLOR)` do not compile:
+  neither define is given, so either branch would be for no display, and
+  the compiler refuses the name. Use the macros or the two functions, or
+  narrow `targetPlatforms` down to what the code was written for.
 - A bitmap of more than four colours that the app creates itself, as with
   `gbitmap_create_blank(size, GBitmapFormat8Bit)`, is not created on a
   black and white display. Check, and use `GBitmapFormat1Bit` there.
