@@ -34,6 +34,14 @@ config NET_BUF_TX_COUNT
       Buffers for frames to send, replies among them, apart from the
       receive ones so that a flood of received frames cannot take them.
 
+config NET_IFACES
+    int "Interfaces"
+    default 1
+    range 1 8
+    help
+      Interfaces the stack can run. Each has its own addresses, neighbors
+      and routers: the options that size those count for one interface.
+
 config NET_ARP_ENTRIES
     int "ARP cache entries"
     default 8

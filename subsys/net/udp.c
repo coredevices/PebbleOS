@@ -165,18 +165,6 @@ static bool prv_port_taken(uint8_t family, uint16_t port) {
   return false;
 }
 
-static bool prv_local_addr(struct pbl_net__if *nif, const struct pbl_net_sockaddr *a) {
-  if (prv_addr_any(a)) {
-    return true;
-  }
-
-  if (a->family == PBL_NET_IPV4) {
-    return nif->ipv4_set && memcmp(a->ipv4.b, nif->ipv4_addr.b, sizeof(a->ipv4.b)) == 0;
-  }
-
-  return pbl_net__ipv6_find_addr(nif, &a->ipv6) != nullptr;
-}
-
 // A dynamic port from a random point on (RFC 6056, algorithm 1)
 static int prv_pick_port(uint8_t family, uint16_t *port) {
   uint32_t r;
@@ -199,8 +187,7 @@ static int prv_pick_port(uint8_t family, uint16_t *port) {
   return -EAGAIN;
 }
 
-int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
-                      const struct pbl_net_sockaddr *addr) {
+int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *addr) {
   uint16_t port = addr->port;
   int ret;
 
@@ -212,7 +199,7 @@ int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
     return -EINVAL;
   }
 
-  if (!prv_local_addr(nif, addr)) {
+  if (!prv_addr_any(addr) && pbl_net__owner(addr) == nullptr) {
     return -EADDRNOTAVAIL;
   }
 
@@ -329,6 +316,10 @@ void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
     return;
   }
 
+  if (pbl_net__ipv6_is_link_local(&src.ipv6)) {
+    src.scope = nif->index;
+  }
+
   sk = prv_lookup(&src, &dst);
   if (sk != nullptr) {
     prv_deliver(sk, &src, data, len);
@@ -350,9 +341,10 @@ static bool prv_dst_valid(const struct pbl_net_sockaddr *to) {
   return to->family != PBL_NET_IPV4 || to->ipv4.b[0] < 224U || to->ipv4.b[0] > 239U;
 }
 
-int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const void *data,
-                      size_t len, const struct pbl_net_sockaddr *to) {
+int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
+                      const struct pbl_net_sockaddr *to) {
   struct pbl_net_sockaddr src = {.family = sk->family};
+  struct pbl_net__if *nif;
   size_t max;
   struct pbl_net__buf *b;
   uint8_t *p;
@@ -366,6 +358,14 @@ int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const v
     return -EINVAL;
   }
 
+  nif = pbl_net__route(to);
+  if (nif == nullptr) {
+    return -EADDRNOTAVAIL;
+  }
+  if (!nif->link_up) {
+    return -ENETDOWN;
+  }
+
   max = sk->family == PBL_NET_IPV4 ? (size_t)nif->mtu - PBL_NET__IPV4_HDR_LEN
                                    : (size_t)nif->ipv6_mtu - PBL_NET__IPV6_HDR_LEN;
   if (len > max - PBL_NET__UDP_HDR_LEN) {
@@ -373,7 +373,7 @@ int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const v
   }
 
   if (sk->local.port == 0U) {
-    ret = pbl_net__udp_bind(nif, sk, &(struct pbl_net_sockaddr){.family = sk->family});
+    ret = pbl_net__udp_bind(sk, &(struct pbl_net_sockaddr){.family = sk->family});
     if (ret != 0) {
       return ret;
     }

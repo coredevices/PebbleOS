@@ -19,6 +19,7 @@ add_executable(fuzz_net_rx
   ${base}/subsys/net/eth.c
   ${base}/subsys/net/icmpv4.c
   ${base}/subsys/net/icmpv6.c
+  ${base}/subsys/net/iface.c
   ${base}/subsys/net/ipv4.c
   ${base}/subsys/net/ipv4ll.c
   ${base}/subsys/net/ipv6.c
@@ -42,6 +43,7 @@ target_compile_definitions(fuzz_net_rx PRIVATE
   CONFIG_NET_BUF_SIZE=1568
   CONFIG_NET_BUF_RX_COUNT=4
   CONFIG_NET_BUF_TX_COUNT=3
+  CONFIG_NET_IFACES=1
   CONFIG_NET_ARP_ENTRIES=4
   CONFIG_NET_IPV6_ADDRS=3
   CONFIG_NET_IPV6_NEIGHBORS=3

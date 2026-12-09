@@ -58,7 +58,7 @@
 
 #define ECHO_PORT 7U
 
-static struct pbl_net__if s_nif;
+#define s_nif (pbl_net__ifs[0])
 static uint64_t s_now_ms;
 // UDP echo sockets, so datagrams taken are sent back
 static int s_echo[2];
@@ -110,8 +110,8 @@ pbl_tick_t pbl_ms_to_ticks(uint32_t ms) {
   return ms;
 }
 
-struct pbl_net__if *pbl_net__lock(void) {
-  return &s_nif;
+bool pbl_net__lock(void) {
+  return true;
 }
 
 void pbl_net__unlock(void) {
@@ -382,7 +382,7 @@ static void prv_tick(uint32_t ms) {
   pbl_net__nd_tick(&s_nif);
   pbl_net__mld_tick(&s_nif);
   pbl_net__dhcp_tick(&s_nif);
-  (void)pbl_net__tcp_tick(&s_nif);
+  (void)pbl_net__tcp_tick();
 }
 
 // Sets the sequence and acknowledgment numbers of a TCP segment in @p f as the peer of the last
@@ -498,7 +498,8 @@ static void prv_setup(uint8_t cfg) {
 
   CHECK(pbl_net__random_init() == 0);
   pbl_net__buf_init();
-  pbl_net__if_init(&s_nif, &s_ops, nullptr, s_our_mac, PBL_NET__MTU);
+  pbl_net__if_reset();
+  (void)pbl_net__if_add(&s_ops, nullptr, s_our_mac, PBL_NET__MTU);
   s_nif.link_up = true;
   s_nif.tx_csum = (cfg & CFG_TX_CSUM) != 0U;
   s_nif.ipv4_set = true;

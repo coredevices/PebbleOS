@@ -46,8 +46,10 @@ pbl_tick_t pbl_ms_to_ticks(uint32_t ms) {
   return ms;
 }
 
-struct pbl_net__if *pbl_net__lock(void) {
-  return nullptr;
+struct pbl_net__if pbl_net__ifs[CONFIG_NET_IFACES];
+
+bool pbl_net__lock(void) {
+  return false;
 }
 
 void pbl_net__unlock(void) {

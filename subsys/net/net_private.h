@@ -174,6 +174,8 @@ struct pbl_net__dhcp {
 };
 
 struct pbl_net__if {
+  // From 1 on, as sockets and the API name the interface: 0 while it is free
+  uint8_t index;
   const struct pbl_net__if_ops *ops;
   void *ctx;
   uint8_t mac[PBL_NET__MAC_LEN];
@@ -191,7 +193,7 @@ struct pbl_net__if {
   struct pbl_net__ipv6_ifaddr ipv6_addrs[CONFIG_NET_IPV6_ADDRS];
   uint8_t ipv6_hop_limit;
   uint16_t ipv6_mtu;
-  // Static ones first, then from DHCP, then from router advertisements
+  // Those learnt on the link: from DHCP first, then from router advertisements
   struct pbl_net__dns_server dns[CONFIG_NET_DNS_SERVERS];
   struct pbl_net__stats stats;
   struct pbl_net__arp_entry arp[CONFIG_NET_ARP_ENTRIES];
@@ -223,14 +225,33 @@ static inline bool pbl_net__tx_csum(const struct pbl_net__if *nif, struct pbl_ne
 // Monotonic time of the stack, in milliseconds.
 uint64_t pbl_net__now_ms(void);
 
-// Takes the stack's lock, under which all its state is: returns the interface, or NULL without
-// taking it before the stack starts.
-struct pbl_net__if *pbl_net__lock(void);
+// Takes the stack's lock, under which all its state is: returns false, without taking it, before
+// the stack starts.
+bool pbl_net__lock(void);
 void pbl_net__unlock(void);
 
-// Sets up an interface, down, without addresses.
-void pbl_net__if_init(struct pbl_net__if *nif, const struct pbl_net__if_ops *ops, void *ctx,
-                      const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
+// Interfaces
+extern struct pbl_net__if pbl_net__ifs[CONFIG_NET_IFACES];
+
+#define PBL_NET__IF_FOREACH(nif)                                                              \
+  for (struct pbl_net__if *nif = pbl_net__ifs; nif < &pbl_net__ifs[CONFIG_NET_IFACES]; nif++) \
+    if (nif->index != 0U)
+
+void pbl_net__if_reset(void);
+// Takes an interface, down and without addresses: NULL when there is none left.
+struct pbl_net__if *pbl_net__if_add(const struct pbl_net__if_ops *ops, void *ctx,
+                                    const uint8_t mac[PBL_NET__MAC_LEN], uint16_t mtu);
+struct pbl_net__if *pbl_net__if_get(uint8_t index);
+// The interface packets to @p dst leave from: the one on whose network it is, the longest prefix
+// first, else one with a gateway or a router, else any, one with an address first; of those that
+// fit as well, one whose link is up. A scope names the interface. NULL without interfaces.
+struct pbl_net__if *pbl_net__ipv4_route(const struct pbl_net_ipv4_addr *dst);
+struct pbl_net__if *pbl_net__ipv6_route(const struct pbl_net_ipv6_addr *dst, uint8_t scope);
+struct pbl_net__if *pbl_net__route(const struct pbl_net_sockaddr *dst);
+// The interface that has @p addr, or NULL.
+struct pbl_net__if *pbl_net__ipv4_owner(const struct pbl_net_ipv4_addr *addr);
+struct pbl_net__if *pbl_net__ipv6_owner(const struct pbl_net_ipv6_addr *addr, uint8_t scope);
+struct pbl_net__if *pbl_net__owner(const struct pbl_net_sockaddr *addr);
 
 // Ethernet
 void pbl_net__eth_input(struct pbl_net__if *nif, struct pbl_net__buf *b);
@@ -371,6 +392,9 @@ void pbl_net__nd_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 // Returns 0, or -ENETUNREACH without a route.
 int pbl_net__nd_next_hop(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst,
                          struct pbl_net_ipv6_addr *next_hop);
+// Whether @p dst is in a prefix of the link, and whether the link has a router.
+bool pbl_net__nd_on_link(const struct pbl_net__if *nif, const struct pbl_net_ipv6_addr *dst);
+bool pbl_net__nd_has_router(const struct pbl_net__if *nif);
 int pbl_net__nd_output(struct pbl_net__if *nif, struct pbl_net__buf *b,
                        const struct pbl_net_ipv6_addr *next_hop);
 void pbl_net__nd_tick(struct pbl_net__if *nif);
@@ -438,11 +462,11 @@ void pbl_net__udp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 int pbl_net__udp_open(uint8_t family, int fd);
 void pbl_net__udp_close(struct pbl_net__sock *sk);
 // As pbl_net_bind(), a port of 0 picking one.
-int pbl_net__udp_bind(struct pbl_net__if *nif, struct pbl_net__sock *sk,
-                      const struct pbl_net_sockaddr *addr);
-// As pbl_net_sendto(), @p to given: the length sent, or a negative errno.
-int pbl_net__udp_send(struct pbl_net__if *nif, struct pbl_net__sock *sk, const void *data,
-                      size_t len, const struct pbl_net_sockaddr *to);
+int pbl_net__udp_bind(struct pbl_net__sock *sk, const struct pbl_net_sockaddr *addr);
+// As pbl_net_sendto(), @p to given: the length sent, or a negative errno, -ENETDOWN for a link
+// that is down.
+int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
+                      const struct pbl_net_sockaddr *to);
 // Takes the next datagram: its length, -EAGAIN without one, or -EMSGSIZE if it does not fit.
 int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
                       struct pbl_net_sockaddr *from);
@@ -475,6 +499,8 @@ struct pbl_net__tcp_range {
 struct pbl_net__tcp_conn {
   uint8_t state;
   uint8_t family;
+  // Interface its segments go through, 0 before there is one
+  uint8_t ifindex;
   // Socket descriptor, or -1 for a connection no socket has: closed, or waiting to be accepted
   int8_t fd;
   // Listener of a connection not accepted yet, or -1
@@ -546,7 +572,7 @@ void pbl_net__tcp4_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
 void pbl_net__tcp6_input(struct pbl_net__if *nif, struct pbl_net__buf *b,
                          const struct pbl_net__ipv6_info *ip);
 // Runs the timers of the connections. Returns whether any is armed.
-bool pbl_net__tcp_tick(struct pbl_net__if *nif);
+bool pbl_net__tcp_tick(void);
 // Asks for pbl_net__tcp_tick() to run soon, a timer being armed. Provided by the core.
 void pbl_net__tcp_kick(void);
 // Aborts the connections on @p addr, which is no longer ours: they end with -ECONNABORTED.
@@ -555,21 +581,21 @@ void pbl_net__tcp_addr_gone(const struct pbl_net_sockaddr *addr);
 // The API of a connection, as the socket layer calls it: conn is its index.
 // Returns a free connection of @p family for descriptor @p fd, or -EMFILE.
 int pbl_net__tcp_open(uint8_t family, int fd);
-int pbl_net__tcp_bind(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr);
-int pbl_net__tcp_listen(struct pbl_net__if *nif, int conn, int backlog);
+int pbl_net__tcp_bind(int conn, const struct pbl_net_sockaddr *addr);
+int pbl_net__tcp_listen(int conn, int backlog);
 // Hands an established connection of listener @p conn to descriptor @p fd: its index, or -EAGAIN.
 int pbl_net__tcp_accept(int conn, int fd, struct pbl_net_sockaddr *from);
 // Starts connecting: 0, or a negative errno.
-int pbl_net__tcp_connect(struct pbl_net__if *nif, int conn, const struct pbl_net_sockaddr *addr);
+int pbl_net__tcp_connect(int conn, const struct pbl_net_sockaddr *addr);
 // 0 once established, -EINPROGRESS while connecting, or the error it ended with.
 int pbl_net__tcp_status(int conn);
 // Bytes queued, or a negative errno: -EAGAIN without room.
-int pbl_net__tcp_send(struct pbl_net__if *nif, int conn, const void *data, size_t len);
+int pbl_net__tcp_send(int conn, const void *data, size_t len);
 // Bytes read, 0 at the end of the stream, or a negative errno: -EAGAIN without data.
-int pbl_net__tcp_recv(struct pbl_net__if *nif, int conn, void *buf, size_t len);
-int pbl_net__tcp_shutdown(struct pbl_net__if *nif, int conn);
+int pbl_net__tcp_recv(int conn, void *buf, size_t len);
+int pbl_net__tcp_shutdown(int conn);
 // Gives the connection up: it finishes on its own, or is reset with data left unread.
-void pbl_net__tcp_close(struct pbl_net__if *nif, int conn);
+void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
 
 // DHCPv4 client
@@ -594,7 +620,7 @@ void pbl_net__dhcp_tick(struct pbl_net__if *nif);
 
 void pbl_net__dns_reset(void);
 // Replaces the servers of @p source with @p n of @p addrs, for @p lifetime_s seconds or
-// UINT32_MAX for ever; none removes them.
+// UINT32_MAX for ever; none removes them. Static ones are of no interface: @p nif is NULL.
 void pbl_net__dns_set_servers(struct pbl_net__if *nif, uint8_t source,
                               const struct pbl_net_sockaddr *addrs, size_t n, uint32_t lifetime_s);
 // @p name as a DNS name on the wire, lowercase: its length, or -EINVAL for a name that cannot be.

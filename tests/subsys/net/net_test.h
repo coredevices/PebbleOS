@@ -20,7 +20,8 @@
 
 #define NET_TEST_MAX_TX 32
 
-static struct pbl_net__if s_nif;
+// The one interface of the tests
+#define s_nif (pbl_net__ifs[0])
 static uint8_t s_tx[NET_TEST_MAX_TX][CONFIG_NET_BUF_SIZE];
 static size_t s_tx_len[NET_TEST_MAX_TX];
 static uint8_t s_tx_flags[NET_TEST_MAX_TX];
@@ -37,8 +38,8 @@ uint64_t pbl_net__now_ms(void) {
   return s_now_ms;
 }
 
-struct pbl_net__if *pbl_net__lock(void) {
-  return &s_nif;
+bool pbl_net__lock(void) {
+  return true;
 }
 
 void pbl_net__unlock(void) {
@@ -91,7 +92,8 @@ static void net_test_setup(void) {
   s_num_filter = 0;
   s_now_ms = 1000U;
   pbl_net__buf_init();
-  pbl_net__if_init(&s_nif, &s_capture_ops, nullptr, s_our_mac, 1500U);
+  pbl_net__if_reset();
+  (void)pbl_net__if_add(&s_capture_ops, nullptr, s_our_mac, 1500U);
   s_nif.link_up = true;
 }
 
