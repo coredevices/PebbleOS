@@ -18,6 +18,10 @@ time.
 Calibration matches the driver to its actuator. Its result is a few bytes
 the application persists and applies on later boots.
 
+Patterns of pulses, pauses and primitives are played by the
+[haptics player](../subsystems/haptics.md), which also stands in for the
+primitives an actuator does not have.
+
 Users include `include/pbl/drivers/haptics.h`, where the actuator is opaque.
 Drivers include `include/pbl/drivers/haptics/driver.h`, which adds the
 actuator structure, its operations and the class state and initializer
