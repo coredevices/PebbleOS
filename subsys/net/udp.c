@@ -365,6 +365,9 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
   if (nif == nullptr) {
     return -EADDRNOTAVAIL;
   }
+  if (pbl_net__is_loopback(to) && !nif->loopback) {
+    return -EINVAL;
+  }
   if (!nif->link_up) {
     return -ENETDOWN;
   }
@@ -382,13 +385,16 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
     }
   }
 
-  if (sk->family == PBL_NET_IPV4) {
+  if (!prv_addr_any(&sk->local)) {
+    if (!pbl_net__if_sends_from(nif, &sk->local)) {
+      return -EADDRNOTAVAIL;
+    }
+    src = sk->local;
+  } else if (sk->family == PBL_NET_IPV4) {
     if (!nif->ipv4_set) {
       return -EADDRNOTAVAIL;
     }
-    src.ipv4 = nif->ipv4_addr;
-  } else if (!prv_addr_any(&sk->local)) {
-    src.ipv6 = sk->local.ipv6;
+    src.ipv4 = *pbl_net__ipv4_src(nif, &to->ipv4);
   } else {
     ret = pbl_net__ipv6_select_src(nif, &to->ipv6, &src.ipv6);
     if (ret != 0) {
@@ -422,7 +428,7 @@ int pbl_net__udp_send(struct pbl_net__sock *sk, const void *data, size_t len,
   }
 
   if (sk->family == PBL_NET_IPV4) {
-    ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &to->ipv4);
+    ret = pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv4, &to->ipv4);
   } else {
     ret = pbl_net__ipv6_output(nif, b, PBL_NET__IP_PROTO_UDP, &src.ipv6, &to->ipv6, 0U, nullptr);
   }

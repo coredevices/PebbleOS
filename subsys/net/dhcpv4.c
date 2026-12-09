@@ -217,7 +217,7 @@ static void prv_send(struct pbl_net__if *nif, uint8_t type) {
   pbl_put_be16(cksum != 0U ? cksum : 0xFFFFU, &p[6]);
 
   if (bound) {
-    (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, &dst);
+    (void)pbl_net__ipv4_output(nif, b, PBL_NET__IP_PROTO_UDP, nullptr, &dst);
   } else {
     (void)pbl_net__ipv4_output_unconfigured(nif, b, PBL_NET__IP_PROTO_UDP);
   }

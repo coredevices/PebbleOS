@@ -478,7 +478,7 @@ void test_net_ipv4__off_link_goes_to_the_gateway(void) {
   uint8_t f[64];
 
   memset(pbl_net__buf_put(b, 8U), 0, 8U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, &s_far_ip), 0);
+  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), 0);
   cl_assert_equal_i(s_num_tx, 1);
   cl_assert(memcmp(&s_tx[0][38], s_gw_ip.b, 4) == 0);
 
@@ -494,7 +494,7 @@ void test_net_ipv4__no_gateway_no_route(void) {
 
   s_nif.ipv4_gw = (struct pbl_net_ipv4_addr){{0, 0, 0, 0}};
   memset(pbl_net__buf_put(b, 8U), 0, 8U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, &s_far_ip), -ENETUNREACH);
+  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), -ENETUNREACH);
   cl_assert_equal_i(s_num_tx, 0);
 }
 
@@ -513,7 +513,7 @@ void test_net_ipv4__too_big_for_the_mtu(void) {
 
   cl_assert(p != nullptr);
   memset(p, 0, 1481U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, &s_peer_ip), -EMSGSIZE);
+  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_peer_ip), -EMSGSIZE);
 }
 
 void test_net_ipv4__ping_gets_its_reply(void) {

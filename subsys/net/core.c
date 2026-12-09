@@ -45,6 +45,9 @@ static struct prv_eth s_eths[CONFIG_NET_IFACES];
 static bool s_started;
 static struct pbl_net_event_sub *s_subs;
 static struct pbl_work s_event_work;
+#ifdef CONFIG_NET_LOOPBACK
+static struct pbl_work s_lo_work;
+#endif
 static struct pbl_delayed_work s_tick;
 static struct pbl_delayed_work s_tcp_tick;
 static bool s_tcp_ticking;
@@ -213,6 +216,9 @@ void pbl_net_unsubscribe(struct pbl_net_event_sub *sub) {
 static void prv_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   PBL_NET__IF_FOREACH(nif) {
+    if (nif->loopback) {
+      continue;
+    }
     pbl_net__arp_tick(nif);
     pbl_net__ipv4ll_tick(nif);
     pbl_net__nd_tick(nif);
@@ -223,6 +229,23 @@ static void prv_tick(struct pbl_work *work) {
 
   pbl_delayed_work_schedule_next(&s_tick, pbl_ms_to_ticks(TICK_MS));
 }
+
+#ifdef CONFIG_NET_LOOPBACK
+static void prv_lo_work(struct pbl_work *work) {
+  struct pbl_net__if *nif;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  nif = pbl_net__if_loopback();
+  if (nif != nullptr) {
+    pbl_net__lo_poll(nif);
+  }
+  pbl_mutex_unlock(&s_lock);
+}
+
+void pbl_net__lo_kick(void) {
+  pbl_work_submit(&s_workq, &s_lo_work);
+}
+#endif
 
 static void prv_tcp_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
@@ -335,6 +358,13 @@ int pbl_net_init(void) {
     return ret;
   }
 
+#ifdef CONFIG_NET_LOOPBACK
+  if (pbl_net__lo_add() == nullptr) {
+    PBL_LOG_WRN("No interface left for loopback");
+  }
+  pbl_work_init(&s_lo_work, prv_lo_work);
+#endif
+
   pbl_work_init(&s_event_work, prv_event_work);
   pbl_work_init(&s_ping_work, prv_ping_work);
   pbl_delayed_work_init(&s_ping_timeout, prv_ping_work);
@@ -359,6 +389,20 @@ int pbl_net_init(void) {
   s_started = true;
 
   return 0;
+}
+
+static int prv_lock_if(int ifindex, struct pbl_net__if **nif);
+
+// As prv_lock_if(), for an interface whose configuration can be set
+static int prv_lock_cfg_if(int ifindex, struct pbl_net__if **nif) {
+  int ret = prv_lock_if(ifindex, nif);
+
+  if (ret == 0 && (*nif)->loopback) {
+    pbl_mutex_unlock(&s_lock);
+    return -EOPNOTSUPP;
+  }
+
+  return ret;
 }
 
 // Takes the lock and gives the interface, or an error without taking it
@@ -490,7 +534,7 @@ int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg) {
     return -EINVAL;
   }
 
-  ret = prv_lock_if(ifindex, &nif);
+  ret = prv_lock_cfg_if(ifindex, &nif);
   if (ret != 0) {
     return ret;
   }
@@ -505,7 +549,7 @@ int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg) {
 
 int pbl_net_clear_ipv4(int ifindex) {
   struct pbl_net__if *nif;
-  int ret = prv_lock_if(ifindex, &nif);
+  int ret = prv_lock_cfg_if(ifindex, &nif);
 
   if (ret != 0) {
     return ret;
@@ -522,7 +566,7 @@ int pbl_net_clear_ipv4(int ifindex) {
 
 int pbl_net_dhcp_start(int ifindex) {
   struct pbl_net__if *nif;
-  int ret = prv_lock_if(ifindex, &nif);
+  int ret = prv_lock_cfg_if(ifindex, &nif);
 
   if (ret != 0) {
     return ret;
@@ -541,7 +585,7 @@ int pbl_net_dhcp_start(int ifindex) {
 
 int pbl_net_dhcp_stop(int ifindex) {
   struct pbl_net__if *nif;
-  int ret = prv_lock_if(ifindex, &nif);
+  int ret = prv_lock_cfg_if(ifindex, &nif);
 
   if (ret != 0) {
     return ret;

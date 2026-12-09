@@ -313,6 +313,22 @@ void test_net_multi__address_on_its_interface(void) {
   cl_assert_equal_i(prv_asked_for(&s_peer2), 2);
 }
 
+void test_net_multi__bound_address_on_its_interface(void) {
+  int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM);
+  int t = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
+  struct pbl_net_sockaddr local = prv_to4(&s_ip1, 0U);
+  struct pbl_net_sockaddr to = prv_to4(&s_peer2, 0U);
+
+  cl_assert_equal_i(pbl_net_bind(s, &local), 0);
+  cl_assert_equal_i(pbl_net_bind(t, &local), 0);
+  cl_assert_equal_i(prv_sent_by(s, &s_peer1, &s_peer1), 1);
+
+  // Not from it by the other interface
+  cl_assert_equal_i(pbl_net_sendto(s, "x", 1U, &to), -EADDRNOTAVAIL);
+  cl_assert_equal_i(pbl_net_connect(t, &to, PBL_NO_WAIT), -EADDRNOTAVAIL);
+  cl_assert_equal_i(s_num_tx, 0);
+}
+
 void test_net_multi__listener_kept_to_an_interface(void) {
   int l = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
   struct pbl_net_sockaddr from;

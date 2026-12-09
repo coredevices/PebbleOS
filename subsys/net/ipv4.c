@@ -75,13 +75,21 @@ void pbl_net__ipv4_input(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   memcpy(info.src.b, src, sizeof(info.src.b));
   memcpy(info.dst.b, dst, sizeof(info.dst.b));
 
-  if (prv_martian_src(nif, &info.src)) {
-    goto drop;
-  }
+  if (nif->loopback) {
+    // From the stack itself, to any of its addresses
+    info.to_us = pbl_net__ipv4_owner(&info.dst) != nullptr;
+    if (!info.to_us) {
+      goto drop;
+    }
+  } else {
+    if (prv_martian_src(nif, &info.src)) {
+      goto drop;
+    }
 
-  info.to_us = nif->ipv4_set && prv_eq(&info.dst, &nif->ipv4_addr);
-  if (!info.to_us && !pbl_net__ipv4_is_broadcast(nif, &info.dst)) {
-    goto drop;
+    info.to_us = nif->ipv4_set && prv_eq(&info.dst, &nif->ipv4_addr);
+    if (!info.to_us && !pbl_net__ipv4_is_broadcast(nif, &info.dst)) {
+      goto drop;
+    }
   }
 
   // Link layer padding goes, then the header
@@ -175,8 +183,13 @@ void pbl_net__ipv4_set_addr(struct pbl_net__if *nif, const struct pbl_net_ipv4_a
   pbl_net__event(nif, PBL_NET_EVENT_IPV4);
 }
 
+const struct pbl_net_ipv4_addr *pbl_net__ipv4_src(const struct pbl_net__if *nif,
+                                                  const struct pbl_net_ipv4_addr *dst) {
+  return nif->loopback ? dst : &nif->ipv4_addr;
+}
+
 int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_t proto,
-                         const struct pbl_net_ipv4_addr *dst) {
+                         const struct pbl_net_ipv4_addr *src, const struct pbl_net_ipv4_addr *dst) {
   const struct pbl_net_ipv4_addr *next_hop = dst;
   int ret;
 
@@ -184,6 +197,21 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     nif->stats.tx_dropped++;
     pbl_net__buf_free(b);
     return -EADDRNOTAVAIL;
+  }
+
+  if (src == nullptr) {
+    src = pbl_net__ipv4_src(nif, dst);
+  }
+
+  if (nif->loopback) {
+    ret = prv_header(nif, b, proto, src, dst);
+    if (ret != 0) {
+      nif->stats.tx_dropped++;
+      pbl_net__buf_free(b);
+      return ret;
+    }
+
+    return nif->ops->send(nif, b);
   }
 
   if (!pbl_net__ipv4_is_broadcast(nif, dst) && !prv_on_link(nif, dst)) {
@@ -195,7 +223,7 @@ int pbl_net__ipv4_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     next_hop = &nif->ipv4_gw;
   }
 
-  ret = prv_header(nif, b, proto, &nif->ipv4_addr, dst);
+  ret = prv_header(nif, b, proto, src, dst);
   if (ret != 0) {
     nif->stats.tx_dropped++;
     pbl_net__buf_free(b);

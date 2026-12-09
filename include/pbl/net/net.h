@@ -17,6 +17,10 @@
  * its link. Interfaces have an index, from 1 on in the order of the controllers, and a name,
  * @c eth0 for the first. Addresses are kept as bytes in network order.
  *
+ * With @c CONFIG_NET_LOOPBACK the last interface is the loopback one, @c lo, whose addresses are
+ * 127.0.0.1 and ::1. What the device sends to those, to any other address of 127.0.0.0/8 or to the
+ * address of any of its interfaces, comes back in without leaving it. Its configuration is fixed.
+ *
  * IPv4 is configured by the caller, statically or with DHCP. IPv6 configures itself whenever the
  * link comes up: a link-local address, then one per prefix routers advertise, each checked for
  * duplicates first.
@@ -198,7 +202,8 @@ void pbl_net_unsubscribe(struct pbl_net_event_sub *sub);
  * @param ifindex Interface.
  * @param cfg Configuration.
  * @return 0, @c -EINVAL for an address that cannot be a host's, a prefix out of range or a gateway
- * off the network, @c -ENODEV without such an interface, or @c -ENETDOWN before pbl_net_init().
+ * off the network, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg);
 
@@ -208,7 +213,8 @@ int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg);
  * The stack then takes a link-local address again.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, or @c -ENETDOWN before pbl_net_init().
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_clear_ipv4(int ifindex);
 
@@ -222,7 +228,8 @@ int pbl_net_clear_ipv4(int ifindex);
  * pbl_net_set_ipv4(), pbl_net_clear_ipv4() and pbl_net_dhcp_stop() stop it.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, or @c -ENETDOWN before pbl_net_init().
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_dhcp_start(int ifindex);
 
@@ -232,7 +239,8 @@ int pbl_net_dhcp_start(int ifindex);
  * The stack then takes a link-local address again.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, or @c -ENETDOWN before pbl_net_init().
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_dhcp_stop(int ifindex);
 
