@@ -147,7 +147,7 @@ def cmd_app_registry(args):
     write_if_changed(args.registry, "".join(out))
 
     # Apps the sources assume exist always need a define.
-    default_app_enums = ["ALARMS", "GOLF", "MUSIC", "SETTINGS", "SPORTS"]
+    default_app_enums = ["ALARMS", "MUSIC", "SETTINGS", "SPORTS"]
     out = ["// @" + "generated -- DO NOT EDIT\n\n"]
     out.append('#include "process_management/app_install_types.h"\n\n')
     built = []

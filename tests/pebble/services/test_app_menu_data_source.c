@@ -435,16 +435,15 @@ void test_app_menu_data_source__all_floating_apps(void) {
                                   APP_ID_WATCHFACES, APP_ID_WORKOUT,       BG_COUNTER_APP_ID,
                                   MENU_LAYER_APP_ID, APP_ID_MUSIC};
 
-  AppInstallId desired_order[] = {APP_ID_GOLF,       APP_ID_WORKOUT,       APP_ID_MUSIC,
-                                  APP_ID_SETTINGS,   APP_ID_NOTIFICATIONS, APP_ID_ALARMS,
-                                  APP_ID_WATCHFACES, BG_COUNTER_APP_ID,    MENU_LAYER_APP_ID};
+  AppInstallId desired_order[] = {APP_ID_WORKOUT,       APP_ID_MUSIC,     APP_ID_SETTINGS,
+                                  APP_ID_NOTIFICATIONS, APP_ID_ALARMS,    APP_ID_WATCHFACES,
+                                  BG_COUNTER_APP_ID,    MENU_LAYER_APP_ID};
 
   uint8_t num_entries = PBL_ARRAY_SIZE(written_order);
   prv_write_order_to_file(written_order, num_entries);
 
   app_install_mark_prioritized(APP_ID_MUSIC, true /* can expire */);
   app_install_mark_prioritized(APP_ID_WORKOUT, false /* can expire */);
-  app_install_mark_prioritized(APP_ID_GOLF, true /* can expire */);
 
   app_menu_data_source_init(&data_source,
                             &(AppMenuDataSourceCallbacks){
@@ -474,7 +473,6 @@ void test_app_menu_data_source__complete_sorted_order(void) {
     APP_ID_QUIET_TIME_TOGGLE,
     // Override apps
     APP_ID_SPORTS,
-    APP_ID_GOLF,
     // Storage (smallest first) defined by `storage_order`
     APP_ID_NOTIFICATIONS,
     BG_COUNTER_APP_ID,

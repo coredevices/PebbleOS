@@ -23,7 +23,6 @@
 
 typedef enum {
   SPORTS = 0x00,
-  GOLF = 0x01,
   NUM_APP_TYPES,
 
   UNKNOWN_APP_TYPE,
@@ -66,8 +65,7 @@ static void do_callbacks(const CustomizableAppType app_type) {
     return;
   }
 
-  AppInstallId app_id = (app_type == SPORTS) ? APP_ID_SPORTS : APP_ID_GOLF;
-  app_install_do_callbacks(APP_ICON_NAME_UPDATED, app_id, nullptr, nullptr, nullptr);
+  app_install_do_callbacks(APP_ICON_NAME_UPDATED, APP_ID_SPORTS, nullptr, nullptr, nullptr);
 }
 
 #if ALLOW_SET_ICON
@@ -118,6 +116,9 @@ void customizable_app_protocol_msg_callback(struct pbl_pp_session *session, cons
   AppCustomizeMessage *message = (AppCustomizeMessage *)data;
   const FieldId field_id = message->app_type_and_field_bits & FIELD_MASK;
   const CustomizableAppType app_type = message->app_type_and_field_bits & APP_TYPE_MASK;
+  if (app_type >= NUM_APP_TYPES) {
+    return;
+  }
   switch (field_id) {
     case NAME_FIELD: {
       const uint16_t name_length = length - offsetof(AppCustomizeMessage, name);
@@ -143,8 +144,6 @@ PBL_PP_ENDPOINT_DEFINE(PBL_PP_ENDPOINT_APP_CUSTOMIZE, customizable_app_protocol_
 static CustomizableAppType get_app_type_for_app_id(AppInstallId app_id) {
   if (app_id == APP_ID_SPORTS) {
     return SPORTS;
-  } else if (app_id == APP_ID_GOLF) {
-    return GOLF;
   }
   return UNKNOWN_APP_TYPE;
 }
