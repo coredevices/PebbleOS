@@ -131,6 +131,14 @@ uint64_t pbl_net__now_ms(void) {
   return s_now_ms;
 }
 
+void *pbl_calloc(size_t n, size_t size) {
+  return calloc(n, size);
+}
+
+void pbl_free(void *p) {
+  free(p);
+}
+
 const struct pbl_rng *const RNG = nullptr;
 
 int pbl_rng_read(const struct pbl_rng *rng, void *buf, size_t len) {

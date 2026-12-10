@@ -534,6 +534,13 @@ PPP_SEEDS = {
     + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
     + ppp_reply(PPP_PAP, 2, b"\x02ok")
     + PPP_IPCP_UP,
+    "chap": ppp_cp(0xC021, PPP_REQ, 1, bytes([3, 5, 0xC2, 0x23, 5]) + PPP_MAGIC)
+    + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
+    + ppp_cp(0xC223, 1, 7, bytes([16]) + bytes(range(16)) + b"peer")
+    + ppp_cp(0xC223, 3, 7, b"ok")
+    + PPP_IPCP_UP
+    + ppp_cp(0xC223, 1, 8, bytes([8]) + bytes(8))
+    + ppp_cp(0xC223, 4, 8, b"no"),
     "pap_refused": ppp_cp(0xC021, PPP_REQ, 1, bytes([3, 4, 0xC0, 0x23]))
     + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
     + ppp_reply(PPP_PAP, 3, b"\x02no")
