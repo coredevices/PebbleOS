@@ -6,7 +6,7 @@
 #include <pebble/services/blob_db/util.h>
 
 void blob_db_util_free_dirty_list(BlobDBDirtyItem *dirty_list) {
-  ListNode *head = &dirty_list->node;
+  ListNode *head = (ListNode *)dirty_list;
   ListNode *cur;
   while (head) {
     cur = head;

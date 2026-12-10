@@ -595,7 +595,7 @@ void test_app_menu_data_source__app_node_comparator_equality_cases(void) {
   AppMenuNode *app_list = nullptr;
   const uint16_t num_apps = PBL_ARRAY_SIZE(app_menu_nodes);
   for (uint16_t i = 0; i < num_apps; i++) {
-    app_list = (AppMenuNode *)list_sorted_add(&app_list->node, &app_menu_nodes[i].node,
+    app_list = (AppMenuNode *)list_sorted_add((ListNode *)app_list, &app_menu_nodes[i].node,
                                               prv_app_node_comparator, true /* ascending */);
   }
 
