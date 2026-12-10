@@ -326,6 +326,22 @@ static bool prv_has_body_content(const NotificationLayout *layout) {
   return false;
 }
 
+static PreferredContentSize prv_content_size(void);
+
+//! True if text fits on the banner title line beside a tiny icon, without ellipsis or marquee.
+static bool prv_fits_banner_title(const char *text) {
+  const NotificationStyle *style = &s_notification_styles[prv_content_size()];
+  const GFont font = fonts_get_system_font(style->banner_font_key);
+  const int16_t text_x =
+      CARD_ICON_LEFT_PADDING + NOTIFICATION_TINY_RESOURCE_HEIGHT + BANNER_TITLE_LEFT_GAP;
+  const int16_t box_w = PBL_DISPLAY_WIDTH - text_x - BANNER_TITLE_RIGHT_MARGIN;
+  const GSize used =
+      graphics_text_layout_get_max_used_size(graphics_context_get_current_context(), text, font,
+                                             GRect(0, 0, INT16_MAX, fonts_get_font_height(font)),
+                                             GTextOverflowModeFill, GTextAlignmentLeft, nullptr);
+  return used.w <= box_w;
+}
+
 //! Picks banner, card title and card subtitle before checking for an empty body.
 static void prv_resolve_header_fields(NotificationLayout *layout) {
   const char *title = prv_get_string(layout, AttributeIdTitle);
@@ -407,11 +423,17 @@ static void prv_resolve_header_fields(NotificationLayout *layout) {
     return;
   }
 
+  const bool distinct_subtitle =
+      subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdTitle);
+  if (title && !prv_fits_banner_title(title)) {
+    // Without an app name the title is the message, so keep a long one whole in the card
+    layout->banner_attr = AttributeIdUnused;
+    layout->card_title_attr = AttributeIdTitle;
+    layout->card_subtitle_attr = distinct_subtitle ? AttributeIdSubtitle : AttributeIdUnused;
+    return;
+  }
   layout->banner_attr = AttributeIdTitle;
-  layout->card_title_attr =
-      (subtitle && !prv_attrs_equal(layout, AttributeIdSubtitle, AttributeIdTitle))
-          ? AttributeIdSubtitle
-          : AttributeIdUnused;
+  layout->card_title_attr = distinct_subtitle ? AttributeIdSubtitle : AttributeIdUnused;
 }
 
 //! When a notification has no body, headings or image, promote the lowest text slot into the body

@@ -545,6 +545,23 @@ void test_notification_window__app_title_only(void) {
 #endif
 }
 
+void test_notification_window__long_title_with_body(void) {
+#if NOTIFICATION_LAYOUT_BANNER_TITLE
+  // A Title too long for the banner, with no AppName, stays whole as the card title above a
+  // short Body and centers the banner icon.
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_NOTIFICATION_GENERIC,
+    .title = "You tracked a 2.4 mile walk this evening",
+    .body = "View",
+    .show_notification_timestamp = true,
+    .timestamp = "12 minutes ago",
+    .background_color = GColorFolly,
+  };
+  prv_prepare_canvas_and_render_notification_windows(0 /* num_down_scrolls */);
+  FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
+#endif
+}
+
 void test_notification_window__messaging_dm(void) {
   s_test_data = (NotificationWindowTestData){
     .icon_id = TIMELINE_RESOURCE_NOTIFICATION_WHATSAPP,
@@ -951,6 +968,33 @@ void test_notification_window__resolve_fields(void) {
   cl_assert_equal_i(layout->banner_attr, AttributeIdUnused);
   cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
   cl_assert_equal_i(layout->card_body_attr, AttributeIdTitle);
+  cl_assert(!notification_layout_has_banner_title(&layout->layout));
+
+  // Short Title with Body and no AppName goes in the banner
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .title = "Package",
+    .body = "View",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdBody);
+
+  // Long Title with Body and no AppName stays whole in the card, leaving the banner icon-only
+  attribute_list_destroy_list(&s_test_data.statics.attr_list);
+  s_test_data = (NotificationWindowTestData){
+    .icon_id = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
+    .title = "You tracked a 2.4 mile walk this evening",
+    .body = "View",
+  };
+  s_in_use = false;
+  layout = prv_show_window();
+  cl_assert_equal_i(layout->banner_attr, AttributeIdUnused);
+  cl_assert_equal_i(layout->card_title_attr, AttributeIdTitle);
+  cl_assert_equal_i(layout->card_body_attr, AttributeIdBody);
   cl_assert(!notification_layout_has_banner_title(&layout->layout));
 
   // AppName + Title with no Body keeps AppName in the banner and promotes Title to body
