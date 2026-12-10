@@ -277,7 +277,15 @@ set(PBL_TEST_OPTION_TEST_IMAGES_FIXTURES pbl_test_failed_dir)
 
 include(modules.cmake)
 
-pbl_test_add_dirs()
+add_subdirectory(applib)
+add_subdirectory(apps)
+add_subdirectory(graphics)
+add_subdirectory(kernel)
+add_subdirectory(mfg)
+add_subdirectory(pebble_actions)
+add_subdirectory(services)
+add_subdirectory(shell)
+add_subdirectory(ui)
 
 pebble_clar_test(test_clar
   MODULES rand

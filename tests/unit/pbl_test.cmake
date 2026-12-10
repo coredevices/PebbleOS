@@ -11,8 +11,8 @@
 # same compile flags is compiled once and shared.
 #
 # A test root is a directory of tests, tests/unit/ being the first. Another
-# root's CMakeLists.txt extends what its tests see, then adds them with
-# pbl_test_add_dirs(); what it sets stays in its directory scope:
+# root's CMakeLists.txt extends what its tests see, then adds its
+# directories of tests; what it sets stays in its directory scope:
 #
 #   PBL_TEST_INCLUDES_HEAD/TAIL  header directories
 #   PBL_TEST_DEFINES             preprocessor defines
@@ -51,21 +51,6 @@ set(PBL_TEST_OVERRIDE_DIRS "")
 set(PBL_TEST_FIXTURE_DIR "")
 set(PBL_TEST_OPTIONS "")
 
-# Add every directory under the current one that declares tests, except
-# those matching <exclude>, a regular expression.
-function(pbl_test_add_dirs)
-  cmake_parse_arguments(ARG "" "EXCLUDE" "" ${ARGN})
-  file(GLOB_RECURSE list_files CONFIGURE_DEPENDS
-       RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} */CMakeLists.txt)
-  list(SORT list_files)
-  foreach(list_file ${list_files})
-    get_filename_component(dir ${list_file} DIRECTORY)
-    if(NOT ARG_EXCLUDE OR NOT dir MATCHES "${ARG_EXCLUDE}")
-      add_subdirectory(${dir})
-    endif()
-  endforeach()
-endfunction()
-
 # Set up the project: the compile options of the tests and the libraries
 # they link, and coverage when PBL_TEST_COVERAGE is set.
 macro(pbl_test_init)
@@ -91,17 +76,21 @@ macro(pbl_test_init)
   add_custom_target(pbl_generated_headers)
 
   pbl_include_directories(${PBL_BASE}/include)
+
+  # The test roots, however PBL_TEST_ROOTS spells them
+  set(PBL_TEST_ROOT_DIRS "")
+  foreach(_pbl_test_root ${PBL_TEST_ROOTS})
+    file(REAL_PATH ${_pbl_test_root} _pbl_test_root BASE_DIRECTORY ${PBL_BASE})
+    list(APPEND PBL_TEST_ROOT_DIRS ${_pbl_test_root})
+  endforeach()
 endmacro()
 
-# Add the tests of the test roots <roots>, relative to the repository.
-# The one being configured, the OS's, has its tests added from here and
-# its support code left out; the others add their own.
+# Add the test roots but the one being configured, the OS's, which adds its
+# own tests.
 function(pbl_test_add_roots)
-  foreach(root ${ARGN})
-    get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})
-    if(root STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-      pbl_test_add_dirs(EXCLUDE "^support(/|$)")
-    else()
+  file(REAL_PATH ${CMAKE_CURRENT_SOURCE_DIR} self)
+  foreach(root ${PBL_TEST_ROOT_DIRS})
+    if(NOT root STREQUAL self)
       file(RELATIVE_PATH rel ${PBL_BASE} ${root})
       add_subdirectory(${root} ${CMAKE_BINARY_DIR}/${rel})
     endif()

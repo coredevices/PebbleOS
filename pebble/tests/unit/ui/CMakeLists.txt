@@ -616,3 +616,5 @@ pebble_clar_test(test_option_menu_window
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
   TEST_IMAGES
 )
+
+add_subdirectory(recognizer)
