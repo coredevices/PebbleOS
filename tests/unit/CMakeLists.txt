@@ -62,19 +62,14 @@ set(PBL_TEST_STUB_DIRS tests/unit/support/stubs/default)
 set(PBL_TEST_OVERRIDE_DIRS tests/unit/support/overrides)
 set(PBL_TEST_FIXTURE_DIR tests/unit/support/fixtures)
 
-# The configuration the sources under test expect; no Kconfig runs for
-# the tests.
+# The configuration of the OS headers any test may include; no Kconfig
+# runs for the tests. What a single source reads is given by the tests
+# building it.
 set(PBL_TEST_DEFINES
   # Drivers
-  CONFIG_ALS=1
-  CONFIG_BACKLIGHT=1
-  CONFIG_CHARGER=1
   CONFIG_DEVICE_NAMES=1
-  CONFIG_SENSOR_ACCEL=1
-  CONFIG_VIBE=1
   # Flash layout, the same for every test: it belongs to no board.
   CONFIG_BOARD_PARTITIONS_DUAL_SLOT=1
-  CONFIG_FIRMWARE_SLOT=0
   # Kernel
   CONFIG_KERNEL_MUTEX_LOCK_LR=1
   CONFIG_KERNEL_NUM_PRIORITIES=5
@@ -83,22 +78,9 @@ set(PBL_TEST_DEFINES
   CONFIG_KERNEL_THREAD_TLS_SLOTS=2
   CONFIG_KERNEL_TICK_HZ=1024
   CONFIG_KERNEL_USER_STACK_GUARD_SIZE=0
-  CONFIG_KERNEL_SYS_WORKQ=1
-  CONFIG_KERNEL_SYS_WORKQ_BOOST_PRIO=3
-  CONFIG_KERNEL_SYS_WORKQ_CALLS=30
-  CONFIG_KERNEL_SYS_WORKQ_CALL_TIMEOUT_MS=3000
-  CONFIG_KERNEL_SYS_WORKQ_PRIO=1
-  CONFIG_KERNEL_SYS_WORKQ_STACK_SIZE=4096
-  CONFIG_KERNEL_SYS_WORKQ_HIGH=1
-  CONFIG_KERNEL_SYS_WORKQ_HIGH_CALLS=5
-  CONFIG_KERNEL_SYS_WORKQ_HIGH_CALL_TIMEOUT_MS=50
-  CONFIG_KERNEL_SYS_WORKQ_HIGH_PRIO=4
-  CONFIG_KERNEL_SYS_WORKQ_HIGH_STACK_SIZE=1380
   # Subsystems
   CONFIG_ANALYTICS=1
-  CONFIG_FS=1
   CONFIG_LOG=1
-  CONFIG_TASK_WDT_THREAD_PRIO=4
 )
 
 # The libraries every test links.
