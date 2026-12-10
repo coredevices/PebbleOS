@@ -4,8 +4,8 @@ The CANopen tests run the CANopen samples as native builds on a Linux virtual
 CAN interface, `vcan0`, the SocketCAN controller of the native board, and
 drive them with the masters of the samples, written with
 [python-can](https://python-can.readthedocs.io) and
-[canopen](https://canopen.readthedocs.io). They live in `tests/canopen/`, with
-[pytest](https://docs.pytest.org):
+[canopen](https://canopen.readthedocs.io). They live in
+`tests/conformance/canopen/`, with [pytest](https://docs.pytest.org):
 
 - `samples/subsys/canopen/drive`, a CiA 402 drive of a motor simulated in the
   application, in profile and cyclic synchronous velocity modes.
@@ -17,7 +17,7 @@ network interfaces, so they run in a container with a network of its own:
 
 ```shell
 sudo modprobe vcan
-tests/canopen/run.sh
+tests/conformance/canopen/run.sh
 ```
 
 The script builds the container's image, builds the samples for `native`, and

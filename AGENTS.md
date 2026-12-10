@@ -14,7 +14,7 @@ PebbleOS is the operating system running on Pebble smartwatches.
 - `pebble/tests`: unit and integration tests of the Pebble application
 - `samples`: other applications built on PebbleOS, e.g. `hello_world`
 - `subsys`: OS subsystems, e.g. logging
-- `tests`: OS tests
+- `tests`: OS tests, by kind: `unit`, `integration`, `conformance`, `fuzz`
 - `third_party`: third-party code in git submodules, also includes glue code
 - `tools`: a variety of tools or scripts used in multiple areas, from build
   system, tests, etc.

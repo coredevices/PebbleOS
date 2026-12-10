@@ -10,7 +10,7 @@ import pytest
 
 IFNAME = "vcan0"
 
-BASE = Path(__file__).resolve().parents[2]
+BASE = Path(__file__).resolve().parents[3]
 
 
 def pytest_addoption(parser):

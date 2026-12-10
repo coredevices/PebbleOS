@@ -3,8 +3,8 @@
 The network tests run the TCP/IP stack as a native build on a Linux TAP
 interface and check it against the host's own stack and tools: `ping`,
 a router advertisement daemon, and hand-made packets sent with
-[Scapy](https://scapy.net). They live in `tests/net/`, written in Python with
-[pytest](https://docs.pytest.org).
+[Scapy](https://scapy.net). They live in `tests/conformance/net/`, written in
+Python with [pytest](https://docs.pytest.org).
 
 ## Running them
 
@@ -13,10 +13,10 @@ in a container with a network of its own, which leaves the host's alone. On
 Linux or macOS, with Docker:
 
 ```shell
-tests/net/run.sh
+tests/conformance/net/run.sh
 ```
 
-The script builds the container's image, then builds `tests/net/app` for
+The script builds the container's image, then builds `tests/conformance/net/app` for
 `native` with the address and undefined behaviour sanitizers, and runs
 pytest; arguments go to pytest, such as `-k slaac` or `-x`. The build is
 kept in a Docker volume between runs.
