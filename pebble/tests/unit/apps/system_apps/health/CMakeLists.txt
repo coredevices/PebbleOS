@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_health_card_view
+pebble_clar_test(test_health_card_view
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -50,7 +50,7 @@ pbl_clar_test(test_health_card_view
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_activity_summary_card
+pebble_clar_test(test_health_activity_summary_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -93,7 +93,7 @@ pbl_clar_test(test_health_activity_summary_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_sleep_summary_card
+pebble_clar_test(test_health_sleep_summary_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -136,7 +136,7 @@ pbl_clar_test(test_health_sleep_summary_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_hr_summary_card
+pebble_clar_test(test_health_hr_summary_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -180,7 +180,7 @@ pbl_clar_test(test_health_hr_summary_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_activity_detail_card
+pebble_clar_test(test_health_activity_detail_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -222,7 +222,7 @@ pbl_clar_test(test_health_activity_detail_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_sleep_detail_card
+pebble_clar_test(test_health_sleep_detail_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -264,7 +264,7 @@ pbl_clar_test(test_health_sleep_detail_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_hr_detail_card
+pebble_clar_test(test_health_hr_detail_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -307,7 +307,7 @@ pbl_clar_test(test_health_hr_detail_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_detail_card
+pebble_clar_test(test_health_detail_card
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -348,7 +348,7 @@ pbl_clar_test(test_health_detail_card
   TEST_IMAGES
 )
 
-pbl_clar_test(test_health_hr_chart
+pebble_clar_test(test_health_hr_chart
   MODULES resources graphics_bitdepth gdraw text_render png time
   SOURCES
     pebble/applib/graphics/text_resources.c

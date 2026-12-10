@@ -19,11 +19,6 @@
 #   PBL_TEST_STUB_DIRS           directories of weak default stubs
 #   PBL_TEST_OVERRIDE_DIRS       where OVERRIDES directories are looked up
 #   PBL_TEST_FIXTURE_DIR         CLAR_FIXTURE_PATH
-#   PBL_TEST_PLATFORMS           what PLATFORMS may name, 'default' first
-#   PBL_TEST_PLATFORM_HOOK       function(<platform> <defines> <includes>
-#                                <substitutions>) giving what a platform
-#                                adds; substitutions are NAME=VALUE, for
-#                                @NAME@ in SOURCES
 #   PBL_TEST_OPTIONS             extra flags pbl_clar_test() takes; each
 #                                <OPTION> brings PBL_TEST_OPTION_<OPTION>_
 #                                DEFINES, _DEPENDS and _FIXTURES
@@ -54,8 +49,6 @@ set(PBL_TEST_DEFINES "")
 set(PBL_TEST_STUB_DIRS "")
 set(PBL_TEST_OVERRIDE_DIRS "")
 set(PBL_TEST_FIXTURE_DIR "")
-set(PBL_TEST_PLATFORMS default)
-set(PBL_TEST_PLATFORM_HOOK "")
 set(PBL_TEST_OPTIONS "")
 
 # Add every directory under the current one that declares tests, except
@@ -161,10 +154,9 @@ endfunction()
 #
 #   SOURCE     the test's own .c file
 #   MODULES    groups of sources declared with pbl_test_module()
-#   SOURCES    the sources under test, relative to the repository root;
-#              @NAME@ expands to what the platform substitutes for it
-#   PLATFORMS  which of the root's platforms to build it for (default:
-#              'default')
+#   SOURCES    the sources under test, relative to the repository root
+#   SUBSTITUTIONS  NAME=VALUE pairs, @NAME@ in the paths of the sources
+#              expanding to VALUE
 #   DEFINES    extra preprocessor defines
 #   INCLUDES   extra header directories
 #   OVERRIDES  directories in the root's override directories that come
@@ -172,11 +164,12 @@ endfunction()
 #   LIBS       extra libraries to link
 #   DEPENDS    targets that have to be built first, for a test that needs
 #              a generated header
+#   LABELS     ctest labels besides its directory
 #
 # and any of the root's PBL_TEST_OPTIONS.
 function(pbl_clar_test name)
   cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE"
-    "MODULES;SOURCES;PLATFORMS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS" ${ARGN})
+    "MODULES;SOURCES;SUBSTITUTIONS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS;LABELS" ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "pbl_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
   endif()
@@ -191,59 +184,39 @@ function(pbl_clar_test name)
   elseif(NOT IS_ABSOLUTE ${ARG_SOURCE})
     set(ARG_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/${ARG_SOURCE})
   endif()
-  if(NOT ARG_PLATFORMS)
-    set(ARG_PLATFORMS default)
+
+  get_property(ids GLOBAL PROPERTY PBL_TESTS)
+  if(name IN_LIST ids)
+    message(FATAL_ERROR "pbl_clar_test(${name}): declared twice")
   endif()
+  set_property(GLOBAL APPEND PROPERTY PBL_TESTS ${name})
 
-  foreach(platform ${ARG_PLATFORMS})
-    if(NOT platform IN_LIST PBL_TEST_PLATFORMS)
-      message(FATAL_ERROR "pbl_clar_test(${name}): unknown platform '${platform}'")
-    endif()
-    if(platform STREQUAL "default")
-      set(id ${name})
-    else()
-      set(id ${name}_${platform})
-    endif()
-
-    get_property(ids GLOBAL PROPERTY PBL_TESTS)
-    if(id IN_LIST ids)
-      message(FATAL_ERROR "pbl_clar_test(${name}): '${id}' declared twice")
-    endif()
-    set_property(GLOBAL APPEND PROPERTY PBL_TESTS ${id})
-
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_NAME ${name})
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_PLATFORM ${platform})
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_DIR ${CMAKE_CURRENT_SOURCE_DIR})
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_BINDIR ${CMAKE_CURRENT_BINARY_DIR})
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_SOURCE ${ARG_SOURCE})
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_MODULES "${ARG_MODULES}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_SOURCES "${ARG_SOURCES}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_DEFINES "${ARG_DEFINES}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_INCLUDES "${ARG_INCLUDES}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_OVERRIDES "${ARG_OVERRIDES}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_LIBS "${ARG_LIBS}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_DEPENDS "${ARG_DEPENDS}")
-
-    # What the root gives its tests, as it stands where the test is declared.
-    set(fixtures "")
-    foreach(option ${PBL_TEST_OPTIONS})
-      if(ARG_${option})
-        set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEFINES
-          ${PBL_TEST_OPTION_${option}_DEFINES})
-        set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEPENDS
-          ${PBL_TEST_OPTION_${option}_DEPENDS})
-        list(APPEND fixtures ${PBL_TEST_OPTION_${option}_FIXTURES})
-      endif()
-    endforeach()
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_FIXTURES "${fixtures}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HEAD "${PBL_TEST_INCLUDES_HEAD}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_TAIL "${PBL_TEST_INCLUDES_TAIL}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_DEFINES
-      "${PBL_TEST_DEFINES};CLAR_FIXTURE_PATH=\"${PBL_BASE}/${PBL_TEST_FIXTURE_DIR}/\"")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_STUBS "${PBL_TEST_STUB_DIRS}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_OVERRIDES "${PBL_TEST_OVERRIDE_DIRS}")
-    set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HOOK "${PBL_TEST_PLATFORM_HOOK}")
+  set(id ${name})
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_BINDIR ${CMAKE_CURRENT_BINARY_DIR})
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_SOURCE ${ARG_SOURCE})
+  foreach(field MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS DEPENDS LABELS)
+    set_property(GLOBAL PROPERTY PBL_TEST_${id}_${field} "${ARG_${field}}")
   endforeach()
+
+  # What the root gives its tests, as it stands where the test is declared.
+  set(fixtures "")
+  foreach(option ${PBL_TEST_OPTIONS})
+    if(ARG_${option})
+      set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEFINES
+        ${PBL_TEST_OPTION_${option}_DEFINES})
+      set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEPENDS
+        ${PBL_TEST_OPTION_${option}_DEPENDS})
+      list(APPEND fixtures ${PBL_TEST_OPTION_${option}_FIXTURES})
+    endif()
+  endforeach()
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_FIXTURES "${fixtures}")
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HEAD "${PBL_TEST_INCLUDES_HEAD}")
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_TAIL "${PBL_TEST_INCLUDES_TAIL}")
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_DEFINES
+    "${PBL_TEST_DEFINES};CLAR_FIXTURE_PATH=\"${PBL_BASE}/${PBL_TEST_FIXTURE_DIR}/\"")
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_STUBS "${PBL_TEST_STUB_DIRS}")
+  set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_OVERRIDES "${PBL_TEST_OVERRIDE_DIRS}")
 endfunction()
 
 # Compile one firmware source with one set of flags, or hand back the
@@ -316,30 +289,17 @@ function(pbl_test_finalize)
 endfunction()
 
 function(_pbl_test_add id)
-  foreach(field NAME PLATFORM DIR BINDIR SOURCE MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS
-                DEPENDS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS ROOT_OVERRIDES
-                ROOT_HOOK)
+  foreach(field DIR BINDIR SOURCE MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS
+                DEPENDS LABELS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS
+                ROOT_OVERRIDES)
     get_property(${field} GLOBAL PROPERTY PBL_TEST_${id}_${field})
   endforeach()
-
-  if(PLATFORM STREQUAL "default")
-    set(binary runme)
-  else()
-    set(binary runme_${PLATFORM})
-  endif()
-  set(platform_defines "")
-  set(platform_includes "")
-  set(substitutions "")
-  if(ROOT_HOOK)
-    cmake_language(CALL ${ROOT_HOOK} ${PLATFORM}
-                   platform_defines platform_includes substitutions)
-  endif()
 
   file(RELATIVE_PATH reldir ${PBL_BASE} ${DIR})
   set(test_dir ${BINDIR}/${id})
 
-  # Header search path: overrides first, then the shared list, with the
-  # platform's resource headers and anything the test asked for.
+  # Header search path: overrides first, then the shared list and anything
+  # the test asked for.
   set(head "")
   foreach(dir ${ROOT_HEAD})
     list(APPEND head ${PBL_BASE}/${dir})
@@ -357,7 +317,7 @@ function(_pbl_test_add id)
     endif()
     list(APPEND rest ${found})
   endforeach()
-  foreach(dir ${ROOT_TAIL} ${platform_includes})
+  foreach(dir ${ROOT_TAIL})
     if(IS_ABSOLUTE ${dir})
       list(APPEND rest ${dir})
     else()
@@ -373,7 +333,7 @@ function(_pbl_test_add id)
   endforeach()
   set(includes ${head} ${rest})
 
-  set(defines ${ROOT_DEFINES} ${DEFINES} UNITTEST ${platform_defines})
+  set(defines ${ROOT_DEFINES} ${DEFINES} UNITTEST)
 
   set(options -Wno-unused-command-line-argument)
 
@@ -401,7 +361,7 @@ function(_pbl_test_add id)
 
   set(objects "")
   foreach(source ${module_sources})
-    foreach(substitution ${substitutions})
+    foreach(substitution ${SUBSTITUTIONS})
       string(REGEX REPLACE "=.*" "" from "${substitution}")
       string(REGEX REPLACE "^[^=]*=" "" to "${substitution}")
       string(REPLACE "@${from}@" "${to}" source "${source}")
@@ -434,7 +394,7 @@ function(_pbl_test_add id)
   set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
   add_executable(${id} ${SOURCE} ${test_dir}/clar_main.c ${objects})
   set_target_properties(${id} PROPERTIES
-    OUTPUT_NAME ${binary}
+    OUTPUT_NAME runme
     RUNTIME_OUTPUT_DIRECTORY ${test_dir})
   # clar.h lands next to the generated main.
   target_include_directories(${id} PRIVATE ${head} ${test_dir} ${rest})
@@ -453,7 +413,7 @@ function(_pbl_test_add id)
   endif()
 
   add_test(NAME ${id} COMMAND $<TARGET_FILE:${id}> WORKING_DIRECTORY ${test_dir})
-  set_tests_properties(${id} PROPERTIES LABELS "${reldir};${PLATFORM}")
+  set_tests_properties(${id} PROPERTIES LABELS "${reldir};${LABELS}")
   if(FIXTURES)
     set_tests_properties(${id} PROPERTIES FIXTURES_REQUIRED "${FIXTURES}")
   endif()

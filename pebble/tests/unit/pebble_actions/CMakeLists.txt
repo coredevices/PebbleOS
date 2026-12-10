@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_ancs_pebble_actions
+pebble_clar_test(test_ancs_pebble_actions
   MODULES settings timeline_item time rand
   SOURCES
     pebble/applib/ui/preferred_durations.c
@@ -16,7 +16,7 @@ pbl_clar_test(test_ancs_pebble_actions
     pebble/services/timeline/timeline_actions.c
 )
 
-pbl_clar_test(test_timeline_actions
+pebble_clar_test(test_timeline_actions
   MODULES timeline_item time
   SOURCES
     pebble/applib/ui/preferred_durations.c

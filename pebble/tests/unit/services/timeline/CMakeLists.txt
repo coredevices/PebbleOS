@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_reminders
+pebble_clar_test(test_reminders
   MODULES settings timeline_item time rand
   SOURCES
     pebble/services/blob_db/timeline_item_storage.c
@@ -9,7 +9,7 @@ pbl_clar_test(test_reminders
     pebble/services/timeline/reminders.c
 )
 
-pbl_clar_test(test_calendar
+pebble_clar_test(test_calendar
   MODULES timeline_item time
   SOURCES
     pebble/services/blob_db/pin_db.c
@@ -23,7 +23,7 @@ pbl_clar_test(test_calendar
     pebble/tests/unit/support/fakes/fake_settings.c
 )
 
-pbl_clar_test(test_timeline_peek_event
+pebble_clar_test(test_timeline_peek_event
   MODULES timeline_item time
   SOURCES
     pebble/services/blob_db/pin_db.c
@@ -37,14 +37,14 @@ pbl_clar_test(test_timeline_peek_event
     pebble/tests/unit/support/fakes/fake_settings.c
 )
 
-pbl_clar_test(test_attribute
+pebble_clar_test(test_attribute
   SOURCES
     pebble/services/timeline/attribute.c
     pebble/services/timeline/attribute_group.c
     pebble/services/timeline/attributes_actions.c
 )
 
-pbl_clar_test(test_timeline_model
+pebble_clar_test(test_timeline_model
   MODULES settings timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -55,14 +55,14 @@ pbl_clar_test(test_timeline_model
     pebble/apps/system/timeline/model.c
 )
 
-pbl_clar_test(test_timeline_resources
+pebble_clar_test(test_timeline_resources
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/timeline/timeline_resources.c
     pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
 )
 
-pbl_clar_test(test_alarm_layout
+pebble_clar_test(test_alarm_layout
   SOURCES
     pebble/services/alarms/alarm.c
     pebble/services/timeline/alarm_layout.c
@@ -73,7 +73,7 @@ pbl_clar_test(test_alarm_layout
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
 
-pbl_clar_test(test_timeline_layouts
+pebble_clar_test(test_timeline_layouts
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -125,7 +125,7 @@ pbl_clar_test(test_timeline_layouts
   TEST_IMAGES
 )
 
-pbl_clar_test(test_swap_layer_touch
+pebble_clar_test(test_swap_layer_touch
   MODULES gtypes
   SOURCES
     pebble/applib/ui/layer.c

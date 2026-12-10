@@ -51,7 +51,7 @@ foreach(depth_platform 8bit:emery 1bit:flint)
   list(GET depth_platform 1 platform)
   foreach(test ${graphics_templated_tests})
     configure_file(${test}.template.c ${CMAKE_CURRENT_BINARY_DIR}/${test}_${BIT_DEPTH_NAME}.c)
-    pbl_clar_test(${test}_${BIT_DEPTH_NAME}
+    pebble_clar_test(${test}_${BIT_DEPTH_NAME}
       SOURCE ${CMAKE_CURRENT_BINARY_DIR}/${test}_${BIT_DEPTH_NAME}.c
       SOURCES ${graphics_sources}
       PLATFORMS ${platform}
@@ -108,7 +108,7 @@ set(graphics_draw_text_sources
 
 configure_file(test_graphics_draw_text.template.c
                ${CMAKE_CURRENT_BINARY_DIR}/test_graphics_draw_text_${BIT_DEPTH_NAME}.c)
-pbl_clar_test(test_graphics_draw_text_${BIT_DEPTH_NAME}
+pebble_clar_test(test_graphics_draw_text_${BIT_DEPTH_NAME}
   SOURCE ${CMAKE_CURRENT_BINARY_DIR}/test_graphics_draw_text_${BIT_DEPTH_NAME}.c
   SOURCES ${graphics_draw_text_sources}
   PLATFORMS emery
@@ -116,7 +116,7 @@ pbl_clar_test(test_graphics_draw_text_${BIT_DEPTH_NAME}
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_draw_bitmap
+pebble_clar_test(test_graphics_draw_bitmap
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
@@ -128,7 +128,7 @@ pbl_clar_test(test_graphics_draw_bitmap
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_draw_text_flow
+pebble_clar_test(test_graphics_draw_text_flow
   MODULES resources graphics text_render
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -146,23 +146,23 @@ pbl_clar_test(test_graphics_draw_text_flow
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_colors
+pebble_clar_test(test_graphics_colors
   MODULES gtypes
 )
 
-pbl_clar_test(test_gtypes
+pebble_clar_test(test_gtypes
   SOURCES
     pebble/applib/graphics/gtypes.c
   PLATFORMS emery gabbro
 )
 
-pbl_clar_test(test_graphics_circle
+pebble_clar_test(test_graphics_circle
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/graphics/graphics_circle.c
 )
 
-pbl_clar_test(test_gbitmap_data_row_info
+pebble_clar_test(test_gbitmap_data_row_info
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -170,14 +170,14 @@ pbl_clar_test(test_gbitmap_data_row_info
     pebble/applib/graphics/gbitmap.c
 )
 
-pbl_clar_test(test_gbitmap_resource_validation
+pebble_clar_test(test_gbitmap_resource_validation
   SOURCES
     pebble/applib/graphics/gbitmap.c
     pebble/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 
-pbl_clar_test(test_gbitmap_formats
+pebble_clar_test(test_gbitmap_formats
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -187,7 +187,7 @@ pbl_clar_test(test_gbitmap_formats
   PLATFORMS emery gabbro
 )
 
-pbl_clar_test(test_gbitmap_processor
+pebble_clar_test(test_gbitmap_processor
   MODULES gtypes
   SOURCES
     pebble/applib/graphics/framebuffer.c
@@ -201,7 +201,7 @@ pbl_clar_test(test_gbitmap_processor
     pebble/tests/unit/support/stubs/stubs_bitblt.c
 )
 
-pbl_clar_test(test_graphics_blending
+pebble_clar_test(test_graphics_blending
   MODULES gtypes
   SOURCES
     pebble/applib/graphics/gbitmap.c
@@ -213,7 +213,7 @@ pbl_clar_test(test_graphics_blending
   PLATFORMS emery
 )
 
-pbl_clar_test(test_gdraw_command
+pebble_clar_test(test_gdraw_command
   SOURCES
     pebble/applib/graphics/gcolor_definitions.c
     pebble/applib/graphics/gdraw_command.c
@@ -222,7 +222,7 @@ pbl_clar_test(test_gdraw_command
     pebble/applib/graphics/gdraw_command_frame.c
 )
 
-pbl_clar_test(test_gdraw_command_sequence
+pebble_clar_test(test_gdraw_command_sequence
   SOURCES
     pebble/applib/graphics/gcolor_definitions.c
     pebble/applib/graphics/gdraw_command.c
@@ -231,7 +231,7 @@ pbl_clar_test(test_gdraw_command_sequence
     pebble/applib/graphics/gdraw_command_sequence.c
 )
 
-pbl_clar_test(test_gdraw_command_resources
+pebble_clar_test(test_gdraw_command_resources
   MODULES gtypes
   SOURCES
     pebble/applib/graphics/gbitmap.c
@@ -246,7 +246,7 @@ pbl_clar_test(test_gdraw_command_resources
   TEST_IMAGES
 )
 
-pbl_clar_test(test_gdraw_command_transforms
+pebble_clar_test(test_gdraw_command_transforms
   MODULES graphics
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -264,7 +264,7 @@ pbl_clar_test(test_gdraw_command_transforms
   TEST_IMAGES
 )
 
-pbl_clar_test(test_pdc
+pebble_clar_test(test_pdc
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -272,7 +272,7 @@ pbl_clar_test(test_pdc
   TEST_IMAGES
 )
 
-pbl_clar_test(test_png
+pebble_clar_test(test_png
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -280,7 +280,7 @@ pbl_clar_test(test_png
   TEST_IMAGES
 )
 
-pbl_clar_test(test_gbitmap_sequence
+pebble_clar_test(test_gbitmap_sequence
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/gbitmap_sequence.c
@@ -291,7 +291,7 @@ pbl_clar_test(test_gbitmap_sequence
   TEST_IMAGES
 )
 
-pbl_clar_test(test_pbi
+pebble_clar_test(test_pbi
   MODULES graphics
   SOURCES
     third_party/upng/upng/upng.c
@@ -304,7 +304,7 @@ pbl_clar_test(test_pbi
   TEST_IMAGES
 )
 
-pbl_clar_test(test_palettized_conversion
+pebble_clar_test(test_palettized_conversion
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -312,14 +312,14 @@ pbl_clar_test(test_palettized_conversion
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_text_node
+pebble_clar_test(test_graphics_text_node
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/apps/system/timeline/text_node.c
     pebble/tests/unit/support/stubs/stubs_text_layout.c
 )
 
-pbl_clar_test(test_perimeter
+pebble_clar_test(test_perimeter
   SOURCES
     pebble/applib/graphics/perimeter.c
     pebble/applib/graphics/gtypes.c
@@ -327,7 +327,7 @@ pbl_clar_test(test_perimeter
   TEST_IMAGES
 )
 
-pbl_clar_test(test_bitblt_palette_1bit
+pebble_clar_test(test_bitblt_palette_1bit
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/@BITDEPTH@_bit/framebuffer.c
@@ -336,7 +336,7 @@ pbl_clar_test(test_bitblt_palette_1bit
   TEST_IMAGES
 )
 
-pbl_clar_test(test_framebuffer_duma
+pebble_clar_test(test_framebuffer_duma
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -346,7 +346,7 @@ pbl_clar_test(test_framebuffer_duma
   TEST_IMAGES
 )
 
-pbl_clar_test(test_framebuffer_legacy
+pebble_clar_test(test_framebuffer_legacy
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -356,7 +356,7 @@ pbl_clar_test(test_framebuffer_legacy
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_draw_core
+pebble_clar_test(test_graphics_draw_core
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -368,7 +368,7 @@ pbl_clar_test(test_graphics_draw_core
   TEST_IMAGES
 )
 
-pbl_clar_test(test_graphics_draw_implementation
+pebble_clar_test(test_graphics_draw_implementation
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -379,7 +379,7 @@ pbl_clar_test(test_graphics_draw_implementation
   TEST_IMAGES
 )
 
-pbl_clar_test(test_bitblt
+pebble_clar_test(test_bitblt
   MODULES graphics
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -392,7 +392,7 @@ pbl_clar_test(test_bitblt
   TEST_IMAGES
 )
 
-pbl_clar_test(test_bitblt_palette
+pebble_clar_test(test_bitblt_palette
   MODULES graphics
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -406,7 +406,7 @@ pbl_clar_test(test_bitblt_palette
 )
 
 # Skipped for now; see pbl_test_broken() in tests/unit/CMakeLists.txt.
-pbl_clar_test(test_graphics_draw_line
+pebble_clar_test(test_graphics_draw_line
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -418,7 +418,7 @@ pbl_clar_test(test_graphics_draw_line
 )
 
 # Skipped for now; see pbl_test_broken() in tests/unit/CMakeLists.txt.
-pbl_clar_test(test_graphics_draw_rotated_bitmap
+pebble_clar_test(test_graphics_draw_rotated_bitmap
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -431,9 +431,9 @@ pbl_clar_test(test_graphics_draw_rotated_bitmap
   TEST_IMAGES
 )
 
-pbl_clar_test(test_raw_image)
+pebble_clar_test(test_raw_image)
 
-pbl_clar_test(test_graphics_fast_paths
+pebble_clar_test(test_graphics_fast_paths
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c

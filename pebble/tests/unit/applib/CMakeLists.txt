@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_app_message
+pebble_clar_test(test_app_message
   MODULES rand
   SOURCES
     pebble/applib/app_message/app_message.c
@@ -11,25 +11,25 @@ pbl_clar_test(test_app_message
     pebble/applib/dict.c
 )
 
-pbl_clar_test(test_app_inbox
+pebble_clar_test(test_app_inbox
   SOURCES
     pebble/applib/app_inbox.c
     pebble/services/app_inbox_service/service.c
 )
 
-pbl_clar_test(test_app_outbox
+pebble_clar_test(test_app_outbox
   SOURCES
     pebble/applib/app_outbox.c
     pebble/services/app_outbox_service/service.c
 )
 
-pbl_clar_test(test_cpu_cache
+pebble_clar_test(test_cpu_cache
   SOURCES
     pebble/applib/cpu_cache.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
-pbl_clar_test(test_persist
+pebble_clar_test(test_persist
   MODULES settings rand
   SOURCES
     pebble/applib/dict.c
@@ -41,7 +41,7 @@ pbl_clar_test(test_persist
     pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
 )
 
-pbl_clar_test(test_pbl_std
+pebble_clar_test(test_pbl_std
   SOURCES
     pebble/applib/pbl_std/pbl_std.c
     tests/unit/support/fakes/fake_rtc.c
@@ -49,7 +49,7 @@ pbl_clar_test(test_pbl_std
     tests/unit/support/fakes/fake_spi_flash.c
 )
 
-pbl_clar_test(test_strftime
+pebble_clar_test(test_strftime
   SOURCES
     pebble/applib/pbl_std/pbl_std.c
     pebble/applib/pbl_std/strftime.c
@@ -59,7 +59,7 @@ pbl_clar_test(test_strftime
     tests/unit/support/fakes/fake_spi_flash.c
 )
 
-pbl_clar_test(test_text_render
+pebble_clar_test(test_text_render
   MODULES gtypes
   SOURCES
     pebble/applib/graphics/gbitmap.c
@@ -68,7 +68,7 @@ pbl_clar_test(test_text_render
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
-pbl_clar_test(test_text_resources
+pebble_clar_test(test_text_resources
   MODULES resources
   SOURCES
     subsys/logging/hexdump.c
@@ -80,7 +80,7 @@ pbl_clar_test(test_text_resources
     pebble/tests/unit/applib/test_text_resources_font_stub.c
 )
 
-pbl_clar_test(test_system_resource_language_fonts
+pebble_clar_test(test_system_resource_language_fonts
   SOURCES
     subsys/logging/hexdump.c
     pebble/applib/fonts/codepoint.c
@@ -107,7 +107,7 @@ pbl_clar_test(test_system_resource_language_fonts
   OVERRIDES language_fonts
 )
 
-pbl_clar_test(test_bitmap_layer
+pebble_clar_test(test_bitmap_layer
   MODULES gtypes
   SOURCES
     pebble/applib/ui/bitmap_layer.c
@@ -115,7 +115,7 @@ pbl_clar_test(test_bitmap_layer
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
-pbl_clar_test(test_unobstructed_area_service
+pebble_clar_test(test_unobstructed_area_service
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c
@@ -123,27 +123,27 @@ pbl_clar_test(test_unobstructed_area_service
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pbl_clar_test(test_touch_service
+pebble_clar_test(test_touch_service
   SOURCES
     pebble/applib/touch_service.c
 )
 
-pbl_clar_test(test_dark_mode_service
+pebble_clar_test(test_dark_mode_service
   SOURCES
     pebble/applib/dark_mode_service.c
 )
 
-pbl_clar_test(test_notification_service
+pebble_clar_test(test_notification_service
   SOURCES
     pebble/applib/notification_service.c
 )
 
-pbl_clar_test(test_accel_service
+pebble_clar_test(test_accel_service
   SOURCES
     pebble/applib/accel_service.c
 )
 
-pbl_clar_test(test_app_glance
+pebble_clar_test(test_app_glance
   SOURCES
     pebble/applib/app_glance.c
     pebble/applib/template_string.c
@@ -155,23 +155,23 @@ pbl_clar_test(test_app_glance
     pebble/tests/unit/support/fakes/fake_settings.c
 )
 
-pbl_clar_test(test_template_string
+pebble_clar_test(test_template_string
   SOURCES
     pebble/applib/template_string.c
 )
 
-pbl_clar_test(test_platform
+pebble_clar_test(test_platform
   SOURCES
     pebble/applib/platform.c
   PLATFORMS emery flint gabbro
 )
 
-pbl_clar_test(test_dict
+pebble_clar_test(test_dict
   SOURCES
     pebble/applib/dict.c
 )
 
-pbl_clar_test(test_qr_code
+pebble_clar_test(test_qr_code
   MODULES graphics
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
