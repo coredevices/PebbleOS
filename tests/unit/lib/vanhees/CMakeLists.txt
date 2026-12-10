@@ -2,6 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 
 pbl_clar_test(test_vanhees
-  LIBS libvanhees libkraepelin
+  MODULES vanhees kraepelin
   DEFINES DUMA_DISABLED
 )
