@@ -14,3 +14,10 @@ config UART_POSIX_BT_HCI
     depends on UART_POSIX
     help
       Port for a host Bluetooth controller, attached with the -b option.
+
+config UART_POSIX_SERIAL
+    bool "General purpose port"
+    depends on UART_POSIX
+    help
+      Port for an application to talk to a peer on the host, attached
+      with the -s option.
