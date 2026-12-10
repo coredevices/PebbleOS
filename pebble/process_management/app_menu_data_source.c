@@ -152,7 +152,7 @@ static void prv_sorted_add(AppMenuDataSource *source, AppMenuNode *menu_node) {
     menu_node->storage_order = AppMenuStorageOrder_SettingsDefaultOrder;
   }
 
-  source->list = (AppMenuNode *)list_sorted_add(&source->list->node, &menu_node->node,
+  source->list = (AppMenuNode *)list_sorted_add((ListNode *)source->list, &menu_node->node,
                                                 prv_app_node_comparator, true /* ascending */);
 }
 

@@ -80,7 +80,7 @@ static NotifList *prv_add_notification_common(Uuid *id, NotificationType type) {
 void notifications_presented_list_add(Uuid *id, NotificationType type) {
   NotifList *new_entry = prv_add_notification_common(id, type);
   s_presented_notifs =
-      (NotifList *)list_prepend(&s_presented_notifs->list_node, &new_entry->list_node);
+      (NotifList *)list_prepend((ListNode *)s_presented_notifs, &new_entry->list_node);
 }
 
 void notifications_presented_list_add_sorted(Uuid *id, NotificationType type, Comparator comparator,
