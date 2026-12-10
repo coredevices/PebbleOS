@@ -119,9 +119,9 @@ static GBitmap *prv_create_bitmap_from_png_file(const char *png_filename_without
   GBitmap *result = nullptr;
 
   char png_file_path[strlen(CLAR_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
-                     strlen(png_filename_without_extension) + 1];
-  sprintf(png_file_path, "%s/%s/%s.png", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
-          png_filename_without_extension);
+                     strlen(png_filename_without_extension) + strlen(".png") + 1];
+  snprintf(png_file_path, sizeof(png_file_path), "%s/%s/%s.png", CLAR_FIXTURE_PATH,
+           GRAPHICS_FIXTURE_PATH, png_filename_without_extension);
 
   FILE *fp = fopen(png_file_path, "r");
   if (fp) {

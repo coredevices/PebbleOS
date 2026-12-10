@@ -146,7 +146,7 @@ static void prv_data_log_chain(DataLoggingSessionRef logging_session, uint8_t *b
 // ----------------------------------------------------------------------------------------
 static void prv_check_session_data(DataLoggingSessionRef logging_session, uint32_t crc,
                                    unsigned int num_bytes) {
-  uint8_t buffer[num_bytes];
+  uint8_t buffer[PBL_MAX(num_bytes, 1U)];
   uint32_t read_bytes = dls_test_read(logging_session, buffer, num_bytes);
   cl_assert(read_bytes == num_bytes);
 

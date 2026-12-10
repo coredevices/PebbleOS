@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stddef.h>
 #include <stdio.h>
 
 #include <applib/graphics/gtypes.h>
@@ -11,11 +12,10 @@
 /////////////////////////////
 
 void test_gbitmap_formats__create_blank(void) {
-  GBitmap *bmp = nullptr;
-
-  cl_assert((void *)&bmp->palette == (void *)&bmp->data_row_infos); // union with .palette
+  cl_assert(offsetof(GBitmap, palette) == offsetof(GBitmap, data_row_infos)); // union
 
 #ifdef CONFIG_PLATFORM_GABBRO
+  GBitmap *bmp;
   const GSize s10 = GSize(10, 10);
   const GSize s_full = GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
 

@@ -10,7 +10,7 @@
 
 static void assert_file_name(const char *vector, AppInstallId app_id, const char *suffix) {
   char buf[42];
-  sprintf(buf, "@%08" PRIx32 "/%s", (uint32_t)app_id, suffix);
+  snprintf(buf, sizeof(buf), "@%08" PRIx32 "/%s", (uint32_t)app_id, suffix);
   cl_assert_equal_s(vector, buf);
 }
 

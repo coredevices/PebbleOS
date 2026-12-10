@@ -488,9 +488,10 @@ void test_recognizer__handle_touch_events_fail_after(void) {
   cl_assert_equal_i(rec_event, RecognizerEvent_Completed);
 }
 
+static bool s_allow;
+
 static bool prv_filter(const Recognizer *recognizer, const TouchEvent *touch_event) {
-  bool *allow = recognizer_get_user_data(recognizer);
-  return *allow;
+  return s_allow;
 }
 
 void test_recognizer__handle_touch_events_filter_cb(void) {
@@ -501,8 +502,8 @@ void test_recognizer__handle_touch_events_filter_cb(void) {
   s_test_impl_data.updated = &updated;
   s_test_impl_data.last_touch_event = &last_touch_event;
 
-  bool allow = false;
-  NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, &allow);
+  s_allow = false;
+  NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, nullptr);
   recognizer_set_touch_filter(r, prv_filter);
 
   new_state = RecognizerState_Completed;
@@ -510,7 +511,7 @@ void test_recognizer__handle_touch_events_filter_cb(void) {
   cl_assert_equal_i(last_touch_event.type, TouchEvent_Liftoff);
   cl_assert_equal_b(updated, false);
 
-  allow = true;
+  s_allow = true;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
   cl_assert_equal_i(last_touch_event.type, TouchEvent_Touchdown);
   cl_assert_equal_b(updated, true);
