@@ -293,6 +293,16 @@ struct pbl_net__if *pbl_net__lo_add(void);
 void pbl_net__lo_poll(struct pbl_net__if *nif);
 // Has pbl_net__lo_poll() run soon. Provided by the core.
 void pbl_net__lo_kick(void);
+
+// PPP
+
+// Takes the interface of the PPP link, ppp0, down until started: NULL when there is none left.
+struct pbl_net__if *pbl_net__ppp_add(void);
+// Takes in what was received, runs the timers and sends what waits: returns in how many
+// milliseconds to be called again, UINT32_MAX for never.
+uint32_t pbl_net__ppp_poll(void);
+// Has pbl_net__ppp_poll() run soon; from interrupts too. Provided by the core.
+void pbl_net__ppp_kick(void);
 // The interface packets to @p dst leave from: the one on whose network it is, the longest prefix
 // first, else one with a gateway or a router, else any, one with an address first; of those that
 // fit as well, one whose link is up, then the one of the lowest metric. A scope names the
@@ -421,6 +431,9 @@ void pbl_net__ipv6_mcast_mac(const struct pbl_net_ipv6_addr *g, uint8_t mac[PBL_
 
 // Clears the addresses and starts over with a new link-local one.
 void pbl_net__ipv6_link_up(struct pbl_net__if *nif);
+// As pbl_net__ipv6_link_up(), the link-local address made of the interface identifier @p iid that
+// the link gave.
+void pbl_net__ipv6_link_up_iid(struct pbl_net__if *nif, const uint8_t iid[8]);
 // Takes a tentative address, with lifetimes in seconds, UINT32_MAX for ever. Returns NULL when
 // all slots are taken.
 struct pbl_net__ipv6_ifaddr *pbl_net__ipv6_add_addr(struct pbl_net__if *nif,
