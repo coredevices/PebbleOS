@@ -144,6 +144,8 @@ binary and registers it with ctest. Its arguments:
 - `DEPENDS`: targets to build first, for a test that needs a generated
   header
 - `LABELS`: ctest labels besides its directory
+- `COMPILE_OPTIONS`: extra compiler options, e.g. to leave a sanitizer
+  check off for third-party code that a test builds
 - options the root adds, e.g. `TEST_IMAGES` in the Pebble root: the test
   renders against the image fixtures
 

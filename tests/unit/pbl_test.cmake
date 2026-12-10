@@ -154,11 +154,13 @@ endfunction()
 #   DEPENDS    targets that have to be built first, for a test that needs
 #              a generated header
 #   LABELS     ctest labels besides its directory
+#   COMPILE_OPTIONS  extra compiler options
 #
 # and any of the root's PBL_TEST_OPTIONS.
 function(pbl_clar_test name)
   cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE"
-    "MODULES;SOURCES;SUBSTITUTIONS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS;LABELS" ${ARGN})
+    "MODULES;SOURCES;SUBSTITUTIONS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS;LABELS;COMPILE_OPTIONS"
+    ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "pbl_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
   endif()
@@ -184,7 +186,8 @@ function(pbl_clar_test name)
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_DIR ${CMAKE_CURRENT_SOURCE_DIR})
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_BINDIR ${CMAKE_CURRENT_BINARY_DIR})
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_SOURCE ${ARG_SOURCE})
-  foreach(field MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS DEPENDS LABELS)
+  foreach(field MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS DEPENDS LABELS
+                COMPILE_OPTIONS)
     set_property(GLOBAL PROPERTY PBL_TEST_${id}_${field} "${ARG_${field}}")
   endforeach()
 
@@ -279,7 +282,7 @@ endfunction()
 
 function(_pbl_test_add id)
   foreach(field DIR BINDIR SOURCE MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS
-                DEPENDS LABELS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS
+                DEPENDS LABELS COMPILE_OPTIONS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS
                 ROOT_OVERRIDES)
     get_property(${field} GLOBAL PROPERTY PBL_TEST_${id}_${field})
   endforeach()
@@ -324,7 +327,7 @@ function(_pbl_test_add id)
 
   set(defines ${ROOT_DEFINES} ${DEFINES} UNITTEST)
 
-  set(options -Wno-unused-command-line-argument)
+  set(options -Wno-unused-command-line-argument ${COMPILE_OPTIONS})
 
   # Everything that changes the generated code, and nothing that does
   # not: two tests agreeing on all of it share their objects.
