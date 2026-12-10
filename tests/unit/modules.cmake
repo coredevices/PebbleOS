@@ -19,3 +19,13 @@ pbl_test_module(settings
     subsys/settings/settings.c
     subsys/settings/raw_iter.c
 )
+
+pbl_test_module(kraepelin
+  SOURCES
+    lib/kraepelin/kraepelin.c
+)
+
+pbl_test_module(vanhees
+  SOURCES
+    lib/vanhees/vanhees.c
+)

@@ -56,7 +56,7 @@ pbl_clar_test(test_kraepelin_algorithm
     pebble/tests/unit/services/activity/kraepelin_reference/helper_worker.c
     pebble/tests/unit/services/activity/kraepelin_reference/ProjectK_worker.c
     pebble/tests/unit/services/activity/kraepelin_reference/raw_stats.c
-  LIBS libkraepelin
+  MODULES kraepelin
   DEFINES DUMA_DISABLED
 )
 

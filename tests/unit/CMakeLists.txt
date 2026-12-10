@@ -101,10 +101,8 @@ set(PBL_TEST_DEFINES
   CONFIG_TASK_WDT_THREAD_PRIO=4
 )
 
-# The libraries tests link.
+# The libraries every test links.
 add_subdirectory(${PBL_BASE}/lib/util ${CMAKE_BINARY_DIR}/libutil)
-add_subdirectory(${PBL_BASE}/lib/kraepelin ${CMAKE_BINARY_DIR}/libkraepelin)
-add_subdirectory(${PBL_BASE}/lib/vanhees ${CMAKE_BINARY_DIR}/libvanhees)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
 add_subdirectory(support/vendor/duma)
 
