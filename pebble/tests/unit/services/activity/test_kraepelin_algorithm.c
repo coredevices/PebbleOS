@@ -889,8 +889,9 @@ static bool prv_sample_discovery_init(SampleDiscoveryState *state, SampleFileTyp
   }
 
   // Open up the directory
-  state->res_path = malloc(strlen(CLAR_FIXTURE_PATH) + strlen(test_files_path) + 2);
-  sprintf(state->res_path, "%s/%s", CLAR_FIXTURE_PATH, test_files_path);
+  const size_t res_path_size = strlen(CLAR_FIXTURE_PATH) + strlen(test_files_path) + 2;
+  state->res_path = malloc(res_path_size);
+  snprintf(state->res_path, res_path_size, "%s/%s", CLAR_FIXTURE_PATH, test_files_path);
   state->dp = opendir(state->res_path);
 
   if (state->dp == nullptr) {
@@ -924,8 +925,8 @@ static bool prv_sample_discovery_next_file(SampleDiscoveryState *state) {
 
     // Open up the file
     printf("\n\n\n\nParsing file: %s", state->ep->d_name);
-    char file_path[strlen(state->res_path) + strlen(state->ep->d_name) + 1];
-    sprintf(file_path, "%s/%s", state->res_path, state->ep->d_name);
+    char file_path[strlen(state->res_path) + 1 + strlen(state->ep->d_name) + 1];
+    snprintf(file_path, sizeof(file_path), "%s/%s", state->res_path, state->ep->d_name);
 
     state->file = fopen(file_path, "r");
     if (!state->file) {

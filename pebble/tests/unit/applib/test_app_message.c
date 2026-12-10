@@ -274,8 +274,7 @@ static uint8_t *s_sent_data;
 static uint16_t s_sent_data_length;
 
 void prv_send_data(uint16_t endpoint_id, const uint8_t *data, uint16_t length) {
-  const size_t header_size =
-      (uintptr_t)(((AppMessage *)0)->payload[0].push.dictionary.head[0].value->data);
+  const size_t header_size = offsetof(AppMessage, payload[0].push.dictionary.head[0].value[0].data);
   const uint16_t max_length = (header_size + MAX_DATA_SIZE);
   if (length > max_length) {
     // Using cl_assert_equal_i for the nicer printing.

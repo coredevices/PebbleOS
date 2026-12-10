@@ -272,8 +272,8 @@ uint32_t calc_x1000_kcal(uint32_t *r_c_ary) {
   // get the equivalent scaled vmc
   // NOTE: We have already scaled to actual count values, so we don't
   // need to worry about overflow on the uint32_t.
-  uint32_t we_vmc =
-      isqrt(we_c_ary[0] * we_c_ary[0] + we_c_ary[1] * we_c_ary[1] + we_c_ary[2] * we_c_ary[2]);
+  const uint32_t we_c[3] = {we_c_ary[0], we_c_ary[1], we_c_ary[2]};
+  uint32_t we_vmc = isqrt(we_c[0] * we_c[0] + we_c[1] * we_c[1] + we_c[2] * we_c[2]);
 
   // NOTE!!, this assumes the equation from Freedson VM2 11'
   //     if VMCPM > 2453

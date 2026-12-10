@@ -9,7 +9,7 @@
 // #include <math.h>
 typedef signed long long sfxp;
 typedef unsigned long long ufxp;
-#define int2sll(X) (((sfxp)(X)) << 32)
+#define int2sll(X) (((sfxp)(X)) * ((sfxp)1 << 32))
 #define sll2int(X) ((int32_t)((X) >> 32))
 
 // scaling constants

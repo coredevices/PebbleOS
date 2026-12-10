@@ -124,10 +124,14 @@ static size_t prv_build_response(uint8_t *out, uint8_t token, uint8_t flags, uin
     *cursor++ = (uint8_t)(height >> 8);
     *cursor++ = format;
     *cursor++ = palette_count;
-    memcpy(cursor, palette, palette_count);
+    if (palette_count) {
+      memcpy(cursor, palette, palette_count);
+    }
     cursor += palette_count;
   }
-  memcpy(cursor, pixels, pixel_len);
+  if (pixel_len) {
+    memcpy(cursor, pixels, pixel_len);
+  }
   cursor += pixel_len;
   return cursor - out;
 }

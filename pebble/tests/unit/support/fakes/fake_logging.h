@@ -54,8 +54,9 @@ static void log_internal(uint8_t log_level, const char *src_filename, int src_li
       char msgbuf[256];
       char regexerr[128];
       regerror(rv, &regex, regexerr, sizeof(regexerr));
-      sprintf(msgbuf, "Regex match failed (rv=%i): %s\n \"%s\" didn't match pattern \"%s\"", rv,
-              regexerr, buffer, *s_log_internal__expected_regex);
+      snprintf(msgbuf, sizeof(msgbuf),
+               "Regex match failed (rv=%i): %s\n \"%s\" didn't match pattern \"%s\"", rv, regexerr,
+               buffer, *s_log_internal__expected_regex);
       cl_fail(msgbuf);
     }
     regfree(&regex);

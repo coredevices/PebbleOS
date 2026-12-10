@@ -862,6 +862,7 @@ void test_cron__schedule_at_ignores_time_zone_changes(void) {
   prv_clock_change(0, -3600, true);
   cl_assert_equal_i(job.cached_execute_time, s_2015_nov12_123456_gmt + 3600);
   cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+  pbl_cron_job_unschedule(&job);
 }
 
 void test_cron__schedule_at_runs_when_the_clock_passes_it(void) {

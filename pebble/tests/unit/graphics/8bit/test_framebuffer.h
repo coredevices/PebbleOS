@@ -58,7 +58,8 @@ static inline uint32_t *fread_pbi(FILE *file, GBitmap *bitmap) {
 static inline uint32_t *read_pbi(const char *filename, GBitmap *bitmap) {
   char res_path[strlen(CLAR_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
                 strlen(filename) + 1];
-  sprintf(res_path, "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH, filename);
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
+           filename);
   FILE *file = fopen(res_path, "r");
   if (!file) {
     printf("\ncould not open %s for reading\n", res_path);
@@ -175,11 +176,12 @@ static inline bool framebuffer_eq_screenshot_raw(const FrameBuffer *framebuffer,
 static inline bool framebuffer_eq_screenshot(const FrameBuffer *framebuffer, const char *filename) {
   char ref_path[strlen(CLAR_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
                 strlen(filename) + 1];
-  sprintf(ref_path, "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH, filename);
+  snprintf(ref_path, sizeof(ref_path), "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
+           filename);
   STAT_T st;
   if (stat(ref_path, &st) != 0 || !framebuffer_eq_screenshot_raw(framebuffer, ref_path)) {
     char out_path[strlen(GRAPHICS_FIXTURE_OUT_PATH) + 1 + strlen(filename) + 1];
-    sprintf(out_path, "%s/%s", GRAPHICS_FIXTURE_OUT_PATH, filename);
+    snprintf(out_path, sizeof(out_path), "%s/%s", GRAPHICS_FIXTURE_OUT_PATH, filename);
     write_screenshot_from_framebuffer(out_path, framebuffer);
     char cwd[PATH_MAX];
     if (!getcwd(cwd, PATH_MAX)) {

@@ -98,7 +98,8 @@ bool pbl_sys_work_call(void (*cb)(void *), void *data) {
 
 void load_fixture_on_pfs(const char *name, const char *pfs_name) {
   char res_path[strlen(CLAR_FIXTURE_PATH) + strlen(APP_REGISTRY_FIXTURE_PATH) + strlen(name) + 3];
-  sprintf(res_path, "%s/%s/%s", CLAR_FIXTURE_PATH, APP_REGISTRY_FIXTURE_PATH, name);
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, APP_REGISTRY_FIXTURE_PATH,
+           name);
   // Check that file exists and fits in buffer
   struct stat st;
   cl_assert(stat(res_path, &st) == 0);

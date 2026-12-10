@@ -830,10 +830,11 @@ void test_notification_storage__remove_add_compress(void) {
   cl_assert_equal_b(notification_storage_get(&uuids[i / 2], &r), false);
 
   // Add another notification. Compression should take place without freeing up a 4k block
-  e.header.id = uuids[i];
+  uuid_generate(&uuid);
+  e.header.id = uuid;
   e.header.timestamp = timestamp + i;
   notification_storage_store(&e);
-  cl_assert(notification_storage_get(&uuids[i], &r));
+  cl_assert(notification_storage_get(&uuid, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -845,10 +846,10 @@ void test_notification_storage__remove_add_compress(void) {
   free(r.allocated_buffer);
 
   // Add another notification. Compression should free up another 4k block
-  e.header.id = uuids[i];
+  e.header.id = uuid;
   e.header.timestamp = timestamp + i;
   notification_storage_store(&e);
-  cl_assert(notification_storage_get(&uuids[i], &r));
+  cl_assert(notification_storage_get(&uuid, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 

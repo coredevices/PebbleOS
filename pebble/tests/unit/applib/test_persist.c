@@ -277,7 +277,7 @@ static void prv_write_raw_file(const char *name, const void *data, size_t len) {
 static void prv_uuid_file_name(char *name, const Uuid *uuid) {
   const uint8_t *b = (const uint8_t *)uuid;
   char *p = name;
-  p += sprintf(p, "/ps");
+  p += snprintf(p, sizeof("/ps"), "/ps");
   for (int i = 0; i < 16; ++i) {
     p += snprintf(p, 3, "%02x", b[i]);
   }
