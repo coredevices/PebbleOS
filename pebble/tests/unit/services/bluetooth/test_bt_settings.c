@@ -9,6 +9,7 @@
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
+#include <pebble/services/blob_db/faithful.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 
 void test_bt_settings__initialize(void) {
@@ -38,6 +39,64 @@ void test_bt_settings__persist(void) {
 
   bt_settings_set_airplane_mode(false);
   cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+}
+
+static void prv_write_legacy(const char *key, size_t key_len, bool value) {
+  struct pbl_settings_file file;
+
+  cl_assert_equal_i(pbl_settings_open(&file, "/gap_bonding_db", 4096), 0);
+  cl_assert_equal_i(pbl_settings_set(&file, key, key_len, &value, sizeof(value)), 0);
+  pbl_settings_close(&file);
+}
+
+static void prv_assert_legacy_deleted(void) {
+  struct pbl_fs_dirent entry;
+
+  cl_assert(pbl_fs_stat("/gap_bonding_db", &entry) != 0);
+}
+
+void test_bt_settings__migrate_faithful(void) {
+  prv_write_legacy("IS_UNFAITHFUL", sizeof("IS_UNFAITHFUL"), false);
+  prv_write_legacy("AIRPLANE_MODE", sizeof("AIRPLANE_MODE"), true);
+
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), true);
+  prv_assert_legacy_deleted();
+  cl_assert_equal_b(blob_db_is_faithful(), true);
+}
+
+void test_bt_settings__migrate_unfaithful(void) {
+  prv_write_legacy("IS_UNFAITHFUL", sizeof("IS_UNFAITHFUL"), true);
+
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+  prv_assert_legacy_deleted();
+  cl_assert_equal_b(blob_db_is_faithful(), false);
+}
+
+void test_bt_settings__migrate_faithful_first(void) {
+  prv_write_legacy("IS_UNFAITHFUL", sizeof("IS_UNFAITHFUL"), false);
+  prv_write_legacy("AIRPLANE_MODE", sizeof("AIRPLANE_MODE"), true);
+
+  cl_assert_equal_b(blob_db_is_faithful(), true);
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), true);
+  prv_assert_legacy_deleted();
+  cl_assert_equal_b(blob_db_is_faithful(), true);
+}
+
+void test_bt_settings__migrate_without_faithfulness(void) {
+  prv_write_legacy("AIRPLANE_MODE", sizeof("AIRPLANE_MODE"), false);
+
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+  prv_assert_legacy_deleted();
+  cl_assert_equal_b(blob_db_is_faithful(), false);
+}
+
+void test_bt_settings__migrate_keeps_faithfulness(void) {
+  blob_db_set_faithful(true);
+  prv_write_legacy("IS_UNFAITHFUL", sizeof("IS_UNFAITHFUL"), true);
+
+  cl_assert_equal_b(bt_settings_get_airplane_mode(), false);
+  prv_assert_legacy_deleted();
+  cl_assert_equal_b(blob_db_is_faithful(), true);
 }
 
 void test_bt_settings__migrate(void) {

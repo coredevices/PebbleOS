@@ -9,6 +9,7 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
+#include <pebble/services/blob_db/faithful.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
@@ -76,6 +77,11 @@ static void prv_migrate(void) {
 
     pbl_settings_close(&legacy);
   }
+
+#ifdef CONFIG_SERVICE_BLOB_DB
+  // Migrates the faithfulness kept in the same file.
+  (void)blob_db_is_faithful();
+#endif
 
   (void)pbl_fs_unlink(LEGACY_FILE_NAME);
 }

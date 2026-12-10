@@ -53,7 +53,17 @@ pbl_clar_test(test_pairability
 pbl_clar_test(test_bt_settings
   MODULES settings
   SOURCES
+    pebble/services/blob_db/faithful.c
     pebble/services/bluetooth/bt_settings.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES CONFIG_SERVICE_BLOB_DB
+  PLATFORMS emery
 )
