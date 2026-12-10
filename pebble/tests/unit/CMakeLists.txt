@@ -122,7 +122,7 @@ endfunction()
 # paths of its sources expand to the platform's. The other arguments are
 # pbl_clar_test()'s.
 function(pebble_clar_test name)
-  set(multi MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS DEPENDS PLATFORMS)
+  set(multi MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS DEPENDS COMPILE_OPTIONS PLATFORMS)
   cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE" "${multi}" ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
     message(FATAL_ERROR "pebble_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
@@ -142,7 +142,7 @@ function(pebble_clar_test name)
       list(APPEND args ${option})
     endif()
   endforeach()
-  foreach(field MODULES SOURCES OVERRIDES LIBS DEPENDS)
+  foreach(field MODULES SOURCES OVERRIDES LIBS DEPENDS COMPILE_OPTIONS)
     list(APPEND args ${field} ${ARG_${field}})
   endforeach()
 
