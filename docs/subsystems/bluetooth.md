@@ -185,7 +185,10 @@ used without the rest of the subsystem:
   own, whoever handles the GAP events of a connection.
 - `pbl/bluetooth/clients/gap.h` reads the device name of a peer.
 - `pbl/bluetooth/clients/service_changed.h` tells when the services of a peer
-  change, for the other clients to look for theirs again.
+  change, for the other clients to look for theirs again. An indication that
+  comes before it found the characteristic is dropped, e.g. of a service a
+  phone app adds once the link is up, so once subscribed it reports every
+  handle as changed.
 - `pbl/bluetooth/clients/ancs.h` (`BT_ANCS_CLIENT`) is the client of the Apple
   Notification Center Service. It reports the notifications of the device,
   and on request gets their attributes and those of their apps, gathering
@@ -209,7 +212,7 @@ gateway connects, and stops them when it goes:
 | Service | Client | What for |
 | --- | --- | --- |
 | PPoGATT | `subsys/pp/transports/gatt/` | Sessions with the phone app, and with other apps: each hosts an instance of the service |
-| Generic Attribute | The Service Changed client | When the phone indicates it, every client looks for its service again |
+| Generic Attribute | The Service Changed client | When the phone indicates it, and once subscribed, every client looks for its service again |
 | ANCS | `pebble/services/notifications/ancs/ancs.c`, on the ANCS client | iOS notifications |
 | AMS | `pebble/services/music/ams.c`, on the AMS client | iOS media control |
 
