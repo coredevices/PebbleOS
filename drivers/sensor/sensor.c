@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stdint.h>
 
+#include <pbl/analytics/analytics.h>
 #include <pbl/drivers/sensor/driver.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -15,6 +16,9 @@
 #include <pbl/util/size.h>
 
 PBL_LOG_MODULE_DEFINE(driver_sensor, CONFIG_DRIVER_SENSOR_LOG_LEVEL);
+
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_stream_recovery_count);
+
 PBL_DEVICE_CLASS_DEFINE(pbl_sensor_class, "sensor");
 
 enum pbl_sensor__owner {

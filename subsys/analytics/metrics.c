@@ -37,7 +37,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(button_pressed_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_event_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_tap_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_double_tap_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_wake_cnt);
 
 // CPU usage
 PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_running_pct, 100);
@@ -83,11 +82,8 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_revert_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(pfs_space_free_kb);
 
 // NOR Flash
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_write_bytes);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_erase_bytes);
 
 // RAM
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ram_used_ms);
 
 // BLE
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_short_intvl_time_ms);
@@ -128,14 +124,12 @@ PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_expected_time_ms);
 // one at latency 3 despite ~4x the radio duty; track latency-0 time directly.
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_slave_lat0_time_ms);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_stream_recovery_count);
 // Counted once per boot, on the first heartbeat, when the previous reboot
 // reason is in the error family (RebootReasonCode_Watchdog and above).
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(unexpected_reboot_count);
 // Battery temperature (mC at the fuel gauge); 0 on platforms without a
 // temperature source.
 PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_temp_c, 1000);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(i2c_transfer_error_count);
 // Connected time at an interval outside every entry of the desired-params
 // table (e.g. a central-imposed 7.5 ms interval); previously misbucketed
 // into ble_conn_itvl_max_time_ms.
@@ -154,4 +148,3 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_update_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms);
 // Time the touch controller spent in active scan, estimated from the wake
 // window following each interrupt.
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_awake_time_ms);

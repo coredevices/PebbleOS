@@ -23,6 +23,10 @@
 
 PBL_LOG_MODULE_DECLARE(driver_touch, CONFIG_DRIVER_TOUCH_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_wake_cnt);
+// Active scan time, estimated from the wake window after each interrupt
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_awake_time_ms);
+
 #define CST816_RESET_CYCLE_TIME_MS     10
 #define CST816_POR_DELAY_TIME_MS       110
 #define CST816_REG_WR_DELAY_TIME_MS    2

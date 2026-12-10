@@ -24,6 +24,9 @@
 
 PBL_LOG_MODULE_DEFINE(driver_flash, CONFIG_DRIVER_FLASH_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_write_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_erase_bytes);
+
 PBL_DEVICE_CLASS_DEFINE(pbl_flash_class, "flash");
 
 #define ERASED_BYTE       0xFFU
