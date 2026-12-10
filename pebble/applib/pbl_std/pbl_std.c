@@ -55,7 +55,8 @@ static double prv_time_to_double(int32_t time) {
   // plus the msb which is implicitly included
   int shift = PBL_CLZ(time) + 1;
 
-  significand <<= shift;
+  // Shifting a 32-bit value by 32, for a time of 1, is undefined: every bit is shifted off
+  significand = (shift < 32) ? (significand << shift) : 0;
 
   // top 20 bits fit into the upper 32 bits of the double
   conv.representation[1] |= (significand >> 12);
