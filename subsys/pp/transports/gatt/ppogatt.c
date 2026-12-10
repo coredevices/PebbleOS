@@ -1251,6 +1251,10 @@ static void prv_forward_event_main_cb(void *data) {
         if (event->instance + 1 < FORWARD_SERVICES_MAX) {
           prv_forward_discover(event->instance + 1);
         }
+      } else if (event->status == -ENOENT || event->status == -ENOTCONN) {
+        PBL_LOG_DBG("PPoGATT service %u not there (%d)", event->instance, event->status);
+      } else {
+        PBL_LOG_WRN("Looking for PPoGATT service %u failed (%d)", event->instance, event->status);
       }
       break;
     case ForwardEventSubscribed:
