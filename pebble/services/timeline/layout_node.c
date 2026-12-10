@@ -261,7 +261,7 @@ GTextNodeVertical *layout_create_headings_paragraphs_node(
 
 static GTextNode *prv_create_headings_paragraphs_node(
     const LayoutLayer *layout, const LayoutNodeHeadingsParagraphsConfig *config) {
-  GTextNode *node = &layout_create_headings_paragraphs_node(layout, config)->container.node;
+  GTextNode *node = (GTextNode *)layout_create_headings_paragraphs_node(layout, config);
   if (node) {
     prv_set_text_node_extent(node, (LayoutNodeExtentConfig *)config);
   }
@@ -365,7 +365,7 @@ static void prv_add_metric(TimelineLayout *layout, GTextNodeVertical *vertical_n
     // after filling a page with metric nodes, add a page break
     layout->has_page_break = true;
     GTextNode *page_break =
-        &timeline_layout_create_page_break_node((const TimelineLayout *)layout)->node;
+        (GTextNode *)timeline_layout_create_page_break_node((const TimelineLayout *)layout);
     graphics_text_node_container_add_child(&vertical_node->container, page_break);
   }
 #endif
@@ -437,7 +437,7 @@ GTextNodeVertical *layout_create_metrics_node(const LayoutLayer *layout_ref) {
 
 static GTextNode *prv_create_metrics_node(const LayoutLayer *layout,
                                           const LayoutNodeConfig *config) {
-  GTextNode *node = &layout_create_metrics_node(layout)->container.node;
+  GTextNode *node = (GTextNode *)layout_create_metrics_node(layout);
   prv_set_text_node_extent(node, (LayoutNodeExtentConfig *)config);
   return node;
 }
@@ -467,26 +467,22 @@ GTextNode *layout_create_text_node_from_config(const LayoutLayer *layout,
   }
   switch (config->type) {
     case LayoutNodeType_TextAttribute:
-      return &prv_create_text_attribute_node_from_config(layout,
-                                                         (LayoutNodeTextAttributeConfig *)config)
-                  ->node;
+      return (GTextNode *)prv_create_text_attribute_node_from_config(
+          layout, (LayoutNodeTextAttributeConfig *)config);
     case LayoutNodeType_TextBuffer:
-      return &prv_create_text_buffer_node_from_config(layout, (LayoutNodeTextBufferConfig *)config)
-                  ->node;
+      return (GTextNode *)prv_create_text_buffer_node_from_config(
+          layout, (LayoutNodeTextBufferConfig *)config);
     case LayoutNodeType_TextDynamic:
-      return &prv_create_text_dynamic_node_from_config(layout,
-                                                       (LayoutNodeTextDynamicConfig *)config)
-                  ->text.node;
+      return (GTextNode *)prv_create_text_dynamic_node_from_config(
+          layout, (LayoutNodeTextDynamicConfig *)config);
     case LayoutNodeType_Text:
-      return &prv_create_text_node_from_config(layout, (LayoutNodeTextConfig *)config)->node;
+      return (GTextNode *)prv_create_text_node_from_config(layout, (LayoutNodeTextConfig *)config);
     case LayoutNodeType_Horizontal:
-      return &prv_create_horizontal_container_node_from_config(layout,
-                                                               (LayoutNodeHorizontalConfig *)config)
-                  ->container.node;
+      return (GTextNode *)prv_create_horizontal_container_node_from_config(
+          layout, (LayoutNodeHorizontalConfig *)config);
     case LayoutNodeType_Vertical:
-      return &prv_create_vertical_container_node_from_config(layout,
-                                                             (LayoutNodeVerticalConfig *)config)
-                  ->container.node;
+      return (GTextNode *)prv_create_vertical_container_node_from_config(
+          layout, (LayoutNodeVerticalConfig *)config);
     case LayoutNodeType_Constructor:
       return prv_create_node_from_constructor_config(layout, (LayoutNodeConstructorConfig *)config);
     case LayoutNodeType_Icon:
@@ -494,7 +490,7 @@ GTextNode *layout_create_text_node_from_config(const LayoutLayer *layout,
     case LayoutNodeType_TimelineIcon:
       return prv_create_timeline_icon_node_from_config(layout, (LayoutNodeExtentConfig *)config);
     case LayoutNodeType_TimelinePageBreak:
-      return &timeline_layout_create_page_break_node((const TimelineLayout *)layout)->node;
+      return (GTextNode *)timeline_layout_create_page_break_node((const TimelineLayout *)layout);
     case LayoutNodeType_TimelineMetrics:
       return prv_create_metrics_node(layout, config);
     case LayoutNodeType_HeadingsParagraphs:
