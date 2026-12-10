@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdbool.h>
+
 #include <pbl/kernel/compiler.h>
 
 #include <applib/ui/vibes.h>
@@ -28,4 +30,8 @@ void PBL_WEAK vibes_play_effect_scaled(VibeEffect effect, uint8_t scale) {
 }
 
 void PBL_WEAK vibes_hold(uint32_t duration_ms, uint8_t scale) {
+}
+
+bool PBL_WEAK sys_touch_haptics_is_enabled(void) {
+  return false;
 }

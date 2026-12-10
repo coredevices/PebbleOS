@@ -117,6 +117,9 @@ static bool s_touch_enabled = true;
 #define PREF_KEY_TOUCH_NAVIGATION_MENU "touchNavMenuEnabled"
 static bool s_touch_navigation_menu_enabled = true;
 
+#define PREF_KEY_TOUCH_HAPTICS "touchHapticsEnabled"
+static bool s_touch_haptics_enabled = true;
+
 #define PREF_KEY_MOTION_SENSITIVITY "motionSensitivity"
 static uint8_t s_motion_sensitivity = CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY;
 
@@ -565,6 +568,11 @@ static bool prv_set_s_touch_enabled(bool *enabled) {
     touch_nav_master_changed();
   }
 #endif
+  return true;
+}
+
+static bool prv_set_s_touch_haptics_enabled(bool *enabled) {
+  s_touch_haptics_enabled = *enabled;
   return true;
 }
 
@@ -1695,6 +1703,14 @@ bool touch_navigation_menu_is_enabled(void) {
 
 void touch_set_navigation_menu_enabled(bool enable) {
   prv_pref_set(PREF_KEY_TOUCH_NAVIGATION_MENU, &enable, sizeof(enable));
+}
+
+bool touch_haptics_is_enabled(void) {
+  return s_touch_haptics_enabled;
+}
+
+void touch_set_haptics_enabled(bool enable) {
+  prv_pref_set(PREF_KEY_TOUCH_HAPTICS, &enable, sizeof(enable));
 }
 
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
