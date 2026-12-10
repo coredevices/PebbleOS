@@ -15,7 +15,7 @@
 // Tests
 ////////////////////////////////////
 
-// Reference PNGs reside in "pebble/tests/unit/test_images/"
+// Reference PNGs reside in "pebble/tests/unit/support/test_images/"
 // and are created at build time, with the test PBI file generated
 // by bitmapgen.py from the reference PNG copied to TEST_IMAGES_PATH
 // covers 1,2,4,8 bit palettized

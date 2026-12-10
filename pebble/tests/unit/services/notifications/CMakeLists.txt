@@ -12,7 +12,7 @@ pbl_clar_test(test_notification_storage
   SOURCES
     pebble/services/notifications/notification_storage.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs_notifications
@@ -24,7 +24,7 @@ pbl_clar_test(test_ancs_notifications
     pebble/services/notifications/ancs/ancs_phone_call.c
     pebble/services/phone_call/util.c
     pebble/applib/fonts/codepoint.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_ancs_notifications_util
@@ -32,7 +32,7 @@ pbl_clar_test(test_ancs_notifications_util
   SOURCES
     pebble/services/notifications/ancs/ancs_notifications_util.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs_filtering
@@ -53,7 +53,7 @@ pbl_clar_test(test_nexmo
     pebble/services/timeline/attributes_actions.c
     pebble/services/timeline/attribute_group.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_ancs
@@ -62,11 +62,11 @@ pbl_clar_test(test_ancs
     pebble/services/notifications/ancs/ancs.c
     pebble/services/notifications/ancs/ancs_app_name_storage.c
     subsys/bluetooth/clients/ancs/ancs.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_gattc_service.c
-    pebble/tests/unit/fakes/fake_kernel_services_notifications.c
+    pebble/tests/unit/support/fakes/fake_kernel_services_notifications.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/services/notifications/ancs/ancs_notifications.c
     pebble/services/notifications/ancs/ancs_notifications_util.c
     pebble/services/notifications/ancs/ancs_item.c

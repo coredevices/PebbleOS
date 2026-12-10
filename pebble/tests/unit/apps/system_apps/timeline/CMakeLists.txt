@@ -9,13 +9,13 @@ pbl_clar_test(test_timeline_list_view
     pebble/applib/ui/layer.c
     pebble/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_animation.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    pebble/tests/unit/fakes/fake_graphics_context.c
-    pebble/tests/unit/fakes/fake_property_animation.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_property_animation.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/graphics/gpath_builder.c
     pebble/applib/ui/action_button.c
@@ -51,9 +51,9 @@ pbl_clar_test(test_timeline_list_view
     pebble/services/timeline/timeline_resources.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_settings.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
-    pebble/tests/unit/fixtures/screen_grid.c
+    pebble/tests/unit/support/fakes/fake_settings.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
@@ -69,13 +69,13 @@ pbl_clar_test(test_timeline_no_events
     pebble/applib/ui/layer.c
     pebble/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_animation.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    pebble/tests/unit/fakes/fake_graphics_context.c
-    pebble/tests/unit/fakes/fake_property_animation.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_property_animation.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/graphics/gpath_builder.c
     pebble/applib/ui/action_button.c
@@ -111,8 +111,8 @@ pbl_clar_test(test_timeline_no_events
     pebble/services/timeline/timeline_resources.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_settings.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fakes/fake_settings.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro

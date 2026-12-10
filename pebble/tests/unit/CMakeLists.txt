@@ -12,9 +12,9 @@ set(PBL_TEST_IMAGE_BATCHES 16 CACHE STRING
 set(root pebble/tests/unit)
 
 list(PREPEND PBL_TEST_INCLUDES_TAIL
-  ${root}/overrides/default
-  ${root}/stubs
-  ${root}/fakes
+  ${root}/support/overrides/default
+  ${root}/support/stubs
+  ${root}/support/fakes
   ${root}
 )
 list(APPEND PBL_TEST_INCLUDES_TAIL
@@ -55,9 +55,9 @@ list(APPEND PBL_TEST_DEFINES
   CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES=64
   CONFIG_SERVICE_COMPOSITOR_PARTIAL_FRAMES=1
 )
-list(APPEND PBL_TEST_STUB_DIRS ${root}/stubs/default)
-list(PREPEND PBL_TEST_OVERRIDE_DIRS ${root}/overrides)
-set(PBL_TEST_FIXTURE_DIR ${root}/fixtures)
+list(APPEND PBL_TEST_STUB_DIRS ${root}/support/stubs/default)
+list(PREPEND PBL_TEST_OVERRIDE_DIRS ${root}/support/overrides)
+set(PBL_TEST_FIXTURE_DIR ${root}/support/fixtures)
 
 # A test platform is an SDK platform: its Kconfig.platform symbols and
 # colour depth. Tests load no defconfig, so the symbols the application
@@ -110,7 +110,7 @@ function(pebble_test_platform name out_defines out_includes out_substitutions)
     CONFIG_APP_RAM_4X_SEGMENT_SIZE=65536
   )
   set(${out_defines} ${defines} PARENT_SCOPE)
-  set(${out_includes} pebble/tests/unit/overrides/default/resources/${platform} PARENT_SCOPE)
+  set(${out_includes} pebble/tests/unit/support/overrides/default/resources/${platform} PARENT_SCOPE)
   set(${out_substitutions} PLATFORM=${platform} BITDEPTH=${bitdepth} PARENT_SCOPE)
 endfunction()
 
@@ -128,7 +128,7 @@ set(PBL_TEST_FAILED_DIR ${CMAKE_BINARY_DIR}/failed)
 file(MAKE_DIRECTORY ${PBL_TEST_FAILED_DIR})
 set(pbl_test_images_stamp ${CMAKE_BINARY_DIR}/test_images.stamp)
 if(PBL_TEST_IMAGES)
-  set(images ${CMAKE_CURRENT_SOURCE_DIR}/test_images)
+  set(images ${CMAKE_CURRENT_SOURCE_DIR}/support/test_images)
   file(GLOB fixtures CONFIGURE_DEPENDS ${images}/*)
   list(LENGTH fixtures fixture_count)
   math(EXPR batch_size "(${fixture_count} + ${PBL_TEST_IMAGE_BATCHES} - 1)
@@ -233,7 +233,7 @@ pbl_clar_test(test_char_iterator
   SOURCES
     pebble/applib/graphics/framebuffer.c
     pebble/applib/graphics/gtypes.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pbl_clar_test(test_word_iterator
@@ -241,7 +241,7 @@ pbl_clar_test(test_word_iterator
   SOURCES
     pebble/applib/graphics/framebuffer.c
     pebble/applib/graphics/gtypes.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pbl_clar_test(test_launcher_app_message
@@ -257,7 +257,7 @@ pbl_clar_test(test_line_layout
   SOURCES
     pebble/applib/graphics/framebuffer.c
     pebble/applib/graphics/gtypes.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pbl_clar_test(test_alarm
@@ -278,9 +278,9 @@ pbl_clar_test(test_alarm_smart
     third_party/tinymt/TinyMT/tinymt/tinymt32.c
     subsys/cron/cron.c
     pebble/services/blob_db/timeline_item_storage.c
-    pebble/tests/unit/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_clock.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
@@ -291,9 +291,9 @@ pbl_clar_test(test_battery_monitor
     pebble/services/battery/voltage/battery_state.c
     pebble/services/battery/voltage/battery_curve.c
     pebble/services/battery/battery_monitor.c
-    pebble/tests/unit/fakes/fake_battery.c
+    pebble/tests/unit/support/fakes/fake_battery.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
 
@@ -302,9 +302,9 @@ pbl_clar_test(test_alerts
   SOURCES
     pebble/services/notifications/alerts_preferences.c
     pebble/services/notifications/alerts.c
-    pebble/tests/unit/fakes/fake_battery.c
+    pebble/tests/unit/support/fakes/fake_battery.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_tick)
@@ -325,7 +325,7 @@ pbl_clar_test(test_data_logging
     pebble/services/data_logging/dls_syscalls.c
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/applib/data_logging.c
     kernel/timezone.c
     pebble/services/clock/time.c
@@ -345,7 +345,7 @@ pbl_clar_test(test_app_manager
     kernel/heap.c
     kernel/mpu_region.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_process_manager
@@ -383,8 +383,8 @@ pbl_clar_test(test_timeline_api
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_blob_db.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_blob_db.c
 )
 
 pbl_clar_test(test_app_run_state
@@ -406,7 +406,7 @@ pbl_clar_test(test_text_layout_8_bit
     pebble/applib/graphics/8_bit/framebuffer.c
     pebble/applib/graphics/gtransform.c
     pebble/applib/graphics/8_bit/bitblt_private.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
   PLATFORMS emery
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
 )
@@ -427,5 +427,5 @@ pbl_clar_test(test_qemu_serial
   SOURCES
     pebble/debug/qemu/serial_util.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )

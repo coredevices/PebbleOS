@@ -21,7 +21,7 @@ extern void prv_set_data(KickstartData *data, int32_t current_steps, int32_t typ
 #include <fake_pbl_std.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
-#include <fixtures/load_test_resources.h>
+#include <support/fixtures/load_test_resources.h>
 
 static bool s_clock_is_24h_style = false;
 bool clock_is_24h_style(void) {

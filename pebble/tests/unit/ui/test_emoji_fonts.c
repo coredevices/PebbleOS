@@ -15,7 +15,7 @@
 // Fakes
 /////////////////////
 
-#include <fixtures/load_test_resources.h>
+#include <support/fixtures/load_test_resources.h>
 
 // Stubs
 /////////////////////

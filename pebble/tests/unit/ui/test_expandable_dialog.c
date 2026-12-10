@@ -31,7 +31,7 @@ static GContext s_ctx;
 #include <fake_content_indicator.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
-#include <fixtures/load_test_resources.h>
+#include <support/fixtures/load_test_resources.h>
 
 GContext *graphics_context_get_current_context(void) {
   return &s_ctx;

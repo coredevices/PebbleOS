@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <clar.h>
-#include <fixtures/load_test_resources.h>
+#include <support/fixtures/load_test_resources.h>
 
 // FW headers
 #include <pbl/util/math.h>

@@ -9,10 +9,10 @@ pbl_clar_test(test_weather_app_layout
     pebble/applib/ui/layer.c
     pebble/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/kino/kino_layer.c
     pebble/applib/ui/kino/kino_player.c
@@ -30,7 +30,7 @@ pbl_clar_test(test_weather_app_layout
     pebble/apps/system/weather/weather_sun.c
     pebble/services/timeline/timeline_resources.c
     pebble/apps/system/weather/weather_types.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     kernel/timezone.c

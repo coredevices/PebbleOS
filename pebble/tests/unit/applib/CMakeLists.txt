@@ -37,15 +37,15 @@ pbl_clar_test(test_persist
     pebble/services/process_management/app_file.c
     pebble/services/persist/service.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
 )
 
 pbl_clar_test(test_pbl_std
   SOURCES
     pebble/applib/pbl_std/pbl_std.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
 )
 
@@ -55,7 +55,7 @@ pbl_clar_test(test_strftime
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
 )
 
@@ -65,7 +65,7 @@ pbl_clar_test(test_text_render
     pebble/applib/graphics/gbitmap.c
     pebble/applib/graphics/text_render.c
     pebble/applib/fonts/codepoint.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pbl_clar_test(test_text_resources
@@ -76,7 +76,7 @@ pbl_clar_test(test_text_resources
     pebble/applib/fonts/fonts.c
     pebble/applib/graphics/text_resources.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/applib/test_text_resources_font_stub.c
 )
 
@@ -100,10 +100,10 @@ pbl_clar_test(test_system_resource_language_fonts
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
-    pebble/tests/unit/fixtures/resources/pfs_resource_table.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
   OVERRIDES language_fonts
 )
 
@@ -112,7 +112,7 @@ pbl_clar_test(test_bitmap_layer
   SOURCES
     pebble/applib/ui/bitmap_layer.c
     pebble/applib/ui/layer.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
 pbl_clar_test(test_unobstructed_area_service
@@ -120,7 +120,7 @@ pbl_clar_test(test_unobstructed_area_service
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c
     pebble/applib/unobstructed_area_service.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_touch_service
@@ -151,8 +151,8 @@ pbl_clar_test(test_app_glance
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_settings.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_settings.c
 )
 
 pbl_clar_test(test_template_string
@@ -174,7 +174,7 @@ pbl_clar_test(test_dict
 pbl_clar_test(test_qr_code
   MODULES graphics
   SOURCES
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/graphics/8_bit/framebuffer.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/qr_code.c

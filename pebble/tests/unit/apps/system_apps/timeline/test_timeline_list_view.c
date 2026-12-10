@@ -9,10 +9,10 @@
 
 #include <apps/system/timeline/timeline.h>
 #include <fake_settings.h>
-#include <fixtures/screen_grid.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
+#include <support/fixtures/screen_grid.h>
 
 // Setup and Teardown
 ////////////////////////////////////

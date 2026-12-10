@@ -25,8 +25,8 @@ pbl_test_module(resources
     pebble/resource/resource_storage_flash.c
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
-    pebble/tests/unit/fixtures/resources/pfs_resource_table.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
 )
 
 pbl_test_module(gtypes
@@ -54,7 +54,7 @@ pbl_test_module(graphics_bitdepth
     pebble/applib/graphics/graphics_bitmap.c
     pebble/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
     pebble/applib/graphics/@BITDEPTH@_bit/framebuffer.c
-    pebble/tests/unit/fakes/fake_display.c
+    pebble/tests/unit/support/fakes/fake_display.c
 )
 
 pbl_test_module(png
@@ -77,8 +77,8 @@ pbl_test_module(text_render
   SOURCES
     pebble/applib/graphics/text_render.c
     pebble/applib/graphics/perimeter.c
-    pebble/tests/unit/fakes/fake_fonts.c
-    pebble/tests/unit/fakes/fake_round_display.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
+    pebble/tests/unit/support/fakes/fake_round_display.c
 )
 
 pbl_test_module(gdraw
@@ -95,7 +95,7 @@ pbl_test_module(gdraw
     pebble/applib/ui/kino/kino_reel_gbitmap_sequence.c
     pebble/applib/ui/kino/kino_reel_pdci.c
     pebble/applib/ui/kino/kino_reel_pdcs.c
-    pebble/tests/unit/fakes/fake_applib_resource.c
+    pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 
 pbl_test_module(timeline_item

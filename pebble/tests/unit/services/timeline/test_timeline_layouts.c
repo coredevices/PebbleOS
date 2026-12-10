@@ -21,8 +21,8 @@
 
 #include <fake_content_indicator.h>
 #include <fake_pfs.h>
-#include <fixtures/load_test_resources.h>
-#include <fixtures/screen_grid.h>
+#include <support/fixtures/load_test_resources.h>
+#include <support/fixtures/screen_grid.h>
 
 bool property_animation_init(PropertyAnimation *animation,
                              const PropertyAnimationImplementation *implementation, void *subject,

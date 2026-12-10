@@ -17,10 +17,10 @@ pbl_clar_test(test_calendar
     pebble/services/timeline/calendar.c
     pebble/services/timeline/event.c
     pebble/services/timeline/timeline.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_settings.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_settings.c
 )
 
 pbl_clar_test(test_timeline_peek_event
@@ -31,10 +31,10 @@ pbl_clar_test(test_timeline_peek_event
     pebble/services/timeline/event.c
     pebble/services/timeline/peek.c
     pebble/services/timeline/timeline.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_settings.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_settings.c
 )
 
 pbl_clar_test(test_attribute
@@ -48,7 +48,7 @@ pbl_clar_test(test_timeline_model
   MODULES settings timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
     pebble/services/blob_db/pin_db.c
@@ -59,7 +59,7 @@ pbl_clar_test(test_timeline_resources
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/timeline/timeline_resources.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
 )
 
 pbl_clar_test(test_alarm_layout
@@ -93,13 +93,13 @@ pbl_clar_test(test_timeline_layouts
     pebble/applib/ui/window.c
     pebble/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/apps/system/timeline/pin_window.c
     pebble/popups/timeline/timeline_item_layer.c
     pebble/services/timeline/alarm_layout.c
@@ -116,8 +116,8 @@ pbl_clar_test(test_timeline_layouts
     pebble/services/weather/weather_types.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/stubs/stubs_clock.c
-    pebble/tests/unit/stubs/stubs_timeline_layout.c
+    pebble/tests/unit/support/stubs/stubs_clock.c
+    pebble/tests/unit/support/stubs/stubs_timeline_layout.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
@@ -136,8 +136,8 @@ pbl_clar_test(test_swap_layer_touch
     pebble/applib/ui/recognizer/swipe.c
     pebble/applib/ui/recognizer/touch_nav.c
     pebble/services/timeline/swap_layer.c
-    pebble/tests/unit/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_animation.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )

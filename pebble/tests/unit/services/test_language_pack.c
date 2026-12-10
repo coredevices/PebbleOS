@@ -7,12 +7,12 @@
 #include <pbl/i18n/i18n.h>
 
 #include <clar.h>
-#include <fixtures/load_test_resources.h>
 #include <kernel/events.h>
 #include <pebble/services/language_pack.h>
 #include <resource/language_pack.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
+#include <support/fixtures/load_test_resources.h>
 
 // Fakes
 ////////////////////////////////////

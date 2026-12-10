@@ -4,7 +4,7 @@
 
 """Convert the unit tests' image fixtures.
 
-The graphics tests render against baselines kept in pebble/tests/unit/test_images and
+The graphics tests render against baselines kept in pebble/tests/unit/support/test_images and
 compare the result, so every one of them has to be converted into the
 format the firmware would load: PBIs, Pebble PNGs and PDCs. There are a
 couple of thousand, converted in batches CMake hands out so that the
@@ -155,7 +155,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("convert")
-    p.add_argument("--src", required=True, help="pebble/tests/unit/test_images")
+    p.add_argument("--src", required=True, help="pebble/tests/unit/support/test_images")
     p.add_argument("--out", required=True, help="where the converted fixtures go")
     p.add_argument("--files", required=True, help="file listing this batch's fixtures")
     p.add_argument("--stamp", required=True)

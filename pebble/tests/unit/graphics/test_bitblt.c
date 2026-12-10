@@ -48,7 +48,7 @@ void test_bitblt__initialize(void) {
 void test_bitblt__cleanup(void) {
 }
 
-// Test images reside in "pebble/tests/unit/test_images/".
+// Test images reside in "pebble/tests/unit/support/test_images/".
 // The wscript will convert them from PNGs in that directory to PBIs in the build directory.
 // Naming conventions of these images tends to be '<test_name>.<bitdepth>.png'.
 // For example:

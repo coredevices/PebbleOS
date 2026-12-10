@@ -6,7 +6,7 @@
 //! Checks one test's screens at every content size the Text Size setting offers in a single
 //! reference image: a column per size, a row per screen. A screen identical to an earlier size in
 //! its row is labelled with that size. If every size matches, the image is just the first column.
-//! Tests that include this list pebble/tests/unit/fixtures/screen_grid.c in their sources.
+//! Tests that include this list pebble/tests/unit/support/fixtures/screen_grid.c in their sources.
 
 #include <applib/graphics/gtypes.h>
 #include <applib/preferred_content_size.h>

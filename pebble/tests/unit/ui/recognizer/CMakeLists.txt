@@ -23,7 +23,7 @@ pbl_clar_test(test_tap
     pebble/applib/ui/recognizer/tap.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -33,7 +33,7 @@ pbl_clar_test(test_pan
     pebble/applib/ui/recognizer/pan.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -43,7 +43,7 @@ pbl_clar_test(test_swipe
     pebble/applib/ui/recognizer/swipe.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -58,7 +58,7 @@ pbl_clar_test(test_recognizer_competition
     pebble/applib/ui/recognizer/tap.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -85,6 +85,6 @@ pbl_clar_test(test_touch_nav
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
