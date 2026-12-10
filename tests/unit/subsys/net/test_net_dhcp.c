@@ -117,7 +117,9 @@ static void prv_reply_raw(uint8_t type, uint32_t xid, const struct pbl_net_ipv4_
     memcpy(&m[o], s_server.b, 4);
     o += 4U;
   }
-  memcpy(&m[o], opts, opts_len);
+  if (opts_len) {
+    memcpy(&m[o], opts, opts_len);
+  }
   o += opts_len;
   m[o++] = 255U;
   if (o < 300U) {

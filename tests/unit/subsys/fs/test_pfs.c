@@ -162,10 +162,10 @@ void test_pfs__open(void) {
   fd = pfs_open("dne", OP_FLAG_OVERWRITE, FILE_TYPE_STATIC, 0);
   cl_assert(fd == -ENOENT);
 
-  char name[] = {'a'};
+  char name[] = "a";
   int fds[100]; // arbitrarily large # of FDs
   int i;
-  for (i = 0; i < (sizeof(fds) - 1); i++) {
+  for (i = 0; i < (int)(sizeof(fds) / sizeof(fds[0])) - 1; i++) {
     fds[i] = pfs_open(name, OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
     name[0]++;
     if (fds[i] < 0) {
@@ -519,7 +519,7 @@ void test_pfs__discontiguous_page_test(void) {
   for (int i = 0; i < 2; i++) {
     snprintf(file_large, sizeof(file_large), "large%d", i);
     for (int i = 0; i < large_file_size / 4; i++) {
-      *(((uint32_t *)((uint8_t *)bigbuf)) + i) = curr | (curr << 16);
+      *(((uint32_t *)((uint8_t *)bigbuf)) + i) = curr | ((uint32_t)curr << 16);
       curr++;
     }
 
@@ -545,7 +545,7 @@ void test_pfs__discontiguous_page_test(void) {
 
     for (int j = 0; j < large_file_size / 4; j++) {
       uint32_t *val = ((uint32_t *)((uint8_t *)b)) + j;
-      cl_assert(*val == (curr | (curr << 16)));
+      cl_assert(*val == (curr | ((uint32_t)curr << 16)));
       curr++;
     }
 
@@ -608,8 +608,8 @@ void test_pfs__active_regions(void) {
 int run_full_flash_region_test(void) {
   char name[128];
 
-  // assumes # pages is a multiple of 2
-  int st_val = 0;
+  // assumes # pages is a multiple of 2; the values wrap around
+  uint32_t st_val = 0;
   const int f_size = (((PFS_SECTOR_SIZE * 2) - 400) / sizeof(st_val)) * sizeof(st_val);
   int num_vals = f_size / sizeof(st_val);
 
@@ -641,10 +641,10 @@ int run_full_flash_region_test(void) {
     }
     for (int j = 0; j < num_vals; j++) {
       st_val = st_val + j;
-      int out_val;
+      uint32_t out_val;
       rv = pfs_read(fd, (uint8_t *)&out_val, sizeof(out_val));
       cl_assert_equal_i(rv, sizeof(st_val));
-      cl_assert_equal_i(out_val, st_val);
+      cl_assert(out_val == st_val);
     }
     pfs_close(fd);
   }
@@ -998,7 +998,7 @@ void test_pfs__start_page_collides_with_gc_page(void) {
   // scatter files across two sectors
   for (int i = 0; i < (pages_per_sector + start_page_offset); i++) {
     char filename[20];
-    sprintf(filename, "test%d", i + start_page_offset);
+    snprintf(filename, sizeof(filename), "test%d", i + start_page_offset);
     int fd = pfs_open(filename, OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
     cl_assert(fd >= 0);
     pfs_close(fd);
@@ -1013,7 +1013,7 @@ void test_pfs__start_page_collides_with_gc_page(void) {
 
   for (int i = 0; i < expected_remaining_files; i++) {
     char filename[20];
-    sprintf(filename, "test%d", i + start_page_offset);
+    snprintf(filename, sizeof(filename), "test%d", i + start_page_offset);
     int fd = pfs_open(filename, OP_FLAG_READ, FILE_TYPE_STATIC, 10);
     cl_assert(fd >= 0);
     pfs_close(fd);
@@ -1023,7 +1023,7 @@ void test_pfs__start_page_collides_with_gc_page(void) {
 void test_pfs__doesnt_give_out_fd_zero(void) {
   for (int i = 5; i > 0; --i) {
     char filename[20];
-    sprintf(filename, "test%d", i);
+    snprintf(filename, sizeof(filename), "test%d", i);
     int fd = pfs_open(filename, OP_FLAG_WRITE, FILE_TYPE_STATIC, 10);
     cl_assert(fd > 0);
   }

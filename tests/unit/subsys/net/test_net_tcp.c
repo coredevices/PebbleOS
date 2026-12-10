@@ -111,8 +111,12 @@ static void prv_peer_opts(uint8_t flags, uint32_t seq, uint32_t ack, uint16_t wn
   t[12] = (uint8_t)(((TCP_LEN + opt_len) / 4U) << 4);
   t[13] = flags;
   pbl_put_be16(wnd, &t[14]);
-  memcpy(&t[TCP_LEN], opts, opt_len);
-  memcpy(&t[TCP_LEN + opt_len], data, len);
+  if (opt_len) {
+    memcpy(&t[TCP_LEN], opts, opt_len);
+  }
+  if (len) {
+    memcpy(&t[TCP_LEN + opt_len], data, len);
+  }
   pbl_put_be16(pbl_net__ipv4_cksum(&s_peer_ip, &s_our_ip, PBL_NET__IP_PROTO_TCP, t, tlen), &t[16]);
 
   net_test_rx(f, n + IP4_LEN + tlen);

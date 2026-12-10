@@ -412,7 +412,7 @@ void test_aec__a_loud_speaker_gone_silent_is_silent(void) {
   // Then someone at the device, alone: the figures of the echo stay what they were
   prv_voice(&s_talker, s_mic, loud, count, 16000U);
   for (size_t n = loud; n < count; n += 120U) {
-    pbl_aec_process(&s_aec, &s_ref[n], &s_mic[n], 120U);
+    pbl_aec_process(&s_aec, &s_ref[n], &s_mic[n], (count - n < 120U) ? count - n : 120U);
   }
   cl_assert_equal_i(pbl_aec_attenuation_db(&s_aec), before);
 }

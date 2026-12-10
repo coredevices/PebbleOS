@@ -13,9 +13,11 @@
 #include <fake_work.h>
 
 const ElfExternalNote TINTIN_BUILD_ID = {
-  .name_length = 4,
+  .name_length = BUILD_ID_NAME_EXPECTED_LEN,
   .data_length = BUILD_ID_EXPECTED_LEN,
   .type = 3,
+  .data = {'G', 'N', 'U', '\0', 1,  2,  3,  4,  5,  6,  7,  8,
+           9,   10,  11,  12,   13, 14, 15, 16, 17, 18, 19, 20},
 };
 
 size_t pbl_heap_min_headroom(const struct pbl_heap *heap) {

@@ -20,15 +20,16 @@ static void update(const void *restrict data, size_t length) {
   pbl_crc32_legacy_update(&cksum, data, length);
 }
 
-#define assert_checksum(EXPECTED)                                                   \
-  do {                                                                              \
-    uint32_t checksum = pbl_crc32_legacy_finish(&cksum);                            \
-    uint32_t expected = (EXPECTED);                                                 \
-    if (checksum != expected) {                                                     \
-      char error_msg[256];                                                          \
-      sprintf(error_msg, "%#08" PRIx32 " != %#08" PRIx32 "\n", expected, checksum); \
-      clar__assert(0, __FILE__, __LINE__, "  expected != checksum", error_msg, 1);  \
-    }                                                                               \
+#define assert_checksum(EXPECTED)                                                            \
+  do {                                                                                       \
+    uint32_t checksum = pbl_crc32_legacy_finish(&cksum);                                     \
+    uint32_t expected = (EXPECTED);                                                          \
+    if (checksum != expected) {                                                              \
+      char error_msg[256];                                                                   \
+      snprintf(error_msg, sizeof(error_msg), "%#08" PRIx32 " != %#08" PRIx32 "\n", expected, \
+               checksum);                                                                    \
+      clar__assert(0, __FILE__, __LINE__, "  expected != checksum", error_msg, 1);           \
+    }                                                                                        \
   } while (0)
 
 void test_crc32_legacy__no_data(void) {

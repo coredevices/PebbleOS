@@ -313,7 +313,7 @@ static void prv_fake_transport_send_next(struct pbl_pp_session *session) {
       data_node->length = pp_header.length;
       memcpy(data_node->data, buffer, pp_header.length);
       fake_transport->sent_data =
-          (DataNode *)list_prepend(&fake_transport->sent_data->node, &data_node->node);
+          (DataNode *)list_prepend((ListNode *)fake_transport->sent_data, &data_node->node);
     }
     circular_buffer_consume(&session->send_buffer, sizeof(pp_header) + pp_header.length);
   }
