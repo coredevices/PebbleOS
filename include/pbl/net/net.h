@@ -15,7 +15,8 @@
  * The stack runs on a thread of its own, over the board's Ethernet controllers: pbl_net_init()
  * starts it with an interface for each, up to @c CONFIG_NET_IFACES of them, which comes up with
  * its link. Interfaces have an index, from 1 on in the order of the controllers, and a name,
- * @c eth0 for the first. Addresses are kept as bytes in network order.
+ * @c eth0 for the first. Addresses are kept as bytes in network order. A build without Ethernet
+ * has only the interfaces of the other links enabled.
  *
  * With @c CONFIG_NET_LOOPBACK the last interface is the loopback one, @c lo, whose addresses are
  * 127.0.0.1 and ::1. What the device sends to those, to any other address of 127.0.0.0/8 or to the
@@ -138,10 +139,10 @@ struct pbl_net_stats {
 };
 
 /**
- * @brief Start the stack on the board's Ethernet controllers.
+ * @brief Start the stack on the board's Ethernet controllers and the other links enabled.
  *
- * @return 0, @c -EALREADY if started, @c -ENODEV without a controller, or another negative errno,
- * as without a random number generator.
+ * @return 0, @c -EALREADY if started, @c -ENODEV without any interface, or another negative
+ * errno, as without a random number generator.
  */
 int pbl_net_init(void);
 
