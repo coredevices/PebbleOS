@@ -24,7 +24,8 @@ its selection and reporting options are all available:
 
 - `-R REGEX`: run the tests whose name matches, e.g. `pbl test -R animation`
 - `-L LABEL`: run by label; every test is labelled with its directory
-  (`pebble/tests/unit/ui`) and its platform (`emery`, `gabbro`, `flint`)
+  (`pebble/tests/unit/ui`), and the application's with its platform
+  (`default`, `emery`, `gabbro`, `flint`)
 - `-N`: list the tests that would run instead of running them
 - `--rerun-failed`: re-run only what failed last time
 - `-j N`: run N tests at once (the default is one per core)
@@ -124,26 +125,24 @@ pbl_test_module(settings
 ```
 
 A module's sources are compiled with the flags of the test using it, so
-platform expansion and header overrides apply as if they were listed under
+substitutions and header overrides apply as if they were listed under
 `SOURCES`.
 
-`pbl_clar_test()` (defined in `tests/unit/pbl_test.cmake`) builds one
-binary per test file/platform combination and registers it with ctest. Its
-arguments:
+`pbl_clar_test()` (defined in `tests/unit/pbl_test.cmake`) builds a test
+binary and registers it with ctest. Its arguments:
 
 - `SOURCE`: the test file, when it is not `<name>.c` next to the
   `CMakeLists.txt`
 - `MODULES`: groups of sources declared with `pbl_test_module()`
-- `SOURCES`: code under test plus any fakes from the root's `fakes/`;
-  `@NAME@` in a path expands to what the platform gives for it, e.g.
-  `@PLATFORM@` and `@BITDEPTH@` in the Pebble root
-- `PLATFORMS`: build the test once per listed platform of its root (e.g.
-  `emery gabbro`); the default is a single generic platform
+- `SOURCES`: code under test plus any fakes from the root's `fakes/`
+- `SUBSTITUTIONS`: `NAME=VALUE` pairs; `@NAME@` in the path of a source
+  expands to `VALUE`
 - `DEFINES`, `INCLUDES`, `LIBS`: extra compile defines, include paths and
   link libraries
 - `OVERRIDES`: opt-in header override directories (see below)
 - `DEPENDS`: targets to build first, for a test that needs a generated
   header
+- `LABELS`: ctest labels besides its directory
 - options the root adds, e.g. `TEST_IMAGES` in the Pebble root: the test
   renders against the image fixtures
 
@@ -227,16 +226,18 @@ scopes variables by directory:
 - `PBL_TEST_STUB_DIRS`: directories of weak default stubs
 - `PBL_TEST_OVERRIDE_DIRS`: where `OVERRIDES` are looked up
 - `PBL_TEST_FIXTURE_DIR`: what `CLAR_FIXTURE_PATH` points to
-- `PBL_TEST_PLATFORMS`, `PBL_TEST_PLATFORM_HOOK`: the platforms its tests
-  may name, and a function giving the defines, header directories and
-  source substitutions of each
 - `PBL_TEST_OPTIONS`: flags its tests may give `pbl_clar_test()`, each
   bringing `PBL_TEST_OPTION_<OPTION>_DEFINES`, `_DEPENDS` and `_FIXTURES`
 
-`pebble/tests/unit/` is the Pebble application's root. Its platforms are
-the SDK platforms, it renders against the image fixtures in
-`support/test_images/`, and its tests see the application's sources and
-headers.
+`pebble/tests/unit/` is the Pebble application's root. Its tests see the
+application's sources and headers, and render against the image fixtures
+in `support/test_images/`. They are declared with `pebble_clar_test()`,
+which takes `pbl_clar_test()`'s arguments and `PLATFORMS`, the SDK
+platforms to build the test for (`emery`, `gabbro`, `flint`), each with
+its Kconfig.platform symbols; without it, the test builds once for
+`default`, emery with the platform-neutral fixtures. A test for a named
+platform is `<name>_<platform>`, and `@PLATFORM@` and `@BITDEPTH@` in the
+paths of its sources expand to that platform's.
 `PBL_TEST_ROOTS`, set by `pbl test --root`, chooses whose tests are built.
 The OS root's context and libraries are set up whether or not its own tests
 are, as the other roots build on them. With `tests/unit` alone, the OS

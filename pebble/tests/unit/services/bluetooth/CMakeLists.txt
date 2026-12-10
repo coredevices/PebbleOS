@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_bonding
+pebble_clar_test(test_bonding
   SOURCES
     pebble/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/legacy.c
@@ -18,7 +18,7 @@ pbl_clar_test(test_bonding
 )
 
 # The same, over the other layout of the PRF store.
-pbl_clar_test(test_bonding_records
+pebble_clar_test(test_bonding_records
   SOURCE test_bonding.c
   SOURCES
     pebble/services/bluetooth/bonding.c
@@ -35,7 +35,7 @@ pbl_clar_test(test_bonding_records
   PLATFORMS emery
 )
 
-pbl_clar_test(test_pairability
+pebble_clar_test(test_pairability
   SOURCES
     pebble/services/bluetooth/pairability.c
     tests/unit/support/fakes/fake_rtc.c
@@ -50,7 +50,7 @@ pbl_clar_test(test_pairability
   PLATFORMS emery
 )
 
-pbl_clar_test(test_bt_settings
+pebble_clar_test(test_bt_settings
   MODULES settings
   SOURCES
     pebble/services/blob_db/faithful.c

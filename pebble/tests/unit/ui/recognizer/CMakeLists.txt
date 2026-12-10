@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_recognizer
+pebble_clar_test(test_recognizer
   SOURCES
     pebble/applib/ui/recognizer/recognizer.c
     pebble/tests/unit/ui/recognizer/test_recognizer_impl.c
 )
 
-pbl_clar_test(test_recognizer_manager
+pebble_clar_test(test_recognizer_manager
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c
@@ -17,7 +17,7 @@ pbl_clar_test(test_recognizer_manager
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_tap
+pebble_clar_test(test_tap
   SOURCES
     pebble/applib/ui/recognizer/recognizer.c
     pebble/applib/ui/recognizer/tap.c
@@ -27,7 +27,7 @@ pbl_clar_test(test_tap
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_pan
+pebble_clar_test(test_pan
   SOURCES
     pebble/applib/ui/recognizer/recognizer.c
     pebble/applib/ui/recognizer/pan.c
@@ -37,7 +37,7 @@ pbl_clar_test(test_pan
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_swipe
+pebble_clar_test(test_swipe
   SOURCES
     pebble/applib/ui/recognizer/recognizer.c
     pebble/applib/ui/recognizer/swipe.c
@@ -47,7 +47,7 @@ pbl_clar_test(test_swipe
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_recognizer_competition
+pebble_clar_test(test_recognizer_competition
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c
@@ -62,7 +62,7 @@ pbl_clar_test(test_recognizer_competition
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_recognizer_lifecycle
+pebble_clar_test(test_recognizer_lifecycle
   MODULES gtypes
   SOURCES
     pebble/applib/ui/layer.c
@@ -74,7 +74,7 @@ pbl_clar_test(test_recognizer_lifecycle
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_touch_nav
+pebble_clar_test(test_touch_nav
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c

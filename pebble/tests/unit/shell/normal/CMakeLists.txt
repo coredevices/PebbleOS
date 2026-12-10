@@ -1,17 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_normal_system_app_state_machine
+pebble_clar_test(test_normal_system_app_state_machine
   SOURCES
     pebble/shell/normal/system_app_state_machine.c
 )
 
-pbl_clar_test(test_app_idle_timeout
+pebble_clar_test(test_app_idle_timeout
   SOURCES
     pebble/shell/normal/app_idle_timeout.c
 )
 
-pbl_clar_test(test_battery_ui_fsm
+pebble_clar_test(test_battery_ui_fsm
   SOURCES
     pebble/shell/normal/battery_ui_fsm.c
     pebble/services/battery/voltage/battery_curve.c
@@ -23,7 +23,7 @@ pbl_clar_test(test_battery_ui_fsm
     CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
 
-pbl_clar_test(test_battery_ui_fsm_percent
+pebble_clar_test(test_battery_ui_fsm_percent
   SOURCE test_battery_ui_fsm.c
   SOURCES
     pebble/shell/normal/battery_ui_fsm.c
@@ -36,7 +36,7 @@ pbl_clar_test(test_battery_ui_fsm_percent
     CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
 
-pbl_clar_test(test_dark_mode_updater
+pebble_clar_test(test_dark_mode_updater
   SOURCES
     pebble/shell/normal/dark_mode_updater.c
     tests/unit/support/fakes/fake_rtc.c

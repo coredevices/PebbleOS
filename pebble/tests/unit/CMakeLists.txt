@@ -68,23 +68,9 @@ list(APPEND PBL_TEST_STUB_DIRS ${root}/support/stubs/default)
 list(PREPEND PBL_TEST_OVERRIDE_DIRS ${root}/support/overrides)
 set(PBL_TEST_FIXTURE_DIR ${root}/support/fixtures)
 
-# A test platform is an SDK platform: its Kconfig.platform symbols and
-# colour depth. Tests load no defconfig, so the symbols the application
-# sources expect are injected here. No board symbol is defined. The
-# default platform is emery, told apart so tests can pick the
-# platform-neutral fixtures.
-set(PBL_TEST_PLATFORMS default emery gabbro flint)
-set(PBL_TEST_PLATFORM_HOOK pebble_test_platform)
-
-function(pebble_test_platform name out_defines out_includes out_substitutions)
-  if(name STREQUAL "default")
-    set(platform emery)
-    set(platform_default 1)
-  else()
-    set(platform ${name})
-    set(platform_default 0)
-  endif()
-
+# The SDK platform a test builds for: its Kconfig.platform symbols and
+# colour depth, as tests load no defconfig. No board symbol is defined.
+function(_pebble_test_platform platform out_defines out_bitdepth)
   get_property(defines GLOBAL PROPERTY PEBBLE_TEST_PLATFORM_${platform})
   if(NOT defines)
     execute_process(
@@ -112,16 +98,73 @@ function(pebble_test_platform name out_defines out_includes out_substitutions)
   # the old sdk_memory_limits.auto.h test override carried.
   list(APPEND defines
     "PLATFORM_NAME=\"${platform}\""
-    PLATFORM_DEFAULT=${platform_default}
     CONFIG_SCREEN_COLOR_DEPTH_BITS=${bitdepth}
     CONFIG_APP_RAM_2X_SEGMENT_SIZE=23900
     CONFIG_APP_RAM_3X_SEGMENT_SIZE=65536
     CONFIG_APP_RAM_4X_SEGMENT_SIZE=65536
   )
   set(${out_defines} ${defines} PARENT_SCOPE)
-  set(${out_includes} pebble/tests/unit/support/overrides/default/resources/${platform} PARENT_SCOPE)
-  set(${out_substitutions} PLATFORM=${platform} BITDEPTH=${bitdepth} PARENT_SCOPE)
+  set(${out_bitdepth} ${bitdepth} PARENT_SCOPE)
 endfunction()
+
+# Declare a test of the application, built once for each SDK platform in
+# PLATFORMS (emery, gabbro, flint), or once for 'default' without: emery,
+# told apart so tests can pick the platform-neutral fixtures. A test for a
+# named platform is <name>_<platform>; @PLATFORM@ and @BITDEPTH@ in the
+# paths of its sources expand to the platform's. The other arguments are
+# pbl_clar_test()'s.
+function(pebble_clar_test name)
+  set(multi MODULES SOURCES DEFINES INCLUDES OVERRIDES LIBS DEPENDS PLATFORMS)
+  cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE" "${multi}" ${ARGN})
+  if(ARG_UNPARSED_ARGUMENTS)
+    message(FATAL_ERROR "pebble_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
+  endif()
+
+  get_property(broken GLOBAL PROPERTY PBL_TEST_BROKEN)
+  if(name IN_LIST broken)
+    return()
+  endif()
+
+  set(args SOURCE ${name}.c)
+  if(ARG_SOURCE)
+    set(args SOURCE ${ARG_SOURCE})
+  endif()
+  foreach(option ${PBL_TEST_OPTIONS})
+    if(ARG_${option})
+      list(APPEND args ${option})
+    endif()
+  endforeach()
+  foreach(field MODULES SOURCES OVERRIDES LIBS DEPENDS)
+    list(APPEND args ${field} ${ARG_${field}})
+  endforeach()
+
+  if(NOT ARG_PLATFORMS)
+    set(ARG_PLATFORMS default)
+  endif()
+  foreach(platform ${ARG_PLATFORMS})
+    if(platform STREQUAL "default")
+      set(id ${name})
+      set(sdk_platform emery)
+      set(platform_default 1)
+    elseif(platform IN_LIST PEBBLE_TEST_PLATFORMS)
+      set(id ${name}_${platform})
+      set(sdk_platform ${platform})
+      set(platform_default 0)
+    else()
+      message(FATAL_ERROR "pebble_clar_test(${name}): unknown platform '${platform}'")
+    endif()
+    _pebble_test_platform(${sdk_platform} defines bitdepth)
+    pbl_clar_test(${id} ${args}
+      SUBSTITUTIONS PLATFORM=${sdk_platform} BITDEPTH=${bitdepth}
+      DEFINES ${ARG_DEFINES} ${defines} PLATFORM_DEFAULT=${platform_default}
+      INCLUDES pebble/tests/unit/support/overrides/default/resources/${sdk_platform}
+               ${ARG_INCLUDES}
+      LABELS ${platform}
+    )
+  endforeach()
+endfunction()
+
+set(PEBBLE_TEST_PLATFORMS emery gabbro flint)
 
 include(nanopb)
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
@@ -228,18 +271,18 @@ include(modules.cmake)
 
 pbl_test_add_dirs()
 
-pbl_clar_test(test_clar
+pebble_clar_test(test_clar
   MODULES rand
   SOURCES
     pebble/applib/graphics/gtypes.c
 )
 
-pbl_clar_test(test_codepoint
+pebble_clar_test(test_codepoint
   SOURCES
     pebble/applib/fonts/codepoint.c
 )
 
-pbl_clar_test(test_char_iterator
+pebble_clar_test(test_char_iterator
   MODULES text
   SOURCES
     pebble/applib/graphics/framebuffer.c
@@ -247,7 +290,7 @@ pbl_clar_test(test_char_iterator
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
-pbl_clar_test(test_word_iterator
+pebble_clar_test(test_word_iterator
   MODULES text
   SOURCES
     pebble/applib/graphics/framebuffer.c
@@ -255,7 +298,7 @@ pbl_clar_test(test_word_iterator
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
-pbl_clar_test(test_launcher_app_message
+pebble_clar_test(test_launcher_app_message
   MODULES rand
   SOURCES
     pebble/process_management/launcher_app_message.c
@@ -263,7 +306,7 @@ pbl_clar_test(test_launcher_app_message
     tests/unit/support/fakes/fake_session.c
 )
 
-pbl_clar_test(test_line_layout
+pebble_clar_test(test_line_layout
   MODULES text
   SOURCES
     pebble/applib/graphics/framebuffer.c
@@ -271,7 +314,7 @@ pbl_clar_test(test_line_layout
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
-pbl_clar_test(test_alarm
+pebble_clar_test(test_alarm
   MODULES settings timeline_item time rand
   SOURCES
     pebble/services/alarms/alarm.c
@@ -281,7 +324,7 @@ pbl_clar_test(test_alarm
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
 
-pbl_clar_test(test_alarm_smart
+pebble_clar_test(test_alarm_smart
   MODULES settings timeline_item time
   SOURCES
     pebble/services/alarms/alarm.c
@@ -297,7 +340,7 @@ pbl_clar_test(test_alarm_smart
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=1
 )
 
-pbl_clar_test(test_battery_monitor
+pebble_clar_test(test_battery_monitor
   SOURCES
     pebble/services/battery/voltage/battery_state.c
     pebble/services/battery/voltage/battery_curve.c
@@ -308,7 +351,7 @@ pbl_clar_test(test_battery_monitor
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
 
-pbl_clar_test(test_alerts
+pebble_clar_test(test_alerts
   MODULES settings
   SOURCES
     pebble/services/notifications/alerts_preferences.c
@@ -318,15 +361,15 @@ pbl_clar_test(test_alerts
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pbl_clar_test(test_tick)
+pebble_clar_test(test_tick)
 
-pbl_clar_test(test_heap
+pebble_clar_test(test_heap
   SOURCES
     pebble/applib/app_heap_util.c
     kernel/heap.c
 )
 
-pbl_clar_test(test_data_logging
+pebble_clar_test(test_data_logging
   MODULES pfs rand
   SOURCES
     pebble/services/data_logging/dls_main.c
@@ -342,7 +385,7 @@ pbl_clar_test(test_data_logging
     pebble/services/clock/time.c
 )
 
-pbl_clar_test(test_app_manager
+pebble_clar_test(test_app_manager
   MODULES rand
   SOURCES
     pebble/applib/app_exit_reason.c
@@ -359,35 +402,35 @@ pbl_clar_test(test_app_manager
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pbl_clar_test(test_process_manager
+pebble_clar_test(test_process_manager
   SOURCES
     pebble/applib/platform.c
     pebble/process_management/pebble_process_info.c
     pebble/process_management/process_manager.c
 )
 
-pbl_clar_test(test_syscall_define
+pebble_clar_test(test_syscall_define
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
-pbl_clar_test(test_pebble_app_info
+pebble_clar_test(test_pebble_app_info
   SOURCES
     pebble/process_management/pebble_process_info.c
 )
 
-pbl_clar_test(test_pebble_process_md
+pebble_clar_test(test_pebble_process_md
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/process_management/pebble_process_md.c
   PLATFORMS emery flint gabbro
 )
 
-pbl_clar_test(test_phone_formatting
+pebble_clar_test(test_phone_formatting
   SOURCES
     pebble/popups/phone_formatting.c
 )
 
-pbl_clar_test(test_timeline_api
+pebble_clar_test(test_timeline_api
   MODULES settings timeline_item time rand
   SOURCES
     pebble/services/blob_db/pin_db.c
@@ -398,19 +441,19 @@ pbl_clar_test(test_timeline_api
     pebble/tests/unit/support/stubs/stubs_blob_db.c
 )
 
-pbl_clar_test(test_app_run_state
+pebble_clar_test(test_app_run_state
   MODULES rand
   SOURCES
     pebble/process_management/app_run_state.c
 )
 
-pbl_clar_test(test_app_throttle
+pebble_clar_test(test_app_throttle
   SOURCES
     pebble/process_management/app_throttle.c
   DEFINES CONFIG_TASK_WDT_TIMEOUT_MS=5000
 )
 
-pbl_clar_test(test_text_layout_8_bit
+pebble_clar_test(test_text_layout_8_bit
   SOURCE test_text_layout.c
   MODULES graphics text
   SOURCES
@@ -422,19 +465,19 @@ pbl_clar_test(test_text_layout_8_bit
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
 )
 
-pbl_clar_test(test_getting_started_button_combo
+pebble_clar_test(test_getting_started_button_combo
   SOURCES
     pebble/apps/prf/recovery_first_use/getting_started_button_combo.c
   DEFINES CONFIG_MFG_MODE
 )
 
-pbl_clar_test(test_event_syscalls
+pebble_clar_test(test_event_syscalls
   SOURCES
     pebble/syscall/event_syscalls.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
-pbl_clar_test(test_qemu_serial
+pebble_clar_test(test_qemu_serial
   SOURCES
     pebble/debug/qemu/serial_util.c
     tests/unit/support/fakes/fake_rtc.c

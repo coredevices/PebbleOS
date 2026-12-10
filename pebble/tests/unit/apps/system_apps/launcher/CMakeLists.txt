@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_launcher_menu_layer
+pebble_clar_test(test_launcher_menu_layer
   MODULES resources graphics_bitdepth gdraw png text menu_layer
   SOURCES
     pebble/applib/graphics/gdraw_command_transforms.c

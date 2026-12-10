@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_layer
+pebble_clar_test(test_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/graphics/graphics_private_raw.c
@@ -11,7 +11,7 @@ pbl_clar_test(test_layer
   PLATFORMS emery gabbro
 )
 
-pbl_clar_test(test_action_bar_layer
+pebble_clar_test(test_action_bar_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/graphics/gcolor_definitions.c
@@ -22,7 +22,7 @@ pbl_clar_test(test_action_bar_layer
   DEFINES CONFIG_ORIENTATION_MANAGER
 )
 
-pbl_clar_test(test_layer_rect
+pebble_clar_test(test_layer_rect
   SOURCES
     pebble/applib/graphics/graphics_private_raw.c
     pebble/applib/graphics/gtypes.c
@@ -30,7 +30,7 @@ pbl_clar_test(test_layer_rect
     pebble/applib/ui/layer.c
 )
 
-pbl_clar_test(test_scroll_layer
+pebble_clar_test(test_scroll_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/tests/unit/support/stubs/stubs_animation.c
@@ -41,7 +41,7 @@ pbl_clar_test(test_scroll_layer
     pebble/applib/ui/scroll_layer.c
 )
 
-pbl_clar_test(test_scroll_layer_touch
+pebble_clar_test(test_scroll_layer_touch
   MODULES gtypes
   SOURCES
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -62,7 +62,7 @@ pbl_clar_test(test_scroll_layer_touch
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_status_bar_layer
+pebble_clar_test(test_status_bar_layer
   MODULES graphics text
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c
@@ -83,7 +83,7 @@ pbl_clar_test(test_status_bar_layer
   DEFINES FONT_KEY_GOTHIC_14="RESOURCE_ID_GOTHIC_14"
 )
 
-pbl_clar_test(test_animation
+pebble_clar_test(test_animation
   MODULES gtypes
   SOURCES
     pebble/applib/ui/animation.c
@@ -101,17 +101,17 @@ pbl_clar_test(test_animation
   DEFINES DUMA_DISABLED
 )
 
-pbl_clar_test(test_animation_interpolate
+pebble_clar_test(test_animation_interpolate
   SOURCES
     pebble/applib/ui/animation_interpolate.c
 )
 
-pbl_clar_test(test_animation_timing
+pebble_clar_test(test_animation_timing
   SOURCES
     pebble/applib/ui/animation_timing.c
 )
 
-pbl_clar_test(test_kino_reel
+pebble_clar_test(test_kino_reel
   MODULES png gtypes
   SOURCES
     pebble/applib/ui/layer.c
@@ -135,7 +135,7 @@ pbl_clar_test(test_kino_reel
   TEST_IMAGES
 )
 
-pbl_clar_test(test_kino_player
+pebble_clar_test(test_kino_player
   MODULES png gtypes
   SOURCES
     pebble/applib/graphics/gbitmap.c
@@ -161,7 +161,7 @@ pbl_clar_test(test_kino_player
   TEST_IMAGES
 )
 
-pbl_clar_test(test_window_stack
+pebble_clar_test(test_window_stack
   MODULES gtypes
   SOURCES
     pebble/applib/ui/app_window_stack.c
@@ -174,7 +174,7 @@ pbl_clar_test(test_window_stack
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pbl_clar_test(test_modal_touch_nav
+pebble_clar_test(test_modal_touch_nav
   MODULES gtypes
   SOURCES
     pebble/applib/ui/app_window_stack.c
@@ -196,14 +196,14 @@ pbl_clar_test(test_modal_touch_nav
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_content_indicator
+pebble_clar_test(test_content_indicator
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/content_indicator.c
 )
 
-pbl_clar_test(test_menu_layer
+pebble_clar_test(test_menu_layer
   MODULES gtypes
   SOURCES
     pebble/applib/ui/layer.c
@@ -225,7 +225,7 @@ pbl_clar_test(test_menu_layer
   DEFINES CONFIG_TOUCH
 )
 
-pbl_clar_test(test_action_menu_layer
+pebble_clar_test(test_action_menu_layer
   MODULES gtypes
   SOURCES
     pebble/applib/ui/action_menu_layer.c
@@ -250,14 +250,14 @@ pbl_clar_test(test_action_menu_layer
   PLATFORMS emery gabbro
 )
 
-pbl_clar_test(test_menu_text_scroll
+pebble_clar_test(test_menu_text_scroll
   SOURCES
     pebble/applib/ui/menu_text_scroll.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pbl_clar_test(test_menu_layer_system_cells
+pebble_clar_test(test_menu_layer_system_cells
   MODULES resources graphics_bitdepth gdraw text_render png
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -280,7 +280,7 @@ pbl_clar_test(test_menu_layer_system_cells
   TEST_IMAGES
 )
 
-pbl_clar_test(test_action_menu_window
+pebble_clar_test(test_action_menu_window
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -310,7 +310,7 @@ pbl_clar_test(test_action_menu_window
   TEST_IMAGES
 )
 
-pbl_clar_test(test_notification_window
+pebble_clar_test(test_notification_window
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -364,7 +364,7 @@ pbl_clar_test(test_notification_window
   TEST_IMAGES
 )
 
-pbl_clar_test(test_simple_dialog
+pebble_clar_test(test_simple_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -395,7 +395,7 @@ pbl_clar_test(test_simple_dialog
   TEST_IMAGES
 )
 
-pbl_clar_test(test_emoji_fonts
+pebble_clar_test(test_emoji_fonts
   MODULES resources graphics_bitdepth gdraw png text
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -417,7 +417,7 @@ pbl_clar_test(test_emoji_fonts
   TEST_IMAGES
 )
 
-pbl_clar_test(test_emoji_glyphs
+pebble_clar_test(test_emoji_glyphs
   MODULES resources graphics_bitdepth gdraw png text
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -433,7 +433,7 @@ pbl_clar_test(test_emoji_glyphs
   TEST_IMAGES
 )
 
-pbl_clar_test(test_expandable_dialog
+pebble_clar_test(test_expandable_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -465,7 +465,7 @@ pbl_clar_test(test_expandable_dialog
   TEST_IMAGES
 )
 
-pbl_clar_test(test_actionable_dialog
+pebble_clar_test(test_actionable_dialog
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -493,14 +493,14 @@ pbl_clar_test(test_actionable_dialog
   TEST_IMAGES
 )
 
-pbl_clar_test(test_text_layer
+pebble_clar_test(test_text_layer
   MODULES gtypes
   SOURCES
     pebble/applib/ui/layer.c
     pebble/applib/ui/text_layer.c
 )
 
-pbl_clar_test(test_selection_windows
+pebble_clar_test(test_selection_windows
   MODULES resources graphics_bitdepth gdraw text_render png
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -531,19 +531,19 @@ pbl_clar_test(test_selection_windows
   TEST_IMAGES
 )
 
-pbl_clar_test(test_text_layer_flow
+pebble_clar_test(test_text_layer_flow
   MODULES gtypes text_layer
   SOURCES
     pebble/applib/ui/layer.c
 )
 
-pbl_clar_test(test_jumboji
+pebble_clar_test(test_jumboji
   SOURCES
     pebble/applib/fonts/codepoint.c
     pebble/services/timeline/notification_layout.c
 )
 
-pbl_clar_test(test_timeline_peek
+pebble_clar_test(test_timeline_peek
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -583,7 +583,7 @@ pbl_clar_test(test_timeline_peek
   TEST_IMAGES
 )
 
-pbl_clar_test(test_option_menu_window
+pebble_clar_test(test_option_menu_window
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
