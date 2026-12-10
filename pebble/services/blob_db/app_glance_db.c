@@ -139,8 +139,13 @@ static bool prv_slice_for_each(SerializedAppGlanceHeader *serialized_glance,
       break;
     }
 
-    // Stop iterating and report an error if we've somehow gone beyond the end of the glance data
+    // Stop iterating and report an error if we've somehow gone beyond the end of the glance data,
+    // or if what is left cannot hold the slice
     if (glance_size_processed > serialized_glance_size) {
+      return false;
+    }
+    const size_t size_left = serialized_glance_size - glance_size_processed;
+    if ((size_left < sizeof(*current_slice)) || (current_slice->total_size > size_left)) {
       return false;
     }
 
@@ -203,9 +208,10 @@ static bool prv_deserialize_attribute_list(const SerializedAppGlanceSliceHeader 
     return true;
   }
 
+  // The slice's size includes its header
   const uint8_t *const serialized_attr_list_start = serialized_slice->data;
   const uint8_t *const serialized_attr_list_end =
-      serialized_attr_list_start + serialized_slice->total_size;
+      (const uint8_t *)serialized_slice + serialized_slice->total_size;
 
   // Get the buffer size needed for the attributes we're going to deserialize
   const uint8_t *buffer_size_cursor = serialized_attr_list_start;
