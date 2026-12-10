@@ -116,12 +116,14 @@ class Link:
 class Dut:
     """The stack under test: a native build on the TAP interfaces."""
 
-    def __init__(self, exe, *ifnames):
+    def __init__(self, exe, *ifnames, serial=None):
         self._cond = threading.Condition()
         self.log = []
         self.addrs = None
         self.proc = subprocess.Popen(
-            [str(exe)] + [arg for ifname in ifnames for arg in ("-e", ifname)],
+            [str(exe)]
+            + [arg for ifname in ifnames for arg in ("-e", ifname)]
+            + (["-s", str(serial)] if serial else []),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,

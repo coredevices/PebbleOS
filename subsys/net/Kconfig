@@ -52,6 +52,34 @@ config NET_LOOPBACK
       the addresses of the other interfaces comes back in, without
       leaving the device.
 
+config NET_PPP
+    bool "PPP link"
+    depends on UART
+    help
+      An interface, ppp0, over a serial port (pbl/net/ppp.h): a link to
+      one peer, such as a modem or a host, that gives it its addresses.
+      It takes one of NET_IFACES.
+
+if NET_PPP
+
+config NET_PPP_RX_RING_SIZE
+    int "PPP receive ring size in bytes"
+    default 512
+    range 64 16384
+    help
+      Bytes the port's interrupt can hold until the network thread takes
+      them. Frames that find it full are dropped.
+
+config NET_PPP_TX_QUEUE
+    int "PPP frames waiting to be sent"
+    default 8
+    range 1 255
+    help
+      Frames that wait for the port, of NET_BUF_TX_COUNT. Those that
+      find the queue full are dropped.
+
+endif # NET_PPP
+
 config NET_ARP_ENTRIES
     int "ARP cache entries"
     default 8
