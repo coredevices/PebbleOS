@@ -8,6 +8,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/math.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_running_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep0_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep1_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep2_pct, 100);
+
 // CPU statistics
 ///////////////////////////////////////////////////////////
 

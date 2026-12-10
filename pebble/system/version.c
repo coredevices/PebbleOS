@@ -18,6 +18,8 @@
 #include <applib/app_watch_info.h>
 #include <system/firmware_storage.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_STRING(fw_version, 32);
+
 //! This symbol and its contents are provided by the linker script, see the
 //! .note.gnu.build-id section in pebble/fw_common.ld
 extern const ElfExternalNote TINTIN_BUILD_ID;

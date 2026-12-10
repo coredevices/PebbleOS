@@ -4,14 +4,7 @@
 #include <pbl/analytics/analytics.h>
 
 // OS
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_kernel_main_bytes);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_kernel_background_bytes);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_newtimers_bytes);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_app_syscall_bytes);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_worker_syscall_bytes);
 PBL_ANALYTICS_METRIC_DEFINE_SIGNED(utc_offset_s);
-PBL_ANALYTICS_METRIC_DEFINE_STRING(fw_version, 32);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(last_reboot_reason);
 
 // Battery & Power
 PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct, 100);
@@ -33,27 +26,13 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_avg_volume_pct);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_preempted_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_stream_underrun_count);
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(hrm_on_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(button_pressed_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_event_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_tap_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_double_tap_count);
 
 // CPU usage
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_running_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep0_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep1_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep2_pct, 100);
 
 // Per-task CPU usage
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_kernel_main_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_kernel_background_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_worker_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_app_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_host_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_controller_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_hci_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_new_timers_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_idle_pct, 100);
 
 // Accelerometer
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_sample_count);
@@ -68,15 +47,9 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(phone_call_incoming_count);
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(phone_call_time_ms);
 
 // Modes
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(low_power_time_ms);
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(stationary_time_ms);
 
 // Watchface
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(watchface_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_name, 32);
-PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_uuid, 39);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_revert_count);
 
 // File system
 
@@ -99,19 +72,10 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_establishment_count); /
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_other_count);
 
 // Settings
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_tracking_enabled);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_enabled);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_measurement_interval);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_activity_tracking_enabled);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_motion_sensitivity);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_intensity_pct);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_timeout_s);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_touch_enabled);
 
 // Application
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_sent_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_received_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_tick_timer_second_subscribed);
 
 // Connectivity
 
@@ -122,7 +86,6 @@ PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_slave_lat0_time_ms);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
 // Counted once per boot, on the first heartbeat, when the previous reboot
 // reason is in the error family (RebootReasonCode_Watchdog and above).
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(unexpected_reboot_count);
 // Battery temperature (mC at the fuel gauge); 0 on platforms without a
 // temperature source.
 PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_temp_c, 1000);
@@ -137,7 +100,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(drv_init_fail_flags);
 PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct_min, 100);
 // Touchdowns latched non-navigational by the interaction session gate
 // (unarmed contact on the idle watchface): the accidental-touch measure.
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_gated_touchdown_count);
 // Display frames flushed and time spent flushing them (from update kickoff to
 // completion) since the previous heartbeat.
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_update_count);

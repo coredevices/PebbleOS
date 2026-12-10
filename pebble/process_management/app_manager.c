@@ -75,6 +75,12 @@
 #include <pbl/shell/shell.h>
 #endif
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(watchface_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_name, 32);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_uuid, 39);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_revert_count);
+
 #define RETURN_CRASH_TIMEOUT_TICKS (60 * PBL_TICK_HZ)
 
 //! Behold! The file that manages applications!

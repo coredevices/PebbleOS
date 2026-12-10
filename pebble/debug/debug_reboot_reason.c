@@ -11,6 +11,10 @@
 #include <popups/crashed_ui.h>
 #include <system/reboot_reason.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(last_reboot_reason);
+// Counted once per boot when the previous reboot was for an error
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(unexpected_reboot_count);
+
 static RebootReasonCode s_last_reboot_reason_code = RebootReasonCode_Unknown;
 RebootReasonCode reboot_reason_get_last_reboot_reason(void) {
   return s_last_reboot_reason_code;

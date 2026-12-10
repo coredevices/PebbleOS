@@ -14,6 +14,8 @@
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(low_power_time_ms);
+
 static bool s_low_power_active, s_prev_low_power_active;
 
 static void prv_low_power_launcher_task_callback(void *unused) {
