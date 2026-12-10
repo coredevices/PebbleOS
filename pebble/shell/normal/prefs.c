@@ -50,6 +50,15 @@
 #include <pebble/services/stationary.h>
 #include <pebble/services/timeline/peek.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_tracking_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_measurement_interval);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_activity_tracking_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_motion_sensitivity);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_intensity_pct);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_timeout_s);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_touch_enabled);
+
 static PBL_MUTEX_DEFINE(s_mutex);
 
 #define PREF_KEY_CLOCK_24H "clock24h"

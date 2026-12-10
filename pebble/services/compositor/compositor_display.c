@@ -20,6 +20,9 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_update_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms);
+
 static void (*s_update_complete_handler)(bool success);
 
 static uint64_t s_flush_start_ticks;

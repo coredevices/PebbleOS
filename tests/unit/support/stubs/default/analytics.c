@@ -7,20 +7,23 @@
 PBL_WEAK void pbl_analytics_init(void) {
 }
 
-PBL_WEAK void sys_pbl_analytics_set_signed(enum pbl_analytics_key key, int32_t signed_value) {
+PBL_WEAK void sys_pbl_analytics_set_signed(const struct pbl_analytics_metric *key,
+                                           int32_t signed_value) {
 }
 
-PBL_WEAK void sys_pbl_analytics_set_unsigned(enum pbl_analytics_key key, uint32_t unsigned_value) {
+PBL_WEAK void sys_pbl_analytics_set_unsigned(const struct pbl_analytics_metric *key,
+                                             uint32_t unsigned_value) {
 }
 
-PBL_WEAK void sys_pbl_analytics_set_string(enum pbl_analytics_key key, const char *value) {
+PBL_WEAK void sys_pbl_analytics_set_string(const struct pbl_analytics_metric *key,
+                                           const char *value) {
 }
 
-PBL_WEAK void sys_pbl_analytics_timer_start(enum pbl_analytics_key key) {
+PBL_WEAK void sys_pbl_analytics_timer_start(const struct pbl_analytics_metric *key) {
 }
 
-PBL_WEAK void sys_pbl_analytics_timer_stop(enum pbl_analytics_key key) {
+PBL_WEAK void sys_pbl_analytics_timer_stop(const struct pbl_analytics_metric *key) {
 }
 
-PBL_WEAK void sys_pbl_analytics_add(enum pbl_analytics_key key, int32_t amount) {
+PBL_WEAK void sys_pbl_analytics_add(const struct pbl_analytics_metric *key, int32_t amount) {
 }

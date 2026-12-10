@@ -21,6 +21,10 @@
 
 PBL_LOG_MODULE_DEFINE(service_touch, CONFIG_SERVICE_TOUCH_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_event_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_tap_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_double_tap_count);
+
 static TouchState s_touch_state = TouchState_FingerUp;
 static int16_t s_last_x;
 static int16_t s_last_y;

@@ -75,6 +75,10 @@
 #include <shell/shell_event_loop.h>
 #include <system/die.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(button_pressed_count);
+// Accidental touches: touchdowns on the idle watchface kept from navigating
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_gated_touchdown_count);
+
 static const uint32_t FORCE_QUIT_HOLD_MS = 1500;
 static void back_button_force_quit_handler(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_back_hold_timer, back_button_force_quit_handler);

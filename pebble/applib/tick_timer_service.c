@@ -19,6 +19,8 @@
 #include <process_state/worker_state/worker_state.h>
 #include <syscall/syscall.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_tick_timer_second_subscribed);
+
 // ----------------------------------------------------------------------------------------------------
 static TickTimerServiceState *prv_get_state(PebbleTask task) {
   if (task == PebbleTask_Unknown) {

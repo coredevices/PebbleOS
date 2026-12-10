@@ -152,6 +152,8 @@ jobs:
           cp build/pebbleos.elf "artifacts/firmware_${BOARD}_${version}${SLOT_SUFFIX}.elf"
           cp build/log.dict.json \
             "artifacts/firmware_${BOARD}_${version}${SLOT_SUFFIX}_loghash_dict.json"
+          cp build/analytics.layout.json \
+            "artifacts/firmware_${BOARD}_${version}${SLOT_SUFFIX}_analytics_layout.json"
           if [ -f build/pebbleos.cdx.json ]; then
             cp build/pebbleos.cdx.json "artifacts/firmware_${BOARD}_${version}${SLOT_SUFFIX}.cdx.json"
           fi

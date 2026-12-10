@@ -28,6 +28,8 @@
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ppog_reversed);
+
 //! How many PPoGATT services of the phone are looked for. Only the host's system one counts, but
 //! iOS keeps the service of an app that crashed for a while next to the one of its new run.
 #define FORWARD_SERVICES_MAX 4

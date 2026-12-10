@@ -31,6 +31,11 @@
 
 PBL_LOG_MODULE_DEFINE(service_accel_manager, CONFIG_SERVICE_ACCEL_MANAGER_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_sample_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_shake_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_double_tap_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_peek_count);
+
 // Frames read from the sensing subsystem at a time
 #define READ_CHUNK 8U
 

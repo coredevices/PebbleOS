@@ -9,6 +9,8 @@
 #include <pbl/kernel/cache.h>
 #include <pbl/util/misc.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ram_used_ms);
+
 PBL_DEVICE_CLASS_DEFINE(pbl_ram_class, "ram");
 
 int pbl_ram_dev_init(const struct pbl_device *dev) {

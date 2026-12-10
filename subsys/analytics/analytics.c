@@ -16,6 +16,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/build_id.h>
+#include <pbl/util/byteorder.h>
 #include <pbl/util/math.h>
 #include <pbl/util/misc.h>
 
@@ -27,276 +28,137 @@ PBL_LOG_MODULE_DEFINE(analytics, CONFIG_ANALYTICS_LOG_LEVEL);
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_collector, analytics);
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_storage, analytics_st);
 
-#define HEARTBEAT_RECORD_VERSION 3
+PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_metric, analytics_m);
 
-/* Heartbeat record, packed */
-struct PBL_PACKED native_heartbeat_record {
-  uint8_t version;
-  uint64_t timestamp;
-  uint8_t build_id[BUILD_ID_EXPECTED_LEN];
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key) uint32_t metric_##key;
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)   int32_t metric_##key;
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) \
-  uint32_t metric_##key;                                        \
-  uint16_t metric_##key##_scale;
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale) \
-  int32_t metric_##key;                                       \
-  uint16_t metric_##key##_scale;
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)       uint32_t metric_##key;
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) char metric_##key[(len) + 1];
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
+#define HEARTBEAT_RECORD_VERSION 4
+#define HEARTBEAT_HEADER_LEN     (sizeof(uint8_t) + sizeof(uint64_t) + BUILD_ID_EXPECTED_LEN)
 
-/* The record is logged as a raw byte blob, so it must have no padding. */
-static_assert(sizeof(struct native_heartbeat_record) ==
-                  sizeof(uint8_t) + sizeof(uint64_t) + BUILD_ID_EXPECTED_LEN
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)               +sizeof(uint32_t)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)                 +sizeof(int32_t)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) +sizeof(uint32_t) + sizeof(uint16_t)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)   +sizeof(int32_t) + sizeof(uint16_t)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)                  +sizeof(uint32_t)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)            +((len) + 1)
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-              ,
-              "native_heartbeat_record must be packed (no padding)");
+#if !UNITTEST && !defined(PBL_NO_LINKER_SCRIPT)
+static const char s_schema_version[] PBL_USED PBL_ALIGNED(1)
+    PBL_SECTION_IMPL(".analytics_schema_version") = PBL_STRINGIFY(HEARTBEAT_RECORD_VERSION);
+#endif
 
-/* Type-specific internal index enums (dense, no gaps) */
+PRV_ANALYTICS_RECORD_SPACE(heartbeat_header, HEARTBEAT_HEADER_LEN)
 
-enum integer_index {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)               INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)                 INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)   INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-  INTEGER_COUNT,
-};
+#if UNITTEST || defined(PBL_NO_LINKER_SCRIPT)
+#ifdef __APPLE__
+extern uint8_t s_record_start[] __asm("section$start$__DATA$analytics_rec");
+extern uint8_t s_record_end[] __asm("section$end$__DATA$analytics_rec");
+#else
+extern uint8_t __start_analytics_rec[] PBL_WEAK;
+extern uint8_t __stop_analytics_rec[] PBL_WEAK;
+#define s_record_start __start_analytics_rec
+#define s_record_end   __stop_analytics_rec
+#endif
+#else
+extern uint8_t __analytics_rec_start[];
+extern uint8_t __analytics_rec_end[];
+#define s_record_start __analytics_rec_start
+#define s_record_end   __analytics_rec_end
+#endif
 
-enum timer_index {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key) TIMER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-  TIMER_COUNT,
-};
-
-enum string_index {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) STRING_IDX_##key,
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-  STRING_COUNT,
-};
-
-/* Mapping tables: global key enum -> type-specific index (-1 if N/A) */
-
-static const int8_t s_key_to_integer[] = {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)               INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)                 INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)   INTEGER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)                  -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)            -1,
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
-
-static const int8_t s_key_to_timer[] = {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)               -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)                 -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)   -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)                  TIMER_IDX_##key,
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)            -1,
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
-
-static const int8_t s_key_to_string[] = {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)               -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)                 -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale) -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)   -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)                  -1,
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)            STRING_IDX_##key,
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
-
-/* Type-specific storage */
-
-static int32_t s_integer_values[INTEGER_COUNT];
-
-static struct {
-  uint32_t value_ms;
-  bool running;
-  uint64_t start_ticks;
-} s_timers[TIMER_COUNT];
-
-/* Per-string dedicated buffers (sized to declared length) */
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) static char s_string_##key[(len) + 1];
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-
-/* String pointer and length lookup tables */
-
-static char *const s_string_ptrs[] = {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) s_string_##key,
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
-
-static const uint8_t s_string_lens[] = {
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key)
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) (len),
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
-};
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(memory_pct_max);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(memory_largest_free_pct);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(uptime_s);
 
 static PBL_MUTEX_DEFINE(s_mutex);
+
 static void prv_heartbeat_timer_cb(struct pbl_work *work);
 
 static PBL_DELAYED_WORK_DEFINE(s_heartbeat_timer, prv_heartbeat_timer_cb);
 
-static void prv_record_metrics(struct native_heartbeat_record *record, bool reset) {
-  uint32_t timer_value_ms[TIMER_COUNT];
+static size_t prv_metric_len(const struct pbl_analytics_metric *m) {
+  switch (m->type) {
+    case PBL_ANALYTICS_TYPE_SCALED_UNSIGNED:
+    case PBL_ANALYTICS_TYPE_SCALED_SIGNED:
+      return sizeof(int32_t) + sizeof(uint16_t);
+    case PBL_ANALYTICS_TYPE_STRING:
+      return m->len + 1U;
+    default:
+      return sizeof(int32_t);
+  }
+}
 
-  memset(record, 0, sizeof(*record));
+static size_t prv_record_len(void) {
+  return (size_t)(s_record_end - s_record_start);
+}
 
-  record->version = HEARTBEAT_RECORD_VERSION;
-  record->timestamp = pbl_realtime();
+static uint32_t prv_timer_value(const struct pbl_analytics_timer *t, uint64_t now) {
+  uint32_t value_ms = t->value_ms;
+
+  if (t->running) {
+    value_ms += (uint32_t)(((now - t->start_ticks) * 1000U) / PBL_TICK_HZ);
+  }
+
+  return value_ms;
+}
+
+static void prv_record_metrics(uint8_t *record, uint64_t now) {
   size_t build_id_len;
   const uint8_t *build_id = pbl_build_id_get(&build_id_len);
-  memcpy(record->build_id, build_id, PBL_MIN(sizeof(record->build_id), build_id_len));
 
-  uint64_t now = pbl_uptime_ticks();
-  for (size_t i = 0; i < TIMER_COUNT; i++) {
-    timer_value_ms[i] = s_timers[i].value_ms;
-    if (s_timers[i].running) {
-      uint64_t elapsed = now - s_timers[i].start_ticks;
-      timer_value_ms[i] += (elapsed * 1000) / PBL_TICK_HZ;
-      if (reset) {
-        s_timers[i].value_ms = timer_value_ms[i];
-        s_timers[i].start_ticks = now;
+  memset(record, 0, HEARTBEAT_HEADER_LEN);
+  record[0] = HEARTBEAT_RECORD_VERSION;
+  pbl_put_le64(pbl_realtime(), &record[1]);
+  memcpy(&record[1 + sizeof(uint64_t)], build_id, PBL_MIN(BUILD_ID_EXPECTED_LEN, build_id_len));
+  record += HEARTBEAT_HEADER_LEN;
+
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_metric, analytics_m, m) {
+    if (m->type == PBL_ANALYTICS_TYPE_STRING) {
+      strncpy((char *)record, m->state, m->len);
+      record[m->len] = '\0';
+    } else if (m->type == PBL_ANALYTICS_TYPE_TIMER) {
+      pbl_put_le32(prv_timer_value(m->state, now), record);
+    } else {
+      pbl_put_le32((uint32_t)*(const int32_t *)m->state, record);
+      if (m->type >= PBL_ANALYTICS_TYPE_SCALED_UNSIGNED) {
+        pbl_put_le16(m->scale, &record[sizeof(uint32_t)]);
       }
     }
+
+    record += prv_metric_len(m);
   }
+}
 
-  /* Build heartbeat record from type-specific storage */
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key) \
-  record->metric_##key = (uint32_t)s_integer_values[INTEGER_IDX_##key];
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key) \
-  record->metric_##key = s_integer_values[INTEGER_IDX_##key];
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)         \
-  record->metric_##key = (uint32_t)s_integer_values[INTEGER_IDX_##key]; \
-  record->metric_##key##_scale = (scale);
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale) \
-  record->metric_##key = s_integer_values[INTEGER_IDX_##key]; \
-  record->metric_##key##_scale = (scale);
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key) \
-  record->metric_##key = timer_value_ms[TIMER_IDX_##key];
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len)    \
-  strncpy(record->metric_##key, s_string_##key, (len)); \
-  record->metric_##key[(len)] = '\0';
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
+// Running timers keep running, from now on
+static void prv_reset_metrics(uint64_t now) {
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_metric, analytics_m, m) {
+    if (m->type == PBL_ANALYTICS_TYPE_STRING) {
+      ((char *)m->state)[0] = '\0';
+    } else if (m->type == PBL_ANALYTICS_TYPE_TIMER) {
+      struct pbl_analytics_timer *t = m->state;
 
-  if (reset) {
-    /* Reset storage for next heartbeat period, keeping running timers active */
-    memset(s_integer_values, 0, sizeof(s_integer_values));
-    for (size_t i = 0; i < TIMER_COUNT; i++) {
-      s_timers[i].value_ms = 0;
-    }
-    for (size_t i = 0; i < STRING_COUNT; i++) {
-      s_string_ptrs[i][0] = '\0';
+      t->value_ms = 0U;
+      t->start_ticks = now;
+    } else {
+      *(int32_t *)m->state = 0;
     }
   }
+}
+
+// Apps pass `key` straight through, so it must be one of the metrics before it is dereferenced
+static bool prv_is_metric(const struct pbl_analytics_metric *m) {
+  uintptr_t start = (uintptr_t)PBL_ITERABLE_SECTION_START(analytics_m);
+  uintptr_t end = (uintptr_t)PBL_ITERABLE_SECTION_END(analytics_m);
+  uintptr_t addr = (uintptr_t)m;
+
+  return (addr >= start) && (addr < end) && (((addr - start) % sizeof(*m)) == 0U);
+}
+
+static int32_t *prv_integer(const struct pbl_analytics_metric *m) {
+  if (!prv_is_metric(m) || (m->type >= PBL_ANALYTICS_TYPE_TIMER)) {
+    return nullptr;
+  }
+
+  return m->state;
+}
+
+static struct pbl_analytics_timer *prv_timer(const struct pbl_analytics_metric *m) {
+  if (!prv_is_metric(m) || (m->type != PBL_ANALYTICS_TYPE_TIMER)) {
+    return nullptr;
+  }
+
+  return m->state;
 }
 
 static void prv_collect_kernel_heap_stats(void) {
@@ -317,14 +179,14 @@ static void prv_collect_kernel_heap_stats(void) {
 }
 
 static void prv_heartbeat(void) {
-  struct native_heartbeat_record record;
-
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  prv_record_metrics(&record, true);
+  uint64_t now = pbl_uptime_ticks();
+  prv_record_metrics(s_record_start, now);
+  prv_reset_metrics(now);
   pbl_mutex_unlock(&s_mutex);
 
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_storage, analytics_st, st) {
-    int ret = st->store(&record, sizeof(record));
+    int ret = st->store(s_record_start, prv_record_len());
     if (ret < 0) {
       PBL_LOG_WRN("Storage %s failed: %d", st->name, ret);
     }
@@ -349,9 +211,11 @@ static void prv_heartbeat_timer_cb(struct pbl_work *work) {
 }
 
 static void prv_storage_init_sys_work_cb(void *data) {
+  size_t len = prv_record_len();
+
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_storage, analytics_st, st) {
     if (st->init != nullptr) {
-      int ret = st->init(sizeof(struct native_heartbeat_record));
+      int ret = st->init(len);
       if (ret < 0) {
         PBL_LOG_WRN("Storage %s init failed: %d", st->name, ret);
       }
@@ -368,106 +232,82 @@ void pbl_analytics_init(void) {
                               PBL_MSEC(HEARTBEAT_PERIOD_SEC * 1000));
 }
 
-// Apps pass `key` straight through, and it indexes fixed-size kernel tables
-// (`s_key_to_integer[]`, `s_string_ptrs[]`, ...). An out-of-range key would
-// turn set_string into an arbitrary kernel write, so bound it once here.
-static bool prv_key_in_range(enum pbl_analytics_key key) {
-  return ((unsigned)key < PBL_ANALYTICS_KEY_COUNT);
-}
-
-PBL_SYSCALL(void, sys_pbl_analytics_set_signed, (VAL, enum pbl_analytics_key, key),
+PBL_SYSCALL(void, sys_pbl_analytics_set_signed, (VAL, const struct pbl_analytics_metric *, key),
             (VAL, int32_t, signed_value)) {
-  if (!prv_key_in_range(key)) {
+  int32_t *value = prv_integer(key);
+  if (value == nullptr) {
     return;
   }
 
-  int8_t idx = s_key_to_integer[key];
-  if (idx < 0) {
-    return;
-  }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  s_integer_values[idx] = signed_value;
+  *value = signed_value;
   pbl_mutex_unlock(&s_mutex);
 }
 
-PBL_SYSCALL(void, sys_pbl_analytics_set_unsigned, (VAL, enum pbl_analytics_key, key),
+PBL_SYSCALL(void, sys_pbl_analytics_set_unsigned, (VAL, const struct pbl_analytics_metric *, key),
             (VAL, uint32_t, unsigned_value)) {
-  if (!prv_key_in_range(key)) {
+  int32_t *value = prv_integer(key);
+  if (value == nullptr) {
     return;
   }
 
-  int8_t idx = s_key_to_integer[key];
-  if (idx < 0) {
-    return;
-  }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  s_integer_values[idx] = (int32_t)unsigned_value;
+  *value = (int32_t)unsigned_value;
   pbl_mutex_unlock(&s_mutex);
 }
 
-PBL_SYSCALL(void, sys_pbl_analytics_set_string, (VAL, enum pbl_analytics_key, key),
+PBL_SYSCALL(void, sys_pbl_analytics_set_string, (VAL, const struct pbl_analytics_metric *, key),
             (STRN, const char *, value, ANALYTICS_STRING_MAX_LEN)) {
-  if (!prv_key_in_range(key)) {
+  if (!prv_is_metric(key) || (key->type != PBL_ANALYTICS_TYPE_STRING)) {
     return;
   }
 
-  int8_t idx = s_key_to_string[key];
-  if (idx < 0) {
-    return;
-  }
+  char *str = key->state;
+
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  strncpy(s_string_ptrs[idx], value, s_string_lens[idx]);
-  s_string_ptrs[idx][s_string_lens[idx]] = '\0';
+  strncpy(str, value, key->len);
+  str[key->len] = '\0';
   pbl_mutex_unlock(&s_mutex);
 }
 
-PBL_SYSCALL(void, sys_pbl_analytics_timer_start, (VAL, enum pbl_analytics_key, key)) {
-  if (!prv_key_in_range(key)) {
+PBL_SYSCALL(void, sys_pbl_analytics_timer_start, (VAL, const struct pbl_analytics_metric *, key)) {
+  struct pbl_analytics_timer *t = prv_timer(key);
+  if (t == nullptr) {
     return;
   }
 
-  int8_t idx = s_key_to_timer[key];
-  if (idx < 0) {
-    return;
-  }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  if (!s_timers[idx].running) {
-    s_timers[idx].running = true;
-    s_timers[idx].start_ticks = pbl_uptime_ticks();
+  if (!t->running) {
+    t->running = true;
+    t->start_ticks = pbl_uptime_ticks();
   }
   pbl_mutex_unlock(&s_mutex);
 }
 
-PBL_SYSCALL(void, sys_pbl_analytics_timer_stop, (VAL, enum pbl_analytics_key, key)) {
-  if (!prv_key_in_range(key)) {
+PBL_SYSCALL(void, sys_pbl_analytics_timer_stop, (VAL, const struct pbl_analytics_metric *, key)) {
+  struct pbl_analytics_timer *t = prv_timer(key);
+  if (t == nullptr) {
     return;
   }
 
-  int8_t idx = s_key_to_timer[key];
-  if (idx < 0) {
-    return;
-  }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  if (s_timers[idx].running) {
-    uint64_t elapsed = pbl_uptime_ticks() - s_timers[idx].start_ticks;
-    s_timers[idx].value_ms += (int32_t)((elapsed * 1000) / PBL_TICK_HZ);
-    s_timers[idx].running = false;
+  if (t->running) {
+    uint64_t elapsed = pbl_uptime_ticks() - t->start_ticks;
+    t->value_ms += (uint32_t)((elapsed * 1000U) / PBL_TICK_HZ);
+    t->running = false;
   }
   pbl_mutex_unlock(&s_mutex);
 }
 
-PBL_SYSCALL(void, sys_pbl_analytics_add, (VAL, enum pbl_analytics_key, key),
+PBL_SYSCALL(void, sys_pbl_analytics_add, (VAL, const struct pbl_analytics_metric *, key),
             (VAL, int32_t, amount)) {
-  if (!prv_key_in_range(key)) {
+  int32_t *value = prv_integer(key);
+  if (value == nullptr) {
     return;
   }
 
-  int8_t idx = s_key_to_integer[key];
-  if (idx < 0) {
-    return;
-  }
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  s_integer_values[idx] += amount;
+  *value += amount;
   pbl_mutex_unlock(&s_mutex);
 }
 
@@ -479,32 +319,46 @@ static int prv_cmd_heartbeat(const struct pbl_shell *sh, size_t argc, char **arg
   return 0;
 }
 
+static void prv_print_metric(const struct pbl_shell *sh, const struct pbl_analytics_metric *m,
+                             uint64_t now) {
+  int32_t v;
+
+  switch (m->type) {
+    case PBL_ANALYTICS_TYPE_STRING:
+      pbl_shell_print(sh, "%s=%s", m->name, (const char *)m->state);
+      return;
+    case PBL_ANALYTICS_TYPE_TIMER:
+      pbl_shell_print(sh, "%s=%" PRIu32 " ms", m->name, prv_timer_value(m->state, now));
+      return;
+    default:
+      break;
+  }
+
+  v = *(const int32_t *)m->state;
+  switch (m->type) {
+    case PBL_ANALYTICS_TYPE_UNSIGNED:
+      pbl_shell_print(sh, "%s=%" PRIu32, m->name, (uint32_t)v);
+      break;
+    case PBL_ANALYTICS_TYPE_SIGNED:
+      pbl_shell_print(sh, "%s=%" PRId32, m->name, v);
+      break;
+    case PBL_ANALYTICS_TYPE_SCALED_UNSIGNED:
+      pbl_shell_print(sh, "%s=%" PRIu32 ".%" PRIu32, m->name, (uint32_t)v / m->scale,
+                      (uint32_t)v % m->scale);
+      break;
+    default:
+      pbl_shell_print(sh, "%s=%" PRId32 ".%" PRIu32, m->name, v / m->scale,
+                      (uint32_t)PBL_ABS(v % m->scale));
+      break;
+  }
+}
+
 static int prv_cmd_metrics(const struct pbl_shell *sh, size_t argc, char **argv) {
-  struct native_heartbeat_record record;
+  uint64_t now = pbl_uptime_ticks();
 
-  prv_record_metrics(&record, false);
-
-#define PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(key) \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRIu32, record.metric_##key);
-#define PBL_ANALYTICS_METRIC_DEFINE_SIGNED(key) \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRId32, record.metric_##key);
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(key, scale)                                  \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRIu32 ".%" PRIu32, record.metric_##key / (scale), \
-                  record.metric_##key - (record.metric_##key / (scale)) * (scale));
-#define PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(key, scale)                                    \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRId32 ".%" PRIu32, record.metric_##key / (scale), \
-                  (uint32_t)(record.metric_##key - (record.metric_##key / (scale)) * (scale)));
-#define PBL_ANALYTICS_METRIC_DEFINE_TIMER(key) \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%" PRId32 " ms", record.metric_##key);
-#define PBL_ANALYTICS_METRIC_DEFINE_STRING(key, len) \
-  pbl_shell_print(sh, PBL_STRINGIFY(key) "=%s", record.metric_##key);
-#include <pbl/analytics/analytics.def>
-#undef PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED
-#undef PBL_ANALYTICS_METRIC_DEFINE_TIMER
-#undef PBL_ANALYTICS_METRIC_DEFINE_STRING
+  PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_metric, analytics_m, m) {
+    prv_print_metric(sh, m, now);
+  }
 
   return 0;
 }

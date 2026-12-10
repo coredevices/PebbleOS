@@ -15,6 +15,8 @@
 
 PBL_LOG_MODULE_DEFINE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_dnd_count);
+
 static const int NOTIFICATION_VIBE_HOLDOFF_MS = 3000;
 static uint64_t s_notification_vibe_tick_timestamp = 0;
 

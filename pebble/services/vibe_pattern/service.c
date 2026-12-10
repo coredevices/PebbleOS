@@ -26,6 +26,9 @@
 
 PBL_LOG_MODULE_DEFINE(service_vibe_pattern, CONFIG_SERVICE_VIBE_PATTERN_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(vibrator_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(vibrator_avg_strength_pct);
+
 typedef struct {
   ListNode list_node;
   uint64_t time_start;

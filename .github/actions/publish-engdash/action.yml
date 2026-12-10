@@ -1,8 +1,8 @@
 name: Publish firmware to eng-dash
 description: >
   Upload firmware release files to the eng-dash OTA ingest endpoint.
-  pbz files are published before elfs, since elfs attach to the artifact
-  rows their pbz creates.
+  pbz files are published before elfs and analytics record layouts, since
+  those attach to the artifact rows their pbz creates.
 
 inputs:
   version:
@@ -80,5 +80,8 @@ runs:
           publish "$file"
         done
         for file in "$FILES"/firmware_*.elf; do
+          publish "$file"
+        done
+        for file in "$FILES"/firmware_*_analytics_layout.json; do
           publish "$file"
         done

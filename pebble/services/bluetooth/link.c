@@ -21,6 +21,20 @@
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_min_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_mid_time_ms);
+// Intervals outside the desired parameters, e.g. 7.5 ms imposed by the central
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_other_time_ms);
+// The interval buckets cannot tell latency 0 from 3, which takes ~4x the radio duty
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_slave_lat0_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_spvn_tmo_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_rem_user_term_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_term_local_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_lmp_ll_rsp_tmo_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_establishment_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_other_count);
+
 static PBL_MUTEX_DEFINE(s_lock);
 static struct ble_gap_event_listener s_listener;
 static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;

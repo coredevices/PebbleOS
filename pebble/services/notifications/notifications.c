@@ -10,6 +10,8 @@
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/vibes/vibe_intensity.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_count);
+
 static void prv_notification_migration_iterator_callback(TimelineItem *notification,
                                                          SerializedTimelineItemHeader *header,
                                                          void *data) {
