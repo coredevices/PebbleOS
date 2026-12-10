@@ -56,8 +56,8 @@ bool text_resources_glyph_is_color(const GlyphLocation *location) {
   return location->font_res == &s_font_res;
 }
 
-extern int32_t prv_convert_1bit_addr_to_8bit_x(GBitmap *dest_bitmap, uint32_t *block_addr,
-                                               int32_t y_offset);
+extern int32_t prv_convert_1bit_block_to_8bit_x(GBitmap *dest_bitmap, int32_t block,
+                                                int32_t y_offset);
 
 static int32_t prv_get_8bit_x_from_1bit_x(int32_t dest_1bit_x) {
   return (((dest_1bit_x / 32) * 4)) * 8;
@@ -71,28 +71,28 @@ void test_text_render__convert_1bit_to_8bit_144x168(void) {
 
   int dest_x = 0;
   int dest_y = 0;
-  uint32_t *block_addr = nullptr;
+  int32_t block = 0;
 
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 50;
   dest_y = 0;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 0;
   dest_y = 50;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 20;
   dest_y = 100;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   gbitmap_destroy(bitmap);
@@ -106,28 +106,28 @@ void test_text_render__convert_1bit_to_8bit_180x180(void) {
 
   int dest_x = 0;
   int dest_y = 0;
-  uint32_t *block_addr = nullptr;
+  int32_t block = 0;
 
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 50;
   dest_y = 0;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 0;
   dest_y = 50;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 20;
   dest_y = 100;
-  block_addr = (uint32_t *)(uintptr_t)(((dest_y * row_1bit_size_words) + (dest_x / 32)) * 4);
-  cl_assert_equal_i(prv_convert_1bit_addr_to_8bit_x(bitmap, block_addr, dest_y),
+  block = (dest_y * row_1bit_size_words) + (dest_x / 32);
+  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   gbitmap_destroy(bitmap);
