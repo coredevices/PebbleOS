@@ -561,18 +561,25 @@ static bool prv_has_invalid_request_length(const PutBytesCommand command, uint32
 }
 
 static bool prv_is_object_allowed(PutBytesObjectType type) {
-#ifndef CONFIG_FS
   switch (type) {
     case ObjectFirmware:
     case ObjectSysResources:
       return true;
+    case ObjectRecovery:
+#ifdef CONFIG_SERVICE_PRF_UPDATE_INSTALL
+      return true;
+#else
+      PBL_LOG_WRN("Can't install a recovery firmware");
+      return false;
+#endif
     default:
+#ifdef CONFIG_FS
+      return true;
+#else
       PBL_LOG_WRN("Can't update Object Type %u without a filesystem", type);
       return false;
-  }
-#else
-  return true;
 #endif
+  }
 }
 
 static bool prv_is_init_object_type_invalid(PutBytesObjectType type) {
