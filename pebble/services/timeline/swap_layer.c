@@ -185,10 +185,9 @@ static void prv_update_status_bar_color(SwapLayer *swap_layer) {
   if (swap_layer->current) {
     const GRect *cur_frame = &swap_layer->current->layer.frame;
 #if NOTIFICATION_LAYOUT_BANNER_TITLE
-    // Color the status bar while the banner is mostly on screen, so it turns back to the theme
-    // background once the banner scrolls off.
-    color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -(LAYOUT_BANNER_HEIGHT_RECT / 2) - 1,
-                                    LAYOUT_BANNER_HEIGHT_RECT / 2 - 1);
+    // Match whatever touches the status bar: the banner while any of it is under the bar, the
+    // card or the page above it otherwise.
+    color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -LAYOUT_BANNER_HEIGHT_RECT + 1, 0);
 #elif PBL_RECT
     // status_bar can be off, so detect within range, updated a frame later.
     color_status_bar = PBL_IN_RANGE(cur_frame->origin.y, -(3 * LAYOUT_BANNER_HEIGHT_RECT / 2) - 1,
