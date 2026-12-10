@@ -299,7 +299,7 @@ static void prv_log_hashed(uint32_t flags, uint32_t core_number, uint32_t packed
   // Only use vsnprintf if we have sufficient stack space
   if (!prv_use_default_log_msg(msg, max_message_length)) {
     // add the hashed value for the 'New Log' message
-    sprintf(msg->message, "NL:%x", hash);
+    snprintf(msg->message, max_message_length, "NL:%x", hash);
     msg->message_length += strlen(msg->message);
 
     if (num_fmt_conversions != 0) {
