@@ -531,3 +531,13 @@ pebble_clar_test(test_ams_util
   SOURCES
     pebble/services/music/ams_util.c
 )
+
+add_subdirectory(activity)
+add_subdirectory(app_message)
+add_subdirectory(blob_db)
+add_subdirectory(bluetooth)
+add_subdirectory(compositor)
+add_subdirectory(health)
+add_subdirectory(notifications)
+add_subdirectory(protobuf_log)
+add_subdirectory(timeline)

@@ -6,3 +6,5 @@ pebble_clar_test(test_system_theme
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
 )
+
+add_subdirectory(normal)

@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+add_subdirectory(analytics)
+add_subdirectory(bluetooth)
+add_subdirectory(canopen)
+add_subdirectory(console)
+add_subdirectory(coredump)
+add_subdirectory(crc)
+add_subdirectory(crypto)
+add_subdirectory(fs)
+add_subdirectory(i18n)
+add_subdirectory(input)
+add_subdirectory(loader)
+add_subdirectory(logging)
+add_subdirectory(net)
+add_subdirectory(pp)
+add_subdirectory(rtt)
+add_subdirectory(sensing)
+add_subdirectory(settings)
+add_subdirectory(task_wdt)
+add_subdirectory(usb)

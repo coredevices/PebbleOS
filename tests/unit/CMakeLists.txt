@@ -90,6 +90,17 @@ add_subdirectory(support/vendor/duma)
 
 include(modules.cmake)
 
-pbl_test_add_roots(${PBL_TEST_ROOTS})
+# The OS's tests, when it is among the roots.
+file(REAL_PATH ${CMAKE_CURRENT_SOURCE_DIR} os_root)
+if(os_root IN_LIST PBL_TEST_ROOT_DIRS)
+  add_subdirectory(boards)
+  add_subdirectory(drivers)
+  add_subdirectory(infra)
+  add_subdirectory(kernel)
+  add_subdirectory(lib)
+  add_subdirectory(subsys)
+endif()
+
+pbl_test_add_roots()
 
 pbl_test_finalize()

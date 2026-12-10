@@ -60,7 +60,8 @@ out-of-bounds heap accesses abort the test immediately.
 ## Writing a test
 
 A test is a C file named `test_<suite>.c` in a directory of a test root,
-plus a `pbl_clar_test()` entry in that directory's `CMakeLists.txt`. The clar
+plus a `pbl_clar_test()` entry in that directory's `CMakeLists.txt`. A new
+directory is added with `add_subdirectory()` in its parent's. The clar
 generator (`tools/clar/clar.py`) scans the file for functions named
 `test_<suite>__<case>` — no manual registration is needed:
 
@@ -217,9 +218,9 @@ The unit test project is `tests/unit/CMakeLists.txt`. Its own tests, those of
 the OS, see only the OS: its sources and headers, and the fakes, stubs and
 overrides under `tests/unit/`. Every other test root, listed under `tests.unit`
 in `pbl.yml` and given to CMake as `PBL_TEST_ROOTS`, is a directory whose
-`CMakeLists.txt` extends what its own tests see, then adds them with
-`pbl_test_add_dirs()`. What a root sets stays with its tests, as CMake
-scopes variables by directory:
+`CMakeLists.txt` extends what its own tests see, then adds its directories
+of tests with `add_subdirectory()`. What a root sets stays with its tests,
+as CMake scopes variables by directory:
 
 - `PBL_TEST_INCLUDES_HEAD`, `PBL_TEST_INCLUDES_TAIL`: header directories
 - `PBL_TEST_DEFINES`: preprocessor defines
