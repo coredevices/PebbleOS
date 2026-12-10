@@ -109,8 +109,7 @@ const PebbleProcessMd *app_install_get_md(AppInstallId id, bool worker) {
   }
 }
 
-void app_install_release_md(const PebbleProcessMd *md) {
-}
+FAKE_VOID_FUNC(app_install_release_md, const PebbleProcessMd *);
 
 // Stubs
 ///////////////////////////////////////////////////////////
@@ -345,6 +344,7 @@ void test_app_manager__initialize(void) {
 
   s_last_to_app_event = (PebbleEvent){};
   RESET_FAKE(watchface_launch_default);
+  RESET_FAKE(app_install_release_md);
 
   stub_thread_unprivileged(true);
 }
@@ -404,6 +404,10 @@ void test_app_manager__start_borked_app(void) {
 
   // The first app should still be running
   cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+
+  // The borked app's md is released, not leaked
+  cl_assert_equal_i(app_install_release_md_fake.call_count, 2);
+  cl_assert(app_install_release_md_fake.arg0_history[1] == (PebbleProcessMd *)&s_borked_app);
 }
 
 void test_app_manager__start_third_party_and_force_close_back_to_first(void) {

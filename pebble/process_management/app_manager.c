@@ -652,6 +652,11 @@ static bool prv_app_switch(bool gracefully) {
     PBL_LOG_WRN("Failed to start app <%s>! Restarting launcher",
                 process_metadata_get_name(s_next_app.md));
 
+    // The failed start left the md in the task context, which the next start overwrites
+    app_install_release_md(s_next_app.md);
+    s_next_app.md = nullptr;
+    s_app_task_context.app_md = nullptr;
+
     prv_app_start(system_app_state_machine_system_start(), nullptr, APP_LAUNCH_SYSTEM);
   }
 
