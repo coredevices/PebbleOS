@@ -198,7 +198,7 @@ static int prv_peek_compare_and_save_next_timeout(SerializedTimelineItemHeader *
 static uint32_t prv_peek_update(TimelineItem *item, void **context) {
   TimelinePeekTimeType time_type;
   PeekUpdateContext *update = *(PeekUpdateContext **)context;
-  const uint32_t timeout_ms = prv_calc_timeout(&item->header, &time_type);
+  const uint32_t timeout_ms = prv_calc_timeout(item ? &item->header : nullptr, &time_type);
   prv_put_peek_event(update, timeout_ms ? &item->header.id : nullptr, time_type);
   const uint32_t next_timeout_ms = update->next_timeout_ms;
   return next_timeout_ms ? PBL_MIN(next_timeout_ms, timeout_ms) : timeout_ms;

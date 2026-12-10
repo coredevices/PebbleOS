@@ -829,10 +829,9 @@ GTextNode *timeline_layout_create_card_view_from_config(const TimelineLayout *la
     .heading_style_font = TextStyleFont_ParagraphHeader,
     .paragraph_style_font = TextStyleFont_Body,
   };
-  graphics_text_node_container_add_child(
-      (GTextNodeContainer *)vertical_node,
-      &layout_create_headings_paragraphs_node(&layout->layout_layer, &headings_paragraphs_config)
-           ->container.node);
+  graphics_text_node_container_add_child((GTextNodeContainer *)vertical_node,
+                                         (GTextNode *)layout_create_headings_paragraphs_node(
+                                             &layout->layout_layer, &headings_paragraphs_config));
 
   if (!has_last_updated) {
     return vertical_node;
