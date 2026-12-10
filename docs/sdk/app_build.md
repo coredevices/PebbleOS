@@ -33,7 +33,8 @@ cmake -B build -G Ninja
 cmake --build build
 ```
 
-The build writes `build/<project directory>.pbw`, and for each platform
+The build writes `build/<project directory>.pbw`, or the app bundle
+`build/<project directory>.pbb` of a flexible project, and for each platform
 `build/<platform>/pebble-app.elf`, where `pebble` looks for symbols.
 
 Compile commands for editors are CMake's to write: configure with
@@ -92,8 +93,7 @@ which runs natively on every watch.
 - An entry of `any` is the binary for every display beside narrower ones,
   and `mic` alone is `any+mic`.
 - An entry that names a platform builds a binary for that display, which a
-  watch of the platform prefers. No platform is built for unless named, so
-  whatever installs the pbw has to know flexible binaries to pick one.
+  watch of the platform prefers. No platform is built for unless named.
 - `appMemory` is what the flexible binaries get for their code and heap, in
   bytes, in place of 64K. They then only fit watches that give that much.
 - `maxDisplay` is the largest display the flexible binaries draw to, in
@@ -103,7 +103,15 @@ which runs natively on every watch.
 A resource file with a size tag (`icon~200w.png`) is for displays at least
 that large in a flexible project. Each flexible binary gets a resource pack
 per such size beside its default one, in `<build>/<name>/packs/`, and the
-pbw carries them all ({doc}`platforms`).
+app bundle carries them all.
+
+A flexible project builds an app bundle, `.pbb`, in place of a pbw. It holds
+every binary of the project with its resource packs, and is not installed as
+it is: the app store, or `pebble-tool` for a watch at hand, makes the pbw for
+a watch out of it, with the binary and the resources that watch takes
+({doc}`platforms`). A pbw is thus always something any installer can
+install, and a tool that does not know flexible binaries is never handed
+one.
 
 A Pebble package can be flexible too, and then ships a library for each
 class. Unlike an app it is still built for the platforms its entries are

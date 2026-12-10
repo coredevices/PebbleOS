@@ -22,8 +22,8 @@
 #
 # and those for one platform on its target, e.g. app_emery.
 #
-# Apps and watchfaces build into <build>/<project directory>.pbw, packages
-# into dist.zip next to package.json.
+# Apps and watchfaces build into <build>/<project directory>.pbw, or .pbb
+# where the project is flexible, packages into dist.zip next to package.json.
 
 include_guard(GLOBAL)
 
@@ -381,14 +381,21 @@ function(_pebble_finalize)
     CONTENT "{\"platforms\": {${manifest}}, \"js\": [${js_json}]}\n")
 
   get_filename_component(pbw_name ${CMAKE_SOURCE_DIR} NAME)
-  set(pbw ${build}/${pbw_name}.pbw)
+  # A flexible project builds an app bundle: what serves it makes the pbw for
+  # a watch out of it.
+  if(PEBBLE_FLEXIBLE)
+    string(APPEND pbw_name ".pbb")
+  else()
+    string(APPEND pbw_name ".pbw")
+  endif()
+  set(pbw ${build}/${pbw_name})
   add_custom_command(
     OUTPUT ${pbw}
     COMMAND ${PEBBLE_PYTHON} ${_PEBBLE_TOOL} bundle
             --project ${PEBBLE_PROJECT_JSON} --manifest ${build}/pebble/bundle.json
             --timestamp ${timestamp} --output ${pbw}
     DEPENDS ${bundle_depends} ${build}/pebble/bundle.json ${PEBBLE_PROJECT_JSON}
-    COMMENT "Bundling ${pbw_name}.pbw"
+    COMMENT "Bundling ${pbw_name}"
     VERBATIM
   )
   add_custom_target(pebble_pbw ALL DEPENDS ${pbw})

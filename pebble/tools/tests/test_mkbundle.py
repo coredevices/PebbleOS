@@ -89,6 +89,87 @@ class TestMakeWatchappBundle(unittest.TestCase):
             )
             self.assertNotIn("platform", json.loads(z.read("basalt/manifest.json")))
 
+    def test_an_app_bundle_lists_its_binaries(self):
+        app = self._write("pebble-app.bin", "app")
+        worker = self._write("pebble-worker.bin", "worker")
+        resources = self._write("app_resources.pbpack", "resources")
+        pack = self._write("app_resources~200w.pbpack", "larger")
+        flexible = {"name": "any", "flexible": True, "display": {"shape": "any"}}
+        binary = {
+            "watchapp": app,
+            "resources": resources,
+            "worker_bin": None,
+            "layouts": None,
+            "sdk_version": {"major": 5, "minor": 119},
+        }
+        packs = [{"file": pack, "minWidth": 200, "minHeight": 0, "color": True}]
+        mkbundle.make_watchapp_bundle(
+            timestamp=0,
+            appinfo=self.appinfo,
+            binaries=[
+                dict(
+                    binary,
+                    subfolder="any",
+                    platform=flexible,
+                    resource_packs=packs,
+                    worker_bin=worker,
+                ),
+                dict(binary, subfolder="basalt"),
+            ],
+            js=[],
+            outfile=self.outfile,
+            index=True,
+        )
+        with zipfile.ZipFile(self.outfile) as z:
+            index = json.loads(z.read("bundle.json"))
+            # The directories are what they are in a pbw.
+            self.assertIn("any/manifest.json", z.namelist())
+        self.assertEqual(
+            index,
+            {
+                "formatVersion": 1,
+                "binaries": [
+                    {
+                        "directory": "any",
+                        "platform": flexible,
+                        "worker": True,
+                        "resources": "app_resources.pbpack",
+                        "resourcePacks": [
+                            {
+                                "name": "app_resources~200w.pbpack",
+                                "minWidth": 200,
+                                "minHeight": 0,
+                                "color": True,
+                            }
+                        ],
+                    },
+                    {"directory": "basalt", "resources": "app_resources.pbpack"},
+                ],
+            },
+        )
+
+    def test_a_pbw_has_no_index(self):
+        app = self._write("pebble-app.bin", "app")
+        resources = self._write("app_resources.pbpack", "resources")
+        mkbundle.make_watchapp_bundle(
+            timestamp=0,
+            appinfo=self.appinfo,
+            binaries=[
+                {
+                    "watchapp": app,
+                    "resources": resources,
+                    "worker_bin": None,
+                    "layouts": None,
+                    "sdk_version": {"major": 5, "minor": 86},
+                    "subfolder": "emery",
+                }
+            ],
+            js=[],
+            outfile=self.outfile,
+        )
+        with zipfile.ZipFile(self.outfile) as z:
+            self.assertNotIn("bundle.json", z.namelist())
+
     def test_nothing_to_bundle(self):
         with self.assertRaises(RuntimeError):
             mkbundle.make_watchapp_bundle(
