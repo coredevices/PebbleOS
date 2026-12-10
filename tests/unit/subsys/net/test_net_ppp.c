@@ -12,6 +12,7 @@
 
 #define LCP    0xC021U
 #define PAP    0xC023U
+#define CHAP   0xC223U
 #define IPCP   0x8021U
 #define IPV6CP 0x8057U
 #define IPV4   0x0021U
@@ -390,12 +391,18 @@ PBL_TEST(net_ppp, authenticates) {
 
   pbl_test_assert_eq(pbl_net_ppp_start(&cfg), 0);
 
-  // Another protocol is answered with the one spoken
+  // Another protocol, or another algorithm, is answered with the best one spoken
   req = prv_expect(LCP, REQ);
-  prv_rx_cp(LCP, REQ, 1U, (uint8_t[]){3, 5, 0xC2, 0x23, 5}, 5U);
+  prv_rx_cp(LCP, REQ, 1U, (uint8_t[]){3, 4, 0xC2, 0x27}, 4U);
   f = prv_expect(LCP, NAK);
-  pbl_test_assert(memcmp(&f.data[4], (uint8_t[]){3, 4, 0xC0, 0x23}, 4U) == 0);
-  prv_rx_cp(LCP, REQ, 2U, (uint8_t[]){3, 4, 0xC0, 0x23}, 4U);
+  pbl_test_assert_eq(f.len, 4U + 5U);
+  pbl_test_assert(memcmp(&f.data[4], (uint8_t[]){3, 5, 0xC2, 0x23, 5}, 5U) == 0);
+  prv_rx_cp(LCP, REQ, 2U, (uint8_t[]){3, 5, 0xC2, 0x23, 0x81}, 5U);
+  f = prv_expect(LCP, NAK);
+  pbl_test_assert(memcmp(&f.data[4], (uint8_t[]){3, 5, 0xC2, 0x23, 5}, 5U) == 0);
+
+  // The peer may still ask for the password itself
+  prv_rx_cp(LCP, REQ, 3U, (uint8_t[]){3, 4, 0xC0, 0x23}, 4U);
   (void)prv_expect(LCP, ACK);
   prv_ack(&req);
   pbl_test_assert(!s_ppp->link_up);
@@ -409,6 +416,104 @@ PBL_TEST(net_ppp, authenticates) {
   prv_rx_cp(PAP, 2U, f.data[1], "\x00", 1U);
   pbl_test_assert(s_ppp->link_up);
   (void)prv_expect(IPCP, REQ);
+}
+
+// LCP opened by both sides, the peer asking for CHAP with MD5
+static void prv_lcp_up_chap(void) {
+  struct frame req = prv_expect(LCP, REQ);
+
+  prv_rx_cp(LCP, REQ, 1U, (uint8_t[]){3, 5, 0xC2, 0x23, 5}, 5U);
+  pbl_test_assert_eq(prv_expect(LCP, ACK).data[1], 1U);
+  prv_ack(&req);
+  pbl_test_assert(!s_ppp->link_up);
+}
+
+static void prv_challenge(uint8_t id) {
+  uint8_t msg[1 + 16 + 4] = {16};
+
+  for (uint8_t i = 0U; i < 16U; i++) {
+    msg[1U + i] = i;
+  }
+  memcpy(&msg[17], "peer", 4U);
+  prv_rx_cp(CHAP, 1U, id, msg, sizeof(msg));
+}
+
+PBL_TEST(net_ppp, answers_challenges) {
+  static const struct pbl_net_ppp_config cfg = {.uart = s_uart, .user = "me", .password = "pass"};
+  // MD5 of the identifier, "pass" and the bytes 0 to 15
+  static const uint8_t hash7[] = {0x19, 0x4f, 0x45, 0x04, 0x04, 0xc5, 0x2c, 0x8e,
+                                  0xab, 0x0b, 0x82, 0xb2, 0x72, 0x9f, 0x9d, 0x66};
+  static const uint8_t hash8[] = {0xea, 0x21, 0x89, 0x4e, 0xf5, 0x87, 0x8f, 0xd8,
+                                  0x10, 0xa4, 0xae, 0x58, 0x5f, 0x8d, 0xe1, 0x70};
+  struct frame f;
+
+  pbl_test_assert_eq(pbl_net_ppp_start(&cfg), 0);
+  prv_lcp_up_chap();
+
+  // The peer speaks first
+  prv_none();
+  prv_challenge(7U);
+  f = prv_expect(CHAP, 2U);
+  pbl_test_assert_eq(f.data[1], 7U);
+  pbl_test_assert_eq(f.len, 4U + 1U + 16U + 2U);
+  pbl_test_assert_eq(f.data[4], 16U);
+  pbl_test_assert(memcmp(&f.data[5], hash7, 16U) == 0);
+  pbl_test_assert(memcmp(&f.data[21], "me", 2U) == 0);
+
+  // A challenge not whole is not answered, one sent again is
+  prv_rx_cp(CHAP, 1U, 9U, (uint8_t[]){16, 1, 2, 3}, 4U);
+  prv_rx_cp(CHAP, 1U, 9U, (uint8_t[]){0}, 1U);
+  prv_none();
+  prv_challenge(7U);
+  (void)prv_expect(CHAP, 2U);
+
+  prv_rx_cp(CHAP, 3U, 7U, "ok", 2U);
+  pbl_test_assert(s_ppp->link_up);
+  prv_network_up();
+
+  // Again later, with the link up
+  prv_challenge(8U);
+  f = prv_expect(CHAP, 2U);
+  pbl_test_assert(memcmp(&f.data[5], hash8, 16U) == 0);
+  prv_rx_cp(CHAP, 3U, 8U, nullptr, 0U);
+  pbl_test_assert(s_ppp->link_up);
+
+  // Until it no longer takes the answer
+  prv_rx_cp(CHAP, 4U, 8U, nullptr, 0U);
+  (void)prv_expect(LCP, TERM_REQ);
+  pbl_test_assert(!s_ppp->link_up);
+}
+
+PBL_TEST(net_ppp, challenge_refused_or_missing) {
+  static const struct pbl_net_ppp_config cfg = {.uart = s_uart, .user = "me"};
+
+  pbl_test_assert_eq(pbl_net_ppp_start(&cfg), 0);
+  prv_lcp_up_chap();
+  prv_challenge(1U);
+  (void)prv_expect(CHAP, 2U);
+  prv_rx_cp(CHAP, 4U, 1U, "no", 2U);
+  (void)prv_expect(LCP, TERM_REQ);
+
+  // Tried again later; a peer that never challenges is given up on
+  prv_poll(5000U);
+  prv_lcp_up_chap();
+  prv_poll(29999U);
+  prv_none();
+  prv_poll(1U);
+  prv_none();
+  prv_poll(5000U);
+  (void)prv_expect(LCP, REQ);
+}
+
+PBL_TEST(net_ppp, challenge_not_asked_for) {
+  static const struct pbl_net_ppp_config cfg = {.uart = s_uart, .user = "me", .password = "pass"};
+
+  // Without it negotiated, a challenge tells nothing about the password
+  pbl_test_assert_eq(pbl_net_ppp_start(&cfg), 0);
+  prv_lcp_up(false);
+  prv_network_up();
+  prv_challenge(1U);
+  prv_none();
 }
 
 PBL_TEST(net_ppp, credentials_refused) {

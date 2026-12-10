@@ -61,6 +61,14 @@ config NET_PPP
 
 if NET_PPP
 
+config NET_PPP_CHAP
+    bool "CHAP"
+    select MBEDTLS
+    help
+      Answer a peer that asks who we are with CHAP (RFC 1994), with MD5
+      from mbedTLS, so that the password does not go over the line as
+      it is. Without it only PAP is spoken.
+
 config NET_PPP_RX_RING_SIZE
     int "PPP receive ring size in bytes"
     default 512

@@ -211,17 +211,18 @@ def test_name_server(ppp_dut, peer):
         run("ip", "addr", "del", f"{DNS}/32", "dev", "lo", check=False)
 
 
-def _secrets(tmp_path, text):
-    path = tmp_path / "pap-secrets"
-    path.write_text(text)
+def _secrets(tmp_path, kind):
+    path = tmp_path / "secrets"
+    path.write_text('"me" * "secret" *\n')
     path.chmod(0o600)
     os.makedirs("/etc/ppp", exist_ok=True)
-    os.replace(path, "/etc/ppp/pap-secrets")
+    os.replace(path, f"/etc/ppp/{kind}-secrets")
 
 
-def test_authenticates(ppp_dut, line, tmp_path):
-    _secrets(tmp_path, '"me" * "secret" *\n')
-    p = Peer(line[1], "auth", "require-pap")
+@pytest.mark.parametrize("kind", ["pap", "chap"])
+def test_authenticates(ppp_dut, line, tmp_path, kind):
+    _secrets(tmp_path, kind)
+    p = Peer(line[1], "auth", f"require-{kind}")
     p.start()
     try:
         assert _cmd("ppp start me secret") == "ppp 0"
@@ -231,15 +232,33 @@ def test_authenticates(ppp_dut, line, tmp_path):
         p.stop()
 
 
-def test_credentials_refused(ppp_dut, line, tmp_path):
-    _secrets(tmp_path, '"me" * "secret" *\n')
-    p = Peer(line[1], "auth", "require-pap")
+@pytest.mark.parametrize("kind", ["pap", "chap"])
+def test_credentials_refused(ppp_dut, line, tmp_path, kind):
+    _secrets(tmp_path, kind)
+    p = Peer(line[1], "auth", f"require-{kind}")
     p.start()
     try:
         assert _cmd("ppp start me wrong") == "ppp 0"
         p.proc.wait(timeout=15)
-        assert "PAP peer authentication failed" in p.stop_output()
+        assert re.search(
+            r"authentication failed|failed \w+ authentication", p.stop_output()
+        )
         assert not any(DUT in l for l in ppp_dut.log)
+    finally:
+        p.stop()
+
+
+def test_challenged_again(ppp_dut, line, tmp_path):
+    _secrets(tmp_path, "chap")
+    p = Peer(line[1], "auth", "require-chap", "chap-interval", "2")
+    p.start()
+    try:
+        assert _cmd("ppp start me secret") == "ppp 0"
+        _up(ppp_dut)
+        # Through a few more challenges, the link stays
+        time.sleep(7)
+        assert _echo4(b"still") == b"still"
+        assert p.proc.poll() is None
     finally:
         p.stop()
 

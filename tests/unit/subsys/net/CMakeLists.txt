@@ -184,10 +184,16 @@ pbl_unit_test(test_net_ppp
   SOURCES
     ${net_stack_sources}
     subsys/net/ppp.c
+    third_party/mbedtls/mbedtls/library/md5.c
+    third_party/mbedtls/mbedtls/library/platform_util.c
   INCLUDES
     subsys/net
+    third_party/mbedtls/mbedtls/include
+    third_party/mbedtls/include
   DEFINES
     ${net_defines}
+    "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\""
+    CONFIG_NET_PPP_CHAP=1
     CONFIG_NET_PPP_RX_RING_SIZE=4096
     CONFIG_NET_PPP_TX_QUEUE=2
 )

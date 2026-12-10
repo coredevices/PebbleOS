@@ -14,14 +14,18 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#ifdef CONFIG_NET_PPP_CHAP
+#include <mbedtls/md5.h>
+#endif
+
 PBL_LOG_MODULE_DECLARE(net, CONFIG_NET_LOG_LEVEL);
 
 // PPP (RFC 1661) over a serial port, in HDLC-like framing (RFC 1662), as the side that asks for
-// its addresses: LCP, PAP (RFC 1334) if the peer asks for it, IPCP (RFC 1332) with DNS servers
-// (RFC 1877), and IPV6CP (RFC 5072). Nothing is compressed. A link that fails, or that the peer
-// ends, is tried again after a while, until stopped. Received bytes go from the port's interrupt
-// to a ring that the network thread takes frames from; frames to send wait in a short queue and
-// go to the port as it has room.
+// its addresses: LCP, PAP (RFC 1334) or CHAP with MD5 (RFC 1994) if the peer asks for either, IPCP
+// (RFC 1332) with DNS servers (RFC 1877), and IPV6CP (RFC 5072). Nothing is compressed. A link that
+// fails, or that the peer ends, is tried again after a while, until stopped. Received bytes go from
+// the port's interrupt to a ring that the network thread takes frames from; frames to send wait in
+// a short queue and go to the port as it has room.
 
 #define PROTO_IPV4   0x0021U
 #define PROTO_IPV6   0x0057U
@@ -29,6 +33,7 @@ PBL_LOG_MODULE_DECLARE(net, CONFIG_NET_LOG_LEVEL);
 #define PROTO_IPV6CP 0x8057U
 #define PROTO_LCP    0xC021U
 #define PROTO_PAP    0xC023U
+#define PROTO_CHAP   0xC223U
 
 #define FLAG      0x7EU
 #define ESCAPE    0x7DU
@@ -56,6 +61,21 @@ PBL_LOG_MODULE_DECLARE(net, CONFIG_NET_LOG_LEVEL);
 #define PAP_REQ 1U
 #define PAP_ACK 2U
 #define PAP_NAK 3U
+
+#define CHAP_CHALLENGE 1U
+#define CHAP_RESPONSE  2U
+#define CHAP_SUCCESS   3U
+#define CHAP_FAILURE   4U
+#define CHAP_MD5       5U
+#define CHAP_MD5_LEN   16U
+// How long the peer has to challenge us and to answer
+#define CHAP_TIMEOUT_MS 30000U
+
+enum {
+  AUTH_NONE,
+  AUTH_PAP,
+  AUTH_CHAP,
+};
 
 #define LCP_MRU   1U
 #define LCP_ACCM  2U
@@ -134,10 +154,11 @@ static struct {
   // Control characters the peer wants escaped
   uint32_t tx_accm;
   uint32_t rx_accm;
-  bool peer_wants_pap;
+  // How the peer wants us to say who we are, one of AUTH_*
+  uint8_t auth;
   uint8_t pap_id;
-  uint8_t pap_retries;
-  uint64_t pap_ms;
+  uint8_t auth_retries;
+  uint64_t auth_ms;
   // Of the packets that are not configuration requests, whose acknowledgments go by theirs
   uint8_t other_id;
   uint8_t echo_pending;
@@ -476,16 +497,26 @@ static uint8_t prv_peer_opt(const struct cp *cp, uint8_t type, uint8_t *v, size_
         case LCP_ACCM:
           return len == 4U ? CODE_CONF_ACK : CODE_CONF_REJ;
         case LCP_AUTH:
-          // Only PAP, and only with something to say
+          // Only with something to say
           if (len < 2U || s_ppp.cfg->user == nullptr) {
             return CODE_CONF_REJ;
           }
-          if (len != 2U || pbl_get_be16(v) != PROTO_PAP) {
-            pbl_put_be16(PROTO_PAP, v);
-            *len_io = 2U;
-            return CODE_CONF_NAK;
+          if (len == 2U && pbl_get_be16(v) == PROTO_PAP) {
+            return CODE_CONF_ACK;
           }
-          return CODE_CONF_ACK;
+#ifdef CONFIG_NET_PPP_CHAP
+          if (len == 3U && pbl_get_be16(v) == PROTO_CHAP && v[2] == CHAP_MD5) {
+            return CODE_CONF_ACK;
+          }
+          // Another protocol or algorithm: the password is best not sent as it is
+          pbl_put_be16(PROTO_CHAP, v);
+          v[2] = CHAP_MD5;
+          *len_io = 3U;
+#else
+          pbl_put_be16(PROTO_PAP, v);
+          *len_io = 2U;
+#endif
+          return CODE_CONF_NAK;
         case LCP_MAGIC:
           if (len != 4U) {
             return CODE_CONF_REJ;
@@ -527,7 +558,7 @@ static void prv_peer_opt_taken(const struct cp *cp, uint8_t type, const uint8_t 
       } else if (type == LCP_ACCM) {
         s_ppp.tx_accm = pbl_get_be32(v);
       } else if (type == LCP_AUTH) {
-        s_ppp.peer_wants_pap = true;
+        s_ppp.auth = pbl_get_be16(v) == PROTO_PAP ? AUTH_PAP : AUTH_CHAP;
       } else if (type == LCP_MAGIC) {
         s_ppp.peer_magic = pbl_get_be32(v);
       }
@@ -605,16 +636,21 @@ static void prv_pap_send(void) {
   }
 
   prv_cp_send(PROTO_PAP, PAP_REQ, ++s_ppp.pap_id, msg, 2U + user_len + pass_len);
-  s_ppp.pap_ms = pbl_net__now_ms() + RESTART_MS;
+  s_ppp.auth_ms = pbl_net__now_ms() + RESTART_MS;
 }
 
 static void prv_cp_up(struct cp *cp) {
   switch (cp->id) {
     case CP_LCP:
-      if (s_ppp.peer_wants_pap) {
+      if (s_ppp.auth == AUTH_PAP) {
         s_ppp.phase = PHASE_AUTH;
-        s_ppp.pap_retries = MAX_CONFIGURE;
+        s_ppp.auth_retries = MAX_CONFIGURE;
         prv_pap_send();
+      } else if (s_ppp.auth == AUTH_CHAP) {
+        // The peer challenges
+        s_ppp.phase = PHASE_AUTH;
+        s_ppp.auth_retries = 0U;
+        s_ppp.auth_ms = pbl_net__now_ms() + CHAP_TIMEOUT_MS;
       } else {
         prv_network();
       }
@@ -736,7 +772,7 @@ static int prv_cp_answer(struct cp *cp, uint8_t id, const uint8_t *opts, size_t 
     // What it does not ask for is as by default
     if (cp->id == CP_LCP) {
       s_ppp.tx_accm = UINT32_MAX;
-      s_ppp.peer_wants_pap = false;
+      s_ppp.auth = AUTH_NONE;
       s_ppp.nif->mtu = MRU_DEFAULT;
     }
     off = 0U;
@@ -895,7 +931,7 @@ static void prv_lcp_start(void) {
   s_ppp.phase = PHASE_ESTABLISH;
   s_ppp.tx_accm = UINT32_MAX;
   s_ppp.rx_accm = 0U;
-  s_ppp.peer_wants_pap = false;
+  s_ppp.auth = AUTH_NONE;
   s_ppp.nif->mtu = MRU_DEFAULT;
   prv_new_magic();
   prv_cp_open(&s_ppp.cps[CP_LCP]);
@@ -924,19 +960,90 @@ static void prv_link_down(void) {
   s_ppp.holdoff_ms = pbl_net__now_ms() + HOLDOFF_MS;
 }
 
+static void prv_auth_refused(void) {
+  PBL_LOG_WRN("PPP peer refused the credentials");
+  prv_cp_send(PROTO_LCP, CODE_TERM_REQ, ++s_ppp.other_id, nullptr, 0U);
+  prv_link_down();
+}
+
 static void prv_pap_input(const uint8_t *p, size_t len) {
-  if (s_ppp.phase != PHASE_AUTH || len < CP_HDR_LEN || p[1] != s_ppp.pap_id) {
+  if (s_ppp.phase != PHASE_AUTH || s_ppp.auth != AUTH_PAP || len < CP_HDR_LEN ||
+      p[1] != s_ppp.pap_id) {
     return;
   }
 
   if (p[0] == PAP_ACK) {
     prv_network();
   } else if (p[0] == PAP_NAK) {
-    PBL_LOG_WRN("PPP peer refused the credentials");
-    prv_cp_send(PROTO_LCP, CODE_TERM_REQ, ++s_ppp.other_id, nullptr, 0U);
-    prv_link_down();
+    prv_auth_refused();
   }
 }
+
+#ifdef CONFIG_NET_PPP_CHAP
+// Answers a challenge with the hash of its identifier, the password and its value
+static void prv_chap_respond(uint8_t id, const uint8_t *value, size_t value_len) {
+  const char *password = s_ppp.cfg->password != nullptr ? s_ppp.cfg->password : "";
+  size_t user_len = strlen(s_ppp.cfg->user);
+  uint8_t msg[1U + CHAP_MD5_LEN + UINT8_MAX];
+  mbedtls_md5_context md5;
+  int ret;
+
+  mbedtls_md5_init(&md5);
+  ret = mbedtls_md5_starts(&md5);
+  if (ret == 0) {
+    ret = mbedtls_md5_update(&md5, &id, 1U);
+  }
+  if (ret == 0) {
+    ret = mbedtls_md5_update(&md5, (const uint8_t *)password, strlen(password));
+  }
+  if (ret == 0) {
+    ret = mbedtls_md5_update(&md5, value, value_len);
+  }
+  if (ret == 0) {
+    ret = mbedtls_md5_finish(&md5, &msg[1]);
+  }
+  mbedtls_md5_free(&md5);
+  if (ret != 0) {
+    return;
+  }
+
+  msg[0] = CHAP_MD5_LEN;
+  memcpy(&msg[1U + CHAP_MD5_LEN], s_ppp.cfg->user, user_len);
+  prv_cp_send(PROTO_CHAP, CHAP_RESPONSE, id, msg, 1U + CHAP_MD5_LEN + user_len);
+}
+
+static void prv_chap_input(const uint8_t *p, size_t len) {
+  bool lcp_open = s_ppp.cps[CP_LCP].state == CP_OPENED;
+  size_t pkt_len;
+
+  if (!lcp_open || s_ppp.auth != AUTH_CHAP || len < CP_HDR_LEN ||
+      pbl_get_be16(&p[2]) < CP_HDR_LEN || pbl_get_be16(&p[2]) > len) {
+    return;
+  }
+  pkt_len = pbl_get_be16(&p[2]);
+
+  switch (p[0]) {
+    case CHAP_CHALLENGE:
+      // At any time, again too
+      if (pkt_len < CP_HDR_LEN + 2U || p[CP_HDR_LEN] == 0U ||
+          CP_HDR_LEN + 1U + p[CP_HDR_LEN] > pkt_len) {
+        return;
+      }
+      prv_chap_respond(p[1], &p[CP_HDR_LEN + 1U], p[CP_HDR_LEN]);
+      break;
+    case CHAP_SUCCESS:
+      if (s_ppp.phase == PHASE_AUTH) {
+        prv_network();
+      }
+      break;
+    case CHAP_FAILURE:
+      prv_auth_refused();
+      break;
+    default:
+      break;
+  }
+}
+#endif
 
 // Takes a received frame, checked, from its address field on
 static void prv_frame_input(struct pbl_net__buf *b) {
@@ -968,6 +1075,11 @@ static void prv_frame_input(struct pbl_net__buf *b) {
     case PROTO_PAP:
       prv_pap_input(p, b->len);
       break;
+#ifdef CONFIG_NET_PPP_CHAP
+    case PROTO_CHAP:
+      prv_chap_input(p, b->len);
+      break;
+#endif
     case PROTO_IPCP:
     case PROTO_IPV6CP:
       if (s_ppp.phase == PHASE_NETWORK) {
@@ -1121,11 +1233,11 @@ uint32_t pbl_net__ppp_poll(void) {
       prv_cp_timeout(cp);
     }
   }
-  if (s_ppp.phase == PHASE_AUTH && now >= s_ppp.pap_ms) {
-    if (s_ppp.pap_retries == 0U) {
+  if (s_ppp.phase == PHASE_AUTH && now >= s_ppp.auth_ms) {
+    if (s_ppp.auth_retries == 0U) {
       prv_link_down();
     } else {
-      s_ppp.pap_retries--;
+      s_ppp.auth_retries--;
       prv_pap_send();
     }
   }
@@ -1158,7 +1270,7 @@ uint32_t pbl_net__ppp_poll(void) {
     }
   }
   if (s_ppp.phase == PHASE_AUTH) {
-    next = prv_sooner(next, s_ppp.pap_ms);
+    next = prv_sooner(next, s_ppp.auth_ms);
   }
   if (s_ppp.phase == PHASE_NETWORK) {
     next = prv_sooner(next, s_ppp.echo_ms);
