@@ -5,6 +5,6 @@
 config FLASH_SIZE
     default 0x20000
 
-# The ET-UARTSWD on J7 runs at the usual rates of the PAC tools
+# The ET-UARTSWD on J13 runs at the usual rates of the PAC tools
 config CONSOLE_BAUDRATE
     default 115200

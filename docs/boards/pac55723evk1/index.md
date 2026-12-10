@@ -34,8 +34,8 @@ controller, which it pairs with a three-phase power stage.
 | PHASE U, V, W | Motor phases, 0.25 in tabs |
 | J1 | SWD: PF1 (SWDIO) and PF0 (SWCLK), with 3.3 V and GND |
 | J12 | 20-pin JTAG, with trace clock and one trace data line |
-| J7 | USARTC serial port: PE2 (TX) and PE3 (RX), with 3.3 V and GND |
-| J13 | USART serial port on PF2 (TX) and PF3 (RX); TX needs R41 fitted |
+| J7 | PE2 and PE3, with 3.3 V and GND: a serial port, or CAN |
+| J13 | USARTB serial port, the console: PF2 (TX) and PF3 (RX), with 3.3 V and GND; needs R41 fitted |
 | J10 | Hall sensors U, V and W on PC4 to PC6, with 3.3 V and GND, a terminal block |
 | J8, J9 | Headers with the SoC's pins |
 
@@ -54,8 +54,12 @@ its right
 The ET-UARTSWD carries the debug lines across digital isolators, so the
 host and the probe stay apart from the power stage. Its micro-USB port,
 J9, gives the host the serial port: its J3 cable takes the TX and RX lines
-to J7 on the board, and its J2 cable the SWD lines, on PF0 and PF1. The SWD
-probe plugs into the debug headers on its left.
+to J13 on the board, which needs the 0 ohm R41 fitted, and its J2 cable the
+SWD lines, on PF0 and PF1. The SWD probe plugs into the debug headers on its
+left.
+
+The board ships without R41, on the serial lines of J13: the console needs a
+0 ohm resistor, or a solder bridge, fitted there.
 
 ## Flash layout
 
@@ -70,7 +74,7 @@ ET-UARTSWD.
 ## Recovery
 
 An image that breaks the clocks can leave the SoC with no way to program
-it. While a break holds the console's receive pin, PE3, low through a
+it. While a break holds the console's receive pin, PF3, low through a
 reset, the boot waits before anything else, and the debugger can take
-over. The ET-UARTSWD also holds that line low while PE2 floats low, so the
-boot pulls PE2 up while it reads PE3.
+over. The ET-UARTSWD also holds that line low while PF2 floats low, so the
+boot pulls PF2 up while it reads PF3.

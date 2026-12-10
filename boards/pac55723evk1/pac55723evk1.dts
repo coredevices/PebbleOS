@@ -46,9 +46,10 @@
 	status = "okay";
 };
 
-// J7, the serial port of the ET-UARTSWD, on PE2 and PE3
-&usartc {
-	pinctrl-0 = <&usartc_default>;
+// J13, with R41 fitted, to the serial port of the ET-UARTSWD, on PF2 and PF3: J7 is left for
+// the other functions of PE2 and PE3
+&usartb {
+	pinctrl-0 = <&usartb_default>;
 	pinctrl-names = "default";
 	current-speed = <115200>;
 	status = "okay";
