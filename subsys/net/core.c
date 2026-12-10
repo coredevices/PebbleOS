@@ -48,6 +48,10 @@ static struct pbl_work s_event_work;
 #ifdef CONFIG_NET_LOOPBACK
 static struct pbl_work s_lo_work;
 #endif
+#ifdef CONFIG_NET_PPP
+static struct pbl_work s_ppp_work;
+static struct pbl_delayed_work s_ppp_timer;
+#endif
 static struct pbl_delayed_work s_tick;
 static struct pbl_delayed_work s_tcp_tick;
 static bool s_tcp_ticking;
@@ -255,6 +259,24 @@ void pbl_net__lo_kick(void) {
 }
 #endif
 
+#ifdef CONFIG_NET_PPP
+static void prv_ppp_work(struct pbl_work *work) {
+  uint32_t ms;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  ms = pbl_net__ppp_poll();
+  pbl_mutex_unlock(&s_lock);
+
+  if (ms != UINT32_MAX) {
+    (void)pbl_delayed_work_reschedule(&s_workq, &s_ppp_timer, PBL_MSEC(ms));
+  }
+}
+
+void pbl_net__ppp_kick(void) {
+  pbl_work_submit(&s_workq, &s_ppp_work);
+}
+#endif
+
 static void prv_tcp_tick(struct pbl_work *work) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_tcp_ticking = pbl_net__tcp_tick();
@@ -396,6 +418,14 @@ int pbl_net_init(void) {
   pbl_work_init(&s_lo_work, prv_lo_work);
 #endif
 
+#ifdef CONFIG_NET_PPP
+  if (pbl_net__ppp_add() == nullptr) {
+    PBL_LOG_WRN("No interface left for PPP");
+  }
+  pbl_work_init(&s_ppp_work, prv_ppp_work);
+  pbl_delayed_work_init(&s_ppp_timer, prv_ppp_work);
+#endif
+
   pbl_work_init(&s_event_work, prv_event_work);
   pbl_work_init(&s_ping_work, prv_ping_work);
   pbl_delayed_work_init(&s_ping_timeout, prv_ping_work);
@@ -431,7 +461,7 @@ static int prv_lock_if(int ifindex, struct pbl_net__if **nif);
 static int prv_lock_cfg_if(int ifindex, struct pbl_net__if **nif) {
   int ret = prv_lock_if(ifindex, nif);
 
-  if (ret == 0 && (*nif)->loopback) {
+  if (ret == 0 && ((*nif)->loopback || (*nif)->p2p)) {
     pbl_mutex_unlock(&s_lock);
     return -EOPNOTSUPP;
   }

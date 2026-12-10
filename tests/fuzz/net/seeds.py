@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Writes the seed inputs of fuzz_net_rx: frames of each protocol the stack takes, as a host and a
-router on the link would send them, in the harness's input format."""
+"""Writes the seed inputs of the fuzzers. For fuzz_net_rx: frames of each protocol the stack takes,
+as a host and a router on the link would send them, in the harness's input format."""
 
 import struct
 import sys
@@ -484,9 +484,110 @@ MQTT_SEEDS = {
 }
 
 
+# fuzz_ppp: a configuration byte, then what the peer sends and the passing of time
+PPP_BYTES, PPP_FRAME, PPP_TIME, PPP_REPLY = 0, 1, 2, 3
+PPP_CREDENTIALS, PPP_SLOW_PORT = 0x01, 0x04
+PPP_LCP, PPP_IPCP, PPP_IPV6CP, PPP_PAP = 0, 1, 2, 3
+PPP_REQ, PPP_ACK, PPP_NAK, PPP_REJ, PPP_TERM = 1, 2, 3, 4, 5
+PPP_OWN = 0x80
+
+
+def ppp_frame(proto, info):
+    return bytes([PPP_FRAME, 2 + len(info)]) + struct.pack(">H", proto) + info
+
+
+def ppp_cp(proto, code, ident, data=b""):
+    return ppp_frame(proto, struct.pack(">BBH", code, ident, 4 + len(data)) + data)
+
+
+def ppp_reply(which, code, data=b""):
+    return bytes([PPP_REPLY, which, code, len(data)]) + data
+
+
+PPP_MAGIC = bytes([5, 6, 1, 2, 3, 4])
+PPP_LCP_UP = ppp_cp(
+    0xC021, PPP_REQ, 1, bytes([2, 6, 0, 0, 0, 0]) + PPP_MAGIC
+) + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
+PPP_IPCP_UP = (
+    ppp_reply(PPP_IPCP, PPP_NAK, bytes([3, 6, 10, 64, 64, 2, 129, 6, 9, 9, 9, 9]))
+    + ppp_reply(PPP_IPCP, PPP_ACK | PPP_OWN)
+    + ppp_cp(0x8021, PPP_REQ, 1, bytes([3, 6, 10, 64, 64, 1]))
+)
+PPP_IPV6CP_UP = ppp_cp(
+    0x8057, PPP_REQ, 1, bytes([1, 10, 0, 0, 0, 0, 0, 0, 0, 1])
+) + ppp_reply(PPP_IPV6CP, PPP_ACK | PPP_OWN)
+PPP_UP = PPP_LCP_UP + PPP_IPCP_UP + PPP_IPV6CP_UP
+PPP_PING = bytes(IP(src="10.64.64.1", dst="10.64.64.2") / ICMP() / b"ping")
+PPP_PING6 = bytes(IPv6(src="fe80::1", dst="ff02::1") / ICMPv6EchoRequest() / b"ping")
+PPP_SEEDS = {
+    "up": PPP_UP,
+    "lcp_options": ppp_cp(
+        0xC021,
+        PPP_REQ,
+        1,
+        bytes([1, 4, 5, 0xDC, 2, 6, 0, 0, 0, 0, 3, 4, 0xC0, 0x23, 7, 2, 8, 2, 13, 3, 6])
+        + PPP_MAGIC,
+    )
+    + ppp_reply(PPP_LCP, PPP_REJ | PPP_OWN)
+    + ppp_reply(PPP_LCP, PPP_NAK, bytes([1, 4, 5, 0])),
+    "pap": ppp_cp(0xC021, PPP_REQ, 1, bytes([3, 4, 0xC0, 0x23]) + PPP_MAGIC)
+    + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
+    + ppp_reply(PPP_PAP, 2, b"\x02ok")
+    + PPP_IPCP_UP,
+    "pap_refused": ppp_cp(0xC021, PPP_REQ, 1, bytes([3, 4, 0xC0, 0x23]))
+    + ppp_reply(PPP_LCP, PPP_ACK | PPP_OWN)
+    + ppp_reply(PPP_PAP, 3, b"\x02no")
+    + bytes([PPP_TIME, 60]),
+    "packets": PPP_UP
+    + bytes([PPP_TIME, 15])
+    + ppp_frame(0x0021, PPP_PING)
+    + ppp_frame(0x0057, PPP_PING6),
+    "echo": PPP_UP
+    + ppp_cp(0xC021, 9, 7, bytes(4))
+    + bytes([PPP_TIME, 100])
+    + ppp_cp(0xC021, 10, 1, bytes(4))
+    + bytes([PPP_TIME, 100]) * 4,
+    "terminate": PPP_UP + ppp_cp(0xC021, PPP_TERM, 3) + bytes([PPP_TIME, 60]),
+    "renegotiate": PPP_UP + PPP_LCP_UP,
+    "rejects": PPP_UP
+    + ppp_frame(0x80FD, bytes([1, 1, 0, 4]))
+    + ppp_cp(0x8021, 33, 1)
+    + ppp_cp(0xC021, 8, 1, struct.pack(">H", 0x8057))
+    + ppp_cp(0xC021, 7, 1, bytes([1, 1, 0, 4])),
+    "raw": bytes(
+        [
+            PPP_BYTES,
+            12,
+            0x7E,
+            0xFF,
+            0x7D,
+            0x23,
+            0xC0,
+            0x21,
+            0x7D,
+            0x7E,
+            0x7E,
+            0x21,
+            0x45,
+        ]
+    )
+    + bytes([0x7E]),
+    "timeouts": bytes([PPP_TIME, 30]) * 12,
+}
+
+
 def main():
     out = Path(sys.argv[-1])
     out.mkdir(parents=True, exist_ok=True)
+    if "--ppp" in sys.argv:
+        for name, ops in PPP_SEEDS.items():
+            for cfg in (
+                0,
+                PPP_CREDENTIALS,
+                PPP_CREDENTIALS | PPP_SLOW_PORT,
+            ):
+                (out / f"{name}_{cfg}").write_bytes(bytes([cfg]) + ops)
+        return
     if "--dns" in sys.argv:
         for name, msg in DNS_SEEDS.items():
             (out / name).write_bytes(bytes(msg))

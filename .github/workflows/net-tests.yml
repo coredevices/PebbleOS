@@ -50,6 +50,9 @@ jobs:
       - name: Fetch mbedTLS
         run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
 
+      - name: Load the PPP line discipline
+        run: sudo modprobe ppp_async
+
       - name: Run the network tests
         run: tests/conformance/net/run.sh -v
 
@@ -64,6 +67,9 @@ jobs:
 
       - name: Fuzz the MQTT client
         run: tests/fuzz/net/run.sh mqtt 60
+
+      - name: Fuzz the PPP link
+        run: tests/fuzz/net/run.sh ppp 60
 
       - name: Store the failing fuzz inputs
         if: failure()

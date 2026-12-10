@@ -180,6 +180,18 @@ pbl_unit_test(test_net_core
     CONFIG_NET_THREAD_PRIO=1
 )
 
+pbl_unit_test(test_net_ppp
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/ppp.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_PPP_RX_RING_SIZE=4096
+    CONFIG_NET_PPP_TX_QUEUE=2
+)
+
 # The application protocols, over sockets whose peer the test scripts
 set(net_app_defines
   CONFIG_NET_TLS=1

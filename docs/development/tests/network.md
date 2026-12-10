@@ -73,6 +73,13 @@ For MQTT, datagrams `mqttconn`, `mqttsub`, `mqttunsub`, `mqttpub` and
 `mosquitto` on the host as the broker, over TCP and TLS, and publish and
 subscribe with its command line clients.
 
+For the PPP link, the tests join two pseudo-terminals with `socat`: the
+application's general purpose serial port opens one, with the `-s` option, and
+the host's `pppd` runs on the other, giving `10.64.64.2` to the stack. A
+datagram `ppp start [USER PASSWORD]` starts the link, and `ppp stop` ends it.
+These tests are skipped where the host kernel has no PPP driver, or has not
+loaded the line discipline of it: `modprobe ppp_async` does.
+
 ## Fuzzing
 
 `tests/fuzz/net` runs the receive path of the stack under
@@ -107,6 +114,8 @@ own, faster than through the receive path. `tests/fuzz/net/run.sh http` fuzzes
 the HTTP client and server: the input is a response to a request, or a request
 to serve, read a few bytes at a time. `tests/fuzz/net/run.sh mqtt` fuzzes the
 MQTT client on what a broker sends, as it connects, subscribes, publishes and
-takes messages in.
+takes messages in. `tests/fuzz/net/run.sh ppp` fuzzes the PPP link: the input
+is what its port receives, as bytes or as frames, replies to the requests the
+link sent and the passing of time.
 
 CI fuzzes for five minutes on every change to the stack.

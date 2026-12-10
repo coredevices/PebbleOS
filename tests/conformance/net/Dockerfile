@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       clang libclang-rt-dev llvm cmake ninja-build pkg-config libsdl2-dev device-tree-compiler git \
       python3 python3-venv \
       iproute2 iputils-ping ndisc6 tcpdump radvd dnsmasq chrony netcat-openbsd iperf3 \
-      mosquitto mosquitto-clients \
+      mosquitto mosquitto-clients ppp socat \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv \

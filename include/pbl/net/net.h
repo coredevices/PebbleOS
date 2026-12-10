@@ -204,7 +204,8 @@ void pbl_net_unsubscribe(struct pbl_net_event_sub *sub);
  * @param ifindex Interface.
  * @param cfg Configuration.
  * @return 0, @c -EINVAL for an address that cannot be a host's, a prefix out of range or a gateway
- * off the network, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * off the network, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback and PPP
+ * ones, or
  * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg);
@@ -215,7 +216,7 @@ int pbl_net_set_ipv4(int ifindex, const struct pbl_net_ipv4_config *cfg);
  * The stack then takes a link-local address again.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback and PPP ones, or
  * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_clear_ipv4(int ifindex);
@@ -230,7 +231,7 @@ int pbl_net_clear_ipv4(int ifindex);
  * pbl_net_set_ipv4(), pbl_net_clear_ipv4() and pbl_net_dhcp_stop() stop it.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback and PPP ones, or
  * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_dhcp_start(int ifindex);
@@ -241,7 +242,7 @@ int pbl_net_dhcp_start(int ifindex);
  * The stack then takes a link-local address again.
  *
  * @param ifindex Interface.
- * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback one, or
+ * @return 0, @c -ENODEV without such an interface, @c -EOPNOTSUPP for the loopback and PPP ones, or
  * @c -ENETDOWN before pbl_net_init().
  */
 int pbl_net_dhcp_stop(int ifindex);
