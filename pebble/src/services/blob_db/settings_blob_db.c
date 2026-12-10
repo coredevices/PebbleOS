@@ -70,6 +70,7 @@ static const char *s_syncable_settings[] = {
   "lightTouch",
   "touchEnabled",
   "touchNavMenuEnabled",
+  "touchHapticsEnabled",
   "lightAmbientThreshold",
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
   "lightDynamicMode",

@@ -118,6 +118,13 @@ bool touch_navigation_menu_is_enabled(void) {
 void touch_set_navigation_menu_enabled(bool enable) {
 }
 
+bool touch_haptics_is_enabled(void) {
+  return false;
+}
+
+void touch_set_haptics_enabled(bool enable) {
+}
+
 bool shell_prefs_get_language_english(void) {
   return true;
 }
