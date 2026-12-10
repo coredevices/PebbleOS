@@ -97,8 +97,7 @@ macro(pbl_test_init)
   # The generated headers every library may include; the roots add theirs.
   add_custom_target(pbl_generated_headers)
 
-  # FIXME: remove include/pbl once all modules use the prefix
-  pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
+  pbl_include_directories(${PBL_BASE}/include)
 endmacro()
 
 # Add the tests of the test roots <roots>, relative to the repository.
@@ -372,7 +371,6 @@ function(_pbl_test_add id)
       list(APPEND rest ${PBL_BASE}/${dir})
     endif()
   endforeach()
-  list(APPEND rest ${PBL_BASE}/include/pbl)
   set(includes ${head} ${rest})
 
   set(defines ${ROOT_DEFINES} ${DEFINES} UNITTEST ${platform_defines})
