@@ -29,7 +29,8 @@ uint8_t protobuf_log_hr_quality(uint8_t confidence, bool off_wrist) {
 
 ProtobufLogRef protobuf_log_hr_create(ProtobufLogTransportCB transport) {
   // Create a measure log session, which we use to send heart rate readings to the phone
-  ProtobufLogMeasurementType measure_types[] = {
+  // The session keeps the types for as long as it lives
+  static ProtobufLogMeasurementType s_measure_types[] = {
     ProtobufLogMeasurementType_BPM,
     ProtobufLogMeasurementType_HRQuality,
   };
@@ -37,8 +38,8 @@ ProtobufLogRef protobuf_log_hr_create(ProtobufLogTransportCB transport) {
   ProtobufLogConfig log_config = {
     .type = ProtobufLogType_Measurements,
     .measurements = {
-      .types = measure_types,
-      .num_types = PBL_ARRAY_SIZE(measure_types),
+      .types = s_measure_types,
+      .num_types = PBL_ARRAY_SIZE(s_measure_types),
     },
   };
 
