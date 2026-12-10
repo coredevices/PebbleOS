@@ -461,7 +461,8 @@ typedef struct PBL_PACKED {
  * @param s Encoded entry (lvalue).
  * @param r Run size.
  */
-#define ACTIVITY_RAW_SAMPLE_SET_RUN_SIZE(s, r) (s |= (r) << (3 * ACTIVITY_RAW_SAMPLE_VALUE_BITS))
+#define ACTIVITY_RAW_SAMPLE_SET_RUN_SIZE(s, r) \
+  (s |= (uint32_t)(r) << (3 * ACTIVITY_RAW_SAMPLE_VALUE_BITS))
 /**
  * @brief Sign extend a decoded 13-bit axis value.
  *
