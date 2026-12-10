@@ -41,7 +41,7 @@ void test_bitblt_palette_1bit__initialize(void) {
 void test_bitblt_palette_1bit__cleanup(void) {
 }
 
-// Test images reside in "pebble/tests/unit/test_images/".
+// Test images reside in "pebble/tests/unit/support/test_images/".
 // The wscript will convert them from PNGs in that directory to PBIs in the build directory.
 
 // Tests assign, from same size to same size.
@@ -60,7 +60,7 @@ void test_bitblt_palette_1bit__1bit_palette_to_1bit_assign(void) {
   gbitmap_destroy(src_bitmap);
 }
 
-// Test images reside in "pebble/tests/unit/test_images/".
+// Test images reside in "pebble/tests/unit/support/test_images/".
 // The wscript will convert them from PNGs in that directory to PBIs in the build directory.
 
 // Tests assign, from same size to same size.

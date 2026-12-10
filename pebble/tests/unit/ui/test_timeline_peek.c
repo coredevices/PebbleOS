@@ -30,10 +30,10 @@
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
-#include <fixtures/load_test_resources.h>
-#include <fixtures/screen_grid.h>
 #include <pebble/services/time.h>
 #include <services/clock/tz_storage.h>
+#include <support/fixtures/load_test_resources.h>
+#include <support/fixtures/screen_grid.h>
 
 void clock_get_until_time(char *buffer, int buf_size, time_t timestamp, int max_relative_hrs) {
   snprintf(buffer, buf_size, "In 5 minutes");

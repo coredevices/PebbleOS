@@ -17,12 +17,12 @@ pbl_clar_test(test_music
     pebble/applib/ui/status_bar_layer.c
     pebble/applib/ui/layer.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_applib_resource.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_applib_resource.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/bitmap_layer.c
     pebble/applib/ui/progress_layer.c

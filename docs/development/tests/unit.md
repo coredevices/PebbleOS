@@ -152,9 +152,8 @@ existing one costs a single translation unit.
 
 These mechanisms replace dependencies of the code under test:
 
-Each root has its own, in `tests/unit/support/` for the OS and directly in
-`pebble/tests/unit/` for the application; a root's tests see them ahead
-of the OS's.
+Each root keeps its own in `support/`, e.g. `tests/unit/support/` for the
+OS; a root's tests see them ahead of the OS's.
 
 - **Fakes** (`fakes/`): functional host implementations, e.g.
   `fake_rtc.c`, `fake_spi_flash.c`, listed under `SOURCES`.
@@ -233,6 +232,7 @@ scopes variables by directory:
 
 `pebble/tests/unit/` is the Pebble application's root. Its platforms are
 the SDK platforms, it renders against the image fixtures in
-`test_images/`, and its tests see the application's sources and headers.
+`support/test_images/`, and its tests see the application's sources and
+headers.
 Configuring the project with `PBL_TEST_ROOTS=tests/unit` builds the OS tests
 alone, which is how to check that they do not depend on the application.

@@ -4,10 +4,10 @@
 #include <limits.h>
 
 #include <clar.h>
-#include <fixtures/load_test_resources.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_storage.h>
 #include <resource/resource_storage_impl.h>
+#include <support/fixtures/load_test_resources.h>
 
 // Fakes
 #include <fake_app_manager.h>

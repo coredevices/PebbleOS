@@ -16,7 +16,7 @@
 #include <fake_graphics_context.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
-#include <fixtures/load_test_resources.h>
+#include <support/fixtures/load_test_resources.h>
 
 // Stubs
 /////////////////////

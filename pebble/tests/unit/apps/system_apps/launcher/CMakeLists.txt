@@ -14,7 +14,7 @@ pbl_clar_test(test_launcher_menu_layer
     pebble/applib/ui/window.c
     subsys/logging/hexdump.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/applib/template_string.c
     pebble/applib/ui/content_indicator.c
     pebble/applib/ui/kino/kino_reel_custom.c
@@ -35,16 +35,16 @@ pbl_clar_test(test_launcher_menu_layer
     pebble/apps/system/launcher/default/app_glance_workout.c
     pebble/apps/system/launcher/default/menu_layer.c
     pebble/apps/system/timeline/text_node.c
-    pebble/tests/unit/fakes/fake_round_display.c
+    pebble/tests/unit/support/fakes/fake_round_display.c
     pebble/services/app_glances/app_glance_service.c
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
-    pebble/tests/unit/fakes/fake_fonts.c
-    pebble/tests/unit/fakes/fake_settings.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_app_menu_data_source.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
+    pebble/tests/unit/support/fakes/fake_settings.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_app_menu_data_source.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     kernel/timezone.c

@@ -12,8 +12,8 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
 #include <clar.h>
-#include <fixtures/load_test_resources.h>
 #include <resource/resource_ids.auto.h>
+#include <support/fixtures/load_test_resources.h>
 
 // Helper Functions
 ////////////////////////////////////

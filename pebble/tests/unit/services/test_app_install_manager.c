@@ -9,7 +9,6 @@
 
 #include <apps/system_app_ids.h>
 #include <clar.h>
-#include <fixtures/load_test_resources.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/app_db.h>
@@ -22,6 +21,7 @@
 #include <resource/resource.h>
 #include <resource/resource_storage.h>
 #include <resource/resource_storage_file.h>
+#include <support/fixtures/load_test_resources.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 

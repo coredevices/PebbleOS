@@ -12,11 +12,11 @@ pbl_clar_test(test_workout_summary
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/content_indicator.c
@@ -35,9 +35,9 @@ pbl_clar_test(test_workout_summary
     pebble/services/activity/health_util.c
     pebble/services/activity/hr_util.c
     pebble/services/timeline/timeline_resources.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_workout_service.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/ui/menu_text_scroll.c
     pebble/apps/system/workout/countdown.c
     pebble/apps/system/workout/dialog.c
@@ -62,11 +62,11 @@ set(workout_active_args
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/content_indicator.c
@@ -82,9 +82,9 @@ set(workout_active_args
     pebble/services/activity/health_util.c
     pebble/services/activity/hr_util.c
     pebble/services/timeline/timeline_resources.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_workout_service.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/ui/menu_text_scroll.c
     pebble/apps/system/workout/data.c
     pebble/apps/system/workout/dialog.c
@@ -118,11 +118,11 @@ pbl_clar_test(test_workout_dialog
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/graphics/gpath_builder.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/content_indicator.c
@@ -138,9 +138,9 @@ pbl_clar_test(test_workout_dialog
     pebble/services/activity/health_util.c
     pebble/services/activity/hr_util.c
     pebble/services/timeline/timeline_resources.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_workout_service.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_workout_service.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
     pebble/applib/ui/menu_text_scroll.c
     pebble/apps/system/workout/data.c
     pebble/apps/system/workout/dialog.c

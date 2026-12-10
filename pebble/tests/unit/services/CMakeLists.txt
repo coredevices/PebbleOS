@@ -29,11 +29,11 @@ pbl_clar_test(test_put_bytes
     pebble/services/put_bytes/put_bytes.c
     pebble/services/put_bytes/put_bytes_storage.c
     tests/unit/support/fakes/fake_session.c
-    pebble/tests/unit/fakes/fake_events.c
-    pebble/tests/unit/fakes/fake_put_bytes_storage_mem.c
-    pebble/tests/unit/fakes/fake_resource_storage.c
+    pebble/tests/unit/support/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_put_bytes_storage_mem.c
+    pebble/tests/unit/support/fakes/fake_resource_storage.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
   PLATFORMS emery gabbro flint
 )
@@ -42,9 +42,9 @@ pbl_clar_test(test_get_bytes
   SOURCES
     pebble/services/get_bytes/get_bytes.c
     tests/unit/support/fakes/fake_session.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_SOC_POSIX
 )
 
@@ -53,9 +53,9 @@ pbl_clar_test(test_language_pack
   SOURCES
     subsys/i18n/i18n.c
     pebble/services/language_pack/language_pack.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_language_pack_storage
@@ -75,12 +75,12 @@ pbl_clar_test(test_language_pack_storage
     tests/unit/support/fakes/fake_pfs.c
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
-    pebble/tests/unit/fixtures/resources/pfs_resource_table.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
 )
 
 pbl_clar_test(test_tick_timer
@@ -92,7 +92,7 @@ pbl_clar_test(test_cron
   MODULES time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     subsys/cron/cron.c
 )
 
@@ -100,7 +100,7 @@ pbl_clar_test(test_contacts
   MODULES settings timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/services/contacts/attributes_address.c
     pebble/services/contacts/contacts.c
     pebble/services/blob_db/contacts_db.c
@@ -113,10 +113,10 @@ pbl_clar_test(test_evented_timer
 
 pbl_clar_test(test_music_endpoint
   SOURCES
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/services/music/endpoint.c
     pebble/services/music/service.c
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=2
@@ -151,7 +151,7 @@ pbl_clar_test(test_light
     pebble/services/light/service.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   MODULES time
   DEFINES
     CONFIG_BACKLIGHT_HAS_COLOR
@@ -170,7 +170,7 @@ pbl_clar_test(test_als_screen_compensation
 
 pbl_clar_test(test_phone_pp
   SOURCES
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
     pebble/services/phone_call/util.c
     pebble/services/phone_pp/service.c
@@ -191,9 +191,9 @@ pbl_clar_test(test_phone_call_handsfree
 pbl_clar_test(test_debounced_connection_service
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/fakes/fake_session.c
-    pebble/tests/unit/fakes/fake_app_session.c
+    pebble/tests/unit/support/fakes/fake_app_session.c
     pebble/services/debounced_connection_service/service.c
     kernel/timezone.c
     pebble/services/clock/time.c
@@ -203,17 +203,17 @@ pbl_clar_test(test_timeline_item
   MODULES timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_clock
   MODULES resources time
   SOURCES
     subsys/i18n/i18n.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_events.c
     pebble/services/timezone_database/service.c
     pebble/services/clock/service.c
     pebble/applib/pbl_std/strftime.c
@@ -232,9 +232,9 @@ pbl_clar_test(test_wakeup
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/wakeup/service.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_migrate_wakeup
@@ -242,9 +242,9 @@ pbl_clar_test(test_migrate_wakeup
   SOURCES
     pebble/process_management/pebble_process_info.c
     pebble/services/wakeup/service.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_registry_endpoint
@@ -264,7 +264,7 @@ pbl_clar_test(test_speaker_service
     pebble/services/speaker/note_sequence.c
     pebble/services/speaker/pcm_stream.c
     pebble/services/speaker/track_player.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
 )
 
@@ -277,7 +277,7 @@ pbl_clar_test(test_voice
   SOURCES
     pebble/services/voice/transcription.c
     pebble/services/voice/voice.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_MIC
 )
 
@@ -296,8 +296,8 @@ pbl_clar_test(test_app_cache
     pebble/services/process_management/app_file.c
     pebble/services/app_cache/service.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_mic_manager
@@ -309,7 +309,7 @@ pbl_clar_test(test_mic_stream
   SOURCES
     pebble/services/mic_stream/mic_stream.c
     pebble/services/mic_manager/mic_manager.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_app_install_manager
@@ -329,9 +329,9 @@ pbl_clar_test(test_app_install_manager
     pebble/process_management/pebble_process_info.c
     drivers/flash/crc.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
-    pebble/tests/unit/fakes/fake_system_app_registry_apps.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fakes/fake_system_app_registry_apps.c
   OVERRIDES fake_app_registry
 )
 
@@ -354,9 +354,9 @@ pbl_clar_test(test_app_menu_data_source
     pebble/services/process_management/app_order_storage.c
     pebble/services/process_management/app_storage.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_system_app_registry_apps.c
-    pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_system_app_registry_apps.c
+    pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
   OVERRIDES fake_app_registry
 )
 
@@ -377,7 +377,7 @@ pbl_clar_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES
     pebble/services/app_fetch_endpoint/service.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
 )
 
@@ -388,7 +388,7 @@ pbl_clar_test(test_accel_manager
     drivers/sensor/sensor.c
     pebble/services/accel_manager/service.c
     subsys/sensing/sensing.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
@@ -411,14 +411,14 @@ pbl_clar_test(test_do_not_disturb
     pebble/services/notifications/do_not_disturb.c
     subsys/cron/cron.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_weather_service
   MODULES settings time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/services/blob_db/weather_db.c
     pebble/services/weather/weather_service.c
     pebble/tests/unit/services/blob_db/weather_data_shared.c
@@ -428,9 +428,9 @@ pbl_clar_test(test_vibe
   SOURCES
     pebble/services/vibe_pattern/service.c
     pebble/applib/ui/vibes.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_vibe_intensity
@@ -451,24 +451,24 @@ pbl_clar_test(test_vibe_score_info
 pbl_clar_test(test_touch
   SOURCES
     pebble/services/touch/touch.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_touch_session
   SOURCES
     pebble/services/touch/touch_session.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_hrm_manager
   SOURCES
     pebble/services/hrm/hrm_manager.c
     kernel/tick.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_accel_service.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_accel_service.c
 )
 
 pbl_clar_test(test_app_glance_service
@@ -477,15 +477,15 @@ pbl_clar_test(test_app_glance_service
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_settings.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_settings.c
 )
 
 pbl_clar_test(test_clock_time
   MODULES time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_mic_capture
@@ -493,8 +493,8 @@ pbl_clar_test(test_mic_capture
     pebble/services/mic_capture/mic_capture.c
     pebble/services/mic_manager/mic_manager.c
     pebble/services/blob_db/app_db.c
-    pebble/tests/unit/fakes/fake_events.c
-    pebble/tests/unit/fakes/fake_settings.c
+    pebble/tests/unit/support/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_MIC_CAPTURE
 )
 
@@ -508,7 +508,7 @@ pbl_clar_test(test_voice_speex
 pbl_clar_test(test_prf_update
   SOURCES
     pebble/services/prf_update/service.c
-    pebble/tests/unit/fakes/fake_bootbit.c
+    pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_spi_flash.c
   DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
 )
@@ -519,10 +519,10 @@ pbl_clar_test(test_ams
     pebble/services/music/ams.c
     subsys/bluetooth/clients/ams/ams.c
     pebble/services/music/service.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_gattc_service.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=0
 )

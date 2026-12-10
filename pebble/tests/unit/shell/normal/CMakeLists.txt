@@ -40,5 +40,5 @@ pbl_clar_test(test_dark_mode_updater
   SOURCES
     pebble/shell/normal/dark_mode_updater.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )

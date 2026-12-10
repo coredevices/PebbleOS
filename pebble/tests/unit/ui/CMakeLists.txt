@@ -5,7 +5,7 @@ pbl_clar_test(test_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/graphics/graphics_private_raw.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
   DEFINES CONFIG_TOUCH
   PLATFORMS emery gabbro
@@ -15,7 +15,7 @@ pbl_clar_test(test_action_bar_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/applib/graphics/gcolor_definitions.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/action_bar_layer.c
   PLATFORMS emery gabbro
@@ -26,15 +26,15 @@ pbl_clar_test(test_layer_rect
   SOURCES
     pebble/applib/graphics/graphics_private_raw.c
     pebble/applib/graphics/gtypes.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
 )
 
 pbl_clar_test(test_scroll_layer
   SOURCES
     pebble/applib/graphics/gtypes.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/shadows.c
@@ -44,7 +44,7 @@ pbl_clar_test(test_scroll_layer
 pbl_clar_test(test_scroll_layer_touch
   MODULES gtypes
   SOURCES
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/animation_timing.c
     pebble/applib/ui/layer.c
@@ -57,8 +57,8 @@ pbl_clar_test(test_scroll_layer_touch
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -69,9 +69,9 @@ pbl_clar_test(test_status_bar_layer
     pebble/applib/graphics/8_bit/bitblt_private.c
     pebble/applib/graphics/text_render.c
     pebble/applib/graphics/text_resources.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_fonts.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/applib/ui/layer.c
     pebble/applib/ui/status_bar_layer.c
     kernel/timezone.c
@@ -79,7 +79,7 @@ pbl_clar_test(test_status_bar_layer
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES FONT_KEY_GOTHIC_14="RESOURCE_ID_GOTHIC_14"
 )
 
@@ -93,10 +93,10 @@ pbl_clar_test(test_animation
     pebble/applib/legacy2/ui/animation_legacy2.c
     pebble/applib/legacy2/ui/property_animation_legacy2.c
     pebble/applib/ui/layer.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/services/animation_service/service.c
   DEFINES DUMA_DISABLED
 )
@@ -128,10 +128,10 @@ pbl_clar_test(test_kino_reel
     pebble/applib/graphics/gdraw_command_image.c
     pebble/applib/graphics/gdraw_command_frame.c
     pebble/applib/graphics/gdraw_command_sequence.c
-    pebble/tests/unit/fakes/fake_resource_syscalls.c
-    pebble/tests/unit/fakes/fake_applib_resource.c
+    pebble/tests/unit/support/fakes/fake_resource_syscalls.c
+    pebble/tests/unit/support/fakes/fake_applib_resource.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   TEST_IMAGES
 )
 
@@ -154,10 +154,10 @@ pbl_clar_test(test_kino_player
     pebble/applib/graphics/gdraw_command_image.c
     pebble/applib/graphics/gdraw_command_frame.c
     pebble/applib/graphics/gdraw_command_sequence.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/fakes/fake_resource_syscalls.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   TEST_IMAGES
 )
 
@@ -170,8 +170,8 @@ pbl_clar_test(test_window_stack
     pebble/applib/ui/window_manager.c
     pebble/applib/ui/window_stack.c
     pebble/kernel/ui/modals/modal_manager.c
-    pebble/tests/unit/fakes/fake_animation.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pbl_clar_test(test_modal_touch_nav
@@ -189,10 +189,10 @@ pbl_clar_test(test_modal_touch_nav
     pebble/applib/ui/recognizer/swipe.c
     pebble/applib/ui/recognizer/touch_nav.c
     pebble/kernel/ui/modals/modal_manager.c
-    pebble/tests/unit/fakes/fake_animation.c
-    pebble/tests/unit/fakes/fake_events.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -220,8 +220,8 @@ pbl_clar_test(test_menu_layer
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
 )
 
@@ -244,8 +244,8 @@ pbl_clar_test(test_action_menu_layer
     pebble/applib/ui/recognizer/tap.c
     pebble/applib/ui/recognizer/touch_nav.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
   DEFINES CONFIG_TOUCH
   PLATFORMS emery gabbro
 )
@@ -254,7 +254,7 @@ pbl_clar_test(test_menu_text_scroll
   SOURCES
     pebble/applib/ui/menu_text_scroll.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
 pbl_clar_test(test_menu_layer_system_cells
@@ -266,16 +266,16 @@ pbl_clar_test(test_menu_layer_system_cells
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/applib/ui/menu_text_scroll.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_fonts.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
   PLATFORMS emery gabbro flint
   TEST_IMAGES
 )
@@ -288,11 +288,11 @@ pbl_clar_test(test_action_menu_window
     pebble/applib/ui/layer.c
     pebble/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/action_menu_hierarchy.c
     pebble/applib/ui/action_menu_layer.c
     pebble/applib/ui/action_menu_theme.c
@@ -301,7 +301,7 @@ pbl_clar_test(test_action_menu_window
     pebble/applib/ui/window.c
     pebble/applib/ui/menu_text_scroll.c
     pebble/applib/ui/content_indicator.c
-    pebble/tests/unit/fakes/fake_firmware_emoji_resources.c
+    pebble/tests/unit/support/fakes/fake_firmware_emoji_resources.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
     pebble/applib/ui/shadows.c
@@ -320,11 +320,11 @@ pbl_clar_test(test_notification_window
     pebble/applib/ui/menu_text_scroll.c
     pebble/applib/ui/preferred_durations.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/action_button.c
     pebble/applib/graphics/gdraw_command_transforms.c
     pebble/applib/ui/animation_interpolate.c
@@ -353,10 +353,10 @@ pbl_clar_test(test_notification_window
     pebble/services/timeline/timeline_resources.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_animation.c
-    pebble/tests/unit/fakes/fake_graphics_context.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
-    pebble/tests/unit/stubs/stubs_clock.c
+    pebble/tests/unit/support/fakes/fake_animation.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/stubs/stubs_clock.c
     kernel/timezone.c
     pebble/services/clock/time.c
   PLATFORMS emery gabbro flint
@@ -373,12 +373,12 @@ pbl_clar_test(test_simple_dialog
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/dialogs/simple_dialog.c
     pebble/applib/ui/dialogs/dialog.c
     pebble/applib/ui/dialogs/dialog_private.c
@@ -406,14 +406,14 @@ pbl_clar_test(test_emoji_fonts
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/applib/ui/menu_text_scroll.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_round_display.c
+    pebble/tests/unit/support/fakes/fake_round_display.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
-    pebble/tests/unit/fakes/fake_fonts.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_fonts.c
   TEST_IMAGES
 )
 
@@ -424,11 +424,11 @@ pbl_clar_test(test_emoji_glyphs
     pebble/applib/graphics/perimeter.c
     pebble/applib/graphics/text_render.c
     pebble/applib/graphics/text_resources.c
-    pebble/tests/unit/fakes/fake_round_display.c
+    pebble/tests/unit/support/fakes/fake_round_display.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES "FIRMWARE_EMOJI_DIR=\"${PBL_BASE}/pebble/resources/normal/base/pbf\""
   TEST_IMAGES
 )
@@ -442,11 +442,11 @@ pbl_clar_test(test_expandable_dialog
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/action_bar_layer.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/content_indicator.c
@@ -474,11 +474,11 @@ pbl_clar_test(test_actionable_dialog
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/action_bar_layer.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/dialogs/actionable_dialog.c
@@ -509,11 +509,11 @@ pbl_clar_test(test_selection_windows
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/applib/ui/menu_text_scroll.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/date_time_selection_window_private.c
     pebble/applib/ui/selection_layer.c
     pebble/applib/ui/text_layer.c
@@ -522,7 +522,7 @@ pbl_clar_test(test_selection_windows
     pebble/applib/ui/window.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_clock.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     kernel/timezone.c
@@ -552,12 +552,12 @@ pbl_clar_test(test_timeline_peek
     pebble/applib/ui/menu_layer_system_cells.c
     pebble/applib/ui/menu_text_scroll.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/kino/kino_layer.c
     pebble/applib/ui/kino/kino_player.c
@@ -571,11 +571,11 @@ pbl_clar_test(test_timeline_peek
     pebble/services/timeline/timeline_resources.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fixtures/resources/timeline_resource_table.auto.c
-    pebble/tests/unit/stubs/stubs_clock.c
-    pebble/tests/unit/stubs/stubs_timeline_layout.c
-    pebble/tests/unit/stubs/stubs_timeline_peek.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fixtures/resources/timeline_resource_table.auto.c
+    pebble/tests/unit/support/stubs/stubs_clock.c
+    pebble/tests/unit/support/stubs/stubs_timeline_layout.c
+    pebble/tests/unit/support/stubs/stubs_timeline_peek.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   PLATFORMS emery gabbro flint
@@ -591,12 +591,12 @@ pbl_clar_test(test_option_menu_window
     pebble/applib/ui/layer.c
     pebble/applib/ui/menu_layer_system_cells.c
     subsys/logging/hexdump.c
-    pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     tests/unit/support/fakes/fake_rtc.c
-    pebble/tests/unit/fakes/fake_tz_storage.c
-    pebble/tests/unit/fixtures/screen_grid.c
-    pebble/tests/unit/stubs/stubs_animation.c
-    pebble/tests/unit/stubs/stubs_system_theme.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+    pebble/tests/unit/support/fixtures/screen_grid.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    pebble/tests/unit/support/stubs/stubs_system_theme.c
     pebble/applib/ui/animation_interpolate.c
     pebble/applib/ui/content_indicator.c
     pebble/applib/ui/menu_text_scroll.c
@@ -606,8 +606,8 @@ pbl_clar_test(test_option_menu_window
     pebble/applib/ui/window.c
     pebble/shell/system_theme.c
     pebble/shell/system_theme_style.c
-    pebble/tests/unit/fakes/fake_clock.c
-    pebble/tests/unit/fakes/fake_graphics_context.c
+    pebble/tests/unit/support/fakes/fake_clock.c
+    pebble/tests/unit/support/fakes/fake_graphics_context.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
     kernel/timezone.c
