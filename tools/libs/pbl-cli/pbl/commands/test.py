@@ -42,6 +42,14 @@ class Test(PblCommand):
         parser.add_argument(
             "--build-only", action="store_true", help="Build the tests without running"
         )
+        parser.add_argument(
+            "-r",
+            "--root",
+            action="append",
+            metavar="ROOT",
+            help="Only the tests of this test root, e.g. tests/unit (default: "
+            "every root in pbl.yml); may be repeated",
+        )
         return parser
 
     def do_run(self, args, unknown):
@@ -50,6 +58,15 @@ class Test(PblCommand):
             os.path.relpath(root, self.topdir)
             for root in self.workspace.test_roots("unit")
         ]
+        if args.root:
+            selected = [self._root(r) for r in args.root]
+            unknown_roots = [r for r in selected if r not in roots]
+            if unknown_roots:
+                self.die(
+                    f"not a unit test root: {', '.join(unknown_roots)} "
+                    f"(roots: {', '.join(roots)})"
+                )
+            roots = selected
 
         rc = self.run_cmd(
             [
@@ -88,6 +105,14 @@ class Test(PblCommand):
         if args.coverage:
             rc = self._lcov_report(build, roots) or rc
         return rc
+
+    def _root(self, root):
+        """``root``, given from here or from the checkout, relative to the
+        checkout."""
+        path = os.path.abspath(root)
+        if not os.path.isdir(path):
+            path = os.path.join(self.topdir, root)
+        return os.path.relpath(os.path.normpath(path), self.topdir)
 
     def _lcov_report(self, build, roots):
         """Turn the gcov data the run produced into lcov.info and HTML."""

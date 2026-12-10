@@ -8,9 +8,9 @@
 #   ctest --test-dir build-test --output-on-failure
 #
 # These build for the host, not the device, so they are their own project
-# with their own build directory. Besides the tests here, it builds those
-# of the other test roots PBL_TEST_ROOTS names, relative to the
-# repository; see pbl_test.cmake.
+# with their own build directory. It builds the tests of the test roots
+# PBL_TEST_ROOTS names, relative to the repository, this one among them
+# or not: the others build on what it sets up; see pbl_test.cmake.
 
 cmake_minimum_required(VERSION 3.21)
 
@@ -110,7 +110,6 @@ add_subdirectory(support/vendor/duma)
 
 include(modules.cmake)
 
-pbl_test_add_dirs(EXCLUDE "^support(/|$)")
 pbl_test_add_roots(${PBL_TEST_ROOTS})
 
 pbl_test_finalize()

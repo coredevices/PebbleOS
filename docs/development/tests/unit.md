@@ -37,6 +37,9 @@ and `pbl test`'s own options:
 - `--no-images`: skip the image fixtures, which only some tests need and
   which are the slow part of a clean build
 - `--build-only`: build the test binaries without running them
+- `-r ROOT` / `--root ROOT`: build and run only the tests of this test
+  root (see [](#unit-test-roots)), e.g. `pbl test -r pebble/tests/unit`;
+  may be repeated
 
 Each test is a standalone binary under `build-test/`, so a failing one can
 be run directly or under a debugger:
@@ -234,5 +237,8 @@ scopes variables by directory:
 the SDK platforms, it renders against the image fixtures in
 `support/test_images/`, and its tests see the application's sources and
 headers.
-Configuring the project with `PBL_TEST_ROOTS=tests/unit` builds the OS tests
-alone, which is how to check that they do not depend on the application.
+`PBL_TEST_ROOTS`, set by `pbl test --root`, chooses whose tests are built.
+The OS root's context and libraries are set up whether or not its own tests
+are, as the other roots build on them. With `tests/unit` alone, the OS
+tests build on their own, which is how to check that they do not depend on
+the application.
