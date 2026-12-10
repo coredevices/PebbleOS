@@ -115,7 +115,7 @@ void prv_convert_sequence(const char *filename, void *data, size_t size) {
     gdraw_command_frame_draw(&ctx, sequence, frame, GPoint(0, 0));
 
     // Write frames into new directory as a numbered sequence
-    sprintf(&output[len], "_%d.png", (int)(i + 1));
+    snprintf(&output[len], sizeof(output) - len, "_%d.png", (int)(i + 1));
     write_gbitmap_to_pbi(&ctx.dest_bitmap, output, s_pbi2png_path);
     prv_teardown_context(&ctx);
   }
@@ -199,8 +199,9 @@ int main(int argc, const char *argv[]) {
 
   char *dir = dirname((char *)argv[0]);
   printf("%s\n", dir);
-  s_pbi2png_path = malloc(strlen(dir) + 1 + strlen(PBI2PNG_EXE) + 1);
-  sprintf(s_pbi2png_path, "%s/%s", dir, PBI2PNG_EXE);
+  const size_t pbi2png_path_size = strlen(dir) + 1 + strlen(PBI2PNG_EXE) + 1;
+  s_pbi2png_path = malloc(pbi2png_path_size);
+  snprintf(s_pbi2png_path, pbi2png_path_size, "%s/%s", dir, PBI2PNG_EXE);
 
   // skip first argument (this file path)
   for (int i = 1; i < argc; i++) {
