@@ -6,7 +6,7 @@ pbl_clar_test(test_accel_sim
     drivers/base/device.c
     drivers/sensor/sensor.c
     drivers/sensor/accel/sim.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
@@ -17,7 +17,7 @@ pbl_clar_test(test_mag_sim
     drivers/base/device.c
     drivers/sensor/sensor.c
     drivers/sensor/magnetometer/sim.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
@@ -28,7 +28,7 @@ pbl_clar_test(test_ppg_sim
     drivers/base/device.c
     drivers/sensor/sensor.c
     drivers/sensor/ppg/sim.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0

@@ -12,8 +12,8 @@
 // Fakes
 ///////////////////////////////////////////////////////////
 
-#include <fakes/fake_pbl_malloc.h>
-#include <fakes/fake_sys_work.h>
+#include <fake_pbl_malloc.h>
+#include <fake_sys_work.h>
 
 static int s_kernel_main_schedule_count;
 void pbl_pp_main_call(void (*callback)(void *data), void *data) {

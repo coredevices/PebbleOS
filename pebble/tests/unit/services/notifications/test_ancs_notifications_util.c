@@ -13,7 +13,7 @@
 ////////////////////////////////////////////////////////////////
 #include <pbl/util/units.h>
 
-#include <fakes/fake_rtc.h>
+#include <fake_rtc.h>
 #include <pebble/services/time.h>
 
 // Tests

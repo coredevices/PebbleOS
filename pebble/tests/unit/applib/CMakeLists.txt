@@ -36,7 +36,7 @@ pbl_clar_test(test_persist
     pebble/applib/persist.c
     pebble/services/process_management/app_file.c
     pebble/services/persist/service.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
 )
@@ -44,9 +44,9 @@ pbl_clar_test(test_persist
 pbl_clar_test(test_pbl_std
   SOURCES
     pebble/applib/pbl_std/pbl_std.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
-    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
 )
 
 pbl_clar_test(test_strftime
@@ -54,9 +54,9 @@ pbl_clar_test(test_strftime
     pebble/applib/pbl_std/pbl_std.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
-    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
 )
 
 pbl_clar_test(test_text_render
@@ -75,7 +75,7 @@ pbl_clar_test(test_text_resources
     pebble/applib/fonts/codepoint.c
     pebble/applib/fonts/fonts.c
     pebble/applib/graphics/text_resources.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/applib/test_text_resources_font_stub.c
 )
@@ -96,12 +96,12 @@ pbl_clar_test(test_system_resource_language_fonts
     subsys/fs/pfs/pfs.c
     subsys/fs/fs.c
     subsys/fs/pfs/pfs_fs.c
-    tests/unit/fakes/fake_pfs.c
+    tests/unit/support/fakes/fake_pfs.c
     pebble/services/process_management/app_file.c
     drivers/flash/crc.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
-    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
     pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
     pebble/tests/unit/fixtures/resources/pfs_resource_table.c
   OVERRIDES language_fonts
@@ -150,7 +150,7 @@ pbl_clar_test(test_app_glance
     pebble/services/app_glances/app_glance_service.c
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/fakes/fake_settings.c
 )

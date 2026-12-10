@@ -80,7 +80,7 @@ void test_crc32__empty(void) {
 
 The available assertion macros (`cl_assert`, `cl_assert_equal_i`,
 `cl_assert_equal_s`, `cl_must_pass`, ...) are defined in
-`tests/unit/test_includes/clar_asserts.h`.
+`tests/unit/support/includes/clar_asserts.h`.
 
 The `CMakeLists.txt` entry declares which product sources, fakes and test
 files to compile:
@@ -103,7 +103,7 @@ pbl_clar_test(test_pfs
   MODULES pfs
   SOURCES
     subsys/logging/hexdump.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
 )
 ```
 
@@ -152,7 +152,9 @@ existing one costs a single translation unit.
 
 These mechanisms replace dependencies of the code under test:
 
-Each root has its own, which its tests see ahead of those of `tests/unit/`.
+Each root has its own, in `tests/unit/support/` for the OS and directly in
+`pebble/tests/unit/` for the application; a root's tests see them ahead
+of the OS's.
 
 - **Fakes** (`fakes/`): functional host implementations, e.g.
   `fake_rtc.c`, `fake_spi_flash.c`, listed under `SOURCES`.
@@ -197,8 +199,8 @@ Each root has its own, which its tests see ahead of those of `tests/unit/`.
   source tree whose headers shadow the real ones on the include path.
   `overrides/default/` is always active for the root's tests; other
   directories are opted into per test with `OVERRIDES`. Read
-  `tests/unit/overrides/README.md` and `tests/unit/overrides/default/README.md`
-  before adding one — in particular, avoid adding to `default/`.
+  `tests/unit/support/overrides/README.md` and
+  `tests/unit/support/overrides/default/README.md` before adding one — in particular, avoid adding to `default/`.
 
 ## Broken tests
 

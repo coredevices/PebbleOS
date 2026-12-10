@@ -110,11 +110,11 @@ add_subdirectory(${PBL_BASE}/lib/kraepelin ${CMAKE_BINARY_DIR}/libkraepelin)
 add_subdirectory(${PBL_BASE}/lib/vanhees ${CMAKE_BINARY_DIR}/libvanhees)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
 
-add_subdirectory(vendor/duma)
+add_subdirectory(support/vendor/duma)
 
 include(modules.cmake)
 
-pbl_test_add_dirs(EXCLUDE "^vendor/duma(/|$)")
+pbl_test_add_dirs(EXCLUDE "^support(/|$)")
 
 foreach(root ${PBL_TEST_ROOTS})
   get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})

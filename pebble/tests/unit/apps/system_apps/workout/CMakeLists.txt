@@ -13,7 +13,7 @@ pbl_clar_test(test_workout_summary
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -63,7 +63,7 @@ set(workout_active_args
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -119,7 +119,7 @@ pbl_clar_test(test_workout_dialog
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c

@@ -56,10 +56,10 @@ set(PBL_TEST_INCLUDES_HEAD
   include
 )
 set(PBL_TEST_INCLUDES_TAIL
-  tests/unit/overrides/default
-  tests/unit/stubs
-  tests/unit/fakes
-  tests/unit/test_includes
+  tests/unit/support/overrides/default
+  tests/unit/support/stubs
+  tests/unit/support/fakes
+  tests/unit/support/includes
   tests/unit
   include
   kernel/arch/posix/include
@@ -71,9 +71,9 @@ set(PBL_TEST_INCLUDES_TAIL
   third_party/tinymt/TinyMT/tinymt
   third_party/fff/fff
 )
-set(PBL_TEST_STUB_DIRS tests/unit/stubs/default)
-set(PBL_TEST_OVERRIDE_DIRS tests/unit/overrides)
-set(PBL_TEST_FIXTURE_DIR tests/unit/fixtures)
+set(PBL_TEST_STUB_DIRS tests/unit/support/stubs/default)
+set(PBL_TEST_OVERRIDE_DIRS tests/unit/support/overrides)
+set(PBL_TEST_FIXTURE_DIR tests/unit/support/fixtures)
 
 # Add every directory under the current one that declares tests, except
 # those matching <exclude>, a regular expression.
@@ -272,7 +272,7 @@ function(_pbl_test_stubs out key flags)
     file(GLOB dir_sources CONFIGURE_DEPENDS ${PBL_BASE}/${dir}/*.c)
     list(APPEND sources ${dir_sources})
   endforeach()
-  list(REMOVE_ITEM sources ${PBL_BASE}/tests/unit/stubs/default/fatal.c)
+  list(REMOVE_ITEM sources ${PBL_BASE}/tests/unit/support/stubs/default/fatal.c)
   set(objects "")
   foreach(source ${sources})
     _pbl_test_object(object ${source} ${key} "${flags}")
@@ -394,7 +394,7 @@ function(_pbl_test_add id)
   endforeach()
   # libutil calls util_assertion_failed() and has a weak copy of its own,
   # which a single-pass linker would pick over an archive already scanned.
-  _pbl_test_object(object ${PBL_BASE}/tests/unit/stubs/default/fatal.c ${key} "${flags}")
+  _pbl_test_object(object ${PBL_BASE}/tests/unit/support/stubs/default/fatal.c ${key} "${flags}")
   list(APPEND objects ${object})
 
   # clar turns the test's suite functions into a main().
