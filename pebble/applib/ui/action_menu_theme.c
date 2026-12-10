@@ -17,10 +17,12 @@ GColor action_menu_theme__background_color(void) {
 }
 
 GColor action_menu_theme__foreground_color(void) {
-  // Keep the action menu's muted, unselected text on color displays. On black and white
-  // displays the theme foreground is already the only readable option.
-  return PBL_IF_COLOR_ELSE(action_menu_theme__is_dark_mode() ? GColorLightGray : GColorDarkGray,
-                           action_menu_theme__is_dark_mode() ? GColorWhite : GColorBlack);
+  // Mute unselected text only in dark mode: dark gray on white is hard to read on
+  // reflective displays, so light mode relies on the bold selected font instead.
+  if (!action_menu_theme__is_dark_mode()) {
+    return GColorBlack;
+  }
+  return PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite);
 }
 
 GColor action_menu_theme__highlight_background_color(void) {
