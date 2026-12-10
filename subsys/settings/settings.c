@@ -376,6 +376,9 @@ static bool key_matches(struct pbl_settings_raw_iter *iter, const uint8_t *key, 
   if (pbl_crc8_reversed(0, key, key_len) != hdr->key_hash) {
     return false;
   }
+  if (key_len == 0) {
+    return true;
+  }
   uint8_t hdr_key[hdr->key_len];
   pbl_settings__raw_iter_read_key(iter, hdr_key);
   if (memcmp(key, hdr_key, hdr->key_len) == 0) {
