@@ -110,10 +110,18 @@ typedef struct {
 
 static NextApp s_next_app;
 
+#ifdef CONFIG_SHELL_WATCHFACE
+//! The default watchface that failed to start and hasn't started since
+static AppInstallId s_failed_watchface_id = INSTALL_ID_INVALID;
+#endif
+
 // ---------------------------------------------------------------------------------------------
 void app_manager_init(void) {
   s_initialized = true;
   s_app_task_context = (ProcessContext){};
+#ifdef CONFIG_SHELL_WATCHFACE
+  s_failed_watchface_id = INSTALL_ID_INVALID;
+#endif
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -585,6 +593,35 @@ static void prv_app_show_crash_ui(AppInstallId install_id) {
 }
 
 // ---------------------------------------------------------------------------------------------
+//! The launcher relaunches a default watchface that can't start forever, so revert it once it
+//! fails twice in a row.
+static void prv_handle_watchface_start(AppInstallId install_id, bool started) {
+#ifdef CONFIG_SHELL_WATCHFACE
+  if (started) {
+    if (install_id == s_failed_watchface_id) {
+      s_failed_watchface_id = INSTALL_ID_INVALID;
+    }
+    return;
+  }
+
+  if (install_id == INSTALL_ID_INVALID || install_id != watchface_get_default_install_id()) {
+    return;
+  }
+
+  if (install_id != s_failed_watchface_id) {
+    PBL_LOG_WRN("Default watchface failed to start (id=%" PRId32 ")", install_id);
+    s_failed_watchface_id = install_id;
+    return;
+  }
+
+  PBL_LOG_WRN("Default watchface failed to start twice (id=%" PRId32 "); reverting to default",
+              install_id);
+  s_failed_watchface_id = INSTALL_ID_INVALID;
+  watchface_set_default_install_id(INSTALL_ID_INVALID);
+#endif
+}
+
+// ---------------------------------------------------------------------------------------------
 //! Switch to the app stored in the s_next_app global. The gracefully flag tells us whether to
 //! attempt a graceful exit or not.
 //!
@@ -645,12 +682,16 @@ static bool prv_app_switch(bool gracefully) {
   }
 
   // Launch the new app
-  if (!prv_app_start(s_next_app.md, s_next_app.common.args, s_next_app.common.reason)) {
+  if (prv_app_start(s_next_app.md, s_next_app.common.args, s_next_app.common.reason)) {
+    prv_handle_watchface_start(s_app_task_context.install_id, true);
+  } else {
     if (s_next_app.md->process_storage != ProcessStorageFlash) {
       pbl_panic("Failed to start system app <%s>!", process_metadata_get_name(s_next_app.md));
     }
     PBL_LOG_WRN("Failed to start app <%s>! Restarting launcher",
                 process_metadata_get_name(s_next_app.md));
+
+    prv_handle_watchface_start(s_app_task_context.install_id, false);
 
     // The failed start left the md in the task context, which the next start overwrites
     app_install_release_md(s_next_app.md);

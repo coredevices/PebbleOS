@@ -77,7 +77,25 @@ static PebbleProcessMdFlash s_borked_app = {
   },
 };
 
+static PebbleProcessMdFlash s_borked_watchface = {
+  .name = "Borked Watchface",
+  .common =
+      {
+        .is_unprivileged = true,
+        .process_storage = ProcessStorageFlash,
+        .process_type = ProcessTypeWatchface,
+        // UUID: 9d1c3e6a-0b7f-4a52-8e21-5f4c7a3d2b10
+        .uuid =
+            {0x9d, 0x1c, 0x3e, 0x6a, 0x0b, 0x7f, 0x4a, 0x52, 0x8e, 0x21, 0x5f, 0x4c, 0x7a, 0x3d,
+             0x2b, 0x10},
+      },
+  .sdk_version = {
+    .major = PROCESS_INFO_CURRENT_SDK_VERSION_MAJOR, .minor = PROCESS_INFO_CURRENT_SDK_VERSION_MINOR
+  },
+};
+
 static PebbleEvent s_last_to_app_event;
+static bool s_borked_watchface_loads;
 
 // Fakes
 ///////////////////////////////////////////////////////////
@@ -143,6 +161,9 @@ void app_outbox_service_cleanup_all_pending_messages(void) {
 }
 
 AppInstallId app_install_get_id_for_uuid(const Uuid *uuid) {
+  if (uuid_equal(uuid, &s_borked_watchface.common.uuid)) {
+    return APP_ID_DEFAULT_WATCHFACE;
+  }
   return 1;
 }
 
@@ -242,7 +263,8 @@ const char *pebble_task_get_name(PebbleTask task) {
 
 void *process_loader_load(const PebbleProcessMd *app_md, PebbleTask task,
                           struct pbl_memory_segment *segment) {
-  if (app_md == (PebbleProcessMd *)&s_borked_app) {
+  if (app_md == (PebbleProcessMd *)&s_borked_app ||
+      (app_md == (PebbleProcessMd *)&s_borked_watchface && !s_borked_watchface_loads)) {
     return nullptr;
   } else {
     return __APP_RAM__;
@@ -308,8 +330,7 @@ uint32_t pbl_msgq_num_used(const struct pbl_msgq *q) {
   return 0;
 }
 
-void watchface_set_default_install_id(AppInstallId id) {
-}
+FAKE_VOID_FUNC(watchface_set_default_install_id, AppInstallId);
 
 void compositor_reset_app_framebuffer_ownership(void) {
 }
@@ -345,6 +366,8 @@ void test_app_manager__initialize(void) {
   s_last_to_app_event = (PebbleEvent){};
   RESET_FAKE(watchface_launch_default);
   RESET_FAKE(app_install_release_md);
+  RESET_FAKE(watchface_set_default_install_id);
+  s_borked_watchface_loads = false;
 
   stub_thread_unprivileged(true);
 }
@@ -408,6 +431,53 @@ void test_app_manager__start_borked_app(void) {
   // The borked app's md is released, not leaked
   cl_assert_equal_i(app_install_release_md_fake.call_count, 2);
   cl_assert(app_install_release_md_fake.arg0_history[1] == (PebbleProcessMd *)&s_borked_app);
+
+  // It isn't the default watchface, so the default stays
+  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
+}
+
+// The running app is safe to kill, so the switch happens at once
+static void prv_launch_borked_watchface(void) {
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_launch_new_app(&(AppLaunchConfig){
+    .md = &s_borked_watchface.common,
+  });
+}
+
+// A default watchface that fails to start twice in a row is reverted, so the launcher stops
+// relaunching it
+void test_app_manager__start_borked_default_watchface(void) {
+  test_app_manager__start_first();
+
+  prv_launch_borked_watchface();
+  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
+
+  prv_launch_borked_watchface();
+  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 1);
+  cl_assert_equal_i(watchface_set_default_install_id_fake.arg0_val, INSTALL_ID_INVALID);
+}
+
+// A start in between resets the count, so a one-off failure doesn't revert it
+void test_app_manager__default_watchface_failures_must_be_consecutive(void) {
+  test_app_manager__start_first();
+
+  prv_launch_borked_watchface();
+
+  s_borked_watchface_loads = true;
+  prv_launch_borked_watchface();
+  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_borked_watchface);
+
+  // Back to the launcher, then the next relaunch fails again
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_launch_new_app(&(AppLaunchConfig){
+    .md = &s_launch_app.common,
+  });
+  s_borked_watchface_loads = false;
+  prv_launch_borked_watchface();
+  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
 }
 
 void test_app_manager__start_third_party_and_force_close_back_to_first(void) {
