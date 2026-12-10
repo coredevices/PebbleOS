@@ -576,6 +576,9 @@ static bool prv_is_object_allowed(PutBytesObjectType type) {
   switch (type) {
     case ObjectFirmware:
     case ObjectSysResources:
+#ifdef CONFIG_MFG
+    case ObjectRecovery:
+#endif
       return true;
     default:
       PBL_LOG_WRN("Can't update Object Type %u from PRF!", type);
