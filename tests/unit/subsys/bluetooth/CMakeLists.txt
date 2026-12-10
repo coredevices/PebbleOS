@@ -187,6 +187,8 @@ pbl_clar_test(test_handsfree_audio
     CONFIG_NIMBLE_BLE_BREDR_HFP_HF=1
     # The codec puts alignas where C23 does not take it: the host needs no alignment
     "alignas(x)="
+  # libsbc's fixed-point code left-shifts negative values
+  COMPILE_OPTIONS -fno-sanitize=shift-base
 )
 
 pbl_clar_test(test_prf_backend

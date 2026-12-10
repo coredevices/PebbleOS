@@ -133,7 +133,7 @@ void test_phone_formatting__overflowing_multibyte_initial(void) {
 void test_phone_formatting__phone_number_intl_std(void) {
   char test_number[] = "+55 408-555-1212";
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -143,7 +143,7 @@ void test_phone_formatting__phone_number_intl_std(void) {
 void test_phone_formatting__phone_number_intl_parens(void) {
   char test_number[] = "+55 (408) 555-1212";
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -153,7 +153,7 @@ void test_phone_formatting__phone_number_intl_parens(void) {
 void test_phone_formatting__phone_number_long_distance_parens(void) {
   char test_number[] = "(608) 555-1212"; // typical format on android
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -163,7 +163,7 @@ void test_phone_formatting__phone_number_long_distance_parens(void) {
 void test_phone_formatting__phone_number_long_distance_parens_plus(void) {
   char test_number[] = "+1 (608) 555-1212"; // typical format on iOS
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -173,7 +173,7 @@ void test_phone_formatting__phone_number_long_distance_parens_plus(void) {
 void test_phone_formatting__phone_number_long_distance_parens_plus_leading_ltor_ancs(void) {
   char test_number[] = "+1 (608) 555-1212"; // typical format on iOS
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -183,7 +183,7 @@ void test_phone_formatting__phone_number_long_distance_parens_plus_leading_ltor_
 void test_phone_formatting__phone_number_long_distance_uk(void) {
   char test_number[] = "12345-123456";
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -193,7 +193,7 @@ void test_phone_formatting__phone_number_long_distance_uk(void) {
 void test_phone_formatting__phone_number_intl_germany(void) {
   char test_number[] = "+49 030 90 26 0"; // Berlin, Rotes Rathaus
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
@@ -203,7 +203,7 @@ void test_phone_formatting__phone_number_intl_germany(void) {
 void test_phone_formatting__phone_number_std_germany(void) {
   char test_number[] = "030 90 26 0"; // Berlin, Rotes Rathaus
   int dest_len = sizeof(test_number) + 1;
-  char *dest = malloc(dest_len); // malloc'd memory is protected by DUMA
+  char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 

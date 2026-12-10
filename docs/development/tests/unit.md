@@ -54,8 +54,11 @@ Results are written as JUnit XML to `build-test/junit.xml`, and a
 GitHub Actions workflow (`.github/workflows/test.yml`) runs the whole suite
 on pull requests that touch source, test or tooling paths.
 
-Test binaries link against the DUMA memory checker by default, so
-out-of-bounds heap accesses abort the test immediately.
+The tests are built with AddressSanitizer and UndefinedBehaviorSanitizer,
+so an out-of-bounds or freed memory access or undefined behaviour aborts
+the test with a report. Leaks, misaligned accesses and calls through cast
+function pointers are not checked. `-DPBL_TEST_SANITIZE=OFF` builds them
+without, for a compiler lacking the sanitizer runtimes.
 
 ## Writing a test
 

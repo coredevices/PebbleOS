@@ -33,6 +33,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 project(pebbleos-tests LANGUAGES C)
 
 option(PBL_TEST_COVERAGE "Instrument the tests for gcov/lcov coverage" OFF)
+option(PBL_TEST_SANITIZE "Check the tests with AddressSanitizer and UBSan" ON)
 set(PBL_TEST_ROOTS tests/unit CACHE STRING "Test roots, relative to the repository")
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -86,7 +87,6 @@ set(PBL_TEST_DEFINES
 # The libraries every test links.
 add_subdirectory(${PBL_BASE}/lib/util ${CMAKE_BINARY_DIR}/libutil)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
-add_subdirectory(support/vendor/duma)
 
 include(modules.cmake)
 

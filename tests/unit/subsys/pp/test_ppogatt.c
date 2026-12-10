@@ -1276,7 +1276,7 @@ void test_ppogatt__mtu_zero_due_to_service_rediscovery_while_resetting(void) {
   // Expect nothing to be sent out by FW:
   fake_gatt_client_op_assert_no_write();
 
-  // No crash nor DUMA failures
+  // No crash nor sanitizer failures
 }
 
 void test_ppogatt__unsubscribe_when_no_memory_for_comm_session(void) {
