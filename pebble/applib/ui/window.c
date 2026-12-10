@@ -413,7 +413,7 @@ void *window_get_user_data(const Window *window) {
 }
 
 struct Layer *window_get_root_layer(const Window *window) {
-  return &((Window *)window)->layer;
+  return window ? &((Window *)window)->layer : nullptr;
 }
 
 static void prv_window_load(Window *window) {

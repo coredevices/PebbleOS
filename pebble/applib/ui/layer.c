@@ -593,9 +593,7 @@ void *layer_get_data(const Layer *layer) {
 GPoint layer_convert_point_to_screen(const Layer *layer, GPoint point) {
   while (layer) {
     // don't consider window's root layer's frame/bounds
-    // and no, we don't need to check for l->window != NULL as &l->window->layer is just an offset
-    // (an offset of 0 to be precise)
-    if (&layer->window->layer == layer) {
+    if (layer->window && &layer->window->layer == layer) {
       break;
     }
     // follow how the drawing_box is computed to obtain the global frame
