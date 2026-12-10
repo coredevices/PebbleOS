@@ -42,6 +42,7 @@ typedef enum DetailMenuItemIndex {
   DetailMenuItemIndexSound,
 #endif
   DetailMenuItemIndexVibration,
+  DetailMenuItemIndexGentleWake,
   DetailMenuItemIndexSnooze,
   DetailMenuItemIndexNum,
 } DetailMenuItemIndex;
@@ -131,6 +132,15 @@ static void prv_toggle_vibrate_handler(ActionMenu *action_menu, const ActionMenu
                                        void *context) {
   AlarmDetailData *data = (AlarmDetailData *)context;
   alarm_set_vibrate_enabled(data->alarm_id, !data->alarm_info.vibrate_enabled);
+  if (data->alarm_editor_callback) {
+    data->alarm_editor_callback(EDITED, data->alarm_id, data->callback_context);
+  }
+}
+
+static void prv_toggle_gentle_wake_handler(ActionMenu *action_menu, const ActionMenuItem *item,
+                                           void *context) {
+  AlarmDetailData *data = (AlarmDetailData *)context;
+  alarm_set_gentle_wake(data->alarm_id, !data->alarm_info.gentle_wake);
   if (data->alarm_editor_callback) {
     data->alarm_editor_callback(EDITED, data->alarm_id, data->callback_context);
   }
@@ -308,6 +318,12 @@ void alarm_detail_window_push(AlarmId alarm_id, AlarmInfo *alarm_info,
     .label = data->alarm_info.vibrate_enabled ? pbl_i18n_get("Vibration: On", data)
                                               : pbl_i18n_get("Vibration: Off", data),
     .perform_action = prv_toggle_vibrate_handler,
+    .action_data = data,
+  };
+  main_menu->items[DetailMenuItemIndexGentleWake] = (ActionMenuItem){
+    .label = data->alarm_info.gentle_wake ? pbl_i18n_get("Gentle Wake: On", data)
+                                          : pbl_i18n_get("Gentle Wake: Off", data),
+    .perform_action = prv_toggle_gentle_wake_handler,
     .action_data = data,
   };
   main_menu->items[DetailMenuItemIndexSnooze] = (ActionMenuItem){

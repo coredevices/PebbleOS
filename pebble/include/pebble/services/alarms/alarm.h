@@ -40,6 +40,9 @@
 /** @brief Number of sleep state checks a smart alarm makes before firing unconditionally. */
 #define SMART_ALARM_MAX_SMART_SNOOZE (SMART_ALARM_RANGE_S / SMART_ALARM_SNOOZE_DELAY_S)
 
+/** @brief How long a gentle wake alarm takes to reach its full vibration strength, in seconds. */
+#define ALARM_GENTLE_WAKE_RAMP_S (2 * PBL_SEC_PER_MIN)
+
 /** @brief Highlight color of the alarms app. */
 #define ALARMS_APP_HIGHLIGHT_COLOR PBL_IF_COLOR_ELSE(GColorJaegerGreen, GColorBlack)
 
@@ -108,6 +111,12 @@ typedef struct AlarmInfo {
   bool vibrate_enabled;
   /** Tone played when @ref sound_enabled is set. */
   AlarmTone tone;
+  /**
+   * Whether the vibration ramps up instead of starting at full strength: the alarm keeps its
+   * usual pattern, vibrating at a growing fraction of its strength over
+   * @ref ALARM_GENTLE_WAKE_RAMP_S. Ignored unless @ref vibrate_enabled is set.
+   */
+  bool gentle_wake;
 } AlarmInfo;
 
 /**
@@ -179,6 +188,17 @@ void alarm_set_sound_enabled(AlarmId id, bool enabled);
  * @param enabled Whether the alarm vibrates.
  */
 void alarm_set_vibrate_enabled(AlarmId id, bool enabled);
+
+/**
+ * @brief Set whether an alarm ramps its vibration up.
+ *
+ * A gentle wake alarm starts vibrating softly and reaches its full strength after
+ * @ref ALARM_GENTLE_WAKE_RAMP_S. Only has an effect on an alarm that vibrates.
+ *
+ * @param id Alarm to update.
+ * @param enabled Whether the vibration ramps up.
+ */
+void alarm_set_gentle_wake(AlarmId id, bool enabled);
 
 /**
  * @brief Set the tone of an alarm.
