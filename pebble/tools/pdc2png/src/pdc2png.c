@@ -55,16 +55,17 @@ size_t prv_get_base_path(const char *filename, char *base) {
   return len;
 }
 
+// A framebuffer for graphics_context_init(), whose context keeps it while it is used: the pixel
+// data is drawn into exists independently and is allocated below
+static FrameBuffer s_fb;
+
 // Reset the graphics context, fill the background color and center the drawing box according to the
 // bounds provided
 static void prv_setup_context(GContext *ctx, GSize bounds) {
-  // just a fake FB so that we can successfully call _context_init()
-  // the actual pixel data we will draw into exists independently and will be allocated below
-  FrameBuffer fb;
-  framebuffer_init(&fb, &bounds);
-  framebuffer_clear(&fb);
+  framebuffer_init(&s_fb, &bounds);
+  framebuffer_clear(&s_fb);
   // Reset graphics context
-  graphics_context_init(ctx, &fb, GContextInitializationMode_System);
+  graphics_context_init(ctx, &s_fb, GContextInitializationMode_System);
 
   const uint16_t row_size_bytes = bounds.w;
   ctx->dest_bitmap = (GBitmap){
