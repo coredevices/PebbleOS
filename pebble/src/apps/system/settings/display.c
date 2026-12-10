@@ -621,6 +621,9 @@ enum SettingsDisplayItem {
 #ifdef CONFIG_TOUCH
   SettingsDisplayTouchNav,
   SettingsDisplayTouchNavMenus,
+#ifdef CONFIG_HAPTICS
+  SettingsDisplayTouchHaptics,
+#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
   SettingsDisplayOrientation,
@@ -647,6 +650,12 @@ static bool prv_display_item_is_visible(uint16_t item) {
   if (item == SettingsDisplayTouchNavMenus) {
     return touch_is_globally_enabled();
   }
+#ifdef CONFIG_HAPTICS
+  // Touch haptics answer the menu gestures, so they need touch navigation too.
+  if (item == SettingsDisplayTouchHaptics) {
+    return touch_is_globally_enabled() && touch_navigation_menu_is_enabled();
+  }
+#endif
 #endif
   return true;
 }
@@ -684,6 +693,11 @@ static void prv_display_select_click_cb(SettingsCallbacks *context, uint16_t row
     case SettingsDisplayTouchNavMenus:
       touch_set_navigation_menu_enabled(!touch_navigation_menu_is_enabled());
       break;
+#ifdef CONFIG_HAPTICS
+    case SettingsDisplayTouchHaptics:
+      touch_set_haptics_enabled(!touch_haptics_is_enabled());
+      break;
+#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
@@ -733,6 +747,12 @@ static void prv_display_draw_row_cb(SettingsCallbacks *context, GContext *ctx,
       title = pbl_i18n_noop("Touch Navigation");
       subtitle = touch_navigation_menu_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
       break;
+#ifdef CONFIG_HAPTICS
+    case SettingsDisplayTouchHaptics:
+      title = pbl_i18n_noop("Touch Haptics");
+      subtitle = touch_haptics_is_enabled() ? pbl_i18n_noop("On") : pbl_i18n_noop("Off");
+      break;
+#endif
 #endif
 #ifdef CONFIG_ORIENTATION_MANAGER
     case SettingsDisplayOrientation:
