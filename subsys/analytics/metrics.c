@@ -7,13 +7,6 @@
 PBL_ANALYTICS_METRIC_DEFINE_SIGNED(utc_offset_s);
 
 // Battery & Power
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct_drop, 100);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_voltage, 1000);
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_voltage_delta, 1000);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(battery_tte_s);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(battery_charge_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(battery_discharge_duration_ms);
 
 // Hardware I/O
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(backlight_on_time_ms);
@@ -88,7 +81,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
 // reason is in the error family (RebootReasonCode_Watchdog and above).
 // Battery temperature (mC at the fuel gauge); 0 on platforms without a
 // temperature source.
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_temp_c, 1000);
 // Connected time at an interval outside every entry of the desired-params
 // table (e.g. a central-imposed 7.5 ms interval); previously misbucketed
 // into ble_conn_itvl_max_time_ms.
@@ -97,7 +89,6 @@ PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_other_time_ms);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(drv_init_fail_flags);
 // Lowest SOC observed since the previous heartbeat; hourly snapshots miss
 // brief deep discharges (brownout-depth dips).
-PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct_min, 100);
 // Touchdowns latched non-navigational by the interaction session gate
 // (unarmed contact on the idle watchface): the accidental-touch measure.
 // Display frames flushed and time spent flushing them (from update kickoff to
