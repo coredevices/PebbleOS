@@ -712,6 +712,8 @@ bool animation_get_progress(Animation *animation_h, AnimationProgress *progress_
 static bool prv_run_animation(AnimationState *state, AnimationPrivate *animation,
                               const uint32_t now, bool do_update) {
   bool blocked_on_children_complete = false;
+  // The handlers may destroy the animation: it is looked up again after each
+  Animation *const handle = animation->handle;
 
   // Play count of 0 should have never been scheduled.
   PBL_ASSERTN(animation->play_count != 0);
@@ -719,6 +721,9 @@ static bool prv_run_animation(AnimationState *state, AnimationPrivate *animation
   // If this is the animation's first frame, call the 'started' handler:
   if (animation->handlers.started && !animation->started) {
     animation->handlers.started(animation->handle, animation->context);
+    if (!prv_find_animation_by_handle(state, handle, true /* quiet */)) {
+      return false;
+    }
   }
   animation->started = true;
 
@@ -728,6 +733,9 @@ static bool prv_run_animation(AnimationState *state, AnimationPrivate *animation
   // Call the update procedure?
   if (do_update || (completed && !animation->is_completed)) {
     animation_private_update(state, animation, time_normalized_raw);
+    if (!prv_find_animation_by_handle(state, handle, true /* quiet */)) {
+      return false;
+    }
   }
 
   // If completed, either reschedule it now if it needs to be repeated or unschedule it (which
@@ -1214,6 +1222,10 @@ bool animation_schedule(Animation *animation_h) {
     const bool allow_auto_destroy = (animation->play_count == 0);
     prv_unschedule_animation(state, animation, false /*finished=false*/, allow_auto_destroy,
                              false /*force_destroy*/, true /*teardown*/);
+    if (allow_auto_destroy) {
+      // Nothing to play, and the animation may be gone
+      return true;
+    }
   }
 
   // Schedule it
