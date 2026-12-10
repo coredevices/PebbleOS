@@ -72,7 +72,7 @@ static const uint16_t grays[14] = {0x0000, 0x0000, 0x1111, 0x4444, 0x5555, 0xAAA
 uint32_t graphics_private_get_1bit_grayscale_pattern(GColor color, uint8_t row_number) {
   uint16_t luma = ((color.r << 1) + color.r + (color.g << 2) + color.b) >> 1; // 0 to 12
   luma = grays[(luma & ~1) + (row_number & 1)];
-  return (luma << 16) | luma;
+  return ((uint32_t)luma << 16) | luma;
 }
 
 void prv_assign_line_horizontal_non_aa(GContext *ctx, int16_t y, int16_t x1, int16_t x2) {
@@ -181,8 +181,8 @@ void graphics_private_draw_horizontal_line_integral(GContext *ctx, GBitmap *fram
   // End of the line is inclusive so we subtract one
   x2--;
 
-  const Fixed_S16_3 x1_fixed = Fixed_S16_3(x1 << FIXED_S16_3_PRECISION);
-  const Fixed_S16_3 x2_fixed = Fixed_S16_3(x2 << FIXED_S16_3_PRECISION);
+  const Fixed_S16_3 x1_fixed = Fixed_S16_3(x1 * (1 << FIXED_S16_3_PRECISION));
+  const Fixed_S16_3 x2_fixed = Fixed_S16_3(x2 * (1 << FIXED_S16_3_PRECISION));
 
   ctx->draw_state.draw_implementation->assign_horizontal_line(ctx, y, x1_fixed, x2_fixed, color);
 }

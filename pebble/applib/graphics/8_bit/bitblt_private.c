@@ -310,7 +310,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
       switch (compositing_mode) {
         case GCompOpClear:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             if (set) {
               dest[dest_x] = GColorBlack.argb;
@@ -320,7 +320,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
 
         case GCompOpSet:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             if (!set) {
               dest[dest_x] = GColorWhite.argb;
@@ -330,7 +330,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
 
         case GCompOpOr:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             if (set) {
               dest[dest_x] = GColorWhite.argb;
@@ -340,7 +340,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
 
         case GCompOpAnd:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             if (!set) {
               dest[dest_x] = GColorBlack.argb;
@@ -350,7 +350,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
 
         case GCompOpAssignInverted:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             dest[dest_x] = (set) ? GColorBlack.argb : GColorWhite.argb;
           }
@@ -359,7 +359,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
         case GCompOpTint:
         case GCompOpTintLuminance:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             if (!set) {
               dest[dest_x] = tint_color.argb;
@@ -370,7 +370,7 @@ void bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(GBitmap *dest_bitmap, const GB
         default:
         case GCompOpAssign:
           for (int i = src_start_idx; i < src_end_idx; ++i, ++dest_x) {
-            const uint32_t bit = (1 << i);
+            const uint32_t bit = (1U << i);
             const bool set = src & bit;
             dest[dest_x] = (set) ? GColorWhite.argb : GColorBlack.argb;
           }
