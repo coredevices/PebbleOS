@@ -39,6 +39,11 @@
 
 #define MBEDTLS_NO_PLATFORM_ENTROPY
 
+#ifdef CONFIG_NET_PPP_CHAP
+/* MD5, for CHAP on PPP links only. */
+#define MBEDTLS_MD5_C
+#endif
+
 #ifdef CONFIG_NET_TLS
 /* TLS 1.2 and 1.3 for the network stack: ECDHE on X25519, P-256 or P-384, AES-GCM and
  * ChaCha20-Poly1305, and X.509 chains signed with ECDSA or RSA. Randomness comes from the RNG
