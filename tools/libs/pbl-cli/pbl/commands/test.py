@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
+import glob
 import os
 import sys
 
@@ -114,11 +115,24 @@ class Test(PblCommand):
             path = os.path.join(self.topdir, root)
         return os.path.relpath(os.path.normpath(path), self.topdir)
 
+    @staticmethod
+    def _compiler_id(build):
+        """The ID CMake gave the C compiler of ``build``, e.g. GNU or Clang."""
+        for path in glob.glob(build.join("CMakeFiles", "*", "CMakeCCompiler.cmake")):
+            with open(path) as f:
+                for line in f:
+                    if line.startswith("set(CMAKE_C_COMPILER_ID "):
+                        return line.split('"')[1]
+        return None
+
     def _lcov_report(self, build, roots):
         """Turn the gcov data the run produced into lcov.info and HTML."""
         info = build.join("lcov.info")
         html = build.join("lcov-html")
-        gcov = ["--gcov-tool", "llvm-cov"] if sys.platform.startswith("linux") else []
+        # clang's gcov data is read with llvm-cov, which macOS's gcov is.
+        clang = self._compiler_id(build) in ("Clang", "AppleClang")
+        linux = sys.platform.startswith("linux")
+        gcov = ["--gcov-tool", "llvm-cov"] if clang and linux else []
         steps = [
             ["lcov", "--capture", "--directory", str(build), "--output-file", info],
             # The tests themselves are not what the report is about.
