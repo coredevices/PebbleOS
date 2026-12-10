@@ -66,6 +66,24 @@ PBL_TEST(bt_service_changed, reports_the_changed_range) {
   pbl_test_assert_eq(s_changed_end, 0xffff);
 }
 
+PBL_TEST(bt_service_changed, reports_every_handle_once_subscribed) {
+  fake_gattc_service_discovered(0);
+  pbl_test_assert_eq(s_num_changed, 0);
+
+  /* What changed before was not indicated */
+  fake_gattc_service_subscribed(0, true, 0);
+  pbl_test_assert_eq(s_num_changed, 1);
+  pbl_test_assert_eq(s_changed_start, 0x0001);
+  pbl_test_assert_eq(s_changed_end, 0xffff);
+}
+
+PBL_TEST(bt_service_changed, failed_subscription) {
+  fake_gattc_service_discovered(0);
+  fake_gattc_service_subscribed(0, true, BLE_HS_ENOTCONN);
+  fake_gattc_service_subscribed(0, false, 0);
+  pbl_test_assert_eq(s_num_changed, 0);
+}
+
 PBL_TEST(bt_service_changed, ignores_malformed_indications) {
   static const uint8_t range[] = {0x10, 0x00, 0xff, 0xff, 0x00};
 
