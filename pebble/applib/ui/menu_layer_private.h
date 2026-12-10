@@ -60,17 +60,23 @@ bool menu_layer_touch_find_row_at_content_y(MenuLayer *menu_layer, int16_t conte
 //! carousel the catch glides into the nearest row centre instead of dead-stopping off-grid.
 void menu_layer_touch_handle_touchdown(MenuLayer *menu_layer);
 
-//! Live scroll during a pan: move the content to \a base + \a delta_since_start; past the coarse
-//! bounds it rubber-bands (damped overscroll) instead of hard-clamping, springing back on liftoff.
-//! On a plain menu the selection index is intentionally left unchanged. On a center-focused menu
+//! A pan started: the finger takes over from whatever was moving the selection or the content.
+void menu_layer_touch_handle_pan_started(MenuLayer *menu_layer);
+
+//! Live pan. On a center-focused menu the content moves to \a base + \a delta_since_start and
 //! the focus stays pinned at the viewport centre: the row crossing the centre becomes the
-//! selection live, through the full selection_will_change contract (veto/redirect honoured).
+//! selection live, through the full selection_will_change contract (veto/redirect honoured). On a
+//! plain menu the finger moves the selection, from where it was at
+//! \ref menu_layer_touch_handle_pan_started, by \a delta_since_start through the content: near
+//! the ends of the list the highlight slides over the rows, in between it stays at the centre and
+//! the content scrolls. Past the first and last rows the content rubber-bands (damped overscroll).
 void menu_layer_touch_handle_pan_update(MenuLayer *menu_layer, GPoint base,
                                         GPoint delta_since_start);
 
-//! Liftoff. Applies the last (unthrottled) pan delta. A plain menu only settles the offset — the
-//! selection never moves on a pan. A center-focused menu re-tracks the row under the centre and
-//! then glides it to the exact centre (animated). \a velocity is the liftoff velocity in px/s.
+//! Liftoff. Applies the last (unthrottled) pan delta. On a plain menu the selection goes on at
+//! \a velocity, then rests on a row, which is left as a button step leaves it. A center-focused
+//! menu re-tracks the row under the centre and then glides it to the exact centre (animated).
+//! \a velocity is the liftoff velocity in px/s.
 void menu_layer_touch_handle_snap(MenuLayer *menu_layer, GPoint base, GPoint final_delta,
                                   GPoint velocity);
 

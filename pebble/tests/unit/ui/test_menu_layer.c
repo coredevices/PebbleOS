@@ -202,6 +202,15 @@ bool animation_set_handlers(Animation *animation, AnimationHandlers callbacks, v
   return true;
 }
 
+bool animation_set_implementation(Animation *animation,
+                                  const AnimationImplementation *implementation) {
+  if (!animation) {
+    return false;
+  }
+  ((AnimationPrivate *)animation)->implementation = implementation;
+  return true;
+}
+
 PBL_TEST_SETUP(menu_layer) {
   s_num_rows = 10;
   fake_app_timer_init();
@@ -704,6 +713,36 @@ static void prv_set_touch_callbacks(MenuLayer *l) {
                            });
 }
 
+// A pan of a plain menu by \a dy, from where it rests
+static void prv_follow_pan(MenuLayer *l, int16_t dy) {
+  menu_layer_touch_handle_pan_started(l);
+  menu_layer_touch_handle_pan_update(l, scroll_layer_get_content_offset(&l->scroll_layer),
+                                     GPoint(0, dy));
+}
+
+// A frame of the coast of the selection of a plain menu
+static void prv_follow_coast_frame(MenuLayer *l, AnimationProgress progress) {
+  Animation *animation = l->touch_follow_animation;
+  pbl_test_assert(animation != nullptr);
+  pbl_test_assert(animation_is_scheduled(animation));
+  ((AnimationPrivate *)animation)->implementation->update(animation, progress);
+}
+
+// The coast runs to its end, as the animation service would have it
+static void prv_follow_coast_end(MenuLayer *l) {
+  Animation *animation = l->touch_follow_animation;
+  prv_follow_coast_frame(l, ANIMATION_NORMALIZED_MAX);
+  animation_unschedule(animation);
+  s_anim_handlers.stopped(animation, true /* finished */, s_anim_handlers_context);
+}
+
+// A tap on a plain menu opens its row once the row has been drawn selected
+static void prv_open_tapped_row(MenuLayer *l) {
+  pbl_test_assert(l->touch_press_pending);
+  pbl_test_assert(app_timer_trigger(l->touch_press_timer));
+  pbl_test_assert(!l->touch_press_pending);
+}
+
 // ---- Criterion 1: hit-test with section headers ----
 
 static uint16_t prv_two_sections(struct MenuLayer *m, void *ctx) {
@@ -788,27 +827,39 @@ PBL_TEST(menu_layer, touch_tap_below_status_bar) {
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 0);
 }
 
-// ---- Criterion 2: on a plain menu, a pan (Liftoff) settles the offset only and NEVER moves the
-// selection (center-focused carousels track the centre instead — see the carousel section) ----
+// ---- Criterion 2: on a plain menu the selection follows the finger, as held button steps would
+// move it, and rests on a row once the finger is up. Geometry: 10 rows x 44px + 20px bottom
+// padding = 460 content, 180 frame -> clamp range [-280, 0], row r centred at 44r + 22, the
+// selection between 22 and 418 ----
 
-// Scrolling down then lifting off must leave the selection index exactly where it was (it may even
-// scroll off-screen) and must not run the selection contract or activate anything.
-PBL_TEST(menu_layer, touch_snap_leaves_selection_unchanged) {
+// A pan takes the selection to the row the finger reached, through the selection contract; off the
+// finger it glides onto that row, which is left as a button step leaves it.
+PBL_TEST(menu_layer, touch_pan_moves_selection_then_rests) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
   menu_layer_set_selected_index(&l, MenuIndex(0, 1), MenuRowAlignNone, false);
-  const MenuIndex before = menu_layer_get_selected_index(&l);
   prv_reset_touch_counters();
-  // A downward pan of -88 (two rows) then Liftoff: offset settles, selection stays on row 1.
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPointZero);
-  const MenuIndex after = menu_layer_get_selected_index(&l);
-  pbl_test_assert_eq(after.section, before.section);
-  pbl_test_assert_eq(after.row, before.row); // selection unchanged
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -88); // offset settled
-  pbl_test_assert_eq(s_will_change_count, 0); // no selection contract on a pan
-  pbl_test_assert_eq(s_selection_changed_count, 0);
+
+  // From the centre of row 1, at 66, to 166: in row 3 (132..176)
+  prv_follow_pan(&l, -100);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  pbl_test_assert_eq(s_will_change_count, 1);
+  pbl_test_assert_eq(s_selection_changed_count, 1);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - 166);
+  // The highlight is around where the finger has the selection, not on the row
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 166 - 22);
+
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -100), GPointZero);
+  pbl_test_assert(!l.touch_fling_active);
+  pbl_test_assert_eq(l.touch_follow_to, 3 * 44 + 22);
+  prv_follow_coast_end(&l);
+  pbl_test_assert(l.touch_follow_animation == nullptr);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - (3 * 44 + 22));
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 3 * 44);
+  pbl_test_assert_eq(l.inverter.layer.frame.size.h, 44);
   pbl_test_assert_eq(s_select_click_count, 0); // no activation
 }
 
@@ -960,7 +1011,9 @@ PBL_TEST(menu_layer, touch_tap_unselected_selects_and_activates) {
   menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22));     // row 2, offset 0
   pbl_test_assert_eq(s_will_change_count, 1);                   // the full contract ran
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // selection moved to the tapped row
-  pbl_test_assert_eq(s_select_click_count, 1);                  // and it activated in the same tap
+  pbl_test_assert_eq(s_select_click_count, 0); // opened once it has been drawn selected
+  prv_open_tapped_row(&l);
+  pbl_test_assert_eq(s_select_click_count, 1); // and it activated in the same tap
   pbl_test_assert_eq(s_select_click_index.row, 2);
   pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0); // no re-centre scroll
 }
@@ -974,7 +1027,8 @@ PBL_TEST(menu_layer, touch_tap_selected_activates) {
   menu_layer_set_selected_index(&l, MenuIndex(0, 2), MenuRowAlignNone, false); // select, no scroll
   prv_reset_touch_counters();
   menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22)); // tap the already-selected row 2
-  pbl_test_assert_eq(s_select_click_count, 1);              // activated
+  prv_open_tapped_row(&l);
+  pbl_test_assert_eq(s_select_click_count, 1); // activated
   pbl_test_assert_eq(s_select_click_index.row, 2);
   pbl_test_assert_eq(s_will_change_count, 0); // no reselection contract on the selected row
 }
@@ -991,7 +1045,8 @@ PBL_TEST(menu_layer, touch_tap_selected_offcenter_activates) {
   menu_layer_set_selected_index(&l, MenuIndex(0, 3), MenuRowAlignNone, false);
   prv_reset_touch_counters();
   menu_layer_touch_handle_tap(&l, GPoint(72, 3 * 44 + 22)); // tap where row 3 currently sits
-  pbl_test_assert_eq(s_select_click_count, 1);              // activated despite not being centred
+  prv_open_tapped_row(&l);
+  pbl_test_assert_eq(s_select_click_count, 1); // activated despite not being centred
   pbl_test_assert_eq(s_select_click_index.row, 3);
   pbl_test_assert_eq(s_will_change_count, 0);
 }
@@ -1070,6 +1125,53 @@ PBL_TEST(menu_layer, touch_double_tap_during_center_focused_jump) {
   pbl_test_assert_eq(s_select_click_index.row, 2); // the jump target, not the stale row 0
 }
 
+// The finger coming down again does not lose the row a tap is still to open.
+PBL_TEST(menu_layer, touch_tap_pending_opens_on_touchdown) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_reset_touch_counters();
+
+  menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22));
+  menu_layer_touch_handle_touchdown(&l);
+  pbl_test_assert_eq(s_select_click_count, 1);
+  pbl_test_assert_eq(s_select_click_index.row, 2);
+  pbl_test_assert(!l.touch_press_pending);
+  pbl_test_assert(l.touch_press_timer == nullptr);
+}
+
+// A button press takes over: the row is not opened behind the user's back.
+PBL_TEST(menu_layer, touch_tap_pending_dropped_on_button) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_reset_touch_counters();
+
+  menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22));
+  menu_down_click_handler(nullptr, &l);
+  pbl_test_assert(!l.touch_press_pending);
+  pbl_test_assert(l.touch_press_timer == nullptr);
+  pbl_test_assert_eq(s_select_click_count, 0);
+}
+
+// A menu that goes away takes the row a tap is still to open with it.
+PBL_TEST(menu_layer, touch_tap_pending_dropped_on_deinit) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_reset_touch_counters();
+
+  menu_layer_touch_handle_tap(&l, GPoint(72, 2 * 44 + 22));
+  AppTimer *timer = l.touch_press_timer;
+  pbl_test_assert(fake_app_timer_is_scheduled(timer));
+  menu_layer_deinit(&l);
+  pbl_test_assert(!fake_app_timer_is_scheduled(timer));
+  pbl_test_assert_eq(s_select_click_count, 0);
+}
+
 // ---- Criterion 3a: plain menus have no double-tap special case — every tap activates ----
 
 // Two taps on the same row activate it twice (e.g. toggling a checkbox row on and then off). The
@@ -1085,13 +1187,15 @@ PBL_TEST(menu_layer, touch_tap_each_tap_activates) {
 
   menu_layer_touch_handle_tap(&l, GPoint(72, 3 * 44 + 22)); // row 3: select + activate
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  prv_open_tapped_row(&l);
   pbl_test_assert_eq(s_select_click_count, 1);
   pbl_test_assert_eq(s_select_click_index.row, 3);
   pbl_test_assert(!l.double_tap_armed); // plain taps never arm the window
 
   fake_rtc_increment_ticks((uint64_t)100 * PBL_TICK_HZ / 1000); // a fast second tap...
   menu_layer_touch_handle_tap(&l, GPoint(72, 3 * 44 + 22)); // ...same spot (the row never moved)
-  pbl_test_assert_eq(s_select_click_count, 2);              // ...simply activates again
+  prv_open_tapped_row(&l);
+  pbl_test_assert_eq(s_select_click_count, 2); // ...simply activates again
   pbl_test_assert_eq(s_select_click_index.row, 3);
 }
 
@@ -1213,21 +1317,58 @@ PBL_TEST(menu_layer, touch_reload_disarms_double_tap) {
   pbl_test_assert_eq(s_select_click_count, 0);           // no stale activation
 }
 
-// ---- Criterion 4: on a plain menu the selection is frozen during a pan; no client callbacks ----
+// ---- Criterion 4: the highlight slides over the rows near the ends of the list, where the
+// content cannot scroll, and stays at the centre of the view in between ----
 
-PBL_TEST(menu_layer, touch_pan_freezes_selection) {
+PBL_TEST(menu_layer, touch_pan_slides_highlight_near_the_top) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
-  menu_layer_set_selected_index(&l, MenuIndex(0, 3), MenuRowAlignNone, false);
   prv_reset_touch_counters();
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -100));
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);                 // unchanged
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -100); // content moved
-  pbl_test_assert_eq(s_will_change_count, 0);
-  pbl_test_assert_eq(s_selection_changed_count, 0);
+
+  prv_follow_pan(&l, -30);
+  // The content stays put and the highlight is 30 down, across rows 0 and 1
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 30);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 1); // its centre, at 52, is in row 1
+  pbl_test_assert_eq(s_will_change_count, 1);
   pbl_test_assert_eq(s_select_click_count, 0);
+
+  menu_layer_touch_handle_pan_update(&l, GPointZero, GPoint(0, -44));
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 44);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 1);
+  pbl_test_assert_eq(s_will_change_count, 1);
+}
+
+PBL_TEST(menu_layer, touch_pan_keeps_highlight_centred_mid_list) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_reset_touch_counters();
+
+  // To 222, in row 5 (220..264): the content scrolls and the rows slide through the highlight
+  prv_follow_pan(&l, -200);
+  const int16_t offset_y = scroll_layer_get_content_offset(&l.scroll_layer).y;
+  pbl_test_assert_eq(offset_y, 90 - 222);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 5);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y + offset_y, (180 - 44) / 2);
+}
+
+PBL_TEST(menu_layer, touch_pan_slides_highlight_near_the_bottom) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_reset_touch_counters();
+
+  // To 400, in the last row (396..440): the content is at its end and the highlight goes on
+  prv_follow_pan(&l, -378);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -280);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 9);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 400 - 22);
 }
 
 // ---- Criterion 5: offset stays within coarse bounds (short content + center_focused widening)
@@ -1362,9 +1503,9 @@ PBL_TEST(menu_layer, touch_double_init_and_double_deinit) {
   // so a gesture still ROUTES to this menu (routing matches by node->layer, which the earlier
   // direct-handler assertion never exercised).
   pbl_test_assert_ptr_eq(s_touch_nav_state.menu_head->layer, menu_layer_get_layer(&l));
-  // And the handler still drives the scroll.
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -44));
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -44);
+  // And the handlers still drive the menu.
+  prv_follow_pan(&l, -44);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 1);
   // First deinit removes it from the registry and drains the shared recognizer set; the second
   // touch-nav deregistration is a safe no-op (no animation is pending, so the base deinit is too).
   menu_layer_deinit(&l);
@@ -1498,8 +1639,8 @@ PBL_TEST(menu_layer, menu_gesture_not_eaten_by_scroll) {
   prv_drive(TouchEvent_PositionUpdate, 100, 20); // Updated -> live scroll
   prv_drive(TouchEvent_Liftoff, 100, 20);        // Completed -> final commit
 
-  pbl_test_assert(scroll_layer_get_content_offset(&menu.scroll_layer).y < 0); // menu scrolled
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&scroll).y, 0);          // scroll set inert
+  pbl_test_assert_eq(menu_layer_get_selected_index(&menu).row, 1);   // the menu took the pan
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&scroll).y, 0); // scroll set inert
 
   scroll_layer_deinit(&scroll);
   menu_layer_deinit(&menu);
@@ -1616,7 +1757,8 @@ PBL_TEST(menu_layer, dispatch_tap_passthrough_selects) {
   prv_menu_dispatch_tap(100, 2 * 44 + 22);                      // row 2 (offset 0)
   pbl_test_assert_eq(s_will_change_count, 1);                   // the contract ran through dispatch
   pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // selection moved to the tapped row
-  pbl_test_assert_eq(s_select_click_count, 1);                  // and it activated
+  prv_open_tapped_row(&l);
+  pbl_test_assert_eq(s_select_click_count, 1); // and it activated
   pbl_test_assert_eq(s_select_click_index.row, 2);
   menu_layer_deinit(&l);
 }
@@ -1649,9 +1791,9 @@ PBL_TEST(menu_layer, dispatch_tap_redirect_selects_target) {
   menu_layer_deinit(&l);
 }
 
-// ---- Pan through the dispatcher scrolls 1:1 and snaps on liftoff, selection frozen ----
+// ---- Pan through the dispatcher moves the selection, which rests on a row on liftoff ----
 
-PBL_TEST(menu_layer, dispatch_pan_scrolls_1to1_and_snaps) {
+PBL_TEST(menu_layer, dispatch_pan_moves_selection_and_rests) {
   prv_touch_nav_setup();
   MenuLayer l;
   prv_dispatch_menu_setup(&l);
@@ -1659,32 +1801,35 @@ PBL_TEST(menu_layer, dispatch_pan_scrolls_1to1_and_snaps) {
   prv_reset_touch_counters();
 
   // Touchdown, then a first update 40px up crosses the pan threshold: the pan Starts and only
-  // latches the base (offset unchanged). delta_since_start is re-anchored to (0,0) at Start.
+  // latches where the selection is. delta_since_start is re-anchored to (0,0) at Start.
   prv_drive(TouchEvent_Touchdown, 100, 200);
   prv_advance_ms(20);
-  prv_drive(TouchEvent_PositionUpdate, 100, 160); // pan Started at y=160, base latched
+  prv_drive(TouchEvent_PositionUpdate, 100, 160); // pan Started at y=160
   pbl_test_assert(menu_layer_touch_is_gesture_target(&l));
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
+  pbl_test_assert_eq(s_will_change_count, 0);
 
-  // A second update 30px further up live-scrolls the content 1:1 (base 0 + delta -30).
+  // A second update 30px further up takes the selection from 110 to 140, in row 3 (132..176).
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 100, 130);
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -30);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  pbl_test_assert_eq(s_will_change_count, 1);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 140 - 22);
 
-  // Liftoff snaps to the final (unthrottled) offset, still -30, and the selection never moved.
+  // Liftoff lets the selection go on, then rest on a row.
   prv_drive(TouchEvent_Liftoff, 100, 130);
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -30);
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // selection frozen for the pan
-  pbl_test_assert_eq(s_will_change_count, 0);
-  pbl_test_assert_eq(s_select_click_count, 0);
   pbl_test_assert(!menu_layer_touch_is_gesture_target(&l)); // latch cleared on completion
+  prv_follow_coast_end(&l);
+  pbl_test_assert(menu_layer_get_selected_index(&l).row >= 3);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, l.selection.y);
+  pbl_test_assert_eq(s_select_click_count, 0);
   menu_layer_deinit(&l);
 }
 
-// A pan pre-empted mid-gesture (a fresh navigational Touchdown) is dropped cleanly: it never moves
-// the selection or fires a client callback. (The pan recognizer delivers no Cancelled event on a
-// reset -- see pan.c prv_cancel -- so the widget's cancel handler does not run; the point here is
-// that the pre-emption is side-effect free, exactly as before the refactor.)
+// A pan pre-empted mid-gesture (a fresh navigational Touchdown) is dropped cleanly: the selection
+// rests where the pan had it and no client callback fires. (The pan recognizer delivers no
+// Cancelled event on a reset -- see pan.c prv_cancel -- so the widget's cancel handler does not
+// run: the Touchdown itself puts the highlight back on its row.)
 PBL_TEST(menu_layer, dispatch_pan_cancel_is_clean) {
   prv_touch_nav_setup();
   MenuLayer l;
@@ -1695,22 +1840,24 @@ PBL_TEST(menu_layer, dispatch_pan_cancel_is_clean) {
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 100, 160); // pan Started
   prv_advance_ms(20);
-  prv_drive(TouchEvent_PositionUpdate, 100, 130); // live scroll
+  prv_drive(TouchEvent_PositionUpdate, 100, 130); // the selection goes to row 3
   pbl_test_assert(menu_layer_touch_is_gesture_target(&l));
-  pbl_test_assert(scroll_layer_get_content_offset(&l.scroll_layer).y < 0);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  pbl_test_assert(l.inverter.layer.frame.origin.y != l.selection.y);
   prv_reset_touch_counters();
 
   // A new navigational Touchdown pre-empts the in-flight pan: the manager resets and unwinds the
-  // pan with no snap. The selection is untouched and no client callback fires.
+  // pan with no snap. The selection rests on its row and no client callback fires.
   prv_drive(TouchEvent_Touchdown, 100, 200);
   pbl_test_assert_eq(s_will_change_count, 0);
   pbl_test_assert_eq(s_selection_changed_count, 0);
   pbl_test_assert_eq(s_select_click_count, 0);
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // selection survived the cancel
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, l.selection.y);
   menu_layer_deinit(&l);
 }
 
-// A fast vertical flick scrolls/flings the menu: the unified swipe mask is Left|Right, so a
+// A fast vertical flick moves the selection of the menu: the unified swipe mask is Left|Right, so a
 // vertical gesture is a pan, never a swipe, and emits no navigation button.
 PBL_TEST(menu_layer, dispatch_vertical_flick_scrolls_not_swipe) {
   prv_touch_nav_setup();
@@ -1723,10 +1870,10 @@ PBL_TEST(menu_layer, dispatch_vertical_flick_scrolls_not_swipe) {
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 100, 140); // fast upward move -> pan Started
   prv_advance_ms(20);
-  prv_drive(TouchEvent_PositionUpdate, 100, 80); // live scroll
+  prv_drive(TouchEvent_PositionUpdate, 100, 80); // the selection follows
   prv_drive(TouchEvent_Liftoff, 100, 80);
-  pbl_test_assert(scroll_layer_get_content_offset(&l.scroll_layer).y < 0); // scrolled by the flick
-  pbl_test_assert_eq(s_bridge.emit_count, 0);                              // NOT emitted as a swipe
+  pbl_test_assert(menu_layer_get_selected_index(&l).row >= 1); // moved by the flick
+  pbl_test_assert_eq(s_bridge.emit_count, 0);                  // NOT emitted as a swipe
   pbl_test_assert_eq(s_bridge.pop_count, 0);
   pbl_test_assert_eq(s_select_click_count, 0);
   menu_layer_deinit(&l);
@@ -1751,88 +1898,116 @@ PBL_TEST(menu_layer, dispatch_no_trigger_leaves_manager_idle) {
 }
 
 // =============================================================================================
-// Inertial fling (plain menus): a fast liftoff coasts the content; the selection never moves.
-// Menu geometry here: 10 rows x 44px + 20px bottom padding = 460 content, 180 frame ->
-// clamp range [-280, 0]. The stubbed animation never moves the content, so offset assertions see
-// the released value while the captured to-target/duration pin the physics.
+// Flick (plain menus): off the finger the selection goes on at the finger's speed, through every
+// row on the way, and rests on a row. Same geometry as above. The stubbed animation never runs,
+// so the frames are driven by hand.
 
-PBL_TEST(menu_layer, touch_fling_plain_coasts_content_only) {
+PBL_TEST(menu_layer, touch_flick_coasts_selection) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
-  const MenuIndex before = menu_layer_get_selected_index(&l);
   prv_reset_touch_counters();
-  // The drag left the content at -88; projection = -88 + (-500 * 240 / 1000) = -208, inside
-  // [-280, 0] -> the unclamped coast runs the full 3*TAU duration.
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -88));
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPoint(0, -500));
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -88); // no liftoff jump
+  // The drag left the selection at 110; projection = 110 + 500 * 240 / 1000 = 230, in row 5
+  // (220..264), whose centre is at 242 -> the full 3*TAU duration.
+  prv_follow_pan(&l, -88);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
   pbl_test_assert(l.touch_fling_active);
-  Animation *anim = property_animation_get_animation(l.scroll_layer.animation);
+  Animation *anim = l.touch_follow_animation;
   pbl_test_assert(anim != nullptr);
   pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, -208);
+  pbl_test_assert_eq(l.touch_follow_y, 110);
+  pbl_test_assert_eq(l.touch_follow_to, 242);
   pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MAX_DURATION_MS);
-  // The selection contract is untouched: a coast is still "a pan scrolls, a tap selects".
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, before.row);
-  pbl_test_assert_eq(s_will_change_count, 0);
-  pbl_test_assert_eq(s_selection_changed_count, 0);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2); // no liftoff jump
+
+  // Three quarters of the way, at 209: row 4 (176..220) is the selection
+  prv_follow_coast_frame(&l, (ANIMATION_NORMALIZED_MAX / 4) * 3);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 4);
+
+  prv_follow_coast_end(&l);
+  pbl_test_assert(!l.touch_fling_active);
+  pbl_test_assert(l.touch_follow_animation == nullptr);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 5);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - 242);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 220);
   pbl_test_assert_eq(s_select_click_count, 0);
 }
 
-// The coast target is clamped by the menu clamp; the truncated distance shortens the duration
-// (with the floor applied), so the coast does not crawl into the edge.
-PBL_TEST(menu_layer, touch_fling_plain_clamps_target) {
+// The coast ends on the first or last row at most; the truncated distance shortens the duration
+// (with the floor applied), so the coast does not crawl into the end.
+PBL_TEST(menu_layer, touch_flick_stops_at_the_first_row) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
   prv_reset_touch_counters();
-  // The drag left the content at -88; upward coast projection = -88 + 720 = 632 -> clamped to 0;
-  // d = 88 -> raw T = 3000*88/3000 = 88 -> floored to MIN_DURATION.
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -88));
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPoint(0, 3000));
+  // The drag left the selection at 110; upward projection = 110 - 720 -> the centre of row 0;
+  // d = 88 -> raw T = 3000*88/3000 = 88 -> floored.
+  prv_follow_pan(&l, -88);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, 3000));
   pbl_test_assert(l.touch_fling_active);
-  Animation *anim = property_animation_get_animation(l.scroll_layer.animation);
-  pbl_test_assert(anim != nullptr);
-  pbl_test_assert(animation_is_scheduled(anim));
-  pbl_test_assert_eq(s_anim_to.y, 0);
-  pbl_test_assert_eq(animation_get_duration(anim, false, false), TOUCH_FLING_MIN_DURATION_MS);
+  pbl_test_assert_eq(l.touch_follow_to, 22);
+  pbl_test_assert(animation_get_duration(l.touch_follow_animation, false, false) <
+                  TOUCH_FLING_MAX_DURATION_MS);
+  prv_follow_coast_end(&l);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 0);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0);
 }
 
-// Below the fling threshold a liftoff behaves exactly as before: settle only, nothing scheduled.
-PBL_TEST(menu_layer, touch_fling_below_threshold_settles_only) {
+// Below the flick threshold the selection only glides onto the row it is in.
+PBL_TEST(menu_layer, touch_slow_liftoff_glides_onto_row) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
   prv_reset_touch_counters();
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88),
+  // To 122, in row 2 (88..132), whose centre is at 110
+  prv_follow_pan(&l, -100);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -100),
                                GPoint(0, -(TOUCH_FLING_MIN_VELOCITY_PX_S - 1)));
-  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -88);
-  pbl_test_assert(!l.touch_fling_active);
-  pbl_test_assert(l.scroll_layer.animation == nullptr); // never animated: no coast was scheduled
+  pbl_test_assert(!l.touch_fling_active); // a tap right after it is a tap
+  pbl_test_assert_eq(l.touch_follow_to, 110);
+  prv_follow_coast_end(&l);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 90 - 110);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 88);
 }
 
-// The coast's stopped handler clears the fling flag and restores the shared animation defaults,
-// on a natural finish and on an unschedule alike.
-PBL_TEST(menu_layer, touch_fling_stopped_clears_state) {
+// A coast that is stopped half way leaves no state behind; whoever stopped it has the selection.
+PBL_TEST(menu_layer, touch_flick_stopped_clears_state) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPoint(0, -500));
+  prv_follow_pan(&l, -88);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
   pbl_test_assert(l.touch_fling_active);
-  Animation *anim = property_animation_get_animation(l.scroll_layer.animation);
+  Animation *anim = l.touch_follow_animation;
   pbl_test_assert(s_anim_handlers.stopped != nullptr);
   pbl_test_assert_ptr_eq(s_anim_handlers_context, &l);
-  // Simulate the coast ending: the animation service unschedules, then fires stopped.
   animation_unschedule(anim);
-  s_anim_handlers.stopped(anim, true /* finished */, s_anim_handlers_context);
+  s_anim_handlers.stopped(anim, false /* finished */, s_anim_handlers_context);
   pbl_test_assert(!l.touch_fling_active);
-  pbl_test_assert_eq(animation_get_duration(anim, false, false), ANIMATION_DEFAULT_DURATION_MS);
-  pbl_test_assert(s_anim_handlers.stopped == nullptr); // handlers cleared for the next plain scroll
+  pbl_test_assert(l.touch_follow_animation == nullptr);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
+}
+
+// A button press ends a coast on the row it is in, then acts from there.
+PBL_TEST(menu_layer, touch_flick_ended_by_button) {
+  MenuLayer l;
+  menu_layer_init(&l, &GRect(0, 0, 144, 180));
+  prv_set_touch_callbacks(&l);
+  menu_layer_reload_data(&l);
+  prv_follow_pan(&l, -88);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
+  pbl_test_assert(l.touch_fling_active);
+
+  menu_down_click_handler(nullptr, &l);
+  pbl_test_assert(!l.touch_fling_active);
+  pbl_test_assert(l.touch_follow_animation == nullptr);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 3); // one step from row 2
 }
 
 // =============================================================================================
@@ -1943,40 +2118,43 @@ PBL_TEST(menu_layer, touch_fling_center_unscheduled_no_settle) {
 }
 
 // =============================================================================================
-// Catch-to-stop: a Touchdown during a coast stops it immediately, and the tap that gesture may
-// become is swallowed (a catch is a stop, not a select).
+// Catch-to-stop: a Touchdown during a coast stops it, the selection gliding onto the nearest row,
+// and the tap that gesture may become is swallowed (a catch is a stop, not a select).
 
 PBL_TEST(menu_layer, touch_catch_stops_fling_and_swallows_tap) {
   MenuLayer l;
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
-  prv_reset_touch_counters();
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPoint(0, -500));
+  prv_follow_pan(&l, -88);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
   pbl_test_assert(l.touch_fling_active);
-  Animation *anim = property_animation_get_animation(l.scroll_layer.animation);
-  pbl_test_assert(animation_is_scheduled(anim));
+  pbl_test_assert_eq(l.touch_follow_to, 242);
 
-  // Finger down mid-coast: dead stop on a plain menu, and the gesture is marked as a catch.
+  // Finger down mid-coast: the selection, still at 110, glides onto its row, and the gesture is
+  // marked as a catch.
   menu_layer_touch_handle_touchdown(&l);
   pbl_test_assert(!l.touch_fling_active);
-  pbl_test_assert(!animation_is_scheduled(anim));
   pbl_test_assert(l.touch_tap_swallow);
-  pbl_test_assert_eq(animation_get_duration(anim, false, false), ANIMATION_DEFAULT_DURATION_MS);
+  pbl_test_assert_eq(l.touch_follow_to, 110);
+  prv_reset_touch_counters();
 
   // The catch's tap is swallowed: no selection contract, no activation; the flag is consumed.
-  const MenuIndex before = menu_layer_get_selected_index(&l);
   menu_layer_touch_handle_tap(&l, GPoint(72, 22));
-  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, before.row);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 2);
   pbl_test_assert_eq(s_will_change_count, 0);
   pbl_test_assert_eq(s_select_click_count, 0);
   pbl_test_assert(!l.touch_tap_swallow);
 
-  // A following gesture with no coast to catch taps normally (row 1: 44px rows, offset 0).
+  // A following gesture with no coast to catch taps normally. The menu rests on row 2, offset
+  // -20: screen y 66 is in row 1.
   menu_layer_touch_handle_touchdown(&l);
   pbl_test_assert(!l.touch_tap_swallow);
+  pbl_test_assert(l.touch_follow_animation == nullptr);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, -20);
   menu_layer_touch_handle_tap(&l, GPoint(72, 66));
   pbl_test_assert_eq(s_will_change_count, 1); // tap-select ran the contract this time
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 1);
 }
 
 // A caught-then-abandoned gesture (the catch became a pan, not a tap) leaves a stale swallow mark;
@@ -1986,16 +2164,19 @@ PBL_TEST(menu_layer, touch_catch_abandoned_swallow_reassigned) {
   menu_layer_init(&l, &GRect(0, 0, 144, 180));
   prv_set_touch_callbacks(&l);
   menu_layer_reload_data(&l);
-  prv_reset_touch_counters();
-  menu_layer_touch_handle_snap(&l, GPoint(0, 0), GPoint(0, -88), GPoint(0, -500));
+  prv_follow_pan(&l, -88);
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, -88), GPoint(0, -500));
   menu_layer_touch_handle_touchdown(&l); // catch
   pbl_test_assert(l.touch_tap_swallow);
-  // ...the gesture becomes a pan (no tap consumes the flag)...
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, -88), GPoint(0, 20));
-  menu_layer_touch_handle_snap(&l, GPoint(0, -88), GPoint(0, 20), GPointZero);
+  // ...the gesture becomes a pan (no tap consumes the flag), from where the selection was...
+  menu_layer_touch_handle_pan_started(&l);
+  pbl_test_assert_eq(l.touch_follow_y, 110);
+  menu_layer_touch_handle_pan_update(&l, GPointZero, GPoint(0, 20));
+  menu_layer_touch_handle_snap(&l, GPointZero, GPoint(0, 20), GPointZero);
   // The next Touchdown has nothing to catch: the flag is assigned false, and the tap selects.
   menu_layer_touch_handle_touchdown(&l);
   pbl_test_assert(!l.touch_tap_swallow);
+  prv_reset_touch_counters();
   menu_layer_touch_handle_tap(&l, GPoint(72, 22));
   pbl_test_assert_eq(s_will_change_count, 1);
 }
@@ -2168,6 +2349,7 @@ PBL_TEST(menu_layer, overscroll_pan_rubber_bands_past_top) {
   const int16_t min_y = (int16_t)(frame_h - content_h);
 
   // A pull past the top follows the shared damp mapping: some movement, but less than the finger.
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, 50));
   const int16_t y = scroll_layer_get_content_offset(&l.scroll_layer).y;
   pbl_test_assert_eq(y, scroll_layer_touch_overscroll_damp(50, min_y, 0, frame_h));
@@ -2179,6 +2361,7 @@ PBL_TEST(menu_layer, overscroll_pan_rubber_bands_past_top) {
 PBL_TEST(menu_layer, overscroll_snap_springs_back_to_edge) {
   MenuLayer l;
   prv_init_scrollbar_menu(&l);
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, 50));
   const int16_t overscrolled_y = scroll_layer_get_content_offset(&l.scroll_layer).y;
   pbl_test_assert(overscrolled_y > 0);
@@ -2198,6 +2381,7 @@ PBL_TEST(menu_layer, overscroll_snap_springs_back_to_edge) {
 PBL_TEST(menu_layer, overscroll_cancel_restores_instantly) {
   MenuLayer l;
   prv_init_scrollbar_menu(&l);
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, 50));
   pbl_test_assert(scroll_layer_get_content_offset(&l.scroll_layer).y > 0);
 
@@ -2219,6 +2403,7 @@ PBL_TEST(menu_layer, overscroll_stretch_fills_gap_at_top) {
 
   // Pulling past the top rubber-bands the offset; the selection background extends up to the
   // viewport top so the exposed gap reads as the selected cell stretching.
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, 50));
   const int16_t offset_y = scroll_layer_get_content_offset(&l.scroll_layer).y;
   pbl_test_assert(offset_y > 0);
@@ -2226,27 +2411,32 @@ PBL_TEST(menu_layer, overscroll_stretch_fills_gap_at_top) {
   pbl_test_assert_eq(l.inverter.layer.frame.origin.y, -offset_y);
   pbl_test_assert_eq(l.inverter.layer.frame.size.h, cell_h + offset_y);
 
-  // Tracking the finger back into range restores the natural frame and clears the flag.
+  // Tracking the finger back into range restores the natural height and clears the flag; the
+  // highlight is where the finger has it.
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, -10));
   pbl_test_assert(!l.overscroll_stretched);
-  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 0);
+  pbl_test_assert_eq(l.inverter.layer.frame.origin.y, 10);
   pbl_test_assert_eq(l.inverter.layer.frame.size.h, cell_h);
   menu_layer_deinit(&l);
 }
 
-PBL_TEST(menu_layer, overscroll_stretch_only_with_edge_row_selected) {
+PBL_TEST(menu_layer, overscroll_pull_from_mid_list_reaches_first_row) {
   MenuLayer l;
   prv_init_scrollbar_menu(&l);
-  menu_layer_set_selected_index(&l, MenuIndex(0, 5), MenuRowAlignTop, false);
-  const int16_t base_y = scroll_layer_get_content_offset(&l.scroll_layer).y;
-  const GRect before = l.inverter.layer.frame;
+  const int16_t cell_h = l.selection.h;
+  menu_layer_set_selected_index(&l, MenuIndex(0, 5), MenuRowAlignCenter, false);
 
-  // The offset still rubber-bands past the top, but with a mid-list row selected the highlight
-  // is left alone.
-  menu_layer_touch_handle_pan_update(&l, GPoint(0, base_y), GPoint(0, -base_y + 50));
-  pbl_test_assert(scroll_layer_get_content_offset(&l.scroll_layer).y > 0);
+  // The selection goes up through the rows to the first one, and only then is the list pulled.
+  menu_layer_touch_handle_pan_started(&l);
+  menu_layer_touch_handle_pan_update(&l, GPointZero, GPoint(0, 5 * cell_h));
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 0);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&l.scroll_layer).y, 0);
   pbl_test_assert(!l.overscroll_stretched);
-  pbl_test_assert(grect_equal(&l.inverter.layer.frame, &before));
+
+  menu_layer_touch_handle_pan_update(&l, GPointZero, GPoint(0, 5 * cell_h + 50));
+  pbl_test_assert_eq(menu_layer_get_selected_index(&l).row, 0);
+  pbl_test_assert(scroll_layer_get_content_offset(&l.scroll_layer).y > 0);
+  pbl_test_assert(l.overscroll_stretched);
   menu_layer_deinit(&l);
 }
 
@@ -2260,6 +2450,7 @@ PBL_TEST(menu_layer, overscroll_stretch_fills_gap_at_bottom) {
 
   // Pulling past the bottom: the highlight extends down to the viewport bottom (covering the
   // bottom padding on the way), anchored at the cell's top.
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, min_y), GPoint(0, -50));
   const int16_t offset_y = scroll_layer_get_content_offset(&l.scroll_layer).y;
   pbl_test_assert(offset_y < min_y);
@@ -2274,6 +2465,7 @@ PBL_TEST(menu_layer, overscroll_stretch_follows_spring_back) {
   MenuLayer l;
   prv_init_scrollbar_menu(&l);
   const int16_t cell_h = l.selection.h;
+  menu_layer_touch_handle_pan_started(&l);
   menu_layer_touch_handle_pan_update(&l, GPoint(0, 0), GPoint(0, 50));
   pbl_test_assert(l.overscroll_stretched);
 
