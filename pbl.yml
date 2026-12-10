@@ -14,7 +14,7 @@ build:
 # in one pytest session.
 tests:
   unit:
-    - tests
+    - tests/unit
     - pebble/tests/unit
   integration:
     - tests/integration

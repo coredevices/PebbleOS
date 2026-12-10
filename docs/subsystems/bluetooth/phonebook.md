@@ -172,7 +172,7 @@ What the peer answers later comes as an event, for the application to show.
 
 ## Tests
 
-`tests/subsys/bluetooth/test_phonebook.c` drives the subsystem against a
+`tests/unit/subsys/bluetooth/test_phonebook.c` drives the subsystem against a
 host and a file system made up for the test, whose files are written as flash
 is: the syncs and when they are skipped, the ones cut short or refused and
 the copy they leave, files that are not whole copies, two peers in turn, the

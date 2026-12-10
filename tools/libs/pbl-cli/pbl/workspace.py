@@ -114,7 +114,7 @@ class Workspace:
     def test_roots(self, kind):
         """The directories of ``kind`` (unit or integration) tests, absolute,
         the checkout's own first."""
-        default = {"unit": ["tests"], "integration": ["tests/integration"]}[kind]
+        default = {"unit": ["tests/unit"], "integration": ["tests/integration"]}[kind]
         roots = self._section("tests").get(kind, default)
         if not isinstance(roots, list) or not all(isinstance(r, str) for r in roots):
             raise WorkspaceError(

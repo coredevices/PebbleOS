@@ -8,9 +8,9 @@ pbl_test_module(pfs
     subsys/fs/pfs/pfs.c
     subsys/fs/fs.c
     subsys/fs/pfs/pfs_fs.c
-    tests/fakes/fake_pfs.c
+    tests/unit/fakes/fake_pfs.c
     subsys/fs/pfs/flash_translation.c
-    tests/fakes/fake_spi_flash.c
+    tests/unit/fakes/fake_spi_flash.c
 )
 
 pbl_test_module(settings

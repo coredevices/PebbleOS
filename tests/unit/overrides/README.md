@@ -17,7 +17,7 @@ Writing a test which requires overriding a header?
    ```
    
    then the override file should be placed in
-   `tests/overrides/my_override/applib/ui/ui.h`
+   `tests/unit/overrides/my_override/applib/ui/ui.h`
 3. Specify the override tree in your test's build rule.
 
    ```python

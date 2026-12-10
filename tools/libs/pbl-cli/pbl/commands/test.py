@@ -57,7 +57,7 @@ class Test(PblCommand):
                 "-B",
                 str(build),
                 "-S",
-                os.path.join(self.topdir, "tests"),
+                os.path.join(self.topdir, "tests", "unit"),
                 "-G",
                 args.generator,
                 "-DPBL_TEST_COVERAGE=" + ("ON" if args.coverage else "OFF"),

@@ -13,7 +13,7 @@ pbl_clar_test(test_launcher_menu_layer
     pebble/applib/ui/shadows.c
     pebble/applib/ui/window.c
     subsys/logging/hexdump.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/applib/template_string.c
     pebble/applib/ui/content_indicator.c

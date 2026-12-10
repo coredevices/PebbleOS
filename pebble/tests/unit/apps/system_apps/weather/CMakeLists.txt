@@ -10,7 +10,7 @@ pbl_clar_test(test_weather_app_layout
     pebble/apps/system/timeline/text_node.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/applib/ui/animation_interpolate.c

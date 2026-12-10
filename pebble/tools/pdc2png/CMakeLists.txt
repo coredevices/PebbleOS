@@ -39,11 +39,11 @@ add_executable(pdc2png
   ${PBL_BASE}/lib/util/trig.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/app_state.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/applib_resource.c
-  ${PBL_BASE}/tests/stubs/default/heap.c
-  ${PBL_BASE}/tests/stubs/default/logging.c
+  ${PBL_BASE}/tests/unit/stubs/default/heap.c
+  ${PBL_BASE}/tests/unit/stubs/default/logging.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/app_log.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/process_regions.c
-  ${PBL_BASE}/tests/stubs/default/pbl_malloc.c
+  ${PBL_BASE}/tests/unit/stubs/default/pbl_malloc.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/app_malloc.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/resources.c
   ${PBL_BASE}/pebble/tests/unit/stubs/default/syscalls.c
@@ -51,13 +51,13 @@ add_executable(pdc2png
 
 target_include_directories(pdc2png PRIVATE
   ${PBL_BASE}/pebble/tests/unit/stubs
-  ${PBL_BASE}/tests/stubs
+  ${PBL_BASE}/tests/unit/stubs
   ${PBL_BASE}/pebble/tests/unit/graphics
   ${PBL_BASE}/third_party/upng
   ${PBL_BASE}/third_party/upng/upng
   ${PBL_BASE}/third_party/uzlib/uzlib/src
   ${PBL_BASE}/pebble/tests/unit/overrides/default
-  ${PBL_BASE}/tests/overrides/default
+  ${PBL_BASE}/tests/unit/overrides/default
   ${PBL_BASE}/include
   ${PBL_BASE}/kernel/arch/posix/include
   ${PBL_BASE}/subsys

@@ -91,13 +91,13 @@ set(graphics_draw_text_sources
   subsys/fs/pfs/pfs.c
   subsys/fs/fs.c
   subsys/fs/pfs/pfs_fs.c
-  tests/fakes/fake_pfs.c
+  tests/unit/fakes/fake_pfs.c
   pebble/services/process_management/app_file.c
   drivers/flash/crc.c
   pebble/tests/unit/fakes/fake_fonts.c
-  tests/fakes/fake_rtc.c
+  tests/unit/fakes/fake_rtc.c
   pebble/tests/unit/fakes/fake_tz_storage.c
-  tests/fakes/fake_spi_flash.c
+  tests/unit/fakes/fake_spi_flash.c
   pebble/tests/unit/fixtures/resources/builtin_resources.auto.c
   pebble/tests/unit/fixtures/resources/pfs_resource_table.c
   pebble/applib/graphics/graphics_private.c
@@ -140,7 +140,7 @@ pbl_clar_test(test_graphics_draw_text_flow
     pebble/tests/unit/fakes/fake_display.c
     pebble/applib/graphics/text_resources.c
     subsys/logging/hexdump.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
   PLATFORMS gabbro
   TEST_IMAGES
@@ -405,7 +405,7 @@ pbl_clar_test(test_bitblt_palette
   TEST_IMAGES
 )
 
-# Skipped for now; see pbl_test_broken() in tests/CMakeLists.txt.
+# Skipped for now; see pbl_test_broken() in tests/unit/CMakeLists.txt.
 pbl_clar_test(test_graphics_draw_line
   MODULES graphics
   SOURCES
@@ -417,7 +417,7 @@ pbl_clar_test(test_graphics_draw_line
   TEST_IMAGES
 )
 
-# Skipped for now; see pbl_test_broken() in tests/CMakeLists.txt.
+# Skipped for now; see pbl_test_broken() in tests/unit/CMakeLists.txt.
 pbl_clar_test(test_graphics_draw_rotated_bitmap
   MODULES graphics
   SOURCES

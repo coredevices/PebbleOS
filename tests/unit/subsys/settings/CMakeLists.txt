@@ -4,7 +4,7 @@
 pbl_clar_test(test_settings
   MODULES settings
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     subsys/logging/hexdump.c
   DEFINES DUMA_DISABLED
 )

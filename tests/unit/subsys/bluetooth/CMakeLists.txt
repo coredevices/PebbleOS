@@ -5,7 +5,7 @@ pbl_clar_test(test_gattc_service
   SOURCES
     subsys/bluetooth/clients/gatt.c
     subsys/bluetooth/clients/op_queue.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -18,14 +18,14 @@ pbl_clar_test(test_gattc_service
 pbl_clar_test(test_ancs_client
   SOURCES
     subsys/bluetooth/clients/ancs/ancs.c
-    tests/fakes/fake_gattc_service.c
+    tests/unit/fakes/fake_gattc_service.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
 pbl_clar_test(test_ams_client
   SOURCES
     subsys/bluetooth/clients/ams/ams.c
-    tests/fakes/fake_gattc_service.c
+    tests/unit/fakes/fake_gattc_service.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
@@ -33,7 +33,7 @@ pbl_clar_test(test_link
   SOURCES
     subsys/bluetooth/link/link.c
     subsys/bluetooth/link/reconnect.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -50,7 +50,7 @@ pbl_clar_test(test_link
 pbl_clar_test(test_handsfree
   SOURCES
     subsys/bluetooth/handsfree/handsfree.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -70,7 +70,7 @@ pbl_clar_test(test_handsfree
 pbl_clar_test(test_link_peer
   SOURCES
     subsys/bluetooth/link/peer.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -92,7 +92,7 @@ pbl_clar_test(test_phonebook
     subsys/bluetooth/phonebook/phonebook.c
     subsys/bluetooth/phonebook/store.c
     lib/vcard/vcard.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -110,8 +110,8 @@ pbl_clar_test(test_phonebook
 pbl_clar_test(test_responsiveness
   SOURCES
     subsys/bluetooth/responsiveness.c
-    tests/fakes/fake_rtc.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_rtc.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -130,8 +130,8 @@ pbl_clar_test(test_responsiveness
 pbl_clar_test(test_nimble_port
   SOURCES
     third_party/nimble/port/npl_os_pbl.c
-    tests/fakes/fake_rtc.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_rtc.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -142,7 +142,7 @@ pbl_clar_test(test_nimble_port
 pbl_clar_test(test_nimble_sf32lb_sco
   SOURCES
     third_party/nimble/transport/sf32lb_sco.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/transport
     third_party/nimble/port/include
@@ -169,7 +169,7 @@ pbl_clar_test(test_handsfree_audio
     lib/plc/plc.c
     third_party/sbc/libsbc/src/bits.c
     third_party/sbc/libsbc/src/sbc.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/sbc/libsbc/include
     third_party/nimble/port/include
@@ -193,7 +193,7 @@ pbl_clar_test(test_prf_backend
   SOURCES
     third_party/nimble/store/prf_backend.c
     third_party/nimble/store/prf_sync.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -210,8 +210,8 @@ pbl_clar_test(test_prf_backend
 pbl_clar_test(test_prf_store
   SOURCES
     subsys/bluetooth/prf_store/legacy.c
-    tests/fakes/fake_spi_flash.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include
@@ -224,8 +224,8 @@ pbl_clar_test(test_prf_store
 pbl_clar_test(test_prf_store_records
   SOURCES
     subsys/bluetooth/prf_store/records.c
-    tests/fakes/fake_spi_flash.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include

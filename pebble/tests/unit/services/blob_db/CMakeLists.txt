@@ -8,7 +8,7 @@ pbl_clar_test(test_timeline
     pebble/services/blob_db/sync_util.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/fakes/fake_settings.c
   OVERRIDES applib_malloc
@@ -22,9 +22,9 @@ pbl_clar_test(test_pin_db
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/blob_db/util.c
     pebble/tests/unit/fakes/fake_blobdb.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
-    tests/fakes/fake_session.c
+    tests/unit/fakes/fake_session.c
     pebble/tests/unit/fakes/fake_settings.c
     pebble/tests/unit/fakes/ram_storage.c
     pebble/tests/unit/fakes/test_db.c
@@ -45,7 +45,7 @@ pbl_clar_test(test_blob_db_endpoint
     pebble/services/blob_db/endpoint.c
     pebble/services/blob_db/endpoint_private.c
     pebble/services/blob_db/util.c
-    tests/fakes/fake_session.c
+    tests/unit/fakes/fake_session.c
 )
 
 pbl_clar_test(test_blob_db2_endpoint
@@ -59,7 +59,7 @@ pbl_clar_test(test_blob_db2_endpoint
 pbl_clar_test(test_app_db
   MODULES settings rand
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/blob_db/app_db.c
 )
@@ -68,7 +68,7 @@ pbl_clar_test(test_app_glance_db
   SOURCES
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/fakes/fake_settings.c
     pebble/tests/unit/fakes/fake_events.c
@@ -77,7 +77,7 @@ pbl_clar_test(test_app_glance_db
 pbl_clar_test(test_contacts_db
   MODULES settings rand
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/blob_db/contacts_db.c
 )
@@ -85,7 +85,7 @@ pbl_clar_test(test_contacts_db
 pbl_clar_test(test_watch_app_prefs_db
   MODULES settings rand
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/blob_db/watch_app_prefs_db.c
 )
@@ -93,7 +93,7 @@ pbl_clar_test(test_watch_app_prefs_db
 pbl_clar_test(test_reminder_db
   MODULES timeline_item time rand
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/fakes/fake_settings.c
@@ -105,7 +105,7 @@ pbl_clar_test(test_notif_db
   MODULES pfs timeline_item time rand
   SOURCES
     pebble/tests/unit/fakes/fake_kernel_services_notifications.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/notifications/notification_storage.c
     pebble/services/blob_db/notif_db.c
@@ -114,7 +114,7 @@ pbl_clar_test(test_notif_db
 pbl_clar_test(test_weather_db
   MODULES settings time
   SOURCES
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/blob_db/weather_db.c
     pebble/tests/unit/services/blob_db/weather_data_shared.c
@@ -127,7 +127,7 @@ pbl_clar_test(test_prefs_db
     pebble/shell/normal/prefs.c
     pebble/tests/unit/stubs/stubs_system_resource.c
     pebble/tests/unit/fakes/fake_accel_service.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
   DEFINES
     CONFIG_ALS_BITS=12
@@ -139,7 +139,7 @@ pbl_clar_test(test_ios_notif_pref_db
   MODULES timeline_item time rand
   SOURCES
     lib/util/uuid.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/fakes/fake_settings.c
     pebble/services/blob_db/sync_util.c

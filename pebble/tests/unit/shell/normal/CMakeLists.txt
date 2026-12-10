@@ -39,6 +39,6 @@ pbl_clar_test(test_battery_ui_fsm_percent
 pbl_clar_test(test_dark_mode_updater
   SOURCES
     pebble/shell/normal/dark_mode_updater.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )

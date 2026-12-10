@@ -67,7 +67,7 @@ callback, backing a single hardware watchdog (`include/pbl/drivers/watchdog.h`).
 
 ## Tests
 
-`tests/subsys/task_wdt/` runs the subsystem on the POSIX kernel port with
+`tests/unit/subsys/task_wdt/` runs the subsystem on the POSIX kernel port with
 virtual time; see {doc}`../development/tests/unit` for how to run it.
 
 The QEMU boards carry a real hardware watchdog (the CMSDK APB watchdog,
