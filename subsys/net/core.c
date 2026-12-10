@@ -8,7 +8,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#ifdef CONFIG_ETHERNET
 #include <pbl/drivers/net/ethernet.h>
+#endif
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
@@ -34,14 +36,6 @@ static struct pbl_thread s_thread;
 // touched under it only
 static PBL_MUTEX_DEFINE(s_lock);
 
-// An Ethernet controller and its interface
-struct prv_eth {
-  const struct pbl_eth *eth;
-  struct pbl_net__if *nif;
-  struct pbl_work rx_work;
-};
-
-static struct prv_eth s_eths[CONFIG_NET_IFACES];
 static bool s_started;
 static struct pbl_net_event_sub *s_subs;
 static struct pbl_work s_event_work;
@@ -73,9 +67,6 @@ static struct pbl_delayed_work s_ping_timeout;
 
 static void prv_ping_work(struct pbl_work *work);
 
-// Frames that find no free buffer are read here and dropped, so the controller keeps receiving
-static uint8_t s_drain[PBL_ETH_FRAME_MAX];
-
 uint64_t pbl_net__now_ms(void) {
   return pbl_uptime_ms();
 }
@@ -93,6 +84,28 @@ bool pbl_net__lock(void) {
 void pbl_net__unlock(void) {
   pbl_mutex_unlock(&s_lock);
 }
+
+void pbl_net__tcp_kick(void) {
+  if (!s_tcp_ticking) {
+    s_tcp_ticking = true;
+    pbl_delayed_work_schedule(&s_workq, &s_tcp_tick, PBL_MSEC(TCP_TICK_MS));
+  }
+}
+
+#ifdef CONFIG_ETHERNET
+static_assert(PBL_ETH_MTU == PBL_NET__MTU);
+
+// An Ethernet controller and its interface
+struct prv_eth {
+  const struct pbl_eth *eth;
+  struct pbl_net__if *nif;
+  struct pbl_work rx_work;
+};
+
+static struct prv_eth s_eths[CONFIG_NET_IFACES];
+
+// Frames that find no free buffer are read here and dropped, so the controller keeps receiving
+static uint8_t s_drain[PBL_ETH_FRAME_MAX];
 
 static int prv_eth_send(struct pbl_net__if *nif, struct pbl_net__buf *b) {
   const struct pbl_eth_buf frame = {pbl_net__buf_data(b), b->len};
@@ -161,6 +174,79 @@ static void prv_rx_work(struct pbl_work *work) {
     pbl_work_submit(&s_workq, &e->rx_work);
   }
 }
+
+static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
+  struct prv_eth *e = arg;
+
+  pbl_work_submit(&s_workq, &e->rx_work);
+}
+
+static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
+  struct prv_eth *e = arg;
+  struct pbl_net__if *nif = e->nif;
+
+  pbl_mutex_lock(&s_lock, PBL_FOREVER);
+  nif->link_up = up;
+  // The link may be another one now: neighbors are forgotten, addresses checked again, routers
+  // found again
+  if (up) {
+    pbl_net__arp_reset(nif);
+    pbl_net__igmp_link_up(nif);
+    pbl_net__ipv4ll_link_up(nif);
+    pbl_net__ipv6_link_up(nif);
+    pbl_net__dhcp_link_up(nif);
+  }
+  pbl_net__event(nif, PBL_NET_EVENT_LINK);
+  pbl_mutex_unlock(&s_lock);
+
+  PBL_LOG_DBG("Link %s", up ? "up" : "down");
+}
+
+static const struct pbl_eth_callbacks s_eth_callbacks = {
+  .rx_ready = prv_rx_ready,
+  .link_changed = prv_link_changed,
+};
+
+// An interface for each Ethernet controller, as far as there is room
+static void prv_add_eths(void) {
+  const struct pbl_device *dev;
+  size_t n = 0U;
+
+  PBL_DEVICE_CLASS_FOREACH(&pbl_eth_class, dev) {
+    struct prv_eth *e = &s_eths[n];
+    uint8_t mac[PBL_NET__MAC_LEN];
+
+    if (n == PBL_ARRAY_SIZE(s_eths)) {
+      PBL_LOG_WRN("More Ethernet controllers than interfaces");
+      break;
+    }
+
+    e->eth = PBL_CONTAINER_OF(dev, struct pbl_eth, dev);
+    pbl_eth_get_addr(e->eth, mac);
+    e->nif = pbl_net__if_add(&s_eth_ops, (void *)e->eth, mac, PBL_NET__MTU);
+    e->nif->tx_csum = (pbl_eth_get_caps(e->eth) & PBL_ETH_CAP_TX_CSUM) != 0U;
+    (void)snprintf(e->nif->name, sizeof(e->nif->name), "eth%u", (unsigned int)n);
+    pbl_net__ipv4ll_start(e->nif);
+    pbl_work_init(&e->rx_work, prv_rx_work);
+    n++;
+  }
+}
+
+static int prv_start_eths(void) {
+  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_eths) && s_eths[i].eth != nullptr; i++) {
+    int ret;
+
+    pbl_eth_set_callbacks(s_eths[i].eth, &s_eth_callbacks, &s_eths[i]);
+
+    ret = pbl_eth_start(s_eths[i].eth);
+    if (ret != 0) {
+      return ret;
+    }
+  }
+
+  return 0;
+}
+#endif
 
 void pbl_net__event(struct pbl_net__if *nif, uint32_t events) {
   nif->events |= (uint8_t)events;
@@ -286,13 +372,6 @@ static void prv_tcp_tick(struct pbl_work *work) {
   pbl_mutex_unlock(&s_lock);
 }
 
-void pbl_net__tcp_kick(void) {
-  if (!s_tcp_ticking) {
-    s_tcp_ticking = true;
-    pbl_delayed_work_schedule(&s_workq, &s_tcp_tick, PBL_MSEC(TCP_TICK_MS));
-  }
-}
-
 #ifdef CONFIG_NET_MDNS
 static void prv_mdns_tick(struct pbl_work *work) {
   uint32_t ms;
@@ -310,65 +389,6 @@ void pbl_net__mdns_kick(void) {
   (void)pbl_delayed_work_reschedule(&s_workq, &s_mdns_tick, PBL_NO_WAIT);
 }
 #endif
-
-static void prv_rx_ready(const struct pbl_eth *eth, void *arg) {
-  struct prv_eth *e = arg;
-
-  pbl_work_submit(&s_workq, &e->rx_work);
-}
-
-static void prv_link_changed(const struct pbl_eth *eth, bool up, void *arg) {
-  struct prv_eth *e = arg;
-  struct pbl_net__if *nif = e->nif;
-
-  pbl_mutex_lock(&s_lock, PBL_FOREVER);
-  nif->link_up = up;
-  // The link may be another one now: neighbors are forgotten, addresses checked again, routers
-  // found again
-  if (up) {
-    pbl_net__arp_reset(nif);
-    pbl_net__igmp_link_up(nif);
-    pbl_net__ipv4ll_link_up(nif);
-    pbl_net__ipv6_link_up(nif);
-    pbl_net__dhcp_link_up(nif);
-  }
-  pbl_net__event(nif, PBL_NET_EVENT_LINK);
-  pbl_mutex_unlock(&s_lock);
-
-  PBL_LOG_DBG("Link %s", up ? "up" : "down");
-}
-
-static const struct pbl_eth_callbacks s_eth_callbacks = {
-  .rx_ready = prv_rx_ready,
-  .link_changed = prv_link_changed,
-};
-
-// An interface for each Ethernet controller, as far as there is room
-static int prv_add_eths(void) {
-  const struct pbl_device *dev;
-  size_t n = 0U;
-
-  PBL_DEVICE_CLASS_FOREACH(&pbl_eth_class, dev) {
-    struct prv_eth *e = &s_eths[n];
-    uint8_t mac[PBL_NET__MAC_LEN];
-
-    if (n == PBL_ARRAY_SIZE(s_eths)) {
-      PBL_LOG_WRN("More Ethernet controllers than interfaces");
-      break;
-    }
-
-    e->eth = PBL_CONTAINER_OF(dev, struct pbl_eth, dev);
-    pbl_eth_get_addr(e->eth, mac);
-    e->nif = pbl_net__if_add(&s_eth_ops, (void *)e->eth, mac, PBL_NET__MTU);
-    e->nif->tx_csum = (pbl_eth_get_caps(e->eth) & PBL_ETH_CAP_TX_CSUM) != 0U;
-    (void)snprintf(e->nif->name, sizeof(e->nif->name), "eth%u", (unsigned int)n);
-    pbl_net__ipv4ll_start(e->nif);
-    pbl_work_init(&e->rx_work, prv_rx_work);
-    n++;
-  }
-
-  return n != 0U ? 0 : -ENODEV;
-}
 
 int pbl_net_init(void) {
   const struct pbl_thread_attr attr = {
@@ -404,12 +424,10 @@ int pbl_net_init(void) {
   pbl_net__mdns_reset();
 #endif
 
-  static_assert(PBL_ETH_MTU == PBL_NET__MTU);
   pbl_net__if_reset();
-  ret = prv_add_eths();
-  if (ret != 0) {
-    return ret;
-  }
+#ifdef CONFIG_ETHERNET
+  prv_add_eths();
+#endif
 
 #ifdef CONFIG_NET_LOOPBACK
   if (pbl_net__lo_add() == nullptr) {
@@ -426,6 +444,10 @@ int pbl_net_init(void) {
   pbl_delayed_work_init(&s_ppp_timer, prv_ppp_work);
 #endif
 
+  if (pbl_net__if_get(1U) == nullptr) {
+    return -ENODEV;
+  }
+
   pbl_work_init(&s_event_work, prv_event_work);
   pbl_work_init(&s_ping_work, prv_ping_work);
   pbl_delayed_work_init(&s_ping_timeout, prv_ping_work);
@@ -440,14 +462,12 @@ int pbl_net_init(void) {
     return ret;
   }
 
-  for (size_t i = 0U; i < PBL_ARRAY_SIZE(s_eths) && s_eths[i].eth != nullptr; i++) {
-    pbl_eth_set_callbacks(s_eths[i].eth, &s_eth_callbacks, &s_eths[i]);
-
-    ret = pbl_eth_start(s_eths[i].eth);
-    if (ret != 0) {
-      return ret;
-    }
+#ifdef CONFIG_ETHERNET
+  ret = prv_start_eths();
+  if (ret != 0) {
+    return ret;
   }
+#endif
 
   pbl_delayed_work_schedule(&s_workq, &s_tick, PBL_MSEC(TICK_MS));
   s_started = true;

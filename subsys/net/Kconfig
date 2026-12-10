@@ -3,11 +3,10 @@
 
 menuconfig NET
     bool "Networking"
-    depends on ETHERNET
     select RNG
     help
       The TCP/IP stack (pbl/net/net.h), over the board's Ethernet
-      controller.
+      controllers, with ETHERNET, and over the other links enabled here.
 
 if NET
 
