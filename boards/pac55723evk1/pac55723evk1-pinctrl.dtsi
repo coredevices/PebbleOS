@@ -17,4 +17,20 @@
 			bias-pull-up;
 		};
 	};
+
+	can_default: can-default-state {
+		tx-pins {
+			pins = "PE3";
+			function = "cantxd";
+			drive-push-pull;
+			bias-disable;
+		};
+
+		rx-pins {
+			pins = "PE2";
+			function = "canrxd";
+			input-enable;
+			bias-pull-up;
+		};
+	};
 };

@@ -8,3 +8,4 @@ watchdog: wwdt
 system_clocksource: gptimera
 system_clockevent: systick
 socinfo: info
+can_bus: can

@@ -34,7 +34,7 @@ controller, which it pairs with a three-phase power stage.
 | PHASE U, V, W | Motor phases, 0.25 in tabs |
 | J1 | SWD: PF1 (SWDIO) and PF0 (SWCLK), with 3.3 V and GND |
 | J12 | 20-pin JTAG, with trace clock and one trace data line |
-| J7 | PE2 and PE3, with 3.3 V and GND: a serial port, or CAN |
+| J7 | CAN, to an external transceiver: PE3 (TX) and PE2 (RX), with 3.3 V and GND |
 | J13 | USARTB serial port, the console: PF2 (TX) and PF3 (RX), with 3.3 V and GND; needs R41 fitted |
 | J10 | Hall sensors U, V and W on PC4 to PC6, with 3.3 V and GND, a terminal block |
 | J8, J9 | Headers with the SoC's pins |

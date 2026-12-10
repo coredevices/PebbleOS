@@ -85,6 +85,13 @@
 	status = "okay";
 };
 
+// J7, to a transceiver, on PE2 and PE3
+&can {
+	pinctrl-0 = <&can_default>;
+	pinctrl-names = "default";
+	status = "okay";
+};
+
 &wwdt {
 	status = "okay";
 };
