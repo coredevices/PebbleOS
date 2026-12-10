@@ -40,6 +40,8 @@
     .kernel_bss (NOLOAD) : {
         *(.freertos_privileged_data)
 
+#include <snippets-bss.ld>
+
         *(.bss)
         *(.bss.*)
 
