@@ -6,12 +6,14 @@
 #include <stdint.h>
 
 //! Host end of a UART: the console is the terminal unless given a TCP port;
-//! the QEMU one is a TCP port, or the page in a browser; Bluetooth HCI connects
-//! to a TCP port or opens a serial device. Each is otherwise not connected.
+//! the QEMU one is a TCP port, or the page in a browser; Bluetooth HCI and the
+//! general purpose one connect to a TCP port or open a serial device. Each is
+//! otherwise not connected.
 enum pbl_uart_posix__channel {
   PBL_UART_POSIX__CONSOLE,
   PBL_UART_POSIX__QEMU,
   PBL_UART_POSIX__BT_HCI,
+  PBL_UART_POSIX__SERIAL,
   PBL_UART_POSIX__NUM_CHANNELS,
 };
 

@@ -15,6 +15,7 @@
 static_assert(PBL_UART_POSIX_CONSOLE == PBL_UART_POSIX__CONSOLE);
 static_assert(PBL_UART_POSIX_QEMU == PBL_UART_POSIX__QEMU);
 static_assert(PBL_UART_POSIX_BT_HCI == PBL_UART_POSIX__BT_HCI);
+static_assert(PBL_UART_POSIX_SERIAL == PBL_UART_POSIX__SERIAL);
 
 static const struct pbl_uart *s_devices[PBL_UART_POSIX__NUM_CHANNELS];
 
@@ -99,4 +100,7 @@ PBL_UART_POSIX_DEFINE(pbl_uart_posix_console, "console", PBL_UART_POSIX_CONSOLE,
 PBL_UART_POSIX_DEFINE(pbl_uart_posix_qemu, "qemu", PBL_UART_POSIX_QEMU, 115200);
 #ifdef CONFIG_UART_POSIX_BT_HCI
 PBL_UART_POSIX_DEFINE(pbl_uart_posix_bt_hci, "bt_hci", PBL_UART_POSIX_BT_HCI, 115200);
+#endif
+#ifdef CONFIG_UART_POSIX_SERIAL
+PBL_UART_POSIX_DEFINE(pbl_uart_posix_serial, "serial", PBL_UART_POSIX_SERIAL, 115200);
 #endif
