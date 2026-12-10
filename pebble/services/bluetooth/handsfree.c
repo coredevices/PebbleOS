@@ -28,7 +28,7 @@ PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
 /* What the audio path asks for: the speaker is right next to the microphone. */
 static struct pbl_bt_handsfree_config s_config = {
-  .mic_gain_mdb = 18000,
+  .mic_gain_mdb = 36000,
   .speaker_headroom_mdb = 6000,
   .volume_step_mdb = 1000,
 #ifdef CONFIG_BT_HANDSFREE_AEC
