@@ -101,12 +101,15 @@ macro(pbl_test_init)
   pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
 endmacro()
 
-# Add the test roots <roots>, relative to the repository, but the one
-# being configured, which adds its own tests.
+# Add the tests of the test roots <roots>, relative to the repository.
+# The one being configured, the OS's, has its tests added from here and
+# its support code left out; the others add their own.
 function(pbl_test_add_roots)
   foreach(root ${ARGN})
     get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})
-    if(NOT root STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    if(root STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+      pbl_test_add_dirs(EXCLUDE "^support(/|$)")
+    else()
       file(RELATIVE_PATH rel ${PBL_BASE} ${root})
       add_subdirectory(${root} ${CMAKE_BINARY_DIR}/${rel})
     endif()
