@@ -15,13 +15,17 @@
  * It subscribes to the Service Changed characteristic of the peer's GATT service. The clients of
  * the peer's other services then look for theirs again, e.g. with
  * pbl_bt_gattc_service_rediscover().
+ *
+ * An indication that comes before the client found the characteristic is dropped, e.g. of a
+ * service a phone app adds once the link is up: once subscribed, the client reports every handle as
+ * changed.
  * @{
  */
 
 struct pbl_bt_service_changed_client;
 
 /**
- * @brief The services of the peer changed. Called on the host task.
+ * @brief The services of the peer changed, or may have. Called on the host task.
  *
  * @param client Client.
  * @param start_handle First attribute handle affected.
@@ -64,7 +68,7 @@ bool pbl_bt_service_changed_client_notify_rx(struct pbl_bt_service_changed_clien
  *
  * @param client Client.
  * @param conn_handle Connection.
- * @param cb Called when the services change.
+ * @param cb Called when the services change, and once subscribed.
  * @return 0 on success, -EALREADY if the client is started, another negative errno otherwise.
  */
 int pbl_bt_service_changed_client_start(struct pbl_bt_service_changed_client *client,
