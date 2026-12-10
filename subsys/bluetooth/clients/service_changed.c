@@ -33,8 +33,18 @@ static void prv_notified(struct pbl_bt_gattc_service *svc, uint8_t chr, const ui
   client->cb(client, pbl_get_le16(&data[0]), pbl_get_le16(&data[2]));
 }
 
+static void prv_subscribed(struct pbl_bt_gattc_service *svc, uint8_t chr, bool enable, int status) {
+  struct pbl_bt_service_changed_client *client = prv_client(svc);
+
+  /* What changed until now may not have been indicated to this client. */
+  if (enable && status == 0) {
+    client->cb(client, 0x0001, UINT16_MAX);
+  }
+}
+
 static const struct pbl_bt_gattc_service_cb s_cb = {
   .discovered = prv_discovered,
+  .subscribed = prv_subscribed,
   .notified = prv_notified,
 };
 
