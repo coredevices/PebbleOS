@@ -48,7 +48,6 @@ pbl_test_init()
 
 add_compile_options(${PBL_TEST_C_FLAGS})
 set(PBL_TEST_DEFINES
-  CONFIG_ANALYTICS=1
   CONFIG_SENSOR_ACCEL=1
   CONFIG_VIBE=1
   CONFIG_ALS=1

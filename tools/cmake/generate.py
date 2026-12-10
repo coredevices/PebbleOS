@@ -65,6 +65,82 @@ def cmd_loghash(args):
         json.dump(log_dict, f, indent=2, sort_keys=True)
 
 
+# --- Analytics heartbeat layout --------------------------------------------
+
+ANALYTICS_HEADER = [
+    ("version", "uint8", 1),
+    ("timestamp", "uint64", 8),
+    ("build_id", "bytes", 20),
+]
+ANALYTICS_TYPES = {
+    "u": "uint32",
+    "s": "int32",
+    "U": "uint32",
+    "S": "int32",
+    "t": "uint32",
+}
+
+
+def cmd_analytics(args):
+    from elftools.elf.elffile import ELFFile
+
+    with open(args.elf, "rb") as f:
+        elf = ELFFile(f)
+        schema = elf.get_section_by_name(".analytics_schema")
+        if schema is None:
+            sys.exit(f"No .analytics_schema section in {args.elf}")
+        data = schema.data()
+        note = elf.get_section_by_name(".note.gnu.build-id")
+        build_id = next(note.iter_notes())["n_desc"] if note else None
+
+    fields = []
+    offset = 0
+    for name, type_name, size in ANALYTICS_HEADER:
+        fields.append({"name": name, "type": type_name, "offset": offset, "size": size})
+        offset += size
+
+    metrics = []
+    # Entries are NUL-terminated strings, none of them empty
+    version, *parts = [f for f in data.split(b"\0") if f]
+    for name, desc in zip(parts[0::2], parts[1::2]):
+        name, desc = name.decode(), desc.decode()
+        kind, arg = desc[0], desc[1:]
+        if kind == "z":
+            metric = {
+                "name": name,
+                "type": "string",
+                "offset": offset,
+                "size": int(arg) + 1,
+            }
+        elif kind in ANALYTICS_TYPES:
+            metric = {
+                "name": name,
+                "type": ANALYTICS_TYPES[kind],
+                "offset": offset,
+                "size": 4,
+            }
+            if kind == "t":
+                metric["unit"] = "ms"
+            if kind in "US":
+                metric["scale"] = int(arg)
+                metric["scale_offset"] = offset + 4
+                metric["size"] = 6
+        else:
+            sys.exit(f"{name}: unknown analytics metric type {desc!r}")
+        metrics.append(metric)
+        offset += metric["size"]
+
+    layout = {
+        "version": int(version),
+        "build_id": build_id,
+        "size": offset,
+        "endianness": "little",
+        "header": fields,
+        "metrics": metrics,
+    }
+    write_if_changed(args.output, json.dumps(layout, indent=2) + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -78,6 +154,11 @@ def main():
     p.add_argument("--elf", required=True)
     p.add_argument("--output", required=True)
     p.set_defaults(func=cmd_loghash)
+
+    p = sub.add_parser("analytics")
+    p.add_argument("--elf", required=True)
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=cmd_analytics)
 
     args = parser.parse_args()
     args.func(args)

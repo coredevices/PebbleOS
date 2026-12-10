@@ -1,0 +1,157 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <pbl/analytics/analytics.h>
+
+// OS
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_kernel_main_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_kernel_background_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_newtimers_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_app_syscall_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(stack_free_worker_syscall_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_SIGNED(utc_offset_s);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(fw_version, 32);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(last_reboot_reason);
+
+// Battery & Power
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct_drop, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_voltage, 1000);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_voltage_delta, 1000);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(battery_tte_s);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(battery_charge_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(battery_discharge_duration_ms);
+
+// Hardware I/O
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(backlight_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_avg_intensity_pct);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(vibrator_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(vibrator_avg_strength_pct);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(speaker_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_play_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_avg_volume_pct);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_preempted_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_stream_underrun_count);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(hrm_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(button_pressed_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_event_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_tap_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_double_tap_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_wake_cnt);
+
+// CPU usage
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_running_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep0_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep1_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(cpu_sleep2_pct, 100);
+
+// Per-task CPU usage
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_kernel_main_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_kernel_background_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_worker_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_app_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_host_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_controller_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_bt_hci_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_new_timers_pct, 100);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(task_cpu_idle_pct, 100);
+
+// Accelerometer
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_sample_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_shake_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_double_tap_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_peek_count);
+
+// Notifications, phone calls, etc.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_dnd_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(phone_call_incoming_count);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(phone_call_time_ms);
+
+// Modes
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(low_power_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(stationary_time_ms);
+
+// Watchface
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(watchface_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_name, 32);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_uuid, 39);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_revert_count);
+
+// File system
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(pfs_space_free_kb);
+
+// NOR Flash
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_write_bytes);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(flash_spi_erase_bytes);
+
+// RAM
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ram_used_ms);
+
+// BLE
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_short_intvl_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_long_intvl_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_min_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_mid_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_max_time_ms);
+// BLE disconnect reason counters (HCI status code, see nimble/ble.h:ble_error_codes)
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_spvn_tmo_count);      // 0x08
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_rem_user_term_count);      // 0x13
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_term_local_count);    // 0x16
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_lmp_ll_rsp_tmo_count);     // 0x22
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_establishment_count); // 0x3e
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_other_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ppog_reversed);
+
+// Settings
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_tracking_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_measurement_interval);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_hrm_activity_tracking_enabled);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_motion_sensitivity);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_intensity_pct);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_backlight_timeout_s);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_touch_enabled);
+
+// Application
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_sent_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_received_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_tick_timer_second_subscribed);
+
+// Connectivity
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_connected_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_expected_time_ms);
+
+// Appended in record version 3. The conn-interval time buckets classify by
+// interval only, so a link stuck at slave latency 0 is indistinguishable from
+// one at latency 3 despite ~4x the radio duty; track latency-0 time directly.
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_slave_lat0_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_stream_recovery_count);
+// Counted once per boot, on the first heartbeat, when the previous reboot
+// reason is in the error family (RebootReasonCode_Watchdog and above).
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(unexpected_reboot_count);
+// Battery temperature (mC at the fuel gauge); 0 on platforms without a
+// temperature source.
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_SIGNED(battery_temp_c, 1000);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(i2c_transfer_error_count);
+// Connected time at an interval outside every entry of the desired-params
+// table (e.g. a central-imposed 7.5 ms interval); previously misbucketed
+// into ble_conn_itvl_max_time_ms.
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_other_time_ms);
+// Bitmask of driver init failures this boot, see pbl_analytics_drv_init_fail_flag.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(drv_init_fail_flags);
+// Lowest SOC observed since the previous heartbeat; hourly snapshots miss
+// brief deep discharges (brownout-depth dips).
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_soc_pct_min, 100);
+// Touchdowns latched non-navigational by the interaction session gate
+// (unarmed contact on the idle watchface): the accidental-touch measure.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_gated_touchdown_count);
+// Display frames flushed and time spent flushing them (from update kickoff to
+// completion) since the previous heartbeat.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_update_count);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms);
+// Time the touch controller spent in active scan, estimated from the wake
+// window following each interrupt.
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_driver_awake_time_ms);

@@ -7,9 +7,21 @@ values.
 
 ## Metrics
 
-Metrics are declared in `include/pbl/analytics/analytics.def` as unsigned,
-signed, scaled, timer or string metrics, and updated by name from anywhere,
-apps included, since the functions behind the macros are syscalls:
+A metric is defined in the file that updates it, as an unsigned, signed,
+scaled, timer or string metric. Metrics are gathered at link time, so
+analytics does not list them, and code that is not built adds none:
+
+```c
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(button_pressed_count);
+PBL_ANALYTICS_METRIC_DEFINE_SCALED_UNSIGNED(battery_voltage, 1000);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(backlight_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_STRING(watchface_name, 32);
+```
+
+Names are unique among metrics; a second definition fails to link. Metrics are
+then updated by name from anywhere, apps included, since the functions behind
+the macros are syscalls. Other files use a metric without declaring it, and a
+metric nobody defines fails to link:
 
 ```c
 PBL_ANALYTICS_ADD(button_pressed_count, 1);
@@ -17,6 +29,10 @@ PBL_ANALYTICS_ADD(button_pressed_count, 1);
 PBL_ANALYTICS_TIMER_START(backlight_on_time_ms);
 PBL_ANALYTICS_TIMER_STOP(backlight_on_time_ms);
 ```
+
+`PBL_ANALYTICS_KEY()` gives the metric itself, e.g. for tables of metrics;
+there, a metric from another file is declared with
+`PBL_ANALYTICS_METRIC_DECLARE()`.
 
 ## Collectors
 
@@ -36,13 +52,23 @@ They run in no particular order, so a collector must not depend on another.
 
 ## Heartbeats
 
-Analytics keeps the current values. Each heartbeat it builds one packed record
-from them, hands it to every storage, and resets them for the next period.
-Running timers keep running across heartbeats.
+Analytics keeps the current values. Each heartbeat it builds one record from
+them, hands it to every storage, and resets them for the next period. Running
+timers keep running across heartbeats.
 
-The record's layout follows `analytics.def`, and it carries the firmware's build
-ID. `tools/analytics_heartbeat_layout.py` extracts the layout from the
-matching ELF file, for parsers.
+The record holds a version byte, the realtime timestamp (64 bits) and the
+build ID (20 bytes), then each metric in name order: integers and timers take
+32 bits, scaled metrics 32 bits and their 16-bit scale, and strings their length
+plus a NUL. All values are little endian.
+
+Each metric also reserves its bytes of the record, which the linker gathers
+into a buffer of the record's length, so building a record never allocates.
+
+The build writes the layout to `analytics.layout.json`, next to the ELF
+file: the record version, the build ID, and the offset, size and type of each
+field, with the scale of scaled metrics. It is read from the
+`.analytics_schema` section of the ELF file, which is never loaded. Parsers look
+the layout up by the build ID the record carries.
 
 ## Storage
 

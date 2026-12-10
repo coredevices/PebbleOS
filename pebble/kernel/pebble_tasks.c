@@ -197,7 +197,16 @@ static void prv_collect_stack_free(void) {
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_stack_free);
 
 #ifdef CONFIG_ANALYTICS
-static const enum pbl_analytics_key s_task_cpu_pct_keys[NumPebbleTask] = {
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_kernel_main_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_kernel_background_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_worker_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_app_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_bt_host_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_bt_controller_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_bt_hci_pct);
+PBL_ANALYTICS_METRIC_DECLARE(task_cpu_new_timers_pct);
+
+static const struct pbl_analytics_metric *const s_task_cpu_pct_keys[NumPebbleTask] = {
   [PebbleTask_KernelMain] = PBL_ANALYTICS_KEY(task_cpu_kernel_main_pct),
   [PebbleTask_SysWorkq] = PBL_ANALYTICS_KEY(task_cpu_kernel_background_pct),
   [PebbleTask_Worker] = PBL_ANALYTICS_KEY(task_cpu_worker_pct),
