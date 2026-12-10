@@ -35,19 +35,17 @@ static GRect get_glyph_rect(const GlyphData *glyph) {
 /// This function returns the x coordinate of where to write the contents of a given word (32-bits)
 /// of data from the 1-bit frame buffer into the 8-bit framebuffer
 /// @param dest_bitmap 8-bit destination frame buffer bitmap
-/// @param block_addr source address in 1-bit frame buffer of where the word is being updated
-///                   within a given row; assumed to be zero-based
+/// @param block index of the 32-bit block in the 1-bit frame buffer being updated, from its start
 /// @param y_offset row offset within the source 1-bit frame buffer
-PBL_T_STATIC int32_t prv_convert_1bit_addr_to_8bit_x(GBitmap *dest_bitmap, uint32_t *block_addr,
-                                                     int32_t y_offset) {
-  // Each byte block_addr corresponds to 8 pixels (i.e. 4-bytes in the 8-bit frame buffer).
-  // Thus multiply by 8 to get the word offset within the destination 8-bit frame buffer.
-  // Also need to account for the fact that the 1-bit frame buffer has 16 bits of unused space
-  // on each row (thus 16 bytes need to be subtracted from the destination address since there is
-  // no padding on each row of the 8-bit frame buffer.
+PBL_T_STATIC int32_t prv_convert_1bit_block_to_8bit_x(GBitmap *dest_bitmap, int32_t block,
+                                                      int32_t y_offset) {
+  // Each 32-bit block of the 1-bit frame buffer holds 32 pixels, so multiply by 32 to get the
+  // offset within the destination 8-bit frame buffer. Also need to account for the fact that
+  // the 1-bit frame buffer has unused bits at the end of each row, which the 8-bit frame buffer
+  // has no padding for.
   const int32_t padding = (32 - (dest_bitmap->bounds.size.w % 32)) % 32;
   // Calculate the overall offset in the 8-bit bitmap
-  const int32_t bitmap_offset_8bit = ((uintptr_t)block_addr * 8) - (padding * y_offset);
+  const int32_t bitmap_offset_8bit = (block * 32) - (padding * y_offset);
   // Calculate just the offset from the start of the target row in the 8-bit bitmap (i.e. "x")
   return bitmap_offset_8bit - (dest_bitmap->bounds.size.w * y_offset);
 }
@@ -260,16 +258,14 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
       PBL_MIN(glyph_target.size.w,
               PBL_MAX(0, glyph_target.size.w - clipped_glyph_target.size.w - left_clip));
 
-#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
-  // Set base address to 0 for 8-bit as this will be later translated to the destination bitmap
-  // address - so do all calculations so everything is offset from 0
-  uint32_t *base_addr = 0;
-#else
-  uint32_t *base_addr = ((uint32_t *)dest_bitmap->addr);
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS != 8
+  uint32_t *const base_addr = (uint32_t *)dest_bitmap->addr;
 #endif
 
-  const uint32_t *const dest_block_x_begin =
-      base_addr + (left_clip ? PBL_MAX(0, (PBL_DIV_ROUND_UP(x + left_clip, 32) - 1)) : (x / 32));
+  // Destination blocks are indexes of 32-bit blocks from the start of the bitmap. For 8-bit,
+  // they are of the 1-bit bitmap all calculations are made for, translated when drawing.
+  const int32_t dest_block_x_begin =
+      left_clip ? PBL_MAX(0, (PBL_DIV_ROUND_UP(x + left_clip, 32) - 1)) : (x / 32);
 
   if (clipped_glyph_target.size.h == 0 || clipped_glyph_target.size.w == 0) {
     return;
@@ -342,8 +338,8 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
     // Number of bits to render on this line.
     uint8_t glyph_line_bits_left = clipped_glyph_target.size.w;
 
-    uint32_t *dest_block = (uint32_t *)dest_block_x_begin + (dest_y * dest_row_length);
-    const uint32_t *dest_block_end = dest_block + num_dest_blocks_per_row + 1;
+    int32_t dest_block = dest_block_x_begin + (dest_y * dest_row_length);
+    const int32_t dest_block_end = dest_block + num_dest_blocks_per_row + 1;
 
     if (left_clip) {
       const int left_clip_shift = left_clip % 32;
@@ -366,11 +362,11 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
     }
 
     while (dest_block != dest_block_end && glyph_line_bits_left) {
-      PBL_ASSERT(dest_block < dest_block_end, "DB=<%p> DBE=<%p>", dest_block, dest_block_end);
-      PBL_ASSERTN(dest_block >= (uint32_t *)base_addr);
+      PBL_ASSERT(dest_block < dest_block_end, "DB=<%d> DBE=<%d>", (int)dest_block,
+                 (int)dest_block_end);
+      PBL_ASSERTN(dest_block >= 0);
       PBL_ASSERTN(dest_block <
-                  (uint32_t *)base_addr +
-                      row_size_bytes * (dest_bitmap->bounds.origin.y + dest_bitmap->bounds.size.h));
+                  row_size_bytes * (dest_bitmap->bounds.origin.y + dest_bitmap->bounds.size.h));
 
       // bitblt part of glyph_block:
       const uint8_t number_of_bits =
@@ -379,10 +375,10 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
       const uint32_t mask = (uint32_t)((((uint64_t)1 << number_of_bits) - 1) << dest_shift);
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
-      // dest_block points to the block if the dest image was a 1-bit buffer
+      // dest_block is the block if the dest image was a 1-bit buffer
       // translate this to an x coordinate in the 8-bit buffer
       const int32_t block_start_x =
-          prv_convert_1bit_addr_to_8bit_x(dest_bitmap, dest_block, dest_y);
+          prv_convert_1bit_block_to_8bit_x(dest_bitmap, dest_block, dest_y);
       const GBitmapDataRowInfo data_row = gbitmap_get_data_row_info(dest_bitmap, dest_y);
       // Only enter the loop if the current block is within the valid data row range
       if (block_start_x + 31 >= data_row.min_x && block_start_x <= data_row.max_x) {
@@ -417,9 +413,9 @@ void render_glyph(GContext *const ctx, const uint32_t codepoint, FontInfo *const
       }
 #else
       if (gcolor_equal(ctx->draw_state.text_color, GColorBlack)) {
-        *(dest_block) &= ~(mask & src);
+        base_addr[dest_block] &= ~(mask & src);
       } else {
-        *(dest_block) |= mask & src;
+        base_addr[dest_block] |= mask & src;
       }
 #endif
 
