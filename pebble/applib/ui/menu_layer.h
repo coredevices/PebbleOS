@@ -511,10 +511,34 @@ typedef struct MenuLayer {
   //! \ref menu_layer_set_highlight_colors.
   bool highlight_colors_follow_theme : 1;
 
+  //! @internal
+  //! True while a pan or what follows it has the selection off its resting place, see
+  //! \ref touch_follow_animation.
+  bool touch_follow_active : 1;
+
+  //! @internal
+  //! True while the row a tap selected is still to be opened, once it has been drawn selected.
+  bool touch_press_pending : 1;
+
+  //! @internal
+  //! Opens the row a tap selected, see \ref touch_press_pending. Carved from \ref padding.
+  AppTimer *touch_press_timer;
+
+  //! @internal
+  //! Takes the selection of a menu that is not center focused on to where a flick sends it, once
+  //! the finger is up. Carved from \ref padding.
+  Animation *touch_follow_animation;
+
+  //! @internal
+  //! Where the selection was in the content when the pan, or the coast, started, and where the
+  //! coast takes it. Carved from \ref padding.
+  int16_t touch_follow_y;
+  int16_t touch_follow_to;
+
   //! Add some padding to keep track of the \ref MenuLayer size budget.
   //! As long as the size stays within this budget, 2.x apps can safely use the 3.x MenuLayer type.
   //! The actual size check is generated from applib_malloc.json, not asserted here.
-  uint8_t padding[14];
+  uint8_t padding[2];
 } MenuLayer;
 
 //! Padding used below the last item in pixels
