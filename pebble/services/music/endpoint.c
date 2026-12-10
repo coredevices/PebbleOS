@@ -175,12 +175,13 @@ static void prv_update_player_info(struct pbl_pp_session *session, const uint8_t
 
 void music_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *msg,
                                  size_t length) {
-  if (!s_connected) {
+  if (!s_connected || length == 0) {
     return;
   }
+  const uint8_t cmd = *(msg++);
   --length;
 
-  switch (*(msg++)) {
+  switch (cmd) {
     case MusicEndpointCmdIDNowPlayingInfoResponse:
       prv_update_now_playing_info(session, msg, length);
       break;
@@ -194,7 +195,7 @@ void music_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
       prv_update_player_info(session, msg, length);
       break;
     default:
-      PBL_LOG_DBG("Invalid command 0x%" PRIx8, msg[0]);
+      PBL_LOG_DBG("Invalid command 0x%" PRIx8, cmd);
   }
 }
 
