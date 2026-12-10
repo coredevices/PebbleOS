@@ -188,6 +188,7 @@ pbl_unit_test(test_net_core
     subsys/net
   DEFINES
     ${net_defines}
+    CONFIG_ETHERNET=1
     CONFIG_NET_LOOPBACK=1
     CONFIG_NET_THREAD_STACK_SIZE=1024
     CONFIG_NET_THREAD_PRIO=1
