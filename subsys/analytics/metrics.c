@@ -79,7 +79,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(watchface_crash_revert_count);
 
 // File system
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(pfs_space_free_kb);
 
 // NOR Flash
 
@@ -98,7 +97,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_term_local_count);    /
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_lmp_ll_rsp_tmo_count);     // 0x22
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_establishment_count); // 0x3e
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_other_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ppog_reversed);
 
 // Settings
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(settings_health_tracking_enabled);
@@ -116,8 +114,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_received_count);
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_tick_timer_second_subscribed);
 
 // Connectivity
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_connected_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_expected_time_ms);
 
 // Appended in record version 3. The conn-interval time buckets classify by
 // interval only, so a link stuck at slave latency 0 is indistinguishable from

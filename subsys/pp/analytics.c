@@ -6,6 +6,9 @@
 
 #include <pbl/analytics/analytics.h>
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_connected_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(connectivity_expected_time_ms);
+
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,
                            void *user_data) {
   switch (event) {

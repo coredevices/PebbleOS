@@ -29,6 +29,8 @@
 
 PBL_LOG_MODULE_DECLARE(fs, CONFIG_FS_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(pfs_space_free_kb);
+
 static PBL_MUTEX_DEFINE(s_pfs_mutex);
 
 #define IS_FILE_TYPE(file_type, type) ((file_type) == (type))
