@@ -32,96 +32,85 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 project(pebbleos-tests LANGUAGES C)
 
+option(PBL_TEST_COVERAGE "Instrument the tests for gcov/lcov coverage" OFF)
+set(PBL_TEST_ROOTS tests/unit CACHE STRING "Test roots, relative to the repository")
+
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
 
 include(extensions)
 include(pbl_test.cmake)
-include(nanopb)
 
-option(PBL_TEST_COVERAGE "Instrument the tests for gcov/lcov coverage" OFF)
-set(PBL_TEST_ROOTS tests/unit CACHE STRING "Test roots, relative to the repository")
-
-enable_testing()
-pbl_init()
 pbl_test_init()
 
-add_compile_options(${PBL_TEST_C_FLAGS})
+# What every test sees, in the order the compiler must find it: the
+# overrides, stubs and fakes ahead of the sources.
+set(PBL_TEST_INCLUDES_HEAD
+  include
+)
+set(PBL_TEST_INCLUDES_TAIL
+  tests/unit/support/overrides/default
+  tests/unit/support/stubs
+  tests/unit/support/fakes
+  tests/unit/support/includes
+  include
+  kernel/arch/posix/include
+  subsys
+  third_party/fff/fff
+)
+set(PBL_TEST_STUB_DIRS tests/unit/support/stubs/default)
+set(PBL_TEST_OVERRIDE_DIRS tests/unit/support/overrides)
+set(PBL_TEST_FIXTURE_DIR tests/unit/support/fixtures)
+
+# The configuration the sources under test expect; no Kconfig runs for
+# the tests.
 set(PBL_TEST_DEFINES
-  CONFIG_ANALYTICS=1
-  CONFIG_SENSOR_ACCEL=1
-  CONFIG_VIBE=1
+  # Drivers
   CONFIG_ALS=1
   CONFIG_BACKLIGHT=1
   CONFIG_CHARGER=1
-  CONFIG_LOG=1
   CONFIG_DEVICE_NAMES=1
-  # The flash layout every test sees; it belongs to no platform.
+  CONFIG_SENSOR_ACCEL=1
+  CONFIG_VIBE=1
+  # Flash layout, the same for every test: it belongs to no board.
   CONFIG_BOARD_PARTITIONS_DUAL_SLOT=1
   CONFIG_FIRMWARE_SLOT=0
-  CONFIG_FS=1
-  CONFIG_KERNEL_NUM_PRIORITIES=5
-  CONFIG_KERNEL_THREAD_TLS_SLOTS=2
-  CONFIG_KERNEL_STACK_ALIGN=8
+  # Kernel
   CONFIG_KERNEL_MUTEX_LOCK_LR=1
-  CONFIG_KERNEL_TICK_HZ=1024
+  CONFIG_KERNEL_NUM_PRIORITIES=5
+  CONFIG_KERNEL_STACK_ALIGN=8
   CONFIG_KERNEL_STACK_GUARD_SIZE=0
+  CONFIG_KERNEL_THREAD_TLS_SLOTS=2
+  CONFIG_KERNEL_TICK_HZ=1024
   CONFIG_KERNEL_USER_STACK_GUARD_SIZE=0
   CONFIG_KERNEL_SYS_WORKQ=1
-  CONFIG_KERNEL_SYS_WORKQ_HIGH=1
-  CONFIG_KERNEL_SYS_WORKQ_STACK_SIZE=4096
-  CONFIG_KERNEL_SYS_WORKQ_PRIO=1
   CONFIG_KERNEL_SYS_WORKQ_BOOST_PRIO=3
   CONFIG_KERNEL_SYS_WORKQ_CALLS=30
   CONFIG_KERNEL_SYS_WORKQ_CALL_TIMEOUT_MS=3000
+  CONFIG_KERNEL_SYS_WORKQ_PRIO=1
+  CONFIG_KERNEL_SYS_WORKQ_STACK_SIZE=4096
+  CONFIG_KERNEL_SYS_WORKQ_HIGH=1
   CONFIG_KERNEL_SYS_WORKQ_HIGH_CALLS=5
   CONFIG_KERNEL_SYS_WORKQ_HIGH_CALL_TIMEOUT_MS=50
-  CONFIG_KERNEL_SYS_WORKQ_HIGH_STACK_SIZE=1380
   CONFIG_KERNEL_SYS_WORKQ_HIGH_PRIO=4
+  CONFIG_KERNEL_SYS_WORKQ_HIGH_STACK_SIZE=1380
+  # Subsystems
+  CONFIG_ANALYTICS=1
+  CONFIG_FS=1
+  CONFIG_LOG=1
   CONFIG_TASK_WDT_THREAD_PRIO=4
-  "UPNG_CONFIG_FILE=\"upng_config.h\""
-  UZLIB_CONF_PARANOID_CHECKS=1
-  UZLIB_CONF_LENGTHS_IN_STATE=1
 )
-add_compile_definitions(${PBL_TEST_DEFINES})
 
-if(PBL_TEST_COVERAGE)
-  add_compile_options(-fprofile-arcs -ftest-coverage)
-  add_link_options(--coverage)
-  list(APPEND PBL_TEST_C_FLAGS -fprofile-arcs -ftest-coverage)
-endif()
-
-# Apple's ARM64 linker uses chained fixups, which need pointer-aligned
-# relocations; packed structs with pointer members cannot supply them.
-if(APPLE)
-  add_link_options(-Wl,-no_fixup_chains)
-endif()
-
-# The generated headers every library may include; the test roots add
-# theirs.
-add_custom_target(pbl_generated_headers)
-
-# FIXME: remove include/pbl once all modules use the prefix
-pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
-
-add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
+# The libraries tests link.
 add_subdirectory(${PBL_BASE}/lib/util ${CMAKE_BINARY_DIR}/libutil)
 add_subdirectory(${PBL_BASE}/lib/kraepelin ${CMAKE_BINARY_DIR}/libkraepelin)
 add_subdirectory(${PBL_BASE}/lib/vanhees ${CMAKE_BINARY_DIR}/libvanhees)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
-
 add_subdirectory(support/vendor/duma)
 
 include(modules.cmake)
 
 pbl_test_add_dirs(EXCLUDE "^support(/|$)")
-
-foreach(root ${PBL_TEST_ROOTS})
-  get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})
-  if(NOT root STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    file(RELATIVE_PATH rel ${PBL_BASE} ${root})
-    add_subdirectory(${root} ${CMAKE_BINARY_DIR}/${rel})
-  endif()
-endforeach()
+pbl_test_add_roots(${PBL_TEST_ROOTS})
 
 pbl_test_finalize()

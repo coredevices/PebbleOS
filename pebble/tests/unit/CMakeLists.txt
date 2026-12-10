@@ -21,8 +21,17 @@ list(APPEND PBL_TEST_INCLUDES_TAIL
   pebble/include
   pebble
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto
+  third_party/nanopb/nanopb
+  third_party/tinymt/TinyMT/tinymt
+  third_party/upng
+  third_party/upng/upng
+  third_party/uzlib/uzlib/src
 )
 list(APPEND PBL_TEST_DEFINES
+  # Third-party libraries
+  "UPNG_CONFIG_FILE=\"upng_config.h\""
+  UZLIB_CONF_LENGTHS_IN_STATE=1
+  UZLIB_CONF_PARANOID_CHECKS=1
   # The tests build the normal firmware.
   CONFIG_SHELL_NORMAL=1
   CONFIG_SHELL_PREFS=1
@@ -114,6 +123,8 @@ function(pebble_test_platform name out_defines out_includes out_substitutions)
   set(${out_substitutions} PLATFORM=${platform} BITDEPTH=${bitdepth} PARENT_SCOPE)
 endfunction()
 
+include(nanopb)
+add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
 add_subdirectory(${PBL_BASE}/pebble/services/protobuf_log/proto
                  ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto)
 add_subdirectory(${PBL_BASE}/third_party/speex ${CMAKE_BINARY_DIR}/third_party/speex)

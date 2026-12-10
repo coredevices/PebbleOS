@@ -31,10 +31,6 @@
 define_property(GLOBAL PROPERTY PBL_TESTS
   BRIEF_DOCS "Registered clar tests, materialized by pbl_test_finalize()")
 
-set(PBL_TEST_PLATFORMS default)
-set(PBL_TEST_PLATFORM_HOOK "")
-set(PBL_TEST_OPTIONS "")
-
 # The tests build for the host with clang, at -O0 with symbols.
 set(PBL_TEST_C_FLAGS
   -std=c23
@@ -50,30 +46,17 @@ set(PBL_TEST_C_FLAGS
   -fexcess-precision=standard
 )
 
-# Headers every test sees, in the order the compiler must find them:
-# the overrides, fakes and stubs ahead of the sources.
-set(PBL_TEST_INCLUDES_HEAD
-  include
-)
-set(PBL_TEST_INCLUDES_TAIL
-  tests/unit/support/overrides/default
-  tests/unit/support/stubs
-  tests/unit/support/fakes
-  tests/unit/support/includes
-  tests/unit
-  include
-  kernel/arch/posix/include
-  subsys
-  third_party/uzlib/uzlib/src
-  third_party/upng
-  third_party/upng/upng
-  third_party/nanopb/nanopb
-  third_party/tinymt/TinyMT/tinymt
-  third_party/fff/fff
-)
-set(PBL_TEST_STUB_DIRS tests/unit/support/stubs/default)
-set(PBL_TEST_OVERRIDE_DIRS tests/unit/support/overrides)
-set(PBL_TEST_FIXTURE_DIR tests/unit/support/fixtures)
+# The context of a root, empty until one sets it: the OS root's
+# CMakeLists.txt sets what every test sees.
+set(PBL_TEST_INCLUDES_HEAD "")
+set(PBL_TEST_INCLUDES_TAIL "")
+set(PBL_TEST_DEFINES "")
+set(PBL_TEST_STUB_DIRS "")
+set(PBL_TEST_OVERRIDE_DIRS "")
+set(PBL_TEST_FIXTURE_DIR "")
+set(PBL_TEST_PLATFORMS default)
+set(PBL_TEST_PLATFORM_HOOK "")
+set(PBL_TEST_OPTIONS "")
 
 # Add every directory under the current one that declares tests, except
 # those matching <exclude>, a regular expression.
@@ -90,10 +73,44 @@ function(pbl_test_add_dirs)
   endforeach()
 endfunction()
 
-function(pbl_test_init)
+# Set up the project: the compile options of the tests and the libraries
+# they link, and coverage when PBL_TEST_COVERAGE is set.
+macro(pbl_test_init)
   set_property(GLOBAL PROPERTY PBL_TESTS "")
-
   set(PBL_TEST_OBJ_DIR ${CMAKE_BINARY_DIR}/objects CACHE INTERNAL "")
+
+  enable_testing()
+  pbl_init()
+
+  if(PBL_TEST_COVERAGE)
+    list(APPEND PBL_TEST_C_FLAGS -fprofile-arcs -ftest-coverage)
+    add_link_options(--coverage)
+  endif()
+  add_compile_options(${PBL_TEST_C_FLAGS})
+
+  # Apple's ARM64 linker uses chained fixups, which need pointer-aligned
+  # relocations; packed structs with pointer members cannot supply them.
+  if(APPLE)
+    add_link_options(-Wl,-no_fixup_chains)
+  endif()
+
+  # The generated headers every library may include; the roots add theirs.
+  add_custom_target(pbl_generated_headers)
+
+  # FIXME: remove include/pbl once all modules use the prefix
+  pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
+endmacro()
+
+# Add the test roots <roots>, relative to the repository, but the one
+# being configured, which adds its own tests.
+function(pbl_test_add_roots)
+  foreach(root ${ARGN})
+    get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})
+    if(NOT root STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+      file(RELATIVE_PATH rel ${PBL_BASE} ${root})
+      add_subdirectory(${root} ${CMAKE_BINARY_DIR}/${rel})
+    endif()
+  endforeach()
 endfunction()
 
 # Tests are named after their source file; a test that is not built at
