@@ -23,6 +23,9 @@
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_short_intvl_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_long_intvl_time_ms);
+
 /* As the Accessory Design Guidelines for Apple Devices recommend. */
 #define SHORT_INTERVAL_MS 20
 #define LONG_INTERVAL_MS  1022

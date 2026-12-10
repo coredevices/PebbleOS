@@ -43,6 +43,8 @@
 
 PBL_LOG_MODULE_DEFINE(service_clock, CONFIG_SERVICE_CLOCK_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_SIGNED(utc_offset_s);
+
 #define UNKNOWN_TIMEZONE_ID (-1)
 
 static const uint16_t protocol_time_endpoint_id = 11;

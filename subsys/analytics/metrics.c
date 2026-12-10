@@ -4,43 +4,20 @@
 #include <pbl/analytics/analytics.h>
 
 // OS
-PBL_ANALYTICS_METRIC_DEFINE_SIGNED(utc_offset_s);
 
 // Battery & Power
 
 // Hardware I/O
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(backlight_on_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_avg_intensity_pct);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(vibrator_on_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(vibrator_avg_strength_pct);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(speaker_on_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_play_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_avg_volume_pct);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_preempted_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(speaker_stream_underrun_count);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(hrm_on_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(touch_event_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_tap_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(gesture_double_tap_count);
 
 // CPU usage
 
 // Per-task CPU usage
 
 // Accelerometer
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_sample_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_shake_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_double_tap_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(accel_peek_count);
 
 // Notifications, phone calls, etc.
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(notification_received_dnd_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(phone_call_incoming_count);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(phone_call_time_ms);
 
 // Modes
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(stationary_time_ms);
 
 // Watchface
 
@@ -51,32 +28,18 @@ PBL_ANALYTICS_METRIC_DEFINE_TIMER(stationary_time_ms);
 // RAM
 
 // BLE
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_short_intvl_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_adv_long_intvl_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_min_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_mid_time_ms);
 PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_max_time_ms);
 // BLE disconnect reason counters (HCI status code, see nimble/ble.h:ble_error_codes)
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_spvn_tmo_count);      // 0x08
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_rem_user_term_count);      // 0x13
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_term_local_count);    // 0x16
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_lmp_ll_rsp_tmo_count);     // 0x22
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_conn_establishment_count); // 0x3e
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_disconnect_other_count);
 
 // Settings
 
 // Application
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_sent_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(app_message_received_count);
 
 // Connectivity
 
 // Appended in record version 3. The conn-interval time buckets classify by
 // interval only, so a link stuck at slave latency 0 is indistinguishable from
 // one at latency 3 despite ~4x the radio duty; track latency-0 time directly.
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_slave_lat0_time_ms);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
 // Counted once per boot, on the first heartbeat, when the previous reboot
 // reason is in the error family (RebootReasonCode_Watchdog and above).
 // Battery temperature (mC at the fuel gauge); 0 on platforms without a
@@ -84,7 +47,6 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(ble_conn_param_update_count);
 // Connected time at an interval outside every entry of the desired-params
 // table (e.g. a central-imposed 7.5 ms interval); previously misbucketed
 // into ble_conn_itvl_max_time_ms.
-PBL_ANALYTICS_METRIC_DEFINE_TIMER(ble_conn_itvl_other_time_ms);
 // Bitmask of driver init failures this boot, see pbl_analytics_drv_init_fail_flag.
 PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(drv_init_fail_flags);
 // Lowest SOC observed since the previous heartbeat; hourly snapshots miss
@@ -93,7 +55,5 @@ PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(drv_init_fail_flags);
 // (unarmed contact on the idle watchface): the accidental-touch measure.
 // Display frames flushed and time spent flushing them (from update kickoff to
 // completion) since the previous heartbeat.
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_update_count);
-PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(display_flush_time_ms);
 // Time the touch controller spent in active scan, estimated from the wake
 // window following each interrupt.

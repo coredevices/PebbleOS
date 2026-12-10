@@ -28,6 +28,9 @@
 
 PBL_LOG_MODULE_DEFINE(service_light, CONFIG_SERVICE_LIGHT_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(backlight_on_time_ms);
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(backlight_avg_intensity_pct);
+
 typedef enum {
   LIGHT_STATE_ON = 1,        // backlight on, no timeouts
   LIGHT_STATE_ON_TIMED = 2,  // backlight on, will start fading after a period

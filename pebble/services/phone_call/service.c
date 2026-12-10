@@ -20,6 +20,9 @@
 
 PBL_LOG_MODULE_DEFINE(service_phone_call, CONFIG_SERVICE_PHONE_CALL_LOG_LEVEL);
 
+PBL_ANALYTICS_METRIC_DEFINE_UNSIGNED(phone_call_incoming_count);
+PBL_ANALYTICS_METRIC_DEFINE_TIMER(phone_call_time_ms);
+
 //! This service is a little confusing, but generally here is how the phone calls work:
 //! On Android:
 //! - The watch gets PP messages (parsed in phone_pp.c), which come in as events happen.
