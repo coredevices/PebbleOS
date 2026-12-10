@@ -14,6 +14,7 @@ crypto/aes.md
 fs/files.md
 fs/fat.md
 settings/store.md
+haptics/player.md
 i18n/catalog.md
 input/events.md
 loader/image.md
