@@ -231,11 +231,11 @@ static void prv_draw_glance_row(GContext *ctx, const Layer *cell_layer,
   int title_x = 8;
   GBitmap *icon = prv_glance_icon(glance->weather_type);
   if (icon) {
-    // BW highlight is solid black or white depending on the dark mode setting — the icon ink
-    // inverts to stay visible.
-    weather_icon_draw(
-        ctx, icon, GRect(bounds.origin.x + 5, (bounds.size.h - 25) / 2, 25, 25),
-        PBL_IF_COLOR_ELSE(false, system_theme_is_dark_mode() ? !highlighted : highlighted));
+    // On BW highlight is solid black or white depending on the dark mode setting — the icon ink
+    // inverts to stay visible on both.
+    weather_icon_draw(ctx, icon, GRect(bounds.origin.x + 5, (bounds.size.h - 25) / 2, 25, 25),
+                      PBL_IF_COLOR_ELSE(system_theme_is_dark_mode() ? !highlighted : false,
+                                        system_theme_is_dark_mode() ? !highlighted : highlighted));
     title_x = 5 + 25 + 5;
   }
 
