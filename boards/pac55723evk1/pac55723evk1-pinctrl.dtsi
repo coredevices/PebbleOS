@@ -2,17 +2,17 @@
 // SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 
 &pinctrl {
-	usartc_default: usartc-default-state {
+	usartb_default: usartb-default-state {
 		tx-pins {
-			pins = "PE2";
-			function = "uscmosi";
+			pins = "PF2";
+			function = "usbmosi";
 			drive-push-pull;
 			bias-disable;
 		};
 
 		rx-pins {
-			pins = "PE3";
-			function = "uscmiso";
+			pins = "PF3";
+			function = "usbmiso";
 			input-enable;
 			bias-pull-up;
 		};
