@@ -105,7 +105,7 @@ add_custom_target(pbl_generated_headers)
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
 
 add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
-add_subdirectory(${PBL_BASE}/lib/util ${CMAKE_BINARY_DIR}/lib/util)
+add_subdirectory(${PBL_BASE}/lib/util ${CMAKE_BINARY_DIR}/libutil)
 add_subdirectory(${PBL_BASE}/lib/kraepelin ${CMAKE_BINARY_DIR}/libkraepelin)
 add_subdirectory(${PBL_BASE}/lib/vanhees ${CMAKE_BINARY_DIR}/libvanhees)
 add_subdirectory(${PBL_BASE}/subsys/crc ${CMAKE_BINARY_DIR}/libcrc)
