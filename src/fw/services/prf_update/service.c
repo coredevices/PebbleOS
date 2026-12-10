@@ -10,8 +10,8 @@
 
 PBL_LOG_MODULE_DEFINE(service_prf_update, CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL);
 
-// Don't allow PRF updating when we're in PRF
-#ifndef CONFIG_RECOVERY_FW
+// Don't allow PRF updating when we're in PRF; MFG runs from a firmware slot
+#if !defined(CONFIG_RECOVERY_FW) || defined(CONFIG_MFG)
 static void prv_do_update(void) {
   PBL_LOG_INFO("Updating PRF!");
   flash_prf_set_protection(false);
@@ -74,7 +74,7 @@ void check_prf_update(void) {
 
   boot_bit_clear(BOOT_BIT_NEW_PRF_AVAILABLE);
 
-#ifndef CONFIG_RECOVERY_FW
+#if !defined(CONFIG_RECOVERY_FW) || defined(CONFIG_MFG)
   prv_do_update();
 #endif
 }
