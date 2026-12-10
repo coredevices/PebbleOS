@@ -201,7 +201,7 @@ A few more check the audio without anyone talking, and take 8 KB of RAM:
 
 ## Tests
 
-`tests/subsys/bluetooth/test_handsfree.c` drives the subsystem against a
+`tests/unit/subsys/bluetooth/test_handsfree.c` drives the subsystem against a
 host, a link, a phone book and an audio path made up for the test, with two
 peers: the service and its failures, which peer an event is about and which
 one a command goes to, with and without its address, what the host refuses

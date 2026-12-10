@@ -22,7 +22,7 @@ arch/arch.h    what an arch must provide
 arch/arm/      Cortex-M port: context switch, SVC, MPU, idle
 arch/riscv/    RISC-V port: trap entry, context switch, CLIC
 arch/posix/    host port: threads are pthreads, time is virtual; for tests
-kernel_test.h  harness entry points used by tests/kernel
+kernel_test.h  harness entry points used by tests/unit/kernel
 ```
 
 ## Design
@@ -166,7 +166,7 @@ passes when the kernel would switch. Interrupts are simulated: a test wraps
 calls in `pbl_test_isr_enter()`/`exit()` and delivers ticks with
 `pbl_test_tick()`. When every thread is blocked, the idle hook jumps the
 clock to the next timeout. This makes the scheduling decisions exactly
-reproducible, so `tests/kernel/test_kernel.c` can assert trace
+reproducible, so `tests/unit/kernel/test_kernel.c` can assert trace
 strings such as "lhLHMd" for the priority-inheritance scenario.
 
 ## Compared with other kernels
@@ -267,7 +267,7 @@ comes out of the FreeRTOS heap instead.
 
 ## Verification
 
-- `tests/kernel/test_kernel`: 18 host tests on the POSIX arch.
+- `tests/unit/kernel/test_kernel`: 18 host tests on the POSIX arch.
 - QEMU, Gabbro and Flint: boot to the watchface, launch an app from the
   launcher and back out, a gdb breakpoint sweep on every assert and fault
   entry point, and the benchmark suite. Not yet run on real hardware.

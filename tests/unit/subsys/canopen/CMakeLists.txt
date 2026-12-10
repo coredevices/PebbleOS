@@ -24,7 +24,7 @@ set(canopen_sources
     subsys/canopen/od.c
     subsys/canopen/pdo.c
     subsys/canopen/sdo.c
-    tests/subsys/canopen/canopen_test.c
+    tests/unit/subsys/canopen/canopen_test.c
     drivers/can/can.c
     kernel/tick.c
     kernel/time.c

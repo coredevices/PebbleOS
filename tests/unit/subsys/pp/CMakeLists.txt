@@ -32,7 +32,7 @@ pbl_clar_test(test_send_buffer
   SOURCES
     subsys/pp/send_buffer.c
     subsys/pp/send_queue.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
   INCLUDES subsys/pp
   DEFINES
     CONFIG_PP_LOG_LEVEL=0
@@ -57,7 +57,7 @@ pbl_clar_test(test_kernel_receiver
 pbl_clar_test(test_meta
   SOURCES
     subsys/pp/meta.c
-    tests/fakes/fake_session.c
+    tests/unit/fakes/fake_session.c
   INCLUDES subsys/pp
   DEFINES
     CONFIG_PP_LOG_LEVEL=0
@@ -68,10 +68,10 @@ pbl_clar_test(test_ppogatt
     kernel/timezone.c
     subsys/logging/hexdump.c
     subsys/pp/transports/gatt/ppogatt.c
-    tests/fakes/fake_gatt_client_operations.c
-    tests/fakes/fake_gatt_client_subscriptions.c
-    tests/fakes/fake_session.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_gatt_client_operations.c
+    tests/unit/fakes/fake_gatt_client_subscriptions.c
+    tests/unit/fakes/fake_session.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -87,10 +87,10 @@ pbl_clar_test(test_ppogatt_reversed
     kernel/timezone.c
     subsys/logging/hexdump.c
     subsys/pp/transports/gatt/ppogatt.c
-    tests/fakes/fake_gatt_client_operations.c
-    tests/fakes/fake_gatt_client_subscriptions.c
-    tests/fakes/fake_session.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_gatt_client_operations.c
+    tests/unit/fakes/fake_gatt_client_subscriptions.c
+    tests/unit/fakes/fake_session.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include

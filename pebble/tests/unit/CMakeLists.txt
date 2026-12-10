@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The application's unit tests: a test root extending what tests/ gives
-# every test (see tests/pbl_test.cmake), and the tests of the application
+# every test (see tests/unit/pbl_test.cmake), and the tests of the application
 # sources directly in pebble/.
 
 option(PBL_TEST_IMAGES "Build the image fixtures the graphics tests render against" ON)
@@ -249,7 +249,7 @@ pbl_clar_test(test_launcher_app_message
   SOURCES
     pebble/process_management/launcher_app_message.c
     pebble/applib/dict.c
-    tests/fakes/fake_session.c
+    tests/unit/fakes/fake_session.c
 )
 
 pbl_clar_test(test_line_layout
@@ -279,7 +279,7 @@ pbl_clar_test(test_alarm_smart
     subsys/cron/cron.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/fakes/fake_clock.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
@@ -292,7 +292,7 @@ pbl_clar_test(test_battery_monitor
     pebble/services/battery/voltage/battery_curve.c
     pebble/services/battery/battery_monitor.c
     pebble/tests/unit/fakes/fake_battery.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_BATTERY_LOW_POWER_PERCENT=5 CONFIG_SERVICE_BATTERY_CAPACITY_HOURS=144
 )
@@ -303,7 +303,7 @@ pbl_clar_test(test_alerts
     pebble/services/notifications/alerts_preferences.c
     pebble/services/notifications/alerts.c
     pebble/tests/unit/fakes/fake_battery.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )
 
@@ -323,8 +323,8 @@ pbl_clar_test(test_data_logging
     pebble/services/data_logging/dls_storage.c
     pebble/services/data_logging/dls_endpoint.c
     pebble/services/data_logging/dls_syscalls.c
-    tests/fakes/fake_session.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_session.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/applib/data_logging.c
     kernel/timezone.c
@@ -344,7 +344,7 @@ pbl_clar_test(test_app_manager
     pebble/process_management/process_regions.c
     kernel/heap.c
     kernel/mpu_region.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )
 
@@ -382,7 +382,7 @@ pbl_clar_test(test_timeline_api
     pebble/services/blob_db/pin_db.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/services/timeline/timeline.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_blob_db.c
 )
@@ -426,6 +426,6 @@ pbl_clar_test(test_event_syscalls
 pbl_clar_test(test_qemu_serial
   SOURCES
     pebble/debug/qemu/serial_util.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )

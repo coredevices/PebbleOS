@@ -476,7 +476,7 @@ void test_app_menu_data_source__complete_sorted_order(void) {
     BG_COUNTER_APP_ID,
     APP_ID_SETTINGS,
     // Record (smallest first) defined by
-    // `tests/overrides/fake_app_registry/shell/system_app_registry_list.auto.h`
+    // `pebble/tests/unit/overrides/fake_app_registry/shell/system_app_registry_list.auto.h`
     APP_ID_TICTOC,
     APP_ID_MUSIC,
     APP_ID_ALARMS,
@@ -521,7 +521,7 @@ void test_app_menu_data_source__settings_app_floats_to_top_if_absent_from_storag
     BG_COUNTER_APP_ID,
     APP_ID_MUSIC,
     // Record (smallest first) defined by
-    // `tests/overrides/fake_app_registry/shell/system_app_registry_list.auto.h`
+    // `pebble/tests/unit/overrides/fake_app_registry/shell/system_app_registry_list.auto.h`
     APP_ID_ALARMS,
     APP_ID_WATCHFACES,
     APP_ID_WORKOUT,

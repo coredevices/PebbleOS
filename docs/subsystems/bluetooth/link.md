@@ -223,15 +223,15 @@ With `CONFIG_BT_LINK_SHELL`:
 
 ## Tests
 
-`tests/subsys/bluetooth/test_link.c` checks the links against a host that
+`tests/unit/subsys/bluetooth/test_link.c` checks the links against a host that
 takes two: which link an event is about, listening only while there is room,
 going back to a peer that was lost, that ended the link or that does not
 answer, while the other stays, who gets a place, a link that cannot be
 encrypted, for either reason, the peer that is kept as the last one, sniff
 mode link by link with the clients that hold it off, and the time the device
 is discoverable for.
-`tests/subsys/bluetooth/test_link_reconnect.c` checks the sequences of
+`tests/unit/subsys/bluetooth/test_link_reconnect.c` checks the sequences of
 attempts by themselves: the delays and the number of attempts, and each order
 in which a page, a link and a service may fail or come up.
-`tests/subsys/bluetooth/test_link_peer.c` checks which peer is gone back to:
+`tests/unit/subsys/bluetooth/test_link_peer.c` checks which peer is gone back to:
 the last one first, the first link key otherwise, across a restart.

@@ -3,7 +3,7 @@
 #
 # PebbleOS unit tests.
 #
-#   cmake -B build-test -S tests -GNinja [-DPBL_TEST_ROOTS=tests;...]
+#   cmake -B build-test -S tests/unit -GNinja [-DPBL_TEST_ROOTS=tests/unit;...]
 #   cmake --build build-test
 #   ctest --test-dir build-test --output-on-failure
 #
@@ -14,7 +14,7 @@
 
 cmake_minimum_required(VERSION 3.21)
 
-get_filename_component(PBL_BASE ${CMAKE_CURRENT_SOURCE_DIR} DIRECTORY)
+get_filename_component(PBL_BASE ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 list(APPEND CMAKE_MODULE_PATH ${PBL_BASE}/cmake/modules)
 
 # The tests are built with clang everywhere; some of them lean on its
@@ -40,7 +40,7 @@ include(pbl_test.cmake)
 include(nanopb)
 
 option(PBL_TEST_COVERAGE "Instrument the tests for gcov/lcov coverage" OFF)
-set(PBL_TEST_ROOTS tests CACHE STRING "Test roots, relative to the repository")
+set(PBL_TEST_ROOTS tests/unit CACHE STRING "Test roots, relative to the repository")
 
 enable_testing()
 pbl_init()
@@ -114,8 +114,7 @@ add_subdirectory(vendor/duma)
 
 include(modules.cmake)
 
-# The network tests and the fuzzers build programs of their own.
-pbl_test_add_dirs(EXCLUDE "^(vendor/duma|net|fuzz)(/|$)")
+pbl_test_add_dirs(EXCLUDE "^vendor/duma(/|$)")
 
 foreach(root ${PBL_TEST_ROOTS})
   get_filename_component(root ${root} ABSOLUTE BASE_DIR ${PBL_BASE})

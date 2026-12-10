@@ -7,7 +7,7 @@ PebbleOS has two test suites, which check different things:
 | What | Individual modules, against fakes and stubs | The whole firmware, as it ships |
 | Where | On the host | On the emulator, the native simulator or a watch |
 | Written in | C, with [clar](https://github.com/clar-test/clar) | Python, with [pytest](https://docs.pytest.org) |
-| Lives in | `tests/`, `pebble/tests/unit/` | `tests/integration/`, `pebble/tests/integration/` |
+| Lives in | `tests/unit/`, `pebble/tests/unit/` | `tests/integration/`, `pebble/tests/integration/` |
 | Run with | {doc}`../../pbl/test` | {doc}`../../pbl/itest` |
 
 Unit tests are fast and precise: they build a few firmware sources for the

@@ -109,7 +109,7 @@ lasts a few ms.
 
 ## Tests
 
-`tests/lib/aec` plays a made-up voice through a made-up echo path: a delay
+`tests/unit/lib/aec` plays a made-up voice through a made-up echo path: a delay
 of 25 ms, 10 ms of decaying taps, and a speaker that gives a tenth less at
 a quarter of full scale. Once learned, the echo comes out 36 dB weaker
 with a linear path and 34 dB with the distorting one, of which the filter

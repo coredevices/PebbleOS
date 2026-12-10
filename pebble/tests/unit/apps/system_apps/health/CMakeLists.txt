@@ -11,7 +11,7 @@ pbl_clar_test(test_health_card_view
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -60,7 +60,7 @@ pbl_clar_test(test_health_activity_summary_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -103,7 +103,7 @@ pbl_clar_test(test_health_sleep_summary_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -146,7 +146,7 @@ pbl_clar_test(test_health_hr_summary_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -190,7 +190,7 @@ pbl_clar_test(test_health_activity_detail_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -232,7 +232,7 @@ pbl_clar_test(test_health_sleep_detail_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -274,7 +274,7 @@ pbl_clar_test(test_health_hr_detail_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
@@ -317,7 +317,7 @@ pbl_clar_test(test_health_detail_card
     pebble/shell/system_theme_style.c
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c

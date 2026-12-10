@@ -1,11 +1,12 @@
 # Unit tests
 
-Unit tests live in test roots, `tests/` for the OS and
+Unit tests live in test roots, `tests/unit/` for the OS and
 `pebble/tests/unit/` for the Pebble application (see
-[](#unit-test-roots)), and run on the host (not on device or QEMU; for those, see [](integration.md)),
-using a vendored copy of the [clar](https://github.com/clar-test/clar) test
-framework in `tools/clar/`. Code under test is compiled for the host
-together with fakes and stubs that replace hardware and OS dependencies.
+[](#unit-test-roots)), and run on the host (not on device or QEMU; for
+those, see [](integration.md)), using a vendored copy of the
+[clar](https://github.com/clar-test/clar) test framework in `tools/clar/`.
+Code under test is compiled for the host together with fakes and stubs
+that replace hardware and OS dependencies.
 
 ## Running tests
 
@@ -79,7 +80,7 @@ void test_crc32__empty(void) {
 
 The available assertion macros (`cl_assert`, `cl_assert_equal_i`,
 `cl_assert_equal_s`, `cl_must_pass`, ...) are defined in
-`tests/test_includes/clar_asserts.h`.
+`tests/unit/test_includes/clar_asserts.h`.
 
 The `CMakeLists.txt` entry declares which product sources, fakes and test
 files to compile:
@@ -102,7 +103,7 @@ pbl_clar_test(test_pfs
   MODULES pfs
   SOURCES
     subsys/logging/hexdump.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
 )
 ```
 
@@ -123,7 +124,7 @@ A module's sources are compiled with the flags of the test using it, so
 platform expansion and header overrides apply as if they were listed under
 `SOURCES`.
 
-`pbl_clar_test()` (defined in `tests/pbl_test.cmake`) builds one
+`pbl_clar_test()` (defined in `tests/unit/pbl_test.cmake`) builds one
 binary per test file/platform combination and registers it with ctest. Its
 arguments:
 
@@ -151,7 +152,7 @@ existing one costs a single translation unit.
 
 These mechanisms replace dependencies of the code under test:
 
-Each root has its own, which its tests see ahead of those of `tests/`.
+Each root has its own, which its tests see ahead of those of `tests/unit/`.
 
 - **Fakes** (`fakes/`): functional host implementations, e.g.
   `fake_rtc.c`, `fake_spi_flash.c`, listed under `SOURCES`.
@@ -196,7 +197,7 @@ Each root has its own, which its tests see ahead of those of `tests/`.
   source tree whose headers shadow the real ones on the include path.
   `overrides/default/` is always active for the root's tests; other
   directories are opted into per test with `OVERRIDES`. Read
-  `tests/overrides/README.md` and `tests/overrides/default/README.md`
+  `tests/unit/overrides/README.md` and `tests/unit/overrides/default/README.md`
   before adding one — in particular, avoid adding to `default/`.
 
 ## Broken tests
@@ -209,9 +210,9 @@ the test needs is still on record when someone picks it back up.
 
 ## Test roots
 
-The unit test project is `tests/CMakeLists.txt`. Its own tests, those of
+The unit test project is `tests/unit/CMakeLists.txt`. Its own tests, those of
 the OS, see only the OS: its sources and headers, and the fakes, stubs and
-overrides under `tests/`. Every other test root, listed under `tests.unit`
+overrides under `tests/unit/`. Every other test root, listed under `tests.unit`
 in `pbl.yml` and given to CMake as `PBL_TEST_ROOTS`, is a directory whose
 `CMakeLists.txt` extends what its own tests see, then adds them with
 `pbl_test_add_dirs()`. What a root sets stays with its tests, as CMake
@@ -231,5 +232,5 @@ scopes variables by directory:
 `pebble/tests/unit/` is the Pebble application's root. Its platforms are
 the SDK platforms, it renders against the image fixtures in
 `test_images/`, and its tests see the application's sources and headers.
-Configuring the project with `PBL_TEST_ROOTS=tests` builds the OS tests
+Configuring the project with `PBL_TEST_ROOTS=tests/unit` builds the OS tests
 alone, which is how to check that they do not depend on the application.

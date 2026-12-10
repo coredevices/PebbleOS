@@ -54,7 +54,7 @@ period is looked for once: about 17000 multiply-adds at 16 kHz and 4600 at
 
 ## Tests
 
-`tests/lib/plc` drops one packet in twenty of a made-up voice, at 8 kHz
+`tests/unit/lib/plc` drops one packet in twenty of a made-up voice, at 8 kHz
 and 16 kHz and in packets of 24 to 500 samples. The level of what is made
 up is within 2 dB of what was lost, and the output steps no more where a
 loss starts or ends than the voice does from one sample to the next;

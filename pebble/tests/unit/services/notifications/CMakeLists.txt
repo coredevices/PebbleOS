@@ -11,7 +11,7 @@ pbl_clar_test(test_notification_storage
   MODULES pfs timeline_item time rand
   SOURCES
     pebble/services/notifications/notification_storage.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )
 
@@ -31,7 +31,7 @@ pbl_clar_test(test_ancs_notifications_util
   MODULES time
   SOURCES
     pebble/services/notifications/ancs/ancs_notifications_util.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )
 
@@ -52,7 +52,7 @@ pbl_clar_test(test_nexmo
     pebble/services/timeline/attribute.c
     pebble/services/timeline/attributes_actions.c
     pebble/services/timeline/attribute_group.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )
 
@@ -63,9 +63,9 @@ pbl_clar_test(test_ancs
     pebble/services/notifications/ancs/ancs_app_name_storage.c
     subsys/bluetooth/clients/ancs/ancs.c
     pebble/tests/unit/fakes/fake_events.c
-    tests/fakes/fake_gattc_service.c
+    tests/unit/fakes/fake_gattc_service.c
     pebble/tests/unit/fakes/fake_kernel_services_notifications.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/services/notifications/ancs/ancs_notifications.c
     pebble/services/notifications/ancs/ancs_notifications_util.c

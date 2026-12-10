@@ -3,6 +3,6 @@
 
 pbl_clar_test(test_test_infra
   SOURCES
-    tests/test_infra/header_overrides.c
+    tests/unit/test_infra/header_overrides.c
   OVERRIDES test_infra_test
 )

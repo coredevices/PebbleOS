@@ -5,8 +5,8 @@ pbl_clar_test(test_bonding
   SOURCES
     pebble/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/legacy.c
-    tests/fakes/fake_spi_flash.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include
@@ -23,8 +23,8 @@ pbl_clar_test(test_bonding_records
   SOURCES
     pebble/services/bluetooth/bonding.c
     subsys/bluetooth/prf_store/records.c
-    tests/fakes/fake_spi_flash.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include
@@ -38,9 +38,9 @@ pbl_clar_test(test_bonding_records
 pbl_clar_test(test_pairability
   SOURCES
     pebble/services/bluetooth/pairability.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
-    tests/stubs/stubs_nimble_port.c
+    tests/unit/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
     third_party/nimble/mynewt-nimble/nimble/include
@@ -54,6 +54,6 @@ pbl_clar_test(test_bt_settings
   MODULES settings
   SOURCES
     pebble/services/bluetooth/bt_settings.c
-    tests/fakes/fake_rtc.c
+    tests/unit/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
 )

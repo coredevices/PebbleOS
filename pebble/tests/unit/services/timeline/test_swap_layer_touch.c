@@ -22,7 +22,8 @@
 // ---------------------------------------------------------------------------------------------
 // Light replacements for the heavy swap_layer.c collaborators that these unit tests never exercise
 // (no notification is ever loaded, so the layout callbacks are not driven and the animated settle
-// produces no real animation). The animation_* primitives come from tests/fakes/fake_animation.c.
+// produces no real animation). The animation_* primitives come from
+// pebble/tests/unit/fakes/fake_animation.c.
 
 GContext *graphics_context_get_current_context(void) {
   return nullptr;
