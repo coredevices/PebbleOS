@@ -71,8 +71,18 @@ pbl_clar_test(test_prf_backend
 pbl_clar_test(test_bt_settings
   MODULES settings
   SOURCES
+    pebble/services/blob_db/faithful.c
     pebble/services/bluetooth/bt_settings.c
     tests/fakes/fake_rtc.c
+    tests/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES CONFIG_SERVICE_BLOB_DB
+  PLATFORMS emery
   OVERRIDES dummy_board
 )
 
