@@ -16,7 +16,7 @@ then calls `pbl_fatal_error_handler()`, the one hook the platform implements.
 The firmware's, in `pebble/kernel/fault_handling.c`, records an assertion reboot
 reason, saves a {doc}`core dump <../subsystems/coredump>` and reboots, or only
 kills the app when the error was raised by unprivileged code. Unit tests replace the whole of `kernel/fatal.c`
-with `tests/unit/stubs/default/fatal.c`, so `cl_assert_panic()` can catch a panic.
+with `tests/unit/support/stubs/default/fatal.c`, so `cl_assert_panic()` can catch a panic.
 
 ## CPU faults
 

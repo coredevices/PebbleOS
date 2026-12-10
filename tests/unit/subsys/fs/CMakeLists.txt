@@ -4,7 +4,7 @@
 pbl_clar_test(test_fs
   MODULES pfs
   SOURCES
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
   DEFINES DUMA_DISABLED
 )
 
@@ -12,7 +12,7 @@ pbl_clar_test(test_pfs
   MODULES pfs
   SOURCES
     subsys/logging/hexdump.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
   DEFINES DUMA_DISABLED
 )
 

@@ -14,7 +14,7 @@ pbl_clar_test(test_activity
     pebble/tests/unit/stubs/stubs_system_resource.c
     pebble/tests/unit/fakes/fake_accel_service.c
     pebble/tests/unit/fakes/fake_events.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
@@ -39,7 +39,7 @@ pbl_clar_test(test_activity_insights
     pebble/tests/unit/fakes/fake_clock.c
     pebble/tests/unit/fakes/fake_settings.c
     pebble/tests/unit/fakes/fake_kernel_services_notifications.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
@@ -48,7 +48,7 @@ pbl_clar_test(test_activity_insights
 
 pbl_clar_test(test_kraepelin_algorithm
   SOURCES
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/services/activity/step_samples.c
     pebble/tests/unit/services/activity/sleep_samples_v1.c
@@ -66,7 +66,7 @@ pbl_clar_test(test_activity_algorithm_kraepelin
     pebble/services/activity/kraepelin/activity_algorithm_kraepelin.c
     pebble/tests/unit/fakes/fake_accel_service.c
     pebble/tests/unit/fakes/fake_events.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
   DEFINES
     DUMA_DISABLED
@@ -94,7 +94,7 @@ pbl_clar_test(test_workout_service
     pebble/services/activity/hr_util.c
     pebble/services/activity/workout_service.c
     pebble/tests/unit/fakes/fake_events.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_HRM
 )

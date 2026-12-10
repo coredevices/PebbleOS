@@ -3,6 +3,6 @@
 
 pbl_clar_test(test_flash_partition
   SOURCES
-    tests/unit/fakes/fake_spi_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
     tests/unit/boards/flash_partitions_single_slot.c
 )

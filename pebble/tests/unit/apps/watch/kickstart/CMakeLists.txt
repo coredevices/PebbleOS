@@ -18,7 +18,7 @@ pbl_clar_test(test_kickstart
     subsys/logging/hexdump.c
     pebble/tests/unit/fakes/fake_applib_resource.c
     pebble/tests/unit/fakes/fake_gbitmap_get_data_row.c
-    tests/unit/fakes/fake_rtc.c
+    tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/fakes/fake_tz_storage.c
     pebble/tests/unit/stubs/stubs_animation.c
     pebble/tests/unit/stubs/stubs_system_theme.c
