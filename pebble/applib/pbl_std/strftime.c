@@ -286,7 +286,7 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
           if (left <= length) {
             goto _out_of_size;
           }
-          sprintf(dest_str, intfmt, width, cpyint_val);
+          snprintf(dest_str, left, intfmt, width, cpyint_val);
           dest_str += length;
           left -= length;
         }
@@ -392,7 +392,7 @@ size_t localized_strftime(char *restrict dest_str, size_t maxsize, const char *r
         if (left < 5) {
           goto _out_of_size;
         }
-        sprintf(dest_str, "%+.2d%02u", t->tm_gmtoff / 3600, (abs(t->tm_gmtoff) / 60) % 60);
+        snprintf(dest_str, left, "%+.2d%02u", t->tm_gmtoff / 3600, (abs(t->tm_gmtoff) / 60) % 60);
         dest_str += 5;
         left -= 5;
         break;
