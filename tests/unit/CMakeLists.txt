@@ -17,8 +17,8 @@ cmake_minimum_required(VERSION 3.21)
 get_filename_component(PBL_BASE ${CMAKE_CURRENT_SOURCE_DIR}/../.. ABSOLUTE)
 list(APPEND CMAKE_MODULE_PATH ${PBL_BASE}/cmake/modules)
 
-# The tests are built with clang everywhere; some of them lean on its
-# diagnostics and on what it accepts.
+# The tests are C23, which GCC takes from version 14 on: clang is the
+# compiler when none is given, as the distributions' GCC may be older.
 if(NOT CMAKE_C_COMPILER AND NOT DEFINED ENV{CC})
   set(CMAKE_C_COMPILER clang)
 endif()

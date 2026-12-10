@@ -31,7 +31,7 @@
 define_property(GLOBAL PROPERTY PBL_TESTS
   BRIEF_DOCS "Registered clar tests, materialized by pbl_test_finalize()")
 
-# The tests build for the host with clang, at -O0 with symbols.
+# The tests build for the host, at -O0 with symbols.
 set(PBL_TEST_C_FLAGS
   -std=c23
   -Wall
@@ -380,6 +380,11 @@ function(_pbl_test_add id)
   # Everything that changes the generated code, and nothing that does
   # not: two tests agreeing on all of it share their objects.
   set(flags ${PBL_TEST_C_FLAGS} ${options})
+  # The objects are built outside of CMake's own rules, which pass the SDK
+  # to compilers that do not find it themselves.
+  if(CMAKE_OSX_SYSROOT)
+    list(APPEND flags -isysroot ${CMAKE_OSX_SYSROOT})
+  endif()
   foreach(define ${defines})
     list(APPEND flags -D${define})
   endforeach()
