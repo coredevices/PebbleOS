@@ -98,7 +98,6 @@ pebble_clar_test(test_animation
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/services/animation_service/service.c
-  DEFINES DUMA_DISABLED
 )
 
 pebble_clar_test(test_animation_interpolate

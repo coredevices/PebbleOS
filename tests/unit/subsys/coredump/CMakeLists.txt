@@ -6,5 +6,5 @@ pbl_clar_test(test_coredump
     subsys/coredump/coredump.c
     subsys/coredump/backends/flash.c
     tests/unit/support/fakes/fake_spi_flash.c
-  DEFINES DUMA_DISABLED CONFIG_COREDUMP_BACKEND_FLASH_IMAGES=2
+  DEFINES CONFIG_COREDUMP_BACKEND_FLASH_IMAGES=2
 )

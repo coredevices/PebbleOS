@@ -19,7 +19,6 @@ pebble_clar_test(test_activity
     pebble/applib/pbl_std/strftime.c
     pebble/applib/pbl_std/timelocal.c
   DEFINES
-    DUMA_DISABLED
     CAPABILITY_HAS_HEALTH_TRACKING=1
     CONFIG_ALS_BITS=12
     CONFIG_SERVICE_HRM
@@ -57,7 +56,6 @@ pebble_clar_test(test_kraepelin_algorithm
     pebble/tests/unit/services/activity/kraepelin_reference/ProjectK_worker.c
     pebble/tests/unit/services/activity/kraepelin_reference/raw_stats.c
   MODULES kraepelin
-  DEFINES DUMA_DISABLED
 )
 
 pebble_clar_test(test_activity_algorithm_kraepelin
@@ -69,7 +67,6 @@ pebble_clar_test(test_activity_algorithm_kraepelin
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES
-    DUMA_DISABLED
     CONFIG_SERVICE_HRM
     CONFIG_SERVICE_ACTIVITY_SLEEP_MAX_MINUTE_SCORE=330
     CONFIG_SERVICE_ACTIVITY_SLEEP_MIN_VALID_VMC=20

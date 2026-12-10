@@ -33,25 +33,20 @@ GColor color_table[NUM_COLORS] = {
 };
 
 // Setup
-void test_framebuffer_duma__initialize(void) {
+void test_framebuffer_bounds__initialize(void) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_framebuffer_duma__cleanup(void) {
+void test_framebuffer_bounds__cleanup(void) {
   free(fb);
-}
-
-// Intentionally unchecked framebuffer drawing function
-static void draw_fb_raw(uint8_t *buffer, int offset, GColor8 color) {
-  buffer[offset] = color.argb;
 }
 
 // Tests
 ////////////////////////////////////
 
-void test_framebuffer_duma__draw_within_framebuffer(void) {
+void test_framebuffer_bounds__draw_within_framebuffer(void) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -68,18 +63,4 @@ void test_framebuffer_duma__draw_within_framebuffer(void) {
       row_info.data[x] = color.argb;
     }
   }
-}
-
-// This test validates that a duma assert is caught when drawing outside of the framebuffer
-void test_framebuffer_duma__draw_beyond_framebuffer(void) {
-  GContext ctx;
-  test_graphics_context_init(&ctx, fb);
-
-  // This test should only be running on color displays
-  cl_assert(ctx.dest_bitmap.info.format == GBitmapFormat8Bit ||
-            ctx.dest_bitmap.info.format == GBitmapFormat8BitCircular);
-
-  uint8_t *buffer = (uint8_t *)ctx.dest_bitmap.addr;
-  // Expect this to assert using duma protection, we are writing past framebuffer
-  cl_assert_panic(draw_fb_raw(buffer, FRAMEBUFFER_SIZE_BYTES + 1, GColorWhite));
 }

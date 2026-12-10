@@ -23,7 +23,7 @@ typedef struct FrameBuffer {
 } FrameBuffer;
 #else // UNITTEST
 // For unit-tests, the framebuffer buffer is moved to the end of the struct
-// with no tail padding to allow for DUMA to catch memory overflows
+// with no tail padding to allow for AddressSanitizer to catch memory overflows
 typedef struct FrameBuffer {
   bool is_dirty;
   GSize size;       //<! Active size of the framebuffer

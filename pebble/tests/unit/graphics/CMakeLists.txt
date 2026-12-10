@@ -336,7 +336,7 @@ pebble_clar_test(test_bitblt_palette_1bit
   TEST_IMAGES
 )
 
-pebble_clar_test(test_framebuffer_duma
+pebble_clar_test(test_framebuffer_bounds
   MODULES graphics png
   SOURCES
     pebble/applib/graphics/8_bit/framebuffer.c

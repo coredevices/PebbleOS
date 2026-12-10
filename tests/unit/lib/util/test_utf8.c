@@ -192,9 +192,5 @@ void test_utf8__truncate_with_ellipsis(void) {
       pbl_utf8_truncate_with_ellipsis("Hello World! \xF0\x9F\x98\x84 11111", output_buffer, 19);
   cl_assert_equal_s(output_buffer, "Hello World! \xe2\x80\xa6");
   cl_assert_equal_i(trunc_size, 17);
-
-  // test that we access unallocated memory if the output buffer is too small
-  output_buffer = realloc(output_buffer, 5);
-  cl_assert_panic(pbl_utf8_truncate_with_ellipsis("Hello", output_buffer, 6));
   free(output_buffer);
 }

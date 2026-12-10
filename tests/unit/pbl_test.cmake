@@ -52,7 +52,8 @@ set(PBL_TEST_FIXTURE_DIR "")
 set(PBL_TEST_OPTIONS "")
 
 # Set up the project: the compile options of the tests and the libraries
-# they link, and coverage when PBL_TEST_COVERAGE is set.
+# they link, the sanitizers unless PBL_TEST_SANITIZE is off, and coverage
+# when PBL_TEST_COVERAGE is set.
 macro(pbl_test_init)
   set_property(GLOBAL PROPERTY PBL_TESTS "")
   set(PBL_TEST_OBJ_DIR ${CMAKE_BINARY_DIR}/objects CACHE INTERNAL "")
@@ -60,6 +61,17 @@ macro(pbl_test_init)
   enable_testing()
   pbl_init()
 
+  # An error a sanitizer finds aborts the test. Misaligned accesses, which
+  # packed structures make, are left alone, as in sanitized firmware builds,
+  # and so are calls through cast function pointers, which callback and
+  # property animation APIs rely on.
+  if(PBL_TEST_SANITIZE)
+    set(sanitize -fsanitize=address,undefined -fno-sanitize=alignment,function
+                 -fsanitize-address-use-after-return=always -fno-sanitize-recover=all
+                 -fno-omit-frame-pointer)
+    list(APPEND PBL_TEST_C_FLAGS ${sanitize})
+    add_link_options(${sanitize})
+  endif()
   if(PBL_TEST_COVERAGE)
     list(APPEND PBL_TEST_C_FLAGS -fprofile-arcs -ftest-coverage)
     add_link_options(--coverage)
@@ -392,13 +404,7 @@ function(_pbl_test_add id)
   target_include_directories(${id} PRIVATE ${head} ${test_dir} ${rest})
   target_compile_options(${id} PRIVATE ${options})
   target_compile_definitions(${id} PRIVATE ${defines})
-  # DUMA catches memory corruption; a handful of tests trip over it. It
-  # has to come before any system library: it overrides malloc, and once
-  # the linker has bound that to libc it stops looking.
   set(libs ${LIBS} ${stubs} libutil libcrc)
-  if(NOT "DUMA_DISABLED" IN_LIST defines)
-    list(APPEND libs duma pthread)
-  endif()
   target_link_libraries(${id} PRIVATE ${libs} m)
   if(DEPENDS)
     add_dependencies(${id} ${DEPENDS})
@@ -406,6 +412,10 @@ function(_pbl_test_add id)
 
   add_test(NAME ${id} COMMAND $<TARGET_FILE:${id}> WORKING_DIRECTORY ${test_dir})
   set_tests_properties(${id} PROPERTIES LABELS "${reldir};${LABELS}")
+  # Tests leave their fixtures allocated, so leaks are not checked.
+  if(PBL_TEST_SANITIZE)
+    set_tests_properties(${id} PROPERTIES ENVIRONMENT "ASAN_OPTIONS=detect_leaks=0")
+  endif()
   if(FIXTURES)
     set_tests_properties(${id} PROPERTIES FIXTURES_REQUIRED "${FIXTURES}")
   endif()

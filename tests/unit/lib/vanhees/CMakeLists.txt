@@ -3,5 +3,4 @@
 
 pbl_clar_test(test_vanhees
   MODULES vanhees kraepelin
-  DEFINES DUMA_DISABLED
 )

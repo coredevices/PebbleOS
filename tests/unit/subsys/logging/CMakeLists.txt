@@ -5,7 +5,6 @@ pbl_clar_test(test_log_flash
   SOURCES
     subsys/logging/backends/flash_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
-  DEFINES DUMA_DISABLED
 )
 
 pbl_clar_test(test_log_modules

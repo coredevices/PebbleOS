@@ -85,5 +85,5 @@ pbl_clar_test(test_storage
   MODULES settings
   SOURCES ${canopen_sources} subsys/canopen/storage.c ${od_dir}/storage.c
   INCLUDES ${canopen_includes}
-  DEFINES ${canopen_defines} CONFIG_CANOPEN_STORAGE=1 CONFIG_CANOPEN_STORAGE_SIZE=4096 DUMA_DISABLED
+  DEFINES ${canopen_defines} CONFIG_CANOPEN_STORAGE=1 CONFIG_CANOPEN_STORAGE_SIZE=4096
 )
