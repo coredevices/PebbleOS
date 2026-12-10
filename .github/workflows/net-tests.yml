@@ -30,7 +30,7 @@ jobs:
               - 'kernel/**'
               - 'soc/native/**'
               - 'subsys/net/**'
-              - 'tests/net/**'
+              - 'tests/conformance/net/**'
               - 'tests/fuzz/net/**'
               - 'third_party/mbedtls/**'
 
@@ -51,7 +51,7 @@ jobs:
         run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
 
       - name: Run the network tests
-        run: tests/net/run.sh -v
+        run: tests/conformance/net/run.sh -v
 
       - name: Fuzz the receive path
         run: tests/fuzz/net/run.sh 240

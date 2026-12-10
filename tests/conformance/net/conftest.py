@@ -26,7 +26,7 @@ ECHO = 7
 
 conf.verb = 0
 
-BASE = Path(__file__).resolve().parents[2]
+BASE = Path(__file__).resolve().parents[3]
 
 
 def pytest_addoption(parser):
@@ -51,7 +51,7 @@ def firmware(pytestconfig):
         "-G",
         "Ninja",
         "-S",
-        str(BASE / "tests/net/app"),
+        str(BASE / "tests/conformance/net/app"),
         "-B",
         str(build),
         f"-DBOARD={pytestconfig.getoption('--board')}",

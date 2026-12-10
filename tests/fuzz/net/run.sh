@@ -40,7 +40,7 @@ else
 fi
 
 mkdir -p "$out/$corpus" "$out/artifacts"
-docker build -q -t pbl-net-test "$base/tests/net" > /dev/null
+docker build -q -t pbl-net-test "$base/tests/conformance/net" > /dev/null
 
 exec docker run --rm -v "$base:$base" -v "$git_dir:$git_dir" -w "$base" \
   pbl-net-test sh -c '

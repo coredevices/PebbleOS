@@ -23,7 +23,8 @@ firmware. A lab watch runs them on real hardware as well.
 
 The network stack has {doc}`tests of its own <network>`, against a real host
 stack in a container, and so does {doc}`CANopen <canopen>`, against the
-masters of its samples on a virtual CAN bus.
+masters of its samples on a virtual CAN bus. These conformance tests live in
+`tests/conformance/`, and the fuzzers of the network stack in `tests/fuzz/`.
 
 ```{toctree}
 :hidden:
