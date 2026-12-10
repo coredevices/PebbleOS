@@ -41,7 +41,8 @@
 struct pbl_net__if;
 
 struct pbl_net__if_ops {
-  // Sends a frame; takes the buffer, sent or not. Returns 0 or a negative errno.
+  // Sends a frame, or an IP packet on an interface without a link layer; takes the buffer, sent or
+  // not. Returns 0 or a negative errno.
   int (*send)(struct pbl_net__if *nif, struct pbl_net__buf *b);
   // Lets the multicast frames to @p mcast through, besides unicast and broadcast ones.
   void (*set_filter)(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
@@ -203,6 +204,8 @@ struct pbl_net__if {
   bool tx_csum;
   // The loopback interface: no link layer nor neighbors, and every address of the stack is its
   bool loopback;
+  // A link to one peer: no link layer header nor neighbors, every packet goes to it as it is
+  bool p2p;
   bool link_up;
   bool ipv4_set;
   // The IPv4 address is a link-local one the stack took

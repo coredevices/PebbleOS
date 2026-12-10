@@ -407,7 +407,7 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
     goto drop;
   }
 
-  if (nif->loopback) {
+  if (nif->loopback || nif->p2p) {
     next_hop = dst;
   } else if (pbl_net__ipv6_is_mcast(dst)) {
     next_hop = nullptr;
@@ -432,7 +432,7 @@ int pbl_net__ipv6_output(struct pbl_net__if *nif, struct pbl_net__buf *b, uint8_
   memcpy(&h[8], src->b, PBL_NET__IPV6_ADDR_LEN);
   memcpy(&h[24], dst->b, PBL_NET__IPV6_ADDR_LEN);
 
-  if (nif->loopback) {
+  if (nif->loopback || nif->p2p) {
     return nif->ops->send(nif, b);
   }
 
