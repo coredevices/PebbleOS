@@ -172,6 +172,17 @@ def test_session_reopens_after_app_publishes_again(dut, watch, phones):
 
 
 @BOTH
+def test_session_opens_when_app_publishes_after_connecting(dut, watch, phones):
+    """The Android app adds its PPoGATT service once the link is up, after
+    the watch looked for it, and the phone tells of it before the watch
+    listens to Service Changed: the watch looks for its services again once
+    it listens."""
+    phone = phones(ppogatt=FORWARD, forward_late=True).connect()
+    watch.close_success()
+    assert phone.watch_version() is not None
+
+
+@BOTH
 def test_connectivity_status(watch, phones):
     """The Pebble Pairing Service tells a phone whether it is bonded, the
     link encrypted, and whether the watch has a phone at all."""
