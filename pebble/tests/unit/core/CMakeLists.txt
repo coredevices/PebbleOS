@@ -59,3 +59,8 @@ pebble_unit_test(test_low_power_prf
     CONFIG_MFG_MODE
     CONFIG_SHELL_PRF
 )
+
+pebble_unit_test(test_idle_cpu_stats
+  SOURCES
+    pebble/src/core/idle.c
+)
