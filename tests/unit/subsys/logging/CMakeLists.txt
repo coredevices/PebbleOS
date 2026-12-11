@@ -16,3 +16,26 @@ pbl_unit_test(test_log_modules
   DEFINES CONFIG_DEFAULT_LOG_LEVEL=100 CONFIG_LOG_BOOT_BUFFER_SIZE=256
           CONFIG_TEST_RUNTIME_LOG_LEVEL=100 CONFIG_TEST_RUNTIME_LOG_LEVEL_RUNTIME=1
 )
+
+pbl_unit_test(test_log_uart
+  SOURCES
+    subsys/logging/backends/uart.c
+  DEFINES
+    CONFIG_LOG_BACKEND_UART_LEVEL=200
+    CONFIG_LOG_TASK_PREFIX
+)
+
+pbl_unit_test(test_log_uart_no_prefix
+  SOURCE test_log_uart.c
+  SOURCES
+    subsys/logging/backends/uart.c
+  DEFINES
+    CONFIG_LOG_BACKEND_UART_LEVEL=200
+)
+
+pbl_unit_test(test_log_flash_backend
+  SOURCES
+    subsys/logging/backends/flash.c
+  DEFINES
+    CONFIG_LOG_BACKEND_FLASH_LEVEL=200
+)
