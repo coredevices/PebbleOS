@@ -182,6 +182,30 @@
 			resets = <&resets RP2350_RST_TRNG>;
 		};
 
+		spi0: spi@40080000 {
+			compatible = "arm,pl022", "arm,primecell";
+			reg = <0x40080000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <31>;
+			clocks = <&clocks RP2350_CLK_PERI>, <&clocks RP2350_CLK_SYS>;
+			clock-names = "sspclk", "apb_pclk";
+			resets = <&resets RP2350_RST_SPI0>;
+			status = "disabled";
+		};
+
+		spi1: spi@40088000 {
+			compatible = "arm,pl022", "arm,primecell";
+			reg = <0x40088000 0x1000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			interrupts = <32>;
+			clocks = <&clocks RP2350_CLK_PERI>, <&clocks RP2350_CLK_SYS>;
+			clock-names = "sspclk", "apb_pclk";
+			resets = <&resets RP2350_RST_SPI1>;
+			status = "disabled";
+		};
+
 		timer0: timer@400b0000 {
 			compatible = "raspberrypi,rp2350-timer";
 			reg = <0x400b0000 0x4000>;
