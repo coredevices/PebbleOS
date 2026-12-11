@@ -1,0 +1,8 @@
+description: An echo service on port 7 written for the BSD socket API, for a minute
+expect:
+  - 'net: echo on port 7'
+  - 'net: echoed \d+ datagrams'
+  - 'Sample done'
+timeout: 70
+roles: [ethernet]
+integration: [stm32h747i_disco/m7/eth]
