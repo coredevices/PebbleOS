@@ -14,9 +14,9 @@
 #include <pbl/drivers/flash.h>
 #include <pbl/kernel/debug.h>
 
-#include <clar.h>
 #include <coredump/coredump_priv.h>
 #include <fake_spi_flash.h>
+#include <pbl_test.h>
 
 #define DAY_S     (24 * 60 * 60)
 #define OUT_SIZE  8192
@@ -137,7 +137,7 @@ static int prv_out_write(const struct pbl_coredump_backend *backend, const void 
   if (s_out_write_ret < 0) {
     return s_out_write_ret;
   }
-  cl_assert(s_out_len + len <= OUT_SIZE);
+  pbl_test_assert(s_out_len + len <= OUT_SIZE);
   memcpy(&s_out[s_out_len], data, len);
   s_out_len += len;
   return 0;
@@ -168,7 +168,7 @@ static void prv_dump(bool forced) {
   pbl_coredump__test_reset();
   if (setjmp(s_reset) == 0) {
     pbl_coredump_trigger(forced);
-    cl_fail("a dump must reset");
+    pbl_test_fail("a dump must reset");
   }
 }
 
@@ -180,7 +180,7 @@ static int prv_stored_time(bool unread_only, uint32_t *time_stamp) {
   if (ret != 0) {
     return ret;
   }
-  cl_assert_equal_i(pbl_coredump_stored_read(&stored, 0, &hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_read(&stored, 0, &hdr, sizeof(hdr)), 0);
   *time_stamp = hdr.time_stamp;
   return 0;
 }
@@ -188,8 +188,8 @@ static int prv_stored_time(bool unread_only, uint32_t *time_stamp) {
 static void prv_mark_read(void) {
   struct pbl_coredump_stored stored;
 
-  cl_assert_equal_i(pbl_coredump_stored_find(false, &stored), 0);
-  cl_assert_equal_i(pbl_coredump_stored_mark_read(&stored), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_find(false, &stored), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_mark_read(&stored), 0);
 }
 
 static void prv_check_image(const uint8_t *image, size_t len, bool has_exception) {
@@ -200,17 +200,17 @@ static void prv_check_image(const uint8_t *image, size_t len, bool has_exception
   bool early = false;
   bool late = false;
 
-  cl_assert_equal_i(hdr->magic, PBL_COREDUMP_MAGIC);
-  cl_assert_equal_i(hdr->version, PBL_COREDUMP_VERSION);
-  cl_assert_equal_i(hdr->time_stamp, s_time);
-  cl_assert_equal_s((const char *)hdr->serial_number, "SERIAL");
-  cl_assert_equal_s((const char *)hdr->build_id, "BUILD");
+  pbl_test_assert_eq(hdr->magic, PBL_COREDUMP_MAGIC);
+  pbl_test_assert_eq(hdr->version, PBL_COREDUMP_VERSION);
+  pbl_test_assert_eq(hdr->time_stamp, s_time);
+  pbl_test_assert_str_eq((const char *)hdr->serial_number, "SERIAL");
+  pbl_test_assert_str_eq((const char *)hdr->build_id, "BUILD");
 
   while (true) {
     const struct pbl_coredump_chunk_hdr *chunk = (const void *)&image[offset];
 
     offset += sizeof(*chunk);
-    cl_assert(offset <= len);
+    pbl_test_assert(offset <= len);
     if (chunk->key == PBL_COREDUMP_CHUNK_TERMINATOR) {
       break;
     }
@@ -221,54 +221,54 @@ static void prv_check_image(const uint8_t *image, size_t len, bool has_exception
       const struct pbl_coredump_memory_hdr *memory = (const void *)payload;
       const bool is_early = memory->start == (uint32_t)(uintptr_t)s_early;
 
-      cl_assert_equal_i(chunk->size, sizeof(*memory) + REGION_SZ);
-      cl_assert_equal_m(payload + sizeof(*memory), is_early ? s_early : s_late, REGION_SZ);
+      pbl_test_assert_eq(chunk->size, sizeof(*memory) + REGION_SZ);
+      pbl_test_assert_mem_eq(payload + sizeof(*memory), is_early ? s_early : s_late, REGION_SZ);
       if (is_early) {
         early = true;
-        cl_assert_equal_i(threads, 0);
+        pbl_test_assert_eq(threads, 0);
       } else {
         late = true;
-        cl_assert(threads > 0);
+        pbl_test_assert(threads > 0);
       }
     } else if (chunk->key == PBL_COREDUMP_CHUNK_EXTRA_REG) {
       const struct pbl_coredump_extra_regs *regs = (const void *)payload;
 
-      cl_assert_equal_i(regs->msp, 0x1234);
-      cl_assert_equal_i(regs->psp, 0x5678);
+      pbl_test_assert_eq(regs->msp, 0x1234);
+      pbl_test_assert_eq(regs->psp, 0x5678);
       extra++;
     } else {
       const struct pbl_coredump_thread *thread = (const void *)payload;
 
-      cl_assert_equal_i(chunk->key, PBL_COREDUMP_CHUNK_THREAD);
+      pbl_test_assert_eq(chunk->key, PBL_COREDUMP_CHUNK_THREAD);
       if (threads == 0) {
-        cl_assert_equal_s((const char *)thread->name, "running");
-        cl_assert_equal_i(thread->running, 1);
-        cl_assert_equal_i(thread->registers[3], 1003);
+        pbl_test_assert_str_eq((const char *)thread->name, "running");
+        pbl_test_assert_eq(thread->running, 1);
+        pbl_test_assert_eq(thread->registers[3], 1003);
       } else if (threads == 1) {
-        cl_assert_equal_s((const char *)thread->name, "waiting");
-        cl_assert_equal_i(thread->running, 0);
-        cl_assert_equal_i(thread->registers[3], 2003);
+        pbl_test_assert_str_eq((const char *)thread->name, "waiting");
+        pbl_test_assert_eq(thread->running, 0);
+        pbl_test_assert_eq(thread->registers[3], 2003);
       } else {
-        cl_assert_equal_s((const char *)thread->name, "ISR");
-        cl_assert_equal_i(thread->id, 1);
-        cl_assert_equal_i(thread->registers[3], 3003);
+        pbl_test_assert_str_eq((const char *)thread->name, "ISR");
+        pbl_test_assert_eq(thread->id, 1);
+        pbl_test_assert_eq(thread->registers[3], 3003);
       }
       threads++;
     }
     offset += chunk->size;
   }
 
-  cl_assert(early);
-  cl_assert(late);
-  cl_assert_equal_i(extra, 1);
-  cl_assert_equal_i(threads, has_exception ? 3 : 2);
-  cl_assert_equal_i(offset, len);
+  pbl_test_assert(early);
+  pbl_test_assert(late);
+  pbl_test_assert_eq(extra, 1);
+  pbl_test_assert_eq(threads, has_exception ? 3 : 2);
+  pbl_test_assert_eq(offset, len);
 }
 
 // Tests
 //////////////////////////////////////////////////////////
 
-void test_coredump__initialize(void) {
+PBL_TEST_SETUP(coredump) {
   fake_spi_flash_init(0, 32U * 1024U * 1024U);
   pbl_coredump__test_reset();
   s_reset_count = 0;
@@ -287,57 +287,57 @@ void test_coredump__initialize(void) {
   s_prepare_calls_at_start = -1;
 }
 
-void test_coredump__cleanup(void) {
+PBL_TEST_TEARDOWN(coredump) {
   fake_spi_flash_cleanup();
 }
 
-void test_coredump__no_dump_stored_at_first(void) {
+PBL_TEST(coredump, no_dump_stored_at_first) {
   struct pbl_coredump_stored stored;
 
-  cl_assert_equal_i(pbl_coredump_stored_find(false, &stored), -ENOENT);
+  pbl_test_assert_eq(pbl_coredump_stored_find(false, &stored), -ENOENT);
 }
 
-void test_coredump__every_backend_gets_the_same_image(void) {
+PBL_TEST(coredump, every_backend_gets_the_same_image) {
   struct pbl_coredump_stored stored;
   uint32_t size;
   uint8_t image[OUT_SIZE];
 
   prv_dump(false);
 
-  cl_assert_equal_i(s_prepare_calls, 1);
-  cl_assert_equal_i(s_late_prepare_calls, 1);
-  cl_assert_equal_i(s_out_end_calls, 1);
-  cl_assert_equal_i(s_reset_count, 1);
+  pbl_test_assert_eq(s_prepare_calls, 1);
+  pbl_test_assert_eq(s_late_prepare_calls, 1);
+  pbl_test_assert_eq(s_out_end_calls, 1);
+  pbl_test_assert_eq(s_reset_count, 1);
   prv_check_image(s_out, s_out_len, false);
 
-  cl_assert_equal_i(pbl_coredump_stored_find(true, &stored), 0);
-  cl_assert_equal_i(pbl_coredump_stored_size(&stored, &size), 0);
-  cl_assert_equal_i(size, s_out_len);
-  cl_assert_equal_i(pbl_coredump_stored_read(&stored, 0, image, size), 0);
-  cl_assert_equal_m(image, s_out, size);
+  pbl_test_assert_eq(pbl_coredump_stored_find(true, &stored), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_size(&stored, &size), 0);
+  pbl_test_assert_eq(size, s_out_len);
+  pbl_test_assert_eq(pbl_coredump_stored_read(&stored, 0, image, size), 0);
+  pbl_test_assert_mem_eq(image, s_out, size);
 }
 
 // The platform can use the drivers of the backends, and clean up before stored data is touched.
-void test_coredump__platform_prepares_between_init_and_start(void) {
+PBL_TEST(coredump, platform_prepares_between_init_and_start) {
   prv_dump(false);
 
-  cl_assert_equal_i(s_prepare_calls_at_init, 0);
-  cl_assert_equal_i(s_prepare_calls_at_start, 1);
+  pbl_test_assert_eq(s_prepare_calls_at_init, 0);
+  pbl_test_assert_eq(s_prepare_calls_at_start, 1);
 }
 
-void test_coredump__backend_that_does_not_init_is_skipped(void) {
+PBL_TEST(coredump, backend_that_does_not_init_is_skipped) {
   uint32_t time_stamp;
 
   s_out_init_ret = -EIO;
 
   prv_dump(false);
 
-  cl_assert_equal_i(s_out_start_calls, 0);
-  cl_assert_equal_i(s_out_len, 0);
-  cl_assert_equal_i(prv_stored_time(true, &time_stamp), 0);
+  pbl_test_assert_eq(s_out_start_calls, 0);
+  pbl_test_assert_eq(s_out_len, 0);
+  pbl_test_assert_eq(prv_stored_time(true, &time_stamp), 0);
 }
 
-void test_coredump__exception_adds_a_thread(void) {
+PBL_TEST(coredump, exception_adds_a_thread) {
   s_in_exception = true;
 
   prv_dump(false);
@@ -345,7 +345,7 @@ void test_coredump__exception_adds_a_thread(void) {
   prv_check_image(s_out, s_out_len, true);
 }
 
-void test_coredump__failing_backend_does_not_affect_others(void) {
+PBL_TEST(coredump, failing_backend_does_not_affect_others) {
   struct pbl_coredump_stored stored;
   uint32_t size;
   uint8_t image[OUT_SIZE];
@@ -354,25 +354,25 @@ void test_coredump__failing_backend_does_not_affect_others(void) {
 
   prv_dump(false);
 
-  cl_assert_equal_i(s_out_end_calls, 1);
-  cl_assert_equal_i(pbl_coredump_stored_find(true, &stored), 0);
-  cl_assert_equal_i(pbl_coredump_stored_size(&stored, &size), 0);
-  cl_assert_equal_i(pbl_coredump_stored_read(&stored, 0, image, size), 0);
+  pbl_test_assert_eq(s_out_end_calls, 1);
+  pbl_test_assert_eq(pbl_coredump_stored_find(true, &stored), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_size(&stored, &size), 0);
+  pbl_test_assert_eq(pbl_coredump_stored_read(&stored, 0, image, size), 0);
   prv_check_image(image, size, false);
 }
 
-void test_coredump__backend_that_does_not_start_is_skipped(void) {
+PBL_TEST(coredump, backend_that_does_not_start_is_skipped) {
   uint32_t time_stamp;
 
   s_out_start_ret = -EIO;
 
   prv_dump(false);
 
-  cl_assert_equal_i(s_out_len, 0);
-  cl_assert_equal_i(prv_stored_time(true, &time_stamp), 0);
+  pbl_test_assert_eq(s_out_len, 0);
+  pbl_test_assert_eq(prv_stored_time(true, &time_stamp), 0);
 }
 
-void test_coredump__full_backend_ends_the_image_between_chunks(void) {
+PBL_TEST(coredump, full_backend_ends_the_image_between_chunks) {
   struct pbl_coredump_image_hdr *hdr = (void *)s_out;
   size_t offset = sizeof(*hdr);
 
@@ -380,8 +380,8 @@ void test_coredump__full_backend_ends_the_image_between_chunks(void) {
 
   prv_dump(false);
 
-  cl_assert_equal_i(s_out_end_calls, 1);
-  cl_assert(s_out_len <= s_out_space);
+  pbl_test_assert_eq(s_out_end_calls, 1);
+  pbl_test_assert(s_out_len <= s_out_space);
 
   while (true) {
     const struct pbl_coredump_chunk_hdr *chunk = (const void *)&s_out[offset];
@@ -391,12 +391,12 @@ void test_coredump__full_backend_ends_the_image_between_chunks(void) {
       break;
     }
     offset += chunk->size;
-    cl_assert(offset < s_out_len);
+    pbl_test_assert(offset < s_out_len);
   }
-  cl_assert_equal_i(offset, s_out_len);
+  pbl_test_assert_eq(offset, s_out_len);
 }
 
-void test_coredump__recent_unread_dump_is_kept(void) {
+PBL_TEST(coredump, recent_unread_dump_is_kept) {
   uint32_t first = s_time;
   uint32_t time_stamp;
 
@@ -404,45 +404,45 @@ void test_coredump__recent_unread_dump_is_kept(void) {
   s_time += DAY_S - 1;
   prv_dump(false);
 
-  cl_assert_equal_i(prv_stored_time(false, &time_stamp), 0);
-  cl_assert_equal_i(time_stamp, first);
+  pbl_test_assert_eq(prv_stored_time(false, &time_stamp), 0);
+  pbl_test_assert_eq(time_stamp, first);
 }
 
-void test_coredump__old_unread_dump_is_replaced(void) {
+PBL_TEST(coredump, old_unread_dump_is_replaced) {
   uint32_t time_stamp;
 
   prv_dump(false);
   s_time += DAY_S;
   prv_dump(false);
 
-  cl_assert_equal_i(prv_stored_time(false, &time_stamp), 0);
-  cl_assert_equal_i(time_stamp, s_time);
+  pbl_test_assert_eq(prv_stored_time(false, &time_stamp), 0);
+  pbl_test_assert_eq(time_stamp, s_time);
 }
 
-void test_coredump__forced_dump_replaces_a_recent_one(void) {
+PBL_TEST(coredump, forced_dump_replaces_a_recent_one) {
   uint32_t time_stamp;
 
   prv_dump(false);
   s_time += 1;
   prv_dump(true);
 
-  cl_assert_equal_i(prv_stored_time(false, &time_stamp), 0);
-  cl_assert_equal_i(time_stamp, s_time);
+  pbl_test_assert_eq(prv_stored_time(false, &time_stamp), 0);
+  pbl_test_assert_eq(time_stamp, s_time);
 }
 
-void test_coredump__read_dump_is_replaced(void) {
+PBL_TEST(coredump, read_dump_is_replaced) {
   uint32_t time_stamp;
 
   prv_dump(false);
   prv_mark_read();
-  cl_assert_equal_i(prv_stored_time(true, &time_stamp), -ENOENT);
-  cl_assert_equal_i(prv_stored_time(false, &time_stamp), 0);
+  pbl_test_assert_eq(prv_stored_time(true, &time_stamp), -ENOENT);
+  pbl_test_assert_eq(prv_stored_time(false, &time_stamp), 0);
 
   s_time += 1;
   prv_dump(false);
 
-  cl_assert_equal_i(prv_stored_time(true, &time_stamp), 0);
-  cl_assert_equal_i(time_stamp, s_time);
+  pbl_test_assert_eq(prv_stored_time(true, &time_stamp), 0);
+  pbl_test_assert_eq(time_stamp, s_time);
 }
 
 static const uint8_t *s_stored_image;
@@ -473,7 +473,7 @@ static int prv_image_size(const struct pbl_coredump_chunk_hdr *chunk) {
   return (ret == 0) ? (int)size : ret;
 }
 
-void test_coredump__corrupted_dump_is_reported(void) {
+PBL_TEST(coredump, corrupted_dump_is_reported) {
   const struct pbl_coredump_chunk_hdr terminator = {.key = PBL_COREDUMP_CHUNK_TERMINATOR};
   const struct pbl_coredump_chunk_hdr unknown = {.key = 7};
   const struct pbl_coredump_chunk_hdr past_the_end = {.key = PBL_COREDUMP_CHUNK_THREAD, .size = 64};
@@ -482,23 +482,23 @@ void test_coredump__corrupted_dump_is_reported(void) {
     .size = UINT32_MAX
   };
 
-  cl_assert_equal_i(prv_image_size(&terminator),
-                    sizeof(struct pbl_coredump_image_hdr) + sizeof(terminator));
-  cl_assert_equal_i(prv_image_size(&unknown), -EBADMSG);
-  cl_assert_equal_i(prv_image_size(&past_the_end), -EBADMSG);
-  cl_assert_equal_i(prv_image_size(&overflow), -EBADMSG);
+  pbl_test_assert_eq(prv_image_size(&terminator),
+                     sizeof(struct pbl_coredump_image_hdr) + sizeof(terminator));
+  pbl_test_assert_eq(prv_image_size(&unknown), -EBADMSG);
+  pbl_test_assert_eq(prv_image_size(&past_the_end), -EBADMSG);
+  pbl_test_assert_eq(prv_image_size(&overflow), -EBADMSG);
 }
 
-void test_coredump__reentering_resets_without_a_dump(void) {
+PBL_TEST(coredump, reentering_resets_without_a_dump) {
   prv_dump(false);
 
   const size_t len = s_out_len;
 
   if (setjmp(s_reset) == 0) {
     pbl_coredump_trigger(false);
-    cl_fail("re-entering must reset");
+    pbl_test_fail("re-entering must reset");
   }
 
-  cl_assert_equal_i(s_out_len, len);
-  cl_assert_equal_i(s_reset_count, 2);
+  pbl_test_assert_eq(s_out_len, len);
+  pbl_test_assert_eq(s_reset_count, 2);
 }

@@ -4,7 +4,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/notif_db.h>
 #include <pebble/services/notifications/notification_storage.h>
 
@@ -27,7 +27,7 @@ bool alerts_preferences_get_notification_dismissal_sync(void) {
   return s_dismissal_sync;
 }
 
-void test_notif_db__initialize(void) {
+PBL_TEST_SETUP(notif_db) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   notification_storage_reset();
@@ -35,10 +35,10 @@ void test_notif_db__initialize(void) {
   s_dismissal_sync = false;
 }
 
-void test_notif_db__cleanup(void) {
+PBL_TEST_TEARDOWN(notif_db) {
 }
 
-void test_notif_db__get_length(void) {
+PBL_TEST(notif_db, get_length) {
   SerializedTimelineItemHeader hdr = {
     .common = {
       .ancs_uid = 1,
@@ -48,11 +48,11 @@ void test_notif_db__get_length(void) {
     },
   };
   uuid_generate(&hdr.common.id);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
 }
 
-void test_notif_db__insert_remove(void) {
+PBL_TEST(notif_db, insert_remove) {
   SerializedTimelineItemHeader hdr = {
     .common = {
       .ancs_uid = 1,
@@ -62,12 +62,12 @@ void test_notif_db__insert_remove(void) {
     },
   };
   uuid_generate(&hdr.common.id);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
 }
 
-void test_notif_db__flush(void) {
+PBL_TEST(notif_db, flush) {
   SerializedTimelineItemHeader hdr1 = {
     .common = {
       .ancs_uid = 1,
@@ -96,20 +96,20 @@ void test_notif_db__flush(void) {
   };
   uuid_generate(&hdr3.common.id);
 
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr1, UUID_SIZE, (uint8_t *)&hdr1, sizeof(hdr1)),
-                    0);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr2, UUID_SIZE, (uint8_t *)&hdr2, sizeof(hdr2)),
-                    0);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr3, UUID_SIZE, (uint8_t *)&hdr3, sizeof(hdr3)),
-                    0);
-  cl_assert_equal_i(notif_db_flush(), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr1, UUID_SIZE, (uint8_t *)&hdr1, sizeof(hdr1)),
+                     0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr2, UUID_SIZE, (uint8_t *)&hdr2, sizeof(hdr2)),
+                     0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr3, UUID_SIZE, (uint8_t *)&hdr3, sizeof(hdr3)),
+                     0);
+  pbl_test_assert_eq(notif_db_flush(), 0);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr1, UUID_SIZE), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr2, UUID_SIZE), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr3, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr1, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr2, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr3, UUID_SIZE), 0);
 }
 
-void test_notif_db__redelivery_after_dismissal(void) {
+PBL_TEST(notif_db, redelivery_after_dismissal) {
   s_dismissal_sync = true;
   SerializedTimelineItemHeader hdr = {
     .common = {
@@ -120,21 +120,21 @@ void test_notif_db__redelivery_after_dismissal(void) {
     },
   };
   uuid_generate(&hdr.common.id);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
 
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
-  cl_assert_equal_i(fake_kernel_services_notifications_acted_upon_count(), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 0);
 
   hdr.common.status = TimelineItemStatusRead;
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
-  cl_assert_equal_i(fake_kernel_services_notifications_acted_upon_count(), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 0);
 }
 
-void test_notif_db__redelivery_updates_status(void) {
+PBL_TEST(notif_db, redelivery_updates_status) {
   SerializedTimelineItemHeader hdr = {
     .common = {
       .ancs_uid = 1,
@@ -144,20 +144,20 @@ void test_notif_db__redelivery_updates_status(void) {
     },
   };
   uuid_generate(&hdr.common.id);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
 
   hdr.common.status = TimelineItemStatusRead;
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_acted_upon_count(), 1);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 1);
 
   uint8_t status;
-  cl_assert(notification_storage_get_status(&hdr.common.id, &status));
-  cl_assert_equal_i(status, TimelineItemStatusRead);
+  pbl_test_assert(notification_storage_get_status(&hdr.common.id, &status));
+  pbl_test_assert_eq(status, TimelineItemStatusRead);
 }
 
-void test_notif_db__redelivery_after_dismissal_without_sync(void) {
+PBL_TEST(notif_db, redelivery_after_dismissal_without_sync) {
   SerializedTimelineItemHeader hdr = {
     .common = {
       .ancs_uid = 1,
@@ -167,11 +167,11 @@ void test_notif_db__redelivery_after_dismissal_without_sync(void) {
     },
   };
   uuid_generate(&hdr.common.id);
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_delete((uint8_t *)&hdr, UUID_SIZE), 0);
 
-  cl_assert_equal_i(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
-  cl_assert_equal_i(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_acted_upon_count(), 0);
+  pbl_test_assert_eq(notif_db_insert((uint8_t *)&hdr, UUID_SIZE, (uint8_t *)&hdr, sizeof(hdr)), 0);
+  pbl_test_assert_eq(notif_db_get_len((uint8_t *)&hdr, UUID_SIZE), sizeof(hdr));
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 0);
 }

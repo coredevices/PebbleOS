@@ -10,11 +10,11 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/work.h>
 
-#include <clar.h>
 #include <host/ble_br_gap.h>
 #include <host/ble_br_pbap_pce.h>
 #include <host/ble_hs.h>
 #include <nimble/nimble_port.h>
+#include <pbl_test.h>
 
 #define CONN_HANDLE  7
 #define OTHER_HANDLE 8
@@ -51,7 +51,7 @@ static struct file *prv_file(const char *path) {
       return &s_files[i];
     }
   }
-  cl_fail("not a file of the copies");
+  pbl_test_fail("not a file of the copies");
   return nullptr;
 }
 
@@ -62,7 +62,7 @@ int pbl_fs_open(struct pbl_fs_file *file, const char *path, uint32_t flags) {
     if ((flags & PBL_FS_O_CREATE) == 0U) {
       return -ENOENT;
     }
-    cl_assert(!s_on_host);
+    pbl_test_assert(!s_on_host);
     if (s_create_ret != 0) {
       return s_create_ret;
     }
@@ -70,7 +70,7 @@ int pbl_fs_open(struct pbl_fs_file *file, const char *path, uint32_t flags) {
     f->size = 0U;
     s_creates++;
   }
-  cl_assert(!f->open);
+  pbl_test_assert(!f->open);
   f->open = true;
   f->pos = 0U;
   file->filep = f;
@@ -81,7 +81,7 @@ int pbl_fs_open(struct pbl_fs_file *file, const char *path, uint32_t flags) {
 int pbl_fs_close(struct pbl_fs_file *file) {
   struct file *f = file->filep;
 
-  cl_assert(f->open);
+  pbl_test_assert(f->open);
   f->open = false;
 
   return 0;
@@ -90,10 +90,10 @@ int pbl_fs_close(struct pbl_fs_file *file) {
 int pbl_fs_truncate(struct pbl_fs_file *file, off_t length) {
   struct file *f = file->filep;
 
-  cl_assert(f->open);
-  cl_assert(!s_on_host);
-  cl_assert_equal_i(f->size, 0);
-  cl_assert_equal_i(length, CONFIG_BT_PHONEBOOK_FILE_SIZE);
+  pbl_test_assert(f->open);
+  pbl_test_assert(!s_on_host);
+  pbl_test_assert_eq(f->size, 0);
+  pbl_test_assert_eq(length, CONFIG_BT_PHONEBOOK_FILE_SIZE);
   f->size = (size_t)length;
   memset(f->data, 0xff, f->size);
 
@@ -103,9 +103,9 @@ int pbl_fs_truncate(struct pbl_fs_file *file, off_t length) {
 off_t pbl_fs_seek(struct pbl_fs_file *file, off_t offset, int whence) {
   struct file *f = file->filep;
 
-  cl_assert(f->open);
-  cl_assert_equal_i(whence, PBL_FS_SEEK_SET);
-  cl_assert((size_t)offset <= f->size);
+  pbl_test_assert(f->open);
+  pbl_test_assert_eq(whence, PBL_FS_SEEK_SET);
+  pbl_test_assert((size_t)offset <= f->size);
   f->pos = (size_t)offset;
 
   return offset;
@@ -114,7 +114,7 @@ off_t pbl_fs_seek(struct pbl_fs_file *file, off_t offset, int whence) {
 ssize_t pbl_fs_read(struct pbl_fs_file *file, void *buf, size_t len) {
   struct file *f = file->filep;
 
-  cl_assert(f->open);
+  pbl_test_assert(f->open);
   len = len < f->size - f->pos ? len : f->size - f->pos;
   memcpy(buf, &f->data[f->pos], len);
   f->pos += len;
@@ -127,14 +127,14 @@ ssize_t pbl_fs_write(struct pbl_fs_file *file, const void *buf, size_t len) {
   struct file *f = file->filep;
   const uint8_t *bytes = buf;
 
-  cl_assert(f->open);
-  cl_assert(!s_on_host);
+  pbl_test_assert(f->open);
+  pbl_test_assert(!s_on_host);
   if (f->pos + len > f->size) {
     return -EFBIG;
   }
   for (size_t i = 0U; i < len; i++) {
     /* As on flash: bits only go from one to zero */
-    cl_assert_equal_i(f->data[f->pos + i] & bytes[i], bytes[i]);
+    pbl_test_assert_eq(f->data[f->pos + i] & bytes[i], bytes[i]);
     f->data[f->pos + i] = bytes[i];
   }
   f->pos += len;
@@ -146,11 +146,11 @@ ssize_t pbl_fs_write(struct pbl_fs_file *file, const void *buf, size_t len) {
 int pbl_fs_unlink(const char *path) {
   struct file *f = prv_file(path);
 
-  cl_assert(!f->open);
+  pbl_test_assert(!f->open);
   if (!f->exists) {
     return -ENOENT;
   }
-  cl_assert(!s_on_host);
+  pbl_test_assert(!s_on_host);
   f->exists = false;
 
   return 0;
@@ -245,8 +245,8 @@ int ble_br_pbap_pce_pull_phonebook(uint16_t conn_handle, const char *name,
 
 int ble_br_pbap_pce_pull_vcard_listing(uint16_t conn_handle, const char *folder,
                                        const struct ble_br_pbap_pce_listing_params *params) {
-  cl_assert_equal_i(params->search_attr, BLE_BR_PBAP_PCE_SEARCH_NUMBER);
-  cl_assert_equal_i(params->max_list_count, 1);
+  pbl_test_assert_eq(params->search_attr, BLE_BR_PBAP_PCE_SEARCH_NUMBER);
+  pbl_test_assert_eq(params->max_list_count, 1);
   prv_requested(conn_handle, REQUEST_LISTING, folder);
   snprintf(s_request_search, sizeof(s_request_search), "%s", params->search_value);
   return s_request_rc;
@@ -262,7 +262,7 @@ struct ble_npl_eventq *nimble_port_get_dflt_eventq(void) {
 }
 
 void npl_pbl_eventq_put(struct ble_npl_eventq *evq, struct ble_npl_event *ev) {
-  cl_assert_equal_p(evq, &s_eventq);
+  pbl_test_assert_ptr_eq(evq, &s_eventq);
   s_pending = ev;
 }
 
@@ -305,8 +305,8 @@ void pbl_work_init(struct pbl_work *work, pbl_work_fn_t fn) {
 bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
   const bool pending = s_store_work_pending;
 
-  cl_assert_equal_p(q, &pbl_sys_workq);
-  cl_assert_equal_p(work, s_store_work);
+  pbl_test_assert_ptr_eq(q, &pbl_sys_workq);
+  pbl_test_assert_ptr_eq(work, s_store_work);
   s_store_work_pending = true;
 
   return !pending;
@@ -314,7 +314,7 @@ bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
 
 /* Runs the work of the store, and what it queues meanwhile. */
 static void prv_store_runs(void) {
-  cl_assert(!s_on_host);
+  pbl_test_assert(!s_on_host);
   while (s_store_work_pending) {
     s_store_work_pending = false;
     s_store_work->fn(s_store_work);
@@ -339,13 +339,13 @@ void pbl_delayed_work_init(struct pbl_delayed_work *dwork, pbl_work_fn_t fn) {
 
 bool pbl_delayed_work_reschedule(struct pbl_workq *q, struct pbl_delayed_work *dwork,
                                  pbl_timeout_t delay) {
-  cl_assert_equal_p(dwork, s_work);
+  pbl_test_assert_ptr_eq(dwork, s_work);
   s_work_due = true;
   return true;
 }
 
 bool pbl_delayed_work_cancel(struct pbl_delayed_work *dwork) {
-  cl_assert_equal_p(dwork, s_work);
+  pbl_test_assert_ptr_eq(dwork, s_work);
   s_work_due = false;
   return true;
 }
@@ -372,7 +372,7 @@ static void prv_event(const struct pbl_bt_phonebook_event *event, void *arg) {
   char *end = &s_log[strlen(s_log)];
   const size_t room = sizeof(s_log) - strlen(s_log);
 
-  cl_assert_equal_p(arg, s_log);
+  pbl_test_assert_ptr_eq(arg, s_log);
   switch (event->type) {
     case PBL_BT_PHONEBOOK_EVENT_CONNECTED:
       snprintf(end, room, "connected(%d,%s);", event->connected.status,
@@ -400,12 +400,12 @@ static void prv_event(const struct pbl_bt_phonebook_event *event, void *arg) {
 }
 
 static void prv_listener_event(const struct pbl_bt_phonebook_event *event, void *arg) {
-  cl_assert_equal_p(arg, &s_listener_events);
+  pbl_test_assert_ptr_eq(arg, &s_listener_events);
   s_listener_events++;
 }
 
 static void prv_expect(const char *log) {
-  cl_assert_equal_s(s_log, log);
+  pbl_test_assert_str_eq(s_log, log);
   s_log[0] = '\0';
 }
 
@@ -418,8 +418,8 @@ static void prv_expect_status(const char *format, int status) {
 }
 
 static void prv_expect_request(enum request request, const char *name) {
-  cl_assert_equal_i(s_request, request);
-  cl_assert_equal_s(s_request_name, name);
+  pbl_test_assert_eq(s_request, request);
+  pbl_test_assert_str_eq(s_request_name, name);
   s_request = REQUEST_NONE;
 }
 
@@ -435,8 +435,8 @@ static const char s_book[] =
 static struct pbl_bt_link_listener *s_link_listener;
 
 void pbl_bt_link_listener_register(struct pbl_bt_link_listener *listener) {
-  cl_assert_equal_p(s_link_listener, nullptr);
-  cl_assert(!listener->gates);
+  pbl_test_assert_ptr_eq(s_link_listener, nullptr);
+  pbl_test_assert(!listener->gates);
   s_link_listener = listener;
 }
 
@@ -447,7 +447,7 @@ static uint8_t s_busy_peer[6];
 void pbl_bt_link_set_busy(const uint8_t *addr, bool busy) {
   memcpy(s_busy_peer, addr, sizeof(s_busy_peer));
   s_busy += busy ? 1 : -1;
-  cl_assert(s_busy == 0 || s_busy == 1);
+  pbl_test_assert(s_busy == 0 || s_busy == 1);
 }
 
 static void prv_link_of(uint16_t handle, enum pbl_bt_link_event_type type, const uint8_t *peer) {
@@ -513,8 +513,8 @@ static void prv_data(const char *data, size_t len) {
   };
 
   /* The peer holds each piece back until it is asked for */
-  cl_assert(s_paced);
-  cl_assert(!s_piece_waits);
+  pbl_test_assert(s_paced);
+  pbl_test_assert(!s_piece_waits);
   s_piece_waits = true;
   prv_pbap(&event);
   prv_store_follows();
@@ -547,13 +547,13 @@ static void prv_connect_and_sync(const uint8_t *peer, uint16_t size, const char 
   prv_connected(peer);
   prv_expect("connected(0,l2cap);");
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, 0);
+  pbl_test_assert_eq(s_pull_params.max_list_count, 0);
 
   prv_complete_size(size);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
-  cl_assert_equal_i(s_pull_params.format, BLE_BR_PBAP_PCE_FORMAT_VCARD30);
-  cl_assert(s_pull_params.filter != 0U);
+  pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+  pbl_test_assert_eq(s_pull_params.format, BLE_BR_PBAP_PCE_FORMAT_VCARD30);
+  pbl_test_assert(s_pull_params.filter != 0U);
 
   prv_data(book, strlen(book));
   prv_complete(0);
@@ -571,7 +571,7 @@ static unsigned int prv_numbers(void) {
   return status.numbers;
 }
 
-void test_phonebook__initialize(void) {
+PBL_TEST_SETUP(phonebook) {
   memset(s_files, 0, sizeof(s_files));
   s_creates = 0U;
   s_writes = 0U;
@@ -590,7 +590,7 @@ void test_phonebook__initialize(void) {
   s_nexts = 0U;
   s_store_work_held = false;
 
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
   if (s_listener.fn == nullptr) {
     s_listener.fn = prv_listener_event;
     s_listener.arg = &s_listener_events;
@@ -598,40 +598,40 @@ void test_phonebook__initialize(void) {
   }
 }
 
-void test_phonebook__cleanup(void) {
+PBL_TEST_TEARDOWN(phonebook) {
   /* What a test left under way ends here, and with it what kept the link active */
   s_store_work_held = false;
   s_piece_waits = false;
   prv_disconnected();
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
   prv_link_of(OTHER_HANDLE, PBL_BT_LINK_EVENT_DOWN, nullptr);
   prv_link_down();
   pbl_bt_phonebook_pause(false);
   prv_host();
   prv_store_runs();
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
-  cl_assert(!s_files[0].open);
-  cl_assert(!s_files[1].open);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert(!s_files[0].open);
+  pbl_test_assert(!s_files[1].open);
 }
 
-void test_phonebook__empty_at_first(void) {
+PBL_TEST(phonebook, empty_at_first) {
   struct pbl_bt_phonebook_status status;
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(!status.connected);
-  cl_assert(!status.syncing);
-  cl_assert_equal_i(status.numbers, 0);
-  cl_assert_equal_i(prv_lookup("600111222", name), -ENOENT);
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), -ENOTCONN);
-  cl_assert_equal_i(pbl_bt_phonebook_entries("pb"), -ENOTCONN);
-  cl_assert_equal_i(pbl_bt_phonebook_disconnect(), -ENOTCONN);
+  pbl_test_assert(!status.connected);
+  pbl_test_assert(!status.syncing);
+  pbl_test_assert_eq(status.numbers, 0);
+  pbl_test_assert_eq(prv_lookup("600111222", name), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), -ENOTCONN);
+  pbl_test_assert_eq(pbl_bt_phonebook_entries("pb"), -ENOTCONN);
+  pbl_test_assert_eq(pbl_bt_phonebook_disconnect(), -ENOTCONN);
 }
 
-void test_phonebook__connects_once_the_link_is_encrypted(void) {
+PBL_TEST(phonebook, connects_once_the_link_is_encrypted) {
   prv_link(PBL_BT_LINK_EVENT_UP, s_peer);
   prv_link(PBL_BT_LINK_EVENT_SERVICES, s_peer);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   prv_link(PBL_BT_LINK_EVENT_ENCRYPTED, s_peer);
   prv_expect_request(REQUEST_CONNECT, "");
@@ -639,17 +639,17 @@ void test_phonebook__connects_once_the_link_is_encrypted(void) {
   /* Once */
   prv_link(PBL_BT_LINK_EVENT_ENCRYPTED, s_peer);
   prv_link(PBL_BT_LINK_EVENT_SERVICES, s_peer);
-  cl_assert_equal_i(s_requests, 1);
+  pbl_test_assert_eq(s_requests, 1);
 
   /* And again over the next link */
   prv_link_down();
   prv_link(PBL_BT_LINK_EVENT_SERVICES, s_peer);
-  cl_assert_equal_i(s_requests, 1);
+  pbl_test_assert_eq(s_requests, 1);
   prv_link(PBL_BT_LINK_EVENT_ENCRYPTED, s_peer);
   prv_expect_request(REQUEST_CONNECT, "");
 }
 
-void test_phonebook__the_link_of_another_peer_is_left_alone(void) {
+PBL_TEST(phonebook, the_link_of_another_peer_is_left_alone) {
   struct pbl_bt_link_event event = {.addr = s_other, .conn_handle = OTHER_HANDLE};
 
   prv_connected(s_peer);
@@ -661,16 +661,16 @@ void test_phonebook__the_link_of_another_peer_is_left_alone(void) {
   s_link_listener->fn(&event, s_link_listener->arg);
   event.type = PBL_BT_LINK_EVENT_SERVICES;
   s_link_listener->fn(&event, s_link_listener->arg);
-  cl_assert_equal_i(s_requests, 0);
+  pbl_test_assert_eq(s_requests, 0);
 
   /* The phone book of the first peer stays when the other one leaves */
   event.type = PBL_BT_LINK_EVENT_DOWN;
   s_link_listener->fn(&event, s_link_listener->arg);
-  cl_assert_equal_i(pbl_bt_phonebook_disconnect(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_disconnect(), 0);
   prv_expect_request(REQUEST_DISCONNECT, "");
 }
 
-void test_phonebook__connection_refused(void) {
+PBL_TEST(phonebook, connection_refused) {
   const struct ble_br_pbap_pce_event event = {
     .type = BLE_BR_PBAP_PCE_EVENT_CONNECT,
     .conn_handle = CONN_HANDLE,
@@ -691,13 +691,13 @@ void test_phonebook__connection_refused(void) {
   prv_store_follows();
   prv_expect_status("connected(%d,rfcomm);", BLE_HS_EAUTHOR);
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(!status.connected);
+  pbl_test_assert(!status.connected);
 
   prv_link(PBL_BT_LINK_EVENT_SERVICES, s_peer);
   prv_expect_request(REQUEST_CONNECT, "");
 }
 
-void test_phonebook__syncs_once_connected(void) {
+PBL_TEST(phonebook, syncs_once_connected) {
   struct pbl_bt_phonebook_status status;
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
@@ -710,71 +710,71 @@ void test_phonebook__syncs_once_connected(void) {
     prv_data(&s_book[i], sizeof(s_book) - 1U - i < 10U ? sizeof(s_book) - 1U - i : 10U);
     if (i == 90U) {
       pbl_bt_phonebook_get_status(&status);
-      cl_assert(status.syncing);
-      cl_assert_equal_i(status.numbers, 0);
-      cl_assert_equal_i(prv_lookup("0034600111222", name), -ENOENT);
-      cl_assert_equal_i(s_busy, 1);
-      cl_assert_equal_m(s_busy_peer, s_peer, sizeof(s_peer));
+      pbl_test_assert(status.syncing);
+      pbl_test_assert_eq(status.numbers, 0);
+      pbl_test_assert_eq(prv_lookup("0034600111222", name), -ENOENT);
+      pbl_test_assert_eq(s_busy, 1);
+      pbl_test_assert_mem_eq(s_busy_peer, s_peer, sizeof(s_peer));
     }
   }
   prv_expect("connected(0,l2cap);");
   prv_complete(0);
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 
   /* A number that came twice is found with the name that came last */
   prv_expect("sync(0,2,3,0);");
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(status.connected);
-  cl_assert(!status.syncing);
-  cl_assert(status.peer);
-  cl_assert_equal_m(status.addr, s_peer, sizeof(s_peer));
-  cl_assert_equal_i(status.numbers, 3);
-  cl_assert_equal_i(s_listener_events, 2);
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert(status.connected);
+  pbl_test_assert(!status.syncing);
+  pbl_test_assert(status.peer);
+  pbl_test_assert_mem_eq(status.addr, s_peer, sizeof(s_peer));
+  pbl_test_assert_eq(status.numbers, 3);
+  pbl_test_assert_eq(s_listener_events, 2);
+  pbl_test_assert_eq(prv_files(), 1);
 
-  cl_assert_equal_i(prv_lookup("600111222", name), 0);
-  cl_assert_equal_s(name, "Ann Lee");
-  cl_assert_equal_i(prv_lookup("+34911222333", name), 0);
-  cl_assert_equal_s(name, "Bob");
-  cl_assert_equal_i(prv_lookup("600111223", name), -ENOENT);
-  cl_assert_equal_i(prv_lookup("", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("600111222", name), 0);
+  pbl_test_assert_str_eq(name, "Ann Lee");
+  pbl_test_assert_eq(prv_lookup("+34911222333", name), 0);
+  pbl_test_assert_str_eq(name, "Bob");
+  pbl_test_assert_eq(prv_lookup("600111223", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("", name), -ENOENT);
 }
 
-void test_phonebook__a_name_is_cut_to_the_room_given(void) {
+PBL_TEST(phonebook, a_name_is_cut_to_the_room_given) {
   char name[8];
 
   prv_connect_and_sync(s_peer, 3U, s_book);
   memset(name, 'x', sizeof(name));
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "600111222", name, 4U, false), 0);
-  cl_assert_equal_s(name, "Ann");
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "600111222", name, 4U, false), 0);
+  pbl_test_assert_str_eq(name, "Ann");
 }
 
-void test_phonebook__up_to_date_for_the_same_peer_and_size_only(void) {
+PBL_TEST(phonebook, up_to_date_for_the_same_peer_and_size_only) {
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_expect("sync(0,2,3,0);");
   prv_disconnected();
   prv_expect("disconnected;");
 
   /* Also after a restart */
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
-  cl_assert_equal_i(prv_numbers(), 3);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(prv_numbers(), 3);
 
   prv_connected(s_peer);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
   prv_complete_size(3U);
   prv_expect("connected(0,l2cap);up_to_date(3);");
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_disconnected();
   prv_expect("disconnected;");
 
   /* Another number of entries */
   prv_connected(s_peer);
   prv_complete_size(4U);
-  cl_assert_equal_i(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+  pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
   prv_data(s_book, sizeof(s_book) - 1U);
   prv_complete(0);
   prv_expect("connected(0,l2cap);sync(0,2,3,0);");
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert_eq(prv_files(), 1);
   prv_disconnected();
   prv_expect("disconnected;");
 }
@@ -782,7 +782,7 @@ void test_phonebook__up_to_date_for_the_same_peer_and_size_only(void) {
 static const char s_other_book[] =
     "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Cid\r\nTEL:700\r\nEND:VCARD\r\n";
 
-void test_phonebook__two_peers_each_have_their_copy(void) {
+PBL_TEST(phonebook, two_peers_each_have_their_copy) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
   unsigned int writes;
 
@@ -793,24 +793,24 @@ void test_phonebook__two_peers_each_have_their_copy(void) {
   prv_expect("disconnected;");
   prv_connect_and_sync(s_other, 4U, s_other_book);
   prv_expect("sync(0,1,1,0);");
-  cl_assert_equal_i(prv_numbers(), 1);
-  cl_assert_equal_i(prv_files(), 2);
-  cl_assert_equal_i(s_creates, 2);
+  pbl_test_assert_eq(prv_numbers(), 1);
+  pbl_test_assert_eq(prv_files(), 2);
+  pbl_test_assert_eq(s_creates, 2);
   writes = s_writes;
 
   /* A contact is that of its peer */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_other, "600111222", name, sizeof(name), false),
-                    -ENOENT);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_other, "700", name, sizeof(name), false), 0);
-  cl_assert_equal_s(name, "Cid");
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_peer, "700", name, sizeof(name), false), -ENOENT);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_peer, "600111222", name, sizeof(name), false), 0);
-  cl_assert_equal_s(name, "Ann Lee");
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_third, "700", name, sizeof(name), false), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_other, "600111222", name, sizeof(name), false),
+                     -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_other, "700", name, sizeof(name), false), 0);
+  pbl_test_assert_str_eq(name, "Cid");
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_peer, "700", name, sizeof(name), false), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_peer, "600111222", name, sizeof(name), false), 0);
+  pbl_test_assert_str_eq(name, "Ann Lee");
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_third, "700", name, sizeof(name), false), -ENOENT);
 
   /* Or of any, without one */
-  cl_assert_equal_i(prv_lookup("700", name), 0);
-  cl_assert_equal_i(prv_lookup("600111222", name), 0);
+  pbl_test_assert_eq(prv_lookup("700", name), 0);
+  pbl_test_assert_eq(prv_lookup("600111222", name), 0);
 
   /* One after the other, again and again, with nothing changed: nothing is written */
   for (unsigned int i = 0U; i < 3U; i++) {
@@ -826,16 +826,16 @@ void test_phonebook__two_peers_each_have_their_copy(void) {
     prv_complete_size(4U);
     prv_expect("disconnected;connected(0,l2cap);up_to_date(1);");
   }
-  cl_assert_equal_i(s_creates, 2);
-  cl_assert_equal_i(s_writes, writes);
+  pbl_test_assert_eq(s_creates, 2);
+  pbl_test_assert_eq(s_writes, writes);
 
   /* Also after a restart */
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_peer, "600111222", name, sizeof(name), false), 0);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_other, "700", name, sizeof(name), false), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_peer, "600111222", name, sizeof(name), false), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_other, "700", name, sizeof(name), false), 0);
 }
 
-void test_phonebook__only_the_peer_of_a_contact_is_asked_for_it(void) {
+PBL_TEST(phonebook, only_the_peer_of_a_contact_is_asked_for_it) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connect_and_sync(s_other, 4U, s_other_book);
@@ -843,22 +843,23 @@ void test_phonebook__only_the_peer_of_a_contact_is_asked_for_it(void) {
   s_request = REQUEST_NONE;
 
   /* A call on another peer than the one that is served */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_peer, "700", name, sizeof(name), true), -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_peer, "700", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_expect("lookup(0,700,-,local);");
 
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(s_other, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(s_other, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_expect_request(REQUEST_LISTING, "telecom/pb");
-  cl_assert_equal_i(s_busy, 1);
+  pbl_test_assert_eq(s_busy, 1);
   prv_complete(BLE_HS_ENOENT);
   prv_expect("lookup(0,555123,-,remote);");
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 }
 
-void test_phonebook__the_copy_of_a_peer_is_removed(void) {
+PBL_TEST(phonebook, the_copy_of_a_peer_is_removed) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connect_and_sync(s_peer, 3U, s_book);
@@ -866,39 +867,39 @@ void test_phonebook__the_copy_of_a_peer_is_removed(void) {
   prv_link_down();
   s_log[0] = '\0';
   prv_connect_and_sync(s_other, 4U, s_other_book);
-  cl_assert_equal_i(prv_files(), 2);
+  pbl_test_assert_eq(prv_files(), 2);
 
-  cl_assert_equal_i(pbl_bt_phonebook_clear(s_peer), 0);
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert_equal_i(prv_lookup("600111222", name), -ENOENT);
-  cl_assert_equal_i(prv_lookup("700", name), 0);
-  cl_assert_equal_i(pbl_bt_phonebook_clear(s_peer), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_clear(s_peer), 0);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert_eq(prv_lookup("600111222", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("700", name), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_clear(s_peer), 0);
 
   /* That of a peer the link could not authenticate stays */
   prv_link_of(OTHER_HANDLE, PBL_BT_LINK_EVENT_UNTRUSTED, s_other);
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert_equal_i(prv_lookup("700", name), 0);
-  cl_assert_equal_i(pbl_bt_phonebook_clear(s_other), 0);
-  cl_assert_equal_i(prv_files(), 0);
-  cl_assert_equal_i(prv_lookup("700", name), -ENOENT);
-  cl_assert_equal_i(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert_eq(prv_lookup("700", name), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_clear(s_other), 0);
+  pbl_test_assert_eq(prv_files(), 0);
+  pbl_test_assert_eq(prv_lookup("700", name), -ENOENT);
+  pbl_test_assert_eq(prv_numbers(), 0);
 
   /* All of them, and what is being copied with them */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_data(s_other_book, 20U);
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert_eq(prv_files(), 1);
   s_log[0] = '\0';
-  cl_assert_equal_i(pbl_bt_phonebook_clear(nullptr), 0);
-  cl_assert_equal_i(prv_files(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_clear(nullptr), 0);
+  pbl_test_assert_eq(prv_files(), 0);
   prv_expect_request(REQUEST_ABORT, "");
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_files(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
 }
 
-void test_phonebook__sync_asked_for_copies_what_changed(void) {
+PBL_TEST(phonebook, sync_asked_for_copies_what_changed) {
   static const char changed[] =
       "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann Lee\r\nTEL:600111222\r\n"
       "END:VCARD\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:Dan\r\nTEL:800\r\n"
@@ -908,20 +909,20 @@ void test_phonebook__sync_asked_for_copies_what_changed(void) {
   prv_expect("sync(0,2,3,0);");
 
   /* The same contacts: they are read, and the copy stays as it is */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
   prv_complete_size(3U);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+  pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
   prv_data(s_book, sizeof(s_book) - 1U);
   prv_complete(0);
   prv_expect("up_to_date(3);");
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* As many contacts, but not the same: they are read, then copied */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(3U);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
@@ -929,22 +930,22 @@ void test_phonebook__sync_asked_for_copies_what_changed(void) {
   prv_complete(0);
   prv_expect("");
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+  pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
   prv_data(changed, sizeof(changed) - 1U);
   prv_complete(0);
   prv_expect("sync(0,2,2,0);");
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "800", nullptr, 0U, false), 0);
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "800", nullptr, 0U, false), 0);
+  pbl_test_assert_eq(prv_files(), 1);
 
   /* The check ends with the connection */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(3U);
   prv_disconnected();
   prv_expect_status("sync(%d,0,2,0);disconnected;", BLE_HS_ENOTCONN);
 }
 
-void test_phonebook__a_sync_cut_short_leaves_nothing(void) {
+PBL_TEST(phonebook, a_sync_cut_short_leaves_nothing) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connected(s_peer);
@@ -952,19 +953,19 @@ void test_phonebook__a_sync_cut_short_leaves_nothing(void) {
   prv_data(s_book, 95U);
   prv_disconnected();
   prv_expect_status("connected(0,l2cap);disconnected;sync(%d,0,0,0);", BLE_HS_ENOTCONN);
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 
-  cl_assert_equal_i(prv_lookup("600111222", name), -ENOENT);
-  cl_assert_equal_i(prv_numbers(), 0);
-  cl_assert_equal_i(prv_files(), 0);
+  pbl_test_assert_eq(prv_lookup("600111222", name), -ENOENT);
+  pbl_test_assert_eq(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
 
   /* It is copied at the next connection */
   prv_connected(s_peer);
   prv_complete_size(3U);
-  cl_assert_equal_i(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
+  pbl_test_assert_eq(s_pull_params.max_list_count, BLE_BR_PBAP_PCE_LIST_COUNT_ALL);
 }
 
-void test_phonebook__a_sync_cut_short_keeps_the_copy_there_was(void) {
+PBL_TEST(phonebook, a_sync_cut_short_keeps_the_copy_there_was) {
   static const char changed[] =
       "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Dan\r\nTEL:800\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Eve\r\n";
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
@@ -973,18 +974,18 @@ void test_phonebook__a_sync_cut_short_keeps_the_copy_there_was(void) {
   prv_expect("sync(0,2,3,0);");
 
   /* By the peer, by the connection, and by a pause, each with some of the new contacts in */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_data(changed, sizeof(changed) - 1U);
-  cl_assert_equal_i(prv_files(), 2);
-  cl_assert_equal_i(prv_lookup("600111222", name), 0);
-  cl_assert_equal_i(prv_lookup("800", name), -ENOENT);
+  pbl_test_assert_eq(prv_files(), 2);
+  pbl_test_assert_eq(prv_lookup("600111222", name), 0);
+  pbl_test_assert_eq(prv_lookup("800", name), -ENOENT);
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect_status("sync(%d,0,3,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert_eq(prv_files(), 1);
 
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_data(changed, sizeof(changed) - 1U);
@@ -992,8 +993,8 @@ void test_phonebook__a_sync_cut_short_keeps_the_copy_there_was(void) {
   prv_host();
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect("");
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert_eq(s_busy, 0);
   pbl_bt_phonebook_pause(false);
   prv_host();
   prv_complete_size(4U);
@@ -1001,11 +1002,11 @@ void test_phonebook__a_sync_cut_short_keeps_the_copy_there_was(void) {
   prv_disconnected();
   prv_expect_status("disconnected;sync(%d,0,3,0);", BLE_HS_ENOTCONN);
 
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert_equal_i(prv_numbers(), 3);
-  cl_assert_equal_i(prv_lookup("600111222", name), 0);
-  cl_assert_equal_s(name, "Ann Lee");
-  cl_assert_equal_i(prv_lookup("800", name), -ENOENT);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert_eq(prv_numbers(), 3);
+  pbl_test_assert_eq(prv_lookup("600111222", name), 0);
+  pbl_test_assert_str_eq(name, "Ann Lee");
+  pbl_test_assert_eq(prv_lookup("800", name), -ENOENT);
 
   /* Which is still the one of the peer as it was */
   prv_connected(s_peer);
@@ -1013,63 +1014,63 @@ void test_phonebook__a_sync_cut_short_keeps_the_copy_there_was(void) {
   prv_expect("connected(0,l2cap);up_to_date(3);");
 }
 
-void test_phonebook__a_copy_that_is_not_whole_is_ignored(void) {
+PBL_TEST(phonebook, a_copy_that_is_not_whole_is_ignored) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
   struct file *copy;
 
   /* The power went during a sync that replaces a copy: the copy is as it was */
   prv_connect_and_sync(s_peer, 3U, s_book);
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_data(s_other_book, sizeof(s_other_book) - 1U);
-  cl_assert_equal_i(prv_files(), 2);
+  pbl_test_assert_eq(prv_files(), 2);
 
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
   s_busy = 0;
   prv_disconnected();
   prv_link_down();
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert_equal_i(prv_numbers(), 3);
-  cl_assert_equal_i(prv_lookup("600111222", name), 0);
-  cl_assert_equal_i(prv_lookup("700", name), -ENOENT);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert_eq(prv_numbers(), 3);
+  pbl_test_assert_eq(prv_lookup("600111222", name), 0);
+  pbl_test_assert_eq(prv_lookup("700", name), -ENOENT);
 
   /* It went before the last byte of the only copy there is was written */
   copy = s_files[0].exists ? &s_files[0] : &s_files[1];
-  cl_assert(copy->data[COMPLETE_OFFSET] != 0xffU);
+  pbl_test_assert(copy->data[COMPLETE_OFFSET] != 0xffU);
   copy->data[COMPLETE_OFFSET] = 0xffU;
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
-  cl_assert_equal_i(prv_files(), 0);
-  cl_assert_equal_i(prv_numbers(), 0);
-  cl_assert_equal_i(prv_lookup("600111222", name), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(prv_files(), 0);
+  pbl_test_assert_eq(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_lookup("600111222", name), -ENOENT);
 
   /* It went once the new copy was whole, before the one it replaces was removed */
   s_log[0] = '\0';
   prv_connect_and_sync(s_peer, 3U, s_book);
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_data(s_other_book, sizeof(s_other_book) - 1U);
   copy = s_files[0].open ? &s_files[1] : &s_files[0];
   prv_complete(0);
-  cl_assert_equal_i(prv_files(), 1);
+  pbl_test_assert_eq(prv_files(), 1);
   copy->exists = true;
-  cl_assert_equal_i(pbl_bt_phonebook_init(prv_event, s_log), 0);
-  cl_assert_equal_i(prv_files(), 1);
-  cl_assert(!copy->exists);
-  cl_assert_equal_i(prv_numbers(), 1);
-  cl_assert_equal_i(prv_lookup("700", name), 0);
-  cl_assert_equal_i(prv_lookup("600111222", name), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_init(prv_event, s_log), 0);
+  pbl_test_assert_eq(prv_files(), 1);
+  pbl_test_assert(!copy->exists);
+  pbl_test_assert_eq(prv_numbers(), 1);
+  pbl_test_assert_eq(prv_lookup("700", name), 0);
+  pbl_test_assert_eq(prv_lookup("600111222", name), -ENOENT);
 }
 
-void test_phonebook__a_sync_the_peer_fails(void) {
+PBL_TEST(phonebook, a_sync_the_peer_fails) {
   prv_connected(s_peer);
   prv_complete(BLE_HS_EAGAIN);
   prv_expect_status("connected(0,l2cap);sync(%d,0,0,0);", BLE_HS_EAGAIN);
-  cl_assert_equal_i(s_requests, 2);
+  pbl_test_assert_eq(s_requests, 2);
 
   /* Refused when asked for all of it */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   s_request_rc = BLE_HS_EBUSY;
   prv_complete_size(3U);
@@ -1077,57 +1078,57 @@ void test_phonebook__a_sync_the_peer_fails(void) {
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_EBUSY);
 
   /* Cut while it comes */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(3U);
   prv_data(s_book, 95U);
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_numbers(), 0);
 
   /* The peer cannot be asked how many it has, or goes while it is */
   s_request_rc = BLE_HS_EBUSY;
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   s_request_rc = 0;
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_EBUSY);
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
-  cl_assert_equal_i(s_busy, 1);
+  pbl_test_assert_eq(s_busy, 1);
   prv_disconnected();
   prv_expect_status("sync(%d,0,0,0);disconnected;", BLE_HS_ENOTCONN);
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 }
 
-void test_phonebook__syncs_wait_while_paused(void) {
+PBL_TEST(phonebook, syncs_wait_while_paused) {
   struct pbl_bt_phonebook_status status;
 
   pbl_bt_phonebook_pause(true);
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(status.paused);
+  pbl_test_assert(status.paused);
 
   /* Not the one of the connection */
   prv_connected(s_peer);
   prv_expect("connected(0,l2cap);");
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* Nor one asked for */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* Other questions go on */
-  cl_assert_equal_i(pbl_bt_phonebook_entries("mch"), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_entries("mch"), 0);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/mch.vcf");
   prv_complete_size(5U);
   prv_expect("entries(0,5);");
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   pbl_bt_phonebook_pause(false);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
   prv_complete_size(3U);
@@ -1136,14 +1137,14 @@ void test_phonebook__syncs_wait_while_paused(void) {
   prv_expect("sync(0,2,3,0);");
 }
 
-void test_phonebook__a_pause_stops_the_sync_under_way(void) {
+PBL_TEST(phonebook, a_pause_stops_the_sync_under_way) {
   struct pbl_bt_phonebook_status status;
 
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_expect("sync(0,2,3,0);");
 
   /* While the contacts come */
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
   prv_complete_size(4U);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
@@ -1153,22 +1154,22 @@ void test_phonebook__a_pause_stops_the_sync_under_way(void) {
   prv_expect_request(REQUEST_ABORT, "");
   prv_complete(BLE_HS_EPREEMPTED);
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(!status.syncing);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert(!status.syncing);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_expect("");
 
   /* Done again from the start, once they go on */
   pbl_bt_phonebook_pause(false);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, 0);
+  pbl_test_assert_eq(s_pull_params.max_list_count, 0);
 
   /* While the peer is asked how many it has, and it answers all the same */
   pbl_bt_phonebook_pause(true);
   prv_host();
   prv_expect_request(REQUEST_ABORT, "");
   prv_complete_size(4U);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_expect("");
 
   /* Let go on before the peer answers: the answer is not taken as a failure */
@@ -1192,17 +1193,17 @@ void test_phonebook__a_pause_stops_the_sync_under_way(void) {
 static void prv_search(const char *listing, const char *log) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_expect_request(REQUEST_LISTING, "telecom/pb");
-  cl_assert_equal_s(s_request_search, "555123");
+  pbl_test_assert_str_eq(s_request_search, "555123");
 
   /* In two pieces, cut anywhere */
   for (size_t cut = 0U; cut <= strlen(listing); cut++) {
     if (cut != 0U) {
-      cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                        -EINPROGRESS);
+      pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                         -EINPROGRESS);
       prv_host();
     }
     prv_data(listing, cut);
@@ -1212,16 +1213,16 @@ static void prv_search(const char *listing, const char *log) {
   }
 }
 
-void test_phonebook__lookup_asks_the_peer(void) {
+PBL_TEST(phonebook, lookup_asks_the_peer) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_expect("sync(0,2,3,0);");
 
   /* The copy answers at once, and the peer is not asked */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "600111222", name, sizeof(name), true), 0);
-  cl_assert_equal_s(name, "Ann Lee");
-  cl_assert_equal_p(s_pending, nullptr);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "600111222", name, sizeof(name), true), 0);
+  pbl_test_assert_str_eq(name, "Ann Lee");
+  pbl_test_assert_ptr_eq(s_pending, nullptr);
 
   prv_search(
       "<?xml version=\"1.0\"?><vCard-listing version=\"1.0\">"
@@ -1269,34 +1270,34 @@ void test_phonebook__lookup_asks_the_peer(void) {
       "lookup(0,555123,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,remote);");
 
   /* Some peers say so when nothing matches */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_complete(BLE_HS_ENOENT);
   prv_expect("lookup(0,555123,-,remote);");
 
   /* The peer fails */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_complete(BLE_HS_EAGAIN);
   prv_expect_status("lookup(%d,555123,-,remote);", BLE_HS_EAGAIN);
 
   /* The peer goes meanwhile */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_disconnected();
   prv_expect_status("lookup(%d,555123,-,remote);disconnected;", BLE_HS_ENOTCONN);
 
   /* No peer to ask */
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "555123", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
   prv_expect("lookup(0,555123,-,local);");
 }
 
-void test_phonebook__lookup_waits_for_a_sync_that_may_bring_it(void) {
+PBL_TEST(phonebook, lookup_waits_for_a_sync_that_may_bring_it) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connected(s_peer);
@@ -1304,29 +1305,29 @@ void test_phonebook__lookup_waits_for_a_sync_that_may_bring_it(void) {
   prv_expect("connected(0,l2cap);");
   s_request = REQUEST_NONE;
 
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "600111222", name, sizeof(name), true),
-                    -EINPROGRESS);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "600111222", name, sizeof(name), true),
+                     -EINPROGRESS);
   prv_host();
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   prv_data(s_book, sizeof(s_book) - 1U);
   prv_complete(0);
   prv_expect("sync(0,2,3,0);lookup(0,600111222,Ann Lee,local);");
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 }
 
-void test_phonebook__entries_of_a_phone_book(void) {
+PBL_TEST(phonebook, entries_of_a_phone_book) {
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_expect("sync(0,2,3,0);");
 
-  cl_assert_equal_i(pbl_bt_phonebook_entries("ich"), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_entries("ich"), 0);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/ich.vcf");
-  cl_assert_equal_i(s_pull_params.max_list_count, 0);
+  pbl_test_assert_eq(s_pull_params.max_list_count, 0);
   prv_complete_size(42U);
   prv_expect("entries(0,42);");
 
-  cl_assert_equal_i(pbl_bt_phonebook_entries("pb"), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_entries("pb"), 0);
   prv_host();
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
   prv_complete(BLE_HS_ENOENT);
@@ -1334,13 +1335,13 @@ void test_phonebook__entries_of_a_phone_book(void) {
 
   /* Refused at once */
   s_request_rc = BLE_HS_EBUSY;
-  cl_assert_equal_i(pbl_bt_phonebook_entries("pb"), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_entries("pb"), 0);
   prv_host();
   s_request_rc = 0;
   prv_expect_status("entries(%d,0);", BLE_HS_EBUSY);
 }
 
-void test_phonebook__more_numbers_than_fit(void) {
+PBL_TEST(phonebook, more_numbers_than_fit) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
   char card[128];
   unsigned int contacts, numbers, left_out;
@@ -1359,44 +1360,44 @@ void test_phonebook__more_numbers_than_fit(void) {
   prv_complete(0);
 
   /* The ones that fit are the phone book as far as the copy goes: it still counts as whole */
-  cl_assert_equal_i(sscanf(s_log, "connected(0,l2cap);sync(%d,%u,%u,%u);", &status, &contacts,
-                           &numbers, &left_out),
-                    4);
-  cl_assert_equal_i(status, 0);
-  cl_assert(numbers > 500U);
-  cl_assert(numbers < 3000U);
-  cl_assert_equal_i(contacts, numbers);
-  cl_assert_equal_i(numbers + left_out, 3000);
-  cl_assert_equal_i(prv_numbers(), numbers);
+  pbl_test_assert_eq(sscanf(s_log, "connected(0,l2cap);sync(%d,%u,%u,%u);", &status, &contacts,
+                            &numbers, &left_out),
+                     4);
+  pbl_test_assert_eq(status, 0);
+  pbl_test_assert(numbers > 500U);
+  pbl_test_assert(numbers < 3000U);
+  pbl_test_assert_eq(contacts, numbers);
+  pbl_test_assert_eq(numbers + left_out, 3000);
+  pbl_test_assert_eq(prv_numbers(), numbers);
   /* Written a piece at a time, not a number at a time, and read through once to find one */
-  cl_assert(s_writes < 200U);
-  cl_assert_equal_i(s_reads, 0);
+  pbl_test_assert(s_writes < 200U);
+  pbl_test_assert_eq(s_reads, 0);
 
-  cl_assert_equal_i(prv_lookup("600000000", name), 0);
-  cl_assert_equal_s(name, "Contact Number 0000");
-  cl_assert(s_reads < 200U);
-  cl_assert_equal_i(prv_lookup("600002999", name), -ENOENT);
-  cl_assert(s_reads < 400U);
+  pbl_test_assert_eq(prv_lookup("600000000", name), 0);
+  pbl_test_assert_str_eq(name, "Contact Number 0000");
+  pbl_test_assert(s_reads < 200U);
+  pbl_test_assert_eq(prv_lookup("600002999", name), -ENOENT);
+  pbl_test_assert(s_reads < 400U);
 
   prv_disconnected();
   s_log[0] = '\0';
   prv_connected(s_peer);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
   prv_complete_size(3000U);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 }
 
-void test_phonebook__disconnect(void) {
+PBL_TEST(phonebook, disconnect) {
   prv_connect_and_sync(s_peer, 3U, s_book);
   s_request = REQUEST_NONE;
 
-  cl_assert_equal_i(pbl_bt_phonebook_disconnect(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_disconnect(), 0);
   prv_expect_request(REQUEST_DISCONNECT, "");
   s_request_rc = BLE_HS_EBUSY;
-  cl_assert_equal_i(pbl_bt_phonebook_disconnect(), -EIO);
+  pbl_test_assert_eq(pbl_bt_phonebook_disconnect(), -EIO);
 }
 
-void test_phonebook__numbers_that_share_their_end_are_not_the_same(void) {
+PBL_TEST(phonebook, numbers_that_share_their_end_are_not_the_same) {
   static const char book[] =
       "BEGIN:VCARD\r\nFN:New York\r\nTEL:(212) 555-1234\r\nEND:VCARD\r\n"
       "BEGIN:VCARD\r\nFN:Chicago\r\nTEL:+1 (312) 555-1234\r\nEND:VCARD\r\n"
@@ -1408,56 +1409,57 @@ void test_phonebook__numbers_that_share_their_end_are_not_the_same(void) {
   prv_connect_and_sync(s_peer, 5U, book);
   prv_expect("sync(0,5,5,0);");
 
-  cl_assert_equal_i(prv_lookup("2125551234", name), 0);
-  cl_assert_equal_s(name, "New York");
-  cl_assert_equal_i(prv_lookup("+12125551234", name), 0);
-  cl_assert_equal_s(name, "New York");
-  cl_assert_equal_i(prv_lookup("3125551234", name), 0);
-  cl_assert_equal_s(name, "Chicago");
-  cl_assert_equal_i(prv_lookup("13125551234", name), 0);
-  cl_assert_equal_s(name, "Chicago");
-  cl_assert_equal_i(prv_lookup("4155551234", name), -ENOENT);
-  cl_assert_equal_i(prv_lookup("5551234", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("2125551234", name), 0);
+  pbl_test_assert_str_eq(name, "New York");
+  pbl_test_assert_eq(prv_lookup("+12125551234", name), 0);
+  pbl_test_assert_str_eq(name, "New York");
+  pbl_test_assert_eq(prv_lookup("3125551234", name), 0);
+  pbl_test_assert_str_eq(name, "Chicago");
+  pbl_test_assert_eq(prv_lookup("13125551234", name), 0);
+  pbl_test_assert_str_eq(name, "Chicago");
+  pbl_test_assert_eq(prv_lookup("4155551234", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("5551234", name), -ENOENT);
 
-  cl_assert_equal_i(prv_lookup("*100#", name), 0);
-  cl_assert_equal_s(name, "Balance");
-  cl_assert_equal_i(prv_lookup("100", name), 0);
-  cl_assert_equal_s(name, "Voicemail");
-  cl_assert_equal_i(prv_lookup("#100#", name), -ENOENT);
+  pbl_test_assert_eq(prv_lookup("*100#", name), 0);
+  pbl_test_assert_str_eq(name, "Balance");
+  pbl_test_assert_eq(prv_lookup("100", name), 0);
+  pbl_test_assert_str_eq(name, "Voicemail");
+  pbl_test_assert_eq(prv_lookup("#100#", name), -ENOENT);
 
-  cl_assert_equal_i(prv_lookup("+34 911 222 333", name), 0);
-  cl_assert_equal_s(name, "Desk");
+  pbl_test_assert_eq(prv_lookup("+34 911 222 333", name), 0);
+  pbl_test_assert_str_eq(name, "Desk");
 }
 
-void test_phonebook__nothing_to_look_up_without_a_digit(void) {
+PBL_TEST(phonebook, nothing_to_look_up_without_a_digit) {
   char name[PBL_BT_PHONEBOOK_NAME_MAX + 1U];
 
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_expect("sync(0,2,3,0);");
 
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "", name, sizeof(name), true), -ENOENT);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "unknown", name, sizeof(name), true), -ENOENT);
-  cl_assert_equal_i(pbl_bt_phonebook_lookup(nullptr, "+", name, sizeof(name), true), -ENOENT);
-  cl_assert_equal_p(s_pending, nullptr);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "", name, sizeof(name), true), -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "unknown", name, sizeof(name), true),
+                     -ENOENT);
+  pbl_test_assert_eq(pbl_bt_phonebook_lookup(nullptr, "+", name, sizeof(name), true), -ENOENT);
+  pbl_test_assert_ptr_eq(s_pending, nullptr);
   prv_expect("");
 }
 
-void test_phonebook__a_peer_that_refuses_is_asked_again_a_few_times(void) {
+PBL_TEST(phonebook, a_peer_that_refuses_is_asked_again_a_few_times) {
   /* While its user is asked, as the first time over a link the peer asked for */
   prv_link(PBL_BT_LINK_EVENT_ENCRYPTED, s_peer);
   prv_expect_request(REQUEST_CONNECT, "");
-  cl_assert(!prv_time_passes());
+  pbl_test_assert(!prv_time_passes());
 
   for (unsigned int i = 0U; i < 5U; i++) {
     prv_refused(BLE_HS_EAUTHOR);
     prv_expect_status("connected(%d,rfcomm);", BLE_HS_EAUTHOR);
-    cl_assert_equal_i(s_request, REQUEST_NONE);
-    cl_assert(prv_time_passes());
+    pbl_test_assert_eq(s_request, REQUEST_NONE);
+    pbl_test_assert(prv_time_passes());
     prv_expect_request(REQUEST_CONNECT, "");
   }
   prv_refused(BLE_HS_EAUTHOR);
-  cl_assert(!prv_time_passes());
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert(!prv_time_passes());
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* From the start over the next link, also when the host refuses, until the peer allows it */
   prv_link_down();
@@ -1467,15 +1469,15 @@ void test_phonebook__a_peer_that_refuses_is_asked_again_a_few_times(void) {
   prv_expect_status("connected(%d,rfcomm);", BLE_HS_EBUSY);
   s_request_rc = 0;
   s_request = REQUEST_NONE;
-  cl_assert(prv_time_passes());
+  pbl_test_assert(prv_time_passes());
   prv_expect_request(REQUEST_CONNECT, "");
   prv_refused(BLE_HS_EAUTHOR);
-  cl_assert(s_work_due);
+  pbl_test_assert(s_work_due);
 
   prv_link(PBL_BT_LINK_EVENT_SERVICES, s_peer);
   prv_expect_request(REQUEST_CONNECT, "");
   prv_refused(0);
-  cl_assert(!prv_time_passes());
+  pbl_test_assert(!prv_time_passes());
 
   /* Not once the link is gone */
   prv_disconnected();
@@ -1484,11 +1486,11 @@ void test_phonebook__a_peer_that_refuses_is_asked_again_a_few_times(void) {
   prv_refused(BLE_HS_EAUTHOR);
   prv_link_down();
   s_request = REQUEST_NONE;
-  cl_assert(!prv_time_passes());
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert(!prv_time_passes());
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 }
 
-void test_phonebook__a_peer_that_was_there_is_served_once_the_other_is_gone(void) {
+PBL_TEST(phonebook, a_peer_that_was_there_is_served_once_the_other_is_gone) {
   const struct ble_br_pbap_pce_event connected = {
     .type = BLE_BR_PBAP_PCE_EVENT_CONNECT,
     .conn_handle = OTHER_HANDLE,
@@ -1497,22 +1499,22 @@ void test_phonebook__a_peer_that_was_there_is_served_once_the_other_is_gone(void
 
   prv_connect_and_sync(s_peer, 3U, s_book);
   prv_link_of(OTHER_HANDLE, PBL_BT_LINK_EVENT_ENCRYPTED, s_other);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* The link goes, then the phone book that was over it */
   prv_link_down();
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_disconnected();
   prv_expect_request(REQUEST_CONNECT, "");
-  cl_assert_equal_i(s_request_handle, OTHER_HANDLE);
+  pbl_test_assert_eq(s_request_handle, OTHER_HANDLE);
   prv_pbap(&connected);
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(s_request_handle, OTHER_HANDLE);
+  pbl_test_assert_eq(s_request_handle, OTHER_HANDLE);
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(status.peer);
-  cl_assert_equal_m(status.addr, s_other, sizeof(s_other));
-  cl_assert_equal_i(s_busy, 1);
-  cl_assert_equal_m(s_busy_peer, s_other, sizeof(s_other));
+  pbl_test_assert(status.peer);
+  pbl_test_assert_mem_eq(status.addr, s_other, sizeof(s_other));
+  pbl_test_assert_eq(s_busy, 1);
+  pbl_test_assert_mem_eq(s_busy_peer, s_other, sizeof(s_other));
 
   /* The other way around: the phone book first */
   prv_link(PBL_BT_LINK_EVENT_ENCRYPTED, s_peer);
@@ -1521,20 +1523,20 @@ void test_phonebook__a_peer_that_was_there_is_served_once_the_other_is_gone(void
     .type = BLE_BR_PBAP_PCE_EVENT_DISCONNECT,
     .conn_handle = OTHER_HANDLE,
   });
-  cl_assert_equal_i(s_busy, 0);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_busy, 0);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
   prv_link_of(OTHER_HANDLE, PBL_BT_LINK_EVENT_DOWN, nullptr);
   prv_expect_request(REQUEST_CONNECT, "");
-  cl_assert_equal_i(s_request_handle, CONN_HANDLE);
+  pbl_test_assert_eq(s_request_handle, CONN_HANDLE);
 
   /* Nobody left */
   prv_link_down();
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(!status.peer);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert(!status.peer);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 }
 
-void test_phonebook__the_copy_is_written_off_the_host_thread_a_piece_at_a_time(void) {
+PBL_TEST(phonebook, the_copy_is_written_off_the_host_thread_a_piece_at_a_time) {
   struct pbl_bt_phonebook_status status;
 
   s_store_work_held = true;
@@ -1544,53 +1546,53 @@ void test_phonebook__the_copy_is_written_off_the_host_thread_a_piece_at_a_time(v
 
   /* The peer is not asked for more until the piece is written */
   prv_data(s_book, 95U);
-  cl_assert_equal_i(s_creates, 0);
-  cl_assert_equal_i(s_writes, 0);
-  cl_assert(s_piece_waits);
+  pbl_test_assert_eq(s_creates, 0);
+  pbl_test_assert_eq(s_writes, 0);
+  pbl_test_assert(s_piece_waits);
   prv_store_runs();
-  cl_assert_equal_i(s_creates, 1);
-  cl_assert(!s_piece_waits);
-  cl_assert_equal_i(s_nexts, 1);
+  pbl_test_assert_eq(s_creates, 1);
+  pbl_test_assert(!s_piece_waits);
+  pbl_test_assert_eq(s_nexts, 1);
 
   prv_data(&s_book[95], strlen(s_book) - 95U);
-  cl_assert(s_piece_waits);
+  pbl_test_assert(s_piece_waits);
   prv_store_runs();
-  cl_assert_equal_i(s_nexts, 2);
+  pbl_test_assert_eq(s_nexts, 2);
 
   /* Nor is the sync told until the copy is whole */
   prv_complete(0);
   prv_expect("");
   pbl_bt_phonebook_get_status(&status);
-  cl_assert(status.syncing);
-  cl_assert_equal_i(s_busy, 1);
+  pbl_test_assert(status.syncing);
+  pbl_test_assert_eq(s_busy, 1);
   s_request = REQUEST_NONE;
-  cl_assert_equal_i(pbl_bt_phonebook_sync(), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_sync(), 0);
   prv_host();
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   /* What was asked for meanwhile follows */
   prv_store_runs();
   prv_expect("sync(0,2,3,0);");
   prv_expect_request(REQUEST_PULL, "telecom/pb.vcf");
-  cl_assert_equal_i(prv_numbers(), 3);
+  pbl_test_assert_eq(prv_numbers(), 3);
 }
 
-void test_phonebook__a_piece_being_written_as_the_peer_goes_is_dropped_with_the_copy(void) {
+PBL_TEST(phonebook, a_piece_being_written_as_the_peer_goes_is_dropped_with_the_copy) {
   s_store_work_held = true;
   prv_connected(s_peer);
   prv_complete_size(3U);
   prv_data(s_book, 95U);
   prv_disconnected();
   prv_expect("connected(0,l2cap);disconnected;");
-  cl_assert_equal_i(s_busy, 0);
+  pbl_test_assert_eq(s_busy, 0);
 
   prv_store_runs();
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_ENOTCONN);
-  cl_assert_equal_i(prv_files(), 0);
-  cl_assert(!s_files[0].open);
+  pbl_test_assert_eq(prv_files(), 0);
+  pbl_test_assert(!s_files[0].open);
 }
 
-void test_phonebook__a_copy_removed_as_it_ends_is_not_kept(void) {
+PBL_TEST(phonebook, a_copy_removed_as_it_ends_is_not_kept) {
   prv_connected(s_peer);
   prv_complete_size(3U);
   prv_data(s_book, strlen(s_book));
@@ -1598,20 +1600,20 @@ void test_phonebook__a_copy_removed_as_it_ends_is_not_kept(void) {
   prv_complete(0);
   s_log[0] = '\0';
 
-  cl_assert_equal_i(pbl_bt_phonebook_clear(s_peer), 0);
+  pbl_test_assert_eq(pbl_bt_phonebook_clear(s_peer), 0);
   prv_store_runs();
   prv_expect_status("sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_files(), 0);
-  cl_assert_equal_i(prv_numbers(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
+  pbl_test_assert_eq(prv_numbers(), 0);
 }
 
-void test_phonebook__a_peer_that_does_not_wait_for_its_pieces_to_be_taken_is_stopped(void) {
+PBL_TEST(phonebook, a_peer_that_does_not_wait_for_its_pieces_to_be_taken_is_stopped) {
   prv_connected(s_peer);
   prv_complete_size(3U);
   s_request = REQUEST_NONE;
   s_store_work_held = true;
   prv_data(s_book, 95U);
-  cl_assert_equal_i(s_request, REQUEST_NONE);
+  pbl_test_assert_eq(s_request, REQUEST_NONE);
 
   s_piece_waits = false;
   prv_data(&s_book[95], strlen(s_book) - 95U);
@@ -1619,18 +1621,18 @@ void test_phonebook__a_peer_that_does_not_wait_for_its_pieces_to_be_taken_is_sto
   prv_complete(BLE_HS_EPREEMPTED);
   prv_store_runs();
   prv_expect_status("connected(0,l2cap);sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_files(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
 }
 
-void test_phonebook__a_copy_there_is_no_room_for_stops_the_peer(void) {
+PBL_TEST(phonebook, a_copy_there_is_no_room_for_stops_the_peer) {
   s_create_ret = -ENOSPC;
   prv_connected(s_peer);
   prv_complete_size(3U);
   prv_expect_request(REQUEST_ABORT, "");
 
   prv_data(s_book, 95U);
-  cl_assert(!s_piece_waits);
+  pbl_test_assert(!s_piece_waits);
   prv_complete(BLE_HS_EPREEMPTED);
   prv_expect_status("connected(0,l2cap);sync(%d,0,0,0);", BLE_HS_EPREEMPTED);
-  cl_assert_equal_i(prv_files(), 0);
+  pbl_test_assert_eq(prv_files(), 0);
 }

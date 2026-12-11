@@ -10,7 +10,7 @@
 #include <pbl/util/math.h>
 #include "util.h"
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #include <stdio.h>
 
@@ -29,13 +29,13 @@ static FrameBuffer *fb = nullptr;
 // images on 1-bit.
 
 // Setup
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__initialize(void) {
+PBL_TEST_SETUP(graphics_fill_rect_${BIT_DEPTH_NAME}) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_fill_rect_${BIT_DEPTH_NAME}) {
   free(fb);
 }
 
@@ -96,95 +96,95 @@ void corners_clipped_update_callback(Layer* me, GContext* ctx) {
   graphics_fill_round_rect(ctx, &GRect(-19, 0, 20, 20), 4, GCornersAll);
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__origin_layer(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, origin_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 20, 10));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_x_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_x_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_nx_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_nx_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_y_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_y_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_ny_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_ny_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__offset_layer(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, offset_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(10, 15, 20, 10));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_inside_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_inside_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_x_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_x_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_nx_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_nx_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_y_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_y_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_ny_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_across_ny_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__clipped(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, clipped) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 100, 100));
   layer_set_update_proc(&layer, &corners_clipped_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clipped.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clipped.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__color(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, color) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 32, 24));
   layer_set_update_proc(&layer, &corners_all_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_corners_all.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_corners_all.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &corners_all_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_corners_all.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_corners_all.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &clear_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
 }
 
 #define RECT_WIDTH                 30
@@ -196,7 +196,8 @@ void test_graphics_fill_rect_${BIT_DEPTH_NAME}__color(void) {
 #define ORIGIN_DRAW_RECT_CLIP_XY   GRect(6, 6, RECT_WIDTH, RECT_HEIGHT)
 #define ORIGIN_DRAW_RECT_CLIP_NXNY GRect(-16, -16, RECT_WIDTH, RECT_HEIGHT)
 
-void test_graphics_fill_rect_8bit__transparency(void) {
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, transparency) {
   GContext ctx;
   FrameBuffer fb;
   framebuffer_init(&fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -215,286 +216,287 @@ void test_graphics_fill_rect_8bit__transparency(void) {
   graphics_fill_rect(&ctx, &GRect(20, 80, 70, 20));
   ctx.draw_state.fill_color.a = 3;
   graphics_fill_rect(&ctx, &GRect(20, 110, 70, 20));
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_transparent.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_transparent.8bit.pbi"));
 }
+#endif
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__origin_radius(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, origin_radius) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   // AA = true, SW has no effect, all corners
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 0, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 2, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 3, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 4, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r4_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r4_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 5, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r5_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r5_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 6, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r6_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r6_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 7, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r7_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r7_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 8, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   // Should draw same as radius 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 9, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r9_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r9_no_clip.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__origin_radius_aa(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, origin_radius_aa) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   // AA = true, SW has no effect, all corners
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 0, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 2, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 3, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 4, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r4_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r4_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 5, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r5_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r5_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 6, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r6_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r6_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 7, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r7_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r7_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 #endif
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 8, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r8_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r8_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, 9, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r9_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r9_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2), GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   // Should draw same as rmax1
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) + 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_no_clip.${BIT_DEPTH_NAME}.pbi"));
 #endif
 
   // AA = true, SW has no effect, Clip XY, all corners
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, 0, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, 2, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, 3, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2), GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   // Should draw same as rmax1
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_XY, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) + 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 #endif
 
   // AA = true, SW has no effect, Clip NXNY, all corners
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , 0, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r0_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r1_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , 2, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r2_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , 3, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_r3_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2), GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax1_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Should draw same as rmax1
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY , ORIGIN_RECT_CLIP_NXNY , true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_CLIP_NXNY , ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) + 1, GCornersAll);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax2_aa_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 #endif
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__origin_corners(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, origin_corners) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersBottom);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottom.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottom.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersTop);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_top.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_top.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_left.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_left.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_right.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_right.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerTopLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_topleft.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_topleft.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerTopRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_topright.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_topright.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerBottomLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottomleft.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottomleft.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerBottomRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottomright.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_bottomright.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__origin_aa_corners(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, origin_aa_corners) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersBottom);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottom.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottom.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersTop);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_top.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_top.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_left.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_left.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornersRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_right.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_right.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerTopLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_topleft.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_topleft.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerTopRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_topright.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_topright.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerBottomLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottomleft.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottomleft.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_fill_round_rect(&ctx, &ORIGIN_DRAW_RECT_NO_CLIP, ((PBL_MIN(RECT_WIDTH, RECT_HEIGHT)) / 2) - 1, GCornerBottomRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottomright.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_origin_rmax_aa_bottomright.${BIT_DEPTH_NAME}.pbi"));
 #endif
 }
 
 extern uint16_t prv_clamp_corner_radius(GSize size, GCornerMask corner_mask,
                                         uint16_t radius);
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__corner_radius(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, corner_radius) {
   // Test 0 radius cases
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(0, 0), GCornerNone, 0), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(0, 0), GCornerNone, 2), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(0, 0), GCornersAll, 0), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(0, 0), GCornersAll, 8), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(0, 5), GCornersAll, 8), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(4, 0), GCornersAll, 8), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(4, 8), GCornerNone, 8), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(0, 0), GCornerNone, 0), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(0, 0), GCornerNone, 2), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(0, 0), GCornersAll, 0), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(0, 0), GCornersAll, 8), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(0, 5), GCornersAll, 8), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(4, 0), GCornersAll, 8), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(4, 8), GCornerNone, 8), 0);
 
   // Test minimum of width and height is taken as radius
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(4, 8), GCornersAll, 4), 2);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(4, 8), GCornersAll, 4), 2);
 
 
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(1, 10), GCornersAll, 4), 0);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(2, 10), GCornersAll, 4), 1);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(3, 10), GCornersAll, 4), 1);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(4, 10), GCornersAll, 4), 2);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(5, 10), GCornersAll, 4), 2);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(6, 10), GCornersAll, 4), 3);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(7, 10), GCornersAll, 4), 3);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(8, 10), GCornersAll, 4), 4);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(9, 10), GCornersAll, 4), 4);
-  cl_assert_equal_i(prv_clamp_corner_radius(GSize(10, 10), GCornersAll, 4), 4);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(1, 10), GCornersAll, 4), 0);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(2, 10), GCornersAll, 4), 1);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(3, 10), GCornersAll, 4), 1);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(4, 10), GCornersAll, 4), 2);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(5, 10), GCornersAll, 4), 2);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(6, 10), GCornersAll, 4), 3);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(7, 10), GCornersAll, 4), 3);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(8, 10), GCornersAll, 4), 4);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(9, 10), GCornersAll, 4), 4);
+  pbl_test_assert_eq(prv_clamp_corner_radius(GSize(10, 10), GCornersAll, 4), 4);
 }
 
 #define BOX_SIZE 10
@@ -533,7 +535,7 @@ static void prv_fill_rects(GContext *ctx, uint16_t yoffset, int16_t nudge, int16
   graphics_fill_round_rect(ctx, &box, radius, GCornersAll);
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__clipping_rect(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, clipping_rect) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
@@ -544,10 +546,10 @@ void test_graphics_fill_rect_${BIT_DEPTH_NAME}__clipping_rect(void) {
   prv_fill_rects(&ctx, CLIP_OFFSET, 1, 0);
   prv_fill_rects(&ctx, 2 * CLIP_OFFSET, 0, 4);
   prv_fill_rects(&ctx, 3 * CLIP_OFFSET, 1, 4);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clip_rect.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clip_rect.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_fill_rect_${BIT_DEPTH_NAME}__clipping_rect_aa(void) {
+PBL_TEST(graphics_fill_rect_${BIT_DEPTH_NAME}, clipping_rect_aa) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, true, 1);
@@ -558,5 +560,5 @@ void test_graphics_fill_rect_${BIT_DEPTH_NAME}__clipping_rect_aa(void) {
   prv_fill_rects(&ctx, CLIP_OFFSET, 1, 0);
   prv_fill_rects(&ctx, 2 * CLIP_OFFSET, 0, 4);
   prv_fill_rects(&ctx, 3 * CLIP_OFFSET, 1, 4);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clip_rect_aa.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "fill_rect_clip_rect_aa.${BIT_DEPTH_NAME}.pbi"));
 }

@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/mic_manager.h>
 #include <services/mic_manager/mic_source.h>
 
@@ -97,7 +97,7 @@ static bool prv_acquire_dictation(void) {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_mic_manager__initialize(void) {
+PBL_TEST_SETUP(mic_manager) {
   fake_mutex_reset(false);
   s_mic_running = false;
   s_start_count = 0;
@@ -112,159 +112,159 @@ void test_mic_manager__initialize(void) {
   mic_manager_init();
 }
 
-void test_mic_manager__cleanup(void) {
+PBL_TEST_TEARDOWN(mic_manager) {
   fake_mutex_assert_all_unlocked();
 }
 
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_mic_manager__acquire_release(void) {
-  cl_assert_equal_i(MicClientNone, mic_manager_get_owner());
+PBL_TEST(mic_manager, acquire_release) {
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
 
-  cl_assert(prv_acquire_app());
-  cl_assert_equal_i(MicClientAppStream, mic_manager_get_owner());
-  cl_assert_equal_i(1, s_start_count);
-  cl_assert(s_handler == prv_app_handler);
-  cl_assert(s_buffer == s_app_buffer);
+  pbl_test_assert(prv_acquire_app());
+  pbl_test_assert_eq(MicClientAppStream, mic_manager_get_owner());
+  pbl_test_assert_eq(1, s_start_count);
+  pbl_test_assert(s_handler == prv_app_handler);
+  pbl_test_assert(s_buffer == s_app_buffer);
 
   // Same client twice is refused
-  cl_assert(!prv_acquire_app());
-  cl_assert_equal_i(1, s_start_count);
+  pbl_test_assert(!prv_acquire_app());
+  pbl_test_assert_eq(1, s_start_count);
 
   mic_manager_release(MicClientAppStream);
-  cl_assert_equal_i(MicClientNone, mic_manager_get_owner());
-  cl_assert_equal_i(1, s_stop_count);
-  cl_assert(!s_mic_running);
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
+  pbl_test_assert_eq(1, s_stop_count);
+  pbl_test_assert(!s_mic_running);
 
   // Release when not owning is a no-op
   mic_manager_release(MicClientAppStream);
   mic_manager_release(MicClientNone);
-  cl_assert_equal_i(1, s_stop_count);
+  pbl_test_assert_eq(1, s_stop_count);
 }
 
-void test_mic_manager__invalid_args(void) {
-  cl_assert(!mic_manager_acquire(MicClientNone, prv_app_handler, nullptr, s_app_buffer, 160,
-                                 nullptr, nullptr));
-  cl_assert(!mic_manager_acquire(MicClientAppStream, nullptr, nullptr, s_app_buffer, 160, nullptr,
-                                 nullptr));
-  cl_assert(!mic_manager_acquire(MicClientAppStream, prv_app_handler, nullptr, nullptr, 160,
-                                 nullptr, nullptr));
-  cl_assert(!mic_manager_acquire(MicClientAppStream, prv_app_handler, nullptr, s_app_buffer, 0,
-                                 nullptr, nullptr));
-  cl_assert_equal_i(0, s_start_count);
+PBL_TEST(mic_manager, invalid_args) {
+  pbl_test_assert(!mic_manager_acquire(MicClientNone, prv_app_handler, nullptr, s_app_buffer, 160,
+                                       nullptr, nullptr));
+  pbl_test_assert(!mic_manager_acquire(MicClientAppStream, nullptr, nullptr, s_app_buffer, 160,
+                                       nullptr, nullptr));
+  pbl_test_assert(!mic_manager_acquire(MicClientAppStream, prv_app_handler, nullptr, nullptr, 160,
+                                       nullptr, nullptr));
+  pbl_test_assert(!mic_manager_acquire(MicClientAppStream, prv_app_handler, nullptr, s_app_buffer,
+                                       0, nullptr, nullptr));
+  pbl_test_assert_eq(0, s_start_count);
 }
 
-void test_mic_manager__app_refused_while_dictation_owns(void) {
-  cl_assert(prv_acquire_dictation());
-  cl_assert(!prv_acquire_app());
-  cl_assert_equal_i(MicClientVoiceDictation, mic_manager_get_owner());
-  cl_assert_equal_i(1, s_start_count);
+PBL_TEST(mic_manager, app_refused_while_dictation_owns) {
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert(!prv_acquire_app());
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
+  pbl_test_assert_eq(1, s_start_count);
 
   // App release while dictation owns changes nothing
   mic_manager_release(MicClientAppStream);
-  cl_assert(s_mic_running);
-  cl_assert_equal_i(MicClientVoiceDictation, mic_manager_get_owner());
+  pbl_test_assert(s_mic_running);
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
 
   mic_manager_release(MicClientVoiceDictation);
-  cl_assert_equal_i(MicClientNone, mic_manager_get_owner());
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
 }
 
-void test_mic_manager__dictation_preempts_app(void) {
-  cl_assert(prv_acquire_app());
+PBL_TEST(mic_manager, dictation_preempts_app) {
+  pbl_test_assert(prv_acquire_app());
 
-  cl_assert(prv_acquire_dictation());
-  cl_assert_equal_i(1, s_preempted_count);
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert_eq(1, s_preempted_count);
   // The app was already released when told, so its own release was a no-op
-  cl_assert_equal_i(MicClientNone, s_owner_seen_in_preempt);
-  cl_assert_equal_i(MicClientVoiceDictation, mic_manager_get_owner());
-  cl_assert_equal_i(2, s_start_count);
-  cl_assert_equal_i(1, s_stop_count);
-  cl_assert(s_handler == prv_dictation_handler);
-  cl_assert(s_buffer == s_dictation_buffer);
+  pbl_test_assert_eq(MicClientNone, s_owner_seen_in_preempt);
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
+  pbl_test_assert_eq(2, s_start_count);
+  pbl_test_assert_eq(1, s_stop_count);
+  pbl_test_assert(s_handler == prv_dictation_handler);
+  pbl_test_assert(s_buffer == s_dictation_buffer);
 
   mic_manager_release(MicClientVoiceDictation);
-  cl_assert(!s_mic_running);
+  pbl_test_assert(!s_mic_running);
 }
 
-void test_mic_manager__app_cannot_reacquire_during_preempt(void) {
-  cl_assert(prv_acquire_app());
+PBL_TEST(mic_manager, app_cannot_reacquire_during_preempt) {
+  pbl_test_assert(prv_acquire_app());
   s_reacquire_in_preempt = true;
 
-  cl_assert(prv_acquire_dictation());
-  cl_assert_equal_i(1, s_preempted_count);
-  cl_assert(!s_reacquire_result);
-  cl_assert_equal_i(MicClientVoiceDictation, mic_manager_get_owner());
-  cl_assert(s_handler == prv_dictation_handler);
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert_eq(1, s_preempted_count);
+  pbl_test_assert(!s_reacquire_result);
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
+  pbl_test_assert(s_handler == prv_dictation_handler);
 }
 
-void test_mic_manager__driver_start_failure(void) {
+PBL_TEST(mic_manager, driver_start_failure) {
   // Simulate the driver being busy outside our control
   s_mic_running = true;
-  cl_assert(!prv_acquire_app());
-  cl_assert_equal_i(MicClientNone, mic_manager_get_owner());
+  pbl_test_assert(!prv_acquire_app());
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
 }
 
-void test_mic_manager__reservation(void) {
-  cl_assert(mic_manager_reserve(MicClientAppStream));
-  cl_assert(mic_manager_is_busy());
-  cl_assert_equal_i(MicClientNone, mic_manager_get_owner());
-  cl_assert(!mic_manager_reserve(MicClientAppStream));
+PBL_TEST(mic_manager, reservation) {
+  pbl_test_assert(mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(mic_manager_is_busy());
+  pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
+  pbl_test_assert(!mic_manager_reserve(MicClientAppStream));
   // Only an app may reserve
-  cl_assert(!mic_manager_reserve(MicClientVoiceDictation));
+  pbl_test_assert(!mic_manager_reserve(MicClientVoiceDictation));
 
   // The reserving client acquires, which consumes the reservation
-  cl_assert(prv_acquire_app());
-  cl_assert(!mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(prv_acquire_app());
+  pbl_test_assert(!mic_manager_reserve(MicClientAppStream));
   mic_manager_release(MicClientAppStream);
-  cl_assert(!mic_manager_is_busy());
+  pbl_test_assert(!mic_manager_is_busy());
 
   // Release drops a reservation that never acquired
-  cl_assert(mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(mic_manager_reserve(MicClientAppStream));
   mic_manager_release(MicClientAppStream);
-  cl_assert(!mic_manager_is_busy());
+  pbl_test_assert(!mic_manager_is_busy());
   // Only the acquired session ran the mic
-  cl_assert_equal_i(1, s_stop_count);
+  pbl_test_assert_eq(1, s_stop_count);
 }
 
-void test_mic_manager__dictation_ignores_reservation(void) {
-  cl_assert(mic_manager_reserve(MicClientAppStream));
-  cl_assert(prv_acquire_dictation());
-  cl_assert_equal_i(MicClientVoiceDictation, mic_manager_get_owner());
+PBL_TEST(mic_manager, dictation_ignores_reservation) {
+  pbl_test_assert(mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
   // The app's later acquire fails rather than preempting
-  cl_assert(!prv_acquire_app());
+  pbl_test_assert(!prv_acquire_app());
   mic_manager_release(MicClientAppStream);
   mic_manager_release(MicClientVoiceDictation);
-  cl_assert(!mic_manager_is_busy());
+  pbl_test_assert(!mic_manager_is_busy());
 }
 
-void test_mic_manager__banner_follows_app_ownership(void) {
+PBL_TEST(mic_manager, banner_follows_app_ownership) {
   // A pending reservation doesn't run the mic, so no banner
-  cl_assert(mic_manager_reserve(MicClientAppStream));
-  cl_assert(!s_banner_visible);
-  cl_assert(prv_acquire_app());
-  cl_assert(s_banner_visible);
+  pbl_test_assert(mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(!s_banner_visible);
+  pbl_test_assert(prv_acquire_app());
+  pbl_test_assert(s_banner_visible);
   mic_manager_release(MicClientAppStream);
-  cl_assert(!s_banner_visible);
+  pbl_test_assert(!s_banner_visible);
 
   // Dictation has its own UI
-  cl_assert(prv_acquire_app());
-  cl_assert(prv_acquire_dictation());
-  cl_assert(!s_banner_visible);
+  pbl_test_assert(prv_acquire_app());
+  pbl_test_assert(prv_acquire_dictation());
+  pbl_test_assert(!s_banner_visible);
   mic_manager_release(MicClientVoiceDictation);
-  cl_assert(!s_banner_visible);
+  pbl_test_assert(!s_banner_visible);
 }
 
-void test_mic_manager__dictation_session_holds_off_apps(void) {
+PBL_TEST(mic_manager, dictation_session_holds_off_apps) {
   mic_manager_set_dictation_active(true);
-  cl_assert(mic_manager_is_busy());
-  cl_assert(!mic_manager_reserve(MicClientAppStream));
-  cl_assert(!prv_acquire_app());
+  pbl_test_assert(mic_manager_is_busy());
+  pbl_test_assert(!mic_manager_reserve(MicClientAppStream));
+  pbl_test_assert(!prv_acquire_app());
   // Dictation itself still acquires once the phone answers
-  cl_assert(prv_acquire_dictation());
+  pbl_test_assert(prv_acquire_dictation());
   mic_manager_release(MicClientVoiceDictation);
   mic_manager_set_dictation_active(false);
-  cl_assert(!mic_manager_is_busy());
-  cl_assert(prv_acquire_app());
+  pbl_test_assert(!mic_manager_is_busy());
+  pbl_test_assert(prv_acquire_app());
   mic_manager_release(MicClientAppStream);
 }

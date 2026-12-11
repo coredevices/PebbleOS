@@ -13,8 +13,8 @@
 #include <applib/ui/recognizer/recognizer_list.h>
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/touch_nav.h>
-#include <clar.h>
 #include <fake_rtc.h>
+#include <pbl_test.h>
 #include <pebble_asserts.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>
@@ -330,7 +330,7 @@ static GPoint prv_tap_point_for_row(MenuLayer *ml, uint16_t row) {
       return GPoint(frame.origin.x + 10, frame.origin.y + y + offset_y);
     }
   }
-  cl_fail("row not found");
+  pbl_test_fail("row not found");
   return GPointZero;
 }
 
@@ -367,25 +367,25 @@ static void prv_set_theme(bool system_ui, bool dark_mode) {
 
 static void prv_assert_menu_layer_colors(GColor bg, GColor fg, GColor highlight_bg,
                                          GColor highlight_fg) {
-  cl_assert_equal_i(s_aml.menu_layer.normal_colors[MenuLayerColorBackground].argb, bg.argb);
-  cl_assert_equal_i(s_aml.menu_layer.normal_colors[MenuLayerColorForeground].argb, fg.argb);
-  cl_assert_equal_i(s_aml.menu_layer.highlight_colors[MenuLayerColorBackground].argb,
-                    highlight_bg.argb);
-  cl_assert_equal_i(s_aml.menu_layer.highlight_colors[MenuLayerColorForeground].argb,
-                    highlight_fg.argb);
+  pbl_test_assert_eq(s_aml.menu_layer.normal_colors[MenuLayerColorBackground].argb, bg.argb);
+  pbl_test_assert_eq(s_aml.menu_layer.normal_colors[MenuLayerColorForeground].argb, fg.argb);
+  pbl_test_assert_eq(s_aml.menu_layer.highlight_colors[MenuLayerColorBackground].argb,
+                     highlight_bg.argb);
+  pbl_test_assert_eq(s_aml.menu_layer.highlight_colors[MenuLayerColorForeground].argb,
+                     highlight_fg.argb);
 }
 
 // Setup and Teardown
 ////////////////////////
 
-void test_action_menu_layer__initialize(void) {
+PBL_TEST_SETUP(action_menu_layer) {
   prv_set_theme(true /* system_ui */, false /* dark_mode */);
   fake_rtc_init(0, 0);
   prv_touch_nav_setup();
   prv_reset_counters();
 }
 
-void test_action_menu_layer__cleanup(void) {
+PBL_TEST_TEARDOWN(action_menu_layer) {
   prv_set_theme(true /* system_ui */, false /* dark_mode */);
   shell_prefs_set_menu_scroll_wrap_around_enable(false);
   s_button_repeating = false;
@@ -395,35 +395,35 @@ void test_action_menu_layer__cleanup(void) {
 ////////////////////////
 
 // MOB-10624 regression: a tap on the selected action activates it through the AML select callback.
-void test_action_menu_layer__tap_on_selected_item_activates(void) {
+PBL_TEST(action_menu_layer, tap_on_selected_item_activates) {
   prv_init_aml_with_wide_items();
 
   menu_layer_touch_handle_tap(&s_aml.menu_layer, prv_tap_point_for_row(&s_aml.menu_layer, 0));
-  cl_assert_equal_i(s_select_count, 1);
-  cl_assert(s_last_selected_item == &s_wide_items[0]);
+  pbl_test_assert_eq(s_select_count, 1);
+  pbl_test_assert(s_last_selected_item == &s_wide_items[0]);
 
   action_menu_layer_deinit(&s_aml);
 }
 
 // A wide-item row holds exactly one action, so a tap on a different action selects it and
 // activates it in the same gesture (plain menus open on a single tap).
-void test_action_menu_layer__tap_other_item_selects_and_activates(void) {
+PBL_TEST(action_menu_layer, tap_other_item_selects_and_activates) {
   prv_init_aml_with_wide_items();
   menu_layer_set_center_focused(&s_aml.menu_layer, false);
 
   menu_layer_touch_handle_tap(&s_aml.menu_layer, prv_tap_point_for_row(&s_aml.menu_layer, 2));
-  cl_assert_equal_i(s_aml.selected_index, 2);
-  cl_assert_equal_i(s_selection_changed_count, 1);
-  cl_assert(s_last_changed_item == &s_wide_items[2]);
-  cl_assert_equal_i(s_select_count, 1);
-  cl_assert(s_last_selected_item == &s_wide_items[2]);
+  pbl_test_assert_eq(s_aml.selected_index, 2);
+  pbl_test_assert_eq(s_selection_changed_count, 1);
+  pbl_test_assert(s_last_changed_item == &s_wide_items[2]);
+  pbl_test_assert_eq(s_select_count, 1);
+  pbl_test_assert(s_last_selected_item == &s_wide_items[2]);
 
   action_menu_layer_deinit(&s_aml);
 }
 
 // A tap onto a short-item (column) row adopts the row's first column, so a follow-up tap
 // activates the item that is actually highlighted rather than a stale index.
-void test_action_menu_layer__tap_short_row_adopts_first_column(void) {
+PBL_TEST(action_menu_layer, tap_short_row_adopts_first_column) {
   s_aml = (ActionMenuLayer){};
   action_menu_layer_init(&s_aml, &GRect(0, 0, 144, 168));
   action_menu_layer_set_callbacks(&s_aml,
@@ -437,20 +437,20 @@ void test_action_menu_layer__tap_short_row_adopts_first_column(void) {
   prv_reset_counters();
 
   menu_layer_touch_handle_tap(&s_aml.menu_layer, prv_tap_point_for_row(&s_aml.menu_layer, 1));
-  cl_assert_equal_i(s_select_count, 0);
-  cl_assert_equal_i(s_aml.selected_index, 3);
-  cl_assert_equal_i(s_selection_changed_count, 1);
-  cl_assert(s_last_changed_item == &s_short_items[3]);
+  pbl_test_assert_eq(s_select_count, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 3);
+  pbl_test_assert_eq(s_selection_changed_count, 1);
+  pbl_test_assert(s_last_changed_item == &s_short_items[3]);
 
   prv_advance_past_double_tap_window();
   menu_layer_touch_handle_tap(&s_aml.menu_layer, prv_tap_point_for_row(&s_aml.menu_layer, 1));
-  cl_assert_equal_i(s_select_count, 1);
-  cl_assert(s_last_selected_item == &s_short_items[3]);
+  pbl_test_assert_eq(s_select_count, 1);
+  pbl_test_assert(s_last_selected_item == &s_short_items[3]);
 
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__glyph_grid_touch_activates_each_item_immediately(void) {
+PBL_TEST(action_menu_layer, glyph_grid_touch_activates_each_item_immediately) {
   prv_init_glyph_grid();
   const TouchNavWidgetOps *ops = prv_glyph_grid_touch_ops();
   for (int i = 0; i < PBL_ARRAY_SIZE(s_emoji_items); ++i) {
@@ -462,23 +462,23 @@ void test_action_menu_layer__glyph_grid_touch_activates_each_item_immediately(vo
     prv_reset_counters();
     ops->touchdown(&s_aml.menu_layer);
     ops->tap(&s_aml.menu_layer, point);
-    cl_assert_equal_i(s_aml.selected_index, i);
-    cl_assert_equal_i(s_select_count, 1);
-    cl_assert(s_last_selected_item == &s_emoji_items[i]);
-    cl_assert(s_last_changed_item == &s_emoji_items[i]);
+    pbl_test_assert_eq(s_aml.selected_index, i);
+    pbl_test_assert_eq(s_select_count, 1);
+    pbl_test_assert(s_last_selected_item == &s_emoji_items[i]);
+    pbl_test_assert(s_last_changed_item == &s_emoji_items[i]);
     const GPoint after = scroll_layer_get_content_offset(&s_aml.menu_layer.scroll_layer);
-    cl_assert_equal_i(after.x, offset.x);
-    cl_assert_equal_i(after.y, offset.y);
+    pbl_test_assert_eq(after.x, offset.x);
+    pbl_test_assert_eq(after.y, offset.y);
 
     ops->touchdown(&s_aml.menu_layer);
     ops->tap(&s_aml.menu_layer, point);
-    cl_assert_equal_i(s_select_count, 2);
-    cl_assert(s_last_selected_item == &s_emoji_items[i]);
+    pbl_test_assert_eq(s_select_count, 2);
+    pbl_test_assert(s_last_selected_item == &s_emoji_items[i]);
   }
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__glyph_grid_touch_ignores_empty_space(void) {
+PBL_TEST(action_menu_layer, glyph_grid_touch_ignores_empty_space) {
   prv_init_glyph_grid();
   prv_reset_counters();
   const TouchNavWidgetOps *ops = prv_glyph_grid_touch_ops();
@@ -490,13 +490,13 @@ void test_action_menu_layer__glyph_grid_touch_ignores_empty_space(void) {
   ops->tap(&s_aml.menu_layer, GPoint(frame.origin.x + 1, frame.origin.y + 24));
   ops->tap(&s_aml.menu_layer, GPoint(frame.origin.x + frame.size.w / 2, frame.origin.y + 50));
 #endif
-  cl_assert_equal_i(s_aml.selected_index, 0);
-  cl_assert_equal_i(s_select_count, 0);
-  cl_assert_equal_i(s_selection_changed_count, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
+  pbl_test_assert_eq(s_select_count, 0);
+  pbl_test_assert_eq(s_selection_changed_count, 0);
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__glyph_grid_touch_page_swipes(void) {
+PBL_TEST(action_menu_layer, glyph_grid_touch_page_swipes) {
 #if PBL_ROUND
   prv_init_glyph_grid();
   prv_reset_counters();
@@ -504,38 +504,38 @@ void test_action_menu_layer__glyph_grid_touch_page_swipes(void) {
   const GPoint base = ops->get_base_offset(&s_aml.menu_layer);
   ops->pan_started(&s_aml.menu_layer);
   ops->pan_update(&s_aml.menu_layer, base, GPoint(0, -40));
-  cl_assert_equal_i(ops->get_base_offset(&s_aml.menu_layer).y, base.y - 40);
+  pbl_test_assert_eq(ops->get_base_offset(&s_aml.menu_layer).y, base.y - 40);
   ops->pan_update(&s_aml.menu_layer, base, GPoint(0, -100));
-  cl_assert_equal_i(s_aml.selected_index, 0);
-  cl_assert_equal_i(ops->get_base_offset(&s_aml.menu_layer).y, base.y - 100);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
+  pbl_test_assert_eq(ops->get_base_offset(&s_aml.menu_layer).y, base.y - 100);
   ops->pan_update(&s_aml.menu_layer, base, GPoint(0, -1000));
-  cl_assert_equal_i(ops->get_base_offset(&s_aml.menu_layer).y,
-                    base.y - s_aml.menu_layer.selection.h - 4);
+  pbl_test_assert_eq(ops->get_base_offset(&s_aml.menu_layer).y,
+                     base.y - s_aml.menu_layer.selection.h - 4);
   ops->pan_cancel(&s_aml.menu_layer);
-  cl_assert_equal_i(s_aml.selected_index, 0);
-  cl_assert_equal_i(ops->get_base_offset(&s_aml.menu_layer).y, base.y);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
+  pbl_test_assert_eq(ops->get_base_offset(&s_aml.menu_layer).y, base.y);
   ops->pan_update(&s_aml.menu_layer, base, GPoint(0, 100));
-  cl_assert_equal_i(ops->get_base_offset(&s_aml.menu_layer).y, base.y);
+  pbl_test_assert_eq(ops->get_base_offset(&s_aml.menu_layer).y, base.y);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -23), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 7);
+  pbl_test_assert_eq(s_aml.selected_index, 7);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 14);
+  pbl_test_assert_eq(s_aml.selected_index, 14);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 14);
+  pbl_test_assert_eq(s_aml.selected_index, 14);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, 100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 7);
+  pbl_test_assert_eq(s_aml.selected_index, 7);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, 100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, 100), GPointZero);
-  cl_assert_equal_i(s_aml.selected_index, 0);
-  cl_assert_equal_i(s_select_count, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
+  pbl_test_assert_eq(s_select_count, 0);
   action_menu_layer_deinit(&s_aml);
 #endif
 }
 
-void test_action_menu_layer__glyph_grid_touch_flicks_settle_quickly(void) {
+PBL_TEST(action_menu_layer, glyph_grid_touch_flicks_settle_quickly) {
 #if PBL_ROUND
   prv_init_glyph_grid();
   const TouchNavWidgetOps *ops = prv_glyph_grid_touch_ops();
@@ -543,26 +543,26 @@ void test_action_menu_layer__glyph_grid_touch_flicks_settle_quickly(void) {
   ops->pan_started(&s_aml.menu_layer);
   ops->pan_update(&s_aml.menu_layer, base, GPoint(0, -10));
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -10), GPoint(0, -200));
-  cl_assert_equal_i(s_aml.selected_index, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
   Animation *animation = property_animation_get_animation(s_aml.menu_layer.scroll_layer.animation);
-  cl_assert_equal_i(animation_get_duration(animation, false, false), 160);
+  pbl_test_assert_eq(animation_get_duration(animation, false, false), 160);
 
   ops->pan_started(&s_aml.menu_layer);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -10), GPoint(0, -4000));
-  cl_assert_equal_i(s_aml.selected_index, 7);
-  cl_assert_equal_i(animation_get_duration(animation, false, false), 80);
+  pbl_test_assert_eq(s_aml.selected_index, 7);
+  pbl_test_assert_eq(animation_get_duration(animation, false, false), 80);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -10), GPoint(0, -4000));
-  cl_assert_equal_i(s_aml.selected_index, 14);
+  pbl_test_assert_eq(s_aml.selected_index, 14);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, -10), GPoint(0, -4000));
-  cl_assert_equal_i(s_aml.selected_index, 14);
+  pbl_test_assert_eq(s_aml.selected_index, 14);
   ops->pan_snap(&s_aml.menu_layer, base, GPoint(0, 10), GPoint(0, 4000));
-  cl_assert_equal_i(s_aml.selected_index, 7);
-  cl_assert_equal_i(s_select_count, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 7);
+  pbl_test_assert_eq(s_select_count, 0);
   action_menu_layer_deinit(&s_aml);
 #endif
 }
 
-void test_action_menu_layer__glyph_grid_touch_dispatch_reaches_bottom_row(void) {
+PBL_TEST(action_menu_layer, glyph_grid_touch_dispatch_reaches_bottom_row) {
   prv_init_glyph_grid();
   const int index = PBL_IF_ROUND_ELSE(6, 2);
   const GPoint point = prv_glyph_point(index);
@@ -572,10 +572,10 @@ void test_action_menu_layer__glyph_grid_touch_dispatch_reaches_bottom_row(void) 
   touch_nav_dispatch(&down, &s_touch_nav_state);
   fake_rtc_increment_ticks(PBL_TICK_HZ / 20);
   touch_nav_dispatch(&up, &s_touch_nav_state);
-  cl_assert_equal_i(s_aml.selected_index, index);
-  cl_assert_equal_i(s_select_count, 1);
-  cl_assert(s_last_selected_item == &s_emoji_items[index]);
-  cl_assert_equal_i(s_touch_nav_state.route, TouchNavRoute_Tier1);
+  pbl_test_assert_eq(s_aml.selected_index, index);
+  pbl_test_assert_eq(s_select_count, 1);
+  pbl_test_assert(s_last_selected_item == &s_emoji_items[index]);
+  pbl_test_assert_eq(s_touch_nav_state.route, TouchNavRoute_Tier1);
 #if PBL_ROUND
   prv_reset_counters();
   GRect frame;
@@ -596,10 +596,10 @@ void test_action_menu_layer__glyph_grid_touch_dispatch_reaches_bottom_row(void) 
   move.y -= 80;
   fake_rtc_increment_ticks(PBL_TICK_HZ / 20);
   touch_nav_dispatch(&move, &s_touch_nav_state);
-  cl_assert_equal_i(scroll_layer_get_content_offset(&s_aml.menu_layer.scroll_layer).y, -80);
+  pbl_test_assert_eq(scroll_layer_get_content_offset(&s_aml.menu_layer.scroll_layer).y, -80);
   touch_nav_dispatch(&up, &s_touch_nav_state);
-  cl_assert_equal_i(s_aml.selected_index, 7);
-  cl_assert_equal_i(s_select_count, 0);
+  pbl_test_assert_eq(s_aml.selected_index, 7);
+  pbl_test_assert_eq(s_select_count, 0);
 #endif
   action_menu_layer_deinit(&s_aml);
 }
@@ -615,7 +615,7 @@ static void prv_assert_theme_colors(bool dark_mode) {
                                gcolor_legible_over(highlight_background));
 }
 
-void test_action_menu_layer__system_ui_light_theme_colors(void) {
+PBL_TEST(action_menu_layer, system_ui_light_theme_colors) {
   prv_set_theme(true /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
 
@@ -624,7 +624,7 @@ void test_action_menu_layer__system_ui_light_theme_colors(void) {
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__system_ui_dark_theme_colors(void) {
+PBL_TEST(action_menu_layer, system_ui_dark_theme_colors) {
   prv_set_theme(true /* system_ui */, true /* dark_mode */);
   prv_init_aml_with_wide_items();
 
@@ -633,7 +633,7 @@ void test_action_menu_layer__system_ui_dark_theme_colors(void) {
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__third_party_light_theme_colors(void) {
+PBL_TEST(action_menu_layer, third_party_light_theme_colors) {
   prv_set_theme(false /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
 
@@ -642,7 +642,7 @@ void test_action_menu_layer__third_party_light_theme_colors(void) {
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__third_party_dark_theme_colors(void) {
+PBL_TEST(action_menu_layer, third_party_dark_theme_colors) {
   prv_set_theme(false /* system_ui */, true /* dark_mode */);
   prv_init_aml_with_wide_items();
 
@@ -651,7 +651,7 @@ void test_action_menu_layer__third_party_dark_theme_colors(void) {
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__third_party_theme_change_refreshes_colors(void) {
+PBL_TEST(action_menu_layer, third_party_theme_change_refreshes_colors) {
   prv_set_theme(false /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
   prv_assert_theme_colors(false /* dark_mode */);
@@ -674,62 +674,62 @@ static void prv_press(ButtonId button, bool repeating) {
   prv_scroll_handler(nullptr, &s_aml);
 }
 
-void test_action_menu_layer__scroll_wraps_around_when_enabled(void) {
+PBL_TEST(action_menu_layer, scroll_wraps_around_when_enabled) {
   // Round menus only move the selection once the center focus animation runs
 #if !PBL_ROUND
   shell_prefs_set_menu_scroll_wrap_around_enable(true);
   prv_init_aml_with_wide_items();
   const int last = PBL_ARRAY_SIZE(s_wide_items) - 1;
 
-  cl_assert(s_aml.menu_layer.scroll_wrap_around);
-  cl_assert_equal_i(s_aml.selected_index, 0);
+  pbl_test_assert(s_aml.menu_layer.scroll_wrap_around);
+  pbl_test_assert_eq(s_aml.selected_index, 0);
 
   prv_press(BUTTON_ID_UP, false /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), last);
+  pbl_test_assert_eq(prv_selected_row(), last);
 
   prv_set_selected_index(&s_aml, last, false /* animated */);
   prv_press(BUTTON_ID_DOWN, false /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), 0);
+  pbl_test_assert_eq(prv_selected_row(), 0);
 
   action_menu_layer_deinit(&s_aml);
 #endif
 }
 
-void test_action_menu_layer__scroll_does_not_wrap_on_repeat(void) {
+PBL_TEST(action_menu_layer, scroll_does_not_wrap_on_repeat) {
   shell_prefs_set_menu_scroll_wrap_around_enable(true);
   prv_init_aml_with_wide_items();
 
   prv_press(BUTTON_ID_UP, true /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), 0);
+  pbl_test_assert_eq(prv_selected_row(), 0);
 
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__scroll_clamps_when_wrap_disabled(void) {
+PBL_TEST(action_menu_layer, scroll_clamps_when_wrap_disabled) {
   prv_init_aml_with_wide_items();
   const int last = PBL_ARRAY_SIZE(s_wide_items) - 1;
 
-  cl_assert(!s_aml.menu_layer.scroll_wrap_around);
+  pbl_test_assert(!s_aml.menu_layer.scroll_wrap_around);
 
   prv_press(BUTTON_ID_UP, false /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), 0);
+  pbl_test_assert_eq(prv_selected_row(), 0);
 
   prv_set_selected_index(&s_aml, last, false /* animated */);
   prv_press(BUTTON_ID_DOWN, false /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), last);
+  pbl_test_assert_eq(prv_selected_row(), last);
 
   action_menu_layer_deinit(&s_aml);
 }
 
-void test_action_menu_layer__third_party_ignores_wrap_pref(void) {
+PBL_TEST(action_menu_layer, third_party_ignores_wrap_pref) {
   shell_prefs_set_menu_scroll_wrap_around_enable(true);
   prv_set_theme(false /* system_ui */, false /* dark_mode */);
   prv_init_aml_with_wide_items();
 
-  cl_assert(!s_aml.menu_layer.scroll_wrap_around);
+  pbl_test_assert(!s_aml.menu_layer.scroll_wrap_around);
 
   prv_press(BUTTON_ID_UP, false /* repeating */);
-  cl_assert_equal_i(prv_selected_row(), 0);
+  pbl_test_assert_eq(prv_selected_row(), 0);
 
   action_menu_layer_deinit(&s_aml);
 }

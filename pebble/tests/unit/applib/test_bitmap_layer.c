@@ -3,7 +3,7 @@
 
 #include <applib/graphics/graphics.h>
 #include <applib/ui/bitmap_layer.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 /////////////////////
@@ -17,17 +17,19 @@ void graphics_draw_bitmap_in_rect(GContext *ctx, const GBitmap *src_bitmap, cons
   s_graphics_draw_bitmap_in_rect__rect = *rect;
 }
 
+static bool s_legacy2_sdk;
+
 bool process_manager_compiled_with_legacy2_sdk(void) {
-  return cl_mock_type(bool);
+  return s_legacy2_sdk;
 }
 
 // Test boilerplate
 /////////////////////
 
-void test_bitmap_layer__initialize(void) {
+PBL_TEST_SETUP(bitmap_layer) {
 }
 
-void test_bitmap_layer__cleanup(void) {
+PBL_TEST_TEARDOWN(bitmap_layer) {
 }
 
 // Tests
@@ -35,7 +37,7 @@ void test_bitmap_layer__cleanup(void) {
 
 // Check that bitmaps get drawn in the right rect
 // on recent SDKs but that a previous bug is kept for 2.x SDK
-void test_bitmap_layer__nonzero_bounds(void) {
+PBL_TEST(bitmap_layer, nonzero_bounds) {
   GContext ctx = {
     .draw_state = (GDrawState){
       .clip_box = GRect(0, 0, 144, 168),
@@ -58,13 +60,13 @@ void test_bitmap_layer__nonzero_bounds(void) {
   layer_set_bounds((Layer *)&layer, &BITMAP_LAYER_BOUNDS);
 
   // !legacy2
-  cl_will_return(process_manager_compiled_with_legacy2_sdk, false);
+  s_legacy2_sdk = false;
   layer_render_tree((Layer *)&layer, &ctx);
   GRect expected_rect = BITMAP_BOUNDS;
-  cl_assert(grect_equal(&s_graphics_draw_bitmap_in_rect__rect, &expected_rect));
+  pbl_test_assert(grect_equal(&s_graphics_draw_bitmap_in_rect__rect, &expected_rect));
   // legacy2
-  cl_will_return(process_manager_compiled_with_legacy2_sdk, true);
+  s_legacy2_sdk = true;
   layer_render_tree((Layer *)&layer, &ctx);
   expected_rect = BITMAP_LAYER_BOUNDS;
-  cl_assert(grect_equal(&s_graphics_draw_bitmap_in_rect__rect, &expected_rect));
+  pbl_test_assert(grect_equal(&s_graphics_draw_bitmap_in_rect__rect, &expected_rect));
 }

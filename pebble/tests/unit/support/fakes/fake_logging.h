@@ -8,7 +8,7 @@
 
 #include <pbl/util/string.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <regex.h>
 
 // make sure we can unit-test log output
@@ -26,26 +26,26 @@ static void log_internal(uint8_t log_level, const char *src_filename, int src_li
 
   static char buffer[256];
   const int written = vsprintf(buffer, fmt, args);
-  cl_assert(written < sizeof(buffer)); // there's no vsnprintf()
+  pbl_test_assert(written < sizeof(buffer)); // there's no vsnprintf()
   buffer[written] = '\0';
 
   // compare log message against array of expectations
   if (s_log_internal__expected) {
     if (*s_log_internal__expected == nullptr) {
-      cl_assert_equal_s("Did not expect another logged string, but got", buffer);
-      cl_fail("Should only happen if the log statement exactly matches the message above.");
+      pbl_test_assert_str_eq("Did not expect another logged string, but got", buffer);
+      pbl_test_fail("Should only happen if the log statement exactly matches the message above.");
     }
-    cl_assert_equal_s(*s_log_internal__expected, buffer);
+    pbl_test_assert_str_eq(*s_log_internal__expected, buffer);
     s_log_internal__expected++;
   } else if (s_log_internal__expected_regex) {
     if (*s_log_internal__expected_regex == nullptr) {
-      cl_assert_equal_s("Did not expect another logged string, but got", buffer);
-      cl_fail("Should only happen if the log statement exactly matches the message above.");
+      pbl_test_assert_str_eq("Did not expect another logged string, but got", buffer);
+      pbl_test_fail("Should only happen if the log statement exactly matches the message above.");
     }
     regex_t regex = {};
 
     // Compile regex:
-    cl_assert_equal_i(0, regcomp(&regex, *s_log_internal__expected_regex, REG_EXTENDED));
+    pbl_test_assert_eq(0, regcomp(&regex, *s_log_internal__expected_regex, REG_EXTENDED));
 
     // Match regex:
     const int rv = regexec(&regex, buffer, 0, nullptr, 0);
@@ -57,7 +57,7 @@ static void log_internal(uint8_t log_level, const char *src_filename, int src_li
       snprintf(msgbuf, sizeof(msgbuf),
                "Regex match failed (rv=%i): %s\n \"%s\" didn't match pattern \"%s\"", rv, regexerr,
                buffer, *s_log_internal__expected_regex);
-      cl_fail(msgbuf);
+      pbl_test_fail("%s", msgbuf);
     }
     regfree(&regex);
 

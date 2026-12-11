@@ -6,7 +6,7 @@
 
 #include <applib/app_message/app_message_internal.h>
 #include <applib/dict.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <process_management/app_run_state.h>
 #include <process_management/launcher_app_message.h>
 
@@ -57,7 +57,7 @@ void app_run_state_command(struct pbl_pp_session *session, AppRunStateCommand cm
                            const Uuid *uuid) {
   s_last_cmd = cmd;
   Uuid expected_uuid = {APP_UUID_RAW};
-  cl_assert_equal_b(uuid, &expected_uuid);
+  pbl_test_assert_eq((bool)(uuid), (bool)(&expected_uuid));
   if (cmd == APP_RUN_STATE_STATUS_COMMAND) {
     launcher_app_message_send_app_state_deprecated(uuid, RUNNING);
   }
@@ -82,8 +82,8 @@ static const uint8_t *prv_build_push_message(uint32_t key, uint8_t value, uint32
 
   *size = sizeof(Dictionary) + sizeof(Tuple) + sizeof(uint8_t);
   const Tuplet tuplet = TupletInteger(key, value);
-  cl_assert_equal_i(DICT_OK, dict_serialize_tuplets_to_buffer(
-                                 &tuplet, 1, (uint8_t *)&push_message->dictionary, size));
+  pbl_test_assert_eq(DICT_OK, dict_serialize_tuplets_to_buffer(
+                                  &tuplet, 1, (uint8_t *)&push_message->dictionary, size));
 
   // Including sizeof(AppMessagePush):
   *size = sizeof(buffer);
@@ -99,7 +99,7 @@ static void prv_receive(uint32_t key, uint8_t value) {
 // Tests
 ////////////////////////////////////
 
-void test_launcher_app_message__initialize(void) {
+PBL_TEST_SETUP(launcher_app_message) {
   launcher_app_message_reset();
   s_last_cmd = APP_RUN_STATE_INVALID_COMMAND;
   fake_comm_session_init();
@@ -107,7 +107,7 @@ void test_launcher_app_message__initialize(void) {
   s_session = fake_transport_set_connected(s_transport, true /* connected */);
 }
 
-void test_launcher_app_message__cleanup(void) {
+PBL_TEST_TEARDOWN(launcher_app_message) {
   fake_transport_destroy(s_transport);
   s_transport = nullptr;
   s_session = nullptr;
@@ -115,37 +115,37 @@ void test_launcher_app_message__cleanup(void) {
   fake_sys_work_callbacks_cleanup();
 }
 
-void test_launcher_app_message__ingore_too_short_message(void) {
+PBL_TEST(launcher_app_message, ingore_too_short_message) {
   uint8_t too_short = 0;
   launcher_app_message_protocol_msg_callback_deprecated(s_session, &too_short, sizeof(too_short));
   fake_comm_session_process_send_next();
   fake_transport_assert_nothing_sent(s_transport);
 }
 
-void test_launcher_app_message__receive_unknown_key(void) {
+PBL_TEST(launcher_app_message, receive_unknown_key) {
   prv_receive(INVALID_KEY, 0);
   assert_ack(false);
 }
 
-void test_launcher_app_message__receive_push_start(void) {
+PBL_TEST(launcher_app_message, receive_push_start) {
   prv_receive(RUN_STATE_KEY, RUNNING);
   assert_ack(true);
-  cl_assert_equal_i(APP_RUN_STATE_RUN_COMMAND, s_last_cmd);
+  pbl_test_assert_eq(APP_RUN_STATE_RUN_COMMAND, s_last_cmd);
 }
 
-void test_launcher_app_message__receive_push_stop(void) {
+PBL_TEST(launcher_app_message, receive_push_stop) {
   prv_receive(RUN_STATE_KEY, NOT_RUNNING);
   assert_ack(true);
-  cl_assert_equal_i(APP_RUN_STATE_STOP_COMMAND, s_last_cmd);
+  pbl_test_assert_eq(APP_RUN_STATE_STOP_COMMAND, s_last_cmd);
 }
 
-void test_launcher_app_message__receive_push_fetch_request(void) {
+PBL_TEST(launcher_app_message, receive_push_fetch_request) {
   prv_receive(STATE_FETCH_KEY, RUNNING);
   assert_ack(true);
-  cl_assert_equal_i(APP_RUN_STATE_STATUS_COMMAND, s_last_cmd);
+  pbl_test_assert_eq(APP_RUN_STATE_STATUS_COMMAND, s_last_cmd);
 }
 
-void test_launcher_app_message__ignore_acks(void) {
+PBL_TEST(launcher_app_message, ignore_acks) {
   const AppMessageAck ack_message = {
     .header = {
       .command = CMD_ACK,
@@ -158,7 +158,7 @@ void test_launcher_app_message__ignore_acks(void) {
   fake_transport_assert_nothing_sent(s_transport);
 }
 
-void test_launcher_app_message__send_app_state(void) {
+PBL_TEST(launcher_app_message, send_app_state) {
   Uuid uuid = {APP_UUID_RAW};
   bool running = true;
   launcher_app_message_send_app_state_deprecated(&uuid, running);

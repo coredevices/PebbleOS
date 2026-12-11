@@ -13,7 +13,7 @@
 #include <applib/graphics/gpath.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 void graphics_context_set_stroke_color(GContext *ctx, GColor color) {
@@ -47,10 +47,10 @@ const uint8_t *resource_get_builtin_bytes(ResAppNum app_num, uint32_t resource_i
 }
 
 // setup and teardown
-void test_gdraw_command_sequence__initialize(void) {
+PBL_TEST_SETUP(gdraw_command_sequence) {
 }
 
-void test_gdraw_command_sequence__cleanup(void) {
+PBL_TEST_TEARDOWN(gdraw_command_sequence) {
 }
 
 size_t prv_create_test_sequence(GDrawCommandSequence **sequence_ptr) {
@@ -133,116 +133,116 @@ size_t prv_create_test_sequence(GDrawCommandSequence **sequence_ptr) {
 }
 
 // tests
-void test_gdraw_command_sequence__validate(void) {
+PBL_TEST(gdraw_command_sequence, validate) {
   GDrawCommandSequence *sequence;
   size_t size = prv_create_test_sequence(&sequence);
 
-  cl_assert_equal_i(size, gdraw_command_sequence_get_data_size(sequence));
-  cl_assert(gdraw_command_sequence_validate(sequence, size));
-  cl_assert(!gdraw_command_sequence_validate(sequence, size - 1));
-  cl_assert(!gdraw_command_sequence_validate(sequence, size + 1));
-  cl_assert(!gdraw_command_sequence_validate(sequence, 0));
+  pbl_test_assert_eq(size, gdraw_command_sequence_get_data_size(sequence));
+  pbl_test_assert(gdraw_command_sequence_validate(sequence, size));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size - 1));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size + 1));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, 0));
 
   sequence->num_frames = 0;
-  cl_assert(!gdraw_command_sequence_validate(sequence, size));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size));
   sequence->num_frames = 1;
-  cl_assert(!gdraw_command_sequence_validate(sequence, size));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size));
   sequence->num_frames = 3;
-  cl_assert(!gdraw_command_sequence_validate(sequence, size));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size));
   sequence->num_frames = 2;
 
   sequence->version = 0xFF;
-  cl_assert(!gdraw_command_sequence_validate(sequence, size));
+  pbl_test_assert(!gdraw_command_sequence_validate(sequence, size));
 
   free(sequence);
 }
 
-void test_gdraw_command_sequence__get_frame_by_elapsed(void) {
+PBL_TEST(gdraw_command_sequence, get_frame_by_elapsed) {
   GDrawCommandSequence *sequence;
   prv_create_test_sequence(&sequence);
 
   GDrawCommandFrame *frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 0);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 14));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 14));
 
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 15);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
   ;
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 44));
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 45));
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 46));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 44));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 45));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_elapsed(sequence, 46));
 
   // test that frame is skipped when the duration is zero (first frame shown will be the first one
   // with non-zero duration
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 0);
   frame->duration = 0;
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 0);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
   frame = gdraw_command_sequence_get_frame_by_index(sequence, 0);
   frame->duration = 15;
 
   // test that the sequence loops when the play count is greater than 1
   sequence->play_count = 2;
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 45);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 45 + 15);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
 
   // test that the sequence loops infinitely when the play count is infinite
   sequence->play_count = (uint16_t)PLAY_COUNT_INFINITE;
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 45 * 5);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 0));
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, (45 + 15) * 5);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
 
   // test that the sequence returns the last frame if the play count is zero
   sequence->play_count = 0;
   frame = gdraw_command_sequence_get_frame_by_elapsed(sequence, 1);
-  cl_assert_equal_p(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
+  pbl_test_assert_ptr_eq(frame, gdraw_command_sequence_get_frame_by_index(sequence, 1));
 
   free(sequence);
 }
 
-void test_gdraw_command_sequence__get_frame_by_index(void) {
+PBL_TEST(gdraw_command_sequence, get_frame_by_index) {
   GDrawCommandSequence *sequence;
   prv_create_test_sequence(&sequence);
 
   GDrawCommandFrame *frame = gdraw_command_sequence_get_frame_by_index(sequence, 0);
-  cl_assert_equal_i(frame->duration, 15);
-  cl_assert_equal_i(frame->command_list.num_commands, 3);
+  pbl_test_assert_eq(frame->duration, 15);
+  pbl_test_assert_eq(frame->command_list.num_commands, 3);
   GDrawCommand *command = gdraw_command_list_get_command(&frame->command_list, 2);
-  cl_assert_equal_i(command->type, GDrawCommandTypePath);
-  cl_assert_equal_i(command->num_points, 3);
-  cl_assert_equal_i(command->stroke_color.argb, GColorGreenARGB8);
-  cl_assert_equal_i(command->fill_color.argb, GColorPurpleARGB8);
-  cl_assert_equal_i(command->points[0].x, 6);
+  pbl_test_assert_eq(command->type, GDrawCommandTypePath);
+  pbl_test_assert_eq(command->num_points, 3);
+  pbl_test_assert_eq(command->stroke_color.argb, GColorGreenARGB8);
+  pbl_test_assert_eq(command->fill_color.argb, GColorPurpleARGB8);
+  pbl_test_assert_eq(command->points[0].x, 6);
 
   frame = gdraw_command_sequence_get_frame_by_index(sequence, 1);
-  cl_assert_equal_i(frame->duration, 30);
-  cl_assert_equal_i(frame->command_list.num_commands, 1);
+  pbl_test_assert_eq(frame->duration, 30);
+  pbl_test_assert_eq(frame->command_list.num_commands, 1);
   command = gdraw_command_list_get_command(&frame->command_list, 0);
-  cl_assert_equal_i(command->type, GDrawCommandTypePath);
-  cl_assert_equal_i(command->num_points, 3);
-  cl_assert_equal_i(command->stroke_color.argb, GColorRedARGB8);
-  cl_assert_equal_i(command->fill_color.argb, GColorBlackARGB8);
-  cl_assert_equal_i(command->points[0].x, 7);
+  pbl_test_assert_eq(command->type, GDrawCommandTypePath);
+  pbl_test_assert_eq(command->num_points, 3);
+  pbl_test_assert_eq(command->stroke_color.argb, GColorRedARGB8);
+  pbl_test_assert_eq(command->fill_color.argb, GColorBlackARGB8);
+  pbl_test_assert_eq(command->points[0].x, 7);
 
-  cl_assert_equal_p(gdraw_command_sequence_get_frame_by_index(sequence, 2), nullptr);
+  pbl_test_assert_ptr_eq(gdraw_command_sequence_get_frame_by_index(sequence, 2), nullptr);
 
   free(sequence);
 }
 
-void test_gdraw_command_sequence__clone(void) {
-  cl_assert_equal_p(gdraw_command_sequence_clone(nullptr), nullptr);
+PBL_TEST(gdraw_command_sequence, clone) {
+  pbl_test_assert_ptr_eq(gdraw_command_sequence_clone(nullptr), nullptr);
 
   GDrawCommandSequence *sequence;
   prv_create_test_sequence(&sequence);
 
   GDrawCommandSequence *clone = gdraw_command_sequence_clone(sequence);
-  cl_assert(clone != sequence);
+  pbl_test_assert(clone != sequence);
   size_t expected_size = gdraw_command_sequence_get_data_size(sequence);
-  cl_assert_equal_i(gdraw_command_sequence_get_data_size(clone), expected_size);
-  cl_assert_equal_i(0, memcmp(clone, sequence, expected_size));
+  pbl_test_assert_eq(gdraw_command_sequence_get_data_size(clone), expected_size);
+  pbl_test_assert_eq(0, memcmp(clone, sequence, expected_size));
 
   free(sequence);
 }

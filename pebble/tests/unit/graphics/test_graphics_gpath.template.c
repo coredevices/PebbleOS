@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #include <applib/graphics/gtypes.h>
 #include <applib/graphics/graphics.h>
@@ -144,7 +144,7 @@ static void prv_reset(void) {
 }
 
 // setup and teardown
-void test_graphics_gpath_${BIT_DEPTH_NAME}__initialize(void) {
+PBL_TEST_SETUP(graphics_gpath_${BIT_DEPTH_NAME}) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   s_house_path = gpath_create(&s_house_path_info);
@@ -157,7 +157,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__initialize(void) {
   prv_reset();
 }
 
-void test_graphics_gpath_${BIT_DEPTH_NAME}__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_gpath_${BIT_DEPTH_NAME}) {
   free(fb);
   gpath_destroy(s_house_path);
   gpath_destroy(s_bolt_path);
@@ -169,17 +169,17 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__cleanup(void) {
 }
 
 // tests
-void test_graphics_gpath_${BIT_DEPTH_NAME}__filled(void) {
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled) {
   GContext ctx;
 
   prv_reset();
   s_current_path = s_house_path;
   test_graphics_context_init(&ctx, fb);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped(void) {
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled_clipped) {
   GContext ctx;
 
   prv_reset();
@@ -187,7 +187,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped(void) {
   s_current_path = s_house_path;
   ctx.draw_state.clip_box = GRect(0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_top_clipped.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -195,7 +195,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped(void) {
   s_current_path = s_house_path;
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_bottom_clipped.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -203,7 +203,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped(void) {
   s_current_path = s_house_path;
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_left_clipped.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -211,12 +211,12 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped(void) {
   s_current_path = s_house_path;
   ctx.draw_state.clip_box = GRect(SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_right_clipped.${BIT_DEPTH_NAME}.pbi"));
 }
 
 // outside with no clipping -- results should be identical to the regular filled test
-void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_outside(void) {
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled_outside) {
   GContext ctx;
 
   printf("-- top\n");
@@ -227,7 +227,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_outside(void) {
   ctx.draw_state.drawing_box = GRect(0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT);
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
 
   printf("-- bottom\n");
   prv_reset();
@@ -237,7 +237,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_outside(void) {
   ctx.draw_state.drawing_box = GRect(0, -SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT);
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
 
   printf("-- left\n");
   prv_reset();
@@ -248,7 +248,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_outside(void) {
   ctx.draw_state.drawing_box = GRect(SCREEN_WIDTH / 2, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
 
   printf("-- right\n");
   prv_reset();
@@ -258,11 +258,11 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_outside(void) {
   ctx.draw_state.drawing_box = GRect(-SCREEN_WIDTH / 2, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled.${BIT_DEPTH_NAME}.pbi"));
 }
 
 // AA section
-void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_aa(void) {
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled_aa) {
   GContext ctx;
 
   // House path - tests horizontal line edge case
@@ -271,7 +271,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_aa.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_aa.${BIT_DEPTH_NAME}.pbi"));
 
   // Special case for two points that are duplicates...
   prv_reset();
@@ -280,12 +280,12 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_aa(void) {
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_single_duplicate_aa.${BIT_DEPTH_NAME}.pbi"));
 
 }
 
-void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped_aa(void) {
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled_clipped_aa) {
   GContext ctx;
 
   prv_reset();
@@ -294,7 +294,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped_aa(void) {
   ctx.draw_state.clip_box = GRect(0, SCREEN_HEIGHT / 2, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_top_clipped_aa.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -303,7 +303,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped_aa(void) {
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_bottom_clipped_aa.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -312,7 +312,7 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped_aa(void) {
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_left_clipped_aa.${BIT_DEPTH_NAME}.pbi"));
 
   prv_reset();
@@ -321,12 +321,13 @@ void test_graphics_gpath_${BIT_DEPTH_NAME}__filled_clipped_aa(void) {
   ctx.draw_state.clip_box = GRect(SCREEN_WIDTH / 2, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
         "gpath_filled_right_clipped_aa.${BIT_DEPTH_NAME}.pbi"));
 }
 
 // Additional test to check AA on edges - works only on 8bit
-void test_graphics_gpath_8bit__filled_bolt_aa(void) {
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, filled_bolt_aa) {
   // NOTE: Those tests are being performed only in 8bits due to differences caused by AA,
   //   performing them in both 1bit and 8bit would create differences on the edges
   //   and fail unit tests as a result
@@ -339,7 +340,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
                           "gpath_filled_bolt_aa.8bit.pbi"));
 
   // Duplicate points in GPath test - makes sure theres no division by zero ;)
@@ -349,7 +350,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   ctx.draw_state.clip_box = GRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT / 2);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
                           "gpath_filled_duplicates_aa.8bit.pbi"));
 
   // Crossing path - makes sure algorithm works for path that crosses itself
@@ -358,7 +359,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_crossing_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_crossing_aa.8bit.pbi"));
 
   // Infinite path - shows an example where path seems to be crossing itself but
   //   in fact it does not
@@ -368,7 +369,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_aa.8bit.pbi"));
 
   // An angle of infinite path - here we see the spacing between the parts
   prv_reset();
@@ -378,7 +379,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_45_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_45_aa.8bit.pbi"));
 
   // Another angle of infinite path
   prv_reset();
@@ -388,7 +389,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_70_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_infinite_70_aa.8bit.pbi"));
 
   // House path - two edge cases for tipping points of the path
   prv_reset();
@@ -398,7 +399,7 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_house_20_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_house_20_aa.8bit.pbi"));
 
   // This case demonstrates tipping point that is also the starting point of the path
   prv_reset();
@@ -408,13 +409,15 @@ void test_graphics_gpath_8bit__filled_bolt_aa(void) {
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_antialiased(&ctx, true);
   prv_filled_update_proc(nullptr, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_house_105_aa.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "gpath_filled_house_105_aa.8bit.pbi"));
   
   // Safety
   s_path_angle = 0;
 }
+#endif
 
-void test_graphics_gpath_8bit__clipping_aa(void) {
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_gpath_${BIT_DEPTH_NAME}, clipping_aa) {
   // NOTE: This test verifies correct clipping of anti-aliased edges on gpaths, therefore
   //         it works only on 8bit
   GContext ctx;
@@ -432,9 +435,10 @@ void test_graphics_gpath_8bit__clipping_aa(void) {
   //         left corner is intentionally ending just before screen cuts it out to verify that
   //         fractional anti-aliasing is not bleeding into row before (would occur as pixels on
   //         right side of the screen)
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
                           "gpath_clipping_aa.8bit.pbi"));
 
   // Safety
   s_path_angle = 0;
 }
+#endif

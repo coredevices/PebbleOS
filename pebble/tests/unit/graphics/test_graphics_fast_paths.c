@@ -15,7 +15,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 #define SRC_SIZE 64
 
@@ -34,7 +34,7 @@ static void prv_fill_background(void) {
   }
 }
 
-void test_graphics_fast_paths__initialize(void) {
+PBL_TEST_SETUP(graphics_fast_paths) {
   s_fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, s_fb);
@@ -53,7 +53,7 @@ void test_graphics_fast_paths__initialize(void) {
   }
 }
 
-void test_graphics_fast_paths__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_fast_paths) {
   gbitmap_destroy(s_src);
   free(s_fb);
 }
@@ -63,26 +63,26 @@ static void prv_rotated(GCompOp op, int degrees, GPoint src_ic, GPoint dest_ic) 
   graphics_draw_rotated_bitmap(&s_ctx, s_src, src_ic, PBL_DEG_TO_TRIGANGLE(degrees), dest_ic);
 }
 
-void test_graphics_fast_paths__rotated_set(void) {
+PBL_TEST(graphics_fast_paths, rotated_set) {
   prv_rotated(GCompOpSet, 33, GPoint(SRC_SIZE / 2, SRC_SIZE / 2), GPoint(70, 70));
   // Pivot outside the bitmap, so that both signs of each source offset occur
   prv_rotated(GCompOpSet, 210, GPoint(-10, 80), GPoint(100, 130));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_fast_paths__rotated_assign(void) {
+PBL_TEST(graphics_fast_paths, rotated_assign) {
   prv_rotated(GCompOpAssign, 77, GPoint(0, 0), GPoint(120, 40));
   prv_rotated(GCompOpAssign, 301, GPoint(SRC_SIZE - 1, SRC_SIZE - 1), GPoint(60, 150));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_fast_paths__rotated_clipped(void) {
+PBL_TEST(graphics_fast_paths, rotated_clipped) {
   s_ctx.draw_state.clip_box = GRect(30, 40, 90, 70);
   prv_rotated(GCompOpSet, 45, GPoint(SRC_SIZE / 2, SRC_SIZE / 2), GPoint(70, 70));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_fast_paths__blit_assign(void) {
+PBL_TEST(graphics_fast_paths, blit_assign) {
   graphics_context_set_compositing_mode(&s_ctx, GCompOpAssign);
   // Every alignment of the destination, and rows short and long enough for each loop
   for (int i = 0; i < 8; i++) {
@@ -91,10 +91,10 @@ void test_graphics_fast_paths__blit_assign(void) {
   // Clipped on the left, and tiled past the end of the source
   graphics_draw_bitmap_in_rect(&s_ctx, s_src, &GRect(-5, 90, 40, 20));
   graphics_draw_bitmap_in_rect(&s_ctx, s_src, &GRect(50, 90, SRC_SIZE * 2 + 3, SRC_SIZE + 5));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_fast_paths__blit_assign_overlap(void) {
+PBL_TEST(graphics_fast_paths, blit_assign_overlap) {
   // The source being the screen itself: rows repeat as they would byte by byte
   GBitmap self = s_ctx.dest_bitmap;
   self.info.format = GBitmapFormat8Bit;
@@ -102,10 +102,10 @@ void test_graphics_fast_paths__blit_assign_overlap(void) {
   const GRect rect = GRect(12, 40, 100, 30);
   bitblt_bitmap_into_bitmap_tiled(&s_ctx.dest_bitmap, &self, rect, GPoint(8, 40), GCompOpAssign,
                                   GColorWhite);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_fast_paths__fill_rect(void) {
+PBL_TEST(graphics_fast_paths, fill_rect) {
   graphics_context_set_fill_color(&s_ctx, GColorRed);
   for (int i = 0; i < 8; i++) {
     graphics_fill_rect(&s_ctx, &GRect(i, 10 + i * 6, 1 + i * 5, 4));
@@ -114,5 +114,5 @@ void test_graphics_fast_paths__fill_rect(void) {
   // Past every edge of the screen, which a round display masks row by row
   graphics_fill_rect(&s_ctx, &GRect(-10, 70, PBL_DISPLAY_WIDTH + 20, 30));
   graphics_fill_rect(&s_ctx, &GRect(60, -5, 21, PBL_DISPLAY_HEIGHT + 10));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

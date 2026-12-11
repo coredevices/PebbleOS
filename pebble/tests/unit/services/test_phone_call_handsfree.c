@@ -4,9 +4,9 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/alerts.h>
@@ -42,7 +42,7 @@ static EventedTimerCallback s_timer_cb;
 
 EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
                                       EventedTimerCallback callback, void *callback_data) {
-  cl_assert(s_timer_cb == nullptr);
+  pbl_test_assert(s_timer_cb == nullptr);
   s_timer_cb = callback;
   return 1;
 }
@@ -56,7 +56,7 @@ void evented_timer_cancel(EventedTimerID timer) {
 static void prv_fire_timer(void) {
   EventedTimerCallback cb = s_timer_cb;
 
-  cl_assert(cb != nullptr);
+  pbl_test_assert(cb != nullptr);
   s_timer_cb = nullptr;
   cb(nullptr);
 }
@@ -132,14 +132,14 @@ static void prv_reset_fakes(void) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_phone_call_handsfree__initialize(void) {
+PBL_TEST_SETUP(phone_call_handsfree) {
   phone_call_service_init();
   s_handsfree_connected = true;
   s_destroyed = 0;
   prv_reset_fakes();
 }
 
-void test_phone_call_handsfree__cleanup(void) {
+PBL_TEST_TEARDOWN(phone_call_handsfree) {
   // Leaves no call in progress and nothing held for the next test
   prv_put_handsfree(PhoneEventType_Disconnect, nullptr);
   prv_put(PhoneEventType_Disconnect, PhoneCallSource_PP, 0, nullptr);
@@ -147,209 +147,209 @@ void test_phone_call_handsfree__cleanup(void) {
   s_timer_cb = nullptr;
 }
 
-void test_phone_call_handsfree__call_answered_on_the_watch(void) {
+PBL_TEST(phone_call_handsfree, call_answered_on_the_watch) {
   // Without the mobile app, which hands-free does not need
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
-  cl_assert(phone_ui_handle_incoming_call_fake.arg1_val);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
-  cl_assert_equal_i(s_destroyed, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg1_val);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
+  pbl_test_assert_eq(s_destroyed, 1);
 
   phone_call_answer();
-  cl_assert_equal_i(bt_handsfree_answer_fake.call_count, 1);
-  cl_assert_equal_i(pp_answer_call_fake.call_count, 0);
-  cl_assert_equal_i(ancs_perform_action_fake.call_count, 0);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
+  pbl_test_assert_eq(pp_answer_call_fake.call_count, 0);
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 0);
 
   // The call goes on here, and can be hung up
   prv_put_handsfree(PhoneEventType_Start, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_start_fake.call_count, 1);
-  cl_assert(phone_ui_handle_call_start_fake.arg0_val);
+  pbl_test_assert_eq(phone_ui_handle_call_start_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_call_start_fake.arg0_val);
 
   // It ended: it was not declined
   prv_put_handsfree(PhoneEventType_End, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 1);
-  cl_assert(phone_ui_handle_call_end_fake.arg0_val);
-  cl_assert(!phone_ui_handle_call_end_fake.arg1_val);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_call_end_fake.arg0_val);
+  pbl_test_assert(!phone_ui_handle_call_end_fake.arg1_val);
 }
 
-void test_phone_call_handsfree__call_hung_up_on_the_watch(void) {
+PBL_TEST(phone_call_handsfree, call_hung_up_on_the_watch) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
   phone_call_answer();
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
   phone_call_decline();
-  cl_assert_equal_i(bt_handsfree_hangup_fake.call_count, 1);
-  cl_assert_equal_i(pp_decline_call_fake.call_count, 0);
+  pbl_test_assert_eq(bt_handsfree_hangup_fake.call_count, 1);
+  pbl_test_assert_eq(pp_decline_call_fake.call_count, 0);
 
   // What the phone then tells is of no call
   prv_put_handsfree(PhoneEventType_End, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__call_declined_on_the_watch(void) {
+PBL_TEST(phone_call_handsfree, call_declined_on_the_watch) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
 
   phone_call_decline();
-  cl_assert_equal_i(bt_handsfree_hangup_fake.call_count, 1);
-  cl_assert_equal_i(ancs_phone_call_temporarily_block_missed_calls_fake.call_count, 1);
+  pbl_test_assert_eq(bt_handsfree_hangup_fake.call_count, 1);
+  pbl_test_assert_eq(ancs_phone_call_temporarily_block_missed_calls_fake.call_count, 1);
 
   prv_put_handsfree(PhoneEventType_Hide, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_hide_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__call_that_stops_ringing(void) {
+PBL_TEST(phone_call_handsfree, call_that_stops_ringing) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
 
   prv_put_handsfree(PhoneEventType_Hide, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_hide_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 1);
 
   // The next one is shown
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 2);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 2);
 }
 
-void test_phone_call_handsfree__hands_free_lost_during_a_call(void) {
+PBL_TEST(phone_call_handsfree, hands_free_lost_during_a_call) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
   phone_call_answer();
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
   prv_put_handsfree(PhoneEventType_Disconnect, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 1);
-  cl_assert(!phone_ui_handle_call_end_fake.arg0_val);
-  cl_assert(phone_ui_handle_call_end_fake.arg1_val);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 1);
+  pbl_test_assert(!phone_ui_handle_call_end_fake.arg0_val);
+  pbl_test_assert(phone_ui_handle_call_end_fake.arg1_val);
 }
 
-void test_phone_call_handsfree__who_calls(void) {
+PBL_TEST(phone_call_handsfree, who_calls) {
   prv_put_handsfree(PhoneEventType_Incoming, nullptr);
 
   // The number, and then the name
   prv_put_handsfree(PhoneEventType_CallerID, &s_number);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 1);
-  cl_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_number);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_number);
   prv_put_handsfree(PhoneEventType_CallerID, &s_named);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 2);
-  cl_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_named);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 2);
+  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_named);
 }
 
-void test_phone_call_handsfree__another_source_tells_the_call_first(void) {
+PBL_TEST(phone_call_handsfree, another_source_tells_the_call_first) {
   // It waits for hands-free
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 0);
-  cl_assert_equal_i(s_destroyed, 0);
-  cl_assert(s_timer_cb != nullptr);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+  pbl_test_assert_eq(s_destroyed, 0);
+  pbl_test_assert(s_timer_cb != nullptr);
 
   // Which shows the call, with who calls as the other source told
   prv_put_handsfree(PhoneEventType_Incoming, nullptr);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 1);
-  cl_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
-  cl_assert_equal_i(s_destroyed, 1);
-  cl_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_Handsfree);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
+  pbl_test_assert_eq(s_destroyed, 1);
+  pbl_test_assert(s_timer_cb == nullptr);
 
   // A number does not replace it, a name does
   prv_put_handsfree(PhoneEventType_CallerID, &s_number);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
   prv_put_handsfree(PhoneEventType_CallerID, &s_named);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 2);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 2);
 
   // The call is answered over hands-free
   phone_call_answer();
-  cl_assert_equal_i(bt_handsfree_answer_fake.call_count, 1);
-  cl_assert_equal_i(ancs_perform_action_fake.call_count, 0);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__another_source_tells_the_call_later(void) {
+PBL_TEST(phone_call_handsfree, another_source_tells_the_call_later) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
 
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 1);
-  cl_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
-  cl_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_caller_id_fake.arg0_val == &s_ancs_caller);
+  pbl_test_assert(s_timer_cb == nullptr);
 
   // The rest of what it tells is left out: hands-free tells how the call goes
   prv_put(PhoneEventType_Hide, PhoneCallSource_ANCS, ANCS_CALL_UID, nullptr);
   prv_put(PhoneEventType_End, PhoneCallSource_PP, 0, nullptr);
   prv_put(PhoneEventType_Start, PhoneCallSource_PP, 0, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_hide_fake.call_count, 0);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 0);
-  cl_assert_equal_i(phone_ui_handle_call_start_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_start_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__another_source_tells_a_call_that_waits(void) {
+PBL_TEST(phone_call_handsfree, another_source_tells_a_call_that_waits) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
   // Who calls is not who the call in course is with
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 0);
-  cl_assert_equal_i(s_destroyed, 2);
-  cl_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
+  pbl_test_assert_eq(s_destroyed, 2);
+  pbl_test_assert(s_timer_cb == nullptr);
 }
 
-void test_phone_call_handsfree__call_that_waited_rings_once_the_other_ends(void) {
+PBL_TEST(phone_call_handsfree, call_that_waited_rings_once_the_other_ends) {
   prv_put_handsfree(PhoneEventType_Incoming, &s_named);
   prv_put_handsfree(PhoneEventType_Start, nullptr);
 
   prv_put_handsfree(PhoneEventType_End, nullptr);
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 1);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 2);
-  cl_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 2);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_number);
 
   phone_call_answer();
-  cl_assert_equal_i(bt_handsfree_answer_fake.call_count, 1);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 1);
 }
 
-void test_phone_call_handsfree__call_only_another_source_tells(void) {
+PBL_TEST(phone_call_handsfree, call_only_another_source_tells) {
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
 
   // Hands-free had its time
   prv_fire_timer();
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_ANCS);
-  cl_assert_equal_i(s_destroyed, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert(phone_ui_handle_incoming_call_fake.arg0_val == &s_ancs_caller);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(s_destroyed, 1);
 
   // It is answered where it came from, and what hands-free tells is left out
   prv_put_handsfree(PhoneEventType_Disconnect, nullptr);
-  cl_assert_equal_i(phone_ui_handle_call_end_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_end_fake.call_count, 0);
   phone_call_answer();
-  cl_assert_equal_i(ancs_perform_action_fake.call_count, 1);
-  cl_assert_equal_i(bt_handsfree_answer_fake.call_count, 0);
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 1);
+  pbl_test_assert_eq(bt_handsfree_answer_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__held_call_that_stops_ringing(void) {
+PBL_TEST(phone_call_handsfree, held_call_that_stops_ringing) {
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
 
   // Another notification that goes is not the call
   prv_put(PhoneEventType_Hide, PhoneCallSource_ANCS, ANCS_OTHER_UID, nullptr);
-  cl_assert(s_timer_cb != nullptr);
+  pbl_test_assert(s_timer_cb != nullptr);
 
   prv_put(PhoneEventType_Hide, PhoneCallSource_ANCS, ANCS_CALL_UID, nullptr);
-  cl_assert(s_timer_cb == nullptr);
-  cl_assert_equal_i(s_destroyed, 1);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 0);
-  cl_assert_equal_i(phone_ui_handle_call_hide_fake.call_count, 0);
+  pbl_test_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(s_destroyed, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_call_hide_fake.call_count, 0);
 
   // A call hands-free tells next has nothing of it
   prv_put_handsfree(PhoneEventType_Incoming, &s_number);
-  cl_assert_equal_i(phone_ui_handle_caller_id_fake.call_count, 0);
+  pbl_test_assert_eq(phone_ui_handle_caller_id_fake.call_count, 0);
 }
 
-void test_phone_call_handsfree__not_connected(void) {
+PBL_TEST(phone_call_handsfree, not_connected) {
   s_handsfree_connected = false;
 
   // As without hands-free
   prv_put(PhoneEventType_Incoming, PhoneCallSource_ANCS, ANCS_CALL_UID, &s_ancs_caller);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.call_count, 1);
-  cl_assert_equal_i(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_ANCS);
-  cl_assert(s_timer_cb == nullptr);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.call_count, 1);
+  pbl_test_assert_eq(phone_ui_handle_incoming_call_fake.arg2_val, PhoneCallSource_ANCS);
+  pbl_test_assert(s_timer_cb == nullptr);
 
   phone_call_answer();
-  cl_assert_equal_i(ancs_perform_action_fake.call_count, 1);
+  pbl_test_assert_eq(ancs_perform_action_fake.call_count, 1);
 }

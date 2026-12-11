@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <apps/system/workout/utils.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 
 // ---------------------------------------------------------------------------------------
@@ -32,25 +32,25 @@ bool activity_get_sessions(uint32_t *session_entries, ActivitySession *sessions)
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_utils__initialize(void) {
+PBL_TEST_SETUP(workout_utils) {
   s_num_sessions = 0;
 }
 
-void test_workout_utils__cleanup(void) {
+PBL_TEST_TEARDOWN(workout_utils) {
 }
 
 // ---------------------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------------------
-void test_workout_utils__find_ongoing_activity_session(void) {
+PBL_TEST(workout_utils, find_ongoing_activity_session) {
   bool found_session;
 
   // Check if it can handle NULL session
   found_session = workout_utils_find_ongoing_activity_session(nullptr);
-  cl_assert_equal_b(found_session, false);
+  pbl_test_assert(!found_session);
 
   // Make sure there are no sessions
-  cl_assert_equal_i(s_num_sessions, 0);
+  pbl_test_assert_eq(s_num_sessions, 0);
 
   // Add a non-ongoing walk session
   prv_add_session(&(ActivitySession){
@@ -59,14 +59,14 @@ void test_workout_utils__find_ongoing_activity_session(void) {
   });
 
   // Make sure the session was added
-  cl_assert_equal_i(s_num_sessions, 1);
+  pbl_test_assert_eq(s_num_sessions, 1);
 
   // Find the session we just added
   ActivitySession walk_session = {};
   found_session = workout_utils_find_ongoing_activity_session(&walk_session);
 
   // Made sure non-ongoing sessions are not returned
-  cl_assert_equal_b(found_session, false);
+  pbl_test_assert(!found_session);
 
   // Add an ongoing run session
   prv_add_session(&(ActivitySession){
@@ -75,13 +75,13 @@ void test_workout_utils__find_ongoing_activity_session(void) {
   });
 
   // Make sure the session was added
-  cl_assert_equal_i(s_num_sessions, 2);
+  pbl_test_assert_eq(s_num_sessions, 2);
 
   // Find the session we just added
   ActivitySession run_session = {};
   found_session = workout_utils_find_ongoing_activity_session(&run_session);
 
   // Make sure the function returned true and the returned session is of type run
-  cl_assert_equal_b(found_session, true);
-  cl_assert_equal_i(run_session.type, ActivitySessionType_Run);
+  pbl_test_assert(found_session);
+  pbl_test_assert_eq(run_session.type, ActivitySessionType_Run);
 }

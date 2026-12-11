@@ -9,7 +9,7 @@
 #include <pbl/crypto/sha256.h>
 #include <pbl/drivers/crypto.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static uint8_t s_data[256];
 static unsigned int s_sha256_calls;
@@ -24,7 +24,7 @@ static size_t prv_aes(bool encrypt, const uint8_t *key, size_t key_len, uint8_t 
 #if defined(FAKE_HW_absent)
   return 0;
 #endif
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, key, key_len), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, key, key_len), 0);
   for (size_t i = 0; i < nblocks; i++) {
     if (encrypt) {
       pbl_aes_encrypt(&ctx, &out[16U * i], &in[16U * i]);
@@ -84,14 +84,14 @@ static void prv_ref_sha256(const uint8_t *data, size_t len, uint8_t digest[32]) 
   }
 }
 
-void test_crypto_selftest__initialize(void) {
+PBL_TEST_SETUP(crypto_selftest) {
   for (size_t i = 0; i < sizeof(s_data); i++) {
     s_data[i] = (uint8_t)(i * 7U + 3U);
   }
 }
 
 // One test per binary: the self-test result lasts for the life of the program.
-void test_crypto_selftest__fake_accelerator(void) {
+PBL_TEST(crypto_selftest, fake_accelerator) {
   uint8_t expected[PBL_SHA256_DIGEST_SIZE];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
   struct pbl_aes_ctx ctx;
@@ -101,35 +101,35 @@ void test_crypto_selftest__fake_accelerator(void) {
   // First use runs the self-test; results always match software.
   prv_ref_sha256(s_data, sizeof(s_data), expected);
   pbl_sha256(s_data, sizeof(s_data), digest);
-  cl_assert_equal_m(digest, expected, sizeof(digest));
+  pbl_test_assert_mem_eq(digest, expected, sizeof(digest));
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_data, PBL_AES_KEYSIZE_128), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_data, PBL_AES_KEYSIZE_128), 0);
   for (size_t i = 0; i < sizeof(ref); i += PBL_AES_BLOCK_SIZE) {
     pbl_aes_encrypt(&ctx, &ref[i], &s_data[i]);
   }
-  cl_assert_equal_i(s_aes_calls, 0);
-  cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, ecb, s_data, sizeof(ecb)), 0);
-  cl_assert_equal_m(ecb, ref, sizeof(ecb));
+  pbl_test_assert_eq(s_aes_calls, 0);
+  pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, ecb, s_data, sizeof(ecb)), 0);
+  pbl_test_assert_mem_eq(ecb, ref, sizeof(ecb));
 
 #if defined(FAKE_HW_ok)
   // Three self-test requests, then the data
-  cl_assert(s_sha256_calls > 3);
+  pbl_test_assert(s_sha256_calls > 3);
   // Six self-test requests, then the data
-  cl_assert_equal_i(s_aes_calls, 7);
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), 0);
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), 0);
+  pbl_test_assert_eq(s_aes_calls, 7);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), 0);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), 0);
 #elif defined(FAKE_HW_wrong)
   // The first self-test request fails, and SHA-256 stays in software
-  cl_assert_equal_i(s_sha256_calls, 1);
-  cl_assert_equal_i(s_aes_calls, 7);
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), -EIO);
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), 0);
+  pbl_test_assert_eq(s_sha256_calls, 1);
+  pbl_test_assert_eq(s_aes_calls, 7);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), -EIO);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), 0);
   s_sha256_calls = 0;
   pbl_sha256(s_data, sizeof(s_data), digest);
-  cl_assert_equal_m(digest, expected, sizeof(digest));
-  cl_assert_equal_i(s_sha256_calls, 0);
+  pbl_test_assert_mem_eq(digest, expected, sizeof(digest));
+  pbl_test_assert_eq(s_sha256_calls, 0);
 #else
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), -ENODEV);
-  cl_assert_equal_i(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), -ENODEV);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_SHA256), -ENODEV);
+  pbl_test_assert_eq(pbl_crypto_selftest(PBL_CRYPTO_ALG_AES), -ENODEV);
 #endif
 }

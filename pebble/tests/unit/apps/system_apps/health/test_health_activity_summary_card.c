@@ -26,7 +26,7 @@ bool clock_is_24h_style(void) {
   return true;
 }
 
-void test_health_activity_summary_card__initialize(void) {
+PBL_TEST_SETUP(health_activity_summary_card) {
   // Pin RTC to 2024-01-06 16:19:35 UTC (Saturday 16:19 -> bin minute 975 = 16:15).
   pbl_realtime_set(1704557975);
 
@@ -49,7 +49,7 @@ void test_health_activity_summary_card__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_activity_summary_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_activity_summary_card) {
 }
 
 // Helpers
@@ -70,12 +70,12 @@ static void prv_create_card_and_render(HealthData *health_data) {
 // Tests
 //////////////////////
 
-void test_health_activity_summary_card__render_no_data(void) {
+PBL_TEST(health_activity_summary_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__no_current_steps(void) {
+PBL_TEST(health_activity_summary_card, no_current_steps) {
   HealthData health_data = {
     .step_data = {},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -89,10 +89,10 @@ void test_health_activity_summary_card__no_current_steps(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_behind_typical1(void) {
+PBL_TEST(health_activity_summary_card, render_current_behind_typical1) {
   HealthData health_data = {
     .step_data = {170},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -106,10 +106,10 @@ void test_health_activity_summary_card__render_current_behind_typical1(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_behind_typical2(void) {
+PBL_TEST(health_activity_summary_card, render_current_behind_typical2) {
   HealthData health_data = {
     .step_data = {320},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -123,10 +123,10 @@ void test_health_activity_summary_card__render_current_behind_typical2(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_behind_typical3(void) {
+PBL_TEST(health_activity_summary_card, render_current_behind_typical3) {
   HealthData health_data = {
     .step_data = {460},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -140,10 +140,10 @@ void test_health_activity_summary_card__render_current_behind_typical3(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_behind_typical4(void) {
+PBL_TEST(health_activity_summary_card, render_current_behind_typical4) {
   HealthData health_data = {
     .step_data = {699},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -157,10 +157,10 @@ void test_health_activity_summary_card__render_current_behind_typical4(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_behind_typical5(void) {
+PBL_TEST(health_activity_summary_card, render_current_behind_typical5) {
   HealthData health_data = {
     .step_data = {837},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -174,10 +174,10 @@ void test_health_activity_summary_card__render_current_behind_typical5(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_equals_typical(void) {
+PBL_TEST(health_activity_summary_card, render_current_equals_typical) {
   HealthData health_data = {
     .step_data = {837},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -191,10 +191,10 @@ void test_health_activity_summary_card__render_current_equals_typical(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_typical1(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_typical1) {
   HealthData health_data = {
     .step_data = {340},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -208,10 +208,10 @@ void test_health_activity_summary_card__render_current_above_typical1(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_typical2(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_typical2) {
   HealthData health_data = {
     .step_data = {400},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -225,10 +225,10 @@ void test_health_activity_summary_card__render_current_above_typical2(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_typical3(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_typical3) {
   HealthData health_data = {
     .step_data = {780},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -242,10 +242,10 @@ void test_health_activity_summary_card__render_current_above_typical3(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_typical4(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_typical4) {
   HealthData health_data = {
     .step_data = {866},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -259,10 +259,10 @@ void test_health_activity_summary_card__render_current_above_typical4(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_typical5(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_typical5) {
   HealthData health_data = {
     .step_data = {970},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -276,10 +276,10 @@ void test_health_activity_summary_card__render_current_above_typical5(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_summary_card__render_current_above_expected(void) {
+PBL_TEST(health_activity_summary_card, render_current_above_expected) {
   HealthData health_data = {
     .step_data = {2000},
     .step_averages = {10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10,
@@ -293,5 +293,5 @@ void test_health_activity_summary_card__render_current_above_expected(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

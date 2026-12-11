@@ -4,7 +4,7 @@
 #include <pbl/kernel/time.h>
 
 #include <applib/ui/option_menu_window.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -36,7 +36,7 @@ typedef struct OptionMenuTestData {
 
 OptionMenuTestData s_data;
 
-void test_option_menu_window__initialize(void) {
+PBL_TEST_SETUP(option_menu_window) {
   fake_app_state_init();
   load_system_resources_fixture();
 
@@ -44,7 +44,7 @@ void test_option_menu_window__initialize(void) {
   pbl_realtime_set(3 * PBL_SEC_PER_DAY);
 }
 
-void test_option_menu_window__cleanup(void) {
+PBL_TEST_TEARDOWN(option_menu_window) {
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
@@ -135,7 +135,7 @@ void prv_create_menu_and_render_long_title(bool icons_enabled, const char *title
   });
 }
 
-void test_option_menu_window__long_title_special_height(void) {
+PBL_TEST(option_menu_window, long_title_special_height) {
   prv_create_menu_and_render_long_title(false /* icons_enabled */, "Special Height",
                                         true /* special_height */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
@@ -164,13 +164,13 @@ void prv_create_menu_and_render_short_title(bool icons_enabled, const char *titl
   });
 }
 
-void test_option_menu_window__short_title_default_height(void) {
+PBL_TEST(option_menu_window, short_title_default_height) {
   prv_create_menu_and_render_short_title(false /* icons_enabled */, "Default Height",
                                          false /* special_height */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_option_menu_window__short_title_special_height(void) {
+PBL_TEST(option_menu_window, short_title_special_height) {
   prv_create_menu_and_render_short_title(false /* icons_enabled */, "Special Height",
                                          true /* special_height */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
@@ -215,29 +215,29 @@ static void prv_render_short_title_special_height_icons(void) {
                                          true /* special_height */);
 }
 
-void test_option_menu_window__content_sizes_long_title_default_height(void) {
+PBL_TEST(option_menu_window, content_sizes_long_title_default_height) {
   prv_render_for_each_size(prv_render_long_title_default_height, TEST_PBI_FILE);
 }
 
-void test_option_menu_window__content_sizes_long_title_default_height_icons(void) {
+PBL_TEST(option_menu_window, content_sizes_long_title_default_height_icons) {
   prv_render_for_each_size(prv_render_long_title_default_height_icons, TEST_PBI_FILE);
 }
 
-void test_option_menu_window__content_sizes_long_title_special_height_icons(void) {
+PBL_TEST(option_menu_window, content_sizes_long_title_special_height_icons) {
   prv_render_for_each_size(prv_render_long_title_special_height_icons, TEST_PBI_FILE);
 }
 
-void test_option_menu_window__content_sizes_short_title_default_height_icons(void) {
+PBL_TEST(option_menu_window, content_sizes_short_title_default_height_icons) {
   prv_render_for_each_size(prv_render_short_title_default_height_icons, TEST_PBI_FILE);
 }
 
-void test_option_menu_window__content_sizes_short_title_special_height_icons(void) {
+PBL_TEST(option_menu_window, content_sizes_short_title_special_height_icons) {
   prv_render_for_each_size(prv_render_short_title_special_height_icons, TEST_PBI_FILE);
 }
 
 //! The selected single line row at rest, then after the pause once its overlong title scrolls
 //! sideways. Sizes where the title fits and doesn't scroll are blank in the second row.
-void test_option_menu_window__long_title_single_line_scrolled(void) {
+PBL_TEST(option_menu_window, long_title_single_line_scrolled) {
   MenuConfig config = {
     .title = "Single Line",
     .content_type = OptionMenuContentType_SingleLine,

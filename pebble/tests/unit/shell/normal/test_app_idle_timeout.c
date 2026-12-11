@@ -1,9 +1,9 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
 #include <fff.h>
 #include <kernel/event_loop.h>
+#include <pbl_test.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/normal/watchface.h>
 #include <shell/system_shell.h>
@@ -52,7 +52,7 @@ static bool prv_is_scheduled(void) {
 // Tests
 /////////////////////////////////////////////////////////////////////////
 
-void test_app_idle_timeout__initialize(void) {
+PBL_TEST_SETUP(app_idle_timeout) {
   RESET_FAKE(watchface_launch_default);
   s_defer_callbacks = false;
   app_idle_timeout_stop();
@@ -60,37 +60,37 @@ void test_app_idle_timeout__initialize(void) {
   s_touch_held = false;
 }
 
-void test_app_idle_timeout__cleanup(void) {
+PBL_TEST_TEARDOWN(app_idle_timeout) {
   app_idle_timeout_stop();
   fake_work_cleanup();
 }
 
-void test_app_idle_timeout__start_schedules(void) {
+PBL_TEST(app_idle_timeout, start_schedules) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__uses_requested_duration(void) {
+PBL_TEST(app_idle_timeout, uses_requested_duration) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_MENU_MS);
-  cl_assert_equal_i(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_MENU_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_MENU_MS);
 
   app_idle_timeout_refresh();
-  cl_assert_equal_i(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_MENU_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_MENU_MS);
 }
 
-void test_app_idle_timeout__set_duration_restarts(void) {
+PBL_TEST(app_idle_timeout, set_duration_restarts) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_MENU_MS);
   app_idle_timeout_set_duration(APP_IDLE_TIMEOUT_BLUETOOTH_MS);
-  cl_assert_equal_i(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_BLUETOOTH_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_BLUETOOTH_MS);
 }
 
-void test_app_idle_timeout__set_duration_when_stopped_is_noop(void) {
+PBL_TEST(app_idle_timeout, set_duration_when_stopped_is_noop) {
   app_idle_timeout_set_duration(APP_IDLE_TIMEOUT_BLUETOOTH_MS);
-  cl_assert(!s_app_started);
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!s_app_started);
+  pbl_test_assert(!prv_is_scheduled());
 }
 
-void test_app_idle_timeout__set_duration_dropped_after_app_exit(void) {
+PBL_TEST(app_idle_timeout, set_duration_dropped_after_app_exit) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_MENU_MS);
   s_defer_callbacks = true;
   app_idle_timeout_set_duration(APP_IDLE_TIMEOUT_BLUETOOTH_MS);
@@ -100,67 +100,67 @@ void test_app_idle_timeout__set_duration_dropped_after_app_exit(void) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
   prv_run_deferred();
 
-  cl_assert_equal_i(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_LAUNCHER_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_timer), APP_IDLE_TIMEOUT_LAUNCHER_MS);
 }
 
-void test_app_idle_timeout__touch_hold_halts_until_liftoff(void) {
+PBL_TEST(app_idle_timeout, touch_hold_halts_until_liftoff) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
 
   app_idle_timeout_touch_down();
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!prv_is_scheduled());
 
   app_idle_timeout_touch_up();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__refresh_during_hold_stays_halted(void) {
+PBL_TEST(app_idle_timeout, refresh_during_hold_stays_halted) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
   app_idle_timeout_touch_down();
 
   app_idle_timeout_refresh();
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!prv_is_scheduled());
 
   app_idle_timeout_touch_up();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__hold_composes_with_focus_pause(void) {
+PBL_TEST(app_idle_timeout, hold_composes_with_focus_pause) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
 
   // Focus lost mid-hold: liftoff must not restart the timer while paused.
   app_idle_timeout_touch_down();
   app_idle_timeout_pause();
   app_idle_timeout_touch_up();
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!prv_is_scheduled());
   app_idle_timeout_resume();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 
   // Focus regained mid-hold: resume must not restart the timer while held.
   app_idle_timeout_pause();
   app_idle_timeout_touch_down();
   app_idle_timeout_resume();
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!prv_is_scheduled());
   app_idle_timeout_touch_up();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__liftoff_without_touchdown_is_harmless(void) {
+PBL_TEST(app_idle_timeout, liftoff_without_touchdown_is_harmless) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
   app_idle_timeout_touch_up();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__start_during_hold_waits_for_liftoff(void) {
+PBL_TEST(app_idle_timeout, start_during_hold_waits_for_liftoff) {
   app_idle_timeout_touch_down();
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
-  cl_assert(!prv_is_scheduled());
+  pbl_test_assert(!prv_is_scheduled());
 
   app_idle_timeout_touch_up();
-  cl_assert(prv_is_scheduled());
+  pbl_test_assert(prv_is_scheduled());
 }
 
-void test_app_idle_timeout__expiry_launches_watchface(void) {
+PBL_TEST(app_idle_timeout, expiry_launches_watchface) {
   app_idle_timeout_start(APP_IDLE_TIMEOUT_LAUNCHER_MS);
   fake_work_fire(&s_timer);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 1);
 }

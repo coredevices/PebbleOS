@@ -11,7 +11,7 @@
 #include <pbl/util/math.h>
 #include "util.h"
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #include <stdio.h>
 
@@ -54,7 +54,7 @@ void prv_test_plot_horizontal_line(GBitmap *framebuffer, GRect area, GColor colo
   }
 }
 
-void test_blending_${BIT_DEPTH_NAME}__photoshop(void) {
+PBL_TEST(blending_${BIT_DEPTH_NAME}, photoshop) {
 
   GContext ctx;
   FrameBuffer *fb = malloc(sizeof(FrameBuffer));
@@ -69,7 +69,7 @@ void test_blending_${BIT_DEPTH_NAME}__photoshop(void) {
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
 
   // Sanity check
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_0_100_backdrop.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_0_100_backdrop.pbi"));
 
   // 0% alpha channel blend test
   uint8_t color = 0x0;
@@ -97,7 +97,7 @@ void test_blending_${BIT_DEPTH_NAME}__photoshop(void) {
   }
 
   // Compare the results
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_0_100.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_0_100.pbi"));
 
   // Reset canvas
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
@@ -126,7 +126,7 @@ void test_blending_${BIT_DEPTH_NAME}__photoshop(void) {
   }
 
   // Compare the results
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_33_66.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "blendtest_33_66.pbi"));
 #endif
 
 

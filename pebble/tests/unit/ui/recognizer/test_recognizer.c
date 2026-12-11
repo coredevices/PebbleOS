@@ -10,7 +10,7 @@
 #include <applib/ui/recognizer/recognizer_impl.h>
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/recognizer_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 #include "test_recognizer_impl.h"
@@ -23,168 +23,169 @@ void recognizer_manager_handle_state_change(RecognizerManager *manager, Recogniz
 static TestImplData s_test_impl_data;
 
 // setup and teardown
-void test_recognizer__initialize(void) {
+PBL_TEST_SETUP(recognizer) {
   s_test_impl_data = (TestImplData){};
 }
 
-void test_recognizer__cleanup(void) {
+PBL_TEST_TEARDOWN(recognizer) {
 }
 
 // tests
-void test_recognizer__create_with_data(void) {
+PBL_TEST(recognizer, create_with_data) {
   int sub_data;
   void *dummy = &sub_data;
   RecognizerImpl s_test_impl = {.handle_touch_event = dummy, .cancel = dummy, .reset = dummy};
   Recognizer *r = recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
                                               sizeof(s_test_impl_data), dummy, &sub_data);
-  cl_assert(r != nullptr);
-  cl_assert_equal_p(r->impl, &s_test_impl);
-  cl_assert_equal_m(r->impl_data, &s_test_impl_data, sizeof(s_test_impl_data));
-  cl_assert_equal_p(r->subscriber.event, dummy);
-  cl_assert_equal_p(r->subscriber.data, &sub_data);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_i(r->flags, 0);
-  cl_assert_equal_p(r->simultaneous_with_cb, nullptr);
-  cl_assert_equal_p(r->fail_after, nullptr);
+  pbl_test_assert(r != nullptr);
+  pbl_test_assert_ptr_eq(r->impl, &s_test_impl);
+  pbl_test_assert_mem_eq(r->impl_data, &s_test_impl_data, sizeof(s_test_impl_data));
+  pbl_test_assert_ptr_eq(r->subscriber.event, dummy);
+  pbl_test_assert_ptr_eq(r->subscriber.data, &sub_data);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert_eq(r->flags, 0);
+  pbl_test_assert_ptr_eq(r->simultaneous_with_cb, nullptr);
+  pbl_test_assert_ptr_eq(r->fail_after, nullptr);
 
-  cl_assert_panic(recognizer_create_with_data(nullptr, &s_test_impl_data, sizeof(s_test_impl_data),
-                                              dummy, nullptr));
-  cl_assert_panic(
+  pbl_test_assert_panic(recognizer_create_with_data(nullptr, &s_test_impl_data,
+                                                    sizeof(s_test_impl_data), dummy, nullptr));
+  pbl_test_assert_panic(
       recognizer_create_with_data(&s_test_impl, nullptr, sizeof(s_test_impl_data), dummy, nullptr));
-  cl_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data, 0, dummy, nullptr));
-  cl_assert_equal_p(nullptr,
-                    recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
-                                                sizeof(s_test_impl_data), nullptr, nullptr));
+  pbl_test_assert_panic(
+      recognizer_create_with_data(&s_test_impl, &s_test_impl_data, 0, dummy, nullptr));
+  pbl_test_assert_ptr_eq(nullptr,
+                         recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
+                                                     sizeof(s_test_impl_data), nullptr, nullptr));
   s_test_impl.handle_touch_event = nullptr;
-  cl_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
-                                              sizeof(s_test_impl_data), dummy, nullptr));
+  pbl_test_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
+                                                    sizeof(s_test_impl_data), dummy, nullptr));
   s_test_impl.handle_touch_event = dummy;
   s_test_impl.reset = nullptr;
-  cl_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
-                                              sizeof(s_test_impl_data), dummy, nullptr));
+  pbl_test_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
+                                                    sizeof(s_test_impl_data), dummy, nullptr));
   s_test_impl.reset = dummy;
   s_test_impl.cancel = nullptr;
-  cl_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
-                                              sizeof(s_test_impl_data), dummy, nullptr));
+  pbl_test_assert_panic(recognizer_create_with_data(&s_test_impl, &s_test_impl_data,
+                                                    sizeof(s_test_impl_data), dummy, nullptr));
 
   recognizer_destroy(r);
 }
 
-void test_recognizer__transition_state(void) {
+PBL_TEST(recognizer, transition_state) {
   RecognizerEvent event_type = -1;
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, &event_type);
   // Test that manager state change handler is called when not called from a touch event handler
   recognizer_transition_state(r, RecognizerState_Failed);
-  cl_assert_equal_i(r->state, RecognizerState_Failed);
-  cl_assert(s_manager_state_change);
-  cl_assert_equal_i(event_type, -1);
+  pbl_test_assert_eq(r->state, RecognizerState_Failed);
+  pbl_test_assert(s_manager_state_change);
+  pbl_test_assert_eq(event_type, (RecognizerEvent)-1);
 
   r->state = RecognizerState_Possible;
   s_manager_state_change = false;
   recognizer_transition_state(r, RecognizerState_Completed);
-  cl_assert_equal_i(r->state, RecognizerState_Completed);
-  cl_assert(s_manager_state_change);
-  cl_assert_equal_i(event_type, RecognizerEvent_Completed);
+  pbl_test_assert_eq(r->state, RecognizerState_Completed);
+  pbl_test_assert(s_manager_state_change);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Completed);
 
   s_manager_state_change = false;
   r->handling_touch_event = true;
   r->state = RecognizerState_Possible;
   event_type = -1;
   recognizer_transition_state(r, RecognizerState_Failed);
-  cl_assert(!s_manager_state_change);
-  cl_assert_equal_i(r->state, RecognizerState_Failed);
-  cl_assert_equal_i(event_type, -1);
+  pbl_test_assert(!s_manager_state_change);
+  pbl_test_assert_eq(r->state, RecognizerState_Failed);
+  pbl_test_assert_eq(event_type, (RecognizerEvent)-1);
 
   // Test that invalid state transitions get caught by asserts
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
 
   r->state = RecognizerState_Possible;
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
 
   recognizer_transition_state(r, RecognizerState_Started);
-  cl_assert_equal_i(r->state, RecognizerState_Started);
-  cl_assert_equal_i(event_type, RecognizerEvent_Started);
-  cl_assert(!s_manager_state_change);
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
+  pbl_test_assert_eq(r->state, RecognizerState_Started);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Started);
+  pbl_test_assert(!s_manager_state_change);
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
 
   recognizer_transition_state(r, RecognizerState_Updated);
-  cl_assert_equal_i(r->state, RecognizerState_Updated);
-  cl_assert_equal_i(event_type, RecognizerEvent_Updated);
-  cl_assert(!s_manager_state_change);
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
+  pbl_test_assert_eq(r->state, RecognizerState_Updated);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Updated);
+  pbl_test_assert(!s_manager_state_change);
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
 
   event_type = -1;
   recognizer_transition_state(r, RecognizerState_Updated);
-  cl_assert_equal_i(event_type, RecognizerEvent_Updated);
-  cl_assert_equal_i(r->state, RecognizerState_Updated);
-  cl_assert(!s_manager_state_change);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Updated);
+  pbl_test_assert_eq(r->state, RecognizerState_Updated);
+  pbl_test_assert(!s_manager_state_change);
 
   recognizer_transition_state(r, RecognizerState_Completed);
-  cl_assert_equal_i(event_type, RecognizerEvent_Completed);
-  cl_assert_equal_i(r->state, RecognizerState_Completed);
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
+  pbl_test_assert_eq(event_type, RecognizerEvent_Completed);
+  pbl_test_assert_eq(r->state, RecognizerState_Completed);
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
 
   r->state = RecognizerState_Updated;
   recognizer_transition_state(r, RecognizerState_Cancelled);
-  cl_assert_equal_i(event_type, RecognizerEvent_Cancelled);
-  cl_assert_equal_i(r->state, RecognizerState_Cancelled);
-  cl_assert(!s_manager_state_change);
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
-  cl_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
+  pbl_test_assert_eq(event_type, RecognizerEvent_Cancelled);
+  pbl_test_assert_eq(r->state, RecognizerState_Cancelled);
+  pbl_test_assert(!s_manager_state_change);
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Failed));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Possible));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Started));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Updated));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Cancelled));
+  pbl_test_assert_panic(recognizer_transition_state(r, RecognizerState_Completed));
 
   r->state = RecognizerState_Started;
   event_type = -1;
   recognizer_transition_state(r, RecognizerState_Cancelled);
-  cl_assert_equal_i(event_type, RecognizerEvent_Cancelled);
-  cl_assert_equal_i(r->state, RecognizerState_Cancelled);
-  cl_assert(!s_manager_state_change);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Cancelled);
+  pbl_test_assert_eq(r->state, RecognizerState_Cancelled);
+  pbl_test_assert(!s_manager_state_change);
 
   r->state = RecognizerState_Started;
   recognizer_transition_state(r, RecognizerState_Completed);
-  cl_assert_equal_i(event_type, RecognizerEvent_Completed);
-  cl_assert_equal_i(r->state, RecognizerState_Completed);
-  cl_assert(!s_manager_state_change);
+  pbl_test_assert_eq(event_type, RecognizerEvent_Completed);
+  pbl_test_assert_eq(r->state, RecognizerState_Completed);
+  pbl_test_assert(!s_manager_state_change);
 
   r->state = RecognizerState_Possible;
   recognizer_transition_state(r, RecognizerState_Completed);
-  cl_assert_equal_i(r->state, RecognizerState_Completed);
-  cl_assert(!s_manager_state_change);
+  pbl_test_assert_eq(r->state, RecognizerState_Completed);
+  pbl_test_assert(!s_manager_state_change);
 }
 
-void test_recognizer__set_failed(void) {
+PBL_TEST(recognizer, set_failed) {
   bool failed = false;
   s_test_impl_data.failed = &failed;
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, nullptr);
 
   recognizer_set_failed(r);
-  cl_assert_equal_i(r->state, RecognizerState_Failed);
-  cl_assert(failed);
+  pbl_test_assert_eq(r->state, RecognizerState_Failed);
+  pbl_test_assert(failed);
 
   // Failed -> Failed invalid transition
-  cl_assert_panic(recognizer_set_failed(r));
+  pbl_test_assert_panic(recognizer_set_failed(r));
 
   // (!Possible) -> Failed invalid transition
   r->state = RecognizerState_Started;
-  cl_assert_panic(recognizer_set_failed(r));
+  pbl_test_assert_panic(recognizer_set_failed(r));
 
   r->state = RecognizerState_Completed;
-  cl_assert_panic(recognizer_set_failed(r));
+  pbl_test_assert_panic(recognizer_set_failed(r));
 }
 
 static void prv_sub_destroy(const Recognizer *r) {
@@ -192,7 +193,7 @@ static void prv_sub_destroy(const Recognizer *r) {
   *destroyed = true;
 }
 
-void test_recognizer__destroy(void) {
+PBL_TEST(recognizer, destroy) {
   bool impl_destroyed = false;
   s_test_impl_data.destroyed = &impl_destroyed;
 
@@ -204,16 +205,16 @@ void test_recognizer__destroy(void) {
   // can't destroy a recognizer if it is owned
   r->is_owned = true;
   recognizer_destroy(r);
-  cl_assert_equal_b(impl_destroyed, false);
-  cl_assert_equal_b(sub_destroyed, false);
+  pbl_test_assert(!impl_destroyed);
+  pbl_test_assert(!sub_destroyed);
 
   r->is_owned = false;
   recognizer_destroy(r);
-  cl_assert_equal_b(impl_destroyed, true);
-  cl_assert_equal_b(sub_destroyed, true);
+  pbl_test_assert(impl_destroyed);
+  pbl_test_assert(sub_destroyed);
 }
 
-void test_recognizer__reset(void) {
+PBL_TEST(recognizer, reset) {
   bool reset = false;
   bool cancelled = false;
   s_test_impl_data.reset = &reset;
@@ -221,68 +222,68 @@ void test_recognizer__reset(void) {
 
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, nullptr);
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, false);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(!cancelled);
 
   reset = false;
   r->state = RecognizerState_Failed;
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, false);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(!cancelled);
 
   reset = false;
   r->state = RecognizerState_Cancelled;
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, false);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(!cancelled);
 
   reset = false;
   r->state = RecognizerState_Completed;
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, false);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(!cancelled);
 
   reset = false;
   r->state = RecognizerState_Started;
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, true);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(cancelled);
 
   reset = false;
   cancelled = false;
   r->state = RecognizerState_Updated;
   recognizer_reset(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(reset, true);
-  cl_assert_equal_b(cancelled, true);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(reset);
+  pbl_test_assert(cancelled);
 }
 
-void test_recognizer__reset_preserves_owned(void) {
+PBL_TEST(recognizer, reset_preserves_owned) {
   RecognizerList list = {nullptr};
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, nullptr);
 
   recognizer_add_to_list(r, &list);
-  cl_assert(r->is_owned);
-  cl_assert(list_contains(list.node, &r->node));
+  pbl_test_assert(r->is_owned);
+  pbl_test_assert(list_contains(list.node, &r->node));
 
   // Reset must not clear is_owned (it used to wipe the whole flags word)
   recognizer_reset(r);
-  cl_assert(r->is_owned);
-  cl_assert(list_contains(list.node, &r->node));
+  pbl_test_assert(r->is_owned);
+  pbl_test_assert(list_contains(list.node, &r->node));
 
   // With ownership preserved, removal actually unlinks the node
   recognizer_remove_from_list(r, &list);
-  cl_assert(!r->is_owned);
-  cl_assert(!list_contains(list.node, &r->node));
-  cl_assert_equal_p(list.node, nullptr);
+  pbl_test_assert(!r->is_owned);
+  pbl_test_assert(!list_contains(list.node, &r->node));
+  pbl_test_assert_ptr_eq(list.node, nullptr);
 }
 
-void test_recognizer__reset_owned_not_freed_on_destroy(void) {
+PBL_TEST(recognizer, reset_owned_not_freed_on_destroy) {
   bool impl_destroyed = false;
   s_test_impl_data.destroyed = &impl_destroyed;
 
@@ -295,15 +296,15 @@ void test_recognizer__reset_owned_not_freed_on_destroy(void) {
   // Reset while owned used to clear is_owned, letting destroy free a still-linked node
   recognizer_reset(r);
   recognizer_destroy(r);
-  cl_assert_equal_b(impl_destroyed, false);
-  cl_assert(r->is_owned);
-  cl_assert(list_contains(list.node, &r->node));
+  pbl_test_assert(!impl_destroyed);
+  pbl_test_assert(r->is_owned);
+  pbl_test_assert(list_contains(list.node, &r->node));
 
   // Detaching first leaves no freed-but-linked node behind
   recognizer_remove_from_list(r, &list);
-  cl_assert_equal_p(list.node, nullptr);
+  pbl_test_assert_ptr_eq(list.node, nullptr);
   recognizer_destroy(r);
-  cl_assert_equal_b(impl_destroyed, true);
+  pbl_test_assert(impl_destroyed);
 }
 
 static void prv_static_event(const Recognizer *recognizer, RecognizerEvent event) {
@@ -329,7 +330,7 @@ static bool prv_static_cancel(Recognizer *recognizer) {
 static void prv_static_reset(Recognizer *recognizer) {
 }
 
-void test_recognizer__init_static(void) {
+PBL_TEST(recognizer, init_static) {
   RecognizerImpl impl = {
     .handle_touch_event = prv_static_handle,
     .cancel = prv_static_cancel,
@@ -344,75 +345,76 @@ void test_recognizer__init_static(void) {
   RECOGNIZER_STATIC_STORAGE(storage, sizeof(impl_data));
   Recognizer *r = recognizer_init_static_with_data(storage, &impl, &impl_data, sizeof(impl_data),
                                                    prv_static_event, &sub_destroyed);
-  cl_assert(r != nullptr);
-  cl_assert_equal_p(r, (Recognizer *)storage);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert(r->is_static);
-  cl_assert(!r->is_owned);
-  cl_assert_equal_p(r->impl, &impl);
-  cl_assert_equal_i(*(int *)recognizer_get_impl_data(r, &impl), 42);
+  pbl_test_assert(r != nullptr);
+  pbl_test_assert_ptr_eq(r, (Recognizer *)storage);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(r->is_static);
+  pbl_test_assert(!r->is_owned);
+  pbl_test_assert_ptr_eq(r->impl, &impl);
+  pbl_test_assert_eq(*(int *)recognizer_get_impl_data(r, &impl), 42);
 
   recognizer_set_on_destroy(r, prv_static_sub_on_destroy);
 
   // Both destructors run, but the caller storage is not freed
   recognizer_destroy(r);
-  cl_assert(s_static_impl_destroyed);
-  cl_assert(sub_destroyed);
+  pbl_test_assert(s_static_impl_destroyed);
+  pbl_test_assert(sub_destroyed);
   // Storage still valid (not freed/scrubbed)
-  cl_assert_equal_p(r->impl, &impl);
+  pbl_test_assert_ptr_eq(r->impl, &impl);
 
   // Invalid args are still rejected
-  cl_assert_panic(recognizer_init_static_with_data(nullptr, &impl, &impl_data, sizeof(impl_data),
-                                                   prv_static_event, nullptr));
-  cl_assert_equal_p(nullptr, recognizer_init_static_with_data(storage, &impl, &impl_data,
-                                                              sizeof(impl_data), nullptr, nullptr));
+  pbl_test_assert_panic(recognizer_init_static_with_data(
+      nullptr, &impl, &impl_data, sizeof(impl_data), prv_static_event, nullptr));
+  pbl_test_assert_ptr_eq(
+      nullptr, recognizer_init_static_with_data(storage, &impl, &impl_data, sizeof(impl_data),
+                                                nullptr, nullptr));
 }
 
-void test_recognizer__cancel(void) {
+PBL_TEST(recognizer, cancel) {
   bool cancelled = false;
   s_test_impl_data.cancelled = &cancelled;
   RecognizerEvent rec_event = -1;
 
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, &rec_event);
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Possible);
-  cl_assert_equal_b(cancelled, false);
-  cl_assert_equal_i(rec_event, -1);
+  pbl_test_assert_eq(r->state, RecognizerState_Possible);
+  pbl_test_assert(!cancelled);
+  pbl_test_assert_eq(rec_event, (RecognizerEvent)-1);
 
   r->state = RecognizerState_Failed;
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Failed);
-  cl_assert_equal_b(cancelled, false);
-  cl_assert_equal_i(rec_event, -1);
+  pbl_test_assert_eq(r->state, RecognizerState_Failed);
+  pbl_test_assert(!cancelled);
+  pbl_test_assert_eq(rec_event, (RecognizerEvent)-1);
 
   r->state = RecognizerState_Cancelled;
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Cancelled);
-  cl_assert_equal_b(cancelled, false);
-  cl_assert_equal_i(rec_event, -1);
+  pbl_test_assert_eq(r->state, RecognizerState_Cancelled);
+  pbl_test_assert(!cancelled);
+  pbl_test_assert_eq(rec_event, (RecognizerEvent)-1);
 
   r->state = RecognizerState_Completed;
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Completed);
-  cl_assert_equal_b(cancelled, false);
-  cl_assert_equal_i(rec_event, -1);
+  pbl_test_assert_eq(r->state, RecognizerState_Completed);
+  pbl_test_assert(!cancelled);
+  pbl_test_assert_eq(rec_event, (RecognizerEvent)-1);
 
   r->state = RecognizerState_Started;
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Cancelled);
-  cl_assert_equal_b(cancelled, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Cancelled);
+  pbl_test_assert_eq(r->state, RecognizerState_Cancelled);
+  pbl_test_assert(cancelled);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Cancelled);
 
   cancelled = false;
   r->state = RecognizerState_Updated;
   rec_event = -1;
   recognizer_cancel(r);
-  cl_assert_equal_i(r->state, RecognizerState_Cancelled);
-  cl_assert_equal_b(cancelled, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Cancelled);
+  pbl_test_assert_eq(r->state, RecognizerState_Cancelled);
+  pbl_test_assert(cancelled);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Cancelled);
 }
 
-void test_recognizer__handle_touch_events(void) {
+PBL_TEST(recognizer, handle_touch_events) {
   RecognizerEvent rec_event = -1;
   TouchEvent last_touch_event = {.type = TouchEvent_Liftoff};
   RecognizerState new_state;
@@ -424,46 +426,46 @@ void test_recognizer__handle_touch_events(void) {
 
   new_state = RecognizerState_Possible;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Touchdown);
-  cl_assert_equal_b(updated, false);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Touchdown);
+  pbl_test_assert(!updated);
 
   new_state = RecognizerState_Completed;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Liftoff});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Liftoff);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Liftoff);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Completed);
 
   r->state = RecognizerState_Possible;
   updated = false;
   new_state = RecognizerState_Started;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Touchdown);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Started);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Touchdown);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Started);
 
   updated = false;
   new_state = RecognizerState_Updated;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_PositionUpdate});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_PositionUpdate);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Updated);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_PositionUpdate);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Updated);
 
   updated = false;
   new_state = RecognizerState_Cancelled;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Liftoff});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Liftoff);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Cancelled);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Liftoff);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Cancelled);
 
   // Should not pass touch events to recognizers that are not active
-  cl_assert_panic(recognizer_handle_touch_event(r, &(TouchEvent){}));
+  pbl_test_assert_panic(recognizer_handle_touch_event(r, &(TouchEvent){}));
 
   // Should not pass null touch events
   r->state = RecognizerState_Possible;
-  cl_assert_panic(recognizer_handle_touch_event(r, nullptr));
+  pbl_test_assert_panic(recognizer_handle_touch_event(r, nullptr));
 }
 
-void test_recognizer__handle_touch_events_fail_after(void) {
+PBL_TEST(recognizer, handle_touch_events_fail_after) {
   RecognizerEvent rec_event = -1;
   RecognizerState new_state;
   bool updated = false;
@@ -478,14 +480,14 @@ void test_recognizer__handle_touch_events_fail_after(void) {
 
   new_state = RecognizerState_Completed;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Liftoff);
-  cl_assert_equal_b(updated, false);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Liftoff);
+  pbl_test_assert(!updated);
 
   fail->state = RecognizerState_Failed;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Touchdown);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(rec_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Touchdown);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(rec_event, RecognizerEvent_Completed);
 }
 
 static bool s_allow;
@@ -494,7 +496,7 @@ static bool prv_filter(const Recognizer *recognizer, const TouchEvent *touch_eve
   return s_allow;
 }
 
-void test_recognizer__handle_touch_events_filter_cb(void) {
+PBL_TEST(recognizer, handle_touch_events_filter_cb) {
   RecognizerState new_state;
   bool updated = false;
   TouchEvent last_touch_event = {.type = TouchEvent_Liftoff};
@@ -508,14 +510,14 @@ void test_recognizer__handle_touch_events_filter_cb(void) {
 
   new_state = RecognizerState_Completed;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Liftoff);
-  cl_assert_equal_b(updated, false);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Liftoff);
+  pbl_test_assert(!updated);
 
   s_allow = true;
   recognizer_handle_touch_event(r, &(TouchEvent){.type = TouchEvent_Touchdown});
-  cl_assert_equal_i(last_touch_event.type, TouchEvent_Touchdown);
-  cl_assert_equal_b(updated, true);
-  cl_assert_equal_i(r->state, new_state);
+  pbl_test_assert_eq(last_touch_event.type, TouchEvent_Touchdown);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(r->state, new_state);
 }
 
 bool s_simultaneous = false;
@@ -524,62 +526,62 @@ static bool prv_simultaneous_with_cb(const Recognizer *recognizer,
   return s_simultaneous;
 }
 
-void test_recognizer__set_simultaneous_with(void) {
+PBL_TEST(recognizer, set_simultaneous_with) {
   NEW_RECOGNIZER(r1) = test_recognizer_create(&s_test_impl_data, nullptr);
   NEW_RECOGNIZER(r2) = test_recognizer_create(&s_test_impl_data, nullptr);
 
   s_simultaneous = false;
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
-  cl_assert(!recognizer_should_evaluate_simultaneously(r1, r2));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(r1, r2));
 
   recognizer_set_simultaneous_with(r1, prv_simultaneous_with_cb);
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
-  cl_assert(!recognizer_should_evaluate_simultaneously(r1, r2));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(r1, r2));
 
   s_simultaneous = true;
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
-  cl_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
-  cl_assert(recognizer_should_evaluate_simultaneously(r1, r2));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(r1, nullptr));
+  pbl_test_assert(!recognizer_should_evaluate_simultaneously(nullptr, r2));
+  pbl_test_assert(recognizer_should_evaluate_simultaneously(r1, r2));
 }
 
-void test_recognizer__add_remove_list(void) {
+PBL_TEST(recognizer, add_remove_list) {
   RecognizerList list = {nullptr};
   NEW_RECOGNIZER(r1) = test_recognizer_create(&s_test_impl_data, nullptr);
   NEW_RECOGNIZER(r2) = test_recognizer_create(&s_test_impl_data, nullptr);
 
   recognizer_add_to_list(r1, &list);
   recognizer_add_to_list(r2, &list);
-  cl_assert_equal_i(list_count(list.node), 2);
-  cl_assert(list_contains(list.node, &r1->node));
-  cl_assert(list_contains(list.node, &r2->node));
-  cl_assert(r1->is_owned);
-  cl_assert(r2->is_owned);
+  pbl_test_assert_eq(list_count(list.node), 2);
+  pbl_test_assert(list_contains(list.node, &r1->node));
+  pbl_test_assert(list_contains(list.node, &r2->node));
+  pbl_test_assert(r1->is_owned);
+  pbl_test_assert(r2->is_owned);
 
   recognizer_remove_from_list(r1, &list);
-  cl_assert(!list_contains(list.node, &r1->node));
-  cl_assert(!r1->is_owned);
+  pbl_test_assert(!list_contains(list.node, &r1->node));
+  pbl_test_assert(!r1->is_owned);
 
   recognizer_remove_from_list(r1, &list);
-  cl_assert(!r1->is_owned);
+  pbl_test_assert(!r1->is_owned);
 }
 
 static int s_list_idx = 0;
 static bool prv_list_iterator(Recognizer *recognizer, void *context) {
   const char *names[] = {"R1", "R2", "R3"};
-  cl_assert(s_list_idx < PBL_ARRAY_SIZE(names));
+  pbl_test_assert(s_list_idx < PBL_ARRAY_SIZE(names));
   char s[20];
   snprintf(s, sizeof(s), "%s != %s", (const char *)recognizer->subscriber.data, names[s_list_idx]);
-  cl_assert_(strcmp(recognizer->subscriber.data, names[s_list_idx++]) == 0, s);
+  pbl_test_assert_msg(strcmp(recognizer->subscriber.data, names[s_list_idx++]) == 0, "%s", s);
 
   return (s_list_idx < *((int *)context));
 }
 
-void test_recognizer__list_iterate(void) {
+PBL_TEST(recognizer, list_iterate) {
   NEW_RECOGNIZER(r1) = test_recognizer_create(&s_test_impl_data, "R1");
   NEW_RECOGNIZER(r2) = test_recognizer_create(&s_test_impl_data, "R2");
   NEW_RECOGNIZER(r3) = test_recognizer_create(&s_test_impl_data, "R3");
@@ -592,42 +594,42 @@ void test_recognizer__list_iterate(void) {
   s_list_idx = 0;
   int end = 4;
   recognizer_list_iterate(&list, prv_list_iterator, &end);
-  cl_assert_equal_i(s_list_idx, 3);
+  pbl_test_assert_eq(s_list_idx, 3);
 
   end = 2;
   s_list_idx = 0;
   recognizer_list_iterate(&list, prv_list_iterator, &end);
-  cl_assert_equal_i(s_list_idx, 2);
+  pbl_test_assert_eq(s_list_idx, 2);
 }
 
-void test_recognizer__set_fail_after_rejects_cycles(void) {
+PBL_TEST(recognizer, set_fail_after_rejects_cycles) {
   NEW_RECOGNIZER(a) = test_recognizer_create(&s_test_impl_data, nullptr);
   NEW_RECOGNIZER(b) = test_recognizer_create(&s_test_impl_data, nullptr);
   NEW_RECOGNIZER(c) = test_recognizer_create(&s_test_impl_data, nullptr);
 
   recognizer_set_fail_after(a, b);
   recognizer_set_fail_after(b, c);
-  cl_assert_equal_p(a->fail_after, b);
-  cl_assert_equal_p(b->fail_after, c);
+  pbl_test_assert_ptr_eq(a->fail_after, b);
+  pbl_test_assert_ptr_eq(b->fail_after, c);
 
   // Direct two-cycle rejected: b -> a would close a <-> b.
   recognizer_set_fail_after(b, a);
-  cl_assert_equal_p(b->fail_after, c);
+  pbl_test_assert_ptr_eq(b->fail_after, c);
 
   // Transitive cycle rejected too: c -> a would close a -> b -> c -> a, and every member of the
   // ring would wait forever on another's failure.
   recognizer_set_fail_after(c, a);
-  cl_assert_equal_p(c->fail_after, nullptr);
+  pbl_test_assert_ptr_eq(c->fail_after, nullptr);
 }
 
-void test_recognizer__get_impl_data_rejects_bad_input(void) {
+PBL_TEST(recognizer, get_impl_data_rejects_bad_input) {
   NEW_RECOGNIZER(r) = test_recognizer_create(&s_test_impl_data, nullptr);
   static const RecognizerImpl s_other_impl = {};
 
   // NULL recognizer: reachable from the SDK typed getters with app input; reject, don't assert.
-  cl_assert_equal_p(recognizer_get_impl_data(nullptr, r->impl), nullptr);
+  pbl_test_assert_ptr_eq(recognizer_get_impl_data(nullptr, r->impl), nullptr);
   // Wrong impl: NULL rather than the raw impl_data of a different recognizer type.
-  cl_assert_equal_p(recognizer_get_impl_data(r, &s_other_impl), nullptr);
+  pbl_test_assert_ptr_eq(recognizer_get_impl_data(r, &s_other_impl), nullptr);
   // Matching impl still resolves.
-  cl_assert(recognizer_get_impl_data(r, r->impl) != nullptr);
+  pbl_test_assert(recognizer_get_impl_data(r, r->impl) != nullptr);
 }

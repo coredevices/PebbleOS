@@ -7,6 +7,7 @@
 #include <stdio.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pbl_test.h>
 
 extern bool s_syscall_did_fail;
 
@@ -14,7 +15,7 @@ void stubs_syscall_init(void);
 
 [[noreturn]] void pbl_syscall_fail(void);
 
-#define assert_syscall_failed() cl_assert_equal_b(true, s_syscall_did_fail);
+#define assert_syscall_failed() pbl_test_assert(s_syscall_did_fail);
 
 bool syscall_made_from_userspace(void);
 

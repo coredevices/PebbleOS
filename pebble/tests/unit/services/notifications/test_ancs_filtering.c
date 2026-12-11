@@ -5,7 +5,7 @@
 
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/ancs/ancs_filtering.h>
@@ -74,7 +74,7 @@ int ios_notif_pref_db_store_prefs(const uint8_t *app_id, int length, AttributeLi
     attributes_actions_serialize_payload(s_expected_attributes, s_expected_actions, expected_buf,
                                          buf_size);
     attributes_actions_serialize_payload(attr_list, action_group, actual_buf, buf_size);
-    cl_assert_equal_m(
+    pbl_test_assert_mem_eq(
         expected_buf, actual_buf,
         attributes_actions_get_serialized_payload_size(s_expected_attributes, s_expected_actions));
   }
@@ -91,12 +91,12 @@ static void prv_compare_notif_prefs(iOSNotifPrefs *prefs1, iOSNotifPrefs *prefs2
   uint8_t buf2[buf_size];
   attributes_actions_serialize_payload(&prefs1->attr_list, &prefs1->action_group, buf1, buf_size);
   attributes_actions_serialize_payload(&prefs2->attr_list, &prefs2->action_group, buf2, buf_size);
-  cl_assert_equal_m(
+  pbl_test_assert_mem_eq(
       buf1, buf2,
       attributes_actions_get_serialized_payload_size(&prefs2->attr_list, &prefs2->action_group));
 }
 
-void test_ancs_filtering__initialize(void) {
+PBL_TEST_SETUP(ancs_filtering) {
   s_now = 1;
   s_performed_store = false;
   s_expected_attributes = nullptr;
@@ -104,10 +104,10 @@ void test_ancs_filtering__initialize(void) {
   prv_set_rules(&s_empty_filtering_rules, "", 1);
 }
 
-void test_ancs_filtering__cleanup(void) {
+PBL_TEST_TEARDOWN(ancs_filtering) {
 }
 
-void test_ancs_filtering__record_app_no_action_needed(void) {
+PBL_TEST(ancs_filtering, record_app_no_action_needed) {
   // We have some existing prefs which includes all the defaults
   // We don't need to insert anything
   iOSNotifPrefs prefs = {
@@ -127,10 +127,10 @@ void test_ancs_filtering__record_app_no_action_needed(void) {
   iOSNotifPrefs *existing_prefs = &prefs;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(!s_performed_store);
+  pbl_test_assert(!s_performed_store);
 }
 
-void test_ancs_filtering__record_app_no_prefs_yet(void) {
+PBL_TEST(ancs_filtering, record_app_no_prefs_yet) {
   // No existing prefs yet, we should insert all the defaults
   iOSNotifPrefs *existing_prefs = nullptr;
 
@@ -147,7 +147,7 @@ void test_ancs_filtering__record_app_no_prefs_yet(void) {
   s_expected_attributes = &attr_list;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -156,7 +156,7 @@ void test_ancs_filtering__record_app_no_prefs_yet(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__record_app_existing_mute(void) {
+PBL_TEST(ancs_filtering, record_app_existing_mute) {
   // We already have a mute attribute and 2 unrelated attributes, make sure mute doesn't change
   // and the remaining default attributes are added
   iOSNotifPrefs prefs = {
@@ -186,7 +186,7 @@ void test_ancs_filtering__record_app_existing_mute(void) {
   s_expected_attributes = &expected_attributes;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -195,7 +195,7 @@ void test_ancs_filtering__record_app_existing_mute(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__record_app_existing_display_name(void) {
+PBL_TEST(ancs_filtering, record_app_existing_display_name) {
   // We got a new app name, make sure it gets updated
   iOSNotifPrefs prefs = {
     .attr_list = {
@@ -220,7 +220,7 @@ void test_ancs_filtering__record_app_existing_display_name(void) {
   s_expected_attributes = &expected_attributes;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -229,7 +229,7 @@ void test_ancs_filtering__record_app_existing_display_name(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__record_app_update_timestamp(void) {
+PBL_TEST(ancs_filtering, record_app_update_timestamp) {
   // We already have all the default attributes, but it has been a while since we got our last
   // notification from this source
   iOSNotifPrefs prefs = {
@@ -248,7 +248,7 @@ void test_ancs_filtering__record_app_update_timestamp(void) {
 
   s_now += PBL_SEC_PER_DAY - 1;
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(!s_performed_store);
+  pbl_test_assert(!s_performed_store);
 
   s_now += 2;
   AttributeList expected_attributes = {
@@ -264,7 +264,7 @@ void test_ancs_filtering__record_app_update_timestamp(void) {
   s_expected_attributes = &expected_attributes;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -273,7 +273,7 @@ void test_ancs_filtering__record_app_update_timestamp(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__should_ignore_because_muted(void) {
+PBL_TEST(ancs_filtering, should_ignore_because_muted) {
   iOSNotifPrefs mute_always = {
     .attr_list = {
       .num_attributes = 1,
@@ -302,27 +302,27 @@ void test_ancs_filtering__should_ignore_because_muted(void) {
   };
 
   s_now = 1451606400; // Friday Jan 1, 2016
-  cl_assert(ancs_filtering_is_muted(&mute_always));
-  cl_assert(!ancs_filtering_is_muted(&mute_weekends));
-  cl_assert(ancs_filtering_is_muted(&mute_weekdays));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_always));
+  pbl_test_assert(!ancs_filtering_is_muted(&mute_weekends));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_weekdays));
 
   s_now += PBL_SEC_PER_DAY; // Saturday Jan 2, 2016
-  cl_assert(ancs_filtering_is_muted(&mute_always));
-  cl_assert(ancs_filtering_is_muted(&mute_weekends));
-  cl_assert(!ancs_filtering_is_muted(&mute_weekdays));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_always));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_weekends));
+  pbl_test_assert(!ancs_filtering_is_muted(&mute_weekdays));
 
   s_now += PBL_SEC_PER_DAY; // Sunday Jan 3, 2016
-  cl_assert(ancs_filtering_is_muted(&mute_always));
-  cl_assert(ancs_filtering_is_muted(&mute_weekends));
-  cl_assert(!ancs_filtering_is_muted(&mute_weekdays));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_always));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_weekends));
+  pbl_test_assert(!ancs_filtering_is_muted(&mute_weekdays));
 
   s_now += PBL_SEC_PER_DAY; // Monday Jan 4, 2016
-  cl_assert(ancs_filtering_is_muted(&mute_always));
-  cl_assert(!ancs_filtering_is_muted(&mute_weekends));
-  cl_assert(ancs_filtering_is_muted(&mute_weekdays));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_always));
+  pbl_test_assert(!ancs_filtering_is_muted(&mute_weekends));
+  pbl_test_assert(ancs_filtering_is_muted(&mute_weekdays));
 }
 
-void test_ancs_filtering__record_app_existing_mute_expiration(void) {
+PBL_TEST(ancs_filtering, record_app_existing_mute_expiration) {
   // We already have a mute expiration attribute, make sure it doesn't change
   iOSNotifPrefs prefs = {
     .attr_list = {
@@ -352,7 +352,7 @@ void test_ancs_filtering__record_app_existing_mute_expiration(void) {
   s_expected_attributes = &expected_attributes;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, s_display_name_attr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -361,7 +361,7 @@ void test_ancs_filtering__record_app_existing_mute_expiration(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__should_ignore_because_timed_muted(void) {
+PBL_TEST(ancs_filtering, should_ignore_because_timed_muted) {
   iOSNotifPrefs muted = {
     .attr_list = {
       .num_attributes = 1,
@@ -372,16 +372,16 @@ void test_ancs_filtering__should_ignore_because_timed_muted(void) {
   };
 
   s_now = 1000;
-  cl_assert(ancs_filtering_is_muted(&muted));
+  pbl_test_assert(ancs_filtering_is_muted(&muted));
 
   s_now = 2000;
-  cl_assert(!ancs_filtering_is_muted(&muted));
+  pbl_test_assert(!ancs_filtering_is_muted(&muted));
 
   s_now = 3000;
-  cl_assert(!ancs_filtering_is_muted(&muted));
+  pbl_test_assert(!ancs_filtering_is_muted(&muted));
 }
 
-void test_ancs_filtering__record_app_no_display_name(void) {
+PBL_TEST(ancs_filtering, record_app_no_display_name) {
   iOSNotifPrefs *existing_prefs = nullptr;
 
   // No display name so we expect the app name to be the title
@@ -398,7 +398,7 @@ void test_ancs_filtering__record_app_no_display_name(void) {
   s_expected_attributes = &expected_attributes;
 
   ancs_filtering_record_app(&existing_prefs, s_app_id_attr, nullptr, s_title_attr);
-  cl_assert(s_performed_store);
+  pbl_test_assert(s_performed_store);
 
   // Make sure the our existing prefs got updated
   iOSNotifPrefs expected_prefs = {
@@ -407,7 +407,7 @@ void test_ancs_filtering__record_app_no_display_name(void) {
   prv_compare_notif_prefs(existing_prefs, &expected_prefs);
 }
 
-void test_ancs_filtering__matches_text_rule_body_case_insensitive(void) {
+PBL_TEST(ancs_filtering, matches_text_rule_body_case_insensitive) {
   static uint8_t body_data[] = {0x03,       // id
                                 0x12, 0x00, // length
                                 'M',  'e',  'e', 't', 'i', 'n', 'g', ' ', 'i',
@@ -428,10 +428,10 @@ void test_ancs_filtering__matches_text_rule_body_case_insensitive(void) {
     },
   };
 
-  cl_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, body_attr));
+  pbl_test_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, body_attr));
 }
 
-void test_ancs_filtering__matches_text_rule_title_case_sensitive(void) {
+PBL_TEST(ancs_filtering, matches_text_rule_title_case_sensitive) {
   FilteringRules filtering_rules;
   // count=1, type=text, field=title, case=sensitive, pattern="Apple\0"
   prv_set_rules(&filtering_rules, (const char[]){0x01, 0x00, 0x01, 0x01, 'A', 'p', 'p', 'l', 'e'},
@@ -447,10 +447,10 @@ void test_ancs_filtering__matches_text_rule_title_case_sensitive(void) {
     },
   };
 
-  cl_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, nullptr));
+  pbl_test_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, nullptr));
 }
 
-void test_ancs_filtering__does_not_match_regex_rule(void) {
+PBL_TEST(ancs_filtering, does_not_match_regex_rule) {
   FilteringRules filtering_rules;
   // count=1, type=regex, field=any, case=insensitive, pattern=".*\0"
   prv_set_rules(&filtering_rules,
@@ -466,10 +466,10 @@ void test_ancs_filtering__does_not_match_regex_rule(void) {
     },
   };
 
-  cl_assert(!ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, nullptr));
+  pbl_test_assert(!ancs_filtering_matches_rules(&prefs, s_title_attr, nullptr, nullptr));
 }
 
-void test_ancs_filtering__matches_text_rule_title_via_subtitle(void) {
+PBL_TEST(ancs_filtering, matches_text_rule_title_via_subtitle) {
   static uint8_t subtitle_data[] = {
     0x02,                                                   // id
     0x0B, 0x00,                                             // length
@@ -492,8 +492,8 @@ void test_ancs_filtering__matches_text_rule_title_via_subtitle(void) {
   };
 
   // "server" is in the subtitle, not the title: a title rule must match it.
-  cl_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, subtitle_attr, nullptr));
+  pbl_test_assert(ancs_filtering_matches_rules(&prefs, s_title_attr, subtitle_attr, nullptr));
   // A body rule must not consider the subtitle.
   filtering_rules.list.data[2] = 0x02;
-  cl_assert(!ancs_filtering_matches_rules(&prefs, s_title_attr, subtitle_attr, nullptr));
+  pbl_test_assert(!ancs_filtering_matches_rules(&prefs, s_title_attr, subtitle_attr, nullptr));
 }

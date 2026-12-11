@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
@@ -51,16 +51,16 @@ uint64_t pbl_uptime_ticks(void) {
   return 0;
 }
 
-void test_ancs_notifications__initialize(void) {
+PBL_TEST_SETUP(ancs_notifications) {
   s_now = 1;
   fake_notification_storage_reset();
   fake_event_init();
 }
 
-void test_ancs_notifications__cleanup(void) {
+PBL_TEST_TEARDOWN(ancs_notifications) {
 }
 
-void test_ancs_notifications__handle_phone_call_message(void) {
+PBL_TEST(ancs_notifications, handle_phone_call_message) {
   const uint8_t app_id[] = {
     0x00, 21,  0x00, 'c', 'o', 'm', '.', 'a', 'p', 'p', 'l', 'e',
     '.',  'm', 'o',  'b', 'i', 'l', 'e', 'p', 'h', 'o', 'n', 'e',
@@ -141,9 +141,9 @@ void test_ancs_notifications__handle_phone_call_message(void) {
   // We just processed an incoming phone call event, there better be a phone event scheduled!
   PebbleEvent event = fake_event_get_last();
 
-  cl_assert_equal_i(event.type, PEBBLE_PHONE_EVENT);
-  cl_assert_equal_i(event.phone.type, PhoneEventType_Incoming);
-  cl_assert_equal_i(event.phone.source, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
+  pbl_test_assert_eq(event.phone.type, PhoneEventType_Incoming);
+  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
 }
 
 static void prv_send_social_message(uint32_t uid, uint8_t flags) {
@@ -205,23 +205,23 @@ static void prv_send_social_message(uint32_t uid, uint8_t flags) {
   ancs_notifications_handle_message(&notif, false, notif_attributes, app_attributes);
 }
 
-void test_ancs_notifications__silent_property_sets_silent_header(void) {
+PBL_TEST(ancs_notifications, silent_property_sets_silent_header) {
   // Force the "update existing" path so the stored item is captured by the fake storage
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
 
   // Without the silent flag the stored notification is not marked silent
   prv_send_social_message(37, 0);
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_last_notification()->header.silent, 0);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.silent, 0);
 
   // With the silent flag the stored notification is marked silent
   prv_send_social_message(38, PBL_BT_ANCS_FLAG_SILENT);
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 2);
-  cl_assert_equal_i(fake_notification_storage_get_last_notification()->header.silent, 1);
-  cl_assert_equal_i(fake_notification_storage_get_last_notification()->header.ancs_notif, 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 2);
+  pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.silent, 1);
+  pbl_test_assert_eq(fake_notification_storage_get_last_notification()->header.ancs_notif, 1);
 }
 
-void test_ancs_notifications__handle_phone_call_removed(void) {
+PBL_TEST(ancs_notifications, handle_phone_call_removed) {
   const uint32_t uid = 5;
   const struct pbl_bt_ancs_notif notif = {
     .uid = uid,
@@ -231,19 +231,19 @@ void test_ancs_notifications__handle_phone_call_removed(void) {
 
   ancs_notifications_handle_notification_removed(&notif);
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(fake_event_get_count(), 1);
-  cl_assert_equal_i(event.type, PEBBLE_PHONE_EVENT);
-  cl_assert_equal_i(event.phone.type, PhoneEventType_Hide);
-  cl_assert_equal_i(event.phone.source, PhoneCallSource_ANCS);
-  cl_assert_equal_i(event.phone.call_identifier, uid);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
+  pbl_test_assert_eq(event.phone.type, PhoneEventType_Hide);
+  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(event.phone.call_identifier, uid);
 
   // Make sure that having a matching notification in notif_db still results in a call hide event
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, uid);
   ancs_notifications_handle_notification_removed(&notif);
   event = fake_event_get_last();
-  cl_assert_equal_i(fake_event_get_count(), 2);
-  cl_assert_equal_i(event.type, PEBBLE_PHONE_EVENT);
-  cl_assert_equal_i(event.phone.type, PhoneEventType_Hide);
-  cl_assert_equal_i(event.phone.source, PhoneCallSource_ANCS);
-  cl_assert_equal_i(event.phone.call_identifier, uid);
+  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
+  pbl_test_assert_eq(event.phone.type, PhoneEventType_Hide);
+  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(event.phone.call_identifier, uid);
 }

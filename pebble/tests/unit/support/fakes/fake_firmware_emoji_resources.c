@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
@@ -35,7 +35,7 @@ static FILE *prv_open_emoji(ResAppNum app_num, uint32_t id) {
       return nullptr;
   }
   FILE *file = fopen(path, "rb");
-  cl_assert_(file, path);
+  pbl_test_assert_msg(file, "%s", path);
   return file;
 }
 
@@ -44,9 +44,9 @@ size_t sys_resource_size(ResAppNum app_num, uint32_t id) {
   if (!file) {
     return resource_size(app_num, id);
   }
-  cl_assert_equal_i(fseek(file, 0, SEEK_END), 0);
+  pbl_test_assert_eq(fseek(file, 0, SEEK_END), 0);
   const long size = ftell(file);
-  cl_assert(size >= 0);
+  pbl_test_assert(size >= 0);
   fclose(file);
   return size;
 }
@@ -57,7 +57,7 @@ size_t sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t offset, 
   if (!file) {
     return resource_load_byte_range_system(app_num, id, offset, buffer, num_bytes);
   }
-  cl_assert_equal_i(fseek(file, offset, SEEK_SET), 0);
+  pbl_test_assert_eq(fseek(file, offset, SEEK_SET), 0);
   const size_t loaded = fread(buffer, 1, num_bytes, file);
   fclose(file);
   return loaded;

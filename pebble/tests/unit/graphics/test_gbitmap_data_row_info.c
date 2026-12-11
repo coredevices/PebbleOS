@@ -4,13 +4,13 @@
 #include <stdio.h>
 
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // stubs
 
 /////////////////////////////
 
-void test_gbitmap_data_row_info__get_info_rectangular(void) {
+PBL_TEST(gbitmap_data_row_info, get_info_rectangular) {
   uint8_t some_addr;
   GBitmap bmp = {
     .addr = &some_addr,
@@ -19,15 +19,15 @@ void test_gbitmap_data_row_info__get_info_rectangular(void) {
     .info.format = GBitmapFormat8Bit,
   };
 
-  cl_assert_equal_i(123, gbitmap_format_get_row_size_bytes(123, GBitmapFormat8Bit));
-  cl_assert_equal_i(123, gbitmap_get_bytes_per_row(&bmp));
-  cl_assert_equal_p(&some_addr + 0 * 123, gbitmap_get_data_row_info(&bmp, 0).data);
-  cl_assert_equal_p(&some_addr + 1 * 123, gbitmap_get_data_row_info(&bmp, 1).data);
-  cl_assert_equal_i(0, gbitmap_get_data_row_info(&bmp, 3).min_x);
-  cl_assert_equal_i(3, gbitmap_get_data_row_info(&bmp, 3).max_x);
+  pbl_test_assert_eq(123, gbitmap_format_get_row_size_bytes(123, GBitmapFormat8Bit));
+  pbl_test_assert_eq(123, gbitmap_get_bytes_per_row(&bmp));
+  pbl_test_assert_ptr_eq(&some_addr + 0 * 123, gbitmap_get_data_row_info(&bmp, 0).data);
+  pbl_test_assert_ptr_eq(&some_addr + 1 * 123, gbitmap_get_data_row_info(&bmp, 1).data);
+  pbl_test_assert_eq(0, gbitmap_get_data_row_info(&bmp, 3).min_x);
+  pbl_test_assert_eq(3, gbitmap_get_data_row_info(&bmp, 3).max_x);
 }
 
-void test_gbitmap_data_row_info__get_info_circular(void) {
+PBL_TEST(gbitmap_data_row_info, get_info_circular) {
   uint8_t some_addr;
   GBitmapDataRowInfoInternal infos[] = {
     {.offset = 1, .min_x = 2, .max_x = 3},    // 0
@@ -45,10 +45,10 @@ void test_gbitmap_data_row_info__get_info_circular(void) {
     .data_row_infos = infos,
   };
 
-  cl_assert_equal_i(0, gbitmap_format_get_row_size_bytes(123, GBitmapFormat8BitCircular));
-  cl_assert_equal_i(123, gbitmap_get_bytes_per_row(&bmp));
-  cl_assert_equal_p(&some_addr + 1, gbitmap_get_data_row_info(&bmp, 0).data);
-  cl_assert_equal_p(&some_addr + 4, gbitmap_get_data_row_info(&bmp, 1).data);
-  cl_assert_equal_i(11, gbitmap_get_data_row_info(&bmp, 3).min_x);
-  cl_assert_equal_i(12, gbitmap_get_data_row_info(&bmp, 3).max_x);
+  pbl_test_assert_eq(0, gbitmap_format_get_row_size_bytes(123, GBitmapFormat8BitCircular));
+  pbl_test_assert_eq(123, gbitmap_get_bytes_per_row(&bmp));
+  pbl_test_assert_ptr_eq(&some_addr + 1, gbitmap_get_data_row_info(&bmp, 0).data);
+  pbl_test_assert_ptr_eq(&some_addr + 4, gbitmap_get_data_row_info(&bmp, 1).data);
+  pbl_test_assert_eq(11, gbitmap_get_data_row_info(&bmp, 3).min_x);
+  pbl_test_assert_eq(12, gbitmap_get_data_row_info(&bmp, 3).max_x);
 }

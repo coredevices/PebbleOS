@@ -3,9 +3,8 @@
 Unit tests live in test roots, `tests/unit/` for the OS and
 `pebble/tests/unit/` for the Pebble application (see
 [](#unit-test-roots)), and run on the host (not on device or QEMU; for
-those, see [](integration.md)), using a vendored copy of the
-[clar](https://github.com/clar-test/clar) test framework in `tools/clar/`.
-Code under test is compiled for the host together with fakes and stubs
+those, see [](integration.md)), using the test framework in
+`tests/unit/support/`. Code under test is compiled for the host together with fakes and stubs
 that replace hardware and OS dependencies.
 
 ## Running tests
@@ -49,6 +48,15 @@ be run directly or under a debugger:
 gdb build-test/pebble/tests/unit/ui/test_animation/runme
 ```
 
+A test binary runs every test it holds, or only those whose `suite.name`
+matches one of the shell patterns it is given; `-l` lists them:
+
+```shell
+cd build-test/pebble/tests/unit/ui/test_animation
+./runme -l
+./runme 'animation.*schedule*'
+```
+
 Results are written as JUnit XML to `build-test/junit.xml`, and a
 `compile_commands.json` for the tests lands in `build-test/`. The `Test`
 GitHub Actions workflow (`.github/workflows/test.yml`) runs the whole suite
@@ -64,31 +72,50 @@ without, for a compiler lacking the sanitizer runtimes.
 
 A test is a C file named `test_<suite>.c` in a directory of a test root,
 plus a `pbl_clar_test()` entry in that directory's `CMakeLists.txt`. A new
-directory is added with `add_subdirectory()` in its parent's. The clar
-generator (`tools/clar/clar.py`) scans the file for functions named
-`test_<suite>__<case>` — no manual registration is needed:
+directory is added with `add_subdirectory()` in its parent's. The file
+defines its tests with `PBL_TEST()`, which registers them with the test
+runner:
 
 ```c
-#include <clar.h>
+#include <pbl_test.h>
 
 #include <pbl/crc/crc.h>
 
-void test_crc32__initialize(void) {
-  // optional: runs before each test case
+PBL_TEST_SETUP(crc32) {
+  // optional: runs before each test
 }
 
-void test_crc32__cleanup(void) {
-  // optional: runs after each test case
+PBL_TEST_TEARDOWN(crc32) {
+  // optional: runs after each test, even a failed one
 }
 
-void test_crc32__empty(void) {
-  cl_assert_equal_i(pbl_crc32(0, NULL, 0), 0);
+PBL_TEST(crc32, empty) {
+  pbl_test_assert_eq(pbl_crc32(0, NULL, 0), 0);
 }
 ```
 
-The available assertion macros (`cl_assert`, `cl_assert_equal_i`,
-`cl_assert_equal_s`, `cl_must_pass`, ...) are defined in
-`tests/unit/support/includes/clar_asserts.h`.
+A test is a function named `test_<suite>__<name>`, which is also what
+`__func__` gives, e.g. for the names of image fixtures. The tests of a
+binary run in name order, so none should depend on another having run.
+
+The framework, declared in `tests/unit/support/includes/pbl_test.h`,
+offers:
+
+- `pbl_test_assert(cond)` and `pbl_test_assert_msg(cond, fmt, ...)`
+- `pbl_test_assert_eq()`, `_ne()`, `_lt()`, `_le()`, `_gt()`, `_ge()`:
+  integer comparisons by value, whatever the types compared
+- `pbl_test_assert_within()`, `pbl_test_assert_near()`: integer ranges
+- `pbl_test_assert_ptr_eq()`, `pbl_test_assert_str_eq()`,
+  `pbl_test_assert_mem_eq()`
+- `pbl_test_assert_ok(expr)`: a call returned 0 or more
+- `pbl_test_assert_panic(expr)`: an expression panics
+- `pbl_test_fail(fmt, ...)`, and `pbl_test_fail_at()` for helpers that
+  report their caller's location
+- `pbl_test_check(cond)` and `pbl_test_check_msg()`: like the assertions,
+  but the test goes on after a failure
+
+A failing assertion ends the test. It may only fail from the thread running
+the test: a failure from another one aborts the binary.
 
 The `CMakeLists.txt` entry declares which product sources, fakes and test
 files to compile:
@@ -185,8 +212,8 @@ OS; a root's tests see them ahead of the OS's.
   `call_count` and arguments (`argN_val`, `argN_history`) and returns
   `return_val`, or runs `custom_fake` when it must write through a pointer or
   copy something off the caller's stack. Being a strong definition, it
-  replaces the default stub. List the fakes once and reset them in
-  `initialize()`:
+  replaces the default stub. List the fakes once and reset them in the
+  suite's setup:
 
   ```c
   #include <fff.h>
@@ -196,7 +223,7 @@ OS; a root's tests see them ahead of the OS's.
 
   #define FAKES(FAKE) FAKE(pbl_settings_close) FAKE(pbl_settings_open)
 
-  void test_foo__initialize(void) {
+  PBL_TEST_SETUP(foo) {
     FAKES(RESET_FAKE);
     FFF_RESET_HISTORY();
   }

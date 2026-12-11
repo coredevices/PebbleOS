@@ -8,7 +8,7 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/transport.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 extern const struct pbl_pp_endpoint pbl_pp_endpoint_0x0011;
 
@@ -22,10 +22,10 @@ static struct pbl_pp_session s_session;
 static int s_requests_sent;
 int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint8_t *data,
                 size_t length, uint32_t timeout_ms) {
-  cl_assert_equal_p(session, &s_session);
-  cl_assert_equal_i(endpoint_id, PBL_PP_ENDPOINT_REMOTE_VERSION);
-  cl_assert_equal_i(length, 1);
-  cl_assert_equal_i(*data, 0x00 /* Request */);
+  pbl_test_assert_ptr_eq(session, &s_session);
+  pbl_test_assert_eq(endpoint_id, PBL_PP_ENDPOINT_REMOTE_VERSION);
+  pbl_test_assert_eq(length, 1);
+  pbl_test_assert_eq(*data, 0x00 /* Request */);
   ++s_requests_sent;
   return 0;
 }
@@ -33,7 +33,7 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
 static int s_set_capabilities_count;
 static uint32_t s_capabilities;
 void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t capabilities) {
-  cl_assert_equal_p(session, &s_session);
+  pbl_test_assert_ptr_eq(session, &s_session);
   ++s_set_capabilities_count;
   s_capabilities = capabilities;
 }
@@ -41,7 +41,7 @@ void pbl_pp_session_set_capabilities(struct pbl_pp_session *session, uint32_t ca
 static int s_set_remote_os_count;
 static enum pbl_pp_remote_os s_remote_os;
 void pbl_pp__session_set_remote_os(struct pbl_pp_session *session, enum pbl_pp_remote_os os) {
-  cl_assert_equal_p(session, &s_session);
+  pbl_test_assert_ptr_eq(session, &s_session);
   ++s_set_remote_os_count;
   s_remote_os = os;
 }
@@ -50,7 +50,7 @@ static void (*s_main_callback)(void *data);
 static void *s_main_callback_data;
 
 void pbl_pp_main_call(void (*callback)(void *data), void *data) {
-  cl_assert_equal_p(s_main_callback, nullptr);
+  pbl_test_assert_ptr_eq(s_main_callback, nullptr);
   s_main_callback = callback;
   s_main_callback_data = data;
 }
@@ -88,7 +88,7 @@ static void prv_receive_v3_response(uint32_t capabilities) {
 
 static const uint32_t EXPECTED_CAPABILITIES = PBL_PP_CAP_APP_MESSAGE_8K | PBL_PP_CAP_VOICE_API;
 
-void test_version__initialize(void) {
+PBL_TEST_SETUP(version) {
   s_set_remote_os_count = 0;
   s_session = (struct pbl_pp_session){};
   s_requests_sent = 0;
@@ -98,64 +98,64 @@ void test_version__initialize(void) {
   s_main_callback_data = nullptr;
 }
 
-void test_version__cleanup(void) {
+PBL_TEST_TEARDOWN(version) {
   fake_pbl_malloc_clear_tracking();
 }
 
-void test_version__endpoint(void) {
-  cl_assert_equal_i(pbl_pp_endpoint_0x0011.id, PBL_PP_ENDPOINT_REMOTE_VERSION);
-  cl_assert_equal_i(pbl_pp_endpoint_0x0011.task, PBL_PP_HANDLER_MAIN);
-  cl_assert_equal_p(pbl_pp_endpoint_0x0011.receiver, nullptr);
+PBL_TEST(version, endpoint) {
+  pbl_test_assert_eq(pbl_pp_endpoint_0x0011.id, PBL_PP_ENDPOINT_REMOTE_VERSION);
+  pbl_test_assert_eq(pbl_pp_endpoint_0x0011.task, PBL_PP_HANDLER_MAIN);
+  pbl_test_assert_ptr_eq(pbl_pp_endpoint_0x0011.receiver, nullptr);
 }
 
-void test_version__request_sent_on_main(void) {
+PBL_TEST(version, request_sent_on_main) {
   pbl_pp__version_request(&s_session);
-  cl_assert_equal_i(s_requests_sent, 0);
-  cl_assert(s_main_callback);
+  pbl_test_assert_eq(s_requests_sent, 0);
+  pbl_test_assert(s_main_callback);
 
   s_main_callback(s_main_callback_data);
-  cl_assert_equal_i(s_requests_sent, 1);
+  pbl_test_assert_eq(s_requests_sent, 1);
 }
 
-void test_version__receive_invalid_msg(void) {
+PBL_TEST(version, receive_invalid_msg) {
   const uint8_t invalid_msg = 0xff;
   prv_receive(&invalid_msg, sizeof(invalid_msg));
   prv_receive(&invalid_msg, 0);
-  cl_assert_equal_i(s_set_remote_os_count, 0);
-  cl_assert_equal_i(s_set_capabilities_count, 0);
+  pbl_test_assert_eq(s_set_remote_os_count, 0);
+  pbl_test_assert_eq(s_set_capabilities_count, 0);
 }
 
-void test_version__receive_too_short_response(void) {
+PBL_TEST(version, receive_too_short_response) {
   const uint8_t response[] = {0x01, 0x00, 0x00};
   prv_receive(response, sizeof(response));
-  cl_assert_equal_i(s_set_remote_os_count, 0);
-  cl_assert_equal_i(s_set_capabilities_count, 0);
+  pbl_test_assert_eq(s_set_remote_os_count, 0);
+  pbl_test_assert_eq(s_set_capabilities_count, 0);
 }
 
-void test_version__receive_response(void) {
+PBL_TEST(version, receive_response) {
   prv_receive_v3_response(EXPECTED_CAPABILITIES);
 
-  cl_assert_equal_i(s_set_remote_os_count, 1);
-  cl_assert_equal_i(s_remote_os, PBL_PP_REMOTE_OS_ANDROID);
-  cl_assert_equal_i(s_set_capabilities_count, 1);
-  cl_assert_equal_i(s_capabilities, EXPECTED_CAPABILITIES);
+  pbl_test_assert_eq(s_set_remote_os_count, 1);
+  pbl_test_assert_eq(s_remote_os, PBL_PP_REMOTE_OS_ANDROID);
+  pbl_test_assert_eq(s_set_capabilities_count, 1);
+  pbl_test_assert_eq(s_capabilities, EXPECTED_CAPABILITIES);
 }
 
-void test_version__v1_response_has_no_capabilities(void) {
+PBL_TEST(version, v1_response_has_no_capabilities) {
   const uint8_t response[] = {0x01, HEADER_V1};
   s_capabilities = ~0U;
   prv_receive(response, sizeof(response));
 
-  cl_assert_equal_i(s_set_capabilities_count, 1);
-  cl_assert_equal_i(s_capabilities, 0);
-  cl_assert_equal_i(s_set_remote_os_count, 1);
+  pbl_test_assert_eq(s_set_capabilities_count, 1);
+  pbl_test_assert_eq(s_capabilities, 0);
+  pbl_test_assert_eq(s_set_remote_os_count, 1);
 }
 
-void test_version__v2_response_has_no_capabilities(void) {
+PBL_TEST(version, v2_response_has_no_capabilities) {
   const uint8_t response[] = {0x01, HEADER_V1, 0x02, 2, 0, 1};
   s_capabilities = ~0U;
   prv_receive(response, sizeof(response));
 
-  cl_assert_equal_i(s_set_capabilities_count, 1);
-  cl_assert_equal_i(s_capabilities, 0);
+  pbl_test_assert_eq(s_set_capabilities_count, 1);
+  pbl_test_assert_eq(s_capabilities, 0);
 }

@@ -1,14 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include <pbl/vcard/vcard.h>
+
+#include <pbl_test.h>
 
 // Enough of the end of a number to tell the ones of the cases apart
 #define KEY_DIGITS 9U
@@ -30,9 +30,9 @@ static void prv_append(const char *text) {
 static void prv_keyed(const struct pbl_vcard *card, void *arg) {
   char keys[PBL_VCARD_NUMBERS_MAX][KEY_DIGITS + 1U];
 
-  cl_assert_equal_p(arg, s_got);
-  cl_assert(strlen(card->name) <= PBL_VCARD_NAME_MAX);
-  cl_assert(card->num_numbers <= PBL_VCARD_NUMBERS_MAX);
+  pbl_test_assert_ptr_eq(arg, s_got);
+  pbl_test_assert(strlen(card->name) <= PBL_VCARD_NAME_MAX);
+  pbl_test_assert(card->num_numbers <= PBL_VCARD_NUMBERS_MAX);
   if (card->name[0] == '\0') {
     return;
   }
@@ -40,8 +40,8 @@ static void prv_keyed(const struct pbl_vcard *card, void *arg) {
   for (size_t i = 0U; i < card->num_numbers; i++) {
     bool twice = false;
 
-    cl_assert(strlen(card->numbers[i]) <= PBL_VCARD_NUMBER_MAX);
-    cl_assert(pbl_vcard_number_dialled(card->numbers[i], keys[i], KEY_DIGITS) > 0U);
+    pbl_test_assert(strlen(card->numbers[i]) <= PBL_VCARD_NUMBER_MAX);
+    pbl_test_assert(pbl_vcard_number_dialled(card->numbers[i], keys[i], KEY_DIGITS) > 0U);
     for (size_t j = 0U; j < i; j++) {
       twice = twice || strcmp(keys[i], keys[j]) == 0;
     }
@@ -56,7 +56,7 @@ static void prv_keyed(const struct pbl_vcard *card, void *arg) {
 
 // Every card as it is handed: name, then numbers
 static void prv_raw(const struct pbl_vcard *card, void *arg) {
-  cl_assert_equal_p(arg, s_got);
+  pbl_test_assert_ptr_eq(arg, s_got);
   prv_append("[");
   prv_append(card->name);
   for (size_t i = 0U; i < card->num_numbers; i++) {
@@ -70,7 +70,7 @@ static void prv_raw(const struct pbl_vcard *card, void *arg) {
 static void prv_feed(const char *data, size_t len) {
   uint8_t *copy = s_room + sizeof(s_big) - len;
 
-  cl_assert(len <= sizeof(s_big));
+  pbl_test_assert(len <= sizeof(s_big));
   memcpy(copy, data, len);
   pbl_vcard_parser_feed(&s_parser, copy, len);
 }
@@ -92,7 +92,7 @@ static void prv_case(const char *cards, size_t len, const char *expect) {
     }
     pbl_vcard_parser_finish(&s_parser);
 
-    cl_assert_equal_s(s_got, expect);
+    pbl_test_assert_str_eq(s_got, expect);
   }
 }
 
@@ -109,96 +109,96 @@ static size_t prv_print(size_t n, const char *text) {
   return n + (size_t)snprintf(s_big + n, sizeof(s_big) - n, "%s", text);
 }
 
-void test_vcard__initialize(void) {
+PBL_TEST_SETUP(vcard) {
   s_room = malloc(sizeof(s_big));
-  cl_assert(s_room != nullptr);
+  pbl_test_assert(s_room != nullptr);
 }
 
-void test_vcard__cleanup(void) {
+PBL_TEST_TEARDOWN(vcard) {
   free(s_room);
 }
 
-void test_vcard__v30_crlf(void) {
+PBL_TEST(vcard, v30_crlf) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;;;\r\nFN:John Doe\r\nTEL;TYPE=CELL:+34 600 111 222\r\nEND:VCARD\r\n",
       "600111222=John Doe|");
 }
 
-void test_vcard__v30_lf_no_end_of_line_at_the_end(void) {
+PBL_TEST(vcard, v30_lf_no_end_of_line_at_the_end) {
   CASE("BEGIN:VCARD\nVERSION:3.0\nFN:Ann\nTEL:600111222\nEND:VCARD", "600111222=Ann|");
 }
 
-void test_vcard__v21(void) {
+PBL_TEST(vcard, v21) {
   CASE("BEGIN:VCARD\r\nVERSION:2.1\r\nN:Doe;John\r\nTEL;CELL:600-111-222\r\nEND:VCARD\r\n",
        "600111222=John Doe|");
 }
 
-void test_vcard__two_cards_blank_lines_between(void) {
+PBL_TEST(vcard, two_cards_blank_lines_between) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:A\r\nTEL:111\r\nEND:VCARD\r\n\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\nFN:B\r\nTEL:222\r\nEND:VCARD\r\n",
       "111=A|222=B|");
 }
 
-void test_vcard__folded_lines_v30_the_space_goes(void) {
+PBL_TEST(vcard, folded_lines_v30_the_space_goes) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:John Jac\r\n ob Doe\r\nTEL;TYPE=CE\r\n\tLL:600\r\n 111222\r\nEND:VCARD\r\n",
       "600111222=John Jacob Doe|");
 }
 
-void test_vcard__folded_lines_v21_the_space_stays(void) {
+PBL_TEST(vcard, folded_lines_v21_the_space_stays) {
   CASE("BEGIN:VCARD\r\nVERSION:2.1\r\nFN:John\r\n Jacob\r\n Doe\r\nTEL:600111222\r\nEND:VCARD\r\n",
        "600111222=John Jacob Doe|");
 }
 
-void test_vcard__groups_and_parameters_any_case(void) {
+PBL_TEST(vcard, groups_and_parameters_any_case) {
   CASE(
       "begin:vcard\r\nversion:3.0\r\nitem1.fn:Ann Lee\r\nitem1.TEL;TYPE=CELL:600111222\r\nitem2.Tel;type=\"a:b\";PREF:+34 911 222 333\r\nEnd:VCard\r\n",
       "600111222=Ann Lee|911222333=Ann Lee|");
 }
 
-void test_vcard__several_numbers_one_twice_one_empty(void) {
+PBL_TEST(vcard, several_numbers_one_twice_one_empty) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ann\r\nTEL:600111222\r\nTEL:+34600111222\r\nTEL:\r\nTEL;WORK:911222333\r\nTEL:112\r\nEND:VCARD\r\n",
       "600111222=Ann|911222333=Ann|112=Ann|");
 }
 
-void test_vcard__more_numbers_than_are_kept_of_a_card(void) {
+PBL_TEST(vcard, more_numbers_than_are_kept_of_a_card) {
   CASE(
       "BEGIN:VCARD\r\nFN:Ann\r\nTEL:1\r\nTEL:2\r\nTEL:3\r\nTEL:4\r\nTEL:5\r\nTEL:6\r\nTEL:7\r\nTEL:8\r\nTEL:9\r\nTEL:10\r\nEND:VCARD\r\n",
       "1=Ann|2=Ann|3=Ann|4=Ann|5=Ann|6=Ann|7=Ann|8=Ann|");
 }
 
-void test_vcard__no_fn_the_name_in_parts_given_name_first(void) {
+PBL_TEST(vcard, no_fn_the_name_in_parts_given_name_first) {
   CASE("BEGIN:VCARD\r\nVERSION:3.0\r\nN:Doe;John;Q;Dr;Jr\r\nTEL:111\r\nEND:VCARD\r\n",
        "111=John Doe|");
 }
 
-void test_vcard__no_fn_family_name_only_given_name_only(void) {
+PBL_TEST(vcard, no_fn_family_name_only_given_name_only) {
   CASE(
       "BEGIN:VCARD\r\nN:Doe\r\nTEL:111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nN:;John;;;\r\nTEL:222\r\nEND:VCARD\r\n",
       "111=Doe|222=John|");
 }
 
-void test_vcard__fn_wins_wherever_it_is_an_empty_fn_does_not(void) {
+PBL_TEST(vcard, fn_wins_wherever_it_is_an_empty_fn_does_not) {
   CASE(
       "BEGIN:VCARD\r\nFN:Shown\r\nN:Doe;John\r\nTEL:111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nN:Doe;John\r\nFN:Shown\r\nTEL:222\r\nEND:VCARD\r\n"
       "BEGIN:VCARD\r\nFN:\r\nN:Doe;John\r\nTEL:333\r\nEND:VCARD\r\n",
       "111=Shown|222=Shown|333=John Doe|");
 }
 
-void test_vcard__no_name_at_all_no_number_at_all(void) {
+PBL_TEST(vcard, no_name_at_all_no_number_at_all) {
   CASE(
       "BEGIN:VCARD\r\nN:;;;;\r\nTEL:111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Ann\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Bob\r\nTEL:abc\r\nEND:VCARD\r\n",
       "");
 }
 
-void test_vcard__escapes_in_fn_and_in_n(void) {
+PBL_TEST(vcard, escapes_in_fn_and_in_n) {
   CASE(
       "BEGIN:VCARD\r\nFN:Doe\\, John\\; Jr \\\\ a\\nb\\\r\nTEL:111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nN:Doe\\;Roe;Jo\\,hn;;;\r\nTEL:222\r\nEND:VCARD\r\n",
       "111=Doe, John; Jr \\ a b|222=Jo,hn Doe;Roe|");
 }
 
-void test_vcard__quoted_printable_names_v21_with_a_soft_line_break(void) {
+PBL_TEST(vcard, quoted_printable_names_v21_with_a_soft_line_break) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Garc=C3=ADa;Jos=C3=A9;;;\r\n"
       "FN;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Jos=C3=A9 Garc=\r\n=C3=ADa=3B x\r\nTEL;CELL:600111222\r\nEND:VCARD\r\n",
@@ -206,40 +206,40 @@ void test_vcard__quoted_printable_names_v21_with_a_soft_line_break(void) {
       "a; x|");
 }
 
-void test_vcard__quoted_printable_n_only_coded_separator_bad_codes(void) {
+PBL_TEST(vcard, quoted_printable_n_only_coded_separator_bad_codes) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:2.1\r\nN;encoding=quoted-printable:A=3BB=ZZ=4;C=G1\r\nTEL:111\r\nEND:VCARD\r\n",
       "111=C=G1 A;B=ZZ=4|");
 }
 
-void test_vcard__equals_sign_at_the_end_of_a_plain_line_does_not_join_the_next(void) {
+PBL_TEST(vcard, equals_sign_at_the_end_of_a_plain_line_does_not_join_the_next) {
   CASE("BEGIN:VCARD\r\nFN:a=\r\nTEL:111\r\nEND:VCARD\r\n", "111=a=|");
 }
 
-void test_vcard__name_of_39_bytes_then_a_2_byte_character_cut_before_it(void) {
+PBL_TEST(vcard, name_of_39_bytes_then_a_2_byte_character_cut_before_it) {
   CASE(
       "BEGIN:VCARD\r\nFN:123456789012345678901234567890123456789\xc3\xa9zz\r\nTEL:111\r\nEND:VCARD\r\n",
       "111=123456789012345678901234567890123456789|");
 }
 
-void test_vcard__name_of_40_2_byte_characters_20_kept(void) {
+PBL_TEST(vcard, name_of_40_2_byte_characters_20_kept) {
   CASE("BEGIN:VCARD\r\nFN:" E20 E20 "\r\nTEL:111\r\nEND:VCARD\r\n", "111=" E20 "|");
 }
 
-void test_vcard__name_of_38_bytes_then_a_4_byte_character_cut_before_it_spaces_around_go(void) {
+PBL_TEST(vcard, name_of_38_bytes_then_a_4_byte_character_cut_before_it_spaces_around_go) {
   CASE(
       "BEGIN:VCARD\r\nFN:   12345678901234567890123456789012345678\xf0\x9f\x98\x80 \r\nTEL:111\r\nEND:VCARD\r\n",
       "111=12345678901234567890123456789012345678|");
 }
 
-void test_vcard__garbage(void) {
+PBL_TEST(vcard, garbage) {
   CASE(
       "hello\r\n\r\n:::\r\n;;;;\r\n.\r\nTEL:123\r\nFN:Nobody\r\n\xff\xfe\x00\x01:\x02\r\nEND:VCARD\r\nBEGIN:NOTE\r\nFN:x\r\n"
       "TEL:5\r\nEND:NOTE\r\n \r\n\t\r\n=\r\nBEGIN:VCARD\r\nFN:Lost\r\nTEL:777\r\n",
       "");
 }
 
-void test_vcard__card_inside_a_card_is_skipped_and_the_card_goes_on(void) {
+PBL_TEST(vcard, card_inside_a_card_is_skipped_and_the_card_goes_on) {
   CASE(
       "BEGIN:VCARD\r\nVERSION:2.1\r\nFN:Ann\r\nTEL:111\r\nAGENT:\r\nBEGIN:VCARD\r\nFN:Agent\r\n"
       "TEL:999\r\nBEGIN:VCARD\r\nTEL:998\r\nEND:VCARD\r\nTEL:997\r\nEND:VCARD\r\nTEL:222\r\n"
@@ -247,12 +247,12 @@ void test_vcard__card_inside_a_card_is_skipped_and_the_card_goes_on(void) {
       "111=Ann|222=Ann|333=Bob|");
 }
 
-void test_vcard__card_inside_a_card_that_never_ends_takes_the_card_with_it(void) {
+PBL_TEST(vcard, card_inside_a_card_that_never_ends_takes_the_card_with_it) {
   CASE("BEGIN:VCARD\r\nFN:Lost\r\nTEL:777\r\nBEGIN:VCARD\r\nFN:Ann\r\nTEL:111\r\nEND:VCARD\r\n",
        "");
 }
 
-void test_vcard__what_is_not_utf8_becomes_question_marks(void) {
+PBL_TEST(vcard, what_is_not_utf8_becomes_question_marks) {
   // Latin-1, a longer form of a slash, half a surrogate pair, a character cut short, a good one
   CASE(
       "BEGIN:VCARD\r\nFN:Jos\xe9 Garc\xed"
@@ -265,20 +265,20 @@ void test_vcard__what_is_not_utf8_becomes_question_marks(void) {
       "111=Jos? Garc?a|222=a??b???c??|333=?\xc3\xa9????|");
 }
 
-void test_vcard__control_characters_in_a_name_become_spaces_lone_cr_ignored(void) {
+PBL_TEST(vcard, control_characters_in_a_name_become_spaces_lone_cr_ignored) {
   CASE(
       "BEGIN:VCARD\r\nFN:A\tB\x01"
       "C\rD\r\nTEL:111\r\nEND:VCARD\r\n",
       "111=A B CD|");
 }
 
-void test_vcard__number_with_pause_extension_letters(void) {
+PBL_TEST(vcard, number_with_pause_extension_letters) {
   CASE(
       "BEGIN:VCARD\r\nFN:Ann\r\nTEL:600111222,,123#\r\nTEL:tel:+34-911-222-333;ext=55\r\nTEL:(555) 000 1111 x22\r\nTEL:w123\r\nEND:VCARD\r\n",
       "600111222=Ann|911222333=Ann|550001111=Ann|123=Ann|");
 }
 
-void test_vcard__over_long_folded_line_between_good_ones(void) {
+PBL_TEST(vcard, over_long_folded_line_between_good_ones) {
   size_t n;
 
   // A picture: a line far longer than is looked at, folded
@@ -294,7 +294,7 @@ void test_vcard__over_long_folded_line_between_good_ones(void) {
   prv_case(s_big, n, "600111222=Ann|");
 }
 
-void test_vcard__over_long_name_and_a_number_past_the_length_looked_at(void) {
+PBL_TEST(vcard, over_long_name_and_a_number_past_the_length_looked_at) {
   size_t n;
 
   n = prv_print(0U, "BEGIN:VCARD\r\nFN:");
@@ -306,7 +306,7 @@ void test_vcard__over_long_name_and_a_number_past_the_length_looked_at(void) {
   prv_case(s_big, n, "111=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx|");
 }
 
-void test_vcard__over_long_quoted_printable_name_over_many_soft_breaks(void) {
+PBL_TEST(vcard, over_long_quoted_printable_name_over_many_soft_breaks) {
   size_t n;
 
   n = prv_print(0U, "BEGIN:VCARD\r\nVERSION:2.1\r\nFN;ENCODING=QUOTED-PRINTABLE:");
@@ -318,7 +318,7 @@ void test_vcard__over_long_quoted_printable_name_over_many_soft_breaks(void) {
   prv_case(s_big, n, "111=" E20 "|");
 }
 
-void test_vcard__what_follows_a_cut_quoted_printable_line_is_not_a_line_of_its_own(void) {
+PBL_TEST(vcard, what_follows_a_cut_quoted_printable_line_is_not_a_line_of_its_own) {
   size_t n;
 
   n = prv_print(0U, "BEGIN:VCARD\r\nVERSION:2.1\r\nFN;ENCODING=QUOTED-PRINTABLE:");
@@ -330,7 +330,7 @@ void test_vcard__what_follows_a_cut_quoted_printable_line_is_not_a_line_of_its_o
   prv_case(s_big, n, "111=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa|");
 }
 
-void test_vcard__quoted_printable_line_cut_inside_a_code(void) {
+PBL_TEST(vcard, quoted_printable_line_cut_inside_a_code) {
   size_t n;
 
   // 29 bytes before the value, which is then cut after the first byte of a code
@@ -342,41 +342,41 @@ void test_vcard__quoted_printable_line_cut_inside_a_code(void) {
   prv_case(s_big, n, "111=abcdefghijklmnopqrstuvwxyz0123456|");
 }
 
-void test_vcard__cards_are_handed_as_written(void) {
+PBL_TEST(vcard, cards_are_handed_as_written) {
   prv_parse(prv_raw,
             "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:  Ann Lee \r\nTEL;TYPE=CELL: +34 600 111 222 \r\n"
             "TEL:600111222\r\nTEL:(555) 000-1111 x22\r\nEND:VCARD\r\n");
-  cl_assert_equal_s(s_got, "[Ann Lee|+34 600 111 222|600111222|(555) 000-1111 x22]");
+  pbl_test_assert_str_eq(s_got, "[Ann Lee|+34 600 111 222|600111222|(555) 000-1111 x22]");
 }
 
-void test_vcard__cards_without_a_name_or_a_number_are_handed_too(void) {
+PBL_TEST(vcard, cards_without_a_name_or_a_number_are_handed_too) {
   prv_parse(prv_raw,
             "BEGIN:VCARD\r\nTEL:111\r\nEND:VCARD\r\nBEGIN:VCARD\r\nFN:Ann\r\nTEL:none\r\nTEL:\r\n"
             "END:VCARD\r\nBEGIN:VCARD\r\nEND:VCARD\r\n");
-  cl_assert_equal_s(s_got, "[|111][Ann][]");
+  pbl_test_assert_str_eq(s_got, "[|111][Ann][]");
 }
 
-void test_vcard__numbers_are_bounded(void) {
+PBL_TEST(vcard, numbers_are_bounded) {
   // Ten numbers, the second of 50 bytes
   prv_parse(
       prv_raw,
       "BEGIN:VCARD\r\nFN:Ann\r\nTEL:1\r\nTEL:12345678901234567890123456789012345678901234567890"
       "\r\nTEL:3\r\nTEL:4\r\nTEL:5\r\nTEL:6\r\nTEL:7\r\nTEL:8\r\nTEL:9\r\nTEL:10\r\n"
       "END:VCARD\r\n");
-  cl_assert_equal_s(s_got, "[Ann|1|1234567890123456789012345678901234567890|3|4|5|6|7|8]");
+  pbl_test_assert_str_eq(s_got, "[Ann|1|1234567890123456789012345678901234567890|3|4|5|6|7|8]");
 }
 
-void test_vcard__a_card_that_does_not_end_is_dropped(void) {
+PBL_TEST(vcard, a_card_that_does_not_end_is_dropped) {
   pbl_vcard_parser_init(&s_parser, prv_raw, s_got);
   s_got[0] = '\0';
   prv_feed("BEGIN:VCARD\r\nVERSION:2.1\r\nFN:Lost\r\nTEL:777\r\n", 44U);
   pbl_vcard_parser_finish(&s_parser);
-  cl_assert_equal_s(s_got, "");
+  pbl_test_assert_str_eq(s_got, "");
 
   // The parser then takes another stream, with nothing left of the first
   prv_feed("END:VCARD\r\nBEGIN:VCARD\r\nFN:Ann\r\n Lee\r\nTEL:111\r\nEND:VCARD", 56U);
   pbl_vcard_parser_finish(&s_parser);
-  cl_assert_equal_s(s_got, "[AnnLee|111]");
+  pbl_test_assert_str_eq(s_got, "[AnnLee|111]");
 }
 
 static void prv_parts(const char *parts, const char *expect) {
@@ -385,11 +385,11 @@ static void prv_parts(const char *parts, const char *expect) {
 
   memset(name, 'x', sizeof(name));
   snprintf(text, sizeof(text), "%s", parts);
-  cl_assert_equal_i(pbl_vcard_name_from_parts(text, name), strlen(expect));
-  cl_assert_equal_s(name, expect);
+  pbl_test_assert_eq(pbl_vcard_name_from_parts(text, name), strlen(expect));
+  pbl_test_assert_str_eq(name, expect);
 }
 
-void test_vcard__name_from_parts(void) {
+PBL_TEST(vcard, name_from_parts) {
   prv_parts("Doe;John;Q;Dr;Jr", "John Doe");
   prv_parts("Doe;John", "John Doe");
   prv_parts(" Doe ; John ", "John Doe");
@@ -415,11 +415,11 @@ static void prv_dialled(const char *number, size_t max, const char *expect) {
   char dialled[32];
 
   memset(dialled, 'x', sizeof(dialled));
-  cl_assert_equal_i(pbl_vcard_number_dialled(number, dialled, max), strlen(expect));
-  cl_assert_equal_s(dialled, expect);
+  pbl_test_assert_eq(pbl_vcard_number_dialled(number, dialled, max), strlen(expect));
+  pbl_test_assert_str_eq(dialled, expect);
 }
 
-void test_vcard__number_as_dialled(void) {
+PBL_TEST(vcard, number_as_dialled) {
   prv_dialled("+34 600 111 222", 20U, "+34600111222");
   prv_dialled("0034600111222", 20U, "0034600111222");
   prv_dialled("(600) 111-222", 20U, "600111222");
@@ -447,11 +447,11 @@ void test_vcard__number_as_dialled(void) {
 }
 
 static void prv_same(const char *a, const char *b, bool same) {
-  cl_assert_equal_i(pbl_vcard_number_same(a, b), same);
-  cl_assert_equal_i(pbl_vcard_number_same(b, a), same);
+  pbl_test_assert_eq(pbl_vcard_number_same(a, b), same);
+  pbl_test_assert_eq(pbl_vcard_number_same(b, a), same);
 }
 
-void test_vcard__numbers_that_are_the_same(void) {
+PBL_TEST(vcard, numbers_that_are_the_same) {
   prv_same("600111222", "600111222", true);
   prv_same("112", "112", true);
   prv_same("*100#", "*100#", true);
@@ -497,15 +497,15 @@ void test_vcard__numbers_that_are_the_same(void) {
 static void prv_count(const struct pbl_vcard *card, void *arg) {
   size_t *cards = arg;
 
-  cl_assert(strlen(card->name) <= PBL_VCARD_NAME_MAX);
-  cl_assert(card->num_numbers <= PBL_VCARD_NUMBERS_MAX);
+  pbl_test_assert(strlen(card->name) <= PBL_VCARD_NAME_MAX);
+  pbl_test_assert(card->num_numbers <= PBL_VCARD_NUMBERS_MAX);
   for (size_t i = 0U; i < card->num_numbers; i++) {
-    cl_assert(strlen(card->numbers[i]) <= PBL_VCARD_NUMBER_MAX);
+    pbl_test_assert(strlen(card->numbers[i]) <= PBL_VCARD_NUMBER_MAX);
   }
   (*cards)++;
 }
 
-void test_vcard__random_pieces_of_cards_and_noise(void) {
+PBL_TEST(vcard, random_pieces_of_cards_and_noise) {
   static const char *const bits[] = {
     "BEGIN:VCARD\r\n",
     "END:VCARD\r\n",
@@ -558,5 +558,5 @@ void test_vcard__random_pieces_of_cards_and_noise(void) {
   }
 
   // Some of it makes cards
-  cl_assert(cards > 100U);
+  pbl_test_assert(cards > 100U);
 }

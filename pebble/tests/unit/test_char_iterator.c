@@ -10,7 +10,7 @@
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/text_layout_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -29,15 +29,15 @@ size_t framebuffer_get_size_bytes(FrameBuffer *f) {
 ///////////////////////////////////////////////////////////
 // Tests
 
-void test_char_iterator__initialize(void) {
+PBL_TEST_SETUP(char_iterator) {
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   graphics_context_init(&s_ctx, &s_fb, GContextInitializationMode_App);
 }
 
-void test_char_iterator__test_string_empty(void) {
+PBL_TEST(char_iterator, test_string_empty) {
   bool success = false;
   const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
     .utf8_bounds = &utf8_bounds,
@@ -49,13 +49,13 @@ void test_char_iterator__test_string_empty(void) {
   struct pbl_utf8_iter_state *utf8_iter_state =
       (struct pbl_utf8_iter_state *)&char_iter_state.utf8_iter_state;
 
-  cl_assert(utf8_iter_state->codepoint == 0);
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 0);
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
 }
 
-void test_char_iterator__decode_test_string_length_one(void) {
+PBL_TEST(char_iterator, decode_test_string_length_one) {
   Iterator char_iter;
   CharIterState char_iter_state;
   struct pbl_utf8_iter_state *utf8_iter_state =
@@ -64,7 +64,7 @@ void test_char_iterator__decode_test_string_length_one(void) {
   // Single-byte/ASCII
   bool success = false;
   const struct pbl_utf8_bounds utf8_bounds_single_byte = pbl_utf8_get_bounds(&success, "A");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const TextBoxParams text_box_params_single_byte = (TextBoxParams){
     .utf8_bounds = &utf8_bounds_single_byte,
@@ -73,15 +73,15 @@ void test_char_iterator__decode_test_string_length_one(void) {
   char_iter_init(&char_iter, &char_iter_state, &text_box_params_single_byte,
                  utf8_bounds_single_byte.start);
 
-  cl_assert(utf8_iter_state->codepoint == 'A');
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 'A');
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
 
   // Multi-byte char
   success = false;
   const struct pbl_utf8_bounds utf8_bounds_multi_byte = pbl_utf8_get_bounds(&success, "\xc3\xb0");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const TextBoxParams text_box_params_multi_byte = (TextBoxParams){
     .utf8_bounds = &utf8_bounds_multi_byte,
@@ -90,13 +90,13 @@ void test_char_iterator__decode_test_string_length_one(void) {
   char_iter_init(&char_iter, &char_iter_state, &text_box_params_multi_byte,
                  utf8_bounds_multi_byte.start);
 
-  cl_assert(utf8_iter_state->codepoint == 0xf0);
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 0xf0);
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
 }
 
-void test_char_iterator__decode_test_string_with_formatting_char(void) {
+PBL_TEST(char_iterator, decode_test_string_with_formatting_char) {
   Iterator char_iter;
   CharIterState char_iter_state;
   struct pbl_utf8_iter_state *utf8_iter_state =
@@ -105,7 +105,7 @@ void test_char_iterator__decode_test_string_with_formatting_char(void) {
   // Skip over codepoints that aren't newline and < 0x20
   bool success = false;
   const struct pbl_utf8_bounds utf8_bounds = pbl_utf8_get_bounds(&success, "A\nB\x01\x02");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
     .utf8_bounds = &utf8_bounds,
@@ -113,17 +113,17 @@ void test_char_iterator__decode_test_string_with_formatting_char(void) {
 
   char_iter_init(&char_iter, &char_iter_state, &text_box_params, utf8_bounds.start);
 
-  cl_assert(utf8_iter_state->codepoint == 'A');
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == '\n');
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == 'B');
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 'A');
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == '\n');
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 'B');
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
 }
 
-void test_char_iterator__decode_test_string_with_initial_formatting_char(void) {
+PBL_TEST(char_iterator, decode_test_string_with_initial_formatting_char) {
   Iterator char_iter;
   CharIterState char_iter_state;
   struct pbl_utf8_iter_state *utf8_iter_state =
@@ -133,7 +133,7 @@ void test_char_iterator__decode_test_string_with_initial_formatting_char(void) {
   bool success = false;
   const struct pbl_utf8_bounds utf8_bounds =
       pbl_utf8_get_bounds(&success, "\x02\x11\x41\nB\x01 \x02");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const TextBoxParams text_box_params = (TextBoxParams){
     .utf8_bounds = &utf8_bounds,
@@ -141,16 +141,16 @@ void test_char_iterator__decode_test_string_with_initial_formatting_char(void) {
 
   char_iter_init(&char_iter, &char_iter_state, &text_box_params, utf8_bounds.start);
 
-  cl_assert(utf8_iter_state->codepoint == 0x02);
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == 'A'); // 0x41
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == '\n');
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == 'B');
-  cl_assert(iter_next(&char_iter));
-  cl_assert(utf8_iter_state->codepoint == ' ');
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
-  cl_assert(!iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 0x02);
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 'A'); // 0x41
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == '\n');
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == 'B');
+  pbl_test_assert(iter_next(&char_iter));
+  pbl_test_assert(utf8_iter_state->codepoint == ' ');
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
+  pbl_test_assert(!iter_next(&char_iter));
 }

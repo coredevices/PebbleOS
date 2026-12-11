@@ -7,11 +7,11 @@
 
 #include <pbl/crc/crc.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static struct pbl_crc32_legacy cksum;
 
-void test_crc32_legacy__initialize(void) {
+PBL_TEST_SETUP(crc32_legacy) {
   memset(&cksum, 0xcc, sizeof cksum);
   pbl_crc32_legacy_init(&cksum);
 }
@@ -28,72 +28,72 @@ static void update(const void *restrict data, size_t length) {
       char error_msg[256];                                                                   \
       snprintf(error_msg, sizeof(error_msg), "%#08" PRIx32 " != %#08" PRIx32 "\n", expected, \
                checksum);                                                                    \
-      clar__assert(0, __FILE__, __LINE__, "  expected != checksum", error_msg, 1);           \
+      pbl_test_fail("expected != checksum: %s", error_msg);                                  \
     }                                                                                        \
   } while (0)
 
-void test_crc32_legacy__no_data(void) {
+PBL_TEST(crc32_legacy, no_data) {
   assert_checksum(0xffffffff);
 }
 
-void test_crc32_legacy__one_byte(void) {
+PBL_TEST(crc32_legacy, one_byte) {
   update("A", 1);
   assert_checksum(0xf743b0bb);
 }
 
-void test_crc32_legacy__standard(void) {
+PBL_TEST(crc32_legacy, standard) {
   update("123456789", 9);
   assert_checksum(0xaff19057);
 }
 
-void test_crc32_legacy__one_word(void) {
+PBL_TEST(crc32_legacy, one_word) {
   update("1234", 4);
   assert_checksum(0xc2091428);
 }
 
-void test_crc32_legacy__repeated_byte(void) {
+PBL_TEST(crc32_legacy, repeated_byte) {
   update("1111", 4);
   assert_checksum(0x13cbc447);
 }
 
-void test_crc32_legacy__two_words(void) {
+PBL_TEST(crc32_legacy, two_words) {
   update("abcd", 4);
   update("efgh", 4);
   assert_checksum(0x18c4859c);
 }
 
-void test_crc32_legacy__split_word(void) {
+PBL_TEST(crc32_legacy, split_word) {
   update("123", 3);
   update("4", 1);
   assert_checksum(0xc2091428);
 }
 
-void test_crc32_legacy__finish_with_partial(void) {
+PBL_TEST(crc32_legacy, finish_with_partial) {
   update("1234", 4);
   update("5", 1);
   assert_checksum(0xec5baa37);
 }
 
-void test_crc32_legacy__start_with_partial(void) {
+PBL_TEST(crc32_legacy, start_with_partial) {
   update("123", 3);
   update("4567", 4);
   update("8", 1);
   assert_checksum(0xfefc54f9);
 }
 
-void test_crc32_legacy__start_and_finish_with_partial(void) {
+PBL_TEST(crc32_legacy, start_and_finish_with_partial) {
   update("12", 2);
   update("3456", 4);
   update("78", 2);
   assert_checksum(0xfefc54f9);
 }
 
-void test_crc32_legacy__long_input(void) {
+PBL_TEST(crc32_legacy, long_input) {
   update("1234567890abcdefghijklmnopqrstuvwxyz", 36);
   assert_checksum(0x586c447d);
 }
 
-void test_crc32_legacy__convenience_wrapper(void) {
+PBL_TEST(crc32_legacy, convenience_wrapper) {
   uint32_t sum = pbl_crc32_legacy("12345", 5);
-  cl_assert_equal_i(sum, 0xec5baa37);
+  pbl_test_assert_eq(sum, 0xec5baa37);
 }

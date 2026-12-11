@@ -17,9 +17,9 @@
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_private.h>
-#include <clar.h>
 #include <fff.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pbl_test.h>
 #include <pebble/services/touch/touch_event.h>
 #include <shell/system_theme.h>
 
@@ -196,7 +196,7 @@ static void prv_kernel_touchdown(void) {
     .y = 90,
     .non_navigational = true,
   };
-  cl_assert(touch_service_set_system_handler_fake.arg0_val != nullptr);
+  pbl_test_assert(touch_service_set_system_handler_fake.arg0_val != nullptr);
   touch_service_set_system_handler_fake.arg0_val(&e,
                                                  touch_service_set_system_handler_fake.arg1_val);
 }
@@ -208,7 +208,7 @@ static RecognizerManager *prv_kernel_manager(void) {
 // Setup and Teardown
 ////////////////////////////////////
 
-void test_modal_touch_nav__initialize(void) {
+PBL_TEST_SETUP(modal_touch_nav) {
   fake_rtc_init(0, 0);
   RESET_FAKE(app_click_config_setup_with_window);
   s_app_idle = false;
@@ -224,7 +224,7 @@ void test_modal_touch_nav__initialize(void) {
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 }
 
-void test_modal_touch_nav__cleanup(void) {
+PBL_TEST_TEARDOWN(modal_touch_nav) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   app_window_stack_pop_all(false);
 
@@ -234,7 +234,7 @@ void test_modal_touch_nav__cleanup(void) {
 
   fake_animation_cleanup();
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 // Tests
@@ -242,43 +242,44 @@ void test_modal_touch_nav__cleanup(void) {
 
 // Criterion 1: a focused modal's gestures reach the kernel (modal) manager, never the app manager.
 // The two managers are distinct instances, and window routing keeps app vs modal windows apart.
-void test_modal_touch_nav__app_and_modal_managers_are_separate(void) {
-  cl_assert(app_state_get_recognizer_manager() != modal_manager_get_recognizer_manager());
+PBL_TEST(modal_touch_nav, app_and_modal_managers_are_separate) {
+  pbl_test_assert(app_state_get_recognizer_manager() != modal_manager_get_recognizer_manager());
 
   Window *app_window = prv_make_window();
   stub_pebble_tasks_set_current(PebbleTask_App);
   window_stack_push(app_state_get_window_stack(), app_window, false);
-  cl_assert_equal_p(window_get_recognizer_manager(app_window), app_state_get_recognizer_manager());
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(app_window),
+                         app_state_get_recognizer_manager());
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
   Window *modal_window = prv_make_window();
   window_stack_push(modal_manager_get_window_stack(ModalPriorityGeneric), modal_window, false);
-  cl_assert_equal_p(window_get_recognizer_manager(modal_window),
-                    modal_manager_get_recognizer_manager());
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(modal_window),
+                         modal_manager_get_recognizer_manager());
 }
 
 // Criterion 5: without a focused modal the kernel dispatcher does not run its pipeline (kernel
 // counters do not grow on app gestures); with a focused modal it does.
-void test_modal_touch_nav__gate_requires_focused_modal(void) {
+PBL_TEST(modal_touch_nav, gate_requires_focused_modal) {
   modal_touch_nav_subscribe();
   TouchNavState *state = modal_manager_get_touch_nav_state();
 
   // No modal on screen -> not focused -> the kernel dispatcher is gated out.
   prv_kernel_touchdown();
-  cl_assert_equal_i(state->counters.gated, 0);
+  pbl_test_assert_eq(state->counters.gated, 0);
 
   // A focusable modal is now focused -> the dispatcher runs.
   Window *modal_window = prv_make_window();
   window_stack_push(modal_manager_get_window_stack(ModalPriorityGeneric), modal_window, false);
   modal_manager_event_loop_upkeep();
   prv_kernel_touchdown();
-  cl_assert_equal_i(state->counters.gated, 1);
+  pbl_test_assert_eq(state->counters.gated, 1);
 }
 
 // Criterion 2: a modal pushed over another modal migrates the kernel manager to the top modal, and
 // closing it returns focus (and the manager) to the lower modal. The return path is driven purely
 // by the modal-manager upkeep since the lower modal's own window stack sees no transition.
-void test_modal_touch_nav__migrates_over_modal_and_back(void) {
+PBL_TEST(modal_touch_nav, migrates_over_modal_and_back) {
   RecognizerManager *manager = prv_kernel_manager();
   WindowStack *lower = modal_manager_get_window_stack(ModalPriorityGeneric);
   WindowStack *upper = modal_manager_get_window_stack(ModalPriorityAlert);
@@ -288,16 +289,16 @@ void test_modal_touch_nav__migrates_over_modal_and_back(void) {
 
   window_stack_push(lower, low_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, low_window);
+  pbl_test_assert_ptr_eq(manager->window, low_window);
 
   window_stack_push(upper, high_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, high_window);
+  pbl_test_assert_ptr_eq(manager->window, high_window);
 
   // Close the top modal: focus (and the manager) returns to the lower modal.
   window_stack_remove(high_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, low_window);
+  pbl_test_assert_ptr_eq(manager->window, low_window);
 }
 
 static void prv_noop_click_config(void *context) {
@@ -306,7 +307,7 @@ static void prv_noop_click_config(void *context) {
 // Same migration, but with a click config provider on both modals so is_click_configured == 1,
 // matching real modals. The loss/gain focus-transition branches key off that flag, so this variant
 // actually exercises the cross-stack coordination the plain test above cannot reach.
-void test_modal_touch_nav__migrates_over_modal_and_back_configured(void) {
+PBL_TEST(modal_touch_nav, migrates_over_modal_and_back_configured) {
   RecognizerManager *manager = prv_kernel_manager();
   WindowStack *lower = modal_manager_get_window_stack(ModalPriorityGeneric);
   WindowStack *upper = modal_manager_get_window_stack(ModalPriorityAlert);
@@ -318,39 +319,39 @@ void test_modal_touch_nav__migrates_over_modal_and_back_configured(void) {
 
   window_stack_push(lower, low_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, low_window);
+  pbl_test_assert_ptr_eq(manager->window, low_window);
 
   window_stack_push(upper, high_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, high_window);
+  pbl_test_assert_ptr_eq(manager->window, high_window);
 
   window_stack_remove(high_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, low_window);
+  pbl_test_assert_ptr_eq(manager->window, low_window);
 }
 
 // Criterion 4: after the last focusable modal leaves, the kernel manager is unbound and reset.
-void test_modal_touch_nav__reset_after_last_modal(void) {
+PBL_TEST(modal_touch_nav, reset_after_last_modal) {
   RecognizerManager *manager = prv_kernel_manager();
   WindowStack *stack = modal_manager_get_window_stack(ModalPriorityGeneric);
 
   Window *modal_window = prv_make_window();
   window_stack_push(stack, modal_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, modal_window);
+  pbl_test_assert_ptr_eq(manager->window, modal_window);
 
   // Dirty the manager to prove the modal->app transition actually resets it.
   manager->state = RecognizerManagerState_RecognizersActive;
 
   window_stack_remove(modal_window, false);
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_p(manager->window, nullptr);
-  cl_assert_equal_i(manager->state, RecognizerManagerState_WaitForTouchdown);
+  pbl_test_assert_ptr_eq(manager->window, nullptr);
+  pbl_test_assert_eq(manager->state, RecognizerManagerState_WaitForTouchdown);
 }
 
 // Criterion 3: an unfocusable modal (e.g. Timeline Peek) never binds the kernel manager and never
 // opens the dispatcher gate, so it cannot steal touch.
-void test_modal_touch_nav__unfocusable_does_not_grab(void) {
+PBL_TEST(modal_touch_nav, unfocusable_does_not_grab) {
   RecognizerManager *manager = prv_kernel_manager();
   TouchNavState *state = modal_manager_get_touch_nav_state();
   modal_touch_nav_subscribe();
@@ -361,9 +362,9 @@ void test_modal_touch_nav__unfocusable_does_not_grab(void) {
   modal_manager_event_loop_upkeep();
 
   // The unfocusable modal did not bind the manager...
-  cl_assert_equal_p(manager->window, nullptr);
+  pbl_test_assert_ptr_eq(manager->window, nullptr);
 
   // ...and the dispatcher stays gated (no focused modal), so a gesture ticks nothing.
   prv_kernel_touchdown();
-  cl_assert_equal_i(state->counters.gated, 0);
+  pbl_test_assert_eq(state->counters.gated, 0);
 }

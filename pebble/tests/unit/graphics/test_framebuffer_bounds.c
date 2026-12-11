@@ -10,7 +10,7 @@
 #include <applib/graphics/raw_image.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Helper Functions
 ////////////////////////////////////
@@ -33,26 +33,26 @@ GColor color_table[NUM_COLORS] = {
 };
 
 // Setup
-void test_framebuffer_bounds__initialize(void) {
+PBL_TEST_SETUP(framebuffer_bounds) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_framebuffer_bounds__cleanup(void) {
+PBL_TEST_TEARDOWN(framebuffer_bounds) {
   free(fb);
 }
 
 // Tests
 ////////////////////////////////////
 
-void test_framebuffer_bounds__draw_within_framebuffer(void) {
+PBL_TEST(framebuffer_bounds, draw_within_framebuffer) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   // This test should only be running on color displays
-  cl_assert(ctx.dest_bitmap.info.format == GBitmapFormat8Bit ||
-            ctx.dest_bitmap.info.format == GBitmapFormat8BitCircular);
+  pbl_test_assert(ctx.dest_bitmap.info.format == GBitmapFormat8Bit ||
+                  ctx.dest_bitmap.info.format == GBitmapFormat8BitCircular);
 
   // This should touch all valid bytes in the framebuffer
   for (int y = PBL_DISPLAY_HEIGHT - 1; y >= 0; y--) {

@@ -7,7 +7,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/pp/endpoint.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////
@@ -54,13 +54,13 @@ static void prv_assert_data_matches_expected(const void *data, size_t len) {
   if (s_skip_data_assert) {
     return;
   }
-  cl_assert_equal_i(len, s_expected_len);
-  cl_assert(memcmp(s_expected_data, data, len) == 0);
+  pbl_test_assert_eq(len, s_expected_len);
+  pbl_test_assert(memcmp(s_expected_data, data, len) == 0);
 }
 
 static void prv_assert_no_handler_calls(void) {
   for (int i = 0; i < NumHandlers; i++) {
-    cl_assert_equal_i(s_handler_call_count[i], 0);
+    pbl_test_assert_eq(s_handler_call_count[i], 0);
   }
 }
 
@@ -98,7 +98,7 @@ static struct pbl_pp_receiver *prv_prepare_write(struct pbl_pp_session *session,
                                                  const void *data, size_t length) {
   struct pbl_pp_receiver *receiver =
       pbl_pp_kernel_receiver.prepare(session, &s_endpoints[idx], length);
-  cl_assert(receiver != nullptr);
+  pbl_test_assert(receiver != nullptr);
   pbl_pp_kernel_receiver.write(receiver, data, length);
   return receiver;
 }
@@ -106,7 +106,7 @@ static struct pbl_pp_receiver *prv_prepare_write(struct pbl_pp_session *session,
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_kernel_receiver__initialize(void) {
+PBL_TEST_SETUP(kernel_receiver) {
   memset(s_handler_call_count, 0, sizeof(s_handler_call_count));
   memset(s_handler_session, 0, sizeof(s_handler_session));
   s_kernel_main_schedule_count = 0;
@@ -114,17 +114,17 @@ void test_kernel_receiver__initialize(void) {
   s_recorded_count = 0;
 }
 
-void test_kernel_receiver__cleanup(void) {
+PBL_TEST_TEARDOWN(kernel_receiver) {
   fake_sys_work_callbacks_cleanup();
 }
 
-void test_kernel_receiver__zero_length_is_dropped(void) {
-  cl_assert_equal_p(pbl_pp_kernel_receiver.prepare(FAKE_SESSION, &s_endpoints[HandlerA], 0),
-                    nullptr);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+PBL_TEST(kernel_receiver, zero_length_is_dropped) {
+  pbl_test_assert_ptr_eq(pbl_pp_kernel_receiver.prepare(FAKE_SESSION, &s_endpoints[HandlerA], 0),
+                         nullptr);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__prepare_write_finish_single(void) {
+PBL_TEST(kernel_receiver, prepare_write_finish_single) {
   const char *data = "helloworld";
 
   struct pbl_pp_receiver *receiver = prv_prepare_write(FAKE_SESSION, HandlerA, data, strlen(data));
@@ -133,30 +133,30 @@ void test_kernel_receiver__prepare_write_finish_single(void) {
   pbl_pp_kernel_receiver.finish(receiver);
   // Pended on SysWorkq, not run right away:
   prv_assert_no_handler_calls();
-  cl_assert_equal_i(s_kernel_main_schedule_count, 0);
+  pbl_test_assert_eq(s_kernel_main_schedule_count, 0);
 
   prv_set_expected_data(data, strlen(data));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_handler_call_count[HandlerA], 1);
-  cl_assert_equal_p(s_handler_session[HandlerA], FAKE_SESSION);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_handler_call_count[HandlerA], 1);
+  pbl_test_assert_ptr_eq(s_handler_session[HandlerA], FAKE_SESSION);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__main_task_endpoint(void) {
+PBL_TEST(kernel_receiver, main_task_endpoint) {
   const char *data = "main";
 
   struct pbl_pp_receiver *receiver = prv_prepare_write(FAKE_SESSION, HandlerC, data, strlen(data));
   pbl_pp_kernel_receiver.finish(receiver);
-  cl_assert_equal_i(s_kernel_main_schedule_count, 1);
+  pbl_test_assert_eq(s_kernel_main_schedule_count, 1);
   prv_assert_no_handler_calls();
 
   prv_set_expected_data(data, strlen(data));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_handler_call_count[HandlerC], 1);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_handler_call_count[HandlerC], 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__multiple_sessions(void) {
+PBL_TEST(kernel_receiver, multiple_sessions) {
   struct pbl_pp_receiver *receiver[NumHandlers];
   struct pbl_pp_session *session[NumHandlers] = {
     (struct pbl_pp_session *)1,
@@ -167,7 +167,7 @@ void test_kernel_receiver__multiple_sessions(void) {
 
   for (int i = 0; i < NumHandlers; i++) {
     receiver[i] = pbl_pp_kernel_receiver.prepare(session[i], &s_endpoints[i], strlen(data[i]));
-    cl_assert(receiver[i] != nullptr);
+    pbl_test_assert(receiver[i] != nullptr);
     for (size_t j = 0; j < strlen(data[i]); j++) {
       pbl_pp_kernel_receiver.write(receiver[i], (const uint8_t *)&data[i][j], 1);
     }
@@ -176,18 +176,18 @@ void test_kernel_receiver__multiple_sessions(void) {
 
   for (int i = NumHandlers - 1; i >= 0; i--) {
     pbl_pp_kernel_receiver.finish(receiver[i]);
-    cl_assert_equal_i(s_handler_call_count[i], 0);
+    pbl_test_assert_eq(s_handler_call_count[i], 0);
 
     prv_set_expected_data(data[i], strlen(data[i]));
     fake_sys_work_callbacks_invoke_pending();
-    cl_assert_equal_i(s_handler_call_count[i], 1);
-    cl_assert_equal_p(s_handler_session[i], session[i]);
+    pbl_test_assert_eq(s_handler_call_count[i], 1);
+    pbl_test_assert_ptr_eq(s_handler_session[i], session[i]);
   }
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__same_session_batched(void) {
+PBL_TEST(kernel_receiver, same_session_batched) {
   const int batch_num = 10;
   char data = 'a';
 
@@ -199,18 +199,18 @@ void test_kernel_receiver__same_session_batched(void) {
 
   s_skip_data_assert = true;
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_handler_call_count[HandlerA], batch_num);
+  pbl_test_assert_eq(s_handler_call_count[HandlerA], batch_num);
 
-  cl_assert_equal_i(s_recorded_count, batch_num);
+  pbl_test_assert_eq(s_recorded_count, batch_num);
   for (int i = 0; i < batch_num; i++) {
-    cl_assert_equal_i(s_recorded_data[i], 'a' + i);
-    cl_assert_equal_i(s_recorded_lens[i], 1);
+    pbl_test_assert_eq(s_recorded_data[i], 'a' + i);
+    pbl_test_assert_eq(s_recorded_lens[i], 1);
   }
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__batch_drains_one_per_callback(void) {
+PBL_TEST(kernel_receiver, batch_drains_one_per_callback) {
   const int batch_num = 5;
   char data = 'a';
 
@@ -222,34 +222,34 @@ void test_kernel_receiver__batch_drains_one_per_callback(void) {
   s_skip_data_assert = true;
 
   // The flood coalesces into a single pending callback.
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 
   for (int i = 0; i < batch_num; i++) {
-    cl_assert_equal_i(s_handler_call_count[HandlerA], i);
+    pbl_test_assert_eq(s_handler_call_count[HandlerA], i);
     fake_sys_work_callbacks_invoke(1);
-    cl_assert_equal_i(s_handler_call_count[HandlerA], i + 1);
+    pbl_test_assert_eq(s_handler_call_count[HandlerA], i + 1);
   }
 
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 0);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__bg_and_main_drain_independently(void) {
+PBL_TEST(kernel_receiver, bg_and_main_drain_independently) {
   char data = 'x';
 
   pbl_pp_kernel_receiver.finish(prv_prepare_write(FAKE_SESSION, HandlerA, &data, 1));
   pbl_pp_kernel_receiver.finish(prv_prepare_write(FAKE_SESSION, HandlerC, &data, 1));
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 2);
-  cl_assert_equal_i(s_kernel_main_schedule_count, 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 2);
+  pbl_test_assert_eq(s_kernel_main_schedule_count, 1);
 
   s_skip_data_assert = true;
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_handler_call_count[HandlerA], 1);
-  cl_assert_equal_i(s_handler_call_count[HandlerC], 1);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_handler_call_count[HandlerA], 1);
+  pbl_test_assert_eq(s_handler_call_count[HandlerC], 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__receiver_cleanup(void) {
+PBL_TEST(kernel_receiver, receiver_cleanup) {
   const char *data = "cleanup test!";
 
   struct pbl_pp_receiver *receiver = prv_prepare_write(FAKE_SESSION, HandlerA, data, strlen(data));
@@ -257,10 +257,10 @@ void test_kernel_receiver__receiver_cleanup(void) {
 
   fake_sys_work_callbacks_invoke_pending();
   prv_assert_no_handler_calls();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_kernel_receiver__cleanup_after_finish(void) {
+PBL_TEST(kernel_receiver, cleanup_after_finish) {
   const char *data = "cleanup but finish ran first!";
 
   struct pbl_pp_receiver *receiver = prv_prepare_write(FAKE_SESSION, HandlerA, data, strlen(data));
@@ -268,10 +268,10 @@ void test_kernel_receiver__cleanup_after_finish(void) {
   pbl_pp_kernel_receiver.cleanup(receiver);
 
   // The message is owned by the pending callback now.
-  cl_assert(fake_pbl_malloc_num_net_allocs() != 0);
+  pbl_test_assert(fake_pbl_malloc_num_net_allocs() != 0);
 
   prv_set_expected_data(data, strlen(data));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_handler_call_count[HandlerA], 1);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_handler_call_count[HandlerA], 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }

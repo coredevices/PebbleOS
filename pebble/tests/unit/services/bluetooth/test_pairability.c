@@ -4,10 +4,10 @@
 #include <pbl/bluetooth/bond.h>
 #include <pbl/bluetooth/pairability.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/pairability.h>
@@ -60,11 +60,11 @@ static void prv_spend_seconds(uint32_t seconds) {
 
 static void prv_assert_pairable(bool pairable) {
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_b(s_pairable, pairable);
-  cl_assert_equal_b(s_discoverable, pairable);
+  pbl_test_assert_eq((bool)(s_pairable), (bool)(pairable));
+  pbl_test_assert_eq((bool)(s_discoverable), (bool)(pairable));
 }
 
-void test_pairability__initialize(void) {
+PBL_TEST_SETUP(pairability) {
   fake_rtc_init(0, 0);
   s_num_bonds = 1;
   s_running = true;
@@ -77,7 +77,7 @@ void test_pairability__initialize(void) {
 }
 
 /* The references are the module's, and outlive a test. */
-void test_pairability__cleanup(void) {
+PBL_TEST_TEARDOWN(pairability) {
   bt_pairability_use_for_period(0);
   prv_spend_seconds(1);
   s_num_bonds = 1;
@@ -86,7 +86,7 @@ void test_pairability__cleanup(void) {
   fake_work_cleanup();
 }
 
-void test_pairability__references_are_counted(void) {
+PBL_TEST(pairability, references_are_counted) {
   bt_pairability_use();
   bt_pairability_use();
   prv_assert_pairable(true);
@@ -98,10 +98,10 @@ void test_pairability__references_are_counted(void) {
   prv_assert_pairable(false);
 
   /* Advertising is only told of changes. */
-  cl_assert_equal_i(s_num_discoverable_calls, 2);
+  pbl_test_assert_eq(s_num_discoverable_calls, 2);
 }
 
-void test_pairability__pairable_while_there_is_no_bond(void) {
+PBL_TEST(pairability, pairable_while_there_is_no_bond) {
   s_num_bonds = 0;
   bt_pairability_update_due_to_bonding_change();
   bt_pairability_update_due_to_bonding_change();
@@ -116,7 +116,7 @@ void test_pairability__pairable_while_there_is_no_bond(void) {
   prv_assert_pairable(false);
 }
 
-void test_pairability__period_ends(void) {
+PBL_TEST(pairability, period_ends) {
   bt_pairability_use_for_period(30);
   prv_assert_pairable(true);
 
@@ -127,7 +127,7 @@ void test_pairability__period_ends(void) {
   prv_assert_pairable(false);
 }
 
-void test_pairability__period_is_extended_with_one_reference(void) {
+PBL_TEST(pairability, period_is_extended_with_one_reference) {
   bt_pairability_use_for_period(30);
   prv_spend_seconds(20);
   bt_pairability_use_for_period(30);
@@ -138,7 +138,7 @@ void test_pairability__period_is_extended_with_one_reference(void) {
   prv_assert_pairable(false);
 }
 
-void test_pairability__period_can_be_ended(void) {
+PBL_TEST(pairability, period_can_be_ended) {
   /* Nothing to end. */
   bt_pairability_use_for_period(0);
   prv_assert_pairable(false);
@@ -151,11 +151,11 @@ void test_pairability__period_can_be_ended(void) {
   prv_assert_pairable(false);
 }
 
-void test_pairability__applied_once_the_stack_runs(void) {
+PBL_TEST(pairability, applied_once_the_stack_runs) {
   s_running = false;
   bt_pairability_use();
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_b(s_pairable, false);
+  pbl_test_assert(!s_pairable);
 
   s_running = true;
   bt_pairability_init();

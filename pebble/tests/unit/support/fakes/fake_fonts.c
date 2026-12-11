@@ -10,8 +10,8 @@
 
 #include <applib/fonts/fonts_private.h>
 #include <applib/graphics/text_resources.h>
-#include <clar_asserts.h>
 #include <font_resource_keys.auto.h>
+#include <pbl_test.h>
 #include <resource/resource_ids.auto.h>
 
 typedef struct {
@@ -66,11 +66,11 @@ static FontHelper *prv_font_helper_from_font_key(const char *font_key) {
 
 static GFont prv_get_font(const char *font_key) {
   FontHelper *font_helper = prv_font_helper_from_font_key(font_key);
-  cl_assert_(font_helper, font_key);
+  pbl_test_assert_msg(font_helper, "%s", font_key);
   FontInfo *result = &font_helper->font_info;
   if (!result->loaded) {
     bool init_result = text_resources_init_font(0, font_helper->handle, 0, result);
-    cl_assert_(init_result, font_key);
+    pbl_test_assert_msg(init_result, "%s", font_key);
   }
 
   return (GFont)result;

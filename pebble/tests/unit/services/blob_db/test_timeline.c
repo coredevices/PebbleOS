@@ -8,7 +8,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/phone_call_util.h>
@@ -420,186 +420,186 @@ static TimelineItem s_extra_case_items[] = {
 // Setup
 /////////////////////////
 
-void test_timeline__initialize(void) {
+PBL_TEST_SETUP(timeline) {
   fake_rtc_init(0, 0);
   // Note: creating a settings file is going to result in one malloc for the FD name
   pin_db_init();
   time_util_update_timezone(&tz, 0, 0);
   uint8_t num_net_allocs = fake_pbl_malloc_num_net_allocs();
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(s_items); ++i) {
-    cl_assert_equal_i(pin_db_insert_item(&s_items[i]), 0);
+    pbl_test_assert_eq(pin_db_insert_item(&s_items[i]), 0);
   }
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), num_net_allocs);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), num_net_allocs);
 }
 
-void test_timeline__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline) {
   fake_settings_reset();
   fake_pbl_malloc_clear_tracking();
 }
 
 // Tests
 ///////////////////////////
-void test_timeline__all_forwards(void) {
+PBL_TEST(timeline, all_forwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   // Note: 1421178000 = Tue Jan 13 11:40:00 PST 2015
   // check first
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check third
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
   // check second again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check fourth
-  cl_assert(iter_next(&iterator));
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
   // check fifth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check sixth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
 
   // check rollover behaviour
-  cl_assert(!iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
-  cl_assert(state.node);
+  pbl_test_assert(!iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(state.node);
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
 }
 
-void test_timeline__forward_and_back(void) {
+PBL_TEST(timeline, forward_and_back) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   // Note: 1421178000 = Tue Jan 13 11:40:00 PST 2015
   // check first
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check first again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
 
-  cl_assert(!iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
-  cl_assert(state.node);
+  pbl_test_assert(!iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(state.node);
 }
 
-void test_timeline__none_forwards(void) {
+PBL_TEST(timeline, none_forwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421188000),
       -ENOENT);
 }
 
-void test_timeline__all_backwards(void) {
+PBL_TEST(timeline, all_backwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   // Note: 1421188000 == Tue Jan 13 14:26:40 PST 2015
   // check first
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421188000), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check third
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
   // check fourth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
   // check third again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
   // check fifth
-  cl_assert(iter_next(&iterator));
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check sixth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
 }
 
-void test_timeline__none_backwards(void) {
+PBL_TEST(timeline, none_backwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421178000), -ENOENT);
 }
 
-void test_timeline__middle_forwards(void) {
+PBL_TEST(timeline, middle_forwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   // check first
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421183640), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
-  cl_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
   // check second
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
   // check third
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check fourth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
   // check third again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check done
-  cl_assert(iter_next(&iterator));
-  cl_assert(iter_next(&iterator) == false);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator) == false);
 }
 
-void test_timeline__middle_backwards(void) {
+PBL_TEST(timeline, middle_backwards) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
   // check first
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421183640), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check done
-  cl_assert(iter_next(&iterator) == false);
+  pbl_test_assert(iter_next(&iterator) == false);
 }
 
 static void prv_insert_long_items(void) {
-  cl_assert_equal_i(pin_db_flush(), 0);
+  pbl_test_assert_eq(pin_db_flush(), 0);
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(s_long_items); i++) {
-    cl_assert_equal_i(pin_db_insert_item(&s_long_items[i]), 0);
+    pbl_test_assert_eq(pin_db_insert_item(&s_long_items[i]), 0);
   }
 }
 
-void test_timeline__long_middle_past(void) {
+PBL_TEST(timeline, long_middle_past) {
   prv_insert_long_items();
 
   Iterator iterator = {};
@@ -607,21 +607,21 @@ void test_timeline__long_middle_past(void) {
   TimelineNode *head = nullptr;
   // initialize it to be 11 min after item cc has started
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 14700),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 14700),
+                     0);
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[1].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[1].header.id));
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[0].header.id));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[1].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[1].header.id));
 
-  cl_assert(!iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
 }
 
-void test_timeline__long_middle_future(void) {
+PBL_TEST(timeline, long_middle_future) {
   prv_insert_long_items();
 
   Iterator iterator = {};
@@ -629,26 +629,26 @@ void test_timeline__long_middle_future(void) {
   TimelineNode *head = nullptr;
   // initialize it to be 11 min after item cc has started
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 14700), 0);
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[2].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[2].header.id));
 
-  cl_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[3].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[3].header.id));
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[4].header.id));
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[4].header.id));
+  pbl_test_assert(!iter_next(&iterator));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[3].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[3].header.id));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_long_items[2].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_long_items[2].header.id));
 
-  cl_assert(!iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
 }
 
 static int prv_num_items(Iterator iterator) {
@@ -659,7 +659,7 @@ static int prv_num_items(Iterator iterator) {
   return n;
 }
 
-void test_timeline__gc_past(void) {
+PBL_TEST(timeline, gc_past) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
@@ -667,18 +667,18 @@ void test_timeline__gc_past(void) {
   // Tue Jan 13 11:40:00 PST 2015
   pbl_realtime_set(1421178000);
   fake_pbl_malloc_clear_tracking();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
-  cl_assert_equal_i(prv_num_items(iterator), 6);
+  pbl_test_assert_eq(prv_num_items(iterator), 6);
 
   // Thursday Jan 16 00:00:00 PST 2015
   // No items within window
   pbl_realtime_set(1421395200);
   head = nullptr;
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421395200), -ENOENT);
 
   fake_pbl_malloc_clear_tracking();
@@ -687,19 +687,19 @@ void test_timeline__gc_past(void) {
   pbl_realtime_set(1421445600);
   head = nullptr;
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421445600), -ENOENT);
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 static void prv_insert_all_day_items(void) {
   for (int i = 0; i < PBL_ARRAY_SIZE(s_all_day_items); i++) {
-    cl_assert_equal_i(pin_db_insert_item(&s_all_day_items[i]), 0);
+    pbl_test_assert_eq(pin_db_insert_item(&s_all_day_items[i]), 0);
   }
 }
 
-void test_timeline__all_day_future(void) {
+PBL_TEST(timeline, all_day_future) {
   prv_insert_all_day_items();
 
   Iterator iterator = {};
@@ -708,34 +708,34 @@ void test_timeline__all_day_future(void) {
 
   // start 11:40 AM, earlier than all timed events for that day
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
   Uuid first_all_day_event = state.pin.header.id;
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(state.node->all_day);
   // check that the item we see is timestamped at local midnight rather than utc midnight
   // 1421136000 is midnight Jan 13, PST
-  cl_assert_equal_i(state.pin.header.timestamp, 1421136000);
+  pbl_test_assert_eq(state.pin.header.timestamp, 1421136000);
 
   // second all day event
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.pin.header.timestamp, 1421136000);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.pin.header.timestamp, 1421136000);
 
   // back to the first
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&first_all_day_event, &state.pin.header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&first_all_day_event, &state.pin.header.id));
+  pbl_test_assert(state.node->all_day);
 
   // correct end of line behaviour
-  cl_assert(!iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
 }
 
-void test_timeline__all_day_future_with_others(void) {
+PBL_TEST(timeline, all_day_future_with_others) {
   prv_insert_all_day_items();
 
   Iterator iterator = {};
@@ -744,54 +744,54 @@ void test_timeline__all_day_future_with_others(void) {
 
   // start 11:40 AM, earlier than all timed events for that day
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
   Uuid first_all_day_event = state.pin.header.id;
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(state.node->all_day);
   // check that the item we see is timestamped at local midnight rather than utc midnight
   // 1421136000 is midnight Jan 13, PST
-  cl_assert_equal_i(state.pin.header.timestamp, 1421136000);
+  pbl_test_assert_eq(state.pin.header.timestamp, 1421136000);
 
   // second all day event
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
+  pbl_test_assert(state.node->all_day);
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check third
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
   // check second again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check fourth
-  cl_assert(iter_next(&iterator));
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[2].header.id));
   // check fifth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check sixth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
 
   // check rollover behaviour
-  cl_assert(!iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(!iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
 }
 
-void test_timeline__all_day_past(void) {
+PBL_TEST(timeline, all_day_past) {
   prv_insert_all_day_items();
 
   Iterator iterator = {};
@@ -809,25 +809,25 @@ void test_timeline__all_day_past(void) {
     }
   };
 
-  cl_assert_equal_i(pin_db_insert_item(&earlier_item), 0);
+  pbl_test_assert_eq(pin_db_insert_item(&earlier_item), 0);
 
   // start 11:40 AM, earlier than all timed events for that day
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421178000), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &earlier_item.header.id));
-  cl_assert(!state.node->all_day);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &earlier_item.header.id));
+  pbl_test_assert(!state.node->all_day);
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[0].header.id));
-  cl_assert(state.node->all_day);
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[0].header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert(!iter_next(&iterator));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(!iter_prev(&iterator));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
 }
 
-void test_timeline__all_day_middle_past(void) {
+PBL_TEST(timeline, all_day_middle_past) {
   prv_insert_all_day_items();
 
   // 1421183640 is 13:14 on Jan 13, 2015
@@ -837,40 +837,40 @@ void test_timeline__all_day_middle_past(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast, 1421183640), 0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check all day events
-  cl_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
   Uuid first_all_day_event = state.pin.header.id;
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(state.node->all_day);
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
-            uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
-  cl_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
-  cl_assert(state.node->all_day);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[1].header.id) ||
+                  uuid_equal(&state.pin.header.id, &s_all_day_items[2].header.id));
+  pbl_test_assert(!uuid_equal(&first_all_day_event, &state.pin.header.id));
+  pbl_test_assert(state.node->all_day);
 
   // yesterday's all day event
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_all_day_items[0].header.id));
 
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 }
 
 static void prv_insert_extra_case_items(void) {
   pin_db_flush();
   for (int i = 0; i < PBL_ARRAY_SIZE(s_extra_case_items); i++) {
-    cl_assert_equal_i(pin_db_insert_item(&s_extra_case_items[i]), 0);
+    pbl_test_assert_eq(pin_db_insert_item(&s_extra_case_items[i]), 0);
   }
 }
 
 // 5am, no events passed
-void test_timeline__extra_case_forwards(void) {
+PBL_TEST(timeline, extra_case_forwards) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -878,23 +878,23 @@ void test_timeline__extra_case_forwards(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       s_feb_5_midnight + 5 * 60 * 60),
-                    0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        s_feb_5_midnight + 5 * 60 * 60),
+                     0);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
 
   // check next
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
 
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 }
 
 // 5am, no events passed
-void test_timeline__extra_case_none_backwards(void) {
+PBL_TEST(timeline, extra_case_none_backwards) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -902,13 +902,13 @@ void test_timeline__extra_case_none_backwards(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
-                                       s_feb_5_midnight + 5 * 60 * 60),
-                    -ENOENT);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
+                                        s_feb_5_midnight + 5 * 60 * 60),
+                     -ENOENT);
 }
 
 // 8:16 am. 8:15 event is in future but not 8:00 event
-void test_timeline__extra_case_middle_future(void) {
+PBL_TEST(timeline, extra_case_middle_future) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -916,22 +916,22 @@ void test_timeline__extra_case_middle_future(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
                          s_feb_5_midnight + 8 * PBL_SEC_PER_HOUR + 16 * PBL_SEC_PER_MIN),
       0);
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
 
-  cl_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
 
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 }
 
 // 8:16 am, 8:00 event has passed but not 8:15 event
-void test_timeline__extra_case_middle_past(void) {
+PBL_TEST(timeline, extra_case_middle_past) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -939,17 +939,17 @@ void test_timeline__extra_case_middle_past(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
-                                       s_feb_5_midnight + 8 * 60 * 60 + 16 * 60),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
+                                        s_feb_5_midnight + 8 * 60 * 60 + 16 * 60),
+                     0);
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
 
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 }
 
 // 11 am, all events passed
-void test_timeline__extra_case_backwards(void) {
+PBL_TEST(timeline, extra_case_backwards) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -957,22 +957,22 @@ void test_timeline__extra_case_backwards(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
-                                       s_feb_5_midnight + 11 * 60 * 60),
-                    0);
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionPast,
+                                        s_feb_5_midnight + 11 * 60 * 60),
+                     0);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[2].header.id));
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[1].header.id));
 
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_extra_case_items[0].header.id));
 
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 }
 
 // 11 am
-void test_timeline__extra_case_none_forwards(void) {
+PBL_TEST(timeline, extra_case_none_forwards) {
   prv_insert_extra_case_items();
 
   Iterator iterator = {};
@@ -980,12 +980,12 @@ void test_timeline__extra_case_none_forwards(void) {
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       s_feb_5_midnight + 11 * 60 * 60),
-                    -ENOENT);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        s_feb_5_midnight + 11 * 60 * 60),
+                     -ENOENT);
 }
 
-void test_timeline__two_iterators(void) {
+PBL_TEST(timeline, two_iterators) {
   uint8_t init_net_allocs = fake_pbl_malloc_num_net_allocs();
   Iterator iterator1 = {};
   Iterator iterator2 = {};
@@ -995,106 +995,106 @@ void test_timeline__two_iterators(void) {
 
   // first iterator should alloc all the memory for all items
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator1, &state1, &head, TimelineIterDirectionFuture, 1421178000), 0);
   // should have one alloc for each node in list, + 1 for the current timelineitem
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(),
-                    init_net_allocs + PBL_ARRAY_SIZE(s_items) + 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(),
+                     init_net_allocs + PBL_ARRAY_SIZE(s_items) + 1);
 
   // second iterator should not alloc any more memory
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator2, &state2, &head, TimelineIterDirectionFuture, 1421178000), 0);
   // should have one alloc for each node in list, + 1 for the current timelineitem
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(),
-                    init_net_allocs + PBL_ARRAY_SIZE(s_items) + 2);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(),
+                     init_net_allocs + PBL_ARRAY_SIZE(s_items) + 2);
 
   // deinit should free all the memory
   timeline_iter_deinit(&iterator1, &state1, &head);
   timeline_iter_deinit(&iterator2, &state2, &head);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), init_net_allocs);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), init_net_allocs);
 }
 
-void test_timeline__delete_on_iterator(void) {
+PBL_TEST(timeline, delete_on_iterator) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
   // s_items[0] is the earliest pin, followed by s_items[4]
-  cl_assert_equal_i(pin_db_delete((uint8_t *)&s_items[0].header.id, sizeof(Uuid)), 0);
+  pbl_test_assert_eq(pin_db_delete((uint8_t *)&s_items[0].header.id, sizeof(Uuid)), 0);
 
   // next item should be items 4, going back should skip over items[0]
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
 
-  cl_assert(!iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
   timeline_iter_deinit(&iterator, &state, &head);
 }
 
-void test_timeline__skip_deleted_item(void) {
+PBL_TEST(timeline, skip_deleted_item) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
 
-  cl_assert_equal_i(pin_db_delete((uint8_t *)&s_items[4].header.id, sizeof(Uuid)), 0);
+  pbl_test_assert_eq(pin_db_delete((uint8_t *)&s_items[4].header.id, sizeof(Uuid)), 0);
 
   // next item should be items[5], going back should skip over items[4]
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(!iter_prev(&iterator));
-  cl_assert(state.node);
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(!iter_prev(&iterator));
+  pbl_test_assert(state.node);
   timeline_iter_deinit(&iterator, &state, &head);
 }
 
-void test_timeline__delete_last_items(void) {
+PBL_TEST(timeline, delete_last_items) {
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
   timeline_init(&head);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1421178000), 0);
 
   // delete item 2, iterate to the end, check that everything still works
-  cl_assert_equal_i(pin_db_delete((uint8_t *)&s_items[2].header.id, sizeof(Uuid)), 0);
+  pbl_test_assert_eq(pin_db_delete((uint8_t *)&s_items[2].header.id, sizeof(Uuid)), 0);
 
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[0].header.id));
   // check second
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check third
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[5].header.id));
   // check second again
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[4].header.id));
   // check fourth
-  cl_assert(iter_next(&iterator));
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   // check fifth
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
   // check sixth
-  cl_assert(!iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
-  cl_assert(uuid_equal(&state.node->id, &s_items[3].header.id));
-  cl_assert(state.node);
+  pbl_test_assert(!iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[3].header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &s_items[3].header.id));
+  pbl_test_assert(state.node);
 
-  cl_assert(iter_prev(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
+  pbl_test_assert(iter_prev(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &s_items[1].header.id));
   timeline_iter_deinit(&iterator, &state, &head);
 }
 
-void test_timeline__multiday(void) {
+PBL_TEST(timeline, multiday) {
   TimelineItem multiday_item = {
     .header =
         {
@@ -1121,47 +1121,47 @@ void test_timeline__multiday(void) {
     .allocated_buffer = nullptr,
   };
 
-  cl_assert(timeline_add(&multiday_item));
+  pbl_test_assert(timeline_add(&multiday_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   // 1425272400 is 21:00 March 1 2015 PST
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1425272400), 0);
   time_t midnight_march_2_pst = 1425283200;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
-  cl_assert(!state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, 1425312000);
-  cl_assert_equal_i(state.node->duration, 16 * 60);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
+  pbl_test_assert(!state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, 1425312000);
+  pbl_test_assert_eq(state.node->duration, 16 * 60);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst);
 
   // day 2
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, 1425369600);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, 1425369600);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 4 deletes
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
 }
 
-void test_timeline__all_day_single_day(void) {
+PBL_TEST(timeline, all_day_single_day) {
   const time_t midnight_march_3_utc = 1425340800;
   TimelineItem all_day_item = {
     .header = {
@@ -1176,36 +1176,36 @@ void test_timeline__all_day_single_day(void) {
     },
   };
 
-  cl_assert(timeline_add(&all_day_item));
+  pbl_test_assert(timeline_add(&all_day_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   const time_t time_21_00_march_1_pst = 1425272400;
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       time_21_00_march_1_pst),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        time_21_00_march_1_pst),
+                     0);
   const time_t midnight_march_3_pst = 1425369600;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_3_pst);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_3_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_3_pst);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_3_pst);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 1 delete
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }
 
-void test_timeline__24h_non_all_day_starting_mid_day(void) {
+PBL_TEST(timeline, 24h_non_all_day_starting_mid_day) {
   const time_t midnight_march_3_utc = 1425340800;
   TimelineItem all_day_item = {
     .header = {
@@ -1220,46 +1220,46 @@ void test_timeline__24h_non_all_day_starting_mid_day(void) {
     },
   };
 
-  cl_assert(timeline_add(&all_day_item));
+  pbl_test_assert(timeline_add(&all_day_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   const time_t time_21_00_march_1_pst = 1425272400;
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       time_21_00_march_1_pst),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        time_21_00_march_1_pst),
+                     0);
   const time_t midnight_march_2_pst = 1425283200;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(!state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_3_utc);
-  cl_assert_equal_i(state.node->duration, 8 * PBL_MIN_PER_HOUR);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(!state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_3_utc);
+  pbl_test_assert_eq(state.node->duration, 8 * PBL_MIN_PER_HOUR);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst);
 
   // day 2
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(!state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_3_utc + PBL_SEC_PER_DAY);
-  cl_assert_equal_i(state.node->duration, 0);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(!state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_3_utc + PBL_SEC_PER_DAY);
+  pbl_test_assert_eq(state.node->duration, 0);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 2 deletes
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }
 
-void test_timeline__24h_non_all_day_starting_midnight(void) {
+PBL_TEST(timeline, 24h_non_all_day_starting_midnight) {
   const time_t midnight_march_2_pst = 1425283200;
   TimelineItem all_day_item = {
     .header = {
@@ -1274,35 +1274,35 @@ void test_timeline__24h_non_all_day_starting_midnight(void) {
     },
   };
 
-  cl_assert(timeline_add(&all_day_item));
+  pbl_test_assert(timeline_add(&all_day_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   const time_t time_21_00_march_1_pst = 1425272400;
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       time_21_00_march_1_pst),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        time_21_00_march_1_pst),
+                     0);
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_2_pst);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_2_pst);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 1 delete
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }
 
-void test_timeline__all_day_multiday(void) {
+PBL_TEST(timeline, all_day_multiday) {
   TimelineItem multiday_item = {
     .header =
         {
@@ -1329,47 +1329,47 @@ void test_timeline__all_day_multiday(void) {
     .allocated_buffer = nullptr,
   };
 
-  cl_assert(timeline_add(&multiday_item));
+  pbl_test_assert(timeline_add(&multiday_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   // 1425272400 is 21:00 March 1 2015 PST
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture, 1425272400), 0);
   time_t midnight_march_2_pst = 1425283200;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_2_pst);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_2_pst);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst);
 
   // day 2
-  cl_assert(iter_next(&iterator));
-  cl_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_2_pst + PBL_SEC_PER_DAY);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
+  pbl_test_assert(iter_next(&iterator));
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &multiday_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &multiday_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_2_pst + PBL_SEC_PER_DAY);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst + PBL_SEC_PER_DAY);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 4 deletes
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &multiday_item.header.id));
 }
 
-void test_timeline__all_day_ios_bug(void) {
+PBL_TEST(timeline, all_day_ios_bug) {
   TimelineItem item = {
     .header =
         {
@@ -1396,23 +1396,23 @@ void test_timeline__all_day_ios_bug(void) {
     .allocated_buffer = nullptr,
   };
 
-  cl_assert_equal_i(pin_db_flush(), 0);
-  cl_assert(timeline_add(&item));
+  pbl_test_assert_eq(pin_db_flush(), 0);
+  pbl_test_assert(timeline_add(&item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       1430236800 - 60 * 60),
-                    0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        1430236800 - 60 * 60),
+                     0);
   const time_t midnight_apr_28_pst = 1430208000;
 
-  cl_assert_equal_i(state.node->timestamp, midnight_apr_28_pst);
+  pbl_test_assert_eq(state.node->timestamp, midnight_apr_28_pst);
 }
 
-void test_timeline__all_day_ios_bug_2(void) {
+PBL_TEST(timeline, all_day_ios_bug_2) {
   TimelineItem item = {
     .header =
         {
@@ -1444,23 +1444,23 @@ void test_timeline__all_day_ios_bug_2(void) {
   };
 
   time_util_update_timezone(&moscow_tz, 0, 0);
-  cl_assert_equal_i(pin_db_flush(), 0);
-  cl_assert(timeline_add(&item));
+  pbl_test_assert_eq(pin_db_flush(), 0);
+  pbl_test_assert(timeline_add(&item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       1430200800 - 60 * 60),
-                    0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        1430200800 - 60 * 60),
+                     0);
   const time_t midnight_apr_28_msk = 1430168400;
 
-  cl_assert_equal_i(state.node->timestamp, midnight_apr_28_msk);
+  pbl_test_assert_eq(state.node->timestamp, midnight_apr_28_msk);
 }
 
-void test_timeline__0_duration_all_day(void) {
+PBL_TEST(timeline, 0_duration_all_day) {
   const time_t midnight_march_3_utc = 1425340800;
   TimelineItem all_day_item = {
     .header = {
@@ -1475,36 +1475,36 @@ void test_timeline__0_duration_all_day(void) {
     },
   };
 
-  cl_assert(timeline_add(&all_day_item));
+  pbl_test_assert(timeline_add(&all_day_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   const time_t time_21_00_march_1_pst = 1425272400;
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       time_21_00_march_1_pst),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        time_21_00_march_1_pst),
+                     0);
   const time_t midnight_march_3_pst = 1425369600;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_3_pst);
-  cl_assert_equal_i(state.node->duration, PBL_MIN_PER_DAY);
-  cl_assert_equal_i(state.current_day, midnight_march_3_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_3_pst);
+  pbl_test_assert_eq(state.node->duration, PBL_MIN_PER_DAY);
+  pbl_test_assert_eq(state.current_day, midnight_march_3_pst);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 1 delete
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }
 
-void test_timeline__0_duration(void) {
+PBL_TEST(timeline, 0_duration) {
   const time_t midnight_march_3_utc = 1425340800;
   TimelineItem all_day_item = {
     .header = {
@@ -1519,31 +1519,31 @@ void test_timeline__0_duration(void) {
     },
   };
 
-  cl_assert(timeline_add(&all_day_item));
+  pbl_test_assert(timeline_add(&all_day_item));
 
   Iterator iterator = {};
   TimelineIterState state = {};
   TimelineNode *head = nullptr;
 
-  cl_assert_equal_i(timeline_init(&head), 0);
+  pbl_test_assert_eq(timeline_init(&head), 0);
   const time_t time_21_00_march_1_pst = 1425272400;
-  cl_assert_equal_i(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
-                                       time_21_00_march_1_pst),
-                    0);
+  pbl_test_assert_eq(timeline_iter_init(&iterator, &state, &head, TimelineIterDirectionFuture,
+                                        time_21_00_march_1_pst),
+                     0);
   const time_t midnight_march_2_pst = 1425283200;
 
   // day 1
-  cl_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
-  cl_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
-  cl_assert(!state.node->all_day);
-  cl_assert_equal_i(state.node->timestamp, midnight_march_3_utc);
-  cl_assert_equal_i(state.node->duration, 0);
-  cl_assert_equal_i(state.current_day, midnight_march_2_pst);
+  pbl_test_assert(uuid_equal(&state.pin.header.id, &all_day_item.header.id));
+  pbl_test_assert(uuid_equal(&state.node->id, &all_day_item.header.id));
+  pbl_test_assert(!state.node->all_day);
+  pbl_test_assert_eq(state.node->timestamp, midnight_march_3_utc);
+  pbl_test_assert_eq(state.node->duration, 0);
+  pbl_test_assert_eq(state.current_day, midnight_march_2_pst);
 
   // no more
-  cl_assert(!iter_next(&iterator));
+  pbl_test_assert(!iter_next(&iterator));
 
   // 1 delete
-  cl_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
-  cl_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
+  pbl_test_assert(!timeline_iter_remove_node_with_id(&head, &all_day_item.header.id));
 }

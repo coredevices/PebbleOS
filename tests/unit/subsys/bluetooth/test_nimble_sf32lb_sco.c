@@ -12,7 +12,7 @@
 #include <pbl/drivers/remoteproc.h>
 #include <pbl/drivers/remoteproc/sf32lb.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 // clang-format off
 #include <os/os_mbuf.h>
 // clang-format on
@@ -58,7 +58,7 @@ void pbl_rproc_sf32lb_sram_get(const struct pbl_rproc *rproc) {
 }
 
 void pbl_rproc_sf32lb_sram_put(const struct pbl_rproc *rproc) {
-  cl_assert(s_sram_users > 0);
+  pbl_test_assert(s_sram_users > 0);
   s_sram_users--;
 }
 
@@ -78,8 +78,8 @@ void nimble_hci__sf32lb_wake(void) {
 }
 
 int ble_transport_to_hs_sco_impl(const uint8_t *pkt, uint16_t len) {
-  cl_assert(s_pkts < 4U);
-  cl_assert(len <= sizeof(s_pkt[0]));
+  pbl_test_assert(s_pkts < 4U);
+  pbl_test_assert(len <= sizeof(s_pkt[0]));
   memcpy(s_pkt[s_pkts], pkt, len);
   s_pkt_len[s_pkts++] = len;
 
@@ -177,17 +177,17 @@ static int prv_send(uint8_t len, uint8_t fill) {
 }
 
 static void prv_assert_packet(unsigned int at, uint8_t len, uint8_t status, uint8_t fill) {
-  cl_assert(at < s_pkts);
-  cl_assert_equal_i(s_pkt_len[at], 3U + len);
-  cl_assert_equal_i(s_pkt[at][0], (uint8_t)HANDLE);
-  cl_assert_equal_i(s_pkt[at][1], (uint8_t)(HANDLE >> 8) | (status << 4));
-  cl_assert_equal_i(s_pkt[at][2], len);
+  pbl_test_assert(at < s_pkts);
+  pbl_test_assert_eq(s_pkt_len[at], 3U + len);
+  pbl_test_assert_eq(s_pkt[at][0], (uint8_t)HANDLE);
+  pbl_test_assert_eq(s_pkt[at][1], (uint8_t)(HANDLE >> 8) | (status << 4));
+  pbl_test_assert_eq(s_pkt[at][2], len);
   for (size_t i = 0U; i < len; i++) {
-    cl_assert_equal_i(s_pkt[at][3U + i], (uint8_t)(fill + i));
+    pbl_test_assert_eq(s_pkt[at][3U + i], (uint8_t)(fill + i));
   }
 }
 
-void test_nimble_sf32lb_sco__initialize(void) {
+PBL_TEST_SETUP(nimble_sf32lb_sco) {
   memset(s_sram, 0xa5, sizeof(s_sram));
   s_region = (struct pbl_mem_region){.base = (uintptr_t)s_sram, .size = sizeof(s_sram)};
   s_sram_users = 0;
@@ -195,45 +195,45 @@ void test_nimble_sf32lb_sco__initialize(void) {
   nimble_hci__sf32lb_sco_init();
 }
 
-void test_nimble_sf32lb_sco__cleanup(void) {
+PBL_TEST_TEARDOWN(nimble_sf32lb_sco) {
   prv_disconnected();
-  cl_assert_equal_i(s_sram_users, 0);
+  pbl_test_assert_eq(s_sram_users, 0);
 }
 
-void test_nimble_sf32lb_sco__sets_the_rings_up(void) {
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->rd_idx, 0);
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->wr_idx, 0);
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->size, POOL_SIZE);
-  cl_assert_equal_i(prv_ring(UPLINK_RING)->rd_idx, 0);
-  cl_assert_equal_i(prv_ring(UPLINK_RING)->wr_idx, 0);
-  cl_assert_equal_i(prv_ring(UPLINK_RING)->size, POOL_SIZE);
-  cl_assert_equal_i(s_sram_users, 0);
+PBL_TEST(nimble_sf32lb_sco, sets_the_rings_up) {
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->rd_idx, 0);
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->wr_idx, 0);
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->size, POOL_SIZE);
+  pbl_test_assert_eq(prv_ring(UPLINK_RING)->rd_idx, 0);
+  pbl_test_assert_eq(prv_ring(UPLINK_RING)->wr_idx, 0);
+  pbl_test_assert_eq(prv_ring(UPLINK_RING)->size, POOL_SIZE);
+  pbl_test_assert_eq(s_sram_users, 0);
 }
 
-void test_nimble_sf32lb_sco__nothing_without_a_connection(void) {
+PBL_TEST(nimble_sf32lb_sco, nothing_without_a_connection) {
   prv_frame(60U, 0U, 1U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
 }
 
-void test_nimble_sf32lb_sco__hands_frames_over(void) {
+PBL_TEST(nimble_sf32lb_sco, hands_frames_over) {
   /* The controller codes narrowband speech: samples take twice the room */
   prv_connected(AIR_CVSD, 30U, 30U);
-  cl_assert_equal_i(s_sram_users, 1);
+  pbl_test_assert_eq(s_sram_users, 1);
 
   prv_frame(60U, 0U, 1U);
   prv_frame(60U, 2U, 9U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
-  cl_assert(nimble_hci__sf32lb_sco_poll());
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
 
-  cl_assert_equal_i(s_pkts, 2);
+  pbl_test_assert_eq(s_pkts, 2);
   prv_assert_packet(0U, 60U, 0U, 1U);
   prv_assert_packet(1U, 60U, 2U, 9U);
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
 }
 
-void test_nimble_sf32lb_sco__waits_for_a_whole_frame(void) {
+PBL_TEST(nimble_sf32lb_sco, waits_for_a_whole_frame) {
   const uint8_t hdr[] = {60U, 0U, 0U, 0U};
   uint8_t data[60];
 
@@ -243,48 +243,48 @@ void test_nimble_sf32lb_sco__waits_for_a_whole_frame(void) {
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   prv_write(hdr, 2U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
   prv_write(&hdr[2], 2U);
   prv_write(data, 59U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->rd_idx, 0);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->rd_idx, 0);
   prv_write(&data[59], 1U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
   prv_assert_packet(0U, 60U, 0U, 1U);
 }
 
-void test_nimble_sf32lb_sco__frames_go_around_the_ring(void) {
+PBL_TEST(nimble_sf32lb_sco, frames_go_around_the_ring) {
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
 
   for (unsigned int i = 0U; i < 40U; i++) {
     s_pkts = 0U;
     prv_frame(60U, i % 4U, (uint8_t)i);
-    cl_assert(nimble_hci__sf32lb_sco_poll());
+    pbl_test_assert(nimble_hci__sf32lb_sco_poll());
     prv_assert_packet(0U, 60U, i % 4U, (uint8_t)i);
-    cl_assert(!nimble_hci__sf32lb_sco_poll());
+    pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
   }
 }
 
-void test_nimble_sf32lb_sco__a_bad_header_starts_over(void) {
+PBL_TEST(nimble_sf32lb_sco, a_bad_header_starts_over) {
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
 
   /* Not the length of the connection, then a status there is not */
   prv_frame(48U, 0U, 1U);
   prv_frame(60U, 0U, 2U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
 
   prv_frame(60U, 4U, 3U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->rd_idx, prv_ring(DOWNLINK_RING)->wr_idx);
 
   prv_frame(60U, 0U, 4U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(s_pkts, 1);
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(s_pkts, 1);
   prv_assert_packet(0U, 60U, 0U, 4U);
 }
 
-void test_nimble_sf32lb_sco__indexes_out_of_the_pool_are_not_followed(void) {
+PBL_TEST(nimble_sf32lb_sco, indexes_out_of_the_pool_are_not_followed) {
   struct ring *ring = prv_ring(DOWNLINK_RING);
   uint32_t wr;
 
@@ -294,25 +294,25 @@ void test_nimble_sf32lb_sco__indexes_out_of_the_pool_are_not_followed(void) {
 
   /* The index of the controller: nothing is read, and the index of the host stays */
   ring->wr_idx = PBL_FIELD_PREP(RING_IDX_MASK, POOL_SIZE);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(ring->rd_idx, 0);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(ring->rd_idx, 0);
   ring->wr_idx = UINT32_MAX;
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(ring->rd_idx, 0);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(ring->rd_idx, 0);
 
   /* The index of the host: it starts over from where the controller is */
   ring->wr_idx = wr;
   ring->rd_idx = PBL_FIELD_PREP(RING_IDX_MASK, 0xfff0U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(ring->rd_idx, wr);
-  cl_assert_equal_i(s_pkts, 0);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(ring->rd_idx, wr);
+  pbl_test_assert_eq(s_pkts, 0);
 
   prv_frame(60U, 0U, 2U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
   prv_assert_packet(0U, 60U, 0U, 2U);
 }
 
-void test_nimble_sf32lb_sco__pool_addresses_in_the_rings_are_not_followed(void) {
+PBL_TEST(nimble_sf32lb_sco, pool_addresses_in_the_rings_are_not_followed) {
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   prv_ring(DOWNLINK_RING)->rd_buf = 0x10U;
   prv_ring(DOWNLINK_RING)->wr_buf = 0x10U;
@@ -320,26 +320,26 @@ void test_nimble_sf32lb_sco__pool_addresses_in_the_rings_are_not_followed(void) 
   prv_ring(UPLINK_RING)->wr_buf = 0x10U;
 
   prv_frame(60U, 0U, 1U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
   prv_assert_packet(0U, 60U, 0U, 1U);
 
-  cl_assert_equal_i(prv_send(60U, 7U), 0);
-  cl_assert_equal_i(prv_pool(UPLINK_POOL)[0], 7);
-  cl_assert_equal_i(prv_pool(UPLINK_POOL)[59], 66);
+  pbl_test_assert_eq(prv_send(60U, 7U), 0);
+  pbl_test_assert_eq(prv_pool(UPLINK_POOL)[0], 7);
+  pbl_test_assert_eq(prv_pool(UPLINK_POOL)[59], 66);
 }
 
-void test_nimble_sf32lb_sco__follows_a_change_of_length(void) {
+PBL_TEST(nimble_sf32lb_sco, follows_a_change_of_length) {
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   prv_frame(60U, 0U, 1U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
 
   prv_changed(30U, 30U);
   for (unsigned int i = 0U; i < 3U; i++) {
     prv_frame(30U, 0U, (uint8_t)(10U + i));
-    cl_assert(nimble_hci__sf32lb_sco_poll());
+    pbl_test_assert(nimble_hci__sf32lb_sco_poll());
     prv_assert_packet(1U + i, 30U, 0U, (uint8_t)(10U + i));
   }
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
 
   /* A change for another connection, or one that failed, changes nothing */
   {
@@ -352,29 +352,29 @@ void test_nimble_sf32lb_sco__follows_a_change_of_length(void) {
   }
   s_pkts = 0U;
   prv_frame(30U, 0U, 20U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
   prv_assert_packet(0U, 30U, 0U, 20U);
 }
 
-void test_nimble_sf32lb_sco__a_change_keeps_the_room_samples_take(void) {
+PBL_TEST(nimble_sf32lb_sco, a_change_keeps_the_room_samples_take) {
   prv_connected(AIR_CVSD, 30U, 30U);
   prv_changed(24U, 24U);
   prv_frame(48U, 0U, 1U);
-  cl_assert(nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert(nimble_hci__sf32lb_sco_poll());
   prv_assert_packet(0U, 48U, 0U, 1U);
 }
 
-void test_nimble_sf32lb_sco__lengths_that_cannot_be_carried_stop_the_audio(void) {
+PBL_TEST(nimble_sf32lb_sco, lengths_that_cannot_be_carried_stop_the_audio) {
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   prv_changed(60U, 30U);
-  cl_assert_equal_i(s_sram_users, 0);
+  pbl_test_assert_eq(s_sram_users, 0);
 
   prv_frame(60U, 0U, 1U);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
-  cl_assert_equal_i(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
 }
 
-void test_nimble_sf32lb_sco__connections_that_cannot_be_carried_have_no_audio(void) {
+PBL_TEST(nimble_sf32lb_sco, connections_that_cannot_be_carried_have_no_audio) {
   static const struct {
     uint8_t air_mode;
     uint16_t rx_len;
@@ -386,82 +386,82 @@ void test_nimble_sf32lb_sco__connections_that_cannot_be_carried_have_no_audio(vo
 
   for (size_t i = 0U; i < sizeof(connections) / sizeof(connections[0]); i++) {
     prv_connected(connections[i].air_mode, connections[i].rx_len, connections[i].tx_len);
-    cl_assert_equal_i(s_sram_users, 0);
-    cl_assert_equal_i(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
+    pbl_test_assert_eq(s_sram_users, 0);
+    pbl_test_assert_eq(prv_send(60U, 1U), BLE_ERR_UNK_CONN_ID);
   }
 }
 
-void test_nimble_sf32lb_sco__sends_packets(void) {
+PBL_TEST(nimble_sf32lb_sco, sends_packets) {
   uint8_t data[60];
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
 
   /* Around the ring */
   for (unsigned int i = 0U; i < 40U; i++) {
-    cl_assert_equal_i(prv_send(60U, (uint8_t)i), 0);
-    cl_assert_equal_i(prv_read(data, sizeof(data)), 60);
+    pbl_test_assert_eq(prv_send(60U, (uint8_t)i), 0);
+    pbl_test_assert_eq(prv_read(data, sizeof(data)), 60);
     for (size_t n = 0U; n < sizeof(data); n++) {
-      cl_assert_equal_i(data[n], (uint8_t)(i + n));
+      pbl_test_assert_eq(data[n], (uint8_t)(i + n));
     }
   }
 }
 
-void test_nimble_sf32lb_sco__does_not_send_more_than_the_controller_keeps_up_with(void) {
+PBL_TEST(nimble_sf32lb_sco, does_not_send_more_than_the_controller_keeps_up_with) {
   uint8_t data[60];
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
 
-  cl_assert_equal_i(prv_send(60U, 1U), 0);
-  cl_assert_equal_i(prv_send(60U, 2U), 0);
-  cl_assert_equal_i(prv_send(60U, 3U), BLE_ERR_MEM_CAPACITY);
-  cl_assert_equal_i(prv_send(60U, 4U), BLE_ERR_MEM_CAPACITY);
+  pbl_test_assert_eq(prv_send(60U, 1U), 0);
+  pbl_test_assert_eq(prv_send(60U, 2U), 0);
+  pbl_test_assert_eq(prv_send(60U, 3U), BLE_ERR_MEM_CAPACITY);
+  pbl_test_assert_eq(prv_send(60U, 4U), BLE_ERR_MEM_CAPACITY);
 
   /* The controller takes one: there is room for one more, which follows the second */
-  cl_assert_equal_i(prv_read(data, sizeof(data)), 60);
-  cl_assert_equal_i(data[0], 1);
-  cl_assert_equal_i(prv_send(60U, 5U), 0);
-  cl_assert_equal_i(prv_send(60U, 6U), BLE_ERR_MEM_CAPACITY);
-  cl_assert_equal_i(prv_read(data, sizeof(data)), 60);
-  cl_assert_equal_i(data[0], 2);
-  cl_assert_equal_i(prv_read(data, sizeof(data)), 60);
-  cl_assert_equal_i(data[0], 5);
-  cl_assert_equal_i(prv_read(data, sizeof(data)), 0);
+  pbl_test_assert_eq(prv_read(data, sizeof(data)), 60);
+  pbl_test_assert_eq(data[0], 1);
+  pbl_test_assert_eq(prv_send(60U, 5U), 0);
+  pbl_test_assert_eq(prv_send(60U, 6U), BLE_ERR_MEM_CAPACITY);
+  pbl_test_assert_eq(prv_read(data, sizeof(data)), 60);
+  pbl_test_assert_eq(data[0], 2);
+  pbl_test_assert_eq(prv_read(data, sizeof(data)), 60);
+  pbl_test_assert_eq(data[0], 5);
+  pbl_test_assert_eq(prv_read(data, sizeof(data)), 0);
 }
 
-void test_nimble_sf32lb_sco__does_not_send_past_an_index_out_of_the_pool(void) {
+PBL_TEST(nimble_sf32lb_sco, does_not_send_past_an_index_out_of_the_pool) {
   struct ring *ring = prv_ring(UPLINK_RING);
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
 
   /* The index of the controller */
   ring->rd_idx = PBL_FIELD_PREP(RING_IDX_MASK, POOL_SIZE);
-  cl_assert_equal_i(prv_send(60U, 1U), BLE_ERR_MEM_CAPACITY);
-  cl_assert_equal_i(ring->wr_idx, 0);
+  pbl_test_assert_eq(prv_send(60U, 1U), BLE_ERR_MEM_CAPACITY);
+  pbl_test_assert_eq(ring->wr_idx, 0);
 
   /* The index of the host: it starts over from where the controller is */
   ring->rd_idx = PBL_FIELD_PREP(RING_IDX_MASK, 100U);
   ring->wr_idx = PBL_FIELD_PREP(RING_IDX_MASK, 0x8000U);
-  cl_assert_equal_i(prv_send(60U, 1U), 0);
-  cl_assert_equal_i(ring->wr_idx, PBL_FIELD_PREP(RING_IDX_MASK, 160U));
-  cl_assert_equal_i(prv_pool(UPLINK_POOL)[100], 1);
+  pbl_test_assert_eq(prv_send(60U, 1U), 0);
+  pbl_test_assert_eq(ring->wr_idx, PBL_FIELD_PREP(RING_IDX_MASK, 160U));
+  pbl_test_assert_eq(prv_pool(UPLINK_POOL)[100], 1);
 }
 
-void test_nimble_sf32lb_sco__rejects_packets_that_are_not_whole(void) {
+PBL_TEST(nimble_sf32lb_sco, rejects_packets_that_are_not_whole) {
   const uint8_t pkt[] = {(uint8_t)HANDLE, (uint8_t)(HANDLE >> 8), 4U, 1U, 2U};
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
-  cl_assert_equal_i(ble_transport_to_ll_sco(pkt, 2U), BLE_ERR_INV_HCI_CMD_PARMS);
-  cl_assert_equal_i(ble_transport_to_ll_sco(pkt, sizeof(pkt)), BLE_ERR_INV_HCI_CMD_PARMS);
+  pbl_test_assert_eq(ble_transport_to_ll_sco(pkt, 2U), BLE_ERR_INV_HCI_CMD_PARMS);
+  pbl_test_assert_eq(ble_transport_to_ll_sco(pkt, sizeof(pkt)), BLE_ERR_INV_HCI_CMD_PARMS);
 }
 
-void test_nimble_sf32lb_sco__a_reset_of_the_controller_ends_the_audio(void) {
+PBL_TEST(nimble_sf32lb_sco, a_reset_of_the_controller_ends_the_audio) {
   const uint8_t data[] = {1U, 0x03U, 0x0cU, 0U};
 
   prv_connected(AIR_TRANSPARENT, 60U, 60U);
   prv_frame(60U, 0U, 1U);
   prv_event(BLE_HCI_EVCODE_COMMAND_COMPLETE, data, sizeof(data));
 
-  cl_assert_equal_i(s_sram_users, 0);
-  cl_assert_equal_i(prv_ring(DOWNLINK_RING)->wr_idx, 0);
-  cl_assert(!nimble_hci__sf32lb_sco_poll());
+  pbl_test_assert_eq(s_sram_users, 0);
+  pbl_test_assert_eq(prv_ring(DOWNLINK_RING)->wr_idx, 0);
+  pbl_test_assert(!nimble_hci__sf32lb_sco_poll());
 }

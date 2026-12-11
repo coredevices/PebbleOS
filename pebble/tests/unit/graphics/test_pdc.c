@@ -4,12 +4,12 @@
 #include "util.h"
 
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 //// Stubs
 
 // tests
-void test_pdc__draw_pdc_image(void) {
+PBL_TEST(pdc, draw_pdc_image) {
   GBitmap *bitmap = setup_pbi_test(TEST_PDC_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }

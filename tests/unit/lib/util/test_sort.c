@@ -8,7 +8,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/sort.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static int prv_cmp(int32_t a, int32_t b) {
   if (a < b) {
@@ -36,40 +36,40 @@ static int prv_int32_cmp_desc(const void *a, const void *b) {
   return -prv_int32_cmp(a, b);
 }
 
-void test_sort__uint8_array(void) {
+PBL_TEST(sort, uint8_array) {
   uint8_t array[] = {9, 1, 8, 2, 7, 3, 6, 4, 6, 5, 5};
 
   sort_bubble(array, PBL_ARRAY_SIZE(array), sizeof(uint8_t), prv_uint8_cmp);
 
   uint8_t sorted[] = {1, 2, 3, 4, 5, 5, 6, 6, 7, 8, 9};
-  cl_assert_equal_m(array, sorted, sizeof(array));
+  pbl_test_assert_mem_eq(array, sorted, sizeof(array));
 }
 
-void test_sort__int32_array(void) {
+PBL_TEST(sort, int32_array) {
   int32_t array[] = {-9, 1, 8, 2, 7, 3, -6, 4, 6, 5, 5};
 
   sort_bubble(array, PBL_ARRAY_SIZE(array), sizeof(int32_t), prv_int32_cmp);
 
   int32_t sorted[] = {-9, -6, 1, 2, 3, 4, 5, 5, 6, 7, 8};
-  cl_assert_equal_m(array, sorted, sizeof(array));
+  pbl_test_assert_mem_eq(array, sorted, sizeof(array));
 }
 
-void test_sort__int32_array_desc(void) {
+PBL_TEST(sort, int32_array_desc) {
   int32_t array[] = {-9, 1, 8, 2, 7, 3, -6, 4, 6, 5, 5};
 
   sort_bubble(array, PBL_ARRAY_SIZE(array), sizeof(int32_t), prv_int32_cmp_desc);
 
   int32_t sorted[] = {8, 7, 6, 5, 5, 4, 3, 2, 1, -6, -9};
-  cl_assert_equal_m(array, sorted, sizeof(array));
+  pbl_test_assert_mem_eq(array, sorted, sizeof(array));
 }
 
-void test_sort__single_element_array(void) {
+PBL_TEST(sort, single_element_array) {
   int32_t array[] = {1};
 
   sort_bubble(array, PBL_ARRAY_SIZE(array), sizeof(int32_t), prv_int32_cmp);
 
   int32_t sorted[] = {1};
-  cl_assert_equal_m(array, sorted, sizeof(array));
+  pbl_test_assert_mem_eq(array, sorted, sizeof(array));
 }
 
 typedef struct MyStruct {
@@ -84,7 +84,7 @@ static int prv_MyStruct_cmp(const void *a, const void *b) {
   return prv_cmp(t_a->number, t_b->number);
 }
 
-void test_sort__sort_structs(void) {
+PBL_TEST(sort, sort_structs) {
   MyStruct array[] = {
     {.number = 6},
     {.number = -1},
@@ -100,5 +100,5 @@ void test_sort__sort_structs(void) {
     {.number = 6},
     {.number = 8},
   };
-  cl_assert_equal_m(array, sorted, sizeof(array));
+  pbl_test_assert_mem_eq(array, sorted, sizeof(array));
 }

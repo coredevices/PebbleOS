@@ -6,7 +6,7 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/app_glance.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -63,7 +63,7 @@ int pbl_fs_unlink(const char *path) {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_app_glance__initialize(void) {
+PBL_TEST_SETUP(app_glance) {
   fake_rtc_init(0, 1337);
   fake_settings_reset();
   app_glance_db_init();
@@ -74,7 +74,7 @@ void test_app_glance__initialize(void) {
 
 void app_glance_db_deinit(void);
 
-void test_app_glance__cleanup(void) {
+PBL_TEST_TEARDOWN(app_glance) {
   app_glance_db_deinit();
 }
 
@@ -87,23 +87,23 @@ void prv_basic_reload_cb(AppGlanceReloadSession *session, size_t limit, void *co
     .layout.icon = TIMELINE_RESOURCE_HOTEL_RESERVATION,
     .layout.subtitle_template_string = "Test subtitle",
   };
-  cl_assert_equal_i(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
+  pbl_test_assert_eq(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
 
   slice = (AppGlanceSlice){
     .expiration_time = pbl_realtime() + 20,
     .layout.icon = APP_GLANCE_SLICE_DEFAULT_ICON,
   };
-  cl_assert_equal_i(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
+  pbl_test_assert_eq(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
 }
 
-void test_app_glance__basic_reload(void) {
+PBL_TEST(app_glance, basic_reload) {
   // Reload the glance with two slices
   app_glance_reload(prv_basic_reload_cb, s_test_state.context);
-  cl_assert_equal_b(s_test_state.reload_callback_was_called, true);
+  pbl_test_assert(s_test_state.reload_callback_was_called);
 
   // Read the glance back
   AppGlance glance = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   // Compare the glance read back with the expected glance below
   AppGlance expected_glance = (AppGlance){
@@ -122,24 +122,24 @@ void test_app_glance__basic_reload(void) {
       }
     },
   };
-  cl_assert_equal_m(&glance, &expected_glance, sizeof(AppGlance));
+  pbl_test_assert_mem_eq(&glance, &expected_glance, sizeof(AppGlance));
 }
 
 void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit, void *context) {
   s_test_state.reload_callback_was_called = true;
 
   // Check that the context here is the context we passed to `app_glance_reload()`
-  cl_assert_equal_p(context, s_test_state.context);
+  pbl_test_assert_ptr_eq(context, s_test_state.context);
 
   // Check that the limit passed in matches the max slices per glance
-  cl_assert_equal_i(limit, APP_GLANCE_DB_MAX_SLICES_PER_GLANCE);
+  pbl_test_assert_eq(limit, APP_GLANCE_DB_MAX_SLICES_PER_GLANCE);
 
   unsigned int num_slices_added = 0;
   AppGlanceSlice slice = {};
 
   // Check that using a bogus session variable fails
   AppGlanceReloadSession bogus_session;
-  cl_assert(app_glance_add_slice(&bogus_session, slice) & APP_GLANCE_RESULT_INVALID_SESSION);
+  pbl_test_assert(app_glance_add_slice(&bogus_session, slice) & APP_GLANCE_RESULT_INVALID_SESSION);
 
   // Check that adding a slice with APP_GLANCE_SLICE_DEFAULT_ICON as the icon succeeds
   slice = (AppGlanceSlice){
@@ -147,7 +147,7 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = APP_GLANCE_SLICE_DEFAULT_ICON,
     .layout.subtitle_template_string = "Test subtitle {time_until(500)|format('%uS')}",
   };
-  cl_assert_equal_i(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
+  pbl_test_assert_eq(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
   num_slices_added++;
 
   // Check that adding a slice with a NULL subtitle succeeds
@@ -157,7 +157,7 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = TIMELINE_RESOURCE_BIRTHDAY_EVENT,
     .layout.subtitle_template_string = nullptr,
   };
-  cl_assert_equal_i(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
+  pbl_test_assert_eq(app_glance_add_slice(session, slice), APP_GLANCE_RESULT_SUCCESS);
   num_slices_added++;
 
   // Check that adding a slice with an invalid icon fails
@@ -167,7 +167,7 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = RESOURCE_ID_SETTINGS_ICON_AIRPLANE,
     .layout.subtitle_template_string = "Test subtitle",
   };
-  cl_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_INVALID_ICON);
+  pbl_test_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_INVALID_ICON);
 
   // Check that adding a slice with a subtitle that's too long fails
   const char *really_long_subtitle =
@@ -181,7 +181,8 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = APP_GLANCE_SLICE_DEFAULT_ICON,
     .layout.subtitle_template_string = really_long_subtitle,
   };
-  cl_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_TEMPLATE_STRING_TOO_LONG);
+  pbl_test_assert(app_glance_add_slice(session, slice) &
+                  APP_GLANCE_RESULT_TEMPLATE_STRING_TOO_LONG);
 
   // Check that adding a slice with a bad template string fails
   const char *invalid_template_subtitle = "How much time? {time_until(500)|format('%uS',)}";
@@ -190,7 +191,7 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = APP_GLANCE_SLICE_DEFAULT_ICON,
     .layout.subtitle_template_string = invalid_template_subtitle,
   };
-  cl_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_INVALID_TEMPLATE_STRING);
+  pbl_test_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_INVALID_TEMPLATE_STRING);
 
   // Check that adding a slice that expires in the past fails
   slice = (AppGlanceSlice){
@@ -198,10 +199,10 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.icon = APP_GLANCE_SLICE_DEFAULT_ICON,
     .layout.subtitle_template_string = "Test subtitle",
   };
-  cl_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_EXPIRES_IN_THE_PAST);
+  pbl_test_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_EXPIRES_IN_THE_PAST);
 
   // At this point we've actually filled up the glance to the capacity
-  cl_assert_equal_i(num_slices_added, limit);
+  pbl_test_assert_eq(num_slices_added, limit);
 
   // So adding one more slice to the glance should fail
   s_test_state.resource_is_valid = true;
@@ -209,7 +210,7 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .expiration_time = APP_GLANCE_SLICE_NO_EXPIRATION,
     .layout.subtitle_template_string = nullptr,
   };
-  cl_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_SLICE_CAPACITY_EXCEEDED);
+  pbl_test_assert(app_glance_add_slice(session, slice) & APP_GLANCE_RESULT_SLICE_CAPACITY_EXCEEDED);
 
   // Check that we can get reports of multiple kinds of failures at the same time
   s_test_state.resource_is_valid = false;
@@ -219,15 +220,15 @@ void prv_reload_with_validation_cb(AppGlanceReloadSession *session, size_t limit
     .layout.subtitle_template_string = really_long_subtitle,
   };
   const AppGlanceResult result = app_glance_add_slice(session, slice);
-  cl_assert(result & APP_GLANCE_RESULT_EXPIRES_IN_THE_PAST);
-  cl_assert(result & APP_GLANCE_RESULT_SLICE_CAPACITY_EXCEEDED);
-  cl_assert(result & APP_GLANCE_RESULT_INVALID_ICON);
-  cl_assert(result & APP_GLANCE_RESULT_TEMPLATE_STRING_TOO_LONG);
+  pbl_test_assert(result & APP_GLANCE_RESULT_EXPIRES_IN_THE_PAST);
+  pbl_test_assert(result & APP_GLANCE_RESULT_SLICE_CAPACITY_EXCEEDED);
+  pbl_test_assert(result & APP_GLANCE_RESULT_INVALID_ICON);
+  pbl_test_assert(result & APP_GLANCE_RESULT_TEMPLATE_STRING_TOO_LONG);
 }
 
-void test_app_glance__reload_with_validation_callback(void) {
+PBL_TEST(app_glance, reload_with_validation_callback) {
   app_glance_reload(prv_reload_with_validation_cb, s_test_state.context);
-  cl_assert_equal_b(s_test_state.reload_callback_was_called, true);
+  pbl_test_assert(s_test_state.reload_callback_was_called);
 }
 
 static void prv_glance_clear_test(AppGlanceReloadCallback reload_cb) {
@@ -252,13 +253,13 @@ static void prv_glance_clear_test(AppGlanceReloadCallback reload_cb) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   // Request the current slice for this glance; this should match the earliest-expiring slice in
   // the glance we just inserted above
   AppGlanceSliceInternal slice_out;
-  cl_assert_equal_b(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out), true);
-  cl_assert_equal_m(&slice_out, &glance.slices[1], sizeof(slice_out));
+  pbl_test_assert(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out));
+  pbl_test_assert_mem_eq(&slice_out, &glance.slices[1], sizeof(slice_out));
 
   // Let some time "pass" so that the creation time of this next reload doesn't get ignored
   fake_rtc_increment_time(10);
@@ -268,19 +269,19 @@ static void prv_glance_clear_test(AppGlanceReloadCallback reload_cb) {
 
   // Read the glance back and check that it doesn't have any slices anymore
   AppGlance glance_read = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &glance_read), 0);
-  cl_assert_equal_i(glance_read.num_slices, 0);
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &glance_read), 0);
+  pbl_test_assert_eq(glance_read.num_slices, 0);
   for (unsigned int i = 0; i < sizeof(glance_read.slices); i++) {
     const uint8_t byte = ((uint8_t *)glance_read.slices)[i];
-    cl_assert_equal_i(byte, 0);
+    pbl_test_assert_eq(byte, 0);
   }
 
   // Request the current slice for this glance again; this should return false since there aren't
   // any slices in the glance anymore
-  cl_assert_equal_b(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out), false);
+  pbl_test_assert(!app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out));
 }
 
-void test_app_glance__reload_with_null_callback_empties_slices(void) {
+PBL_TEST(app_glance, reload_with_null_callback_empties_slices) {
   prv_glance_clear_test(nullptr);
 }
 
@@ -290,6 +291,6 @@ static void prv_reload_with_no_slices_added_cb(AppGlanceReloadSession *session, 
   return;
 }
 
-void test_app_glance__reload_with_no_slices_added_empties_slices(void) {
+PBL_TEST(app_glance, reload_with_no_slices_added_empties_slices) {
   prv_glance_clear_test(prv_reload_with_no_slices_added_cb);
 }

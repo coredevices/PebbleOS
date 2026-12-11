@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <shell/system_app_state_machine.h>
@@ -46,7 +46,7 @@ DEFINE_STUB_APP(launcher_menu_app_get_app_info, 5)
 
 // Tests
 /////////////////////////////////////////////////////////////////////////
-void test_normal_system_app_state_machine__simple(void) {
+PBL_TEST(normal_system_app_state_machine, simple) {
   const PebbleProcessMd *first_app = system_app_state_machine_system_start();
-  cl_assert(first_app == launcher_menu_app_get_app_info_result);
+  pbl_test_assert(first_app == launcher_menu_app_get_app_info_result);
 }

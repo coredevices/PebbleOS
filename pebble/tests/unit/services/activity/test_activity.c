@@ -20,8 +20,8 @@
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
 #include <applib/health_service_private.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
@@ -84,8 +84,13 @@ void prv_minute_sys_work_cb(void *data);
 void hrm_manager_handle_prefs_changed(void) {
 }
 
-#define ASSERT_EQUAL_I(i1, i2, file, line) \
-  clar__assert_equal_i((i1), (i2), file, line, #i1 " != " #i2, 1)
+#define ASSERT_EQUAL_I(i1, i2, file, line)                                              \
+  do {                                                                                  \
+    if ((i1) != (i2)) {                                                                 \
+      pbl_test_fail_at(file, line, "%s != %s: %lld != %lld", #i1, #i2, (long long)(i1), \
+                       (long long)(i2));                                                \
+    }                                                                                   \
+  } while (0)
 
 // ======================================================================================
 // Misc stubs
@@ -96,7 +101,7 @@ HealthServiceState *app_state_get_health_service_state(void) {
 }
 
 HealthServiceState *worker_state_get_health_service_state(void) {
-  cl_fail("should never be called");
+  pbl_test_fail("should never be called");
   return nullptr;
 }
 
@@ -132,7 +137,7 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
 }
 
 bool sys_hrm_manager_unsubscribe(HRMSessionRef session) {
-  cl_assert(session < s_hrm_next_session_ref);
+  pbl_test_assert(session < s_hrm_next_session_ref);
   return true;
 }
 
@@ -148,7 +153,7 @@ bool hrm_manager_has_continuous_green_subscriber(void) {
 
 bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
                                          uint16_t expire_s) {
-  cl_assert(session < s_hrm_next_session_ref);
+  pbl_test_assert(session < s_hrm_next_session_ref);
   s_hrm_manager_update_interval = update_interval_s;
   s_hrm_manager_expire_s = expire_s;
   s_hrm_manager_num_update_interval_changes++;
@@ -222,23 +227,23 @@ static void prv_reset_captured_dls_data(void) {
 DataLoggingResult dls_log(DataLoggingSession *logging_session, const void *data,
                           uint32_t num_items) {
   if (logging_session == (DataLoggingSession *)DataLoggingSession_AccelSamples) {
-    cl_assert(s_dls_accel_samples_created);
+    pbl_test_assert(s_dls_accel_samples_created);
 
     ActivityRawSamplesRecord *records = (ActivityRawSamplesRecord *)data;
     for (int i = 0; i < num_items; i++) {
-      cl_assert(s_num_dls_accel_records < PBL_ARRAY_SIZE(s_dls_accel_records));
+      pbl_test_assert(s_num_dls_accel_records < PBL_ARRAY_SIZE(s_dls_accel_records));
       s_dls_accel_records[s_num_dls_accel_records++] = records[i];
     }
 
   } else if (logging_session == (DataLoggingSession *)DataLoggingSession_ActivitySessions) {
-    cl_assert(s_dls_activity_sessions_created);
+    pbl_test_assert(s_dls_activity_sessions_created);
 
     ActivitySessionDataLoggingRecord *records = (ActivitySessionDataLoggingRecord *)data;
     for (int i = 0; i < num_items; i++) {
       if (s_num_dls_activity_records >= 100) {
-        cl_assert(false);
+        pbl_test_assert(false);
       }
-      cl_assert(s_num_dls_activity_records < PBL_ARRAY_SIZE(s_dls_activity_records));
+      pbl_test_assert(s_num_dls_activity_records < PBL_ARRAY_SIZE(s_dls_activity_records));
       s_dls_activity_records[s_num_dls_activity_records++] = records[i];
     }
 
@@ -253,12 +258,12 @@ DataLoggingSession *dls_create(uint32_t tag, DataLoggingItemType item_type, uint
                                bool buffered, bool resume, const Uuid *uuid) {
   if (tag == DlsSystemTagActivityAccelSamples) {
     s_dls_accel_samples_created = true;
-    cl_assert_equal_i(item_size, sizeof(ActivityRawSamplesRecord));
+    pbl_test_assert_eq(item_size, sizeof(ActivityRawSamplesRecord));
     return (DataLoggingSession *)DataLoggingSession_AccelSamples;
 
   } else if (tag == DlsSystemTagActivitySession) {
     s_dls_activity_sessions_created = true;
-    cl_assert_equal_i(item_size, sizeof(ActivitySessionDataLoggingRecord));
+    pbl_test_assert_eq(item_size, sizeof(ActivitySessionDataLoggingRecord));
     return (DataLoggingSession *)DataLoggingSession_ActivitySessions;
 
   } else {
@@ -272,7 +277,7 @@ void dls_finish(DataLoggingSession *logging_session) {
   } else if (logging_session == (DataLoggingSession *)DataLoggingSession_ActivitySessions) {
     s_dls_activity_sessions_created = false;
   } else {
-    cl_assert(false);
+    pbl_test_assert(false);
   }
 }
 
@@ -319,7 +324,9 @@ static void prv_assert_num_activities(uint32_t num_expected, char *file, int lin
   if (num_sessions != num_expected) {
     printf("Expected %" PRIu32 " activities, but found %" PRIu32 ".\n", num_expected, num_sessions);
   }
-  clar__assert(num_sessions == num_expected, file, line, "wrong number of activities", "", true);
+  if (num_sessions != num_expected) {
+    pbl_test_fail_at(file, line, "wrong number of activities");
+  }
 }
 
 // Assert that a particular step activity session is present in the sessions list
@@ -352,7 +359,7 @@ static void prv_assert_step_activity_present(ActivitySession *exp_session, char 
          (int)exp_session->type, (int)exp_session->start_utc, exp_session->length_min,
          exp_session->step_data.steps, exp_session->step_data.resting_kcalories,
          exp_session->step_data.active_kcalories, exp_session->step_data.distance_meters);
-  clar__assert(false, file, line, "Missing activity record", "", true);
+  pbl_test_fail_at(file, line, "Missing activity record");
 }
 
 #define ASSERT_STEP_ACTIVITY_SESSION_PRESENT(session) \
@@ -438,7 +445,7 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
 
     // Update the length of the current sleep container if we have one
     if (s_test_alg_state.minute_data.sleep_current_container_idx >= 0) {
-      cl_assert(prior_state != ActivitySleepStateAwake);
+      pbl_test_assert(prior_state != ActivitySleepStateAwake);
       ActivitySession *session =
           &s_test_alg_state.minute_data
                .sessions[s_test_alg_state.minute_data.sleep_current_container_idx];
@@ -448,7 +455,7 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
     }
     // If we were in restful sleep, update that session as well
     if (prior_state == ActivitySleepStateRestfulSleep) {
-      cl_assert(s_test_alg_state.minute_data.num_sessions_created > 0);
+      pbl_test_assert(s_test_alg_state.minute_data.num_sessions_created > 0);
       ActivitySession *session =
           &s_test_alg_state.minute_data
                .sessions[s_test_alg_state.minute_data.num_sessions_created - 1];
@@ -481,8 +488,9 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
         // Start a light sleep session if we were awake before. If we were in restful sleep,
         // we should already have one
         if (prior_state == ActivitySleepStateAwake) {
-          cl_assert(s_test_alg_state.minute_data.num_sessions_created < TEST_ACTIVITY_MAX_SESSIONS);
-          cl_assert(s_test_alg_state.minute_data.sleep_current_container_idx < 0);
+          pbl_test_assert(s_test_alg_state.minute_data.num_sessions_created <
+                          TEST_ACTIVITY_MAX_SESSIONS);
+          pbl_test_assert(s_test_alg_state.minute_data.sleep_current_container_idx < 0);
           s_test_alg_state.minute_data.sleep_current_container_idx =
               s_test_alg_state.minute_data.num_sessions_created;
           s_test_alg_state.minute_data
@@ -494,7 +502,7 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
           };
         } else {
           // We were in restful sleep before, we should already have a container
-          cl_assert(s_test_alg_state.minute_data.sleep_current_container_idx >= 0);
+          pbl_test_assert(s_test_alg_state.minute_data.sleep_current_container_idx >= 0);
         }
         break;
 
@@ -502,7 +510,8 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
       case ActivitySleepStateRestfulSleep:
         // Start a container session if we don't have already
         if (s_test_alg_state.minute_data.sleep_current_container_idx < 0) {
-          cl_assert(s_test_alg_state.minute_data.num_sessions_created < TEST_ACTIVITY_MAX_SESSIONS);
+          pbl_test_assert(s_test_alg_state.minute_data.num_sessions_created <
+                          TEST_ACTIVITY_MAX_SESSIONS);
           s_test_alg_state.minute_data.sleep_current_container_idx =
               s_test_alg_state.minute_data.num_sessions_created;
           s_test_alg_state.minute_data
@@ -515,7 +524,8 @@ void activity_algorithm_handle_accel(AccelRawData *data, uint32_t num_samples, u
         }
 
         // Start a restful sleep session
-        cl_assert(s_test_alg_state.minute_data.num_sessions_created < TEST_ACTIVITY_MAX_SESSIONS);
+        pbl_test_assert(s_test_alg_state.minute_data.num_sessions_created <
+                        TEST_ACTIVITY_MAX_SESSIONS);
         s_test_alg_state.minute_data.sessions[s_test_alg_state.minute_data.num_sessions_created++] =
             (ActivitySession){
               .type = ActivitySessionType_RestfulSleep,
@@ -801,17 +811,17 @@ static void prv_uncompress_captured_data(AccelRawData *data, uint32_t num_sample
     ActivityRawSamplesRecord *record = &s_dls_accel_records[i];
 
     // Verify the header info
-    cl_assert_equal_i(record->version, ACTIVITY_RAW_SAMPLES_VERSION);
-    cl_assert_equal_i(record->len, sizeof(ActivityRawSamplesRecord));
+    pbl_test_assert_eq(record->version, ACTIVITY_RAW_SAMPLES_VERSION);
+    pbl_test_assert_eq(record->len, sizeof(ActivityRawSamplesRecord));
     if (i == 0) {
-      cl_assert(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_FIRST_RECORD);
+      pbl_test_assert(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_FIRST_RECORD);
     } else {
-      cl_assert(!(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_FIRST_RECORD));
+      pbl_test_assert(!(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_FIRST_RECORD));
     }
     if (i == s_num_dls_accel_records - 1) {
-      cl_assert(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_LAST_RECORD);
+      pbl_test_assert(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_LAST_RECORD);
     } else {
-      cl_assert(!(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_LAST_RECORD));
+      pbl_test_assert(!(record->flags & ACTIVITY_RAW_SAMPLE_FLAG_LAST_RECORD));
     }
 
     // Uncompress the entries into samples
@@ -825,15 +835,15 @@ static void prv_uncompress_captured_data(AccelRawData *data, uint32_t num_sample
         .z = ACTIVITY_RAW_SAMPLE_GET_Z(encoded),
       };
       while (run_size--) {
-        cl_assert(num_samples > 0);
+        pbl_test_assert(num_samples > 0);
         *data++ = sample;
         num_samples--;
         num_samples_seen++;
       }
     }
-    cl_assert_equal_i(num_samples_seen, record->num_samples);
+    pbl_test_assert_eq(num_samples_seen, record->num_samples);
   }
-  cl_assert_equal_i(num_samples, 0);
+  pbl_test_assert_eq(num_samples, 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -888,7 +898,7 @@ static bool prv_activity_iterate_cb(HealthActivity activity, pbl_time32_t time_s
   } else if (activity == HealthActivityRestfulSleep) {
     session_type = ActivitySessionType_RestfulSleep;
   } else {
-    cl_assert(false);
+    pbl_test_assert(false);
   }
 
   s_health_sessions[s_health_sessions_count] = (ActivitySession){
@@ -922,25 +932,25 @@ static void prv_assert_equal_activity_and_health_sleep_sessions(int exp_num_sess
   uint32_t session_entries = 24;
   ActivitySession sessions[session_entries];
   activity_get_sessions(&session_entries, sessions);
-  cl_assert_equal_i(session_entries, exp_num_sessions);
+  pbl_test_assert_eq(session_entries, exp_num_sessions);
 
   // Get the sleep sessions using the health API
   uint32_t health_session_entries = 24;
   ActivitySession health_sessions[session_entries];
   prv_sleep_sessions_using_health_service(&health_session_entries, health_sessions,
                                           HealthIterationDirectionFuture);
-  cl_assert_equal_i(health_session_entries, exp_num_sessions);
+  pbl_test_assert_eq(health_session_entries, exp_num_sessions);
 
   for (int i = 0; i < exp_num_sessions; i++) {
-    cl_assert_equal_i(sessions[i].type, health_sessions[i].type);
-    cl_assert_equal_i(sessions[i].start_utc, health_sessions[i].start_utc);
-    cl_assert_equal_i(sessions[i].length_min, health_sessions[i].length_min);
+    pbl_test_assert_eq(sessions[i].type, health_sessions[i].type);
+    pbl_test_assert_eq(sessions[i].start_utc, health_sessions[i].start_utc);
+    pbl_test_assert_eq(sessions[i].length_min, health_sessions[i].length_min);
   }
 }
 
 // =============================================================================================
 // Start of unit tests
-void test_activity__initialize(void) {
+PBL_TEST_SETUP(activity) {
   TimezoneInfo tz_info = {
     .tm_zone = "UTC",
     .tm_gmtoff = 0,
@@ -965,7 +975,7 @@ void test_activity__initialize(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_activity__cleanup(void) {
+PBL_TEST_TEARDOWN(activity) {
   s_sys_work_stalled = false;
   activity_stop_tracking();
   fake_sys_work_callbacks_invoke_pending();
@@ -973,7 +983,7 @@ void test_activity__cleanup(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test that we correctly initialize the history upon startup based on stored settings
-void test_activity__init_history(void) {
+PBL_TEST(activity, init_history) {
   uint32_t exp_resting_kcalories[ACTIVITY_HISTORY_DAYS];
   for (int i = 0; i < ACTIVITY_HISTORY_DAYS; i++) {
     if (i == 0) {
@@ -1052,12 +1062,12 @@ void test_activity__init_history(void) {
   // See what distance we walked
   int32_t exp_distance;
   activity_get_metric(ActivityMetricDistanceMeters, 1, &exp_distance);
-  cl_assert(exp_distance > 0);
+  pbl_test_assert(exp_distance > 0);
 
   // Read the active calories
   int32_t exp_active_kcalories;
   activity_get_metric(ActivityMetricActiveKCalories, 1, &exp_active_kcalories);
-  cl_assert(exp_active_kcalories > 0);
+  pbl_test_assert(exp_active_kcalories > 0);
 
   // If we init again, we should start out with the same metrics because we
   // would have retrieved them from settings
@@ -1085,10 +1095,10 @@ void test_activity__init_history(void) {
                       actual_resting_kcalories);
   for (int i = 0; i < ACTIVITY_HISTORY_DAYS; i++) {
     if (i == 0) {
-      cl_assert(actual_resting_kcalories[i] >= min_resting_kcalories &&
-                actual_resting_kcalories[i] <= exp_resting_kcalories_now);
+      pbl_test_assert(actual_resting_kcalories[i] >= min_resting_kcalories &&
+                      actual_resting_kcalories[i] <= exp_resting_kcalories_now);
     } else {
-      cl_assert_equal_i(actual_resting_kcalories[i], exp_resting_kcalories[i]);
+      pbl_test_assert_eq(actual_resting_kcalories[i], exp_resting_kcalories[i]);
     }
   }
 
@@ -1122,19 +1132,19 @@ void test_activity__init_history(void) {
                       actual_resting_kcalories);
   for (int i = 0; i < ACTIVITY_HISTORY_DAYS; i++) {
     if (i == 0) {
-      cl_assert_equal_i(actual_resting_kcalories[i], s_exp_5pm_resting_kcalories);
+      pbl_test_assert_eq(actual_resting_kcalories[i], s_exp_5pm_resting_kcalories);
     } else if (i == 1) {
-      cl_assert(actual_resting_kcalories[i] >= min_resting_kcalories &&
-                actual_resting_kcalories[i] <= exp_resting_kcalories_now);
+      pbl_test_assert(actual_resting_kcalories[i] >= min_resting_kcalories &&
+                      actual_resting_kcalories[i] <= exp_resting_kcalories_now);
     } else {
-      cl_assert_equal_i(actual_resting_kcalories[i], exp_resting_kcalories[i]);
+      pbl_test_assert_eq(actual_resting_kcalories[i], exp_resting_kcalories[i]);
     }
   }
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we correctly initialize the setting upon startup based on the stored settings file
-void test_activity__settings(void) {
+PBL_TEST(activity, settings) {
   // Should start out with defaults
   uint16_t height_mm;
   uint16_t weight_dag;
@@ -1142,13 +1152,13 @@ void test_activity__settings(void) {
   uint8_t age_years;
 
   height_mm = activity_prefs_get_height_mm();
-  cl_assert_equal_i(height_mm, ACTIVITY_DEFAULT_HEIGHT_MM);
+  pbl_test_assert_eq(height_mm, ACTIVITY_DEFAULT_HEIGHT_MM);
   weight_dag = activity_prefs_get_weight_dag();
-  cl_assert_equal_i(weight_dag, ACTIVITY_DEFAULT_WEIGHT_DAG);
+  pbl_test_assert_eq(weight_dag, ACTIVITY_DEFAULT_WEIGHT_DAG);
   gender = activity_prefs_get_gender();
-  cl_assert_equal_i(gender, ACTIVITY_DEFAULT_GENDER);
+  pbl_test_assert_eq(gender, ACTIVITY_DEFAULT_GENDER);
   age_years = activity_prefs_get_age_years();
-  cl_assert_equal_i(age_years, ACTIVITY_DEFAULT_AGE_YEARS);
+  pbl_test_assert_eq(age_years, ACTIVITY_DEFAULT_AGE_YEARS);
 
   // Set the settings, re-init, and make sure they stick
   height_mm += 10;
@@ -1166,13 +1176,13 @@ void test_activity__settings(void) {
   // Check settings
   uint32_t value;
   value = activity_prefs_get_height_mm();
-  cl_assert_equal_i(height_mm, value);
+  pbl_test_assert_eq(height_mm, value);
   value = activity_prefs_get_weight_dag();
-  cl_assert_equal_i(weight_dag, value);
+  pbl_test_assert_eq(weight_dag, value);
   value = activity_prefs_get_gender();
-  cl_assert_equal_i(gender, value);
+  pbl_test_assert_eq(gender, value);
   value = activity_prefs_get_age_years();
-  cl_assert_equal_i(age_years, value);
+  pbl_test_assert_eq(age_years, value);
 
   // Reset settings
   activity_prefs_set_height_mm(ACTIVITY_DEFAULT_HEIGHT_MM);
@@ -1183,7 +1193,7 @@ void test_activity__settings(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test that our periodic minute callback correctly detects the midnight rollover
-void test_activity__day_rollover(void) {
+PBL_TEST(activity, day_rollover) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
@@ -1292,7 +1302,7 @@ void test_activity__day_rollover(void) {
 
 // ---------------------------------------------------------------------------------------
 // Derived metrics like distance, calories, and walking minutes that are based on steps
-void test_activity__step_derived_metrics(void) {
+PBL_TEST(activity, step_derived_metrics) {
   int32_t value;
 
   // All tests start at 5pm, which is 1020 minutes into the day
@@ -1325,9 +1335,9 @@ void test_activity__step_derived_metrics(void) {
   //    1388 * 1020/1440 = 1023 kcalories
   activity_get_metric(ActivityMetricRestingKCalories, 1, &value);
   const int k_bmr_cal = 1388 * ACTIVITY_CALORIES_PER_KCAL;
-  cl_assert_equal_i(value, PBL_DIV_ROUND_CLOSEST(k_bmr_cal * k_minute_start / PBL_MIN_PER_DAY,
-                                                 ACTIVITY_CALORIES_PER_KCAL));
-  cl_assert_equal_i(health_service_sum_today(HealthMetricRestingKCalories), value);
+  pbl_test_assert_eq(value, PBL_DIV_ROUND_CLOSEST(k_bmr_cal * k_minute_start / PBL_MIN_PER_DAY,
+                                                  ACTIVITY_CALORIES_PER_KCAL));
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricRestingKCalories), value);
 
   // Feed in 100 steps/minute over 1 hour (walking rate)
   prv_feed_canned_accel_data(PBL_SEC_PER_HOUR, 100, ActivitySleepStateAwake);
@@ -1335,24 +1345,25 @@ void test_activity__step_derived_metrics(void) {
 
   // Test the derived metrics
   activity_get_metric(ActivityMetricStepCount, 1, &value);
-  cl_assert_equal_i(value, k_exp_steps);
-  cl_assert_equal_i(health_service_sum_today(HealthMetricStepCount), k_exp_steps);
+  pbl_test_assert_eq(value, k_exp_steps);
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricStepCount), k_exp_steps);
 
   activity_get_metric(ActivityMetricActiveSeconds, 1, &value);
-  cl_assert_equal_i(value, PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(health_service_sum_today(HealthMetricActiveSeconds), PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(value, PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricActiveSeconds), PBL_SEC_PER_HOUR);
 
   activity_get_metric(ActivityMetricActiveKCalories, 1, &value);
   // The following determined from a known good commit
   int32_t exp_active_kcalories = 152;
-  cl_assert_equal_i(value, exp_active_kcalories);
-  cl_assert_equal_i(health_service_sum_today(HealthMetricActiveKCalories), exp_active_kcalories);
+  pbl_test_assert_eq(value, exp_active_kcalories);
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricActiveKCalories), exp_active_kcalories);
 
   // We now expect to get the following resting calories since we are now 1025 minutes into the day:
   const int exp_resting_calories =
       k_bmr_cal * (k_minute_start + PBL_MIN_PER_HOUR) / PBL_MIN_PER_DAY;
   activity_get_metric(ActivityMetricRestingKCalories, 1, &value);
-  cl_assert_equal_i(value, PBL_DIV_ROUND_CLOSEST(exp_resting_calories, ACTIVITY_CALORIES_PER_KCAL));
+  pbl_test_assert_eq(value,
+                     PBL_DIV_ROUND_CLOSEST(exp_resting_calories, ACTIVITY_CALORIES_PER_KCAL));
 
   // Test that ActivityMetricStepMinutes responds correctly
   prv_feed_canned_accel_data(1 * PBL_SEC_PER_MIN, 100, ActivitySleepStateAwake);
@@ -1360,9 +1371,9 @@ void test_activity__step_derived_metrics(void) {
   prv_feed_canned_accel_data(1 * PBL_SEC_PER_MIN, 100, ActivitySleepStateAwake);
   prv_feed_canned_accel_data(1 * PBL_SEC_PER_MIN, 10, ActivitySleepStateAwake);
   activity_get_metric(ActivityMetricActiveSeconds, 1, &value);
-  cl_assert_equal_i(value, PBL_SEC_PER_HOUR + (2 * PBL_SEC_PER_MIN));
-  cl_assert_equal_i(health_service_sum_today(HealthMetricActiveSeconds),
-                    PBL_SEC_PER_HOUR + (2 * PBL_SEC_PER_MIN));
+  pbl_test_assert_eq(value, PBL_SEC_PER_HOUR + (2 * PBL_SEC_PER_MIN));
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricActiveSeconds),
+                     PBL_SEC_PER_HOUR + (2 * PBL_SEC_PER_MIN));
 
   // ----------------------------------------------------------------------------------
   // Reset and try another case. Faster pace and taller person
@@ -1390,8 +1401,8 @@ void test_activity__step_derived_metrics(void) {
   //    1859 * 1020/1440 = 1328 kcalories
   activity_get_metric(ActivityMetricRestingKCalories, 1, &value);
   const int k_bmr_cal_2 = 1859 * ACTIVITY_CALORIES_PER_KCAL;
-  cl_assert_equal_i(value, PBL_DIV_ROUND_CLOSEST(k_bmr_cal_2 * k_minute_start / PBL_MIN_PER_DAY,
-                                                 ACTIVITY_CALORIES_PER_KCAL));
+  pbl_test_assert_eq(value, PBL_DIV_ROUND_CLOSEST(k_bmr_cal_2 * k_minute_start / PBL_MIN_PER_DAY,
+                                                  ACTIVITY_CALORIES_PER_KCAL));
 
   // Feed in 125 steps/minute over 60 minutes
   prv_feed_canned_accel_data(60 * PBL_SEC_PER_MIN, 125, ActivitySleepStateAwake);
@@ -1399,27 +1410,27 @@ void test_activity__step_derived_metrics(void) {
 
   // Test the derived metrics
   activity_get_metric(ActivityMetricActiveSeconds, 1, &value);
-  cl_assert_equal_i(value, PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(value, PBL_SEC_PER_HOUR);
 
   activity_get_metric(ActivityMetricStepCount, 1, &value);
-  cl_assert_equal_i(value, k_exp_steps_2);
+  pbl_test_assert_eq(value, k_exp_steps_2);
 
   activity_get_metric(ActivityMetricActiveKCalories, 1, &value);
   // The following determined from a known good commit
   int32_t exp_active_kcalories_2 = 486;
-  cl_assert_equal_i(value, exp_active_kcalories_2);
+  pbl_test_assert_eq(value, exp_active_kcalories_2);
 
   // We now expect to get the following resting calories
   const int exp_resting_calories_2 =
       k_bmr_cal_2 * (k_minute_start + PBL_MIN_PER_HOUR) / PBL_MIN_PER_DAY;
   activity_get_metric(ActivityMetricRestingKCalories, 1, &value);
-  cl_assert_equal_i(value,
-                    PBL_DIV_ROUND_CLOSEST(exp_resting_calories_2, ACTIVITY_CALORIES_PER_KCAL));
+  pbl_test_assert_eq(value,
+                     PBL_DIV_ROUND_CLOSEST(exp_resting_calories_2, ACTIVITY_CALORIES_PER_KCAL));
 }
 
 // ---------------------------------------------------------------------------------------
 // Test derived metrics based on sleep data
-void test_activity__sleep_derived_metrics(void) {
+PBL_TEST(activity, sleep_derived_metrics) {
   int32_t value;
 
   // Start activity tracking. This method assumes it can be called from any task, so we must
@@ -1440,11 +1451,11 @@ void test_activity__sleep_derived_metrics(void) {
   for (int i = 0; i < 2; i++) {
     prv_feed_canned_accel_data(60 * PBL_SEC_PER_MIN, 0, ActivitySleepStateLightSleep);
     activity_get_metric(ActivityMetricSleepState, 1, &value);
-    cl_assert_equal_i(value, ActivitySleepStateLightSleep);
+    pbl_test_assert_eq(value, ActivitySleepStateLightSleep);
 
     prv_feed_canned_accel_data(50 * PBL_SEC_PER_MIN, 0, ActivitySleepStateRestfulSleep);
     activity_get_metric(ActivityMetricSleepState, 1, &value);
-    cl_assert_equal_i(value, ActivitySleepStateRestfulSleep);
+    pbl_test_assert_eq(value, ActivitySleepStateRestfulSleep);
 
     prv_feed_canned_accel_data(10 * PBL_SEC_PER_MIN, 20, ActivitySleepStateAwake);
   }
@@ -1452,39 +1463,39 @@ void test_activity__sleep_derived_metrics(void) {
   // 30 minute "morning walk" 4 hours later at 2:30am
   prv_feed_canned_accel_data(30 * PBL_SEC_PER_MIN, 50, ActivitySleepStateAwake);
   activity_get_metric(ActivityMetricSleepState, 1, &value);
-  cl_assert_equal_i(value, ActivitySleepStateAwake);
-  cl_assert_equal_i(health_service_peek_current_activities(), HealthActivityNone);
+  pbl_test_assert_eq(value, ActivitySleepStateAwake);
+  pbl_test_assert_eq(health_service_peek_current_activities(), HealthActivityNone);
 
   int exp_value = 22 * PBL_SEC_PER_HOUR + 30 * PBL_SEC_PER_MIN; // 10:30pm in minutes
   activity_get_metric(ActivityMetricSleepEnterAtSeconds, 1, &value);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 
   activity_get_metric(ActivityMetricSleepStateSeconds, 1, &value);
   // Ideally it would show 40 minutes, but we only sample once every ACTIVITY_SESSION_UPDATE_MIN
   // minutes
-  cl_assert(value <= 40 * PBL_SEC_PER_MIN &&
-            value >= (40 - ACTIVITY_SESSION_UPDATE_MIN) * PBL_SEC_PER_MIN);
+  pbl_test_assert(value <= 40 * PBL_SEC_PER_MIN &&
+                  value >= (40 - ACTIVITY_SESSION_UPDATE_MIN) * PBL_SEC_PER_MIN);
 
   // Verify the root metrics. Since we also verify these using the health_service api, set
   // the task to the app task now
   stub_pebble_tasks_set_current(PebbleTask_App);
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, &value);
-  cl_assert_equal_i(value, 220 * PBL_SEC_PER_MIN);
-  cl_assert_equal_i(health_service_sum_today(HealthMetricSleepSeconds), 220 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(value, 220 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricSleepSeconds), 220 * PBL_SEC_PER_MIN);
 
   activity_get_metric(ActivityMetricSleepRestfulSeconds, 1, &value);
-  cl_assert_equal_i(value, 100 * PBL_SEC_PER_MIN);
-  cl_assert_equal_i(health_service_sum_today(HealthMetricSleepRestfulSeconds),
-                    100 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(value, 100 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(health_service_sum_today(HealthMetricSleepRestfulSeconds),
+                     100 * PBL_SEC_PER_MIN);
 
   activity_get_metric(ActivityMetricSleepExitAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 2 * PBL_SEC_PER_HOUR + 20 * PBL_SEC_PER_MIN
-                    /* 2:20am in minutes */);
+  pbl_test_assert_eq(value, 2 * PBL_SEC_PER_HOUR + 20 * PBL_SEC_PER_MIN
+                     /* 2:20am in minutes */);
 }
 
 // ---------------------------------------------------------------------------------------
 // A sleep state restored without its sleep session (lost across a reboot) must not stick
-void test_activity__sleep_state_without_session(void) {
+PBL_TEST(activity, sleep_state_without_session) {
   int32_t value;
 
   activity_start_tracking(false /*test_mode*/);
@@ -1497,15 +1508,15 @@ void test_activity__sleep_state_without_session(void) {
                              ActivitySleepStateAwake);
 
   activity_get_metric(ActivityMetricSleepState, 1, &value);
-  cl_assert_equal_i(value, ActivitySleepStateAwake);
+  pbl_test_assert_eq(value, ActivitySleepStateAwake);
   activity_get_metric(ActivityMetricSleepStateSeconds, 1, &value);
-  cl_assert_equal_i(value, 0);
-  cl_assert_equal_i(health_service_peek_current_activities(), HealthActivityNone);
+  pbl_test_assert_eq(value, 0);
+  pbl_test_assert_eq(health_service_peek_current_activities(), HealthActivityNone);
 }
 
 // ---------------------------------------------------------------------------------------
 // Deleting the only (ongoing) sleep session must clear the sleep totals
-void test_activity__sleep_totals_cleared_on_session_delete(void) {
+PBL_TEST(activity, sleep_totals_cleared_on_session_delete) {
   int32_t value;
 
   activity_start_tracking(false /*test_mode*/);
@@ -1513,7 +1524,7 @@ void test_activity__sleep_totals_cleared_on_session_delete(void) {
 
   prv_feed_canned_accel_data(150 * PBL_SEC_PER_MIN, 0, ActivitySleepStateLightSleep);
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, &value);
-  cl_assert(value > 0);
+  pbl_test_assert(value > 0);
 
   // The algorithm rejects the ongoing session, e.g. because the watch was not worn
   ActivitySession session = s_test_alg_state.minute_data.sessions[0];
@@ -1524,16 +1535,16 @@ void test_activity__sleep_totals_cleared_on_session_delete(void) {
                              ActivitySleepStateAwake);
 
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, &value);
-  cl_assert_equal_i(value, 0);
+  pbl_test_assert_eq(value, 0);
   activity_get_metric(ActivityMetricSleepEnterAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 0);
+  pbl_test_assert_eq(value, 0);
   activity_get_metric(ActivityMetricSleepExitAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 0);
+  pbl_test_assert_eq(value, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that sleep sessions get registered in the correct day
-void test_activity__sleep_history(void) {
+PBL_TEST(activity, sleep_history) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
@@ -1577,7 +1588,7 @@ void test_activity__sleep_history(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test raw sample capturing
-void test_activity__raw_sample_collection(void) {
+PBL_TEST(activity, raw_sample_collection) {
   bool enabled;
   uint32_t session_id;
   uint32_t num_samples;
@@ -1593,8 +1604,8 @@ void test_activity__raw_sample_collection(void) {
   {
     prv_reset_captured_dls_data();
     activity_raw_sample_collection(true, false, &enabled, &session_id, &num_samples, &seconds);
-    cl_assert(enabled);
-    cl_assert_equal_i(num_samples, 0);
+    pbl_test_assert(enabled);
+    pbl_test_assert_eq(num_samples, 0);
 
     // Feed in 510 values to test entire dynamic range
     const int k_raw_samples = 510;
@@ -1609,14 +1620,14 @@ void test_activity__raw_sample_collection(void) {
 
     // Stop collection
     activity_raw_sample_collection(false, true, &enabled, &session_id, &num_samples, &seconds);
-    cl_assert(!enabled);
-    cl_assert_equal_i(num_samples, k_raw_samples);
-    cl_assert_equal_i(seconds, PBL_DIV_ROUND_UP(k_raw_samples, ALGORITHM_SAMPLING_RATE));
+    pbl_test_assert(!enabled);
+    pbl_test_assert_eq(num_samples, k_raw_samples);
+    pbl_test_assert_eq(seconds, PBL_DIV_ROUND_UP(k_raw_samples, ALGORITHM_SAMPLING_RATE));
 
     // Verify the collected data
     AccelRawData captured_data[k_raw_samples];
     prv_uncompress_captured_data(captured_data, k_raw_samples);
-    cl_assert_equal_m(raw_data, captured_data, k_raw_samples * sizeof(AccelRawData));
+    pbl_test_assert_mem_eq(raw_data, captured_data, k_raw_samples * sizeof(AccelRawData));
   }
 
   // ---------------------------------------------------------------------------------------
@@ -1624,8 +1635,8 @@ void test_activity__raw_sample_collection(void) {
   {
     prv_reset_captured_dls_data();
     activity_raw_sample_collection(true, false, &enabled, &session_id, &num_samples, &seconds);
-    cl_assert(enabled);
-    cl_assert_equal_i(num_samples, 0);
+    pbl_test_assert(enabled);
+    pbl_test_assert_eq(num_samples, 0);
 
     // Feed in 510 values to test entire dynamic range
     const int k_raw_samples = 510;
@@ -1644,20 +1655,20 @@ void test_activity__raw_sample_collection(void) {
 
     // Stop collection
     activity_raw_sample_collection(false, true, &enabled, &session_id, &num_samples, &seconds);
-    cl_assert(!enabled);
-    cl_assert_equal_i(num_samples, k_raw_samples);
-    cl_assert_equal_i(seconds, PBL_DIV_ROUND_UP(k_raw_samples, ALGORITHM_SAMPLING_RATE));
+    pbl_test_assert(!enabled);
+    pbl_test_assert_eq(num_samples, k_raw_samples);
+    pbl_test_assert_eq(seconds, PBL_DIV_ROUND_UP(k_raw_samples, ALGORITHM_SAMPLING_RATE));
 
     // Verify the collected data
     AccelRawData captured_data[k_raw_samples];
     prv_uncompress_captured_data(captured_data, k_raw_samples);
-    cl_assert_equal_m(raw_data, captured_data, k_raw_samples * sizeof(AccelRawData));
+    pbl_test_assert_mem_eq(raw_data, captured_data, k_raw_samples * sizeof(AccelRawData));
   }
 }
 
 // ---------------------------------------------------------------------------------------
 // Test getting the sleep sessions
-void test_activity__get_sleep_sessions(void) {
+PBL_TEST(activity, get_sleep_sessions) {
   int32_t value;
 
   // Start activity tracking. This method assumes it can be called from any task, so we must
@@ -1683,7 +1694,7 @@ void test_activity__get_sleep_sessions(void) {
   // 30 minute "morning walk" 4 hours later at 2:30am
   prv_feed_canned_accel_data(30 * PBL_SEC_PER_MIN, 50, ActivitySleepStateAwake);
   activity_get_metric(ActivityMetricSleepState, 1, &value);
-  cl_assert_equal_i(value, ActivitySleepStateAwake);
+  pbl_test_assert_eq(value, ActivitySleepStateAwake);
 
   // Assert that we got the same sleep sessions using the activity service as we do using
   // the health API
@@ -1692,7 +1703,7 @@ void test_activity__get_sleep_sessions(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test getting the minute history
-void test_activity__get_minute_history(void) {
+PBL_TEST(activity, get_minute_history) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
@@ -1709,9 +1720,9 @@ void test_activity__get_minute_history(void) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   uint32_t num_records = exp_num_records;
   activity_get_minute_history(minutes, &num_records, &utc_start);
-  cl_assert_equal_i(num_records, exp_num_records);
-  cl_assert_equal_i(utc_start, exp_utc_start);
-  cl_assert_equal_i(minutes[0].steps, exp_utc_start % 255);
+  pbl_test_assert_eq(num_records, exp_num_records);
+  pbl_test_assert_eq(utc_start, exp_utc_start);
+  pbl_test_assert_eq(minutes[0].steps, exp_utc_start % 255);
 
   // ---------------------------------------------------------------------------------------
   // Once a minute, retrieve the last ALG_MINUTES_PER_RECORD minutes of data. We should
@@ -1740,8 +1751,8 @@ void test_activity__get_minute_history(void) {
     num_records =
         health_service_get_minute_history(received_records, num_records, &start_time, &end_time);
 
-    cl_assert_equal_i(num_records, ALG_MINUTES_PER_FILE_RECORD - i);
-    cl_assert_equal_i(start_time, oldest_to_fetch + (i * PBL_SEC_PER_MIN));
+    pbl_test_assert_eq(num_records, ALG_MINUTES_PER_FILE_RECORD - i);
+    pbl_test_assert_eq(start_time, oldest_to_fetch + (i * PBL_SEC_PER_MIN));
 
     printf("\nReceived %d minute records", (int)num_records);
     for (int j = 0; j < num_records; j++) {
@@ -1750,7 +1761,7 @@ void test_activity__get_minute_history(void) {
 
     // Verify the contents of the records
     for (int j = 0; j < num_records; j++) {
-      cl_assert_equal_i(received_records[j].steps, (start_time + (j * PBL_SEC_PER_MIN)) % 255);
+      pbl_test_assert_eq(received_records[j].steps, (start_time + (j * PBL_SEC_PER_MIN)) % 255);
     }
 
     // Advance another minute.
@@ -1760,7 +1771,7 @@ void test_activity__get_minute_history(void) {
 
 // ---------------------------------------------------------------------------------------
 // Requests larger than one kernel chunk are returned in full and in order
-void test_activity__get_minute_history_chunked(void) {
+PBL_TEST(activity, get_minute_history_chunked) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -1774,17 +1785,17 @@ void test_activity__get_minute_history_chunked(void) {
 
   stub_pebble_tasks_set_current(PebbleTask_App);
   uint32_t num_records = exp_num_records;
-  cl_assert(activity_get_minute_history(minutes, &num_records, &utc_start));
-  cl_assert_equal_i(num_records, exp_num_records);
-  cl_assert_equal_i(utc_start, exp_utc_start);
+  pbl_test_assert(activity_get_minute_history(minutes, &num_records, &utc_start));
+  pbl_test_assert_eq(num_records, exp_num_records);
+  pbl_test_assert_eq(utc_start, exp_utc_start);
   for (uint32_t i = 0; i < num_records; i++) {
-    cl_assert_equal_i(minutes[i].steps, (exp_utc_start + i * PBL_SEC_PER_MIN) % 255);
+    pbl_test_assert_eq(minutes[i].steps, (exp_utc_start + i * PBL_SEC_PER_MIN) % 255);
   }
 }
 
 // ---------------------------------------------------------------------------------------
 // SysWorkq must not write into the caller's buffers after the caller timed out
-void test_activity__get_minute_history_timeout(void) {
+PBL_TEST(activity, get_minute_history_timeout) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -1798,19 +1809,19 @@ void test_activity__get_minute_history_timeout(void) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   s_sys_work_stalled = true;
   uint32_t num_records = PBL_ARRAY_SIZE(minutes);
-  cl_assert(!activity_get_minute_history(minutes, &num_records, &utc_start));
-  cl_assert_equal_i(num_records, 0);
-  cl_assert_equal_i(utc_start, 0);
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert(!activity_get_minute_history(minutes, &num_records, &utc_start));
+  pbl_test_assert_eq(num_records, 0);
+  pbl_test_assert_eq(utc_start, 0);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 
   s_sys_work_stalled = false;
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_m(minutes, exp_minutes, sizeof(minutes));
+  pbl_test_assert_mem_eq(minutes, exp_minutes, sizeof(minutes));
 }
 
 // ---------------------------------------------------------------------------------------
 // A whole day of heart rates comes back from a single request, unavailable minutes as 0
-void test_activity__get_minute_heart_rate(void) {
+PBL_TEST(activity, get_minute_heart_rate) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -1822,29 +1833,29 @@ void test_activity__get_minute_heart_rate(void) {
 
   stub_pebble_tasks_set_current(PebbleTask_App);
   s_minute_heart_rate_calls = 0;
-  cl_assert(activity_get_minute_heart_rate(bpm, num_minutes, utc_start));
-  cl_assert_equal_i(s_minute_heart_rate_calls, 1);
+  pbl_test_assert(activity_get_minute_heart_rate(bpm, num_minutes, utc_start));
+  pbl_test_assert_eq(s_minute_heart_rate_calls, 1);
   for (uint32_t i = 0; i < num_minutes - (ALG_MINUTES_PER_FILE_RECORD * 2); i++) {
-    cl_assert_equal_i(bpm[i], ((utc_start + i * PBL_SEC_PER_MIN) % 200) + 1);
+    pbl_test_assert_eq(bpm[i], ((utc_start + i * PBL_SEC_PER_MIN) % 200) + 1);
   }
-  cl_assert_equal_i(bpm[num_minutes - 1], 0);
+  pbl_test_assert_eq(bpm[num_minutes - 1], 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Requests too large to fill in a bounded kernel buffer are refused
-void test_activity__get_minute_heart_rate_too_long(void) {
+PBL_TEST(activity, get_minute_heart_rate_too_long) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
   static uint8_t bpm[ACTIVITY_MINUTE_HEART_RATE_MAX_MINUTES + 1];
   stub_pebble_tasks_set_current(PebbleTask_App);
-  cl_assert(!activity_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), pbl_realtime()));
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 0);
+  pbl_test_assert(!activity_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), pbl_realtime()));
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // SysWorkq must not write into the caller's buffer after the caller timed out
-void test_activity__get_minute_heart_rate_timeout(void) {
+PBL_TEST(activity, get_minute_heart_rate_timeout) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -1855,12 +1866,12 @@ void test_activity__get_minute_heart_rate_timeout(void) {
 
   stub_pebble_tasks_set_current(PebbleTask_App);
   s_sys_work_stalled = true;
-  cl_assert(!activity_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), pbl_realtime()));
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert(!activity_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), pbl_realtime()));
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 
   s_sys_work_stalled = false;
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_m(bpm, exp_bpm, sizeof(bpm));
+  pbl_test_assert_mem_eq(bpm, exp_bpm, sizeof(bpm));
 }
 
 // Used by the test_activity__step_averages() method to figure out what steps/min we should
@@ -1873,7 +1884,7 @@ int prv_expected_steps_per_min(int slot, int multiplier) {
     // The slot % 30 was chosen so that the total # of steps per day does not exceed 2^16
     return 2 * ((slot % 30) + 1);
   } else {
-    cl_assert(false);
+    pbl_test_assert(false);
     return 0;
   }
 }
@@ -1957,17 +1968,17 @@ void prv_assert_known_settings(void) {
 
   // Open and read the settings file from PFS
   struct pbl_fs_file pfs_file;
-  cl_assert_equal_i(pbl_fs_open(&pfs_file, ACTIVITY_SETTINGS_FILE_NAME, PBL_FS_O_READ), 0);
+  pbl_test_assert_eq(pbl_fs_open(&pfs_file, ACTIVITY_SETTINGS_FILE_NAME, PBL_FS_O_READ), 0);
   size_t size = pbl_fs_size(&pfs_file);
   uint8_t *buf = malloc(size);
-  cl_assert(buf != nullptr);
-  cl_assert(pbl_fs_read(&pfs_file, buf, size) == size);
+  pbl_test_assert(buf != nullptr);
+  pbl_test_assert(pbl_fs_read(&pfs_file, buf, size) == size);
   pbl_fs_close(&pfs_file);
 
   // Save it to the local file system
   FILE *file = fopen(out_path, "wb");
-  cl_assert(file != nullptr);
-  cl_assert_equal_i(fwrite(buf, size, 1, file), 1);
+  pbl_test_assert(file != nullptr);
+  pbl_test_assert_eq(fwrite(buf, size, 1, file), 1);
   fclose(file);
   free(buf);
 
@@ -1983,26 +1994,26 @@ static void prv_load_settings_file_onto_pfs(const char *filename, const char *pf
 
   // check that file exists and fits in buffer
   struct stat st;
-  cl_assert(stat(in_path, &st) == 0);
+  pbl_test_assert(stat(in_path, &st) == 0);
 
   FILE *file = fopen(in_path, "r");
-  cl_assert(file);
+  pbl_test_assert(file);
 
   uint8_t buf[st.st_size];
   // copy file to fake flash storage
-  cl_assert(fread(buf, 1, st.st_size, file) > 0);
+  pbl_test_assert(fread(buf, 1, st.st_size, file) > 0);
 
   pbl_fs_unlink(pfs_name);
   struct pbl_fs_file pfs_file;
-  cl_assert_equal_i(fake_pfs_create(&pfs_file, pfs_name, st.st_size), 0);
+  pbl_test_assert_eq(fake_pfs_create(&pfs_file, pfs_name, st.st_size), 0);
   int bytes_written = pbl_fs_write(&pfs_file, buf, st.st_size);
-  cl_assert(st.st_size == bytes_written);
+  pbl_test_assert(st.st_size == bytes_written);
   pbl_fs_close(&pfs_file);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we correctly migrate older versions of activity settings files
-void test_activity__migrate_settings(void) {
+PBL_TEST(activity, migrate_settings) {
   // Uncomment this call to prv_save_known_settings_file() in order to save the current version
   // of settings to the fixture directory. After doing this, you will need to git add it and modify
   // this migration test to read it in and verify its contents after migration.
@@ -2019,7 +2030,7 @@ void test_activity__migrate_settings(void) {
 // ---------------------------------------------------------------------------------------
 // Test that we correctly migrate version 2 settings files, where metric values were stored
 // as uint16_t
-void test_activity__migrate_settings_v2(void) {
+PBL_TEST(activity, migrate_settings_v2) {
   // Layout of an ActivitySettingsValueHistory record in settings file versions <= 2
   typedef struct {
     uint32_t utc_sec;
@@ -2029,24 +2040,24 @@ void test_activity__migrate_settings_v2(void) {
   // Build a version 2 settings file by hand
   pbl_fs_unlink(ACTIVITY_SETTINGS_FILE_NAME);
   struct pbl_settings_file file;
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_settings_open(&file, ACTIVITY_SETTINGS_FILE_NAME, ACTIVITY_SETTINGS_FILE_LEN), 0);
 
   ActivitySettingsKey key = ActivitySettingsKeyVersion;
   const uint16_t version = 2;
-  cl_assert_equal_i(pbl_settings_set(&file, &key, sizeof(key), &version, sizeof(version)), 0);
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &version, sizeof(version)), 0);
 
   const ActivitySettingsValueHistoryV2 step_history = {
     .utc_sec = pbl_realtime(),
     .values = {60000, 65535, 300, 200, 100},
   };
   key = ActivitySettingsKeyStepCountHistory;
-  cl_assert_equal_i(pbl_settings_set(&file, &key, sizeof(key), &step_history, sizeof(step_history)),
-                    0);
+  pbl_test_assert_eq(
+      pbl_settings_set(&file, &key, sizeof(key), &step_history, sizeof(step_history)), 0);
 
   const uint16_t last_vmc = 1234;
   key = ActivitySettingsKeyLastVMC;
-  cl_assert_equal_i(pbl_settings_set(&file, &key, sizeof(key), &last_vmc, sizeof(last_vmc)), 0);
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), &last_vmc, sizeof(last_vmc)), 0);
 
   // Stored sessions are not metric records; the migration must copy them verbatim
   ActivitySession sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT] = {};
@@ -2062,7 +2073,7 @@ void test_activity__migrate_settings_v2(void) {
     },
   };
   key = ActivitySettingsKeyStoredActivities;
-  cl_assert_equal_i(pbl_settings_set(&file, &key, sizeof(key), sessions, sizeof(sessions)), 0);
+  pbl_test_assert_eq(pbl_settings_set(&file, &key, sizeof(key), sessions, sizeof(sessions)), 0);
 
   pbl_settings_close(&file);
 
@@ -2076,19 +2087,19 @@ void test_activity__migrate_settings_v2(void) {
 
   // Scalar metric records must survive too
   int32_t vmc;
-  cl_assert(activity_get_metric(ActivityMetricLastVMC, 1, &vmc));
-  cl_assert_equal_i(vmc, 1234);
+  pbl_test_assert(activity_get_metric(ActivityMetricLastVMC, 1, &vmc));
+  pbl_test_assert_eq(vmc, 1234);
 
   // Stored sessions must come through the migration unchanged
   uint32_t session_entries = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT;
   ActivitySession loaded_sessions[ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT];
-  cl_assert(activity_get_sessions(&session_entries, loaded_sessions));
-  cl_assert_equal_i(session_entries, 1);
-  cl_assert_equal_i(loaded_sessions[0].start_utc, sessions[0].start_utc);
-  cl_assert_equal_i(loaded_sessions[0].length_min, 42);
-  cl_assert_equal_i(loaded_sessions[0].type, ActivitySessionType_Walk);
-  cl_assert_equal_i(loaded_sessions[0].step_data.steps, 4200);
-  cl_assert_equal_i(loaded_sessions[0].step_data.distance_meters, 3000);
+  pbl_test_assert(activity_get_sessions(&session_entries, loaded_sessions));
+  pbl_test_assert_eq(session_entries, 1);
+  pbl_test_assert_eq(loaded_sessions[0].start_utc, sessions[0].start_utc);
+  pbl_test_assert_eq(loaded_sessions[0].length_min, 42);
+  pbl_test_assert_eq(loaded_sessions[0].type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.steps, 4200);
+  pbl_test_assert_eq(loaded_sessions[0].step_data.distance_meters, 3000);
 }
 
 // ----------------------------------------------------------------------------
@@ -2117,7 +2128,7 @@ static void prv_fake_history_event_cb(PebbleEvent *event) {
 
 // ---------------------------------------------------------------------------------------
 // Test that we generate health events at the appropriate time
-void test_activity__health_events(void) {
+PBL_TEST(activity, health_events) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
@@ -2131,11 +2142,11 @@ void test_activity__health_events(void) {
 
   uint32_t event_count = fake_event_get_count();
   // Our fake algorithm generates a step update once a second
-  cl_assert_equal_i(event_count, 1 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(event_count, 1 * PBL_SEC_PER_MIN);
 
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  cl_assert_equal_i(event.health_event.type, HealthEventMovementUpdate);
+  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
+  pbl_test_assert_eq(event.health_event.type, HealthEventMovementUpdate);
 
   // -----------------------------------
   // Test that we receive sleep update events
@@ -2162,11 +2173,11 @@ void test_activity__health_events(void) {
                              ActivitySleepStateAwake);
 
   // See if we got the expected sleep events
-  cl_assert(s_num_captured_sleep_events > 0);
+  pbl_test_assert(s_num_captured_sleep_events > 0);
 
   event = s_captured_sleep_event;
-  cl_assert_equal_i(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  cl_assert_equal_i(event.health_event.type, HealthEventSleepUpdate);
+  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
+  pbl_test_assert_eq(event.health_event.type, HealthEventSleepUpdate);
 
   // -----------------------------------
   // Test that we receive history update events
@@ -2184,16 +2195,16 @@ void test_activity__health_events(void) {
   prv_feed_canned_accel_data(7 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateAwake);
 
   // See if we got the expected history events
-  cl_assert_equal_i(s_num_captured_history_events, 1);
+  pbl_test_assert_eq(s_num_captured_history_events, 1);
 
   event = s_captured_history_event;
-  cl_assert_equal_i(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
-  cl_assert_equal_i(event.health_event.type, HealthEventSignificantUpdate);
+  pbl_test_assert_eq(event.type, PEBBLE_HEALTH_SERVICE_EVENT);
+  pbl_test_assert_eq(event.health_event.type, HealthEventSignificantUpdate);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test derived sleep metrics after the watch goes through a timezone change.
-void test_activity__sleep_after_timezone_change(void) {
+PBL_TEST(activity, sleep_after_timezone_change) {
   int32_t value;
 
   // ----------------------------------------------------------------------------
@@ -2232,13 +2243,13 @@ void test_activity__sleep_after_timezone_change(void) {
   }
 
   activity_get_metric(ActivityMetricSleepEnterAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 23 * PBL_SEC_PER_HOUR /* 11pm */);
+  pbl_test_assert_eq(value, 23 * PBL_SEC_PER_HOUR /* 11pm */);
 
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, &value);
-  cl_assert_equal_i(value, 330 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(value, 330 * PBL_SEC_PER_MIN);
 
   activity_get_metric(ActivityMetricSleepExitAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 4 * PBL_SEC_PER_HOUR + 45 * PBL_SEC_PER_MIN /* 4:45am */);
+  pbl_test_assert_eq(value, 4 * PBL_SEC_PER_HOUR + 45 * PBL_SEC_PER_MIN /* 4:45am */);
 
   // Assert that we got the same sleep sessions using the activity service as we do using
   // the health API
@@ -2265,13 +2276,13 @@ void test_activity__sleep_after_timezone_change(void) {
   }
 
   activity_get_metric(ActivityMetricSleepEnterAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 2 * PBL_SEC_PER_HOUR /* 2am */);
+  pbl_test_assert_eq(value, 2 * PBL_SEC_PER_HOUR /* 2am */);
 
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, &value);
-  cl_assert_equal_i(value, 330 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(value, 330 * PBL_SEC_PER_MIN);
 
   activity_get_metric(ActivityMetricSleepExitAtSeconds, 1, &value);
-  cl_assert_equal_i(value, 7 * PBL_SEC_PER_HOUR + 45 * PBL_SEC_PER_MIN /* 7:45am */);
+  pbl_test_assert_eq(value, 7 * PBL_SEC_PER_HOUR + 45 * PBL_SEC_PER_MIN /* 7:45am */);
 
   // Assert that we got the same sleep sessions using the activity service as we do using
   // the health API
@@ -2280,7 +2291,7 @@ void test_activity__sleep_after_timezone_change(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test that the health service correctly interpolates when asked for a metric over partial days
-void test_activity__health_service_interpolation(void) {
+PBL_TEST(activity, health_service_interpolation) {
   // Let's start out in PST time when tracking starts. All of our tests start at 5pm UTC, which is
   // 9am PST.
   TimezoneInfo tz_info = {
@@ -2312,18 +2323,18 @@ void test_activity__health_service_interpolation(void) {
   HealthValue steps =
       health_service_sum(HealthMetricStepCount, time_start_of_today() - (12 * PBL_SEC_PER_HOUR),
                          time_start_of_today());
-  cl_assert_equal_i(steps, 500);
+  pbl_test_assert_eq(steps, 500);
 
   // If we ask for the sum from latter half of yesterday till now, we should get 2500
   steps = health_service_sum(HealthMetricStepCount, time_start_of_today() - (12 * PBL_SEC_PER_HOUR),
                              pbl_realtime());
-  cl_assert_equal_i(steps, 2500);
+  pbl_test_assert_eq(steps, 2500);
 
   // If we ask for the sum from latter half of yesterday till half of today, we should get 1500
   time_t elapsed_today = pbl_realtime() - time_start_of_today();
   steps = health_service_sum(HealthMetricStepCount, time_start_of_today() - (12 * PBL_SEC_PER_HOUR),
                              time_start_of_today() + (elapsed_today / 2));
-  cl_assert_equal_i(steps, 1500);
+  pbl_test_assert_eq(steps, 1500);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2336,7 +2347,7 @@ typedef struct {
   int exp_distance_m; // expected distance
 } DistanceTestParams;
 
-void test_activity__distance(void) {
+PBL_TEST(activity, distance) {
   int32_t value;
 
   // The health_service calls expect to be in the app or worker task
@@ -2394,8 +2405,8 @@ void test_activity__distance(void) {
     prv_feed_canned_accel_data(k_elapsed_sec, steps_per_minute, ActivitySleepStateAwake);
 
     activity_get_metric(ActivityMetricStepCount, 1, &value);
-    cl_assert_near(value, PBL_DIV_ROUND_CLOSEST(steps_per_minute * k_elapsed_sec, PBL_SEC_PER_MIN),
-                   5);
+    pbl_test_assert_near(
+        value, PBL_DIV_ROUND_CLOSEST(steps_per_minute * k_elapsed_sec, PBL_SEC_PER_MIN), 5);
 
     activity_get_metric(ActivityMetricDistanceMeters, 1, &value);
     act_distance[i] = value;
@@ -2408,8 +2419,8 @@ void test_activity__distance(void) {
         exp_distance_m, value, pct_err);
 
     // Check the percent error
-    cl_assert(pct_err < 25);
-    cl_assert_equal_i(value, health_service_sum_today(HealthMetricWalkedDistanceMeters));
+    pbl_test_assert(pct_err < 25);
+    pbl_test_assert_eq(value, health_service_sum_today(HealthMetricWalkedDistanceMeters));
 
     activity_stop_tracking();
     fake_sys_work_callbacks_invoke_pending();
@@ -2438,7 +2449,7 @@ void test_activity__distance(void) {
   printf("\nAVERAGE PCT ERROR: %.2f", avg_pct_err);
 
   // Check the overall percent error
-  cl_assert(avg_pct_err < 10);
+  pbl_test_assert(avg_pct_err < 10);
 }
 
 // --------------------------------------------------------------------------------------------
@@ -2476,7 +2487,7 @@ static void prv_advance_time_hr(uint32_t num_sec, uint8_t bpm, int confidence,
 
 // ---------------------------------------------------------------------------------------
 // Test that we subscribe to the HR events at the expected times
-void test_activity__hrm_sampling_period(void) {
+PBL_TEST(activity, hrm_sampling_period) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
@@ -2486,12 +2497,12 @@ void test_activity__hrm_sampling_period(void) {
   prv_advance_time_hr((10 * PBL_SEC_PER_MIN), 100 /*bpm*/, CONF_GOOD, false /*force_continuous*/);
 
   // Should be 1 second sampling when we start up
-  cl_assert_equal_i(s_hrm_manager_update_interval, 1);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
 
   // The last update time should be 0
   int32_t last_update_utc;
   activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert_equal_i(last_update_utc, 0);
+  pbl_test_assert_eq(last_update_utc, 0);
 
   // Simulate callbacks one second away from turning down the sampling rate
   // Use Acceptable (low confidence) because of the short circuiting in
@@ -2501,16 +2512,16 @@ void test_activity__hrm_sampling_period(void) {
 
   // The last update time should be within a second
   activity_get_metric(ActivityMetricHeartRateRawUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert(last_update_utc >= pbl_realtime() - 1);
-  cl_assert(last_update_utc <= pbl_realtime());
+  pbl_test_assert(last_update_utc >= pbl_realtime() - 1);
+  pbl_test_assert(last_update_utc <= pbl_realtime());
 
   // Should still be sampling every 1 second
-  cl_assert_equal_i(s_hrm_manager_update_interval, 1);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
 
   // Tick one more second, should trigger slow sampling
   prv_advance_time_hr(1, 100 /*bpm*/, CONF_GOOD, false /*force_continuous*/);
   // Should be back to no sampling by now (very large sampling period)
-  cl_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
 
   // A flat watch that the HRM last saw on the wrist (e.g. a wrist resting on a desk) must still
   // be sampled.
@@ -2521,7 +2532,7 @@ void test_activity__hrm_sampling_period(void) {
       break;
     }
   }
-  cl_assert_equal_i(s_hrm_manager_update_interval, 1);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
 
   // Finish that window with off-wrist readings, so the HRM now reports the watch off the wrist.
   for (uint32_t i = 0; i < ACTIVITY_DEFAULT_HR_ON_TIME_SEC; i++) {
@@ -2530,11 +2541,11 @@ void test_activity__hrm_sampling_period(void) {
       break;
     }
   }
-  cl_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
 
   // Flat and off-wrist: the next sampling period must not start a measurement.
   prv_advance_time_hr((10 * PBL_SEC_PER_MIN), 100 /*bpm*/, CONF_GOOD, false /*force_continuous*/);
-  cl_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_hrm_manager_update_interval > PBL_SEC_PER_HOUR);
 
   // Advance to our next sampling period, the watch is no longer flat so we should be sampling.
   // The period has already expired during the flat advance above, so just advance until
@@ -2546,12 +2557,12 @@ void test_activity__hrm_sampling_period(void) {
       break;
     }
   }
-  cl_assert_equal_i(s_hrm_manager_update_interval, 1);
+  pbl_test_assert_eq(s_hrm_manager_update_interval, 1);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that average heart rate is reported correctly
-void test_activity__hrm_median(void) {
+PBL_TEST(activity, hrm_median) {
   int32_t median, total_weight;
 
   // Start activity tracking. This method assumes it can be called from any task, so we must
@@ -2567,20 +2578,20 @@ void test_activity__hrm_median(void) {
   int32_t last_update_utc;
   activity_get_metric(ActivityMetricHeartRateFilteredBPM, 1, &last_median);
   activity_get_metric(ActivityMetricHeartRateFilteredUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert_equal_i(last_median, 0);
-  cl_assert_equal_i(last_update_utc, 0);
+  pbl_test_assert_eq(last_median, 0);
+  pbl_test_assert_eq(last_update_utc, 0);
 
   // Simulate some HRM callbacks with no heart rate, should get 0 median
   prv_advance_time_hr(10 /*sec*/, 0 /*hr*/, CONF_GOOD, true /*force_continuous*/);
   activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
-  cl_assert_equal_i(median, 0);
-  cl_assert_equal_i(total_weight, 0);
+  pbl_test_assert_eq(median, 0);
+  pbl_test_assert_eq(total_weight, 0);
 
   // Our previous median should be since we have no data (valid data)
   activity_get_metric(ActivityMetricHeartRateFilteredBPM, 1, &last_median);
   activity_get_metric(ActivityMetricHeartRateFilteredUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert_equal_i(last_median, 0);
-  cl_assert_equal_i(last_update_utc, 0);
+  pbl_test_assert_eq(last_median, 0);
+  pbl_test_assert_eq(last_update_utc, 0);
 
   // Simulate some HRM callbacks with non-zero heart rate
   prv_advance_time_hr(3 /*sec*/, 50 /*hr*/, CONF_GOOD, true /*force_continuous*/);
@@ -2589,26 +2600,26 @@ void test_activity__hrm_median(void) {
   prv_advance_time_hr(8 /*sec*/, 120 /*hr*/, CONF_WORST, true /*force_continuous*/);
   prv_minute_sys_work_cb(nullptr);
   activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
-  cl_assert_equal_i(median, 51);
+  pbl_test_assert_eq(median, 51);
 
   // The last median should be stored and accessible via the LastStableBPM metric
   activity_get_metric(ActivityMetricHeartRateFilteredBPM, 1, &last_median);
   activity_get_metric(ActivityMetricHeartRateFilteredUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert_equal_i(last_median, 51);
-  cl_assert(last_update_utc >= pbl_realtime() - 1);
-  cl_assert(last_update_utc <= pbl_realtime());
+  pbl_test_assert_eq(last_median, 51);
+  pbl_test_assert(last_update_utc >= pbl_realtime() - 1);
+  pbl_test_assert(last_update_utc <= pbl_realtime());
 
   // Reset the stats, the median should be 0
   activity_metrics_prv_reset_hr_stats();
   activity_metrics_prv_get_median_hr_bpm(&median, &total_weight);
-  cl_assert_equal_i(median, 0);
+  pbl_test_assert_eq(median, 0);
 
   // But the last stable BPM shouldn't get wiped
   activity_get_metric(ActivityMetricHeartRateFilteredBPM, 1, &last_median);
   activity_get_metric(ActivityMetricHeartRateFilteredUpdatedTimeUTC, 1, &last_update_utc);
-  cl_assert_equal_i(last_median, 51);
-  cl_assert(last_update_utc >= pbl_realtime() - 1);
-  cl_assert(last_update_utc <= pbl_realtime());
+  pbl_test_assert_eq(last_median, 51);
+  pbl_test_assert(last_update_utc >= pbl_realtime() - 1);
+  pbl_test_assert(last_update_utc <= pbl_realtime());
 }
 
 static uint32_t s_num_hr_events;
@@ -2620,7 +2631,7 @@ static void prv_fake_hr_event_handler(PebbleEvent *e) {
 
 // ---------------------------------------------------------------------------------------
 // Test that some HRM events aren't passed on from activity service
-void test_activity__hrm_ignore(void) {
+PBL_TEST(activity, hrm_ignore) {
   s_num_hr_events = 0;
 
   // Start activity tracking. This method assumes it can be called from any task, so we must
@@ -2633,48 +2644,48 @@ void test_activity__hrm_ignore(void) {
 
   // Should not fire off an event. Bad HR reading
   prv_advance_time_hr(1 /*sec*/, 0 /*hr*/, CONF_GOOD, true /*force_continuous*/);
-  cl_assert_equal_i(s_num_hr_events, 0);
+  pbl_test_assert_eq(s_num_hr_events, 0);
 
   // Should fire off an event. Good HR and Good quality
   prv_advance_time_hr(1 /*sec*/, 120 /*hr*/, CONF_GOOD, true /*force_continuous*/);
-  cl_assert_equal_i(s_num_hr_events, 1);
+  pbl_test_assert_eq(s_num_hr_events, 1);
 
   // Should fire off an event. OffWrist, tell clients
   prv_advance_time_hr(1 /*sec*/, 120 /*hr*/, OFF_WRIST, true /*force_continuous*/);
   int32_t raw_bpm;
   int32_t raw_confidence;
-  cl_assert_equal_i(s_num_hr_events, 2);
-  cl_assert_equal_i(s_last_hr_event.data.heart_rate_update.current_bpm, 0);
-  cl_assert(s_last_hr_event.data.heart_rate_update.off_wrist);
+  pbl_test_assert_eq(s_num_hr_events, 2);
+  pbl_test_assert_eq(s_last_hr_event.data.heart_rate_update.current_bpm, 0);
+  pbl_test_assert(s_last_hr_event.data.heart_rate_update.off_wrist);
   activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
   activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
-  cl_assert_equal_i(raw_bpm, 0);
-  cl_assert_equal_i(raw_confidence, 0);
+  pbl_test_assert_eq(raw_bpm, 0);
+  pbl_test_assert_eq(raw_confidence, 0);
 
   // Should fire off an event. OffWrist, tell clients
   prv_advance_time_hr(1 /*sec*/, 0 /*hr*/, OFF_WRIST, true /*force_continuous*/);
-  cl_assert_equal_i(s_num_hr_events, 3);
-  cl_assert_equal_i(s_last_hr_event.data.heart_rate_update.current_bpm, 0);
-  cl_assert(s_last_hr_event.data.heart_rate_update.off_wrist);
+  pbl_test_assert_eq(s_num_hr_events, 3);
+  pbl_test_assert_eq(s_last_hr_event.data.heart_rate_update.current_bpm, 0);
+  pbl_test_assert(s_last_hr_event.data.heart_rate_update.off_wrist);
   activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
   activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
-  cl_assert_equal_i(raw_bpm, 0);
-  cl_assert_equal_i(raw_confidence, 0);
+  pbl_test_assert_eq(raw_bpm, 0);
+  pbl_test_assert_eq(raw_confidence, 0);
 
   // Should fire off an event. Good HR and Good Quality
   prv_advance_time_hr(1 /*sec*/, 120 /*hr*/, CONF_EXCELLENT, true /*force_continuous*/);
-  cl_assert_equal_i(s_num_hr_events, 4);
-  cl_assert_equal_i(s_last_hr_event.data.heart_rate_update.current_bpm, 120);
-  cl_assert(!s_last_hr_event.data.heart_rate_update.off_wrist);
-  cl_assert_equal_i(s_last_hr_event.data.heart_rate_update.confidence, CONF_EXCELLENT);
+  pbl_test_assert_eq(s_num_hr_events, 4);
+  pbl_test_assert_eq(s_last_hr_event.data.heart_rate_update.current_bpm, 120);
+  pbl_test_assert(!s_last_hr_event.data.heart_rate_update.off_wrist);
+  pbl_test_assert_eq(s_last_hr_event.data.heart_rate_update.confidence, CONF_EXCELLENT);
   activity_get_metric(ActivityMetricHeartRateRawBPM, 1, &raw_bpm);
   activity_get_metric(ActivityMetricHeartRateRawConfidence, 1, &raw_confidence);
-  cl_assert_equal_i(raw_bpm, 120);
-  cl_assert_equal_i(raw_confidence, CONF_EXCELLENT);
+  pbl_test_assert_eq(raw_bpm, 120);
+  pbl_test_assert_eq(raw_confidence, CONF_EXCELLENT);
 
   // Should not fire off an event. Bad HR reading
   prv_advance_time_hr(1 /*sec*/, 20 /*hr*/, CONF_EXCELLENT, true /*force_continuous*/);
-  cl_assert_equal_i(s_num_hr_events, 4);
+  pbl_test_assert_eq(s_num_hr_events, 4);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -2698,7 +2709,7 @@ static uint8_t prv_take_spo2_percent(void) {
 
 // Without a high-confidence reading the latest valid one is kept; once one came in, lower ones
 // no longer replace it.
-void test_activity__spo2_prefers_high_confidence(void) {
+PBL_TEST(activity, spo2_prefers_high_confidence) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
   ActivitySpO2Support *spo2 = &activity_private_state()->spo2;
@@ -2706,27 +2717,27 @@ void test_activity__spo2_prefers_high_confidence(void) {
   spo2->num_high_confidence_samples = 0;
 
   prv_put_spo2(95, 60, false);
-  cl_assert_equal_i(prv_take_spo2_percent(), 95);
+  pbl_test_assert_eq(prv_take_spo2_percent(), 95);
 
   prv_put_spo2(96, 70, false);
   prv_put_spo2(97, HRM_CONFIDENCE_HIGH, false);
   prv_put_spo2(94, 60, false);
   prv_put_spo2(98, 90, true /*invalid*/);
-  cl_assert_equal_i(prv_take_spo2_percent(), 97);
+  pbl_test_assert_eq(prv_take_spo2_percent(), 97);
 
   prv_put_spo2(93, 60, false);
-  cl_assert_equal_i(prv_take_spo2_percent(), 0);
+  pbl_test_assert_eq(prv_take_spo2_percent(), 0);
 
   prv_put_spo2(99, 90, false);
-  cl_assert_equal_i(prv_take_spo2_percent(), 99);
+  pbl_test_assert_eq(prv_take_spo2_percent(), 99);
 
-  cl_assert_equal_i(spo2->num_valid_samples, 6);
-  cl_assert_equal_i(spo2->num_high_confidence_samples, 2);
+  pbl_test_assert_eq(spo2->num_valid_samples, 6);
+  pbl_test_assert_eq(spo2->num_high_confidence_samples, 2);
 }
 
 // ---------------------------------------------------------------------------------------
 // The background SpO2 window waits for a minute without walking.
-void test_activity__spo2_deferred_while_walking(void) {
+PBL_TEST(activity, spo2_deferred_while_walking) {
   activity_prefs_set_spo2_enabled(true);
   activity_prefs_set_spo2_measurement_interval(HRMonitoringInterval_10Min);
   activity_start_tracking(false /*test_mode*/);
@@ -2742,19 +2753,19 @@ void test_activity__spo2_deferred_while_walking(void) {
   s_hrm_manager_last_features = 0;
   state->last_minute_steps = ACTIVITY_SPO2_MAX_STEPS_PER_MIN + 1;
   prv_put_spo2(0, 0, true /*invalid*/);
-  cl_assert_equal_b(state->spo2.currently_sampling, false);
+  pbl_test_assert(!state->spo2.currently_sampling);
 
   state->last_minute_steps = ACTIVITY_SPO2_MAX_STEPS_PER_MIN;
   prv_put_spo2(0, 0, true /*invalid*/);
-  cl_assert_equal_b(state->spo2.currently_sampling, true);
-  cl_assert_equal_i(s_hrm_manager_last_features, HRMFeature_SpO2);
+  pbl_test_assert(state->spo2.currently_sampling);
+  pbl_test_assert_eq(s_hrm_manager_last_features, HRMFeature_SpO2);
 
   activity_prefs_set_spo2_enabled(false);
 }
 
 // ---------------------------------------------------------------------------------------
 // Today is Thursday
-void test_activity__prv_set_metric(void) {
+PBL_TEST(activity, prv_set_metric) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -2769,91 +2780,92 @@ void test_activity__prv_set_metric(void) {
   // Set last friday value
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_FRIDAY, 3333);
   activity_get_metric(ActivityMetricStepCount, 7, metric_values);
-  cl_assert_equal_i(metric_values[0], 1111);
-  cl_assert_equal_i(metric_values[1], 2222);
-  cl_assert_equal_i(metric_values[2], 0000);
-  cl_assert_equal_i(metric_values[3], 0000);
-  cl_assert_equal_i(metric_values[4], 0000);
-  cl_assert_equal_i(metric_values[5], 0000);
-  cl_assert_equal_i(metric_values[6], 3333);
+  pbl_test_assert_eq(metric_values[0], 1111);
+  pbl_test_assert_eq(metric_values[1], 2222);
+  pbl_test_assert_eq(metric_values[2], 0000);
+  pbl_test_assert_eq(metric_values[3], 0000);
+  pbl_test_assert_eq(metric_values[4], 0000);
+  pbl_test_assert_eq(metric_values[5], 0000);
+  pbl_test_assert_eq(metric_values[6], 3333);
 
   // Set the current value to something larger
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_THURSDAY, 4444);
   activity_get_metric(ActivityMetricStepCount, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 4444);
+  pbl_test_assert_eq(metric_values[0], 4444);
 
   // Set the current value to something smaller (will be ignored)
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_THURSDAY, 1);
   activity_get_metric(ActivityMetricStepCount, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 4444);
+  pbl_test_assert_eq(metric_values[0], 4444);
 
   // Values above UINT16_MAX must not wrap, for today or for history days (FIRM-3071)
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_THURSDAY, 79396);
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_WEDNESDAY, 70000);
   activity_get_metric(ActivityMetricStepCount, 2, metric_values);
-  cl_assert_equal_i(metric_values[0], 79396);
-  cl_assert_equal_i(metric_values[1], 70000);
+  pbl_test_assert_eq(metric_values[0], 79396);
+  pbl_test_assert_eq(metric_values[1], 70000);
 
   // Verify some other metrics work
   activity_metrics_prv_set_metric(ActivityMetricActiveSeconds, PBL_THURSDAY, 60);
   activity_get_metric(ActivityMetricActiveSeconds, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 60);
+  pbl_test_assert_eq(metric_values[0], 60);
 
   activity_metrics_prv_set_metric(ActivityMetricDistanceMeters, PBL_THURSDAY, 66);
   activity_metrics_prv_set_metric(ActivityMetricDistanceMeters, PBL_WEDNESDAY, 22);
   activity_get_metric(ActivityMetricDistanceMeters, 2, metric_values);
-  cl_assert_equal_i(metric_values[0], 66);
-  cl_assert_equal_i(metric_values[1], 22);
-  cl_assert_equal_i(activity_metrics_prv_get_distance_mm(), 66 * PBL_MM_PER_M);
+  pbl_test_assert_eq(metric_values[0], 66);
+  pbl_test_assert_eq(metric_values[1], 22);
+  pbl_test_assert_eq(activity_metrics_prv_get_distance_mm(), 66 * PBL_MM_PER_M);
 
   activity_metrics_prv_set_metric(ActivityMetricActiveKCalories, PBL_THURSDAY, 22);
   activity_metrics_prv_set_metric(ActivityMetricActiveKCalories, PBL_WEDNESDAY, 33);
   activity_get_metric(ActivityMetricActiveKCalories, 2, metric_values);
-  cl_assert_equal_i(metric_values[0], 22);
-  cl_assert_equal_i(metric_values[1], 33);
-  cl_assert_equal_i(activity_metrics_prv_get_active_calories(), 22 * ACTIVITY_CALORIES_PER_KCAL);
+  pbl_test_assert_eq(metric_values[0], 22);
+  pbl_test_assert_eq(metric_values[1], 33);
+  pbl_test_assert_eq(activity_metrics_prv_get_active_calories(), 22 * ACTIVITY_CALORIES_PER_KCAL);
 
   activity_metrics_prv_set_metric(ActivityMetricRestingKCalories, PBL_THURSDAY, 2000);
   activity_metrics_prv_set_metric(ActivityMetricRestingKCalories, PBL_WEDNESDAY, 44);
   activity_get_metric(ActivityMetricRestingKCalories, 2, metric_values);
-  cl_assert_equal_i(metric_values[0], 2000);
-  cl_assert_equal_i(metric_values[1], 44);
-  cl_assert_equal_i(activity_metrics_prv_get_resting_calories(), 2000 * ACTIVITY_CALORIES_PER_KCAL);
+  pbl_test_assert_eq(metric_values[0], 2000);
+  pbl_test_assert_eq(metric_values[1], 44);
+  pbl_test_assert_eq(activity_metrics_prv_get_resting_calories(),
+                     2000 * ACTIVITY_CALORIES_PER_KCAL);
 
   activity_metrics_prv_set_metric(ActivityMetricSleepTotalSeconds, PBL_THURSDAY, 60);
   activity_get_metric(ActivityMetricSleepTotalSeconds, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 60);
+  pbl_test_assert_eq(metric_values[0], 60);
 
   activity_metrics_prv_set_metric(ActivityMetricSleepRestfulSeconds, PBL_WEDNESDAY, 60);
   activity_get_metric(ActivityMetricSleepRestfulSeconds, 2, metric_values);
-  cl_assert_equal_i(metric_values[1], 60);
+  pbl_test_assert_eq(metric_values[1], 60);
 
   activity_metrics_prv_set_metric(ActivityMetricSleepEnterAtSeconds, PBL_THURSDAY, 60);
   activity_get_metric(ActivityMetricSleepEnterAtSeconds, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 60);
+  pbl_test_assert_eq(metric_values[0], 60);
 
   activity_metrics_prv_set_metric(ActivityMetricSleepExitAtSeconds, PBL_WEDNESDAY, 60);
   activity_get_metric(ActivityMetricSleepExitAtSeconds, 2, metric_values);
-  cl_assert_equal_i(metric_values[1], 60);
+  pbl_test_assert_eq(metric_values[1], 60);
 
   activity_stop_tracking();
   fake_sys_work_callbacks_invoke_pending();
 
   activity_metrics_prv_set_metric(ActivityMetricStepCount, PBL_THURSDAY, 5555);
   activity_get_metric(ActivityMetricStepCount, 1, metric_values);
-  cl_assert_equal_i(metric_values[0], 79396);
+  pbl_test_assert_eq(metric_values[0], 79396);
 }
 
 // Test that we report the that a run session is ongoing.
-void test_activity__activity_sessions_run_ongoing_then_end(void) {
+PBL_TEST(activity, activity_sessions_run_ongoing_then_end) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
   // No sessions active, ensure that asking if a run is ongoing returns false
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
-  cl_assert_equal_i(0, health_service_peek_current_activities());
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
+  pbl_test_assert_eq(0, health_service_peek_current_activities());
 
   // Start on known boundary
   struct pbl_tm start_tm = {
@@ -2877,8 +2889,8 @@ void test_activity__activity_sessions_run_ongoing_then_end(void) {
   activity_sessions_prv_add_activity_session(&run_activity);
 
   // Run session active, ensure that asking if a run is ongoing returns true
-  cl_assert_equal_b(true, activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
-  cl_assert_equal_i(HealthActivityRun, health_service_peek_current_activities());
+  pbl_test_assert(activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
+  pbl_test_assert_eq(HealthActivityRun, health_service_peek_current_activities());
 
   // Finish the run session
   utc_sec += (10 * PBL_SEC_PER_MIN);
@@ -2889,21 +2901,21 @@ void test_activity__activity_sessions_run_ongoing_then_end(void) {
   activity_sessions_prv_add_activity_session(&run_activity);
 
   // Run session ended, ensure that asking if a run is ongoing returns false
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
-  cl_assert_equal_i(0, health_service_peek_current_activities());
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
+  pbl_test_assert_eq(0, health_service_peek_current_activities());
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we report the that a Sleep session is ongoing.
-void test_activity__activity_sessions_sleep_ongoing_then_delete(void) {
+PBL_TEST(activity, activity_sessions_sleep_ongoing_then_delete) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
   // No sessions active, ensure that asking if a sleep session is ongoing returns false
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
-  cl_assert_equal_i(0, health_service_peek_current_activities());
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
+  pbl_test_assert_eq(0, health_service_peek_current_activities());
 
   // Start on known boundary
   struct pbl_tm start_tm = {
@@ -2930,8 +2942,8 @@ void test_activity__activity_sessions_sleep_ongoing_then_delete(void) {
   activity_private_state()->sleep_data.cur_state = ActivitySleepStateLightSleep;
 
   // Sleep session active, ensure that asking if a Sleep is ongoing returns true
-  cl_assert_equal_b(true, activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
-  cl_assert_equal_i(HealthActivitySleep, health_service_peek_current_activities());
+  pbl_test_assert(activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
+  pbl_test_assert_eq(HealthActivitySleep, health_service_peek_current_activities());
 
   // Delete session
   activity_sessions_prv_delete_activity_session(&sleep_session);
@@ -2940,23 +2952,23 @@ void test_activity__activity_sessions_sleep_ongoing_then_delete(void) {
   activity_private_state()->sleep_data.cur_state = ActivitySleepStateAwake;
 
   // Sleep session ended, ensure that asking if a Sleep is ongoing returns false
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
-  cl_assert_equal_i(0, health_service_peek_current_activities());
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
+  pbl_test_assert_eq(0, health_service_peek_current_activities());
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we report the that multiple sessions are ongoing.
-void test_activity__activity_sessions_ongoing_multiple(void) {
+PBL_TEST(activity, activity_sessions_ongoing_multiple) {
   // Start activity tracking. This method assumes it can be called from any task, so we must
   // invoke system callbacks to handle its SysWorkq callback.
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
   // No sessions active, ensure that asking for run,walk,sleep returns false
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Walk));
-  cl_assert_equal_b(false, activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
-  cl_assert_equal_i(0, health_service_peek_current_activities());
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Walk));
+  pbl_test_assert(!activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
+  pbl_test_assert_eq(0, health_service_peek_current_activities());
 
   // Start on known boundary
   struct pbl_tm start_tm = {
@@ -3002,11 +3014,11 @@ void test_activity__activity_sessions_ongoing_multiple(void) {
   activity_private_state()->sleep_data.cur_state = ActivitySleepStateLightSleep;
 
   // Run,Walk,Sleep sessions active, ensure that asking if they are ongoing, it returns true
-  cl_assert_equal_b(true, activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
-  cl_assert_equal_b(true, activity_sessions_is_session_type_ongoing(ActivitySessionType_Walk));
-  cl_assert_equal_b(true, activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
-  cl_assert_equal_i(HealthActivityRun | HealthActivityWalk | HealthActivitySleep,
-                    health_service_peek_current_activities());
+  pbl_test_assert(activity_sessions_is_session_type_ongoing(ActivitySessionType_Run));
+  pbl_test_assert(activity_sessions_is_session_type_ongoing(ActivitySessionType_Walk));
+  pbl_test_assert(activity_sessions_is_session_type_ongoing(ActivitySessionType_Sleep));
+  pbl_test_assert_eq(HealthActivityRun | HealthActivityWalk | HealthActivitySleep,
+                     health_service_peek_current_activities());
 }
 
 static void prv_set_median_hr_for_minutes(int bpm, int num_minutes) {
@@ -3024,104 +3036,104 @@ static bool prv_is_hr_elevated(void) {
   return activity_private_state()->hr.metrics.is_hr_elevated;
 }
 
-void test_activity__update_time_in_hr_zones(void) {
+PBL_TEST(activity, update_time_in_hr_zones) {
   int32_t zone1_minutes, zone2_minutes, zone3_minutes;
 
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
   activity_metrics_prv_reset_hr_stats();
 
-  cl_assert_equal_b(prv_is_hr_elevated(), false);
+  pbl_test_assert(!prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 0);
+  pbl_test_assert_eq(zone1_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 0);
+  pbl_test_assert_eq(zone2_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 0);
+  pbl_test_assert_eq(zone3_minutes, 0);
 
   // Add some "regular" heart rates. This shouldn't affect our zone counts
   prv_set_median_hr_for_minutes(70 /* BPM */, 3 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), false);
+  pbl_test_assert(!prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 0);
+  pbl_test_assert_eq(zone1_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 0);
+  pbl_test_assert_eq(zone2_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 0);
+  pbl_test_assert_eq(zone3_minutes, 0);
 
   // Add some "very elevated" heart rates.
   // The zone should wait 1 minute, move up 1 zone per minute, stop at the top
   prv_set_median_hr_for_minutes(185 /* BPM */, 5 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), true);
+  pbl_test_assert(prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 1);
+  pbl_test_assert_eq(zone1_minutes, 1);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 1);
+  pbl_test_assert_eq(zone2_minutes, 1);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 2);
+  pbl_test_assert_eq(zone3_minutes, 2);
 
   // Add some "regular" heart rates.
   // The zone should move down 1 zone per minute
   prv_set_median_hr_for_minutes(70 /* BPM */, 4 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), false);
+  pbl_test_assert(!prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 2);
+  pbl_test_assert_eq(zone1_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 2);
+  pbl_test_assert_eq(zone2_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 2);
+  pbl_test_assert_eq(zone3_minutes, 2);
 
   // Add some more "regular" heart rates.
   // This shouldn't affect our zone counts
   prv_set_median_hr_for_minutes(70 /* BPM */, 3 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), false);
+  pbl_test_assert(!prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 2);
+  pbl_test_assert_eq(zone1_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 2);
+  pbl_test_assert_eq(zone2_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 2);
+  pbl_test_assert_eq(zone3_minutes, 2);
 
   // Add a "blip" which shouldn't affect our zone counts.
   // This shouldn't affect our zone counts
   prv_set_median_hr_for_minutes(180 /* BPM */, 1 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), true);
+  pbl_test_assert(prv_is_hr_elevated());
   prv_set_median_hr_for_minutes(70 /* BPM */, 1 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), false);
+  pbl_test_assert(!prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 2);
+  pbl_test_assert_eq(zone1_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 2);
+  pbl_test_assert_eq(zone2_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 2);
+  pbl_test_assert_eq(zone3_minutes, 2);
 
   // Ad some "Semi-active" heart rates
   prv_set_median_hr_for_minutes(130 /* BPM */, 3 /* minutes */);
-  cl_assert_equal_b(prv_is_hr_elevated(), true);
+  pbl_test_assert(prv_is_hr_elevated());
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 4);
+  pbl_test_assert_eq(zone1_minutes, 4);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 2);
+  pbl_test_assert_eq(zone2_minutes, 2);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 2);
+  pbl_test_assert_eq(zone3_minutes, 2);
 
   // Advance to a new day. The HR zone stats should get reset
   time_t utc_sec = pbl_realtime();
   utc_sec += PBL_SEC_PER_DAY;
   pbl_realtime_set(utc_sec);
   prv_minute_sys_work_cb(nullptr);
-  cl_assert_equal_b(prv_is_hr_elevated(), true); // stays elevated
+  pbl_test_assert(prv_is_hr_elevated()); // stays elevated
   activity_get_metric(ActivityMetricHeartRateZone1Minutes, 1, &zone1_minutes);
-  cl_assert_equal_i(zone1_minutes, 0);
+  pbl_test_assert_eq(zone1_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone2Minutes, 1, &zone2_minutes);
-  cl_assert_equal_i(zone2_minutes, 0);
+  pbl_test_assert_eq(zone2_minutes, 0);
   activity_get_metric(ActivityMetricHeartRateZone3Minutes, 1, &zone3_minutes);
-  cl_assert_equal_i(zone3_minutes, 0);
+  pbl_test_assert_eq(zone3_minutes, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we can add / delete an activity session
-void test_activity__activity_sessions_add_delete_sessions(void) {
+PBL_TEST(activity, activity_sessions_add_delete_sessions) {
   ActivitySession empty_session = {};
 
   ActivitySession walk_activity = {
@@ -3133,23 +3145,23 @@ void test_activity__activity_sessions_add_delete_sessions(void) {
 
   // Add then delete
   activity_sessions_prv_add_activity_session(&walk_activity);
-  cl_assert_equal_i(activity_private_state()->activity_sessions_count, 1);
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &walk_activity,
-                    sizeof(ActivitySession));
+  pbl_test_assert_eq(activity_private_state()->activity_sessions_count, 1);
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &walk_activity,
+                         sizeof(ActivitySession));
 
   activity_sessions_prv_delete_activity_session(&walk_activity);
-  cl_assert_equal_i(activity_private_state()->activity_sessions_count, 0);
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &empty_session,
-                    sizeof(ActivitySession));
+  pbl_test_assert_eq(activity_private_state()->activity_sessions_count, 0);
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &empty_session,
+                         sizeof(ActivitySession));
 
   // Add lots of sessions then delete from the front
   for (int i = 0; i < ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT; i++) {
     ActivitySession activity = walk_activity;
     activity.start_utc = i;
     activity_sessions_prv_add_activity_session(&activity);
-    cl_assert_equal_i(activity_private_state()->activity_sessions_count, i + 1);
-    cl_assert_equal_m(&activity_private_state()->activity_sessions[i], &activity,
-                      sizeof(ActivitySession));
+    pbl_test_assert_eq(activity_private_state()->activity_sessions_count, i + 1);
+    pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[i], &activity,
+                           sizeof(ActivitySession));
   }
 
   for (int i = 0; i < ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT; i++) {
@@ -3160,24 +3172,24 @@ void test_activity__activity_sessions_add_delete_sessions(void) {
     next_activity.start_utc = i + 1;
 
     activity_sessions_prv_delete_activity_session(&activity);
-    cl_assert_equal_i(activity_private_state()->activity_sessions_count,
-                      ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT - 1 - i);
+    pbl_test_assert_eq(activity_private_state()->activity_sessions_count,
+                       ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT - 1 - i);
     if (activity_private_state()->activity_sessions_count) {
-      cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &next_activity,
-                        sizeof(ActivitySession));
+      pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &next_activity,
+                             sizeof(ActivitySession));
     }
   }
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &empty_session,
-                    sizeof(ActivitySession));
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &empty_session,
+                         sizeof(ActivitySession));
 
   // Add lots of sessions then delete from the back
   for (int i = 0; i < ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT; i++) {
     ActivitySession activity = walk_activity;
     activity.start_utc = i;
     activity_sessions_prv_add_activity_session(&activity);
-    cl_assert_equal_i(activity_private_state()->activity_sessions_count, i + 1);
-    cl_assert_equal_m(&activity_private_state()->activity_sessions[i], &activity,
-                      sizeof(ActivitySession));
+    pbl_test_assert_eq(activity_private_state()->activity_sessions_count, i + 1);
+    pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[i], &activity,
+                           sizeof(ActivitySession));
   }
 
   for (int i = ACTIVITY_MAX_ACTIVITY_SESSIONS_COUNT - 1; i >= 0; i--) {
@@ -3188,14 +3200,14 @@ void test_activity__activity_sessions_add_delete_sessions(void) {
     next_activity.start_utc = i - 1;
 
     activity_sessions_prv_delete_activity_session(&activity);
-    cl_assert_equal_i(activity_private_state()->activity_sessions_count, i);
+    pbl_test_assert_eq(activity_private_state()->activity_sessions_count, i);
     if (activity_private_state()->activity_sessions_count) {
-      cl_assert_equal_m(&activity_private_state()->activity_sessions[i], &empty_session,
-                        sizeof(ActivitySession));
+      pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[i], &empty_session,
+                             sizeof(ActivitySession));
     }
   }
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &empty_session,
-                    sizeof(ActivitySession));
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &empty_session,
+                         sizeof(ActivitySession));
 
   // Add 3 sessions and delete from the middle
   ActivitySession a1 = walk_activity;
@@ -3207,17 +3219,19 @@ void test_activity__activity_sessions_add_delete_sessions(void) {
   activity_sessions_prv_add_activity_session(&a1);
   activity_sessions_prv_add_activity_session(&a2);
   activity_sessions_prv_add_activity_session(&a3);
-  cl_assert_equal_i(activity_private_state()->activity_sessions_count, 3);
+  pbl_test_assert_eq(activity_private_state()->activity_sessions_count, 3);
 
   activity_sessions_prv_delete_activity_session(&a2);
-  cl_assert_equal_i(activity_private_state()->activity_sessions_count, 2);
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[0], &a1, sizeof(ActivitySession));
-  cl_assert_equal_m(&activity_private_state()->activity_sessions[1], &a3, sizeof(ActivitySession));
+  pbl_test_assert_eq(activity_private_state()->activity_sessions_count, 2);
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[0], &a1,
+                         sizeof(ActivitySession));
+  pbl_test_assert_mem_eq(&activity_private_state()->activity_sessions[1], &a3,
+                         sizeof(ActivitySession));
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that sessions are still logged after the clock was set into the future and corrected
-void test_activity__activity_sessions_logged_after_future_clock(void) {
+PBL_TEST(activity, activity_sessions_logged_after_future_clock) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();
 
@@ -3264,19 +3278,19 @@ void test_activity__activity_sessions_logged_after_future_clock(void) {
   prv_minute_sys_work_cb(nullptr);
 
   // Only the sessions that ended before now are logged
-  cl_assert_equal_i(s_num_dls_activity_records, 2);
-  cl_assert_equal_i(s_dls_activity_records[0].activity, ActivitySessionType_Sleep);
-  cl_assert_equal_i(s_dls_activity_records[1].activity, ActivitySessionType_Walk);
-  cl_assert_equal_i(state->logged_sleep_activity_exit_at_utc,
-                    sleep_session.start_utc + sleep_session.length_min * PBL_SEC_PER_MIN);
-  cl_assert_equal_i(state->logged_step_activity_exit_at_utc,
-                    walk_session.start_utc + walk_session.length_min * PBL_SEC_PER_MIN);
-  cl_assert_equal_i(state->logged_restful_sleep_activity_exit_at_utc, 0);
+  pbl_test_assert_eq(s_num_dls_activity_records, 2);
+  pbl_test_assert_eq(s_dls_activity_records[0].activity, ActivitySessionType_Sleep);
+  pbl_test_assert_eq(s_dls_activity_records[1].activity, ActivitySessionType_Walk);
+  pbl_test_assert_eq(state->logged_sleep_activity_exit_at_utc,
+                     sleep_session.start_utc + sleep_session.length_min * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(state->logged_step_activity_exit_at_utc,
+                     walk_session.start_utc + walk_session.length_min * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(state->logged_restful_sleep_activity_exit_at_utc, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Rebooting on the day DST ends, after the change, must keep today's metrics in today's slot.
-void test_activity__reboot_after_dst_end_keeps_today(void) {
+PBL_TEST(activity, reboot_after_dst_end_keeps_today) {
   // America/Toronto, 2026 DST period: 2026-03-08 07:00Z .. 2026-11-01 06:00Z
   TimezoneInfo tz_info = {
     .tm_zone = "E*T",

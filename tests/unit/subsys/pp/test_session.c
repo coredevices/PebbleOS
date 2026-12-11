@@ -9,7 +9,7 @@
 #include <pbl/pp/session.h>
 #include <pbl/pp/transport.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////
@@ -105,7 +105,7 @@ static const struct pbl_pp_transport s_qemu = {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_session__initialize(void) {
+PBL_TEST_SETUP(session) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_mark();
   s_in_main = false;
@@ -119,220 +119,220 @@ void test_session__initialize(void) {
   s_responsiveness_count = 0;
 }
 
-void test_session__cleanup(void) {
+PBL_TEST_TEARDOWN(session) {
   fake_sys_work_callbacks_cleanup();
   fake_kernel_malloc_mark_assert_equal();
   fake_kernel_malloc_deinit();
 }
 
-void test_session__disconnected_lookups_return_null(void) {
-  cl_assert_equal_p(pbl_pp_session_get_system(), nullptr);
-  cl_assert_equal_p(pbl_pp_session_get_app(), nullptr);
-  cl_assert_equal_p(pbl_pp_session_get_transport(nullptr), nullptr);
+PBL_TEST(session, disconnected_lookups_return_null) {
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), nullptr);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_app(), nullptr);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_transport(nullptr), nullptr);
 }
 
-void test_session__basic_open_close(void) {
+PBL_TEST(session, basic_open_close) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert(session);
-  cl_assert_equal_p(pbl_pp_session_get_transport(session), &s_gatt);
-  cl_assert_equal_i(s_version_request_count, 1);
-  cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_OPENED], 1);
+  pbl_test_assert(session);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_transport(session), &s_gatt);
+  pbl_test_assert_eq(s_version_request_count, 1);
+  pbl_test_assert_eq(s_listener_events[PBL_PP_SESSION_OPENED], 1);
 
   pbl_pp_session_close(session);
-  cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_CLOSED], 1);
-  cl_assert_equal_b(s_listener_saw_open_session, true);
-  cl_assert_equal_p(pbl_pp_session_get_system(), nullptr);
+  pbl_test_assert_eq(s_listener_events[PBL_PP_SESSION_CLOSED], 1);
+  pbl_test_assert(s_listener_saw_open_session);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), nullptr);
 }
 
-void test_session__last_system_session_wins(void) {
+PBL_TEST(session, last_system_session_wins) {
   struct pbl_pp_session *first = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert_equal_i(s_close_count, 0);
+  pbl_test_assert_eq(s_close_count, 0);
 
   struct pbl_pp_session *second = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert(second);
-  cl_assert_equal_i(s_close_count, 1);
-  cl_assert_equal_p(s_last_closed, first);
-  cl_assert_equal_p(pbl_pp_session_get_system(), second);
+  pbl_test_assert(second);
+  pbl_test_assert_eq(s_close_count, 1);
+  pbl_test_assert_ptr_eq(s_last_closed, first);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), second);
 
   pbl_pp_session_close(second);
 }
 
-void test_session__shared_transport_does_not_close(void) {
+PBL_TEST(session, shared_transport_does_not_close) {
   struct pbl_pp_session *gatt = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   struct pbl_pp_session *console = pbl_pp_session_open(&s_console, PBL_PP_DESTINATION_HYBRID);
-  cl_assert(console);
-  cl_assert_equal_i(s_close_count, 0);
+  pbl_test_assert(console);
+  pbl_test_assert_eq(s_close_count, 0);
 
   // A non-shared session opened after a shared one leaves it alone too.
   pbl_pp_session_close(gatt);
   gatt = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert(gatt);
-  cl_assert_equal_i(s_close_count, 0);
+  pbl_test_assert(gatt);
+  pbl_test_assert_eq(s_close_count, 0);
 
   pbl_pp_session_close(gatt);
   pbl_pp_session_close(console);
 }
 
-void test_session__open_fails_if_system_session_cannot_be_closed(void) {
+PBL_TEST(session, open_fails_if_system_session_cannot_be_closed) {
   struct pbl_pp_session *qemu = pbl_pp_session_open(&s_qemu, PBL_PP_DESTINATION_HYBRID);
-  cl_assert(qemu);
+  pbl_test_assert(qemu);
 
-  cl_assert_equal_p(pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM), nullptr);
-  cl_assert_equal_p(pbl_pp_session_get_system(), qemu);
+  pbl_test_assert_ptr_eq(pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM), nullptr);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), qemu);
 
   pbl_pp_session_close(qemu);
 }
 
-void test_session__system_session_follows_priority(void) {
+PBL_TEST(session, system_session_follows_priority) {
   struct pbl_pp_session *qemu = pbl_pp_session_open(&s_qemu, PBL_PP_DESTINATION_HYBRID);
   struct pbl_pp_session *console = pbl_pp_session_open(&s_console, PBL_PP_DESTINATION_HYBRID);
-  cl_assert_equal_p(pbl_pp_session_get_system(), console);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), console);
 
   pbl_pp_session_close(console);
-  cl_assert_equal_p(pbl_pp_session_get_system(), qemu);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), qemu);
 
   pbl_pp_session_close(qemu);
 }
 
-void test_session__system_session_does_not_serve_apps(void) {
+PBL_TEST(session, system_session_does_not_serve_apps) {
   struct pbl_pp_session *system = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
 
-  cl_assert_equal_p(pbl_pp_session_get_app(), nullptr);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_app(), nullptr);
 
   pbl_pp_session_close(system);
 }
 
-void test_session__hybrid_session_serves_apps(void) {
+PBL_TEST(session, hybrid_session_serves_apps) {
   struct pbl_pp_session *hybrid = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_HYBRID);
 
-  cl_assert_equal_p(pbl_pp_session_get_app(), hybrid);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_app(), hybrid);
 
   pbl_pp_session_close(hybrid);
 }
 
-void test_session__app_session_follows_priority(void) {
+PBL_TEST(session, app_session_follows_priority) {
   struct pbl_pp_session *gatt = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_HYBRID);
   struct pbl_pp_session *console = pbl_pp_session_open(&s_console, PBL_PP_DESTINATION_HYBRID);
-  cl_assert_equal_p(pbl_pp_session_get_app(), gatt);
-  cl_assert_equal_p(pbl_pp_session_get_system(), gatt);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_app(), gatt);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), gatt);
 
   pbl_pp_session_close(gatt);
-  cl_assert_equal_p(pbl_pp_session_get_app(), console);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_app(), console);
 
   pbl_pp_session_close(console);
 }
 
-void test_session__send_next_deduping(void) {
+PBL_TEST(session, send_next_deduping) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   fake_sys_work_callbacks_cleanup();
 
   for (int i = 0; i < 5; ++i) {
     pbl_pp_session_send_next(session);
-    cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+    pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
   }
-  cl_assert_equal_b(pbl_pp__send_next_is_pending(session), true);
-  cl_assert_equal_i(s_send_next_count, 0);
+  pbl_test_assert(pbl_pp__send_next_is_pending(session));
+  pbl_test_assert_eq(s_send_next_count, 0);
 
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 0);
-  cl_assert_equal_i(s_send_next_count, 1);
-  cl_assert_equal_b(pbl_pp__send_next_is_pending(session), false);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
+  pbl_test_assert_eq(s_send_next_count, 1);
+  pbl_test_assert(!pbl_pp__send_next_is_pending(session));
 
   pbl_pp_session_send_next(session);
   pbl_pp_session_send_next(session);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_send_next_count, 2);
+  pbl_test_assert_eq(s_send_next_count, 2);
 
   pbl_pp_session_close(session);
 }
 
-void test_session__send_next_not_called_when_session_closed_in_mean_time(void) {
+PBL_TEST(session, send_next_not_called_when_session_closed_in_mean_time) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   fake_sys_work_callbacks_cleanup();
 
   pbl_pp_session_send_next(session);
   pbl_pp_session_close(session);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_send_next_count, 0);
+  pbl_test_assert_eq(s_send_next_count, 0);
 }
 
-void test_session__send_next_now_keeps_pending_flag(void) {
+PBL_TEST(session, send_next_now_keeps_pending_flag) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   fake_sys_work_callbacks_cleanup();
 
   pbl_pp_session_send_next(session);
-  cl_assert_equal_b(pbl_pp__send_next_is_pending(session), true);
+  pbl_test_assert(pbl_pp__send_next_is_pending(session));
 
   pbl_pp__send_next_now(session);
-  cl_assert_equal_i(s_send_next_count, 1);
-  cl_assert_equal_b(pbl_pp__send_next_is_pending(session), true);
+  pbl_test_assert_eq(s_send_next_count, 1);
+  pbl_test_assert(pbl_pp__send_next_is_pending(session));
 
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_b(pbl_pp__send_next_is_pending(session), false);
-  cl_assert_equal_i(s_send_next_count, 2);
+  pbl_test_assert(!pbl_pp__send_next_is_pending(session));
+  pbl_test_assert_eq(s_send_next_count, 2);
 
   pbl_pp_session_close(session);
 }
 
-void test_session__in_send_task(void) {
+PBL_TEST(session, in_send_task) {
   s_in_main = true;
-  cl_assert_equal_b(pbl_pp__in_send_task(), true);
+  pbl_test_assert(pbl_pp__in_send_task());
   s_in_main = false;
-  cl_assert_equal_b(pbl_pp__in_send_task(), false);
+  pbl_test_assert(!pbl_pp__in_send_task());
 }
 
-void test_session__reset(void) {
+PBL_TEST(session, reset) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   pbl_pp_session_reset(session);
-  cl_assert_equal_i(s_reset_count, 1);
+  pbl_test_assert_eq(s_reset_count, 1);
   pbl_pp_session_close(session);
 
   // Closed sessions and transports without reset are ignored.
   pbl_pp_session_reset(session);
-  cl_assert_equal_i(s_reset_count, 1);
+  pbl_test_assert_eq(s_reset_count, 1);
 
   session = pbl_pp_session_open(&s_qemu, PBL_PP_DESTINATION_SYSTEM);
   pbl_pp_session_reset(session);
-  cl_assert_equal_i(s_reset_count, 1);
+  pbl_test_assert_eq(s_reset_count, 1);
   pbl_pp_session_close(session);
 }
 
-void test_session__responsiveness(void) {
+PBL_TEST(session, responsiveness) {
   struct pbl_pp_session *gatt = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   pbl_pp_session_set_responsiveness(gatt, &s_req, PBL_BT_RESPONSE_TIME_MIN, 10);
-  cl_assert_equal_i(s_responsiveness_count, 1);
+  pbl_test_assert_eq(s_responsiveness_count, 1);
   pbl_pp_session_close(gatt);
 
   // Transports without the notion ignore it.
   struct pbl_pp_session *qemu = pbl_pp_session_open(&s_qemu, PBL_PP_DESTINATION_SYSTEM);
   pbl_pp_session_set_responsiveness(qemu, &s_req, PBL_BT_RESPONSE_TIME_MIN, 10);
-  cl_assert_equal_i(s_responsiveness_count, 1);
+  pbl_test_assert_eq(s_responsiveness_count, 1);
   pbl_pp_session_close(qemu);
 
   pbl_pp_session_set_responsiveness(gatt, &s_req, PBL_BT_RESPONSE_TIME_MIN, 10);
-  cl_assert_equal_i(s_responsiveness_count, 1);
+  pbl_test_assert_eq(s_responsiveness_count, 1);
 }
 
-void test_session__capabilities(void) {
+PBL_TEST(session, capabilities) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
 
   for (int i = 0; i < 32; ++i) {
-    cl_assert_equal_b(pbl_pp_session_has_capability(session, 1U << i), false);
+    pbl_test_assert(!pbl_pp_session_has_capability(session, 1U << i));
   }
-  cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 0);
+  pbl_test_assert_eq(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 0);
 
   pbl_pp_session_set_capabilities(session, ~0U);
-  cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 1);
-  cl_assert_equal_i(pbl_pp_session_get_capabilities(session), ~0U);
+  pbl_test_assert_eq(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 1);
+  pbl_test_assert_eq(pbl_pp_session_get_capabilities(session), ~0U);
   for (int i = 0; i < 32; ++i) {
-    cl_assert_equal_b(pbl_pp_session_has_capability(session, 1U << i), true);
+    pbl_test_assert(pbl_pp_session_has_capability(session, 1U << i));
   }
 
   pbl_pp_session_close(session);
 
   pbl_pp_session_set_capabilities(session, 0U);
-  cl_assert_equal_i(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 1);
-  cl_assert_equal_i(pbl_pp_session_get_capabilities(session), 0U);
+  pbl_test_assert_eq(s_listener_events[PBL_PP_SESSION_CAPABILITIES], 1);
+  pbl_test_assert_eq(pbl_pp_session_get_capabilities(session), 0U);
 }
 
 static int s_job_free_count;
@@ -351,7 +351,7 @@ static const struct pbl_pp_send_job_api s_job_api = {
   .free = prv_job_free,
 };
 
-void test_session__close_drops_send_queue(void) {
+PBL_TEST(session, close_drops_send_queue) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
   s_job_free_count = 0;
 
@@ -359,10 +359,10 @@ void test_session__close_drops_send_queue(void) {
     struct pbl_pp_send_job *job = pbl_malloc(sizeof(*job));
     *job = (struct pbl_pp_send_job){.api = &s_job_api};
     pbl_pp_send_job_submit(session, &job);
-    cl_assert(job);
+    pbl_test_assert(job);
   }
-  cl_assert_equal_i(pbl_pp_session_send_queue_length(session), 2);
+  pbl_test_assert_eq(pbl_pp_session_send_queue_length(session), 2);
 
   pbl_pp_session_close(session);
-  cl_assert_equal_i(s_job_free_count, 2);
+  pbl_test_assert_eq(s_job_free_count, 2);
 }

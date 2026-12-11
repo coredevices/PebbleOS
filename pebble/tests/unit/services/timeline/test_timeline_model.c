@@ -6,7 +6,7 @@
 #include <pbl/util/uuid.h>
 
 #include <apps/system/timeline/model.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline.h>
 
@@ -244,7 +244,7 @@ static TimelineItem
 // Setup
 /////////////////////////
 
-void test_timeline_model__initialize(void) {
+PBL_TEST_SETUP(timeline_model) {
   fake_spi_flash_init(0, 0x1000000);
   fake_rtc_init(0, 0);
   fake_pfs_mount();
@@ -253,12 +253,12 @@ void test_timeline_model__initialize(void) {
   time_util_update_timezone(&tz, 0, 0);
   fake_pbl_malloc_clear_tracking();
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(s_items); ++i) {
-    cl_assert_equal_i(pin_db_insert_item(&s_items[i]), 0);
+    pbl_test_assert_eq(pin_db_insert_item(&s_items[i]), 0);
   }
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
-void test_timeline_model__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_model) {
 }
 
 // Tests
@@ -266,166 +266,189 @@ void test_timeline_model__cleanup(void) {
 
 static int s_correct_order[] = {0, 4, 5, 2, 1, 3};
 
-void test_timeline_model__future(void) {
+PBL_TEST(timeline_model, future) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
   // Note: 1421178000 = Tue Jan 13 11:40:00 PST 2015
   timeline_model_init(first_time, &model);
 
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(0));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(1));
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(0));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(1));
 
   int new_idx;
   bool has_next;
-  cl_assert(timeline_model_iter_next(&new_idx, &has_next));
-  cl_assert(has_next);
-  cl_assert_equal_i(new_idx, 2);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
-                       &timeline_model_get_iter_state(-1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(1));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert(timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(has_next);
+  pbl_test_assert_eq(new_idx, 2);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
+                             &timeline_model_get_iter_state(-1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(1));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
 
-  cl_assert(timeline_model_iter_next(&new_idx, &has_next));
-  cl_assert(has_next);
-  cl_assert_equal_i(new_idx, 3);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(-1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(2));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(3));
+  pbl_test_assert(timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(has_next);
+  pbl_test_assert_eq(new_idx, 3);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(-1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(3));
 
-  cl_assert(timeline_model_iter_next(&new_idx, &has_next));
-  cl_assert(has_next);
-  cl_assert_equal_i(new_idx, 4);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(-1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(3));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(4));
+  pbl_test_assert(timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(has_next);
+  pbl_test_assert_eq(new_idx, 4);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(-1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(3));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(4));
 
-  cl_assert(timeline_model_iter_next(&new_idx, &has_next));
-  cl_assert(has_next);
-  cl_assert_equal_i(new_idx, 5);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(-1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(4));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(5));
+  pbl_test_assert(timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(has_next);
+  pbl_test_assert_eq(new_idx, 5);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(-1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(4));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(5));
 
-  cl_assert(timeline_model_iter_next(&new_idx, &has_next));
-  cl_assert(!has_next);
-  cl_assert_equal_i(timeline_model_get_num_items(), 1);
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(-1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(!has_next);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 1);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(-1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
 
-  cl_assert(!timeline_model_iter_next(&new_idx, &has_next));
+  pbl_test_assert(!timeline_model_iter_next(&new_idx, &has_next));
 }
 
-void test_timeline_model__and_back(void) {
+PBL_TEST(timeline_model, and_back) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
   // Note: 1421178000 = Tue Jan 13 11:40:00 PST 2015
   timeline_model_init(first_time, &model);
 
-  cl_assert(timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(!timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(!timeline_model_iter_next(nullptr, nullptr));
 
   int new_idx;
-  cl_assert(timeline_model_iter_prev(&new_idx, nullptr));
-  cl_assert_equal_i(new_idx, 4);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(4));
+  pbl_test_assert(timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert_eq(new_idx, 4);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(4));
 
-  cl_assert(timeline_model_iter_prev(&new_idx, nullptr));
-  cl_assert_equal_i(new_idx, 3);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
-                       &timeline_model_get_iter_state(2)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(3));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(4));
-  cl_assert(timeline_model_get_iter_state(2) == timeline_model_get_iter_state_with_timeline_idx(5));
+  pbl_test_assert(timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert_eq(new_idx, 3);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[5]].header.id,
+                             &timeline_model_get_iter_state(2)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(3));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(4));
+  pbl_test_assert(timeline_model_get_iter_state(2) ==
+                  timeline_model_get_iter_state_with_timeline_idx(5));
 
-  cl_assert(timeline_model_iter_prev(&new_idx, nullptr));
-  cl_assert_equal_i(new_idx, 2);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
-                       &timeline_model_get_iter_state(2)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(2));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(3));
-  cl_assert(timeline_model_get_iter_state(2) == timeline_model_get_iter_state_with_timeline_idx(4));
+  pbl_test_assert(timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert_eq(new_idx, 2);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[4]].header.id,
+                             &timeline_model_get_iter_state(2)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(3));
+  pbl_test_assert(timeline_model_get_iter_state(2) ==
+                  timeline_model_get_iter_state_with_timeline_idx(4));
 
-  cl_assert(timeline_model_iter_prev(&new_idx, nullptr));
-  cl_assert_equal_i(new_idx, 1);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
-                       &timeline_model_get_iter_state(2)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(1));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(2));
-  cl_assert(timeline_model_get_iter_state(2) == timeline_model_get_iter_state_with_timeline_idx(3));
+  pbl_test_assert(timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert_eq(new_idx, 1);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[3]].header.id,
+                             &timeline_model_get_iter_state(2)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(1));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert(timeline_model_get_iter_state(2) ==
+                  timeline_model_get_iter_state_with_timeline_idx(3));
 
-  cl_assert(timeline_model_iter_prev(&new_idx, nullptr));
-  cl_assert_equal_i(new_idx, 0);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(2)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(0));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(1));
-  cl_assert(timeline_model_get_iter_state(2) == timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert(timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert_eq(new_idx, 0);
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(2)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(0));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(1));
+  pbl_test_assert(timeline_model_get_iter_state(2) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
 
-  cl_assert(!timeline_model_iter_prev(&new_idx, nullptr));
+  pbl_test_assert(!timeline_model_iter_prev(&new_idx, nullptr));
 }
 
-void test_timeline_model__graceful_delete_middle(void) {
+PBL_TEST(timeline_model, graceful_delete_middle) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
@@ -433,16 +456,18 @@ void test_timeline_model__graceful_delete_middle(void) {
   timeline_model_init(first_time, &model);
 
   timeline_model_remove(&s_items[s_correct_order[1]].header.id);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(0));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[0]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(0));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
 }
 
-void test_timeline_model__graceful_delete_first(void) {
+PBL_TEST(timeline_model, graceful_delete_first) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
@@ -450,16 +475,18 @@ void test_timeline_model__graceful_delete_first(void) {
   timeline_model_init(first_time, &model);
 
   timeline_model_remove(&s_items[s_correct_order[0]].header.id);
-  cl_assert_equal_i(timeline_model_get_num_items(), 2);
-  cl_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
-                       &timeline_model_get_iter_state(0)->pin.header.id));
-  cl_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
-                       &timeline_model_get_iter_state(1)->pin.header.id));
-  cl_assert(timeline_model_get_iter_state(0) == timeline_model_get_iter_state_with_timeline_idx(1));
-  cl_assert(timeline_model_get_iter_state(1) == timeline_model_get_iter_state_with_timeline_idx(2));
+  pbl_test_assert_eq(timeline_model_get_num_items(), 2);
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[1]].header.id,
+                             &timeline_model_get_iter_state(0)->pin.header.id));
+  pbl_test_assert(uuid_equal(&s_items[s_correct_order[2]].header.id,
+                             &timeline_model_get_iter_state(1)->pin.header.id));
+  pbl_test_assert(timeline_model_get_iter_state(0) ==
+                  timeline_model_get_iter_state_with_timeline_idx(1));
+  pbl_test_assert(timeline_model_get_iter_state(1) ==
+                  timeline_model_get_iter_state_with_timeline_idx(2));
 }
 
-void test_timeline_model__graceful_delete_all(void) {
+PBL_TEST(timeline_model, graceful_delete_all) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
@@ -469,28 +496,28 @@ void test_timeline_model__graceful_delete_all(void) {
   for (int i = 0; i < PBL_ARRAY_SIZE(s_items); i++) {
     timeline_model_remove(&s_items[i].header.id);
   }
-  cl_assert_equal_i(timeline_model_get_num_items(), 0);
-  cl_assert(!timeline_model_iter_next(nullptr, nullptr));
-  cl_assert(!timeline_model_iter_prev(nullptr, nullptr));
+  pbl_test_assert_eq(timeline_model_get_num_items(), 0);
+  pbl_test_assert(!timeline_model_iter_next(nullptr, nullptr));
+  pbl_test_assert(!timeline_model_iter_prev(nullptr, nullptr));
 }
 
-void test_timeline_model__is_empty(void) {
+PBL_TEST(timeline_model, is_empty) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
   // Note: 1421178000 = Tue Jan 13 11:40:00 PST 2015
   timeline_model_init(first_time, &model);
 
-  cl_assert(!timeline_model_is_empty());
+  pbl_test_assert(!timeline_model_is_empty());
 
   for (int i = 0; i < PBL_ARRAY_SIZE(s_items); i++) {
     timeline_model_remove(&s_items[i].header.id);
   }
 
-  cl_assert(timeline_model_is_empty());
+  pbl_test_assert(timeline_model_is_empty());
 }
 
-void test_timeline_model__is_empty_immediate(void) {
+PBL_TEST(timeline_model, is_empty_immediate) {
   TimelineModel model = {};
   model.direction = TimelineIterDirectionFuture;
   time_t first_time = 1421178000;
@@ -501,5 +528,5 @@ void test_timeline_model__is_empty_immediate(void) {
 
   timeline_model_init(first_time, &model);
 
-  cl_assert(timeline_model_is_empty());
+  pbl_test_assert(timeline_model_is_empty());
 }

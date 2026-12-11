@@ -6,7 +6,7 @@
 
 #include <pbl/crypto/aes.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static const uint8_t s_key[32] = {
   0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -21,31 +21,31 @@ static void prv_check(size_t key_len, const uint8_t expected[PBL_AES_BLOCK_SIZE]
   struct pbl_aes_ctx ctx;
   uint8_t block[PBL_AES_BLOCK_SIZE];
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_key, key_len), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_key, key_len), 0);
 
   pbl_aes_encrypt(&ctx, block, s_plain);
-  cl_assert_equal_m(block, expected, PBL_AES_BLOCK_SIZE);
+  pbl_test_assert_mem_eq(block, expected, PBL_AES_BLOCK_SIZE);
 
   pbl_aes_decrypt(&ctx, block, block);
-  cl_assert_equal_m(block, s_plain, PBL_AES_BLOCK_SIZE);
+  pbl_test_assert_mem_eq(block, s_plain, PBL_AES_BLOCK_SIZE);
 }
 
 // FIPS 197 Appendix C
-void test_aes__aes128(void) {
+PBL_TEST(aes, aes128) {
   static const uint8_t expected[] = {
     0x69, 0xc4, 0xe0, 0xd8, 0x6a, 0x7b, 0x04, 0x30, 0xd8, 0xcd, 0xb7, 0x80, 0x70, 0xb4, 0xc5, 0x5a,
   };
   prv_check(PBL_AES_KEYSIZE_128, expected);
 }
 
-void test_aes__aes192(void) {
+PBL_TEST(aes, aes192) {
   static const uint8_t expected[] = {
     0xdd, 0xa9, 0x7c, 0xa4, 0x86, 0x4c, 0xdf, 0xe0, 0x6e, 0xaf, 0x70, 0xa0, 0xec, 0x0d, 0x71, 0x91,
   };
   prv_check(PBL_AES_KEYSIZE_192, expected);
 }
 
-void test_aes__aes256(void) {
+PBL_TEST(aes, aes256) {
   static const uint8_t expected[] = {
     0x8e, 0xa2, 0xb7, 0xca, 0x51, 0x67, 0x45, 0xbf, 0xea, 0xfc, 0x49, 0x90, 0x4b, 0x49, 0x60, 0x89,
   };
@@ -53,7 +53,7 @@ void test_aes__aes256(void) {
 }
 
 // FIPS 197 Appendix B
-void test_aes__cipher_example(void) {
+PBL_TEST(aes, cipher_example) {
   static const uint8_t key[] = {
     0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6, 0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c,
   };
@@ -66,20 +66,20 @@ void test_aes__cipher_example(void) {
   struct pbl_aes_ctx ctx;
   uint8_t block[PBL_AES_BLOCK_SIZE];
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, key, sizeof(key)), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, key, sizeof(key)), 0);
   pbl_aes_encrypt(&ctx, block, plain);
-  cl_assert_equal_m(block, expected, sizeof(expected));
+  pbl_test_assert_mem_eq(block, expected, sizeof(expected));
   pbl_aes_decrypt(&ctx, block, expected);
-  cl_assert_equal_m(block, plain, sizeof(plain));
+  pbl_test_assert_mem_eq(block, plain, sizeof(plain));
 }
 
-void test_aes__invalid_key_size(void) {
+PBL_TEST(aes, invalid_key_size) {
   struct pbl_aes_ctx ctx;
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_key, 0), -EINVAL);
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_key, 15), -EINVAL);
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_key, 20), -EINVAL);
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_key, 33), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_key, 0), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_key, 15), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_key, 20), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_key, 33), -EINVAL);
 }
 
 // NIST SP 800-38A F.1.1 and F.1.2
@@ -99,28 +99,28 @@ static const uint8_t s_ecb_cipher[] = {
   0x7b, 0x0c, 0x78, 0x5e, 0x27, 0xe8, 0xad, 0x3f, 0x82, 0x23, 0x20, 0x71, 0x04, 0x72, 0x5d, 0xd4,
 };
 
-void test_aes__ecb(void) {
+PBL_TEST(aes, ecb) {
   struct pbl_aes_ctx ctx;
   uint8_t buf[sizeof(s_ecb_plain)];
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_ecb_key, sizeof(s_ecb_key)), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_ecb_key, sizeof(s_ecb_key)), 0);
 
-  cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, sizeof(buf)), 0);
-  cl_assert_equal_m(buf, s_ecb_cipher, sizeof(buf));
-  cl_assert_equal_i(pbl_aes_ecb_decrypt(&ctx, buf, buf, sizeof(buf)), 0);
-  cl_assert_equal_m(buf, s_ecb_plain, sizeof(buf));
+  pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, sizeof(buf)), 0);
+  pbl_test_assert_mem_eq(buf, s_ecb_cipher, sizeof(buf));
+  pbl_test_assert_eq(pbl_aes_ecb_decrypt(&ctx, buf, buf, sizeof(buf)), 0);
+  pbl_test_assert_mem_eq(buf, s_ecb_plain, sizeof(buf));
 
   memcpy(buf, s_ecb_plain, sizeof(buf));
-  cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, buf, buf, sizeof(buf)), 0);
-  cl_assert_equal_m(buf, s_ecb_cipher, sizeof(buf));
-  cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, 0), 0);
+  pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, buf, buf, sizeof(buf)), 0);
+  pbl_test_assert_mem_eq(buf, s_ecb_cipher, sizeof(buf));
+  pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, 0), 0);
 }
 
-void test_aes__ecb_partial_block(void) {
+PBL_TEST(aes, ecb_partial_block) {
   struct pbl_aes_ctx ctx;
   uint8_t buf[sizeof(s_ecb_plain)];
 
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_ecb_key, sizeof(s_ecb_key)), 0);
-  cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, 17), -EINVAL);
-  cl_assert_equal_i(pbl_aes_ecb_decrypt(&ctx, buf, s_ecb_cipher, 15), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_ecb_key, sizeof(s_ecb_key)), 0);
+  pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, buf, s_ecb_plain, 17), -EINVAL);
+  pbl_test_assert_eq(pbl_aes_ecb_decrypt(&ctx, buf, s_ecb_cipher, 15), -EINVAL);
 }

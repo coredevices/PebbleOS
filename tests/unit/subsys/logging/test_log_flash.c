@@ -11,16 +11,16 @@
 #include <pbl/util/size.h>
 #include <pbl/util/string.h>
 
-#include <clar.h>
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <logging/backends/flash.h>
+#include <pbl_test.h>
 
-void test_log_flash__initialize(void) {
+PBL_TEST_SETUP(log_flash) {
   fake_spi_flash_init(0, 32U * 1024U * 1024U);
 }
 
-void test_log_flash__cleanup(void) {
+PBL_TEST_TEARDOWN(log_flash) {
   fake_flash_assert_untouched_outside(PART_DEBUG_DB_OFFSET,
                                       PART_DEBUG_DB_OFFSET + PART_DEBUG_DB_SIZE);
   fake_spi_flash_cleanup();
@@ -66,8 +66,8 @@ int pbl_log_get_bin_format(char *buffer, int buffer_len, const uint8_t log_level
 }
 
 static char *get_expected_msg(void) {
-  cl_assert(s_msg.msg_arr != nullptr);
-  cl_assert(s_msg.curr_msg_idx < s_msg.num_items);
+  pbl_test_assert(s_msg.msg_arr != nullptr);
+  pbl_test_assert(s_msg.curr_msg_idx < s_msg.num_items);
   char *expected_msg = nullptr;
   if (s_msg.num_processed != 0) {
     expected_msg = s_msg.msg_arr[s_msg.curr_msg_idx - 1];
@@ -85,7 +85,7 @@ static bool prv_flash_log_line_dump(uint8_t *msg, uint32_t tot_len) {
   char *expected_msg = get_expected_msg();
   if (expected_msg) {
     bool msg_matches_expected = (memcmp(msg, expected_msg, tot_len) == 0);
-    cl_assert(msg_matches_expected);
+    pbl_test_assert(msg_matches_expected);
   } else {
     // the first line should always end with the build id
     char build_id_string[64];
@@ -94,7 +94,7 @@ static bool prv_flash_log_line_dump(uint8_t *msg, uint32_t tot_len) {
     char *log_build_id = &buf[tot_len - id_len];
 
     bool log_contains_build_id = (memcmp(log_build_id, build_id_string, id_len) == 0);
-    cl_assert(log_contains_build_id);
+    pbl_test_assert(log_contains_build_id);
   }
 
   return true;
@@ -112,10 +112,10 @@ static void setup_and_test_expected_msg(char **msg_arr, int log_gen, int start_i
   for (int i = start_idx; i < num_items; i++) {
     char *msg = msg_arr[i];
     uint32_t addr = pbl_log__flash_storage_log_start(strlen(msg));
-    cl_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
+    pbl_test_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
 
     bool rv = pbl_log__flash_storage_write((uint8_t *)msg, addr, strlen(msg));
-    cl_assert(rv);
+    pbl_test_assert(rv);
   }
 
   ExpectedMessage newmsg = {
@@ -130,13 +130,13 @@ static void setup_and_test_expected_msg(char **msg_arr, int log_gen, int start_i
   s_completed = false;
   bool success =
       pbl_log_flash_dump(log_gen, prv_flash_log_line_dump, prv_flash_log_dump_completed_cb);
-  cl_assert(success);
+  pbl_test_assert(success);
   while (!s_completed) {
     fake_sys_work_callbacks_invoke_pending();
   }
-  cl_assert(s_completed_success);
+  pbl_test_assert(s_completed_success);
 
-  cl_assert_equal_i(s_msg.num_processed, s_msg.num_items);
+  pbl_test_assert_eq(s_msg.num_processed, s_msg.num_items);
 }
 
 static char **generate_unique_logs(size_t space_avail, size_t log_len, int *num_logs) {
@@ -175,7 +175,7 @@ static void free_logs(char **msg_arr, int num_logs) {
 //
 
 //! Simple test to confirm that we can log and read back several messages
-void test_log_flash__basic(void) {
+PBL_TEST(log_flash, basic) {
   pbl_log__flash_storage_init();
 
   const char *test_messages[] = {
@@ -190,13 +190,13 @@ void test_log_flash__basic(void) {
 
 //! Auto generate unique log messages of uniform length which span multiple log
 //! chunks. Try several log message lengths
-void test_log_flash__multi_region(void) {
+PBL_TEST(log_flash, multi_region) {
   const uint32_t header_overhead = 8 * 28;
   const uint32_t space_avail = 64 * 1024 - header_overhead;
 
   for (int log_len = 2; log_len < 128; log_len += 3) {
-    test_log_flash__cleanup();
-    test_log_flash__initialize();
+    test_log_flash__teardown();
+    test_log_flash__setup();
     pbl_log__flash_storage_init();
     int num_logs;
     char **logs = generate_unique_logs(space_avail, log_len, &num_logs);
@@ -206,7 +206,7 @@ void test_log_flash__multi_region(void) {
 }
 
 //!
-void test_log_flash__wrap(void) {
+PBL_TEST(log_flash, wrap) {
   pbl_log__flash_storage_init();
 
   uint32_t tot_size, erase_size, page_size, page_hdr_size;
@@ -220,7 +220,7 @@ void test_log_flash__wrap(void) {
   // make sure the logs are of an appropriate size such that each page will
   // be entirely filled
   int log_len = 2;
-  cl_assert((page_size - page_hdr_size) % (2 + log_len) == 0);
+  pbl_test_assert((page_size - page_hdr_size) % (2 + log_len) == 0);
 
   // fill up all of our log record space
   int num_logs;
@@ -242,7 +242,7 @@ void test_log_flash__wrap(void) {
 
 //! Keep simulating reboots and generating new logs. Confirm that
 //! the most recent generations are not removed during reboots.
-void test_log_flash__generations(void) {
+PBL_TEST(log_flash, generations) {
   uint32_t tot_size, erase_size, page_size, page_hdr_size;
   test_log_flash_get_info(&tot_size, &erase_size, &page_size, &page_hdr_size);
 
@@ -285,10 +285,10 @@ static bool flash_log_line_dump_long_lived(uint8_t *msg, uint32_t tot_len) {
 
   int curr_val;
   int filled = sscanf(buf, "Loop Counter %d", &curr_val);
-  cl_assert_equal_i(filled, 1);
+  pbl_test_assert_eq(filled, 1);
 
   if (s_long_lived_last_val != -1) {
-    cl_assert_equal_i(s_long_lived_last_val + 1, curr_val);
+    pbl_test_assert_eq(s_long_lived_last_val + 1, curr_val);
   }
 
   s_long_lived_last_val = curr_val;
@@ -297,13 +297,13 @@ static bool flash_log_line_dump_long_lived(uint8_t *msg, uint32_t tot_len) {
   return (true);
 }
 
-void test_log_flash__long_lived_log(void) {
+PBL_TEST(log_flash, long_lived_log) {
   pbl_log__flash_storage_init();
 
   uint32_t start_addr = pbl_log__flash_storage_log_start(1);
   char *msg = "h";
   bool rv = pbl_log__flash_storage_write((uint8_t *)msg, start_addr, 1);
-  cl_assert(rv);
+  pbl_test_assert(rv);
 
   uint32_t tot_size, erase_size, page_size, page_hdr_size;
   test_log_flash_get_info(&tot_size, &erase_size, &page_size, &page_hdr_size);
@@ -318,9 +318,9 @@ void test_log_flash__long_lived_log(void) {
     loop_count++;
     snprintf(log, 100, "Loop Counter %d", loop_count);
     addr = pbl_log__flash_storage_log_start(strlen(log));
-    cl_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
+    pbl_test_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
     rv = pbl_log__flash_storage_write((uint8_t *)log, addr, strlen(log));
-    cl_assert(rv);
+    pbl_test_assert(rv);
 
     if (addr == start_addr || (addr == (start_addr + erase_size - page_size))) {
       num_half_wraps++;
@@ -334,31 +334,31 @@ void test_log_flash__long_lived_log(void) {
   // are left
   s_completed = false;
   rv = pbl_log_flash_dump(1, flash_log_line_dump_long_lived, prv_flash_log_dump_completed_cb);
-  cl_assert(rv);
+  pbl_test_assert(rv);
 
   while (!s_completed) {
     fake_sys_work_callbacks_invoke_pending();
   }
-  cl_assert(s_completed_success);
+  pbl_test_assert(s_completed_success);
 
-  cl_assert_equal_i(s_long_lived_last_val, loop_count);
+  pbl_test_assert_eq(s_long_lived_last_val, loop_count);
 }
 
 //! Check error handling for some of the different edge cases
-void test_log_flash__errors(void) {
+PBL_TEST(log_flash, errors) {
   pbl_log__flash_storage_init();
 
   uint32_t start_addr = pbl_log__flash_storage_log_start(0);
-  cl_assert_equal_i(start_addr, PBL_LOG__FLASH_INVALID_ADDR);
+  pbl_test_assert_eq(start_addr, PBL_LOG__FLASH_INVALID_ADDR);
 
   char *msg = "0123456789";
   start_addr = pbl_log__flash_storage_log_start(10);
-  cl_assert(start_addr != PBL_LOG__FLASH_INVALID_ADDR);
+  pbl_test_assert(start_addr != PBL_LOG__FLASH_INVALID_ADDR);
   bool rv = pbl_log__flash_storage_write((uint8_t *)msg, start_addr, strlen(msg));
-  cl_assert(rv);
+  pbl_test_assert(rv);
 
   rv = pbl_log__flash_storage_write((uint8_t *)msg, start_addr, strlen(msg));
-  cl_assert(!rv);
+  pbl_test_assert(!rv);
 
   setup_and_test_expected_msg(&msg, 0, 1, 1);
 }
@@ -366,7 +366,7 @@ void test_log_flash__errors(void) {
 //! Make sure that when we chunk up our writes for a log message, the lines
 //! are saved as expected and that bogus writes after a record has been written
 //! do not take
-void test_log_flash__multi_writes_per_log(void) {
+PBL_TEST(log_flash, multi_writes_per_log) {
   pbl_log__flash_storage_init();
 
   const int log_len = 49;
@@ -378,7 +378,7 @@ void test_log_flash__multi_writes_per_log(void) {
 
     int bytes_remaining = log_len;
     uint32_t addr = pbl_log__flash_storage_log_start(log_len);
-    cl_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
+    pbl_test_assert(addr != PBL_LOG__FLASH_INVALID_ADDR);
     char *curr_msg = logs[i];
     bool rv;
     for (int j = 0; j < PBL_ARRAY_SIZE(write_sizes); j++) {
@@ -386,14 +386,14 @@ void test_log_flash__multi_writes_per_log(void) {
       int offset = log_len - bytes_remaining;
 
       rv = pbl_log__flash_storage_write((uint8_t *)&curr_msg[offset], addr, bytes_to_write);
-      cl_assert(rv);
+      pbl_test_assert(rv);
       bytes_remaining -= bytes_to_write;
     }
 
     // try to write something past the end to ensure it doesn't take
     uint8_t buf[128] = {};
     rv = pbl_log__flash_storage_write(&buf[0], addr, sizeof(buf));
-    cl_assert(!rv);
+    pbl_test_assert(!rv);
   }
 
   setup_and_test_expected_msg(logs, 0, num_logs, num_logs);

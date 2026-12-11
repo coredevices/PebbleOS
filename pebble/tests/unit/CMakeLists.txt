@@ -287,7 +287,7 @@ add_subdirectory(services)
 add_subdirectory(shell)
 add_subdirectory(ui)
 
-pebble_clar_test(test_clar
+pebble_clar_test(test_pebble_asserts
   MODULES rand
   SOURCES
     pebble/applib/graphics/gtypes.c

@@ -3,7 +3,7 @@
 
 #include <pbl/input/input.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define MAX_EVENTS 8
 
@@ -18,7 +18,7 @@ static struct listener s_second;
 static void prv_record(const struct pbl_input_event *evt, void *user_data) {
   struct listener *l = user_data;
 
-  cl_assert(l->count < MAX_EVENTS);
+  pbl_test_assert(l->count < MAX_EVENTS);
   l->events[l->count++] = *evt;
 }
 
@@ -29,35 +29,35 @@ static void prv_record_second(const struct pbl_input_event *evt, void *user_data
 PBL_INPUT_CALLBACK_DEFINE(prv_record, &s_first);
 PBL_INPUT_CALLBACK_DEFINE(prv_record_second, &s_second);
 
-void test_input__initialize(void) {
+PBL_TEST_SETUP(input) {
   s_first = (struct listener){0};
   s_second = (struct listener){0};
 }
 
 static void prv_assert_event(const struct pbl_input_event *evt, enum pbl_input_type type,
                              uint16_t code, int32_t value, bool sync) {
-  cl_assert_equal_i(evt->type, type);
-  cl_assert_equal_i(evt->code, code);
-  cl_assert_equal_i(evt->value, value);
-  cl_assert_equal_b(evt->sync, sync);
+  pbl_test_assert_eq(evt->type, type);
+  pbl_test_assert_eq(evt->code, code);
+  pbl_test_assert_eq(evt->value, value);
+  pbl_test_assert_eq((bool)(evt->sync), (bool)(sync));
 }
 
-void test_input__key_reaches_every_listener(void) {
+PBL_TEST(input, key_reaches_every_listener) {
   pbl_input_report_key(PBL_INPUT_KEY_SELECT, true, true);
 
-  cl_assert_equal_i(s_first.count, 1);
-  cl_assert_equal_i(s_second.count, 1);
+  pbl_test_assert_eq(s_first.count, 1);
+  pbl_test_assert_eq(s_second.count, 1);
   prv_assert_event(&s_first.events[0], PBL_INPUT_EV_KEY, PBL_INPUT_KEY_SELECT, 1, true);
   prv_assert_event(&s_second.events[0], PBL_INPUT_EV_KEY, PBL_INPUT_KEY_SELECT, 1, true);
 }
 
-void test_input__report_keeps_order(void) {
+PBL_TEST(input, report_keeps_order) {
   pbl_input_report_key(PBL_INPUT_BTN_TOUCH, true, false);
   pbl_input_report_abs(PBL_INPUT_ABS_X, 12, false);
   pbl_input_report_abs(PBL_INPUT_ABS_Y, -3, false);
   pbl_input_report_ges(PBL_INPUT_GES_PALM, true);
 
-  cl_assert_equal_i(s_first.count, 4);
+  pbl_test_assert_eq(s_first.count, 4);
   prv_assert_event(&s_first.events[0], PBL_INPUT_EV_KEY, PBL_INPUT_BTN_TOUCH, 1, false);
   prv_assert_event(&s_first.events[1], PBL_INPUT_EV_ABS, PBL_INPUT_ABS_X, 12, false);
   prv_assert_event(&s_first.events[2], PBL_INPUT_EV_ABS, PBL_INPUT_ABS_Y, -3, false);

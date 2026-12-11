@@ -1,14 +1,14 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <errno.h>
 #include <math.h>
 #include <stdint.h>
 #include <string.h>
 
 #include <pbl/pdm/pdm.h>
+
+#include <pbl_test.h>
 
 // A second-order sigma-delta modulator stands in for the microphone
 
@@ -60,7 +60,7 @@ static void prv_measure(uint32_t decimation, uint32_t out_rate, double freq, dou
       pdm[i] = prv_pdm_byte(freq, amplitude, pdm_rate);
     }
 
-    cl_assert_equal_i(pbl_pdm_filter_run(&s_filter, pdm, bytes, 1U, &pcm, 1U), 1);
+    pbl_test_assert_eq(pbl_pdm_filter_run(&s_filter, pdm, bytes, 1U, &pcm, 1U), 1);
 
     if (n >= out_rate / 2U) {
       sum_sq += (double)pcm * pcm;
@@ -75,98 +75,98 @@ static void prv_measure(uint32_t decimation, uint32_t out_rate, double freq, dou
   *rms = sqrt(sum_sq / counted);
 }
 
-void test_pdm__initialize(void) {
+PBL_TEST_SETUP(pdm) {
   memset(&s_filter, 0, sizeof(s_filter));
 }
 
-void test_pdm__rejects_other_decimations(void) {
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 32U, 0U), -EINVAL);
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 128U, 0U), 0);
+PBL_TEST(pdm, rejects_other_decimations) {
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 32U, 0U), -EINVAL);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 128U, 0U), 0);
 }
 
-void test_pdm__sine_at_16k(void) {
+PBL_TEST(pdm, sine_at_16k) {
   double rms;
   unsigned int crossings;
 
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   prv_measure(64U, 16000U, 1000.0, 0.5, &rms, &crossings);
 
   // Half of full scale, within 0.5 dB
-  cl_assert(fabs(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0)))) < 0.5);
-  cl_assert_equal_i(crossings, 500);
+  pbl_test_assert(fabs(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0)))) < 0.5);
+  pbl_test_assert_eq(crossings, 500);
 }
 
-void test_pdm__sine_at_8k(void) {
+PBL_TEST(pdm, sine_at_8k) {
   double rms;
   unsigned int crossings;
 
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 128U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 128U, 0U), 0);
   prv_measure(128U, 8000U, 1000.0, 0.5, &rms, &crossings);
 
-  cl_assert(fabs(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0)))) < 0.5);
-  cl_assert_equal_i(crossings, 500);
+  pbl_test_assert(fabs(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0)))) < 0.5);
+  pbl_test_assert_eq(crossings, 500);
 }
 
-void test_pdm__stops_above_the_band(void) {
+PBL_TEST(pdm, stops_above_the_band) {
   double rms;
   unsigned int crossings;
 
   // 10 kHz at a 16 kHz rate would alias to 6 kHz
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   prv_measure(64U, 16000U, 10000.0, 0.5, &rms, &crossings);
 
-  cl_assert(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0))) < -60.0);
+  pbl_test_assert(20.0 * log10(rms / (0.5 * FULL_SCALE / sqrt(2.0))) < -60.0);
 }
 
-void test_pdm__removes_the_offset(void) {
+PBL_TEST(pdm, removes_the_offset) {
   double rms;
   unsigned int crossings;
 
   // A constant input is an offset: nothing of it is left once settled
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   prv_measure(64U, 16000U, 0.0, 0.0, &rms, &crossings);
-  cl_assert(rms < 4.0);
+  pbl_test_assert(rms < 4.0);
 
   memset(&s_mod, 0, sizeof(s_mod));
   s_mod.phase = PI / 2.0;
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   prv_measure(64U, 16000U, 1e-9, 0.3, &rms, &crossings);
-  cl_assert(rms < 16.0);
+  pbl_test_assert(rms < 16.0);
 }
 
-void test_pdm__silent_while_settling(void) {
+PBL_TEST(pdm, silent_while_settling) {
   uint8_t pdm[8];
   int16_t pcm[1];
   size_t silent = 0U;
 
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 100U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 100U), 0);
   memset(&s_mod, 0, sizeof(s_mod));
   for (size_t n = 0U; n < 200U; n++) {
     for (size_t i = 0U; i < sizeof(pdm); i++) {
       pdm[i] = prv_pdm_byte(1000.0, 0.5, 1024000.0);
     }
-    cl_assert_equal_i(pbl_pdm_filter_run(&s_filter, pdm, sizeof(pdm), 1U, pcm, 1U), 1);
+    pbl_test_assert_eq(pbl_pdm_filter_run(&s_filter, pdm, sizeof(pdm), 1U, pcm, 1U), 1);
     if (pcm[0] != 0 && silent == 0U) {
       silent = n;
     }
   }
 
   // The taps fill in 16 samples, then 100 settle
-  cl_assert_equal_i(silent, 116);
+  pbl_test_assert_eq(silent, 116);
 }
 
-void test_pdm__gain(void) {
+PBL_TEST(pdm, gain) {
   double rms0;
   double rms12;
   unsigned int crossings;
 
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   prv_measure(64U, 16000U, 1000.0, 0.05, &rms0, &crossings);
 
-  cl_assert_equal_i(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
+  pbl_test_assert_eq(pbl_pdm_filter_init(&s_filter, 64U, 0U), 0);
   pbl_pdm_filter_set_gain(&s_filter, 12000);
   prv_measure(64U, 16000U, 1000.0, 0.05, &rms12, &crossings);
 
-  cl_assert(fabs(20.0 * log10(rms12 / rms0) - 12.0) < 0.2);
+  pbl_test_assert(fabs(20.0 * log10(rms12 / rms0) - 12.0) < 0.2);
 }

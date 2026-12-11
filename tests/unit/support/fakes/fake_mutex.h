@@ -10,6 +10,8 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/util/list.h>
 
+#include <pbl_test.h>
+
 typedef struct FakePebbleMutex {
   ListNode node;
   struct pbl_mutex *mutex;
@@ -48,7 +50,7 @@ static bool prv_list_foreach_assert_unlocked(ListNode *node, void *context) {
     // If this is failing, set your breakpoint here to find out which mutex
     printf("Mutex (%p) was not unlocked when fake_mutex_assert_all_unlocked called\n", fake->mutex);
     s_assert_triggered = true;
-    cl_assert(s_asserts_disabled);
+    pbl_test_assert(s_asserts_disabled);
     *failed = true;
   }
   return true;
@@ -64,7 +66,7 @@ void fake_mutex_reset(bool assert_all_unlocked) {
     ListNode *next = iter->next;
     if (assert_all_unlocked) {
       FakePebbleMutex *fake = (FakePebbleMutex *)iter;
-      cl_assert_equal_i(0, fake->lock_count);
+      pbl_test_assert_eq(0, fake->lock_count);
     }
     free(iter);
     iter = next;
@@ -124,7 +126,8 @@ void pbl_mutex_unlock(struct pbl_mutex *m) {
   FakePebbleMutex *fake = prv_get(m);
   if (fake->lock_count == 0) {
     s_assert_triggered = true;
-    cl_assert_(s_asserts_disabled, "pbl_mutex_unlock called with mutex that was not locked");
+    pbl_test_assert_msg(s_asserts_disabled,
+                        "pbl_mutex_unlock called with mutex that was not locked");
     return;
   }
   fake->lock_count--;
@@ -136,5 +139,5 @@ bool pbl_mutex_is_owner(const struct pbl_mutex *m) {
 }
 
 void pbl_mutex_assert_held(const struct pbl_mutex *m, bool held) {
-  cl_assert_equal_b(pbl_mutex_is_owner(m), held);
+  pbl_test_assert_eq((bool)(pbl_mutex_is_owner(m)), (bool)(held));
 }

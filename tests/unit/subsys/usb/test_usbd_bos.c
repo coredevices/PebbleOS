@@ -43,19 +43,19 @@ PBL_USBD_FUNCTION_DEFINE(b_vendor) = {
   .winusb_guid = GUID,
 };
 
-void test_usbd_bos__initialize(void) {
-  cl_assert_equal_i(pbl_usbd_enable(), 0);
+PBL_TEST_SETUP(usbd_bos) {
+  pbl_test_assert_eq(pbl_usbd_enable(), 0);
 }
 
-void test_usbd_bos__common(void) {
+PBL_TEST(usbd_bos, common) {
   prv_assert_common();
 }
 
-void test_usbd_bos__bos(void) {
+PBL_TEST(usbd_bos, bos) {
   prv_assert_bos(178U);
 }
 
-void test_usbd_bos__descriptor_set(void) {
+PBL_TEST(usbd_bos, descriptor_set) {
   static const uint8_t header[] = {
     // Set header: Windows 8.1, 178 bytes
     10,
@@ -88,13 +88,13 @@ void test_usbd_bos__descriptor_set(void) {
     0,
   };
 
-  cl_assert_equal_i(prv_vendor(0x01, 0U, 7U), 178);
-  cl_assert_equal_m(s_in, header, sizeof(header));
+  pbl_test_assert_eq(prv_vendor(0x01, 0U, 7U), 178);
+  pbl_test_assert_mem_eq(s_in, header, sizeof(header));
   prv_assert_winusb(sizeof(header));
 }
 
-void test_usbd_bos__short_read(void) {
-  cl_assert_equal_i(prv_request_in(PBL_USB_TYPE_VENDOR | PBL_USB_RECIP_DEVICE, 0x01, 0U, 7U, 10U),
-                    10);
-  cl_assert_equal_i(prv_le16(8U), 178);
+PBL_TEST(usbd_bos, short_read) {
+  pbl_test_assert_eq(prv_request_in(PBL_USB_TYPE_VENDOR | PBL_USB_RECIP_DEVICE, 0x01, 0U, 7U, 10U),
+                     10);
+  pbl_test_assert_eq(prv_le16(8U), 178);
 }

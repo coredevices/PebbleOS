@@ -5,7 +5,7 @@
 
 #include <pbl/analytics/storage.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_analytics_storage, analytics_st);
@@ -24,8 +24,8 @@ DataLoggingSession *dls_create(uint32_t tag, DataLoggingItemType item_type, uint
 }
 
 DataLoggingResult dls_log(DataLoggingSession *session, const void *data, uint32_t num_items) {
-  cl_assert_equal_p(session, s_dls_create_result);
-  cl_assert_equal_i(num_items, 1);
+  pbl_test_assert_ptr_eq(session, s_dls_create_result);
+  pbl_test_assert_eq(num_items, 1);
   s_dls_log_count++;
   return s_dls_log_result;
 }
@@ -34,11 +34,11 @@ static const struct pbl_analytics_storage *prv_storage(void) {
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_analytics_storage, analytics_st, st) {
     return st;
   }
-  cl_fail("no storage");
+  pbl_test_fail("no storage");
   return nullptr;
 }
 
-void test_analytics_data_logging__initialize(void) {
+PBL_TEST_SETUP(analytics_data_logging) {
   s_dls_create_count = 0;
   s_dls_create_result = nullptr;
   s_dls_create_item_size = 0;
@@ -46,30 +46,30 @@ void test_analytics_data_logging__initialize(void) {
   s_dls_log_result = DATA_LOGGING_SUCCESS;
 }
 
-void test_analytics_data_logging__session_unavailable(void) {
+PBL_TEST(analytics_data_logging, session_unavailable) {
   const struct pbl_analytics_storage *st = prv_storage();
   uint8_t record[8] = {};
 
-  cl_assert_equal_i(st->init(sizeof(record)), -ENOMEM);
-  cl_assert_equal_i(st->store(record, sizeof(record)), -ENODEV);
-  cl_assert_equal_i(s_dls_create_count, 1);
-  cl_assert_equal_i(s_dls_log_count, 0);
+  pbl_test_assert_eq(st->init(sizeof(record)), -ENOMEM);
+  pbl_test_assert_eq(st->store(record, sizeof(record)), -ENODEV);
+  pbl_test_assert_eq(s_dls_create_count, 1);
+  pbl_test_assert_eq(s_dls_log_count, 0);
 }
 
-void test_analytics_data_logging__logs_to_the_session(void) {
+PBL_TEST(analytics_data_logging, logs_to_the_session) {
   static uint8_t s_session_storage;
   const struct pbl_analytics_storage *st = prv_storage();
   uint8_t record[8] = {};
 
   s_dls_create_result = (DataLoggingSession *)&s_session_storage;
-  cl_assert_equal_i(st->init(sizeof(record)), 0);
-  cl_assert_equal_i(s_dls_create_item_size, sizeof(record));
+  pbl_test_assert_eq(st->init(sizeof(record)), 0);
+  pbl_test_assert_eq(s_dls_create_item_size, sizeof(record));
 
-  cl_assert_equal_i(st->store(record, sizeof(record)), 0);
-  cl_assert_equal_i(s_dls_log_count, 1);
+  pbl_test_assert_eq(st->store(record, sizeof(record)), 0);
+  pbl_test_assert_eq(s_dls_log_count, 1);
 
   s_dls_log_result = DATA_LOGGING_BUSY;
-  cl_assert_equal_i(st->store(record, sizeof(record)), -EIO);
-  cl_assert_equal_i(s_dls_create_count, 1);
-  cl_assert_equal_i(s_dls_log_count, 2);
+  pbl_test_assert_eq(st->store(record, sizeof(record)), -EIO);
+  pbl_test_assert_eq(s_dls_create_count, 1);
+  pbl_test_assert_eq(s_dls_log_count, 2);
 }

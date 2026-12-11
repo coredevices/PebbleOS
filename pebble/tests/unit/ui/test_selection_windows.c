@@ -16,7 +16,7 @@
 #include <applib/ui/time_selection_window.h>
 #include <applib/ui/window_private.h>
 #include <apps/system/settings/notifications_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <shell/system_theme.h>
 
@@ -80,7 +80,7 @@ GContext *graphics_context_get_current_context(void) {
 // Setup and Teardown
 ////////////////////////////////////
 
-void test_selection_windows__initialize(void) {
+PBL_TEST_SETUP(selection_windows) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, fb);
@@ -89,7 +89,7 @@ void test_selection_windows__initialize(void) {
   load_system_resources_fixture();
 }
 
-void test_selection_windows__cleanup(void) {
+PBL_TEST_TEARDOWN(selection_windows) {
   free(fb);
 
   if (s_dest_bitmap) {
@@ -193,12 +193,12 @@ static void prv_render_time_range_selection_window(GContext *ctx,
 // Tests
 //////////////////////
 
-void test_selection_windows__time_selection_window(void) {
+PBL_TEST(selection_windows, time_selection_window) {
   prv_prepare_canvas_and_render_for_each_size(prv_render_time_selection_window);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_selection_windows__time_range_selection_window(void) {
+PBL_TEST(selection_windows, time_range_selection_window) {
   prv_prepare_canvas_and_render_for_each_size(prv_render_time_range_selection_window);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }

@@ -25,7 +25,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_workout_dialog__initialize(void) {
+PBL_TEST_SETUP(workout_dialog) {
   display_orientation_set_left(false);
 
   // Setup graphics context
@@ -47,7 +47,7 @@ void test_workout_dialog__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_workout_dialog__cleanup(void) {
+PBL_TEST_TEARDOWN(workout_dialog) {
 }
 
 // Tests
@@ -69,9 +69,9 @@ static void prv_render_end_workout(void) {
   window_render(&dialog->window, &s_ctx);
 }
 
-void test_workout_dialog__render_end_workout(void) {
+PBL_TEST(workout_dialog, render_end_workout) {
   prv_render_end_workout();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_render_detected_workout(void) {
@@ -92,12 +92,12 @@ static void prv_render_detected_workout(void) {
   window_render(&dialog->window, &s_ctx);
 }
 
-void test_workout_dialog__render_detected_workout(void) {
+PBL_TEST(workout_dialog, render_detected_workout) {
   prv_render_detected_workout();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_dialog__render_workout_ended(void) {
+PBL_TEST(workout_dialog, render_workout_ended) {
   WorkoutDialog *workout_dialog = workout_dialog_create("Workout Ended");
   Dialog *dialog = workout_dialog_get_dialog(workout_dialog);
 
@@ -114,17 +114,17 @@ void test_workout_dialog__render_workout_ended(void) {
   window_set_on_screen(&dialog->window, true, true);
   window_render(&dialog->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_dialog__left_hand_render_end_workout(void) {
+PBL_TEST(workout_dialog, left_hand_render_end_workout) {
   display_orientation_set_left(true);
   prv_render_end_workout();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_dialog__left_hand_render_detected_workout(void) {
+PBL_TEST(workout_dialog, left_hand_render_detected_workout) {
   display_orientation_set_left(true);
   prv_render_detected_workout();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

@@ -46,18 +46,18 @@ static struct sent prv_sent(int i) {
   size_t udp_len = s_tx_len[i] - ETH_LEN - IP4_LEN;
   struct sent s = {0};
 
-  cl_assert(i < s_num_tx);
-  cl_assert_equal_i(pbl_get_be16(&f[12]), PBL_NET__ETHERTYPE_IPV4);
-  cl_assert_equal_i(ip[9], PBL_NET__IP_PROTO_UDP);
-  cl_assert_equal_i(pbl_get_be16(&udp[0]), 68U);
-  cl_assert_equal_i(pbl_get_be16(&udp[2]), 67U);
+  pbl_test_assert(i < s_num_tx);
+  pbl_test_assert_eq(pbl_get_be16(&f[12]), PBL_NET__ETHERTYPE_IPV4);
+  pbl_test_assert_eq(ip[9], PBL_NET__IP_PROTO_UDP);
+  pbl_test_assert_eq(pbl_get_be16(&udp[0]), 68U);
+  pbl_test_assert_eq(pbl_get_be16(&udp[2]), 67U);
   memcpy(s.src.b, &ip[12], 4);
   memcpy(s.dst.b, &ip[16], 4);
-  cl_assert_equal_i(pbl_net__ipv4_cksum(&s.src, &s.dst, PBL_NET__IP_PROTO_UDP, udp, udp_len), 0);
+  pbl_test_assert_eq(pbl_net__ipv4_cksum(&s.src, &s.dst, PBL_NET__IP_PROTO_UDP, udp, udp_len), 0);
 
-  cl_assert_equal_i(m[0], 1U);
-  cl_assert(memcmp(&m[28], s_our_mac, 6) == 0);
-  cl_assert_equal_i(pbl_get_be32(&m[236]), 0x63825363U);
+  pbl_test_assert_eq(m[0], 1U);
+  pbl_test_assert(memcmp(&m[28], s_our_mac, 6) == 0);
+  pbl_test_assert_eq(pbl_get_be32(&m[236]), 0x63825363U);
   s.xid = pbl_get_be32(&m[4]);
   s.flags = pbl_get_be16(&m[10]);
   memcpy(s.ciaddr.b, &m[12], 4);
@@ -83,7 +83,7 @@ static struct sent prv_sent(int i) {
 }
 
 static struct sent prv_last(void) {
-  cl_assert(s_num_tx > 0);
+  pbl_test_assert(s_num_tx > 0);
   return prv_sent(s_num_tx - 1);
 }
 
@@ -184,7 +184,7 @@ static void prv_link_local(void) {
     s_now_ms += 100U;
     pbl_net__ipv4ll_tick(&s_nif);
   }
-  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
+  pbl_test_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
 }
 
 // The client through to bound: returns the xid of its request
@@ -192,12 +192,12 @@ static uint32_t prv_bound(uint32_t lease_s) {
   uint32_t xid;
 
   prv_tick(1000U);
-  cl_assert_equal_i(prv_last().type, DISCOVER);
+  pbl_test_assert_eq(prv_last().type, DISCOVER);
   xid = prv_last().xid;
   prv_reply(OFFER, xid, lease_s);
   prv_reply(ACK, xid, lease_s);
   prv_tick(7000U);
-  cl_assert(s_nif.ipv4_set);
+  pbl_test_assert(s_nif.ipv4_set);
 
   // The server resolved, through an ARP request of its own for us
   prv_arp(1U, &s_server, &s_offered);
@@ -206,7 +206,7 @@ static uint32_t prv_bound(uint32_t lease_s) {
   return xid;
 }
 
-void test_net_dhcp__initialize(void) {
+PBL_TEST_SETUP(net_dhcp) {
   net_test_setup();
   pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
@@ -216,77 +216,77 @@ void test_net_dhcp__initialize(void) {
   pbl_net__dhcp_reset(&s_nif);
   pbl_net__dns_reset();
   pbl_net__ipv4ll_reset(&s_nif);
-  cl_assert_equal_i(pbl_net__random_init(), 0);
+  pbl_test_assert_eq(pbl_net__random_init(), 0);
   pbl_net__dhcp_start(&s_nif);
 }
 
-void test_net_dhcp__cleanup(void) {
+PBL_TEST_TEARDOWN(net_dhcp) {
   pbl_net__dhcp_stop(&s_nif);
   pbl_net__ipv4ll_stop(&s_nif);
   pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 
-void test_net_dhcp__handshake(void) {
+PBL_TEST(net_dhcp, handshake) {
   struct pbl_net_sockaddr dns[2];
   struct sent s;
   uint32_t xid;
 
   prv_tick(1000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, DISCOVER);
-  cl_assert_equal_i(s.flags, 0x8000U);
-  cl_assert_equal_i(s.src.b[0], 0U);
-  cl_assert_equal_i(s.dst.b[0], 255U);
-  cl_assert(memcmp(s_tx[0], s_bcast_mac, 6) == 0);
+  pbl_test_assert_eq(s.type, DISCOVER);
+  pbl_test_assert_eq(s.flags, 0x8000U);
+  pbl_test_assert_eq(s.src.b[0], 0U);
+  pbl_test_assert_eq(s.dst.b[0], 255U);
+  pbl_test_assert(memcmp(s_tx[0], s_bcast_mac, 6) == 0);
   xid = s.xid;
 
   s_num_tx = 0;
   prv_reply(OFFER, xid, 3600U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
-  cl_assert_equal_i(s.xid, xid);
-  cl_assert(s.has_requested && memcmp(s.requested.b, s_offered.b, 4) == 0);
-  cl_assert(s.has_server_id && memcmp(s.server_id.b, s_server.b, 4) == 0);
+  pbl_test_assert_eq(s.type, REQUEST);
+  pbl_test_assert_eq(s.xid, xid);
+  pbl_test_assert(s.has_requested && memcmp(s.requested.b, s_offered.b, 4) == 0);
+  pbl_test_assert(s.has_server_id && memcmp(s.server_id.b, s_server.b, 4) == 0);
 
   // Taken only once nobody answers for the address: three probes from no address
   s_num_tx = 0;
   prv_reply(ACK, xid, 3600U);
   prv_tick(3000U);
-  cl_assert_equal_i(s_num_tx, 3);
+  pbl_test_assert_eq(s_num_tx, 3);
   for (int i = 0; i < 3; i++) {
     const uint8_t *arp = &s_tx[i][ETH_LEN];
 
-    cl_assert_equal_i(pbl_get_be16(&s_tx[i][12]), PBL_NET__ETHERTYPE_ARP);
-    cl_assert(memcmp(&arp[14], "\0\0\0\0", 4) == 0);
-    cl_assert(memcmp(&arp[24], s_offered.b, 4) == 0);
+    pbl_test_assert_eq(pbl_get_be16(&s_tx[i][12]), PBL_NET__ETHERTYPE_ARP);
+    pbl_test_assert(memcmp(&arp[14], "\0\0\0\0", 4) == 0);
+    pbl_test_assert(memcmp(&arp[24], s_offered.b, 4) == 0);
   }
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
 
   // Then announced, twice, 2 s apart, from the first 2 s after the last probe
   s_num_tx = 0;
   prv_tick(1000U);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
   prv_tick(1000U);
-  cl_assert(s_nif.ipv4_set);
+  pbl_test_assert(s_nif.ipv4_set);
   prv_tick(2000U);
-  cl_assert_equal_i(s_num_tx, 2);
+  pbl_test_assert_eq(s_num_tx, 2);
   for (int i = 0; i < 2; i++) {
     const uint8_t *arp = &s_tx[i][ETH_LEN];
 
-    cl_assert_equal_i(pbl_get_be16(&s_tx[i][12]), PBL_NET__ETHERTYPE_ARP);
-    cl_assert(memcmp(&arp[14], s_offered.b, 4) == 0);
-    cl_assert(memcmp(&arp[24], s_offered.b, 4) == 0);
+    pbl_test_assert_eq(pbl_get_be16(&s_tx[i][12]), PBL_NET__ETHERTYPE_ARP);
+    pbl_test_assert(memcmp(&arp[14], s_offered.b, 4) == 0);
+    pbl_test_assert(memcmp(&arp[24], s_offered.b, 4) == 0);
   }
-  cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
-  cl_assert(memcmp(s_nif.ipv4_mask.b, "\xFF\xFF\xFF\x00", 4) == 0);
-  cl_assert(memcmp(s_nif.ipv4_gw.b, s_server.b, 4) == 0);
-  cl_assert_equal_i(pbl_net_get_dns(dns, 2), 1);
-  cl_assert(memcmp(dns[0].ipv4.b, s_server.b, 4) == 0);
-  cl_assert_equal_i(dns[0].port, 53U);
+  pbl_test_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+  pbl_test_assert(memcmp(s_nif.ipv4_mask.b, "\xFF\xFF\xFF\x00", 4) == 0);
+  pbl_test_assert(memcmp(s_nif.ipv4_gw.b, s_server.b, 4) == 0);
+  pbl_test_assert_eq(pbl_net_get_dns(dns, 2), 1);
+  pbl_test_assert(memcmp(dns[0].ipv4.b, s_server.b, 4) == 0);
+  pbl_test_assert_eq(dns[0].port, 53U);
 }
 
-void test_net_dhcp__discover_backs_off(void) {
+PBL_TEST(net_dhcp, discover_backs_off) {
   uint64_t t[3];
   int n = 0;
 
@@ -298,13 +298,13 @@ void test_net_dhcp__discover_backs_off(void) {
       t[n++] = s_now_ms;
     }
   }
-  cl_assert_equal_i(n, 3);
+  pbl_test_assert_eq(n, 3);
   // 4 s then 8 s, a second either way
-  cl_assert(t[1] - t[0] >= 3000U && t[1] - t[0] <= 5000U);
-  cl_assert(t[2] - t[1] >= 7000U && t[2] - t[1] <= 9000U);
+  pbl_test_assert(t[1] - t[0] >= 3000U && t[1] - t[0] <= 5000U);
+  pbl_test_assert(t[2] - t[1] >= 7000U && t[2] - t[1] <= 9000U);
 }
 
-void test_net_dhcp__replies_checked(void) {
+PBL_TEST(net_dhcp, replies_checked) {
   static const uint8_t overload[] = {52, 1, 3};
   static const uint8_t past_end[] = {1, 40, 255, 255};
   static const uint8_t bad_mask[] = {1, 4, 255, 0, 255, 0};
@@ -331,13 +331,13 @@ void test_net_dhcp__replies_checked(void) {
   prv_reply_raw(OFFER, xid, &s_offered, (const uint8_t[]){1, 4, 255, 255, 255, 0}, 6U, true);
   // An ACK while selecting
   prv_reply(ACK, xid, 3600U);
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 
   prv_reply(OFFER, xid, 3600U);
-  cl_assert_equal_i(prv_last().type, REQUEST);
+  pbl_test_assert_eq(prv_last().type, REQUEST);
 }
 
-void test_net_dhcp__router_off_the_network_left_out(void) {
+PBL_TEST(net_dhcp, router_off_the_network_left_out) {
   static const uint8_t opts[] = {1, 4, 255, 255, 255, 0, 3, 4, 10, 0, 0, 1, 51, 4, 0, 0, 14, 16};
   uint32_t xid;
 
@@ -346,11 +346,11 @@ void test_net_dhcp__router_off_the_network_left_out(void) {
   prv_reply_raw(OFFER, xid, &s_offered, opts, sizeof(opts), true);
   prv_reply_raw(ACK, xid, &s_offered, opts, sizeof(opts), true);
   prv_tick(5000U);
-  cl_assert(s_nif.ipv4_set);
-  cl_assert_equal_i(s_nif.ipv4_gw.b[0], 0U);
+  pbl_test_assert(s_nif.ipv4_set);
+  pbl_test_assert_eq(s_nif.ipv4_gw.b[0], 0U);
 }
 
-void test_net_dhcp__address_in_use_declined(void) {
+PBL_TEST(net_dhcp, address_in_use_declined) {
   uint8_t f[64];
   size_t n = net_test_eth(f, s_bcast_mac, s_server_mac, PBL_NET__ETHERTYPE_ARP);
   uint8_t *arp = &f[n];
@@ -376,20 +376,20 @@ void test_net_dhcp__address_in_use_declined(void) {
 
   s_num_tx = 0;
   prv_tick(1000U);
-  cl_assert_equal_i(prv_last().type, DECLINE);
-  cl_assert(prv_last().has_requested);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert_eq(prv_last().type, DECLINE);
+  pbl_test_assert(prv_last().has_requested);
+  pbl_test_assert(!s_nif.ipv4_set);
 
   // Again from the start, after a while
   s_num_tx = 0;
   prv_tick(9000U);
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
   prv_tick(2000U);
-  cl_assert_equal_i(prv_last().type, DISCOVER);
-  cl_assert(prv_last().xid != xid);
+  pbl_test_assert_eq(prv_last().type, DISCOVER);
+  pbl_test_assert(prv_last().xid != xid);
 }
 
-void test_net_dhcp__nak_starts_over(void) {
+PBL_TEST(net_dhcp, nak_starts_over) {
   uint32_t xid;
 
   prv_tick(1000U);
@@ -398,10 +398,10 @@ void test_net_dhcp__nak_starts_over(void) {
   s_num_tx = 0;
   prv_reply(NAK, xid, 0U);
   prv_tick(5000U);
-  cl_assert_equal_i(prv_last().type, DISCOVER);
+  pbl_test_assert_eq(prv_last().type, DISCOVER);
 }
 
-void test_net_dhcp__renewed_rebound_and_expired(void) {
+PBL_TEST(net_dhcp, renewed_rebound_and_expired) {
   struct pbl_net_sockaddr dns[2];
   struct sent s;
 
@@ -409,86 +409,86 @@ void test_net_dhcp__renewed_rebound_and_expired(void) {
 
   // Renewing at half the lease from the request, with the server, from our address
   prv_tick(42000U);
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
   prv_tick(2000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
-  cl_assert(memcmp(s.ciaddr.b, s_offered.b, 4) == 0);
-  cl_assert(memcmp(s.src.b, s_offered.b, 4) == 0);
-  cl_assert(memcmp(s.dst.b, s_server.b, 4) == 0);
-  cl_assert(!s.has_requested && !s.has_server_id);
+  pbl_test_assert_eq(s.type, REQUEST);
+  pbl_test_assert(memcmp(s.ciaddr.b, s_offered.b, 4) == 0);
+  pbl_test_assert(memcmp(s.src.b, s_offered.b, 4) == 0);
+  pbl_test_assert(memcmp(s.dst.b, s_server.b, 4) == 0);
+  pbl_test_assert(!s.has_requested && !s.has_server_id);
 
   // Rebinding at seven eighths, with any server
   s_num_tx = 0;
   prv_tick(37000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
-  cl_assert_equal_i(s.dst.b[0], 255U);
+  pbl_test_assert_eq(s.type, REQUEST);
+  pbl_test_assert_eq(s.dst.b[0], 255U);
 
   // Expired: the address and the DNS servers go, and it starts over
   s_num_tx = 0;
   prv_tick(14000U);
-  cl_assert(!s_nif.ipv4_set);
-  cl_assert_equal_i(pbl_net_get_dns(dns, 2), 0);
+  pbl_test_assert(!s_nif.ipv4_set);
+  pbl_test_assert_eq(pbl_net_get_dns(dns, 2), 0);
   prv_tick(2000U);
-  cl_assert_equal_i(prv_last().type, DISCOVER);
+  pbl_test_assert_eq(prv_last().type, DISCOVER);
 }
 
-void test_net_dhcp__short_lease_kept(void) {
+PBL_TEST(net_dhcp, short_lease_kept) {
   // Bound 7 s after the request, the address goes 20 s after it
   (void)prv_bound(20U);
   prv_tick(12000U);
-  cl_assert(s_nif.ipv4_set);
+  pbl_test_assert(s_nif.ipv4_set);
   prv_tick(2000U);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
 }
 
-void test_net_dhcp__nak_while_rebinding_from_any_server(void) {
+PBL_TEST(net_dhcp, nak_while_rebinding_from_any_server) {
   static const uint8_t other[] = {54, 4, 192, 168, 1, 2};
   struct sent s;
 
   (void)prv_bound(100U);
   prv_tick(82000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
-  cl_assert_equal_i(s.dst.b[0], 255U);
+  pbl_test_assert_eq(s.type, REQUEST);
+  pbl_test_assert_eq(s.dst.b[0], 255U);
 
   prv_reply_raw(NAK, s.xid, &(struct pbl_net_ipv4_addr){0}, other, sizeof(other), false);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
 }
 
-void test_net_dhcp__nak_while_renewing_from_the_server_only(void) {
+PBL_TEST(net_dhcp, nak_while_renewing_from_the_server_only) {
   static const uint8_t other[] = {54, 4, 192, 168, 1, 2};
   struct sent s;
 
   (void)prv_bound(100U);
   prv_tick(44000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
+  pbl_test_assert_eq(s.type, REQUEST);
 
   prv_reply_raw(NAK, s.xid, &(struct pbl_net_ipv4_addr){0}, other, sizeof(other), false);
-  cl_assert(s_nif.ipv4_set);
+  pbl_test_assert(s_nif.ipv4_set);
   prv_reply(NAK, s.xid, 0U);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
 }
 
-void test_net_dhcp__renewal_acked(void) {
+PBL_TEST(net_dhcp, renewal_acked) {
   struct sent s;
 
   (void)prv_bound(100U);
   prv_tick(44000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
+  pbl_test_assert_eq(s.type, REQUEST);
   prv_reply(ACK, s.xid, 100U);
 
   // The lease starts over from the request: no renewal before another half of it
   s_num_tx = 0;
   prv_tick(48000U);
-  cl_assert_equal_i(s_num_tx, 0);
-  cl_assert(s_nif.ipv4_set);
+  pbl_test_assert_eq(s_num_tx, 0);
+  pbl_test_assert(s_nif.ipv4_set);
 }
 
-void test_net_dhcp__replaces_the_link_local_address(void) {
+PBL_TEST(net_dhcp, replaces_the_link_local_address) {
   struct pbl_net_ipv4_addr ll;
 
   pbl_net__dhcp_stop(&s_nif);
@@ -498,10 +498,10 @@ void test_net_dhcp__replaces_the_link_local_address(void) {
 
   // Kept until the lease comes
   pbl_net__dhcp_start(&s_nif);
-  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
+  pbl_test_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
   prv_bound(3600U);
-  cl_assert(!s_nif.ipv4_ll);
-  cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+  pbl_test_assert(!s_nif.ipv4_ll);
+  pbl_test_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
 
   // Link-local neither announces nor defends its old address any more
   prv_arp(1U, &ll, &ll);
@@ -509,8 +509,8 @@ void test_net_dhcp__replaces_the_link_local_address(void) {
     s_now_ms += 100U;
     pbl_net__ipv4ll_tick(&s_nif);
   }
-  cl_assert_equal_i(s_num_tx, 0);
-  cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+  pbl_test_assert_eq(s_num_tx, 0);
+  pbl_test_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
 }
 
 // Runs both timers in 100 ms steps for @p ms
@@ -522,45 +522,45 @@ static void prv_run_both(uint32_t ms) {
   }
 }
 
-void test_net_dhcp__link_local_while_waiting(void) {
+PBL_TEST(net_dhcp, link_local_while_waiting) {
   struct sent s;
 
   // No server answers: a link-local address after 5 s
   prv_run_both(4900U);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
   for (int i = 0; i < s_num_tx; i++) {
-    cl_assert_equal_i(prv_sent(i).type, DISCOVER);
+    pbl_test_assert_eq(prv_sent(i).type, DISCOVER);
   }
   prv_run_both(15000U);
-  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
+  pbl_test_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
 
   // DHCP goes on from no address, and its lease replaces the link-local one
   s_num_tx = 0;
   prv_run_both(20000U);
   s = prv_last();
-  cl_assert_equal_i(s.type, DISCOVER);
-  cl_assert_equal_i(s.src.b[0], 0U);
+  pbl_test_assert_eq(s.type, DISCOVER);
+  pbl_test_assert_eq(s.src.b[0], 0U);
   prv_reply(OFFER, s.xid, 3600U);
   s = prv_last();
-  cl_assert_equal_i(s.type, REQUEST);
-  cl_assert_equal_i(s.src.b[0], 0U);
+  pbl_test_assert_eq(s.type, REQUEST);
+  pbl_test_assert_eq(s.src.b[0], 0U);
   prv_reply(ACK, s.xid, 3600U);
   prv_run_both(7000U);
-  cl_assert(s_nif.ipv4_set && !s_nif.ipv4_ll);
-  cl_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
+  pbl_test_assert(s_nif.ipv4_set && !s_nif.ipv4_ll);
+  pbl_test_assert(memcmp(s_nif.ipv4_addr.b, s_offered.b, 4) == 0);
 }
 
-void test_net_dhcp__link_local_once_the_lease_is_lost(void) {
+PBL_TEST(net_dhcp, link_local_once_the_lease_is_lost) {
   (void)prv_bound(20U);
 
   // Expired, and no server answers
   prv_run_both(15000U);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert(!s_nif.ipv4_set);
   prv_run_both(15000U);
-  cl_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
+  pbl_test_assert(s_nif.ipv4_set && s_nif.ipv4_ll);
 }
 
-void test_net_dhcp__stopped_link_local_takes_its_address_again(void) {
+PBL_TEST(net_dhcp, stopped_link_local_takes_its_address_again) {
   struct pbl_net_ipv4_addr ll;
 
   pbl_net__dhcp_stop(&s_nif);
@@ -572,34 +572,34 @@ void test_net_dhcp__stopped_link_local_takes_its_address_again(void) {
   prv_bound(3600U);
 
   pbl_net__dhcp_stop(&s_nif);
-  cl_assert_equal_i(prv_last().type, RELEASE);
-  cl_assert(!s_nif.ipv4_set);
+  pbl_test_assert_eq(prv_last().type, RELEASE);
+  pbl_test_assert(!s_nif.ipv4_set);
 
   pbl_net__ipv4ll_start(&s_nif);
   prv_link_local();
-  cl_assert(memcmp(s_nif.ipv4_addr.b, ll.b, 4) == 0);
+  pbl_test_assert(memcmp(s_nif.ipv4_addr.b, ll.b, 4) == 0);
 }
 
-void test_net_dhcp__release_waits_for_arp_after_the_address_goes(void) {
+PBL_TEST(net_dhcp, release_waits_for_arp_after_the_address_goes) {
   const uint8_t *f;
 
   prv_bound(3600U);
   pbl_net__arp_reset(&s_nif);
 
   pbl_net__dhcp_stop(&s_nif);
-  cl_assert(!s_nif.ipv4_set);
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert(!s_nif.ipv4_set);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
 
   prv_arp(2U, &s_server, &s_offered);
-  cl_assert_equal_i(s_num_tx, 2);
+  pbl_test_assert_eq(s_num_tx, 2);
   f = s_tx[1];
-  cl_assert(memcmp(f, s_server_mac, 6) == 0);
-  cl_assert_equal_i(prv_last().type, RELEASE);
-  cl_assert(memcmp(prv_last().src.b, s_offered.b, 4) == 0);
+  pbl_test_assert(memcmp(f, s_server_mac, 6) == 0);
+  pbl_test_assert_eq(prv_last().type, RELEASE);
+  pbl_test_assert(memcmp(prv_last().src.b, s_offered.b, 4) == 0);
 }
 
-void test_net_dhcp__conflict_counted_once(void) {
+PBL_TEST(net_dhcp, conflict_counted_once) {
   const struct pbl_net_ipv4_addr none = {0};
   uint32_t xid;
 
@@ -611,5 +611,5 @@ void test_net_dhcp__conflict_counted_once(void) {
   // Another host answers for the address, twice
   prv_arp(2U, &s_offered, &none);
   prv_arp(2U, &s_offered, &none);
-  cl_assert_equal_i(s_nif.stats.arp_conflicts, 1);
+  pbl_test_assert_eq(s_nif.stats.arp_conflicts, 1);
 }

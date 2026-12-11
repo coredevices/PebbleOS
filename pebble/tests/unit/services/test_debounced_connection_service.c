@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
 #include <fake_pbl_malloc.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 #include <pebble/services/debounced_connection_service.h>
 #include <syscall/syscall.h>
 
@@ -50,22 +50,22 @@ static void init(bool connected) {
 
 static void check_connected(void) {
   // Connected = true
-  cl_assert(sys_mobile_app_is_connected_debounced());
+  pbl_test_assert(sys_mobile_app_is_connected_debounced());
 }
 
 static void check_waiting_to_send_disconnect(void) {
   // Connected = true
-  cl_assert(sys_mobile_app_is_connected_debounced());
+  pbl_test_assert(sys_mobile_app_is_connected_debounced());
 }
 
 static void check_waiting_to_send_second_disconnect(void) {
   // Connected = false
-  cl_assert(!sys_mobile_app_is_connected_debounced());
+  pbl_test_assert(!sys_mobile_app_is_connected_debounced());
 }
 
 static void check_disconnected(void) {
   // Connected = false
-  cl_assert(!sys_mobile_app_is_connected_debounced());
+  pbl_test_assert(!sys_mobile_app_is_connected_debounced());
 }
 
 static void prv_send_connection_event(bool is_connected) {
@@ -78,20 +78,21 @@ static void prv_send_connection_event(bool is_connected) {
 }
 
 static void prv_assert_event_received(bool is_connected) {
-  cl_assert_equal_i(s_event_count, 1);
-  cl_assert_equal_b(s_cached_event.bluetooth.comm_session_event.is_open, is_connected);
+  pbl_test_assert_eq(s_event_count, 1);
+  pbl_test_assert_eq((bool)(s_cached_event.bluetooth.comm_session_event.is_open),
+                     (bool)(is_connected));
 }
 
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_debounced_connection_service__cleanup(void) {
+PBL_TEST_TEARDOWN(debounced_connection_service) {
   s_event_count = 0;
   fake_wallclock_work_cleanup();
   fake_comm_session_cleanup();
 }
 
-void test_debounced_connection_service__connected_to_disconnected(void) {
+PBL_TEST(debounced_connection_service, connected_to_disconnected) {
   init(true /* connected */);
 
   check_connected();
@@ -103,7 +104,7 @@ void test_debounced_connection_service__connected_to_disconnected(void) {
 
   // No event put, not even just before the timer fires
   fake_wallclock_work_advance(1, DISCONNECT_HIDE_DURATION_SECS - 1);
-  cl_assert_equal_i(s_event_count, 0);
+  pbl_test_assert_eq(s_event_count, 0);
 
   //! Timer fires
   fake_wallclock_work_advance(1, 1);
@@ -114,7 +115,7 @@ void test_debounced_connection_service__connected_to_disconnected(void) {
   check_disconnected();
 }
 
-void test_debounced_connection_service__disconnected_to_connected(void) {
+PBL_TEST(debounced_connection_service, disconnected_to_connected) {
   init(false /* disconnected */);
 
   check_disconnected();
@@ -128,7 +129,7 @@ void test_debounced_connection_service__disconnected_to_connected(void) {
   check_connected();
 }
 
-void test_debounced_connection_service__connected_to_connected(void) {
+PBL_TEST(debounced_connection_service, connected_to_connected) {
   init(true /* connected */);
 
   check_connected();
@@ -142,7 +143,7 @@ void test_debounced_connection_service__connected_to_connected(void) {
   prv_assert_event_received(true);
 }
 
-void test_debounced_connection_service__disconnected_to_disconnected(void) {
+PBL_TEST(debounced_connection_service, disconnected_to_disconnected) {
   //! Currently disconnected
   init(false /* disconnected */);
 
@@ -154,10 +155,10 @@ void test_debounced_connection_service__disconnected_to_disconnected(void) {
   check_waiting_to_send_second_disconnect();
 
   // No event put
-  cl_assert_equal_i(s_event_count, 0);
+  pbl_test_assert_eq(s_event_count, 0);
 }
 
-void test_debounced_connection_service__disconnected_wait_disconnected(void) {
+PBL_TEST(debounced_connection_service, disconnected_wait_disconnected) {
   //! Currently disconnected
   init(false /* disconnected */);
 
@@ -177,7 +178,7 @@ void test_debounced_connection_service__disconnected_wait_disconnected(void) {
   prv_assert_event_received(false);
 }
 
-void test_debounced_connection_service__reconnected_quickly(void) {
+PBL_TEST(debounced_connection_service, reconnected_quickly) {
   //! Currently connected
   init(true /* connected */);
 
@@ -188,7 +189,7 @@ void test_debounced_connection_service__reconnected_quickly(void) {
   check_waiting_to_send_disconnect();
 
   // No event put
-  cl_assert_equal_i(s_event_count, 0);
+  pbl_test_assert_eq(s_event_count, 0);
 
   //! Get connected event before timer fires
   prv_send_connection_event(true);
@@ -196,5 +197,5 @@ void test_debounced_connection_service__reconnected_quickly(void) {
   check_connected();
 
   // No event put
-  cl_assert_equal_i(s_event_count, 0);
+  pbl_test_assert_eq(s_event_count, 0);
 }

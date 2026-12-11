@@ -8,9 +8,9 @@
 #include <pbl/pp/transports/gatt.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <host/ble_att.h>
 #include <host/ble_gap.h>
+#include <pbl_test.h>
 #include <pp/transports/gatt/ppogatt_internal.h>
 
 // Stubs
@@ -56,7 +56,7 @@ bool pbl_pp_main_is_current(void) {
 
 // Reversed PPoG only fires from a reversed-role client, which this test never creates.
 int ppogatt_reversed_service_notify(uint16_t conn_handle, const uint8_t *buf, uint16_t len) {
-  cl_fail("unexpected call: no reversed client in this test");
+  pbl_test_fail("unexpected call: no reversed client in this test");
   return 0;
 }
 
@@ -146,7 +146,7 @@ void pbl_bt_gattc_service_stop(struct pbl_bt_gattc_service *svc) {
 }
 
 static void prv_service_discovered(uint8_t instance, int status) {
-  cl_assert(s_started[instance] != nullptr);
+  pbl_test_assert(s_started[instance] != nullptr);
   s_service_cb->discovered(s_started[instance], status);
 }
 
@@ -323,7 +323,7 @@ static void prv_assert_sent_ack(pbl_bt_characteristic_t characteristic, uint8_t 
 
 static void prv_assert_sent_data(pbl_bt_characteristic_t characteristic, uint8_t sn,
                                  const uint8_t *data, size_t length) {
-  cl_assert(length <= MAX_PAYLOAD_SIZE);
+  pbl_test_assert(length <= MAX_PAYLOAD_SIZE);
   PPoGATTPacket *packet = malloc(sizeof(PPoGATTPacket) + length);
   packet->sn = sn;
   packet->type = PPoGATTPacketTypeData;
@@ -337,7 +337,7 @@ static void prv_assert_sent_data(pbl_bt_characteristic_t characteristic, uint8_t
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_ppogatt__initialize(void) {
+PBL_TEST_SETUP(ppogatt) {
   s_tx_window_size = PHONE_WINDOW_SIZE;
   s_rx_window_size = PHONE_WINDOW_SIZE;
   prv_create_expected_reset_request();
@@ -363,10 +363,10 @@ static uint32_t prv_wallclock_work_count(void) {
   return count;
 }
 
-void test_ppogatt__cleanup(void) {
+PBL_TEST_TEARDOWN(ppogatt) {
   pbl_pp_gatt_destroy();
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_i(prv_wallclock_work_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert_eq(prv_wallclock_work_count(), 0);
   fake_wallclock_work_cleanup();
   fake_gatt_client_op_deinit();
   fake_gatt_client_subscriptions_deinit();
@@ -387,7 +387,7 @@ void prv_notify_services_discovered(int num_services_to_register) {
   }
 }
 
-void test_ppogatt__finds_pebble_app_and_refuses_3rd_party_app(void) {
+PBL_TEST(ppogatt, finds_pebble_app_and_refuses_3rd_party_app) {
   prv_notify_services_discovered(NUM_SERVICE_INSTANCES);
 
   // Assert GATT reads requests to Meta characteristics happened:
@@ -397,32 +397,32 @@ void test_ppogatt__finds_pebble_app_and_refuses_3rd_party_app(void) {
   // Simulate read responses:
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
-  cl_assert_equal_b(ppogatt_has_client(), true);
+  pbl_test_assert(ppogatt_has_client());
 
   prv_handle_read_or_notification(s_characteristics[1][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_app, sizeof(s_meta_app), 0);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 }
 
-void test_ppogatt__handles_unknown_read_response(void) {
+PBL_TEST(ppogatt, handles_unknown_read_response) {
   uint8_t data = 0;
   prv_handle_read_or_notification(s_unknown_characteristics, &data, sizeof(data), 0);
   // No crashes / asserts etc.
 }
 
-void test_ppogatt__handles_too_short_meta_length(void) {
+PBL_TEST(ppogatt, handles_too_short_meta_length) {
   prv_notify_services_discovered(1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_system,
                                   sizeof(s_meta_system) - 1 /* missing last byte */, 0);
   // No client created:
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__handles_session_types(void) {
+PBL_TEST(ppogatt, handles_session_types) {
   struct {
     const PPoGATTMeta *meta;
     enum pbl_pp_destination expected_destination;
@@ -442,24 +442,24 @@ void test_ppogatt__handles_session_types(void) {
     prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                     (const uint8_t *)metas[i].meta, sizeof(PPoGATTMeta), 0);
     // Client created:
-    cl_assert_equal_i(ppogatt_client_count(), 1);
+    pbl_test_assert_eq(ppogatt_client_count(), 1);
 
-    cl_assert_equal_i(ppogatt_get_destination(), metas[i].expected_destination);
+    pbl_test_assert_eq(ppogatt_get_destination(), metas[i].expected_destination);
     pbl_pp_gatt_invalidate_all_references();
   }
 }
 
-void test_ppogatt__refuses_version_0_only(void) {
+PBL_TEST(ppogatt, refuses_version_0_only) {
   PPoGATTMeta meta = s_meta_system;
   meta.ppogatt_max_version = 0;
 
   prv_notify_services_discovered(1);
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&meta, sizeof(meta), 0);
-  cl_assert_equal_i(ppogatt_client_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
 }
 
-void test_ppogatt__handles_unsupported_meta_ppogatt_version(void) {
+PBL_TEST(ppogatt, handles_unsupported_meta_ppogatt_version) {
   PPoGATTMeta future_meta_non_compatible = s_meta_system;
   future_meta_non_compatible.ppogatt_min_version = 0xaa;
   future_meta_non_compatible.ppogatt_max_version = 0xff;
@@ -470,11 +470,11 @@ void test_ppogatt__handles_unsupported_meta_ppogatt_version(void) {
                                   (const uint8_t *)&future_meta_non_compatible,
                                   sizeof(future_meta_non_compatible), 0);
   // No client created:
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__handles_invalid_uuid_meta(void) {
+PBL_TEST(ppogatt, handles_invalid_uuid_meta) {
   PPoGATTMeta meta_invalid_uuid = s_meta_system;
   meta_invalid_uuid.app_uuid = UUID_INVALID;
 
@@ -484,31 +484,31 @@ void test_ppogatt__handles_invalid_uuid_meta(void) {
                                   (const uint8_t *)&meta_invalid_uuid, sizeof(meta_invalid_uuid),
                                   0);
   // No client created:
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__deletes_existing_client_after_rediscovery(void) {
+PBL_TEST(ppogatt, deletes_existing_client_after_rediscovery) {
   prv_notify_services_discovered(1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
   // Client created:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
 
   // Rediscovery:
   pbl_pp_gatt_invalidate_all_references();
   prv_notify_services_discovered(1);
 
   // Still one client:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
   // Still one client:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
 }
 
 static void prv_discover_system_service(void) {
@@ -517,59 +517,59 @@ static void prv_discover_system_service(void) {
   prv_service_discovered(1, -ENOENT);
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
                                   (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert(s_started[0] != nullptr);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert(s_started[0] != nullptr);
   /* Not there: still looked for. */
-  cl_assert(s_started[1] != nullptr);
-  cl_assert(s_started[2] == nullptr);
+  pbl_test_assert(s_started[1] != nullptr);
+  pbl_test_assert(s_started[2] == nullptr);
 }
 
-void test_ppogatt__services_changed_keeps_the_client_of_a_service_that_did_not_move(void) {
+PBL_TEST(ppogatt, services_changed_keeps_the_client_of_a_service_that_did_not_move) {
   prv_discover_system_service();
 
   pbl_pp_gatt_handle_services_changed();
 
-  cl_assert_equal_i(s_num_rediscoveries, 2);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
+  pbl_test_assert_eq(s_num_rediscoveries, 2);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
 }
 
-void test_ppogatt__services_changed_looks_again_for_the_service_that_was_not_there(void) {
+PBL_TEST(ppogatt, services_changed_looks_again_for_the_service_that_was_not_there) {
   prv_discover_system_service();
 
   /* Looked for again, not started over: a burst of changes looks for it once. */
   pbl_pp_gatt_handle_services_changed();
-  cl_assert_equal_i(s_num_rediscoveries, 2);
-  cl_assert(s_started[2] == nullptr);
+  pbl_test_assert_eq(s_num_rediscoveries, 2);
+  pbl_test_assert(s_started[2] == nullptr);
 
   prv_service_discovered(1, 0);
-  cl_assert_equal_i(ppogatt_client_count(), 2);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert(s_started[2] != nullptr);
+  pbl_test_assert_eq(ppogatt_client_count(), 2);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert(s_started[2] != nullptr);
 }
 
-void test_ppogatt__services_changed_starts_over_with_a_service_that_moved(void) {
+PBL_TEST(ppogatt, services_changed_starts_over_with_a_service_that_moved) {
   prv_discover_system_service();
 
   pbl_pp_gatt_handle_services_changed();
   prv_service_discovered(0, 0);
 
   // A new client, yet to read what the service is for:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__services_changed_deletes_the_client_of_a_service_that_is_gone(void) {
+PBL_TEST(ppogatt, services_changed_deletes_the_client_of_a_service_that_is_gone) {
   prv_discover_system_service();
 
   pbl_pp_gatt_handle_services_changed();
   prv_service_discovered(0, -ENOENT);
 
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert(s_started[0] != nullptr);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(s_started[0] != nullptr);
 }
 
-void test_ppogatt__services_changed_finds_a_service_that_comes_back(void) {
+PBL_TEST(ppogatt, services_changed_finds_a_service_that_comes_back) {
   prv_discover_system_service();
 
   pbl_pp_gatt_handle_services_changed();
@@ -577,24 +577,24 @@ void test_ppogatt__services_changed_finds_a_service_that_comes_back(void) {
 
   /* The app publishes it again. */
   pbl_pp_gatt_handle_services_changed();
-  cl_assert_equal_i(s_num_rediscoveries, 4);
+  pbl_test_assert_eq(s_num_rediscoveries, 4);
   prv_service_discovered(0, 0);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
   // A new client, yet to read what the service is for:
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__handle_subscribe_to_unknown_characteristic(void) {
+PBL_TEST(ppogatt, handle_subscribe_to_unknown_characteristic) {
   prv_handle_subscribe(s_unknown_characteristics, BLESubscriptionNotifications, 0);
 
   // Expect to unsubscribe from the unknown characteristic:
   fake_gatt_client_subscriptions_assert_subscribe(s_unknown_characteristics, BLESubscriptionNone);
 }
 
-void test_ppogatt__cleanup_client_when_meta_read_fails(void) {
+PBL_TEST(ppogatt, cleanup_client_when_meta_read_fails) {
   fake_gatt_client_op_set_read_return_value(-EINVAL);
   prv_notify_services_discovered(1);
-  cl_assert_equal_i(ppogatt_client_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
 }
 
 // Fires the pending meta-read retry timer and re-delivers a failing meta read
@@ -606,7 +606,7 @@ static void prv_fail_meta_read_retry(pbl_bt_characteristic_t meta, const uint8_t
   prv_handle_read_or_notification(meta, value, value_length, status);
 }
 
-void test_ppogatt__cleanup_client_when_meta_read_gets_error_response(void) {
+PBL_TEST(ppogatt, cleanup_client_when_meta_read_gets_error_response) {
   fake_gatt_client_op_set_read_return_value(0);
   prv_notify_services_discovered(1);
 
@@ -615,17 +615,17 @@ void test_ppogatt__cleanup_client_when_meta_read_gets_error_response(void) {
   // A failing meta read is now retriable (commit 8651be8fb): the first failure
   // schedules a retry rather than deleting the client.
   prv_handle_read_or_notification(meta, nullptr, 0, BLE_ATT_ERR_INVALID_HANDLE);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   // Exhaust the remaining retries; the client is deleted only after
   // PPOGATT_META_READ_RETRY_COUNT_MAX failures.
   for (int i = 1; i < PPOGATT_META_READ_RETRY_COUNT_MAX; i++) {
     prv_fail_meta_read_retry(meta, nullptr, 0, BLE_ATT_ERR_INVALID_HANDLE);
   }
-  cl_assert_equal_i(ppogatt_client_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
 }
 
-void test_ppogatt__cleanup_client_when_data_subscription_cccd_write_failed(void) {
+PBL_TEST(ppogatt, cleanup_client_when_data_subscription_cccd_write_failed) {
   fake_gatt_client_subscriptions_set_subscribe_return_value(-EINVAL);
 
   prv_notify_services_discovered(1);
@@ -636,18 +636,18 @@ void test_ppogatt__cleanup_client_when_data_subscription_cccd_write_failed(void)
   // now treated as a retriable failure (commit 8651be8fb), so the first attempt
   // schedules a retry instead of deleting the client.
   prv_handle_read_or_notification(meta, (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   // Each retry re-reads the meta (success) and re-attempts the failing
   // subscription; the client is deleted only after the retry budget is spent.
   for (int i = 1; i < PPOGATT_META_READ_RETRY_COUNT_MAX; i++) {
     prv_fail_meta_read_retry(meta, (const uint8_t *)&s_meta_system, sizeof(s_meta_system), 0);
   }
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
-void test_ppogatt__cleanup_client_when_data_subscription_error_response(void) {
+PBL_TEST(ppogatt, cleanup_client_when_data_subscription_error_response) {
   prv_notify_services_discovered(1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
@@ -658,8 +658,8 @@ void test_ppogatt__cleanup_client_when_data_subscription_error_response(void) {
   // Simulate getting the subscription failure:
   prv_handle_subscribe(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA],
                        BLESubscriptionNotifications, BLE_ATT_ERR_READ_NOT_PERMITTED);
-  cl_assert_equal_i(ppogatt_client_count(), 0);
-  cl_assert_equal_b(ppogatt_has_client(), false);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
+  pbl_test_assert(!ppogatt_has_client());
 }
 
 static void prv_discover_and_read_meta_and_reset(void) {
@@ -678,10 +678,10 @@ static void prv_discover_and_read_meta_and_reset(void) {
   prv_assert_sent_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 
   // Session should still no have opened yet:
-  cl_assert_equal_i(fake_comm_session_open_call_count(), 0);
+  pbl_test_assert_eq(fake_comm_session_open_call_count(), 0);
 }
 
-void test_ppogatt__open_session_when_found_pebble_app(void) {
+PBL_TEST(ppogatt, open_session_when_found_pebble_app) {
   prv_discover_and_read_meta_and_reset();
 
   // Simulate getting "Reset Complete" from remote:
@@ -691,10 +691,10 @@ void test_ppogatt__open_session_when_found_pebble_app(void) {
   prv_assert_sent_reset_complete(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 
   // Expect Session to be opened now:
-  cl_assert_equal_i(fake_comm_session_open_call_count(), 1);
+  pbl_test_assert_eq(fake_comm_session_open_call_count(), 1);
 }
 
-void test_ppogatt__start_reset_upon_out_of_range_ack(void) {
+PBL_TEST(ppogatt, start_reset_upon_out_of_range_ack) {
   test_ppogatt__open_session_when_found_pebble_app();
   // Simulate getting an Ack that's outside of the window of outstanding SNs:
   prv_receive_ack(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], PPOGATT_SN_MOD_DIV / 2);
@@ -702,14 +702,14 @@ void test_ppogatt__start_reset_upon_out_of_range_ack(void) {
   prv_assert_sent_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 }
 
-void test_ppogatt__ignore_retransmitted_ack(void) {
+PBL_TEST(ppogatt, ignore_retransmitted_ack) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   struct pbl_pp_session *session = ppogatt_get_session();
   for (uint8_t sn = 0; sn < 3; ++sn) {
     const bool success = fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
                                                                  sizeof(s_short_data_fragment));
-    cl_assert_equal_b(success, true);
+    pbl_test_assert(success);
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment));
@@ -727,10 +727,10 @@ void test_ppogatt__ignore_retransmitted_ack(void) {
   fake_gatt_client_op_assert_no_write();
 
   // Session shouldn't get closed:
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 0);
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 0);
 }
 
-void test_ppogatt__ignore_server_reset_request_while_resetting_due_to_server_reset_request(void) {
+PBL_TEST(ppogatt, ignore_server_reset_request_while_resetting_due_to_server_reset_request) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   prv_receive_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
@@ -740,7 +740,7 @@ void test_ppogatt__ignore_server_reset_request_while_resetting_due_to_server_res
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__ignore_server_reset_request_while_resetting_due_to_own_reset_request(void) {
+PBL_TEST(ppogatt, ignore_server_reset_request_while_resetting_due_to_own_reset_request) {
   prv_notify_services_discovered(1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
@@ -755,7 +755,7 @@ void test_ppogatt__ignore_server_reset_request_while_resetting_due_to_own_reset_
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__timeout_waiting_for_reset_complete_remote_initiated(void) {
+PBL_TEST(ppogatt, timeout_waiting_for_reset_complete_remote_initiated) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   prv_receive_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
@@ -770,7 +770,7 @@ void test_ppogatt__timeout_waiting_for_reset_complete_remote_initiated(void) {
   prv_assert_sent_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 }
 
-void test_ppogatt__timeout_waiting_for_reset_complete_self_initiated(void) {
+PBL_TEST(ppogatt, timeout_waiting_for_reset_complete_self_initiated) {
   prv_discover_and_read_meta_and_reset();
 
   // Timeout waiting for "Reset Complete":
@@ -782,7 +782,7 @@ void test_ppogatt__timeout_waiting_for_reset_complete_self_initiated(void) {
   prv_assert_sent_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 }
 
-void test_ppogatt__server_reset_request_while_pending_ack(void) {
+PBL_TEST(ppogatt, server_reset_request_while_pending_ack) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   // Simulate outbound queue full, so ack will have to wait until there's buffer space:
@@ -807,7 +807,7 @@ void test_ppogatt__server_reset_request_while_pending_ack(void) {
   // In the past we had a bug here where the pending ACK would get sent out.
 }
 
-void test_ppogatt__ignore_invalid_packet_type(void) {
+PBL_TEST(ppogatt, ignore_invalid_packet_type) {
   test_ppogatt__open_session_when_found_pebble_app();
   PPoGATTPacket packet = {
     .sn = 0,
@@ -816,22 +816,22 @@ void test_ppogatt__ignore_invalid_packet_type(void) {
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA],
                                   (const uint8_t *)&packet, sizeof(packet), 0);
   // No crash etc, client still alive:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 0);
 }
 
-void test_ppogatt__ignore_reset_complete_while_open(void) {
+PBL_TEST(ppogatt, ignore_reset_complete_while_open) {
   test_ppogatt__open_session_when_found_pebble_app();
   // Simulate getting "Reset Complete" from remote:
   prv_receive_reset_complete(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
   // No crash etc, client still alive:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 0);
 }
 
-void test_ppogatt__ignore_data_during_reset(void) {
+PBL_TEST(ppogatt, ignore_data_during_reset) {
   prv_notify_services_discovered(1);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
@@ -853,20 +853,20 @@ void test_ppogatt__ignore_data_during_reset(void) {
   prv_assert_sent_reset_complete(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 
   // Expect Session to be opened now:
-  cl_assert_equal_i(fake_comm_session_open_call_count(), 1);
+  pbl_test_assert_eq(fake_comm_session_open_call_count(), 1);
 }
 
-void test_ppogatt__ignore_zero_length_notification(void) {
+PBL_TEST(ppogatt, ignore_zero_length_notification) {
   test_ppogatt__open_session_when_found_pebble_app();
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], nullptr, 0,
                                   0);
   // No crash etc, client still alive:
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_b(ppogatt_has_client(), true);
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert(ppogatt_has_client());
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 0);
 }
 
-void test_ppogatt__ack_received_data(void) {
+PBL_TEST(ppogatt, ack_received_data) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   // Receive data:
@@ -878,7 +878,7 @@ void test_ppogatt__ack_received_data(void) {
   }
 }
 
-void test_ppogatt__defer_ack_until_half_rx_window_received(void) {
+PBL_TEST(ppogatt, defer_ack_until_half_rx_window_received) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
   const pbl_bt_characteristic_t data = s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA];
@@ -897,19 +897,19 @@ void test_ppogatt__defer_ack_until_half_rx_window_received(void) {
   prv_assert_sent_ack(data, num_packets - 1);
 }
 
-void test_ppogatt__close(void) {
+PBL_TEST(ppogatt, close) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   struct pbl_pp_session *session = ppogatt_get_session();
-  cl_assert(session);
+  pbl_test_assert(session);
 
   ppogatt_get_transport()->close(session);
 
-  cl_assert_equal_b(ppogatt_has_client(), false);
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 1);
+  pbl_test_assert(!ppogatt_has_client());
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 1);
 }
 
-void test_ppogatt__missing_inbound_packet(void) {
+PBL_TEST(ppogatt, missing_inbound_packet) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   // Receive data:
@@ -919,7 +919,7 @@ void test_ppogatt__missing_inbound_packet(void) {
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__send_data_max_payload_size(void) {
+PBL_TEST(ppogatt, send_data_max_payload_size) {
   test_ppogatt__open_session_when_found_pebble_app();
   uint8_t *data = malloc(MAX_PAYLOAD_SIZE);
   memset(data, 0x55, MAX_PAYLOAD_SIZE);
@@ -928,8 +928,7 @@ void test_ppogatt__send_data_max_payload_size(void) {
   const uint8_t num_packets = PBL_MIN(s_tx_window_size, 4);
   struct pbl_pp_session *session = ppogatt_get_session();
   for (uint8_t sn = 0; sn < num_packets; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, data, MAX_PAYLOAD_SIZE),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, data, MAX_PAYLOAD_SIZE));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn, data,
                          MAX_PAYLOAD_SIZE);
@@ -938,20 +937,20 @@ void test_ppogatt__send_data_max_payload_size(void) {
   free(data);
 }
 
-void test_ppogatt__cap_number_of_data_packets_in_flight(void) {
+PBL_TEST(ppogatt, cap_number_of_data_packets_in_flight) {
   test_ppogatt__open_session_when_found_pebble_app();
 
   uint8_t sn = 0;
   struct pbl_pp_session *session = ppogatt_get_session();
   // The phone's window is taken whatever the MTU:
-  cl_assert_equal_i(s_tx_window_size, PHONE_WINDOW_SIZE);
+  pbl_test_assert_eq(s_tx_window_size, PHONE_WINDOW_SIZE);
 
   // Get s_rx_window_size packets in flight:
   for (sn = 0; sn < s_tx_window_size; ++sn) {
     const bool success = fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
                                                                  sizeof(s_short_data_fragment));
     printf("SEND %d %d\n", sn, success);
-    cl_assert_equal_b(success, true);
+    pbl_test_assert(success);
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment));
@@ -960,9 +959,8 @@ void test_ppogatt__cap_number_of_data_packets_in_flight(void) {
   printf("done\n");
 
   // Enqueue another:
-  cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                            sizeof(s_short_data_fragment)),
-                    true);
+  pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                          sizeof(s_short_data_fragment)));
   prv_send_next(session);
   fake_gatt_client_op_assert_no_write();
 
@@ -974,16 +972,15 @@ void test_ppogatt__cap_number_of_data_packets_in_flight(void) {
                        s_short_data_fragment, sizeof(s_short_data_fragment));
 }
 
-void test_ppogatt__receive_ack_for_all_packets_in_flight(void) {
+PBL_TEST(ppogatt, receive_ack_for_all_packets_in_flight) {
   test_ppogatt__open_session_when_found_pebble_app();
   uint8_t sn = 0;
   struct pbl_pp_session *session = ppogatt_get_session();
 
   // Get s_tx_window_size packets in flight:
   for (sn = 0; sn < s_tx_window_size; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment)),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment)));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment));
@@ -996,16 +993,15 @@ void test_ppogatt__receive_ack_for_all_packets_in_flight(void) {
 
   // We should now be able to submit s_tx_window_size packets again:
   for (sn = s_tx_window_size; sn < 2 * s_tx_window_size; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment)),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment)));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment));
   }
 }
 
-void test_ppogatt__handle_client_disappearing_for_send_callback(void) {
+PBL_TEST(ppogatt, handle_client_disappearing_for_send_callback) {
   // send_next runs after the session may have closed: a session the transport does not own
   // must be ignored.
   uint8_t fake_session = 0;
@@ -1014,24 +1010,23 @@ void test_ppogatt__handle_client_disappearing_for_send_callback(void) {
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__retry_send_with_backoff_when_bluetooth_stack_out_of_buffers(void) {
+PBL_TEST(ppogatt, retry_send_with_backoff_when_bluetooth_stack_out_of_buffers) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
   const pbl_bt_characteristic_t data = s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA];
 
   for (uint8_t sn = 0; sn < 2; ++sn) {
     fake_gatt_client_op_set_write_return_value(-ENOMEM);
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment)),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment)));
     prv_send_next(session);
 
     // NimBLE has no "Buffer Empty" event; the retry timer backs off:
     uint32_t delay_ms = PPOGATT_SEND_RETRY_DELAY_MS;
     for (int i = 0; i < 6; ++i) {
       fake_gatt_client_op_assert_no_write();
-      cl_assert_equal_i(fake_work_timeout_ms(fake_work_get_next()),
-                        PBL_MIN(delay_ms, PPOGATT_SEND_RETRY_MAX_DELAY_MS));
+      pbl_test_assert_eq(fake_work_timeout_ms(fake_work_get_next()),
+                         PBL_MIN(delay_ms, PPOGATT_SEND_RETRY_MAX_DELAY_MS));
       fake_work_fire(fake_work_get_next());
       delay_ms *= 2;
     }
@@ -1043,16 +1038,15 @@ void test_ppogatt__retry_send_with_backoff_when_bluetooth_stack_out_of_buffers(v
   }
 }
 
-void test_ppogatt__retransmit_timed_out_data_packets_all_at_once(void) {
+PBL_TEST(ppogatt, retransmit_timed_out_data_packets_all_at_once) {
   test_ppogatt__open_session_when_found_pebble_app();
   uint8_t sn = 0;
   struct pbl_pp_session *session = ppogatt_get_session();
 
   // Get s_tx_window_size packets in flight:
   for (sn = 0; sn < s_tx_window_size; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment) - sn),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment) - sn));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment) - sn);
@@ -1077,7 +1071,7 @@ void test_ppogatt__retransmit_timed_out_data_packets_all_at_once(void) {
   }
 }
 
-void test_ppogatt__retransmit_timed_out_data_packets_first_but_not_later_ones(void) {
+PBL_TEST(ppogatt, retransmit_timed_out_data_packets_first_but_not_later_ones) {
   test_ppogatt__open_session_when_found_pebble_app();
   uint8_t sn = 0;
   struct pbl_pp_session *session = ppogatt_get_session();
@@ -1085,9 +1079,8 @@ void test_ppogatt__retransmit_timed_out_data_packets_first_but_not_later_ones(vo
   // Get s_tx_window_size packets in flight:
   uint8_t secs_passed = 0;
   for (sn = 0; sn < s_tx_window_size; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment) - sn),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment) - sn));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment) - sn);
@@ -1097,7 +1090,7 @@ void test_ppogatt__retransmit_timed_out_data_packets_first_but_not_later_ones(vo
       fake_wallclock_work_advance(1, PPOGATT_TIMEOUT_TICK_INTERVAL_SECS);
       ++secs_passed;
     }
-    cl_assert(secs_passed < PPOGATT_TIMEOUT_TICKS);
+    pbl_test_assert(secs_passed < PPOGATT_TIMEOUT_TICKS);
   }
 
   // Simulate the timer firing a bunch of times to expire the timeout for the in-flight
@@ -1114,16 +1107,15 @@ void test_ppogatt__retransmit_timed_out_data_packets_first_but_not_later_ones(vo
   }
 }
 
-void test_ppogatt__retransmit_timed_out_data_packets_race_everything_acked_at_once(void) {
+PBL_TEST(ppogatt, retransmit_timed_out_data_packets_race_everything_acked_at_once) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
 
   // Get s_tx_window_size packets in flight:
   uint8_t sn = 0;
   for (; sn < s_tx_window_size; ++sn) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment) - sn),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment) - sn));
     prv_send_next(session);
     prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                          s_short_data_fragment, sizeof(s_short_data_fragment) - sn);
@@ -1140,9 +1132,8 @@ void test_ppogatt__retransmit_timed_out_data_packets_race_everything_acked_at_on
                   (sn - 1) % PPOGATT_SN_MOD_DIV);
 
   // Some new data has been queued up in the mean time:
-  cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                            sizeof(s_short_data_fragment)),
-                    true);
+  pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                          sizeof(s_short_data_fragment)));
   // Only now the background work queue callback is fired (prv_send_next_packets_async):
   fake_comm_session_process_send_next();
 
@@ -1152,15 +1143,14 @@ void test_ppogatt__retransmit_timed_out_data_packets_race_everything_acked_at_on
                        s_short_data_fragment, sizeof(s_short_data_fragment));
 }
 
-void test_ppogatt__retransmit_max_number_of_times(void) {
+PBL_TEST(ppogatt, retransmit_max_number_of_times) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
 
   // Get a packet in flight:
   uint8_t sn = 0;
-  cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                            sizeof(s_short_data_fragment) - sn),
-                    true);
+  pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                          sizeof(s_short_data_fragment) - sn));
   prv_send_next(session);
   prv_assert_sent_data(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA], sn,
                        s_short_data_fragment, sizeof(s_short_data_fragment) - sn);
@@ -1182,7 +1172,7 @@ void test_ppogatt__retransmit_max_number_of_times(void) {
   prv_assert_sent_reset_request(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_DATA]);
 }
 
-void test_ppogatt__make_sure_timeout_reset_after_data_ack(void) {
+PBL_TEST(ppogatt, make_sure_timeout_reset_after_data_ack) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
 
@@ -1190,9 +1180,8 @@ void test_ppogatt__make_sure_timeout_reset_after_data_ack(void) {
 
   // Get a packet in flight:
   for (int sn = 0; sn < num_packets; sn++) {
-    cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                              sizeof(s_short_data_fragment) - sn),
-                      true);
+    pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                            sizeof(s_short_data_fragment) - sn));
     prv_send_next(session);
   }
 
@@ -1216,13 +1205,12 @@ void test_ppogatt__make_sure_timeout_reset_after_data_ack(void) {
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__send_retried_when_out_of_heap(void) {
+PBL_TEST(ppogatt, send_retried_when_out_of_heap) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
 
-  cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                            sizeof(s_short_data_fragment)),
-                    true);
+  pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                          sizeof(s_short_data_fragment)));
   fake_malloc_set_largest_free_block(0);
   prv_send_next(session);
   fake_gatt_client_op_assert_no_write();
@@ -1234,15 +1222,14 @@ void test_ppogatt__send_retried_when_out_of_heap(void) {
   fake_gatt_client_op_assert_no_write();
 }
 
-void test_ppogatt__mtu_zero_due_to_disconnection(void) {
+PBL_TEST(ppogatt, mtu_zero_due_to_disconnection) {
   test_ppogatt__open_session_when_found_pebble_app();
   struct pbl_pp_session *session = ppogatt_get_session();
 
   // Get a packet in flight:
   uint8_t sn = 0;
-  cl_assert_equal_b(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
-                                                            sizeof(s_short_data_fragment) - sn),
-                    true);
+  pbl_test_assert(fake_comm_session_send_buffer_write_raw(session, s_short_data_fragment,
+                                                          sizeof(s_short_data_fragment) - sn));
   fake_malloc_set_largest_free_block(1000);
   s_mtu_size = 0;
   prv_send_next(session);
@@ -1255,7 +1242,7 @@ void test_ppogatt__mtu_zero_due_to_disconnection(void) {
 //! the MTU of the connection. It's possible the lookup fails and returns 0. In this case, the
 //! packet shouldn't be attempted to be written at all, because it will not fit and overrun the
 //! buffer.
-void test_ppogatt__mtu_zero_due_to_service_rediscovery_while_resetting(void) {
+PBL_TEST(ppogatt, mtu_zero_due_to_service_rediscovery_while_resetting) {
   pbl_pp_gatt_handle_service_discovered(0);
 
   prv_handle_read_or_notification(s_characteristics[0][PBL_PP_GATT_CHARACTERISTIC_META],
@@ -1279,6 +1266,6 @@ void test_ppogatt__mtu_zero_due_to_service_rediscovery_while_resetting(void) {
   // No crash nor sanitizer failures
 }
 
-void test_ppogatt__unsubscribe_when_no_memory_for_comm_session(void) {
+PBL_TEST(ppogatt, unsubscribe_when_no_memory_for_comm_session) {
   // TODO
 }

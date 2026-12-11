@@ -8,8 +8,8 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_settings.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/health_db.h>
 
 // Stubs
@@ -52,13 +52,13 @@ void activity_metrics_prv_set_metric(ActivityMetric metric, enum pbl_weekday day
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_health_db__initialize(void) {
+PBL_TEST_SETUP(health_db) {
   fake_settings_reset();
   health_db_init();
   s_metric_updated_count = 0;
 }
 
-void test_health_db__cleanup(void) {
+PBL_TEST_TEARDOWN(health_db) {
 }
 
 // Dummy Data
@@ -178,114 +178,125 @@ static uint32_t s_hr_zone_data[] = {
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_health_db__blob_db_api(void) {
+PBL_TEST(health_db, blob_db_api) {
   const char *key = "monday_sleepData";
 
   // insert one
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
 
   // check
   int32_t val_out;
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalSleepDuration]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalSleepDuration]);
 
   // delete
-  cl_assert_equal_i(health_db_delete((uint8_t *)key, strlen(key)), 0);
+  pbl_test_assert_eq(health_db_delete((uint8_t *)key, strlen(key)), 0);
 
   // check
-  cl_assert(!health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert(
+      !health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
 
   // insert again
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
 
   // check
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalSleepDuration]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalSleepDuration]);
 
   // flush
-  cl_assert_equal_i(health_db_flush(), 0);
+  pbl_test_assert_eq(health_db_flush(), 0);
 
   // check
-  cl_assert(!health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert(
+      !health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
 
   // insert something with an older version (this will succeed)
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_invalid_sleep_data,
-                                     sizeof(s_sleep_data)),
-                    0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_invalid_sleep_data,
+                                      sizeof(s_sleep_data)),
+                     0);
   // check
-  cl_assert(!health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert(
+      !health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
 }
 
-void test_health_db__movement_data(void) {
+PBL_TEST(health_db, movement_data) {
   const char *key = "monday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
+                                      sizeof(s_movement_data)),
+                     0);
 
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
 
   // check typicals (not stored)
   int32_t val_out;
 
-  cl_assert(!health_db_get_typical_value(ActivityMetricStepCount, PBL_MONDAY, &val_out));
+  pbl_test_assert(!health_db_get_typical_value(ActivityMetricStepCount, PBL_MONDAY, &val_out));
 
-  cl_assert(!health_db_get_typical_value(ActivityMetricActiveSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert(!health_db_get_typical_value(ActivityMetricActiveSeconds, PBL_MONDAY, &val_out));
 
-  cl_assert(!health_db_get_typical_value(ActivityMetricRestingKCalories, PBL_MONDAY, &val_out));
+  pbl_test_assert(
+      !health_db_get_typical_value(ActivityMetricRestingKCalories, PBL_MONDAY, &val_out));
 
-  cl_assert(!health_db_get_typical_value(ActivityMetricActiveKCalories, PBL_MONDAY, &val_out));
+  pbl_test_assert(
+      !health_db_get_typical_value(ActivityMetricActiveKCalories, PBL_MONDAY, &val_out));
 
-  cl_assert(!health_db_get_typical_value(ActivityMetricDistanceMeters, PBL_MONDAY, &val_out));
+  pbl_test_assert(!health_db_get_typical_value(ActivityMetricDistanceMeters, PBL_MONDAY, &val_out));
 }
 
-void test_health_db__sleep_data(void) {
+PBL_TEST(health_db, sleep_data) {
   const char *key = "monday_sleepData";
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
 
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
 
   // check typicals
   int32_t val_out;
 
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalSleepDuration]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepTotalSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalSleepDuration]);
 
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepRestfulSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalDeepSleepDuration]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepRestfulSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalDeepSleepDuration]);
 
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepEnterAtSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalFallAsleepTime]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepEnterAtSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalFallAsleepTime]);
 
-  cl_assert(health_db_get_typical_value(ActivityMetricSleepExitAtSeconds, PBL_MONDAY, &val_out));
-  cl_assert_equal_i(val_out, s_sleep_data[SD_TypicalWakeupTime]);
+  pbl_test_assert(
+      health_db_get_typical_value(ActivityMetricSleepExitAtSeconds, PBL_MONDAY, &val_out));
+  pbl_test_assert_eq(val_out, s_sleep_data[SD_TypicalWakeupTime]);
 }
 
-void test_health_db__hr_zone_data(void) {
+PBL_TEST(health_db, hr_zone_data) {
   const char *key = "monday_heartRateZoneData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_hr_zone_data,
-                                     sizeof(s_hr_zone_data)),
-                    0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_hr_zone_data,
+                                      sizeof(s_hr_zone_data)),
+                     0);
 
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_HR_ZONE_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_HR_ZONE_METRICS);
 
   // check typicals (not stored)
   int32_t val_out;
 
-  cl_assert(
+  pbl_test_assert(
       !health_db_get_typical_value(ActivityMetricHeartRateZone1Minutes, PBL_MONDAY, &val_out));
-  cl_assert(
+  pbl_test_assert(
       !health_db_get_typical_value(ActivityMetricHeartRateZone2Minutes, PBL_MONDAY, &val_out));
-  cl_assert(
+  pbl_test_assert(
       !health_db_get_typical_value(ActivityMetricHeartRateZone3Minutes, PBL_MONDAY, &val_out));
 }
 
-void test_health_db__step_averages(void) {
+PBL_TEST(health_db, step_averages) {
   const struct {
     const char *key;
     const char *val;
@@ -335,121 +346,121 @@ void test_health_db__step_averages(void) {
   };
 
   for (int i = 0; i < PBL_ARRAY_SIZE(entries); ++i) {
-    cl_assert_equal_i(health_db_insert((uint8_t *)entries[i].key, strlen(entries[i].key),
-                                       (uint8_t *)entries[i].val, strlen(entries[i].val)),
-                      0);
+    pbl_test_assert_eq(health_db_insert((uint8_t *)entries[i].key, strlen(entries[i].key),
+                                        (uint8_t *)entries[i].val, strlen(entries[i].val)),
+                       0);
 
     ActivityMetricAverages averages;
     health_db_get_typical_step_averages(i, &averages);
 
     int idx = i * 10;
     uint16_t val_expected = ((uint16_t *)entries[i].val)[idx];
-    cl_assert_equal_i(averages.average[idx], val_expected);
+    pbl_test_assert_eq(averages.average[idx], val_expected);
   }
 }
 
-void test_health_db__monthly_averages(void) {
+PBL_TEST(health_db, monthly_averages) {
   int32_t val_out;
 
   const char *average_step_key = "average_dailySteps";
   int32_t average_steps_val = 123456;
-  cl_assert_equal_i(health_db_insert((uint8_t *)average_step_key, strlen(average_step_key),
-                                     (uint8_t *)&average_steps_val, sizeof(average_steps_val)),
-                    0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)average_step_key, strlen(average_step_key),
+                                      (uint8_t *)&average_steps_val, sizeof(average_steps_val)),
+                     0);
 
-  cl_assert(health_db_get_monthly_average_value(ActivityMetricStepCount, &val_out));
-  cl_assert_equal_i(val_out, average_steps_val);
+  pbl_test_assert(health_db_get_monthly_average_value(ActivityMetricStepCount, &val_out));
+  pbl_test_assert_eq(val_out, average_steps_val);
 
   const char *average_sleep_key = "average_sleepDuration";
   int32_t average_sleep_val = 654321;
-  cl_assert_equal_i(health_db_insert((uint8_t *)average_sleep_key, strlen(average_sleep_key),
-                                     (uint8_t *)&average_sleep_val, sizeof(average_sleep_val)),
-                    0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)average_sleep_key, strlen(average_sleep_key),
+                                      (uint8_t *)&average_sleep_val, sizeof(average_sleep_val)),
+                     0);
 
-  cl_assert(health_db_get_monthly_average_value(ActivityMetricSleepTotalSeconds, &val_out));
-  cl_assert_equal_i(val_out, average_sleep_val);
+  pbl_test_assert(health_db_get_monthly_average_value(ActivityMetricSleepTotalSeconds, &val_out));
+  pbl_test_assert_eq(val_out, average_sleep_val);
 }
 
-void test_health_db__notify_listeners(void) {
+PBL_TEST(health_db, notify_listeners) {
   char *key;
 
   s_metric_updated_count = 0;
   key = "tuesday_sleepData";
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
 
   s_metric_updated_count = 0;
   key = "wednesday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
+                                      sizeof(s_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
 
   s_metric_updated_count = 0;
   key = "thursday_sleepData";
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
 
   s_metric_updated_count = 0;
   key = "friday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
+                                      sizeof(s_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
 
   s_metric_updated_count = 0;
   key = "saturday_sleepData";
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
 
   s_metric_updated_count = 0;
   key = "sunday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
+                                      sizeof(s_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
 
   s_metric_updated_count = 0;
   key = "monday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_movement_data,
+                                      sizeof(s_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_MOVEMENT_METRICS);
 
   s_metric_updated_count = 0;
   key = "monday_sleepData";
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_sleep_data, sizeof(s_sleep_data)),
       0);
-  cl_assert_equal_i(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
+  pbl_test_assert_eq(s_metric_updated_count, NUM_CURRENT_SLEEP_METRICS);
 
   // Test inserting something which is more than a week old.
   // We shouldn't update our internal storage
   s_metric_updated_count = 0;
   key = "monday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_old_movement_data,
-                                     sizeof(s_old_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, 0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_old_movement_data,
+                                      sizeof(s_old_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, 0);
 
   s_metric_updated_count = 0;
   key = "monday_sleepData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_old_sleep_data,
-                                     sizeof(s_old_sleep_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, 0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_old_sleep_data,
+                                      sizeof(s_old_sleep_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, 0);
 
   // Insert something which has a future timestamp
   s_metric_updated_count = 0;
   key = "monday_movementData";
-  cl_assert_equal_i(health_db_insert((uint8_t *)key, strlen(key), (uint8_t *)s_future_movement_data,
-                                     sizeof(s_movement_data)),
-                    0);
-  cl_assert_equal_i(s_metric_updated_count, 0);
+  pbl_test_assert_eq(health_db_insert((uint8_t *)key, strlen(key),
+                                      (uint8_t *)s_future_movement_data, sizeof(s_movement_data)),
+                     0);
+  pbl_test_assert_eq(s_metric_updated_count, 0);
 }

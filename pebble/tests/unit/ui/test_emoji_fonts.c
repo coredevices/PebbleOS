@@ -8,7 +8,7 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/raw_image.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 
@@ -35,7 +35,7 @@ static FontInfo s_font_info;
 
 static GBitmap *s_dest_bitmap;
 
-void test_emoji_fonts__initialize(void) {
+PBL_TEST_SETUP(emoji_fonts) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
@@ -53,7 +53,7 @@ void test_emoji_fonts__initialize(void) {
   framebuffer_clear(fb);
 }
 
-void test_emoji_fonts__cleanup(void) {
+PBL_TEST_TEARDOWN(emoji_fonts) {
   free(fb);
   fb = nullptr;
 
@@ -105,7 +105,7 @@ void prv_prepare_canvas(GSize bitmap_size, GColor background_color) {
 
 void prv_prepare_canvas_and_render_emoji(ResourceId font_handle) {
   // Calculate canvas size necessary
-  cl_assert(text_resources_init_font(0, font_handle, 0, &s_font_info));
+  pbl_test_assert(text_resources_init_font(0, font_handle, 0, &s_font_info));
 
   const GPoint margin = {10, 10}; // Canvas margins
   const int max_width = 300;      // Canvas width, choose any visually pleasing width
@@ -131,28 +131,28 @@ void prv_prepare_canvas_and_render_emoji(ResourceId font_handle) {
 // Tests
 //////////////////////
 
-void test_emoji_fonts__gothic_14_emoji(void) {
+PBL_TEST(emoji_fonts, gothic_14_emoji) {
   prv_prepare_canvas_and_render_emoji(RESOURCE_ID_GOTHIC_14_EMOJI);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_emoji_fonts__gothic_18_emoji(void) {
+PBL_TEST(emoji_fonts, gothic_18_emoji) {
   prv_prepare_canvas_and_render_emoji(RESOURCE_ID_GOTHIC_18_EMOJI);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_emoji_fonts__gothic_24_emoji(void) {
+PBL_TEST(emoji_fonts, gothic_24_emoji) {
   prv_prepare_canvas_and_render_emoji(RESOURCE_ID_GOTHIC_24_EMOJI);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_emoji_fonts__gothic_28_emoji(void) {
+PBL_TEST(emoji_fonts, gothic_28_emoji) {
   prv_prepare_canvas_and_render_emoji(RESOURCE_ID_GOTHIC_28_EMOJI);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_emoji_fonts__gothic_36_text(void) {
+PBL_TEST(emoji_fonts, gothic_36_text) {
   // Gothic 36 has no emoji font of its own, so it draws them from an emoji font
   prv_prepare_canvas_and_render_emoji(RESOURCE_ID_GOTHIC_36);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }

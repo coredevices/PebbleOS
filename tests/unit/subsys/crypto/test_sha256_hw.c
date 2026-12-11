@@ -6,7 +6,7 @@
 #include <pbl/crypto/sha256.h>
 #include <pbl/drivers/crypto.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static uint8_t s_data[1031];
 static bool s_hw_available;
@@ -105,7 +105,7 @@ static void prv_ref_sha256(const uint8_t *data, size_t len, uint8_t digest[32]) 
   }
 }
 
-void test_sha256_hw__initialize(void) {
+PBL_TEST_SETUP(sha256_hw) {
   uint32_t x = 0xcafef00d;
   for (size_t i = 0; i < sizeof(s_data); i++) {
     x = x * 1103515245U + 12345U;
@@ -116,7 +116,7 @@ void test_sha256_hw__initialize(void) {
   s_hw_blocks = 0;
 }
 
-void test_sha256_hw__sha256_partial_offload(void) {
+PBL_TEST(sha256_hw, sha256_partial_offload) {
   uint8_t expected[PBL_SHA256_DIGEST_SIZE];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
 
@@ -128,23 +128,23 @@ void test_sha256_hw__sha256_partial_offload(void) {
     pbl_sha256_update(&ctx, s_data, split);
     pbl_sha256_update(&ctx, &s_data[split], sizeof(s_data) - split);
     pbl_sha256_final(&ctx, digest);
-    cl_assert_equal_m(digest, expected, sizeof(expected));
+    pbl_test_assert_mem_eq(digest, expected, sizeof(expected));
   }
-  cl_assert(s_hw_blocks > 0);
+  pbl_test_assert(s_hw_blocks > 0);
 }
 
-void test_sha256_hw__sha256_unavailable_falls_back(void) {
+PBL_TEST(sha256_hw, sha256_unavailable_falls_back) {
   uint8_t expected[PBL_SHA256_DIGEST_SIZE];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
 
   s_hw_available = false;
   prv_ref_sha256(s_data, sizeof(s_data), expected);
   pbl_sha256(s_data, sizeof(s_data), digest);
-  cl_assert_equal_m(digest, expected, sizeof(expected));
-  cl_assert(s_hw_calls > 0);
+  pbl_test_assert_mem_eq(digest, expected, sizeof(expected));
+  pbl_test_assert(s_hw_calls > 0);
 }
 
-void test_sha256_hw__short_runs_stay_in_software(void) {
+PBL_TEST(sha256_hw, short_runs_stay_in_software) {
   uint8_t expected[PBL_SHA256_DIGEST_SIZE];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
   struct pbl_sha256_ctx ctx;
@@ -155,6 +155,6 @@ void test_sha256_hw__short_runs_stay_in_software(void) {
     pbl_sha256_update(&ctx, &s_data[i], 100);
   }
   pbl_sha256_final(&ctx, digest);
-  cl_assert_equal_m(digest, expected, sizeof(expected));
-  cl_assert_equal_i(s_hw_calls, 0);
+  pbl_test_assert_mem_eq(digest, expected, sizeof(expected));
+  pbl_test_assert_eq(s_hw_calls, 0);
 }

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // #include <comm/remote.h>
 #include <stdlib.h>
@@ -107,14 +107,14 @@ struct pbl_pp_session *pbl_pp_session_get_system(void) {
 
 void launcher_app_message_send_app_state_deprecated(const Uuid *uuid, bool running) {
   s_launcher_deprecated_messages++;
-  cl_assert(running == (s_app_state == RUNNING ? true : false));
+  pbl_test_assert(running == (s_app_state == RUNNING ? true : false));
 }
 
 int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint8_t *data,
                 size_t length, uint32_t timeout_ms) {
   AppRunState *state = (AppRunState *)data;
   s_app_run_state_messages++;
-  cl_assert(state->state == s_app_state);
+  pbl_test_assert(state->state == s_app_state);
   return 0;
 }
 
@@ -123,7 +123,7 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
 
 extern void app_run_state_protocol_msg_callback(struct pbl_pp_session *, const uint8_t *, size_t);
 
-void test_app_run_state__initialize(void) {
+PBL_TEST_SETUP(app_run_state) {
   s_launcher_deprecated_messages = 0;
   s_app_run_state_messages = 0;
   s_session = nullptr;
@@ -135,18 +135,18 @@ void test_app_run_state__initialize(void) {
   stub_app_init();
 }
 
-void test_app_run_state__cleanup(void) {
+PBL_TEST_TEARDOWN(app_run_state) {
   // Always ensure that after any test, all malloc'd data has been freed
-  cl_assert_equal_i(s_malloc_count, s_free_count);
+  pbl_test_assert_eq(s_malloc_count, s_free_count);
 }
 
-void test_app_run_state__send_update(void) {
+PBL_TEST(app_run_state, send_update) {
   // Tests that when app_run_state_send_update is called, that the proper
   // callback is triggered depending on the device / version
   app_run_state_send_update(&s_app_uuid, RUNNING);
 
   // When no remote is set, this should just not run
-  cl_assert_equal_i(s_launcher_deprecated_messages, 0);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 0);
 
   // Set the remote as being active
   prv_set_remote_active();
@@ -155,24 +155,24 @@ void test_app_run_state__send_update(void) {
   // When app_run_state is not supported, should use launcher_app_message
   prv_set_expected(RUNNING);
   app_run_state_send_update(&s_app_uuid, RUNNING);
-  cl_assert_equal_i(s_launcher_deprecated_messages, 1);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 1);
 
   // When app_run_state is supported, should use app_run_state
   prv_set_expected(NOT_RUNNING);
   prv_set_remote_capability(PBL_PP_CAP_RUN_STATE);
   app_run_state_send_update(&s_app_uuid, NOT_RUNNING);
-  cl_assert_equal_i(s_launcher_deprecated_messages, 1);
-  cl_assert_equal_i(s_app_run_state_messages, 1);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 1);
+  pbl_test_assert_eq(s_app_run_state_messages, 1);
 
   // Changing the remote should change the flags and use launcher_app_message
   // if app_run_state not supported
   prv_set_remote_active();
   app_run_state_send_update(&s_app_uuid, NOT_RUNNING);
-  cl_assert_equal_i(s_launcher_deprecated_messages, 2);
-  cl_assert_equal_i(s_app_run_state_messages, 1);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 2);
+  pbl_test_assert_eq(s_app_run_state_messages, 1);
 }
 
-void test_app_run_state__protocol_msg_callback(void) {
+PBL_TEST(app_run_state, protocol_msg_callback) {
   // Tests app_run_state_protocol_msg_callback which should take data
   // from a source and perform the appropriate command
   prv_set_remote_active();
@@ -189,8 +189,8 @@ void test_app_run_state__protocol_msg_callback(void) {
   app_run_state_protocol_msg_callback(&session, (uint8_t *)&msg, sizeof(msg));
 
   // This should be a noop since the key is invalid
-  cl_assert_equal_i(s_launcher_deprecated_messages, 0);
-  cl_assert_equal_i(s_app_run_state_messages, 0);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 0);
+  pbl_test_assert_eq(s_app_run_state_messages, 0);
 
   AppRunStateCommand commands[] = {
     APP_RUN_STATE_INVALID_COMMAND, APP_RUN_STATE_RUN_COMMAND, APP_RUN_STATE_STOP_COMMAND,
@@ -205,11 +205,11 @@ void test_app_run_state__protocol_msg_callback(void) {
     msg.command = commands[msg_count];
     prv_set_expected(expected[msg_count]);
     app_run_state_protocol_msg_callback(&session, (uint8_t *)&msg, sizeof(msg));
-    cl_assert_equal_i(s_launcher_deprecated_messages, 0);
-    cl_assert_equal_i(s_app_run_state_messages, msg_count);
+    pbl_test_assert_eq(s_launcher_deprecated_messages, 0);
+    pbl_test_assert_eq(s_app_run_state_messages, msg_count);
   }
 
   app_run_state_protocol_msg_callback(nullptr, (uint8_t *)&msg, sizeof(msg));
 
-  cl_assert_equal_i(s_launcher_deprecated_messages, 1);
+  pbl_test_assert_eq(s_launcher_deprecated_messages, 1);
 }

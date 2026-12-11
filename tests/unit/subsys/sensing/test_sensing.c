@@ -9,9 +9,9 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
+#include <pbl_test.h>
 
 struct pbl_workq pbl_sys_workq_high;
 static struct pbl_work *s_work;
@@ -133,7 +133,7 @@ static void prv_feed_type(enum pbl_sensor_type type, uint16_t frames, uint32_t i
   pbl_sensor_lock(&s_imu);
 
   uint8_t *data = pbl_sensor_buf_alloc(&s_imu, nullptr);
-  cl_assert(data != nullptr);
+  pbl_test_assert(data != nullptr);
 
   for (uint16_t i = 0U; i < frames; i++) {
     pbl_put_le16(s_counter[type]++, &data[i * FRAME_SIZE]);
@@ -200,14 +200,14 @@ static void prv_client(struct pbl_sensing_client *c, enum pbl_sensor_type type,
     .batch = batch,
     .notify = prv_notify,
   };
-  cl_assert_equal_i(pbl_sensing_client_add(c), 0);
+  pbl_test_assert_eq(pbl_sensing_client_add(c), 0);
 }
 
-void test_sensing__initialize(void) {
+PBL_TEST_SETUP(sensing) {
   static bool s_init;
 
   if (!s_init) {
-    cl_assert_equal_i(pbl_device_init(&s_imu.dev), 0);
+    pbl_test_assert_eq(pbl_device_init(&s_imu.dev), 0);
     s_init = true;
   }
 
@@ -226,38 +226,38 @@ void test_sensing__initialize(void) {
   s_events_b = 0;
 }
 
-void test_sensing__cleanup(void) {
+PBL_TEST_TEARDOWN(sensing) {
   pbl_sensing_client_remove(&s_a);
   pbl_sensing_client_remove(&s_b);
   pbl_sensing_suspend(&s_imu, false);
 }
 
-void test_sensing__the_shortest_interval_wins(void) {
+PBL_TEST(sensing, the_shortest_interval_wins) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 10000U, 1U);
   prv_client(&s_b, PBL_SENSOR_ACCEL, 25000U, 1U);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 40000);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 40000);
 
   pbl_sensing_client_remove(&s_b);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 100000);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 100000);
 
   pbl_sensing_client_remove(&s_a);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 0);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 0);
 }
 
-void test_sensing__the_shortest_batch_duration_wins(void) {
+PBL_TEST(sensing, the_shortest_batch_duration_wins) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 10000U, 11U);
   prv_client(&s_b, PBL_SENSOR_ACCEL, 25000U, 22U);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 22 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 22 * 40000);
 
   pbl_sensing_client_set_batch(&s_a, 3U);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 7 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 7 * 40000);
 
   pbl_sensing_client_set_batch(&s_a, 0U);
   pbl_sensing_client_set_batch(&s_b, 100U);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 100 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 100 * 40000);
 }
 
-void test_sensing__a_slower_client_gets_evenly_decimated_frames(void) {
+PBL_TEST(sensing, a_slower_client_gets_evenly_decimated_frames) {
   int32_t xyz[25][3];
   uint64_t t_us;
 
@@ -267,29 +267,29 @@ void test_sensing__a_slower_client_gets_evenly_decimated_frames(void) {
 
   prv_feed(25);
 
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 25);
-  cl_assert_equal_i(pbl_sensing_available(&s_b), 10);
-  cl_assert_equal_i(pbl_sensing_read(&s_b, &xyz[0][0], 25U, &t_us), 10);
-  cl_assert_equal_i(t_us, 0);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 25);
+  pbl_test_assert_eq(pbl_sensing_available(&s_b), 10);
+  pbl_test_assert_eq(pbl_sensing_read(&s_b, &xyz[0][0], 25U, &t_us), 10);
+  pbl_test_assert_eq(t_us, 0);
   // The first frame at or after every 100 ms
   const int expected[] = {0, 3, 5, 8, 10, 13, 15, 18, 20, 23};
   for (size_t i = 0U; i < PBL_ARRAY_SIZE(expected); i++) {
-    cl_assert_equal_i(xyz[i][0], (first + expected[i]) * 1000);
+    pbl_test_assert_eq(xyz[i][0], (first + expected[i]) * 1000);
   }
-  cl_assert_equal_i(pbl_sensing_available(&s_b), 0);
+  pbl_test_assert_eq(pbl_sensing_available(&s_b), 0);
 }
 
-void test_sensing__a_rate_that_does_not_divide_drops_one_frame_in_26(void) {
+PBL_TEST(sensing, a_rate_that_does_not_divide_drops_one_frame_in_26) {
   s_forced_interval_us = 38461;
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);
 
   prv_feed(26);
 
-  cl_assert_equal_i(pbl_sensing_sampling_frequency(&s_a), 26000);
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 25);
+  pbl_test_assert_eq(pbl_sensing_sampling_frequency(&s_a), 26000);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 25);
 }
 
-void test_sensing__a_jitter_free_rate_takes_every_tenth_frame(void) {
+PBL_TEST(sensing, a_jitter_free_rate_takes_every_tenth_frame) {
   int32_t xyz[4][3];
 
   s_forced_interval_us = 8000;
@@ -298,33 +298,33 @@ void test_sensing__a_jitter_free_rate_takes_every_tenth_frame(void) {
 
   prv_feed(40);
 
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 4U, nullptr), 4);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 4U, nullptr), 4);
   for (int i = 0; i < 4; i++) {
-    cl_assert_equal_i(xyz[i][0], (first + 10 * i) * 1000);
+    pbl_test_assert_eq(xyz[i][0], (first + 10 * i) * 1000);
   }
 }
 
-void test_sensing__an_armed_client_is_notified_once(void) {
+PBL_TEST(sensing, an_armed_client_is_notified_once) {
   int32_t xyz[5][3];
 
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 5U);
   pbl_sensing_arm(&s_a, 5U);
 
   prv_feed(4);
-  cl_assert_equal_i(s_notified, 0);
+  pbl_test_assert_eq(s_notified, 0);
   prv_feed(1);
-  cl_assert_equal_i(s_notified, 1);
+  pbl_test_assert_eq(s_notified, 1);
   prv_feed(5);
-  cl_assert_equal_i(s_notified, 1);
+  pbl_test_assert_eq(s_notified, 1);
 
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 5U, nullptr), 5);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 5U, nullptr), 5);
   pbl_sensing_arm(&s_a, 5U);
-  cl_assert_equal_i(s_notified, 1);
+  pbl_test_assert_eq(s_notified, 1);
   prv_feed(1);
-  cl_assert_equal_i(s_notified, 2);
+  pbl_test_assert_eq(s_notified, 2);
 }
 
-void test_sensing__a_refused_notification_stays_armed(void) {
+PBL_TEST(sensing, a_refused_notification_stays_armed) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 1U);
   pbl_sensing_arm(&s_a, 1U);
   s_notify_result = false;
@@ -335,10 +335,10 @@ void test_sensing__a_refused_notification_stays_armed(void) {
   prv_feed(1);
   prv_feed(1);
 
-  cl_assert_equal_i(s_notified, 3);
+  pbl_test_assert_eq(s_notified, 3);
 }
 
-void test_sensing__frames_keep_their_timestamps_across_batches(void) {
+PBL_TEST(sensing, frames_keep_their_timestamps_across_batches) {
   int32_t xyz[10][3];
   uint64_t t_us;
 
@@ -346,23 +346,23 @@ void test_sensing__frames_keep_their_timestamps_across_batches(void) {
   prv_feed(3);
   prv_feed(3);
 
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 2U, &t_us), 2);
-  cl_assert_equal_i(t_us, 0);
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 10U, &t_us), 4);
-  cl_assert_equal_i(t_us, 2 * 40000);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 2U, &t_us), 2);
+  pbl_test_assert_eq(t_us, 0);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 10U, &t_us), 4);
+  pbl_test_assert_eq(t_us, 2 * 40000);
 }
 
-void test_sensing__a_client_without_batch_discards_frames(void) {
+PBL_TEST(sensing, a_client_without_batch_discards_frames) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 0U);
 
   prv_feed(10);
 
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 0);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 40000);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], PBL_SENSOR_LATENCY_NONE);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 0);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], PBL_SENSOR_LATENCY_NONE);
 }
 
-void test_sensing__a_lagging_client_loses_its_oldest_frames_alone(void) {
+PBL_TEST(sensing, a_lagging_client_loses_its_oldest_frames_alone) {
   int32_t xyz[3];
   uint16_t expected;
 
@@ -373,15 +373,15 @@ void test_sensing__a_lagging_client_loses_its_oldest_frames_alone(void) {
   for (int i = 0; i < 1000; i++) {
     prv_feed_type(PBL_SENSOR_ACCEL, (uint16_t)(1 + i % 7), 40000U);
     while (pbl_sensing_read(&s_a, xyz, 1U, nullptr) == 1U) {
-      cl_assert_equal_i(xyz[0], (int16_t)expected * 1000);
+      pbl_test_assert_eq(xyz[0], (int16_t)expected * 1000);
       expected++;
     }
   }
 
-  cl_assert_equal_i(expected, s_counter[PBL_SENSOR_ACCEL]);
-  cl_assert_equal_i(pbl_sensing_lost(&s_a), 0);
-  cl_assert(pbl_sensing_lost(&s_b) > 0U);
-  cl_assert(pbl_sensing_available(&s_b) <= 2U * BATCH_MAX * 2U);
+  pbl_test_assert_eq(expected, s_counter[PBL_SENSOR_ACCEL]);
+  pbl_test_assert_eq(pbl_sensing_lost(&s_a), 0);
+  pbl_test_assert(pbl_sensing_lost(&s_b) > 0U);
+  pbl_test_assert(pbl_sensing_available(&s_b) <= 2U * BATCH_MAX * 2U);
 
   // The lagging client reads in order from where it is left
   uint16_t prev = 0U;
@@ -389,15 +389,15 @@ void test_sensing__a_lagging_client_loses_its_oldest_frames_alone(void) {
   while (pbl_sensing_read(&s_b, xyz, 1U, nullptr) == 1U) {
     uint16_t v = (uint16_t)(xyz[0] / 1000);
     if (!first) {
-      cl_assert_equal_i(v, (uint16_t)(prev + 1U));
+      pbl_test_assert_eq(v, (uint16_t)(prev + 1U));
     }
     prev = v;
     first = false;
   }
-  cl_assert_equal_i((uint16_t)(prev + 1U), s_counter[PBL_SENSOR_ACCEL]);
+  pbl_test_assert_eq((uint16_t)(prev + 1U), s_counter[PBL_SENSOR_ACCEL]);
 }
 
-void test_sensing__a_client_reading_in_time_loses_nothing_across_wrapping(void) {
+PBL_TEST(sensing, a_client_reading_in_time_loses_nothing_across_wrapping) {
   int32_t xyz[16][3];
   uint16_t expected;
 
@@ -410,18 +410,18 @@ void test_sensing__a_client_reading_in_time_loses_nothing_across_wrapping(void) 
     prv_feed_type(PBL_SENSOR_ACCEL, 1U, 40000U);
     if ((i % 16) == 15) {
       uint16_t got = pbl_sensing_read(&s_a, &xyz[0][0], 16U, nullptr);
-      cl_assert_equal_i(got, 16);
+      pbl_test_assert_eq(got, 16);
       for (uint16_t k = 0U; k < got; k++) {
-        cl_assert_equal_i(xyz[k][0], (int16_t)expected * 1000);
+        pbl_test_assert_eq(xyz[k][0], (int16_t)expected * 1000);
         expected++;
       }
     }
   }
 
-  cl_assert_equal_i(pbl_sensing_lost(&s_a), 0);
+  pbl_test_assert_eq(pbl_sensing_lost(&s_a), 0);
 }
 
-void test_sensing__batches_that_are_not_contiguous_survive_wrapping(void) {
+PBL_TEST(sensing, batches_that_are_not_contiguous_survive_wrapping) {
   int32_t xyz[BATCH_MAX][3];
   uint16_t expected;
   uint32_t seed = 1U;
@@ -443,18 +443,19 @@ void test_sensing__batches_that_are_not_contiguous_survive_wrapping(void) {
       while ((got = pbl_sensing_read(&s_a, &xyz[0][0], (uint16_t)((seed >> 4) % BATCH_MAX + 1U),
                                      nullptr)) > 0U) {
         for (uint16_t k = 0U; k < got; k++) {
-          cl_assert_equal_i(xyz[k][0], (int16_t)expected * 1000);
+          pbl_test_assert_eq(xyz[k][0], (int16_t)expected * 1000);
           expected++;
         }
       }
     }
   }
 
-  cl_assert(expected == s_counter[PBL_SENSOR_ACCEL] ||
-            pbl_sensing_available(&s_a) == (uint16_t)(s_counter[PBL_SENSOR_ACCEL] - expected));
+  pbl_test_assert(expected == s_counter[PBL_SENSOR_ACCEL] ||
+                  pbl_sensing_available(&s_a) ==
+                      (uint16_t)(s_counter[PBL_SENSOR_ACCEL] - expected));
 }
 
-void test_sensing__events_are_enabled_while_wanted(void) {
+PBL_TEST(sensing, events_are_enabled_while_wanted) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 0U, 0U);
   prv_client(&s_b, PBL_SENSOR_ACCEL, 0U, 0U);
   s_a.event = prv_event_a;
@@ -463,9 +464,9 @@ void test_sensing__events_are_enabled_while_wanted(void) {
   pbl_sensing_client_set_events(&s_a, PBL_BIT(PBL_SENSOR_EVENT_SHAKE));
   pbl_sensing_client_set_events(
       &s_b, PBL_BIT(PBL_SENSOR_EVENT_SHAKE) | PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP));
-  cl_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
-  cl_assert(s_event_on[PBL_SENSOR_EVENT_DOUBLE_TAP]);
-  cl_assert_equal_i(s_event_calls, 2);
+  pbl_test_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
+  pbl_test_assert(s_event_on[PBL_SENSOR_EVENT_DOUBLE_TAP]);
+  pbl_test_assert_eq(s_event_calls, 2);
 
   pbl_sensor_lock(&s_imu);
   pbl_sensor_report_event(&s_imu, &(const struct pbl_sensor_event){
@@ -480,42 +481,42 @@ void test_sensing__events_are_enabled_while_wanted(void) {
                                   });
   pbl_sensor_unlock(&s_imu);
   prv_run_work();
-  cl_assert_equal_i(s_events_a, 1);
-  cl_assert_equal_i(s_events_b, 2);
+  pbl_test_assert_eq(s_events_a, 1);
+  pbl_test_assert_eq(s_events_b, 2);
 
   pbl_sensing_client_remove(&s_b);
-  cl_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
-  cl_assert(!s_event_on[PBL_SENSOR_EVENT_DOUBLE_TAP]);
+  pbl_test_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
+  pbl_test_assert(!s_event_on[PBL_SENSOR_EVENT_DOUBLE_TAP]);
 
   pbl_sensing_client_remove(&s_a);
-  cl_assert(!s_event_on[PBL_SENSOR_EVENT_SHAKE]);
+  pbl_test_assert(!s_event_on[PBL_SENSOR_EVENT_SHAKE]);
 }
 
-void test_sensing__a_suspended_sensor_samples_nothing(void) {
+PBL_TEST(sensing, a_suspended_sensor_samples_nothing) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 5U);
   pbl_sensing_client_set_events(&s_a, PBL_BIT(PBL_SENSOR_EVENT_SHAKE));
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 5 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 5 * 40000);
 
   pbl_sensing_suspend(&s_imu, true);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 0);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], PBL_SENSOR_LATENCY_NONE);
-  cl_assert(!s_event_on[PBL_SENSOR_EVENT_SHAKE]);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 0);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], PBL_SENSOR_LATENCY_NONE);
+  pbl_test_assert(!s_event_on[PBL_SENSOR_EVENT_SHAKE]);
 
   prv_feed_type(PBL_SENSOR_ACCEL, 5U, 40000U);
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 0);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 0);
 
   pbl_sensing_suspend(&s_imu, false);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 40000);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 5 * 40000);
-  cl_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 5 * 40000);
+  pbl_test_assert(s_event_on[PBL_SENSOR_EVENT_SHAKE]);
 }
 
-void test_sensing__unread_frames_are_lost_across_a_suspend(void) {
+PBL_TEST(sensing, unread_frames_are_lost_across_a_suspend) {
   int32_t xyz[5][3];
 
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 5U);
   prv_feed(5);
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 3U, nullptr), 3);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 3U, nullptr), 3);
 
   pbl_sensing_suspend(&s_imu, true);
   pbl_sensing_suspend(&s_imu, false);
@@ -523,44 +524,44 @@ void test_sensing__unread_frames_are_lost_across_a_suspend(void) {
   uint16_t first = s_counter[PBL_SENSOR_ACCEL];
   prv_feed(5);
 
-  cl_assert_equal_i(s_notified, 1);
-  cl_assert_equal_i(pbl_sensing_lost(&s_a), 2);
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 5U, nullptr), 5);
-  cl_assert_equal_i(xyz[0][0], (int16_t)first * 1000);
+  pbl_test_assert_eq(s_notified, 1);
+  pbl_test_assert_eq(pbl_sensing_lost(&s_a), 2);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 5U, nullptr), 5);
+  pbl_test_assert_eq(xyz[0][0], (int16_t)first * 1000);
 }
 
-void test_sensing__the_latest_frame_needs_no_sensor_access(void) {
+PBL_TEST(sensing, the_latest_frame_needs_no_sensor_access) {
   int32_t xyz[3];
   uint64_t t_us;
 
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 1U);
   prv_feed(3);
 
-  cl_assert_equal_i(pbl_sensing_latest(&s_imu, PBL_SENSOR_ACCEL, SCALE, xyz, &t_us), 0);
-  cl_assert_equal_i(xyz[0], (int16_t)(s_counter[PBL_SENSOR_ACCEL] - 1U) * 1000);
-  cl_assert_equal_i(t_us, 2 * 40000);
+  pbl_test_assert_eq(pbl_sensing_latest(&s_imu, PBL_SENSOR_ACCEL, SCALE, xyz, &t_us), 0);
+  pbl_test_assert_eq(xyz[0], (int16_t)(s_counter[PBL_SENSOR_ACCEL] - 1U) * 1000);
+  pbl_test_assert_eq(t_us, 2 * 40000);
 
   pbl_sensing_client_remove(&s_a);
-  cl_assert_equal_i(pbl_sensing_latest(&s_imu, PBL_SENSOR_ACCEL, SCALE, xyz, &t_us), -ENODATA);
+  pbl_test_assert_eq(pbl_sensing_latest(&s_imu, PBL_SENSOR_ACCEL, SCALE, xyz, &t_us), -ENODATA);
 }
 
-void test_sensing__types_are_buffered_apart(void) {
+PBL_TEST(sensing, types_are_buffered_apart) {
   int32_t xyz[3];
 
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);
   prv_client(&s_b, PBL_SENSOR_ANGL_VEL, 100000U, 100U);
 
   // Every type gets the shortest latency, which may apply to the whole device
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ACCEL], 25 * 40000);
-  cl_assert_equal_i(s_latency_us[PBL_SENSOR_ANGL_VEL], 25 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ACCEL], 25 * 40000);
+  pbl_test_assert_eq(s_latency_us[PBL_SENSOR_ANGL_VEL], 25 * 40000);
 
   prv_feed_type(PBL_SENSOR_ANGL_VEL, 8U, 10000U);
   prv_feed_type(PBL_SENSOR_ACCEL, 2U, 40000U);
 
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 2);
-  cl_assert_equal_i(pbl_sensing_available(&s_b), 8);
-  cl_assert_equal_i(pbl_sensing_read(&s_b, xyz, 1U, nullptr), 1);
-  cl_assert_equal_i(xyz[0], (int16_t)(s_counter[PBL_SENSOR_ANGL_VEL] - 8U) * 1000);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 2);
+  pbl_test_assert_eq(pbl_sensing_available(&s_b), 8);
+  pbl_test_assert_eq(pbl_sensing_read(&s_b, xyz, 1U, nullptr), 1);
+  pbl_test_assert_eq(xyz[0], (int16_t)(s_counter[PBL_SENSOR_ANGL_VEL] - 8U) * 1000);
 }
 
 // Tagged FIFO words: a tag, the type, then a frame. Every fifth word is accel, the rest gyro.
@@ -585,25 +586,25 @@ static const uint8_t *prv_next_frame(const struct pbl_sensor_batch *batch, uint8
   return nullptr;
 }
 
-void test_sensing__a_type_stopping_leaves_the_latency_to_the_others(void) {
+PBL_TEST(sensing, a_type_stopping_leaves_the_latency_to_the_others) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 25U);
   prv_client(&s_b, PBL_SENSOR_ANGL_VEL, 100000U, 100U);
-  cl_assert_equal_i(s_device_latency_us, 25 * 40000);
+  pbl_test_assert_eq(s_device_latency_us, 25 * 40000);
 
   pbl_sensing_client_remove(&s_b);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ANGL_VEL], 0);
-  cl_assert_equal_i(s_device_latency_us, 25 * 40000);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ANGL_VEL], 0);
+  pbl_test_assert_eq(s_device_latency_us, 25 * 40000);
 
   prv_client(&s_b, PBL_SENSOR_ANGL_VEL, 100000U, 100U);
   pbl_sensing_client_remove(&s_a);
-  cl_assert_equal_i(s_interval_us[PBL_SENSOR_ACCEL], 0);
-  cl_assert_equal_i(s_device_latency_us, 100 * 10000);
+  pbl_test_assert_eq(s_interval_us[PBL_SENSOR_ACCEL], 0);
+  pbl_test_assert_eq(s_device_latency_us, 100 * 10000);
 
   pbl_sensing_client_remove(&s_b);
-  cl_assert_equal_i(s_device_latency_us, PBL_SENSOR_LATENCY_NONE);
+  pbl_test_assert_eq(s_device_latency_us, PBL_SENSOR_LATENCY_NONE);
 }
 
-void test_sensing__tagged_batches_are_split_by_type(void) {
+PBL_TEST(sensing, tagged_batches_are_split_by_type) {
   int32_t xyz[16][3];
   uint64_t t_us;
 
@@ -615,7 +616,7 @@ void test_sensing__tagged_batches_are_split_by_type(void) {
 
   pbl_sensor_lock(&s_imu);
   uint8_t *data = pbl_sensor_buf_alloc(&s_imu, nullptr);
-  cl_assert(data != nullptr);
+  pbl_test_assert(data != nullptr);
   for (uint16_t w = 0U; w < WORDS; w++) {
     uint8_t type = (w % 5U == 4U) ? PBL_SENSOR_ACCEL : PBL_SENSOR_ANGL_VEL;
     uint8_t *word = &data[w * WORD_SIZE];
@@ -636,21 +637,21 @@ void test_sensing__tagged_batches_are_split_by_type(void) {
   pbl_sensor_unlock(&s_imu);
   prv_run_work();
 
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 4);
-  cl_assert_equal_i(pbl_sensing_read(&s_a, &xyz[0][0], 4U, &t_us), 4);
-  cl_assert_equal_i(t_us, s_tagged_t0_us + 4U * 10000U);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 4);
+  pbl_test_assert_eq(pbl_sensing_read(&s_a, &xyz[0][0], 4U, &t_us), 4);
+  pbl_test_assert_eq(t_us, s_tagged_t0_us + 4U * 10000U);
   for (int i = 0; i < 4; i++) {
-    cl_assert_equal_i(xyz[i][0], (int16_t)(xl_first + i) * 1000);
+    pbl_test_assert_eq(xyz[i][0], (int16_t)(xl_first + i) * 1000);
   }
 
-  cl_assert_equal_i(pbl_sensing_read(&s_b, &xyz[0][0], 16U, &t_us), 16);
-  cl_assert_equal_i(t_us, s_tagged_t0_us);
+  pbl_test_assert_eq(pbl_sensing_read(&s_b, &xyz[0][0], 16U, &t_us), 16);
+  pbl_test_assert_eq(t_us, s_tagged_t0_us);
   for (int i = 0; i < 16; i++) {
-    cl_assert_equal_i(xyz[i][0], (int16_t)(gy_first + i) * 1000);
+    pbl_test_assert_eq(xyz[i][0], (int16_t)(gy_first + i) * 1000);
   }
 }
 
-void test_sensing__an_invalid_scale_is_refused(void) {
+PBL_TEST(sensing, an_invalid_scale_is_refused) {
   struct pbl_sensing_client c = {
     .sensor = &s_imu,
     .type = PBL_SENSOR_ACCEL,
@@ -658,10 +659,10 @@ void test_sensing__an_invalid_scale_is_refused(void) {
     .frequency_mhz = 10000U,
   };
 
-  cl_assert_equal_i(pbl_sensing_client_add(&c), -EINVAL);
+  pbl_test_assert_eq(pbl_sensing_client_add(&c), -EINVAL);
 }
 
-void test_sensing__a_client_holding_the_lock_is_still_notified(void) {
+PBL_TEST(sensing, a_client_holding_the_lock_is_still_notified) {
   prv_client(&s_a, PBL_SENSOR_ACCEL, 25000U, 1U);
   pbl_sensing_arm(&s_a, 1U);
 
@@ -669,11 +670,11 @@ void test_sensing__a_client_holding_the_lock_is_still_notified(void) {
   prv_feed(1);
   pbl_sensing_unlock(&s_imu);
 
-  cl_assert_equal_i(s_notified, 1);
-  cl_assert_equal_i(pbl_sensing_available(&s_a), 1);
+  pbl_test_assert_eq(s_notified, 1);
+  pbl_test_assert_eq(pbl_sensing_available(&s_a), 1);
 }
 
-void test_sensing__a_client_of_a_missing_type_is_refused(void) {
+PBL_TEST(sensing, a_client_of_a_missing_type_is_refused) {
   struct pbl_sensing_client c = {
     .sensor = &s_imu,
     .type = PBL_SENSOR_MAGN,
@@ -681,5 +682,5 @@ void test_sensing__a_client_of_a_missing_type_is_refused(void) {
     .frequency_mhz = 10000U,
   };
 
-  cl_assert_equal_i(pbl_sensing_client_add(&c), -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensing_client_add(&c), -ENOTSUP);
 }

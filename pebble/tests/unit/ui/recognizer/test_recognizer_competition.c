@@ -19,7 +19,7 @@
 #include <applib/ui/recognizer/swipe.h>
 #include <applib/ui/recognizer/tap.h>
 #include <applib/ui/window.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 #include <fake_rtc.h>
@@ -84,7 +84,7 @@ static void prv_sub_event_handler(const Recognizer *recognizer, RecognizerEvent 
 }
 
 // setup and teardown
-void test_recognizer_competition__initialize(void) {
+PBL_TEST_SETUP(recognizer_competition) {
   s_app_list = nullptr;
   s_active_layer = nullptr;
   s_manager = nullptr;
@@ -95,7 +95,7 @@ void test_recognizer_competition__initialize(void) {
   fake_rtc_init(0, 0);
 }
 
-void test_recognizer_competition__cleanup(void) {
+PBL_TEST_TEARDOWN(recognizer_competition) {
 }
 
 // Helpers
@@ -142,7 +142,7 @@ static void prv_scene_init(CompetitionScene *scene) {
   scene->swipe = swipe_recognizer_create(prv_sub_event_handler, (void *)(intptr_t)RecId_Swipe,
                                          SwipeDirection_Left | SwipeDirection_Right);
   scene->tap = tap_recognizer_create(prv_sub_event_handler, (void *)(intptr_t)RecId_Tap);
-  cl_assert(scene->pan && scene->swipe && scene->tap);
+  pbl_test_assert(scene->pan && scene->swipe && scene->tap);
 
   recognizer_add_to_list(scene->pan, &scene->layer.recognizer_list);
   recognizer_add_to_list(scene->swipe, &scene->layer.recognizer_list);
@@ -162,7 +162,7 @@ static void prv_scene_deinit(CompetitionScene *scene) {
 
 // A slow, straight vertical drag: the vertical pan starts recognizing, and the manager fails the
 // competing horizontal swipe and the tap.
-void test_recognizer_competition__vertical_drag_starts_pan(void) {
+PBL_TEST(recognizer_competition, vertical_drag_starts_pan) {
   CompetitionScene scene;
   prv_scene_init(&scene);
 
@@ -172,16 +172,16 @@ void test_recognizer_competition__vertical_drag_starts_pan(void) {
   prv_advance_ms(30);
   prv_dispatch(&scene.manager, TouchEvent_PositionUpdate, 50, 70); // 20px down: pan starts
 
-  cl_assert_equal_i(recognizer_get_state(scene.pan), RecognizerState_Started);
-  cl_assert_equal_i(recognizer_get_state(scene.swipe), RecognizerState_Failed);
-  cl_assert_equal_i(recognizer_get_state(scene.tap), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(scene.pan), RecognizerState_Started);
+  pbl_test_assert_eq(recognizer_get_state(scene.swipe), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(scene.tap), RecognizerState_Failed);
 
   prv_scene_deinit(&scene);
 }
 
 // A fast, straight horizontal flick: the swipe completes on liftoff, while the vertical pan and the
 // tap both fail (the pan on the foreign axis, the tap on movement past its threshold).
-void test_recognizer_competition__fast_horizontal_completes_swipe(void) {
+PBL_TEST(recognizer_competition, fast_horizontal_completes_swipe) {
   CompetitionScene scene;
   prv_scene_init(&scene);
 
@@ -191,18 +191,18 @@ void test_recognizer_competition__fast_horizontal_completes_swipe(void) {
   prv_advance_ms(20);
   prv_dispatch(&scene.manager, TouchEvent_PositionUpdate, 90, 80);
   // Pan and tap have already failed on the horizontal movement; the swipe is still tracking.
-  cl_assert_equal_i(recognizer_get_state(scene.pan), RecognizerState_Failed);
-  cl_assert_equal_i(recognizer_get_state(scene.tap), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(scene.pan), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(scene.tap), RecognizerState_Failed);
 
   prv_advance_ms(20);
   prv_dispatch(&scene.manager, TouchEvent_Liftoff, 0, 0);
 
   // The swipe completed (observed via its event, since the manager resets recognizers afterwards)
   // and its direction was captured as Right; neither pan nor tap ever completed.
-  cl_assert_equal_i(s_last_event[RecId_Swipe], RecognizerEvent_Completed);
-  cl_assert_equal_i(s_completed_swipe_dir, SwipeDirection_Right);
-  cl_assert(s_last_event[RecId_Pan] != RecognizerEvent_Completed);
-  cl_assert(s_last_event[RecId_Tap] != RecognizerEvent_Completed);
+  pbl_test_assert_eq(s_last_event[RecId_Swipe], RecognizerEvent_Completed);
+  pbl_test_assert_eq(s_completed_swipe_dir, SwipeDirection_Right);
+  pbl_test_assert(s_last_event[RecId_Pan] != RecognizerEvent_Completed);
+  pbl_test_assert(s_last_event[RecId_Tap] != RecognizerEvent_Completed);
 
   prv_scene_deinit(&scene);
 }

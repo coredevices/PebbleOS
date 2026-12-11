@@ -10,7 +10,7 @@
 
 #include <applib/ui/window_private.h>
 #include <apps/system/timeline/pin_window.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/timeline/sports_layout.h>
 #include <pebble/services/timeline/weather_layout.h>
@@ -92,7 +92,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_timeline_layouts__initialize(void) {
+PBL_TEST_SETUP(timeline_layouts) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 
@@ -114,7 +114,7 @@ void test_timeline_layouts__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_timeline_layouts__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_layouts) {
   free(fb);
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
@@ -234,7 +234,7 @@ static void prv_render_config_page(const void *context, size_t num_down_clicks) 
 // Tests
 //////////////////////
 
-void test_timeline_layouts__generic(void) {
+PBL_TEST(timeline_layouts, generic) {
   const TimelineLayoutTestConfig config = (TimelineLayoutTestConfig){
     .layout_id = LayoutIdGeneric,
     .title = "Delfina Pizza",
@@ -245,15 +245,15 @@ void test_timeline_layouts__generic(void) {
   };
 
   prv_construct_and_render_layout(&config, 0);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_layout(&config, 1);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
 
   // Round only needs to scroll down once to see everything
 #if !PBL_ROUND
   prv_construct_and_render_layout(&config, 2);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
 #endif
 }
 
@@ -266,7 +266,7 @@ static const TimelineLayoutTestConfig s_generic_config = {
   .icon_timeline_res_id = TIMELINE_RESOURCE_DINNER_RESERVATION,
 };
 
-void test_timeline_layouts__content_sizes_generic(void) {
+PBL_TEST(timeline_layouts, content_sizes_generic) {
   prv_check_pages_for_each_size(prv_render_config_page, &s_generic_config, 2, TEST_PBI_FILE);
 }
 
@@ -278,7 +278,7 @@ static const TimelineLayoutTestConfig s_calendar_config = {
   .icon_timeline_res_id = TIMELINE_RESOURCE_TIMELINE_CALENDAR,
 };
 
-void test_timeline_layouts__content_sizes_calendar(void) {
+PBL_TEST(timeline_layouts, content_sizes_calendar) {
   prv_check_pages_for_each_size(prv_render_config_page, &s_calendar_config, 2, TEST_PBI_FILE);
 }
 
@@ -298,7 +298,7 @@ static void prv_render_multi_day_page(const void *context, size_t page) {
   prv_construct_and_render_layout(context, page ? 2 : 0);
 }
 
-void test_timeline_layouts__content_sizes_calendar_multi_day(void) {
+PBL_TEST(timeline_layouts, content_sizes_calendar_multi_day) {
   prv_check_pages_for_each_size(prv_render_multi_day_page, &s_calendar_multi_day_config, 2,
                                 TEST_PBI_FILE);
 }
@@ -310,12 +310,12 @@ static const TimelineLayoutTestConfig s_alarm_config = {
   .icon_timeline_res_id = TIMELINE_RESOURCE_ALARM_CLOCK,
 };
 
-void test_timeline_layouts__content_sizes_alarm(void) {
+PBL_TEST(timeline_layouts, content_sizes_alarm) {
   // The alarm card fits on one page
   prv_check_pages_for_each_size(prv_render_config_page, &s_alarm_config, 1, TEST_PBI_FILE);
 }
 
-void test_timeline_layouts__weather(void) {
+PBL_TEST(timeline_layouts, weather) {
   const TimelineLayoutTestConfig config = (TimelineLayoutTestConfig){
     .layout_id = LayoutIdWeather,
     .title = "The Greatest Sunrise Ever",
@@ -327,15 +327,15 @@ void test_timeline_layouts__weather(void) {
   };
 
   prv_construct_and_render_layout(&config, 0);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_layout(&config, 1);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
 
   // Round needs to scroll down one more time to see everything
 #if PBL_ROUND
   prv_construct_and_render_layout(&config, 2);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details2)));
 #endif
 }
 
@@ -349,11 +349,11 @@ static const TimelineLayoutTestConfig s_weather_config = {
   .weather_time_type = WeatherTimeType_Pin,
 };
 
-void test_timeline_layouts__content_sizes_weather(void) {
+PBL_TEST(timeline_layouts, content_sizes_weather) {
   prv_check_pages_for_each_size(prv_render_config_page, &s_weather_config, 2, TEST_PBI_FILE);
 }
 
-void test_timeline_layouts__weather_city_clears_page_arrow(void) {
+PBL_TEST(timeline_layouts, weather_city_clears_page_arrow) {
   static const char *const locations[] = {"Las Vegas", "Llanfairpwllgwyngyll, Wales"};
   const size_t arrow_height = TIMELINE_CARD_ARROW_HEIGHT + 1;
   const size_t row_size = s_ctx.dest_bitmap.row_size_bytes;
@@ -369,7 +369,8 @@ void test_timeline_layouts__weather_city_clears_page_arrow(void) {
     for (size_t i = 0; i < PBL_ARRAY_SIZE(locations); i++) {
       config.location_name = locations[i];
       prv_construct_and_render_layout(&config, 0);
-      cl_assert(memcmp(expected, s_ctx.dest_bitmap.addr + offset, arrow_height * row_size) == 0);
+      pbl_test_assert(memcmp(expected, s_ctx.dest_bitmap.addr + offset, arrow_height * row_size) ==
+                      0);
     }
   }
   free(expected);
@@ -383,11 +384,11 @@ static void prv_check_renders_like(const TimelineLayoutTestConfig *config,
   prv_construct_and_render_layout(reference, num_down_clicks);
   memcpy(expected, s_ctx.dest_bitmap.addr, size);
   prv_construct_and_render_layout(config, num_down_clicks);
-  cl_assert(memcmp(expected, s_ctx.dest_bitmap.addr, size) == 0);
+  pbl_test_assert(memcmp(expected, s_ctx.dest_bitmap.addr, size) == 0);
   free(expected);
 }
 
-void test_timeline_layouts__weather_pin_kind(void) {
+PBL_TEST(timeline_layouts, weather_pin_kind) {
   const TimelineLayoutTestConfig reference = (TimelineLayoutTestConfig){
     .layout_id = LayoutIdWeather,
     .title = "Sunset",
@@ -434,32 +435,32 @@ static void prv_construct_and_render_sports_layout(GameState state, size_t num_d
   attribute_list_destroy_list(&attr_list);
 }
 
-void test_timeline_layouts__sports_pregame(void) {
+PBL_TEST(timeline_layouts, sports_pregame) {
   prv_construct_and_render_sports_layout(GameStatePreGame, 0);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_sports_layout(GameStatePreGame, 1);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
 }
 
-void test_timeline_layouts__sports_ingame(void) {
+PBL_TEST(timeline_layouts, sports_ingame) {
   prv_construct_and_render_sports_layout(GameStateInGame, 0);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(peek)));
 
   prv_construct_and_render_sports_layout(GameStateInGame, 1);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE_X(details1)));
 }
 
 static void prv_render_sports_page(const void *context, size_t num_down_clicks) {
   prv_construct_and_render_sports_layout(*(const GameState *)context, num_down_clicks);
 }
 
-void test_timeline_layouts__content_sizes_sports_pregame(void) {
+PBL_TEST(timeline_layouts, content_sizes_sports_pregame) {
   const GameState state = GameStatePreGame;
   prv_check_pages_for_each_size(prv_render_sports_page, &state, 2, TEST_PBI_FILE);
 }
 
-void test_timeline_layouts__content_sizes_sports_ingame(void) {
+PBL_TEST(timeline_layouts, content_sizes_sports_ingame) {
   const GameState state = GameStateInGame;
   prv_check_pages_for_each_size(prv_render_sports_page, &state, 2, TEST_PBI_FILE);
 }

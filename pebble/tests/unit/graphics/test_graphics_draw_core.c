@@ -11,7 +11,7 @@
 #include <applib/graphics/graphics_private_raw.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Helper Functions
 ////////////////////////////////////
@@ -35,7 +35,7 @@ static FrameBuffer *fb = nullptr;
 ////////////////////////////////////
 
 // Setup
-void test_graphics_draw_core__initialize(void) {
+PBL_TEST_SETUP(graphics_draw_core) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   // Enable fake data row handling which will override the gbitmap_get_data_row_xxx() functions
@@ -44,7 +44,7 @@ void test_graphics_draw_core__initialize(void) {
 }
 
 // Teardown
-void test_graphics_draw_core__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_draw_core) {
   free(fb);
 }
 
@@ -164,15 +164,15 @@ static void prv_hline_pattern_assign_horizontal_line_raw(GContext *ctx, int16_t 
   prv_assign_horizontal_line_raw(&ctx->dest_bitmap, y, x1_fixed, x2_fixed, color);
 }
 
-void test_graphics_draw_core__assign_horizontal_line_raw(void) {
+PBL_TEST(graphics_draw_core, assign_horizontal_line_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
 
   prv_draw_hline_test_pattern(&ctx, prv_hline_pattern_assign_horizontal_line_raw);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_core_assign_horizontal_line_raw")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_core_assign_horizontal_line_raw")));
 };
 
 void prv_blend_horizontal_line_raw(GBitmap *framebuffer, int16_t y, int16_t x1, int16_t x2,
@@ -183,14 +183,14 @@ static void prv_hline_pattern_blend_horizontal_line_raw(GContext *ctx, int16_t y
   prv_blend_horizontal_line_raw(&ctx->dest_bitmap, y, x1, x2, color);
 }
 
-void test_graphics_draw_core__blend_horizontal_line_raw(void) {
+PBL_TEST(graphics_draw_core, blend_horizontal_line_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
 
   prv_draw_hline_test_pattern(&ctx, prv_hline_pattern_blend_horizontal_line_raw);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_core_blend_horizontal_line_raw")));
 };
 
@@ -210,15 +210,15 @@ static void prv_hline_pattern_assign_horizontal_line_delta_raw(GContext *ctx, in
                                        grect_get_max_x(&ctx->draw_state.clip_box) - 1, color);
 }
 
-void test_graphics_draw_core__assign_horizontal_line_delta_raw(void) {
+PBL_TEST(graphics_draw_core, assign_horizontal_line_delta_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
 
   prv_draw_hline_test_pattern(&ctx, prv_hline_pattern_assign_horizontal_line_delta_raw);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_core_assign_horizontal_line_delta_raw")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_core_assign_horizontal_line_delta_raw")));
 };
 
 // VERTICAL LINE TESTS
@@ -239,14 +239,14 @@ static void prv_vline_pattern_assign_vertical_line_raw(GContext *ctx, int16_t x,
   prv_assign_vertical_line_raw(&ctx->dest_bitmap, x, y1_fixed, y2_fixed, color);
 }
 
-void test_graphics_draw_core__assign_vertical_line_raw(void) {
+PBL_TEST(graphics_draw_core, assign_vertical_line_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
 
   prv_draw_vline_test_pattern(&ctx, prv_vline_pattern_assign_vertical_line_raw);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_core_assign_vertical_line_raw")));
 };
 
@@ -258,14 +258,14 @@ static void prv_vline_pattern_blend_vertical_line_raw(GContext *ctx, int16_t x, 
   prv_blend_vertical_line_raw(&ctx->dest_bitmap, x, y1, y2, color);
 }
 
-void test_graphics_draw_core__blend_vertical_line_raw(void) {
+PBL_TEST(graphics_draw_core, blend_vertical_line_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
 
   prv_draw_vline_test_pattern(&ctx, prv_vline_pattern_blend_vertical_line_raw);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_core_blend_vertical_line_raw")));
 };
 
@@ -275,7 +275,7 @@ void prv_replicate_column_row_raw(GBitmap *framebuffer, int16_t src_x, int16_t d
                                   int16_t dst_x2);
 void set_pixel_raw_8bit(GContext *ctx, GPoint point);
 
-void test_graphics_draw_core__set_pixel_raw_8bit_replicate_column_row_raw(void) {
+PBL_TEST(graphics_draw_core, set_pixel_raw_8bit_replicate_column_row_raw) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
@@ -300,10 +300,10 @@ void test_graphics_draw_core__set_pixel_raw_8bit_replicate_column_row_raw(void) 
   const bool result =
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_core_set_pixel_raw_8bit_replicate_column_row_raw"));
-  cl_check(result);
+  pbl_test_check(result);
 };
 
-void test_graphics_draw_core__plot_pixel(void) {
+PBL_TEST(graphics_draw_core, plot_pixel) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
@@ -322,5 +322,5 @@ void test_graphics_draw_core__plot_pixel(void) {
     }
   }
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_core_plot_pixel")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_core_plot_pixel")));
 };

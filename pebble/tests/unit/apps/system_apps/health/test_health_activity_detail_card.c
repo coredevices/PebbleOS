@@ -20,7 +20,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_health_activity_detail_card__initialize(void) {
+PBL_TEST_SETUP(health_activity_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -40,7 +40,7 @@ void test_health_activity_detail_card__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_activity_detail_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_activity_detail_card) {
 }
 
 // Helpers
@@ -73,60 +73,60 @@ static const HealthData s_step_data = {
 // Tests
 //////////////////////
 
-void test_health_activity_detail_card__render_no_data(void) {
+PBL_TEST(health_activity_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_current_calories_and_distance(void) {
+PBL_TEST(health_activity_detail_card, render_current_calories_and_distance) {
   HealthData health_data = {
     .current_calories = 123,
     .current_distance_meters = 4000,
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_large_calories_and_distance(void) {
+PBL_TEST(health_activity_detail_card, render_large_calories_and_distance) {
   HealthData health_data = {
     .current_calories = 2345,
     .current_distance_meters = 23400,
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_no_calories(void) {
+PBL_TEST(health_activity_detail_card, render_no_calories) {
   HealthData health_data = {
     .current_calories = 0,
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_no_distance(void) {
+PBL_TEST(health_activity_detail_card, render_no_distance) {
   HealthData health_data = {
     .current_distance_meters = 0,
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_step_data(void) {
+PBL_TEST(health_activity_detail_card, render_step_data) {
   HealthData health_data = s_step_data;
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_day_label_no_steps(void) {
+PBL_TEST(health_activity_detail_card, render_day_label_no_steps) {
   HealthData health_data = {
     .step_data = {600, 0, 700},
     .monthly_step_average = 1000,
@@ -138,10 +138,10 @@ void test_health_activity_detail_card__render_day_label_no_steps(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_activity_detail_card__render_step_data_page_2(void) {
+PBL_TEST(health_activity_detail_card, render_step_data_page_2) {
   HealthData health_data = s_step_data;
 
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
@@ -150,5 +150,5 @@ void test_health_activity_detail_card__render_step_data_page_2(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

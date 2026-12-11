@@ -8,9 +8,9 @@
 #include <pbl/kernel/heap.h>
 #include <pbl/util/build_id.h>
 
-#include <clar.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 
 const ElfExternalNote TINTIN_BUILD_ID = {
   .name_length = BUILD_ID_NAME_EXPECTED_LEN,
@@ -67,7 +67,7 @@ static void prv_collect_b(void) {
 }
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_b);
 
-void test_analytics__initialize(void) {
+PBL_TEST_SETUP(analytics) {
   s_init_count = 0;
   s_init_len = 0;
   s_store_count = 0;
@@ -87,31 +87,31 @@ static void prv_heartbeat(void) {
   fake_sys_work_callbacks_invoke_pending();
 }
 
-void test_analytics__init_gives_storages_the_record_length(void) {
-  cl_assert_equal_i(s_init_count, 1);
-  cl_assert(s_init_len > 0);
+PBL_TEST(analytics, init_gives_storages_the_record_length) {
+  pbl_test_assert_eq(s_init_count, 1);
+  pbl_test_assert(s_init_len > 0);
 
   prv_heartbeat();
 
-  cl_assert_equal_i(s_init_count, 1);
-  cl_assert_equal_i(s_store_len, s_init_len);
+  pbl_test_assert_eq(s_init_count, 1);
+  pbl_test_assert_eq(s_store_len, s_init_len);
 }
 
-void test_analytics__collectors_run_before_each_heartbeat(void) {
+PBL_TEST(analytics, collectors_run_before_each_heartbeat) {
   for (int i = 1; i <= 2; i++) {
     prv_heartbeat();
 
-    cl_assert_equal_i(s_store_count, i);
-    cl_assert_equal_i(s_collect_a_count, i);
-    cl_assert_equal_i(s_collect_b_count, i);
-    cl_assert_equal_i(s_collected_before_store, 2 * i);
+    pbl_test_assert_eq(s_store_count, i);
+    pbl_test_assert_eq(s_collect_a_count, i);
+    pbl_test_assert_eq(s_collect_b_count, i);
+    pbl_test_assert_eq(s_collected_before_store, 2 * i);
   }
 }
 
-void test_analytics__store_failure_keeps_heartbeats_going(void) {
+PBL_TEST(analytics, store_failure_keeps_heartbeats_going) {
   s_store_result = -EIO;
   prv_heartbeat();
   prv_heartbeat();
 
-  cl_assert_equal_i(s_store_count, 2);
+  pbl_test_assert_eq(s_store_count, 2);
 }

@@ -11,6 +11,8 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/syscall.h>
 
+#include <pbl_test.h>
+
 PBL_WEAK bool s_syscall_did_fail;
 
 PBL_WEAK void stubs_syscall_init(void) {
@@ -21,7 +23,7 @@ PBL_WEAK [[noreturn]] void pbl_syscall_fail(void) {
   s_syscall_did_fail = true;
   printf("Warning: Syscall failed!\n");
 
-  // Use cl_assert_panic() if you want to catch this getting hit.
+  // Use pbl_test_assert_panic() if you want to catch this getting hit.
   PBL_ASSERTN(false);
 }
 

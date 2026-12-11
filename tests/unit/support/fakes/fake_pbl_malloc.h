@@ -13,6 +13,8 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
+#include <pbl_test.h>
+
 typedef struct {
   ListNode list_node;
   size_t bytes;
@@ -46,7 +48,7 @@ static void prv_pointer_list_remove(void *ptr) {
   ListNode *node = list_find((ListNode *)s_pointer_list, prv_pointer_list_filter, ptr);
   if (!node && ptr) {
     printf("*** INVALID FREE: %p\n", ptr);
-    cl_fail("Pointer has not been alloc'd (maybe a double free?)");
+    pbl_test_fail("Pointer has not been alloc'd (maybe a double free?)");
   }
 
   list_remove(node, (ListNode **)&s_pointer_list, nullptr);
@@ -87,7 +89,7 @@ void *realloc_and_track(void *ptr, size_t bytes, void *lr) {
   void *new_ptr = malloc_and_track(bytes, lr);
   if (new_ptr && ptr) {
     ListNode *node = list_find((ListNode *)s_pointer_list, prv_pointer_list_filter, ptr);
-    cl_assert(node);
+    pbl_test_assert(node);
     memcpy(new_ptr, ptr, PBL_MIN(((PointerListNode *)node)->bytes, bytes));
     free_and_track(ptr);
   }
@@ -108,7 +110,7 @@ void fake_pbl_malloc_check_net_allocs(void) {
       node = list_get_next(node);
     }
   }
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 void fake_pbl_malloc_clear_tracking(void) {

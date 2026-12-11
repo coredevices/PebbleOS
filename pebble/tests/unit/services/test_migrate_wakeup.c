@@ -5,7 +5,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/settings/settings.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/wakeup.h>
 #include <process_management/app_install_manager.h>
@@ -86,7 +86,7 @@ bool clock_is_timezone_set(void) {
 ////////////////////////////////////
 
 void open_settings_file(struct pbl_settings_file *file) {
-  cl_must_pass(pbl_settings_open(file, SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE));
+  pbl_test_assert_ok(pbl_settings_open(file, SETTINGS_FILE_NAME, SETTINGS_FILE_SIZE));
 }
 
 void close_settings_file(struct pbl_settings_file *file) {
@@ -96,7 +96,7 @@ void close_settings_file(struct pbl_settings_file *file) {
 // Tests
 ////////////////////////////////////
 
-void test_migrate_wakeup__initialize(void) {
+PBL_TEST_SETUP(migrate_wakeup) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
@@ -116,25 +116,25 @@ void test_migrate_wakeup__initialize(void) {
 
   open_settings_file(&file);
 
-  cl_must_pass(pbl_settings_set(&file, (uint8_t *)&timestamp, sizeof(timestamp),
-                                (uint8_t *)&w_entry, sizeof(w_entry)));
+  pbl_test_assert_ok(pbl_settings_set(&file, (uint8_t *)&timestamp, sizeof(timestamp),
+                                      (uint8_t *)&w_entry, sizeof(w_entry)));
 
   close_settings_file(&file);
 }
 
-void test_migrate_wakeup__test_migration_of_wakeup_entries(void) {
+PBL_TEST(migrate_wakeup, test_migration_of_wakeup_entries) {
   struct pbl_settings_file file;
   WakeupId wakeup_id = TIMESTAMP;
   WakeupEntryV1 wakeup_entry_v1;
 
   open_settings_file(&file);
 
-  cl_must_pass(pbl_settings_get(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id),
-                                (uint8_t *)&wakeup_entry_v1, sizeof(wakeup_entry_v1)));
-  cl_assert_equal_i(wakeup_entry_v1.reason, WAKEUP_REASON);
-  cl_assert_equal_i(wakeup_entry_v1.repeat_hours_missed, 0);
-  cl_assert(!wakeup_entry_v1.repeating);
-  cl_assert(wakeup_entry_v1.notify_if_missed);
+  pbl_test_assert_ok(pbl_settings_get(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id),
+                                      (uint8_t *)&wakeup_entry_v1, sizeof(wakeup_entry_v1)));
+  pbl_test_assert_eq(wakeup_entry_v1.reason, WAKEUP_REASON);
+  pbl_test_assert_eq(wakeup_entry_v1.repeat_hours_missed, 0);
+  pbl_test_assert(!wakeup_entry_v1.repeating);
+  pbl_test_assert(wakeup_entry_v1.notify_if_missed);
   uuid_equal(&wakeup_entry_v1.uuid, &app_uuid);
 
   close_settings_file(&file);
@@ -147,18 +147,18 @@ void test_migrate_wakeup__test_migration_of_wakeup_entries(void) {
 
   open_settings_file(&file);
 
-  cl_must_pass(pbl_settings_exists(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id)));
-  cl_assert_equal_i(pbl_settings_get_len(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id)),
-                    sizeof(WakeupEntryV2));
-  cl_must_pass(pbl_settings_get(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id),
-                                (uint8_t *)&wakeup_entry_v2, sizeof(wakeup_entry_v2)));
+  pbl_test_assert_ok(pbl_settings_exists(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id)));
+  pbl_test_assert_eq(pbl_settings_get_len(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id)),
+                     sizeof(WakeupEntryV2));
+  pbl_test_assert_ok(pbl_settings_get(&file, (uint8_t *)&wakeup_id, sizeof(wakeup_id),
+                                      (uint8_t *)&wakeup_entry_v2, sizeof(wakeup_entry_v2)));
 
-  cl_assert_equal_i(wakeup_entry_v2.reason, wakeup_entry_v1.reason);
-  cl_assert_equal_i(wakeup_entry_v2.repeat_hours_missed, wakeup_entry_v1.repeat_hours_missed);
-  cl_assert_equal_i(wakeup_entry_v2.timestamp, (int32_t)TIMESTAMP);
-  cl_assert(wakeup_entry_v2.utc == false);
-  cl_assert(wakeup_entry_v2.repeating == wakeup_entry_v1.repeating);
-  cl_assert(wakeup_entry_v2.notify_if_missed == wakeup_entry_v1.notify_if_missed);
+  pbl_test_assert_eq(wakeup_entry_v2.reason, wakeup_entry_v1.reason);
+  pbl_test_assert_eq(wakeup_entry_v2.repeat_hours_missed, wakeup_entry_v1.repeat_hours_missed);
+  pbl_test_assert_eq(wakeup_entry_v2.timestamp, (int32_t)TIMESTAMP);
+  pbl_test_assert(wakeup_entry_v2.utc == false);
+  pbl_test_assert(wakeup_entry_v2.repeating == wakeup_entry_v1.repeating);
+  pbl_test_assert(wakeup_entry_v2.notify_if_missed == wakeup_entry_v1.notify_if_missed);
   uuid_equal(&wakeup_entry_v2.uuid, &wakeup_entry_v2.uuid);
 
   close_settings_file(&file);

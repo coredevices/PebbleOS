@@ -17,14 +17,14 @@ typedef struct TimelineTestData {
 
 TimelineTestData s_data;
 
-void test_timeline_no_events__initialize(void) {
+PBL_TEST_SETUP(timeline_no_events) {
   fake_app_state_init();
   load_system_resources_fixture();
 
   s_data = (TimelineTestData){};
 }
 
-void test_timeline_no_events__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_no_events) {
 }
 
 // Helpers
@@ -52,12 +52,12 @@ static void prv_create_no_events_and_render(bool past) {
 // Tests
 //////////////////////
 
-void test_timeline_no_events__future(void) {
+PBL_TEST(timeline_no_events, future) {
   prv_create_no_events_and_render(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_no_events__past(void) {
+PBL_TEST(timeline_no_events, past) {
   prv_create_no_events_and_render(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }

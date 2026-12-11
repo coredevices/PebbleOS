@@ -17,7 +17,7 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -95,7 +95,7 @@ bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   return true;
 }
 
-void test_simple_dialog__initialize(void) {
+PBL_TEST_SETUP(simple_dialog) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, fb);
@@ -111,7 +111,7 @@ void test_simple_dialog__initialize(void) {
   resource_init();
 }
 
-void test_simple_dialog__cleanup(void) {
+PBL_TEST_TEARDOWN(simple_dialog) {
   free(fb);
 
   gbitmap_destroy(s_dest_bitmap);
@@ -144,7 +144,7 @@ void prv_push_and_render_simple_dialog(Dialog *dialog) {
 // Tests
 //////////////////////
 
-void test_simple_dialog__watchface_crashed(void) {
+PBL_TEST(simple_dialog, watchface_crashed) {
   SimpleDialog *simple_dialog = simple_dialog_create("Watchface crashed");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Watchface is not responding");
@@ -152,10 +152,10 @@ void test_simple_dialog__watchface_crashed(void) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_INFINITE /* no timeout */);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__battery_charged(void) {
+PBL_TEST(simple_dialog, battery_charged) {
   SimpleDialog *simple_dialog = simple_dialog_create("Battery Status");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Fully Charged");
@@ -163,10 +163,10 @@ void test_simple_dialog__battery_charged(void) {
   dialog_set_icon(dialog, RESOURCE_ID_BATTERY_ICON_FULL_LARGE);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__battery_warning(void) {
+PBL_TEST(simple_dialog, battery_warning) {
   SimpleDialog *simple_dialog = simple_dialog_create("Battery Status");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   uint32_t percent = 20;
@@ -177,10 +177,10 @@ void test_simple_dialog__battery_warning(void) {
   dialog_set_icon(dialog, RESOURCE_ID_BATTERY_ICON_LOW_LARGE);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__ping(void) {
+PBL_TEST(simple_dialog, ping) {
   SimpleDialog *simple_dialog = simple_dialog_create("Ping");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_background_color(dialog, GColorCobaltBlue);
@@ -188,10 +188,10 @@ void test_simple_dialog__ping(void) {
   dialog_set_text(dialog, "Ping");
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__alarm_snooze(void) {
+PBL_TEST(simple_dialog, alarm_snooze) {
   SimpleDialog *simple_dialog = simple_dialog_create("Alarm Snooze");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   const char *snooze_text = "Snooze delay set to %d minutes";
@@ -203,10 +203,10 @@ void test_simple_dialog__alarm_snooze(void) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DEFAULT);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__alarm_deleted(void) {
+PBL_TEST(simple_dialog, alarm_deleted) {
   SimpleDialog *simple_dialog = simple_dialog_create("Alarm Deleted");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Alarm Deleted");
@@ -215,10 +215,10 @@ void test_simple_dialog__alarm_deleted(void) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DEFAULT);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__content_sizes(void) {
+PBL_TEST(simple_dialog, content_sizes) {
   ScreenGrid grid;
   screen_grid_init(&grid, 1);
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -235,7 +235,7 @@ void test_simple_dialog__content_sizes(void) {
   screen_grid_check(&grid, TEST_PBI_FILE);
 }
 
-void test_simple_dialog__calendar_unmute(void) {
+PBL_TEST(simple_dialog, calendar_unmute) {
   SimpleDialog *simple_dialog = simple_dialog_create("Calendar Unmute");
   Dialog *dialog = simple_dialog_get_dialog(simple_dialog);
   dialog_set_text(dialog, "Calendar Unmuted");
@@ -243,29 +243,29 @@ void test_simple_dialog__calendar_unmute(void) {
   dialog_set_timeout(dialog, DIALOG_TIMEOUT_DEFAULT);
 
   prv_push_and_render_simple_dialog(dialog);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_simple_dialog__does_text_fit(void) {
+PBL_TEST(simple_dialog, does_text_fit) {
   const bool use_status_bar = true;
   const GSize icon_size = timeline_resources_get_gsize(TimelineResourceSizeLarge);
 
   char *msg = "1 line error";
   bool text_fits = simple_dialog_does_text_fit(msg, DISP_FRAME.size, icon_size, use_status_bar);
-  cl_assert(text_fits);
+  pbl_test_assert(text_fits);
 
   msg = "This error fits on all of our displays";
   text_fits = simple_dialog_does_text_fit(msg, DISP_FRAME.size, icon_size, use_status_bar);
-  cl_assert(text_fits);
+  pbl_test_assert(text_fits);
 
   msg = "This error is too long for rect displays";
   text_fits = simple_dialog_does_text_fit(msg, DISP_FRAME.size, icon_size, use_status_bar);
 #if PBL_DISPLAY_WIDTH >= 200
   // The wider emery display still fits this string with the larger 28-point
   // font, just like the round gabbro display does.
-  cl_assert(text_fits);
+  pbl_test_assert(text_fits);
 #else
-  PBL_IF_RECT_ELSE(cl_assert(!text_fits), cl_assert(text_fits));
+  pbl_test_assert(PBL_IF_RECT_ELSE(!text_fits, text_fits));
 #endif
 
   msg = "This error is too long to fit on any display shape :(";
@@ -273,5 +273,5 @@ void test_simple_dialog__does_text_fit(void) {
   // With the larger 28-point font (and the round text-box inset that keeps it
   // wrapping to two lines), this string overflows the 2-line cap on every
   // display shape, living up to its name.
-  cl_assert(!text_fits);
+  pbl_test_assert(!text_fits);
 }

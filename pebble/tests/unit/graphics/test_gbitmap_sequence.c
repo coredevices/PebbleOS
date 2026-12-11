@@ -13,7 +13,7 @@
 #include <applib/app_logging.h>
 #include <applib/graphics/gbitmap_sequence.h>
 #include <applib/graphics/graphics.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Test files are Creative Commons 0 (ie. Public Domain) from
 // http://opengameart.org/content/game-character-blue-flappy-bird-sprite-sheets
@@ -77,80 +77,80 @@ static const char *prv_get_image_name(const char *func_name, int index, const ch
 // Tests start, stop, reset and loop
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_2bit_bouncing_ball(void) {
+PBL_TEST(gbitmap_sequence, color_2bit_bouncing_ball) {
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
 
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
 
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(4)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(4)));
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(6)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(6)));
 
   // Test loop around
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
 }
 
 // Tests APNG file with 8-bit color, 88 frames of delay 100ms each and loop = 2
 // Tests gbitmap_sequence_update_bitmap_by_elapsed
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_8bit_fight(void) {
+PBL_TEST(gbitmap_sequence, color_8bit_fight) {
   bool status = false;
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
 
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
 
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   // first frame always shows at the beginning (0 ms)
   status = gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 0);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
 
   // each frame has delay 100ms, so (33 - 1) * 100 ms shows 33rd frame
   status = gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, (33 - 1) * 100);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(33)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(33)));
 
   status = gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, (60 - 1) * 100);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(60)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(60)));
 
   // Since we have loop count 2 and 88 frames, see if we can go to elapsed at 2nd loop correctly
   status =
       gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 88 * 100 + (49 - 1) * 100);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(49)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(49)));
 
   // Since loop only equals 2, make sure that huge elapsed time leaves us at final frame
   status = gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 12345 * 100);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(88)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(88)));
 }
 
 // Tests APNG file with 8-bit color, 5 frames and loop = 1
@@ -158,32 +158,32 @@ void test_gbitmap_sequence__color_8bit_fight(void) {
 // and 2 & 3 have delay 1000ms
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_8bit_coin(void) {
+PBL_TEST(gbitmap_sequence, color_8bit_coin) {
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
 
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
 
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   // Since frame 1 has 0 delay, it renders then immediately we render frame 2
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 0);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
 
   // Frame 2 has delay 1000 ms, so at time 1000 ms, we expect frame 3
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 1 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
 
   // Frame 3 has delay 1000 ms, frame 4 and 5 have zero delay, so at time 2000 ms == frame 5
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 2 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 
   // Since loop only equals 1, make sure that huge elapsed time leaves us at final frame
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 12345 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 }
 
 // Tests APNG file with 8-bit color, 5 frames and loop = 1
@@ -191,42 +191,42 @@ void test_gbitmap_sequence__color_8bit_coin(void) {
 // and 2 & 3 have delay 1000ms
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_8bit_coin_round(void) {
+PBL_TEST(gbitmap_sequence, color_8bit_coin_round) {
   uint32_t resource_id = sys_resource_load_file_as_resource(
       TEST_IMAGES_PATH, "test_gbitmap_sequence__color_8bit_coin.apng");
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
 
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
 
   GBitmap *bitmap =
       gbitmap_create_blank(GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT), GBitmapFormat8BitCircular);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   // Since frame 1 has 0 delay, it renders then immediately we render frame 2
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 0);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
 
   // Frame 2 has delay 1000 ms, so at time 1000 ms, we expect frame 3
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 1 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
 
   // Frame 3 has delay 1000 ms, frame 4 and 5 have zero delay, so at time 2000 ms == frame 5
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 2 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 
   // Since loop only equals 1, make sure that huge elapsed time leaves us at final frame
   gbitmap_sequence_update_bitmap_by_elapsed(bitmap_sequence, bitmap, 12345 * 1000);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 }
 
 // Tests APNG file with 8-bit color, 5 frames and loop infinite, size 64x64
 // Tests gbitmap_sequence for bitmap bounds offset and DISPOSE_OP_BACKGROUND
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_8bit_bounds(void) {
+PBL_TEST(gbitmap_sequence, color_8bit_bounds) {
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
 
   GRect orig_bounds = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   int xshift = 71;
@@ -235,66 +235,66 @@ void test_gbitmap_sequence__color_8bit_bounds(void) {
       GRect(xshift, yshift, orig_bounds.size.w - xshift, orig_bounds.size.h - yshift);
 
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
 
   GBitmap *bitmap = gbitmap_create_blank(orig_bounds.size, GBitmapFormat8BitCircular);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   // Shift the bounds when updating
   gbitmap_set_bounds(bitmap, shift_bounds);
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
   // set the original bounds to do whole-image comparison
   gbitmap_set_bounds(bitmap, orig_bounds);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
 
   gbitmap_set_bounds(bitmap, shift_bounds);
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
   gbitmap_set_bounds(bitmap, orig_bounds);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
 
   gbitmap_set_bounds(bitmap, shift_bounds);
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
   gbitmap_set_bounds(bitmap, orig_bounds);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
 
   gbitmap_set_bounds(bitmap, shift_bounds);
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
   gbitmap_set_bounds(bitmap, orig_bounds);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(4)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(4)));
 
   gbitmap_set_bounds(bitmap, shift_bounds);
   gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
   gbitmap_set_bounds(bitmap, orig_bounds);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(5)));
 }
 
 // Tests APNG file with 8-bit color, originally broke the updated upng+tinflate code
 // Result:
 //   - gbitmaps matches platform decoded APNG
-void test_gbitmap_sequence__color_8bit_yoshi(void) {
+PBL_TEST(gbitmap_sequence, color_8bit_yoshi) {
   bool status = false;
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
 
   status = gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(1)));
 
   status = gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(2)));
 
   status = gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-  cl_assert_equal_b(status, true);
-  cl_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
+  pbl_test_assert(status);
+  pbl_test_check(gbitmap_pbi_eq(bitmap, GET_PBI_NAME(3)));
 }
 
-void test_gbitmap_sequence__1bit_to_1bit_notification(void) {
+PBL_TEST(gbitmap_sequence, 1bit_to_1bit_notification) {
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat1Bit);
@@ -307,7 +307,7 @@ void test_gbitmap_sequence__1bit_to_1bit_notification(void) {
     // Advance to the next frame we're interested in.
     for (; current_frame < check_frames[i]; ++current_frame) {
       bool status = gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr);
-      cl_assert_equal_b(status, true);
+      pbl_test_assert(status);
     }
 
     printf("Checking %u\n", current_frame);
@@ -315,7 +315,7 @@ void test_gbitmap_sequence__1bit_to_1bit_notification(void) {
     // Don't use GET_PBI_NAME, it doesn't like not using anything other than an integer literal
     char filename_buffer[128];
     snprintf(filename_buffer, sizeof(filename_buffer), "%s_%u.pbi", __func__, current_frame);
-    cl_check(gbitmap_pbi_eq(bitmap, filename_buffer));
+    pbl_test_check(gbitmap_pbi_eq(bitmap, filename_buffer));
   }
 }
 
@@ -324,7 +324,7 @@ static void prv_check_pixels(GBitmap *bitmap, const char *expected) {
     const GBitmapDataRowInfo row_info = gbitmap_get_data_row_info(bitmap, y);
     for (int x = 0; x < 4; x++) {
       const uint8_t argb = (expected[y * 4 + x] == 'B') ? GColorBlackARGB8 : GColorWhiteARGB8;
-      cl_assert_equal_i(row_info.data[x], argb);
+      pbl_test_assert_eq(row_info.data[x], argb);
     }
   }
 }
@@ -334,16 +334,16 @@ static void prv_check_pixels(GBitmap *bitmap, const char *expected) {
 // Result:
 //   - dispose op PREVIOUS behaves as NONE
 //   - the unsupported dispose op warning is logged once per sequence
-void test_gbitmap_sequence__dispose_op_previous(void) {
+PBL_TEST(gbitmap_sequence, dispose_op_previous) {
   s_dispose_previous_warnings = 0;
 
   uint32_t resource_id = sys_resource_load_file_as_resource(TEST_IMAGES_PATH, GET_APNG_NAME);
-  cl_assert(resource_id != UINT32_MAX);
+  pbl_test_assert(resource_id != UINT32_MAX);
   GBitmapSequence *bitmap_sequence = gbitmap_sequence_create_with_resource(resource_id);
-  cl_assert(bitmap_sequence);
+  pbl_test_assert(bitmap_sequence);
   GBitmap *bitmap =
       gbitmap_create_blank(gbitmap_sequence_get_bitmap_size(bitmap_sequence), GBitmapFormat8Bit);
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
 
   const char *frames[] = {
     "WWWW"
@@ -362,16 +362,16 @@ void test_gbitmap_sequence__dispose_op_previous(void) {
 
   for (int loop = 0; loop < 2; loop++) {
     for (int i = 0; i < PBL_ARRAY_SIZE(frames); i++) {
-      cl_assert(gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
+      pbl_test_assert(gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
       prv_check_pixels(bitmap, frames[i]);
     }
   }
 
-  cl_assert(gbitmap_sequence_restart(bitmap_sequence));
-  cl_assert(gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
+  pbl_test_assert(gbitmap_sequence_restart(bitmap_sequence));
+  pbl_test_assert(gbitmap_sequence_update_bitmap_next_frame(bitmap_sequence, bitmap, nullptr));
   prv_check_pixels(bitmap, frames[0]);
 
-  cl_assert_equal_i(s_dispose_previous_warnings, 1);
+  pbl_test_assert_eq(s_dispose_previous_warnings, 1);
 
   gbitmap_destroy(bitmap);
   gbitmap_sequence_destroy(bitmap_sequence);

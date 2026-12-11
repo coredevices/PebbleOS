@@ -11,8 +11,8 @@
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/touch_nav.h>
 #include <applib/ui/window.h>
-#include <clar.h>
 #include <fake_rtc.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/swap_layer.h>
 #include <shell/system_theme.h>
@@ -207,7 +207,7 @@ static void prv_advance_ms(uint32_t ms) {
   fake_rtc_increment_ticks((uint64_t)ms * PBL_TICK_HZ / 1000);
 }
 
-void test_swap_layer_touch__initialize(void) {
+PBL_TEST_SETUP(swap_layer_touch) {
   fake_rtc_init(0, 0);
   s_nav_enabled = true;
   s_active_layer = nullptr;
@@ -224,7 +224,7 @@ void test_swap_layer_touch__initialize(void) {
   swap_layer_touch_nav_reset_all();
 }
 
-void test_swap_layer_touch__cleanup(void) {
+PBL_TEST_TEARDOWN(swap_layer_touch) {
   swap_layer_touch_nav_reset_all();
 }
 
@@ -263,35 +263,35 @@ static int16_t prv_offset(const FakeSwap *fs) {
 // The scroll point: 1:1 offset with clamp, and the next-layout peek tracking.
 // =============================================================================================
 
-void test_swap_layer_touch__scroll_clamp_top(void) {
+PBL_TEST(swap_layer_touch, scroll_clamp_top) {
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
   // Already at the top (offset 0). A positive dy scrolls further towards the top: clamp holds it.
   swap_layer_touch_scroll_by(&fs.swap, 50);
-  cl_assert_equal_i(prv_offset(&fs), 0);
+  pbl_test_assert_eq(prv_offset(&fs), 0);
 }
 
-void test_swap_layer_touch__scroll_clamp_bottom(void) {
+PBL_TEST(swap_layer_touch, scroll_clamp_bottom) {
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
   const int16_t max_dy = 400 - 168; // no next => max scroll is content_h - viewport_h
   // Scroll well past the bottom (negative dy scrolls into the content): clamp holds it at max.
   swap_layer_touch_scroll_by(&fs.swap, -1000);
-  cl_assert_equal_i(prv_offset(&fs), max_dy);
+  pbl_test_assert_eq(prv_offset(&fs), max_dy);
   // A further push into the content does not move past the clamped edge.
   swap_layer_touch_scroll_by(&fs.swap, -50);
-  cl_assert_equal_i(prv_offset(&fs), max_dy);
+  pbl_test_assert_eq(prv_offset(&fs), max_dy);
 }
 
-void test_swap_layer_touch__scroll_1to1_and_next_peek(void) {
+PBL_TEST(swap_layer_touch, scroll_1to1_and_next_peek) {
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, true /* has_next */);
   // A negative dy scrolls into the content 1:1; the offset moves by exactly |dy|.
   swap_layer_touch_scroll_by(&fs.swap, -30);
-  cl_assert_equal_i(prv_offset(&fs), 30);
+  pbl_test_assert_eq(prv_offset(&fs), 30);
   // The next layout is pulled right under the current one so its peek tracks the finger.
-  cl_assert_equal_i(fs.next.layer.frame.origin.y,
-                    fs.current.layer.frame.origin.y + fs.current.layer.frame.size.h);
+  pbl_test_assert_eq(fs.next.layer.frame.origin.y,
+                     fs.current.layer.frame.origin.y + fs.current.layer.frame.size.h);
 }
 
 // =============================================================================================
@@ -301,134 +301,136 @@ void test_swap_layer_touch__scroll_1to1_and_next_peek(void) {
 // max_dy for a mid-length notification used across the liftoff tests.
 #define TEST_MAX_DY 200
 
-void test_swap_layer_touch__liftoff_drag_down_settles(void) {
+PBL_TEST(swap_layer_touch, liftoff_drag_down_settles) {
   // Finger down (positive delta) from the middle, within the edges: a normal scroll -> settle.
   const int16_t base_offset = 100;
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(base_offset, 30, TEST_MAX_DY),
-                    SwapTouchLiftoff_Settle);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(base_offset, 30, TEST_MAX_DY),
+                     SwapTouchLiftoff_Settle);
 }
 
-void test_swap_layer_touch__liftoff_drag_up_settles(void) {
+PBL_TEST(swap_layer_touch, liftoff_drag_up_settles) {
   // Finger up (negative delta) from the middle, within the edges: a normal scroll -> settle.
   const int16_t base_offset = 100;
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(base_offset, -30, TEST_MAX_DY),
-                    SwapTouchLiftoff_Settle);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(base_offset, -30, TEST_MAX_DY),
+                     SwapTouchLiftoff_Settle);
 }
 
-void test_swap_layer_touch__liftoff_subthreshold_noop(void) {
+PBL_TEST(swap_layer_touch, liftoff_subthreshold_noop) {
   // Below DRAG_THRESHOLD_PX (10): not a drag at all, so neither scroll nor swap. This must hold
   // even at the very edge where an over-pull could otherwise trigger.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, -9, TEST_MAX_DY), SwapTouchLiftoff_None);
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 9, TEST_MAX_DY), SwapTouchLiftoff_None);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, -9, TEST_MAX_DY), SwapTouchLiftoff_None);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 9, TEST_MAX_DY), SwapTouchLiftoff_None);
   // A sub-threshold pull at the top, far enough to clear SWAP_OVERPULL_PX in magnitude were the
   // drag threshold neutered, still stays a no-op because the drag threshold gates first.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 5, TEST_MAX_DY), SwapTouchLiftoff_None);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 5, TEST_MAX_DY), SwapTouchLiftoff_None);
   // At EXACTLY the threshold it IS a drag (pins the < vs <= edge that the below-threshold cases
   // leave open): requested = 0 - 10 = -10, within range, so it settles rather than no-ops.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 10, TEST_MAX_DY), SwapTouchLiftoff_Settle);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 10, TEST_MAX_DY), SwapTouchLiftoff_Settle);
 }
 
-void test_swap_layer_touch__liftoff_overpull_prev(void) {
+PBL_TEST(swap_layer_touch, liftoff_overpull_prev) {
   // At the top (offset 0), finger down far enough that requested_offset < -SWAP_OVERPULL_PX.
   // requested_offset = base_offset - delta_y = 0 - 50 = -50 < -40 -> swap to previous.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 50, TEST_MAX_DY), SwapTouchLiftoff_SwapPrev);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 50, TEST_MAX_DY),
+                     SwapTouchLiftoff_SwapPrev);
 }
 
-void test_swap_layer_touch__liftoff_overpull_next(void) {
+PBL_TEST(swap_layer_touch, liftoff_overpull_next) {
   // At the bottom (offset == max_dy), finger up far enough that
   // requested_offset > max_dy + SWAP_OVERPULL_PX. requested_offset = 200 - (-50) = 250 > 240.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(TEST_MAX_DY, -50, TEST_MAX_DY),
-                    SwapTouchLiftoff_SwapNext);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(TEST_MAX_DY, -50, TEST_MAX_DY),
+                     SwapTouchLiftoff_SwapNext);
 }
 
-void test_swap_layer_touch__liftoff_reaching_edge_without_overpull_no_swap(void) {
+PBL_TEST(swap_layer_touch, liftoff_reaching_edge_without_overpull_no_swap) {
   // Reaching the bottom edge WITHOUT over-pulling past SWAP_OVERPULL_PX must NOT swap: a plain
   // scroll to (and a touch beyond) the edge settles. requested_offset = 200 - (-40) = 240, which is
   // exactly max_dy + SWAP_OVERPULL_PX and therefore not strictly greater -> settle, not swap.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(TEST_MAX_DY, -40, TEST_MAX_DY),
-                    SwapTouchLiftoff_Settle);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(TEST_MAX_DY, -40, TEST_MAX_DY),
+                     SwapTouchLiftoff_Settle);
   // Symmetrically at the top: requested_offset = 0 - 40 = -40 == -SWAP_OVERPULL_PX, not strictly
   // less -> settle.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 40, TEST_MAX_DY), SwapTouchLiftoff_Settle);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 40, TEST_MAX_DY), SwapTouchLiftoff_Settle);
   // Just PAST the threshold DOES swap (pins the just-past side the -50/250 cases leave open):
   // requested = 0 - 41 = -41 < -40; and 200 - (-41) = 241 > 240.
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(0, 41, TEST_MAX_DY), SwapTouchLiftoff_SwapPrev);
-  cl_assert_equal_i(swap_layer_touch_liftoff_action(TEST_MAX_DY, -41, TEST_MAX_DY),
-                    SwapTouchLiftoff_SwapNext);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(0, 41, TEST_MAX_DY),
+                     SwapTouchLiftoff_SwapPrev);
+  pbl_test_assert_eq(swap_layer_touch_liftoff_action(TEST_MAX_DY, -41, TEST_MAX_DY),
+                     SwapTouchLiftoff_SwapNext);
 }
 
 // =============================================================================================
 // The settle target (page quantization for round text flow).
 // =============================================================================================
 
-void test_swap_layer_touch__settle_offset_free_when_no_page(void) {
+PBL_TEST(swap_layer_touch, settle_offset_free_when_no_page) {
   // page_h = 0 (rect): the settle target is the plain clamped offset.
-  cl_assert_equal_i(swap_layer_touch_settle_offset(100, 30, TEST_MAX_DY, 0), 70);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(100, -30, TEST_MAX_DY, 0), 130);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(100, 30, TEST_MAX_DY, 0), 70);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(100, -30, TEST_MAX_DY, 0), 130);
   // Clamped at both edges.
-  cl_assert_equal_i(swap_layer_touch_settle_offset(0, 30, TEST_MAX_DY, 0), 0);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(TEST_MAX_DY, -30, TEST_MAX_DY, 0), TEST_MAX_DY);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(0, 30, TEST_MAX_DY, 0), 0);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(TEST_MAX_DY, -30, TEST_MAX_DY, 0), TEST_MAX_DY);
 }
 
-void test_swap_layer_touch__settle_offset_quantizes_to_pages(void) {
+PBL_TEST(swap_layer_touch, settle_offset_quantizes_to_pages) {
   // page_h = 100 (round): the settle target lands on the nearest page boundary, so the circular
   // text flow — computed for page-aligned rest positions — matches the content again.
   const int16_t page = 100;
   // Below half a page rounds back to the current page; at/above half advances.
-  cl_assert_equal_i(swap_layer_touch_settle_offset(0, -49, TEST_MAX_DY, page), 0);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(0, -50, TEST_MAX_DY, page), 100);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(0, -149, TEST_MAX_DY, page), 100);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(0, -150, TEST_MAX_DY, page), 200);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(0, -49, TEST_MAX_DY, page), 0);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(0, -50, TEST_MAX_DY, page), 100);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(0, -149, TEST_MAX_DY, page), 100);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(0, -150, TEST_MAX_DY, page), 200);
   // Quantization applies from any base, not only page-aligned ones (a cancelled pan settles from
   // wherever the finger left the content).
-  cl_assert_equal_i(swap_layer_touch_settle_offset(130, 0, TEST_MAX_DY, page), 100);
-  cl_assert_equal_i(swap_layer_touch_settle_offset(170, 0, TEST_MAX_DY, page), 200);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(130, 0, TEST_MAX_DY, page), 100);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(170, 0, TEST_MAX_DY, page), 200);
 }
 
-void test_swap_layer_touch__settle_offset_never_rests_in_peek(void) {
+PBL_TEST(swap_layer_touch, settle_offset_never_rests_in_peek) {
   // max_dy may include the next-notification peek (not a page multiple). A target in the peek zone
   // must land on the last whole page below max_dy, never at the off-grid clamped maximum.
   const int16_t page = 100;
   const int16_t max_dy_with_peek = 230; // two whole pages + 30px peek
-  cl_assert_equal_i(swap_layer_touch_settle_offset(200, -25, max_dy_with_peek, page), 200);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(200, -25, max_dy_with_peek, page), 200);
   // Even the hardest pull that still settles (just short of the over-pull swap threshold, clamped
   // to max_dy and past the nearest-page midpoint) stays on the last page.
-  cl_assert_equal_i(swap_layer_touch_settle_offset(200, -70, max_dy_with_peek, page), 200);
+  pbl_test_assert_eq(swap_layer_touch_settle_offset(200, -70, max_dy_with_peek, page), 200);
 }
 
 // =============================================================================================
 // Registration lifecycle.
 // =============================================================================================
 
-void test_swap_layer_touch__touch_disabled_not_registered(void) {
+PBL_TEST(swap_layer_touch, touch_disabled_not_registered) {
   // The default (zeroed) state has a NULL manager: touch is unavailable, so a register is inert and
   // the widget stays on the button path.
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
   swap_layer_touch_register(&fs.swap);
-  cl_assert(s_touch_nav_state.swap_head == nullptr);
-  cl_assert(!fs.swap.touch_registered);
+  pbl_test_assert(s_touch_nav_state.swap_head == nullptr);
+  pbl_test_assert(!fs.swap.touch_registered);
 }
 
-void test_swap_layer_touch__registered_and_deregistered(void) {
+PBL_TEST(swap_layer_touch, registered_and_deregistered) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
 
   swap_layer_touch_register(&fs.swap);
-  cl_assert(s_touch_nav_state.swap_head != nullptr);
-  cl_assert(fs.swap.touch_registered);
+  pbl_test_assert(s_touch_nav_state.swap_head != nullptr);
+  pbl_test_assert(fs.swap.touch_registered);
 
   // Re-registering is idempotent: no duplicate node, no second recognizer set.
   swap_layer_touch_register(&fs.swap);
-  cl_assert(s_touch_nav_state.swap_head->next == nullptr);
+  pbl_test_assert(s_touch_nav_state.swap_head->next == nullptr);
 
   swap_layer_touch_deregister(&fs.swap);
-  cl_assert(s_touch_nav_state.swap_head == nullptr);
-  cl_assert(!fs.swap.touch_registered);
+  pbl_test_assert(s_touch_nav_state.swap_head == nullptr);
+  pbl_test_assert(!fs.swap.touch_registered);
 }
 
-void test_swap_layer_touch__release_deregisters(void) {
+PBL_TEST(swap_layer_touch, release_deregisters) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
@@ -437,21 +439,21 @@ void test_swap_layer_touch__release_deregisters(void) {
   // Covered by a higher modal: release drops the registry membership (which, in the system-slot
   // bridge architecture, is what releases touch — there is no raw subscription to clear).
   swap_layer_touch_release(&fs.swap);
-  cl_assert(s_touch_nav_state.swap_head == nullptr);
-  cl_assert(!fs.swap.touch_registered);
+  pbl_test_assert(s_touch_nav_state.swap_head == nullptr);
+  pbl_test_assert(!fs.swap.touch_registered);
 }
 
 // Criterion 2 (the #1266 fix): a touch scroll must refresh the auto-close timer via the interaction
 // handler, so a long notification cannot close under the finger mid-read.
-void test_swap_layer_touch__scroll_extends_autoclose(void) {
+PBL_TEST(swap_layer_touch, scroll_extends_autoclose) {
   FakeSwap fs;
   prv_build_swap(&fs, 168, 400, false);
-  cl_assert_equal_i(s_interaction_count, 0);
+  pbl_test_assert_eq(s_interaction_count, 0);
   swap_layer_touch_scroll_by(&fs.swap, -30);
-  cl_assert(s_interaction_count > 0);
+  pbl_test_assert(s_interaction_count > 0);
   const int after_first = s_interaction_count;
   swap_layer_touch_scroll_by(&fs.swap, -30);
-  cl_assert(s_interaction_count > after_first);
+  pbl_test_assert(s_interaction_count > after_first);
 }
 
 // =============================================================================================
@@ -470,7 +472,7 @@ static void prv_attach_and_register(FakeSwap *fs, int16_t viewport_h, int16_t co
   swap_layer_touch_register(&fs->swap);
 }
 
-void test_swap_layer_touch__dispatch_pan_scrolls_and_post_liftoff_ignored(void) {
+PBL_TEST(swap_layer_touch, dispatch_pan_scrolls_and_post_liftoff_ignored) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
@@ -478,27 +480,27 @@ void test_swap_layer_touch__dispatch_pan_scrolls_and_post_liftoff_ignored(void) 
   // The Touchdown latches the swap layer as the unified gesture target (routing fixed for the
   // gesture). The pan Starts on the first update (latch + base) and live-scrolls on the next.
   prv_drive(TouchEvent_Touchdown, 72, 120);
-  cl_assert(swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert(swap_layer_touch_is_gesture_target(&fs.swap));
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 90); // 30px up -> pan Started (base latched)
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 60); // -> Updated -> live scroll
   const int16_t scrolled_offset = prv_offset(&fs);
   // The content scrolled into view (offset increased from 0) as the finger moved up.
-  cl_assert(scrolled_offset > 0);
+  pbl_test_assert(scrolled_offset > 0);
   // The pan refreshed the auto-close timer while the finger was still down (the #1266 fix).
-  cl_assert(s_interaction_count > 0);
+  pbl_test_assert(s_interaction_count > 0);
 
   prv_drive(TouchEvent_Liftoff, 0, 0);
   // After liftoff the gesture target is cleared and no button was emulated by the pan.
-  cl_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
-  cl_assert_equal_i(s_emit_count, 0);
+  pbl_test_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert_eq(s_emit_count, 0);
 
   // A stray position update after liftoff is ignored: the offset does not change further.
   const int16_t after_liftoff = prv_offset(&fs);
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 20);
-  cl_assert_equal_i(prv_offset(&fs), after_liftoff);
+  pbl_test_assert_eq(prv_offset(&fs), after_liftoff);
 
   swap_layer_touch_deregister(&fs.swap);
 }
@@ -507,28 +509,29 @@ void test_swap_layer_touch__dispatch_pan_scrolls_and_post_liftoff_ignored(void) 
 // (current == NULL) must NOT dereference it. can_start declines the whole gesture BEFORE
 // pan_started / get_base_offset (which read current and would crash), so nothing scrolls, no button
 // is emulated, and nothing crashes.
-void test_swap_layer_touch__pan_declined_when_no_current(void) {
+PBL_TEST(swap_layer_touch, pan_declined_when_no_current) {
   prv_live_state_setup();
   FakeSwap fs = {};
   layer_init(&fs.swap.layer, &GRect(0, 0, 144, 168));
   fs.swap.callbacks.interaction_handler = prv_count_interaction;
-  cl_assert(fs.swap.current == nullptr); // no notification loaded yet (registration before layout)
+  pbl_test_assert(fs.swap.current ==
+                  nullptr); // no notification loaded yet (registration before layout)
   layer_add_child(&s_root_layer, &fs.swap.layer);
   s_active_layer = &fs.swap.layer;
   swap_layer_touch_register(&fs.swap);
 
   prv_drive(TouchEvent_Touchdown, 72, 120);
-  cl_assert(swap_layer_touch_is_gesture_target(&fs.swap)); // the node is latched...
+  pbl_test_assert(swap_layer_touch_is_gesture_target(&fs.swap)); // the node is latched...
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 80); // 40px up -> pan Starts -> can_start() == false
-  cl_assert(s_touch_nav_state.declined);        // ...but the gesture is declined, not driven
-  cl_assert_equal_i(s_interaction_count, 0);    // pan_started (announce_interaction) never ran
+  pbl_test_assert(s_touch_nav_state.declined);  // ...but the gesture is declined, not driven
+  pbl_test_assert_eq(s_interaction_count, 0);   // pan_started (announce_interaction) never ran
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 40); // gated by `declined`: drives nothing (no deref)
   prv_drive(TouchEvent_Liftoff, 0, 0);
-  cl_assert(!s_touch_nav_state.declined); // reset for the next gesture
-  cl_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
-  cl_assert_equal_i(s_emit_count, 0);
+  pbl_test_assert(!s_touch_nav_state.declined); // reset for the next gesture
+  pbl_test_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert_eq(s_emit_count, 0);
 
   swap_layer_touch_deregister(&fs.swap);
 }
@@ -536,7 +539,7 @@ void test_swap_layer_touch__pan_declined_when_no_current(void) {
 // A tap on the notification body is intentionally inert: it must NOT emit SELECT / open the action
 // menu. The action menu is reached only by the SELECT button, so a bare tap does nothing (no
 // button emitted, no pop).
-void test_swap_layer_touch__dispatch_tap_is_inert(void) {
+PBL_TEST(swap_layer_touch, dispatch_tap_is_inert) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
@@ -544,9 +547,9 @@ void test_swap_layer_touch__dispatch_tap_is_inert(void) {
   prv_drive(TouchEvent_Touchdown, 72, 120);
   prv_advance_ms(30);
   prv_drive(TouchEvent_Liftoff, 0, 0);
-  cl_assert_equal_i(s_emit_count, 0);
-  cl_assert_equal_i(s_pop_count, 0);
-  cl_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert_eq(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 0);
+  pbl_test_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
 
   swap_layer_touch_deregister(&fs.swap);
 }
@@ -564,28 +567,28 @@ static void prv_swipe(int16_t sx, int16_t sy, int16_t ex, int16_t ey) {
 
 // A horizontal swipe on the notification body navigates, matching the bridge convention:
 // right = BACK, which with no back-override pops the window.
-void test_swap_layer_touch__dispatch_swipe_right_emits_back(void) {
+PBL_TEST(swap_layer_touch, dispatch_swipe_right_emits_back) {
   prv_live_state_setup();
   s_overrides_back = false; // no back handler -> BACK pops the window
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
 
   prv_swipe(20, 120, 90, 120); // left-to-right = right swipe
-  cl_assert_equal_i(s_pop_count, 1);
-  cl_assert_equal_i(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 1);
+  pbl_test_assert_eq(s_emit_count, 0);
 
   swap_layer_touch_deregister(&fs.swap);
 }
 
 // A left swipe on the notification body is inert: it must not emit SELECT / open the action menu.
-void test_swap_layer_touch__dispatch_swipe_left_is_inert(void) {
+PBL_TEST(swap_layer_touch, dispatch_swipe_left_is_inert) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
 
   prv_swipe(90, 120, 20, 120); // right-to-left = left swipe
-  cl_assert_equal_i(s_emit_count, 0);
-  cl_assert_equal_i(s_pop_count, 0);
+  pbl_test_assert_eq(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 0);
 
   swap_layer_touch_deregister(&fs.swap);
 }
@@ -595,12 +598,12 @@ void test_swap_layer_touch__dispatch_swipe_left_is_inert(void) {
 // tap and swipe ops must themselves early-return on current == NULL: a tap or horizontal swipe on a
 // swap with no notification loaded must emulate NO button (would otherwise feed a click to a
 // not-yet-loaded notification), matching the pre-refactor behaviour of doing nothing.
-void test_swap_layer_touch__tap_and_swipe_inert_when_no_current(void) {
+PBL_TEST(swap_layer_touch, tap_and_swipe_inert_when_no_current) {
   prv_live_state_setup();
   FakeSwap fs = {};
   layer_init(&fs.swap.layer, &GRect(0, 0, 144, 168));
   fs.swap.callbacks.interaction_handler = prv_count_interaction;
-  cl_assert(fs.swap.current == nullptr); // no notification loaded yet
+  pbl_test_assert(fs.swap.current == nullptr); // no notification loaded yet
   layer_add_child(&s_root_layer, &fs.swap.layer);
   s_active_layer = &fs.swap.layer;
   swap_layer_touch_register(&fs.swap);
@@ -609,18 +612,18 @@ void test_swap_layer_touch__tap_and_swipe_inert_when_no_current(void) {
   prv_drive(TouchEvent_Touchdown, 72, 120);
   prv_advance_ms(30);
   prv_drive(TouchEvent_Liftoff, 0, 0);
-  cl_assert_equal_i(s_emit_count, 0);
-  cl_assert_equal_i(s_pop_count, 0);
+  pbl_test_assert_eq(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 0);
 
   // A right swipe (would be BACK -> pop) emulates nothing.
   prv_swipe(20, 120, 90, 120);
-  cl_assert_equal_i(s_emit_count, 0);
-  cl_assert_equal_i(s_pop_count, 0);
+  pbl_test_assert_eq(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 0);
 
   // A left swipe emulates nothing.
   prv_swipe(90, 120, 20, 120);
-  cl_assert_equal_i(s_emit_count, 0);
-  cl_assert_equal_i(s_pop_count, 0);
+  pbl_test_assert_eq(s_emit_count, 0);
+  pbl_test_assert_eq(s_pop_count, 0);
 
   swap_layer_touch_deregister(&fs.swap);
 }
@@ -629,7 +632,7 @@ void test_swap_layer_touch__tap_and_swipe_inert_when_no_current(void) {
 // the notification is torn down under a live window, clears the latched target before cancelling
 // the recognizers (the touch_nav_registry_remove UAF hook), so a synchronous Cancelled callback
 // cannot re-enter the freed swap layer.
-void test_swap_layer_touch__deregister_mid_gesture_clears_target(void) {
+PBL_TEST(swap_layer_touch, deregister_mid_gesture_clears_target) {
   prv_live_state_setup();
   FakeSwap fs;
   prv_attach_and_register(&fs, 168, 400, false);
@@ -638,11 +641,11 @@ void test_swap_layer_touch__deregister_mid_gesture_clears_target(void) {
   prv_drive(TouchEvent_Touchdown, 72, 120);
   prv_advance_ms(20);
   prv_drive(TouchEvent_PositionUpdate, 72, 90);
-  cl_assert(swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert(swap_layer_touch_is_gesture_target(&fs.swap));
 
   // Deregister mid-gesture: the target is cleared (before the recognizer cancel), and the node is
   // gone from the registry.
   swap_layer_touch_deregister(&fs.swap);
-  cl_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
-  cl_assert(s_touch_nav_state.swap_head == nullptr);
+  pbl_test_assert(!swap_layer_touch_is_gesture_target(&fs.swap));
+  pbl_test_assert(s_touch_nav_state.swap_head == nullptr);
 }

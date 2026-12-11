@@ -4,7 +4,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/struct.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
@@ -177,63 +177,64 @@ ResAppNum app_install_get_app_icon_bank(const AppInstallEntry *entry) {
 // Setup
 /////////////////////////
 
-void test_timeline_resources__initialize(void) {
+PBL_TEST_SETUP(timeline_resources) {
   s_is_app_published_resource_invalid = false;
 }
 
 // Tests
 /////////////////////////
 
-void test_timeline_resources__get_id_system(void) {
+PBL_TEST(timeline_resources, get_id_system) {
   AppResourceInfo res_info;
 
   // Calling the function with an invalid TimelineResourceId should return false
-  cl_assert(!timeline_resources_get_id_system(TIMELINE_RESOURCE_INVALID, TimelineResourceSizeTiny,
-                                              TimelineResourceTestAppId_ValidApp, &res_info));
+  pbl_test_assert(!timeline_resources_get_id_system(TIMELINE_RESOURCE_INVALID,
+                                                    TimelineResourceSizeTiny,
+                                                    TimelineResourceTestAppId_ValidApp, &res_info));
 
   // Calling the function with an invalid size should return false
-  cl_assert(!timeline_resources_get_id_system(
+  pbl_test_assert(!timeline_resources_get_id_system(
       (TimelineResourceId)TimelineResourceTestTimelineId_AlarmClock, TimelineResourceSizeCount,
       TimelineResourceTestAppId_ValidApp, &res_info));
 
   // Calling the function with the ResAppNum of an app with an invalid LUT should return false
-  cl_assert(!timeline_resources_get_id_system(
+  pbl_test_assert(!timeline_resources_get_id_system(
       (TimelineResourceId)TimelineResourceTestTimelineId_AlarmClock, TimelineResourceSizeTiny,
       TimelineResourceTestAppId_AppWithInvalidLUT, &res_info));
 
   // Calling the function for an invalid resource (e.g. dimensions too large) should return false
   s_is_app_published_resource_invalid = true;
-  cl_assert(!timeline_resources_get_id_system(
+  pbl_test_assert(!timeline_resources_get_id_system(
       (TimelineResourceId)TimelineResourceTestTimelineId_AlarmClock, TimelineResourceSizeTiny,
       TimelineResourceTestAppId_ValidApp, &res_info));
   s_is_app_published_resource_invalid = false;
 
   // Calling the function with valid args should return true and set the correct values in res_info
-  cl_assert(timeline_resources_get_id_system(
+  pbl_test_assert(timeline_resources_get_id_system(
       (TimelineResourceId)TimelineResourceTestTimelineId_AlarmClock, TimelineResourceSizeTiny,
       TimelineResourceTestAppId_ValidApp, &res_info));
-  cl_assert_equal_i(res_info.res_app_num, TimelineResourceTestAppId_ValidApp);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_ALARM_CLOCK_TINY);
+  pbl_test_assert_eq(res_info.res_app_num, TimelineResourceTestAppId_ValidApp);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_ALARM_CLOCK_TINY);
 
   // Calling the function with valid args should return true even if no AppResourceInfo is provided
-  cl_assert(timeline_resources_get_id_system(
+  pbl_test_assert(timeline_resources_get_id_system(
       (TimelineResourceId)TimelineResourceTestTimelineId_AlarmClock, TimelineResourceSizeTiny,
       TimelineResourceTestAppId_ValidApp, nullptr));
 
   // Calling the function with a valid system TimelineResourceId should return true and set res_info
-  cl_assert(timeline_resources_get_id_system(TIMELINE_RESOURCE_AUDIO_CASSETTE,
-                                             TimelineResourceSizeSmall, SYSTEM_APP, &res_info));
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_AUDIO_CASSETTE_SMALL);
+  pbl_test_assert(timeline_resources_get_id_system(
+      TIMELINE_RESOURCE_AUDIO_CASSETTE, TimelineResourceSizeSmall, SYSTEM_APP, &res_info));
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_AUDIO_CASSETTE_SMALL);
   // Even if the provided ResAppNum != SYSTEM_APP
-  cl_assert(timeline_resources_get_id_system(TIMELINE_RESOURCE_AUDIO_CASSETTE,
-                                             TimelineResourceSizeSmall, TIMELINE_RESOURCE_INVALID,
-                                             &res_info));
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_AUDIO_CASSETTE_SMALL);
+  pbl_test_assert(timeline_resources_get_id_system(TIMELINE_RESOURCE_AUDIO_CASSETTE,
+                                                   TimelineResourceSizeSmall,
+                                                   TIMELINE_RESOURCE_INVALID, &res_info));
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_AUDIO_CASSETTE_SMALL);
 }
 
-void test_timeline_resources__get_id(void) {
+PBL_TEST(timeline_resources, get_id) {
   TimelineResourceInfo timeline_res_info;
   AppResourceInfo res_info;
 
@@ -248,8 +249,8 @@ void test_timeline_resources__get_id(void) {
     .fallback_id = TIMELINE_RESOURCE_BIRTHDAY_EVENT,
   };
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeLarge, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
 
   // Set the TimelineResourceInfo to valid values
   timeline_res_info = (TimelineResourceInfo){
@@ -260,10 +261,11 @@ void test_timeline_resources__get_id(void) {
 
   // Calling the function with an invalid size, no TimelineResourceInfo, or no AppResourceInfo
   // should assert
-  cl_assert_panic(
+  pbl_test_assert_panic(
       timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeCount, &res_info));
-  cl_assert_panic(timeline_resources_get_id(nullptr, TimelineResourceSizeTiny, &res_info));
-  cl_assert_panic(timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeTiny, nullptr));
+  pbl_test_assert_panic(timeline_resources_get_id(nullptr, TimelineResourceSizeTiny, &res_info));
+  pbl_test_assert_panic(
+      timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeTiny, nullptr));
 
   // Set the TimelineResourceInfo to have the UUID of an app with an invalid LUT
   const TimelineResourceTestAppData *app_with_invalid_lut_data =
@@ -278,8 +280,8 @@ void test_timeline_resources__get_id(void) {
   // Calling the function with the UUID of an app with an invalid LUT should set res_info to the
   // fallback
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeLarge, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
 
   // Set the TimelineResourceInfo to valid values
   timeline_res_info = (TimelineResourceInfo){
@@ -292,14 +294,14 @@ void test_timeline_resources__get_id(void) {
   // to the fallback
   s_is_app_published_resource_invalid = true;
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeLarge, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_LARGE);
   s_is_app_published_resource_invalid = false;
 
   // Calling the function with valid args should return true and set the correct values in res_info
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeLarge, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, TimelineResourceTestAppId_ValidApp);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_ALARM_CLOCK_LARGE);
+  pbl_test_assert_eq(res_info.res_app_num, TimelineResourceTestAppId_ValidApp);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_ALARM_CLOCK_LARGE);
 
   // Set the TimelineResourceInfo to have the UUID of an app with an unsupported SDK version
   const TimelineResourceTestAppData *app_with_invalid_sdk_version =
@@ -314,8 +316,8 @@ void test_timeline_resources__get_id(void) {
   // Calling the function with the UUID of an app with an unsupported SDK version should set
   // res_info to the fallback
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeTiny, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_TINY);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_BIRTHDAY_EVENT_TINY);
 
   // Set the TimelineResourceInfo to valid values but with a system TimelineResourceId requested
   timeline_res_info = (TimelineResourceInfo){
@@ -327,20 +329,20 @@ void test_timeline_resources__get_id(void) {
   // Calling the function with a valid system TimelineResourceId should set the correct values in
   // res_info
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeSmall, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_HOTEL_RESERVATION_SMALL);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_HOTEL_RESERVATION_SMALL);
   // Even if the provided app UUID != UUID_SYSTEM
   timeline_res_info.app_id = &valid_app_data->install_entry.uuid;
   timeline_resources_get_id(&timeline_res_info, TimelineResourceSizeSmall, &res_info);
-  cl_assert_equal_i(res_info.res_app_num, SYSTEM_APP);
-  cl_assert_equal_i(res_info.res_id, RESOURCE_ID_HOTEL_RESERVATION_SMALL);
+  pbl_test_assert_eq(res_info.res_app_num, SYSTEM_APP);
+  pbl_test_assert_eq(res_info.res_id, RESOURCE_ID_HOTEL_RESERVATION_SMALL);
 }
 
-void test_timeline_resources__is_system(void) {
+PBL_TEST(timeline_resources, is_system) {
   // System TimelineResourceIds should return true
-  cl_assert(timeline_resources_is_system(TIMELINE_RESOURCE_AUDIO_CASSETTE));
+  pbl_test_assert(timeline_resources_is_system(TIMELINE_RESOURCE_AUDIO_CASSETTE));
 
   // Others should return false
-  cl_assert(!timeline_resources_is_system(TIMELINE_RESOURCE_INVALID));
-  cl_assert(!timeline_resources_is_system(NUM_TIMELINE_RESOURCES));
+  pbl_test_assert(!timeline_resources_is_system(TIMELINE_RESOURCE_INVALID));
+  pbl_test_assert(!timeline_resources_is_system(NUM_TIMELINE_RESOURCES));
 }

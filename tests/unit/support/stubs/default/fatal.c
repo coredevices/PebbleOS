@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <setjmp.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -9,25 +8,23 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/fatal.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 PBL_WEAK [[noreturn]] void pbl_panic_at(const char *filename, int line_number, const char *message,
                                         ...) {
-  if (clar_expecting_panic) {
-    clar_panic_occurred = true;
-    longjmp(clar_panic_jmp_buf, 1);
-  } else {
-    va_list ap;
-    va_start(ap, message);
-    printf("*** ASSERTION FAILED: %s:%u\n", filename, line_number);
-    if (message) {
-      vprintf(message, ap);
-    }
-    va_end(ap);
-    printf("\n");
+  va_list ap;
 
-    cl_fail(message);
+  pbl_test_panic();
+
+  va_start(ap, message);
+  printf("*** ASSERTION FAILED: %s:%u\n", filename, line_number);
+  if (message) {
+    vprintf(message, ap);
   }
+  va_end(ap);
+  printf("\n");
+
+  pbl_test_fail_at(filename, line_number, "panic");
   while (1)
     ;
 }

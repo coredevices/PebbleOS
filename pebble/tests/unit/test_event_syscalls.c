@@ -8,8 +8,8 @@
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/event_service.h>
 #include <process_management/process_manager.h>
 #include <syscall/syscall.h>
@@ -40,7 +40,7 @@ bool pbl_mpu_region_contains_cstring(const struct pbl_mpu_region *region, const 
 static int16_t s_plugin_index;
 
 int16_t sys_event_service_get_plugin_service_index(const Uuid *uuid) {
-  cl_assert_equal_p(uuid, nullptr);
+  pbl_test_assert_ptr_eq(uuid, nullptr);
   return s_plugin_index;
 }
 
@@ -103,7 +103,7 @@ static void prv_unsubscribe(PebbleEventType type) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Tests
 
-void test_event_syscalls__initialize(void) {
+PBL_TEST_SETUP(event_syscalls) {
   stubs_syscall_init();
   stub_pebble_tasks_set_current(PebbleTask_App);
   s_posted_event = (PebbleEvent){};
@@ -113,85 +113,85 @@ void test_event_syscalls__initialize(void) {
   s_event_service_state = (EventServiceInfo){};
 }
 
-void test_event_syscalls__subscribe_allowed(void) {
+PBL_TEST(event_syscalls, subscribe_allowed) {
   prv_subscribe(PEBBLE_TICK_EVENT);
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.type, PEBBLE_SUBSCRIPTION_EVENT);
-  cl_assert_equal_b(s_posted_event.subscription.subscribe, true);
-  cl_assert_equal_i(s_posted_event.subscription.task, PebbleTask_App);
-  cl_assert_equal_i(s_posted_event.subscription.event_type, PEBBLE_TICK_EVENT);
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.type, PEBBLE_SUBSCRIPTION_EVENT);
+  pbl_test_assert(s_posted_event.subscription.subscribe);
+  pbl_test_assert_eq(s_posted_event.subscription.task, PebbleTask_App);
+  pbl_test_assert_eq(s_posted_event.subscription.event_type, PEBBLE_TICK_EVENT);
 }
 
-void test_event_syscalls__subscribe_rejected(void) {
+PBL_TEST(event_syscalls, subscribe_rejected) {
   const PebbleEventType types[] = {
     PEBBLE_SYS_NOTIFICATION_EVENT, PEBBLE_BT_PAIRING_EVENT,   PEBBLE_PUT_BYTES_EVENT,
     PEBBLE_BLOBDB_EVENT,           PEBBLE_PROCESS_KILL_EVENT, PEBBLE_NUM_EVENTS,
   };
   for (size_t i = 0; i < PBL_ARRAY_SIZE(types); i++) {
     stubs_syscall_init();
-    cl_assert_panic(prv_subscribe(types[i]));
+    pbl_test_assert_panic(prv_subscribe(types[i]));
     assert_syscall_failed();
   }
-  cl_assert_equal_i(s_num_posted_events, 0);
+  pbl_test_assert_eq(s_num_posted_events, 0);
 }
 
-void test_event_syscalls__unsubscribe_rejected(void) {
-  cl_assert_panic(prv_unsubscribe(PEBBLE_SYS_NOTIFICATION_EVENT));
+PBL_TEST(event_syscalls, unsubscribe_rejected) {
+  pbl_test_assert_panic(prv_unsubscribe(PEBBLE_SYS_NOTIFICATION_EVENT));
   assert_syscall_failed();
-  cl_assert_equal_i(s_num_posted_events, 0);
+  pbl_test_assert_eq(s_num_posted_events, 0);
 }
 
-void test_event_syscalls__post_rejected_type(void) {
-  cl_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_CALLBACK_EVENT}));
+PBL_TEST(event_syscalls, post_rejected_type) {
+  pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_CALLBACK_EVENT}));
   assert_syscall_failed();
-  cl_assert_equal_i(s_num_posted_events, 0);
+  pbl_test_assert_eq(s_num_posted_events, 0);
 }
 
-void test_event_syscalls__post_kill(void) {
+PBL_TEST(event_syscalls, post_kill) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   prv_post((PebbleEvent){
     .type = PEBBLE_PROCESS_KILL_EVENT,
     .task_mask = (1 << PebbleTask_KernelMain),
     .kill = {.task = PebbleTask_App, .gracefully = true},
   });
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.kill.task, PebbleTask_Worker);
-  cl_assert_equal_b(s_posted_event.kill.gracefully, true);
-  cl_assert_equal_i(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.kill.task, PebbleTask_Worker);
+  pbl_test_assert(s_posted_event.kill.gracefully);
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
 }
 
-void test_event_syscalls__post_render_ready(void) {
+PBL_TEST(event_syscalls, post_render_ready) {
   prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
 
   stub_pebble_tasks_set_current(PebbleTask_Worker);
-  cl_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));
+  pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));
   assert_syscall_failed();
-  cl_assert_equal_i(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_num_posted_events, 1);
 }
 
-void test_event_syscalls__post_dictation(void) {
+PBL_TEST(event_syscalls, post_dictation) {
   prv_post((PebbleEvent){
     .type = PEBBLE_DICTATION_EVENT,
     .dictation = {.text = "hello"},
   });
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_App));
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_App));
 
   prv_post((PebbleEvent){.type = PEBBLE_DICTATION_EVENT});
-  cl_assert_equal_i(s_num_posted_events, 2);
+  pbl_test_assert_eq(s_num_posted_events, 2);
 
   s_text_in_region = false;
-  cl_assert_panic(prv_post((PebbleEvent){
+  pbl_test_assert_panic(prv_post((PebbleEvent){
     .type = PEBBLE_DICTATION_EVENT,
     .dictation = {.text = "hello"},
   }));
   assert_syscall_failed();
-  cl_assert_equal_i(s_num_posted_events, 2);
+  pbl_test_assert_eq(s_num_posted_events, 2);
 }
 
-void test_event_syscalls__post_health(void) {
+PBL_TEST(event_syscalls, post_health) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   prv_post((PebbleEvent){
     .type = PEBBLE_HEALTH_SERVICE_EVENT,
@@ -200,34 +200,34 @@ void test_event_syscalls__post_health(void) {
       .data.significant_update.day_id = 3,
     },
   });
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.health_event.type, HealthEventSignificantUpdate);
-  cl_assert_equal_i(s_posted_event.health_event.data.significant_update.day_id, 0);
-  cl_assert_equal_i(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Worker));
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.health_event.type, HealthEventSignificantUpdate);
+  pbl_test_assert_eq(s_posted_event.health_event.data.significant_update.day_id, 0);
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Worker));
 
-  cl_assert_panic(prv_post((PebbleEvent){
+  pbl_test_assert_panic(prv_post((PebbleEvent){
     .type = PEBBLE_HEALTH_SERVICE_EVENT,
     .health_event = {.type = HealthEventHeartRateUpdate},
   }));
   assert_syscall_failed();
-  cl_assert_equal_i(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_num_posted_events, 1);
 }
 
-void test_event_syscalls__post_plugin(void) {
+PBL_TEST(event_syscalls, post_plugin) {
   s_plugin_index = 7;
   prv_post((PebbleEvent){
     .type = PEBBLE_PLUGIN_SERVICE_EVENT,
     .task_mask = (1 << PebbleTask_Worker),
     .plugin_service = {.service_index = 3, .type = 5},
   });
-  cl_assert_equal_i(s_num_posted_events, 1);
-  cl_assert_equal_i(s_posted_event.plugin_service.service_index, 7);
-  cl_assert_equal_i(s_posted_event.plugin_service.type, 5);
-  cl_assert_equal_i(s_posted_event.task_mask,
-                    prv_all_but((1 << PebbleTask_App) | (1 << PebbleTask_Worker)));
+  pbl_test_assert_eq(s_num_posted_events, 1);
+  pbl_test_assert_eq(s_posted_event.plugin_service.service_index, 7);
+  pbl_test_assert_eq(s_posted_event.plugin_service.type, 5);
+  pbl_test_assert_eq(s_posted_event.task_mask,
+                     prv_all_but((1 << PebbleTask_App) | (1 << PebbleTask_Worker)));
 
   s_plugin_index = -1;
   prv_post((PebbleEvent){.type = PEBBLE_PLUGIN_SERVICE_EVENT});
-  cl_assert_equal_i(s_num_posted_events, 2);
-  cl_assert_equal_i(s_posted_event.task_mask, prv_all_but(0));
+  pbl_test_assert_eq(s_num_posted_events, 2);
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(0));
 }

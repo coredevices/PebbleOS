@@ -16,7 +16,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/accel_service.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
 
@@ -194,7 +194,7 @@ static void prv_assert_activity_present(KAlgTestActivitySession *sessions, int n
          (int)exp_session->activity, (int)exp_session->start_utc, exp_session->len_minutes,
          exp_session->steps, exp_session->resting_calories, exp_session->active_calories,
          exp_session->distance_mm);
-  clar__assert(false, file, line, "Missing activity record", "", true);
+  pbl_test_fail_at(file, line, "Missing activity record");
 }
 
 #define ASSERT_ACTIVITY_SESSION_PRESENT(sessions, num_sessions, session) \
@@ -220,7 +220,7 @@ static StatsRow *s_stat_rows;
 // ---------------------------------------------------------------------------------------
 static void prv_stats_reinit(void) {
   // Delete stuff from prior stats run
-  cl_assert(s_stats_num_columns < STATS_MAX_COLUMNS);
+  pbl_test_assert(s_stats_num_columns < STATS_MAX_COLUMNS);
   for (int i = 0; i < s_stats_num_columns; i++) {
     free(s_stats_column_names[i]);
     s_stats_column_names[i] = nullptr;
@@ -248,7 +248,7 @@ static void prv_stats_cb(uint32_t num_stats, const char **names, int32_t *values
     }
   }
 
-  cl_assert_equal_i(num_stats, s_stats_num_columns);
+  pbl_test_assert_eq(num_stats, s_stats_num_columns);
 
   // Create a new row of stats
   StatsRow *stats = malloc(sizeof(StatsRow));
@@ -282,7 +282,7 @@ static void prv_stats_write(const char *filename, bool create, const char *test_
   if (create) {
     // Write the column names when creating the file
     file = fopen(filename, "w");
-    cl_assert(file);
+    pbl_test_assert(file);
 
     fprintf(file, "test, epoch_type, epoch_idx");
     for (int i = 0; i < s_stats_num_columns; i++) {
@@ -291,7 +291,7 @@ static void prv_stats_write(const char *filename, bool create, const char *test_
     fprintf(file, "\n");
   } else {
     file = fopen(filename, "a");
-    cl_assert(file);
+    pbl_test_assert(file);
   }
 
   // Write out the column values for each row
@@ -315,7 +315,7 @@ static void prv_stats_write(const char *filename, bool create, const char *test_
     fprintf(file, "\n");
   }
 
-  cl_assert_equal_i(0, fclose(file));
+  pbl_test_assert_eq(0, fclose(file));
   printf("Stats written to file: %s", filename);
 }
 #endif
@@ -703,7 +703,7 @@ static bool prv_parse_sleep_samples_file(SleepSampleDiscoveryState *state) {
         sscanf(token + strlen(token) + 1, "%d, 0x%x, %d, %d, %d", &steps, &orientation, &vmc,
                &light, &plugged_in);
       } else {
-        cl_assert(false);
+        pbl_test_assert(false);
       }
       fflush(stdout);
 
@@ -841,7 +841,7 @@ static bool prv_parse_activity_samples_file(ActivitySampleDiscoveryState *state)
         sscanf(token + strlen(token) + 1, "%d, 0x%x, %d, %d, %d", &steps, &orientation, &vmc,
                &light, &plugged_in);
       } else {
-        cl_assert(false);
+        pbl_test_assert(false);
       }
       fflush(stdout);
 
@@ -1091,7 +1091,7 @@ void prv_activity_session_callback(void *context, enum pbl_kraepelin_activity ac
     s_num_captured_activity_sessions--;
   }
 
-  cl_assert(entry_idx < MAX_CAPTURED_SESSIONS);
+  pbl_test_assert(entry_idx < MAX_CAPTURED_SESSIONS);
   s_captured_activity_sessions[entry_idx] = (KAlgTestActivitySession){
     .activity = activity_type,
     .len_minutes = len_sec / PBL_SEC_PER_MIN,
@@ -1124,18 +1124,18 @@ static const char *prv_log_time(time_t utc) {
 
 // =============================================================================================
 // Start of unit tests
-void test_kraepelin_algorithm__initialize(void) {
+PBL_TEST_SETUP(kraepelin_algorithm) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_kraepelin_algorithm__cleanup(void) {
+PBL_TEST_TEARDOWN(kraepelin_algorithm) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_kraepelin_algorithm__step_tests(void) {
+PBL_TEST(kraepelin_algorithm, step_tests) {
   bool success = prv_sample_discovery_init(&s_accel_sample_discovery_state.common,
                                            SampleFileType_AccelSamples, "activity/step_samples");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   const uint32_t k_max_tests = 1000;
   uint32_t num_tests = 0;
@@ -1201,7 +1201,7 @@ void test_kraepelin_algorithm__step_tests(void) {
   }
 
   // Make sure we discovered at least 1 test
-  cl_assert(num_tests > 0);
+  pbl_test_assert(num_tests > 0);
 
   // Let's sort the tests by name
   qsort(&test_entry[0], num_tests, sizeof(test_entry[0]), prv_qsort_step_test_entry_cb);
@@ -1221,7 +1221,7 @@ void test_kraepelin_algorithm__step_tests(void) {
   StepTestResults *results;
   for (int i = 0; i < num_tests; i++, entry++) {
     results = &test_results[entry->test_idx];
-    cl_assert_equal_i(results->test_idx, entry->test_idx);
+    pbl_test_assert_eq(results->test_idx, entry->test_idx);
     int error = results->steps - entry->exp_steps;
     float weighted_error = (float)abs(error) * entry->weight;
     weighted_sum += weighted_error;
@@ -1244,7 +1244,7 @@ void test_kraepelin_algorithm__step_tests(void) {
     printf("\n\ntest PASSED! Avg weighted error: %.2f", weighted_sum / num_tests);
   }
 
-  cl_assert_equal_i(fail_count, 0);
+  pbl_test_assert_eq(fail_count, 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1313,13 +1313,13 @@ void prv_sleep_session_callback(void *context, enum pbl_kraepelin_activity activ
       break;
     }
   }
-  cl_assert(entry_idx < MAX_CAPTURED_SESSIONS);
+  pbl_test_assert(entry_idx < MAX_CAPTURED_SESSIONS);
 
   // Deleting?
   if (delete) {
     if (entry_idx < s_num_captured_sleep_sessions) {
       int num_to_move = s_num_captured_sleep_sessions - entry_idx - 1;
-      cl_assert(num_to_move >= 0);
+      pbl_test_assert(num_to_move >= 0);
       memmove(&s_captured_sleep_sessions[entry_idx], &s_captured_sleep_sessions[entry_idx + 1],
               num_to_move * sizeof(KAlgTestSleepSession));
       s_num_captured_sleep_sessions--;
@@ -1390,10 +1390,10 @@ static void prv_get_sleep_summary(SleepTestResults *results, time_t test_start_u
 
     } else {
       // Insure that restful sessions are inside the previous container
-      cl_assert(container_session != nullptr);
-      cl_assert(session->start_utc >= container_session->start_utc);
-      cl_assert(session->start_utc <
-                container_session->start_utc + container_session->len_m * PBL_SEC_PER_MIN);
+      pbl_test_assert(container_session != nullptr);
+      pbl_test_assert(session->start_utc >= container_session->start_utc);
+      pbl_test_assert(session->start_utc <
+                      container_session->start_utc + container_session->len_m * PBL_SEC_PER_MIN);
       last_deep_session_len_m = session->len_m;
       // Accumulate restful sleep stats
       results->deep.value += session->len_m;
@@ -1448,19 +1448,19 @@ static void prv_test_minute_data(struct pbl_kraepelin_sample *samples, int num_s
   printf("\n");
 
   // Verify that we got the expected minute data
-  cl_assert_equal_i(minute_data_len, exp_num_minutes);
+  pbl_test_assert_eq(minute_data_len, exp_num_minutes);
   for (int j = 0; j < minute_data_len; j++) {
-    cl_assert_equal_i(minute_data[j].steps, exp_minutes[j].steps);
-    cl_assert_equal_i(minute_data[j].orientation, exp_minutes[j].orientation);
-    cl_assert_equal_i(minute_data[j].vmc, exp_minutes[j].vmc);
+    pbl_test_assert_eq(minute_data[j].steps, exp_minutes[j].steps);
+    pbl_test_assert_eq(minute_data[j].orientation, exp_minutes[j].orientation);
+    pbl_test_assert_eq(minute_data[j].vmc, exp_minutes[j].vmc);
   }
 }
 
 // ---------------------------------------------------------------------------------------
-void test_kraepelin_algorithm__sleep_tests(void) {
+PBL_TEST(kraepelin_algorithm, sleep_tests) {
   bool success = prv_sample_discovery_init(&s_sleep_sample_discovery_state.common,
                                            SampleFileType_MinuteSamples, "activity/sleep_samples");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   // Init algorithm state
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
@@ -1545,7 +1545,7 @@ void test_kraepelin_algorithm__sleep_tests(void) {
   }
 
   // Make sure we discovered at least 1 test
-  cl_assert(num_tests > 0);
+  pbl_test_assert(num_tests > 0);
 
   // Let's sort the tests by name
   qsort(&test_entry[0], num_tests, sizeof(test_entry[0]), prv_qsort_sleep_test_entry_cb);
@@ -1614,17 +1614,17 @@ void test_kraepelin_algorithm__sleep_tests(void) {
     printf("\n\ntest PASSED! Avg weighted error: %.2f", weighted_sum / num_tests);
   }
 
-  cl_assert_equal_i(fail_count, 0);
+  pbl_test_assert_eq(fail_count, 0);
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
-void test_kraepelin_algorithm__activity_tests(void) {
+PBL_TEST(kraepelin_algorithm, activity_tests) {
   bool success =
       prv_sample_discovery_init(&s_activity_sample_discovery_state.common,
                                 SampleFileType_MinuteSamples, "activity/activity_samples");
-  cl_assert(success);
+  pbl_test_assert(success);
 
   // Init algorithm state
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
@@ -1729,7 +1729,7 @@ void test_kraepelin_algorithm__activity_tests(void) {
   }
 
   // Make sure we discovered at least 1 test
-  cl_assert(num_tests > 0);
+  pbl_test_assert(num_tests > 0);
 
   // Let's sort the tests by name
   qsort(&test_entry[0], num_tests, sizeof(test_entry[0]), prv_qsort_activity_test_entry_cb);
@@ -1798,14 +1798,14 @@ void test_kraepelin_algorithm__activity_tests(void) {
     printf("\n\ntest PASSED! Avg weighted error: %.2f", weighted_sum / num_tests);
   }
 
-  cl_assert_equal_i(fail_count, 0);
+  pbl_test_assert_eq(fail_count, 0);
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we generate the right minute statistics
-void test_kraepelin_algorithm__minute_stats(void) {
+PBL_TEST(kraepelin_algorithm, minute_stats) {
   // Run the 30 step sample.
   // The expected results were obtained empirically on a known good commit
   {
@@ -1866,7 +1866,7 @@ static void prv_insert_artificial_activity_session(KAlgTestActivityMinute *sampl
   int start_idx = ((session->start_utc - now) / PBL_SEC_PER_MIN) + 1;
   int len = session->len_minutes;
 
-  cl_assert(start_idx + len < samples_len);
+  pbl_test_assert(start_idx + len < samples_len);
 
   for (int i = start_idx; i < start_idx + len; i++) {
     samples[i] = (KAlgTestActivityMinute){
@@ -1896,7 +1896,7 @@ static void prv_feed_activity_minutes(KAlgTestActivityMinute *samples, int sampl
 
 // ---------------------------------------------------------------------------------------
 // Test that we correctly recognize walk and run activities
-void test_kraepelin_algorithm__walks_and_runs(void) {
+PBL_TEST(kraepelin_algorithm, walks_and_runs) {
   const int k_minute_data_len = 60;
   const int k_minute_data_bytes = k_minute_data_len * sizeof(KAlgTestActivityMinute);
 
@@ -1926,7 +1926,7 @@ void test_kraepelin_algorithm__walks_and_runs(void) {
 
     prv_insert_artificial_activity_session(minute_raw_data, k_minute_data_len, &exp_session);
     prv_feed_activity_minutes(minute_raw_data, k_minute_data_len);
-    cl_assert_equal_i(s_num_captured_activity_sessions, 1);
+    pbl_test_assert_eq(s_num_captured_activity_sessions, 1);
     ASSERT_ACTIVITY_SESSION_PRESENT(s_captured_activity_sessions, s_num_captured_activity_sessions,
                                     &exp_session);
   }
@@ -1961,7 +1961,7 @@ void test_kraepelin_algorithm__walks_and_runs(void) {
     exp_session.distance_mm -= 3 * 1000;
     prv_feed_activity_minutes(minute_raw_data, k_minute_data_len);
 
-    cl_assert_equal_i(s_num_captured_activity_sessions, 1);
+    pbl_test_assert_eq(s_num_captured_activity_sessions, 1);
     ASSERT_ACTIVITY_SESSION_PRESENT(s_captured_activity_sessions, s_num_captured_activity_sessions,
                                     &exp_session);
   }
@@ -1986,7 +1986,7 @@ void test_kraepelin_algorithm__walks_and_runs(void) {
 
     prv_insert_artificial_activity_session(minute_raw_data, k_minute_data_len, &exp_session);
     prv_feed_activity_minutes(minute_raw_data, k_minute_data_len);
-    cl_assert_equal_i(s_num_captured_activity_sessions, 0);
+    pbl_test_assert_eq(s_num_captured_activity_sessions, 0);
   }
 
   // --------------------------------------------------------------------------------------
@@ -2022,7 +2022,7 @@ void test_kraepelin_algorithm__walks_and_runs(void) {
     prv_insert_artificial_activity_session(minute_raw_data, k_minute_data_len, &exp_session_run);
 
     prv_feed_activity_minutes(minute_raw_data, k_minute_data_len);
-    cl_assert_equal_i(s_num_captured_activity_sessions, 2);
+    pbl_test_assert_eq(s_num_captured_activity_sessions, 2);
     ASSERT_ACTIVITY_SESSION_PRESENT(s_captured_activity_sessions, s_num_captured_activity_sessions,
                                     &exp_session_walk);
     ASSERT_ACTIVITY_SESSION_PRESENT(s_captured_activity_sessions, s_num_captured_activity_sessions,
@@ -2034,7 +2034,7 @@ void test_kraepelin_algorithm__walks_and_runs(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_kraepelin_algorithm__sleep_stats(void) {
+PBL_TEST(kraepelin_algorithm, sleep_stats) {
   // Init algorithm state
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
 
@@ -2070,25 +2070,25 @@ void test_kraepelin_algorithm__sleep_stats(void) {
 
     // If we ask for the stats before sleep starts, should be no sleep info
     if (i < k_sleep_start_m) {
-      cl_assert_equal_i(stats.sleep_start_utc, 0);
-      cl_assert_equal_i(stats.sleep_len_m, 0);
-      cl_assert_equal_i(stats.uncertain_start_utc, 0);
+      pbl_test_assert_eq(stats.sleep_start_utc, 0);
+      pbl_test_assert_eq(stats.sleep_len_m, 0);
+      pbl_test_assert_eq(stats.uncertain_start_utc, 0);
     }
 
     // If we ask once we know for sure sleep has started (at least 1 hour into it)
     if (i >= (k_sleep_start_m + 70) && (i <= k_sleep_end_m)) {
-      cl_assert_equal_i(stats.sleep_start_utc, k_sleep_start_utc);
-      cl_assert_equal_i(stats.sleep_len_m,
-                        i - k_sleep_start_m - PBL_KRAEPELIN_MAX_UNCERTAIN_SLEEP_M);
-      cl_assert_equal_i((now - stats.uncertain_start_utc) / PBL_SEC_PER_MIN,
-                        PBL_KRAEPELIN_MAX_UNCERTAIN_SLEEP_M);
+      pbl_test_assert_eq(stats.sleep_start_utc, k_sleep_start_utc);
+      pbl_test_assert_eq(stats.sleep_len_m,
+                         i - k_sleep_start_m - PBL_KRAEPELIN_MAX_UNCERTAIN_SLEEP_M);
+      pbl_test_assert_eq((now - stats.uncertain_start_utc) / PBL_SEC_PER_MIN,
+                         PBL_KRAEPELIN_MAX_UNCERTAIN_SLEEP_M);
     }
 
     // After we're certain sleep ended
     if (i > k_sleep_end_m + PBL_KRAEPELIN_MAX_UNCERTAIN_SLEEP_M) {
-      cl_assert_equal_i(stats.sleep_start_utc, k_sleep_start_utc);
-      cl_assert_equal_i(stats.sleep_len_m, k_sleep_end_m - k_sleep_start_m);
-      cl_assert_equal_i(stats.uncertain_start_utc, 0);
+      pbl_test_assert_eq(stats.sleep_start_utc, k_sleep_start_utc);
+      pbl_test_assert_eq(stats.sleep_len_m, k_sleep_end_m - k_sleep_start_m);
+      pbl_test_assert_eq(stats.uncertain_start_utc, 0);
     }
 
     now += PBL_SEC_PER_MIN;
@@ -2122,7 +2122,7 @@ static void prv_feed_minutes(int num_minutes, uint16_t steps) {
 // ---------------------------------------------------------------------------------------
 // A walk in progress when a workout starts must not resume once it stops, or it gets logged
 // spanning the whole workout.
-void test_kraepelin_algorithm__walk_does_not_span_workout(void) {
+PBL_TEST(kraepelin_algorithm, walk_does_not_span_workout) {
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
   pbl_kraepelin_init(s_kalg_state, nullptr, prv_stats_cb);
   s_num_captured_activity_sessions = 0;
@@ -2140,7 +2140,7 @@ void test_kraepelin_algorithm__walk_does_not_span_workout(void) {
   prv_feed_minutes(5, WALK_STEPS_PER_MIN);
   prv_feed_minutes(8, 0);
 
-  cl_assert_equal_i(s_num_captured_activity_sessions, 0);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 0);
 
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
@@ -2149,21 +2149,21 @@ void test_kraepelin_algorithm__walk_does_not_span_workout(void) {
 // ---------------------------------------------------------------------------------------
 // A registered walk in progress when a workout starts ends there, and a walk after the workout
 // is a new one.
-void test_kraepelin_algorithm__registered_walk_ends_with_workout(void) {
+PBL_TEST(kraepelin_algorithm, registered_walk_ends_with_workout) {
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
   pbl_kraepelin_init(s_kalg_state, nullptr, prv_stats_cb);
   s_num_captured_activity_sessions = 0;
   pbl_realtime_set(WALK_TEST_START_UTC);
 
   prv_feed_minutes(12, WALK_STEPS_PER_MIN);
-  cl_assert_equal_i(s_num_captured_activity_sessions, 1);
-  cl_assert(s_captured_activity_sessions[0].ongoing);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 1);
+  pbl_test_assert(s_captured_activity_sessions[0].ongoing);
 
   pbl_kraepelin_enable_activity_tracking(s_kalg_state, false, prv_activity_session_callback,
                                          nullptr);
-  cl_assert_equal_i(s_num_captured_activity_sessions, 1);
-  cl_assert(!s_captured_activity_sessions[0].ongoing);
-  cl_assert_equal_i(s_captured_activity_sessions[0].len_minutes, 12);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 1);
+  pbl_test_assert(!s_captured_activity_sessions[0].ongoing);
+  pbl_test_assert_eq(s_captured_activity_sessions[0].len_minutes, 12);
   const KAlgTestActivitySession ended = s_captured_activity_sessions[0];
 
   prv_feed_minutes(35, WALK_STEPS_PER_MIN);
@@ -2171,11 +2171,11 @@ void test_kraepelin_algorithm__registered_walk_ends_with_workout(void) {
                                          nullptr);
   prv_feed_minutes(12, WALK_STEPS_PER_MIN);
 
-  cl_assert_equal_i(s_num_captured_activity_sessions, 2);
-  cl_assert_equal_i(s_captured_activity_sessions[0].start_utc, ended.start_utc);
-  cl_assert_equal_i(s_captured_activity_sessions[0].len_minutes, ended.len_minutes);
-  cl_assert(!s_captured_activity_sessions[0].ongoing);
-  cl_assert(s_captured_activity_sessions[1].start_utc > ended.start_utc);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 2);
+  pbl_test_assert_eq(s_captured_activity_sessions[0].start_utc, ended.start_utc);
+  pbl_test_assert_eq(s_captured_activity_sessions[0].len_minutes, ended.len_minutes);
+  pbl_test_assert(!s_captured_activity_sessions[0].ongoing);
+  pbl_test_assert(s_captured_activity_sessions[1].start_utc > ended.start_utc);
 
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
@@ -2191,39 +2191,39 @@ static void prv_walk_ended_on_time_jump(int jump_secs) {
   pbl_realtime_set(WALK_TEST_START_UTC);
 
   prv_feed_minutes(12, WALK_STEPS_PER_MIN);
-  cl_assert_equal_i(s_num_captured_activity_sessions, 1);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 1);
 
   const time_t jumped_utc = pbl_realtime() + jump_secs;
   pbl_realtime_set(jumped_utc);
   prv_feed_minutes(1, 0);
 
-  cl_assert(!s_captured_activity_sessions[0].ongoing);
-  cl_assert_equal_i(s_captured_activity_sessions[0].len_minutes, 12);
+  pbl_test_assert(!s_captured_activity_sessions[0].ongoing);
+  pbl_test_assert_eq(s_captured_activity_sessions[0].len_minutes, 12);
 
   struct pbl_kraepelin_step_activity walk;
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, 0);
+  pbl_test_assert_eq(walk.start_utc, 0);
 
   prv_feed_minutes(12, WALK_STEPS_PER_MIN);
 
-  cl_assert_equal_i(s_num_captured_activity_sessions, 2);
-  cl_assert(s_captured_activity_sessions[1].start_utc >= jumped_utc);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 2);
+  pbl_test_assert(s_captured_activity_sessions[1].start_utc >= jumped_utc);
 
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
 }
 
-void test_kraepelin_algorithm__walk_ended_on_backward_time_jump(void) {
+PBL_TEST(kraepelin_algorithm, walk_ended_on_backward_time_jump) {
   prv_walk_ended_on_time_jump(-PBL_SEC_PER_HOUR);
 }
 
-void test_kraepelin_algorithm__walk_ended_on_forward_time_jump(void) {
+PBL_TEST(kraepelin_algorithm, walk_ended_on_forward_time_jump) {
   prv_walk_ended_on_time_jump(PBL_SEC_PER_HOUR);
 }
 
 // ---------------------------------------------------------------------------------------
 // The walk in progress is reported from its first active minute until it ends.
-void test_kraepelin_algorithm__step_activity_in_progress(void) {
+PBL_TEST(kraepelin_algorithm, step_activity_in_progress) {
   s_kalg_state = pbl_zalloc(pbl_kraepelin_state_size());
   pbl_kraepelin_init(s_kalg_state, nullptr, prv_stats_cb);
   s_num_captured_activity_sessions = 0;
@@ -2232,45 +2232,45 @@ void test_kraepelin_algorithm__step_activity_in_progress(void) {
   struct pbl_kraepelin_step_activity walk;
   struct pbl_kraepelin_step_activity run;
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, 0);
-  cl_assert_equal_i(walk.len_sec, 0);
-  cl_assert(!walk.active);
+  pbl_test_assert_eq(walk.start_utc, 0);
+  pbl_test_assert_eq(walk.len_sec, 0);
+  pbl_test_assert(!walk.active);
 
   // In progress well before it is long enough to be a session
   prv_feed_minutes(3, WALK_STEPS_PER_MIN);
-  cl_assert_equal_i(s_num_captured_activity_sessions, 0);
+  pbl_test_assert_eq(s_num_captured_activity_sessions, 0);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, WALK_TEST_START_UTC - PBL_SEC_PER_MIN);
-  cl_assert_equal_i(walk.len_sec, 3 * PBL_SEC_PER_MIN);
-  cl_assert(walk.active);
+  pbl_test_assert_eq(walk.start_utc, WALK_TEST_START_UTC - PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(walk.len_sec, 3 * PBL_SEC_PER_MIN);
+  pbl_test_assert(walk.active);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_RUN, &run);
-  cl_assert_equal_i(run.start_utc, 0);
+  pbl_test_assert_eq(run.start_utc, 0);
 
   // Still in progress during a pause
   prv_feed_minutes(2, 0);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, WALK_TEST_START_UTC - PBL_SEC_PER_MIN);
-  cl_assert_equal_i(walk.len_sec, 5 * PBL_SEC_PER_MIN);
-  cl_assert(!walk.active);
+  pbl_test_assert_eq(walk.start_utc, WALK_TEST_START_UTC - PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(walk.len_sec, 5 * PBL_SEC_PER_MIN);
+  pbl_test_assert(!walk.active);
 
   prv_feed_minutes(1, WALK_STEPS_PER_MIN);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.len_sec, 6 * PBL_SEC_PER_MIN);
-  cl_assert(walk.active);
+  pbl_test_assert_eq(walk.len_sec, 6 * PBL_SEC_PER_MIN);
+  pbl_test_assert(walk.active);
 
   // Gone once the pause is too long
   prv_feed_minutes(8, 0);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, 0);
+  pbl_test_assert_eq(walk.start_utc, 0);
 
   // Gone when activity tracking is disabled, e.g. by a workout
   prv_feed_minutes(3, WALK_STEPS_PER_MIN);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert(walk.start_utc != 0);
+  pbl_test_assert(walk.start_utc != 0);
   pbl_kraepelin_enable_activity_tracking(s_kalg_state, false, prv_activity_session_callback,
                                          nullptr);
   pbl_kraepelin_get_step_activity(s_kalg_state, PBL_KRAEPELIN_ACTIVITY_WALK, &walk);
-  cl_assert_equal_i(walk.start_utc, 0);
+  pbl_test_assert_eq(walk.start_utc, 0);
 
   pbl_free(s_kalg_state);
   s_kalg_state = nullptr;
@@ -2301,7 +2301,7 @@ static const KAlgTestSleepSession *prv_only_sleep_session(void) {
   const KAlgTestSleepSession *found = nullptr;
   for (int i = 0; i < s_num_captured_sleep_sessions; i++) {
     if (s_captured_sleep_sessions[i].activity == PBL_KRAEPELIN_ACTIVITY_SLEEP) {
-      cl_assert(!found);
+      pbl_test_assert(!found);
       found = &s_captured_sleep_sessions[i];
     }
   }
@@ -2325,14 +2325,14 @@ static void prv_sleep_verdict_test_deinit(void) {
 #define SLEEP_VERDICT_ASLEEP_VMC 10
 
 // An external classifier finds sleep that the sleep score rejects
-void test_kraepelin_algorithm__sleep_verdict_asleep(void) {
+PBL_TEST(kraepelin_algorithm, sleep_verdict_asleep) {
   const int k_awake_m = 20;
   const int k_asleep_m = 120;
 
   // Without verdict there is no sleep
   prv_sleep_verdict_test_init();
   prv_feed_sleep_minutes(k_awake_m + k_asleep_m + 30, SLEEP_VERDICT_AWAKE_VMC, SLEEP_VERDICT_NONE);
-  cl_assert(!prv_only_sleep_session());
+  pbl_test_assert(!prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 
   prv_sleep_verdict_test_init();
@@ -2342,31 +2342,31 @@ void test_kraepelin_algorithm__sleep_verdict_asleep(void) {
 
   // The verdicts are for the minutes scored, which lag the ones fed
   const KAlgTestSleepSession *session = prv_only_sleep_session();
-  cl_assert(session);
+  pbl_test_assert(session);
   const int start_m = (session->start_utc - WALK_TEST_START_UTC) / PBL_SEC_PER_MIN;
-  cl_assert_equal_i(start_m, k_awake_m - PBL_KRAEPELIN_SLEEP_SCORE_LAG_M - 2);
-  cl_assert_equal_i(session->len_m, k_asleep_m);
+  pbl_test_assert_eq(start_m, k_awake_m - PBL_KRAEPELIN_SLEEP_SCORE_LAG_M - 2);
+  pbl_test_assert_eq(session->len_m, k_asleep_m);
   prv_sleep_verdict_test_deinit();
 }
 
 // An external classifier rejects sleep that the sleep score finds
-void test_kraepelin_algorithm__sleep_verdict_awake(void) {
+PBL_TEST(kraepelin_algorithm, sleep_verdict_awake) {
   prv_sleep_verdict_test_init();
   prv_feed_sleep_minutes(150, SLEEP_VERDICT_ASLEEP_VMC, SLEEP_VERDICT_NONE);
-  cl_assert(prv_only_sleep_session());
+  pbl_test_assert(prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 
   prv_sleep_verdict_test_init();
   prv_feed_sleep_minutes(150, SLEEP_VERDICT_ASLEEP_VMC, false);
-  cl_assert(!prv_only_sleep_session());
+  pbl_test_assert(!prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 }
 
 // A verdict only applies to the next update
-void test_kraepelin_algorithm__sleep_verdict_is_one_shot(void) {
+PBL_TEST(kraepelin_algorithm, sleep_verdict_is_one_shot) {
   prv_sleep_verdict_test_init();
   prv_feed_sleep_minutes(20, SLEEP_VERDICT_AWAKE_VMC, true);
   prv_feed_sleep_minutes(150, SLEEP_VERDICT_AWAKE_VMC, SLEEP_VERDICT_NONE);
-  cl_assert(!prv_only_sleep_session());
+  pbl_test_assert(!prv_only_sleep_session());
   prv_sleep_verdict_test_deinit();
 }

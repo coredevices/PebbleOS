@@ -4,7 +4,7 @@
 #include <errno.h>
 #include <stdio.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/reminder_db.h>
 
 // Fixture
@@ -129,23 +129,23 @@ static TimelineItem title_item2 = {
 
 static void prv_insert_default_reminders(void) {
   // add all four explicitly out of order
-  cl_assert_equal_i(0, reminder_db_insert_item(&item4));
+  pbl_test_assert_eq(0, reminder_db_insert_item(&item4));
 
-  cl_assert_equal_i(0, reminder_db_insert_item(&item2));
+  pbl_test_assert_eq(0, reminder_db_insert_item(&item2));
 
-  cl_assert_equal_i(0, reminder_db_insert_item(&item1));
+  pbl_test_assert_eq(0, reminder_db_insert_item(&item1));
 
-  cl_assert_equal_i(0, reminder_db_insert_item(&item3));
+  pbl_test_assert_eq(0, reminder_db_insert_item(&item3));
 }
 
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_reminder_db__initialize(void) {
+PBL_TEST_SETUP(reminder_db) {
   reminder_db_init();
 }
 
-void test_reminder_db__cleanup(void) {
+PBL_TEST_TEARDOWN(reminder_db) {
   reminder_db_deinit();
   fake_settings_reset();
 }
@@ -153,91 +153,91 @@ void test_reminder_db__cleanup(void) {
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_reminder_db__basic_test(void) {
+PBL_TEST(reminder_db, basic_test) {
   prv_insert_default_reminders();
 
   // confirm all three are there
-  cl_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) > 0);
-  cl_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) > 0);
-  cl_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) > 0);
 
   // remove #1 and confirm it's deleted
-  cl_assert(0 == reminder_db_delete((uint8_t *)&item1.header.id, sizeof(Uuid)));
-  cl_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
+  pbl_test_assert(0 == reminder_db_delete((uint8_t *)&item1.header.id, sizeof(Uuid)));
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
 
   // add 1 back so it's clean
-  cl_assert(0 == reminder_db_insert_item(&item1));
+  pbl_test_assert(0 == reminder_db_insert_item(&item1));
   TimelineItem temp = {};
-  cl_assert(0 == reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&temp,
-                                  sizeof(CommonTimelineItemHeader)));
+  pbl_test_assert(0 == reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&temp,
+                                        sizeof(CommonTimelineItemHeader)));
 
   // Note: we set things to null because it makes it easier to compare two
   // TimelineItems with memcmp
   // check item 1
   memset(&temp, 0, sizeof(TimelineItem));
-  cl_assert(0 == reminder_db_next_item_header(&temp));
-  cl_assert(uuid_equal(&item1.header.id, &temp.header.id));
+  pbl_test_assert(0 == reminder_db_next_item_header(&temp));
+  pbl_test_assert(uuid_equal(&item1.header.id, &temp.header.id));
   temp.attr_list.attributes = nullptr;
-  cl_assert(memcmp(&item1, &temp, sizeof(TimelineItem)) == 0);
-  cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-  cl_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
+  pbl_test_assert(memcmp(&item1, &temp, sizeof(TimelineItem)) == 0);
+  pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
 
   // check item 2
   memset(&temp, 0, sizeof(TimelineItem));
-  cl_assert(0 == reminder_db_next_item_header(&temp));
-  cl_assert(uuid_equal(&item2.header.id, &temp.header.id));
+  pbl_test_assert(0 == reminder_db_next_item_header(&temp));
+  pbl_test_assert(uuid_equal(&item2.header.id, &temp.header.id));
   temp.attr_list.attributes = nullptr;
-  cl_assert(memcmp(&item2, &temp, sizeof(TimelineItem)) == 0);
-  cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-  cl_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) == 0);
+  pbl_test_assert(memcmp(&item2, &temp, sizeof(TimelineItem)) == 0);
+  pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) == 0);
 
   // check item 3 or 4
   memset(&temp, 0, sizeof(TimelineItem));
-  cl_assert(0 == reminder_db_next_item_header(&temp));
+  pbl_test_assert(0 == reminder_db_next_item_header(&temp));
   if (uuid_equal(&item3.header.id, &temp.header.id)) {
     temp.attr_list.attributes = nullptr;
     timeline_item_free_allocated_buffer(&temp);
-    cl_assert(memcmp(&item3, &temp, sizeof(TimelineItem)) == 0);
-    cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-    cl_assert(reminder_db_get_len((uint8_t *)&item3, sizeof(Uuid)) == 0);
+    pbl_test_assert(memcmp(&item3, &temp, sizeof(TimelineItem)) == 0);
+    pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+    pbl_test_assert(reminder_db_get_len((uint8_t *)&item3, sizeof(Uuid)) == 0);
 
     memset(&temp, 0, sizeof(TimelineItem));
-    cl_assert(0 == reminder_db_next_item_header(&temp));
+    pbl_test_assert(0 == reminder_db_next_item_header(&temp));
     temp.attr_list.attributes = nullptr;
-    cl_assert(memcmp(&item4, &temp, sizeof(TimelineItem)) == 0);
-    cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-    cl_assert(reminder_db_get_len((uint8_t *)&item4.header.id, sizeof(Uuid)) == 0);
+    pbl_test_assert(memcmp(&item4, &temp, sizeof(TimelineItem)) == 0);
+    pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+    pbl_test_assert(reminder_db_get_len((uint8_t *)&item4.header.id, sizeof(Uuid)) == 0);
   } else {
     temp.attr_list.attributes = nullptr;
-    cl_assert(memcmp(&item4, &temp, sizeof(TimelineItem)) == 0);
-    cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-    cl_assert(reminder_db_get_len((uint8_t *)&item4, sizeof(Uuid)) == 0);
+    pbl_test_assert(memcmp(&item4, &temp, sizeof(TimelineItem)) == 0);
+    pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+    pbl_test_assert(reminder_db_get_len((uint8_t *)&item4, sizeof(Uuid)) == 0);
 
     memset(&temp, 0, sizeof(TimelineItem));
-    cl_assert(0 == reminder_db_next_item_header(&temp));
+    pbl_test_assert(0 == reminder_db_next_item_header(&temp));
     temp.attr_list.attributes = nullptr;
-    cl_assert(memcmp(&item3, &temp, sizeof(TimelineItem)) == 0);
-    cl_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
-    cl_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) == 0);
+    pbl_test_assert(memcmp(&item3, &temp, sizeof(TimelineItem)) == 0);
+    pbl_test_assert(0 == reminder_db_delete_item(&temp.header.id, true /* send_event */));
+    pbl_test_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) == 0);
   }
 
-  cl_assert(-ENOENT == reminder_db_next_item_header(&temp));
+  pbl_test_assert(-ENOENT == reminder_db_next_item_header(&temp));
 }
 
-void test_reminder_db__size_test(void) {
+PBL_TEST(reminder_db, size_test) {
   prv_insert_default_reminders();
 
-  cl_assert(sizeof(SerializedTimelineItemHeader) ==
-            reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(TimelineItemId)));
+  pbl_test_assert(sizeof(SerializedTimelineItemHeader) ==
+                  reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(TimelineItemId)));
 
-  cl_assert(sizeof(SerializedTimelineItemHeader) ==
-            reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(TimelineItemId)));
+  pbl_test_assert(sizeof(SerializedTimelineItemHeader) ==
+                  reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(TimelineItemId)));
 
-  cl_assert(sizeof(SerializedTimelineItemHeader) ==
-            reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(TimelineItemId)));
+  pbl_test_assert(sizeof(SerializedTimelineItemHeader) ==
+                  reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(TimelineItemId)));
 }
 
-void test_reminder_db__wrong_type_test(void) {
+PBL_TEST(reminder_db, wrong_type_test) {
   TimelineItem not_a_reminder = {
     .header = {
       .id =
@@ -249,68 +249,64 @@ void test_reminder_db__wrong_type_test(void) {
     }
   };
 
-  cl_assert(-EINVAL == reminder_db_insert_item(&not_a_reminder));
+  pbl_test_assert(-EINVAL == reminder_db_insert_item(&not_a_reminder));
 }
 
-void test_reminder_db__delete_parent(void) {
+PBL_TEST(reminder_db, delete_parent) {
   prv_insert_default_reminders();
 
   const TimelineItemId *parent_id = &item1.header.parent_id;
   // confirm the two are here
-  cl_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) > 0);
-  cl_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) > 0);
   // remove the two that share a parent
-  cl_assert_equal_i(reminder_db_delete_with_parent(parent_id), 0);
+  pbl_test_assert_eq(reminder_db_delete_with_parent(parent_id), 0);
   // confirm the two are gone
-  cl_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
-  cl_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) == 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item1.header.id, sizeof(Uuid)) == 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item2.header.id, sizeof(Uuid)) == 0);
   // confirm the others are still here
-  cl_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) > 0);
-  cl_assert(reminder_db_get_len((uint8_t *)&item4.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item3.header.id, sizeof(Uuid)) > 0);
+  pbl_test_assert(reminder_db_get_len((uint8_t *)&item4.header.id, sizeof(Uuid)) > 0);
 }
 
-void test_reminder_db__bad_item(void) {
-  cl_assert(0 != reminder_db_insert((uint8_t *)&bad_item.common.id, UUID_SIZE, (uint8_t *)&bad_item,
-                                    sizeof(bad_item)));
+PBL_TEST(reminder_db, bad_item) {
+  pbl_test_assert(0 != reminder_db_insert((uint8_t *)&bad_item.common.id, UUID_SIZE,
+                                          (uint8_t *)&bad_item, sizeof(bad_item)));
 }
 
-void test_reminder_db__read_nonexistant(void) {
+PBL_TEST(reminder_db, read_nonexistant) {
   TimelineItem item = {};
-  cl_assert_equal_i(-ENOENT, reminder_db_read_item(&item, &bad_item.common.id));
+  pbl_test_assert_eq(-ENOENT, reminder_db_read_item(&item, &bad_item.common.id));
 }
 
-void test_reminder_db__find_by_timestamp_title(void) {
+PBL_TEST(reminder_db, find_by_timestamp_title) {
   prv_insert_default_reminders();
 
   // Add items with title attributes for searching (out of order for worst-case scenario)
-  cl_assert(0 == reminder_db_insert_item(&title_item2));
-  cl_assert(0 == reminder_db_insert_item(&title_item1));
+  pbl_test_assert(0 == reminder_db_insert_item(&title_item2));
+  pbl_test_assert(0 == reminder_db_insert_item(&title_item1));
 
   TimelineItem reminder;
 
   // Test non-matching title and timestamp
-  cl_assert_equal_b(reminder_db_find_by_timestamp_title(0, "nonexistent title", nullptr, &reminder),
-                    false);
+  pbl_test_assert(!reminder_db_find_by_timestamp_title(0, "nonexistent title", nullptr, &reminder));
 
   // Test matching timestamp, but not title
-  cl_assert_equal_b(reminder_db_find_by_timestamp_title(title_item1.header.timestamp,
-                                                        "nonexistent title", nullptr, &reminder),
-                    false);
+  pbl_test_assert(!reminder_db_find_by_timestamp_title(title_item1.header.timestamp,
+                                                       "nonexistent title", nullptr, &reminder));
 
   // Test matching title, but not timestamp
-  cl_assert_equal_b(reminder_db_find_by_timestamp_title(
-                        0, title_item1.attr_list.attributes[0].cstring, nullptr, &reminder),
-                    false);
+  pbl_test_assert(!reminder_db_find_by_timestamp_title(
+      0, title_item1.attr_list.attributes[0].cstring, nullptr, &reminder));
 
   // Confirm proper item is returned for search criteria
-  cl_assert_equal_b(reminder_db_find_by_timestamp_title(title_item1.header.timestamp,
-                                                        title_item1.attr_list.attributes[0].cstring,
-                                                        nullptr, &reminder),
-                    true);
-  cl_assert(uuid_equal(&reminder.header.id, &title_item1.header.id));
+  pbl_test_assert(reminder_db_find_by_timestamp_title(title_item1.header.timestamp,
+                                                      title_item1.attr_list.attributes[0].cstring,
+                                                      nullptr, &reminder));
+  pbl_test_assert(uuid_equal(&reminder.header.id, &title_item1.header.id));
 }
 
-void test_reminder_db__is_dirty_insert_from_phone(void) {
+PBL_TEST(reminder_db, is_dirty_insert_from_phone) {
   // Insert a bunch of reminders "from the phone"
   // They should NOT be dirty (the phone is the source of truth)
   reminder_db_insert((uint8_t *)&item1.header.id, sizeof(TimelineItemId), (uint8_t *)&item1,
@@ -323,14 +319,14 @@ void test_reminder_db__is_dirty_insert_from_phone(void) {
                      sizeof(TimelineItem));
 
   bool is_dirty = true;
-  cl_assert_equal_i(reminder_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(reminder_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   BlobDBDirtyItem *dirty_list = reminder_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }
 
-void test_reminder_db__is_dirty_insert_locally(void) {
+PBL_TEST(reminder_db, is_dirty_insert_locally) {
   // Insert a bunch of reminders "from the watch"
   // These should be dirty (the phone is the source of truth)
   const int num_reminders = 4;
@@ -340,46 +336,46 @@ void test_reminder_db__is_dirty_insert_locally(void) {
   reminder_db_insert_item(&item4);
 
   bool is_dirty = false;
-  cl_assert_equal_i(reminder_db_is_dirty(&is_dirty), 0);
-  cl_assert(is_dirty);
+  pbl_test_assert_eq(reminder_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(is_dirty);
 
   BlobDBDirtyItem *dirty_list = reminder_db_get_dirty_list();
-  cl_assert(dirty_list);
-  cl_assert(list_count((ListNode *)dirty_list) == num_reminders);
+  pbl_test_assert(dirty_list);
+  pbl_test_assert(list_count((ListNode *)dirty_list) == num_reminders);
 
   // Mark some items as synced
   reminder_db_mark_synced((uint8_t *)&item1.header.id, sizeof(TimelineItemId));
   reminder_db_mark_synced((uint8_t *)&item3.header.id, sizeof(TimelineItemId));
 
   // We should now only have 2 dirty items
-  cl_assert_equal_i(reminder_db_is_dirty(&is_dirty), 0);
-  cl_assert(is_dirty);
+  pbl_test_assert_eq(reminder_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(is_dirty);
 
   dirty_list = reminder_db_get_dirty_list();
-  cl_assert(dirty_list);
-  cl_assert_equal_i(list_count((ListNode *)dirty_list), 2);
+  pbl_test_assert(dirty_list);
+  pbl_test_assert_eq(list_count((ListNode *)dirty_list), 2);
 
   // Mark the final 2 items as synced
   reminder_db_mark_synced((uint8_t *)&item2.header.id, sizeof(TimelineItemId));
   reminder_db_mark_synced((uint8_t *)&item4.header.id, sizeof(TimelineItemId));
 
   // And nothing should be dirty
-  cl_assert_equal_i(reminder_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(reminder_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   dirty_list = reminder_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }
 
-void test_reminder_db__set_status_bits(void) {
+PBL_TEST(reminder_db, set_status_bits) {
   reminder_db_insert_item(&item1);
   SerializedTimelineItemHeader item;
-  cl_must_pass(reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&item,
-                                sizeof(SerializedTimelineItemHeader)));
-  cl_assert_equal_i(item.common.status & 0xFF, 0);
+  pbl_test_assert_ok(reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&item,
+                                      sizeof(SerializedTimelineItemHeader)));
+  pbl_test_assert_eq(item.common.status & 0xFF, 0);
 
-  cl_must_pass(reminder_db_set_status_bits(&item1.header.id, TimelineItemStatusReminded));
-  cl_must_pass(reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&item,
-                                sizeof(SerializedTimelineItemHeader)));
-  cl_assert_equal_i(item.common.status & 0xFF, TimelineItemStatusReminded);
+  pbl_test_assert_ok(reminder_db_set_status_bits(&item1.header.id, TimelineItemStatusReminded));
+  pbl_test_assert_ok(reminder_db_read((uint8_t *)&item1.header.id, sizeof(Uuid), (uint8_t *)&item,
+                                      sizeof(SerializedTimelineItemHeader)));
+  pbl_test_assert_eq(item.common.status & 0xFF, TimelineItemStatusReminded);
 }

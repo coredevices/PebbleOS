@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 #include <pebble/services/notifications/ancs/nexmo.h>
 #include <pebble/services/timeline/attributes_actions.h>
@@ -24,7 +24,7 @@ int ios_notif_pref_db_store_prefs(const uint8_t *app_id, int length, AttributeLi
   uint8_t buf2[buf_size];
   attributes_actions_serialize_payload(attr_list, action_group, buf1, buf_size);
   attributes_actions_serialize_payload(s_expected_attributes, s_expected_actions, buf2, buf_size);
-  cl_assert_equal_m(
+  pbl_test_assert_mem_eq(
       buf1, buf2,
       attributes_actions_get_serialized_payload_size(s_expected_attributes, s_expected_actions));
 
@@ -36,12 +36,12 @@ static uint32_t s_expected_uid = 0;
 static bool s_performed_dismiss = false;
 
 void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
-  cl_assert_equal_i(notification_uid, s_expected_uid);
-  cl_assert_equal_i(action_id, PBL_BT_ANCS_ACTION_NEGATIVE);
+  pbl_test_assert_eq(notification_uid, s_expected_uid);
+  pbl_test_assert_eq(action_id, PBL_BT_ANCS_ACTION_NEGATIVE);
   s_performed_dismiss = true;
 }
 
-void test_nexmo__initialize(void) {
+PBL_TEST_SETUP(nexmo) {
   s_expected_attributes = nullptr;
   s_expected_actions = nullptr;
   s_performed_store = false;
@@ -49,10 +49,10 @@ void test_nexmo__initialize(void) {
   s_performed_dismiss = false;
 }
 
-void test_nexmo__cleanup(void) {
+PBL_TEST_TEARDOWN(nexmo) {
 }
 
-void test_nexmo__is_reuath_sms(void) {
+PBL_TEST(nexmo, is_reuath_sms) {
   uint8_t expected_app_id_buf[128];
   struct pbl_bt_ancs_attr *expected_app_id = (struct pbl_bt_ancs_attr *)&expected_app_id_buf;
   expected_app_id->len = strlen(IOS_SMS_APP_ID);
@@ -79,13 +79,13 @@ void test_nexmo__is_reuath_sms(void) {
   bad_message->len = strlen(bad_string);
   memcpy(bad_message->value, bad_string, strlen(bad_string));
 
-  cl_assert(nexmo_is_reauth_sms(expected_app_id, expected_message));
-  cl_assert(!nexmo_is_reauth_sms(bad_app_id, expected_message));
-  cl_assert(!nexmo_is_reauth_sms(expected_app_id, bad_message));
-  cl_assert(!nexmo_is_reauth_sms(bad_app_id, bad_message));
+  pbl_test_assert(nexmo_is_reauth_sms(expected_app_id, expected_message));
+  pbl_test_assert(!nexmo_is_reauth_sms(bad_app_id, expected_message));
+  pbl_test_assert(!nexmo_is_reauth_sms(expected_app_id, bad_message));
+  pbl_test_assert(!nexmo_is_reauth_sms(bad_app_id, bad_message));
 }
 
-void test_nexmo__handle_reuath_sms(void) {
+PBL_TEST(nexmo, handle_reuath_sms) {
   // UID
   const uint32_t uid = 42;
   s_expected_uid = uid;
@@ -132,6 +132,6 @@ void test_nexmo__handle_reuath_sms(void) {
   s_expected_attributes = &expected_attr_list;
 
   nexmo_handle_reauth_sms(uid, app_id, message, &existing_prefs);
-  cl_assert(s_performed_store);
-  cl_assert(s_performed_dismiss);
+  pbl_test_assert(s_performed_store);
+  pbl_test_assert(s_performed_dismiss);
 }

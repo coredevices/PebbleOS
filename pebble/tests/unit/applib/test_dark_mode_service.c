@@ -3,8 +3,8 @@
 
 #include <applib/dark_mode_service.h>
 #include <applib/dark_mode_service_private.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 
 // Fake event service
 //////////////////////////////////////////
@@ -19,7 +19,7 @@ void event_service_client_subscribe(EventServiceInfo *info) {
 
 void event_service_client_unsubscribe(EventServiceInfo *info) {
   s_unsubscribe_count++;
-  cl_assert_equal_p(info, s_subscribed_info);
+  pbl_test_assert_ptr_eq(info, s_subscribed_info);
   s_subscribed_info = nullptr;
 }
 
@@ -47,12 +47,12 @@ static void prv_handler(bool is_dark) {
 }
 
 static void prv_put_event(void) {
-  cl_assert(s_subscribed_info);
+  pbl_test_assert(s_subscribed_info);
   PebbleEvent event = {.type = PEBBLE_DARK_MODE_CHANGE_EVENT};
   s_subscribed_info->handler(&event, s_subscribed_info->context);
 }
 
-void test_dark_mode_service__initialize(void) {
+PBL_TEST_SETUP(dark_mode_service) {
   s_subscribe_count = 0;
   s_unsubscribe_count = 0;
   s_subscribed_info = nullptr;
@@ -62,54 +62,54 @@ void test_dark_mode_service__initialize(void) {
   dark_mode_service_state_init(&s_state);
 }
 
-void test_dark_mode_service__peek(void) {
-  cl_assert(!dark_mode_service_peek());
+PBL_TEST(dark_mode_service, peek) {
+  pbl_test_assert(!dark_mode_service_peek());
   s_is_dark = true;
-  cl_assert(dark_mode_service_peek());
+  pbl_test_assert(dark_mode_service_peek());
 }
 
-void test_dark_mode_service__subscribe_calls_handler_with_the_new_state(void) {
+PBL_TEST(dark_mode_service, subscribe_calls_handler_with_the_new_state) {
   dark_mode_service_subscribe(prv_handler);
-  cl_assert_equal_i(s_subscribe_count, 1);
-  cl_assert_equal_i(s_subscribed_info->type, PEBBLE_DARK_MODE_CHANGE_EVENT);
+  pbl_test_assert_eq(s_subscribe_count, 1);
+  pbl_test_assert_eq(s_subscribed_info->type, PEBBLE_DARK_MODE_CHANGE_EVENT);
 
   s_is_dark = true;
   prv_put_event();
-  cl_assert_equal_i(s_calls, 1);
-  cl_assert(s_last_is_dark);
+  pbl_test_assert_eq(s_calls, 1);
+  pbl_test_assert(s_last_is_dark);
 
   s_is_dark = false;
   prv_put_event();
-  cl_assert_equal_i(s_calls, 2);
-  cl_assert(!s_last_is_dark);
+  pbl_test_assert_eq(s_calls, 2);
+  pbl_test_assert(!s_last_is_dark);
 }
 
-void test_dark_mode_service__unsubscribe(void) {
+PBL_TEST(dark_mode_service, unsubscribe) {
   dark_mode_service_subscribe(prv_handler);
   dark_mode_service_unsubscribe();
-  cl_assert_equal_i(s_unsubscribe_count, 1);
-  cl_assert_equal_p(s_subscribed_info, nullptr);
-  cl_assert_equal_p(s_state.handler, nullptr);
+  pbl_test_assert_eq(s_unsubscribe_count, 1);
+  pbl_test_assert_ptr_eq(s_subscribed_info, nullptr);
+  pbl_test_assert_ptr_eq(s_state.handler, nullptr);
 
   // Unsubscribing again does nothing
   dark_mode_service_unsubscribe();
-  cl_assert_equal_i(s_unsubscribe_count, 1);
+  pbl_test_assert_eq(s_unsubscribe_count, 1);
 }
 
-void test_dark_mode_service__subscribe_twice_replaces_the_handler(void) {
+PBL_TEST(dark_mode_service, subscribe_twice_replaces_the_handler) {
   dark_mode_service_subscribe(prv_handler);
   dark_mode_service_subscribe(prv_handler);
-  cl_assert_equal_i(s_subscribe_count, 2);
-  cl_assert_equal_i(s_unsubscribe_count, 1);
+  pbl_test_assert_eq(s_subscribe_count, 2);
+  pbl_test_assert_eq(s_unsubscribe_count, 1);
 
   s_is_dark = true;
   prv_put_event();
-  cl_assert_equal_i(s_calls, 1);
+  pbl_test_assert_eq(s_calls, 1);
 }
 
-void test_dark_mode_service__subscribe_null_unsubscribes(void) {
+PBL_TEST(dark_mode_service, subscribe_null_unsubscribes) {
   dark_mode_service_subscribe(prv_handler);
   dark_mode_service_subscribe(nullptr);
-  cl_assert_equal_i(s_unsubscribe_count, 1);
-  cl_assert_equal_p(s_subscribed_info, nullptr);
+  pbl_test_assert_eq(s_unsubscribe_count, 1);
+  pbl_test_assert_ptr_eq(s_subscribed_info, nullptr);
 }

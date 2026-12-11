@@ -5,7 +5,7 @@
 
 #include <pbl/pp/send.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
 // Test Data
@@ -50,14 +50,14 @@ static struct {
 static int s_num_launcher_callbacks;
 
 void launcher_task_add_callback(void (*callback)(void *data), void *data) {
-  cl_assert(s_num_launcher_callbacks < MAX_LAUNCHER_CALLBACKS);
+  pbl_test_assert(s_num_launcher_callbacks < MAX_LAUNCHER_CALLBACKS);
   s_launcher_callbacks[s_num_launcher_callbacks].callback = callback;
   s_launcher_callbacks[s_num_launcher_callbacks].data = data;
   s_num_launcher_callbacks++;
 }
 
 static void prv_run_launcher_callback(void) {
-  cl_assert(s_num_launcher_callbacks > 0);
+  pbl_test_assert(s_num_launcher_callbacks > 0);
   void (*callback)(void *data) = s_launcher_callbacks[0].callback;
   void *data = s_launcher_callbacks[0].data;
   s_num_launcher_callbacks--;
@@ -100,7 +100,7 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
     return -EAGAIN;
   }
 
-  cl_assert_equal_m(s_expected_send_data, data, length);
+  pbl_test_assert_mem_eq(s_expected_send_data, data, length);
   s_sent_action = true;
   s_sent_length = length;
   return 0;
@@ -108,7 +108,7 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
 
 // Setup
 /////////////////////////
-void test_timeline_actions__initialize(void) {
+PBL_TEST_SETUP(timeline_actions) {
   s_expected_send_data = nullptr;
   s_sent_action = false;
   s_sent_length = 0;
@@ -117,7 +117,7 @@ void test_timeline_actions__initialize(void) {
   s_num_launcher_callbacks = 0;
 }
 
-void test_timeline_actions__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_actions) {
   fake_sys_work_callbacks_cleanup();
 }
 
@@ -125,7 +125,7 @@ void test_timeline_actions__cleanup(void) {
 ///////////////////////////
 
 // Tests a regular response to a notification
-void test_timeline_actions__response(void) {
+PBL_TEST(timeline_actions, response) {
   const TimelineItem item = {
     .attr_list =
         (AttributeList){
@@ -143,11 +143,11 @@ void test_timeline_actions__response(void) {
 
   s_expected_send_data = s_sms_reply_action_data;
   prv_invoke_action(nullptr, &item.action_group.actions[0], &item, "Yo, what's up?");
-  cl_assert(s_sent_action);
+  pbl_test_assert(s_sent_action);
 }
 
 // Tests that we send the required data for the Send Text app and reply to call features
-void test_timeline_actions__send_text(void) {
+PBL_TEST(timeline_actions, send_text) {
   const TimelineItem item = {
     .header = {.id = UUID_SEND_SMS},
     .attr_list =
@@ -164,10 +164,10 @@ void test_timeline_actions__send_text(void) {
 
   s_expected_send_data = s_send_text_data;
   prv_invoke_action(nullptr, &item.action_group.actions[0], &item, "Yo, what's up?");
-  cl_assert(s_sent_action);
+  pbl_test_assert(s_sent_action);
 }
 
-void test_timeline_actions__displayed_item(void) {
+PBL_TEST(timeline_actions, displayed_item) {
   const Uuid id = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
                    0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10};
   const uint8_t expected[] = {0x04, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
@@ -175,29 +175,29 @@ void test_timeline_actions__displayed_item(void) {
   s_window_state_supported = true;
   s_expected_send_data = expected;
   timeline_action_endpoint_send_displayed_item(&id);
-  cl_assert(s_sent_action);
-  cl_assert_equal_i(s_sent_length, sizeof(expected));
+  pbl_test_assert(s_sent_action);
+  pbl_test_assert_eq(s_sent_length, sizeof(expected));
 }
 
-void test_timeline_actions__nothing_displayed(void) {
+PBL_TEST(timeline_actions, nothing_displayed) {
   const uint8_t expected[] = {0x04, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
                               0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
   s_window_state_supported = true;
   s_expected_send_data = expected;
   timeline_action_endpoint_send_displayed_item(nullptr);
-  cl_assert(s_sent_action);
-  cl_assert_equal_i(s_sent_length, sizeof(expected));
+  pbl_test_assert(s_sent_action);
+  pbl_test_assert_eq(s_sent_length, sizeof(expected));
 }
 
-void test_timeline_actions__displayed_item_needs_phone_support(void) {
+PBL_TEST(timeline_actions, displayed_item_needs_phone_support) {
   const uint8_t expected[] = {0x04};
   s_expected_send_data = expected;
   timeline_action_endpoint_send_displayed_item(nullptr);
-  cl_assert(!s_sent_action);
+  pbl_test_assert(!s_sent_action);
 }
 
 // Dismiss all sends one dismiss at a time from the background work queue, never from KernelMain.
-void test_timeline_actions__dismiss_all_sends_from_sys_work(void) {
+PBL_TEST(timeline_actions, dismiss_all_sends_from_sys_work) {
   NotificationInfo notifications[3];
   for (unsigned int i = 0U; i < PBL_ARRAY_SIZE(notifications); i++) {
     notifications[i] = (NotificationInfo){.type = NotificationMobile, .id = {.byte0 = i + 1U}};
@@ -207,19 +207,19 @@ void test_timeline_actions__dismiss_all_sends_from_sys_work(void) {
                                nullptr);
 
   for (unsigned int i = 0U; i < PBL_ARRAY_SIZE(notifications); i++) {
-    cl_assert_equal_i(s_send_count, i);
-    cl_assert_equal_i(list_count(s_sys_work_callback_head), 2);
-    cl_assert_equal_i(s_num_launcher_callbacks, 0);
+    pbl_test_assert_eq(s_send_count, i);
+    pbl_test_assert_eq(list_count(s_sys_work_callback_head), 2);
+    pbl_test_assert_eq(s_num_launcher_callbacks, 0);
 
     fake_sys_work_callbacks_invoke(1);
-    cl_assert_equal_i(s_send_count, i + 1);
+    pbl_test_assert_eq(s_send_count, i + 1);
 
     fake_sys_work_callbacks_invoke(1);
-    cl_assert_equal_i(s_num_launcher_callbacks, 1);
+    pbl_test_assert_eq(s_num_launcher_callbacks, 1);
     prv_run_launcher_callback();
   }
 
-  cl_assert_equal_i(s_send_count, PBL_ARRAY_SIZE(notifications));
-  cl_assert_equal_i(list_count(s_sys_work_callback_head), 0);
-  cl_assert_equal_i(s_num_launcher_callbacks, 0);
+  pbl_test_assert_eq(s_send_count, PBL_ARRAY_SIZE(notifications));
+  pbl_test_assert_eq(list_count(s_sys_work_callback_head), 0);
+  pbl_test_assert_eq(s_num_launcher_callbacks, 0);
 }

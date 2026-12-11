@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/vibes/vibe_intensity.h>
 
 // Stubs
@@ -10,32 +10,34 @@
 // Setup and Teardown
 //////////////////////
 
-void test_vibe_intensity__initialize(void) {
+PBL_TEST_SETUP(vibe_intensity) {
 }
 
-void test_vibe_intensity__cleanup(void) {
+PBL_TEST_TEARDOWN(vibe_intensity) {
 }
 
 // Tests
 /////////
 
-void test_vibe_intensity__get_string_for_intensity(void) {
+PBL_TEST(vibe_intensity, get_string_for_intensity) {
   // A bogus intensity returns NULL
-  cl_assert_equal_p(vibe_intensity_get_string_for_intensity(VibeIntensityNum), nullptr);
+  pbl_test_assert_ptr_eq(vibe_intensity_get_string_for_intensity(VibeIntensityNum), nullptr);
 
-  cl_assert_equal_s(vibe_intensity_get_string_for_intensity(VibeIntensityLow), "Standard - Low");
-  cl_assert_equal_s(vibe_intensity_get_string_for_intensity(VibeIntensityMedium),
-                    "Standard - Medium");
-  cl_assert_equal_s(vibe_intensity_get_string_for_intensity(VibeIntensityHigh), "Standard - High");
+  pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityLow),
+                         "Standard - Low");
+  pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityMedium),
+                         "Standard - Medium");
+  pbl_test_assert_str_eq(vibe_intensity_get_string_for_intensity(VibeIntensityHigh),
+                         "Standard - High");
 }
 
-void test_vibe_intensity__cycle_next(void) {
+PBL_TEST(vibe_intensity, cycle_next) {
   // Low -> Medium
-  cl_assert(vibe_intensity_cycle_next(VibeIntensityLow) == VibeIntensityMedium);
+  pbl_test_assert(vibe_intensity_cycle_next(VibeIntensityLow) == VibeIntensityMedium);
 
   // Medium -> High
-  cl_assert(vibe_intensity_cycle_next(VibeIntensityMedium) == VibeIntensityHigh);
+  pbl_test_assert(vibe_intensity_cycle_next(VibeIntensityMedium) == VibeIntensityHigh);
 
   // High -> Low
-  cl_assert(vibe_intensity_cycle_next(VibeIntensityHigh) == VibeIntensityLow);
+  pbl_test_assert(vibe_intensity_cycle_next(VibeIntensityHigh) == VibeIntensityLow);
 }

@@ -6,7 +6,7 @@
 #include <pbl/bluetooth/ancs.h>
 #include <pbl/pp/send.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/ancs/ancs_item.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
@@ -50,7 +50,7 @@ static bool prv_get_attr_ptrs(const uint8_t *data, size_t length,
     struct pbl_bt_ancs_attr *attr = (struct pbl_bt_ancs_attr *)&data[offset];
 
     offset += sizeof(struct pbl_bt_ancs_attr) + attr->len;
-    cl_assert(offset <= length);
+    pbl_test_assert(offset <= length);
     for (int i = 0; i < ANCS_NOTIF_ATTR_COUNT; i++) {
       if (ids[i] == attr->id) {
         attrs[i] = attr;
@@ -91,7 +91,7 @@ int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint
     return -EAGAIN;
   }
 
-  cl_assert_equal_m(s_expected_send_data, data, length);
+  pbl_test_assert_mem_eq(s_expected_send_data, data, length);
   s_sent_action = true;
   return 0;
 }
@@ -170,7 +170,7 @@ static void prv_support_sms_replies_no_emoji(void) {
 
 // Tests
 ///////////////////////////////////////////////////////////
-void test_ancs_pebble_actions__initialize(void) {
+PBL_TEST_SETUP(ancs_pebble_actions) {
   s_expected_send_data = nullptr;
   s_sent_action = false;
 
@@ -179,10 +179,10 @@ void test_ancs_pebble_actions__initialize(void) {
   pbl_fs_format("/");
 }
 
-void test_ancs_pebble_actions__cleanup(void) {
+PBL_TEST_TEARDOWN(ancs_pebble_actions) {
 }
 
-void test_ancs_pebble_actions__test_sms_reply(void) {
+PBL_TEST(ancs_pebble_actions, test_sms_reply) {
   prv_support_sms_replies();
 
   const struct pbl_bt_ancs_attr *notif_attributes[ANCS_NOTIF_ATTR_COUNT] = {};
@@ -193,8 +193,8 @@ void test_ancs_pebble_actions__test_sms_reply(void) {
   const bool complete = prv_get_attr_ptrs(
       s_sms_ancs_data + header_len, PBL_ARRAY_SIZE(s_sms_ancs_data) - header_len, notif_attributes);
 
-  cl_assert(complete);
-  cl_assert(!error);
+  pbl_test_assert(complete);
+  pbl_test_assert(!error);
 
   time_t timestamp = 0;
   ANCSAppMetadata app_metadata = {};
@@ -203,24 +203,24 @@ void test_ancs_pebble_actions__test_sms_reply(void) {
   TimelineItem *notif = ancs_item_create_and_populate(notif_attributes, app_attrs, &app_metadata,
                                                       notif_prefs, timestamp, &s_notif);
 
-  cl_assert(notif);
-  cl_assert_equal_i(notif->action_group.num_actions, 2);
-  cl_assert_equal_i(notif->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  pbl_test_assert(notif);
+  pbl_test_assert_eq(notif->action_group.num_actions, 2);
+  pbl_test_assert_eq(notif->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
   TimelineItemAction *response_action = &notif->action_group.actions[1];
-  cl_assert_equal_i(response_action->type, TimelineItemActionTypeAncsResponse);
-  cl_assert_equal_i(response_action->attr_list.num_attributes, 2);
-  cl_assert_equal_i(response_action->attr_list.attributes[0].id, AttributeIdTitle);
-  cl_assert_equal_s(response_action->attr_list.attributes[0].cstring, "Reply");
-  cl_assert_equal_i(response_action->attr_list.attributes[1].id, AttributeIdEmojiSupported);
-  cl_assert_equal_i(response_action->attr_list.attributes[1].uint8, 1);
+  pbl_test_assert_eq(response_action->type, TimelineItemActionTypeAncsResponse);
+  pbl_test_assert_eq(response_action->attr_list.num_attributes, 2);
+  pbl_test_assert_eq(response_action->attr_list.attributes[0].id, AttributeIdTitle);
+  pbl_test_assert_str_eq(response_action->attr_list.attributes[0].cstring, "Reply");
+  pbl_test_assert_eq(response_action->attr_list.attributes[1].id, AttributeIdEmojiSupported);
+  pbl_test_assert_eq(response_action->attr_list.attributes[1].uint8, 1);
 
   s_expected_send_data = s_sms_action_data;
   timeline_actions_invoke_action(&notif->action_group.actions[1], notif, nullptr /*complete_cb*/,
                                  nullptr /*cb_data*/);
-  cl_assert(s_sent_action);
+  pbl_test_assert(s_sent_action);
 }
 
-void test_ancs_pebble_actions__test_sms_reply_no_emoji(void) {
+PBL_TEST(ancs_pebble_actions, test_sms_reply_no_emoji) {
   prv_support_sms_replies_no_emoji();
 
   const struct pbl_bt_ancs_attr *notif_attributes[ANCS_NOTIF_ATTR_COUNT] = {};
@@ -231,8 +231,8 @@ void test_ancs_pebble_actions__test_sms_reply_no_emoji(void) {
   const bool complete = prv_get_attr_ptrs(
       s_sms_ancs_data + header_len, PBL_ARRAY_SIZE(s_sms_ancs_data) - header_len, notif_attributes);
 
-  cl_assert(complete);
-  cl_assert(!error);
+  pbl_test_assert(complete);
+  pbl_test_assert(!error);
 
   time_t timestamp = 0;
   ANCSAppMetadata app_metadata = {};
@@ -241,24 +241,24 @@ void test_ancs_pebble_actions__test_sms_reply_no_emoji(void) {
   TimelineItem *notif = ancs_item_create_and_populate(notif_attributes, app_attrs, &app_metadata,
                                                       notif_prefs, timestamp, &s_notif);
 
-  cl_assert(notif);
-  cl_assert_equal_i(notif->action_group.num_actions, 2);
-  cl_assert_equal_i(notif->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  pbl_test_assert(notif);
+  pbl_test_assert_eq(notif->action_group.num_actions, 2);
+  pbl_test_assert_eq(notif->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
   TimelineItemAction *response_action = &notif->action_group.actions[1];
-  cl_assert_equal_i(response_action->type, TimelineItemActionTypeAncsResponse);
-  cl_assert_equal_i(response_action->attr_list.num_attributes, 2);
-  cl_assert_equal_i(response_action->attr_list.attributes[0].id, AttributeIdTitle);
-  cl_assert_equal_s(response_action->attr_list.attributes[0].cstring, "Reply");
-  cl_assert_equal_i(response_action->attr_list.attributes[1].id, AttributeIdEmojiSupported);
-  cl_assert_equal_i(response_action->attr_list.attributes[1].uint8, 0);
+  pbl_test_assert_eq(response_action->type, TimelineItemActionTypeAncsResponse);
+  pbl_test_assert_eq(response_action->attr_list.num_attributes, 2);
+  pbl_test_assert_eq(response_action->attr_list.attributes[0].id, AttributeIdTitle);
+  pbl_test_assert_str_eq(response_action->attr_list.attributes[0].cstring, "Reply");
+  pbl_test_assert_eq(response_action->attr_list.attributes[1].id, AttributeIdEmojiSupported);
+  pbl_test_assert_eq(response_action->attr_list.attributes[1].uint8, 0);
 
   s_expected_send_data = s_sms_action_data;
   timeline_actions_invoke_action(&notif->action_group.actions[1], notif, nullptr /*complete_cb*/,
                                  nullptr /*cb_data*/);
-  cl_assert(s_sent_action);
+  pbl_test_assert(s_sent_action);
 }
 
-void test_ancs_pebble_actions__test_sms_replies_unsupported(void) {
+PBL_TEST(ancs_pebble_actions, test_sms_replies_unsupported) {
   prv_support_sms_replies();
 
   const struct pbl_bt_ancs_attr *notif_attributes[ANCS_NOTIF_ATTR_COUNT] = {};
@@ -269,8 +269,8 @@ void test_ancs_pebble_actions__test_sms_replies_unsupported(void) {
   const bool complete = prv_get_attr_ptrs(
       s_sms_ancs_data + header_len, PBL_ARRAY_SIZE(s_sms_ancs_data) - header_len, notif_attributes);
 
-  cl_assert(complete);
-  cl_assert(!error);
+  pbl_test_assert(complete);
+  pbl_test_assert(!error);
 
   time_t timestamp = 0;
   ANCSAppMetadata app_metadata = {};
@@ -278,12 +278,12 @@ void test_ancs_pebble_actions__test_sms_replies_unsupported(void) {
   TimelineItem *item = ancs_item_create_and_populate(notif_attributes, app_attrs, &app_metadata,
                                                      nullptr, timestamp, &s_notif);
 
-  cl_assert(item);
-  cl_assert_equal_i(item->action_group.num_actions, 1);
-  cl_assert_equal_i(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  pbl_test_assert(item);
+  pbl_test_assert_eq(item->action_group.num_actions, 1);
+  pbl_test_assert_eq(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
 }
 
-void test_ancs_pebble_actions__test_group_sms(void) {
+PBL_TEST(ancs_pebble_actions, test_group_sms) {
   prv_support_sms_replies();
 
   const struct pbl_bt_ancs_attr *notif_attributes[ANCS_NOTIF_ATTR_COUNT] = {};
@@ -295,8 +295,8 @@ void test_ancs_pebble_actions__test_group_sms(void) {
       prv_get_attr_ptrs(s_group_sms_ancs_data + header_len,
                         PBL_ARRAY_SIZE(s_group_sms_ancs_data) - header_len, notif_attributes);
 
-  cl_assert(complete);
-  cl_assert(!error);
+  pbl_test_assert(complete);
+  pbl_test_assert(!error);
 
   time_t timestamp = 0;
   ANCSAppMetadata app_metadata = {};
@@ -305,11 +305,11 @@ void test_ancs_pebble_actions__test_group_sms(void) {
   TimelineItem *item = ancs_item_create_and_populate(notif_attributes, app_attrs, &app_metadata,
                                                      notif_prefs, timestamp, &s_notif);
 
-  cl_assert(item);
+  pbl_test_assert(item);
 
-  cl_assert_equal_i(item->action_group.num_actions, 2);
-  cl_assert_equal_i(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
-  cl_assert_equal_i(item->action_group.actions[1].type, TimelineItemActionTypeAncsResponse);
+  pbl_test_assert_eq(item->action_group.num_actions, 2);
+  pbl_test_assert_eq(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+  pbl_test_assert_eq(item->action_group.actions[1].type, TimelineItemActionTypeAncsResponse);
 }
 
 // void test_ancs_pebble_actions__test_email(void) {
@@ -325,8 +325,8 @@ void test_ancs_pebble_actions__test_group_sms(void) {
 //                                               notif_attributes,
 //                                               &error);
 
-// cl_assert(complete);
-// cl_assert(!error);
+// pbl_test_assert(complete);
+// pbl_test_assert(!error);
 
 // time_t timestamp = 0;
 // ANCSAppMetadata app_metadata = {};
@@ -336,22 +336,22 @@ void test_ancs_pebble_actions__test_group_sms(void) {
 //                                                    timestamp,
 //                                                    ANCSProperty_None);
 
-// cl_assert_equal_i(item->action_group.num_actions, 1);
-// cl_assert_equal_i(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
+// pbl_test_assert_eq(item->action_group.num_actions, 1);
+// pbl_test_assert_eq(item->action_group.actions[0].type, TimelineItemActionTypeAncsNegative);
 
 // No e-mail actions yet
 
 // TimelineItemAction *response_action = &item->action_group.actions[1];
-// cl_assert_equal_i(response_action->type, TimelineItemActionTypeAncsResponse);
-// cl_assert_equal_i(response_action->attr_list.num_attributes, 3);
-// cl_assert_equal_i(response_action->attr_list.attributes[0].id, AttributeIdTitle);
-// cl_assert_equal_s(response_action->attr_list.attributes[0].cstring, "Reply");
-// cl_assert_equal_i(response_action->attr_list.attributes[1].id, AttributeIdSender);
-// cl_assert_equal_s(response_action->attr_list.attributes[1].cstring, "Philip G");
-// cl_assert_equal_i(response_action->attr_list.attributes[2].id, AttributeIdiOSAppIdentifier);
-// cl_assert_equal_s(response_action->attr_list.attributes[2].cstring, "com.apple.MobileSMS");
+// pbl_test_assert_eq(response_action->type, TimelineItemActionTypeAncsResponse);
+// pbl_test_assert_eq(response_action->attr_list.num_attributes, 3);
+// pbl_test_assert_eq(response_action->attr_list.attributes[0].id, AttributeIdTitle);
+// pbl_test_assert_str_eq(response_action->attr_list.attributes[0].cstring, "Reply");
+// pbl_test_assert_eq(response_action->attr_list.attributes[1].id, AttributeIdSender);
+// pbl_test_assert_str_eq(response_action->attr_list.attributes[1].cstring, "Philip G");
+// pbl_test_assert_eq(response_action->attr_list.attributes[2].id, AttributeIdiOSAppIdentifier);
+// pbl_test_assert_str_eq(response_action->attr_list.attributes[2].cstring, "com.apple.MobileSMS");
 
 // s_expected_send_data = s_email_action_data;
 // timeline_invoke_action(item, response_action, &response_action->attr_list);
-// cl_assert(s_sent_action);
+// pbl_test_assert(s_sent_action);
 // }

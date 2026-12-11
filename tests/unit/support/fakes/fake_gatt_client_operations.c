@@ -3,11 +3,12 @@
 
 #include "fake_gatt_client_operations.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/util/list.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 typedef struct {
   ListNode node;
@@ -54,11 +55,11 @@ static int fake_gatt_client_write(pbl_bt_characteristic_t characteristic, const 
   Write *write = malloc(sizeof(Write));
   uint8_t *buffer;
   if (value_length) {
-    cl_assert(value);
+    pbl_test_assert(value);
     buffer = malloc(value_length);
     memcpy(buffer, value, value_length);
   } else {
-    cl_assert_equal_p(value, nullptr);
+    pbl_test_assert_ptr_eq(value, nullptr);
     buffer = nullptr;
   }
   *write = (const Write){
@@ -113,9 +114,9 @@ void fake_gatt_client_op_set_read_return_value(int ret) {
 
 void fake_gatt_client_op_assert_read(pbl_bt_characteristic_t characteristic) {
   if (s_read_head) {
-    cl_assert_equal_i(characteristic, s_read_head->characteristic);
+    pbl_test_assert_eq(characteristic, s_read_head->characteristic);
   } else {
-    cl_assert_(false, "No gatt_client_op_read() has happened at all");
+    pbl_test_assert_msg(false, "No gatt_client_op_read() has happened at all");
   }
   Read *old_head = s_read_head;
   s_read_head = (Read *)list_pop_head(&s_read_head->node);
@@ -138,22 +139,22 @@ void fake_gatt_client_op_clear_write_list(void) {
 }
 
 void fake_gatt_client_op_assert_no_write(void) {
-  cl_assert_equal_p(s_write_head, nullptr);
+  pbl_test_assert_ptr_eq(s_write_head, nullptr);
 }
 
 static void fake_gatt_client_op_assert_write_failed(void) {
-  cl_assert_(false,
-             "No gatt_client_op_write() or "
-             "gatt_client_op_write_without_response() has happened at all");
+  pbl_test_assert_msg(false,
+                      "No gatt_client_op_write() or "
+                      "gatt_client_op_write_without_response() has happened at all");
 }
 
 void fake_gatt_client_op_assert_write(pbl_bt_characteristic_t characteristic, const uint8_t *value,
                                       size_t value_length, bool is_response_required) {
   if (s_write_head) {
-    cl_assert_equal_i(characteristic, s_write_head->characteristic);
-    cl_assert_equal_i(s_write_head->value_length, value_length);
-    cl_assert_equal_i(memcmp(value, s_write_head->value, value_length), 0);
-    cl_assert_equal_b(is_response_required, s_write_head->is_response_required);
+    pbl_test_assert_eq(characteristic, s_write_head->characteristic);
+    pbl_test_assert_eq(s_write_head->value_length, value_length);
+    pbl_test_assert_eq(memcmp(value, s_write_head->value, value_length), 0);
+    pbl_test_assert_eq((bool)(is_response_required), (bool)(s_write_head->is_response_required));
   } else {
     fake_gatt_client_op_assert_write_failed();
   }

@@ -11,7 +11,7 @@
 #include <applib/graphics/text_resources.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource_ids.auto.h>
 #include <support/fixtures/load_test_resources.h>
 
@@ -62,7 +62,7 @@ void prv_prepare_fb_steps(GSize size) {
   prv_prepare_fb_steps_xy(size, NUM_STEPS, NUM_STEPS);
 }
 
-void test_graphics_draw_text_flow__initialize(void) {
+PBL_TEST_SETUP(graphics_draw_text_flow) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   ctx = (GContext){};
@@ -78,7 +78,7 @@ void test_graphics_draw_text_flow__initialize(void) {
 
   memset(&s_font_info, 0, sizeof(s_font_info));
 
-  cl_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18_BOLD, 0, &s_font_info));
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_18_BOLD, 0, &s_font_info));
 
   test_graphics_context_init(&ctx, fb);
 
@@ -87,7 +87,7 @@ void test_graphics_draw_text_flow__initialize(void) {
   prv_prepare_fb_steps(GSize(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
 }
 
-void test_graphics_draw_text_flow__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_draw_text_flow) {
   free(fb);
   gbitmap_destroy(s_dest_bitmap);
   s_dest_bitmap = nullptr;
@@ -150,7 +150,7 @@ void render_steps(TextLayoutExtended *layout, RenderMoveMode mode, int delta, in
   }
 }
 
-void test_graphics_draw_text_flow__flow_no_paging(void) {
+PBL_TEST(graphics_draw_text_flow, flow_no_paging) {
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_round},
@@ -158,10 +158,10 @@ void test_graphics_draw_text_flow__flow_no_paging(void) {
     },
   };
   render_steps(&layout, RenderMoveTextBox, DELTA, PBL_DISPLAY_HEIGHT, nullptr);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_text_flow__flow_no_paging_draw_box(void) {
+PBL_TEST(graphics_draw_text_flow, flow_no_paging_draw_box) {
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_round},
@@ -170,10 +170,10 @@ void test_graphics_draw_text_flow__flow_no_paging_draw_box(void) {
   };
   render_steps(&layout, RenderMoveDrawBox, DELTA, PBL_DISPLAY_HEIGHT, nullptr);
   // should result in the very same output as if you did a placement via text box
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, "test_graphics_draw_text_flow__flow_no_paging.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, "test_graphics_draw_text_flow__flow_no_paging.pbi"));
 }
 
-void test_graphics_draw_text_flow__with_origin_zero(void) {
+PBL_TEST(graphics_draw_text_flow, with_origin_zero) {
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_round},
@@ -184,10 +184,10 @@ void test_graphics_draw_text_flow__with_origin_zero(void) {
     },
   };
   render_steps(&layout, RenderMoveTextBox, DELTA, PBL_DISPLAY_HEIGHT, nullptr);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_text_flow__with_origin_non_zero(void) {
+PBL_TEST(graphics_draw_text_flow, with_origin_non_zero) {
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_round},
@@ -198,10 +198,10 @@ void test_graphics_draw_text_flow__with_origin_non_zero(void) {
     },
   };
   render_steps(&layout, RenderMoveTextBox, DELTA, PBL_DISPLAY_HEIGHT, nullptr);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_text_flow__with_paging(void) {
+PBL_TEST(graphics_draw_text_flow, with_paging) {
   prv_prepare_fb_steps(GSize(PBL_DISPLAY_WIDTH, 2 * PBL_DISPLAY_HEIGHT));
   TextLayoutExtended layout = {
     .flow_data = {
@@ -212,10 +212,10 @@ void test_graphics_draw_text_flow__with_paging(void) {
     },
   };
   render_steps(&layout, RenderMoveTextBox, DELTA, 1000, nullptr);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_text_flow__avoid_repeat_text_to_avoid_orphans(void) {
+PBL_TEST(graphics_draw_text_flow, avoid_repeat_text_to_avoid_orphans) {
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_round},
@@ -274,7 +274,7 @@ void test_graphics_draw_text_flow__avoid_repeat_text_to_avoid_orphans(void) {
     y += layout.flow_data.paging.page_on_screen.size_h;
   }
 
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 GRangeHorizontal perimeter_for_circle(GRangeVertical vertical_range, GPoint center, int32_t radius);
@@ -294,9 +294,9 @@ static GRangeHorizontal prv_perimeter_for_display_round(const GPerimeter *perime
   return perimeter_for_circle(vertical_range, center, radius);
 }
 
-void test_graphics_draw_text_flow__draw_text_doom(void) {
+PBL_TEST(graphics_draw_text_flow, draw_text_doom) {
   // text and configuration we see in text_flow demo app
-  cl_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = prv_perimeter_for_display_round},
@@ -314,7 +314,7 @@ void test_graphics_draw_text_flow__draw_text_doom(void) {
   graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 
   prv_prepare_fb_steps_xy(GSize(180, 300), 1, 1);
   ctx.draw_state.avoid_text_orphans = true;
@@ -324,18 +324,19 @@ void test_graphics_draw_text_flow__draw_text_doom(void) {
   graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, namecat(namecat(__func__, "__clipped"), ".pbi")));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, namecat(namecat(__func__, "__clipped"), ".pbi")));
 
   prv_prepare_fb_steps_xy(GSize(180, 300), 1, 1);
   ctx.draw_state.avoid_text_orphans = false;
   graphics_draw_text(&ctx, text, &s_font_info, GRect(0, 0, 180, 1000),
                      GTextOverflowModeTrailingEllipsis, GTextAlignmentCenter,
                      (GTextAttributes *const)&layout);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, namecat(namecat(__func__, "__with_orphan"), ".pbi")));
+  pbl_test_check(
+      gbitmap_pbi_eq(s_dest_bitmap, namecat(namecat(__func__, "__with_orphan"), ".pbi")));
 }
 
-void test_graphics_draw_text_flow__max_used_size_draw_text_doom(void) {
-  cl_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
+PBL_TEST(graphics_draw_text_flow, max_used_size_draw_text_doom) {
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
 
   TextLayoutExtended layout = {
     .flow_data = {
@@ -375,15 +376,14 @@ void test_graphics_draw_text_flow__max_used_size_draw_text_doom(void) {
       &ctx, text, font, box, overflow_mode, text_alignment, layout_ref);
 
   // We should get different heights because the orphan avoidance algorithm adds an extra line
-  cl_assert_equal_i(size_with_orphan_avoidance.h, 279);
-  cl_assert_equal_i(size_without_orphan_avoidance.h, 255);
+  pbl_test_assert_eq(size_with_orphan_avoidance.h, 279);
+  pbl_test_assert_eq(size_without_orphan_avoidance.h, 255);
 }
 
-void test_graphics_draw_text_flow__no_infinite_loop(void) {
-  // This case uses the rect-display perimeter, which only exists on rect
-  // platforms. The suite builds for the round (gabbro) platform, so the body is
-  // compiled out there; clar still discovers the test because it scans textually.
 #if PBL_RECT
+PBL_TEST(graphics_draw_text_flow, no_infinite_loop) {
+  // This case uses the rect-display perimeter, which only exists on rect
+  // platforms.
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl = &(GPerimeter){.callback = perimeter_for_display_rect},
@@ -416,14 +416,14 @@ void test_graphics_draw_text_flow__no_infinite_loop(void) {
     ctx.draw_state.clip_box.origin.x += 180;
   }
 
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
-#endif // PBL_RECT
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
+#endif
 
-void test_graphics_draw_text_flow__no_infinite_loop2(void) {
+PBL_TEST(graphics_draw_text_flow, no_infinite_loop2) {
   // replicates an infinite loop noticed in the notification app
   // the following values are those we measured in GDB when it entered the infinite loop
-  cl_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
+  pbl_test_assert(text_resources_init_font(0, RESOURCE_ID_GOTHIC_24_BOLD, 0, &s_font_info));
   TextLayoutExtended layout = {
     .flow_data = {
       .perimeter.impl =
@@ -446,5 +446,5 @@ void test_graphics_draw_text_flow__no_infinite_loop2(void) {
   graphics_draw_text(&ctx, text, &s_font_info, box, GTextOverflowModeTrailingEllipsis,
                      GTextAlignmentCenter, (GTextAttributes *const)&layout);
 
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }

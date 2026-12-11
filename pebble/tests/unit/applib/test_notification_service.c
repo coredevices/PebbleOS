@@ -3,8 +3,8 @@
 
 #include <applib/notification_service.h>
 #include <applib/notification_service_private.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 
 static NotificationServiceState s_state;
 static EventServiceInfo *s_subscribed_info;
@@ -21,7 +21,7 @@ void event_service_client_subscribe(EventServiceInfo *info) {
 }
 
 void event_service_client_unsubscribe(EventServiceInfo *info) {
-  cl_assert_equal_p(info, s_subscribed_info);
+  pbl_test_assert_ptr_eq(info, s_subscribed_info);
   s_subscribed_info = nullptr;
 }
 
@@ -35,7 +35,7 @@ static void prv_handler(uint16_t count) {
 }
 
 static void prv_deliver(PebbleSysNotificationType type) {
-  cl_assert(s_subscribed_info);
+  pbl_test_assert(s_subscribed_info);
   PebbleEvent event = {
     .type = PEBBLE_SYS_NOTIFICATION_EVENT,
     .sys_notification.type = type,
@@ -43,7 +43,7 @@ static void prv_deliver(PebbleSysNotificationType type) {
   s_subscribed_info->handler(&event, s_subscribed_info->context);
 }
 
-void test_notification_service__initialize(void) {
+PBL_TEST_SETUP(notification_service) {
   s_state = (NotificationServiceState){};
   s_subscribed_info = nullptr;
   s_count = 0;
@@ -52,48 +52,48 @@ void test_notification_service__initialize(void) {
   notification_service_state_init(&s_state);
 }
 
-void test_notification_service__cleanup(void) {
+PBL_TEST_TEARDOWN(notification_service) {
 }
 
-void test_notification_service__peek_returns_current_count(void) {
+PBL_TEST(notification_service, peek_returns_current_count) {
   s_count = 7;
-  cl_assert_equal_i(notification_service_peek_count(), 7);
+  pbl_test_assert_eq(notification_service_peek_count(), 7);
 }
 
-void test_notification_service__notifies_after_add_and_remove(void) {
+PBL_TEST(notification_service, notifies_after_add_and_remove) {
   notification_service_subscribe(prv_handler);
 
   s_count = 3;
   prv_deliver(NotificationAdded);
-  cl_assert_equal_i(s_handler_calls, 1);
-  cl_assert_equal_i(s_handler_count, 3);
+  pbl_test_assert_eq(s_handler_calls, 1);
+  pbl_test_assert_eq(s_handler_count, 3);
 
   s_count = 2;
   prv_deliver(NotificationRemoved);
-  cl_assert_equal_i(s_handler_calls, 2);
-  cl_assert_equal_i(s_handler_count, 2);
+  pbl_test_assert_eq(s_handler_calls, 2);
+  pbl_test_assert_eq(s_handler_count, 2);
 }
 
-void test_notification_service__notifies_after_dismissal(void) {
+PBL_TEST(notification_service, notifies_after_dismissal) {
   notification_service_subscribe(prv_handler);
 
   s_count = 4;
   prv_deliver(NotificationActedUpon);
-  cl_assert_equal_i(s_handler_calls, 1);
-  cl_assert_equal_i(s_handler_count, 4);
+  pbl_test_assert_eq(s_handler_calls, 1);
+  pbl_test_assert_eq(s_handler_count, 4);
 }
 
-void test_notification_service__ignores_events_that_do_not_change_count(void) {
+PBL_TEST(notification_service, ignores_events_that_do_not_change_count) {
   notification_service_subscribe(prv_handler);
 
   prv_deliver(NotificationActionResult);
-  cl_assert_equal_i(s_handler_calls, 0);
+  pbl_test_assert_eq(s_handler_calls, 0);
 }
 
-void test_notification_service__unsubscribe_stops_delivery(void) {
+PBL_TEST(notification_service, unsubscribe_stops_delivery) {
   notification_service_subscribe(prv_handler);
   notification_service_unsubscribe();
 
-  cl_assert_equal_p(s_subscribed_info, nullptr);
-  cl_assert_equal_p(s_state.handler, nullptr);
+  pbl_test_assert_ptr_eq(s_subscribed_info, nullptr);
+  pbl_test_assert_ptr_eq(s_state.handler, nullptr);
 }

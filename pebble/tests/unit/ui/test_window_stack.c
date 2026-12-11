@@ -9,8 +9,8 @@
 #include <applib/ui/window_manager.h>
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_private.h>
-#include <clar.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -211,28 +211,28 @@ static void prv_click_config_provider(void *context) {
 }
 
 static void prv_window_appear(Window *window) {
-  cl_check(window);
-  cl_assert_equal_i(window->on_screen, true);
+  pbl_test_check(window);
+  pbl_test_assert_eq(window->on_screen, true);
   s_appear_count++;
-  cl_check(s_appear_count >= 1);
+  pbl_test_check(s_appear_count >= 1);
 }
 
 static void prv_window_disappear(Window *window) {
-  cl_check(window);
-  cl_assert_equal_i(window->on_screen, false);
+  pbl_test_check(window);
+  pbl_test_assert_eq(window->on_screen, false);
   s_disappear_count++;
-  cl_check(s_appear_count >= 0);
+  pbl_test_check(s_appear_count >= 0);
 }
 
 static void prv_window_load(Window *window) {
-  cl_check(window);
-  cl_assert_equal_i(window->on_screen, true);
+  pbl_test_check(window);
+  pbl_test_assert_eq(window->on_screen, true);
   s_load_count++;
 }
 
 static void prv_window_unload(Window *window) {
-  cl_check(window);
-  cl_assert_equal_i(window->on_screen, false);
+  pbl_test_check(window);
+  pbl_test_assert_eq(window->on_screen, false);
   s_unload_count++;
   window_destroy(window);
 }
@@ -243,9 +243,9 @@ static void prv_push_window_load(Window *window) {
   window_set_window_handlers(
       new_window, &(WindowHandlers){.load = prv_window_load, .unload = prv_window_unload});
 
-  cl_check(window->parent_window_stack);
-  cl_assert_equal_i(window->on_screen, true);
-  cl_assert_equal_i(window->is_loaded, false);
+  pbl_test_check(window->parent_window_stack);
+  pbl_test_assert_eq(window->on_screen, true);
+  pbl_test_assert_eq(window->is_loaded, false);
 
   window_stack_push(window->parent_window_stack, new_window, true);
 }
@@ -253,9 +253,9 @@ static void prv_push_window_load(Window *window) {
 static void prv_pop_window_load(Window *window) {
   prv_window_load(window);
 
-  cl_check(window->parent_window_stack);
-  cl_assert_equal_i(window->on_screen, true);
-  cl_assert_equal_i(window->is_loaded, false);
+  pbl_test_check(window->parent_window_stack);
+  pbl_test_assert_eq(window->on_screen, true);
+  pbl_test_assert_eq(window->is_loaded, false);
 
   window_stack_pop(window->parent_window_stack, true);
 }
@@ -272,8 +272,8 @@ static void prv_push_window_unload(Window *window) {
                                            .appear = prv_window_appear
                                          });
 
-  cl_check(stack);
-  cl_check(new_window);
+  pbl_test_check(stack);
+  pbl_test_check(new_window);
 
   window_stack_push(stack, new_window, true);
 }
@@ -286,7 +286,7 @@ static void prv_pop_window_unload(Window *window) {
 // Setup and Teardown
 ////////////////////////////////////
 
-void test_window_stack__initialize(void) {
+PBL_TEST_SETUP(window_stack) {
   s_last_click_configured_window = nullptr;
 
   WindowStack *stack = app_state_get_window_stack();
@@ -299,7 +299,7 @@ void test_window_stack__initialize(void) {
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 }
 
-void test_window_stack__cleanup(void) {
+PBL_TEST_TEARDOWN(window_stack) {
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   app_window_stack_pop_all(false);
@@ -310,121 +310,121 @@ void test_window_stack__cleanup(void) {
 
   fake_animation_cleanup();
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 // Tests
 ////////////////////////////////////
 
-void test_window_stack__basic_app_push(void) {
+PBL_TEST(window_stack, basic_app_push) {
   Window *window = window_create();
 
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(app_state_get_window_stack());
-  cl_check(!app_state_get_window_stack()->list_head);
+  pbl_test_check(app_state_get_window_stack());
+  pbl_test_check(!app_state_get_window_stack()->list_head);
 
   app_window_stack_push(window, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
 
   app_window_stack_pop(true);
 
-  cl_assert_equal_i(app_window_stack_count(), 0);
+  pbl_test_assert_eq(app_window_stack_count(), 0);
 
   window_destroy(window);
 }
 
-void test_window_stack__basic_modal_push(void) {
+PBL_TEST(window_stack, basic_modal_push) {
   Window *window = window_create();
   WindowStack *window_stack = modal_manager_get_window_stack(ModalPriorityGeneric);
 
-  cl_check(window_stack);
-  cl_check(!window_stack->list_head);
+  pbl_test_check(window_stack);
+  pbl_test_check(!window_stack->list_head);
 
   window_stack_push(window_stack, window, true);
 
-  cl_assert_equal_i(window_stack_count(window_stack), 1);
+  pbl_test_assert_eq(window_stack_count(window_stack), 1);
 
   window_stack_pop(window_stack, true);
 
-  cl_assert_equal_i(window_stack_count(window_stack), 0);
+  pbl_test_assert_eq(window_stack_count(window_stack), 0);
 
   window_destroy(window);
 }
 
-void test_window_stack__basic_window_pop(void) {
+PBL_TEST(window_stack, basic_window_pop) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
   // Switch to app state to push windows to the Application window stack
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(app_state_get_window_stack());
-  cl_check(!app_state_get_window_stack()->list_head);
+  pbl_test_check(app_state_get_window_stack());
+  pbl_test_check(!app_state_get_window_stack()->list_head);
 
   app_window_stack_push(window1, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   app_window_stack_push(window2, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 2);
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window2->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 2);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window2->on_screen, true);
 
   app_window_stack_pop(true);
 
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   app_window_stack_pop(true);
 
-  cl_assert_equal_i(window1->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, false);
 
   window_destroy(window1);
   window_destroy(window2);
 }
 
-void test_window_stack__basic_window_pop_under(void) {
+PBL_TEST(window_stack, basic_window_pop_under) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
   // Switch to app state to push windows to the Application window stack
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(app_state_get_window_stack());
-  cl_check(!app_state_get_window_stack()->list_head);
+  pbl_test_check(app_state_get_window_stack());
+  pbl_test_check(!app_state_get_window_stack()->list_head);
 
   app_window_stack_push(window1, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   app_window_stack_push(window2, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 2);
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window2->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 2);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window2->on_screen, true);
 
   app_window_stack_remove(window1, false);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
-  cl_assert_equal_i(window2->on_screen, true);
-  cl_assert_equal_i(window1->on_screen, false);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
+  pbl_test_assert_eq(window2->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, false);
 
   app_window_stack_remove(window2, false);
 
-  cl_assert_equal_i(app_window_stack_count(), 0);
-  cl_assert_equal_i(window2->on_screen, false);
-  cl_assert_equal_i(window1->on_screen, false);
+  pbl_test_assert_eq(app_window_stack_count(), 0);
+  pbl_test_assert_eq(window2->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, false);
 
   window_destroy(window1);
   window_destroy(window2);
 }
 
-void test_window_stack__pop_all(void) {
+PBL_TEST(window_stack, pop_all) {
   WindowStack *stack = modal_manager_get_window_stack(ModalPriorityGeneric);
   Window *windows[3];
 
@@ -433,62 +433,62 @@ void test_window_stack__pop_all(void) {
   }
 
   window_stack_push(stack, windows[0], true);
-  cl_assert_equal_i(window_stack_count(stack), 1);
-  cl_assert_equal_i(windows[0]->on_screen, true);
+  pbl_test_assert_eq(window_stack_count(stack), 1);
+  pbl_test_assert_eq(windows[0]->on_screen, true);
 
   window_stack_push(stack, windows[1], true);
-  cl_assert_equal_i(window_stack_count(stack), 2);
-  cl_assert_equal_i(windows[0]->on_screen, false);
-  cl_assert_equal_i(windows[1]->on_screen, true);
+  pbl_test_assert_eq(window_stack_count(stack), 2);
+  pbl_test_assert_eq(windows[0]->on_screen, false);
+  pbl_test_assert_eq(windows[1]->on_screen, true);
 
   window_stack_push(stack, windows[2], true);
-  cl_assert_equal_i(window_stack_count(stack), 3);
-  cl_assert_equal_i(windows[0]->on_screen, false);
-  cl_assert_equal_i(windows[1]->on_screen, false);
-  cl_assert_equal_i(windows[2]->on_screen, true);
+  pbl_test_assert_eq(window_stack_count(stack), 3);
+  pbl_test_assert_eq(windows[0]->on_screen, false);
+  pbl_test_assert_eq(windows[1]->on_screen, false);
+  pbl_test_assert_eq(windows[2]->on_screen, true);
 
   window_stack_pop_all(stack, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
-  cl_assert_equal_i(windows[0]->on_screen, false);
-  cl_assert_equal_i(windows[1]->on_screen, false);
-  cl_assert_equal_i(windows[2]->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
+  pbl_test_assert_eq(windows[0]->on_screen, false);
+  pbl_test_assert_eq(windows[1]->on_screen, false);
+  pbl_test_assert_eq(windows[2]->on_screen, false);
 
   for (uint8_t idx = 0; idx < 3; idx++) {
     window_destroy(windows[idx]);
   }
 }
 
-void test_window_stack__insert_next(void) {
+PBL_TEST(window_stack, insert_next) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(app_state_get_window_stack());
-  cl_check(!app_state_get_window_stack()->list_head);
+  pbl_test_check(app_state_get_window_stack());
+  pbl_test_check(!app_state_get_window_stack()->list_head);
 
   app_window_stack_push(window1, true);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   app_window_stack_insert_next(window2);
 
-  cl_assert_equal_i(app_window_stack_count(), 2);
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(app_window_stack_count(), 2);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   app_window_stack_pop(true);
 
-  cl_assert_equal_i(app_window_stack_count(), 1);
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window2->on_screen, true);
+  pbl_test_assert_eq(app_window_stack_count(), 1);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window2->on_screen, true);
 
   app_window_stack_pop(true);
 
-  cl_assert_equal_i(app_window_stack_count(), 0);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(app_window_stack_count(), 0);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   window_destroy(window1);
   window_destroy(window2);
@@ -498,7 +498,7 @@ void test_window_stack__insert_next(void) {
 // During the push of a window, we push another window in the load handler of
 // the window being pushed.  This causes the loading window to disappear from
 // the screen (before it even appeared) and become subverted by the new window.
-void test_window_stack__push_during_window_load(void) {
+PBL_TEST(window_stack, push_during_window_load) {
   Window *window = window_create();
   window_set_window_handlers(window, &(WindowHandlers){
                                        .load = prv_push_window_load,
@@ -512,28 +512,28 @@ void test_window_stack__push_during_window_load(void) {
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(stack);
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_check(stack);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   window_stack_push(stack, window, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 2);
-  cl_assert_equal_i(prv_get_load_unload_count(), 2);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 2);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 2);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 0);
 
-  cl_check(((WindowStackItem *)stack->list_head)->window != window);
+  pbl_test_check(((WindowStackItem *)stack->list_head)->window != window);
 
   window_stack_pop_all(stack, false);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
-  cl_assert_equal_i(prv_get_load_unload_count(), 0);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 0);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 0);
 }
 
 // Description:
 // This test ensures that when we push windows onto modal window stacks, that
 // only the appropriate window is visible at a given time.
-void test_window_stack__modal_priority(void) {
+PBL_TEST(window_stack, modal_priority) {
   Window *windows[NumModalPriorities];
   WindowStack *window_stacks[NumModalPriorities];
   ModalPriority idx = ModalPriorityInvalid;
@@ -551,8 +551,8 @@ void test_window_stack__modal_priority(void) {
     ++idx;
     window_stack_push(window_stacks[idx], windows[idx], false);
 
-    cl_assert_equal_i(window_stack_count(window_stacks[idx]), 1);
-    cl_assert_equal_i(windows[idx]->on_screen, true);
+    pbl_test_assert_eq(window_stack_count(window_stacks[idx]), 1);
+    pbl_test_assert_eq(windows[idx]->on_screen, true);
 
     // All windows below the current priority should now not be on the screen
     // as the modal has subverted them.
@@ -562,13 +562,13 @@ void test_window_stack__modal_priority(void) {
       if (sub_idx == ModalPriorityInvalid) {
         break;
       }
-      cl_assert_equal_i(window_stack_count(window_stacks[sub_idx]), 1);
-      cl_assert_equal_i(windows[sub_idx]->on_screen, false);
+      pbl_test_assert_eq(window_stack_count(window_stacks[sub_idx]), 1);
+      pbl_test_assert_eq(windows[sub_idx]->on_screen, false);
     } while (true);
   } while (idx < NumModalPriorities - 1);
 }
 
-void test_window_stack__modal_properties_transparent(void) {
+PBL_TEST(window_stack, modal_properties_transparent) {
   const int num_windows_per_stack = 2;
   Window *windows[NumModalPriorities][num_windows_per_stack];
   WindowStack *window_stacks[NumModalPriorities];
@@ -586,35 +586,35 @@ void test_window_stack__modal_properties_transparent(void) {
   // Test: No top window does not result in Exists
   // Test: No top window results in Transparent and Unfocused
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Transparent | ModalProperty_Unfocused);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Transparent | ModalProperty_Unfocused);
 
   // Add priority 0 (discreet) opaque window 0
-  cl_assert(NumModalPriorities > 0);
+  pbl_test_assert(NumModalPriorities > 0);
   window_stack_push(window_stacks[0], windows[0][0], false);
 
   // A discreet window just went on-screen
   // Test: Discreet windows have no compositor transition
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_RenderRequested);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_RenderRequested);
 
   window_stack_remove(windows[0][0], false);
 
   // Add priority 2 opaque window 0
-  cl_assert(NumModalPriorities > 2);
+  pbl_test_assert(NumModalPriorities > 2);
   window_stack_push(window_stacks[2], windows[2][0], false);
 
   // An opaque window just went on-screen
   // Test: A top window results in Exists
   // Test: One opaque top window removes Transparent and Unfocused
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
-  cl_assert_equal_i(windows[2][0]->on_screen, true);
-  cl_assert_equal_i(windows[2][0]->is_click_configured, true);
-  cl_assert_equal_p(s_last_click_configured_window, windows[2][0]);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
+  pbl_test_assert_eq(windows[2][0]->on_screen, true);
+  pbl_test_assert_eq(windows[2][0]->is_click_configured, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[2][0]);
 
   // Add priority 2 transparent window 1
   window_set_transparent(windows[2][1], true);
@@ -624,18 +624,18 @@ void test_window_stack__modal_properties_transparent(void) {
   // Test: Opaque windows that are not the top window have no affect on transparency
   // Test: One transparent top window results in Transparent
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_CompositorTransitions |
-                        ModalProperty_RenderRequested | ModalProperty_Transparent);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_CompositorTransitions |
+                         ModalProperty_RenderRequested | ModalProperty_Transparent);
   // Checks are listed from top to bottom
-  cl_assert_equal_i(windows[2][1]->on_screen, true);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, true);
-  cl_assert_equal_i(windows[2][0]->on_screen, false);
-  cl_assert_equal_i(windows[2][0]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[2][1]);
+  pbl_test_assert_eq(windows[2][1]->on_screen, true);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, true);
+  pbl_test_assert_eq(windows[2][0]->on_screen, false);
+  pbl_test_assert_eq(windows[2][0]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[2][1]);
 
   // Add priority 3 opaque window 0
-  cl_assert(NumModalPriorities > 3);
+  pbl_test_assert(NumModalPriorities > 3);
   window_stack_push(window_stacks[3], windows[3][0], false);
 
   // An opaque top window of a different stack is now obstructing the transparent top window
@@ -643,14 +643,14 @@ void test_window_stack__modal_properties_transparent(void) {
   // Test: An opaque top window above a transparent top window removes Transparent
   //       i.e. A transparent top window below an opaque top window does not result in Transparent
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
-  cl_assert_equal_i(windows[3][0]->on_screen, true);
-  cl_assert_equal_i(windows[3][0]->is_click_configured, true);
-  cl_assert_equal_i(windows[2][1]->on_screen, false);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[3][0]);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
+  pbl_test_assert_eq(windows[3][0]->on_screen, true);
+  pbl_test_assert_eq(windows[3][0]->is_click_configured, true);
+  pbl_test_assert_eq(windows[2][1]->on_screen, false);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[3][0]);
 
   // Add priority 3 transparent window 1
   window_set_transparent(windows[3][1], true);
@@ -659,35 +659,35 @@ void test_window_stack__modal_properties_transparent(void) {
   // A transparent window is now the top window, and there is another transparent window below
   // Test: Multiple transparent top windows result in Transparent
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_CompositorTransitions |
-                        ModalProperty_RenderRequested | ModalProperty_Transparent);
-  cl_assert_equal_i(windows[3][1]->on_screen, true);
-  cl_assert_equal_i(windows[3][1]->is_click_configured, true);
-  cl_assert_equal_i(windows[3][0]->on_screen, false);
-  cl_assert_equal_i(windows[3][0]->is_click_configured, false);
-  cl_assert_equal_i(windows[2][1]->on_screen, true);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[3][1]);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_CompositorTransitions |
+                         ModalProperty_RenderRequested | ModalProperty_Transparent);
+  pbl_test_assert_eq(windows[3][1]->on_screen, true);
+  pbl_test_assert_eq(windows[3][1]->is_click_configured, true);
+  pbl_test_assert_eq(windows[3][0]->on_screen, false);
+  pbl_test_assert_eq(windows[3][0]->is_click_configured, false);
+  pbl_test_assert_eq(windows[2][1]->on_screen, true);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[3][1]);
 
   // Add priority 1 opaque window 0
-  cl_assert(NumModalPriorities > 1);
+  pbl_test_assert(NumModalPriorities > 1);
   window_stack_push(window_stacks[1], windows[1][0], false);
 
   // An opaque top window is now below two transparent top windows
   // Test: An opaque top window below a transparent top window removes Transparent
   //       i.e. A transparent top window above an opaque top window does not result in Transparent
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
-  cl_assert_equal_i(windows[3][1]->on_screen, true);
-  cl_assert_equal_i(windows[3][1]->is_click_configured, true);
-  cl_assert_equal_i(windows[2][1]->on_screen, true);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_i(windows[1][0]->on_screen, true);
-  cl_assert_equal_i(windows[1][0]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[3][1]);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
+  pbl_test_assert_eq(windows[3][1]->on_screen, true);
+  pbl_test_assert_eq(windows[3][1]->is_click_configured, true);
+  pbl_test_assert_eq(windows[2][1]->on_screen, true);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_eq(windows[1][0]->on_screen, true);
+  pbl_test_assert_eq(windows[1][0]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[3][1]);
 
   for (ModalPriority idx = ModalPriorityMin; idx < NumModalPriorities; idx++) {
     for (int i = 0; i < num_windows_per_stack; i++) {
@@ -697,7 +697,7 @@ void test_window_stack__modal_properties_transparent(void) {
   }
 }
 
-void test_window_stack__modal_properties_unfocused(void) {
+PBL_TEST(window_stack, modal_properties_unfocused) {
   const int num_windows_per_stack = 2;
   Window *windows[NumModalPriorities][num_windows_per_stack];
   WindowStack *window_stacks[NumModalPriorities];
@@ -715,11 +715,11 @@ void test_window_stack__modal_properties_unfocused(void) {
   // Test: No top window does not result in Exists
   // Test: No top window results in Transparent and Unfocused
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Transparent | ModalProperty_Unfocused);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Transparent | ModalProperty_Unfocused);
 
   // Add priority 2 opaque window 0
-  cl_assert(NumModalPriorities > 2);
+  pbl_test_assert(NumModalPriorities > 2);
   window_stack_push(window_stacks[2], windows[2][0], false);
 
   // Add priority 2 unfocusable window 1
@@ -730,18 +730,18 @@ void test_window_stack__modal_properties_unfocused(void) {
   // Test: Opaque windows that are not the top window have no affect on unfocusable
   // Test: One unfocusable top window results in Unfocused
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_CompositorTransitions |
-                        ModalProperty_RenderRequested | ModalProperty_Unfocused);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_CompositorTransitions |
+                         ModalProperty_RenderRequested | ModalProperty_Unfocused);
   // Checks are listed from top to bottom
-  cl_assert_equal_i(windows[2][1]->on_screen, true);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_i(windows[2][0]->on_screen, false);
-  cl_assert_equal_i(windows[2][0]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[2][0]);
+  pbl_test_assert_eq(windows[2][1]->on_screen, true);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_eq(windows[2][0]->on_screen, false);
+  pbl_test_assert_eq(windows[2][0]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[2][0]);
 
   // Add priority 3 opaque window 0
-  cl_assert(NumModalPriorities > 3);
+  pbl_test_assert(NumModalPriorities > 3);
   window_stack_push(window_stacks[3], windows[3][0], false);
 
   // An opaque top window of a different stack is now obstructing the unfocusable top window
@@ -749,14 +749,14 @@ void test_window_stack__modal_properties_unfocused(void) {
   // Test: An opaque top window above a unfocusable top window removes Unfocusable
   //       i.e. A unfocusable top window below an opaque top window does not result in Unfocusable
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
-  cl_assert_equal_i(windows[3][0]->on_screen, true);
-  cl_assert_equal_i(windows[3][0]->is_click_configured, true);
-  cl_assert_equal_i(windows[2][1]->on_screen, false);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[3][0]);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
+  pbl_test_assert_eq(windows[3][0]->on_screen, true);
+  pbl_test_assert_eq(windows[3][0]->is_click_configured, true);
+  pbl_test_assert_eq(windows[2][1]->on_screen, false);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[3][0]);
 
   // Add priority 3 unfocusable window 1
   window_set_focusable(windows[3][1], false);
@@ -765,35 +765,35 @@ void test_window_stack__modal_properties_unfocused(void) {
   // A unfocusable window is now the top window, and there is another unfocusable window below
   // Test: Multiple unfocusable top windows result in Unfocusable
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_CompositorTransitions |
-                        ModalProperty_RenderRequested | ModalProperty_Unfocused);
-  cl_assert_equal_i(windows[3][1]->on_screen, true);
-  cl_assert_equal_i(windows[3][1]->is_click_configured, false);
-  cl_assert_equal_i(windows[3][0]->on_screen, false);
-  cl_assert_equal_i(windows[3][0]->is_click_configured, false);
-  cl_assert_equal_i(windows[2][1]->on_screen, false);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_p(s_last_click_configured_window, windows[3][0]);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_CompositorTransitions |
+                         ModalProperty_RenderRequested | ModalProperty_Unfocused);
+  pbl_test_assert_eq(windows[3][1]->on_screen, true);
+  pbl_test_assert_eq(windows[3][1]->is_click_configured, false);
+  pbl_test_assert_eq(windows[3][0]->on_screen, false);
+  pbl_test_assert_eq(windows[3][0]->is_click_configured, false);
+  pbl_test_assert_eq(windows[2][1]->on_screen, false);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[3][0]);
 
   // Add priority 1 opaque window 0
-  cl_assert(NumModalPriorities > 1);
+  pbl_test_assert(NumModalPriorities > 1);
   window_stack_push(window_stacks[1], windows[1][0], false);
 
   // An opaque top window is now below two unfocusable top windows
   // Test: An opaque top window below a unfocusable top window removes Unfocusable
   //       i.e. A unfocusable top window above an opaque top window does not result in Unfocusable
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
-  cl_assert_equal_i(windows[3][1]->on_screen, true);
-  cl_assert_equal_i(windows[3][1]->is_click_configured, false);
-  cl_assert_equal_i(windows[2][1]->on_screen, false);
-  cl_assert_equal_i(windows[2][1]->is_click_configured, false);
-  cl_assert_equal_i(windows[1][0]->on_screen, false);
-  cl_assert_equal_i(windows[1][0]->is_click_configured, true);
-  cl_assert_equal_p(s_last_click_configured_window, windows[1][0]);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
+  pbl_test_assert_eq(windows[3][1]->on_screen, true);
+  pbl_test_assert_eq(windows[3][1]->is_click_configured, false);
+  pbl_test_assert_eq(windows[2][1]->on_screen, false);
+  pbl_test_assert_eq(windows[2][1]->is_click_configured, false);
+  pbl_test_assert_eq(windows[1][0]->on_screen, false);
+  pbl_test_assert_eq(windows[1][0]->is_click_configured, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, windows[1][0]);
 
   for (ModalPriority idx = ModalPriorityMin; idx < NumModalPriorities; idx++) {
     for (int i = 0; i < num_windows_per_stack; i++) {
@@ -803,7 +803,7 @@ void test_window_stack__modal_properties_unfocused(void) {
   }
 }
 
-void test_window_stack__modal_properties_enable_disable(void) {
+PBL_TEST(window_stack, modal_properties_enable_disable) {
   // Enable all modals
   modal_manager_set_min_priority(ModalPriorityMin);
 
@@ -811,23 +811,23 @@ void test_window_stack__modal_properties_enable_disable(void) {
   modal_window_push(window1, ModalPriorityGeneric, false);
 
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(), ModalProperty_Exists |
-                                                        ModalProperty_CompositorTransitions |
-                                                        ModalProperty_RenderRequested);
+  pbl_test_assert_eq(modal_manager_get_properties(), ModalProperty_Exists |
+                                                         ModalProperty_CompositorTransitions |
+                                                         ModalProperty_RenderRequested);
 
   // Disable all modals
   modal_manager_set_min_priority(ModalPriorityMax);
 
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Transparent | ModalProperty_Unfocused);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Transparent | ModalProperty_Unfocused);
 
   // Re-enable all modals
   modal_manager_set_min_priority(ModalPriorityMin);
 
   modal_manager_event_loop_upkeep();
-  cl_assert_equal_i(modal_manager_get_properties(),
-                    ModalProperty_Exists | ModalProperty_CompositorTransitions);
+  pbl_test_assert_eq(modal_manager_get_properties(),
+                     ModalProperty_Exists | ModalProperty_CompositorTransitions);
 }
 
 // Description:
@@ -835,7 +835,7 @@ void test_window_stack__modal_properties_enable_disable(void) {
 // we push another window onto the modal window stack at a lower priority, then
 // pushing the first at a lower priority than the second will bring the second onto
 // the screen and subvert the first.
-void test_window_stack__modal_reprioritize(void) {
+PBL_TEST(window_stack, modal_reprioritize) {
   Window *window1 = window_create();
   Window *window2 = window_create();
   uint8_t base_priority = ModalPriorityDiscreet + 3;
@@ -846,30 +846,30 @@ void test_window_stack__modal_reprioritize(void) {
 
   modal_window_push(window1, base_priority, false);
 
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   modal_window_push(window2, base_priority - 1, false);
 
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   modal_window_push(window1, base_priority - 2, false);
 
   modal_manager_event_loop_upkeep();
 
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window2->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window2->on_screen, true);
 
   window_stack_remove(window2, false);
 
   modal_manager_event_loop_upkeep();
 
-  cl_assert_equal_i(window2->on_screen, false);
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(window2->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   window_stack_remove(window1, true);
 
-  cl_assert_equal_i(window1->on_screen, false);
+  pbl_test_assert_eq(window1->on_screen, false);
 
   window_destroy(window1);
   window_destroy(window2);
@@ -878,36 +878,36 @@ void test_window_stack__modal_reprioritize(void) {
 // Description:
 // This test ensures that we are able to work with both the modal window stacks
 // and the application stack at the same time.
-void test_window_stack__modal_and_app(void) {
+PBL_TEST(window_stack, modal_and_app) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
   WindowStack *app_stack = app_state_get_window_stack();
   WindowStack *modal_stack = modal_manager_get_window_stack(ModalPriorityGeneric);
 
-  cl_check(app_stack);
-  cl_check(modal_stack);
+  pbl_test_check(app_stack);
+  pbl_test_check(modal_stack);
 
-  cl_check(!app_stack->list_head);
-  cl_check(!modal_stack->list_head);
+  pbl_test_check(!app_stack->list_head);
+  pbl_test_check(!modal_stack->list_head);
 
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   window_stack_push(app_stack, window1, true);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
   window_stack_push(modal_stack, window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 1);
-  cl_assert_equal_i(window2->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window2);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 1);
+  pbl_test_assert_eq(window2->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window2);
 
   // Switch to modal happens via the compositor
   compositor_transition(nullptr);
@@ -915,22 +915,22 @@ void test_window_stack__modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is now obstructed by an opaque modal, it should be idle
-  cl_assert_equal_b(s_app_idle, true);
+  pbl_test_assert(s_app_idle);
 
   // Assert that the window pushed onto the app stack has lost focus
   // We do this by checking the last event, which should have been a focus
   // lost event.
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, false);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, false);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
 
   // Pop the modal window off the stack
   window_stack_remove(window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 0);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 0);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   // Switch to app happens via the compositor
   compositor_transition(nullptr);
@@ -938,60 +938,60 @@ void test_window_stack__modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is unobstructed, it should not be idle
-  cl_assert_equal_b(s_app_idle, false);
+  pbl_test_assert(!s_app_idle);
 
   // Assert that the window pushed onto the app stack has regained focus,
   // this is also done by checking the last event.
   event = fake_event_get_last();
 
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, true);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, true);
 
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   window_stack_remove(window1, true);
 
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window_stack_count(app_stack), 0);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(app_stack), 0);
 
   window_destroy(window1);
   window_destroy(window2);
 }
 
 // Tests modal and app transitions with a transparent modal window
-void test_window_stack__transparent_modal_and_app(void) {
+PBL_TEST(window_stack, transparent_modal_and_app) {
   Window *window1 = window_create();
   Window *window2 = window_create();
-  cl_assert_equal_b(window_is_transparent(window2), false);
+  pbl_test_assert(!window_is_transparent(window2));
   window_set_transparent(window2, true);
-  cl_assert_equal_b(window_is_transparent(window2), true);
+  pbl_test_assert(window_is_transparent(window2));
 
   WindowStack *app_stack = app_state_get_window_stack();
   WindowStack *modal_stack = modal_manager_get_window_stack(ModalPriorityGeneric);
 
-  cl_check(app_stack);
-  cl_check(modal_stack);
+  pbl_test_check(app_stack);
+  pbl_test_check(modal_stack);
 
-  cl_check(!app_stack->list_head);
-  cl_check(!modal_stack->list_head);
+  pbl_test_check(!app_stack->list_head);
+  pbl_test_check(!modal_stack->list_head);
 
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   window_stack_push(app_stack, window1, true);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
   window_stack_push(modal_stack, window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 1);
-  cl_assert_equal_i(window2->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window2);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 1);
+  pbl_test_assert_eq(window2->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window2);
 
   // Switch to modal happens via the compositor
   compositor_transition(nullptr);
@@ -999,22 +999,22 @@ void test_window_stack__transparent_modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is now obstructed by a transparent modal, it should remain active
-  cl_assert_equal_b(s_app_idle, false);
+  pbl_test_assert(!s_app_idle);
 
   // Assert that the window pushed onto the app stack has lost focus
   // We do this by checking the last event, which should have been a focus
   // lost event.
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, false);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, false);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
 
   // Pop the modal window off the stack
   window_stack_remove(window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 0);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 0);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   // Switch to app happens via the compositor
   compositor_transition(nullptr);
@@ -1022,60 +1022,60 @@ void test_window_stack__transparent_modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is unobstructed, it should remain active
-  cl_assert_equal_b(s_app_idle, false);
+  pbl_test_assert(!s_app_idle);
 
   // Assert that the window pushed onto the app stack has regained focus,
   // this is also done by checking the last event.
   event = fake_event_get_last();
 
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, true);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, true);
 
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   window_stack_remove(window1, true);
 
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window_stack_count(app_stack), 0);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(app_stack), 0);
 
   window_destroy(window1);
   window_destroy(window2);
 }
 
 // Tests modal and app transitions with an unfocusable modal window
-void test_window_stack__unfocusable_modal_and_app(void) {
+PBL_TEST(window_stack, unfocusable_modal_and_app) {
   Window *window1 = window_create();
   Window *window2 = window_create();
-  cl_assert_equal_b(window_is_focusable(window2), true);
+  pbl_test_assert(window_is_focusable(window2));
   window_set_focusable(window2, false);
-  cl_assert_equal_b(window_is_focusable(window2), false);
+  pbl_test_assert(!window_is_focusable(window2));
 
   WindowStack *app_stack = app_state_get_window_stack();
   WindowStack *modal_stack = modal_manager_get_window_stack(ModalPriorityGeneric);
 
-  cl_check(app_stack);
-  cl_check(modal_stack);
+  pbl_test_check(app_stack);
+  pbl_test_check(modal_stack);
 
-  cl_check(!app_stack->list_head);
-  cl_check(!modal_stack->list_head);
+  pbl_test_check(!app_stack->list_head);
+  pbl_test_check(!modal_stack->list_head);
 
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   window_stack_push(app_stack, window1, true);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
-  cl_assert_equal_i(window1->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window1->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
   window_stack_push(modal_stack, window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 1);
-  cl_assert_equal_i(window2->on_screen, true);
-  cl_assert_equal_p(s_last_click_configured_window, window1);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 1);
+  pbl_test_assert_eq(window2->on_screen, true);
+  pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to modal happens via the compositor
   compositor_transition(nullptr);
@@ -1083,20 +1083,20 @@ void test_window_stack__unfocusable_modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is now obstructed by a unfocusable modal, it should remain active
-  cl_assert_equal_b(s_app_idle, false);
+  pbl_test_assert(!s_app_idle);
 
   // The app should retain focus
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, true);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, true);
 
-  cl_assert_equal_i(window_stack_count(app_stack), 1);
+  pbl_test_assert_eq(window_stack_count(app_stack), 1);
 
   // Pop the modal window off the stack
   window_stack_remove(window2, true);
 
-  cl_assert_equal_i(window_stack_count(modal_stack), 0);
-  cl_assert_equal_i(window2->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(modal_stack), 0);
+  pbl_test_assert_eq(window2->on_screen, false);
 
   // Switch to app happens via the compositor
   compositor_transition(nullptr);
@@ -1104,20 +1104,20 @@ void test_window_stack__unfocusable_modal_and_app(void) {
   modal_manager_event_loop_upkeep();
 
   // The app is unobstructed, it should remain active
-  cl_assert_equal_b(s_app_idle, false);
+  pbl_test_assert(!s_app_idle);
 
   // Assert that the window pushed onto the app stack has remained focused
   event = fake_event_get_last();
 
-  cl_assert_equal_i(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
-  cl_assert_equal_i(event.app_focus.in_focus, true);
+  pbl_test_assert_eq(event.type, PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT);
+  pbl_test_assert_eq(event.app_focus.in_focus, true);
 
-  cl_assert_equal_i(window1->on_screen, true);
+  pbl_test_assert_eq(window1->on_screen, true);
 
   window_stack_remove(window1, true);
 
-  cl_assert_equal_i(window1->on_screen, false);
-  cl_assert_equal_i(window_stack_count(app_stack), 0);
+  pbl_test_assert_eq(window1->on_screen, false);
+  pbl_test_assert_eq(window_stack_count(app_stack), 0);
 
   window_destroy(window1);
   window_destroy(window2);
@@ -1127,7 +1127,7 @@ void test_window_stack__unfocusable_modal_and_app(void) {
 // This test ensures that the flow of adding a window to the window stack is followed
 // correctly.  That is, we add the window to the window stack, its load handler is
 // called, it calls to set the click config, and the click config is set properly.
-void test_window_stack__window_flow(void) {
+PBL_TEST(window_stack, window_flow) {
   Window *window = window_create();
 
   window_set_window_handlers(window, &(WindowHandlers){
@@ -1139,42 +1139,42 @@ void test_window_stack__window_flow(void) {
 
   window_set_click_config_provider(window, prv_click_config_provider);
 
-  cl_check(window->is_waiting_for_click_config);
+  pbl_test_check(window->is_waiting_for_click_config);
 
   WindowStack *stack = app_state_get_window_stack();
 
-  cl_check(stack);
-  cl_check(!stack->list_head);
+  pbl_test_check(stack);
+  pbl_test_check(!stack->list_head);
 
   // Switch to the app state to push the window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   window_stack_push(stack, window, true);
 
-  cl_assert_equal_i(window->on_screen, 1);
-  cl_assert_equal_i(window_stack_count(stack), 1);
+  pbl_test_assert_eq(window->on_screen, 1);
+  pbl_test_assert_eq(window_stack_count(stack), 1);
 
   // Ensure the load handler was called
-  cl_assert_equal_i(prv_get_load_unload_count(), 1);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 1);
 
   // Ensure the appear handler was called
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 1);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 1);
 
   // Ensure the click config handler was called
-  cl_assert_equal_i(window->is_waiting_for_click_config, false);
+  pbl_test_assert_eq(window->is_waiting_for_click_config, false);
 
   window_stack_pop(stack, false);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   // Ensure the disappear handler was called
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 0);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 0);
 
   // Ensure the unload handler was called
-  cl_assert_equal_i(prv_get_load_unload_count(), 0);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 0);
 }
 
-void test_window_stack__dump(void) {
+PBL_TEST(window_stack, dump) {
   WindowStack *stack = app_state_get_window_stack();
   Window *window1 = window_create();
   Window *window2 = window_create();
@@ -1189,17 +1189,17 @@ void test_window_stack__dump(void) {
 
   WindowStackDump *dump;
   size_t stack_depth = window_stack_dump(stack, &dump);
-  cl_assert_equal_i(stack_depth, 3);
-  cl_assert_equal_p(dump[0].addr, window3);
-  cl_assert_equal_s(dump[0].name, "Window3");
-  cl_assert_equal_p(dump[1].addr, window2);
-  cl_assert_equal_s(dump[1].name, "Window2");
-  cl_assert_equal_p(dump[2].addr, window1);
-  cl_assert_equal_s(dump[2].name, "Window1");
+  pbl_test_assert_eq(stack_depth, 3);
+  pbl_test_assert_ptr_eq(dump[0].addr, window3);
+  pbl_test_assert_str_eq(dump[0].name, "Window3");
+  pbl_test_assert_ptr_eq(dump[1].addr, window2);
+  pbl_test_assert_str_eq(dump[1].name, "Window2");
+  pbl_test_assert_ptr_eq(dump[2].addr, window1);
+  pbl_test_assert_str_eq(dump[2].name, "Window1");
   pbl_free(dump);
 }
 
-void test_window_stack__pop_all_modals(void) {
+PBL_TEST(window_stack, pop_all_modals) {
   Window *windows[NumModalPriorities];
   WindowStack *window_stacks[NumModalPriorities];
 
@@ -1208,13 +1208,13 @@ void test_window_stack__pop_all_modals(void) {
     windows[idx] = window_create();
     window_stack_push(window_stacks[idx], windows[idx], true);
     // Modals are visible as we push from lowest priority to top most
-    cl_assert_equal_b(windows[idx]->on_screen, true);
+    pbl_test_assert(windows[idx]->on_screen);
   }
 
   // Only the top modal is visible
   modal_manager_event_loop_upkeep();
   for (ModalPriority idx = ModalPriorityMin; idx < NumModalPriorities; idx++) {
-    cl_assert_equal_b(windows[idx]->on_screen, (idx == NumModalPriorities - 1));
+    pbl_test_assert_eq((bool)(windows[idx]->on_screen), (bool)((idx == NumModalPriorities - 1)));
   }
 
   // Pop all modals
@@ -1224,11 +1224,11 @@ void test_window_stack__pop_all_modals(void) {
   static_assert(ModalPriorityMin == ModalPriorityDiscreet,
                 "Update the test to handle priorities below discreet.");
   // Discreet should not be popped
-  cl_assert_equal_b(windows[ModalPriorityDiscreet]->on_screen, true);
+  pbl_test_assert(windows[ModalPriorityDiscreet]->on_screen);
 
   // All other modals should be popped
   for (ModalPriority idx = ModalPriorityDiscreet + 1; idx < NumModalPriorities; idx++) {
-    cl_assert_equal_b(windows[idx]->on_screen, false);
+    pbl_test_assert(!windows[idx]->on_screen);
   }
 }
 
@@ -1237,7 +1237,7 @@ void test_window_stack__pop_all_modals(void) {
 
 // Description:
 // During the load handler of a window, we pop it.
-void test_window_stack__pop_during_window_load(void) {
+PBL_TEST(window_stack, pop_during_window_load) {
   Window *window = window_create();
   window_set_window_handlers(
       window, &(WindowHandlers){.load = prv_pop_window_load, .unload = prv_window_unload});
@@ -1247,22 +1247,22 @@ void test_window_stack__pop_during_window_load(void) {
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(stack);
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_check(stack);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   window_stack_push(stack, window, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   // We popped the window off the screen, but the unload handler
   // should not have been called for it, as it hasn't finished
   // unloading.
-  cl_assert_equal_i(prv_get_load_unload_count(), 1);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 1);
 }
 
 // Description:
 // In this test, we push a window during the unload handler of a window.
-void test_window_stack__push_during_window_unload(void) {
+PBL_TEST(window_stack, push_during_window_unload) {
   Window *window = window_create();
 
   window_set_window_handlers(
@@ -1273,26 +1273,26 @@ void test_window_stack__push_during_window_unload(void) {
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(stack);
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_check(stack);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   window_stack_push(stack, window, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 1);
-  cl_assert_equal_i(window->on_screen, true);
-  cl_assert_equal_i(prv_get_load_unload_count(), 1);
+  pbl_test_assert_eq(window_stack_count(stack), 1);
+  pbl_test_assert_eq(window->on_screen, true);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 1);
 
   window_stack_pop(stack, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 1);
-  cl_assert_equal_i(prv_get_load_unload_count(), 1);
+  pbl_test_assert_eq(window_stack_count(stack), 1);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 1);
 }
 
 // Description:
 // In this test we push two windows that push windows during their unload handlers.
 // We want to verify that those two windows stay on the stack after calling
 // `window_stack_pop_all`.
-void test_window_stack__push_during_window_unload_multiple(void) {
+PBL_TEST(window_stack, push_during_window_unload_multiple) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
@@ -1315,34 +1315,34 @@ void test_window_stack__push_during_window_unload_multiple(void) {
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(stack);
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_check(stack);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   window_stack_push(stack, window1, true);
   window_stack_push(stack, window2, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 2);
-  cl_assert_equal_i(prv_get_load_unload_count(), 2);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 1);
+  pbl_test_assert_eq(window_stack_count(stack), 2);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 2);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 1);
 
   window_stack_pop_all(stack, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 2);
-  cl_assert_equal_i(prv_get_load_unload_count(), 2);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 2);
-  cl_assert_equal_i(s_disappear_count, 2);
-  cl_assert_equal_i(s_appear_count, 4);
+  pbl_test_assert_eq(window_stack_count(stack), 2);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 2);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 2);
+  pbl_test_assert_eq(s_disappear_count, 2);
+  pbl_test_assert_eq(s_appear_count, 4);
 
   window_stack_pop_all(stack, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
-  cl_assert_equal_i(prv_get_load_unload_count(), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 0);
 }
 
 // Edge Case
 // Description:
 // During the unload handler of a window, we try to pop it.
-void test_window_stack__pop_during_window_unload(void) {
+PBL_TEST(window_stack, pop_during_window_unload) {
   Window *window = window_create();
 
   window_set_window_handlers(window, &(WindowHandlers){
@@ -1357,28 +1357,28 @@ void test_window_stack__pop_during_window_unload(void) {
   // Switch to the app state to push a window
   stub_pebble_tasks_set_current(PebbleTask_App);
 
-  cl_check(stack);
-  cl_assert_equal_i(window_stack_count(stack), 0);
+  pbl_test_check(stack);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
 
   window_stack_push(stack, window, true);
 
-  cl_assert_equal_b(animation_is_scheduled(fake_animation_get_first_animation()), true);
-  cl_assert_equal_i(window_stack_count(stack), 1);
-  cl_assert_equal_i(prv_get_load_unload_count(), 1);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 1);
+  pbl_test_assert(animation_is_scheduled(fake_animation_get_first_animation()));
+  pbl_test_assert_eq(window_stack_count(stack), 1);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 1);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 1);
 
   window_stack_remove(window, true);
 
-  cl_assert_equal_i(window_stack_count(stack), 0);
-  cl_assert_equal_i(prv_get_load_unload_count(), 0);
-  cl_assert_equal_i(prv_get_appear_disappear_count(), 0);
+  pbl_test_assert_eq(window_stack_count(stack), 0);
+  pbl_test_assert_eq(prv_get_load_unload_count(), 0);
+  pbl_test_assert_eq(prv_get_appear_disappear_count(), 0);
   // TODO: the transition stays scheduled after the window is unloaded
-  //  cl_assert_equal_b(animation_is_scheduled(fake_animation_get_first_animation()), false);
+  //  pbl_test_assert(!(animation_is_scheduled(fake_animation_get_first_animation())));
 }
 
 // Push two windows back to back, before the first transition completes. This should cancel the
 // first transition and instead run the second transition.
-void test_window_stack__double_animated_push(void) {
+PBL_TEST(window_stack, double_animated_push) {
   Window *window1 = window_create();
   Window *window2 = window_create();
 
@@ -1387,10 +1387,10 @@ void test_window_stack__double_animated_push(void) {
   window_stack_push(stack, window1, true);
   Animation *first = fake_animation_get_first_animation();
 
-  cl_assert(animation_is_scheduled(first));
+  pbl_test_assert(animation_is_scheduled(first));
 
   window_stack_push(stack, window2, true);
   Animation *second = fake_animation_get_next_animation(first);
-  cl_assert(!animation_is_scheduled(first));
-  cl_assert(animation_is_scheduled(second));
+  pbl_test_assert(!animation_is_scheduled(first));
+  pbl_test_assert(animation_is_scheduled(second));
 }

@@ -68,7 +68,7 @@ static void prv_learn_peer(void) {
   uint8_t f[64];
 
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
   s_num_tx = 0;
 }
 
@@ -76,15 +76,15 @@ static void prv_assert_echo_reply(int idx, size_t payload_len) {
   const uint8_t *f = s_tx[idx];
   const uint8_t *ip = &f[14];
 
-  cl_assert_equal_i(s_tx_len[idx], 14U + 20U + 8U + payload_len);
-  cl_assert(memcmp(f, s_peer_mac, 6) == 0);
-  cl_assert(memcmp(&f[6], s_our_mac, 6) == 0);
-  cl_assert_equal_i(pbl_get_be16(&f[12]), PBL_NET__ETHERTYPE_IPV4);
-  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, 20U)), 0);
-  cl_assert(memcmp(&ip[12], s_our_ip.b, 4) == 0);
-  cl_assert(memcmp(&ip[16], s_peer_ip.b, 4) == 0);
-  cl_assert_equal_i(ip[20], 0U);
-  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 8U + payload_len)), 0);
+  pbl_test_assert_eq(s_tx_len[idx], 14U + 20U + 8U + payload_len);
+  pbl_test_assert(memcmp(f, s_peer_mac, 6) == 0);
+  pbl_test_assert(memcmp(&f[6], s_our_mac, 6) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&f[12]), PBL_NET__ETHERTYPE_IPV4);
+  pbl_test_assert_eq(pbl_net__cksum_finish(pbl_net__cksum_add(0U, ip, 20U)), 0);
+  pbl_test_assert(memcmp(&ip[12], s_our_ip.b, 4) == 0);
+  pbl_test_assert(memcmp(&ip[16], s_peer_ip.b, 4) == 0);
+  pbl_test_assert_eq(ip[20], 0U);
+  pbl_test_assert_eq(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 8U + payload_len)), 0);
 }
 
 static int s_replies;
@@ -115,7 +115,7 @@ static size_t prv_echo_reply_to(uint8_t *f, int idx, const struct pbl_net_ipv4_a
   return len;
 }
 
-void test_net_ipv4__initialize(void) {
+PBL_TEST_SETUP(net_ipv4) {
   net_test_setup();
   pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
@@ -127,42 +127,42 @@ void test_net_ipv4__initialize(void) {
   s_nif.ipv4_gw = s_gw_ip;
 }
 
-void test_net_ipv4__cleanup(void) {
+PBL_TEST_TEARDOWN(net_ipv4) {
   pbl_net__arp_reset(&s_nif);
   net_test_assert_no_leak();
 }
 
-void test_net_ipv4__arp_request_for_us_is_answered(void) {
+PBL_TEST(net_ipv4, arp_request_for_us_is_answered) {
   uint8_t f[64];
   const uint8_t *r;
 
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_our_ip));
 
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
   r = s_tx[0];
-  cl_assert(memcmp(r, s_peer_mac, 6) == 0);
-  cl_assert_equal_i(pbl_get_be16(&r[12]), PBL_NET__ETHERTYPE_ARP);
-  cl_assert_equal_i(pbl_get_be16(&r[20]), 2U);
-  cl_assert(memcmp(&r[22], s_our_mac, 6) == 0);
-  cl_assert(memcmp(&r[28], s_our_ip.b, 4) == 0);
-  cl_assert(memcmp(&r[32], s_peer_mac, 6) == 0);
-  cl_assert(memcmp(&r[38], s_peer_ip.b, 4) == 0);
+  pbl_test_assert(memcmp(r, s_peer_mac, 6) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&r[12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_eq(pbl_get_be16(&r[20]), 2U);
+  pbl_test_assert(memcmp(&r[22], s_our_mac, 6) == 0);
+  pbl_test_assert(memcmp(&r[28], s_our_ip.b, 4) == 0);
+  pbl_test_assert(memcmp(&r[32], s_peer_mac, 6) == 0);
+  pbl_test_assert(memcmp(&r[38], s_peer_ip.b, 4) == 0);
 }
 
-void test_net_ipv4__arp_for_others_is_not_learned(void) {
+PBL_TEST(net_ipv4, arp_for_others_is_not_learned) {
   uint8_t f[64];
 
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_other_ip));
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 
   // Sending to the peer then needs a request
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 4U));
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert(memcmp(s_tx[0], s_bcast_mac, 6) == 0);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert(memcmp(s_tx[0], s_bcast_mac, 6) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
 }
 
-void test_net_ipv4__arp_cannot_be_redirected_by_others_traffic(void) {
+PBL_TEST(net_ipv4, arp_cannot_be_redirected_by_others_traffic) {
   const uint8_t evil[6] = {0x02, 0xEE, 0xEE, 0xEE, 0xEE, 0xEE};
   uint8_t f[128];
 
@@ -173,11 +173,11 @@ void test_net_ipv4__arp_cannot_be_redirected_by_others_traffic(void) {
   net_test_rx(f, prv_arp(f, s_bcast_mac, 2U, evil, &s_peer_ip, &s_other_ip));
 
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 4U));
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert(memcmp(s_tx[0], s_peer_mac, 6) == 0);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert(memcmp(s_tx[0], s_peer_mac, 6) == 0);
 }
 
-void test_net_ipv4__arp_bad_senders_ignored(void) {
+PBL_TEST(net_ipv4, arp_bad_senders_ignored) {
   const uint8_t mcast[6] = {0x01, 0x00, 0x5E, 0x00, 0x00, 0x01};
   const struct pbl_net_ipv4_addr zero = {{0, 0, 0, 0}};
   const struct pbl_net_ipv4_addr loop = {{127, 0, 0, 1}};
@@ -192,10 +192,10 @@ void test_net_ipv4__arp_bad_senders_ignored(void) {
   memcpy(&f[22], mcast, 6);
   net_test_rx(f, n);
 
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__arp_probe_for_us_is_answered(void) {
+PBL_TEST(net_ipv4, arp_probe_for_us_is_answered) {
   const struct pbl_net_ipv4_addr zero = {{0, 0, 0, 0}};
   const uint8_t mcast[6] = {0x01, 0x00, 0x5E, 0x00, 0x00, 0x01};
   uint8_t f[128];
@@ -203,37 +203,37 @@ void test_net_ipv4__arp_probe_for_us_is_answered(void) {
 
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &zero, &s_our_ip));
 
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
   r = s_tx[0];
-  cl_assert(memcmp(r, s_peer_mac, 6) == 0);
-  cl_assert_equal_i(pbl_get_be16(&r[20]), 2U);
-  cl_assert(memcmp(&r[28], s_our_ip.b, 4) == 0);
-  cl_assert(memcmp(&r[32], s_peer_mac, 6) == 0);
-  cl_assert(memcmp(&r[38], zero.b, 4) == 0);
+  pbl_test_assert(memcmp(r, s_peer_mac, 6) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&r[20]), 2U);
+  pbl_test_assert(memcmp(&r[28], s_our_ip.b, 4) == 0);
+  pbl_test_assert(memcmp(&r[32], s_peer_mac, 6) == 0);
+  pbl_test_assert(memcmp(&r[38], zero.b, 4) == 0);
 
   // Probes for other addresses, or from a multicast sender, are not answered
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &zero, &s_other_ip));
   size_t n = prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &zero, &s_our_ip);
   memcpy(&f[22], mcast, 6);
   net_test_rx(f, n);
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
 
   // Nothing learned: the peer is still resolved with a request
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
-  cl_assert_equal_i(s_num_tx, 2);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[1][12]), PBL_NET__ETHERTYPE_ARP);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[1][20]), 1U);
+  pbl_test_assert_eq(s_num_tx, 2);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[1][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[1][20]), 1U);
 }
 
-void test_net_ipv4__arp_conflict_counted(void) {
+PBL_TEST(net_ipv4, arp_conflict_counted) {
   uint8_t f[64];
 
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_our_ip, &s_our_ip));
-  cl_assert_equal_i(s_nif.stats.arp_conflicts, 1);
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_nif.stats.arp_conflicts, 1);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__arp_truncated_and_wrong_types(void) {
+PBL_TEST(net_ipv4, arp_truncated_and_wrong_types) {
   uint8_t f[64];
   size_t n = prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_our_ip);
 
@@ -244,24 +244,24 @@ void test_net_ipv4__arp_truncated_and_wrong_types(void) {
   pbl_put_be16(3U, &f[20]);
   net_test_rx(f, n);
 
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__ping_is_answered(void) {
+PBL_TEST(net_ipv4, ping_is_answered) {
   uint8_t f[1600];
 
   prv_learn_peer();
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 56U));
 
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert_equal_i(s_tx_flags[0], 0U);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(s_tx_flags[0], 0U);
   prv_assert_echo_reply(0, 56U);
-  cl_assert(memcmp(&s_tx[0][14 + 20 + 4], &f[14 + 20 + 4], 4U + 56U) == 0);
+  pbl_test_assert(memcmp(&s_tx[0][14 + 20 + 4], &f[14 + 20 + 4], 4U + 56U) == 0);
 }
 
 // The largest echo request that is not fragmented: the reply fills the MTU too
 // With the controller inserting the checksums, they are left zero and the frame marked
-void test_net_ipv4__ping_reply_checksums_offloaded(void) {
+PBL_TEST(net_ipv4, ping_reply_checksums_offloaded) {
   uint8_t f[1600];
   const uint8_t *ip = &s_tx[0][14];
 
@@ -269,36 +269,36 @@ void test_net_ipv4__ping_reply_checksums_offloaded(void) {
   prv_learn_peer();
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 56U));
 
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert(s_tx_flags[0] & PBL_NET__BUF_TX_CSUM);
-  cl_assert_equal_i(pbl_get_be16(&ip[10]), 0U);
-  cl_assert_equal_i(pbl_get_be16(&ip[22]), 0U);
-  cl_assert_equal_i(ip[20], 0U);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert(s_tx_flags[0] & PBL_NET__BUF_TX_CSUM);
+  pbl_test_assert_eq(pbl_get_be16(&ip[10]), 0U);
+  pbl_test_assert_eq(pbl_get_be16(&ip[22]), 0U);
+  pbl_test_assert_eq(ip[20], 0U);
 }
 
-void test_net_ipv4__ping_of_mtu_size(void) {
+PBL_TEST(net_ipv4, ping_of_mtu_size) {
   uint8_t f[1600];
 
   prv_learn_peer();
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 1472U));
 
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
   prv_assert_echo_reply(0, 1472U);
 }
 
-void test_net_ipv4__ping_waits_for_arp(void) {
+PBL_TEST(net_ipv4, ping_waits_for_arp) {
   uint8_t f[128];
 
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
 
   net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 2);
+  pbl_test_assert_eq(s_num_tx, 2);
   prv_assert_echo_reply(1, 8U);
 }
 
-void test_net_ipv4__arp_gives_up_and_frees(void) {
+PBL_TEST(net_ipv4, arp_gives_up_and_frees) {
   uint8_t f[128];
 
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
@@ -308,11 +308,11 @@ void test_net_ipv4__arp_gives_up_and_frees(void) {
   }
 
   // The first request and two retries, then the waiting reply is dropped
-  cl_assert_equal_i(s_num_tx, 3);
+  pbl_test_assert_eq(s_num_tx, 3);
   net_test_assert_no_leak();
 }
 
-void test_net_ipv4__arp_keeps_one_packet_per_address(void) {
+PBL_TEST(net_ipv4, arp_keeps_one_packet_per_address) {
   uint8_t f[128];
 
   prv_learn_peer();
@@ -320,13 +320,13 @@ void test_net_ipv4__arp_keeps_one_packet_per_address(void) {
   for (int i = 0; i < 5; i++) {
     net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
   }
-  cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT - 1);
+  pbl_test_assert_eq(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT - 1);
 
   net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 2);
+  pbl_test_assert_eq(s_num_tx, 2);
 }
 
-void test_net_ipv4__arp_waits_with_half_the_tx_buffers_at_most(void) {
+PBL_TEST(net_ipv4, arp_waits_with_half_the_tx_buffers_at_most) {
   const struct pbl_net_ipv4_addr *senders[] = {&s_peer_ip, &s_other_ip, &s_gw_ip};
   uint8_t f[128];
 
@@ -335,18 +335,18 @@ void test_net_ipv4__arp_waits_with_half_the_tx_buffers_at_most(void) {
     net_test_rx(f, prv_ping(f, s_our_mac, senders[i], &s_our_ip, 8U));
   }
 
-  cl_assert(s_nif.stats.tx_dropped >= 1U);
-  cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX),
-                    CONFIG_NET_BUF_TX_COUNT - PBL_NET__BUF_MAX_PARKED);
+  pbl_test_assert(s_nif.stats.tx_dropped >= 1U);
+  pbl_test_assert_eq(pbl_net__buf_available(PBL_NET__BUF_TX),
+                     CONFIG_NET_BUF_TX_COUNT - PBL_NET__BUF_MAX_PARKED);
 
   // Which leaves buffers to answer with
   s_num_tx = 0;
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_gw_mac, &s_gw_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[0][20]), 2U);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][20]), 2U);
 }
 
-void test_net_ipv4__broadcast_ping_not_answered(void) {
+PBL_TEST(net_ipv4, broadcast_ping_not_answered) {
   const struct pbl_net_ipv4_addr bcast = {{192, 168, 1, 255}};
   const struct pbl_net_ipv4_addr limited = {{255, 255, 255, 255}};
   uint8_t f[128];
@@ -354,10 +354,10 @@ void test_net_ipv4__broadcast_ping_not_answered(void) {
   prv_learn_peer();
   net_test_rx(f, prv_ping(f, s_bcast_mac, &s_peer_ip, &bcast, 8U));
   net_test_rx(f, prv_ping(f, s_bcast_mac, &s_peer_ip, &limited, 8U));
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__malformed_packets_dropped(void) {
+PBL_TEST(net_ipv4, malformed_packets_dropped) {
   const struct pbl_net_ipv4_addr loop = {{127, 0, 0, 1}};
   const struct pbl_net_ipv4_addr mcast = {{224, 0, 0, 1}};
   uint8_t f[256];
@@ -415,7 +415,7 @@ void test_net_ipv4__malformed_packets_dropped(void) {
   f[14 + 20 + 8] ^= 0xFFU;
   net_test_rx(f, n);
 
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
 // A ping of 8 bytes with the 4 bytes of options @p opts
@@ -431,7 +431,7 @@ static size_t prv_ping_opts(uint8_t *f, const uint8_t opts[4]) {
   return n + 4U;
 }
 
-void test_net_ipv4__options(void) {
+PBL_TEST(net_ipv4, options) {
   uint8_t f[128];
 
   prv_learn_peer();
@@ -440,7 +440,7 @@ void test_net_ipv4__options(void) {
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 1, 1, 0}));
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x94, 4, 0, 0}));
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x88, 4, 0, 0}));
-  cl_assert_equal_i(s_num_tx, 3);
+  pbl_test_assert_eq(s_num_tx, 3);
   prv_assert_echo_reply(0, 8U);
   s_num_tx = 0;
 
@@ -450,10 +450,10 @@ void test_net_ipv4__options(void) {
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 0x88, 4, 0}));
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){1, 1, 1, 0x88}));
   net_test_rx(f, prv_ping_opts(f, (const uint8_t[4]){0x88, 1, 0, 0}));
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__link_padding_trimmed(void) {
+PBL_TEST(net_ipv4, link_padding_trimmed) {
   uint8_t f[128];
   size_t n;
 
@@ -462,11 +462,11 @@ void test_net_ipv4__link_padding_trimmed(void) {
   memset(&f[n], 0xAA, 64U - n);
   net_test_rx(f, 64U);
 
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
   prv_assert_echo_reply(0, 2U);
 }
 
-void test_net_ipv4__ethernet_filters(void) {
+PBL_TEST(net_ipv4, ethernet_filters) {
   const uint8_t other[6] = {0x02, 0x99, 0x99, 0x99, 0x99, 0x99};
   const uint8_t mcast[6] = {0x01, 0x00, 0x5E, 0x00, 0x00, 0x01};
   uint8_t f[128];
@@ -483,142 +483,142 @@ void test_net_ipv4__ethernet_filters(void) {
   net_test_rx(f, n);
   net_test_rx(f, 13U);
 
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__echo_replies_rate_limited(void) {
+PBL_TEST(net_ipv4, echo_replies_rate_limited) {
   uint8_t f[128];
 
   prv_learn_peer();
   for (int i = 0; i < 30; i++) {
     net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
   }
-  cl_assert_equal_i(s_num_tx, 20);
+  pbl_test_assert_eq(s_num_tx, 20);
 
   s_now_ms += 100U;
   for (int i = 0; i < 30; i++) {
     net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
   }
-  cl_assert_equal_i(s_num_tx, 30);
+  pbl_test_assert_eq(s_num_tx, 30);
 }
 
-void test_net_ipv4__off_link_goes_to_the_gateway(void) {
+PBL_TEST(net_ipv4, off_link_goes_to_the_gateway) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
   uint8_t f[64];
 
   memset(pbl_net__buf_put(b, 8U), 0, 8U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), 0);
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert(memcmp(&s_tx[0][38], s_gw_ip.b, 4) == 0);
+  pbl_test_assert_eq(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), 0);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert(memcmp(&s_tx[0][38], s_gw_ip.b, 4) == 0);
 
   net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_gw_mac, &s_gw_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 2);
-  cl_assert(memcmp(s_tx[1], s_gw_mac, 6) == 0);
-  cl_assert(memcmp(&s_tx[1][14 + 16], s_far_ip.b, 4) == 0);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[1][14 + 6]), 0x4000U);
+  pbl_test_assert_eq(s_num_tx, 2);
+  pbl_test_assert(memcmp(s_tx[1], s_gw_mac, 6) == 0);
+  pbl_test_assert(memcmp(&s_tx[1][14 + 16], s_far_ip.b, 4) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[1][14 + 6]), 0x4000U);
 }
 
-void test_net_ipv4__no_gateway_no_route(void) {
+PBL_TEST(net_ipv4, no_gateway_no_route) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, PBL_NET__HEADROOM);
 
   s_nif.ipv4_gw = (struct pbl_net_ipv4_addr){{0, 0, 0, 0}};
   memset(pbl_net__buf_put(b, 8U), 0, 8U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), -ENETUNREACH);
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_far_ip), -ENETUNREACH);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__link_down_drops(void) {
+PBL_TEST(net_ipv4, link_down_drops) {
   uint8_t f[128];
 
   prv_learn_peer();
   s_nif.link_up = false;
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 }
 
-void test_net_ipv4__too_big_for_the_mtu(void) {
+PBL_TEST(net_ipv4, too_big_for_the_mtu) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_TX, 40U);
   uint8_t *p = pbl_net__buf_put(b, 1481U);
 
-  cl_assert(p != nullptr);
+  pbl_test_assert(p != nullptr);
   memset(p, 0, 1481U);
-  cl_assert_equal_i(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_peer_ip), -EMSGSIZE);
+  pbl_test_assert_eq(pbl_net__ipv4_output(&s_nif, b, 253U, nullptr, &s_peer_ip), -EMSGSIZE);
 }
 
-void test_net_ipv4__ping_gets_its_reply(void) {
+PBL_TEST(net_ipv4, ping_gets_its_reply) {
   const uint8_t *ip;
   uint8_t f[128];
 
   prv_learn_peer();
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 7U, 16U, prv_replied), 0);
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 7U, 16U, prv_replied), 0);
+  pbl_test_assert_eq(s_num_tx, 1);
   ip = &s_tx[0][14];
-  cl_assert_equal_i(ip[9], PBL_NET__IP_PROTO_ICMP);
-  cl_assert(memcmp(&ip[16], s_peer_ip.b, 4) == 0);
-  cl_assert_equal_i(ip[20], 8U);
-  cl_assert_equal_i(pbl_get_be16(&ip[26]), 7U);
-  cl_assert_equal_i(s_tx_len[0], 14U + 20U + 8U + 16U);
-  cl_assert_equal_i(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 24U)), 0);
+  pbl_test_assert_eq(ip[9], PBL_NET__IP_PROTO_ICMP);
+  pbl_test_assert(memcmp(&ip[16], s_peer_ip.b, 4) == 0);
+  pbl_test_assert_eq(ip[20], 8U);
+  pbl_test_assert_eq(pbl_get_be16(&ip[26]), 7U);
+  pbl_test_assert_eq(s_tx_len[0], 14U + 20U + 8U + 16U);
+  pbl_test_assert_eq(pbl_net__cksum_finish(pbl_net__cksum_add(0U, &ip[20], 24U)), 0);
 
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 8U, 16U, prv_replied), -EBUSY);
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 8U, 16U, prv_replied), -EBUSY);
 
   net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
-  cl_assert_equal_i(s_replies, 1);
+  pbl_test_assert_eq(s_replies, 1);
   net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
-  cl_assert_equal_i(s_replies, 1);
+  pbl_test_assert_eq(s_replies, 1);
   pbl_net__ping_end();
 }
 
-void test_net_ipv4__ping_ignores_other_replies(void) {
+PBL_TEST(net_ipv4, ping_ignores_other_replies) {
   uint8_t f[128];
 
   prv_learn_peer();
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
 
   net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 1U));
   net_test_rx(f, prv_echo_reply_to(f, 0, &s_other_ip, 0U));
-  cl_assert_equal_i(s_replies, 0);
+  pbl_test_assert_eq(s_replies, 0);
 
   pbl_net__ping_end();
   net_test_rx(f, prv_echo_reply_to(f, 0, &s_peer_ip, 0U));
-  cl_assert_equal_i(s_replies, 0);
+  pbl_test_assert_eq(s_replies, 0);
 }
 
-void test_net_ipv4__ping_checks_its_size_and_address(void) {
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 1473U, prv_replied), -EMSGSIZE);
+PBL_TEST(net_ipv4, ping_checks_its_size_and_address) {
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 1473U, prv_replied), -EMSGSIZE);
 
   s_nif.ipv4_set = false;
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), -EADDRNOTAVAIL);
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), -EADDRNOTAVAIL);
   s_nif.ipv4_set = true;
 
   // Not left waiting: another goes
-  cl_assert_equal_i(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
+  pbl_test_assert_eq(pbl_net__ping_ipv4(&s_nif, &s_peer_ip, 1U, 8U, prv_replied), 0);
   pbl_net__ping_end();
 }
 
-void test_net_ipv4__arp_completes_after_the_address_goes(void) {
+PBL_TEST(net_ipv4, arp_completes_after_the_address_goes) {
   uint8_t f[128];
 
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
-  cl_assert_equal_i(s_num_tx, 1);
+  pbl_test_assert_eq(s_num_tx, 1);
 
   s_nif.ipv4_set = false;
   net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 2);
+  pbl_test_assert_eq(s_num_tx, 2);
   prv_assert_echo_reply(1, 8U);
 }
 
-void test_net_ipv4__arp_learns_nothing_else_without_an_address(void) {
+PBL_TEST(net_ipv4, arp_learns_nothing_else_without_an_address) {
   uint8_t f[128];
 
   s_nif.ipv4_set = false;
   net_test_rx(f, prv_arp(f, s_our_mac, 2U, s_peer_mac, &s_peer_ip, &s_our_ip));
   net_test_rx(f, prv_arp(f, s_bcast_mac, 1U, s_peer_mac, &s_peer_ip, &s_our_ip));
-  cl_assert_equal_i(s_num_tx, 0);
+  pbl_test_assert_eq(s_num_tx, 0);
 
   // Nothing was learned: a packet to the peer asks for it again
   s_nif.ipv4_set = true;
   net_test_rx(f, prv_ping(f, s_our_mac, &s_peer_ip, &s_our_ip, 8U));
-  cl_assert_equal_i(s_num_tx, 1);
-  cl_assert_equal_i(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_get_be16(&s_tx[0][12]), PBL_NET__ETHERTYPE_ARP);
 }

@@ -1,36 +1,38 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdlib.h>
+
 #include <pbl/util/string_list.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_string_list__initialize(void) {
+PBL_TEST_SETUP(string_list) {
 }
 
-void test_string_list__cleanup(void) {
+PBL_TEST_TEARDOWN(string_list) {
 }
 
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_string_list__test(void) {
+PBL_TEST(string_list, test) {
   struct pbl_string_list *list = malloc(20);
   memset(list, 0, 20);
   // no data
   list->serialized_byte_length = 0;
-  cl_assert_equal_i(0, pbl_string_list_count(list));
+  pbl_test_assert_eq(0, pbl_string_list_count(list));
 
   list->serialized_byte_length = 3;
   // 4 empty strings
-  cl_assert_equal_i(4, pbl_string_list_count(list));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(4, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 3));
 
   // non-null-terminated string is treated as one string - this is the standard case
   // please note that the string will only be terminated if there's another \0 following
@@ -41,8 +43,8 @@ void test_string_list__test(void) {
   list->data[2] = 'c'; // end of data
   list->data[3] = 'd';
   list->data[4] = '\0';
-  cl_assert_equal_i(1, pbl_string_list_count(list));
-  cl_assert_equal_s("abcd", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_eq(1, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("abcd", pbl_string_list_get_at(list, 0));
 
   // 1 string (null terminated) => 2 strings, last is empty
   list->serialized_byte_length = 3;
@@ -50,9 +52,9 @@ void test_string_list__test(void) {
   list->data[1] = 'b';
   list->data[2] = '\0'; // end of data
   list->data[3] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
 
   // 2 strings (non-null terminated) - this is the standard case
   list->serialized_byte_length = 4;
@@ -61,9 +63,9 @@ void test_string_list__test(void) {
   list->data[2] = '\0';
   list->data[3] = 'c'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("c", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("c", pbl_string_list_get_at(list, 1));
 
   // 3 strings (last two are is empty)
   list->serialized_byte_length = 4;
@@ -72,11 +74,11 @@ void test_string_list__test(void) {
   list->data[2] = '\0';
   list->data[3] = '\0'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(3, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s(nullptr, pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(3, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq(nullptr, pbl_string_list_get_at(list, 3));
 
   // 4 strings (first and last two are empty)
   list->serialized_byte_length = 4;
@@ -85,11 +87,11 @@ void test_string_list__test(void) {
   list->data[2] = '\0';
   list->data[3] = '\0'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(4, pbl_string_list_count(list));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("b", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(4, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("b", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 3));
 
   // 2 strings (last is not terminated and will fall through) will return 2 strings
   // when deserializing, the deserializer puts a \0 at the end
@@ -100,32 +102,32 @@ void test_string_list__test(void) {
   list->data[2] = 'b'; // end of data
   list->data[3] = 'c';
   list->data[4] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("a", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("bc", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("a", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("bc", pbl_string_list_get_at(list, 1));
 
   // add a string to an empty string list
   list->serialized_byte_length = 0;
   pbl_string_list_add_string(list, 20, "hello", 10);
-  cl_assert_equal_i(5, list->serialized_byte_length);
-  cl_assert_equal_i(1, pbl_string_list_count(list));
-  cl_assert_equal_s("hello", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_eq(5, list->serialized_byte_length);
+  pbl_test_assert_eq(1, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("hello", pbl_string_list_get_at(list, 0));
 
   // add a string to string list with strings
   pbl_string_list_add_string(list, 20, "world", 10);
-  cl_assert_equal_i(11, list->serialized_byte_length);
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("world", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(11, list->serialized_byte_length);
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("world", pbl_string_list_get_at(list, 1));
 
   // truncated because of the max string size
   pbl_string_list_add_string(list, 20, "foobar", 3);
-  cl_assert_equal_i(15, list->serialized_byte_length);
-  cl_assert_equal_i(3, pbl_string_list_count(list));
-  cl_assert_equal_s("foo", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_eq(15, list->serialized_byte_length);
+  pbl_test_assert_eq(3, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("foo", pbl_string_list_get_at(list, 2));
 
   // truncated because of the max list size
   pbl_string_list_add_string(list, 20, "abc", 10);
-  cl_assert_equal_i(17, list->serialized_byte_length);
-  cl_assert_equal_i(4, pbl_string_list_count(list));
-  cl_assert_equal_s("a", pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(17, list->serialized_byte_length);
+  pbl_test_assert_eq(4, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("a", pbl_string_list_get_at(list, 3));
 }

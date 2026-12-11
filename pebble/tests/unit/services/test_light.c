@@ -11,9 +11,9 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 #include <pebble/services/light.h>
 
 // Stubs
@@ -154,13 +154,13 @@ static uint8_t get_expected_brightness() {
 }
 
 static void check_on(void) {
-  cl_assert_equal_i(s_backlight_brightness, get_expected_brightness());
-  cl_assert(!fake_work_is_scheduled(s_light_timer));
+  pbl_test_assert_eq(s_backlight_brightness, get_expected_brightness());
+  pbl_test_assert(!fake_work_is_scheduled(s_light_timer));
 }
 
 static void check_on_timed(void) {
-  cl_assert_equal_i(s_backlight_brightness, get_expected_brightness());
-  cl_assert(fake_work_is_scheduled(s_light_timer));
+  pbl_test_assert_eq(s_backlight_brightness, get_expected_brightness());
+  pbl_test_assert(fake_work_is_scheduled(s_light_timer));
 }
 
 // Go from timed to part way through fading
@@ -172,8 +172,8 @@ static void check_on_timed_and_consume_partial(void) {
   const uint8_t fade_brightness = 100 - (100 / LIGHT_FADE_STEPS);
   const uint8_t scaled_fade =
       PBL_DIV_ROUND_UP(fade_brightness * (uint16_t)CONFIG_SERVICE_LIGHT_BACKLIGHT_ON_PERCENT, 100U);
-  cl_assert_equal_i(s_backlight_brightness, scaled_fade);
-  cl_assert(fake_work_is_scheduled(s_light_timer));
+  pbl_test_assert_eq(s_backlight_brightness, scaled_fade);
+  pbl_test_assert(fake_work_is_scheduled(s_light_timer));
 }
 
 static void check_on_timed_and_consume(void) {
@@ -185,12 +185,12 @@ static void check_on_timed_and_consume(void) {
   }
 
   // We're at backlight off. There should be no more timers.
-  cl_assert(!fake_work_is_scheduled(s_light_timer));
+  pbl_test_assert(!fake_work_is_scheduled(s_light_timer));
 }
 
 static void check_off(void) {
-  cl_assert_equal_i(s_backlight_brightness, 0);
-  cl_assert(!fake_work_is_scheduled(s_light_timer));
+  pbl_test_assert_eq(s_backlight_brightness, 0);
+  pbl_test_assert(!fake_work_is_scheduled(s_light_timer));
 }
 
 // Tests
@@ -207,7 +207,7 @@ static void prv_set_time_of_day(int hour, int minute) {
   fake_rtc_init(0, hour * PBL_SEC_PER_HOUR + minute * PBL_SEC_PER_MIN);
 }
 
-void test_light__initialize(void) {
+PBL_TEST_SETUP(light) {
   prv_set_time_of_day(12, 0);
   pbl_cron_init();
   light_init();
@@ -223,14 +223,14 @@ void test_light__initialize(void) {
   prv_set_schedule(false, 6, 18);
 }
 
-void test_light__cleanup(void) {
+PBL_TEST_TEARDOWN(light) {
   s_backlight_brightness = 0;
   s_backlight_enabled = true;
   pbl_cron_deinit();
   fake_work_cleanup();
 }
 
-void test_light__scales_getafix_presets_upward(void) {
+PBL_TEST(light, scales_getafix_presets_upward) {
   static const struct {
     uint8_t intensity;
     uint8_t scaled;
@@ -241,12 +241,12 @@ void test_light__scales_getafix_presets_upward(void) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(cases); i++) {
     s_backlight_intensity = cases[i].intensity;
     light_enable(true);
-    cl_assert_equal_i(s_backlight_brightness, cases[i].scaled);
+    pbl_test_assert_eq(s_backlight_brightness, cases[i].scaled);
     light_enable(false);
   }
 }
 
-void test_light__button_press_and_release(void) {
+PBL_TEST(light, button_press_and_release) {
   light_button_pressed();
   check_on();
 
@@ -254,42 +254,42 @@ void test_light__button_press_and_release(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__light_enable_interaction(void) {
+PBL_TEST(light, light_enable_interaction) {
   light_enable_interaction();
   check_on_timed_and_consume();
 }
 
-void test_light__ambient_gate_ignores_screen_compensation(void) {
+PBL_TEST(light, ambient_gate_ignores_screen_compensation) {
   s_ambient_sensor_enabled = true;
   light_set_dark_threshold(150);
   // Dim room behind a black sensor region: compensation scales 100 up to 1200.
   s_als_raw = 100;
   s_als_compensation_gain = 12;
 
-  cl_assert_equal_i(light_get_ambient_lux(), 1200);
-  cl_assert_equal_i(light_get_ambient_gate_lux(), 100);
+  pbl_test_assert_eq(light_get_ambient_lux(), 1200);
+  pbl_test_assert_eq(light_get_ambient_gate_lux(), 100);
   light_enable_interaction();
   check_on_timed_and_consume();
 }
 
-void test_light__ambient_read_error_is_not_cached_while_lit(void) {
+PBL_TEST(light, ambient_read_error_is_not_cached_while_lit) {
   fake_rtc_set_ticks(1000);
   light_enable(true);
 
   // No sample available yet (e.g. the sensor's sampling is suspended)
   s_als_raw = 500;
   s_als_read_ret = -ENODATA;
-  cl_assert_equal_i(light_get_ambient_lux(), 0);
+  pbl_test_assert_eq(light_get_ambient_lux(), 0);
 
   // The next successful read must not be masked by a cached 0
   s_als_read_ret = 0;
-  cl_assert_equal_i(light_get_ambient_lux(), 500);
-  cl_assert_equal_i(light_get_ambient_gate_lux(), 500);
+  pbl_test_assert_eq(light_get_ambient_lux(), 500);
+  pbl_test_assert_eq(light_get_ambient_gate_lux(), 500);
 
   light_enable(false);
 }
 
-void test_light__ambient_gate_blocks_bright_room(void) {
+PBL_TEST(light, ambient_gate_blocks_bright_room) {
   s_ambient_sensor_enabled = true;
   light_set_dark_threshold(150);
   s_als_raw = 200;
@@ -298,7 +298,7 @@ void test_light__ambient_gate_blocks_bright_room(void) {
   check_off();
 }
 
-void test_light__light_enable(void) {
+PBL_TEST(light, light_enable) {
   light_enable(true);
   check_on();
 
@@ -312,7 +312,7 @@ void test_light__light_enable(void) {
   check_on();
 }
 
-void test_light__light_enable_plus_wrist_shake(void) {
+PBL_TEST(light, light_enable_plus_wrist_shake) {
   light_enable(true);
   check_on();
 
@@ -326,7 +326,7 @@ void test_light__light_enable_plus_wrist_shake(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__light_enable_plus_button_pressed(void) {
+PBL_TEST(light, light_enable_plus_button_pressed) {
   light_enable(true);
   check_on();
 
@@ -346,7 +346,7 @@ void test_light__light_enable_plus_button_pressed(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__button_press_during_fading(void) {
+PBL_TEST(light, button_press_during_fading) {
   light_button_pressed();
   check_on();
 
@@ -360,19 +360,19 @@ void test_light__button_press_during_fading(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__toggle_disabled_while_button_pressed_turns_off_immediately(void) {
+PBL_TEST(light, toggle_disabled_while_button_pressed_turns_off_immediately) {
   light_button_pressed();
   check_on();
 
   light_toggle_enabled();
-  cl_assert(!backlight_is_enabled());
+  pbl_test_assert(!backlight_is_enabled());
   check_off();
 
   light_button_released();
   check_off();
 }
 
-void test_light__interaction_during_fading(void) {
+PBL_TEST(light, interaction_during_fading) {
   light_button_pressed();
   check_on();
 
@@ -383,7 +383,7 @@ void test_light__interaction_during_fading(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_down_and_up(void) {
+PBL_TEST(light, touch_down_and_up) {
   light_touch_down();
   check_on_timed();
 
@@ -391,7 +391,7 @@ void test_light__touch_down_and_up(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_hold_times_out(void) {
+PBL_TEST(light, touch_hold_times_out) {
   // A resting contact (skin, bedding) must not keep the backlight on.
   light_touch_down();
   check_on_timed_and_consume();
@@ -400,7 +400,7 @@ void test_light__touch_hold_times_out(void) {
   check_off();
 }
 
-void test_light__touch_move_restarts_timeout(void) {
+PBL_TEST(light, touch_move_restarts_timeout) {
   light_touch_down();
   check_on_timed_and_consume_partial();
 
@@ -414,12 +414,12 @@ void test_light__touch_move_restarts_timeout(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_move_without_down_is_noop(void) {
+PBL_TEST(light, touch_move_without_down_is_noop) {
   light_touch_moved();
   check_off();
 }
 
-void test_light__button_held_during_touch_keeps_light_on(void) {
+PBL_TEST(light, button_held_during_touch_keeps_light_on) {
   light_touch_down();
   light_button_pressed();
   check_on();
@@ -431,7 +431,7 @@ void test_light__button_held_during_touch_keeps_light_on(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_down_is_coalesced(void) {
+PBL_TEST(light, touch_down_is_coalesced) {
   // Repeated touch-downs take one reference; one touch-up fully releases it.
   light_touch_down();
   check_on_timed();
@@ -448,7 +448,7 @@ void test_light__touch_down_is_coalesced(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_up_without_down_is_noop(void) {
+PBL_TEST(light, touch_up_without_down_is_noop) {
   // A stray liftoff must not underflow the refcount or disturb the off state.
   light_touch_up();
   check_off();
@@ -459,7 +459,7 @@ void test_light__touch_up_without_down_is_noop(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_hold_released_on_app_teardown(void) {
+PBL_TEST(light, touch_hold_released_on_app_teardown) {
   // App teardown must release the hold so the backlight times out, not stick on.
   light_touch_down();
   check_on_timed();
@@ -470,111 +470,111 @@ void test_light__touch_hold_released_on_app_teardown(void) {
   check_on_timed_and_consume();
 }
 
-void test_light__touch_lit_period_is_tracked(void) {
-  cl_assert(!light_is_lit_by_touch());
+PBL_TEST(light, touch_lit_period_is_tracked) {
+  pbl_test_assert(!light_is_lit_by_touch());
 
   light_touch_down();
-  cl_assert(light_is_lit_by_touch());
+  pbl_test_assert(light_is_lit_by_touch());
   light_touch_up();
-  cl_assert(light_is_lit_by_touch());
+  pbl_test_assert(light_is_lit_by_touch());
 
   // A deliberate wake takes the lit period over from touch.
   light_enable_interaction();
-  cl_assert(!light_is_lit_by_touch());
+  pbl_test_assert(!light_is_lit_by_touch());
 
   light_touch_down();
   light_touch_up();
-  cl_assert(light_is_lit_by_touch());
+  pbl_test_assert(light_is_lit_by_touch());
 
   light_button_pressed();
-  cl_assert(!light_is_lit_by_touch());
+  pbl_test_assert(!light_is_lit_by_touch());
   light_button_released();
   check_on_timed_and_consume();
 
-  cl_assert(!light_is_lit_by_touch());
+  pbl_test_assert(!light_is_lit_by_touch());
 }
 
-void test_light__day_night_disabled_uses_default_color(void) {
+PBL_TEST(light, day_night_disabled_uses_default_color) {
   prv_set_time_of_day(23, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_light__day_night_picks_color_from_schedule(void) {
+PBL_TEST(light, day_night_picks_color_from_schedule) {
   prv_set_schedule(true, 6, 18);
 
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
   light_enable(false);
 
   prv_set_time_of_day(23, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_night_color);
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
   light_enable(false);
 
   prv_set_time_of_day(5, 59);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_night_color);
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
   light_enable(false);
 
   prv_set_time_of_day(6, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
 }
 
-void test_light__day_night_schedule_wraps_midnight(void) {
+PBL_TEST(light, day_night_schedule_wraps_midnight) {
   prv_set_schedule(true, 22, 4);
 
   prv_set_time_of_day(2, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
   light_enable(false);
 
   prv_set_time_of_day(12, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_night_color);
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
 }
 
-void test_light__day_night_equal_times_disable_schedule(void) {
+PBL_TEST(light, day_night_equal_times_disable_schedule) {
   prv_set_schedule(true, 6, 6);
 
   prv_set_time_of_day(23, 0);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_light__day_night_schedules_cron_jobs(void) {
+PBL_TEST(light, day_night_schedules_cron_jobs) {
   prv_set_schedule(true, 6, 18);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 2);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
 
   prv_set_schedule(false, 6, 18);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_light__day_night_cron_retints_lit_backlight(void) {
+PBL_TEST(light, day_night_cron_retints_lit_backlight) {
   prv_set_schedule(true, 6, 18);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
 
   prv_set_time_of_day(18, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_backlight_color, s_night_color);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 2);
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
 
   fake_rtc_init(0, PBL_SEC_PER_DAY + 6 * PBL_SEC_PER_HOUR);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_backlight_color, s_day_color);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 2);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
 }
 
-void test_light__day_night_clock_change_retints_lit_backlight(void) {
+PBL_TEST(light, day_night_clock_change_retints_lit_backlight) {
   prv_set_schedule(true, 6, 18);
   light_enable(true);
-  cl_assert_equal_i(s_backlight_color, s_day_color);
+  pbl_test_assert_eq(s_backlight_color, s_day_color);
 
   prv_set_time_of_day(23, 0);
   light_handle_clock_change();
-  cl_assert_equal_i(s_backlight_color, s_night_color);
+  pbl_test_assert_eq(s_backlight_color, s_night_color);
 }

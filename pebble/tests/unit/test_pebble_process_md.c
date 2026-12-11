@@ -1,21 +1,21 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <process_management/pebble_process_md.h>
 
-void test_pebble_process_md__uninitialized(void) {
+PBL_TEST(pebble_process_md, uninitialized) {
   PebbleProcessMdFlash md = {};
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, PBL_PLATFORM_TYPE_CURRENT);
+  pbl_test_assert_eq(type, PBL_PLATFORM_TYPE_CURRENT);
 }
 
-void test_pebble_process_md__uninitialized_unprivileged(void) {
+PBL_TEST(pebble_process_md, uninitialized_unprivileged) {
   PebbleProcessMdFlash md = {
     .common.is_unprivileged = true,
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, PBL_PLATFORM_TYPE_CURRENT);
+  pbl_test_assert_eq(type, PBL_PLATFORM_TYPE_CURRENT);
 }
 
 #if PBL_ROUND
@@ -31,7 +31,7 @@ void test_pebble_process_md__uninitialized_unprivileged(void) {
 #endif
 #endif
 
-void test_pebble_process_md__SDK2(void) {
+PBL_TEST(pebble_process_md, SDK2) {
   PebbleProcessMdFlash md = {
     .common.process_storage = ProcessStorageFlash,
     .common.is_unprivileged = true,
@@ -40,10 +40,10 @@ void test_pebble_process_md__SDK2(void) {
     .sdk_version.minor = PROCESS_INFO_FIRST_2X_SDK_VERSION_MINOR,
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, PlatformTypeAplite);
+  pbl_test_assert_eq(type, PlatformTypeAplite);
 }
 
-void test_pebble_process_md__SDK3(void) {
+PBL_TEST(pebble_process_md, SDK3) {
   PebbleProcessMdFlash md = {
     .common.process_storage = ProcessStorageFlash,
     .common.is_unprivileged = true,
@@ -52,10 +52,10 @@ void test_pebble_process_md__SDK3(void) {
     .sdk_version.minor = PROCESS_INFO_FIRST_3X_SDK_VERSION_MINOR,
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, LEGACY_PLATFORM_PRIOR_4);
+  pbl_test_assert_eq(type, LEGACY_PLATFORM_PRIOR_4);
 }
 
-void test_pebble_process_md__SDK4(void) {
+PBL_TEST(pebble_process_md, SDK4) {
   PebbleProcessMdFlash md = {
     .common.process_storage = ProcessStorageFlash,
     .common.is_unprivileged = true,
@@ -65,10 +65,10 @@ void test_pebble_process_md__SDK4(void) {
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
 
-  cl_assert_equal_i(type, LEGACY_PLATFORM_AFTER_4);
+  pbl_test_assert_eq(type, LEGACY_PLATFORM_AFTER_4);
 }
 
-void test_pebble_process_md__SDK4_stored_but_ignored(void) {
+PBL_TEST(pebble_process_md, SDK4_stored_but_ignored) {
   // stored platform will be ignored unless SDK version is >= 4.2
   PebbleProcessMdFlash md = {
     .common.process_storage = ProcessStorageFlash,
@@ -78,10 +78,10 @@ void test_pebble_process_md__SDK4_stored_but_ignored(void) {
     .sdk_version.minor = PROCESS_INFO_FIRST_4X_SDK_VERSION_MINOR,
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, LEGACY_PLATFORM_AFTER_4);
+  pbl_test_assert_eq(type, LEGACY_PLATFORM_AFTER_4);
 }
 
-void test_pebble_process_md__SDK4_2(void) {
+PBL_TEST(pebble_process_md, SDK4_2) {
   PebbleProcessMdFlash md = {
     .common.process_storage = ProcessStorageFlash,
     .common.is_unprivileged = true,
@@ -90,7 +90,7 @@ void test_pebble_process_md__SDK4_2(void) {
     .sdk_version.minor = PROCESS_INFO_FIRST_4_2_X_SDK_VERSION_MINOR,
   };
   const PlatformType type = process_metadata_get_app_sdk_platform(&md.common);
-  cl_assert_equal_i(type, PlatformTypeBasalt);
+  pbl_test_assert_eq(type, PlatformTypeBasalt);
 }
 
 // Framebuffer size
@@ -100,8 +100,8 @@ static const GSize s_display_size = {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT};
 
 static void prv_assert_framebuffer_size(const PebbleProcessMdFlash *md, GSize expected) {
   const GSize size = process_metadata_get_app_framebuffer_size(&md->common);
-  cl_assert_equal_i(size.w, expected.w);
-  cl_assert_equal_i(size.h, expected.h);
+  pbl_test_assert_eq(size.w, expected.w);
+  pbl_test_assert_eq(size.h, expected.h);
 }
 
 static PebbleProcessMdFlash prv_md_for_platform(uint32_t stored_sdk_platform) {
@@ -131,18 +131,18 @@ static PebbleProcessMdFlash prv_md_for_display(int16_t width, int16_t height,
 #define OUR_SHAPE   PBL_IF_ROUND_ELSE(PLATFORM_DISPLAY_SHAPE_ROUND, PLATFORM_DISPLAY_SHAPE_RECT)
 #define OTHER_SHAPE PBL_IF_ROUND_ELSE(PLATFORM_DISPLAY_SHAPE_RECT, PLATFORM_DISPLAY_SHAPE_ROUND)
 
-void test_pebble_process_md__framebuffer_of_system_app(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_system_app) {
   const PebbleProcessMdFlash md = {};
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
-void test_pebble_process_md__framebuffer_of_app_for_our_display(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_app_for_our_display) {
   const PebbleProcessMdFlash md =
       prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT, OUR_SHAPE);
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
-void test_pebble_process_md__framebuffer_of_app_for_smaller_display(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_app_for_smaller_display) {
 #if PBL_RECT
   PebbleProcessMdFlash md = prv_md_for_display(120, 140, PLATFORM_DISPLAY_SHAPE_RECT);
   prv_assert_framebuffer_size(&md, GSize(120, 140));
@@ -160,7 +160,7 @@ void test_pebble_process_md__framebuffer_of_app_for_smaller_display(void) {
 #endif
 }
 
-void test_pebble_process_md__framebuffer_of_app_that_does_not_fit(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_app_that_does_not_fit) {
   PebbleProcessMdFlash md =
       prv_md_for_display(PBL_DISPLAY_WIDTH + 1, PBL_DISPLAY_HEIGHT, OUR_SHAPE);
   prv_assert_framebuffer_size(&md, s_display_size);
@@ -177,7 +177,7 @@ void test_pebble_process_md__framebuffer_of_app_that_does_not_fit(void) {
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
-void test_pebble_process_md__framebuffer_of_flexible_app(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_flexible_app) {
   // It has no display size of its own and draws to ours
   PebbleProcessMdFlash md = prv_md_for_display(0, 0, OUR_SHAPE);
   md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
@@ -193,7 +193,7 @@ void test_pebble_process_md__framebuffer_of_flexible_app(void) {
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
-void test_pebble_process_md__framebuffer_of_flexible_app_for_smaller_displays(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_flexible_app_for_smaller_displays) {
   // One that draws to no display as large as ours gets a part of it, which only a rectangular
   // display can show
   PebbleProcessMdFlash md = prv_md_for_display(120, 140, OUR_SHAPE);
@@ -212,58 +212,58 @@ void test_pebble_process_md__framebuffer_of_flexible_app_for_smaller_displays(vo
   prv_assert_framebuffer_size(&md, s_display_size);
 }
 
-void test_pebble_process_md__resources_match(void) {
+PBL_TEST(pebble_process_md, resources_match) {
   // The one pack the app was built with, by its CRC
   PebbleProcessMdFlash md = prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT, OUR_SHAPE);
   md.res_version = (ResourceVersion){.crc = 0x1234, .timestamp = 77};
-  cl_assert(process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
-  cl_assert(!process_metadata_resources_match(&md.common,
-                                              &(ResourceVersion){.crc = 0x4321, .timestamp = 77}));
+  pbl_test_assert(process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
+  pbl_test_assert(!process_metadata_resources_match(
+      &md.common, &(ResourceVersion){.crc = 0x4321, .timestamp = 77}));
 
   // Any pack of the app's set, by the set's ID
   md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_RESOURCE_SET;
-  cl_assert(process_metadata_resources_match(&md.common,
-                                             &(ResourceVersion){.crc = 0x4321, .timestamp = 77}));
-  cl_assert(!process_metadata_resources_match(&md.common,
-                                              &(ResourceVersion){.crc = 0x1234, .timestamp = 78}));
+  pbl_test_assert(process_metadata_resources_match(
+      &md.common, &(ResourceVersion){.crc = 0x4321, .timestamp = 77}));
+  pbl_test_assert(!process_metadata_resources_match(
+      &md.common, &(ResourceVersion){.crc = 0x1234, .timestamp = 78}));
   // A pack of no set has no ID
-  cl_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
+  pbl_test_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
   md.res_version.timestamp = 0;
-  cl_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
+  pbl_test_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
 
   // An app without a record goes by the CRC
   md = prv_md_for_platform(PROCESS_INFO_PLATFORM_BASALT);
   md.res_version = (ResourceVersion){.crc = 0x1234};
-  cl_assert(process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
-  cl_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1235}));
+  pbl_test_assert(process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1234}));
+  pbl_test_assert(!process_metadata_resources_match(&md.common, &(ResourceVersion){.crc = 0x1235}));
 }
 
-void test_pebble_process_md__required_features(void) {
+PBL_TEST(pebble_process_md, required_features) {
   const uint32_t watch = PLATFORM_FEATURE_MICROPHONE | PLATFORM_FEATURE_HEALTH;
 
   // A flexible app needs every feature it lists
   PebbleProcessMdFlash md = prv_md_for_display(0, 0, OUR_SHAPE);
   md.platform_info.flags = PROCESS_PLATFORM_INFO_FLAG_FLEXIBLE;
-  cl_assert(process_metadata_has_required_features(&md.common, watch));
+  pbl_test_assert(process_metadata_has_required_features(&md.common, watch));
   md.platform_info.features = PLATFORM_FEATURE_MICROPHONE;
-  cl_assert(process_metadata_has_required_features(&md.common, watch));
+  pbl_test_assert(process_metadata_has_required_features(&md.common, watch));
   md.platform_info.features = PLATFORM_FEATURE_MICROPHONE | PLATFORM_FEATURE_TOUCH;
-  cl_assert(!process_metadata_has_required_features(&md.common, watch));
+  pbl_test_assert(!process_metadata_has_required_features(&md.common, watch));
   // One nobody has defined yet is one no watch has
   md.platform_info.features = 1u << 31;
-  cl_assert(!process_metadata_has_required_features(&md.common, watch));
+  pbl_test_assert(!process_metadata_has_required_features(&md.common, watch));
 
   // An app built for a platform only says what that platform has
   md = prv_md_for_display(PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT, OUR_SHAPE);
   md.platform_info.features = PLATFORM_FEATURE_TOUCH;
-  cl_assert(process_metadata_has_required_features(&md.common, watch));
+  pbl_test_assert(process_metadata_has_required_features(&md.common, watch));
 
   // And one without a record says nothing
   md = prv_md_for_platform(PROCESS_INFO_PLATFORM_BASALT);
-  cl_assert(process_metadata_has_required_features(&md.common, 0));
+  pbl_test_assert(process_metadata_has_required_features(&md.common, 0));
 }
 
-void test_pebble_process_md__framebuffer_of_app_without_platform_info(void) {
+PBL_TEST(pebble_process_md, framebuffer_of_app_without_platform_info) {
   // Legacy platforms, as before
   PebbleProcessMdFlash md = prv_md_for_platform(PROCESS_INFO_PLATFORM_APLITE);
   prv_assert_framebuffer_size(&md, GSize(LEGACY_2X_DISP_COLS, LEGACY_2X_DISP_ROWS));

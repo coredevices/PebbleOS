@@ -7,7 +7,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/qr_code.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <util.h>
 
 // Helper Functions
@@ -25,7 +25,7 @@ static FrameBuffer *s_fb;
 static GContext s_ctx;
 static uint8_t s_data[MAX_DATA_LEN];
 
-void test_qr_code__initialize(void) {
+PBL_TEST_SETUP(qr_code) {
   uint32_t x = 0x12345678;
 
   for (size_t i = 0; i < MAX_DATA_LEN; i++) {
@@ -42,46 +42,46 @@ void test_qr_code__initialize(void) {
   graphics_fill_rect(&s_ctx, &GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
 }
 
-void test_qr_code__cleanup(void) {
+PBL_TEST_TEARDOWN(qr_code) {
   free(s_fb);
 }
 
 static void prv_render(size_t len, QRCodeECC ecc) {
   QRCode *qr_code = qr_code_create(GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
 
-  cl_assert(qr_code != nullptr);
+  pbl_test_assert(qr_code != nullptr);
   qr_code_set_data(qr_code, s_data, len);
   qr_code_set_ecc(qr_code, ecc);
   layer_render_tree(&qr_code->layer, &s_ctx);
   qr_code_destroy(qr_code);
 }
 
-void test_qr_code__short_low(void) {
+PBL_TEST(qr_code, short_low) {
   prv_render(17, QRCodeECCLow);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_qr_code__medium_medium(void) {
+PBL_TEST(qr_code, medium_medium) {
   prv_render(106, QRCodeECCMedium);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_qr_code__boundary_quartile(void) {
+PBL_TEST(qr_code, boundary_quartile) {
   prv_render(152, QRCodeECCQuartile);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_qr_code__long_high(void) {
+PBL_TEST(qr_code, long_high) {
   prv_render(1273, QRCodeECCHigh);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_qr_code__over_capacity(void) {
+PBL_TEST(qr_code, over_capacity) {
   uint8_t *before = malloc(FRAMEBUFFER_SIZE_BYTES);
 
-  cl_assert(before != nullptr);
+  pbl_test_assert(before != nullptr);
   memcpy(before, s_fb->buffer, FRAMEBUFFER_SIZE_BYTES);
   prv_render(1274, QRCodeECCHigh);
-  cl_assert_equal_m(s_fb->buffer, before, FRAMEBUFFER_SIZE_BYTES);
+  pbl_test_assert_mem_eq(s_fb->buffer, before, FRAMEBUFFER_SIZE_BYTES);
   free(before);
 }

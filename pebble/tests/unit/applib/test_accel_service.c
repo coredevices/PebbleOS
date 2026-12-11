@@ -6,8 +6,8 @@
 
 #include <applib/accel_service.h>
 #include <applib/accel_service_private.h>
-#include <clar.h>
 #include <kernel/pebble_tasks.h>
+#include <pbl_test.h>
 #include <pebble/services/accel_manager.h>
 
 // Fakes
@@ -63,8 +63,8 @@ static int s_consume_calls;
 
 // The real manager kills an app that passes a subscription it doesn't know
 static void prv_assert_live(const AccelManagerState *state) {
-  cl_assert(state >= s_slots && state < s_slots + FAKE_SUBSCRIPTION_SLOTS);
-  cl_assert(s_slot_used[state - s_slots]);
+  pbl_test_assert(state >= s_slots && state < s_slots + FAKE_SUBSCRIPTION_SLOTS);
+  pbl_test_assert(s_slot_used[state - s_slots]);
 }
 
 AccelManagerState *sys_accel_manager_data_subscribe(AccelSamplingRate rate,
@@ -75,7 +75,7 @@ AccelManagerState *sys_accel_manager_data_subscribe(AccelSamplingRate rate,
     slot = 0;
     while (s_slot_used[slot]) {
       slot++;
-      cl_assert(slot < FAKE_SUBSCRIPTION_SLOTS);
+      pbl_test_assert(slot < FAKE_SUBSCRIPTION_SLOTS);
     }
   }
   s_slot_used[slot] = true;
@@ -266,7 +266,7 @@ static void prv_rebatching_deprecated_handler(AccelRawData *data, uint32_t num_s
   s_read_after_change = data[0].x;
 }
 
-void test_accel_service__initialize(void) {
+PBL_TEST_SETUP(accel_service) {
   accel_service_state_init(&s_app_state);
   accel_service_state_init(&s_worker_state);
   for (int i = 0; i < FAKE_SUBSCRIPTION_SLOTS; i++) {
@@ -289,10 +289,10 @@ void test_accel_service__initialize(void) {
   stub_pebble_tasks_set_current(PebbleTask_App);
 }
 
-void test_accel_service__cleanup(void) {
+PBL_TEST_TEARDOWN(accel_service) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   accel_data_service_unsubscribe();
-  cl_assert_equal_i(s_live_subscriptions, 0);
+  pbl_test_assert_eq(s_live_subscriptions, 0);
   fake_pbl_malloc_check_net_allocs();
   fake_pbl_malloc_clear_tracking();
 }
@@ -301,19 +301,19 @@ void test_accel_service__cleanup(void) {
 //////////////////////////////////////////
 
 //! A data event queued before an unsubscribe is dropped without touching the app's state
-void test_accel_service__a_queued_event_after_unsubscribe_calls_no_handler(void) {
+PBL_TEST(accel_service, a_queued_event_after_unsubscribe_calls_no_handler) {
   accel_data_service_subscribe(1, prv_data_handler);
   void *stale_context = prv_post();
   accel_data_service_unsubscribe();
 
   s_data_cb(stale_context);
 
-  cl_assert_equal_i(s_data_handler_calls, 0);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 0);
 }
 
 //! The same for a worker
-void test_accel_service__a_queued_event_after_a_worker_unsubscribes_calls_no_handler(void) {
+PBL_TEST(accel_service, a_queued_event_after_a_worker_unsubscribes_calls_no_handler) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   accel_data_service_subscribe(1, prv_data_handler);
   void *stale_context = prv_post();
@@ -321,27 +321,27 @@ void test_accel_service__a_queued_event_after_a_worker_unsubscribes_calls_no_han
 
   s_data_cb(stale_context);
 
-  cl_assert_equal_i(s_data_handler_calls, 0);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 0);
 }
 
 //! A kernel session with a queued event is freed on delete. The event only reads its token
-void test_accel_service__a_kernel_session_with_a_queued_event_is_freed_on_delete(void) {
+PBL_TEST(accel_service, a_kernel_session_with_a_queued_event_is_freed_on_delete) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   void *stale_context = prv_post();
   accel_session_data_unsubscribe(session);
   accel_session_delete(session);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 
   s_data_cb(stale_context);
 
-  cl_assert_equal_i(s_raw_data_handler_calls, 0);
+  pbl_test_assert_eq(s_raw_data_handler_calls, 0);
 }
 
 //! A kernel session with nothing queued is freed on delete too
-void test_accel_service__kernel_session_without_a_queued_event_is_freed_on_delete(void) {
+PBL_TEST(accel_service, kernel_session_without_a_queued_event_is_freed_on_delete) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
@@ -349,7 +349,7 @@ void test_accel_service__kernel_session_without_a_queued_event_is_freed_on_delet
 
   accel_session_delete(session);
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 // Subscribing again
@@ -357,47 +357,47 @@ void test_accel_service__kernel_session_without_a_queued_event_is_freed_on_delet
 
 //! Subscribing twice replaces the first subscription. Left registered, the manager keeps writing
 //! into the first sample buffer after it's freed and keeps the accelerometer running.
-void test_accel_service__subscribing_again_replaces_the_subscription(void) {
+PBL_TEST(accel_service, subscribing_again_replaces_the_subscription) {
   accel_data_service_subscribe(1, prv_data_handler);
 
   accel_data_service_subscribe(5, prv_data_handler);
 
-  cl_assert_equal_i(s_live_subscriptions, 1);
+  pbl_test_assert_eq(s_live_subscriptions, 1);
 }
 
 //! The same when switching from processed to raw samples
-void test_accel_service__switching_to_raw_data_replaces_the_subscription(void) {
+PBL_TEST(accel_service, switching_to_raw_data_replaces_the_subscription) {
   accel_data_service_subscribe(1, prv_data_handler);
 
   accel_raw_data_service_subscribe(1, prv_raw_data_handler);
 
-  cl_assert_equal_i(s_live_subscriptions, 1);
+  pbl_test_assert_eq(s_live_subscriptions, 1);
 }
 
 //! The new subscription is added before the old one goes. With none in between, the manager
 //! clears the vibe history and drops the driver to its idle rate.
-void test_accel_service__a_replace_never_leaves_the_manager_without_a_subscriber(void) {
+PBL_TEST(accel_service, a_replace_never_leaves_the_manager_without_a_subscriber) {
   accel_data_service_subscribe(1, prv_data_handler);
 
   accel_data_service_subscribe(5, prv_data_handler);
 
-  cl_assert_equal_i(s_fewest_live_subscriptions, 1);
+  pbl_test_assert_eq(s_fewest_live_subscriptions, 1);
 }
 
 //! After a replace, samples go to the new handler only
-void test_accel_service__a_replaced_subscription_delivers_to_the_new_handler(void) {
+PBL_TEST(accel_service, a_replaced_subscription_delivers_to_the_new_handler) {
   accel_data_service_subscribe(1, prv_data_handler);
   accel_raw_data_service_subscribe(1, prv_raw_data_handler);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_raw_data_handler_calls, 1);
-  cl_assert_equal_i(s_data_handler_calls, 0);
-  cl_assert_equal_i(s_consume_calls, 1);
+  pbl_test_assert_eq(s_raw_data_handler_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 1);
 }
 
 //! An event queued for the old subscription is dropped, even with a batch in the new one
-void test_accel_service__a_stale_event_after_a_replace_calls_no_handler(void) {
+PBL_TEST(accel_service, a_stale_event_after_a_replace_calls_no_handler) {
   accel_data_service_subscribe(1, prv_data_handler);
   void *stale_context = prv_post();
   accel_data_service_subscribe(1, prv_data_handler);
@@ -405,12 +405,12 @@ void test_accel_service__a_stale_event_after_a_replace_calls_no_handler(void) {
 
   s_data_cb(stale_context);
 
-  cl_assert_equal_i(s_data_handler_calls, 0);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 0);
 }
 
 //! A replaced kernel session is freed on delete with an event queued for the old subscription
-void test_accel_service__a_replaced_kernel_session_is_freed_on_delete(void) {
+PBL_TEST(accel_service, a_replaced_kernel_session_is_freed_on_delete) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
@@ -418,62 +418,62 @@ void test_accel_service__a_replaced_kernel_session_is_freed_on_delete(void) {
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   accel_session_data_unsubscribe(session);
   accel_session_delete(session);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 
   s_data_cb(stale_context);
 
-  cl_assert_equal_i(s_raw_data_handler_calls, 0);
+  pbl_test_assert_eq(s_raw_data_handler_calls, 0);
 }
 
 //! Subscribing records its own rate. A rate left over from the old subscription spaces the
 //! sample timestamps for the wrong rate.
-void test_accel_service__subscribing_again_resets_the_sampling_rate(void) {
+PBL_TEST(accel_service, subscribing_again_resets_the_sampling_rate) {
   accel_data_service_subscribe(2, prv_data_handler);
   accel_service_set_sampling_rate(ACCEL_SAMPLING_100HZ);
   accel_data_service_subscribe(2, prv_data_handler);
 
   prv_deliver(2);
 
-  cl_assert_equal_i(s_timestamps[1] - s_timestamps[0], 40);
+  pbl_test_assert_eq(s_timestamps[1] - s_timestamps[0], 40);
 }
 
 //! A rate the manager turns down isn't kept. The samples still arrive at the old rate, so spacing
 //! their timestamps for the rejected one gets them wrong.
-void test_accel_service__a_rejected_sampling_rate_is_not_kept(void) {
+PBL_TEST(accel_service, a_rejected_sampling_rate_is_not_kept) {
   accel_data_service_subscribe(2, prv_data_handler);
   accel_service_set_sampling_rate(ACCEL_SAMPLING_100HZ);
   accel_service_set_sampling_rate((AccelSamplingRate)30);
 
   prv_deliver(2);
 
-  cl_assert_equal_i(s_timestamps[1] - s_timestamps[0], 10);
+  pbl_test_assert_eq(s_timestamps[1] - s_timestamps[0], 10);
 }
 
 // Changing the batch size
 //////////////////////////////////////////
 
 //! A batch size of 0 allocates no buffer, since applib_malloc(0) returns NULL on the watch
-void test_accel_service__a_batch_size_of_0_allocates_no_buffer(void) {
+PBL_TEST(accel_service, a_batch_size_of_0_allocates_no_buffer) {
   accel_data_service_subscribe(1, prv_data_handler);
 
   int result = accel_service_set_samples_per_update(0);
 
-  cl_assert_equal_i(result, 0);
-  cl_assert(s_app_state.raw_data == nullptr);
+  pbl_test_assert_eq(result, 0);
+  pbl_test_assert(s_app_state.raw_data == nullptr);
 }
 
 //! A data event at a batch size of 0 doesn't call the handler
-void test_accel_service__an_event_at_batch_size_0_calls_no_handler(void) {
+PBL_TEST(accel_service, an_event_at_batch_size_0_calls_no_handler) {
   accel_data_service_subscribe(1, prv_data_handler);
   accel_service_set_samples_per_update(0);
 
   prv_deliver(0);
 
-  cl_assert_equal_i(s_data_handler_calls, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
 }
 
 //! A buffer the manager refuses on a resubscribe leaves the old subscription and handler in place
-void test_accel_service__a_refused_buffer_on_resubscribe_keeps_the_old_subscription(void) {
+PBL_TEST(accel_service, a_refused_buffer_on_resubscribe_keeps_the_old_subscription) {
   accel_data_service_subscribe(1, prv_unsubscribing_handler);
   AccelManagerState *old_state = s_current;
   void *old_context = s_data_cb_context;
@@ -485,45 +485,45 @@ void test_accel_service__a_refused_buffer_on_resubscribe_keeps_the_old_subscript
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert_equal_i(s_live_subscriptions, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_live_subscriptions, 0);
 }
 
 //! A refused buffer keeps the old buffer and batch size, which the manager still uses
-void test_accel_service__a_refused_buffer_keeps_the_old_one(void) {
+PBL_TEST(accel_service, a_refused_buffer_keeps_the_old_one) {
   accel_data_service_subscribe(1, prv_data_handler);
   s_refuse_buffer = true;
   accel_service_set_samples_per_update(2);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
 }
 
 //! A handler that changes its batch size releases its event, rather than failing the consume
-void test_accel_service__changing_the_batch_size_in_the_handler_keeps_the_app_running(void) {
+PBL_TEST(accel_service, changing_the_batch_size_in_the_handler_keeps_the_app_running) {
   accel_data_service_subscribe(1, prv_resizing_handler);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert(!s_current->event_posted);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert(!s_current->event_posted);
 }
 
 //! An event queued before a batch size change releases, so the next batch still posts
-void test_accel_service__a_batch_size_change_with_an_event_queued_keeps_data_coming(void) {
+PBL_TEST(accel_service, a_batch_size_change_with_an_event_queued_keeps_data_coming) {
   accel_data_service_subscribe(1, prv_data_handler);
   void *queued_context = prv_post();
   accel_service_set_samples_per_update(2);
 
   s_data_cb(queued_context);
 
-  cl_assert_equal_i(s_data_handler_calls, 0);
-  cl_assert(!s_current->event_posted);
+  pbl_test_assert_eq(s_data_handler_calls, 0);
+  pbl_test_assert(!s_current->event_posted);
 }
 
 //! An event queued before a batch size change delivers the new buffer if it's already full
-void test_accel_service__a_queued_event_delivers_a_full_new_buffer(void) {
+PBL_TEST(accel_service, a_queued_event_delivers_a_full_new_buffer) {
   accel_data_service_subscribe(1, prv_data_handler);
   void *queued_context = prv_post();
   accel_service_set_samples_per_update(2);
@@ -531,8 +531,8 @@ void test_accel_service__a_queued_event_delivers_a_full_new_buffer(void) {
 
   s_data_cb(queued_context);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert_equal_i(s_current->num_samples, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_current->num_samples, 0);
 }
 
 // Changing the subscription inside the data handler
@@ -540,158 +540,158 @@ void test_accel_service__a_queued_event_delivers_a_full_new_buffer(void) {
 
 //! A handler that unsubscribes leaves nothing to consume. Consuming for the subscription it just
 //! dropped gets the app killed.
-void test_accel_service__unsubscribing_in_the_handler_skips_the_consume(void) {
+PBL_TEST(accel_service, unsubscribing_in_the_handler_skips_the_consume) {
   accel_data_service_subscribe(1, prv_unsubscribing_handler);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_consume_calls, 0);
 }
 
 //! A handler that unsubscribes and subscribes again has a new, empty subscription, which then
 //! delivers normally. It can land at the old one's address, so the check can't compare pointers.
-void test_accel_service__unsubscribing_and_subscribing_in_the_handler_skips_the_consume(void) {
+PBL_TEST(accel_service, unsubscribing_and_subscribing_in_the_handler_skips_the_consume) {
   accel_data_service_subscribe(1, prv_resubscribing_handler);
   prv_deliver(1);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 0);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 2);
-  cl_assert_equal_i(s_consume_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 2);
+  pbl_test_assert_eq(s_consume_calls, 1);
 }
 
 //! A handler that subscribes again without unsubscribing replaces its subscription the same way
-void test_accel_service__subscribing_again_in_the_handler_skips_the_consume(void) {
+PBL_TEST(accel_service, subscribing_again_in_the_handler_skips_the_consume) {
   accel_data_service_subscribe(1, prv_replacing_handler);
   prv_deliver(1);
-  cl_assert_equal_i(s_consume_calls, 0);
+  pbl_test_assert_eq(s_consume_calls, 0);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 2);
-  cl_assert_equal_i(s_consume_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 2);
+  pbl_test_assert_eq(s_consume_calls, 1);
 }
 
 //! A handler that keeps its subscription still consumes what it was given
-void test_accel_service__a_normal_handler_consumes_its_samples(void) {
+PBL_TEST(accel_service, a_normal_handler_consumes_its_samples) {
   accel_data_service_subscribe(1, prv_data_handler);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert_equal_i(s_consume_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_consume_calls, 1);
 }
 
 //! A batch already waiting is handled in the same event, so a backlog never waits on queue space
-void test_accel_service__an_event_handles_a_waiting_batch_in_the_same_pass(void) {
+PBL_TEST(accel_service, an_event_handles_a_waiting_batch_in_the_same_pass) {
   accel_data_service_subscribe(1, prv_data_handler);
   s_current->waiting_samples = 1;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 2);
-  cl_assert(!s_current->event_posted);
+  pbl_test_assert_eq(s_data_handler_calls, 2);
+  pbl_test_assert(!s_current->event_posted);
 }
 
 //! An event that finds a short buffer delivers it in the same pass once the consume tops it up
-void test_accel_service__a_short_buffer_topped_up_is_delivered_in_the_same_pass(void) {
+PBL_TEST(accel_service, a_short_buffer_topped_up_is_delivered_in_the_same_pass) {
   accel_data_service_subscribe(2, prv_data_handler);
   s_current->num_samples = 1;
   s_current->waiting_samples = 1;
 
   s_data_cb(prv_post());
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
-  cl_assert(!s_current->event_posted);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
+  pbl_test_assert(!s_current->event_posted);
 }
 
 //! A handler that changes its batch size gets the full new batch waiting behind it in the same pass
-void test_accel_service__a_resized_buffer_waiting_is_delivered_in_the_same_pass(void) {
+PBL_TEST(accel_service, a_resized_buffer_waiting_is_delivered_in_the_same_pass) {
   accel_data_service_subscribe(1, prv_resizing_handler);
   s_current->waiting_samples = 2;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 2);
-  cl_assert(!s_current->event_posted);
+  pbl_test_assert_eq(s_data_handler_calls, 2);
+  pbl_test_assert(!s_current->event_posted);
 }
 
 //! A handler that unsubscribes stops the pass, even with another batch waiting
-void test_accel_service__unsubscribing_in_the_handler_stops_the_pass(void) {
+PBL_TEST(accel_service, unsubscribing_in_the_handler_stops_the_pass) {
   accel_data_service_subscribe(1, prv_unsubscribing_handler);
   s_current->waiting_samples = 1;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_data_handler_calls, 1);
+  pbl_test_assert_eq(s_data_handler_calls, 1);
 }
 
 //! A kernel session deleted in its own handler is freed at once
-void test_accel_service__a_kernel_session_deleted_in_its_handler_is_freed_at_once(void) {
+PBL_TEST(accel_service, a_kernel_session_deleted_in_its_handler_is_freed_at_once) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   s_session = accel_session_create();
   accel_session_raw_data_subscribe(s_session, ACCEL_SAMPLING_25HZ, 1, prv_deleting_raw_handler);
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_raw_data_handler_calls, 1);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_raw_data_handler_calls, 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 //! A raw handler can still read its buffer after changing its batch size
-void test_accel_service__a_raw_handler_keeps_its_buffer_after_changing_its_batch_size(void) {
+PBL_TEST(accel_service, a_raw_handler_keeps_its_buffer_after_changing_its_batch_size) {
   accel_raw_data_service_subscribe(1, prv_rebatching_raw_handler);
   s_app_state.raw_data[0].x = 7;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 //! The same when the raw handler unsubscribes
-void test_accel_service__a_raw_handler_keeps_its_buffer_after_unsubscribing(void) {
+PBL_TEST(accel_service, a_raw_handler_keeps_its_buffer_after_unsubscribing) {
   accel_raw_data_service_subscribe(1, prv_unsubscribing_raw_handler);
   s_app_state.raw_data[0].x = 7;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 //! The same when the raw handler subscribes again, which replaces the subscription and its buffer
-void test_accel_service__a_raw_handler_keeps_its_buffer_after_subscribing_again(void) {
+PBL_TEST(accel_service, a_raw_handler_keeps_its_buffer_after_subscribing_again) {
   accel_raw_data_service_subscribe(1, prv_resubscribing_raw_handler);
   s_app_state.raw_data[0].x = 7;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 //! The same after two changes in one handler
-void test_accel_service__a_raw_handler_keeps_its_buffer_after_two_changes(void) {
+PBL_TEST(accel_service, a_raw_handler_keeps_its_buffer_after_two_changes) {
   accel_raw_data_service_subscribe(1, prv_twice_rebatching_raw_handler);
   s_app_state.raw_data[0].x = 7;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 //! The deprecated raw handler is handed the buffer itself too
-void test_accel_service__a_deprecated_raw_handler_keeps_its_buffer_after_a_change(void) {
+PBL_TEST(accel_service, a_deprecated_raw_handler_keeps_its_buffer_after_a_change) {
   accel_data_service_subscribe__deprecated(1, prv_rebatching_deprecated_handler);
   s_app_state.raw_data[0].x = 7;
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 //! The same when a kernel session's raw handler deletes the session
-void test_accel_service__a_raw_handler_keeps_its_buffer_after_deleting_its_session(void) {
+PBL_TEST(accel_service, a_raw_handler_keeps_its_buffer_after_deleting_its_session) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   s_session = accel_session_create();
   accel_session_raw_data_subscribe(s_session, ACCEL_SAMPLING_25HZ, 1, prv_deleting_raw_handler);
@@ -699,20 +699,20 @@ void test_accel_service__a_raw_handler_keeps_its_buffer_after_deleting_its_sessi
 
   prv_deliver(1);
 
-  cl_assert_equal_i(s_read_after_change, 7);
+  pbl_test_assert_eq(s_read_after_change, 7);
 }
 
 // Which task changes a kernel session
 //////////////////////////////////////////
 
 //! Unsubscribing a kernel session off its handler task asserts
-void test_accel_service__unsubscribing_from_another_task_asserts(void) {
+PBL_TEST(accel_service, unsubscribing_from_another_task_asserts) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
-  cl_assert_panic(accel_session_data_unsubscribe(session));
+  pbl_test_assert_panic(accel_session_data_unsubscribe(session));
 
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   accel_session_data_unsubscribe(session);
@@ -720,7 +720,7 @@ void test_accel_service__unsubscribing_from_another_task_asserts(void) {
 }
 
 //! An unsubscribed session can be deleted from any task, since a queued event only reads its token
-void test_accel_service__an_unsubscribed_session_can_be_deleted_from_another_task(void) {
+PBL_TEST(accel_service, an_unsubscribed_session_can_be_deleted_from_another_task) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
@@ -732,11 +732,11 @@ void test_accel_service__an_unsubscribed_session_can_be_deleted_from_another_tas
 
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   s_data_cb(stale_context);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }
 
 //! An unsubscribed session can subscribe again on another task
-void test_accel_service__an_unsubscribed_session_can_subscribe_on_another_task(void) {
+PBL_TEST(accel_service, an_unsubscribed_session_can_subscribe_on_another_task) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
@@ -746,19 +746,19 @@ void test_accel_service__an_unsubscribed_session_can_subscribe_on_another_task(v
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   prv_deliver(1);
 
-  cl_assert_equal_i(s_raw_data_handler_calls, 1);
+  pbl_test_assert_eq(s_raw_data_handler_calls, 1);
   accel_session_data_unsubscribe(session);
   accel_session_delete(session);
 }
 
 //! Subscribing a kernel session again off its handler task asserts
-void test_accel_service__subscribing_again_from_another_task_asserts(void) {
+PBL_TEST(accel_service, subscribing_again_from_another_task_asserts) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
-  cl_assert_panic(
+  pbl_test_assert_panic(
       accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler));
 
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
@@ -767,13 +767,13 @@ void test_accel_service__subscribing_again_from_another_task_asserts(void) {
 }
 
 //! The same for changing its batch size
-void test_accel_service__changing_the_batch_size_from_another_task_asserts(void) {
+PBL_TEST(accel_service, changing_the_batch_size_from_another_task_asserts) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
-  cl_assert_panic(accel_session_set_samples_per_update(session, 2));
+  pbl_test_assert_panic(accel_session_set_samples_per_update(session, 2));
 
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   accel_session_data_unsubscribe(session);
@@ -781,13 +781,13 @@ void test_accel_service__changing_the_batch_size_from_another_task_asserts(void)
 }
 
 //! The same for changing its sampling rate
-void test_accel_service__changing_the_sampling_rate_from_another_task_asserts(void) {
+PBL_TEST(accel_service, changing_the_sampling_rate_from_another_task_asserts) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   accel_session_raw_data_subscribe(session, ACCEL_SAMPLING_25HZ, 1, prv_raw_data_handler);
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
-  cl_assert_panic(accel_session_set_sampling_rate(session, ACCEL_SAMPLING_50HZ));
+  pbl_test_assert_panic(accel_session_set_sampling_rate(session, ACCEL_SAMPLING_50HZ));
 
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   accel_session_data_unsubscribe(session);
@@ -795,12 +795,12 @@ void test_accel_service__changing_the_sampling_rate_from_another_task_asserts(vo
 }
 
 //! A session that never subscribed, like a shake-only one, can be deleted from any task
-void test_accel_service__a_session_that_never_subscribed_can_be_deleted_anywhere(void) {
+PBL_TEST(accel_service, a_session_that_never_subscribed_can_be_deleted_anywhere) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   AccelServiceState *session = accel_session_create();
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 
   accel_session_delete(session);
 
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
 }

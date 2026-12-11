@@ -8,7 +8,7 @@
 #include <applib/ui/window_private.h>
 #include <apps/system/launcher/default/menu_layer.h>
 #include <apps/system/launcher/default/menu_layer_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <resource/resource_ids.auto.h>
@@ -111,8 +111,8 @@ static const LauncherMenuLayerTestAppNode s_fake_app_nodes[LauncherMenuLayerTest
 };
 
 AppMenuNode *app_menu_data_source_get_node_at_index(AppMenuDataSource *source, uint16_t row_index) {
-  cl_assert(source);
-  cl_assert(row_index < PBL_ARRAY_SIZE(s_fake_app_nodes));
+  pbl_test_assert(source);
+  pbl_test_assert(row_index < PBL_ARRAY_SIZE(s_fake_app_nodes));
   const LauncherMenuLayerTestAppNode *test_node = &s_fake_app_nodes[row_index];
   static AppMenuNode node_copy;
   node_copy = test_node->node;
@@ -127,13 +127,13 @@ AppMenuNode *app_menu_data_source_get_node_at_index(AppMenuDataSource *source, u
 }
 
 uint16_t app_menu_data_source_get_count(AppMenuDataSource *source) {
-  cl_assert(source);
+  pbl_test_assert(source);
   return PBL_ARRAY_SIZE(s_fake_app_nodes);
 }
 
 static GBitmap s_default_app_icon_bitmap;
 void app_menu_data_source_enable_icons(AppMenuDataSource *source, uint32_t fallback_icon_id) {
-  cl_assert(source);
+  pbl_test_assert(source);
   source->show_icons = true;
   gbitmap_deinit(&s_default_app_icon_bitmap);
   gbitmap_init_with_resource_system(&s_default_app_icon_bitmap, SYSTEM_APP, fallback_icon_id);
@@ -142,8 +142,8 @@ void app_menu_data_source_enable_icons(AppMenuDataSource *source, uint32_t fallb
 
 static GBitmap s_app_icon_bitmap;
 GBitmap *app_menu_data_source_get_node_icon(AppMenuDataSource *source, AppMenuNode *node) {
-  cl_assert(source);
-  cl_assert(node);
+  pbl_test_assert(source);
+  pbl_test_assert(node);
 
   if (!node->icon_resource_id) {
     return &s_default_app_icon_bitmap;
@@ -238,7 +238,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_launcher_menu_layer__initialize(void) {
+PBL_TEST_SETUP(launcher_menu_layer) {
   // Setup framebuffer and graphics context
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -274,7 +274,7 @@ void test_launcher_menu_layer__initialize(void) {
 
 void app_glance_db_deinit(void);
 
-void test_launcher_menu_layer__cleanup(void) {
+PBL_TEST_TEARDOWN(launcher_menu_layer) {
   app_glance_db_deinit();
   gbitmap_deinit(&s_app_icon_bitmap);
   gbitmap_deinit(&s_default_app_icon_bitmap);
@@ -308,7 +308,7 @@ static void prv_render_launcher_menu_layer_at(uint16_t selected_index, uint32_t 
   if (elapsed_ms) {
     launcher_menu_layer_set_selection_animations_enabled(&launcher_menu_layer, true);
     KinoReel *reel = kino_player_get_reel(&launcher_menu_layer.glance_service.glance_reel_player);
-    cl_assert(reel);
+    pbl_test_assert(reel);
     kino_reel_set_elapsed(reel, elapsed_ms);
   }
 
@@ -342,7 +342,7 @@ static void prv_render_launcher_menu_layer_for_each_size(uint16_t selected_index
 
 //! The selected long title at rest, then one second in, past the pause before a scroll starts.
 //! Sizes where it fits and doesn't scroll are blank in the second row.
-void test_launcher_menu_layer__long_title_scrolled(void) {
+PBL_TEST(launcher_menu_layer, long_title_scrolled) {
   ScreenGrid grid;
   screen_grid_init_frames(&grid);
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -357,17 +357,17 @@ void test_launcher_menu_layer__long_title_scrolled(void) {
   screen_grid_check(&grid, TEST_PBI_FILE);
 }
 
-void test_launcher_menu_layer__no_icon(void) {
+PBL_TEST(launcher_menu_layer, no_icon) {
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_NoIcon);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__interior_app(void) {
+PBL_TEST(launcher_menu_layer, interior_app) {
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_InteriorApp);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__no_icon_app_with_glance(void) {
+PBL_TEST(launcher_menu_layer, no_icon_app_with_glance) {
   // Insert a glance with a slice for the app that doesn't have a default icon
   const AppGlance glance = (AppGlance){
     .num_slices = 1,
@@ -382,18 +382,18 @@ void test_launcher_menu_layer__no_icon_app_with_glance(void) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(
-                        &s_fake_app_nodes[LauncherMenuLayerTestApp_NoIcon].node.uuid, &glance),
-                    0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(
+                         &s_fake_app_nodes[LauncherMenuLayerTestApp_NoIcon].node.uuid, &glance),
+                     0);
 
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_NoIcon);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_insert_glances_for_app_selected_and_apps_above_and_below_with_glances_test(void) {
   // Insert glances with 1 slice for the app above the interior app, the interior app, and the app
   // below the interior app so we can see that the subtitle is positioned properly in all 3 cases
-  cl_assert(LauncherMenuLayerTestApp_InteriorApp > 0);
+  pbl_test_assert(LauncherMenuLayerTestApp_InteriorApp > 0);
   for (LauncherMenuLayerTestApp i = LauncherMenuLayerTestApp_InteriorApp - 1;
        i <= LauncherMenuLayerTestApp_InteriorApp + 1; i++) {
     const LauncherMenuLayerTestAppNode *test_node = &s_fake_app_nodes[i];
@@ -415,74 +415,74 @@ static void prv_insert_glances_for_app_selected_and_apps_above_and_below_with_gl
     snprintf(glance.slices[0].icon_and_subtitle.template_string,
              sizeof(glance.slices[0].icon_and_subtitle.template_string), "%s glance",
              s_fake_app_nodes[i].node.name);
-    cl_assert_equal_i(app_glance_db_insert_glance(&s_fake_app_nodes[i].node.uuid, &glance), 0);
+    pbl_test_assert_eq(app_glance_db_insert_glance(&s_fake_app_nodes[i].node.uuid, &glance), 0);
   }
 }
 
-void test_launcher_menu_layer__content_size_change_keeps_selection(void) {
+PBL_TEST(launcher_menu_layer, content_size_change_keeps_selection) {
   AppMenuDataSource data_source = {};
   app_menu_data_source_init(&data_source, nullptr, nullptr);
   app_menu_data_source_enable_icons(&data_source, RESOURCE_ID_MENU_LAYER_GENERIC_WATCHAPP_ICON);
 
   LauncherMenuLayer launcher_menu_layer = {};
   launcher_menu_layer_init(&launcher_menu_layer, &data_source);
-  cl_assert_equal_i(launcher_menu_layer.content_size, PreferredContentSizeDefault);
+  pbl_test_assert_eq(launcher_menu_layer.content_size, PreferredContentSizeDefault);
 
   const uint16_t selected_row = LauncherMenuLayerTestApp_NoIcon;
   prv_launcher_menu_layer_set_selection_index(&launcher_menu_layer, selected_row,
                                               MenuRowAlignBottom, false /* animated */);
   LauncherMenuLayerSelectionState state;
   launcher_menu_layer_get_selection_state(&launcher_menu_layer, &state);
-  cl_assert_equal_i(state.row_index, selected_row);
-  cl_assert_equal_i(state.content_size, PreferredContentSizeDefault);
+  pbl_test_assert_eq(state.row_index, selected_row);
+  pbl_test_assert_eq(state.content_size, PreferredContentSizeDefault);
 
   // Nothing to do while the preference is unchanged
   launcher_menu_layer_update_content_size(&launcher_menu_layer);
-  cl_assert_equal_i(launcher_menu_layer.content_size, PreferredContentSizeDefault);
+  pbl_test_assert_eq(launcher_menu_layer.content_size, PreferredContentSizeDefault);
 
   s_content_size = PreferredContentSizeExtraLarge;
   launcher_menu_layer_update_content_size(&launcher_menu_layer);
-  cl_assert_equal_i(launcher_menu_layer.content_size, PreferredContentSizeExtraLarge);
-  cl_assert_equal_i(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
-                    selected_row);
+  pbl_test_assert_eq(launcher_menu_layer.content_size, PreferredContentSizeExtraLarge);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
+                     selected_row);
 
   // The selection must still be on screen despite the taller cells
   GRangeVertical selection_range;
   launcher_menu_layer_get_selection_vertical_range(&launcher_menu_layer, &selection_range);
-  cl_assert(selection_range.origin_y >= 0);
-  cl_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(selection_range.origin_y >= 0);
+  pbl_test_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);
 
   // Restoring a state captured with a different content size also keeps the row on screen
   launcher_menu_layer_set_selection_state(&launcher_menu_layer, &state);
-  cl_assert_equal_i(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
-                    selected_row);
+  pbl_test_assert_eq(menu_layer_get_selected_index(&launcher_menu_layer.menu_layer).row,
+                     selected_row);
   launcher_menu_layer_get_selection_vertical_range(&launcher_menu_layer, &selection_range);
-  cl_assert(selection_range.origin_y >= 0);
-  cl_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(selection_range.origin_y >= 0);
+  pbl_test_assert(selection_range.origin_y + selection_range.size_h <= PBL_DISPLAY_HEIGHT);
 
   launcher_menu_layer_deinit(&launcher_menu_layer);
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_launcher_menu_layer__long_title_pdc(void) {
+PBL_TEST(launcher_menu_layer, long_title_pdc) {
   s_use_pdc_icons = true;
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_LongTitle);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__no_icon_pdc(void) {
+PBL_TEST(launcher_menu_layer, no_icon_pdc) {
   s_use_pdc_icons = true;
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_NoIcon);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__interior_app_pdc(void) {
+PBL_TEST(launcher_menu_layer, interior_app_pdc) {
   s_use_pdc_icons = true;
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_InteriorApp);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__no_icon_app_with_glance_pdc(void) {
+PBL_TEST(launcher_menu_layer, no_icon_app_with_glance_pdc) {
   s_use_pdc_icons = true;
   // Insert a glance with a slice for the app that doesn't have a default icon
   const AppGlance glance = (AppGlance){
@@ -498,40 +498,40 @@ void test_launcher_menu_layer__no_icon_app_with_glance_pdc(void) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(
-                        &s_fake_app_nodes[LauncherMenuLayerTestApp_NoIcon].node.uuid, &glance),
-                    0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(
+                         &s_fake_app_nodes[LauncherMenuLayerTestApp_NoIcon].node.uuid, &glance),
+                     0);
 
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_NoIcon);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__app_selected_and_apps_above_and_below_with_glances_pdc(void) {
+PBL_TEST(launcher_menu_layer, app_selected_and_apps_above_and_below_with_glances_pdc) {
   s_use_pdc_icons = true;
   prv_insert_glances_for_app_selected_and_apps_above_and_below_with_glances_test();
   prv_render_launcher_menu_layer(LauncherMenuLayerTestApp_InteriorApp);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_launcher_menu_layer__content_sizes_with_glances(void) {
+PBL_TEST(launcher_menu_layer, content_sizes_with_glances) {
   prv_insert_glances_for_app_selected_and_apps_above_and_below_with_glances_test();
   prv_render_launcher_menu_layer_for_each_size(LauncherMenuLayerTestApp_InteriorApp, TEST_PBI_FILE);
 }
 
-void test_launcher_menu_layer__content_sizes_long_title(void) {
+PBL_TEST(launcher_menu_layer, content_sizes_long_title) {
   prv_render_launcher_menu_layer_for_each_size(LauncherMenuLayerTestApp_LongTitle, TEST_PBI_FILE);
 }
 
-void test_launcher_menu_layer__content_sizes_watchfaces(void) {
+PBL_TEST(launcher_menu_layer, content_sizes_watchfaces) {
   prv_render_launcher_menu_layer_for_each_size(LauncherMenuLayerTestApp_Watchfaces, TEST_PBI_FILE);
 }
 
-void test_launcher_menu_layer__content_sizes_settings(void) {
+PBL_TEST(launcher_menu_layer, content_sizes_settings) {
   s_show_settings_app = true;
   prv_render_launcher_menu_layer_for_each_size(LauncherMenuLayerTestApp_Watchfaces, TEST_PBI_FILE);
 }
 
-void test_launcher_menu_layer__content_sizes_settings_charging(void) {
+PBL_TEST(launcher_menu_layer, content_sizes_settings_charging) {
   s_show_settings_app = true;
   s_battery_state =
       (BatteryChargeState){.charge_percent = 60, .is_charging = true, .is_plugged = true};
@@ -539,16 +539,17 @@ void test_launcher_menu_layer__content_sizes_settings_charging(void) {
 }
 
 //! The glance cache is sized for rows no shorter than the launcher's minimum
-void test_launcher_menu_layer__cell_heights_at_least_minimum(void) {
+PBL_TEST(launcher_menu_layer, cell_heights_at_least_minimum) {
   for (PreferredContentSize size = PreferredContentSizeSmall; size < NumPreferredContentSizes;
        size++) {
     s_content_size = size;
     const LauncherMenuLayerStyle *style = launcher_menu_layer_get_style();
 #if PBL_RECT
-    cl_assert(style->cell_height >= SYSTEM_THEME_LAUNCHER_MIN_CELL_HEIGHT);
+    pbl_test_assert(style->cell_height >= SYSTEM_THEME_LAUNCHER_MIN_CELL_HEIGHT);
 #else
-    cl_assert(style->focused_cell_height >= SYSTEM_THEME_LAUNCHER_MIN_FOCUSED_CELL_HEIGHT);
-    cl_assert(style->unfocused_cell_height >= SYSTEM_THEME_LAUNCHER_MIN_UNFOCUSED_CELL_HEIGHT);
+    pbl_test_assert(style->focused_cell_height >= SYSTEM_THEME_LAUNCHER_MIN_FOCUSED_CELL_HEIGHT);
+    pbl_test_assert(style->unfocused_cell_height >=
+                    SYSTEM_THEME_LAUNCHER_MIN_UNFOCUSED_CELL_HEIGHT);
 #endif
   }
 }

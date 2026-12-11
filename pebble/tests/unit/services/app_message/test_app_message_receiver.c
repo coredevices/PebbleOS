@@ -7,9 +7,9 @@
 #include <applib/app_inbox.h>
 #include <applib/app_message/app_message_internal.h>
 #include <applib/app_message/app_message_receiver.h>
-#include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <process_management/app_install_types.h>
 
 extern const struct pbl_pp_receiver_api g_app_message_receiver_implementation;
@@ -26,7 +26,7 @@ static const struct pbl_pp_receiver_api *s_rcv_imp = &g_app_message_receiver_imp
 #include <fake_sys_work.h>
 
 bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  cl_assert_equal_i(PEBBLE_CALLBACK_EVENT, e->type);
+  pbl_test_assert_eq(PEBBLE_CALLBACK_EVENT, e->type);
 
   // Use fake_sys_work as mock implementation:
   pbl_sys_work_call(e->callback.callback, e->callback.data);
@@ -53,7 +53,7 @@ static size_t s_app_message_pp_received_length;
 
 void app_message_app_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
                                            size_t length, AppInboxConsumerInfo *consumer_info) {
-  cl_assert(length <= BUFFER_SIZE);
+  pbl_test_assert(length <= BUFFER_SIZE);
   memcpy(s_app_message_pp_buffer, data, length);
   s_app_message_pp_received_length = length;
 }
@@ -87,27 +87,27 @@ static struct pbl_pp_receiver *prv_default_kernel_receiver_prepare(
     return nullptr;
   }
   s_kernel_receiver_is_receiving = true;
-  cl_assert_equal_p(endpoint->handler, app_message_app_protocol_system_nack_callback);
-  cl_assert(total_payload_size <= MAX_HEADER_SIZE);
+  pbl_test_assert_ptr_eq(endpoint->handler, app_message_app_protocol_system_nack_callback);
+  pbl_test_assert(total_payload_size <= MAX_HEADER_SIZE);
   return s_kernel_receiver;
 }
 
 static void prv_default_kernel_receiver_write(struct pbl_pp_receiver *receiver, const uint8_t *data,
                                               size_t length) {
-  cl_assert_equal_p(receiver, s_kernel_receiver);
+  pbl_test_assert_ptr_eq(receiver, s_kernel_receiver);
   memcpy(s_kernel_receiver_buffer + s_kernel_receiver_buffer_idx, data, length);
   s_kernel_receiver_buffer_idx += length;
-  cl_assert(s_kernel_receiver_buffer_idx <= MAX_HEADER_SIZE);
+  pbl_test_assert(s_kernel_receiver_buffer_idx <= MAX_HEADER_SIZE);
 }
 
 static void prv_default_kernel_receiver_finish(struct pbl_pp_receiver *receiver) {
-  cl_assert_equal_p(receiver, s_kernel_receiver);
+  pbl_test_assert_ptr_eq(receiver, s_kernel_receiver);
   s_kernel_receiver_is_receiving = false;
   s_kernel_receiver_finish_called = true;
 }
 
 static void prv_default_kernel_receiver_cleanup(struct pbl_pp_receiver *receiver) {
-  cl_assert_equal_p(receiver, s_kernel_receiver);
+  pbl_test_assert_ptr_eq(receiver, s_kernel_receiver);
   s_kernel_receiver_is_receiving = false;
   s_kernel_receiver_cleanup_called = true;
 }
@@ -137,7 +137,7 @@ void test_alt_dropped_handler(uint32_t num_dropped_messages) {
 
 static struct pbl_pp_session *s_session = (struct pbl_pp_session *)0xaabbccdd;
 
-void test_app_message_receiver__initialize(void) {
+PBL_TEST_SETUP(app_message_receiver) {
   s_kernel_receiver_available = true;
   s_kernel_receiver = (struct pbl_pp_receiver *)0xffaaffaa;
   s_kernel_receiver_is_receiving = false;
@@ -152,7 +152,7 @@ void test_app_message_receiver__initialize(void) {
   RESET_FAKE(app_install_mark_prioritized);
 }
 
-void test_app_message_receiver__cleanup(void) {
+PBL_TEST_TEARDOWN(app_message_receiver) {
   fake_sys_work_callbacks_cleanup();
   fake_kernel_malloc_deinit();
 }
@@ -173,51 +173,51 @@ static const struct pbl_pp_endpoint s_app_message_endpoint = (const struct pbl_p
   .id = APP_MESSAGE_ENDPOINT_ID,
 };
 
-void test_app_message_receiver__receive_push_but_inbox_not_opened(void) {
+PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened) {
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert(r != nullptr);
-  cl_assert_equal_b(true, s_kernel_receiver_is_receiving);
+  pbl_test_assert(r != nullptr);
+  pbl_test_assert(s_kernel_receiver_is_receiving);
 
   s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
 
   // Expect only up to MAX_HEADER_SIZE bytes has been written:
-  cl_assert_equal_i(s_kernel_receiver_buffer_idx, MAX_HEADER_SIZE);
+  pbl_test_assert_eq(s_kernel_receiver_buffer_idx, MAX_HEADER_SIZE);
   // Check that the header is received correctly:
-  cl_assert_equal_m(s_kernel_receiver_buffer, &s_push, MAX_HEADER_SIZE);
+  pbl_test_assert_mem_eq(s_kernel_receiver_buffer, &s_push, MAX_HEADER_SIZE);
 
   s_rcv_imp->finish(r);
   prv_process_events();
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
-  cl_assert_equal_b(true, s_kernel_receiver_finish_called);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
+  pbl_test_assert(s_kernel_receiver_finish_called);
 }
 
-void test_app_message_receiver__receive_push_but_inbox_not_opened_then_cleanup(void) {
+PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened_then_cleanup) {
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
   s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
 
   s_rcv_imp->cleanup(r);
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
-  cl_assert_equal_b(true, s_kernel_receiver_cleanup_called);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
+  pbl_test_assert(s_kernel_receiver_cleanup_called);
 }
 
-void test_app_message_receiver__receive_push_but_inbox_not_opened_kernel_oom(void) {
+PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened_kernel_oom) {
   fake_kernel_malloc_set_largest_free_block(0);
 
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert_equal_p(r, nullptr);
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
+  pbl_test_assert_ptr_eq(r, nullptr);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
 }
 
-void test_app_message_receiver__receive_push_but_inbox_not_opened_no_kernel_receiver(void) {
+PBL_TEST(app_message_receiver, receive_push_but_inbox_not_opened_no_kernel_receiver) {
   fake_kernel_malloc_mark();
   s_kernel_receiver_available = false;
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert_equal_p(r, nullptr);
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
+  pbl_test_assert_ptr_eq(r, nullptr);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
   fake_kernel_malloc_mark_assert_equal();
 }
 
@@ -225,10 +225,10 @@ void test_app_message_receiver__receive_push_but_inbox_not_opened_no_kernel_rece
 // Normal flow: writing message to app message inbox
 
 static struct pbl_pp_receiver *prv_create_inbox_prepare_and_write(void) {
-  cl_assert_equal_b(true, app_message_receiver_open(sizeof(AppMessagePush)));
+  pbl_test_assert(app_message_receiver_open(sizeof(AppMessagePush)));
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert(r != nullptr);
+  pbl_test_assert(r != nullptr);
 
   s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
   return r;
@@ -238,53 +238,53 @@ static void prv_destroy_inbox(void) {
   app_message_receiver_close();
 }
 
-void test_app_message_receiver__receive_push(void) {
+PBL_TEST(app_message_receiver, receive_push) {
   struct pbl_pp_receiver *r = prv_create_inbox_prepare_and_write();
 
   s_rcv_imp->finish(r);
   prv_process_events();
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
-  cl_assert_equal_b(false, s_kernel_receiver_finish_called);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
+  pbl_test_assert(!s_kernel_receiver_finish_called);
 
-  cl_assert_equal_m(&s_push, s_app_message_pp_buffer, sizeof(s_push));
-  cl_assert_equal_i(s_app_message_pp_received_length, sizeof(s_push));
+  pbl_test_assert_mem_eq(&s_push, s_app_message_pp_buffer, sizeof(s_push));
+  pbl_test_assert_eq(s_app_message_pp_received_length, sizeof(s_push));
 
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 1);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 1);
 
   prv_destroy_inbox();
 }
 
-void test_app_message_receiver__receive_push_then_cleanup(void) {
+PBL_TEST(app_message_receiver, receive_push_then_cleanup) {
   struct pbl_pp_receiver *r = prv_create_inbox_prepare_and_write();
 
   s_rcv_imp->cleanup(r);
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
-  cl_assert_equal_b(false, s_kernel_receiver_finish_called);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
+  pbl_test_assert(!s_kernel_receiver_finish_called);
 
-  cl_assert_equal_i(s_app_message_pp_received_length, 0);
+  pbl_test_assert_eq(s_app_message_pp_received_length, 0);
 
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 1);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 1);
 
   prv_destroy_inbox();
 }
 
-void test_app_message_receiver__receive_push_buffer_overflow(void) {
-  cl_assert_equal_b(true, app_message_receiver_open(sizeof(AppMessagePush)));
+PBL_TEST(app_message_receiver, receive_push_buffer_overflow) {
+  pbl_test_assert(app_message_receiver_open(sizeof(AppMessagePush)));
   // Write an ACK, we should be able to fit one (N)ACK in addition to the Push message:
   AppMessageAck ack = {};
   struct pbl_pp_receiver *r = s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(ack));
-  cl_assert(r != nullptr);
+  pbl_test_assert(r != nullptr);
   s_rcv_imp->write(r, (const uint8_t *)&ack, sizeof(ack));
   s_rcv_imp->finish(r);
 
-  cl_assert_equal_b(false, s_kernel_receiver_finish_called);
-  cl_assert_equal_b(true, s_kernel_receiver_cleanup_called);
+  pbl_test_assert(!s_kernel_receiver_finish_called);
+  pbl_test_assert(s_kernel_receiver_cleanup_called);
   s_app_message_pp_received_length = 0;
   s_kernel_receiver_buffer_idx = 0;
 
   // Write a Push:
   r = s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert(r != nullptr);
+  pbl_test_assert(r != nullptr);
   s_rcv_imp->write(r, (const uint8_t *)&s_push, sizeof(s_push));
 
   // Write some more, doesn't fit in the buffer:
@@ -294,10 +294,10 @@ void test_app_message_receiver__receive_push_buffer_overflow(void) {
   prv_process_events();
 
   // Header fwd to default system receiver should have finished, so it can be nacked:
-  cl_assert_equal_b(true, s_kernel_receiver_finish_called);
+  pbl_test_assert(s_kernel_receiver_finish_called);
 
   // Only Ack is received:
-  cl_assert_equal_i(s_app_message_pp_received_length, sizeof(AppMessageAck));
+  pbl_test_assert_eq(s_app_message_pp_received_length, sizeof(AppMessageAck));
   prv_destroy_inbox();
 }
 
@@ -308,19 +308,19 @@ void test_app_message_receiver__receive_push_buffer_overflow(void) {
 // 3. app_message_outbox_open is called, resetting the receiver state.
 // 4. Next chunk comes in. We used to assert: the "writer" (receiver state) was not NULL.
 //    Fix: just eat the message and fail the app message by letting the KernelReceiver NACK it.
-void test_app_message_receiver__receive_multi_chunk_push_while_open_close_toggle(void) {
-  cl_assert_equal_b(true, app_message_receiver_open(sizeof(AppMessagePush)));
+PBL_TEST(app_message_receiver, receive_multi_chunk_push_while_open_close_toggle) {
+  pbl_test_assert(app_message_receiver_open(sizeof(AppMessagePush)));
 
   struct pbl_pp_receiver *r =
       s_rcv_imp->prepare(s_session, &s_app_message_endpoint, sizeof(AppMessagePush));
-  cl_assert(r != nullptr);
+  pbl_test_assert(r != nullptr);
 
   // Receive only first byte of the push message:
   s_rcv_imp->write(r, (const uint8_t *)&s_push, 1);
 
   // Close app message and open again:
   app_message_receiver_close();
-  cl_assert_equal_b(true, app_message_receiver_open(sizeof(AppMessagePush)));
+  pbl_test_assert(app_message_receiver_open(sizeof(AppMessagePush)));
 
   // Receive the remainder of the push message:
   s_rcv_imp->write(r, ((const uint8_t *)&s_push) + 1, sizeof(s_push) - 1);
@@ -328,8 +328,8 @@ void test_app_message_receiver__receive_multi_chunk_push_while_open_close_toggle
 
   // Header fwd to default system receiver should have finished, so it can be nacked:
   prv_process_events();
-  cl_assert_equal_b(false, s_kernel_receiver_is_receiving);
-  cl_assert_equal_b(true, s_kernel_receiver_finish_called);
+  pbl_test_assert(!s_kernel_receiver_is_receiving);
+  pbl_test_assert(s_kernel_receiver_finish_called);
 
   prv_destroy_inbox();
 }

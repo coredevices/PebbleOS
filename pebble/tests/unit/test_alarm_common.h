@@ -16,7 +16,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>
@@ -130,7 +130,7 @@ static inline void prv_fake_pin_record_add(Uuid id, Uuid parent, time_t timestam
       return;
     }
   }
-  cl_assert(false);
+  pbl_test_assert(false);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -192,17 +192,17 @@ int pin_db_delete(const uint8_t *key, int key_len) {
 
 int pin_db_each(TimelineItemStorageEachCallback each, void *data) {
   struct pbl_settings_file file;
-  cl_must_pass(pbl_settings_open(&file, "/fakepins", 4096));
+  pbl_test_assert_ok(pbl_settings_open(&file, "/fakepins", 4096));
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_fake_pin_records); ++i) {
     if (s_fake_pin_records[i].exists) {
-      cl_must_pass(pbl_settings_set(&file, &s_fake_pin_records[i].id, UUID_SIZE,
-                                    &s_fake_pin_records[i].header,
-                                    sizeof(SerializedTimelineItemHeader)));
+      pbl_test_assert_ok(pbl_settings_set(&file, &s_fake_pin_records[i].id, UUID_SIZE,
+                                          &s_fake_pin_records[i].header,
+                                          sizeof(SerializedTimelineItemHeader)));
     }
   }
   pbl_settings_each(&file, each, data);
   pbl_settings_close(&file);
-  cl_must_pass(pbl_fs_unlink("/fakepins"));
+  pbl_test_assert_ok(pbl_fs_unlink("/fakepins"));
   return 0;
 }
 
@@ -223,8 +223,8 @@ void event_service_client_subscribe(EventServiceInfo *service_info) {
 
 void prv_assert_settings_key_absent(const void *key, size_t key_len) {
   struct pbl_settings_file file;
-  cl_must_pass(pbl_settings_open(&file, "/alarms", 1024));
-  cl_assert(pbl_settings_get_len(&file, key, key_len) == 0);
+  pbl_test_assert_ok(pbl_settings_open(&file, "/alarms", 1024));
+  pbl_test_assert(pbl_settings_get_len(&file, key, key_len) == 0);
   pbl_settings_close(&file);
 }
 
@@ -232,10 +232,10 @@ void prv_assert_settings_value(const void *key, size_t key_len, const void *expe
                                size_t value_len) {
   struct pbl_settings_file file;
   char buffer[value_len];
-  cl_must_pass(pbl_settings_open(&file, "/alarms", 1024));
-  cl_must_pass(pbl_settings_get(&file, key, key_len, buffer, value_len));
+  pbl_test_assert_ok(pbl_settings_open(&file, "/alarms", 1024));
+  pbl_test_assert_ok(pbl_settings_get(&file, key, key_len, buffer, value_len));
   pbl_settings_close(&file);
-  cl_assert_equal_m(expected_value, buffer, value_len);
+  pbl_test_assert_mem_eq(expected_value, buffer, value_len);
 }
 
 void prv_assert_alarm_config(AlarmId id, uint8_t hour, uint8_t minute, bool disabled,
@@ -253,14 +253,14 @@ void prv_assert_alarm_config(AlarmId id, uint8_t hour, uint8_t minute, bool disa
   // Test the getters
   AlarmKind stored_kind;
   alarm_get_kind(id, &stored_kind);
-  cl_assert_equal_i(kind, stored_kind);
+  pbl_test_assert_eq(kind, stored_kind);
 
   int stored_hours, stored_minutes;
   alarm_get_hours_minutes(id, &stored_hours, &stored_minutes);
-  cl_assert_equal_i(hour, stored_hours);
-  cl_assert_equal_i(minute, stored_minutes);
+  pbl_test_assert_eq(hour, stored_hours);
+  pbl_test_assert_eq(minute, stored_minutes);
 
-  cl_assert_equal_i(alarm_get_enabled(id), !disabled);
+  pbl_test_assert_eq(alarm_get_enabled(id), !disabled);
 }
 
 void prv_assert_alarm_config_absent(AlarmId id) {

@@ -10,7 +10,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/time.h>
@@ -159,8 +159,8 @@ static void prv_initialize_entries(void) {
     if (idx == WEATHER_DATA_SHARED_NUM_VALID_TIMESTAMP_ENTRIES) {
       entry->last_update_time_utc = (time_start_of_today() - PBL_SEC_PER_DAY - 1);
     }
-    cl_assert_equal_i(0, weather_db_insert((uint8_t *)&s_keys[idx], sizeof(WeatherDBKey),
-                                           (uint8_t *)entry, s_entry_sizes[idx]));
+    pbl_test_assert_eq(0, weather_db_insert((uint8_t *)&s_keys[idx], sizeof(WeatherDBKey),
+                                            (uint8_t *)entry, s_entry_sizes[idx]));
     s_entries[idx] = entry;
   }
 }
@@ -179,7 +179,7 @@ void weather_shared_data_cleanup(void) {
   }
 
   // Flush DB
-  cl_assert_equal_i(0, weather_db_flush());
+  pbl_test_assert_eq(0, weather_db_flush());
 }
 
 const WeatherDBKey *weather_shared_data_get_key(int index) {
@@ -213,20 +213,20 @@ int weather_shared_data_get_index_of_key(const WeatherDBKey *key) {
 
 void weather_shared_data_assert_entries_equal(const WeatherDBKey *key, WeatherDBEntry *to_check,
                                               WeatherDBEntry *original) {
-  cl_assert_equal_i(to_check->version, original->version);
-  cl_assert_equal_b(to_check->is_current_location, original->is_current_location);
-  cl_assert_equal_i(to_check->current_temp, original->current_temp);
-  cl_assert_equal_i(to_check->current_weather_type, original->current_weather_type);
-  cl_assert_equal_i(to_check->today_high_temp, original->today_high_temp);
-  cl_assert_equal_i(to_check->today_low_temp, original->today_low_temp);
-  cl_assert_equal_i(to_check->tomorrow_weather_type, original->tomorrow_weather_type);
-  cl_assert_equal_i(to_check->tomorrow_high_temp, original->tomorrow_high_temp);
-  cl_assert_equal_i(to_check->tomorrow_low_temp, original->tomorrow_low_temp);
-  cl_assert_equal_i(to_check->last_update_time_utc, original->last_update_time_utc);
+  pbl_test_assert_eq(to_check->version, original->version);
+  pbl_test_assert_eq((bool)(to_check->is_current_location), (bool)(original->is_current_location));
+  pbl_test_assert_eq(to_check->current_temp, original->current_temp);
+  pbl_test_assert_eq(to_check->current_weather_type, original->current_weather_type);
+  pbl_test_assert_eq(to_check->today_high_temp, original->today_high_temp);
+  pbl_test_assert_eq(to_check->today_low_temp, original->today_low_temp);
+  pbl_test_assert_eq(to_check->tomorrow_weather_type, original->tomorrow_weather_type);
+  pbl_test_assert_eq(to_check->tomorrow_high_temp, original->tomorrow_high_temp);
+  pbl_test_assert_eq(to_check->tomorrow_low_temp, original->tomorrow_low_temp);
+  pbl_test_assert_eq(to_check->last_update_time_utc, original->last_update_time_utc);
 
   struct pbl_pstring16_list pstring16_list;
   pbl_pstring16_list_init(&pstring16_list, &to_check->pstring16s);
-  cl_assert_equal_i(pstring16_list.count, 2);
+  pbl_test_assert_eq(pstring16_list.count, 2);
 
   struct pbl_pstring16 *pstring;
 
@@ -234,19 +234,19 @@ void weather_shared_data_assert_entries_equal(const WeatherDBKey *key, WeatherDB
 
   int index = weather_shared_data_get_index_of_key(key);
   if (index == -1) {
-    cl_fail("key not found!");
+    pbl_test_fail("key not found!");
   }
 
-  cl_assert_equal_i(pstring->str_length, strlen(s_entry_names[index]));
+  pbl_test_assert_eq(pstring->str_length, strlen(s_entry_names[index]));
   char loc[WEATHER_SERVICE_MAX_WEATHER_LOCATION_BUFFER_SIZE];
   pbl_pstring16_to_cstring(pstring, loc);
-  cl_assert_equal_s(loc, s_entry_names[index]);
+  pbl_test_assert_str_eq(loc, s_entry_names[index]);
 
   pstring = pbl_pstring16_list_get(&pstring16_list, 1);
-  cl_assert_equal_i(pstring->str_length, strlen(s_entry_phrases[index]));
+  pbl_test_assert_eq(pstring->str_length, strlen(s_entry_phrases[index]));
   char phrase[WEATHER_SERVICE_MAX_SHORT_PHRASE_BUFFER_SIZE];
   pbl_pstring16_to_cstring(pstring, phrase);
-  cl_assert_equal_s(phrase, s_entry_phrases[index]);
+  pbl_test_assert_str_eq(phrase, s_entry_phrases[index]);
 }
 
 bool weather_shared_data_get_key_exists(WeatherDBKey *key) {
@@ -272,7 +272,7 @@ size_t weather_shared_data_insert_stale_entry(WeatherDBKey *key) {
   WeatherDBEntry *entry =
       prv_create_entry(&stale_entry, s_entry_names[0], s_entry_phrases[0], &s_entry_sizes[0]);
 
-  cl_assert_equal_i(0, weather_db_insert_stale((uint8_t *)key, sizeof(WeatherDBKey),
-                                               (uint8_t *)entry, s_entry_sizes[0]));
+  pbl_test_assert_eq(0, weather_db_insert_stale((uint8_t *)key, sizeof(WeatherDBKey),
+                                                (uint8_t *)entry, s_entry_sizes[0]));
   return s_entry_sizes[0];
 }

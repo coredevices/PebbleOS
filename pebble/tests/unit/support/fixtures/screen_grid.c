@@ -3,7 +3,7 @@
 
 #include "screen_grid.h"
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/graphics.h>
@@ -30,7 +30,7 @@ static const char *const s_screen_grid_size_names[NumPreferredContentSizes] = {
 };
 
 void screen_grid_init(ScreenGrid *grid, unsigned int num_rows) {
-  cl_assert(num_rows <= SCREEN_GRID_MAX_ROWS);
+  pbl_test_assert(num_rows <= SCREEN_GRID_MAX_ROWS);
   *grid = (ScreenGrid){
     .first_size = PBL_MAX(PreferredContentSizeDefault - 1, PreferredContentSizeSmall),
     .last_size = PBL_MIN(PreferredContentSizeDefault + 1, PreferredContentSizeExtraLarge),
@@ -88,9 +88,9 @@ static void prv_screen_grid_draw_same_as(GContext *ctx, PreferredContentSize siz
 
 void screen_grid_add(ScreenGrid *grid, GContext *ctx, PreferredContentSize size,
                      unsigned int row) {
-  cl_assert(size >= grid->first_size && size <= grid->last_size && row < grid->num_rows &&
+  pbl_test_assert(size >= grid->first_size && size <= grid->last_size && row < grid->num_rows &&
             !grid->rendered[row][size]);
-  cl_assert(!grid->frames || row == 0 || grid->rendered[0][size]);
+  pbl_test_assert(!grid->frames || row == 0 || grid->rendered[0][size]);
   grid->rendered[row][size] = prv_screen_grid_read(&ctx->dest_bitmap);
   if (prv_screen_grid_is_still(grid, row, size)) {
     grid->shown[row][size] = prv_screen_grid_blank();
@@ -153,7 +153,7 @@ static GBitmap *prv_screen_grid_create_bitmap(const ScreenGrid *grid) {
     for (unsigned int column = 0; column < num_columns; column++) {
       const PreferredContentSize size = grid->first_size + column;
       const uint8_t *pixels = grid->shown[row][size] ?: grid->rendered[row][size];
-      cl_assert(pixels);
+      pbl_test_assert(pixels);
       const int16_t x_offset = pad_x + column * (PBL_DISPLAY_WIDTH + pad_x);
       uint8_t *dest = (uint8_t *)bitmap->addr + (pad_y + row * (PBL_DISPLAY_HEIGHT + pad_y)) *
                                                    bitmap->row_size_bytes;
@@ -175,7 +175,7 @@ static GBitmap *prv_screen_grid_create_bitmap(const ScreenGrid *grid) {
 
 void screen_grid_check(ScreenGrid *grid, const char *pbi_file) {
   GBitmap *bitmap = prv_screen_grid_create_bitmap(grid);
-  cl_check(gbitmap_pbi_eq(bitmap, pbi_file));
+  pbl_test_check(gbitmap_pbi_eq(bitmap, pbi_file));
   gbitmap_destroy(bitmap);
   for (unsigned int row = 0; row < SCREEN_GRID_MAX_ROWS; row++) {
     for (PreferredContentSize size = 0; size < NumPreferredContentSizes; size++) {

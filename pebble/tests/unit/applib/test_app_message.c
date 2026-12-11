@@ -9,8 +9,8 @@
 #include <pbl/util/math.h>
 
 #include <applib/app_message/app_message_internal.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 
 extern AppTimer *app_message_outbox_get_ack_nack_timer(void);
 
@@ -110,17 +110,17 @@ static void prv_assert_dict_equal(DictionaryIterator *a, DictionaryIterator *b) 
   Tuple *a_tuple = dict_read_first(a);
   Tuple *b_tuple = dict_read_first(b);
   while (b_tuple && a_tuple) {
-    cl_assert_equal_i(a_tuple->key, b_tuple->key);
-    cl_assert_equal_i(a_tuple->length, b_tuple->length);
-    cl_assert_equal_i(a_tuple->type, b_tuple->type);
-    cl_assert_equal_m(a_tuple->value, b_tuple->value, a_tuple->length);
+    pbl_test_assert_eq(a_tuple->key, b_tuple->key);
+    pbl_test_assert_eq(a_tuple->length, b_tuple->length);
+    pbl_test_assert_eq(a_tuple->type, b_tuple->type);
+    pbl_test_assert_mem_eq(a_tuple->value, b_tuple->value, a_tuple->length);
     a_tuple = dict_read_next(a);
     b_tuple = dict_read_next(b);
   }
   if (b_tuple) {
-    cl_fail("Dictionary `B` contained more tuples than dictionary `A`.");
+    pbl_test_fail("Dictionary `B` contained more tuples than dictionary `A`.");
   } else if (a_tuple) {
-    cl_fail("Dictionary `A` contained more tuples than dictionary `B`.");
+    pbl_test_fail("Dictionary `A` contained more tuples than dictionary `B`.");
   }
 }
 
@@ -129,42 +129,42 @@ static void prv_assert_dict_equal(DictionaryIterator *a, DictionaryIterator *b) 
 
 static void prv_out_sent_callback(DictionaryIterator *sent, void *context) {
   s_out_sent_call_count++;
-  cl_assert_equal_p(context, &s_context);
+  pbl_test_assert_ptr_eq(context, &s_context);
   prv_assert_dict_equal(sent, &s_expected_iter);
 
   // When the outbox sent callback is called, the outbox should be in the
   // ACCEPTING state again.
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
 static void prv_out_failed_callback(DictionaryIterator *failed, AppMessageResult reason,
                                     void *context) {
   s_out_failed_call_count++;
-  cl_assert_equal_p(context, &s_context);
+  pbl_test_assert_ptr_eq(context, &s_context);
   prv_assert_dict_equal(failed, &s_expected_iter);
   s_failure_result = reason;
 
   // When the outbox failed callback is called, the outbox should be in the
   // ACCEPTING state again.
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
 static void prv_in_received_callback(DictionaryIterator *received, void *context) {
-  cl_assert_equal_p(context, &s_context);
+  pbl_test_assert_ptr_eq(context, &s_context);
   prv_assert_dict_equal(received, &s_expected_iter);
   s_in_received_is_called = true;
 }
 
 static void prv_in_dropped_callback(AppMessageResult reason, void *context) {
-  cl_assert_equal_p(context, &s_context);
-  cl_assert_equal_b(s_in_dropped_is_called, false);
+  pbl_test_assert_ptr_eq(context, &s_context);
+  pbl_test_assert(!s_in_dropped_is_called);
   s_in_dropped_is_called = true;
 }
 
 static void prv_send_ack_nack(uint16_t endpoint_id, const uint8_t *data, unsigned int length,
                               bool nack) {
   const int o = offsetof(AppMessage, payload[0].push.dictionary);
-  cl_assert_equal_i(length, o + dict_calc_buffer_size(1, (size_t)MAX_DATA_SIZE));
+  pbl_test_assert_eq(length, o + dict_calc_buffer_size(1, (size_t)MAX_DATA_SIZE));
   struct pbl_pp_session *session = s_fake_app_comm_session;
   AppMessage *message = (AppMessage *)data;
   AppMessage ack = {
@@ -176,7 +176,7 @@ static void prv_send_ack_nack(uint16_t endpoint_id, const uint8_t *data, unsigne
     app_message_app_protocol_msg_callback(session, (const uint8_t *)&ack, sizeof(AppMessage),
                                           nullptr);
   } else {
-    cl_fail("Unhandled endpoint");
+    pbl_test_fail("Unhandled endpoint");
   }
 }
 
@@ -209,19 +209,19 @@ static void prv_receive_test_data(uint8_t transaction_id) {
 static void prv_receive_ack_nack_callback(uint16_t endpoint_id, const uint8_t *data,
                                           unsigned int length) {
   AppMessage *message = (AppMessage *)data;
-  cl_assert(length == sizeof(AppMessage));
+  pbl_test_assert(length == sizeof(AppMessage));
   PBL_LOG_DBG("message %" PRIu32 ", id1 %" PRIu32 ", id2 %" PRIu32, message->transaction_id,
               TEST_TRANSACTION_ID_1, TEST_TRANSACTION_ID_2);
   if (message->transaction_id == TEST_TRANSACTION_ID_1) {
-    cl_assert_equal_b(s_ack_received_for_id_1, false);
+    pbl_test_assert(!s_ack_received_for_id_1);
     s_ack_received_for_id_1 = true;
-    cl_assert_equal_i(message->command, CMD_ACK);
+    pbl_test_assert_eq(message->command, CMD_ACK);
   } else if (message->transaction_id == TEST_TRANSACTION_ID_2) {
-    cl_assert_equal_b(s_nack_received_for_id_2, false);
+    pbl_test_assert(!s_nack_received_for_id_2);
     s_nack_received_for_id_2 = true;
-    cl_assert_equal_i(message->command, CMD_NACK);
+    pbl_test_assert_eq(message->command, CMD_NACK);
   } else {
-    cl_assert(false);
+    pbl_test_assert(false);
   }
 }
 
@@ -277,14 +277,14 @@ void prv_send_data(uint16_t endpoint_id, const uint8_t *data, uint16_t length) {
   const size_t header_size = offsetof(AppMessage, payload[0].push.dictionary.head[0].value[0].data);
   const uint16_t max_length = (header_size + MAX_DATA_SIZE);
   if (length > max_length) {
-    // Using cl_assert_equal_i for the nicer printing.
+    // Using pbl_test_assert_eq for the nicer printing.
     // when getting at this point, it will always trip:
-    cl_assert_equal_i(length, max_length);
+    pbl_test_assert_eq(length, max_length);
   }
 
-  cl_assert_equal_p(s_sent_data, nullptr);
+  pbl_test_assert_ptr_eq(s_sent_data, nullptr);
   s_sent_data = pbl_malloc(length);
-  cl_assert(s_sent_data);
+  pbl_test_assert(s_sent_data);
   memcpy(s_sent_data, data, length);
   s_sent_data_length = length;
   s_sent_endpoint_id = endpoint_id;
@@ -303,7 +303,7 @@ static AppOutboxSentHandler s_app_outbox_sent_handler;
 static void *s_app_outbox_ctx;
 
 static void prv_call_outbox_sent(int status) {
-  cl_assert(s_app_outbox_sent_handler);
+  pbl_test_assert(s_app_outbox_sent_handler);
   s_app_outbox_sent_handler(status, s_app_outbox_ctx);
 }
 
@@ -330,14 +330,14 @@ static void prv_process_sent_data(void) {
   if (!s_is_app_message_receiver_open) {
     return;
   }
-  cl_assert(s_remote_receive_handler);
+  pbl_test_assert(s_remote_receive_handler);
   s_remote_receive_handler(s_sent_endpoint_id, s_sent_data, s_sent_data_length);
   pbl_free(s_sent_data);
   s_sent_data = nullptr;
 }
 
 void sys_get_app_uuid(Uuid *uuid) {
-  cl_assert(uuid);
+  pbl_test_assert(uuid);
   *uuid = s_app_uuid;
 }
 
@@ -345,8 +345,8 @@ static void (*s_process_manager_callback)(void *data);
 static void *s_process_manager_callback_data;
 void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx) {
   // Expecting the stub to be called only once durning a test:
-  cl_assert_equal_p(s_process_manager_callback, nullptr);
-  cl_assert_equal_p(s_process_manager_callback_data, nullptr);
+  pbl_test_assert_ptr_eq(s_process_manager_callback, nullptr);
+  pbl_test_assert_ptr_eq(s_process_manager_callback_data, nullptr);
 
   s_process_manager_callback = async_cb;
   s_process_manager_callback_data = ctx;
@@ -359,7 +359,7 @@ void app_inbox_consume(AppInboxConsumerInfo *consumer_info) {
 
 // Setup
 ////////////////////////////////////
-void test_app_message__initialize(void) {
+PBL_TEST_SETUP(app_message) {
   prv_set_app_uuid(simplicity_uuid);
   prv_set_remote_app_uuid(simplicity_uuid);
 
@@ -372,11 +372,11 @@ void test_app_message__initialize(void) {
 
   app_message_init();
   app_message_set_context(&s_context);
-  cl_assert_equal_i(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_OK);
-  cl_assert_equal_p(app_message_register_outbox_sent(prv_out_sent_callback), nullptr);
-  cl_assert_equal_p(app_message_register_outbox_failed(prv_out_failed_callback), nullptr);
-  cl_assert_equal_p(app_message_register_inbox_dropped(prv_in_dropped_callback), nullptr);
-  cl_assert_equal_p(app_message_register_inbox_received(prv_in_received_callback), nullptr);
+  pbl_test_assert_eq(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_OK);
+  pbl_test_assert_ptr_eq(app_message_register_outbox_sent(prv_out_sent_callback), nullptr);
+  pbl_test_assert_ptr_eq(app_message_register_outbox_failed(prv_out_failed_callback), nullptr);
+  pbl_test_assert_ptr_eq(app_message_register_inbox_dropped(prv_in_dropped_callback), nullptr);
+  pbl_test_assert_ptr_eq(app_message_register_inbox_received(prv_in_received_callback), nullptr);
 
   s_out_sent_call_count = 0;
   s_out_failed_call_count = 0;
@@ -396,15 +396,15 @@ void test_app_message__initialize(void) {
 
   // Create the dictionary that is used to compare with what has been received:
   dict_write_begin(&s_expected_iter, s_expected_buffer, MAX_SIZE_OUTBOUND);
-  cl_assert_equal_i(DICT_OK, dict_write_data(&s_expected_iter, TEST_KEY, (const uint8_t *)TEST_DATA,
-                                             MAX_DATA_SIZE));
+  pbl_test_assert_eq(DICT_OK, dict_write_data(&s_expected_iter, TEST_KEY,
+                                              (const uint8_t *)TEST_DATA, MAX_DATA_SIZE));
   dict_write_end(&s_expected_iter);
 }
 
-void test_app_message__cleanup(void) {
+PBL_TEST_TEARDOWN(app_message) {
   app_message_close();
-  cl_assert_equal_b(app_message_is_closed_inbound(), true);
-  cl_assert_equal_b(app_message_is_closed_outbound(), true);
+  pbl_test_assert(app_message_is_closed_inbound());
+  pbl_test_assert(app_message_is_closed_outbound());
   fake_app_timer_deinit();
   pbl_free(s_sent_data);
   s_sent_data = nullptr;
@@ -415,10 +415,10 @@ void test_app_message__cleanup(void) {
 
 static void prv_send_test_data_expecting_result(AppMessageResult result) {
   DictionaryIterator *iter;
-  cl_assert_equal_i(app_message_outbox_begin(&iter), APP_MSG_OK);
-  cl_assert_equal_i(dict_write_data(iter, TEST_KEY, (const uint8_t *)TEST_DATA, MAX_DATA_SIZE),
-                    DICT_OK);
-  cl_assert_equal_i(app_message_outbox_send(), result);
+  pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_OK);
+  pbl_test_assert_eq(dict_write_data(iter, TEST_KEY, (const uint8_t *)TEST_DATA, MAX_DATA_SIZE),
+                     DICT_OK);
+  pbl_test_assert_eq(app_message_outbox_send(), result);
 }
 
 static void prv_send_test_data(void) {
@@ -429,64 +429,64 @@ static void prv_set_remote_receive_handler(RemoteReceiveHandler handler) {
   s_remote_receive_handler = handler;
 }
 
-void test_app_message__send_happy_case_outbox_sent_then_ack(void) {
+PBL_TEST(app_message, send_happy_case_outbox_sent_then_ack) {
   prv_set_remote_receive_handler(prv_ack_sent_callback);
   prv_send_test_data();
   prv_call_outbox_sent(AppOutboxStatusSuccess);
   prv_process_sent_data();
 
   // After the ACK has been received, we should have been called
-  cl_assert_equal_b(s_ack_sent_is_called, true);
+  pbl_test_assert(s_ack_sent_is_called);
 
   // Since that callback schedules another callback, we have to invoke
   // system tasks again to get th actual callback to trigger.
-  cl_assert_equal_i(s_out_sent_call_count, 1);
+  pbl_test_assert_eq(s_out_sent_call_count, 1);
 
   // Check that the state is reset properly after everything
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__send_happy_case_ack_then_outbox_sent(void) {
+PBL_TEST(app_message, send_happy_case_ack_then_outbox_sent) {
   prv_set_remote_receive_handler(prv_ack_sent_callback);
   prv_send_test_data();
   prv_process_sent_data();
 
   // With certain PP transports (i.e. PPoGATT), the 'consuming' of the outbound data / outbox sent
   // callback can fire after the AppMessage (N)ACK has been received.
-  cl_assert_equal_b(app_message_is_accepting_outbound(), false);
+  pbl_test_assert(!app_message_is_accepting_outbound());
   prv_call_outbox_sent(AppOutboxStatusSuccess);
 
   // After the ACK has been received, we should have been called
-  cl_assert_equal_b(s_ack_sent_is_called, true);
+  pbl_test_assert(s_ack_sent_is_called);
 
   // Since that callback schedules another callback, we have to invoke
   // system tasks again to get th actual callback to trigger.
-  cl_assert_equal_i(s_out_sent_call_count, 1);
+  pbl_test_assert_eq(s_out_sent_call_count, 1);
 
   // Check that the state is reset properly after everything
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__cancel_timer(void) {
+PBL_TEST(app_message, cancel_timer) {
   prv_set_remote_receive_handler(prv_ack_sent_callback);
   prv_send_test_data();
   prv_call_outbox_sent(AppOutboxStatusSuccess);
   prv_process_sent_data();
 
   // After the ACK has been received, we should have been called
-  cl_assert_equal_b(s_ack_sent_is_called, true);
+  pbl_test_assert(s_ack_sent_is_called);
 
   // Check that we were called
-  cl_assert_equal_i(s_out_sent_call_count, 1);
+  pbl_test_assert_eq(s_out_sent_call_count, 1);
 
   // Timer should be invalid
-  cl_assert_equal_b(!fake_app_timer_is_scheduled(app_message_ack_timer_id()), true);
+  pbl_test_assert(!fake_app_timer_is_scheduled(app_message_ack_timer_id()));
 
   // Check the state is reset properly
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__send_ack_timeout(void) {
+PBL_TEST(app_message, send_ack_timeout) {
   // We'll send the ack right after the timeout
   prv_set_remote_receive_handler(prv_ack_sent_callback);
   prv_send_test_data();
@@ -496,15 +496,15 @@ void test_app_message__send_ack_timeout(void) {
   app_timer_trigger(app_message_ack_timer_id());
   prv_process_sent_data();
 
-  cl_assert_equal_i(s_out_sent_call_count, 0);
-  cl_assert_equal_i(s_out_failed_call_count, 1);
-  cl_assert_equal_i(s_failure_result, APP_MSG_SEND_TIMEOUT);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 1);
+  pbl_test_assert_eq(s_failure_result, APP_MSG_SEND_TIMEOUT);
 
   // Check the state is reset properly
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__send_rejected(void) {
+PBL_TEST(app_message, send_rejected) {
   // Sending ack on timeout, but reject the send
   prv_set_remote_receive_handler(prv_nack_sent_callback);
   prv_send_test_data();
@@ -513,51 +513,51 @@ void test_app_message__send_rejected(void) {
 
   // Fire the ack timeout after receiving the nack
   app_timer_trigger(app_message_ack_timer_id());
-  cl_assert_equal_b(s_nack_sent_is_called, true);
+  pbl_test_assert(s_nack_sent_is_called);
 
-  cl_assert_equal_i(s_out_sent_call_count, 0);
-  cl_assert_equal_i(s_out_failed_call_count, 1);
-  cl_assert_equal_i(s_failure_result, APP_MSG_SEND_REJECTED);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 1);
+  pbl_test_assert_eq(s_failure_result, APP_MSG_SEND_REJECTED);
 
   // Check the state is reset properly
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__nack_then_outbox_sent(void) {
+PBL_TEST(app_message, nack_then_outbox_sent) {
   // Sending ack on timeout, but reject the send
   prv_set_remote_receive_handler(prv_nack_sent_callback);
   prv_send_test_data();
   prv_process_sent_data();
 
-  cl_assert_equal_b(app_message_is_accepting_outbound(), false);
+  pbl_test_assert(!app_message_is_accepting_outbound());
   prv_call_outbox_sent(AppOutboxStatusSuccess);
 
-  cl_assert_equal_b(s_nack_sent_is_called, true);
+  pbl_test_assert(s_nack_sent_is_called);
 
-  cl_assert_equal_i(s_out_sent_call_count, 0);
-  cl_assert_equal_i(s_out_failed_call_count, 1);
-  cl_assert_equal_i(s_failure_result, APP_MSG_SEND_REJECTED);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 1);
+  pbl_test_assert_eq(s_failure_result, APP_MSG_SEND_REJECTED);
 
   // Check the state is reset properly
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__busy(void) {
+PBL_TEST(app_message, busy) {
   DictionaryIterator *iter;
   prv_set_remote_receive_handler(prv_no_reply_callback);
   prv_send_test_data();
   prv_process_sent_data();
 
   // Can't get or send again if still sending
-  cl_assert_equal_i(app_message_outbox_begin(&iter), APP_MSG_BUSY);
-  cl_assert_equal_i(app_message_outbox_send(), APP_MSG_BUSY);
+  pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_BUSY);
+  pbl_test_assert_eq(app_message_outbox_send(), APP_MSG_BUSY);
 
   // Can't get or send again if waiting on the ACK
-  cl_assert_equal_i(app_message_outbox_begin(&iter), APP_MSG_BUSY);
-  cl_assert_equal_i(app_message_outbox_send(), APP_MSG_BUSY);
+  pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_BUSY);
+  pbl_test_assert_eq(app_message_outbox_send(), APP_MSG_BUSY);
 }
 
-void test_app_message__send_disconnected(void) {
+PBL_TEST(app_message, send_disconnected) {
   prv_set_remote_receive_handler(prv_nack_sent_callback);
 
   // Disconnect the comm session
@@ -571,26 +571,26 @@ void test_app_message__send_disconnected(void) {
   // Make fake remote send any outstanding data (none expected)
   prv_process_sent_data();
 
-  cl_assert_equal_i(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
   // failed_callback not called yet:
-  cl_assert_equal_i(s_out_failed_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 0);
 
   // Now process the scheduled callback event:
-  cl_assert(s_process_manager_callback);
+  pbl_test_assert(s_process_manager_callback);
   s_process_manager_callback(s_process_manager_callback_data);
 
   // Check that the ack/nack timer is removed:
-  cl_assert_equal_p(app_message_outbox_get_ack_nack_timer(), nullptr);
+  pbl_test_assert_ptr_eq(app_message_outbox_get_ack_nack_timer(), nullptr);
 
-  cl_assert_equal_i(1, s_out_failed_call_count);
-  cl_assert_equal_i(s_failure_result, APP_MSG_NOT_CONNECTED);
-  cl_assert_equal_b(s_nack_sent_is_called, false);
+  pbl_test_assert_eq(1, s_out_failed_call_count);
+  pbl_test_assert_eq(s_failure_result, APP_MSG_NOT_CONNECTED);
+  pbl_test_assert(!s_nack_sent_is_called);
 
   // Check the state is reset properly
-  cl_assert_equal_b(app_message_is_accepting_outbound(), true);
+  pbl_test_assert(app_message_is_accepting_outbound());
 }
 
-void test_app_message__send_while_closing_and_while_being_disconnected(void) {
+PBL_TEST(app_message, send_while_closing_and_while_being_disconnected) {
   prv_set_remote_receive_handler(prv_nack_sent_callback);
   prv_send_test_data();
 
@@ -603,13 +603,13 @@ void test_app_message__send_while_closing_and_while_being_disconnected(void) {
   prv_process_sent_data();
 
   // No app_message callbacks are expected to be called, as we closed the context
-  cl_assert_equal_i(s_out_sent_call_count, 0);
-  cl_assert_equal_b(s_nack_sent_is_called, false);
-  cl_assert_equal_i(s_out_failed_call_count, 0);
-  cl_assert_equal_b(app_message_is_closed_outbound(), true);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert(!s_nack_sent_is_called);
+  pbl_test_assert_eq(s_out_failed_call_count, 0);
+  pbl_test_assert(app_message_is_closed_outbound());
 }
 
-void test_app_message__send_while_closing(void) {
+PBL_TEST(app_message, send_while_closing) {
   prv_set_remote_receive_handler(prv_ack_sent_callback);
   prv_send_test_data();
 
@@ -620,41 +620,41 @@ void test_app_message__send_while_closing(void) {
   prv_process_sent_data();
 
   // Test that timer has been invalidated
-  cl_assert_equal_b(!fake_app_timer_is_scheduled(app_message_ack_timer_id()), true);
-  cl_assert_equal_b(s_ack_sent_is_called, false);
+  pbl_test_assert(!fake_app_timer_is_scheduled(app_message_ack_timer_id()));
+  pbl_test_assert(!s_ack_sent_is_called);
 
-  cl_assert_equal_i(s_out_sent_call_count, 0);
-  cl_assert_equal_i(s_out_failed_call_count, 0);
-  cl_assert_equal_b(app_message_is_closed_outbound(), true);
-  cl_assert_equal_b(app_message_is_closed_inbound(), true);
+  pbl_test_assert_eq(s_out_sent_call_count, 0);
+  pbl_test_assert_eq(s_out_failed_call_count, 0);
+  pbl_test_assert(app_message_is_closed_outbound());
+  pbl_test_assert(app_message_is_closed_inbound());
 }
 
-void test_app_message__throttle_repeated_outbox_begin_calls(void) {
+PBL_TEST(app_message, throttle_repeated_outbox_begin_calls) {
   prv_set_remote_receive_handler(prv_no_reply_callback);
   prv_send_test_data();
 
   // Expect exponential back-off:
   for (int i = 1; i <= 128; i *= 2) {
     DictionaryIterator *iter;
-    cl_assert_equal_i(app_message_outbox_begin(&iter), APP_MSG_BUSY);
-    cl_assert_equal_i(PBL_MIN(i, 100), s_sys_psleep_last_millis);
+    pbl_test_assert_eq(app_message_outbox_begin(&iter), APP_MSG_BUSY);
+    pbl_test_assert_eq(PBL_MIN(i, 100), s_sys_psleep_last_millis);
   }
 }
 
 // Test INBOUND (phone->watch):
 ////////////////////////////////////
 static void check_in_accepting_again(void) {
-  cl_assert(app_message_is_accepting_inbound() == true);
+  pbl_test_assert(app_message_is_accepting_inbound() == true);
 }
 
-void test_app_message__receive_happy_case(void) {
+PBL_TEST(app_message, receive_happy_case) {
   prv_set_remote_receive_handler(prv_receive_ack_nack_callback);
   prv_receive_test_data(TEST_TRANSACTION_ID_1);
-  cl_assert_equal_i(s_app_inbox_consume_call_count, 1);
+  pbl_test_assert_eq(s_app_inbox_consume_call_count, 1);
   prv_process_sent_data();
 
   // First Message
-  cl_assert(s_in_received_is_called == true);
+  pbl_test_assert(s_in_received_is_called == true);
 
   // ACK the messages
 
@@ -662,7 +662,7 @@ void test_app_message__receive_happy_case(void) {
   check_in_accepting_again();
 }
 
-void test_app_message__receive_app_uuid_mismatch(void) {
+PBL_TEST(app_message, receive_app_uuid_mismatch) {
   // Change the current app uuid
   prv_set_app_uuid(UuidMake(0xF6, 0x2C, 0xB7, 0xBA, 0x1B, 0x8D, 0x46, 0x10, 0xBE, 0xC5, 0xDE, 0xC6,
                             0x5A, 0xD3, 0x18, 0x29));
@@ -671,63 +671,63 @@ void test_app_message__receive_app_uuid_mismatch(void) {
   prv_receive_test_data(TEST_TRANSACTION_ID_2);
   prv_process_sent_data();
 
-  cl_assert_equal_b(s_in_received_is_called, false);
-  cl_assert_equal_b(s_in_dropped_is_called, false);
+  pbl_test_assert(!s_in_received_is_called);
+  pbl_test_assert(!s_in_dropped_is_called);
 
-  cl_assert_equal_b(s_nack_received_for_id_2, true);
+  pbl_test_assert(s_nack_received_for_id_2);
 
   // Check that the state is reset
   check_in_accepting_again();
 }
 
-void test_app_message__get_context(void) {
-  cl_assert_equal_p(app_message_get_context(), &s_context);
+PBL_TEST(app_message, get_context) {
+  pbl_test_assert_ptr_eq(app_message_get_context(), &s_context);
 }
 
-void test_app_message__open_while_already_open(void) {
-  cl_assert_equal_i(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_INVALID_STATE);
+PBL_TEST(app_message, open_while_already_open) {
+  pbl_test_assert_eq(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_INVALID_STATE);
 }
 
-void test_app_message__begin_while_already_begun(void) {
+PBL_TEST(app_message, begin_while_already_begun) {
   DictionaryIterator *iterator;
-  cl_assert_equal_i(app_message_outbox_begin(&iterator), APP_MSG_OK);
-  cl_assert_equal_i(app_message_outbox_begin(&iterator), APP_MSG_INVALID_STATE);
+  pbl_test_assert_eq(app_message_outbox_begin(&iterator), APP_MSG_OK);
+  pbl_test_assert_eq(app_message_outbox_begin(&iterator), APP_MSG_INVALID_STATE);
 }
 
-void test_app_message__begin_null_iterator(void) {
-  cl_assert_equal_i(app_message_outbox_begin(nullptr), APP_MSG_INVALID_ARGS);
+PBL_TEST(app_message, begin_null_iterator) {
+  pbl_test_assert_eq(app_message_outbox_begin(nullptr), APP_MSG_INVALID_ARGS);
 }
 
-void test_app_message__send_while_not_begun(void) {
-  cl_assert_equal_i(app_message_outbox_send(), APP_MSG_INVALID_STATE);
+PBL_TEST(app_message, send_while_not_begun) {
+  pbl_test_assert_eq(app_message_outbox_send(), APP_MSG_INVALID_STATE);
 }
 
-void test_app_message__zero_inbox(void) {
+PBL_TEST(app_message, zero_inbox) {
   app_message_close();
-  cl_assert_equal_i(app_message_open(0, MAX_SIZE_OUTBOUND), APP_MSG_OK);
-  cl_assert_equal_b(app_message_is_closed_inbound(), true);
-  cl_assert_equal_b(app_message_is_closed_outbound(), false);
+  pbl_test_assert_eq(app_message_open(0, MAX_SIZE_OUTBOUND), APP_MSG_OK);
+  pbl_test_assert(app_message_is_closed_inbound());
+  pbl_test_assert(!app_message_is_closed_outbound());
 }
 
-void test_app_message__zero_outbox(void) {
+PBL_TEST(app_message, zero_outbox) {
   app_message_close();
-  cl_assert_equal_i(app_message_open(MAX_SIZE_INBOUND, 0), APP_MSG_OK);
-  cl_assert_equal_b(app_message_is_closed_inbound(), false);
-  cl_assert_equal_b(app_message_is_closed_outbound(), true);
+  pbl_test_assert_eq(app_message_open(MAX_SIZE_INBOUND, 0), APP_MSG_OK);
+  pbl_test_assert(!app_message_is_closed_inbound());
+  pbl_test_assert(app_message_is_closed_outbound());
 
   DictionaryIterator *iterator;
-  cl_assert_equal_i(app_message_outbox_begin(&iterator), APP_MSG_INVALID_STATE);
+  pbl_test_assert_eq(app_message_outbox_begin(&iterator), APP_MSG_INVALID_STATE);
 }
 
-void test_app_message__oom(void) {
+PBL_TEST(app_message, oom) {
   s_app_receiver_oom = true;
   app_message_close();
-  cl_assert_equal_i(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_OUT_OF_MEMORY);
-  cl_assert_equal_b(app_message_is_closed_inbound(), true);
-  cl_assert_equal_b(app_message_is_closed_outbound(), true);
+  pbl_test_assert_eq(app_message_open(MAX_SIZE_INBOUND, MAX_SIZE_OUTBOUND), APP_MSG_OUT_OF_MEMORY);
+  pbl_test_assert(app_message_is_closed_inbound());
+  pbl_test_assert(app_message_is_closed_outbound());
 }
 
-void test_app_message__kernel_nack_handler(void) {
+PBL_TEST(app_message, kernel_nack_handler) {
   prv_set_remote_receive_handler(prv_receive_ack_nack_callback);
 
   const AppMessagePush push = {
@@ -740,5 +740,5 @@ void test_app_message__kernel_nack_handler(void) {
                                                 sizeof(push));
 
   prv_process_sent_data();
-  cl_assert_equal_b(s_nack_received_for_id_2, true);
+  pbl_test_assert(s_nack_received_for_id_2);
 }

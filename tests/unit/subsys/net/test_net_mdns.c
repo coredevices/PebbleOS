@@ -170,18 +170,18 @@ static const uint8_t *prv_sent(int i, bool *v6, uint16_t *dport, size_t *len) {
   const uint8_t *f;
   const uint8_t *udp;
 
-  cl_assert(i < prv_n());
+  pbl_test_assert(i < prv_n());
   f = s_tx[i];
 
   *v6 = pbl_get_be16(&f[12]) == PBL_NET__ETHERTYPE_IPV6;
   if (*v6) {
-    cl_assert_equal_i(f[ETH_LEN + 7], 255);
+    pbl_test_assert_eq(f[ETH_LEN + 7], 255);
     udp = &f[ETH_LEN + IP6_LEN];
   } else {
-    cl_assert_equal_i(f[ETH_LEN + 8], 255);
+    pbl_test_assert_eq(f[ETH_LEN + 8], 255);
     udp = &f[ETH_LEN + IP4_LEN];
   }
-  cl_assert_equal_i(pbl_get_be16(&udp[0]), PORT);
+  pbl_test_assert_eq(pbl_get_be16(&udp[0]), PORT);
   if (dport != nullptr) {
     *dport = pbl_get_be16(&udp[2]);
   }
@@ -232,7 +232,7 @@ static size_t prv_parse(const uint8_t *m, struct rec *recs, size_t max, uint16_t
   for (size_t i = 0U; i < (size_t)counts[1] + counts[2] + counts[3]; i++) {
     struct rec *r = &recs[n];
 
-    cl_assert(n < max);
+    pbl_test_assert(n < max);
     off += prv_read_name(&m[off], r->name);
     r->type = pbl_get_be16(&m[off]);
     r->cls = pbl_get_be16(&m[off + 2U]);
@@ -320,14 +320,14 @@ static void prv_ready(void) {
   pbl_net__nd_tick(&s_nif);
   s_now_ms += 4000U;
   pbl_net__nd_tick(&s_nif);
-  cl_assert_equal_i(s_nif.ipv6_addrs[0].state, PBL_NET__IPV6_ADDR_PREFERRED);
+  pbl_test_assert_eq(s_nif.ipv6_addrs[0].state, PBL_NET__IPV6_ADDR_PREFERRED);
   pbl_net__arp_reset(&s_nif);
   s_num_tx = 0;
 }
 
 // Started, probed and announced
 static void prv_announced(void) {
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
   for (int i = 0; i < 12; i++) {
     prv_tick(250U);
   }
@@ -343,7 +343,7 @@ static void prv_query4(const char *name, uint16_t type) {
   prv_rx4(&w, PORT, &s_group4);
 }
 
-void test_net_mdns__initialize(void) {
+PBL_TEST_SETUP(net_mdns) {
   net_test_setup();
   pbl_net__arp_reset(&s_nif);
   pbl_net__icmpv4_reset();
@@ -351,7 +351,7 @@ void test_net_mdns__initialize(void) {
   pbl_net__udp_reset();
   pbl_net__sock_reset();
   pbl_net__mdns_reset();
-  cl_assert_equal_i(pbl_net__random_init(), 0);
+  pbl_test_assert_eq(pbl_net__random_init(), 0);
   s_nif.ipv4_set = true;
   s_nif.ipv4_addr = s_our_ip;
   s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 0}};
@@ -361,7 +361,7 @@ void test_net_mdns__initialize(void) {
 
 /* Tests */
 
-void test_net_mdns__probes_then_announces(void) {
+PBL_TEST(net_mdns, probes_then_announces) {
   struct rec recs[8];
   uint16_t counts[4];
   uint16_t dport;
@@ -370,75 +370,75 @@ void test_net_mdns__probes_then_announces(void) {
   const uint8_t *m;
   char name[256];
 
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
-  cl_assert(s_kicks > 0);
-  cl_assert(pbl_net__mcast_joined4(&s_nif, &s_group4));
-  cl_assert(pbl_net__mcast_joined6(&s_nif, &s_group6));
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert(s_kicks > 0);
+  pbl_test_assert(pbl_net__mcast_joined4(&s_nif, &s_group4));
+  pbl_test_assert(pbl_net__mcast_joined6(&s_nif, &s_group6));
 
   // Three probes, 250 ms apart, over both families
   for (int i = 0; i < 3; i++) {
     s_num_tx = 0;
     prv_tick(250U);
-    cl_assert_equal_i(prv_n(), 2);
+    pbl_test_assert_eq(prv_n(), 2);
     m = prv_sent(0, &v6, &dport, &len);
-    cl_assert(!v6 && dport == PORT);
-    cl_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_group4.b, 4) == 0);
+    pbl_test_assert(!v6 && dport == PORT);
+    pbl_test_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_group4.b, 4) == 0);
     m = prv_sent(1, &v6, &dport, &len);
-    cl_assert(v6);
-    cl_assert(memcmp(&s_tx[1][ETH_LEN + 24], s_group6.b, 16) == 0);
+    pbl_test_assert(v6);
+    pbl_test_assert(memcmp(&s_tx[1][ETH_LEN + 24], s_group6.b, 16) == 0);
 
     n = prv_parse(m, recs, 8U, counts);
-    cl_assert_equal_i(pbl_get_be16(&m[2]), 0);
-    cl_assert_equal_i(counts[0], 1);
+    pbl_test_assert_eq(pbl_get_be16(&m[2]), 0);
+    pbl_test_assert_eq(counts[0], 1);
     prv_read_name(&m[HDR_LEN], name);
-    cl_assert_equal_s(name, "pebble.local");
-    cl_assert_equal_i(pbl_get_be16(&m[HDR_LEN + 14U]), T_ANY);
-    cl_assert_equal_i(pbl_get_be16(&m[HDR_LEN + 16U]), 1U | TOP);
+    pbl_test_assert_str_eq(name, "pebble.local");
+    pbl_test_assert_eq(pbl_get_be16(&m[HDR_LEN + 14U]), T_ANY);
+    pbl_test_assert_eq(pbl_get_be16(&m[HDR_LEN + 16U]), 1U | TOP);
     // The records proposed, in the authority section
-    cl_assert_equal_i(counts[2], 2);
-    cl_assert(prv_find(recs, n, "pebble.local", T_A) != nullptr);
-    cl_assert(memcmp(prv_find(recs, n, "pebble.local", T_A)->rd, s_our_ip.b, 4) == 0);
-    cl_assert(memcmp(prv_find(recs, n, "pebble.local", T_AAAA)->rd, s_ll.b, 16) == 0);
+    pbl_test_assert_eq(counts[2], 2);
+    pbl_test_assert(prv_find(recs, n, "pebble.local", T_A) != nullptr);
+    pbl_test_assert(memcmp(prv_find(recs, n, "pebble.local", T_A)->rd, s_our_ip.b, 4) == 0);
+    pbl_test_assert(memcmp(prv_find(recs, n, "pebble.local", T_AAAA)->rd, s_ll.b, 16) == 0);
   }
 
   // Then two announcements, a second apart, the records flushing caches
   s_num_tx = 0;
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   m = prv_sent(0, &v6, nullptr, &len);
   n = prv_parse(m, recs, 8U, counts);
-  cl_assert_equal_i(pbl_get_be16(&m[2]), 0x8400);
-  cl_assert_equal_i(counts[1], 2);
-  cl_assert_equal_i(prv_find(recs, n, "pebble.local", T_A)->cls, 1U | TOP);
-  cl_assert_equal_i(prv_find(recs, n, "pebble.local", T_A)->ttl, 120);
+  pbl_test_assert_eq(pbl_get_be16(&m[2]), 0x8400);
+  pbl_test_assert_eq(counts[1], 2);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->cls, 1U | TOP);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->ttl, 120);
   prv_tick(500U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   prv_tick(500U);
-  cl_assert_equal_i(prv_n(), 4);
+  pbl_test_assert_eq(prv_n(), 4);
   for (int i = 0; i < 8; i++) {
     prv_tick(500U);
   }
-  cl_assert_equal_i(prv_n(), 4);
+  pbl_test_assert_eq(prv_n(), 4);
 }
 
-void test_net_mdns__not_before_an_address(void) {
+PBL_TEST(net_mdns, not_before_an_address) {
   s_nif.ipv4_set = false;
   pbl_net__ipv6_link_up(&s_nif);
   s_num_tx = 0;
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
   // Nothing to run until one comes
   s_now_ms += 1000U;
-  cl_assert(pbl_net__mdns_tick() == UINT32_MAX);
-  cl_assert_equal_i(prv_n(), 0);
+  pbl_test_assert(pbl_net__mdns_tick() == UINT32_MAX);
+  pbl_test_assert_eq(prv_n(), 0);
 
   // Probed once there is one to send from
   s_nif.ipv4_set = true;
   s_now_ms += 1000U;
-  cl_assert_equal_i(pbl_net__mdns_tick(), 250U);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(pbl_net__mdns_tick(), 250U);
+  pbl_test_assert_eq(prv_n(), 1);
 }
 
-void test_net_mdns__answers(void) {
+PBL_TEST(net_mdns, answers) {
   struct rec recs[8];
   uint16_t counts[4];
   size_t len, n;
@@ -449,25 +449,25 @@ void test_net_mdns__answers(void) {
 
   // Multicast to the group it came on, with the other family's address as additional
   prv_query4("PEBBLE.local", T_A);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   m = prv_sent(0, &v6, nullptr, &len);
-  cl_assert(!v6);
-  cl_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_group4.b, 4) == 0);
+  pbl_test_assert(!v6);
+  pbl_test_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_group4.b, 4) == 0);
   n = prv_parse(m, recs, 8U, counts);
-  cl_assert_equal_i(counts[0], 0);
-  cl_assert_equal_i(counts[1], 1);
-  cl_assert_equal_i(counts[3], 1);
-  cl_assert(prv_find(recs, n, "pebble.local", T_A) == &recs[0]);
-  cl_assert(prv_find(recs, n, "pebble.local", T_AAAA) == &recs[1]);
+  pbl_test_assert_eq(counts[0], 0);
+  pbl_test_assert_eq(counts[1], 1);
+  pbl_test_assert_eq(counts[3], 1);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_A) == &recs[0]);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_AAAA) == &recs[1]);
 
   // Not again within a second
   prv_query4("pebble.local", T_A);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   s_now_ms += 1000U;
   prv_query4("pebble.local", T_ANY);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   n = prv_parse(prv_sent(1, &v6, nullptr, &len), recs, 8U, counts);
-  cl_assert_equal_i(counts[1], 2);
+  pbl_test_assert_eq(counts[1], 2);
 
   // Over IPv6 to its group
   s_now_ms += 1000U;
@@ -476,21 +476,21 @@ void test_net_mdns__answers(void) {
   prv_hdr(&w, 0U, 0U, 1U, 0U, 0U, 0U);
   prv_q(&w, "pebble.local", T_AAAA, 1U);
   prv_rx6(&w);
-  cl_assert_equal_i(prv_n(), 3);
+  pbl_test_assert_eq(prv_n(), 3);
   m = prv_sent(2, &v6, nullptr, &len);
-  cl_assert(v6);
-  cl_assert(memcmp(&s_tx[2][ETH_LEN + 24], s_group6.b, 16) == 0);
+  pbl_test_assert(v6);
+  pbl_test_assert(memcmp(&s_tx[2][ETH_LEN + 24], s_group6.b, 16) == 0);
 
   // Others' names are not answered, nor are messages that do not parse
   s_now_ms += 1000U;
   prv_query4("other.local", T_A);
   w.len = HDR_LEN + 3U;
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 3);
+  pbl_test_assert_eq(prv_n(), 3);
   net_test_assert_no_leak();
 }
 
-void test_net_mdns__many_questions(void) {
+PBL_TEST(net_mdns, many_questions) {
   struct rec recs[8];
   uint16_t counts[4];
   size_t len, n;
@@ -506,13 +506,13 @@ void test_net_mdns__many_questions(void) {
     prv_q(&w, "_adisk._tcp.local", T_PTR, 1U);
   }
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 8U, counts);
-  cl_assert(prv_find(recs, n, "pebble.local", T_A) == &recs[0]);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_A) == &recs[0]);
   net_test_assert_no_leak();
 }
 
-void test_net_mdns__unicast_answers(void) {
+PBL_TEST(net_mdns, unicast_answers) {
   struct rec recs[8];
   uint16_t counts[4];
   uint16_t dport;
@@ -528,34 +528,34 @@ void test_net_mdns__unicast_answers(void) {
   prv_hdr(&w, 0U, 0U, 1U, 0U, 0U, 0U);
   prv_q(&w, "pebble.local", T_A, 1U | TOP);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   m = prv_sent(0, &v6, &dport, &len);
-  cl_assert_equal_i(dport, PORT);
-  cl_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_peer_ip.b, 4) == 0);
+  pbl_test_assert_eq(dport, PORT);
+  pbl_test_assert(memcmp(&s_tx[0][ETH_LEN + 16], s_peer_ip.b, 4) == 0);
 
   // A legacy querier, from another port: its ID and question back, short TTLs, no cache flush
   prv_hdr(&w, 0xBEEFU, 0U, 1U, 0U, 0U, 0U);
   prv_q(&w, "pebble.local", T_A, 1U);
   prv_rx4(&w, 40000U, &s_group4);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   m = prv_sent(1, &v6, &dport, &len);
-  cl_assert_equal_i(dport, 40000);
-  cl_assert(memcmp(&s_tx[1][ETH_LEN + 16], s_peer_ip.b, 4) == 0);
-  cl_assert_equal_i(pbl_get_be16(&m[0]), 0xBEEF);
+  pbl_test_assert_eq(dport, 40000);
+  pbl_test_assert(memcmp(&s_tx[1][ETH_LEN + 16], s_peer_ip.b, 4) == 0);
+  pbl_test_assert_eq(pbl_get_be16(&m[0]), 0xBEEF);
   n = prv_parse(m, recs, 8U, counts);
-  cl_assert_equal_i(counts[0], 1);
-  cl_assert_equal_i(prv_find(recs, n, "pebble.local", T_A)->ttl, 10);
-  cl_assert_equal_i(prv_find(recs, n, "pebble.local", T_A)->cls, 1);
+  pbl_test_assert_eq(counts[0], 1);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->ttl, 10);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->cls, 1);
 
   // From off the link: not answered
   prv_hdr(&w, 0U, 0U, 1U, 0U, 0U, 0U);
   prv_q(&w, "pebble.local", T_A, 1U | TOP);
   s_nif.ipv4_mask = (struct pbl_net_ipv4_addr){{255, 255, 255, 255}};
   prv_rx4(&w, PORT, &s_our_ip);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
 }
 
-void test_net_mdns__known_answers(void) {
+PBL_TEST(net_mdns, known_answers) {
   struct w w;
 
   prv_announced();
@@ -565,23 +565,23 @@ void test_net_mdns__known_answers(void) {
   prv_q(&w, "pebble.local", T_A, 1U);
   prv_rr(&w, "pebble.local", T_A, 1U, 100U, s_our_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 0);
+  pbl_test_assert_eq(prv_n(), 0);
 
   // Below half of it, or with other data: sent
   prv_hdr(&w, 0U, 0U, 1U, 1U, 0U, 0U);
   prv_q(&w, "pebble.local", T_A, 1U);
   prv_rr(&w, "pebble.local", T_A, 1U, 59U, s_our_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   s_now_ms += 1000U;
   prv_hdr(&w, 0U, 0U, 1U, 1U, 0U, 0U);
   prv_q(&w, "pebble.local", T_A, 1U);
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, s_peer_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
 }
 
-void test_net_mdns__nsec(void) {
+PBL_TEST(net_mdns, nsec) {
   struct rec recs[8];
   uint16_t counts[4];
   size_t len, n;
@@ -592,15 +592,15 @@ void test_net_mdns__nsec(void) {
 
   // A type the host does not have: the ones it has, so the querier stops asking
   prv_query4("pebble.local", 65U);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 8U, counts);
   r = prv_find(recs, n, "pebble.local", T_NSEC);
-  cl_assert(r != nullptr);
-  cl_assert_equal_i(r->rd_len, 14U + 2U + 4U);
-  cl_assert(memcmp(&r->rd[14], (const uint8_t[]){0, 4, 0x40, 0, 0, 0x08}, 6) == 0);
+  pbl_test_assert(r != nullptr);
+  pbl_test_assert_eq(r->rd_len, 14U + 2U + 4U);
+  pbl_test_assert(memcmp(&r->rd[14], (const uint8_t[]){0, 4, 0x40, 0, 0, 0x08}, 6) == 0);
 }
 
-void test_net_mdns__services(void) {
+PBL_TEST(net_mdns, services) {
   struct rec recs[12];
   uint16_t counts[4];
   size_t len, n;
@@ -608,53 +608,53 @@ void test_net_mdns__services(void) {
   const struct rec *r;
   char name[256];
 
-  cl_assert_equal_i(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
   prv_announced();
 
   // Browsing: the instance, with what resolving it needs
   prv_query4("_http._tcp.local", T_PTR);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
-  cl_assert_equal_i(counts[1], 1);
+  pbl_test_assert_eq(counts[1], 1);
   r = prv_find(recs, n, "_http._tcp.local", T_PTR);
-  cl_assert(r != nullptr && r->ttl == 4500U && r->cls == 1U);
+  pbl_test_assert(r != nullptr && r->ttl == 4500U && r->cls == 1U);
   prv_read_name(r->rd, name);
-  cl_assert_equal_s(name, "My Device._http._tcp.local");
+  pbl_test_assert_str_eq(name, "My Device._http._tcp.local");
   r = prv_find(recs, n, "My Device._http._tcp.local", T_SRV);
-  cl_assert(r != nullptr && r->cls == (1U | TOP));
-  cl_assert_equal_i(pbl_get_be16(&r->rd[4]), 80);
+  pbl_test_assert(r != nullptr && r->cls == (1U | TOP));
+  pbl_test_assert_eq(pbl_get_be16(&r->rd[4]), 80);
   prv_read_name(&r->rd[6], name);
-  cl_assert_equal_s(name, "pebble.local");
+  pbl_test_assert_str_eq(name, "pebble.local");
   r = prv_find(recs, n, "My Device._http._tcp.local", T_TXT);
-  cl_assert(r != nullptr && r->rd_len == 11U);
-  cl_assert(memcmp(r->rd, "\x06path=/\x03v=1", 11) == 0);
-  cl_assert(prv_find(recs, n, "pebble.local", T_A) != nullptr);
-  cl_assert(prv_find(recs, n, "pebble.local", T_AAAA) != nullptr);
+  pbl_test_assert(r != nullptr && r->rd_len == 11U);
+  pbl_test_assert(memcmp(r->rd, "\x06path=/\x03v=1", 11) == 0);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_A) != nullptr);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_AAAA) != nullptr);
 
   // Service types
   prv_query4("_services._dns-sd._udp.local", T_PTR);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   n = prv_parse(prv_sent(1, &v6, nullptr, &len), recs, 12U, counts);
   prv_read_name(prv_find(recs, n, "_services._dns-sd._udp.local", T_PTR)->rd, name);
-  cl_assert_equal_s(name, "_http._tcp.local");
+  pbl_test_assert_str_eq(name, "_http._tcp.local");
 
   // Gone: goodbyes for its records, none for the host's
   s_num_tx = 0;
-  cl_assert_equal_i(pbl_net_mdns_remove_service(&s_http), 0);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), 0);
+  pbl_test_assert_eq(prv_n(), 2);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
-  cl_assert_equal_i(n, 4);
+  pbl_test_assert_eq(n, 4);
   for (size_t i = 0U; i < n; i++) {
-    cl_assert_equal_i(recs[i].ttl, 0);
+    pbl_test_assert_eq(recs[i].ttl, 0);
   }
-  cl_assert(prv_find(recs, n, "pebble.local", T_A) == nullptr);
+  pbl_test_assert(prv_find(recs, n, "pebble.local", T_A) == nullptr);
 }
 
-void test_net_mdns__known_ptr_compressed(void) {
+PBL_TEST(net_mdns, known_ptr_compressed) {
   struct w w;
   size_t q;
 
-  cl_assert_equal_i(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
   prv_announced();
 
   // The browser has it, its data pointing into the question
@@ -671,34 +671,34 @@ void test_net_mdns__known_ptr_compressed(void) {
   w.b[w.len + 21U] = (uint8_t)q;
   w.len += 22U;
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 0);
+  pbl_test_assert_eq(prv_n(), 0);
 }
 
-void test_net_mdns__conflict_while_probing(void) {
+PBL_TEST(net_mdns, conflict_while_probing) {
   char host[64];
   char name[256];
   bool v6;
   size_t len;
   struct w w;
 
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
   prv_tick(250U);
 
   // Another host has the name: the next one is probed
   prv_hdr(&w, 0U, 0x8400U, 0U, 1U, 0U, 0U);
   prv_rr(&w, "pebble.local", T_A, 1U | TOP, 120U, s_peer_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble-2");
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, 8U), -ENOSPC);
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble-2");
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, 8U), -ENOSPC);
 
   s_num_tx = 0;
   prv_tick(0U);
   prv_read_name(&prv_sent(0, &v6, nullptr, &len)[HDR_LEN], name);
-  cl_assert_equal_s(name, "pebble-2.local");
+  pbl_test_assert_str_eq(name, "pebble-2.local");
 }
 
-void test_net_mdns__conflict_after_announcing(void) {
+PBL_TEST(net_mdns, conflict_after_announcing) {
   char host[64];
   bool v6;
   size_t len;
@@ -710,37 +710,37 @@ void test_net_mdns__conflict_after_announcing(void) {
   prv_hdr(&w, 0U, 0x8400U, 0U, 1U, 0U, 0U);
   prv_rr(&w, "pebble.local", T_A, 1U | TOP, 120U, s_our_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble");
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble");
 
   // Nor from a port that is not mDNS's
   prv_hdr(&w, 0U, 0x8400U, 0U, 1U, 0U, 0U);
   prv_rr(&w, "pebble.local", T_A, 1U | TOP, 120U, s_peer_ip.b, 4U);
   prv_rx4(&w, 40000U, &s_group4);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble");
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble");
 
   // Other data for a unique record of ours: the name is kept, and probed again
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble");
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble");
   s_num_tx = 0;
-  cl_assert_equal_i(pbl_net__mdns_tick(), 250U);
-  cl_assert_equal_i(prv_n(), 2);
-  cl_assert_equal_i(pbl_get_be16(&prv_sent(0, &v6, nullptr, &len)[2]), 0U);
+  pbl_test_assert_eq(pbl_net__mdns_tick(), 250U);
+  pbl_test_assert_eq(prv_n(), 2);
+  pbl_test_assert_eq(pbl_get_be16(&prv_sent(0, &v6, nullptr, &len)[2]), 0U);
 
   // Given up once the probe is answered
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble-2");
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble-2");
 }
 
-void test_net_mdns__kept_if_not_defended(void) {
+PBL_TEST(net_mdns, kept_if_not_defended) {
   char host[64];
   struct w w;
 
   prv_announced();
-  cl_assert(pbl_net__mdns_tick() == UINT32_MAX);
+  pbl_test_assert(pbl_net__mdns_tick() == UINT32_MAX);
 
   // A stale response costs a probe, not the name
   prv_hdr(&w, 0U, 0x8400U, 0U, 1U, 0U, 0U);
@@ -749,13 +749,13 @@ void test_net_mdns__kept_if_not_defended(void) {
   for (int i = 0; i < 12; i++) {
     prv_tick(250U);
   }
-  cl_assert_equal_i(prv_n(), 10);
-  cl_assert(pbl_net__mdns_tick() == UINT32_MAX);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), 0);
-  cl_assert_equal_s(host, "pebble");
+  pbl_test_assert_eq(prv_n(), 10);
+  pbl_test_assert(pbl_net__mdns_tick() == UINT32_MAX);
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), 0);
+  pbl_test_assert_str_eq(host, "pebble");
 }
 
-void test_net_mdns__service_conflict(void) {
+PBL_TEST(net_mdns, service_conflict) {
   char name[256];
   struct rec recs[12];
   uint16_t counts[4];
@@ -764,7 +764,7 @@ void test_net_mdns__service_conflict(void) {
   uint8_t srv[64] = {0, 0, 0, 0, 0, 81};
   struct w w;
 
-  cl_assert_equal_i(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
   prv_announced();
 
   prv_hdr(&w, 0U, 0x8400U, 0U, 1U, 0U, 0U);
@@ -779,16 +779,16 @@ void test_net_mdns__service_conflict(void) {
   prv_tick(0U);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 12U, counts);
   prv_read_name(&prv_sent(0, &v6, nullptr, &len)[HDR_LEN], name);
-  cl_assert_equal_s(name, "pebble.local");
-  cl_assert(prv_find(recs, n, "My Device (2)._http._tcp.local", T_SRV) != nullptr);
+  pbl_test_assert_str_eq(name, "pebble.local");
+  pbl_test_assert(prv_find(recs, n, "My Device (2)._http._tcp.local", T_SRV) != nullptr);
 }
 
-void test_net_mdns__simultaneous_probes(void) {
+PBL_TEST(net_mdns, simultaneous_probes) {
   const struct pbl_net_ipv4_addr higher = {{192, 168, 1, 200}};
   const struct pbl_net_ipv4_addr lower = {{192, 168, 1, 5}};
   struct w w;
 
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
   prv_tick(250U);
   s_num_tx = 0;
 
@@ -798,7 +798,7 @@ void test_net_mdns__simultaneous_probes(void) {
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, lower.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
 
   // Theirs higher: ours waits a second, then starts over
   prv_hdr(&w, 0U, 0U, 1U, 0U, 1U, 0U);
@@ -808,19 +808,19 @@ void test_net_mdns__simultaneous_probes(void) {
   prv_tick(250U);
   prv_tick(250U);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 4);
+  pbl_test_assert_eq(prv_n(), 4);
 }
 
-void test_net_mdns__simultaneous_probes_of_both_families(void) {
+PBL_TEST(net_mdns, simultaneous_probes_of_both_families) {
   const struct pbl_net_ipv6_addr higher = {{0xFE, 0x80, [8] = 0xFF, [15] = 1}};
   const struct pbl_net_ipv6_addr lower = {{0xFE, 0x80, [15] = 1}};
   const struct pbl_net_ipv4_addr higher4 = {{192, 168, 1, 200}};
   struct w w;
 
   prv_ready();
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), 0);
   prv_tick(250U);
   s_num_tx = 0;
 
@@ -831,19 +831,19 @@ void test_net_mdns__simultaneous_probes_of_both_families(void) {
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, s_our_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
 
   // The first records equal, their second higher: ours waits a second, then starts over
-  cl_assert(memcmp(higher.b, s_ll.b, 16) > 0);
+  pbl_test_assert(memcmp(higher.b, s_ll.b, 16) > 0);
   prv_hdr(&w, 0U, 0U, 1U, 0U, 2U, 0U);
   prv_q(&w, "pebble.local", T_ANY, 1U | TOP);
   prv_rr(&w, "pebble.local", T_AAAA, 1U, 120U, higher.b, 16U);
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, s_our_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
   prv_tick(750U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 4);
+  pbl_test_assert_eq(prv_n(), 4);
 
   // Their second lower: ours goes on
   prv_hdr(&w, 0U, 0U, 1U, 0U, 2U, 0U);
@@ -852,7 +852,7 @@ void test_net_mdns__simultaneous_probes_of_both_families(void) {
   prv_rr(&w, "pebble.local", T_AAAA, 1U, 120U, lower.b, 16U);
   prv_rx4(&w, PORT, &s_group4);
   prv_tick(250U);
-  cl_assert_equal_i(prv_n(), 6);
+  pbl_test_assert_eq(prv_n(), 6);
 
   // Their first higher, whatever follows: ours waits
   prv_hdr(&w, 0U, 0U, 1U, 0U, 2U, 0U);
@@ -861,34 +861,34 @@ void test_net_mdns__simultaneous_probes_of_both_families(void) {
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, higher4.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
   prv_tick(750U);
-  cl_assert_equal_i(prv_n(), 6);
+  pbl_test_assert_eq(prv_n(), 6);
 }
 
-void test_net_mdns__defends_against_probes(void) {
+PBL_TEST(net_mdns, defends_against_probes) {
   struct w w;
 
   prv_announced();
   prv_learn_peer4();
   prv_query4("pebble.local", T_A);
-  cl_assert_equal_i(prv_n(), 1);
+  pbl_test_assert_eq(prv_n(), 1);
 
   // A probe for our name is answered even within the second, as it asks, to the prober
   prv_hdr(&w, 0U, 0U, 1U, 0U, 1U, 0U);
   prv_q(&w, "pebble.local", T_ANY, 1U | TOP);
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, s_peer_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
 
   // Later probes may not ask for unicast: multicast, still within the second
   prv_hdr(&w, 0U, 0U, 1U, 0U, 1U, 0U);
   prv_q(&w, "pebble.local", T_ANY, 1U);
   prv_rr(&w, "pebble.local", T_A, 1U, 120U, s_peer_ip.b, 4U);
   prv_rx4(&w, PORT, &s_group4);
-  cl_assert_equal_i(prv_n(), 3);
-  cl_assert(memcmp(&s_tx[2][ETH_LEN + 16], s_group4.b, 4) == 0);
+  pbl_test_assert_eq(prv_n(), 3);
+  pbl_test_assert(memcmp(&s_tx[2][ETH_LEN + 16], s_group4.b, 4) == 0);
 }
 
-void test_net_mdns__new_address_announced(void) {
+PBL_TEST(net_mdns, new_address_announced) {
   struct rec recs[8];
   uint16_t counts[4];
   bool v6;
@@ -897,37 +897,37 @@ void test_net_mdns__new_address_announced(void) {
   prv_announced();
   s_nif.ipv4_addr = (struct pbl_net_ipv4_addr){{192, 168, 1, 11}};
   prv_tick(0U);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(prv_n(), 2);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 8U, counts);
-  cl_assert(memcmp(prv_find(recs, n, "pebble.local", T_A)->rd, s_nif.ipv4_addr.b, 4) == 0);
+  pbl_test_assert(memcmp(prv_find(recs, n, "pebble.local", T_A)->rd, s_nif.ipv4_addr.b, 4) == 0);
   prv_tick(1000U);
-  cl_assert_equal_i(prv_n(), 4);
+  pbl_test_assert_eq(prv_n(), 4);
 }
 
-void test_net_mdns__stop(void) {
+PBL_TEST(net_mdns, stop) {
   struct rec recs[8];
   uint16_t counts[4];
   bool v6;
   size_t len, n;
 
   prv_announced();
-  cl_assert_equal_i(pbl_net_mdns_stop(), 0);
-  cl_assert_equal_i(prv_n(), 2);
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(prv_n(), 2);
   n = prv_parse(prv_sent(0, &v6, nullptr, &len), recs, 8U, counts);
-  cl_assert_equal_i(prv_find(recs, n, "pebble.local", T_A)->ttl, 0);
-  cl_assert(!pbl_net__mcast_joined4(&s_nif, &s_group4));
-  cl_assert(!pbl_net__mcast_joined6(&s_nif, &s_group6));
-  cl_assert_equal_i(pbl_net__mdns_tick(), UINT32_MAX);
-  cl_assert_equal_i(pbl_net_mdns_stop(), -EALREADY);
+  pbl_test_assert_eq(prv_find(recs, n, "pebble.local", T_A)->ttl, 0);
+  pbl_test_assert(!pbl_net__mcast_joined4(&s_nif, &s_group4));
+  pbl_test_assert(!pbl_net__mcast_joined6(&s_nif, &s_group6));
+  pbl_test_assert_eq(pbl_net__mdns_tick(), UINT32_MAX);
+  pbl_test_assert_eq(pbl_net_mdns_stop(), -EALREADY);
 
   // Its port is for sockets again
   s_num_tx = 0;
   prv_query4("pebble.local", T_A);
-  cl_assert_equal_i(prv_n(), 0);
+  pbl_test_assert_eq(prv_n(), 0);
   net_test_assert_no_leak();
 }
 
-void test_net_mdns__errors(void) {
+PBL_TEST(net_mdns, errors) {
   static const struct pbl_net_mdns_service bad_type = {.instance = "x", .type = "http._tcp"};
   static const struct pbl_net_mdns_service bad_proto = {.instance = "x", .type = "_http._sctp"};
   static const struct pbl_net_mdns_service no_inst = {.instance = "", .type = "_http._tcp"};
@@ -938,30 +938,30 @@ void test_net_mdns__errors(void) {
   static const struct pbl_net_mdns_service b = {.instance = "b", .type = "_b._udp"};
   char host[64];
 
-  cl_assert_equal_i(pbl_net_mdns_start(1, ""), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_start(1, "a.b"), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_start(1, "-a"), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_start(1, nullptr), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_start(0, "pebble"), -ENODEV);
-  cl_assert_equal_i(pbl_net_mdns_start(2, "pebble"), -ENODEV);
-  cl_assert_equal_i(pbl_net_mdns_get_host(host, sizeof(host)), -EALREADY);
-  cl_assert_equal_i(pbl_net_mdns_stop(), -EALREADY);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, ""), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "a.b"), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "-a"), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_start(0, "pebble"), -ENODEV);
+  pbl_test_assert_eq(pbl_net_mdns_start(2, "pebble"), -ENODEV);
+  pbl_test_assert_eq(pbl_net_mdns_get_host(host, sizeof(host)), -EALREADY);
+  pbl_test_assert_eq(pbl_net_mdns_stop(), -EALREADY);
 
-  cl_assert_equal_i(pbl_net_mdns_start(1, "Pebble-1"), 0);
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), -EALREADY);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "Pebble-1"), 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), -EALREADY);
 
-  cl_assert_equal_i(pbl_net_mdns_add_service(&bad_type), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&bad_proto), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&no_inst), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&bad_txt), -EINVAL);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&a), 0);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&a), -EALREADY);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&b), 0);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&s_http), -ENOBUFS);
-  cl_assert_equal_i(pbl_net_mdns_remove_service(&s_http), -ENOENT);
-  cl_assert_equal_i(pbl_net_mdns_remove_service(&a), 0);
-  cl_assert_equal_i(pbl_net_mdns_add_service(&s_http), 0);
-  cl_assert_equal_i(pbl_net_mdns_stop(), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&bad_type), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&bad_proto), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&no_inst), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&bad_txt), -EINVAL);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&a), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&a), -EALREADY);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&b), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), -ENOBUFS);
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&s_http), -ENOENT);
+  pbl_test_assert_eq(pbl_net_mdns_remove_service(&a), 0);
+  pbl_test_assert_eq(pbl_net_mdns_add_service(&s_http), 0);
+  pbl_test_assert_eq(pbl_net_mdns_stop(), 0);
 
   // Without two groups free
   s_nif.groups[0].refs = 1U;
@@ -969,6 +969,6 @@ void test_net_mdns__errors(void) {
   s_nif.groups[1].refs = 1U;
   s_nif.groups[1].family = PBL_NET_IPV4;
   s_nif.groups[1].ipv4 = (struct pbl_net_ipv4_addr){{239, 0, 0, 1}};
-  cl_assert_equal_i(pbl_net_mdns_start(1, "pebble"), -ENOBUFS);
-  cl_assert_equal_i(s_nif.groups[2].refs, 0);
+  pbl_test_assert_eq(pbl_net_mdns_start(1, "pebble"), -ENOBUFS);
+  pbl_test_assert_eq(s_nif.groups[2].refs, 0);
 }

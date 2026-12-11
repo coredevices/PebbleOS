@@ -7,9 +7,9 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <shell/prefs_private.h>
 
@@ -22,8 +22,8 @@
 static void prv_set(const char *file_name, int file_len, const char *key, size_t key_len,
                     const void *val, size_t val_len) {
   struct pbl_settings_file file = {};
-  cl_assert_equal_i(pbl_settings_open(&file, file_name, file_len), 0);
-  cl_assert_equal_i(pbl_settings_set(&file, key, key_len, val, val_len), 0);
+  pbl_test_assert_eq(pbl_settings_open(&file, file_name, file_len), 0);
+  pbl_test_assert_eq(pbl_settings_set(&file, key, key_len, val, val_len), 0);
   pbl_settings_close(&file);
 }
 
@@ -40,54 +40,54 @@ static void prv_set_notification_text_size(PreferredContentSize size) {
 
 static bool prv_notification_text_size_stored(void) {
   struct pbl_settings_file file = {};
-  cl_assert_equal_i(pbl_settings_open(&file, NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN), 0);
+  pbl_test_assert_eq(pbl_settings_open(&file, NOTIF_PREFS_FILE_NAME, NOTIF_PREFS_FILE_LEN), 0);
   const bool exists =
       pbl_settings_exists(&file, PREF_KEY_NOTIF_TEXT_SIZE, strlen(PREF_KEY_NOTIF_TEXT_SIZE));
   pbl_settings_close(&file);
   return exists;
 }
 
-void test_alerts_preferences__initialize(void) {
+PBL_TEST_SETUP(alerts_preferences) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
 }
 
-void test_alerts_preferences__cleanup(void) {
+PBL_TEST_TEARDOWN(alerts_preferences) {
 }
 
-void test_alerts_preferences__text_size_defaults_to_platform(void) {
+PBL_TEST(alerts_preferences, text_size_defaults_to_platform) {
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_content_size(),
-                    PreferredContentSizeDefault);
-  cl_assert(prv_notification_text_size_stored());
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     PreferredContentSizeDefault);
+  pbl_test_assert(prv_notification_text_size_stored());
 }
 
-void test_alerts_preferences__text_size_migrates_from_system(void) {
+PBL_TEST(alerts_preferences, text_size_migrates_from_system) {
   prv_set_system_text_style(PreferredContentSizeSmall);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_content_size(), PreferredContentSizeSmall);
-  cl_assert(prv_notification_text_size_stored());
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(), PreferredContentSizeSmall);
+  pbl_test_assert(prv_notification_text_size_stored());
 
   // The migrated value sticks even when the system Text Size changes afterwards.
   prv_set_system_text_style(PreferredContentSizeLarge);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_content_size(), PreferredContentSizeSmall);
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(), PreferredContentSizeSmall);
 }
 
-void test_alerts_preferences__text_size_keeps_existing_pref(void) {
+PBL_TEST(alerts_preferences, text_size_keeps_existing_pref) {
   prv_set_system_text_style(PreferredContentSizeSmall);
   prv_set_notification_text_size(NotificationContentSizeSystem);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_content_size(),
-                    NotificationContentSizeSystem);
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     NotificationContentSizeSystem);
 }
 
-void test_alerts_preferences__text_size_ignores_invalid_system_value(void) {
+PBL_TEST(alerts_preferences, text_size_ignores_invalid_system_value) {
   prv_set_system_text_style(0xff);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_content_size(),
-                    PreferredContentSizeDefault);
+  pbl_test_assert_eq(alerts_preferences_get_notification_content_size(),
+                     PreferredContentSizeDefault);
 }
 
 static void prv_set_notification_window_timeout(uint32_t timeout_ms) {
@@ -95,20 +95,21 @@ static void prv_set_notification_window_timeout(uint32_t timeout_ms) {
           strlen(PREF_KEY_NOTIF_WINDOW_TIMEOUT), &timeout_ms, sizeof(timeout_ms));
 }
 
-void test_alerts_preferences__window_timeout_below_minimum(void) {
+PBL_TEST(alerts_preferences, window_timeout_below_minimum) {
   prv_set_notification_window_timeout(0);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_window_timeout_ms(),
-                    NOTIF_WINDOW_TIMEOUT_MIN);
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(),
+                     NOTIF_WINDOW_TIMEOUT_MIN);
 }
 
-void test_alerts_preferences__window_timeout_keeps_valid_values(void) {
+PBL_TEST(alerts_preferences, window_timeout_keeps_valid_values) {
   prv_set_notification_window_timeout(30 * PBL_MSEC_PER_SEC);
   alerts_preferences_init();
-  cl_assert_equal_i(alerts_preferences_get_notification_window_timeout_ms(), 30 * PBL_MSEC_PER_SEC);
+  pbl_test_assert_eq(alerts_preferences_get_notification_window_timeout_ms(),
+                     30 * PBL_MSEC_PER_SEC);
 
   prv_set_notification_window_timeout(NOTIF_WINDOW_TIMEOUT_INFINITE);
   alerts_preferences_init();
-  cl_assert(alerts_preferences_get_notification_window_timeout_ms() ==
-            NOTIF_WINDOW_TIMEOUT_INFINITE);
+  pbl_test_assert(alerts_preferences_get_notification_window_timeout_ms() ==
+                  NOTIF_WINDOW_TIMEOUT_INFINITE);
 }

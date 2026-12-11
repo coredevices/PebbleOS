@@ -28,7 +28,7 @@ bool activity_tracking_on(void) {
 }
 
 bool activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *history) {
-  cl_assert_equal_i(history_len, 1);
+  pbl_test_assert_eq(history_len, 1);
   if (metric == ActivityMetricSleepState) {
     *history = s_sleep_state;
     return true;
@@ -40,7 +40,7 @@ bool activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *h
     return true;
   }
 
-  cl_assert(false);
+  pbl_test_assert(false);
   return false;
 }
 
@@ -57,7 +57,7 @@ static void prv_set_time(time_t day, int hour, int minute) {
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 //! Setup
 
-void test_alarm_smart__initialize(void) {
+PBL_TEST_SETUP(alarm_smart) {
   fake_work_cleanup();
   s_num_timeline_adds = 0;
   s_num_timeline_removes = 0;
@@ -94,7 +94,7 @@ void test_alarm_smart__initialize(void) {
   alarm_service_enable_alarms(true);
 }
 
-void test_alarm_smart__cleanup(void) {
+PBL_TEST_TEARDOWN(alarm_smart) {
   alarm_dismiss_alarm();
   if (alarm_get_most_recent_id() != ALARM_INVALID_ID) {
     alarm_delete(alarm_get_most_recent_id());
@@ -107,13 +107,13 @@ void test_alarm_smart__cleanup(void) {
 
 #define SMART_ALARM_UPDATE_MIN (SMART_ALARM_SNOOZE_DELAY_S / PBL_SEC_PER_MIN)
 
-void test_alarm_smart__trigger_30_min_early_awake(void) {
+PBL_TEST(alarm_smart, trigger_30_min_early_awake) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
-  cl_assert_equal_i(s_num_timeline_adds, 3);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 3);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   // Set sleep status
   s_sleep_state = ActivitySleepStateAwake;
@@ -122,65 +122,65 @@ void test_alarm_smart__trigger_30_min_early_awake(void) {
 
   time_t next_alarm_time;
   alarm_get_next_enabled_alarm(&next_alarm_time);
-  cl_assert_equal_i(next_alarm_time, s_current_day + 10 * PBL_SEC_PER_HOUR + 30 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(next_alarm_time, s_current_day + 10 * PBL_SEC_PER_HOUR + 30 * PBL_SEC_PER_MIN);
 
   // Don't trigger too early
   prv_set_time(s_current_day, 9, 49);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 0);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarms_fired, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Trigger at the right time
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(s_num_timeline_adds, 6);
-  cl_assert_equal_i(s_num_timeline_removes, 3);
-  cl_assert_equal_i(s_last_timeline_item_added->header.timestamp, pbl_realtime());
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_timeline_adds, 6);
+  pbl_test_assert_eq(s_num_timeline_removes, 3);
+  pbl_test_assert_eq(s_last_timeline_item_added->header.timestamp, pbl_realtime());
 }
 
-void test_alarm_smart__trigger_30_min_early_vmc(void) {
+PBL_TEST(alarm_smart, trigger_30_min_early_vmc) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
-  cl_assert_equal_i(s_num_timeline_adds, 3);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 3);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   s_sleep_state = ActivitySleepStateLightSleep;
   s_last_vmc = 1;
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(s_last_timeline_item_added->header.timestamp, pbl_realtime());
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_last_timeline_item_added->header.timestamp, pbl_realtime());
 }
 
-void test_alarm_smart__dont_trigger_30_min_early_deep_sleep(void) {
+PBL_TEST(alarm_smart, dont_trigger_30_min_early_deep_sleep) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
-  cl_assert_equal_i(s_num_timeline_adds, 3);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 3);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   s_sleep_state = ActivitySleepStateRestfulSleep;
   s_sleep_state_seconds = 0;
   s_last_vmc = 0;
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 }
 
-void test_alarm_smart__trigger_15_min_early_light_sleep(void) {
+PBL_TEST(alarm_smart, trigger_15_min_early_light_sleep) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
-  cl_assert_equal_i(s_num_timeline_adds, 3);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 3);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   // Begin light sleep
   s_sleep_state = ActivitySleepStateLightSleep;
@@ -189,8 +189,8 @@ void test_alarm_smart__trigger_15_min_early_light_sleep(void) {
   // Smart alarms are first triggered by cron at T-30min
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Afterwards, the alarm snooze timer triggers every 5min
   const int num_checks = 3;
@@ -203,26 +203,26 @@ void test_alarm_smart__trigger_15_min_early_light_sleep(void) {
     fake_work_fire(&s_snooze_timer);
     if (i < num_checks - 1) {
       // Smart alarm non-trigger checks
-      cl_assert_equal_i(s_num_alarms_fired, 1);
-      cl_assert_equal_i(s_num_alarm_events_put, 0);
+      pbl_test_assert_eq(s_num_alarms_fired, 1);
+      pbl_test_assert_eq(s_num_alarm_events_put, 0);
     }
   }
 
   // Smart alarm trigger checks
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(s_num_timeline_adds, 6);
-  cl_assert_equal_i(s_num_timeline_removes, 3);
-  cl_assert_equal_i(s_last_timeline_item_added->header.timestamp, pbl_realtime());
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_timeline_adds, 6);
+  pbl_test_assert_eq(s_num_timeline_removes, 3);
+  pbl_test_assert_eq(s_last_timeline_item_added->header.timestamp, pbl_realtime());
 }
 
-void test_alarm_smart__trigger_at_timeout(void) {
+PBL_TEST(alarm_smart, trigger_at_timeout) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
-  cl_assert_equal_i(s_num_timeline_adds, 3);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 3);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   // Stay in deep sleep
   s_sleep_state = ActivitySleepStateRestfulSleep;
@@ -234,8 +234,8 @@ void test_alarm_smart__trigger_at_timeout(void) {
   // Smart alarms are first triggered by cron at T-30min
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Afterwards, the alarm snooze timer triggers every 5min
   const int num_checks = 6;
@@ -248,20 +248,20 @@ void test_alarm_smart__trigger_at_timeout(void) {
     fake_work_fire(&s_snooze_timer);
     if (i < num_checks - 1) {
       // Smart alarm non-trigger checks
-      cl_assert_equal_i(s_num_alarms_fired, 1);
-      cl_assert_equal_i(s_num_alarm_events_put, 0);
+      pbl_test_assert_eq(s_num_alarms_fired, 1);
+      pbl_test_assert_eq(s_num_alarm_events_put, 0);
     }
   }
 
   // Smart alarm trigger checks
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(s_num_timeline_adds, 6);
-  cl_assert_equal_i(s_num_timeline_removes, 3);
-  cl_assert_equal_i(s_last_timeline_item_added->header.timestamp, pbl_realtime());
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_timeline_adds, 6);
+  pbl_test_assert_eq(s_num_timeline_removes, 3);
+  pbl_test_assert_eq(s_last_timeline_item_added->header.timestamp, pbl_realtime());
 }
 
-void test_alarm_smart__user_snooze_fires_after_delay(void) {
+PBL_TEST(alarm_smart, user_snooze_fires_after_delay) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
@@ -273,8 +273,8 @@ void test_alarm_smart__user_snooze_fires_after_delay(void) {
   s_last_vmc = 0;
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 
   // The user snoozes the firing alarm, then looks asleep again
   alarm_set_snooze_alarm();
@@ -284,16 +284,16 @@ void test_alarm_smart__user_snooze_fires_after_delay(void) {
   // The snooze timer must re-fire the alarm event, not re-enter the sleep poll
   prv_set_time(s_current_day, 10, alarm_get_snooze_delay());
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 
   // Snoozing again keeps working the same way
   alarm_set_snooze_alarm();
   prv_set_time(s_current_day, 10, 2 * alarm_get_snooze_delay());
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 3);
+  pbl_test_assert_eq(s_num_alarm_events_put, 3);
 }
 
-void test_alarm_smart__user_snooze_survives_clock_change(void) {
+PBL_TEST(alarm_smart, user_snooze_survives_clock_change) {
   AlarmId id;
   id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
@@ -306,7 +306,7 @@ void test_alarm_smart__user_snooze_survives_clock_change(void) {
 
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   const int num_checks = 6;
   for (int i = 0; i < num_checks; i++) {
@@ -316,22 +316,22 @@ void test_alarm_smart__user_snooze_survives_clock_change(void) {
     fake_work_fire(&s_snooze_timer);
   }
   // The alarm has now fired at the end of the smart window
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 
   // The user snoozes it, then a clock change arrives (phone time sync, DST, RTC correction)
   alarm_set_snooze_alarm();
   alarm_handle_clock_change();
 
   // The snooze must survive: no immediate re-fire
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 
   // ...and it still fires after exactly the configured delay
   prv_set_time(s_current_day, 10, 25 + alarm_get_snooze_delay());
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 }
 
-void test_alarm_smart__clock_change_still_force_triggers_sleep_poll(void) {
+PBL_TEST(alarm_smart, clock_change_still_force_triggers_sleep_poll) {
   // Guards the FIRM-3127 fix: with no user snooze pending, a clock change during the smart
   // window must still force the alarm to fire rather than silently dropping it.
   AlarmId id;
@@ -345,7 +345,7 @@ void test_alarm_smart__clock_change_still_force_triggers_sleep_poll(void) {
 
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // A couple of sleep polls, so the smart snooze counter is non-zero but the alarm has not fired
   for (int i = 0; i < 2; i++) {
@@ -354,15 +354,15 @@ void test_alarm_smart__clock_change_still_force_triggers_sleep_poll(void) {
     prv_set_time(s_current_day, 10, i * 5);
     fake_work_fire(&s_snooze_timer);
   }
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Clock change lands inside the smart window with no user snooze pending
   prv_set_time(s_current_day, 10, 35);
   alarm_handle_clock_change();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 }
 
-void test_alarm_smart__clock_change_after_fire_does_not_refire(void) {
+PBL_TEST(alarm_smart, clock_change_after_fire_does_not_refire) {
   // A smart alarm that already fired at the end of its window must not fire again on a later
   // time zone change.
   alarm_create(
@@ -374,22 +374,22 @@ void test_alarm_smart__clock_change_after_fire_does_not_refire(void) {
 
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Sleep through the whole window so the guaranteed fire happens at the max counter
   for (int i = 1; i <= SMART_ALARM_MAX_SMART_SNOOZE + 1 && s_num_alarm_events_put == 0; i++) {
     prv_set_time(s_current_day, 10, i);
     fake_work_fire(&s_snooze_timer);
   }
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 
   // Hours later the user crosses into another time zone
   prv_set_time(s_current_day, 16, 30);
   alarm_handle_clock_change();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 }
 
-void test_alarm_smart__across_midnight_boundary(void) {
+PBL_TEST(alarm_smart, across_midnight_boundary) {
   prv_set_time(s_sunday, 22, 0);
 
   AlarmId id;
@@ -402,8 +402,8 @@ void test_alarm_smart__across_midnight_boundary(void) {
     .scheduled_days = &monday_only
   });
   prv_assert_alarm_config(id, 0, 15, false, ALARM_KIND_CUSTOM, monday_only);
-  cl_assert_equal_i(s_num_timeline_adds, 1);
-  cl_assert_equal_i(s_num_timeline_removes, 0);
+  pbl_test_assert_eq(s_num_timeline_adds, 1);
+  pbl_test_assert_eq(s_num_timeline_removes, 0);
 
   // Set sleep status
   s_sleep_state = ActivitySleepStateAwake;
@@ -412,17 +412,17 @@ void test_alarm_smart__across_midnight_boundary(void) {
   // Don't trigger too early
   prv_set_time(s_sunday, 23, 44);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 0);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarms_fired, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 
   // Trigger at the right time
   prv_set_time(s_sunday, 23, 45);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarms_fired, 1);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(s_num_timeline_adds, 2);
-  cl_assert_equal_i(s_num_timeline_removes, 1);
-  cl_assert_equal_i(s_last_timeline_item_added->header.timestamp, pbl_realtime());
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_timeline_adds, 2);
+  pbl_test_assert_eq(s_num_timeline_removes, 1);
+  pbl_test_assert_eq(s_last_timeline_item_added->header.timestamp, pbl_realtime());
 }
 
 static AlarmId prv_start_sleeping_smart_alarm(void) {
@@ -433,20 +433,20 @@ static AlarmId prv_start_sleeping_smart_alarm(void) {
   s_last_vmc = 0;
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
-  cl_assert(fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
+  pbl_test_assert(fake_work_is_scheduled(&s_snooze_timer));
   return id;
 }
 
 static void prv_assert_sleep_poll_cancelled(void) {
-  cl_assert(!fake_work_is_scheduled(&s_snooze_timer));
-  cl_assert_equal_i(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+  pbl_test_assert(!fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
   alarm_handle_clock_change();
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
 }
 
-void test_alarm_smart__editing_time_and_type_cancels_sleep_poll(void) {
+PBL_TEST(alarm_smart, editing_time_and_type_cancels_sleep_poll) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   alarm_set_time(id, 14, 30);
   alarm_set_smart(id, false);
@@ -455,36 +455,36 @@ void test_alarm_smart__editing_time_and_type_cancels_sleep_poll(void) {
   s_sleep_state = ActivitySleepStateAwake;
   prv_set_time(s_current_day, 10, 30);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
   prv_set_time(s_current_day, 14, 30);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
 }
 
-void test_alarm_smart__editing_type_cancels_sleep_poll(void) {
+PBL_TEST(alarm_smart, editing_type_cancels_sleep_poll) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   alarm_set_smart(id, false);
   prv_assert_sleep_poll_cancelled();
 
   prv_set_time(s_current_day, 10, 30);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 }
 
-void test_alarm_smart__editing_kind_cancels_sleep_poll(void) {
+PBL_TEST(alarm_smart, editing_kind_cancels_sleep_poll) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   alarm_set_kind(id, ALARM_KIND_WEEKENDS);
   prv_assert_sleep_poll_cancelled();
 }
 
-void test_alarm_smart__editing_custom_days_cancels_sleep_poll(void) {
+PBL_TEST(alarm_smart, editing_custom_days_cancels_sleep_poll) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   alarm_set_custom(id, s_weekend_schedule);
   prv_assert_sleep_poll_cancelled();
 }
 
-void test_alarm_smart__editing_other_alarm_preserves_sleep_poll(void) {
+PBL_TEST(alarm_smart, editing_other_alarm_preserves_sleep_poll) {
   AlarmId other_id =
       alarm_create(&(AlarmInfo){.hour = 15, .minute = 0, .kind = ALARM_KIND_EVERYDAY});
   AlarmId id = prv_start_sleeping_smart_alarm();
@@ -492,99 +492,99 @@ void test_alarm_smart__editing_other_alarm_preserves_sleep_poll(void) {
   alarm_set_smart(other_id, true);
   alarm_set_kind(other_id, ALARM_KIND_WEEKENDS);
   alarm_set_custom(other_id, s_weekday_schedule);
-  cl_assert(fake_work_is_scheduled(&s_snooze_timer));
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
+  pbl_test_assert(fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
 
   s_sleep_state = ActivitySleepStateAwake;
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   // Recording the first firing must retain the alarm for later manual snoozes.
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
   alarm_set_snooze_alarm();
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 }
 
-void test_alarm_smart__editing_alert_settings_preserves_user_snooze(void) {
+PBL_TEST(alarm_smart, editing_alert_settings_preserves_user_snooze) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   s_sleep_state = ActivitySleepStateAwake;
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   alarm_set_sound_enabled(id, true);
   alarm_set_vibrate_enabled(id, false);
   alarm_set_tone(id, AlarmTone_Bell);
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
 
   alarm_set_snooze_alarm();
   alarm_set_tone(id, AlarmTone_Chime);
-  cl_assert(fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert(fake_work_is_scheduled(&s_snooze_timer));
   s_sleep_state = ActivitySleepStateRestfulSleep;
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 }
 
-void test_alarm_smart__editing_basic_alarm_cancels_user_snooze(void) {
+PBL_TEST(alarm_smart, editing_basic_alarm_cancels_user_snooze) {
   AlarmId id = alarm_create(&(AlarmInfo){.hour = 10, .minute = 0, .kind = ALARM_KIND_EVERYDAY});
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   alarm_set_snooze_alarm();
   alarm_set_time(id, 14, 0);
-  cl_assert(!fake_work_is_scheduled(&s_snooze_timer));
-  cl_assert_equal_i(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+  pbl_test_assert(!fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
   alarm_handle_clock_change();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 
   prv_set_time(s_current_day, 14, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 }
 
-void test_alarm_smart__editing_alarm_rejects_queued_snooze_callback(void) {
+PBL_TEST(alarm_smart, editing_alarm_rejects_queued_snooze_callback) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   s_defer_sys_work_callbacks = true;
   fake_work_fire(&s_snooze_timer);
   s_defer_sys_work_callbacks = false;
-  cl_assert(s_pending_sys_work_callback);
+  pbl_test_assert(s_pending_sys_work_callback);
 
   alarm_set_time(id, 14, 30);
   s_sleep_state = ActivitySleepStateAwake;
   s_pending_sys_work_callback(s_pending_sys_work_data);
-  cl_assert_equal_i(s_num_alarm_events_put, 0);
-  cl_assert_equal_i(alarm_get_most_recent_id(), ALARM_INVALID_ID);
-  cl_assert(!fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(s_num_alarm_events_put, 0);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+  pbl_test_assert(!fake_work_is_scheduled(&s_snooze_timer));
 }
 
-void test_alarm_smart__queued_snooze_cannot_process_new_alarm(void) {
+PBL_TEST(alarm_smart, queued_snooze_cannot_process_new_alarm) {
   AlarmId id = prv_start_sleeping_smart_alarm();
   s_defer_sys_work_callbacks = true;
   fake_work_fire(&s_snooze_timer);
   s_defer_sys_work_callbacks = false;
-  cl_assert(s_pending_sys_work_callback);
+  pbl_test_assert(s_pending_sys_work_callback);
   alarm_set_time(id, 14, 30);
 
   AlarmId other_id =
       alarm_create(&(AlarmInfo){.hour = 10, .minute = 1, .kind = ALARM_KIND_EVERYDAY});
   prv_set_time(s_current_day, 10, 1);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
-  cl_assert_equal_i(alarm_get_most_recent_id(), other_id);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), other_id);
   alarm_set_snooze_alarm();
   s_pending_sys_work_callback(s_pending_sys_work_data);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
 }
 
-void test_alarm_smart__anonymous_user_snooze_still_fires(void) {
-  cl_assert_equal_i(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+PBL_TEST(alarm_smart, anonymous_user_snooze_still_fires) {
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
   alarm_set_snooze_alarm();
   prv_set_time(s_current_day, 0, alarm_get_snooze_delay());
   fake_work_fire(&s_snooze_timer);
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
 }
 
-void test_alarm_smart__switching_to_basic_cancels_user_snooze(void) {
+PBL_TEST(alarm_smart, switching_to_basic_cancels_user_snooze) {
   AlarmId id = alarm_create(
       &(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .is_smart = true});
   s_sleep_state = ActivitySleepStateAwake;
@@ -592,17 +592,17 @@ void test_alarm_smart__switching_to_basic_cancels_user_snooze(void) {
   s_last_vmc = 0;
   prv_set_time(s_current_day, 10, 0);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   alarm_set_snooze_alarm();
   alarm_set_smart(id, false);
-  cl_assert(!fake_work_is_scheduled(&s_snooze_timer));
-  cl_assert_equal_i(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+  pbl_test_assert(!fake_work_is_scheduled(&s_snooze_timer));
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
 
   prv_set_time(s_current_day, 10, alarm_get_snooze_delay());
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
   prv_set_time(s_current_day, 10, 30);
   pbl_cron_wakeup();
-  cl_assert_equal_i(s_num_alarm_events_put, 2);
-  cl_assert_equal_i(alarm_get_most_recent_id(), id);
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), id);
 }

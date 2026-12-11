@@ -5,9 +5,9 @@
 #include <string.h>
 #include <time.h>
 
-#include <clar.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
+#include <pbl_test.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice_endpoint.h>
@@ -90,7 +90,7 @@ void voice_handle_service_retry(AudioEndpointSessionId session_id, VoiceEndpoint
 }
 
 // setup and teardown
-void test_voice_endpoint__initialize(void) {
+PBL_TEST_SETUP(voice_endpoint) {
   s_session_type = 0;
   s_session_result = -1;
   s_session_id = AUDIO_ENDPOINT_SESSION_INVALID_ID;
@@ -106,7 +106,7 @@ void test_voice_endpoint__initialize(void) {
   fake_transport_set_connected(s_transport, true);
 }
 
-void test_voice_endpoint__cleanup(void) {
+PBL_TEST_TEARDOWN(voice_endpoint) {
   fake_sys_work_callbacks_cleanup();
   fake_comm_session_cleanup();
   if (s_transcription) {
@@ -123,24 +123,24 @@ void test_voice_endpoint__cleanup(void) {
 
 static void prv_test_session_setup_msg(uint16_t endpoint_id, const uint8_t *data,
                                        unsigned int length) {
-  cl_assert_equal_i(endpoint_id, 11000);
+  pbl_test_assert_eq(endpoint_id, 11000);
 
   size_t expected_len = sizeof(SessionSetupMsg) + sizeof(struct pbl_generic_attr) +
                         sizeof(AudioTransferInfoSpeex) +
                         (s_app_initiated ? (sizeof(struct pbl_generic_attr) + sizeof(Uuid)) : 0);
-  cl_assert_equal_i(length, expected_len);
+  pbl_test_assert_eq(length, expected_len);
 
   SessionSetupMsg *msg = (SessionSetupMsg *)data;
-  cl_assert_equal_i(msg->msg_id, MsgIdSessionSetup);
-  cl_assert_equal_i(msg->session_type, s_session_type);
-  cl_assert_equal_i(msg->session_id, s_session_id);
-  cl_assert_equal_i(msg->attr_list.num_attributes, s_num_attributes);
+  pbl_test_assert_eq(msg->msg_id, MsgIdSessionSetup);
+  pbl_test_assert_eq(msg->session_type, s_session_type);
+  pbl_test_assert_eq(msg->session_id, s_session_id);
+  pbl_test_assert_eq(msg->attr_list.num_attributes, s_num_attributes);
 
   bool app_initiated = msg->flags.app_initiated != 0;
-  cl_assert_equal_b(app_initiated, s_app_initiated);
+  pbl_test_assert_eq((bool)(app_initiated), (bool)(s_app_initiated));
   // Only dictation sessions accept a service retry
-  cl_assert_equal_b(msg->flags.service_retry_support != 0,
-                    s_session_type == VoiceEndpointSessionTypeDictation);
+  pbl_test_assert_eq((bool)(msg->flags.service_retry_support != 0),
+                     (bool)(s_session_type == VoiceEndpointSessionTypeDictation));
 
   if (!app_initiated) {
     uint8_t expected_attr_data[] = {
@@ -150,7 +150,8 @@ static void prv_test_session_setup_msg(uint16_t endpoint_id, const uint8_t *data
       0,    0,    0,   0,   0,   0x80, 0x3e, 0x00, 0x00, 0x00, 0x32, 0x04, 0x40, 0x01,
     };
 
-    cl_assert_equal_m(msg->attr_list.attributes, expected_attr_data, sizeof(expected_attr_data));
+    pbl_test_assert_mem_eq(msg->attr_list.attributes, expected_attr_data,
+                           sizeof(expected_attr_data));
   } else {
     uint8_t expected_attr_data[] = {
       0x03, // attribute id - app uuid
@@ -206,11 +207,12 @@ static void prv_test_session_setup_msg(uint16_t endpoint_id, const uint8_t *data
       0x40,
       0x01,
     };
-    cl_assert_equal_m(msg->attr_list.attributes, expected_attr_data, sizeof(expected_attr_data));
+    pbl_test_assert_mem_eq(msg->attr_list.attributes, expected_attr_data,
+                           sizeof(expected_attr_data));
   }
 }
 
-void test_voice_endpoint__send_session_setup(void) {
+PBL_TEST(voice_endpoint, send_session_setup) {
   fake_transport_set_sent_cb(s_transport, prv_test_session_setup_msg);
 
   AudioTransferInfoSpeex transfer_info = (AudioTransferInfoSpeex){
@@ -243,7 +245,7 @@ void test_voice_endpoint__send_session_setup(void) {
   fake_comm_session_process_send_next();
 }
 
-void test_voice_endpoint__send_session_setup_app_initiated(void) {
+PBL_TEST(voice_endpoint, send_session_setup_app_initiated) {
   fake_transport_set_sent_cb(s_transport, prv_test_session_setup_msg);
 
   AudioTransferInfoSpeex transfer_info = (AudioTransferInfoSpeex){
@@ -265,7 +267,7 @@ void test_voice_endpoint__send_session_setup_app_initiated(void) {
   fake_comm_session_process_send_next();
 }
 
-void test_voice_endpoint__handle_setup_response(void) {
+PBL_TEST(voice_endpoint, handle_setup_response) {
   uint8_t setup_response[] = {
     0x01,                   // Message ID: Session setup
     0x00, 0x00, 0x00, 0x00, // flags
@@ -275,39 +277,39 @@ void test_voice_endpoint__handle_setup_response(void) {
   voice_endpoint_protocol_msg_callback(nullptr, setup_response, sizeof(setup_response));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_session_type, VoiceEndpointSessionTypeDictation);
-  cl_assert_equal_b(s_app_initiated, false);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_session_type, VoiceEndpointSessionTypeDictation);
+  pbl_test_assert(!s_app_initiated);
 
   // Use failure code
   setup_response[6] = VoiceEndpointResultFailServiceUnavailable;
   voice_endpoint_protocol_msg_callback(nullptr, setup_response, sizeof(setup_response));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailServiceUnavailable);
-  cl_assert_equal_i(s_session_type, VoiceEndpointSessionTypeDictation);
-  cl_assert_equal_b(s_app_initiated, false);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailServiceUnavailable);
+  pbl_test_assert_eq(s_session_type, VoiceEndpointSessionTypeDictation);
+  pbl_test_assert(!s_app_initiated);
 
   // App initiated failure
   setup_response[1] = 0x01;
   voice_endpoint_protocol_msg_callback(nullptr, setup_response, sizeof(setup_response));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailServiceUnavailable);
-  cl_assert_equal_i(s_session_type, VoiceEndpointSessionTypeDictation);
-  cl_assert_equal_b(s_app_initiated, true);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailServiceUnavailable);
+  pbl_test_assert_eq(s_session_type, VoiceEndpointSessionTypeDictation);
+  pbl_test_assert(s_app_initiated);
 
   // App initiated success
   setup_response[6] = VoiceEndpointResultSuccess;
   voice_endpoint_protocol_msg_callback(nullptr, setup_response, sizeof(setup_response));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_session_type, VoiceEndpointSessionTypeDictation);
-  cl_assert_equal_b(s_app_initiated, true);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_session_type, VoiceEndpointSessionTypeDictation);
+  pbl_test_assert(s_app_initiated);
 }
 
-void test_voice_endpoint__handle_dictation_result(void) {
+PBL_TEST(voice_endpoint, handle_dictation_result) {
   uint8_t dictation_result[] = {
     0x02, // Message ID: Dictation result
     0x00,
@@ -391,34 +393,36 @@ void test_voice_endpoint__handle_dictation_result(void) {
   // test valid message
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert(s_transcription != nullptr);
+  pbl_test_assert(s_transcription != nullptr);
   size_t offset = sizeof(VoiceSessionResultMsg) + sizeof(struct pbl_generic_attr);
-  cl_assert_equal_m(s_transcription, &dictation_result[offset], sizeof(dictation_result) - offset);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_mem_eq(s_transcription, &dictation_result[offset],
+                         sizeof(dictation_result) - offset);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
 
   // test size too small by 1
   s_session_id = 0;
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result) - 1);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidMessage);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
 
   // test size larger than necessary by 1
   s_session_id = 0;
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result) + 1);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert(s_transcription != nullptr);
-  cl_assert_equal_m(s_transcription, &dictation_result[offset], sizeof(dictation_result) - offset);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert(s_transcription != nullptr);
+  pbl_test_assert_mem_eq(s_transcription, &dictation_result[offset],
+                         sizeof(dictation_result) - offset);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
 
   // test that we can handle a message with an attribute which is not a recognized attribute
   s_session_id = 0;
@@ -426,11 +430,11 @@ void test_voice_endpoint__handle_dictation_result(void) {
   dictation_result[9] = 99;
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidMessage);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
   dictation_result[9] = 2;
 
   // test that we can handle a response with no attributes
@@ -438,11 +442,11 @@ void test_voice_endpoint__handle_dictation_result(void) {
   dictation_result[8] = 0; // set num attributes field to 0
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(VoiceSessionResultMsg));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidMessage);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
   dictation_result[8] = 1; // restore transcription type
 
   // test that we can handle a timeout error from the phone
@@ -450,11 +454,11 @@ void test_voice_endpoint__handle_dictation_result(void) {
   dictation_result[7] = VoiceEndpointResultFailTimeout; // indicate transcription failure
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(VoiceSessionResultMsg));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailTimeout);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailTimeout);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
 
   // test that an invalid transcription (an empty word) is reported once, as such
   s_session_id = 0;
@@ -463,10 +467,10 @@ void test_voice_endpoint__handle_dictation_result(void) {
   dictation_result[17] = 0x00; // length of word #1 of sentence #1
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
-  cl_assert_equal_i(s_num_dictation_results, 1);
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
+  pbl_test_assert_eq(s_num_dictation_results, 1);
   dictation_result[17] = 0x05;
 
   // test that we can handle an invalid length message
@@ -475,11 +479,11 @@ void test_voice_endpoint__handle_dictation_result(void) {
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result,
                                        sizeof(VoiceSessionResultMsg) - 1);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_session_id, 0);
+  pbl_test_assert_eq(s_session_id, 0);
   dictation_result[7] = VoiceEndpointResultSuccess; // restore transcription result
 }
 
-void test_voice_endpoint__handle_dictation_result_empty(void) {
+PBL_TEST(voice_endpoint, handle_dictation_result_empty) {
   uint8_t dictation_result[] = {
     0x02, // Message ID: Dictation result
     0x00,
@@ -508,10 +512,10 @@ void test_voice_endpoint__handle_dictation_result_empty(void) {
   s_num_dictation_results = 0;
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
-  cl_assert_equal_i(s_num_dictation_results, 1);
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
+  pbl_test_assert_eq(s_num_dictation_results, 1);
 
   // no sentence at all
   s_num_dictation_results = 0;
@@ -520,13 +524,13 @@ void test_voice_endpoint__handle_dictation_result_empty(void) {
   dictation_result[13] = 0x00; // sentence count
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result, sizeof(dictation_result) - 2);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_transcription, nullptr);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
-  cl_assert_equal_i(s_num_dictation_results, 1);
+  pbl_test_assert_ptr_eq(s_transcription, nullptr);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidRecognizerResponse);
+  pbl_test_assert_eq(s_num_dictation_results, 1);
 }
 
-void test_voice_endpoint__handle_dictation_result_app_initiated(void) {
+PBL_TEST(voice_endpoint, handle_dictation_result_app_initiated) {
   uint8_t dictation_result_1[] = {
     0x02, // Message ID: Dictation result
     0x01,
@@ -631,21 +635,21 @@ void test_voice_endpoint__handle_dictation_result_app_initiated(void) {
   // test valid app-initiated message
   voice_endpoint_protocol_msg_callback(nullptr, dictation_result_1, sizeof(dictation_result_1));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert(s_transcription != nullptr);
+  pbl_test_assert(s_transcription != nullptr);
   size_t offset = sizeof(VoiceSessionResultMsg) + sizeof(struct pbl_generic_attr);
-  cl_assert_equal_m(
+  pbl_test_assert_mem_eq(
       s_transcription, &dictation_result_1[offset],
       sizeof(dictation_result_1) - offset - sizeof(struct pbl_generic_attr) - sizeof(Uuid));
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_app_initiated, true);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_app_initiated, true);
 
   offset = sizeof(VoiceSessionResultMsg) + sizeof(struct pbl_generic_attr) + 0x2F +
            sizeof(struct pbl_generic_attr);
-  cl_assert_equal_m(&s_app_uuid, &dictation_result_1[offset], sizeof(Uuid));
+  pbl_test_assert_mem_eq(&s_app_uuid, &dictation_result_1[offset], sizeof(Uuid));
 }
 
-void test_voice_endpoint__handle_nlp_result(void) {
+PBL_TEST(voice_endpoint, handle_nlp_result) {
   uint8_t nlp_result[] = {
     0x03, // Message ID: NLP result
     0x00,
@@ -679,20 +683,20 @@ void test_voice_endpoint__handle_nlp_result(void) {
   // test valid message
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(nlp_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_s(s_reminder_str, "Phil");
-  cl_assert_equal_i(s_timestamp, 0x574617E8);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
-  cl_assert_equal_i(s_session_id, 0x2211);
+  pbl_test_assert_str_eq(s_reminder_str, "Phil");
+  pbl_test_assert_eq(s_timestamp, 0x574617E8);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_session_id, 0x2211);
 
   // test non nexistent timestamp msg
   nlp_result[8] = 1;
   s_session_id = 0;
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(nlp_result) - 7);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_s(s_reminder_str, "Phil");
-  cl_assert_equal_i(s_timestamp, 0);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_str_eq(s_reminder_str, "Phil");
+  pbl_test_assert_eq(s_timestamp, 0);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
   nlp_result[8] = 2;
 
   // test that we can handle a message with an attribute which is not a recognized attribute
@@ -701,10 +705,10 @@ void test_voice_endpoint__handle_nlp_result(void) {
   nlp_result[9] = 99;
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(nlp_result));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_reminder_str, nullptr);
-  cl_assert_equal_i(s_timestamp, 0);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidMessage);
+  pbl_test_assert_ptr_eq(s_reminder_str, nullptr);
+  pbl_test_assert_eq(s_timestamp, 0);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
   nlp_result[9] = 4;
 
   // test that we can handle a response with no attributes
@@ -712,10 +716,10 @@ void test_voice_endpoint__handle_nlp_result(void) {
   nlp_result[8] = 0; // set num attributes field to 0
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(VoiceSessionResultMsg));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_reminder_str, nullptr);
-  cl_assert_equal_i(s_timestamp, 0);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailInvalidMessage);
+  pbl_test_assert_ptr_eq(s_reminder_str, nullptr);
+  pbl_test_assert_eq(s_timestamp, 0);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailInvalidMessage);
   nlp_result[8] = 2; // restore transcription type
 
   // test that we can handle a timeout error from the phone
@@ -723,23 +727,23 @@ void test_voice_endpoint__handle_nlp_result(void) {
   nlp_result[7] = VoiceEndpointResultFailTimeout; // indicate transcription failure
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(VoiceSessionResultMsg));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_p(s_reminder_str, nullptr);
-  cl_assert_equal_i(s_timestamp, 0);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultFailTimeout);
-  cl_assert_equal_i(s_app_initiated, false);
-  cl_assert_equal_m(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
+  pbl_test_assert_ptr_eq(s_reminder_str, nullptr);
+  pbl_test_assert_eq(s_timestamp, 0);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultFailTimeout);
+  pbl_test_assert_eq(s_app_initiated, false);
+  pbl_test_assert_mem_eq(&s_app_uuid, &s_uuid_invalid, sizeof(Uuid));
 
   // test that we can handle an invalid length message
   s_session_id = 0;
   nlp_result[7] = VoiceEndpointResultFailInvalidMessage; // indicate transcription failure
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(VoiceSessionResultMsg) - 1);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(s_session_id, 0);
+  pbl_test_assert_eq(s_session_id, 0);
   nlp_result[7] = VoiceEndpointResultSuccess; // restore transcription result
 }
 
-void test_voice_endpoint__handle_nlp_result_with_app_id(void) {
+PBL_TEST(voice_endpoint, handle_nlp_result_with_app_id) {
   const uint8_t nlp_result[] = {
     0x03, // Message ID: NLP result
     0x00,
@@ -794,10 +798,10 @@ void test_voice_endpoint__handle_nlp_result_with_app_id(void) {
   voice_endpoint_protocol_msg_callback(nullptr, nlp_result, sizeof(nlp_result));
   fake_sys_work_callbacks_invoke_pending();
   // Just make sure we don't crash or do anything weird. We just ignore the app uuid for now
-  cl_assert_equal_i(s_session_result, VoiceEndpointResultSuccess);
+  pbl_test_assert_eq(s_session_result, VoiceEndpointResultSuccess);
 }
 
-void test_voice_endpoint__handle_service_retry(void) {
+PBL_TEST(voice_endpoint, handle_service_retry) {
   uint8_t service_retry[] = {
     0x04,                   // Message ID: Service retry
     0x00, 0x00, 0x00, 0x00, // flags
@@ -805,24 +809,24 @@ void test_voice_endpoint__handle_service_retry(void) {
     0x01,                   // service: offline
   };
   voice_endpoint_protocol_msg_callback(nullptr, service_retry, sizeof(service_retry));
-  cl_assert_equal_i(s_retry_count, 1);
-  cl_assert_equal_i(s_session_id, 0x2211);
-  cl_assert_equal_i(s_retry_service, VoiceEndpointServiceOffline);
+  pbl_test_assert_eq(s_retry_count, 1);
+  pbl_test_assert_eq(s_session_id, 0x2211);
+  pbl_test_assert_eq(s_retry_service, VoiceEndpointServiceOffline);
 
   service_retry[7] = 0x00; // service: online
   voice_endpoint_protocol_msg_callback(nullptr, service_retry, sizeof(service_retry));
-  cl_assert_equal_i(s_retry_count, 2);
-  cl_assert_equal_i(s_retry_service, VoiceEndpointServiceOnline);
+  pbl_test_assert_eq(s_retry_count, 2);
+  pbl_test_assert_eq(s_retry_service, VoiceEndpointServiceOnline);
 
   // Unknown service: ignored
   service_retry[7] = 0x02;
   s_session_id = 0;
   voice_endpoint_protocol_msg_callback(nullptr, service_retry, sizeof(service_retry));
-  cl_assert_equal_i(s_retry_count, 2);
-  cl_assert_equal_i(s_session_id, 0);
+  pbl_test_assert_eq(s_retry_count, 2);
+  pbl_test_assert_eq(s_session_id, 0);
 
   // Message too short to hold the service: ignored
   voice_endpoint_protocol_msg_callback(nullptr, service_retry, sizeof(service_retry) - 1);
-  cl_assert_equal_i(s_retry_count, 2);
-  cl_assert_equal_i(s_session_id, 0);
+  pbl_test_assert_eq(s_retry_count, 2);
+  pbl_test_assert_eq(s_session_id, 0);
 }

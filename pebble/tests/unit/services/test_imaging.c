@@ -10,7 +10,7 @@
 #include <pbl/util/math.h>
 
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/imaging.h>
 #include <stubs_pbl_malloc.h>
 
@@ -157,7 +157,7 @@ static void prv_receive_valid_image(uint8_t token) {
 
 static struct fake_transport *s_transport;
 
-void test_imaging__initialize(void) {
+PBL_TEST_SETUP(imaging) {
   fake_comm_session_init();
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   fake_transport_set_connected(s_transport, true);
@@ -181,57 +181,57 @@ void test_imaging__initialize(void) {
   stub_pbl_malloc_set_should_fail(false);
 }
 
-void test_imaging__cleanup(void) {
+PBL_TEST_TEARDOWN(imaging) {
   prv_free_last_bitmap();
   fake_comm_session_cleanup();
 }
 
-void test_imaging__single_chunk_image(void) {
+PBL_TEST(imaging, single_chunk_image) {
   prv_receive_valid_image(TEST_TOKEN);
-  cl_assert_equal_i(s_will_receives, 1);
-  cl_assert_equal_i(s_failures, 0);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert_equal_i(s_last_token, TEST_TOKEN);
-  cl_assert(s_last_bitmap != nullptr);
-  cl_assert_equal_i(s_last_bitmap->bounds.size.w, 4);
-  cl_assert_equal_i(s_last_bitmap->bounds.size.h, 2);
-  cl_assert_equal_i(s_last_bitmap->row_size_bytes, 2);
-  cl_assert_equal_i(s_last_bitmap->info.format, GBitmapFormat4BitPalette);
-  cl_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
-  cl_assert_equal_i(((GColor *)s_last_bitmap->palette)[1].argb, s_palette[1]);
+  pbl_test_assert_eq(s_will_receives, 1);
+  pbl_test_assert_eq(s_failures, 0);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert_eq(s_last_token, TEST_TOKEN);
+  pbl_test_assert(s_last_bitmap != nullptr);
+  pbl_test_assert_eq(s_last_bitmap->bounds.size.w, 4);
+  pbl_test_assert_eq(s_last_bitmap->bounds.size.h, 2);
+  pbl_test_assert_eq(s_last_bitmap->row_size_bytes, 2);
+  pbl_test_assert_eq(s_last_bitmap->info.format, GBitmapFormat4BitPalette);
+  pbl_test_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
+  pbl_test_assert_eq(((GColor *)s_last_bitmap->palette)[1].argb, s_palette[1]);
 }
 
-void test_imaging__multi_chunk_image(void) {
+PBL_TEST(imaging, multi_chunk_image) {
   uint8_t buf[64];
   size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst, 0, 2, 4, 2,
                          ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
   len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagLast, 2, 2, 0, 0, 0, nullptr, 0,
                            s_pixels + 2, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert(s_last_bitmap != nullptr);
-  cl_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert(s_last_bitmap != nullptr);
+  pbl_test_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
 }
 
-void test_imaging__allocation_failure_notifies_and_resets(void) {
+PBL_TEST(imaging, allocation_failure_notifies_and_resets) {
   stub_pbl_malloc_set_should_fail(true);
   prv_receive_valid_image(TEST_TOKEN);
   stub_pbl_malloc_set_should_fail(false);
 
-  cl_assert_equal_i(s_will_receives, 1);
-  cl_assert_equal_i(s_failures, 1);
-  cl_assert_equal_i(s_last_failure_token, TEST_TOKEN);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_will_receives, 1);
+  pbl_test_assert_eq(s_failures, 1);
+  pbl_test_assert_eq(s_last_failure_token, TEST_TOKEN);
+  pbl_test_assert_eq(s_deliveries, 0);
 
   prv_receive_valid_image(TEST_TOKEN + 1);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert_equal_i(s_last_token, TEST_TOKEN + 1);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert_eq(s_last_token, TEST_TOKEN + 1);
 }
 
-void test_imaging__session_close_mid_transfer_notifies_and_resets(void) {
+PBL_TEST(imaging, session_close_mid_transfer_notifies_and_resets) {
   uint8_t buf[64];
   const size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst, 0, 2, 4, 2,
@@ -243,24 +243,24 @@ void test_imaging__session_close_mid_transfer_notifies_and_resets(void) {
   };
   imaging_handle_comm_session_event(&closed_event);
 
-  cl_assert_equal_i(s_failures, 1);
-  cl_assert_equal_i(s_last_failure_token, TEST_TOKEN);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_failures, 1);
+  pbl_test_assert_eq(s_last_failure_token, TEST_TOKEN);
+  pbl_test_assert_eq(s_deliveries, 0);
 
   prv_receive_valid_image(TEST_TOKEN + 1);
-  cl_assert_equal_i(s_deliveries, 1);
+  pbl_test_assert_eq(s_deliveries, 1);
 }
 
-void test_imaging__no_image(void) {
+PBL_TEST(imaging, no_image) {
   uint8_t buf[32];
   const size_t len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagNoImage, 0, 0, 0, 0, 0,
                                         nullptr, 0, nullptr, 0);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert(s_last_bitmap == nullptr);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert(s_last_bitmap == nullptr);
 }
 
-void test_imaging__truncated_header_rejected(void) {
+PBL_TEST(imaging, truncated_header_rejected) {
   uint8_t buf[64];
   prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst | ImagingResponseFlagLast, 0,
                      sizeof(s_pixels), 4, 2, ImagingFormat4BitPalette, s_palette, sizeof(s_palette),
@@ -269,10 +269,10 @@ void test_imaging__truncated_header_rejected(void) {
   prv_receive(buf, sizeof(ImagingResponseHeader) + 3);
   prv_receive(buf, sizeof(ImagingResponseHeader) + 6 + 1);
   prv_receive(buf, sizeof(ImagingResponseHeader) - 1);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__bad_dimensions_rejected(void) {
+PBL_TEST(imaging, bad_dimensions_rejected) {
   uint8_t buf[64];
   // Width over the cap
   size_t len = prv_build_response(
@@ -284,10 +284,10 @@ void test_imaging__bad_dimensions_rejected(void) {
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst | ImagingResponseFlagLast, 0, 4,
                          4, 0, ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels, 4);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__bad_palette_rejected(void) {
+PBL_TEST(imaging, bad_palette_rejected) {
   uint8_t big_palette[17] = {};
   uint8_t buf[64];
   // More palette entries than a 4-bpp image can have
@@ -299,20 +299,20 @@ void test_imaging__bad_palette_rejected(void) {
   len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst | ImagingResponseFlagLast, 0,
                            4, 4, 2, ImagingFormat4BitPalette, nullptr, 0, s_pixels, 4);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__oversized_image_rejected(void) {
+PBL_TEST(imaging, oversized_image_rejected) {
   uint8_t buf[64];
   // 300x300 8-bit = 90000 bytes, over IMAGING_MAX_BYTES
   const size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst | ImagingResponseFlagLast, 0, 4,
                          300, 300, ImagingFormat8BitColor, nullptr, 0, s_pixels, 4);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__non_contiguous_chunk_resets(void) {
+PBL_TEST(imaging, non_contiguous_chunk_resets) {
   uint8_t buf[64];
   size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst, 0, 2, 4, 2,
@@ -322,17 +322,17 @@ void test_imaging__non_contiguous_chunk_resets(void) {
   len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagLast, 3, 1, 0, 0, 0, nullptr, 0,
                            s_pixels + 3, 1);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
-  cl_assert_equal_i(s_failures, 1);
-  cl_assert_equal_i(s_last_failure_token, TEST_TOKEN);
+  pbl_test_assert_eq(s_deliveries, 0);
+  pbl_test_assert_eq(s_failures, 1);
+  pbl_test_assert_eq(s_last_failure_token, TEST_TOKEN);
   // The transfer was reset: a well-formed follow-up chunk must also be ignored
   len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagLast, 2, 2, 0, 0, 0, nullptr, 0,
                            s_pixels + 2, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__lying_chunk_len_resets(void) {
+PBL_TEST(imaging, lying_chunk_len_resets) {
   uint8_t buf[64];
   size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst, 0, 2, 4, 2,
@@ -342,20 +342,20 @@ void test_imaging__lying_chunk_len_resets(void) {
   len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagLast, 2, 60, 0, 0, 0, nullptr, 0,
                            s_pixels + 2, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__incomplete_transfer_not_delivered(void) {
+PBL_TEST(imaging, incomplete_transfer_not_delivered) {
   uint8_t buf[64];
   // Last chunk arrives before all pixel bytes were received
   const size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst | ImagingResponseFlagLast, 0, 2,
                          4, 2, ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__token_mismatch_resets(void) {
+PBL_TEST(imaging, token_mismatch_resets) {
   uint8_t buf[64];
   size_t len =
       prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagFirst, 0, 2, 4, 2,
@@ -365,21 +365,21 @@ void test_imaging__token_mismatch_resets(void) {
   len = prv_build_response(buf, TEST_TOKEN + 1, ImagingResponseFlagLast, 2, 2, 0, 0, 0, nullptr, 0,
                            s_pixels + 2, 2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 0);
 }
 
-void test_imaging__unsupported_latches_until_session_close(void) {
-  cl_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
+PBL_TEST(imaging, unsupported_latches_until_session_close) {
+  pbl_test_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
 
   uint8_t buf[32];
   const size_t len = prv_build_response(buf, TEST_TOKEN, ImagingResponseFlagUnsupported, 0, 0, 0, 0,
                                         0, nullptr, 0, nullptr, 0);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert(s_last_bitmap == nullptr);
-  cl_assert(!imaging_is_type_supported(ImagingImageTypeAlbumArt));
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert(s_last_bitmap == nullptr);
+  pbl_test_assert(!imaging_is_type_supported(ImagingImageTypeAlbumArt));
   // Latching is per type
-  cl_assert(imaging_is_type_supported(ImagingImageTypeNotification));
+  pbl_test_assert(imaging_is_type_supported(ImagingImageTypeNotification));
 
   // Closing the system session clears the latch
   const PebbleCommSessionEvent closed_event = {
@@ -387,11 +387,12 @@ void test_imaging__unsupported_latches_until_session_close(void) {
     .is_system = true,
   };
   imaging_handle_comm_session_event(&closed_event);
-  cl_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
+  pbl_test_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
 }
 
-void test_imaging__request_payload_format(void) {
-  cl_assert(imaging_request_album_art(7, ImagingFormat4BitPalette, 166, 166, "Title", "Artist"));
+PBL_TEST(imaging, request_payload_format) {
+  pbl_test_assert(
+      imaging_request_album_art(7, ImagingFormat4BitPalette, 166, 166, "Title", "Artist"));
   fake_comm_session_process_send_next();
   const uint8_t expected[] = {
     0x01, 7,   0x00, 0x02, 166, 0,   166, 0,   5,   'T', 'i',
@@ -400,10 +401,10 @@ void test_imaging__request_payload_format(void) {
   fake_transport_assert_sent(s_transport, 0, 0x35, expected, sizeof(expected));
 }
 
-void test_imaging__notification_request_payload_format(void) {
+PBL_TEST(imaging, notification_request_payload_format) {
   const Uuid id = UuidMake(0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c,
                            0x0d, 0x0e, 0x0f, 0x10);
-  cl_assert(imaging_request_notification_image(9, ImagingFormat4BitPalette, 180, 135, &id));
+  pbl_test_assert(imaging_request_notification_image(9, ImagingFormat4BitPalette, 180, 135, &id));
   fake_comm_session_process_send_next();
   const uint8_t expected[] = {
     0x01, 9,    0x01, 0x02, 180,  0,    135,  0,    0x01, 0x02, 0x03, 0x04,
@@ -412,7 +413,7 @@ void test_imaging__notification_request_payload_format(void) {
   fake_transport_assert_sent(s_transport, 0, 0x35, expected, sizeof(expected));
 }
 
-void test_imaging__response_routed_by_type(void) {
+PBL_TEST(imaging, response_routed_by_type) {
   uint8_t buf[64];
   const size_t len = prv_build_response(
       buf, TEST_TOKEN,
@@ -420,44 +421,45 @@ void test_imaging__response_routed_by_type(void) {
       0, sizeof(s_pixels), 4, 2, ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels,
       sizeof(s_pixels));
   prv_receive(buf, len);
-  cl_assert_equal_i(s_notif_deliveries, 1);
-  cl_assert_equal_i(s_deliveries, 0);
-  cl_assert(s_last_bitmap != nullptr);
+  pbl_test_assert_eq(s_notif_deliveries, 1);
+  pbl_test_assert_eq(s_deliveries, 0);
+  pbl_test_assert(s_last_bitmap != nullptr);
 }
 
-void test_imaging__untyped_response_goes_to_album_art(void) {
+PBL_TEST(imaging, untyped_response_goes_to_album_art) {
   // A phone that doesn't set the type bits only ever serves album art.
   prv_receive_valid_image(TEST_TOKEN);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert_equal_i(s_notif_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert_eq(s_notif_deliveries, 0);
 }
 
-void test_imaging__interleaved_requests_route_correctly(void) {
+PBL_TEST(imaging, interleaved_requests_route_correctly) {
   const Uuid id = UuidMake(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
-  cl_assert(imaging_request_album_art(7, ImagingFormat4BitPalette, 166, 166, "Title", "Artist"));
-  cl_assert(imaging_request_notification_image(9, ImagingFormat4BitPalette, 180, 135, &id));
+  pbl_test_assert(
+      imaging_request_album_art(7, ImagingFormat4BitPalette, 166, 166, "Title", "Artist"));
+  pbl_test_assert(imaging_request_notification_image(9, ImagingFormat4BitPalette, 180, 135, &id));
   // The album art response arrives after the notification request was sent; it must still reach
   // the album art handler.
   prv_receive_valid_image(7);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert_equal_i(s_notif_deliveries, 0);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert_eq(s_notif_deliveries, 0);
 }
 
-void test_imaging__unsupported_latches_per_type(void) {
+PBL_TEST(imaging, unsupported_latches_per_type) {
   // A response only ever follows a request, which always checks support first.
-  cl_assert(imaging_is_type_supported(ImagingImageTypeNotification));
+  pbl_test_assert(imaging_is_type_supported(ImagingImageTypeNotification));
 
   uint8_t buf[32];
   const size_t len = prv_build_response(
       buf, TEST_TOKEN, prv_typed(ImagingImageTypeNotification, ImagingResponseFlagUnsupported), 0,
       0, 0, 0, 0, nullptr, 0, nullptr, 0);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_notif_deliveries, 1);
-  cl_assert(!imaging_is_type_supported(ImagingImageTypeNotification));
-  cl_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
+  pbl_test_assert_eq(s_notif_deliveries, 1);
+  pbl_test_assert(!imaging_is_type_supported(ImagingImageTypeNotification));
+  pbl_test_assert(imaging_is_type_supported(ImagingImageTypeAlbumArt));
 }
 
-void test_imaging__concurrent_transfers_of_different_types(void) {
+PBL_TEST(imaging, concurrent_transfers_of_different_types) {
   uint8_t buf[64];
   size_t len =
       prv_build_response(buf, 7, ImagingResponseFlagFirst, 0, 2, 4, 2, ImagingFormat4BitPalette,
@@ -470,12 +472,12 @@ void test_imaging__concurrent_transfers_of_different_types(void) {
       0, sizeof(s_pixels), 4, 2, ImagingFormat4BitPalette, s_palette, sizeof(s_palette), s_pixels,
       sizeof(s_pixels));
   prv_receive(buf, len);
-  cl_assert_equal_i(s_notif_deliveries, 1);
+  pbl_test_assert_eq(s_notif_deliveries, 1);
 
   len = prv_build_response(buf, 7, ImagingResponseFlagLast, 2, 2, 0, 0, 0, nullptr, 0, s_pixels + 2,
                            2);
   prv_receive(buf, len);
-  cl_assert_equal_i(s_failures, 0);
-  cl_assert_equal_i(s_deliveries, 1);
-  cl_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
+  pbl_test_assert_eq(s_failures, 0);
+  pbl_test_assert_eq(s_deliveries, 1);
+  pbl_test_assert(memcmp(s_last_bitmap->addr, s_pixels, sizeof(s_pixels)) == 0);
 }

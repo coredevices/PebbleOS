@@ -11,8 +11,8 @@
 #include <pbl/util/pstring.h>
 
 #include <applib/event_service_client.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_service_private.h>
@@ -57,11 +57,11 @@ void pbl_mutex_unlock(struct pbl_mutex *m) {
   }
   WeatherDBEntry *entry = s_write_on_unlock_entry;
   s_write_on_unlock_entry = nullptr;
-  cl_assert_equal_i(0, weather_db_insert((uint8_t *)s_write_on_unlock_key, sizeof(WeatherDBKey),
-                                         (uint8_t *)entry, s_write_on_unlock_size));
+  pbl_test_assert_eq(0, weather_db_insert((uint8_t *)s_write_on_unlock_key, sizeof(WeatherDBKey),
+                                          (uint8_t *)entry, s_write_on_unlock_size));
 }
 
-void test_weather_service__initialize(void) {
+PBL_TEST_SETUP(weather_service) {
   s_write_on_unlock_entry = nullptr;
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
@@ -70,7 +70,7 @@ void test_weather_service__initialize(void) {
   weather_shared_data_init();
 }
 
-void test_weather_service__cleanup(void) {
+PBL_TEST_TEARDOWN(weather_service) {
   weather_shared_data_cleanup();
 }
 
@@ -119,41 +119,41 @@ static const WeatherLocationForecast s_forecasts[] = {
 
 static void prv_assert_forecast_equal(const WeatherLocationForecast *to_check,
                                       const WeatherLocationForecast *original) {
-  cl_assert_equal_s(to_check->location_name, original->location_name);
-  cl_assert_equal_b(to_check->is_current_location, original->is_current_location);
-  cl_assert_equal_i(to_check->current_temp, original->current_temp);
-  cl_assert_equal_i(to_check->today_high, original->today_high);
-  cl_assert_equal_i(to_check->today_low, original->today_low);
-  cl_assert_equal_i(to_check->current_weather_type, original->current_weather_type);
-  cl_assert_equal_s(to_check->current_weather_phrase, original->current_weather_phrase);
-  cl_assert_equal_i(to_check->tomorrow_high, original->tomorrow_high);
-  cl_assert_equal_i(to_check->tomorrow_low, original->tomorrow_low);
-  cl_assert_equal_i(to_check->tomorrow_weather_type, original->tomorrow_weather_type);
+  pbl_test_assert_str_eq(to_check->location_name, original->location_name);
+  pbl_test_assert_eq((bool)(to_check->is_current_location), (bool)(original->is_current_location));
+  pbl_test_assert_eq(to_check->current_temp, original->current_temp);
+  pbl_test_assert_eq(to_check->today_high, original->today_high);
+  pbl_test_assert_eq(to_check->today_low, original->today_low);
+  pbl_test_assert_eq(to_check->current_weather_type, original->current_weather_type);
+  pbl_test_assert_str_eq(to_check->current_weather_phrase, original->current_weather_phrase);
+  pbl_test_assert_eq(to_check->tomorrow_high, original->tomorrow_high);
+  pbl_test_assert_eq(to_check->tomorrow_low, original->tomorrow_low);
+  pbl_test_assert_eq(to_check->tomorrow_weather_type, original->tomorrow_weather_type);
 }
 
-void test_weather_service__get_data_for_all_locations(void) {
+PBL_TEST(weather_service, get_data_for_all_locations) {
   size_t count_out;
   WeatherDataListNode *head = weather_service_locations_list_create(&count_out);
   WeatherLocationID id = 0;
 
   WeatherDataListNode *current = head;
   while (current) {
-    cl_assert_equal_i(current->id, id);
+    pbl_test_assert_eq(current->id, id);
     prv_assert_forecast_equal(&current->forecast, &s_forecasts[id]);
     id++;
     current = (WeatherDataListNode *)current->node.next;
   }
 
-  cl_assert_equal_i(count_out, 4);
-  cl_assert_equal_i(id, 4);
+  pbl_test_assert_eq(count_out, 4);
+  pbl_test_assert_eq(id, 4);
 
   weather_service_locations_list_destroy(head);
 }
 
-void test_weather_service__get_default_location_forecast_from_weather_db_update(void) {
+PBL_TEST(weather_service, get_default_location_forecast_from_weather_db_update) {
   WeatherLocationForecast *forecast = weather_service_create_default_forecast();
   // no blob db events were fired during unit test, therefore forecast cache never updated
-  cl_assert(!forecast);
+  pbl_test_assert(!forecast);
 
   const int default_location_index = 0;
   const WeatherDBKey *default_location_key = weather_shared_data_get_key(default_location_index);
@@ -171,7 +171,7 @@ void test_weather_service__get_default_location_forecast_from_weather_db_update(
   s_event_info->handler(&insert_event, s_event_info->context);
   forecast = weather_service_create_default_forecast();
 
-  cl_assert(forecast);
+  pbl_test_assert(forecast);
   prv_assert_forecast_equal(forecast, &s_forecasts[0]);
   weather_service_destroy_default_forecast(forecast);
 
@@ -188,13 +188,13 @@ void test_weather_service__get_default_location_forecast_from_weather_db_update(
 
   s_event_info->handler(&flush_event, s_event_info->context);
   forecast = weather_service_create_default_forecast();
-  cl_assert(!forecast);
+  pbl_test_assert(!forecast);
 }
 
-void test_weather_service__get_default_location_forecast_from_watch_app_prefs_db_update(void) {
+PBL_TEST(weather_service, get_default_location_forecast_from_watch_app_prefs_db_update) {
   WeatherLocationForecast *forecast = weather_service_create_default_forecast();
   // no blob db events were fired during unit test, therefore forecast cache never updated
-  cl_assert(!forecast);
+  pbl_test_assert(!forecast);
 
   PebbleEvent insert_event = (PebbleEvent){
     .type = PEBBLE_BLOBDB_EVENT,
@@ -209,12 +209,12 @@ void test_weather_service__get_default_location_forecast_from_watch_app_prefs_db
   s_event_info->handler(&insert_event, s_event_info->context);
   forecast = weather_service_create_default_forecast();
 
-  cl_assert(forecast);
+  pbl_test_assert(forecast);
   prv_assert_forecast_equal(forecast, &s_forecasts[0]);
   weather_service_destroy_default_forecast(forecast);
 }
 
-void test_weather_service__default_forecast_survives_a_record_growing_mid_read(void) {
+PBL_TEST(weather_service, default_forecast_survives_a_record_growing_mid_read) {
   const int default_location_index = 0;
   const WeatherDBKey *key = weather_shared_data_get_key(default_location_index);
 
@@ -223,7 +223,7 @@ void test_weather_service__default_forecast_survives_a_record_growing_mid_read(v
   const char *phrase = "Sunny with a longer phrase";
   const size_t data_size = strlen(name) + strlen(phrase) + 2 * sizeof(uint16_t);
   const size_t grown_size = sizeof(WeatherDBEntry) + data_size;
-  cl_assert(grown_size > weather_shared_data_get_entry_size(default_location_index));
+  pbl_test_assert(grown_size > weather_shared_data_get_entry_size(default_location_index));
   WeatherDBEntry *grown = pbl_zalloc_check(grown_size);
   *grown = *weather_shared_data_get_entry(default_location_index);
   grown->pstring16s.data_size = data_size;
@@ -231,7 +231,7 @@ void test_weather_service__default_forecast_survives_a_record_growing_mid_read(v
 
   // It lands right after the cache has taken the old record's length: the DB's mutex is the
   // last one weather_db_get_len() unlocks
-  cl_assert(weather_db_get_len((uint8_t *)key, sizeof(WeatherDBKey)) > 0);
+  pbl_test_assert(weather_db_get_len((uint8_t *)key, sizeof(WeatherDBKey)) > 0);
   s_write_on_unlock_mutex = s_last_unlocked;
   s_write_on_unlock_key = key;
   s_write_on_unlock_size = grown_size;
@@ -247,11 +247,11 @@ void test_weather_service__default_forecast_survives_a_record_growing_mid_read(v
     }
   };
   s_event_info->handler(&insert_event, s_event_info->context);
-  cl_assert(!s_write_on_unlock_entry); // written
+  pbl_test_assert(!s_write_on_unlock_entry); // written
 
   WeatherLocationForecast *forecast = weather_service_create_default_forecast();
-  cl_assert(forecast);
-  cl_assert_equal_s(forecast->current_weather_phrase, phrase);
+  pbl_test_assert(forecast);
+  pbl_test_assert_str_eq(forecast->current_weather_phrase, phrase);
   weather_service_destroy_default_forecast(forecast);
   pbl_free(grown);
 }

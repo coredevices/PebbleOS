@@ -11,7 +11,7 @@
 #include <pbl/drivers/flash/driver.h>
 #include <pbl/util/math.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
@@ -56,7 +56,7 @@ void fake_spi_flash_init(uint32_t offset, uint32_t length) {
   s_state.storage = malloc(length);
   s_state.write_count = 0;
   // Note: this is a harness failure, not a code failure.
-  cl_assert(s_state.storage != nullptr);
+  pbl_test_assert(s_state.storage != nullptr);
   memset(s_state.storage, 0xff, length);
 }
 
@@ -65,28 +65,28 @@ void fake_flash_assert_untouched_outside(uint32_t begin, uint32_t end) {
     if (addr >= begin && addr < end) {
       continue;
     }
-    cl_assert(s_state.storage[addr - s_state.offset] == 0xff);
+    pbl_test_assert(s_state.storage[addr - s_state.offset] == 0xff);
   }
 }
 
 void fake_spi_flash_populate_from_file(char *path, uint32_t offset) {
-  cl_assert(s_state.storage);
-  cl_assert(offset >= s_state.offset);
-  cl_assert((offset - s_state.offset) <= s_state.length);
+  pbl_test_assert(s_state.storage);
+  pbl_test_assert(offset >= s_state.offset);
+  pbl_test_assert((offset - s_state.offset) <= s_state.length);
 
   // find the offset in the storage array
   uint32_t fake_offset = offset - s_state.offset;
 
   // check that file exists and fits in buffer
   struct stat st;
-  cl_assert(stat(path, &st) == 0);
-  cl_assert(st.st_size < (s_state.length - fake_offset));
+  pbl_test_assert(stat(path, &st) == 0);
+  pbl_test_assert(st.st_size < (s_state.length - fake_offset));
 
   FILE *file = fopen(path, "r");
-  cl_assert(file);
+  pbl_test_assert(file);
 
   // copy file to fake flash storage
-  cl_assert(fread(&s_state.storage[fake_offset], 1, st.st_size, file) > 0);
+  pbl_test_assert(fread(&s_state.storage[fake_offset], 1, st.st_size, file) > 0);
 }
 
 void fake_spi_flash_force_future_failure(int after_n_bytes, jmp_buf *retire_to) {
@@ -95,8 +95,8 @@ void fake_spi_flash_force_future_failure(int after_n_bytes, jmp_buf *retire_to) 
 }
 
 static void prv_check_range(uint32_t addr, size_t len) {
-  cl_assert(addr >= s_state.offset);
-  cl_assert(addr + len <= s_state.offset + s_state.length);
+  pbl_test_assert(addr >= s_state.offset);
+  pbl_test_assert(addr + len <= s_state.offset + s_state.length);
 }
 
 int pbl_flash_read(const struct pbl_flash *flash, uint32_t addr, void *buf, size_t len) {
@@ -137,7 +137,7 @@ static void prv_erase_block(uint32_t addr, uint32_t size) {
 }
 
 int pbl_flash_erase(const struct pbl_flash *flash, uint32_t addr, size_t len) {
-  cl_assert((addr % SUBSECTOR_SIZE_BYTES) == 0);
+  pbl_test_assert((addr % SUBSECTOR_SIZE_BYTES) == 0);
   len = PBL_DIV_ROUND_UP(len, SUBSECTOR_SIZE_BYTES) * SUBSECTOR_SIZE_BYTES;
 
   while (len > 0) {

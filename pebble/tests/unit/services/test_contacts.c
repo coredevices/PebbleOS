@@ -4,7 +4,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/contacts_db.h>
 #include <pebble/services/contacts/attributes_address.h>
 #include <pebble/services/contacts/contacts.h>
@@ -80,13 +80,13 @@ static const uint8_t s_contact_1[] = {
   '9',
 };
 
-void test_contacts__initialize(void) {
+PBL_TEST_SETUP(contacts) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   contacts_db_init();
 }
 
-void test_contacts__cleanup(void) {
+PBL_TEST_TEARDOWN(contacts) {
 }
 
 static Attribute address1_attributes[] = {
@@ -108,34 +108,34 @@ static Attribute attributes[] = {
 
 static void prv_assert_attributes_equal(const AttributeList *list, const Attribute *expected,
                                         size_t num_expected) {
-  cl_assert_equal_i(list->num_attributes, num_expected);
+  pbl_test_assert_eq(list->num_attributes, num_expected);
   for (size_t i = 0; i < num_expected; i++) {
-    cl_assert_equal_i(list->attributes[i].id, expected[i].id);
-    cl_assert_equal_s(list->attributes[i].cstring, expected[i].cstring);
+    pbl_test_assert_eq(list->attributes[i].id, expected[i].id);
+    pbl_test_assert_str_eq(list->attributes[i].cstring, expected[i].cstring);
   }
 }
 
-void test_contacts__get_contact_by_uuid(void) {
+PBL_TEST(contacts, get_contact_by_uuid) {
   const Uuid uuid = (Uuid){CONTACT_1_UUID};
 
   uint8_t serialized_contact[sizeof(s_contact_1)];
   memcpy(serialized_contact, s_contact_1, sizeof(s_contact_1));
 
-  cl_assert_equal_i(contacts_db_insert((uint8_t *)&uuid, UUID_SIZE, (uint8_t *)&serialized_contact,
-                                       sizeof(serialized_contact)),
-                    0);
-  cl_assert(contacts_db_get_len((uint8_t *)&uuid, UUID_SIZE) > 0);
+  pbl_test_assert_eq(contacts_db_insert((uint8_t *)&uuid, UUID_SIZE, (uint8_t *)&serialized_contact,
+                                        sizeof(serialized_contact)),
+                     0);
+  pbl_test_assert(contacts_db_get_len((uint8_t *)&uuid, UUID_SIZE) > 0);
 
   Contact *contact = contacts_get_contact_by_uuid(&uuid);
-  cl_assert(contact);
-  cl_assert_equal_m(&contact->id, &uuid, UUID_SIZE);
-  cl_assert_equal_i(contact->flags, 0);
+  pbl_test_assert(contact);
+  pbl_test_assert_mem_eq(&contact->id, &uuid, UUID_SIZE);
+  pbl_test_assert_eq(contact->flags, 0);
   prv_assert_attributes_equal(&contact->attr_list, attributes, PBL_ARRAY_SIZE(attributes));
-  cl_assert_equal_i(contact->addr_list.num_addresses, PBL_ARRAY_SIZE(addresses));
+  pbl_test_assert_eq(contact->addr_list.num_addresses, PBL_ARRAY_SIZE(addresses));
   for (size_t i = 0; i < PBL_ARRAY_SIZE(addresses); i++) {
     const Address *address = &contact->addr_list.addresses[i];
-    cl_assert_equal_m(&address->id, &addresses[i].id, UUID_SIZE);
-    cl_assert_equal_i(address->type, addresses[i].type);
+    pbl_test_assert_mem_eq(&address->id, &addresses[i].id, UUID_SIZE);
+    pbl_test_assert_eq(address->type, addresses[i].type);
     prv_assert_attributes_equal(&address->attr_list, addresses[i].attr_list.attributes,
                                 addresses[i].attr_list.num_attributes);
   }

@@ -5,7 +5,7 @@
 
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/notification_jumboji_table.h>
 #include <pebble/services/timeline/notification_layout.h>
 
@@ -31,7 +31,7 @@ static const EmojiEntry s_emoji_table[] = JUMBOJI_TABLE(EMOJI_ENTRY);
 // Tests
 //////////////////////
 
-void test_jumboji__jumboji_table(void) {
+PBL_TEST(jumboji, jumboji_table) {
   for (unsigned int i = 0; i < PBL_ARRAY_SIZE(s_emoji_table); i++) {
     const EmojiEntry *emoji = &s_emoji_table[i];
     const Codepoint codepoint = pbl_utf8_peek_codepoint((uint8_t *)emoji->string, nullptr);
@@ -39,47 +39,47 @@ void test_jumboji__jumboji_table(void) {
       printf("  ENTRY(\"%s\", 0x%05x, %s)\n", emoji->string, (unsigned int)codepoint,
              emoji->resource_name);
     }
-    cl_check(emoji->codepoint == codepoint);
+    pbl_test_check(emoji->codepoint == codepoint);
   }
 }
 
 ResourceId prv_get_emoji_icon_by_string(const EmojiEntry *table, const char *str);
 
-void test_jumboji__jumboji_detection(void) {
+PBL_TEST(jumboji, jumboji_detection) {
   // NULL is not an emoji
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, nullptr) == INVALID_RESOURCE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, nullptr) == INVALID_RESOURCE);
 
   // Empty string is not an emoji
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "") == INVALID_RESOURCE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "") == INVALID_RESOURCE);
 
   // Single emoji is detected
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀") ==
-           RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀") ==
+                 RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
 
   // Leading whitespace is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, " 😀") ==
-           RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, " 😀") ==
+                 RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
 
   // Trailing whitespace is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀 ") ==
-           RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀 ") ==
+                 RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
 
   // Leading and trailing whitespace is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, " 😀 ") ==
-           RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, " 😀 ") ==
+                 RESOURCE_ID_EMOJI_BIG_OPEN_SMILE_LARGE);
 
   // Double emoji is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀😂") == INVALID_RESOURCE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "😀😂") == INVALID_RESOURCE);
 
   // LTR indicator is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "\u200E😂") ==
-           RESOURCE_ID_EMOJI_LAUGHING_WITH_TEARS_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "\u200E😂") ==
+                 RESOURCE_ID_EMOJI_LAUGHING_WITH_TEARS_LARGE);
 
   // Zero-width-no-break at the end is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "😂\uFEFF") ==
-           RESOURCE_ID_EMOJI_LAUGHING_WITH_TEARS_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "😂\uFEFF") ==
+                 RESOURCE_ID_EMOJI_LAUGHING_WITH_TEARS_LARGE);
 
   // Skin tone modifier is ignored
-  cl_check(prv_get_emoji_icon_by_string(s_emoji_table, "👍\xf0\x9f\x8f\xbe") ==
-           RESOURCE_ID_EMOJI_THUMBS_UP_LARGE);
+  pbl_test_check(prv_get_emoji_icon_by_string(s_emoji_table, "👍\xf0\x9f\x8f\xbe") ==
+                 RESOURCE_ID_EMOJI_THUMBS_UP_LARGE);
 }

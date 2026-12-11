@@ -10,9 +10,9 @@
 #include <pbl/crc/crc.h>
 #include <pbl/drivers/flash.h>
 
-#include <clar.h>
 #include <fake_spi_flash.h>
 #include <host/ble_store.h>
+#include <pbl_test.h>
 #include <records_layout.h>
 
 #define NUM_SLOTS (PART_SHARED_PRF_STORAGE_SIZE / sizeof(struct prf_record))
@@ -98,98 +98,98 @@ static void prv_assert_pairing(const char *expected_name) {
   struct ble_store_value_sec our;
 
   memset(name, 0xaa, sizeof(name));
-  cl_assert(pbl_bt_prf_store_get_pairing(&peer, &our, name));
-  cl_assert_equal_s(name, expected_name);
+  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer, &our, name));
+  pbl_test_assert_str_eq(name, expected_name);
 
-  cl_assert_equal_i(ble_addr_cmp(&peer.peer_addr, &PEER.peer_addr), 0);
-  cl_assert_equal_i(peer.key_size, 16);
-  cl_assert_equal_i(peer.ltk_present, 1);
-  cl_assert_equal_i(peer.ediv, PEER.ediv);
-  cl_assert(peer.rand_num == PEER.rand_num);
-  cl_assert_equal_m(peer.ltk, PEER.ltk, sizeof(peer.ltk));
-  cl_assert_equal_i(peer.irk_present, 1);
-  cl_assert_equal_m(peer.irk, PEER.irk, sizeof(peer.irk));
-  cl_assert_equal_i(peer.csrk_present, 0);
-  cl_assert_equal_i(peer.sc, 1);
-  cl_assert_equal_i(peer.authenticated, 1);
+  pbl_test_assert_eq(ble_addr_cmp(&peer.peer_addr, &PEER.peer_addr), 0);
+  pbl_test_assert_eq(peer.key_size, 16);
+  pbl_test_assert_eq(peer.ltk_present, 1);
+  pbl_test_assert_eq(peer.ediv, PEER.ediv);
+  pbl_test_assert(peer.rand_num == PEER.rand_num);
+  pbl_test_assert_mem_eq(peer.ltk, PEER.ltk, sizeof(peer.ltk));
+  pbl_test_assert_eq(peer.irk_present, 1);
+  pbl_test_assert_mem_eq(peer.irk, PEER.irk, sizeof(peer.irk));
+  pbl_test_assert_eq(peer.csrk_present, 0);
+  pbl_test_assert_eq(peer.sc, 1);
+  pbl_test_assert_eq(peer.authenticated, 1);
 
-  cl_assert_equal_i(ble_addr_cmp(&our.peer_addr, &PEER.peer_addr), 0);
-  cl_assert_equal_i(our.key_size, 16);
-  cl_assert_equal_i(our.ltk_present, 1);
-  cl_assert_equal_i(our.ediv, OUR.ediv);
-  cl_assert(our.rand_num == OUR.rand_num);
-  cl_assert_equal_m(our.ltk, OUR.ltk, sizeof(our.ltk));
-  cl_assert_equal_i(our.irk_present, 0);
-  cl_assert_equal_i(our.sc, 1);
-  cl_assert_equal_i(our.authenticated, 1);
+  pbl_test_assert_eq(ble_addr_cmp(&our.peer_addr, &PEER.peer_addr), 0);
+  pbl_test_assert_eq(our.key_size, 16);
+  pbl_test_assert_eq(our.ltk_present, 1);
+  pbl_test_assert_eq(our.ediv, OUR.ediv);
+  pbl_test_assert(our.rand_num == OUR.rand_num);
+  pbl_test_assert_mem_eq(our.ltk, OUR.ltk, sizeof(our.ltk));
+  pbl_test_assert_eq(our.irk_present, 0);
+  pbl_test_assert_eq(our.sc, 1);
+  pbl_test_assert_eq(our.authenticated, 1);
 }
 
 static void prv_assert_root_keys(void) {
   uint8_t key[PBL_BT_PRF_STORE_KEY_SIZE];
 
   for (int type = 0; type < PBL_BT_PRF_STORE_ROOT_KEY_NUM; type++) {
-    cl_assert(pbl_bt_prf_store_get_root_key(type, key));
-    cl_assert_equal_m(&key, &s_root_keys[type], sizeof(key));
+    pbl_test_assert(pbl_bt_prf_store_get_root_key(type, key));
+    pbl_test_assert_mem_eq(&key, &s_root_keys[type], sizeof(key));
   }
 }
 
-void test_prf_store_records__initialize(void) {
+PBL_TEST_SETUP(prf_store_records) {
   fake_spi_flash_init(PART_SHARED_PRF_STORAGE_OFFSET, PART_SHARED_PRF_STORAGE_SIZE);
   pbl_bt_prf_store_init();
 }
 
-void test_prf_store_records__cleanup(void) {
+PBL_TEST_TEARDOWN(prf_store_records) {
   fake_spi_flash_cleanup();
 }
 
-void test_prf_store_records__empty(void) {
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
-  cl_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr));
-  cl_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
+PBL_TEST(prf_store_records, empty) {
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
 
   // Nothing to erase or name: nothing is written.
   pbl_bt_prf_store_erase_pairing();
   pbl_bt_prf_store_set_pairing_name(NAME);
-  cl_assert_equal_i(prv_num_written(), 0);
+  pbl_test_assert_eq(prv_num_written(), 0);
 }
 
-void test_prf_store_records__pairing(void) {
+PBL_TEST(prf_store_records, pairing) {
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
   prv_assert_pairing(NAME);
 
   pbl_bt_prf_store_erase_pairing();
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
 }
 
-void test_prf_store_records__record_layout(void) {
+PBL_TEST(prf_store_records, record_layout) {
   struct prf_record record;
 
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
   prv_read_slot(1, &record);
 
-  cl_assert_equal_i(record.magic, PRF_RECORD_MAGIC);
-  cl_assert_equal_i(record.version, PRF_RECORD_VERSION);
-  cl_assert_equal_i(record.crc, pbl_crc32(0, (const uint8_t *)&record + 8, sizeof(record) - 8));
-  cl_assert_equal_i(record.flags, PRF_RECORD_FLAG_ROOT_KEYS | PRF_RECORD_FLAG_PAIRING |
-                                      PRF_RECORD_FLAG_PEER_LTK | PRF_RECORD_FLAG_PEER_IRK |
-                                      PRF_RECORD_FLAG_OUR_LTK | PRF_RECORD_FLAG_SECURE_CONNECTIONS |
-                                      PRF_RECORD_FLAG_AUTHENTICATED);
-  cl_assert_equal_i(record.peer_addr_type, BLE_ADDR_RANDOM);
-  cl_assert_equal_m(record.peer_addr, PEER.peer_addr.val, sizeof(record.peer_addr));
-  cl_assert_equal_i(record.peer_ediv, PEER.ediv);
-  cl_assert_equal_i(record.our_ediv, OUR.ediv);
-  cl_assert(record.peer_rand == PEER.rand_num);
-  cl_assert(record.our_rand == OUR.rand_num);
-  cl_assert_equal_m(record.peer_ltk, PEER.ltk, sizeof(record.peer_ltk));
-  cl_assert_equal_m(record.peer_irk, PEER.irk, sizeof(record.peer_irk));
-  cl_assert_equal_m(record.our_ltk, OUR.ltk, sizeof(record.our_ltk));
-  cl_assert_equal_m(record.root_keys, s_root_keys, sizeof(record.root_keys));
-  cl_assert_equal_s(record.name, NAME);
+  pbl_test_assert_eq(record.magic, PRF_RECORD_MAGIC);
+  pbl_test_assert_eq(record.version, PRF_RECORD_VERSION);
+  pbl_test_assert_eq(record.crc, pbl_crc32(0, (const uint8_t *)&record + 8, sizeof(record) - 8));
+  pbl_test_assert_eq(
+      record.flags, PRF_RECORD_FLAG_ROOT_KEYS | PRF_RECORD_FLAG_PAIRING | PRF_RECORD_FLAG_PEER_LTK |
+                        PRF_RECORD_FLAG_PEER_IRK | PRF_RECORD_FLAG_OUR_LTK |
+                        PRF_RECORD_FLAG_SECURE_CONNECTIONS | PRF_RECORD_FLAG_AUTHENTICATED);
+  pbl_test_assert_eq(record.peer_addr_type, BLE_ADDR_RANDOM);
+  pbl_test_assert_mem_eq(record.peer_addr, PEER.peer_addr.val, sizeof(record.peer_addr));
+  pbl_test_assert_eq(record.peer_ediv, PEER.ediv);
+  pbl_test_assert_eq(record.our_ediv, OUR.ediv);
+  pbl_test_assert(record.peer_rand == PEER.rand_num);
+  pbl_test_assert(record.our_rand == OUR.rand_num);
+  pbl_test_assert_mem_eq(record.peer_ltk, PEER.ltk, sizeof(record.peer_ltk));
+  pbl_test_assert_mem_eq(record.peer_irk, PEER.irk, sizeof(record.peer_irk));
+  pbl_test_assert_mem_eq(record.our_ltk, OUR.ltk, sizeof(record.our_ltk));
+  pbl_test_assert_mem_eq(record.root_keys, s_root_keys, sizeof(record.root_keys));
+  pbl_test_assert_str_eq(record.name, NAME);
 }
 
 // A peer that distributed no LTK, and a watch that has none for it.
-void test_prf_store_records__pairing_without_ltks(void) {
+PBL_TEST(prf_store_records, pairing_without_ltks) {
   struct ble_store_value_sec peer = PEER;
   struct ble_store_value_sec peer_out;
   struct ble_store_value_sec our_out;
@@ -197,26 +197,26 @@ void test_prf_store_records__pairing_without_ltks(void) {
   peer.ltk_present = 0;
   pbl_bt_prf_store_set_pairing(&peer, nullptr, NAME);
 
-  cl_assert(pbl_bt_prf_store_get_pairing(&peer_out, &our_out, nullptr));
-  cl_assert_equal_i(peer_out.ltk_present, 0);
-  cl_assert_equal_i(peer_out.irk_present, 1);
-  cl_assert_equal_i(our_out.ltk_present, 0);
-  cl_assert_equal_i(ble_addr_cmp(&our_out.peer_addr, &PEER.peer_addr), 0);
+  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer_out, &our_out, nullptr));
+  pbl_test_assert_eq(peer_out.ltk_present, 0);
+  pbl_test_assert_eq(peer_out.irk_present, 1);
+  pbl_test_assert_eq(our_out.ltk_present, 0);
+  pbl_test_assert_eq(ble_addr_cmp(&our_out.peer_addr, &PEER.peer_addr), 0);
 }
 
-void test_prf_store_records__pairing_without_keys_is_ignored(void) {
+PBL_TEST(prf_store_records, pairing_without_keys_is_ignored) {
   struct ble_store_value_sec peer = PEER;
 
   peer.ltk_present = 0;
   peer.irk_present = 0;
   pbl_bt_prf_store_set_pairing(&peer, nullptr, NAME);
 
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
-  cl_assert_equal_i(prv_num_written(), 0);
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(prv_num_written(), 0);
 }
 
 // The keys of a pairing do not stay under the next one.
-void test_prf_store_records__pairing_replaces_the_previous(void) {
+PBL_TEST(prf_store_records, pairing_replaces_the_previous) {
   struct ble_store_value_sec other = {
     .peer_addr.val = {1, 2, 3, 4, 5, 6},
     .key_size = 16,
@@ -231,18 +231,18 @@ void test_prf_store_records__pairing_replaces_the_previous(void) {
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
   pbl_bt_prf_store_set_pairing(&other, nullptr, nullptr);
 
-  cl_assert(pbl_bt_prf_store_get_pairing(&peer, &our, nullptr));
-  cl_assert_equal_i(ble_addr_cmp(&peer.peer_addr, &other.peer_addr), 0);
-  cl_assert_equal_i(peer.ltk_present, 0);
-  cl_assert_equal_i(peer.sc, 0);
-  cl_assert_equal_i(our.ltk_present, 0);
+  pbl_test_assert(pbl_bt_prf_store_get_pairing(&peer, &our, nullptr));
+  pbl_test_assert_eq(ble_addr_cmp(&peer.peer_addr, &other.peer_addr), 0);
+  pbl_test_assert_eq(peer.ltk_present, 0);
+  pbl_test_assert_eq(peer.sc, 0);
+  pbl_test_assert_eq(our.ltk_present, 0);
 
   prv_read_slot(1, &record);
-  cl_assert_equal_m(record.peer_ltk, no_key, sizeof(no_key));
-  cl_assert_equal_m(record.our_ltk, no_key, sizeof(no_key));
+  pbl_test_assert_mem_eq(record.peer_ltk, no_key, sizeof(no_key));
+  pbl_test_assert_mem_eq(record.our_ltk, no_key, sizeof(no_key));
 }
 
-void test_prf_store_records__name(void) {
+PBL_TEST(prf_store_records, name) {
   struct ble_store_value_sec other = PEER;
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 
@@ -259,21 +259,21 @@ void test_prf_store_records__name(void) {
   // Unless it is the name of another peer.
   other.peer_addr.val[0] ^= 0xff;
   pbl_bt_prf_store_set_pairing(&other, nullptr, nullptr);
-  cl_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name));
-  cl_assert_equal_s(name, "");
+  pbl_test_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name));
+  pbl_test_assert_str_eq(name, "");
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, nullptr);
 
   // One that does not fit is cut, and stays terminated.
   pbl_bt_prf_store_set_pairing_name("A name of more than nineteen characters");
-  cl_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name));
-  cl_assert_equal_s(name, "A name of more than");
+  pbl_test_assert(pbl_bt_prf_store_get_pairing(nullptr, nullptr, name));
+  pbl_test_assert_str_eq(name, "A name of more than");
 
   pbl_bt_prf_store_erase_pairing();
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, nullptr);
   prv_assert_pairing("");
 }
 
-void test_prf_store_records__root_keys(void) {
+PBL_TEST(prf_store_records, root_keys) {
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   prv_assert_root_keys();
 
@@ -283,23 +283,23 @@ void test_prf_store_records__root_keys(void) {
   prv_assert_root_keys();
 
   pbl_bt_prf_store_set_root_keys(nullptr);
-  cl_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr));
-  cl_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_ER, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
 }
 
-void test_prf_store_records__same_data_is_not_written_again(void) {
+PBL_TEST(prf_store_records, same_data_is_not_written_again) {
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
-  cl_assert_equal_i(prv_num_written(), 2);
+  pbl_test_assert_eq(prv_num_written(), 2);
 
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, nullptr);
   pbl_bt_prf_store_set_pairing_name(NAME);
-  cl_assert_equal_i(prv_num_written(), 2);
+  pbl_test_assert_eq(prv_num_written(), 2);
 }
 
-void test_prf_store_records__survives_a_restart(void) {
+PBL_TEST(prf_store_records, survives_a_restart) {
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
 
@@ -310,26 +310,26 @@ void test_prf_store_records__survives_a_restart(void) {
 
   // The next change goes after what is there.
   pbl_bt_prf_store_set_pairing_name("Other");
-  cl_assert_equal_i(prv_num_written(), 3);
+  pbl_test_assert_eq(prv_num_written(), 3);
   prv_assert_pairing("Other");
 }
 
-void test_prf_store_records__wipe(void) {
+PBL_TEST(prf_store_records, wipe) {
   pbl_bt_prf_store_set_root_keys(s_root_keys);
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
 
   pbl_bt_prf_store_wipe();
 
-  cl_assert_equal_i(prv_num_written(), 0);
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
-  cl_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
+  pbl_test_assert_eq(prv_num_written(), 0);
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_root_key(PBL_BT_PRF_STORE_ROOT_KEY_IR, nullptr));
 
   pbl_bt_prf_store_init();
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
 }
 
 // More changes than the partition has slots: it is erased and goes on.
-void test_prf_store_records__wraps_when_full(void) {
+PBL_TEST(prf_store_records, wraps_when_full) {
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 
   pbl_bt_prf_store_set_root_keys(s_root_keys);
@@ -340,7 +340,7 @@ void test_prf_store_records__wraps_when_full(void) {
     pbl_bt_prf_store_set_pairing_name(name);
     prv_assert_pairing(name);
     prv_assert_root_keys();
-    cl_assert(prv_num_written() <= NUM_SLOTS);
+    pbl_test_assert(prv_num_written() <= NUM_SLOTS);
   }
 
   pbl_bt_prf_store_init();
@@ -349,7 +349,7 @@ void test_prf_store_records__wraps_when_full(void) {
 }
 
 // A partition that is mostly used is erased at start, keeping the store.
-void test_prf_store_records__compacts_at_start(void) {
+PBL_TEST(prf_store_records, compacts_at_start) {
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 
   pbl_bt_prf_store_set_root_keys(s_root_keys);
@@ -358,17 +358,17 @@ void test_prf_store_records__compacts_at_start(void) {
     snprintf(name, sizeof(name), "Phone %u", (unsigned int)i);
     pbl_bt_prf_store_set_pairing_name(name);
   }
-  cl_assert_equal_i(prv_num_written(), NUM_SLOTS - 1);
+  pbl_test_assert_eq(prv_num_written(), NUM_SLOTS - 1);
 
   pbl_bt_prf_store_init();
 
-  cl_assert_equal_i(prv_num_written(), 1);
+  pbl_test_assert_eq(prv_num_written(), 1);
   prv_assert_pairing(name);
   prv_assert_root_keys();
 }
 
 // A record that was not written whole is skipped: the one before it is the store.
-void test_prf_store_records__torn_record(void) {
+PBL_TEST(prf_store_records, torn_record) {
   struct prf_record record;
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
@@ -384,7 +384,7 @@ void test_prf_store_records__torn_record(void) {
 
   // The next change goes after the torn record.
   pbl_bt_prf_store_set_pairing_name("Third");
-  cl_assert(!prv_slot_is_erased(2));
+  pbl_test_assert(!prv_slot_is_erased(2));
   prv_assert_pairing("Third");
 
   pbl_bt_prf_store_init();
@@ -392,7 +392,7 @@ void test_prf_store_records__torn_record(void) {
 }
 
 // A record of a version to come is not read.
-void test_prf_store_records__unknown_version(void) {
+PBL_TEST(prf_store_records, unknown_version) {
   struct prf_record record;
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
@@ -404,11 +404,11 @@ void test_prf_store_records__unknown_version(void) {
   pbl_flash_write(FLASH, SLOT_ADDR(0), &record, sizeof(record));
   pbl_bt_prf_store_init();
 
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
 }
 
 // Nor is the record before it, which it replaced.
-void test_prf_store_records__unknown_version_after_known(void) {
+PBL_TEST(prf_store_records, unknown_version_after_known) {
   struct prf_record record;
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
@@ -418,36 +418,36 @@ void test_prf_store_records__unknown_version_after_known(void) {
   pbl_flash_write(FLASH, SLOT_ADDR(1), &record, sizeof(record));
   pbl_bt_prf_store_init();
 
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
 
   // What is written from then on is read again.
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
-  cl_assert_equal_i(prv_num_written(), 3);
+  pbl_test_assert_eq(prv_num_written(), 3);
   pbl_bt_prf_store_init();
   prv_assert_pairing(NAME);
 }
 
 // A slot that does not read back as written is skipped.
-void test_prf_store_records__slot_that_does_not_take_is_skipped(void) {
+PBL_TEST(prf_store_records, slot_that_does_not_take_is_skipped) {
   static const uint8_t worn[sizeof(struct prf_record)];
   struct prf_record record;
 
-  cl_assert_equal_i(pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME), 0);
+  pbl_test_assert_eq(pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME), 0);
 
   // Bits that are programmed stay so until an erase.
   pbl_flash_write(FLASH, SLOT_ADDR(1), worn, sizeof(worn));
 
-  cl_assert_equal_i(pbl_bt_prf_store_set_pairing_name("Other"), 0);
+  pbl_test_assert_eq(pbl_bt_prf_store_set_pairing_name("Other"), 0);
   prv_assert_pairing("Other");
   prv_read_slot(2, &record);
-  cl_assert_equal_s(record.name, "Other");
+  pbl_test_assert_str_eq(record.name, "Other");
 
   pbl_bt_prf_store_init();
   prv_assert_pairing("Other");
 }
 
 // What another layout, or nothing, left in the partition.
-void test_prf_store_records__garbage(void) {
+PBL_TEST(prf_store_records, garbage) {
   static uint8_t garbage[PART_SHARED_PRF_STORAGE_SIZE];
 
   memset(garbage, 0x17, sizeof(garbage));
@@ -455,8 +455,8 @@ void test_prf_store_records__garbage(void) {
 
   pbl_bt_prf_store_init();
 
-  cl_assert_equal_i(prv_num_written(), 0);
-  cl_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
+  pbl_test_assert_eq(prv_num_written(), 0);
+  pbl_test_assert(!pbl_bt_prf_store_get_pairing(nullptr, nullptr, nullptr));
 
   pbl_bt_prf_store_set_pairing(&PEER, &OUR, NAME);
   prv_assert_pairing(NAME);

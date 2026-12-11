@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -24,63 +24,63 @@
 // Tests 1-bit red&white palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_1_bit(void) {
+PBL_TEST(pbi, color_1_bit) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 2-bit palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_2_bit(void) {
+PBL_TEST(pbi, color_2_bit) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 4-bit palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_4_bit(void) {
+PBL_TEST(pbi, color_4_bit) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 8-bit color PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_8_bit(void) {
+PBL_TEST(pbi, color_8_bit) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 1-bit transparent palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_1_bit_transparent(void) {
+PBL_TEST(pbi, color_1_bit_transparent) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 2-bit transparent palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_2_bit_transparent(void) {
+PBL_TEST(pbi, color_2_bit_transparent) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 4-bit transparent palettized PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_4_bit_transparent(void) {
+PBL_TEST(pbi, color_4_bit_transparent) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }
 
 // Tests 8-bit transparent PBI loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PBI
-void test_pbi__color_8_bit_transparent(void) {
+PBL_TEST(pbi, color_8_bit_transparent) {
   GBitmap *bitmap = setup_pbi_test(TEST_PBI_FILE);
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE));
 }

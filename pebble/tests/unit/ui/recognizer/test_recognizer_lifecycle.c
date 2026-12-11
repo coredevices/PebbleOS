@@ -10,7 +10,7 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_manager.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <shell/system_theme.h>
 
 // Stubs
@@ -48,42 +48,42 @@ RecognizerManager *modal_manager_get_recognizer_manager(void) {
   return &s_modal_manager;
 }
 
-void test_recognizer_lifecycle__initialize(void) {
+PBL_TEST_SETUP(recognizer_lifecycle) {
   recognizer_manager_init(&s_manager);
 }
 
-void test_recognizer_lifecycle__cleanup(void) {
+PBL_TEST_TEARDOWN(recognizer_lifecycle) {
 }
 
 // window_get_recognizer_manager routing
 ////////////////////////////////////////
 
-void test_recognizer_lifecycle__get_manager_routing(void) {
+PBL_TEST(recognizer_lifecycle, get_manager_routing) {
   // NULL window -> NULL
-  cl_assert_equal_p(window_get_recognizer_manager(nullptr), nullptr);
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(nullptr), nullptr);
 
   Window window = {};
   layer_init(&window.layer, &GRectZero);
 
   // Window with no parent stack -> NULL
   window.parent_window_stack = nullptr;
-  cl_assert_equal_p(window_get_recognizer_manager(&window), nullptr);
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(&window), nullptr);
 
   // App window (parent stack is the app's window stack) -> the app manager
   window.parent_window_stack = app_state_get_window_stack();
-  cl_assert_equal_p(window_get_recognizer_manager(&window), &s_manager);
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(&window), &s_manager);
 
   // Modal window (parent stack is not the app's window stack) -> the kernel (modal) manager, kept
   // separate from the app manager so a focused modal's gestures never reach app recognizers.
   WindowStack modal_stack = {};
   window.parent_window_stack = &modal_stack;
-  cl_assert_equal_p(window_get_recognizer_manager(&window), &s_modal_manager);
+  pbl_test_assert_ptr_eq(window_get_recognizer_manager(&window), &s_modal_manager);
 }
 
 // window_became_input_focus / window_lost_input_focus
 ////////////////////////////////////////
 
-void test_recognizer_lifecycle__became_and_lost_focus(void) {
+PBL_TEST(recognizer_lifecycle, became_and_lost_focus) {
   Window window = {};
   layer_init(&window.layer, &GRectZero);
   window.parent_window_stack = app_state_get_window_stack();
@@ -100,16 +100,16 @@ void test_recognizer_lifecycle__became_and_lost_focus(void) {
 
   // Becoming input focus cancels/resets and repoints the manager at this window
   window_became_input_focus(&window);
-  cl_assert_equal_p(s_manager.window, &window);
-  cl_assert_equal_i(s_manager.state, RecognizerManagerState_WaitForTouchdown);
-  cl_assert_equal_p(s_manager.active_layer, nullptr);
+  pbl_test_assert_ptr_eq(s_manager.window, &window);
+  pbl_test_assert_eq(s_manager.state, RecognizerManagerState_WaitForTouchdown);
+  pbl_test_assert_ptr_eq(s_manager.active_layer, nullptr);
 
   // Losing focus on a window that is not the current one is a no-op
   s_manager.window = &window;
   window_lost_input_focus(&other);
-  cl_assert_equal_p(s_manager.window, &window);
+  pbl_test_assert_ptr_eq(s_manager.window, &window);
 
   // Losing focus on the current window clears the window pointer
   window_lost_input_focus(&window);
-  cl_assert_equal_p(s_manager.window, nullptr);
+  pbl_test_assert_ptr_eq(s_manager.window, nullptr);
 }

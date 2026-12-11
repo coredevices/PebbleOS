@@ -3,7 +3,7 @@
 
 #include <applib/ui/scroll_layer.h>
 #include <applib/ui/text_layer_flow.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble_asserts.h>
 
 // Stubs
@@ -26,34 +26,34 @@ bool scroll_layer_is_instance(const Layer *layer) {
 TextLayer text_layer;
 Window window;
 
-void test_text_layer_flow__initialize(void) {
+PBL_TEST_SETUP(text_layer_flow) {
   window = (Window){.layer.window = &window};
   text_layer_init(&text_layer, &GRect(10, 20, 30, 40));
   text_layer.layer.window = &window;
   scroll_layer_is_instance_value = nullptr;
 }
 
-void test_text_layer_flow__cleanup(void) {
+PBL_TEST_TEARDOWN(text_layer_flow) {
 }
 
-void test_text_layer_flow__return_value_handling(void) {
+PBL_TEST(text_layer_flow, return_value_handling) {
   GPoint origin;
   GRect page;
-  cl_assert(false == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
+  pbl_test_assert(false == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
   layer_add_child(&window.layer, &text_layer.layer);
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, nullptr));
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, nullptr, &page));
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, nullptr, nullptr));
-  cl_assert(false == text_layer_calc_text_flow_paging_values(nullptr, nullptr, nullptr));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, nullptr));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, nullptr, &page));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, nullptr, nullptr));
+  pbl_test_assert(false == text_layer_calc_text_flow_paging_values(nullptr, nullptr, nullptr));
 
-  cl_assert_equal_gpoint(origin, text_layer.layer.frame.origin);
-  cl_assert_equal_gpoint(page.origin, origin);
-  cl_assert_equal_gsize(
+  pbl_test_assert_gpoint_eq(origin, text_layer.layer.frame.origin);
+  pbl_test_assert_gpoint_eq(page.origin, origin);
+  pbl_test_assert_gsize_eq(
       page.size, GSize(text_layer.layer.frame.size.w, TEXT_LAYER_FLOW_DEFAULT_PAGING_HEIGHT));
 }
 
-void test_text_layer_flow__paging_container(void) {
+PBL_TEST(text_layer_flow, paging_container) {
   Layer container;
   layer_init(&container, &GRect(30, 40, 100, 10));
   layer_add_child(&window.layer, &container);
@@ -62,35 +62,35 @@ void test_text_layer_flow__paging_container(void) {
   GPoint origin;
   GRect page;
   scroll_layer_is_instance_value = nullptr;
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
 
   // text_layer's absolute coordinate as
-  cl_assert_equal_gpoint(origin, GPoint(40, 60));
+  pbl_test_assert_gpoint_eq(origin, GPoint(40, 60));
   // text_layer's absolute coordinate as there's no container
-  cl_assert_equal_gpoint(page.origin, GPoint(40, 60));
-  cl_assert_equal_gsize(page.size, GSize(30, TEXT_LAYER_FLOW_DEFAULT_PAGING_HEIGHT));
+  pbl_test_assert_gpoint_eq(page.origin, GPoint(40, 60));
+  pbl_test_assert_gsize_eq(page.size, GSize(30, TEXT_LAYER_FLOW_DEFAULT_PAGING_HEIGHT));
 
   scroll_layer_is_instance_value = &container;
-  cl_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
+  pbl_test_assert(true == text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
 
-  cl_assert_equal_gpoint(origin, GPoint(40, 60));
+  pbl_test_assert_gpoint_eq(origin, GPoint(40, 60));
   // containers's absolute coordinate
-  cl_assert_equal_gpoint(page.origin, GPoint(30, 40));
-  cl_assert_equal_gsize(page.size, GSize(100, 10));
+  pbl_test_assert_gpoint_eq(page.origin, GPoint(30, 40));
+  pbl_test_assert_gsize_eq(page.size, GSize(100, 10));
 }
 
-void test_text_layer_flow__no_overflow_on_default_page_height(void) {
+PBL_TEST(text_layer_flow, no_overflow_on_default_page_height) {
   // first, make sure that grect_max_y itself overflows
-  cl_assert(grect_get_max_y(&(GRect){.origin.y = 1, .size.h = INT16_MAX}) < 0);
+  pbl_test_assert(grect_get_max_y(&(GRect){.origin.y = 1, .size.h = INT16_MAX}) < 0);
 
   text_layer.layer.frame.origin.y = 1;
   layer_add_child(&window.layer, &text_layer.layer);
 
   GPoint origin;
   GRect page;
-  cl_assert(text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
-  cl_assert_equal_i(page.origin.y, text_layer.layer.frame.origin.y);
+  pbl_test_assert(text_layer_calc_text_flow_paging_values(&text_layer, &origin, &page));
+  pbl_test_assert_eq(page.origin.y, text_layer.layer.frame.origin.y);
 
   // must not overflow
-  cl_assert(grect_get_max_y(&page) > 0);
+  pbl_test_assert(grect_get_max_y(&page) > 0);
 }

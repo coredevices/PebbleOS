@@ -3,7 +3,7 @@
 
 #include <stdio.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/timeline.h>
 
@@ -99,11 +99,11 @@ static TimelineItem reminder_app_item = {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_pin_db__initialize(void) {
+PBL_TEST_SETUP(pin_db) {
   pin_db_init();
 }
 
-void test_pin_db__cleanup(void) {
+PBL_TEST_TEARDOWN(pin_db) {
   pin_db_deinit();
   fake_settings_reset();
 }
@@ -111,7 +111,7 @@ void test_pin_db__cleanup(void) {
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_pin_db__is_dirty_insert_from_phone(void) {
+PBL_TEST(pin_db, is_dirty_insert_from_phone) {
   // Insert a bunch of pins "from the phone"
   // They should NOT be dirty (the phone is the source of truth)
   pin_db_insert((uint8_t *)&item1.header.id, sizeof(TimelineItemId), (uint8_t *)&item1,
@@ -124,14 +124,14 @@ void test_pin_db__is_dirty_insert_from_phone(void) {
                 sizeof(TimelineItem));
 
   bool is_dirty = true;
-  cl_assert_equal_i(pin_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(pin_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   BlobDBDirtyItem *dirty_list = pin_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }
 
-void test_pin_db__is_dirty_insert_locally(void) {
+PBL_TEST(pin_db, is_dirty_insert_locally) {
   // Insert a bunch of pins "from the watch"
   // These should not be dirty because they are not from the reminders app
   pin_db_insert_item(&item1);
@@ -140,56 +140,56 @@ void test_pin_db__is_dirty_insert_locally(void) {
   pin_db_insert_item(&item4);
 
   bool is_dirty = true;
-  cl_assert_equal_i(pin_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(pin_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   BlobDBDirtyItem *dirty_list = pin_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 
   pin_db_insert_item(&reminder_app_item);
-  cl_assert_equal_i(pin_db_is_dirty(&is_dirty), 0);
-  cl_assert(is_dirty);
+  pbl_test_assert_eq(pin_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(is_dirty);
 
   dirty_list = pin_db_get_dirty_list();
-  cl_assert(dirty_list);
-  cl_assert(list_count((ListNode *)dirty_list) == 1);
+  pbl_test_assert(dirty_list);
+  pbl_test_assert(list_count((ListNode *)dirty_list) == 1);
 
   // Mark the reminder item as synced
   pin_db_mark_synced((uint8_t *)&reminder_app_item.header.id, sizeof(TimelineItemId));
 
   // And nothing should be dirty
-  cl_assert_equal_i(pin_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(pin_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   dirty_list = pin_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }
 
-void test_pin_db__set_status_bits(void) {
+PBL_TEST(pin_db, set_status_bits) {
   pin_db_insert_item(&item1);
   TimelineItem item;
-  cl_must_pass(pin_db_read_item_header(&item, &item1.header.id));
-  cl_assert_equal_i(item.header.status, 0);
+  pbl_test_assert_ok(pin_db_read_item_header(&item, &item1.header.id));
+  pbl_test_assert_eq(item.header.status, 0);
 
-  cl_must_pass(pin_db_set_status_bits(&item1.header.id, TimelineItemStatusDismissed));
-  cl_must_pass(pin_db_read_item_header(&item, &item1.header.id));
-  cl_assert_equal_i(item.header.status, TimelineItemStatusDismissed);
+  pbl_test_assert_ok(pin_db_set_status_bits(&item1.header.id, TimelineItemStatusDismissed));
+  pbl_test_assert_ok(pin_db_read_item_header(&item, &item1.header.id));
+  pbl_test_assert_eq(item.header.status, TimelineItemStatusDismissed);
 }
 
-void test_pin_db__flush_keeps_watch_pins(void) {
+PBL_TEST(pin_db, flush_keeps_watch_pins) {
   TimelineItem watch_item = item2;
   watch_item.header.from_watch = true;
 
-  cl_must_pass(pin_db_insert_item(&item1));
-  cl_must_pass(pin_db_insert_item(&watch_item));
-  cl_must_pass(pin_db_insert_item(&item3));
+  pbl_test_assert_ok(pin_db_insert_item(&item1));
+  pbl_test_assert_ok(pin_db_insert_item(&watch_item));
+  pbl_test_assert_ok(pin_db_insert_item(&item3));
 
-  cl_must_pass(pin_db_flush());
+  pbl_test_assert_ok(pin_db_flush());
 
-  cl_assert_equal_i(pin_db_get_len((uint8_t *)&item1.header.id, sizeof(TimelineItemId)), 0);
-  cl_assert_equal_i(pin_db_get_len((uint8_t *)&item3.header.id, sizeof(TimelineItemId)), 0);
+  pbl_test_assert_eq(pin_db_get_len((uint8_t *)&item1.header.id, sizeof(TimelineItemId)), 0);
+  pbl_test_assert_eq(pin_db_get_len((uint8_t *)&item3.header.id, sizeof(TimelineItemId)), 0);
 
   TimelineItem item;
-  cl_must_pass(pin_db_read_item_header(&item, &watch_item.header.id));
-  cl_assert(item.header.from_watch);
+  pbl_test_assert_ok(pin_db_read_item_header(&item, &watch_item.header.id));
+  pbl_test_assert(item.header.from_watch);
 }

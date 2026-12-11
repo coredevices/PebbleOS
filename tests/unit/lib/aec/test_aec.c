@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <errno.h>
 #include <math.h>
 #include <stdint.h>
@@ -10,6 +8,8 @@
 #include <string.h>
 
 #include <pbl/aec/aec.h>
+
+#include <pbl_test.h>
 
 // A speaker next to a microphone: what is played comes back late, spread over a while, and a
 // little distorted. Voices are made up: harmonics of a pitch that wanders, stronger around two
@@ -162,40 +162,40 @@ static void prv_split(size_t from, size_t to, double *kept, double *rest) {
   *rest = 10.0 * log10((out - gain * gain * near) / near + 1e-9);
 }
 
-void test_aec__initialize(void) {
+PBL_TEST_SETUP(aec) {
   memset(s_ref, 0, sizeof(s_ref));
   memset(s_near, 0, sizeof(s_near));
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &s_config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &s_config), 0);
 }
 
-void test_aec__cleanup(void) {
+PBL_TEST_TEARDOWN(aec) {
 }
 
-void test_aec__rejects_configurations_out_of_bounds(void) {
+PBL_TEST(aec, rejects_configurations_out_of_bounds) {
   struct pbl_aec_config config = s_config;
 
   config.rate = PBL_AEC_RATE_MAX + 1U;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), -EINVAL);
   config.rate = 0U;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), -EINVAL);
 
   config = s_config;
   config.span_ms = 0U;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), -EINVAL);
   config.span_ms = PBL_AEC_SPAN_MAX_MS + 1U;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), -EINVAL);
 
   config = s_config;
   config.delay_ms = PBL_AEC_DELAY_MAX_MS + 1U;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), -EINVAL);
 
   config.rate = PBL_AEC_RATE_MAX;
   config.delay_ms = PBL_AEC_DELAY_MAX_MS;
   config.span_ms = PBL_AEC_SPAN_MAX_MS;
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), 0);
 }
 
-void test_aec__single_talk(void) {
+PBL_TEST(aec, single_talk) {
   const size_t count = 8U * RATE;
 
   prv_voice(&s_far, s_ref, 0U, count, RATE);
@@ -203,17 +203,17 @@ void test_aec__single_talk(void) {
   prv_run(s_out, count, 60U);
 
   // Little at first, most of the echo once learned: 36 dB as this was written
-  cl_assert(prv_attenuation(0U, RATE) < 20.0);
-  cl_assert(prv_attenuation(6U * RATE, count - PBL_AEC_LATENCY) > 28.0);
+  pbl_test_assert(prv_attenuation(0U, RATE) < 20.0);
+  pbl_test_assert(prv_attenuation(6U * RATE, count - PBL_AEC_LATENCY) > 28.0);
 
-  cl_assert(pbl_aec_attenuation_db(&s_aec) > 28);
-  cl_assert(pbl_aec_filter_attenuation_db(&s_aec) > 30);
+  pbl_test_assert(pbl_aec_attenuation_db(&s_aec) > 28);
+  pbl_test_assert(pbl_aec_filter_attenuation_db(&s_aec) > 30);
   // The strongest echo is among the first of the path
-  cl_assert(pbl_aec_delay(&s_aec) >= PATH_DELAY_MS * RATE / 1000U);
-  cl_assert(pbl_aec_delay(&s_aec) < (PATH_DELAY_MS + PATH_SPAN_MS / 2U) * RATE / 1000U);
+  pbl_test_assert(pbl_aec_delay(&s_aec) >= PATH_DELAY_MS * RATE / 1000U);
+  pbl_test_assert(pbl_aec_delay(&s_aec) < (PATH_DELAY_MS + PATH_SPAN_MS / 2U) * RATE / 1000U);
 }
 
-void test_aec__single_talk_distorted(void) {
+PBL_TEST(aec, single_talk_distorted) {
   const size_t count = 8U * RATE;
 
   prv_voice(&s_far, s_ref, 0U, count, RATE);
@@ -221,14 +221,14 @@ void test_aec__single_talk_distorted(void) {
   prv_run(s_out, count, 60U);
 
   // 34 dB as this was written
-  cl_assert(prv_attenuation(6U * RATE, count - PBL_AEC_LATENCY) > 26.0);
+  pbl_test_assert(prv_attenuation(6U * RATE, count - PBL_AEC_LATENCY) > 26.0);
 
   // The filter cannot take out what is distorted: the rest is the work of what follows it
-  cl_assert(pbl_aec_filter_attenuation_db(&s_aec) > 12);
-  cl_assert(pbl_aec_attenuation_db(&s_aec) > pbl_aec_filter_attenuation_db(&s_aec) + 6);
+  pbl_test_assert(pbl_aec_filter_attenuation_db(&s_aec) > 12);
+  pbl_test_assert(pbl_aec_attenuation_db(&s_aec) > pbl_aec_filter_attenuation_db(&s_aec) + 6);
 }
 
-void test_aec__near_end_alone(void) {
+PBL_TEST(aec, near_end_alone) {
   const size_t count = 2U * RATE;
 
   prv_voice(&s_talker, s_near, 0U, count, RATE);
@@ -237,16 +237,16 @@ void test_aec__near_end_alone(void) {
 
   // As it went in, late, but for the rounding
   for (size_t n = 0U; n < PBL_AEC_LATENCY; n++) {
-    cl_assert_equal_i(s_out[n], 0);
+    pbl_test_assert_eq(s_out[n], 0);
   }
   for (size_t n = 0U; n + PBL_AEC_LATENCY < count; n++) {
-    cl_assert(abs(s_out[n + PBL_AEC_LATENCY] - s_mic[n]) <= 2);
+    pbl_test_assert(abs(s_out[n + PBL_AEC_LATENCY] - s_mic[n]) <= 2);
   }
-  cl_assert_equal_i(pbl_aec_attenuation_db(&s_aec), 0);
-  cl_assert_equal_i(pbl_aec_filter_attenuation_db(&s_aec), 0);
+  pbl_test_assert_eq(pbl_aec_attenuation_db(&s_aec), 0);
+  pbl_test_assert_eq(pbl_aec_filter_attenuation_db(&s_aec), 0);
 }
 
-void test_aec__near_end_after_echo(void) {
+PBL_TEST(aec, near_end_after_echo) {
   const size_t far_end = 5U * RATE;
   const size_t near_start = far_end + RATE / 2U;
   const size_t count = near_start + 2U * RATE;
@@ -260,11 +260,11 @@ void test_aec__near_end_after_echo(void) {
 
   // Once the speaker is silent, what was learned takes nothing out
   prv_split(near_start, count - PBL_AEC_LATENCY, &kept, &rest);
-  cl_assert(fabs(kept) < 0.1);
-  cl_assert(rest < -40.0);
+  pbl_test_assert(fabs(kept) < 0.1);
+  pbl_test_assert(rest < -40.0);
 }
 
-void test_aec__double_talk(void) {
+PBL_TEST(aec, double_talk) {
   const struct voice far = {s_far.pitch, {s_far.formants[0], s_far.formants[1]}, 3000.0, 1U};
   const size_t both_start = 6U * RATE;
   const size_t both_end = 9U * RATE;
@@ -281,82 +281,82 @@ void test_aec__double_talk(void) {
   prv_voice(&s_talker, s_near, both_start, both_end, RATE);
   prv_capture(count, RATE, PATH_DELAY_MS, true);
   echo -= 10.0 * log10(prv_power(s_near, both_start, both_end));
-  cl_assert(fabs(echo) < 3.0);
+  pbl_test_assert(fabs(echo) < 3.0);
 
   prv_run(s_out, count, 60U);
   prv_split(both_start, both_end, &kept, &rest);
 
   // The near end gets through, weaker: 4.5 dB as this was written. What else is left is 9 dB
   // weaker than the echo was
-  cl_assert(kept > -8.0);
-  cl_assert(kept < 1.0);
-  cl_assert(rest < echo - 5.0);
+  pbl_test_assert(kept > -8.0);
+  pbl_test_assert(kept < 1.0);
+  pbl_test_assert(rest < echo - 5.0);
 
   // What was learned is still there once the near end stops
-  cl_assert(prv_attenuation(both_end + RATE / 2U, count - PBL_AEC_LATENCY) > 26.0);
+  pbl_test_assert(prv_attenuation(both_end + RATE / 2U, count - PBL_AEC_LATENCY) > 26.0);
 }
 
-void test_aec__wideband(void) {
+PBL_TEST(aec, wideband) {
   const struct pbl_aec_config config = {.rate = 16000U, .delay_ms = 18U, .span_ms = 32U};
   const size_t count = 6U * 16000U;
 
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), 0);
   prv_voice(&s_far, s_ref, 0U, count, 16000U);
   prv_capture(count, 16000U, PATH_DELAY_MS, true);
   prv_run(s_out, count, 120U);
 
   // 42 dB as this was written
-  cl_assert(prv_attenuation(4U * 16000U, count - PBL_AEC_LATENCY) > 30.0);
-  cl_assert(pbl_aec_delay(&s_aec) >= PATH_DELAY_MS * 16U);
-  cl_assert(pbl_aec_delay(&s_aec) < (PATH_DELAY_MS + PATH_SPAN_MS / 2U) * 16U);
+  pbl_test_assert(prv_attenuation(4U * 16000U, count - PBL_AEC_LATENCY) > 30.0);
+  pbl_test_assert(pbl_aec_delay(&s_aec) >= PATH_DELAY_MS * 16U);
+  pbl_test_assert(pbl_aec_delay(&s_aec) < (PATH_DELAY_MS + PATH_SPAN_MS / 2U) * 16U);
 }
 
-void test_aec__no_delay(void) {
+PBL_TEST(aec, no_delay) {
   const struct pbl_aec_config config = {.rate = RATE, .delay_ms = 0U, .span_ms = 16U};
   const size_t count = 6U * RATE;
 
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), 0);
   prv_voice(&s_far, s_ref, 0U, count, RATE);
   prv_capture(count, RATE, 2U, true);
   prv_run(s_out, count, 60U);
 
-  cl_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) > 26.0);
-  cl_assert(pbl_aec_delay(&s_aec) >= 2U * RATE / 1000U);
-  cl_assert(pbl_aec_delay(&s_aec) < (2U + PATH_SPAN_MS / 2U) * RATE / 1000U);
+  pbl_test_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) > 26.0);
+  pbl_test_assert(pbl_aec_delay(&s_aec) >= 2U * RATE / 1000U);
+  pbl_test_assert(pbl_aec_delay(&s_aec) < (2U + PATH_SPAN_MS / 2U) * RATE / 1000U);
 }
 
-void test_aec__echo_out_of_the_span(void) {
+PBL_TEST(aec, echo_out_of_the_span) {
   const struct pbl_aec_config config = {.rate = RATE, .delay_ms = 0U, .span_ms = 16U};
   const size_t count = 6U * RATE;
 
   // The filter ends before the echo starts: nothing to learn, and nothing made worse
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), 0);
   prv_voice(&s_far, s_ref, 0U, count, RATE);
   prv_capture(count, RATE, PATH_DELAY_MS, false);
   prv_run(s_out, count, 60U);
 
-  cl_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) < 10.0);
-  cl_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) > -1.0);
+  pbl_test_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) < 10.0);
+  pbl_test_assert(prv_attenuation(4U * RATE, count - PBL_AEC_LATENCY) > -1.0);
 }
 
-void test_aec__reset_forgets(void) {
+PBL_TEST(aec, reset_forgets) {
   const size_t count = 3U * RATE;
 
   prv_voice(&s_far, s_ref, 0U, count, RATE);
   prv_capture(count, RATE, PATH_DELAY_MS, true);
   prv_run(s_out_other, count, 60U);
-  cl_assert(pbl_aec_attenuation_db(&s_aec) > 20);
+  pbl_test_assert(pbl_aec_attenuation_db(&s_aec) > 20);
 
   pbl_aec_reset(&s_aec);
-  cl_assert_equal_i(pbl_aec_attenuation_db(&s_aec), 0);
-  cl_assert_equal_i(pbl_aec_filter_attenuation_db(&s_aec), 0);
+  pbl_test_assert_eq(pbl_aec_attenuation_db(&s_aec), 0);
+  pbl_test_assert_eq(pbl_aec_filter_attenuation_db(&s_aec), 0);
 
   // The same again, from nothing
   prv_run(s_out, count, 60U);
-  cl_assert_equal_i(memcmp(s_out, s_out_other, count * sizeof(s_out[0])), 0);
+  pbl_test_assert_eq(memcmp(s_out, s_out_other, count * sizeof(s_out[0])), 0);
 }
 
-void test_aec__any_number_of_samples(void) {
+PBL_TEST(aec, any_number_of_samples) {
   static const size_t packets[] = {1U, 7U, 64U, 160U, 1000U};
   const size_t count = 2U * RATE;
 
@@ -367,11 +367,11 @@ void test_aec__any_number_of_samples(void) {
   for (size_t i = 0U; i < sizeof(packets) / sizeof(packets[0]); i++) {
     pbl_aec_reset(&s_aec);
     prv_run(s_out, count, packets[i]);
-    cl_assert_equal_i(memcmp(s_out, s_out_other, count * sizeof(s_out[0])), 0);
+    pbl_test_assert_eq(memcmp(s_out, s_out_other, count * sizeof(s_out[0])), 0);
   }
 }
 
-void test_aec__a_change_of_path_is_learned(void) {
+PBL_TEST(aec, a_change_of_path_is_learned) {
   const size_t change = 6U * RATE;
   const size_t count = 10U * RATE;
 
@@ -383,19 +383,19 @@ void test_aec__a_change_of_path_is_learned(void) {
 
   // The echo gets through at first, and is taken out again two seconds later: 27 dB as this
   // was written
-  cl_assert(prv_attenuation(change - RATE, change) > 26.0);
-  cl_assert(prv_attenuation(change, change + RATE / 2U) < 10.0);
-  cl_assert(prv_attenuation(change + 2U * RATE, count - PBL_AEC_LATENCY) > 20.0);
+  pbl_test_assert(prv_attenuation(change - RATE, change) > 26.0);
+  pbl_test_assert(prv_attenuation(change, change + RATE / 2U) < 10.0);
+  pbl_test_assert(prv_attenuation(change + 2U * RATE, count - PBL_AEC_LATENCY) > 20.0);
 }
 
-void test_aec__a_loud_speaker_gone_silent_is_silent(void) {
+PBL_TEST(aec, a_loud_speaker_gone_silent_is_silent) {
   const struct pbl_aec_config config = {.rate = 16000U, .delay_ms = 0U, .span_ms = 4U};
   const size_t loud = 9U * 16000U;
   const size_t count = 11U * 16000U;
   int before;
 
   // Noise near full scale for a while, and its echo
-  cl_assert_equal_i(pbl_aec_init(&s_aec, &config), 0);
+  pbl_test_assert_eq(pbl_aec_init(&s_aec, &config), 0);
   s_seed = 5U;
   for (size_t n = 0U; n < loud; n++) {
     s_ref[n] = (int16_t)(30000.0 * prv_rand());
@@ -407,12 +407,12 @@ void test_aec__a_loud_speaker_gone_silent_is_silent(void) {
     pbl_aec_process(&s_aec, &s_ref[n], &s_mic[n], 120U);
   }
   before = pbl_aec_attenuation_db(&s_aec);
-  cl_assert(before > 20);
+  pbl_test_assert(before > 20);
 
   // Then someone at the device, alone: the figures of the echo stay what they were
   prv_voice(&s_talker, s_mic, loud, count, 16000U);
   for (size_t n = loud; n < count; n += 120U) {
     pbl_aec_process(&s_aec, &s_ref[n], &s_mic[n], (count - n < 120U) ? count - n : 120U);
   }
-  cl_assert_equal_i(pbl_aec_attenuation_db(&s_aec), before);
+  pbl_test_assert_eq(pbl_aec_attenuation_db(&s_aec), before);
 }

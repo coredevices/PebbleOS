@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/ui/text_layer.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 /////////////////////
@@ -96,74 +96,75 @@ bool text_layer_calc_text_flow_paging_values(const TextLayer *text_layer,
 // Tests
 //////////////////////
 
-#define cl_assert_mocks_called(expected)                                                       \
-  do {                                                                                         \
-    cl_assert_equal_p((expected).disable_text_flow.layout, s_actual.disable_text_flow.layout); \
-    cl_assert_equal_p((expected).enable_text_flow.layout, s_actual.enable_text_flow.layout);   \
-    cl_assert_equal_i((expected).enable_text_flow.inset, s_actual.enable_text_flow.inset);     \
-    cl_assert_equal_p((expected).disable_paging.layout, s_actual.disable_paging.layout);       \
-    cl_assert_equal_p((expected).enable_paging.layout, s_actual.enable_paging.layout);         \
-    cl_assert_equal_i((expected).enable_paging.origin.x, s_actual.enable_paging.origin.x);     \
-    cl_assert_equal_i((expected).enable_paging.origin.y, s_actual.enable_paging.origin.y);     \
-    cl_assert_equal_i((expected).enable_paging.paging.origin.x,                                \
-                      s_actual.enable_paging.paging.origin.x);                                 \
-    cl_assert_equal_i((expected).enable_paging.paging.origin.y,                                \
-                      s_actual.enable_paging.paging.origin.y);                                 \
-    cl_assert_equal_i((expected).enable_paging.paging.size.w,                                  \
-                      s_actual.enable_paging.paging.size.w);                                   \
-    cl_assert_equal_i((expected).enable_paging.paging.size.h,                                  \
-                      s_actual.enable_paging.paging.size.h);                                   \
+#define pbl_test_assert_mocks_called(expected)                                                    \
+  do {                                                                                            \
+    pbl_test_assert_ptr_eq((expected).disable_text_flow.layout,                                   \
+                           s_actual.disable_text_flow.layout);                                    \
+    pbl_test_assert_ptr_eq((expected).enable_text_flow.layout, s_actual.enable_text_flow.layout); \
+    pbl_test_assert_eq((expected).enable_text_flow.inset, s_actual.enable_text_flow.inset);       \
+    pbl_test_assert_ptr_eq((expected).disable_paging.layout, s_actual.disable_paging.layout);     \
+    pbl_test_assert_ptr_eq((expected).enable_paging.layout, s_actual.enable_paging.layout);       \
+    pbl_test_assert_eq((expected).enable_paging.origin.x, s_actual.enable_paging.origin.x);       \
+    pbl_test_assert_eq((expected).enable_paging.origin.y, s_actual.enable_paging.origin.y);       \
+    pbl_test_assert_eq((expected).enable_paging.paging.origin.x,                                  \
+                       s_actual.enable_paging.paging.origin.x);                                   \
+    pbl_test_assert_eq((expected).enable_paging.paging.origin.y,                                  \
+                       s_actual.enable_paging.paging.origin.y);                                   \
+    pbl_test_assert_eq((expected).enable_paging.paging.size.w,                                    \
+                       s_actual.enable_paging.paging.size.w);                                     \
+    pbl_test_assert_eq((expected).enable_paging.paging.size.h,                                    \
+                       s_actual.enable_paging.paging.size.h);                                     \
   } while (0)
 
 Window window;
 TextLayer text_layer;
 
-void test_text_layer__initialize(void) {
+PBL_TEST_SETUP(text_layer) {
   s_actual = (MockValues){};
   window = (Window){};
   text_layer_init(&text_layer, &GRect(10, 20, 30, 40));
   s_text_layer_calc_text_flow_paging_values_result = true;
 }
 
-void test_text_layer__cleanup(void) {
+PBL_TEST_TEARDOWN(text_layer) {
 }
 
-void test_text_layer__enable_text_flow_does_nothing_outside_view_hierarchy(void) {
+PBL_TEST(text_layer, enable_text_flow_does_nothing_outside_view_hierarchy) {
   text_layer_enable_screen_text_flow_and_paging(&text_layer, 8);
   // nothing called
-  cl_assert_mocks_called((MockValues){});
-  cl_assert(text_layer.layout_cache == nullptr);
+  pbl_test_assert_mocks_called((MockValues){});
+  pbl_test_assert(text_layer.layout_cache == nullptr);
 }
 
-void test_text_layer__enable_text_flow(void) {
+PBL_TEST(text_layer, enable_text_flow) {
   text_layer.layer.window = &window;
   text_layer_enable_screen_text_flow_and_paging(&text_layer, 8);
 
-  cl_assert_mocks_called(((MockValues){
+  pbl_test_assert_mocks_called(((MockValues){
     .enable_text_flow.layout = text_layer.layout_cache,
     .enable_text_flow.inset = 8,
     .enable_paging.layout = text_layer.layout_cache,
     .enable_paging.origin = MOCKED_PAGING_ORIGIN,
     .enable_paging.paging = MOCKED_PAGING_PAGE,
   }));
-  cl_assert(text_layer.layout_cache == MOCKED_CREATED_LAYOUT);
+  pbl_test_assert(text_layer.layout_cache == MOCKED_CREATED_LAYOUT);
 }
 
-void test_text_layer__enable_text_flow_requires_successful_calc_for_paging(void) {
+PBL_TEST(text_layer, enable_text_flow_requires_successful_calc_for_paging) {
   text_layer.layer.window = &window;
   s_text_layer_calc_text_flow_paging_values_result = false;
   text_layer_enable_screen_text_flow_and_paging(&text_layer, 8);
-  cl_assert_mocks_called(((MockValues){
+  pbl_test_assert_mocks_called(((MockValues){
     .enable_text_flow.layout = text_layer.layout_cache,
     .enable_text_flow.inset = 8,
   }));
-  cl_assert(text_layer.layout_cache == MOCKED_CREATED_LAYOUT);
+  pbl_test_assert(text_layer.layout_cache == MOCKED_CREATED_LAYOUT);
 }
 
-void test_text_layer__disable_text_flow(void) {
+PBL_TEST(text_layer, disable_text_flow) {
   text_layer.layout_cache = MOCKED_CREATED_LAYOUT;
   text_layer_restore_default_text_flow_and_paging(&text_layer);
-  cl_assert_mocks_called(((MockValues){
+  pbl_test_assert_mocks_called(((MockValues){
     .disable_paging.layout = text_layer.layout_cache,
     .disable_text_flow.layout = text_layer.layout_cache,
   }));

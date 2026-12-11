@@ -5,7 +5,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 /////////////////////

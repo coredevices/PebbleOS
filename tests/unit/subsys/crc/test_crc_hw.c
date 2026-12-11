@@ -6,7 +6,7 @@
 #include <pbl/crc/crc.h>
 #include <pbl/drivers/crc.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static uint8_t s_data[1031];
 static bool s_hw_available;
@@ -50,7 +50,7 @@ size_t pbl_crc_crc32_legacy(const struct pbl_crc *crc, uint32_t *reg, const void
   return done;
 }
 
-void test_crc_hw__initialize(void) {
+PBL_TEST_SETUP(crc_hw) {
   uint32_t x = 0xcafef00d;
   for (size_t i = 0; i < sizeof(s_data); i++) {
     x = x * 1103515245U + 12345U;
@@ -61,63 +61,63 @@ void test_crc_hw__initialize(void) {
   s_hw_bytes = 0;
 }
 
-void test_crc_hw__crc16_xmodem_partial_offload(void) {
+PBL_TEST(crc_hw, crc16_xmodem_partial_offload) {
   const uint16_t expected = ref_crc16_xmodem(0, s_data, sizeof(s_data));
 
-  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, sizeof(s_data)), expected);
-  cl_assert_equal_i(s_hw_calls, 1);
-  cl_assert(s_hw_bytes > 0);
+  pbl_test_assert_eq(pbl_crc16_xmodem(0, s_data, sizeof(s_data)), expected);
+  pbl_test_assert_eq(s_hw_calls, 1);
+  pbl_test_assert(s_hw_bytes > 0);
 
   const uint16_t head = pbl_crc16_xmodem(0, s_data, 100);
-  cl_assert_equal_i(pbl_crc16_xmodem(head, &s_data[100], sizeof(s_data) - 100), expected);
+  pbl_test_assert_eq(pbl_crc16_xmodem(head, &s_data[100], sizeof(s_data) - 100), expected);
 }
 
-void test_crc_hw__crc16_xmodem_short_stays_in_software(void) {
-  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, 15), ref_crc16_xmodem(0, s_data, 15));
-  cl_assert_equal_i(s_hw_calls, 0);
+PBL_TEST(crc_hw, crc16_xmodem_short_stays_in_software) {
+  pbl_test_assert_eq(pbl_crc16_xmodem(0, s_data, 15), ref_crc16_xmodem(0, s_data, 15));
+  pbl_test_assert_eq(s_hw_calls, 0);
 }
 
-void test_crc_hw__crc16_xmodem_unavailable_falls_back(void) {
+PBL_TEST(crc_hw, crc16_xmodem_unavailable_falls_back) {
   s_hw_available = false;
-  cl_assert_equal_i(pbl_crc16_xmodem(0, s_data, sizeof(s_data)),
-                    ref_crc16_xmodem(0, s_data, sizeof(s_data)));
-  cl_assert_equal_i(s_hw_calls, 1);
+  pbl_test_assert_eq(pbl_crc16_xmodem(0, s_data, sizeof(s_data)),
+                     ref_crc16_xmodem(0, s_data, sizeof(s_data)));
+  pbl_test_assert_eq(s_hw_calls, 1);
 }
 
-void test_crc_hw__crc32_partial_offload(void) {
-  cl_assert_equal_i(pbl_crc32(0, s_data, sizeof(s_data)), ref_crc32(0, s_data, sizeof(s_data)));
-  cl_assert_equal_i(s_hw_calls, 1);
-  cl_assert(s_hw_bytes > 0);
+PBL_TEST(crc_hw, crc32_partial_offload) {
+  pbl_test_assert_eq(pbl_crc32(0, s_data, sizeof(s_data)), ref_crc32(0, s_data, sizeof(s_data)));
+  pbl_test_assert_eq(s_hw_calls, 1);
+  pbl_test_assert(s_hw_bytes > 0);
 
   const uint32_t head = pbl_crc32(0, s_data, 100);
-  cl_assert_equal_i(pbl_crc32(head, &s_data[100], sizeof(s_data) - 100),
-                    ref_crc32(0, s_data, sizeof(s_data)));
+  pbl_test_assert_eq(pbl_crc32(head, &s_data[100], sizeof(s_data) - 100),
+                     ref_crc32(0, s_data, sizeof(s_data)));
 }
 
-void test_crc_hw__crc32_short_stays_in_software(void) {
-  cl_assert_equal_i(pbl_crc32(0, s_data, 15), ref_crc32(0, s_data, 15));
-  cl_assert_equal_i(s_hw_calls, 0);
+PBL_TEST(crc_hw, crc32_short_stays_in_software) {
+  pbl_test_assert_eq(pbl_crc32(0, s_data, 15), ref_crc32(0, s_data, 15));
+  pbl_test_assert_eq(s_hw_calls, 0);
 }
 
-void test_crc_hw__crc32_unavailable_falls_back(void) {
+PBL_TEST(crc_hw, crc32_unavailable_falls_back) {
   s_hw_available = false;
-  cl_assert_equal_i(pbl_crc32(0, s_data, sizeof(s_data)), ref_crc32(0, s_data, sizeof(s_data)));
-  cl_assert_equal_i(s_hw_calls, 1);
+  pbl_test_assert_eq(pbl_crc32(0, s_data, sizeof(s_data)), ref_crc32(0, s_data, sizeof(s_data)));
+  pbl_test_assert_eq(s_hw_calls, 1);
 }
 
-void test_crc_hw__legacy_partial_offload(void) {
+PBL_TEST(crc_hw, legacy_partial_offload) {
   for (size_t first = 0; first < 8; first++) {
     struct pbl_crc32_legacy ctx;
     pbl_crc32_legacy_init(&ctx);
     pbl_crc32_legacy_update(&ctx, s_data, first);
     pbl_crc32_legacy_update(&ctx, &s_data[first], sizeof(s_data) - first);
-    cl_assert_equal_i(pbl_crc32_legacy_finish(&ctx), ref_legacy(s_data, sizeof(s_data)));
+    pbl_test_assert_eq(pbl_crc32_legacy_finish(&ctx), ref_legacy(s_data, sizeof(s_data)));
   }
-  cl_assert(s_hw_bytes > 0);
+  pbl_test_assert(s_hw_bytes > 0);
 }
 
-void test_crc_hw__legacy_unavailable_falls_back(void) {
+PBL_TEST(crc_hw, legacy_unavailable_falls_back) {
   s_hw_available = false;
-  cl_assert_equal_i(pbl_crc32_legacy(s_data, sizeof(s_data)), ref_legacy(s_data, sizeof(s_data)));
-  cl_assert(s_hw_calls > 0);
+  pbl_test_assert_eq(pbl_crc32_legacy(s_data, sizeof(s_data)), ref_legacy(s_data, sizeof(s_data)));
+  pbl_test_assert(s_hw_calls > 0);
 }

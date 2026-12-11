@@ -4,12 +4,13 @@
 #pragma once
 
 #include <inttypes.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/list.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 // Simple pass-through implementation of pbl_malloc/free that attempts to
 // protect against buffer overruns in tested code by adding a canary value to
@@ -96,7 +97,7 @@ static bool prv_find_allocation_filter_cb(ListNode *found_node, void *data) {
 // Split into its own function to make it easy to set a breakpoint on it when debugging
 // using `./waf test --debug_test`
 static void prv_double_free_assert(Allocation *a) {
-  cl_assert_(a != nullptr, "Couldn't find allocation! Double free?");
+  pbl_test_assert_msg(a != nullptr, "Couldn't find allocation! Double free?");
 }
 
 void pbl_free(void *ptr) {
@@ -121,9 +122,9 @@ void pbl_free(void *ptr) {
   memcpy(&canary_start, memory + 4, 4);
   memcpy(&canary_end, memory + canary_length + 8, 4);
 
-  cl_assert(canary_start == s_malloc_canary);
-  cl_assert(canary_length != -1);
-  cl_assert(canary_end == s_malloc_canary);
+  pbl_test_assert(canary_start == s_malloc_canary);
+  pbl_test_assert(canary_length != -1);
+  pbl_test_assert(canary_end == s_malloc_canary);
 
   free(memory);
 }
@@ -159,7 +160,7 @@ void fake_kernel_malloc_mark(void) {
 //! Asserts that the total bytes allocated is the same as the last time fake_kernel_malloc_mark()
 //! was called.
 void fake_kernel_malloc_mark_assert_equal(void) {
-  cl_assert_equal_i(s_heap_mark, fake_kernel_malloc_get_total_bytes_allocated());
+  pbl_test_assert_eq(s_heap_mark, fake_kernel_malloc_get_total_bytes_allocated());
 }
 
 void fake_kernel_malloc_init(void) {

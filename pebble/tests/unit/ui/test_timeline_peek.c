@@ -16,7 +16,7 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek_private.h>
 #include <resource/resource.h>
@@ -67,7 +67,7 @@ static FrameBuffer s_fb;
 
 static GBitmap *s_dest_bitmap;
 
-void test_timeline_peek__initialize(void) {
+PBL_TEST_SETUP(timeline_peek) {
   // Setup time
   TimezoneInfo tz_info = {
     .tm_zone = "UTC",
@@ -106,7 +106,7 @@ void test_timeline_peek__initialize(void) {
   timeline_peek_init();
 }
 
-void test_timeline_peek__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_peek) {
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
@@ -183,93 +183,93 @@ static void prv_render_timeline_peek(const TimelinePeekItemConfig *config) {
 // Visual Layout Tests
 //////////////////////
 
-void test_timeline_peek__peek(void) {
+PBL_TEST(timeline_peek, peek) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "CoreUX Design x Eng",
     .subtitle = "ConfRM-Missile Command",
     .icon = TIMELINE_RESOURCE_TIMELINE_CALENDAR,
     .num_concurrent = 0,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_newline(void) {
+PBL_TEST(timeline_peek, peek_newline) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "NY 3\nSF 12",
     .subtitle = "Bottom of\nthe 9th",
     .icon = TIMELINE_RESOURCE_TIMELINE_BASEBALL,
     .num_concurrent = 1,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_title_only_newline(void) {
+PBL_TEST(timeline_peek, peek_title_only_newline) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "NY 3\nSF 12",
     .icon = TIMELINE_RESOURCE_TIMELINE_BASEBALL,
     .num_concurrent = 1,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_concurrent_1(void) {
+PBL_TEST(timeline_peek, peek_concurrent_1) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "NY 3 - SF 12",
     .subtitle = "Bottom of the 9th",
     .icon = TIMELINE_RESOURCE_TIMELINE_BASEBALL,
     .num_concurrent = 1,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_concurrent_2(void) {
+PBL_TEST(timeline_peek, peek_concurrent_2) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "Stock for party 🍺",
     .subtitle = "Pebble Pad on Park",
     .icon = TIMELINE_RESOURCE_NOTIFICATION_REMINDER,
     .num_concurrent = 2,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_concurrent_2_max(void) {
+PBL_TEST(timeline_peek, peek_concurrent_2_max) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = ":parrot: :parrot:",
     .subtitle = ":parrot: :parrot: :parrot:",
     .icon = TIMELINE_RESOURCE_GENERIC_CONFIRMATION,
     .num_concurrent = 3,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_title_only(void) {
+PBL_TEST(timeline_peek, peek_title_only) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "Trash up the Place 🔥",
     .icon = TIMELINE_RESOURCE_TIDE_IS_HIGH,
     .num_concurrent = 0,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_title_only_concurrent_1(void) {
+PBL_TEST(timeline_peek, peek_title_only_concurrent_1) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "No Watch No Life",
     .icon = TIMELINE_RESOURCE_DAY_SEPARATOR,
     .num_concurrent = 1,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_title_only_concurrent_2(void) {
+PBL_TEST(timeline_peek, peek_title_only_concurrent_2) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .title = "OMG I think the text fits!",
     .icon = TIMELINE_RESOURCE_GENERIC_WARNING,
     .num_concurrent = 2,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_timeline_peek__peek_in_5_minutes(void) {
+PBL_TEST(timeline_peek, peek_in_5_minutes) {
   prv_render_timeline_peek(&(TimelinePeekItemConfig){
     .timestamp = pbl_realtime() + (5 * PBL_SEC_PER_MIN),
     .title = "Stock for party 🍺",
@@ -277,7 +277,7 @@ void test_timeline_peek__peek_in_5_minutes(void) {
     .icon = TIMELINE_RESOURCE_NOTIFICATION_REMINDER,
     .num_concurrent = 2,
   });
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 // Content Size Tests
@@ -304,7 +304,7 @@ static void prv_render_timeline_peek_screen(const TimelinePeekItemConfig *config
   timeline_item_destroy(item);
 }
 
-void test_timeline_peek__content_sizes(void) {
+PBL_TEST(timeline_peek, content_sizes) {
   ScreenGrid grid;
   screen_grid_init(&grid, PBL_ARRAY_SIZE(s_content_size_items));
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -320,12 +320,12 @@ void test_timeline_peek__content_sizes(void) {
 // Visibility Tests
 //////////////////////
 
-void test_timeline_peek__peek_visibility(void) {
+PBL_TEST(timeline_peek, peek_visibility) {
   prv_set_timeline_item(nullptr, false /* animated */);
   TimelinePeek *peek = timeline_peek_get_peek();
   const Layer *layer = &peek->layout_layer;
   // Normally it is animated, but for this unit test, we don't request `animated`
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Peek service shows the peek UI. Not animated for this unit test.
   prv_set_timeline_item(
@@ -337,15 +337,15 @@ void test_timeline_peek__peek_visibility(void) {
       },
       false /* animated */);
   // Peek should now be on-screen.
-  cl_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
 
   // Peek service hides the peek UI. Not animated for this unit test.
   prv_set_timeline_item(nullptr, false /* animated */);
   // Peek should now be off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 }
 
-void test_timeline_peek__peek_visible_to_hidden_outside_of_watchface(void) {
+PBL_TEST(timeline_peek, peek_visible_to_hidden_outside_of_watchface) {
   TimelineItem *item = prv_set_timeline_item(
       &(TimelinePeekItemConfig){
         .title = "CoreUX Design x Eng",
@@ -357,40 +357,40 @@ void test_timeline_peek__peek_visible_to_hidden_outside_of_watchface(void) {
   TimelinePeek *peek = timeline_peek_get_peek();
   const Layer *layer = &peek->layout_layer;
   // Normally it is animated, but for this unit test, we don't request `animated`
-  cl_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
 
   // Transition away from the watchface
   s_is_watchface_running = false;
   timeline_peek_set_visible(false, false /* animated */);
   // For simplicity, the implementation also moves the layer even though it is not necessary.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Peek service hides the peek UI using the animated code path.
   prv_set_timeline_item(nullptr, true /* animated */);
   // This time we set the item to NULL, not just request invisibility. Since we're not in the
   // watchface, even though `animated` was requested, it should immediately move the position.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition back to the watchface
   s_is_watchface_running = true;
   timeline_peek_set_visible(true, false /* animated */);
   // Peek should be visible again, but it should still be off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
   timeline_item_destroy(item);
 }
 
-void test_timeline_peek__peek_hidden_to_visible_outside_of_watchface(void) {
+PBL_TEST(timeline_peek, peek_hidden_to_visible_outside_of_watchface) {
   prv_set_timeline_item(nullptr, false /* animated */);
   TimelinePeek *peek = timeline_peek_get_peek();
   const Layer *layer = &peek->layout_layer;
   // Normally it is animated, but for this unit test, we don't request `animated`
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition away from the watchface
   s_is_watchface_running = false;
   timeline_peek_set_visible(false, false /* animated */);
   // For simplicity, the implementation also moves the layer even though it is not necessary.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Peek service shows the peek UI using the animated code path.
   TimelineItem *item = prv_set_timeline_item(
@@ -402,17 +402,17 @@ void test_timeline_peek__peek_hidden_to_visible_outside_of_watchface(void) {
       },
       true /* animated */);
   // Since we're not in the watchface, the peek remains off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition back to the watchface
   s_is_watchface_running = true;
   timeline_peek_set_visible(true, false /* animated */);
   // Peek should be visible again and now on-screen.
-  cl_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
   timeline_item_destroy(item);
 }
 
-void test_timeline_peek__peek_visible_leaving_and_entering_watchface(void) {
+PBL_TEST(timeline_peek, peek_visible_leaving_and_entering_watchface) {
   TimelineItem *item = prv_set_timeline_item(
       &(TimelinePeekItemConfig){
         .title = "CoreUX Design x Eng",
@@ -424,38 +424,38 @@ void test_timeline_peek__peek_visible_leaving_and_entering_watchface(void) {
   TimelinePeek *peek = timeline_peek_get_peek();
   const Layer *layer = &peek->layout_layer;
   // Normally it is animated, but for this unit test, we don't request `animated`
-  cl_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
 
   // Transition away from the watchface
   s_is_watchface_running = false;
   timeline_peek_set_visible(false, false /* animated */);
   // For simplicity, the implementation also moves the layer even though it is not necessary.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition back to the watchface
   s_is_watchface_running = true;
   timeline_peek_set_visible(true, false /* animated */);
   // Peek should be visible again and on-screen.
-  cl_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y < PBL_DISPLAY_HEIGHT);
   timeline_item_destroy(item);
 }
 
-void test_timeline_peek__peek_hidden_leaving_and_entering_watchface(void) {
+PBL_TEST(timeline_peek, peek_hidden_leaving_and_entering_watchface) {
   prv_set_timeline_item(nullptr, true /* animated */);
   TimelinePeek *peek = timeline_peek_get_peek();
   const Layer *layer = &peek->layout_layer;
   // Peek should be off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition away from the watchface
   s_is_watchface_running = false;
   timeline_peek_set_visible(false, false /* animated */);
   // Peek should be hidden and off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 
   // Transition back to the watchface
   s_is_watchface_running = true;
   timeline_peek_set_visible(true, false /* animated */);
   // Peek should be visible again, but it should still be off-screen.
-  cl_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(layer->frame.origin.y >= PBL_DISPLAY_HEIGHT);
 }

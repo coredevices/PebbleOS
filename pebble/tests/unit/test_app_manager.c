@@ -10,8 +10,8 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_private.h>
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/vibe_pattern.h>
 #include <popups/crashed_ui.h>
@@ -359,7 +359,7 @@ void process_heap_set_exception_handlers(struct pbl_heap *heap, const PebbleProc
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_app_manager__initialize(void) {
+PBL_TEST_SETUP(app_manager) {
   process_manager_init();
   app_manager_init();
 
@@ -372,17 +372,17 @@ void test_app_manager__initialize(void) {
   stub_thread_unprivileged(true);
 }
 
-void test_app_manager__start_first(void) {
-  cl_assert(app_manager_get_current_app_md() == nullptr);
+PBL_TEST(app_manager, start_first) {
+  pbl_test_assert(app_manager_get_current_app_md() == nullptr);
 
   app_manager_start_first_app();
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert(s_last_to_app_event.type == 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert(s_last_to_app_event.type == 0);
   app_manager_get_task_context()->safe_to_kill = false;
 }
 
-void test_app_manager__start_third_party(void) {
+PBL_TEST(app_manager, start_third_party) {
   test_app_manager__start_first();
 
   app_manager_launch_new_app(&(AppLaunchConfig){
@@ -390,8 +390,8 @@ void test_app_manager__start_third_party(void) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  cl_assert_equal_i(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
   s_last_to_app_event = (PebbleEvent){};
 
   // Now the app sets the safe_to_kill flag to true and sends a kill event back to
@@ -401,22 +401,22 @@ void test_app_manager__start_third_party(void) {
   app_manager_close_current_app(true /* gracefully */);
 
   // The second app should now be running.
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
   app_manager_get_task_context()->safe_to_kill = false;
 }
 
-void test_app_manager__start_third_party_and_crash_back_to_root(void) {
+PBL_TEST(app_manager, start_third_party_and_crash_back_to_root) {
   test_app_manager__start_third_party();
 
   // Simulate a crash
   app_manager_get_task_context()->safe_to_kill = true;
   app_manager_close_current_app(false /* gracefully */);
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 1);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 1);
 }
 
-void test_app_manager__start_borked_app(void) {
+PBL_TEST(app_manager, start_borked_app) {
   test_app_manager__start_first();
 
   app_manager_launch_new_app(&(AppLaunchConfig){
@@ -426,14 +426,14 @@ void test_app_manager__start_borked_app(void) {
   app_manager_close_current_app(true /* gracefully */);
 
   // The first app should still be running
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
 
   // The borked app's md is released, not leaked
-  cl_assert_equal_i(app_install_release_md_fake.call_count, 2);
-  cl_assert(app_install_release_md_fake.arg0_history[1] == (PebbleProcessMd *)&s_borked_app);
+  pbl_test_assert_eq(app_install_release_md_fake.call_count, 2);
+  pbl_test_assert(app_install_release_md_fake.arg0_history[1] == (PebbleProcessMd *)&s_borked_app);
 
   // It isn't the default watchface, so the default stays
-  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
+  pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 0);
 }
 
 // The running app is safe to kill, so the switch happens at once
@@ -446,28 +446,28 @@ static void prv_launch_borked_watchface(void) {
 
 // A default watchface that fails to start twice in a row is reverted, so the launcher stops
 // relaunching it
-void test_app_manager__start_borked_default_watchface(void) {
+PBL_TEST(app_manager, start_borked_default_watchface) {
   test_app_manager__start_first();
 
   prv_launch_borked_watchface();
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 0);
 
   prv_launch_borked_watchface();
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 1);
-  cl_assert_equal_i(watchface_set_default_install_id_fake.arg0_val, INSTALL_ID_INVALID);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_set_default_install_id_fake.arg0_val, INSTALL_ID_INVALID);
 }
 
 // A start in between resets the count, so a one-off failure doesn't revert it
-void test_app_manager__default_watchface_failures_must_be_consecutive(void) {
+PBL_TEST(app_manager, default_watchface_failures_must_be_consecutive) {
   test_app_manager__start_first();
 
   prv_launch_borked_watchface();
 
   s_borked_watchface_loads = true;
   prv_launch_borked_watchface();
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_borked_watchface);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_borked_watchface);
 
   // Back to the launcher, then the next relaunch fails again
   app_manager_get_task_context()->safe_to_kill = true;
@@ -476,11 +476,11 @@ void test_app_manager__default_watchface_failures_must_be_consecutive(void) {
   });
   s_borked_watchface_loads = false;
   prv_launch_borked_watchface();
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert_equal_i(watchface_set_default_install_id_fake.call_count, 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 0);
 }
 
-void test_app_manager__start_third_party_and_force_close_back_to_first(void) {
+PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
   test_app_manager__start_third_party();
 
   s_last_to_app_event = (PebbleEvent){};
@@ -492,14 +492,14 @@ void test_app_manager__start_third_party_and_force_close_back_to_first(void) {
   // Try to close the app.
   app_manager_close_current_app(true /* gracefully */);
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  cl_assert(s_last_to_app_event.type == PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert(s_last_to_app_event.type == PEBBLE_PROCESS_DEINIT_EVENT);
 
   // Simulate the deinit timer timing out instead of the app actually closing.
   app_manager_close_current_app(false /* gracefully */);
 
   // However it's still not ready to die.
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
 
   // The trap has been set and eventually the syscall trap finds a good place to kill
   // the app.
@@ -507,11 +507,11 @@ void test_app_manager__start_third_party_and_force_close_back_to_first(void) {
   app_manager_close_current_app(false /* gracefully */);
 
   // The app should have exited to the root app.
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
 }
 
 // A requested forced close launches the new app, not the launcher and crash UI
-void test_app_manager__requested_forced_close_launches_the_requested_app(void) {
+PBL_TEST(app_manager, requested_forced_close_launches_the_requested_app) {
   test_app_manager__start_third_party();
   s_last_to_app_event = (PebbleEvent){};
 
@@ -523,19 +523,19 @@ void test_app_manager__requested_forced_close_launches_the_requested_app(void) {
     .kill_requested = true,
   });
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  cl_assert_equal_i(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
+  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
 
   // The syscall exit trap marks it safe to kill and posts the kill
   app_manager_get_task_context()->safe_to_kill = true;
   app_manager_close_current_app(false /* gracefully */);
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
 }
 
 // A second launch while the requested close is pending doesn't turn it into a crash
-void test_app_manager__second_launch_keeps_a_pending_request(void) {
+PBL_TEST(app_manager, second_launch_keeps_a_pending_request) {
   test_app_manager__start_third_party();
 
   stub_thread_unprivileged(false);
@@ -550,12 +550,12 @@ void test_app_manager__second_launch_keeps_a_pending_request(void) {
   app_manager_get_task_context()->safe_to_kill = true;
   app_manager_close_current_app(false /* gracefully */);
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
 }
 
 // Same, with the app stoppable at once
-void test_app_manager__requested_forced_close_outside_a_syscall_launches_the_requested_app(void) {
+PBL_TEST(app_manager, requested_forced_close_outside_a_syscall_launches_the_requested_app) {
   test_app_manager__start_third_party();
 
   app_manager_launch_new_app(&(AppLaunchConfig){
@@ -564,22 +564,22 @@ void test_app_manager__requested_forced_close_outside_a_syscall_launches_the_req
     .kill_requested = true,
   });
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 0);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
 }
 
 // The request covers only that close, so a later crash is still a crash
-void test_app_manager__crash_after_a_requested_forced_close_is_still_a_crash(void) {
+PBL_TEST(app_manager, crash_after_a_requested_forced_close_is_still_a_crash) {
   test_app_manager__requested_forced_close_outside_a_syscall_launches_the_requested_app();
 
   app_manager_get_task_context()->safe_to_kill = true;
   app_manager_close_current_app(false /* gracefully */);
 
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
-  cl_assert_equal_i(watchface_launch_default_fake.call_count, 1);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  pbl_test_assert_eq(watchface_launch_default_fake.call_count, 1);
 }
 
-void test_app_manager__watchface_crash_on_close(void) {
+PBL_TEST(app_manager, watchface_crash_on_close) {
   test_app_manager__start_first();
 
   // Launch a new app with a panning animation. This will kick off the closing of the
@@ -589,8 +589,8 @@ void test_app_manager__watchface_crash_on_close(void) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  cl_assert_equal_i(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
+  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
 
   // However, the poor app is going to crash on the way out.
   app_manager_get_task_context()->safe_to_kill = true;
@@ -598,23 +598,23 @@ void test_app_manager__watchface_crash_on_close(void) {
 
   // Make sure we correctly launch the root app with the right to left animation as opposed
   // to the panning animation we originally requested.
-  cl_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
 }
 
-void test_app_manager__override_next_app_with_watchface_using_action_performed_exit_reason(void) {
+PBL_TEST(app_manager, override_next_app_with_watchface_using_action_performed_exit_reason) {
   test_app_manager__start_first();
 
   // Check that the default exit reason is "not specified"
   const AppExitReason default_exit_reason = app_exit_reason_get();
-  cl_assert_equal_i(default_exit_reason, APP_EXIT_NOT_SPECIFIED);
+  pbl_test_assert_eq(default_exit_reason, APP_EXIT_NOT_SPECIFIED);
 
   // Check that calling app_exit_reason_set() with an invalid exit reason does not change it
   app_exit_reason_set((AppExitReason)1337);
-  cl_assert_equal_i(app_exit_reason_get(), default_exit_reason);
+  pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
   app_exit_reason_set(NUM_EXIT_REASONS);
-  cl_assert_equal_i(app_exit_reason_get(), default_exit_reason);
+  pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
   app_exit_reason_set((AppExitReason)-1);
-  cl_assert_equal_i(app_exit_reason_get(), default_exit_reason);
+  pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
 
   // Specify the exit reason to be that an action was performed successfully
   app_exit_reason_set(APP_EXIT_ACTION_PERFORMED_SUCCESSFULLY);
@@ -622,12 +622,11 @@ void test_app_manager__override_next_app_with_watchface_using_action_performed_e
   // Check that closing the current app takes us to the watchface
   app_manager_get_task_context()->safe_to_kill = true;
   app_manager_close_current_app(true /* gracefully */);
-  cl_assert_equal_b(app_manager_is_watchface_running(), true);
+  pbl_test_assert(app_manager_is_watchface_running());
 
   // Check that launching a new app resets the exit reason to the default reason
-  cl_assert_equal_b(app_manager_launch_new_app(&(AppLaunchConfig){
-                      .md = &s_third_party_app.common,
-                    }),
-                    true);
-  cl_assert_equal_i(app_exit_reason_get(), default_exit_reason);
+  pbl_test_assert(app_manager_launch_new_app(&(AppLaunchConfig){
+    .md = &s_third_party_app.common,
+  }));
+  pbl_test_assert_eq(app_exit_reason_get(), default_exit_reason);
 }

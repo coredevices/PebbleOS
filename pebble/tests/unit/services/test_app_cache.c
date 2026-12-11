@@ -12,7 +12,7 @@
 #include <pbl/util/string.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
@@ -114,7 +114,7 @@ static const AppData app3 = {
   .size = 1000,
 };
 
-void test_app_cache__initialize(void) {
+PBL_TEST_SETUP(app_cache) {
   pbl_realtime_set(1478397600);
   fake_spi_flash_init(0, 0x1000000);
   fake_event_init();
@@ -123,7 +123,7 @@ void test_app_cache__initialize(void) {
   app_cache_flush();
 }
 
-void test_app_cache__cleanup(void) {
+PBL_TEST_TEARDOWN(app_cache) {
   fake_sys_work_callbacks_cleanup();
 
   s_test_id_ql_up = 0;
@@ -138,93 +138,93 @@ void test_app_cache__cleanup(void) {
  * Add one and evict it *
  *************************************/
 
-void test_app_cache__easy_evict(void) {
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(app1.id, app_cache_get_next_eviction());
+PBL_TEST(app_cache, easy_evict) {
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(app1.id, app_cache_get_next_eviction());
 }
 
 /*************************************
  * Add 3, remove 2, evict one *
  *************************************/
 
-void test_app_cache__add_remove_evict(void) {
+PBL_TEST(app_cache, add_remove_evict) {
   // add all three
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
 
   // remove 2
-  cl_assert_equal_i(0, app_cache_remove_entry(app1.id));
+  pbl_test_assert_eq(0, app_cache_remove_entry(app1.id));
   PebbleEvent e = fake_event_get_last();
-  cl_assert_equal_i(e.type, PEBBLE_APP_CACHE_EVENT);
-  cl_assert_equal_i(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
-  cl_assert_equal_i(e.app_cache_event.install_id, app1.id);
-  cl_assert_equal_i(0, app_cache_remove_entry(app3.id));
+  pbl_test_assert_eq(e.type, PEBBLE_APP_CACHE_EVENT);
+  pbl_test_assert_eq(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
+  pbl_test_assert_eq(e.app_cache_event.install_id, app1.id);
+  pbl_test_assert_eq(0, app_cache_remove_entry(app3.id));
   e = fake_event_get_last();
-  cl_assert_equal_i(e.type, PEBBLE_APP_CACHE_EVENT);
-  cl_assert_equal_i(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
-  cl_assert_equal_i(e.app_cache_event.install_id, app3.id);
+  pbl_test_assert_eq(e.type, PEBBLE_APP_CACHE_EVENT);
+  pbl_test_assert_eq(e.app_cache_event.cache_event_type, PebbleAppCacheEvent_Removed);
+  pbl_test_assert_eq(e.app_cache_event.install_id, app3.id);
 
-  cl_assert_equal_i(fake_event_get_count(), 2);
+  pbl_test_assert_eq(fake_event_get_count(), 2);
 
   // ensure the only one remaining is the one evicted
-  cl_assert_equal_i(app2.id, app_cache_get_next_eviction());
-  cl_assert_equal_i(fake_event_get_count(), 2);
+  pbl_test_assert_eq(app2.id, app_cache_get_next_eviction());
+  pbl_test_assert_eq(fake_event_get_count(), 2);
 }
 
 /*************************************
  * Add 3, update 2, evict 1 *
  *************************************/
 
-void test_app_cache__add_update_evict(void) {
+PBL_TEST(app_cache, add_update_evict) {
   // add all three
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
 
   time_t now = pbl_realtime();
   pbl_realtime_set(now + 2);
 
   // remove 2
-  cl_assert_equal_i(0, app_cache_app_launched(app1.id));
-  cl_assert_equal_i(0, app_cache_app_launched(app3.id));
+  pbl_test_assert_eq(0, app_cache_app_launched(app1.id));
+  pbl_test_assert_eq(0, app_cache_app_launched(app3.id));
 
   // ensure the one that has the lowest priority is evicted
-  cl_assert_equal_i(app2.id, app_cache_get_next_eviction());
+  pbl_test_assert_eq(app2.id, app_cache_get_next_eviction());
 }
 
 /*************************************
  * Add 3, remove 3, evict INVALID_ID *
  *************************************/
 
-void test_app_cache__add_remove_all_evict(void) {
+PBL_TEST(app_cache, add_remove_all_evict) {
   // add all three
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
 
   // remove 3
-  cl_assert_equal_i(0, app_cache_remove_entry(app1.id));
-  cl_assert_equal_i(0, app_cache_remove_entry(app2.id));
-  cl_assert_equal_i(0, app_cache_remove_entry(app3.id));
+  pbl_test_assert_eq(0, app_cache_remove_entry(app1.id));
+  pbl_test_assert_eq(0, app_cache_remove_entry(app2.id));
+  pbl_test_assert_eq(0, app_cache_remove_entry(app3.id));
 
-  cl_assert_equal_i(fake_event_get_count(), 3);
+  pbl_test_assert_eq(fake_event_get_count(), 3);
 
   // ensure the one that is evicted is INVALID_ID
-  cl_assert_equal_i(INSTALL_ID_INVALID, app_cache_get_next_eviction());
+  pbl_test_assert_eq(INSTALL_ID_INVALID, app_cache_get_next_eviction());
 }
 
 /*************************************
  * Add lots, update lots, update one a little less *
  *************************************/
 
-void test_app_cache__update_all_lots_evict_one(void) {
+PBL_TEST(app_cache, update_all_lots_evict_one) {
   static const uint8_t DESIRED_EVICT_ID = 5;
   static const uint8_t NUM_ITEMS = 10;
   static const uint16_t NUM_UPDATES = 10;
 
   for (int i = 1; i <= NUM_ITEMS; i++) {
-    cl_assert_equal_i(0, app_cache_add_entry(i, 0));
+    pbl_test_assert_eq(0, app_cache_add_entry(i, 0));
   }
 
   // repeat LOOPS times
@@ -235,7 +235,7 @@ void test_app_cache__update_all_lots_evict_one(void) {
         continue;
       }
 
-      cl_assert_equal_i(0, app_cache_app_launched(j));
+      pbl_test_assert_eq(0, app_cache_app_launched(j));
     }
 
     // increment time so everything won't happen in the same second
@@ -244,45 +244,45 @@ void test_app_cache__update_all_lots_evict_one(void) {
   }
 
   // ensure the one that is evicted is INVALID_ID
-  cl_assert_equal_i(DESIRED_EVICT_ID, app_cache_get_next_eviction());
+  pbl_test_assert_eq(DESIRED_EVICT_ID, app_cache_get_next_eviction());
 }
 
 /*************************************
  * A regularly used app outlives a newer, never launched one *
  *************************************/
 
-void test_app_cache__frequent_app_outlives_newer_idle_app(void) {
+PBL_TEST(app_cache, frequent_app_outlives_newer_idle_app) {
   const time_t day = 24 * 60 * 60;
   time_t now = pbl_realtime();
 
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
   for (int i = 0; i < 5; i++) {
-    cl_assert_equal_i(0, app_cache_app_launched(app1.id));
+    pbl_test_assert_eq(0, app_cache_app_launched(app1.id));
   }
 
   // app2 is installed 3 days later but never opened
   pbl_realtime_set(now + 3 * day);
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(app2.id, app_cache_get_next_eviction());
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(app2.id, app_cache_get_next_eviction());
 
   // ...but it does win against an app last used much longer ago than its launches cover
   pbl_realtime_set(now + 40 * day);
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
-  cl_assert_equal_i(0, app_cache_remove_entry(app2.id));
-  cl_assert_equal_i(app1.id, app_cache_get_next_eviction());
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_remove_entry(app2.id));
+  pbl_test_assert_eq(app1.id, app_cache_get_next_eviction());
 }
 
-void test_app_cache__clear(void) {
+PBL_TEST(app_cache, clear) {
   // add all three
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
 
   app_cache_flush();
 
-  cl_assert_equal_b(false, app_cache_entry_exists(app1.id));
-  cl_assert_equal_b(false, app_cache_entry_exists(app2.id));
-  cl_assert_equal_b(false, app_cache_entry_exists(app3.id));
+  pbl_test_assert(!app_cache_entry_exists(app1.id));
+  pbl_test_assert(!app_cache_entry_exists(app2.id));
+  pbl_test_assert(!app_cache_entry_exists(app3.id));
 }
 
 #define APP_CACHE_FILE_NAME "/appcache"
@@ -295,18 +295,18 @@ typedef struct PBL_PACKED {
   uint16_t launch_count;
 } AppCacheEntry;
 
-void test_app_cache__corrupt_key(void) {
+PBL_TEST(app_cache, corrupt_key) {
   // add three cache entries
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, app1.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, app2.size));
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, app3.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, app1.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, app2.size));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, app3.size));
 
   // add one with a key value of length 3
   // Raw struct pbl_settings_file calls
   struct pbl_settings_file file;
   int rv = pbl_settings_open(&file, APP_CACHE_FILE_NAME, APP_CACHE_MAX_SIZE);
 
-  cl_assert_equal_i(0, rv);
+  pbl_test_assert_eq(0, rv);
 
   AppCacheEntry entry = {
     .install_date = pbl_realtime(),
@@ -326,9 +326,9 @@ void test_app_cache__corrupt_key(void) {
   app_cache_free_up_space(1);
 
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_b(false, app_cache_entry_exists(app1.id));
-  cl_assert_equal_b(false, app_cache_entry_exists(app2.id));
-  cl_assert_equal_b(false, app_cache_entry_exists(app3.id));
+  pbl_test_assert(!app_cache_entry_exists(app1.id));
+  pbl_test_assert(!app_cache_entry_exists(app2.id));
+  pbl_test_assert(!app_cache_entry_exists(app3.id));
 }
 
 static const uint32_t SIZE_SUM = 7210515;
@@ -392,16 +392,16 @@ void prv_load_lotta_apps(void) {
   for (int i = 0; i < 50; i++) {
     // time is the basis of the priority. Set the time so we know what priority.
     pbl_realtime_set(t_data[i].priority);
-    cl_assert_equal_i(0, app_cache_add_entry(t_data[i].id, t_data[i].size));
-    cl_assert_equal_i(0, app_cache_app_launched(t_data[i].id));
+    pbl_test_assert_eq(0, app_cache_add_entry(t_data[i].id, t_data[i].size));
+    pbl_test_assert_eq(0, app_cache_app_launched(t_data[i].id));
     // increment time so everything won't happen in the same second
   }
 
   for (int i = 0; i < 50; i++) {
-    cl_assert_equal_b(true, app_cache_entry_exists(t_data[i].id));
+    pbl_test_assert(app_cache_entry_exists(t_data[i].id));
   }
 
-  cl_assert_equal_i(SIZE_SUM, app_cache_get_size());
+  pbl_test_assert_eq(SIZE_SUM, app_cache_get_size());
 }
 
 void prv_cleanup(void) {
@@ -413,20 +413,20 @@ void prv_cleanup(void) {
  * The running app and worker are never evicted *
  *************************************/
 
-void test_app_cache__free_up_space_keeps_running_processes(void) {
+PBL_TEST(app_cache, free_up_space_keeps_running_processes) {
   s_test_id_running_app = 17;
   s_test_id_running_worker = 50;
 
   prv_cleanup();
   // ask for everything: only the two running processes may survive
-  cl_assert_equal_i(0, app_cache_free_up_space(SIZE_SUM));
+  pbl_test_assert_eq(0, app_cache_free_up_space(SIZE_SUM));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_b(true, app_cache_entry_exists(17));
-  cl_assert_equal_b(true, app_cache_entry_exists(50));
-  cl_assert_equal_i(t_data[16].size + t_data[49].size, app_cache_get_size());
+  pbl_test_assert(app_cache_entry_exists(17));
+  pbl_test_assert(app_cache_entry_exists(50));
+  pbl_test_assert_eq(t_data[16].size + t_data[49].size, app_cache_get_size());
 }
 
-void test_app_cache__free_up_space_lots_apps(void) {
+PBL_TEST(app_cache, free_up_space_lots_apps) {
   uint32_t to_free;
   uint32_t before_size;
   uint32_t after_size;
@@ -435,71 +435,71 @@ void test_app_cache__free_up_space_lots_apps(void) {
   prv_cleanup();
   to_free = 150000;
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert(after_size <= (before_size - to_free));
+  pbl_test_assert(after_size <= (before_size - to_free));
 
   // test lowest priority's size
   prv_cleanup();
   to_free = 207357;
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, (before_size - to_free));
+  pbl_test_assert_eq(after_size, (before_size - to_free));
 
   // test lowest priority's size
   prv_cleanup();
   to_free = 1; // should remove 207357
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, (before_size - 207357));
+  pbl_test_assert_eq(after_size, (before_size - 207357));
 
   // test two lowest priority's size
   prv_cleanup();
   to_free = (207357 + 22644);
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, (before_size - to_free));
+  pbl_test_assert_eq(after_size, (before_size - to_free));
 
   // test removing all binaries
   prv_cleanup();
   to_free = SIZE_SUM;
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, 0);
+  pbl_test_assert_eq(after_size, 0);
 
   // test removing 0 bytes
   prv_cleanup();
   to_free = 0;
   before_size = app_cache_get_size();
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(-EINVAL, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(-EINVAL, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, before_size);
+  pbl_test_assert_eq(after_size, before_size);
 
   // test removing all and more bytes
   prv_cleanup();
   to_free = SIZE_SUM + 1;
   before_size = app_cache_get_size();
-  cl_assert(before_size < to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size < to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert_equal_i(after_size, 0);
+  pbl_test_assert_eq(after_size, 0);
 }
 
 static bool prv_file_exists(const char *name) {
@@ -515,7 +515,7 @@ static void prv_file_create(const char *name, size_t size) {
   snprintf(path, sizeof(path), "/%s", name);
 
   struct pbl_fs_file file;
-  cl_assert_equal_i(fake_pfs_create(&file, path, size), 0);
+  pbl_test_assert_eq(fake_pfs_create(&file, path, size), 0);
   pbl_fs_close(&file);
 }
 
@@ -531,17 +531,17 @@ static void prv_create_file_for_id(AppInstallId id) {
   prv_file_create(buffer, 10);
 }
 
-void test_app_cache__delete_binaries_for_id_with_no_entry(void) {
+PBL_TEST(app_cache, delete_binaries_for_id_with_no_entry) {
   // confirm binaries get created
   prv_create_file_for_id(17);
-  cl_assert_equal_b(true, prv_file_for_id_exists(17));
+  pbl_test_assert(prv_file_for_id_exists(17));
 
   // confirm binaries are deleted
   app_cache_remove_entry(17);
-  cl_assert_equal_b(false, prv_file_for_id_exists(17));
+  pbl_test_assert(!prv_file_for_id_exists(17));
 }
 
-void test_app_cache__free_up_space_save_defaults(void) {
+PBL_TEST(app_cache, free_up_space_save_defaults) {
   uint32_t to_free;
   uint32_t before_size;
   uint32_t after_size;
@@ -559,11 +559,11 @@ void test_app_cache__free_up_space_save_defaults(void) {
   to_free = SIZE_SUM - after_free;
   before_size = app_cache_get_size();
   PBL_LOG_DBG("%d %d %d", to_free, after_free, before_size);
-  cl_assert(before_size >= to_free);
-  cl_assert_equal_i(0, app_cache_free_up_space(to_free));
+  pbl_test_assert(before_size >= to_free);
+  pbl_test_assert_eq(0, app_cache_free_up_space(to_free));
   fake_sys_work_callbacks_invoke_pending();
   after_size = app_cache_get_size();
-  cl_assert(after_size == (before_size - to_free));
+  pbl_test_assert(after_size == (before_size - to_free));
 }
 
 struct file_description {
@@ -632,10 +632,10 @@ static void prv_app_files_create(int id) {
 }
 
 static void prv_check_file_exists(const char *filename) {
-  cl_assert(prv_file_exists(filename));
+  pbl_test_assert(prv_file_exists(filename));
 }
 
-void test_app_cache__purge_orphaned_files(void) {
+PBL_TEST(app_cache, purge_orphaned_files) {
   // create some 'standard' files
   for (uint32_t i = 0; i < PBL_ARRAY_SIZE(descriptions); ++i) {
     prv_file_create(descriptions[i].name, descriptions[i].size);
@@ -651,9 +651,9 @@ void test_app_cache__purge_orphaned_files(void) {
   // re-initialize the app-cache (which should purge the above 3 files)
   app_cache_init();
   // let's see if the three files we should have deleted are indeed gone
-  cl_assert(!prv_file_exists("@00000000/res"));
-  cl_assert(!prv_file_exists("@00000001/res"));
-  cl_assert(!prv_file_exists("@ffffffff/res"));
+  pbl_test_assert(!prv_file_exists("@00000000/res"));
+  pbl_test_assert(!prv_file_exists("@00000001/res"));
+  pbl_test_assert(!prv_file_exists("@ffffffff/res"));
   // let's make sure the app and res files in the cache weren't deleted
   for (uint32_t i = 0; i < 15; ++i) {
     char filename[15];
@@ -669,7 +669,7 @@ void test_app_cache__purge_orphaned_files(void) {
   }
 }
 
-void test_app_cache__purge_orphaned_files_no_apps(void) {
+PBL_TEST(app_cache, purge_orphaned_files_no_apps) {
   // make sure nothing goes awry if there are no installed apps
   // create some 'standard' files
   for (uint32_t i = 0; i < PBL_ARRAY_SIZE(descriptions); ++i) {
@@ -683,31 +683,31 @@ void test_app_cache__purge_orphaned_files_no_apps(void) {
   }
 }
 
-void test_app_cache__add_entry_does_not_evict_self(void) {
-  cl_assert_equal_i(0, app_cache_add_entry(app1.id, 100000));
+PBL_TEST(app_cache, add_entry_does_not_evict_self) {
+  pbl_test_assert_eq(0, app_cache_add_entry(app1.id, 100000));
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(0, app_cache_app_launched(app1.id));
+  pbl_test_assert_eq(0, app_cache_app_launched(app1.id));
 
   struct pbl_fs_statvfs stat;
-  cl_assert_equal_i(pbl_fs_statvfs("/", &stat), 0);
+  pbl_test_assert_eq(pbl_fs_statvfs("/", &stat), 0);
   int i = 0;
   while ((stat.f_bfree * stat.f_frsize) >= PBL_KIB(300) && i < 256) {
     char name[32];
     snprintf(name, sizeof(name), "filler_%d", i++);
     prv_file_create(name, PBL_KIB(64));
-    cl_assert_equal_i(pbl_fs_statvfs("/", &stat), 0);
+    pbl_test_assert_eq(pbl_fs_statvfs("/", &stat), 0);
   }
-  cl_assert((stat.f_bfree * stat.f_frsize) < PBL_KIB(300));
+  pbl_test_assert((stat.f_bfree * stat.f_frsize) < PBL_KIB(300));
 
-  cl_assert_equal_i(0, app_cache_add_entry(app2.id, 70000));
+  pbl_test_assert_eq(0, app_cache_add_entry(app2.id, 70000));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert(app_cache_entry_exists(app2.id));
-  cl_assert(!app_cache_entry_exists(app1.id));
+  pbl_test_assert(app_cache_entry_exists(app2.id));
+  pbl_test_assert(!app_cache_entry_exists(app1.id));
 
   s_test_id_running_app = app2.id;
-  cl_assert_equal_i(0, app_cache_add_entry(app3.id, 70000));
+  pbl_test_assert_eq(0, app_cache_add_entry(app3.id, 70000));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert(app_cache_entry_exists(app3.id));
+  pbl_test_assert(app_cache_entry_exists(app3.id));
 }

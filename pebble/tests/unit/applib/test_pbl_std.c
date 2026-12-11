@@ -3,7 +3,7 @@
 
 #include <applib/pbl_std/locale.h>
 #include <applib/pbl_std/pbl_std.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 //////////////////////////////////////////////////////////
@@ -63,13 +63,13 @@ struct pbl_tm *sys_localtime_r(const time_t *timep, struct pbl_tm *result) {
 // Tests
 ////////////////////////////////////
 
-void test_pbl_std__cleanup(void) {
+PBL_TEST_TEARDOWN(pbl_std) {
   s_gmtoffset = 0;
   s_dstoffset = 0;
   s_expects_legacy_tm_gmtoff = false;
 }
 
-void test_pbl_std__get_id(void) {
+PBL_TEST(pbl_std, get_id) {
   const int STR_SIZE = 100;
   char str[STR_SIZE];
 
@@ -78,108 +78,108 @@ void test_pbl_std__get_id(void) {
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "%", 1); // Make sure we don't barf if no type
-  cl_assert_equal_s(str, "");
+  pbl_test_assert_str_eq(str, "");
   pbl_snprintf(str, STR_SIZE, "%%", 1);
-  cl_assert_equal_s(str, "%");
+  pbl_test_assert_str_eq(str, "%");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "%f", 1.0);
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "%s%f%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "%s%d%s", "a", 1, "b");
-  cl_assert_equal_s(str, "a1b");
+  pbl_test_assert_str_eq(str, "a1b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc%s %0.1f%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc%s %d%s", "a", 42, "b");
-  cl_assert_equal_s(str, "abca 42b");
+  pbl_test_assert_str_eq(str, "abca 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %3g", 1.0);
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %3d", 42);
-  cl_assert_equal_s(str, "abc  42");
+  pbl_test_assert_str_eq(str, "abc  42");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "%d %0.12G%s", 4, 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "%d %td%s", 4, 42, "b");
-  cl_assert_equal_s(str, "4 42b");
+  pbl_test_assert_str_eq(str, "4 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "ab%%c % E zz", 1.0);
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "ab%%c % d zz", 42);
-  cl_assert_equal_s(str, "ab%c  42 zz");
+  pbl_test_assert_str_eq(str, "ab%c  42 zz");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %-5e%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %-5d%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42   b");
+  pbl_test_assert_str_eq(str, "abc 42   b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %+f%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %+d%s", 42, "b");
-  cl_assert_equal_s(str, "abc +42b");
+  pbl_test_assert_str_eq(str, "abc +42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %lf%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %ld%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42b");
+  pbl_test_assert_str_eq(str, "abc 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %Lf%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %Ld%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42b");
+  pbl_test_assert_str_eq(str, "abc 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %hf%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %hd%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42b");
+  pbl_test_assert_str_eq(str, "abc 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %a%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %jd%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42b");
+  pbl_test_assert_str_eq(str, "abc 42b");
 
   //----------------------------------------------------
   pbl_snprintf(str, STR_SIZE, "abc %A%s", "a", 1.0, "b");
-  cl_assert_equal_s(str, fp_msg);
+  pbl_test_assert_str_eq(str, fp_msg);
   pbl_snprintf(str, STR_SIZE, "abc %zd%s", 42, "b");
-  cl_assert_equal_s(str, "abc 42b");
+  pbl_test_assert_str_eq(str, "abc 42b");
 }
 
-void test_pbl_std__verify_memcpy_handles_bogus_parameters(void) {
+PBL_TEST(pbl_std, verify_memcpy_handles_bogus_parameters) {
   uint8_t from = 1;
   uint8_t to;
 
   // Make sure a normal copy works
   pbl_memcpy(&to, &from, sizeof(from));
-  cl_assert_equal_i(to, 1);
+  pbl_test_assert_eq(to, 1);
 
   // Make sure a copy with a negative size is a no-op.
   to = 0;
   pbl_memcpy(&to, &from, -sizeof(from));
-  cl_assert_equal_i(to, 0);
+  pbl_test_assert_eq(to, 0);
 }
 
-void test_pbl_std__verify_difftime_double_conversion(void) {
+PBL_TEST(pbl_std, verify_difftime_double_conversion) {
   // Can only test positive diffs because of 64 bit vs 32 bit time_t
-  cl_assert_equal_i(pbl_override_difftime(30, 10), 20);
-  cl_assert_equal_i(pbl_override_difftime(22222222, 1), 22222222 - 1);
-  cl_assert_equal_i(pbl_override_difftime(0, 0), 0);
-  cl_assert_equal_i(pbl_override_difftime(1, 0), 1);
-  cl_assert_equal_i(pbl_override_difftime(2147483647, 0), 2147483647);
+  pbl_test_assert(pbl_override_difftime(30, 10) == 20);
+  pbl_test_assert(pbl_override_difftime(22222222, 1) == 22222222 - 1);
+  pbl_test_assert(pbl_override_difftime(0, 0) == 0);
+  pbl_test_assert(pbl_override_difftime(1, 0) == 1);
+  pbl_test_assert(pbl_override_difftime(2147483647, 0) == 2147483647);
 }
 
 // 2026-06-22 12:00:00 local summer time in Brussels (UTC+1, DST +1h), i.e. 10:00 UTC.
@@ -196,18 +196,18 @@ static struct pbl_tm prv_brussels_summer_noon(int32_t gmtoff) {
   };
 }
 
-void test_pbl_std__mktime_tm_gmtoff_includes_dst(void) {
+PBL_TEST(pbl_std, mktime_tm_gmtoff_includes_dst) {
   s_gmtoffset = 3600;
   s_dstoffset = 3600;
   struct pbl_tm tm = prv_brussels_summer_noon(7200);
-  cl_assert_equal_i(pbl_override_mktime(&tm), s_brussels_summer_utc);
+  pbl_test_assert_eq(pbl_override_mktime(&tm), s_brussels_summer_utc);
 }
 
-void test_pbl_std__mktime_legacy_tm_gmtoff_excludes_dst(void) {
+PBL_TEST(pbl_std, mktime_legacy_tm_gmtoff_excludes_dst) {
   // Apps built with SDK rev 89 or older hold the standard time offset in tm_gmtoff.
   s_gmtoffset = 3600;
   s_dstoffset = 3600;
   s_expects_legacy_tm_gmtoff = true;
   struct pbl_tm tm = prv_brussels_summer_noon(3600);
-  cl_assert_equal_i(pbl_override_mktime(&tm), s_brussels_summer_utc);
+  pbl_test_assert_eq(pbl_override_mktime(&tm), s_brussels_summer_utc);
 }

@@ -4,9 +4,9 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
@@ -59,12 +59,12 @@ FAKE_VOID_FUNC(phone_ui_handle_caller_id, PebblePhoneCaller *);
 
 // Whenever we check the last phone ui call, we reset the call history so we don't end up
 // checking the same call twice and assume everything went well
-#define ASSERT_LAST_CALL(function)                                                   \
-  cl_assert(fff.call_history_idx > 0);                                               \
-  cl_assert(fff.call_history[fff.call_history_idx - 1] == (fff_function_t)function); \
+#define ASSERT_LAST_CALL(function)                                                         \
+  pbl_test_assert(fff.call_history_idx > 0);                                               \
+  pbl_test_assert(fff.call_history[fff.call_history_idx - 1] == (fff_function_t)function); \
   FFF_RESET_HISTORY();
 
-#define ASSERT_NO_CALL() cl_assert_equal_i(fff.call_history_idx, 0)
+#define ASSERT_NO_CALL() pbl_test_assert_eq(fff.call_history_idx, 0)
 
 static void prv_put_comm_session_event(bool app_connected) {
   PebbleEvent comm_session_event = {
@@ -122,7 +122,7 @@ static void prv_ancs_disconnect(void) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_phone_call__initialize(void) {
+PBL_TEST_SETUP(phone_call) {
   // fake_comm_session_init();
   phone_call_service_init();
   prv_call_end();
@@ -133,13 +133,13 @@ void test_phone_call__initialize(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_phone_call__cleanup(void) {
+PBL_TEST_TEARDOWN(phone_call) {
   //  fake_comm_session_cleanup();
 }
 
 // ---------------------------------------------------------------------------------------
 // Basic test for incoming calls over PP
-void test_phone_call__pp_incoming(void) {
+PBL_TEST(phone_call, pp_incoming) {
   // We should only allow incoming calls when connected to the mobile app (this should never really
   // happen for PP)
   prv_put_incoming_call_event(PhoneCallSource_PP, false);
@@ -163,7 +163,7 @@ void test_phone_call__pp_incoming(void) {
 
 // ---------------------------------------------------------------------------------------
 // Basic test for incoming calls over ANCS on iOS 8 and below
-void test_phone_call__ancs_legacy_incoming(void) {
+PBL_TEST(phone_call, ancs_legacy_incoming) {
   // We should only allow the incoming call if we're connected to the app for polling reasons
   prv_put_incoming_call_event(PhoneCallSource_ANCS_Legacy, false);
   ASSERT_NO_CALL();
@@ -186,7 +186,7 @@ void test_phone_call__ancs_legacy_incoming(void) {
 
 // ---------------------------------------------------------------------------------------
 // Basic test for incoming calls on iOS 9 and up
-void test_phone_call__ancs_incoming(void) {
+PBL_TEST(phone_call, ancs_incoming) {
   // We should allow incoming calls with or without a mobile app on iOS 9
   prv_put_incoming_call_event(PhoneCallSource_ANCS, false);
   ASSERT_LAST_CALL(phone_ui_handle_incoming_call);
@@ -212,7 +212,7 @@ void test_phone_call__ancs_incoming(void) {
 
 // ---------------------------------------------------------------------------------------
 // Basic test for call start events
-void test_phone_call__call_start(void) {
+PBL_TEST(phone_call, call_start) {
   // A call start event with ANCS should act as a call end in order to hide the phone ui
   prv_put_incoming_call_event(PhoneCallSource_ANCS_Legacy, true);
   ASSERT_LAST_CALL(phone_ui_handle_incoming_call);
@@ -230,7 +230,7 @@ void test_phone_call__call_start(void) {
 
 // ---------------------------------------------------------------------------------------
 // Make sure we handle ANCS notification removals properly
-void test_phone_call__ancs_hide(void) {
+PBL_TEST(phone_call, ancs_hide) {
   // Make sure we hide the call when ANCS tells us the notification was removed (but only if the
   // call id matches the current call)
   prv_put_incoming_call_event(PhoneCallSource_ANCS, false);

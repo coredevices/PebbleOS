@@ -5,9 +5,9 @@
 
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/text_resources.h>
-#include <clar.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
+#include <pbl_test.h>
 #include <resource/language_pack.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -35,11 +35,11 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
 }
 
 void fw_reset_into_prf(void) {
-  cl_fail("fw_reset_into_prf");
+  pbl_test_fail("fw_reset_into_prf");
 }
 
 void launcher_panic(uint32_t error_code) {
-  cl_fail("launcher_panic");
+  pbl_test_fail("launcher_panic");
 }
 
 extern FontInfo s_system_fonts_info_table[];
@@ -48,7 +48,7 @@ static uint32_t prv_extension(uint8_t slot) {
   return language_pack_resource_id(slot, RESOURCE_ID_GOTHIC_18_EXTENDED, RESOURCE_ID_STRINGS);
 }
 
-void test_system_resource_language_fonts__initialize(void) {
+PBL_TEST_SETUP(system_resource_language_fonts) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
@@ -60,85 +60,85 @@ void test_system_resource_language_fonts__initialize(void) {
   system_resource_language_changed();
 }
 
-void test_system_resource_language_fonts__cleanup(void) {
+PBL_TEST_TEARDOWN(system_resource_language_fonts) {
   // Pack fonts outlive pbl_fs_format(); removing the files drops them.
   for (uint8_t slot = 0; slot < LANGUAGE_PACK_COUNT; ++slot) {
     pbl_fs_unlink(language_pack_filename(slot));
   }
 }
 
-void test_system_resource_language_fonts__no_packs(void) {
+PBL_TEST(system_resource_language_fonts, no_packs) {
   FontInfo font;
   for (uint8_t slot = 0; slot <= LANGUAGE_PACK_COUNT; ++slot) {
-    cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, slot, &font));
+    pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, slot, &font));
   }
 }
 
-void test_system_resource_language_fonts__finds_fonts_per_slot(void) {
+PBL_TEST(system_resource_language_fonts, finds_fonts_per_slot) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang1");
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang3");
   FontInfo font;
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 0, &font));
-  cl_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
-  cl_assert_equal_i(font.base.resource_id, prv_extension(1));
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
-  cl_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 3, &font));
-  cl_assert_equal_i(font.base.resource_id, prv_extension(3));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 0, &font));
+  pbl_test_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
+  pbl_test_assert_eq(font.base.resource_id, prv_extension(1));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
+  pbl_test_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 3, &font));
+  pbl_test_assert_eq(font.base.resource_id, prv_extension(3));
   // A second lookup is served from the loaded table
-  cl_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 3, &font));
-  cl_assert_equal_i(font.base.resource_id, prv_extension(3));
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, LANGUAGE_PACK_COUNT, &font));
+  pbl_test_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 3, &font));
+  pbl_test_assert_eq(font.base.resource_id, prv_extension(3));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, LANGUAGE_PACK_COUNT, &font));
 }
 
-void test_system_resource_language_fonts__skips_primary_pack(void) {
+PBL_TEST(system_resource_language_fonts, skips_primary_pack) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang2");
   s_language = ShellLanguagePack2;
   system_resource_language_changed();
   FontInfo font;
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
   s_language = ShellLanguageEnglish;
   system_resource_language_changed();
-  cl_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
+  pbl_test_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 2, &font));
 }
 
-void test_system_resource_language_fonts__font_without_extension(void) {
+PBL_TEST(system_resource_language_fonts, font_without_extension) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang1");
   FontInfo font;
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_24, 1, &font));
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_14, 1, &font));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_24, 1, &font));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_14, 1, &font));
 }
 
-void test_system_resource_language_fonts__pack_changes_invalidate(void) {
+PBL_TEST(system_resource_language_fonts, pack_changes_invalidate) {
   FontInfo font;
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
   GFont system_font = system_resource_get_font(FONT_KEY_GOTHIC_18);
-  cl_assert(system_font && system_font->loaded);
+  pbl_test_assert(system_font && system_font->loaded);
   const uint32_t generation = g_font_language_generation;
 
   // The absent pack was cached; installing it must be noticed.
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang1");
-  cl_assert(g_font_language_generation != generation);
-  cl_assert(!system_font->loaded);
-  cl_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
+  pbl_test_assert(g_font_language_generation != generation);
+  pbl_test_assert(!system_font->loaded);
+  pbl_test_assert(sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
 
-  cl_assert_equal_i(pbl_fs_unlink("/lang1"), 0);
-  cl_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
+  pbl_test_assert_eq(pbl_fs_unlink("/lang1"), 0);
+  pbl_test_assert(!sys_font_get_language_font(RESOURCE_ID_GOTHIC_18, 1, &font));
 }
 
-void test_system_resource_language_fonts__pack_changes_drop_cached_resources(void) {
+PBL_TEST(system_resource_language_fonts, pack_changes_drop_cached_resources) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, CHINESE_FIXTURE_NAME, "/lang1");
   s_language = ShellLanguagePack1;
   system_resource_language_changed();
-  cl_assert(system_resource_get_font(FONT_KEY_GOTHIC_18));
-  cl_assert(resource_size(SYSTEM_APP, prv_extension(1)) > 0);
-  cl_assert_equal_i(pbl_fs_unlink("/lang1"), 0);
-  cl_assert_equal_i(resource_size(SYSTEM_APP, prv_extension(1)), 0);
+  pbl_test_assert(system_resource_get_font(FONT_KEY_GOTHIC_18));
+  pbl_test_assert(resource_size(SYSTEM_APP, prv_extension(1)) > 0);
+  pbl_test_assert_eq(pbl_fs_unlink("/lang1"), 0);
+  pbl_test_assert_eq(resource_size(SYSTEM_APP, prv_extension(1)), 0);
 }
 
-void test_system_resource_language_fonts__generation_is_a_plain_read(void) {
+PBL_TEST(system_resource_language_fonts, generation_is_a_plain_read) {
   const uint32_t generation = g_font_language_generation;
   s_language = ShellLanguagePack1;
-  cl_assert_equal_i(g_font_language_generation, generation);
+  pbl_test_assert_eq(g_font_language_generation, generation);
   system_resource_language_changed();
-  cl_assert(g_font_language_generation != generation);
+  pbl_test_assert(g_font_language_generation != generation);
 }

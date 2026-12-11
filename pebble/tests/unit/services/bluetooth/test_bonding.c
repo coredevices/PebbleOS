@@ -10,8 +10,8 @@
 #include <pbl/drivers/rng.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_spi_flash.h>
+#include <pbl_test.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
 
@@ -66,7 +66,7 @@ int pbl_bt_bond_set_keys(const struct pbl_bt_bond_keys *keys) {
   int idx = prv_find(&keys->peer.peer_addr);
 
   if (idx < 0) {
-    cl_assert(s_num_bonds < MAX_BONDS);
+    pbl_test_assert(s_num_bonds < MAX_BONDS);
     idx = (int)s_num_bonds++;
   }
 
@@ -160,19 +160,19 @@ static void prv_add(const struct pbl_bt_bond_keys *keys) {
   }
 }
 
-void test_bonding__initialize(void) {
+PBL_TEST_SETUP(bonding) {
   fake_spi_flash_init(0, 0x1000000);
   pbl_bt_prf_store_init();
   s_num_bonds = 0;
 }
 
-void test_bonding__init_without_bonds(void) {
+PBL_TEST(bonding, init_without_bonds) {
   bt_bonding_init();
 
-  cl_assert_equal_i(s_num_bonds, 0);
+  pbl_test_assert_eq(s_num_bonds, 0);
 }
 
-void test_bonding__init_keeps_the_bond_of_the_prf_store(void) {
+PBL_TEST(bonding, init_keeps_the_bond_of_the_prf_store) {
   const struct pbl_bt_bond_keys other = prv_keys(1);
   const struct pbl_bt_bond_keys prf = prv_keys(2);
 
@@ -182,11 +182,11 @@ void test_bonding__init_keeps_the_bond_of_the_prf_store(void) {
 
   bt_bonding_init();
 
-  cl_assert_equal_i(s_num_bonds, 1);
-  cl_assert_equal_i(pbl_bt_bond_get(&prf.peer.peer_addr, nullptr), 0);
+  pbl_test_assert_eq(s_num_bonds, 1);
+  pbl_test_assert_eq(pbl_bt_bond_get(&prf.peer.peer_addr, nullptr), 0);
 }
 
-void test_bonding__init_keeps_one_bond(void) {
+PBL_TEST(bonding, init_keeps_one_bond) {
   const struct pbl_bt_bond_keys first = prv_keys(1);
   const struct pbl_bt_bond_keys second = prv_keys(2);
 
@@ -195,11 +195,11 @@ void test_bonding__init_keeps_one_bond(void) {
 
   bt_bonding_init();
 
-  cl_assert_equal_i(s_num_bonds, 1);
-  cl_assert_equal_i(pbl_bt_bond_get(&first.peer.peer_addr, nullptr), 0);
+  pbl_test_assert_eq(s_num_bonds, 1);
+  pbl_test_assert_eq(pbl_bt_bond_get(&first.peer.peer_addr, nullptr), 0);
 }
 
-void test_bonding__new_bond_replaces_the_others(void) {
+PBL_TEST(bonding, new_bond_replaces_the_others) {
   const struct pbl_bt_bond_keys first = prv_keys(1);
   const struct pbl_bt_bond_keys second = prv_keys(2);
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
@@ -207,25 +207,25 @@ void test_bonding__new_bond_replaces_the_others(void) {
   prv_add(&first);
 
   bt_bonding_set_peer_name(&first.peer.peer_addr, "First");
-  cl_assert(bt_bonding_get_peer_name(&first.peer.peer_addr, name));
-  cl_assert_equal_s(name, "First");
+  pbl_test_assert(bt_bonding_get_peer_name(&first.peer.peer_addr, name));
+  pbl_test_assert_str_eq(name, "First");
 
   prv_add(&second);
 
-  cl_assert_equal_i(s_num_bonds, 1);
-  cl_assert_equal_i(pbl_bt_bond_get(&second.peer.peer_addr, nullptr), 0);
-  cl_assert(!bt_bonding_get_peer_name(&second.peer.peer_addr, name));
-  cl_assert(!bt_bonding_get_peer_name(&first.peer.peer_addr, name));
+  pbl_test_assert_eq(s_num_bonds, 1);
+  pbl_test_assert_eq(pbl_bt_bond_get(&second.peer.peer_addr, nullptr), 0);
+  pbl_test_assert(!bt_bonding_get_peer_name(&second.peer.peer_addr, name));
+  pbl_test_assert(!bt_bonding_get_peer_name(&first.peer.peer_addr, name));
 }
 
-void test_bonding__root_keys_are_generated_once(void) {
+PBL_TEST(bonding, root_keys_are_generated_once) {
   uint8_t keys[PBL_BT_PRF_STORE_ROOT_KEY_NUM][PBL_BT_PRF_STORE_KEY_SIZE];
   uint8_t again[PBL_BT_PRF_STORE_ROOT_KEY_NUM][PBL_BT_PRF_STORE_KEY_SIZE];
   const uint8_t none[PBL_BT_PRF_STORE_KEY_SIZE] = {};
 
   bt_bonding_get_root_keys(keys);
-  cl_assert(memcmp(&keys[PBL_BT_PRF_STORE_ROOT_KEY_IR], &none, sizeof(none)) != 0);
+  pbl_test_assert(memcmp(&keys[PBL_BT_PRF_STORE_ROOT_KEY_IR], &none, sizeof(none)) != 0);
 
   bt_bonding_get_root_keys(again);
-  cl_assert_equal_m(keys, again, sizeof(keys));
+  pbl_test_assert_mem_eq(keys, again, sizeof(keys));
 }

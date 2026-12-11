@@ -3,7 +3,7 @@
 
 #include <applib/app_outbox.h>
 #include <applib/event_service_client.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);
@@ -28,14 +28,14 @@ void event_service_client_subscribe(EventServiceInfo *service_info) {
 }
 
 void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
-  cl_assert_equal_i(event->type, PEBBLE_APP_OUTBOX_MSG_EVENT);
+  pbl_test_assert_eq(event->type, PEBBLE_APP_OUTBOX_MSG_EVENT);
   event->callback.callback(event->callback.data);
 }
 
 static int s_num_app_outbox_events_sent;
 bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  cl_assert_equal_i(e->type, PEBBLE_APP_OUTBOX_SENT_EVENT);
-  cl_assert(e->app_outbox_sent.sent_handler);
+  pbl_test_assert_eq(e->type, PEBBLE_APP_OUTBOX_SENT_EVENT);
+  pbl_test_assert(e->app_outbox_sent.sent_handler);
   e->app_outbox_sent.sent_handler(e->app_outbox_sent.status, e->app_outbox_sent.cb_ctx);
   ++s_num_app_outbox_events_sent;
   return true;
@@ -58,13 +58,13 @@ static int s_num_sent_handler_called;
 static AppOutboxStatus s_last_sent_status;
 static void *s_expected_cb_ctx = (void *)0x77777777;
 void test_app_outbox_sent_handler(AppOutboxStatus status, void *cb_ctx) {
-  cl_assert_equal_p(s_expected_cb_ctx, cb_ctx);
+  pbl_test_assert_ptr_eq(s_expected_cb_ctx, cb_ctx);
   s_last_sent_status = status;
   ++s_num_sent_handler_called;
 }
 
 #define assert_sent_cb_last_status(expected_status) \
-  cl_assert_equal_i(s_last_sent_status, expected_status)
+  pbl_test_assert_eq(s_last_sent_status, expected_status)
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Tests
@@ -72,7 +72,7 @@ void test_app_outbox_sent_handler(AppOutboxStatus status, void *cb_ctx) {
 static uint8_t *s_test_data;
 static size_t s_test_data_length;
 
-void test_app_outbox__initialize(void) {
+PBL_TEST_SETUP(app_outbox) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_enable_stats(true);
 
@@ -94,7 +94,7 @@ void test_app_outbox__initialize(void) {
   app_outbox_init();
 }
 
-void test_app_outbox__cleanup(void) {
+PBL_TEST_TEARDOWN(app_outbox) {
   app_outbox_service_deinit();
 
   pbl_free(s_test_data);
@@ -107,16 +107,16 @@ static void prv_register(void) {
                               PebbleTask_KernelMain, s_consumer_data_length);
 }
 
-void test_app_outbox__register_twice_asserts(void) {
+PBL_TEST(app_outbox, register_twice_asserts) {
   prv_register();
-  cl_assert_panic(prv_register());
+  pbl_test_assert_panic(prv_register());
 }
 
-void test_app_outbox__send_not_user_space_buffer(void) {
+PBL_TEST(app_outbox, send_not_user_space_buffer) {
   // TODO: implement privilege escalation in unit tests
   return;
-  cl_assert_panic(app_outbox_send(nullptr, s_test_data_length, test_app_outbox_sent_handler,
-                                  s_expected_cb_ctx));
+  pbl_test_assert_panic(app_outbox_send(nullptr, s_test_data_length, test_app_outbox_sent_handler,
+                                        s_expected_cb_ctx));
   assert_syscall_failed();
 }
 
@@ -124,21 +124,21 @@ void test_app_outbox__send_not_user_space_buffer(void) {
 static void prv_disallowed_sent_handler(AppOutboxStatus status, void *cb_ctx) {
 }
 
-void test_app_outbox__send_disallowed_sent_handler(void) {
+PBL_TEST(app_outbox, send_disallowed_sent_handler) {
   prv_register();
-  cl_assert_panic(app_outbox_send(s_test_data, s_test_data_length, prv_disallowed_sent_handler,
-                                  s_expected_cb_ctx));
+  pbl_test_assert_panic(app_outbox_send(s_test_data, s_test_data_length,
+                                        prv_disallowed_sent_handler, s_expected_cb_ctx));
   assert_syscall_failed();
 }
 
-void test_app_outbox__send_max_length_exceeded(void) {
+PBL_TEST(app_outbox, send_max_length_exceeded) {
   prv_register();
-  cl_assert_panic(app_outbox_send(s_test_data, s_test_data_length + 1, test_app_outbox_sent_handler,
-                                  s_expected_cb_ctx));
+  pbl_test_assert_panic(app_outbox_send(s_test_data, s_test_data_length + 1,
+                                        test_app_outbox_sent_handler, s_expected_cb_ctx));
   assert_syscall_failed();
 }
 
-void test_app_outbox__send_but_consumer_not_registered(void) {
+PBL_TEST(app_outbox, send_but_consumer_not_registered) {
   prv_register();
   app_outbox_service_unregister(AppOutboxServiceTagUnitTest);
 
@@ -146,7 +146,7 @@ void test_app_outbox__send_but_consumer_not_registered(void) {
   assert_sent_cb_last_status(AppOutboxStatusConsumerDoesNotExist);
 }
 
-void test_app_outbox__send_but_max_pending_messages_reached(void) {
+PBL_TEST(app_outbox, send_but_max_pending_messages_reached) {
   prv_register();
 
   uint32_t max_pending_messages =
@@ -155,29 +155,29 @@ void test_app_outbox__send_but_max_pending_messages_reached(void) {
   for (uint32_t i = 0; i < max_pending_messages; ++i) {
     app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler,
                     s_expected_cb_ctx);
-    cl_assert_equal_i(s_num_sent_handler_called, 0);
+    pbl_test_assert_eq(s_num_sent_handler_called, 0);
   }
 
   app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler, s_expected_cb_ctx);
   assert_sent_cb_last_status(AppOutboxStatusOutOfResources);
 }
 
-void test_app_outbox__send_but_oom(void) {
+PBL_TEST(app_outbox, send_but_oom) {
   prv_register();
   fake_kernel_malloc_set_largest_free_block(0);
   app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler, s_expected_cb_ctx);
   assert_sent_cb_last_status(AppOutboxStatusOutOfMemory);
 }
 
-void test_app_outbox__send_but_null_sent_handler(void) {
+PBL_TEST(app_outbox, send_but_null_sent_handler) {
   prv_register();
   // Invalid data, so normally an event would get put to invoke the sent_handler,
   // but sent handler is NULL. Expect no events to be put.
-  cl_assert_panic(app_outbox_send(nullptr, 0, nullptr, s_expected_cb_ctx));
-  cl_assert_equal_i(s_num_app_outbox_events_sent, 0);
+  pbl_test_assert_panic(app_outbox_send(nullptr, 0, nullptr, s_expected_cb_ctx));
+  pbl_test_assert_eq(s_num_app_outbox_events_sent, 0);
 }
 
-void test_app_outbox__send(void) {
+PBL_TEST(app_outbox, send) {
   fake_kernel_malloc_mark();
 
   prv_register();
@@ -189,60 +189,60 @@ void test_app_outbox__send(void) {
   for (uint32_t i = 0; i < max_pending_messages; ++i) {
     app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler,
                     s_expected_cb_ctx);
-    cl_assert_equal_i(s_num_app_outbox_events_sent, 0);
-    cl_assert_equal_i(s_num_message_handler_calls, i + 1);
-    cl_assert(s_last_message);
-    cl_assert_equal_p(s_test_data, s_last_message->data);
-    cl_assert_equal_i(s_test_data_length, s_last_message->length);
+    pbl_test_assert_eq(s_num_app_outbox_events_sent, 0);
+    pbl_test_assert_eq(s_num_message_handler_calls, i + 1);
+    pbl_test_assert(s_last_message);
+    pbl_test_assert_ptr_eq(s_test_data, s_last_message->data);
+    pbl_test_assert_eq(s_test_data_length, s_last_message->length);
 
-    cl_assert_equal_b(false, app_outbox_service_is_message_cancelled(s_last_message));
+    pbl_test_assert(!app_outbox_service_is_message_cancelled(s_last_message));
 
     message[i] = s_last_message;
   }
 
   for (uint32_t i = 0; i < max_pending_messages; ++i) {
     app_outbox_service_consume_message(message[i], AppOutboxStatusSuccess);
-    cl_assert_equal_i(s_num_app_outbox_events_sent, i + 1);
+    pbl_test_assert_eq(s_num_app_outbox_events_sent, i + 1);
     assert_sent_cb_last_status(AppOutboxStatusSuccess);
   }
 
   fake_kernel_malloc_mark_assert_equal();
 }
 
-void test_app_outbox__unregister_with_pending_message(void) {
+PBL_TEST(app_outbox, unregister_with_pending_message) {
   fake_kernel_malloc_mark();
 
   prv_register();
   app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler, s_expected_cb_ctx);
-  cl_assert(s_last_message);
+  pbl_test_assert(s_last_message);
 
   app_outbox_service_unregister(AppOutboxServiceTagUnitTest);
-  cl_assert_equal_i(s_num_app_outbox_events_sent, 1);
+  pbl_test_assert_eq(s_num_app_outbox_events_sent, 1);
   assert_sent_cb_last_status(AppOutboxStatusConsumerDoesNotExist);
 
-  cl_assert_equal_b(true, app_outbox_service_is_message_cancelled(s_last_message));
+  pbl_test_assert(app_outbox_service_is_message_cancelled(s_last_message));
   // the consumer must call ..._consume_message(), to free the resources:
   app_outbox_service_consume_message(s_last_message, AppOutboxStatusSuccess);
 
   // sent_handler shouldn't get called again, it's already been called:
-  cl_assert_equal_i(s_num_app_outbox_events_sent, 1);
+  pbl_test_assert_eq(s_num_app_outbox_events_sent, 1);
 
   fake_kernel_malloc_mark_assert_equal();
 }
 
-void test_app_outbox__cleanup_all_with_pending_message(void) {
+PBL_TEST(app_outbox, cleanup_all_with_pending_message) {
   fake_kernel_malloc_mark();
 
   prv_register();
   app_outbox_send(s_test_data, s_test_data_length, test_app_outbox_sent_handler, s_expected_cb_ctx);
-  cl_assert(s_last_message);
+  pbl_test_assert(s_last_message);
 
   app_outbox_service_cleanup_all_pending_messages();
 
   // sent_handler shouldn't get called when cleaning up:
-  cl_assert_equal_i(s_num_app_outbox_events_sent, 0);
+  pbl_test_assert_eq(s_num_app_outbox_events_sent, 0);
 
-  cl_assert_equal_b(true, app_outbox_service_is_message_cancelled(s_last_message));
+  pbl_test_assert(app_outbox_service_is_message_cancelled(s_last_message));
   // the consumer must call ..._consume_message(), to free the resources:
   app_outbox_service_consume_message(s_last_message, AppOutboxStatusSuccess);
 

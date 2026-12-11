@@ -10,12 +10,12 @@
 #include <pbl/util/units.h>
 
 #include <applib/ui/vibes.h>
-#include <clar.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 #include <pebble/services/vibe_pattern.h>
 
 static struct pbl_mutex *s_last_locked_mutex;
@@ -130,7 +130,7 @@ static bool prv_confirm_history(const VibePattern pattern, int64_t start_time) {
 }
 
 // unit test code
-void test_vibe__initialize(void) {
+PBL_TEST_SETUP(vibe) {
   s_history_mutex = NULL;
   s_before_history_lock = NULL;
   vibes_init();
@@ -142,15 +142,15 @@ void test_vibe__initialize(void) {
   s_vibe_ctl_count = 0;
 }
 
-void test_vibe__cleanup(void) {
+PBL_TEST_TEARDOWN(vibe) {
 }
 
-void test_vibe__check_vibe_history(void) {
+PBL_TEST(vibe, check_vibe_history) {
   // test builtin vibe
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
   prv_run_vibes();
-  cl_assert(sys_vibe_history_was_vibrating(prv_get_current_time() - 1));
+  pbl_test_assert(sys_vibe_history_was_vibrating(prv_get_current_time() - 1));
   sys_vibe_history_stop_collecting();
 
   // test custom vibe
@@ -163,11 +163,11 @@ void test_vibe__check_vibe_history(void) {
   sys_vibe_history_start_collecting();
   vibes_enqueue_custom_pattern(custom_pattern);
   prv_run_vibes();
-  cl_assert(prv_confirm_history(custom_pattern, time_start));
+  pbl_test_assert(prv_confirm_history(custom_pattern, time_start));
   sys_vibe_history_stop_collecting();
 }
 
-void test_vibe__check_vibe_history_multiple(void) {
+PBL_TEST(vibe, check_vibe_history_multiple) {
   const uint32_t custom_pattern_durations_1[] = {10, 12, 100, 123, 25, 5};
   const uint32_t custom_pattern_durations_2[] = {24, 50, 130, 112, 52, 9};
   const VibePattern custom_pattern_1 = (VibePattern){
@@ -186,32 +186,32 @@ void test_vibe__check_vibe_history_multiple(void) {
   uint64_t time_start_2 = prv_get_current_time();
   vibes_enqueue_custom_pattern(custom_pattern_2);
   prv_run_vibes();
-  cl_assert(prv_confirm_history(custom_pattern_1, time_start_1));
-  cl_assert(prv_confirm_history(custom_pattern_2, time_start_2));
+  pbl_test_assert(prv_confirm_history(custom_pattern_1, time_start_1));
+  pbl_test_assert(prv_confirm_history(custom_pattern_2, time_start_2));
   sys_vibe_history_stop_collecting();
 }
 
-void test_vibe__history_stop_during_active_pulse_reclaims_history(void) {
+PBL_TEST(vibe, history_stop_during_active_pulse_reclaims_history) {
   sys_vibe_history_stop_collecting();
   sys_vibe_pattern_clear();
   const int baseline = fake_pbl_malloc_num_net_allocs();
 
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
-  cl_assert(s_vibe_on);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 2);
+  pbl_test_assert(s_vibe_on);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 2);
 
   sys_vibe_history_stop_collecting();
-  cl_assert(s_vibe_on);
-  cl_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+  pbl_test_assert(s_vibe_on);
+  pbl_test_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
 
   sys_vibe_pattern_clear();
-  cl_assert(!s_vibe_on);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 }
 
-void test_vibe__history_restart_after_active_stop_stays_bounded(void) {
+PBL_TEST(vibe, history_restart_after_active_stop_stays_bounded) {
   sys_vibe_history_stop_collecting();
   sys_vibe_pattern_clear();
   const int baseline = fake_pbl_malloc_num_net_allocs();
@@ -220,7 +220,7 @@ void test_vibe__history_restart_after_active_stop_stays_bounded(void) {
   vibes_long_pulse();
   sys_vibe_history_stop_collecting();
   sys_vibe_pattern_clear();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 
   sys_vibe_history_start_collecting();
   for (unsigned int i = 0; i < 100; i++) {
@@ -228,14 +228,14 @@ void test_vibe__history_restart_after_active_stop_stays_bounded(void) {
     prv_snap_ticks_to_wall();
     vibes_long_pulse();
     prv_run_vibes();
-    cl_assert(!s_vibe_on);
-    cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+    pbl_test_assert(!s_vibe_on);
+    pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
   }
   sys_vibe_history_stop_collecting();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 }
 
-void test_vibe__history_prunes_old_entries_and_preserves_active_pulse(void) {
+PBL_TEST(vibe, history_prunes_old_entries_and_preserves_active_pulse) {
   sys_vibe_history_stop_collecting();
   sys_vibe_pattern_clear();
   const int baseline = fake_pbl_malloc_num_net_allocs();
@@ -244,24 +244,24 @@ void test_vibe__history_prunes_old_entries_and_preserves_active_pulse(void) {
   const uint64_t old_time = prv_get_current_time();
   vibes_long_pulse();
   prv_run_vibes();
-  cl_assert(sys_vibe_history_was_vibrating(old_time));
+  pbl_test_assert(sys_vibe_history_was_vibrating(old_time));
 
   fake_rtc_increment_time_ms(30000);
   prv_snap_ticks_to_wall();
   const uint64_t active_time = prv_get_current_time();
   vibes_long_pulse();
-  cl_assert(s_vibe_on);
-  cl_assert(!sys_vibe_history_was_vibrating(old_time));
-  cl_assert(sys_vibe_history_was_vibrating(active_time));
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 2);
+  pbl_test_assert(s_vibe_on);
+  pbl_test_assert(!sys_vibe_history_was_vibrating(old_time));
+  pbl_test_assert(sys_vibe_history_was_vibrating(active_time));
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 2);
 
   prv_run_vibes();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
   sys_vibe_history_stop_collecting();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 }
 
-void test_vibe__history_stop_before_start_event_lock_does_not_append(void) {
+PBL_TEST(vibe, history_stop_before_start_event_lock_does_not_append) {
   sys_vibe_history_stop_collecting();
   s_history_mutex = s_last_locked_mutex;
   sys_vibe_pattern_clear();
@@ -271,16 +271,16 @@ void test_vibe__history_stop_before_start_event_lock_does_not_append(void) {
   // Collection stops on another task before this event acquires its lock.
   s_before_history_lock = sys_vibe_history_stop_collecting;
   vibes_long_pulse();
-  cl_assert(s_before_history_lock == NULL);
-  cl_assert(s_vibe_on);
-  cl_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 1);
+  pbl_test_assert(s_before_history_lock == NULL);
+  pbl_test_assert(s_vibe_on);
+  pbl_test_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 1);
 
   sys_vibe_pattern_clear();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 }
 
-void test_vibe__history_stop_before_end_event_lock_does_not_use_freed_entry(void) {
+PBL_TEST(vibe, history_stop_before_end_event_lock_does_not_use_freed_entry) {
   sys_vibe_history_stop_collecting();
   s_history_mutex = s_last_locked_mutex;
   sys_vibe_pattern_clear();
@@ -288,17 +288,17 @@ void test_vibe__history_stop_before_end_event_lock_does_not_use_freed_entry(void
 
   sys_vibe_history_start_collecting();
   vibes_long_pulse();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline + 2);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline + 2);
 
   s_before_history_lock = sys_vibe_history_stop_collecting;
   sys_vibe_pattern_clear();
-  cl_assert(s_before_history_lock == NULL);
-  cl_assert(!s_vibe_on);
-  cl_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), baseline);
+  pbl_test_assert(s_before_history_lock == NULL);
+  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert(!sys_vibe_history_was_vibrating(prv_get_current_time()));
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), baseline);
 }
 
-void test_vibe__custom_pattern_with_amplitudes(void) {
+PBL_TEST(vibe, custom_pattern_with_amplitudes) {
   const uint32_t durations[] = {200, 100, 400};
   const uint32_t amplitudes[] = {80, 50, 20};
   const VibePatternWithAmplitudes pattern = {
@@ -309,12 +309,12 @@ void test_vibe__custom_pattern_with_amplitudes(void) {
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
   // Pattern engine turns motor off via vibe_ctl(false) at end
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
   // All 3 segments set strength (no alternation — every segment has an amplitude)
-  cl_assert(s_strength_set_count >= 3);
+  pbl_test_assert(s_strength_set_count >= 3);
 }
 
-void test_vibe__custom_pattern_with_amplitudes_clamped(void) {
+PBL_TEST(vibe, custom_pattern_with_amplitudes_clamped) {
   const uint32_t durations[] = {100};
   const uint32_t amplitudes[] = {200}; // exceeds 100, should be clamped
   const VibePatternWithAmplitudes pattern = {
@@ -324,12 +324,12 @@ void test_vibe__custom_pattern_with_amplitudes_clamped(void) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
   // Clamped to 100, verify it was set
-  cl_assert_equal_i(s_last_strength_set, 100);
+  pbl_test_assert_eq(s_last_strength_set, 100);
 }
 
-void test_vibe__custom_pattern_with_null_amplitudes(void) {
+PBL_TEST(vibe, custom_pattern_with_null_amplitudes) {
   const uint32_t durations[] = {100};
   const VibePatternWithAmplitudes pattern = {
     .durations = durations,
@@ -338,11 +338,11 @@ void test_vibe__custom_pattern_with_null_amplitudes(void) {
   };
   // Should return without crashing (early return on null amplitudes)
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
-  cl_assert_equal_i(s_strength_set_count, 0);
-  cl_assert_equal_i(s_vibe_ctl_count, 0);
+  pbl_test_assert_eq(s_strength_set_count, 0);
+  pbl_test_assert_eq(s_vibe_ctl_count, 0);
 }
 
-void test_vibe__custom_pattern_with_amplitudes_null_durations(void) {
+PBL_TEST(vibe, custom_pattern_with_amplitudes_null_durations) {
   const uint32_t amplitudes[] = {80};
   const VibePatternWithAmplitudes pattern = {
     .durations = nullptr,
@@ -351,11 +351,11 @@ void test_vibe__custom_pattern_with_amplitudes_null_durations(void) {
   };
   // Should return without crashing (early return on null durations)
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
-  cl_assert_equal_i(s_strength_set_count, 0);
-  cl_assert_equal_i(s_vibe_ctl_count, 0);
+  pbl_test_assert_eq(s_strength_set_count, 0);
+  pbl_test_assert_eq(s_vibe_ctl_count, 0);
 }
 
-void test_vibe__custom_pattern_with_amplitudes_single(void) {
+PBL_TEST(vibe, custom_pattern_with_amplitudes_single) {
   const uint32_t durations[] = {300};
   const uint32_t amplitudes[] = {50};
   const VibePatternWithAmplitudes pattern = {
@@ -365,11 +365,11 @@ void test_vibe__custom_pattern_with_amplitudes_single(void) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  cl_assert_equal_b(s_vibe_on, false);
-  cl_assert_equal_i(s_last_strength_set, 50);
+  pbl_test_assert(!s_vibe_on);
+  pbl_test_assert_eq(s_last_strength_set, 50);
 }
 
-void test_vibe__custom_pattern_with_zero_amplitude(void) {
+PBL_TEST(vibe, custom_pattern_with_zero_amplitude) {
   const uint32_t durations[] = {200, 100, 300};
   const uint32_t amplitudes[] = {0, 0, 100};
   const VibePatternWithAmplitudes pattern = {
@@ -379,15 +379,15 @@ void test_vibe__custom_pattern_with_zero_amplitude(void) {
   };
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
   // Amplitude 0 segments use vibe_ctl(false), not vibe_set_strength(0),
   // so only the non-zero segment (100) calls vibe_set_strength
-  cl_assert(s_strength_set_count >= 1);
+  pbl_test_assert(s_strength_set_count >= 1);
   // Last segment had amplitude 100
-  cl_assert_equal_i(s_last_strength_set, 100);
+  pbl_test_assert_eq(s_last_strength_set, 100);
 }
 
-void test_vibe__custom_pattern_with_amplitudes_verifies_strength(void) {
+PBL_TEST(vibe, custom_pattern_with_amplitudes_verifies_strength) {
   const uint32_t durations[] = {100, 50, 100};
   const uint32_t amplitudes[] = {75, 50, 25};
   const VibePatternWithAmplitudes pattern = {
@@ -398,46 +398,46 @@ void test_vibe__custom_pattern_with_amplitudes_verifies_strength(void) {
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
   // vibe_set_strength called for all 3 segments (75, 50, 25)
-  cl_assert(s_strength_set_count >= 3);
+  pbl_test_assert(s_strength_set_count >= 3);
   // Last strength set was 25 (third segment)
-  cl_assert_equal_i(s_last_strength_set, 25);
+  pbl_test_assert_eq(s_last_strength_set, 25);
   // Motor is off after pattern completes
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
 }
 
 // A vibe started on the App task defaults to VibePatternOwner_App; a clear for a
 // different owner is a no-op, and app cleanup (VibePatternOwner_App) stops it.
-void test_vibe__clear_for_owner_scopes_to_owner(void) {
+PBL_TEST(vibe, clear_for_owner_scopes_to_owner) {
   // Start a pattern as the App task, left in progress (don't run timers).
   stub_pebble_tasks_set_current(PebbleTask_App);
-  cl_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
+  pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
   sys_vibe_pattern_trigger_start();
-  cl_assert_equal_b(s_vibe_on, true);
+  pbl_test_assert(s_vibe_on);
 
   // A clear for a different owner is a no-op: the pattern keeps running.
   vibe_pattern_clear_for_owner(VibePatternOwner_Notification);
-  cl_assert_equal_b(s_vibe_on, true);
+  pbl_test_assert(s_vibe_on);
 
   // A clear for the owning source stops it.
   vibe_pattern_clear_for_owner(VibePatternOwner_App);
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 }
 
 // sys_vibe_pattern_clear is unconditional regardless of owner.
-void test_vibe__clear_ignores_owner(void) {
+PBL_TEST(vibe, clear_ignores_owner) {
   stub_pebble_tasks_set_current(PebbleTask_App);
-  cl_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
+  pbl_test_assert(sys_vibe_pattern_enqueue_step_raw(1000, 100));
   sys_vibe_pattern_trigger_start();
-  cl_assert_equal_b(s_vibe_on, true);
+  pbl_test_assert(s_vibe_on);
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
   sys_vibe_pattern_clear();
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
 }
 
-void test_vibe__custom_pattern_ramp_down(void) {
+PBL_TEST(vibe, custom_pattern_ramp_down) {
   const uint32_t durations[] = {200, 200, 200, 200};
   const uint32_t amplitudes[] = {100, 75, 50, 25};
   const VibePatternWithAmplitudes pattern = {
@@ -448,9 +448,9 @@ void test_vibe__custom_pattern_ramp_down(void) {
   vibes_enqueue_custom_pattern_with_amplitudes(pattern);
   prv_run_vibes();
   // All 4 segments set strength
-  cl_assert(s_strength_set_count >= 4);
+  pbl_test_assert(s_strength_set_count >= 4);
   // Last strength was 25
-  cl_assert_equal_i(s_last_strength_set, 25);
+  pbl_test_assert_eq(s_last_strength_set, 25);
   // Motor is off after pattern completes
-  cl_assert_equal_b(s_vibe_on, false);
+  pbl_test_assert(!s_vibe_on);
 }

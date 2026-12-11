@@ -23,8 +23,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/text.h>
 #include <applib/graphics/text_resources.h>
-#include <clar.h>
 #include <dirent.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 
 // Not the system app, so the fonts draw their own glyphs instead of the size-matched emoji font's
@@ -75,14 +75,14 @@ size_t sys_resource_load_range(ResAppNum app_num, uint32_t resource_id, uint32_t
 // Setup and Teardown
 //////////////////////
 
-void test_emoji_glyphs__initialize(void) {
+PBL_TEST_SETUP(emoji_glyphs) {
   s_fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, s_fb);
   framebuffer_clear(s_fb);
 }
 
-void test_emoji_glyphs__cleanup(void) {
+PBL_TEST_TEARDOWN(emoji_glyphs) {
   free(s_fb);
   s_fb = nullptr;
   gbitmap_destroy(s_dest_bitmap);
@@ -96,13 +96,13 @@ void test_emoji_glyphs__cleanup(void) {
 
 static void prv_load_font_file(const char *path) {
   FILE *file = fopen(path, "rb");
-  cl_assert_(file, path);
-  cl_assert_equal_i(fseek(file, 0, SEEK_END), 0);
+  pbl_test_assert_msg(file, "%s", path);
+  pbl_test_assert_eq(fseek(file, 0, SEEK_END), 0);
   s_font_size = ftell(file);
-  cl_assert_equal_i(fseek(file, 0, SEEK_SET), 0);
+  pbl_test_assert_eq(fseek(file, 0, SEEK_SET), 0);
   free(s_font_data);
   s_font_data = malloc(s_font_size);
-  cl_assert_equal_i(fread(s_font_data, 1, s_font_size, file), s_font_size);
+  pbl_test_assert_eq(fread(s_font_data, 1, s_font_size, file), s_font_size);
   fclose(file);
   // A new id per font keeps glyphs of the previous font out of the cache
   s_font_resource_id++;
@@ -117,9 +117,9 @@ static int prv_compare_codepoints(const void *a, const void *b) {
 // Reads the codepoints from the font's offset tables, sorted
 static Codepoint *prv_font_codepoints(size_t *count_out) {
   FontMetaDataV3 md;
-  cl_assert(s_font_size >= sizeof(md));
+  pbl_test_assert(s_font_size >= sizeof(md));
   memcpy(&md, s_font_data, sizeof(md));
-  cl_assert_equal_i(md.version, 3);
+  pbl_test_assert_eq(md.version, 3);
 
   const size_t offset_bytes = (md.features & FEATURE_OFFSET_16) ? 2 : 4;
   const size_t entry_size = md.codepoint_bytes + offset_bytes;
@@ -134,11 +134,11 @@ static Codepoint *prv_font_codepoints(size_t *count_out) {
     for (int j = 0; j < entry.count; j++) {
       Codepoint codepoint = 0;
       memcpy(&codepoint, offset_tables + entry.offset + j * entry_size, md.codepoint_bytes);
-      cl_assert(count < md.number_of_glyphs);
+      pbl_test_assert(count < md.number_of_glyphs);
       codepoints[count++] = codepoint;
     }
   }
-  cl_assert_equal_i(count, md.number_of_glyphs);
+  pbl_test_assert_eq(count, md.number_of_glyphs);
   qsort(codepoints, count, sizeof(Codepoint), prv_compare_codepoints);
   *count_out = count;
   return codepoints;
@@ -217,7 +217,8 @@ static int prv_check_font(const char *file_name) {
   prv_load_font_file(path);
 
   FontInfo font = {};
-  cl_assert_(text_resources_init_font(FONT_APP_NUM, s_font_resource_id, 0, &font), path);
+  pbl_test_assert_msg(text_resources_init_font(FONT_APP_NUM, s_font_resource_id, 0, &font), "%s",
+                      path);
   text_resources_reset_cache(&s_ctx.font_cache);
 
   size_t count;
@@ -264,9 +265,9 @@ static int prv_compare_names(const void *a, const void *b) {
 // Tests
 //////////////////////
 
-void test_emoji_glyphs__atlases(void) {
+PBL_TEST(emoji_glyphs, atlases) {
   DIR *dir = opendir(FIRMWARE_EMOJI_DIR);
-  cl_assert_(dir, FIRMWARE_EMOJI_DIR);
+  pbl_test_assert_msg(dir, "%s", FIRMWARE_EMOJI_DIR);
   char *names[64];
   size_t num_names = 0;
   struct dirent *entry;
@@ -274,12 +275,12 @@ void test_emoji_glyphs__atlases(void) {
     const size_t len = strlen(entry->d_name);
     if (strncmp(entry->d_name, "EMOJI_", strlen("EMOJI_")) == 0 && len > strlen(".pbf") &&
         strcmp(entry->d_name + len - strlen(".pbf"), ".pbf") == 0) {
-      cl_assert(num_names < PBL_ARRAY_SIZE(names));
+      pbl_test_assert(num_names < PBL_ARRAY_SIZE(names));
       names[num_names++] = strdup(entry->d_name);
     }
   }
   closedir(dir);
-  cl_assert(num_names > 0);
+  pbl_test_assert(num_names > 0);
   qsort(names, num_names, sizeof(names[0]), prv_compare_names);
 
   int failures = 0;
@@ -287,5 +288,5 @@ void test_emoji_glyphs__atlases(void) {
     failures += prv_check_font(names[i]);
     free(names[i]);
   }
-  cl_assert_equal_i(failures, 0);
+  pbl_test_assert_eq(failures, 0);
 }

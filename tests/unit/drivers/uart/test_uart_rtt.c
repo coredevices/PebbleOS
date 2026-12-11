@@ -7,7 +7,7 @@
 #include <pbl/kernel/timer.h>
 #include <pbl/rtt/rtt.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 void pbl_rtt_reset_for_test(void);
 
@@ -47,7 +47,7 @@ void pbl_timer_stop(struct pbl_timer *timer) {
 }
 
 static void prv_fire_timer(void) {
-  cl_assert(s_timer_active);
+  pbl_test_assert(s_timer_active);
   s_timer_active = false;
   s_timer->fn(s_timer);
 }
@@ -87,7 +87,7 @@ static size_t prv_probe_read(char *buf) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_uart_rtt__initialize(void) {
+PBL_TEST_SETUP(uart_rtt) {
   pbl_rtt_reset_for_test();
   s_in_isr = false;
   s_waited_us = 0U;
@@ -95,15 +95,15 @@ void test_uart_rtt__initialize(void) {
   s_timer_active = false;
   s_rx_len = 0U;
   s_rx_stop_after = 0U;
-  cl_assert_equal_i(pbl_device_init(&RTT_UART->dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&RTT_UART->dev), 0);
   pbl_rtt_init();
 }
 
-void test_uart_rtt__cleanup(void) {
+PBL_TEST_TEARDOWN(uart_rtt) {
   pbl_uart_rx_disable(RTT_UART);
 }
 
-void test_uart_rtt__sends_on_its_channel_and_drops_what_does_not_fit(void) {
+PBL_TEST(uart_rtt, sends_on_its_channel_and_drops_what_does_not_fit) {
   char out[16];
 
   for (const char *c = "abcdefghij"; *c != '\0'; c++) {
@@ -111,42 +111,42 @@ void test_uart_rtt__sends_on_its_channel_and_drops_what_does_not_fit(void) {
   }
 
   // One slot stays empty
-  cl_assert_equal_i(prv_probe_read(out), 7);
-  cl_assert(memcmp(out, "abcdefg", 7) == 0);
+  pbl_test_assert_eq(prv_probe_read(out), 7);
+  pbl_test_assert(memcmp(out, "abcdefg", 7) == 0);
 
   pbl_uart_poll_out(RTT_UART, 'z');
-  cl_assert_equal_i(prv_probe_read(out), 1);
-  cl_assert_equal_i(out[0], 'z');
+  pbl_test_assert_eq(prv_probe_read(out), 1);
+  pbl_test_assert_eq(out[0], 'z');
 }
 
-void test_uart_rtt__receives_while_enabled(void) {
+PBL_TEST(uart_rtt, receives_while_enabled) {
   prv_probe_send("hi");
-  cl_assert(!s_timer_active);
+  pbl_test_assert(!s_timer_active);
 
-  cl_assert_equal_i(pbl_uart_rx_enable(RTT_UART, prv_rx, nullptr), 0);
-  cl_assert(s_timer_active);
+  pbl_test_assert_eq(pbl_uart_rx_enable(RTT_UART, prv_rx, nullptr), 0);
+  pbl_test_assert(s_timer_active);
   prv_fire_timer();
-  cl_assert_equal_i(s_rx_len, 2);
-  cl_assert(memcmp(s_rx, "hi", 2) == 0);
+  pbl_test_assert_eq(s_rx_len, 2);
+  pbl_test_assert(memcmp(s_rx, "hi", 2) == 0);
   // Polled on
-  cl_assert(s_timer_active);
+  pbl_test_assert(s_timer_active);
 
   pbl_uart_rx_disable(RTT_UART);
-  cl_assert(!s_timer_active);
+  pbl_test_assert(!s_timer_active);
 }
 
-void test_uart_rtt__holds_bytes_back_once_disabled(void) {
+PBL_TEST(uart_rtt, holds_bytes_back_once_disabled) {
   s_rx_stop_after = 1U;
   prv_probe_send("ab");
-  cl_assert_equal_i(pbl_uart_rx_enable(RTT_UART, prv_rx, nullptr), 0);
+  pbl_test_assert_eq(pbl_uart_rx_enable(RTT_UART, prv_rx, nullptr), 0);
   prv_fire_timer();
 
-  cl_assert_equal_i(s_rx_len, 1);
-  cl_assert(!s_timer_active);
-  cl_assert_equal_i(_SEGGER_RTT.down[0].rd, 1);
+  pbl_test_assert_eq(s_rx_len, 1);
+  pbl_test_assert(!s_timer_active);
+  pbl_test_assert_eq(_SEGGER_RTT.down[0].rd, 1);
 }
 
-void test_uart_rtt__flush_waits_only_in_an_interrupt(void) {
+PBL_TEST(uart_rtt, flush_waits_only_in_an_interrupt) {
   char out[16];
 
   // A probe that read before is waited for, up to the timeout, from an interrupt
@@ -155,7 +155,7 @@ void test_uart_rtt__flush_waits_only_in_an_interrupt(void) {
   pbl_uart_poll_out(RTT_UART, 'b');
   s_in_isr = true;
   pbl_uart_flush(RTT_UART);
-  cl_assert_equal_i(s_waited_us, 1000);
+  pbl_test_assert_eq(s_waited_us, 1000);
 
   // Never from a thread
   (void)prv_probe_read(out);
@@ -163,5 +163,5 @@ void test_uart_rtt__flush_waits_only_in_an_interrupt(void) {
   s_waited_us = 0U;
   s_in_isr = false;
   pbl_uart_flush(RTT_UART);
-  cl_assert_equal_i(s_waited_us, 0);
+  pbl_test_assert_eq(s_waited_us, 0);
 }

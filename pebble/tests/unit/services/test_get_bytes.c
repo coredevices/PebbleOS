@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
+#include <pbl_test.h>
 #include <pebble/services/get_bytes/get_bytes.h>
 #include <pebble/services/get_bytes/get_bytes_private.h>
 #include <pebble/services/get_bytes/get_bytes_storage.h>
@@ -49,9 +49,9 @@ void gb_storage_cleanup(GetBytesStorage *storage, bool successful) {
 }
 
 static void prv_sent_cb(uint16_t endpoint_id, const uint8_t *data, unsigned int data_length) {
-  cl_assert_equal_i(endpoint_id, PBL_PP_ENDPOINT_GET_BYTES);
+  pbl_test_assert_eq(endpoint_id, PBL_PP_ENDPOINT_GET_BYTES);
   if (data[0] == GET_BYTES_CMD_OBJECT_INFO) {
-    cl_assert_equal_i(data_length, sizeof(s_last_info));
+    pbl_test_assert_eq(data_length, sizeof(s_last_info));
     memcpy(&s_last_info, data, sizeof(s_last_info));
   }
   s_sent_count++;
@@ -82,7 +82,7 @@ static void prv_pump_transfer(void) {
 // Tests
 //////////////////////////////////////////////////////////
 
-void test_get_bytes__initialize(void) {
+PBL_TEST_SETUP(get_bytes) {
   s_setup_count = 0;
   s_cleanup_count = 0;
   s_last_cleanup_successful = false;
@@ -100,7 +100,7 @@ void test_get_bytes__initialize(void) {
   s_session = fake_transport_set_connected(s_transport, true /* connected */);
 }
 
-void test_get_bytes__cleanup(void) {
+PBL_TEST_TEARDOWN(get_bytes) {
   fake_comm_session_cleanup();
   fake_sys_work_callbacks_cleanup();
   fake_event_clear_last();
@@ -109,35 +109,35 @@ void test_get_bytes__cleanup(void) {
   fake_pbl_malloc_clear_tracking();
 }
 
-void test_get_bytes__transfer_completes(void) {
+PBL_TEST(get_bytes, transfer_completes) {
   prv_request_coredump(s_session, 1);
 
   prv_pump_transfer();
 
-  cl_assert_equal_i(s_last_info.error_code, GET_BYTES_OK);
-  cl_assert(s_sent_count > 1);
-  cl_assert_equal_i(s_cleanup_count, 1);
-  cl_assert(s_last_cleanup_successful);
+  pbl_test_assert_eq(s_last_info.error_code, GET_BYTES_OK);
+  pbl_test_assert(s_sent_count > 1);
+  pbl_test_assert_eq(s_cleanup_count, 1);
+  pbl_test_assert(s_last_cleanup_successful);
 }
 
-void test_get_bytes__session_closed_mid_transfer_aborts(void) {
+PBL_TEST(get_bytes, session_closed_mid_transfer_aborts) {
   prv_request_coredump(s_session, 1);
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 
   fake_transport_set_connected(s_transport, false /* connected */);
   fake_sys_work_callbacks_invoke(1);
 
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 0);
-  cl_assert_equal_i(s_cleanup_count, 1);
-  cl_assert(!s_last_cleanup_successful);
-  cl_assert_equal_i(fake_event_get_last().debug_info.state, DebugInfoStateFinished);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 0);
+  pbl_test_assert_eq(s_cleanup_count, 1);
+  pbl_test_assert(!s_last_cleanup_successful);
+  pbl_test_assert_eq(fake_event_get_last().debug_info.state, DebugInfoStateFinished);
 
   // A request on a new session must not be rejected as already in progress
   s_session = fake_transport_set_connected(s_transport, true /* connected */);
   prv_request_coredump(s_session, 2);
-  cl_assert_equal_i(s_setup_count, 2);
+  pbl_test_assert_eq(s_setup_count, 2);
 
   prv_pump_transfer();
-  cl_assert_equal_i(s_cleanup_count, 2);
-  cl_assert(s_last_cleanup_successful);
+  pbl_test_assert_eq(s_cleanup_count, 2);
+  pbl_test_assert(s_last_cleanup_successful);
 }

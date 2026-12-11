@@ -3,12 +3,11 @@
 #
 # The unit test build.
 #
-# Every test is a standalone executable: the clar harness generated from
-# the test file, the test itself, and the handful of sources it exercises,
-# compiled against the fakes and stubs of its test root. Tests declare
-# themselves with pbl_clar_test(); nothing is built until
-# pbl_test_finalize() runs, so a source needed by several tests with the
-# same compile flags is compiled once and shared.
+# Every test is a standalone executable: the test runner, the test file,
+# and the handful of sources it exercises, compiled against the fakes and
+# stubs of its test root. Tests declare themselves with pbl_clar_test();
+# nothing is built until pbl_test_finalize() runs, so a source needed by
+# several tests with the same compile flags is compiled once and shared.
 #
 # A test root is a directory of tests, tests/unit/ being the first. Another
 # root's CMakeLists.txt extends what its tests see, then adds its
@@ -24,7 +23,7 @@
 #                                DEFINES, _DEPENDS and _FIXTURES
 
 define_property(GLOBAL PROPERTY PBL_TESTS
-  BRIEF_DOCS "Registered clar tests, materialized by pbl_test_finalize()")
+  BRIEF_DOCS "Registered tests, materialized by pbl_test_finalize()")
 
 # The tests build for the host, at -O0 with symbols.
 set(PBL_TEST_C_FLAGS
@@ -249,9 +248,6 @@ function(_pbl_test_object out source key flags)
   )
 endfunction()
 
-# Sources clar.py stitches into every generated harness.
-file(GLOB _PBL_CLAR_TEMPLATES CONFIGURE_DEPENDS ${PBL_BASE}/tools/clar/*.c ${PBL_BASE}/tools/clar/clar.h)
-
 # The default stubs, archived once per set of compile flags so that they
 # see the same headers as the test. Every symbol in them must be weak, so
 # that a test defining its own copy takes precedence. The assert stubs are
@@ -383,25 +379,16 @@ function(_pbl_test_add id)
   # which a single-pass linker would pick over an archive already scanned.
   _pbl_test_object(object ${PBL_BASE}/tests/unit/support/stubs/default/fatal.c ${key} "${flags}")
   list(APPEND objects ${object})
-
-  # clar turns the test's suite functions into a main().
-  add_custom_command(
-    OUTPUT ${test_dir}/clar_main.c ${test_dir}/clar.h
-    COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/clar/clar.py
-            --file=${SOURCE} --clar-path=${PBL_BASE}/tools/clar ${test_dir}
-    DEPENDS ${SOURCE} ${PBL_BASE}/tools/clar/clar.py ${PBL_BASE}/tools/clar/_clar.py
-            ${_PBL_CLAR_TEMPLATES}
-    COMMENT "Generating clar harness for ${id}"
-    VERBATIM
-  )
+  # The test runner, with main().
+  _pbl_test_object(object ${PBL_BASE}/tests/unit/support/framework/pbl_test.c ${key} "${flags}")
+  list(APPEND objects ${object})
 
   set_source_files_properties(${objects} PROPERTIES EXTERNAL_OBJECT TRUE GENERATED TRUE)
-  add_executable(${id} ${SOURCE} ${test_dir}/clar_main.c ${objects})
+  add_executable(${id} ${SOURCE} ${objects})
   set_target_properties(${id} PROPERTIES
     OUTPUT_NAME runme
     RUNTIME_OUTPUT_DIRECTORY ${test_dir})
-  # clar.h lands next to the generated main.
-  target_include_directories(${id} PRIVATE ${head} ${test_dir} ${rest})
+  target_include_directories(${id} PRIVATE ${head} ${rest})
   target_compile_options(${id} PRIVATE ${options})
   target_compile_definitions(${id} PRIVATE ${defines})
   set(libs ${LIBS} ${stubs} libutil libcrc)

@@ -6,11 +6,11 @@
 
 #include <pbl/util/time.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Tests
 ///////////////////////////////////////////////////////////
-void test_mktime__birthdays(void) {
+PBL_TEST(mktime, birthdays) {
   struct pbl_tm francois_birthday = {
     .tm_sec = 0,
     .tm_min = 44,
@@ -19,7 +19,7 @@ void test_mktime__birthdays(void) {
     .tm_mon = 4,
     .tm_year = 89,
   };
-  cl_assert_equal_i(pbl_mktime(&francois_birthday), 612528240);
+  pbl_test_assert_eq(pbl_mktime(&francois_birthday), 612528240);
 
   struct pbl_tm rons_birthday = {
     .tm_sec = 17,
@@ -29,7 +29,7 @@ void test_mktime__birthdays(void) {
     .tm_mon = 4,
     .tm_year = 63,
   };
-  cl_assert_equal_i(pbl_mktime(&rons_birthday), -1);
+  pbl_test_assert_eq(pbl_mktime(&rons_birthday), -1);
 
   struct pbl_tm alex_marianetti_birthday = {
     .tm_sec = 29,
@@ -39,7 +39,7 @@ void test_mktime__birthdays(void) {
     .tm_mon = 9,
     .tm_year = 107,
   };
-  cl_assert_equal_i(pbl_mktime(&alex_marianetti_birthday), 1191344669);
+  pbl_test_assert_eq(pbl_mktime(&alex_marianetti_birthday), 1191344669);
 
   struct pbl_tm chris_birthday = {
     .tm_sec = 59,
@@ -49,10 +49,10 @@ void test_mktime__birthdays(void) {
     .tm_mon = 5,
     .tm_year = 89,
   };
-  cl_assert_equal_i(pbl_mktime(&chris_birthday), 613908239);
+  pbl_test_assert_eq(pbl_mktime(&chris_birthday), 613908239);
 }
 
-void test_mktime__epoch(void) {
+PBL_TEST(mktime, epoch) {
   struct pbl_tm epoch = {
     .tm_sec = 0,
     .tm_min = 0,
@@ -61,10 +61,10 @@ void test_mktime__epoch(void) {
     .tm_mon = 0,
     .tm_year = 70,
   };
-  cl_assert_equal_i(pbl_mktime(&epoch), 0);
+  pbl_test_assert_eq(pbl_mktime(&epoch), 0);
 }
 
-void test_mktime__leap(void) {
+PBL_TEST(mktime, leap) {
   struct pbl_tm real_leap = {
     .tm_sec = 0,
     .tm_min = 0,
@@ -73,10 +73,10 @@ void test_mktime__leap(void) {
     .tm_mon = 1,
     .tm_year = 112,
   };
-  cl_assert_equal_i(pbl_mktime(&real_leap), 1330509600);
+  pbl_test_assert_eq(pbl_mktime(&real_leap), 1330509600);
 }
 
-void test_mktime__after_2038(void) {
+PBL_TEST(mktime, after_2038) {
   struct pbl_tm tm = {
     .tm_mday = 1,
     .tm_mon = 0,
@@ -84,21 +84,21 @@ void test_mktime__after_2038(void) {
   };
   if (sizeof(time_t) > 4) {
     // 2050-01-01T00:00:00Z
-    cl_assert(pbl_mktime(&tm) == (time_t)2524608000LL);
-    cl_assert_equal_i(tm.tm_year, 150);
-    cl_assert_equal_i(tm.tm_wday, PBL_SATURDAY);
+    pbl_test_assert(pbl_mktime(&tm) == (time_t)2524608000LL);
+    pbl_test_assert_eq(tm.tm_year, 150);
+    pbl_test_assert_eq(tm.tm_wday, PBL_SATURDAY);
   } else {
-    cl_assert(pbl_mktime(&tm) == -1);
+    pbl_test_assert(pbl_mktime(&tm) == -1);
   }
 }
 
-void test_mktime__before_2100(void) {
+PBL_TEST(mktime, before_2100) {
   struct pbl_tm last =
       {.tm_sec = 59, .tm_min = 59, .tm_hour = 23, .tm_mday = 31, .tm_mon = 11, .tm_year = 199};
   struct pbl_tm too_late = {.tm_mday = 1, .tm_year = 201};
   if (sizeof(time_t) > 4) {
     // 2099-12-31T23:59:59Z
-    cl_assert(pbl_mktime(&last) == (time_t)4102444799LL);
+    pbl_test_assert(pbl_mktime(&last) == (time_t)4102444799LL);
   }
-  cl_assert(pbl_mktime(&too_late) == -1);
+  pbl_test_assert(pbl_mktime(&too_late) == -1);
 }

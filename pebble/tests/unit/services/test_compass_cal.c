@@ -5,7 +5,7 @@
 
 #include <pbl/util/math.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/ecompass.h>
 
 typedef struct {
@@ -63,11 +63,11 @@ int32_t integer_sqrt(int64_t x) {
 static void solution_and_estimate_match(int16_t *solution, int16_t *correction) {
   for (int i = 0; i < 3; i++) {
     int diff = PBL_ABS(solution[i] - correction[i]);
-    cl_assert(diff < 2);
+    pbl_test_assert(diff < 2);
   }
 }
 
-void test_compass_cal__sphere_fit(void) {
+PBL_TEST(compass_cal, sphere_fit) {
   int num_entries = sizeof(s_sample_data) / sizeof(SampleData);
 
   ecomp_corr_reset();
@@ -80,11 +80,11 @@ void test_compass_cal__sphere_fit(void) {
       if (j != 3) {
         // add the same sample twice to make sure close values are thrown away
         rv = ecomp_corr_add_raw_mag_sample(s_sample_data[i].raw_samples[j], nullptr, solution);
-        cl_assert_equal_i(rv, MagCalStatusNoSolution);
+        pbl_test_assert_eq(rv, MagCalStatusNoSolution);
       }
     }
-    cl_assert_equal_i(rv, ((num_entries - 1) == i) ? MagCalStatusNewLockedSolutionAvail
-                                                   : MagCalStatusNewSolutionAvail);
+    pbl_test_assert_eq(rv, ((num_entries - 1) == i) ? MagCalStatusNewLockedSolutionAvail
+                                                    : MagCalStatusNewSolutionAvail);
 
     if (rv == MagCalStatusNewSolutionAvail) {
       solution_and_estimate_match(solution, s_sample_data[i].sphere_fit_corr);
@@ -183,7 +183,7 @@ static const int32_t s_ring_waypoints[][3] = {
 // impossible at this radius (max ~ R + sqrt(R^2 - 185^2) < 370). The old
 // fallback never triggered without a point-to-point pass, so calibration
 // never completed. Progressive relaxation must converge here.
-void test_compass_cal__weak_field_converges(void) {
+PBL_TEST(compass_cal, weak_field_converges) {
   static const int16_t center[3] = {-1250, 830, 1980};
 
   ecomp_corr_reset();
@@ -206,7 +206,7 @@ void test_compass_cal__weak_field_converges(void) {
     if (n < 300) {
       // the first window still runs the strict gates: no solution possible,
       // which is what the old fixed-threshold code produced indefinitely
-      cl_assert_equal_i(rv, MagCalStatusNoSolution);
+      pbl_test_assert_eq(rv, MagCalStatusNoSolution);
     }
     if (rv == MagCalStatusNewLockedSolutionAvail) {
       locked_at = n;
@@ -214,15 +214,15 @@ void test_compass_cal__weak_field_converges(void) {
     }
   }
 
-  cl_assert(locked_at > 0);
+  pbl_test_assert(locked_at > 0);
   for (int i = 0; i < 3; i++) {
-    cl_assert(PBL_ABS(solution[i] - center[i]) <= 30);
+    pbl_test_assert(PBL_ABS(solution[i] - center[i]) <= 30);
   }
 }
 
 // In a normal field the strict gates are satisfiable and calibration must
 // still lock quickly, before any threshold relaxation kicks in
-void test_compass_cal__normal_field_converges_quickly(void) {
+PBL_TEST(compass_cal, normal_field_converges_quickly) {
   static const int16_t center[3] = {2400, -1700, -900};
 
   ecomp_corr_reset();
@@ -248,16 +248,16 @@ void test_compass_cal__normal_field_converges_quickly(void) {
     }
   }
 
-  cl_assert(locked_at > 0);
-  cl_assert(locked_at < 300); // locked within the first (strict) window
+  pbl_test_assert(locked_at > 0);
+  pbl_test_assert(locked_at < 300); // locked within the first (strict) window
   for (int i = 0; i < 3; i++) {
-    cl_assert(PBL_ABS(solution[i] - center[i]) <= 20);
+    pbl_test_assert(PBL_ABS(solution[i] - center[i]) <= 20);
   }
 }
 
 // Degenerate inputs must never produce a solution, even once the threshold
 // has relaxed to its floor
-void test_compass_cal__degenerate_sets_rejected(void) {
+PBL_TEST(compass_cal, degenerate_sets_rejected) {
   static const int16_t center[3] = {-1250, 830, 1980};
 
   // stationary watch: spread is pure sensor noise
@@ -271,7 +271,7 @@ void test_compass_cal__degenerate_sets_rejected(void) {
       (int16_t)(620 + prv_noise()),
     };
     int rv = ecomp_corr_add_raw_mag_sample(sample, nullptr, solution);
-    cl_assert_equal_i(rv, MagCalStatusNoSolution);
+    pbl_test_assert_eq(rv, MagCalStatusNoSolution);
   }
 
   // near-coplanar motion: point-to-plane gate must reject the fourth point
@@ -287,6 +287,6 @@ void test_compass_cal__degenerate_sets_rejected(void) {
     int16_t sample[3];
     prv_next_sample(&sim, sample);
     int rv = ecomp_corr_add_raw_mag_sample(sample, nullptr, solution);
-    cl_assert_equal_i(rv, MagCalStatusNoSolution);
+    pbl_test_assert_eq(rv, MagCalStatusNoSolution);
   }
 }

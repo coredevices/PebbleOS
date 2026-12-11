@@ -7,8 +7,8 @@
 #include <pbl/pp/transport.h>
 #include <pbl/pp/transports/gatt.h>
 
-#include <clar.h>
 #include <host/ble_gap.h>
+#include <pbl_test.h>
 #include <pp/transports/gatt/ppogatt_internal.h>
 
 // Fakes
@@ -115,7 +115,7 @@ static void prv_phone_sends_reversed_reset_complete(void) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_ppogatt_reversed__initialize(void) {
+PBL_TEST_SETUP(ppogatt_reversed) {
   fake_pbl_malloc_clear_tracking();
   fake_gatt_client_op_init();
   fake_gatt_client_subscriptions_init();
@@ -125,9 +125,9 @@ void test_ppogatt_reversed__initialize(void) {
   pbl_pp_gatt_discover(CONN_HANDLE);
 }
 
-void test_ppogatt_reversed__cleanup(void) {
+PBL_TEST_TEARDOWN(ppogatt_reversed) {
   pbl_pp_gatt_destroy();
-  cl_assert_equal_i(ppogatt_client_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 0);
   fake_wallclock_work_cleanup();
   fake_gatt_client_op_deinit();
   fake_gatt_client_subscriptions_deinit();
@@ -139,62 +139,62 @@ void test_ppogatt_reversed__cleanup(void) {
 
 // A bonded phone's subscription is restored when it reconnects, while the
 // phone may host forward PPoG: the forward handshake must still run.
-void test_ppogatt_reversed__subscription_does_not_block_forward(void) {
+PBL_TEST(ppogatt_reversed, subscription_does_not_block_forward) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   pbl_pp_gatt_handle_service_discovered(0);
   fake_gatt_client_op_assert_read(s_characteristics[PBL_PP_GATT_CHARACTERISTIC_META]);
-  cl_assert_equal_i(ppogatt_client_count(), 2);
+  pbl_test_assert_eq(ppogatt_client_count(), 2);
 }
 
 // Once the phone starts the reversed handshake, reversed replaces forward.
-void test_ppogatt_reversed__reset_request_takes_over_forward(void) {
+PBL_TEST(ppogatt_reversed, reset_request_takes_over_forward) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
   pbl_pp_gatt_handle_service_discovered(0);
-  cl_assert_equal_i(ppogatt_client_count(), 2);
+  pbl_test_assert_eq(ppogatt_client_count(), 2);
 
   prv_phone_sends_reversed_reset_request();
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   // Forward PPoG yields to the reversed session from now on.
   pbl_pp_gatt_handle_service_discovered(0);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 }
 
-void test_ppogatt_reversed__reset_request_without_forward(void) {
+PBL_TEST(ppogatt_reversed, reset_request_without_forward) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
   prv_phone_sends_reversed_reset_request();
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 }
 
-void test_ppogatt_reversed__unsubscribe_deletes_reversed(void) {
+PBL_TEST(ppogatt_reversed, unsubscribe_deletes_reversed) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
   pbl_pp_gatt_handle_service_discovered(0);
   ppogatt_reversed_handle_unsubscribed(CONN_HANDLE);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 }
 
-void test_ppogatt_reversed__invalidate_all_keeps_reversed(void) {
+PBL_TEST(ppogatt_reversed, invalidate_all_keeps_reversed) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
   pbl_pp_gatt_handle_service_discovered(0);
-  cl_assert_equal_i(ppogatt_client_count(), 2);
+  pbl_test_assert_eq(ppogatt_client_count(), 2);
 
   pbl_pp_gatt_invalidate_all_references();
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 
   prv_phone_sends_reversed_reset_request();
-  cl_assert_equal_i(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
 }
 
-void test_ppogatt_reversed__invalidate_all_keeps_open_reversed_session(void) {
+PBL_TEST(ppogatt_reversed, invalidate_all_keeps_open_reversed_session) {
   ppogatt_reversed_handle_subscribed(CONN_HANDLE);
   prv_phone_sends_reversed_reset_request();
   prv_phone_sends_reversed_reset_complete();
-  cl_assert_equal_i(fake_comm_session_open_call_count(), 1);
+  pbl_test_assert_eq(fake_comm_session_open_call_count(), 1);
 
   pbl_pp_gatt_invalidate_all_references();
   pbl_pp_gatt_handle_service_discovered(0);
-  cl_assert_equal_i(ppogatt_client_count(), 1);
-  cl_assert_equal_i(fake_comm_session_close_call_count(), 0);
+  pbl_test_assert_eq(ppogatt_client_count(), 1);
+  pbl_test_assert_eq(fake_comm_session_close_call_count(), 0);
 }

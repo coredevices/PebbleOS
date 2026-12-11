@@ -14,7 +14,7 @@
 
 #include <pbl/drivers/rng.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // A fake interface: what the stack sends is captured, frames are fed in by the test
 
@@ -68,7 +68,7 @@ int pbl_rng_read(const struct pbl_rng *rng, void *buf, size_t len) {
 }
 
 static int prv_capture(struct pbl_net__if *nif, struct pbl_net__buf *b) {
-  cl_assert(s_num_tx < NET_TEST_MAX_TX);
+  pbl_test_assert(s_num_tx < NET_TEST_MAX_TX);
   memcpy(s_tx[s_num_tx], pbl_net__buf_data(b), b->len);
   s_tx_len[s_num_tx] = b->len;
   s_tx_flags[s_num_tx] = b->flags;
@@ -83,7 +83,7 @@ static size_t s_num_filter;
 
 static void prv_set_filter(struct pbl_net__if *nif, const uint8_t (*mcast)[PBL_NET__MAC_LEN],
                            size_t num_mcast) {
-  cl_assert(num_mcast <= 2 + CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS);
+  pbl_test_assert(num_mcast <= 2 + CONFIG_NET_IPV6_ADDRS + CONFIG_NET_MCAST_GROUPS);
   memcpy(s_filter, mcast, num_mcast * PBL_NET__MAC_LEN);
   s_num_filter = num_mcast;
 }
@@ -105,8 +105,8 @@ static void net_test_setup(void) {
 }
 
 [[maybe_unused]] static void net_test_assert_no_leak(void) {
-  cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_RX), CONFIG_NET_BUF_RX_COUNT);
-  cl_assert_equal_i(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
+  pbl_test_assert_eq(pbl_net__buf_available(PBL_NET__BUF_RX), CONFIG_NET_BUF_RX_COUNT);
+  pbl_test_assert_eq(pbl_net__buf_available(PBL_NET__BUF_TX), CONFIG_NET_BUF_TX_COUNT);
 }
 
 // Feeds a frame in, as the driver of @p nif would
@@ -114,8 +114,8 @@ static void net_test_setup(void) {
                                             size_t len) {
   struct pbl_net__buf *b = pbl_net__buf_alloc(PBL_NET__BUF_RX, 0U);
 
-  cl_assert(b != nullptr);
-  cl_assert(len <= sizeof(b->data));
+  pbl_test_assert(b != nullptr);
+  pbl_test_assert(len <= sizeof(b->data));
   memcpy(pbl_net__buf_put(b, len), frame, len);
   pbl_net__eth_input(nif, b);
 }

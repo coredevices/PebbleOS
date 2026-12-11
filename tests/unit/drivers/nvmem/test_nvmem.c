@@ -6,7 +6,7 @@
 
 #include <pbl/drivers/nvmem/driver.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define MEM_SIZE 16U
 
@@ -41,77 +41,77 @@ static const struct pbl_nvmem s_nvmem_not_init =
 static const struct pbl_nvmem_cell s_cell = PBL_NVMEM_CELL(&s_nvmem, 8U, 4U);
 static const struct pbl_nvmem_cell s_cell_oob = PBL_NVMEM_CELL(&s_nvmem, 12U, 8U);
 
-void test_nvmem__initialize(void) {
+PBL_TEST_SETUP(nvmem) {
   for (size_t i = 0U; i < MEM_SIZE; i++) {
     s_mem[i] = (uint8_t)i;
   }
   s_read_calls = 0;
   s_read_ret = 0;
-  cl_assert_equal_i(pbl_device_init(&s_nvmem.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_nvmem.dev), 0);
 }
 
-void test_nvmem__device_read(void) {
+PBL_TEST(nvmem, device_read) {
   uint8_t buf[MEM_SIZE];
 
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 4U, 8U, buf), 0);
-  cl_assert_equal_i(buf[0], 4);
-  cl_assert_equal_i(buf[7], 11);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 4U, 8U, buf), 0);
+  pbl_test_assert_eq(buf[0], 4);
+  pbl_test_assert_eq(buf[7], 11);
 }
 
-void test_nvmem__device_read_whole(void) {
+PBL_TEST(nvmem, device_read_whole) {
   uint8_t buf[MEM_SIZE];
 
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 0U, MEM_SIZE, buf), 0);
-  cl_assert_equal_i(buf[MEM_SIZE - 1U], MEM_SIZE - 1U);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 0U, MEM_SIZE, buf), 0);
+  pbl_test_assert_eq(buf[MEM_SIZE - 1U], MEM_SIZE - 1U);
 }
 
-void test_nvmem__device_read_rejects_bad_geometry(void) {
+PBL_TEST(nvmem, device_read_rejects_bad_geometry) {
   uint8_t buf[MEM_SIZE];
 
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 2U, 4U, buf), -EINVAL);
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 0U, 3U, buf), -EINVAL);
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 0U, 0U, buf), -EINVAL);
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 12U, 8U, buf), -EINVAL);
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, MEM_SIZE, 4U, buf), -EINVAL);
-  cl_assert_equal_i(s_read_calls, 0);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 2U, 4U, buf), -EINVAL);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 0U, 3U, buf), -EINVAL);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 0U, 0U, buf), -EINVAL);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 12U, 8U, buf), -EINVAL);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, MEM_SIZE, 4U, buf), -EINVAL);
+  pbl_test_assert_eq(s_read_calls, 0);
 }
 
-void test_nvmem__device_read_not_ready(void) {
+PBL_TEST(nvmem, device_read_not_ready) {
   uint8_t buf[4];
 
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem_not_init, 0U, 4U, buf), -ENODEV);
-  cl_assert_equal_i(s_read_calls, 0);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem_not_init, 0U, 4U, buf), -ENODEV);
+  pbl_test_assert_eq(s_read_calls, 0);
 }
 
-void test_nvmem__provider_error(void) {
+PBL_TEST(nvmem, provider_error) {
   uint8_t buf[4];
 
   s_read_ret = -ETIMEDOUT;
-  cl_assert_equal_i(pbl_nvmem_device_read(&s_nvmem, 0U, 4U, buf), -ETIMEDOUT);
-  cl_assert_equal_i(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), -ETIMEDOUT);
+  pbl_test_assert_eq(pbl_nvmem_device_read(&s_nvmem, 0U, 4U, buf), -ETIMEDOUT);
+  pbl_test_assert_eq(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), -ETIMEDOUT);
 }
 
-void test_nvmem__cell_read(void) {
+PBL_TEST(nvmem, cell_read) {
   uint8_t buf[8];
 
-  cl_assert_equal_i(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), 0);
-  cl_assert_equal_i(buf[0], 8);
-  cl_assert_equal_i(buf[3], 11);
+  pbl_test_assert_eq(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(buf[0], 8);
+  pbl_test_assert_eq(buf[3], 11);
 }
 
-void test_nvmem__cell_read_small_buffer(void) {
+PBL_TEST(nvmem, cell_read_small_buffer) {
   uint8_t buf[3];
 
-  cl_assert_equal_i(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), -EINVAL);
-  cl_assert_equal_i(s_read_calls, 0);
+  pbl_test_assert_eq(pbl_nvmem_cell_read(&s_cell, buf, sizeof(buf)), -EINVAL);
+  pbl_test_assert_eq(s_read_calls, 0);
 }
 
-void test_nvmem__cell_read_out_of_bounds(void) {
+PBL_TEST(nvmem, cell_read_out_of_bounds) {
   uint8_t buf[8];
 
-  cl_assert_equal_i(pbl_nvmem_cell_read(&s_cell_oob, buf, sizeof(buf)), -EINVAL);
+  pbl_test_assert_eq(pbl_nvmem_cell_read(&s_cell_oob, buf, sizeof(buf)), -EINVAL);
 }
 
-void test_nvmem__cell_get_size(void) {
-  cl_assert_equal_i(pbl_nvmem_cell_get_size(&s_cell), 4);
+PBL_TEST(nvmem, cell_get_size) {
+  pbl_test_assert_eq(pbl_nvmem_cell_get_size(&s_cell), 4);
 }

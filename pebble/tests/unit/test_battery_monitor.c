@@ -4,8 +4,8 @@
 #include <errno.h>
 #include <setjmp.h>
 
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -54,7 +54,7 @@ void battery_force_charge_enable(bool is_charging) {
 
 static void periodic_timer_trigger(int count) {
   struct pbl_delayed_work *timer = battery_state_get_periodic_timer();
-  cl_assert(fake_work_is_scheduled(timer));
+  pbl_test_assert(fake_work_is_scheduled(timer));
   for (int i = 0; i < count; ++i) {
     fake_work_fire(timer);
     fake_sys_work_callbacks_invoke_pending();
@@ -64,7 +64,7 @@ static void periodic_timer_trigger(int count) {
 static void standby_timer_trigger(int count) {
   struct pbl_delayed_work *timer = battery_monitor_get_standby_timer();
 
-  cl_assert(fake_work_is_scheduled(timer));
+  pbl_test_assert(fake_work_is_scheduled(timer));
   for (int i = 0; i < count; ++i) {
     fake_work_fire(timer);
     fake_sys_work_callbacks_invoke_pending();
@@ -79,7 +79,7 @@ static bool standby_timer_is_scheduled() {
 static uint32_t standby_timer_get_timeout() {
   struct pbl_delayed_work *timer = battery_monitor_get_standby_timer();
 
-  cl_assert(fake_work_is_scheduled(timer));
+  pbl_test_assert(fake_work_is_scheduled(timer));
   return fake_work_timeout_ms(timer);
 }
 
@@ -118,7 +118,7 @@ void event_put(PebbleEvent *event) {
 
 // Setup
 ////////////////////////////////////
-void test_battery_monitor__initialize(void) {
+PBL_TEST_SETUP(battery_monitor) {
   // g_pbl_log_enabled = true;
   // g_pbl_log_level = 255;
 
@@ -136,7 +136,7 @@ void test_battery_monitor__initialize(void) {
   battery_curve_reset_for_tests();
 }
 
-void test_battery_monitor__cleanup(void) {
+PBL_TEST_TEARDOWN(battery_monitor) {
   fake_sys_work_callbacks_cleanup();
   fake_work_cleanup();
 }
@@ -147,7 +147,7 @@ void test_battery_monitor__cleanup(void) {
 int32_t battery_curve_lookup_percent_with_scaling_factor(int battery_mv, bool is_charging,
                                                          uint32_t scaling_factor);
 
-void test_battery_monitor__scaled_reading(void) {
+PBL_TEST(battery_monitor, scaled_reading) {
   int32_t scaling_factor = INT32_MAX / 100;
   int32_t prev_reading = 0;
 
@@ -157,7 +157,7 @@ void test_battery_monitor__scaled_reading(void) {
   for (int mv = 3000; mv < 5000; mv++) {
     int32_t res = battery_curve_lookup_percent_with_scaling_factor(mv, false, scaling_factor);
 
-    cl_assert(prev_reading <= res);
+    pbl_test_assert(prev_reading <= res);
     prev_reading = res;
   }
 
@@ -170,14 +170,14 @@ void test_battery_monitor__scaled_reading(void) {
       battery_curve_lookup_percent_with_scaling_factor(5000, false, scaling_factor);
 
   int32_t delta_percent = end_percent - start_percent;
-  cl_assert(delta_percent > (INT32_MAX - 100));
+  pbl_test_assert(delta_percent > (INT32_MAX - 100));
 
   delta_percent = start_percent - end_percent;
-  cl_assert(delta_percent < (INT32_MIN + 100));
+  pbl_test_assert(delta_percent < (INT32_MIN + 100));
 }
 
 // Check that the percentage reported is somewhat protected from transient voltage changes
-void test_battery_monitor__charge_fluctuate_voltage(void) {
+PBL_TEST(battery_monitor, charge_fluctuate_voltage) {
   int high_percent = 70;
   int low_percent = 20;
   int high_mv = battery_curve_lookup_voltage_by_percent(high_percent, true);
@@ -188,33 +188,33 @@ void test_battery_monitor__charge_fluctuate_voltage(void) {
   battery_monitor_init();
   periodic_timer_trigger(1);
   // For the first sample, it will be identical
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, high_percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, high_percent);
 
   // ...and should stay that way
   periodic_timer_trigger(10);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, high_percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, high_percent);
 
   // Then, when the voltage drops, the percentage should begin to decline - but should not reach the
   // low value yet
   fake_battery_set_millivolts(low_mv);
   periodic_timer_trigger(1);
   int delta = high_percent - battery_get_charge_state().charge_percent;
-  cl_assert(delta >= 0);
-  cl_assert(delta < high_percent - low_percent);
+  pbl_test_assert(delta >= 0);
+  pbl_test_assert(delta < high_percent - low_percent);
 
   // But, it should approach that value over time
   int last_delta = delta;
   while (battery_get_charge_state().charge_percent > low_percent) {
     periodic_timer_trigger(1);
     delta = high_percent - battery_get_charge_state().charge_percent;
-    cl_assert(delta >= last_delta);
+    pbl_test_assert(delta >= last_delta);
     last_delta = delta;
   }
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, low_percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, low_percent);
 }
 
-void test_battery_monitor__connection_reset(void) {
+PBL_TEST(battery_monitor, connection_reset) {
   // Reset charge percent on reconnection events
   int percent = 10;
   int charge_mv = battery_curve_lookup_voltage_by_percent(percent, true);
@@ -224,20 +224,20 @@ void test_battery_monitor__connection_reset(void) {
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, percent);
 
   fake_battery_set_charging(true);
   fake_battery_set_millivolts(charge_mv);
   fake_battery_set_connected(true);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, percent);
 
   fake_battery_set_charging(false);
   fake_battery_set_millivolts(discharge_mv);
   fake_battery_set_connected(false);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, percent);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, percent);
 }
 
-void test_battery_monitor__curve_adjustment_when_charge_complete(void) {
+PBL_TEST(battery_monitor, curve_adjustment_when_charge_complete) {
   int charge_mv = battery_curve_lookup_voltage_by_percent(0, true);
   int full_mv = battery_curve_lookup_voltage_by_percent(100, false);
   int charge_terminate_mv = battery_curve_lookup_voltage_by_percent(95, false);
@@ -251,15 +251,15 @@ void test_battery_monitor__curve_adjustment_when_charge_complete(void) {
   fake_battery_set_charging(false);
   periodic_timer_trigger(1);
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 100);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 100);
 
   fake_battery_set_millivolts(full_mv);
   periodic_timer_trigger(1);
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 100);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 100);
 }
 
-void test_battery_monitor__curve_doesnt_shift_too_far(void) {
+PBL_TEST(battery_monitor, curve_doesnt_shift_too_far) {
   int charge_mv = battery_curve_lookup_voltage_by_percent(0, true);
   int charge_terminate_mv = battery_curve_lookup_voltage_by_percent(80, false);
 
@@ -272,38 +272,38 @@ void test_battery_monitor__curve_doesnt_shift_too_far(void) {
   fake_battery_set_charging(false);
   periodic_timer_trigger(1);
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 80);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 80);
 }
 
-void test_battery_monitor__plugged_without_charge_keeps_curve(void) {
+PBL_TEST(battery_monitor, plugged_without_charge_keeps_curve) {
   int discharge_mv = battery_curve_lookup_voltage_by_percent(80, false);
 
   fake_battery_init(discharge_mv, false, false);
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 80);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 80);
 
   // A charger that cannot report charging: plugged in, never charging
   fake_battery_set_connected(true);
   periodic_timer_trigger(1);
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 80);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 80);
 }
 
-void test_battery_monitor__failed_measurement_is_skipped(void) {
+PBL_TEST(battery_monitor, failed_measurement_is_skipped) {
   int discharge_mv = battery_curve_lookup_voltage_by_percent(70, false);
 
   fake_battery_init(discharge_mv, false, false);
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 70);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 70);
 
   fake_battery_set_measurement_error(-EIO);
   periodic_timer_trigger(10);
 
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 70);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 70);
 }
 
 /*
@@ -329,7 +329,7 @@ typedef enum {
 } PowerStateID;
 extern PowerStateID s_power_state;
 
-void test_battery_monitor__transitions(void) {
+PBL_TEST(battery_monitor, transitions) {
   int good_mv = battery_curve_lookup_voltage_by_percent(100, false);
   int low_mv = battery_curve_lookup_voltage_by_percent(3, false);
   int critical_mv = battery_curve_lookup_voltage_by_percent(0, false);
@@ -338,70 +338,70 @@ void test_battery_monitor__transitions(void) {
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert(!s_in_low_power && !battery_monitor_critical_lockout());
-  cl_assert_equal_i(s_power_state, PowerStateGood);
+  pbl_test_assert(!s_in_low_power && !battery_monitor_critical_lockout());
+  pbl_test_assert_eq(s_power_state, PowerStateGood);
 
   // good -> lpm
   fake_battery_set_millivolts(low_mv);
   periodic_timer_trigger(10);
-  cl_assert(s_in_low_power);
-  cl_assert_equal_i(s_power_state, PowerStateLowPower);
+  pbl_test_assert(s_in_low_power);
+  pbl_test_assert_eq(s_power_state, PowerStateLowPower);
 
   // lpm -> good (plugged in => PluggedIn, which resumes normal operation)
   fake_battery_set_charging(true);
   fake_battery_set_connected(true);
   periodic_timer_trigger(1);
-  cl_assert(!s_in_low_power);
-  cl_assert_equal_i(s_power_state, PowerStatePluggedIn);
+  pbl_test_assert(!s_in_low_power);
+  pbl_test_assert_eq(s_power_state, PowerStatePluggedIn);
 
   // good -> critical
   fake_battery_set_millivolts(critical_mv);
   fake_battery_set_charging(false);
   fake_battery_set_connected(false);
   periodic_timer_trigger(20);
-  cl_assert(battery_monitor_critical_lockout());
-  cl_assert_equal_i(s_power_state, PowerStateCritical);
+  pbl_test_assert(battery_monitor_critical_lockout());
+  pbl_test_assert_eq(s_power_state, PowerStateCritical);
 
   // critical -> lpm (only possible if unstable)
   fake_battery_set_millivolts(low_mv);
   battery_state_force_update();
   periodic_timer_trigger(1);
-  cl_assert(s_in_low_power);
-  cl_assert_equal_i(s_power_state, PowerStateLowPower);
+  pbl_test_assert(s_in_low_power);
+  pbl_test_assert_eq(s_power_state, PowerStateLowPower);
 
   // lpm -> critical
   fake_battery_set_millivolts(critical_mv);
   periodic_timer_trigger(20);
-  cl_assert(battery_monitor_critical_lockout());
-  cl_assert(s_in_low_power);
-  cl_assert_equal_i(s_power_state, PowerStateCritical);
+  pbl_test_assert(battery_monitor_critical_lockout());
+  pbl_test_assert(s_in_low_power);
+  pbl_test_assert_eq(s_power_state, PowerStateCritical);
 
   // critical -> good (plugged in => PluggedIn, which resumes normal operation)
   fake_battery_set_charging(true);
   fake_battery_set_connected(true);
   fake_battery_set_millivolts(good_mv);
   periodic_timer_trigger(20);
-  cl_assert(!battery_monitor_critical_lockout());
-  cl_assert(!s_in_low_power);
-  cl_assert_equal_i(s_power_state, PowerStatePluggedIn);
+  pbl_test_assert(!battery_monitor_critical_lockout());
+  pbl_test_assert(!s_in_low_power);
+  pbl_test_assert_eq(s_power_state, PowerStatePluggedIn);
 }
 
-void test_battery_monitor__low_first_run(void) {
+PBL_TEST(battery_monitor, low_first_run) {
   int low_mv = battery_curve_lookup_voltage_by_percent(3, false);
 
   fake_battery_init(low_mv, false, false);
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert(battery_monitor_critical_lockout());
+  pbl_test_assert(battery_monitor_critical_lockout());
 
-  cl_assert_equal_i(standby_timer_get_timeout(), 2000);
+  pbl_test_assert_eq(standby_timer_get_timeout(), 2000);
   prv_standby_timer_trigger();
-  cl_assert_equal_i(low_power_standby_fake.call_count, 0);
-  cl_assert_equal_i(s_power_off_count, 1);
+  pbl_test_assert_eq(low_power_standby_fake.call_count, 0);
+  pbl_test_assert_eq(s_power_off_count, 1);
 }
 
-void test_battery_monitor__critical(void) {
+PBL_TEST(battery_monitor, critical) {
   int good_mv = battery_curve_lookup_voltage_by_percent(10, false);
   int critical_mv = battery_curve_lookup_voltage_by_percent(0, false);
 
@@ -409,21 +409,21 @@ void test_battery_monitor__critical(void) {
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert(!battery_monitor_critical_lockout());
+  pbl_test_assert(!battery_monitor_critical_lockout());
 
   fake_battery_set_millivolts(critical_mv);
   periodic_timer_trigger(25);
-  cl_assert(battery_monitor_critical_lockout());
+  pbl_test_assert(battery_monitor_critical_lockout());
 
-  cl_assert_equal_i(standby_timer_get_timeout(), 30000);
+  pbl_test_assert_eq(standby_timer_get_timeout(), 30000);
   standby_timer_trigger(1);
   // Low power mode is active by now, so it handles the standby
-  cl_assert(low_power_is_active());
-  cl_assert_equal_i(low_power_standby_fake.call_count, 1);
-  cl_assert_equal_i(s_power_off_count, 0);
+  pbl_test_assert(low_power_is_active());
+  pbl_test_assert_eq(low_power_standby_fake.call_count, 1);
+  pbl_test_assert_eq(s_power_off_count, 0);
 }
 
-void test_battery_monitor__critical_plugged_in(void) {
+PBL_TEST(battery_monitor, critical_plugged_in) {
   int good_mv = battery_curve_lookup_voltage_by_percent(10, false);
   int critical_mv = battery_curve_lookup_voltage_by_percent(0, false);
 
@@ -431,25 +431,25 @@ void test_battery_monitor__critical_plugged_in(void) {
 
   battery_monitor_init();
   periodic_timer_trigger(1);
-  cl_assert(!battery_monitor_critical_lockout());
+  pbl_test_assert(!battery_monitor_critical_lockout());
 
   fake_battery_set_millivolts(critical_mv);
   periodic_timer_trigger(25);
-  cl_assert(battery_monitor_critical_lockout());
+  pbl_test_assert(battery_monitor_critical_lockout());
 
-  cl_assert_equal_i(standby_timer_get_timeout(), 30000);
+  pbl_test_assert_eq(standby_timer_get_timeout(), 30000);
 
   // Plugging in transitions to PowerStatePluggedIn, whose exit-from-critical
   // action (prv_exit_critical) stops the standby timer, so standby is averted.
   fake_battery_set_charging(true);
   fake_battery_set_connected(true);
   periodic_timer_trigger(1);
-  cl_assert(!standby_timer_is_scheduled());
-  cl_assert_equal_i(low_power_standby_fake.call_count, 0);
-  cl_assert_equal_i(s_power_off_count, 0);
+  pbl_test_assert(!standby_timer_is_scheduled());
+  pbl_test_assert_eq(low_power_standby_fake.call_count, 0);
+  pbl_test_assert_eq(s_power_off_count, 0);
 }
 
-void test_battery_monitor__increase_discharging(void) {
+PBL_TEST(battery_monitor, increase_discharging) {
   int low_mv = battery_curve_lookup_voltage_by_percent(50, false);
   int high_mv = battery_curve_lookup_voltage_by_percent(100, false);
   int lower_mv = battery_curve_lookup_voltage_by_percent(20, false);
@@ -459,7 +459,7 @@ void test_battery_monitor__increase_discharging(void) {
 
   battery_monitor_init();
   periodic_timer_trigger(5);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 50);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 50);
 
   // Should be stable by now
   // Shouldn't update percent (actually, shouldn't even send events.)
@@ -467,16 +467,16 @@ void test_battery_monitor__increase_discharging(void) {
   PBL_LOG_DBG("▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼▼");
   fake_battery_set_millivolts(high_mv);
   periodic_timer_trigger(20);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 50);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 50);
   PBL_LOG_DBG("▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲");
 
   // Should still update if it goes lower
   fake_battery_set_millivolts(lower_mv);
   periodic_timer_trigger(20);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 20);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 20);
 }
 
-void test_battery_monitor__connection_states(void) {
+PBL_TEST(battery_monitor, connection_states) {
   int charge_mv = battery_curve_lookup_voltage_by_percent(60, true);
   int okay_mv = battery_curve_lookup_voltage_by_percent(5, false);
   int discharge_mv = battery_curve_lookup_voltage_by_percent(3, false);
@@ -487,18 +487,18 @@ void test_battery_monitor__connection_states(void) {
   periodic_timer_trigger(1);
   fake_battery_set_millivolts(discharge_mv);
   periodic_timer_trigger(1);
-  cl_assert(s_in_low_power);
+  pbl_test_assert(s_in_low_power);
 
   // If we somehow begin charging, ignore it.
   fake_battery_set_charging(true);
   periodic_timer_trigger(1);
-  cl_assert(s_in_low_power);
+  pbl_test_assert(s_in_low_power);
 
   // If we're charging and connected, reset the filter
   fake_battery_set_millivolts(charge_mv);
   fake_battery_set_connected(true);
   periodic_timer_trigger(1);
-  cl_assert(!s_in_low_power && battery_get_charge_state().charge_percent == 60);
+  pbl_test_assert(!s_in_low_power && battery_get_charge_state().charge_percent == 60);
 
   // Discharging but connected: prv_update_done_charging() shifts the discharge
   // curve's 100% reference down to (current voltage - fudge). With the current
@@ -509,10 +509,10 @@ void test_battery_monitor__connection_states(void) {
   // bins to 70% - it no longer clamps to 100%.
   fake_battery_set_charging(false);
   periodic_timer_trigger(1);
-  cl_assert_equal_i(battery_get_charge_state().charge_percent, 70);
+  pbl_test_assert_eq(battery_get_charge_state().charge_percent, 70);
 }
 
-void test_battery_monitor__battery_get_charge_state(void) {
+PBL_TEST(battery_monitor, battery_get_charge_state) {
   // range through all discrete percentages and verify that battery_get_charge_state()
   // returns sane values
   BatteryChargeState result;
@@ -531,10 +531,10 @@ void test_battery_monitor__battery_get_charge_state(void) {
     result = battery_get_charge_state();
     // due to fudge factors we merely check that the percentage is in range and
     // that it is monotonically increasing
-    cl_assert((result.charge_percent >= 0) && (result.charge_percent <= 100));
-    cl_assert(result.charge_percent >= last_charge_percent);
-    cl_assert(result.is_charging == charging);
-    cl_assert(result.is_plugged);
+    pbl_test_assert((result.charge_percent >= 0) && (result.charge_percent <= 100));
+    pbl_test_assert(result.charge_percent >= last_charge_percent);
+    pbl_test_assert(result.is_charging == charging);
+    pbl_test_assert(result.is_plugged);
     last_charge_percent = result.charge_percent;
     //
     // test as if the battery is unplugged and discharging
@@ -545,10 +545,10 @@ void test_battery_monitor__battery_get_charge_state(void) {
     result = battery_get_charge_state();
     // due to fudge factors we merely check that the percentage is in range and
     // that it is monotonically decreasing
-    cl_assert((result.charge_percent >= 0) && (result.charge_percent <= 100));
-    cl_assert(result.charge_percent <= last_discharge_percent);
-    cl_assert(!result.is_charging);
-    cl_assert(!result.is_plugged);
+    pbl_test_assert((result.charge_percent >= 0) && (result.charge_percent <= 100));
+    pbl_test_assert(result.charge_percent <= last_discharge_percent);
+    pbl_test_assert(!result.is_charging);
+    pbl_test_assert(!result.is_plugged);
     last_discharge_percent = result.charge_percent;
   }
 }

@@ -8,11 +8,11 @@
 
 #include "usbd_numbering.h"
 
-void test_usbd_numbering_overflow__enable(void) {
-  cl_assert_equal_i(pbl_usbd_enable(), -ENOSPC);
-  cl_assert(!s_connected);
-  cl_assert(s_cb == nullptr);
+PBL_TEST(usbd_numbering_overflow, enable) {
+  pbl_test_assert_eq(pbl_usbd_enable(), -ENOSPC);
+  pbl_test_assert(!s_connected);
+  pbl_test_assert(s_cb == nullptr);
 
-  cl_assert_equal_i(pbl_usbd_enable(), -ENOSPC);
-  cl_assert_equal_i(pbl_usbd_ep(PBL_USBD_FUNCTION(a_vendor), 0x01), 0xff);
+  pbl_test_assert_eq(pbl_usbd_enable(), -ENOSPC);
+  pbl_test_assert_eq(pbl_usbd_ep(PBL_USBD_FUNCTION(a_vendor), 0x01), 0xff);
 }

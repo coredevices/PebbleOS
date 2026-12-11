@@ -1,13 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <errno.h>
 #include <math.h>
 #include <stdio.h>
 
 #include <pbl/fuel_gauge/fuel_gauge.h>
+
+#include <pbl_test.h>
 
 // The estimator runs against a simulated cell: the same equivalent circuit,
 // integrated in double precision at 1 s steps with the true (bursty) load,
@@ -104,7 +104,7 @@ static void prv_assert_near(double a, double b, double tol, int line) {
 
   if (fabs(a - b) > tol) {
     snprintf(desc, sizeof(desc), "%f vs %f (tolerance %f)", a, b, tol);
-    clar__assert(0, __FILE__, line, "values not near", desc, 1);
+    pbl_test_fail_at(__FILE__, line, "values not near: %s", desc);
   }
 }
 
@@ -126,28 +126,28 @@ static float prv_run_minute(Cell *c, double (*load)(void), double scale, double 
   return pbl_fuel_gauge_update(&s_fg, &meas, 60.0f, cs);
 }
 
-void test_fuel_gauge__initialize(void) {
+PBL_TEST_SETUP(fuel_gauge) {
   s_rand = 1;
 }
 
-void test_fuel_gauge__init_from_rest_voltage(void) {
+PBL_TEST(fuel_gauge, init_from_rest_voltage) {
   const Cell c = {.soc = 0.5, .t = 25.0};
   const struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
 
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL), 0);
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), 0.5, 0.002);
   assert_near(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING), 50.0, 0.2);
 }
 
-void test_fuel_gauge__init_compensates_load_and_temperature(void) {
+PBL_TEST(fuel_gauge, init_compensates_load_and_temperature) {
   const Cell c = {.soc = 0.5, .t = 0.0};
   const struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.1);
 
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL), 0);
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), 0.5, 0.002);
 }
 
-void test_fuel_gauge__rejects_invalid_model(void) {
+PBL_TEST(fuel_gauge, rejects_invalid_model) {
   static const struct pbl_fuel_gauge_ocv_point ocv[] = {{0.0f, 3.5f}, {0.5f, 3.4f}, {1.0f, 4.2f}};
   struct pbl_fuel_gauge_cell cell = s_cell;
   struct pbl_fuel_gauge_estimator estimator = s_estimator;
@@ -158,15 +158,15 @@ void test_fuel_gauge__rejects_invalid_model(void) {
   cell.ocv_count = 3;
   config.cell = &cell;
 
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), -EINVAL);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), -EINVAL);
 
   config.cell = &s_cell;
   config.estimator = &estimator;
   estimator.tau1 = 0.0f;
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), -EINVAL);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), -EINVAL);
 }
 
-void test_fuel_gauge__model_without_rc_pair(void) {
+PBL_TEST(fuel_gauge, model_without_rc_pair) {
   struct pbl_fuel_gauge_estimator estimator = s_estimator;
   struct pbl_fuel_gauge_config config = s_config;
   const Cell c = {.soc = 0.5, .t = 25.0};
@@ -176,12 +176,12 @@ void test_fuel_gauge__model_without_rc_pair(void) {
   estimator.tau1 = 0.0f;
   config.estimator = &estimator;
 
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, NULL), 0);
   assert_near(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING), 50.0, 0.2);
   assert_near(pbl_fuel_gauge_update(&s_fg, &meas, 60.0f, PBL_FUEL_GAUGE_DISCHARGING), 50.0, 0.2);
 }
 
-void test_fuel_gauge__tracks_bursty_discharge(void) {
+PBL_TEST(fuel_gauge, tracks_bursty_discharge) {
   Cell c = {.soc = 0.95, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.001);
 
@@ -195,7 +195,7 @@ void test_fuel_gauge__tracks_bursty_discharge(void) {
 
 // A 5% gain error and a 0.2 mA offset would drift pure coulomb counting by
 // about 14% over a full discharge; the voltage keeps the estimate close.
-void test_fuel_gauge__corrects_current_errors(void) {
+PBL_TEST(fuel_gauge, corrects_current_errors) {
   Cell c = {.soc = 0.95, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.001);
 
@@ -207,7 +207,7 @@ void test_fuel_gauge__corrects_current_errors(void) {
   }
 }
 
-void test_fuel_gauge__converges_from_wrong_start(void) {
+PBL_TEST(fuel_gauge, converges_from_wrong_start) {
   Cell c = {.soc = 0.6, .t = 25.0};
   Cell wrong = {.soc = 0.8, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&wrong, 0.0);
@@ -224,7 +224,7 @@ void test_fuel_gauge__converges_from_wrong_start(void) {
 
 // A current sensor reading 30% high drains the estimate faster than the cell,
 // so the voltage keeps pulling it back up. None of that may show.
-void test_fuel_gauge__reported_never_rises_while_discharging(void) {
+PBL_TEST(fuel_gauge, reported_never_rises_while_discharging) {
   Cell c = {.soc = 0.7, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   float last;
@@ -240,16 +240,16 @@ void test_fuel_gauge__reported_never_rises_while_discharging(void) {
   float soc = pbl_fuel_gauge_soc_get(&s_fg);
   for (int m = 0; m < 6 * 60; m++) {
     const float pct = prv_run_minute(&c, prv_bursty_load, 1.3, 0.0, PBL_FUEL_GAUGE_DISCHARGING);
-    cl_assert(pct <= last);
+    pbl_test_assert(pct <= last);
     last = pct;
     rises += (pbl_fuel_gauge_soc_get(&s_fg) > soc) ? 1 : 0;
     soc = pbl_fuel_gauge_soc_get(&s_fg);
   }
 
-  cl_assert(rises > 0);
+  pbl_test_assert(rises > 0);
 }
 
-void test_fuel_gauge__reported_follows_convergence(void) {
+PBL_TEST(fuel_gauge, reported_follows_convergence) {
   Cell c = {.soc = 0.7, .t = 25.0};
   Cell low = {.soc = 0.5, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&low, 0.0);
@@ -287,7 +287,7 @@ static double prv_charge(Cell *c, uint32_t *ttf_at_15min) {
     t += 60.0;
 
     if (t == 900.0) {
-      cl_assert_equal_i(pbl_fuel_gauge_ttf_get(&s_fg, ttf_at_15min), 0);
+      pbl_test_assert_eq(pbl_fuel_gauge_ttf_get(&s_fg, ttf_at_15min), 0);
     }
 
     if (prv_cell_v(c, -s_charge_current) >= V_TERM) {
@@ -301,7 +301,7 @@ static double prv_charge(Cell *c, uint32_t *ttf_at_15min) {
   return t;
 }
 
-void test_fuel_gauge__reported_never_drops_while_charging(void) {
+PBL_TEST(fuel_gauge, reported_never_drops_while_charging) {
   Cell c = {.soc = 0.3, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   float last;
@@ -312,12 +312,12 @@ void test_fuel_gauge__reported_never_drops_while_charging(void) {
   s_charge_current = I_CHARGE;
   for (int m = 0; m < 60; m++) {
     const float pct = prv_run_minute(&c, prv_charger_load, 1.0, 0.0, PBL_FUEL_GAUGE_CHARGING_CC);
-    cl_assert(pct >= last);
+    pbl_test_assert(pct >= last);
     last = pct;
   }
 }
 
-void test_fuel_gauge__charge_complete_is_full(void) {
+PBL_TEST(fuel_gauge, charge_complete_is_full) {
   Cell c = {.soc = 0.9, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
 
@@ -328,7 +328,7 @@ void test_fuel_gauge__charge_complete_is_full(void) {
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), 1.0, 0.0);
 }
 
-void test_fuel_gauge__ttf_predicts_cc_cv_charge(void) {
+PBL_TEST(fuel_gauge, ttf_predicts_cc_cv_charge) {
   Cell c = {.soc = 0.2, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   uint32_t ttf;
@@ -336,7 +336,7 @@ void test_fuel_gauge__ttf_predicts_cc_cv_charge(void) {
 
   pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL);
   pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_CHARGING_CC);
-  cl_assert_equal_i(pbl_fuel_gauge_ttf_get(&s_fg, &ttf), -ENODATA);
+  pbl_test_assert_eq(pbl_fuel_gauge_ttf_get(&s_fg, &ttf), -ENODATA);
 
   t = prv_charge(&c, &ttf);
 
@@ -347,7 +347,7 @@ static double prv_constant_load(void) {
   return 0.002;
 }
 
-void test_fuel_gauge__tte_from_average_current(void) {
+PBL_TEST(fuel_gauge, tte_from_average_current) {
   Cell c = {.soc = 0.8, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.002);
   uint32_t tte;
@@ -358,17 +358,17 @@ void test_fuel_gauge__tte_from_average_current(void) {
   for (int m = 0; m < 5; m++) {
     prv_run_minute(&c, prv_constant_load, 1.0, 0.0, PBL_FUEL_GAUGE_DISCHARGING);
   }
-  cl_assert_equal_i(pbl_fuel_gauge_tte_get(&s_fg, &tte), -ENODATA);
+  pbl_test_assert_eq(pbl_fuel_gauge_tte_get(&s_fg, &tte), -ENODATA);
 
   for (int m = 0; m < 60; m++) {
     prv_run_minute(&c, prv_constant_load, 1.0, 0.0, PBL_FUEL_GAUGE_DISCHARGING);
   }
-  cl_assert_equal_i(pbl_fuel_gauge_tte_get(&s_fg, &tte), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_tte_get(&s_fg, &tte), 0);
 
   assert_near(tte, c.soc * Q_AH * 3600.0 / 0.002, 0.02 * tte);
 }
 
-void test_fuel_gauge__restores_state(void) {
+PBL_TEST(fuel_gauge, restores_state) {
   Cell c = {.soc = 0.6, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.001);
   struct pbl_fuel_gauge_state state;
@@ -382,11 +382,11 @@ void test_fuel_gauge__restores_state(void) {
   soc = pbl_fuel_gauge_soc_get(&s_fg);
 
   meas = prv_meas(&c, 0.001);
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 1);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 1);
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), soc, 0.0);
 }
 
-void test_fuel_gauge__discards_state_of_another_battery(void) {
+PBL_TEST(fuel_gauge, discards_state_of_another_battery) {
   Cell c = {.soc = 0.9, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   struct pbl_fuel_gauge_state state;
@@ -396,32 +396,32 @@ void test_fuel_gauge__discards_state_of_another_battery(void) {
 
   c.soc = 0.3;
   meas = prv_meas(&c, 0.0);
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 0);
   assert_near(pbl_fuel_gauge_soc_get(&s_fg), 0.3, 0.002);
 }
 
 // A saved 0% would otherwise stick while discharging, and 0% unplugged means
 // critical.
-void test_fuel_gauge__discards_stale_empty_state(void) {
+PBL_TEST(fuel_gauge, discards_stale_empty_state) {
   Cell c = {.soc = 0.0, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   struct pbl_fuel_gauge_state state;
 
   pbl_fuel_gauge_init(&s_fg, &s_config, &meas, NULL);
   pbl_fuel_gauge_state_get(&s_fg, &state);
-  cl_assert(state.soc_reported == 0.0f);
+  pbl_test_assert(state.soc_reported == 0.0f);
 
   c.soc = 0.05;
   meas = prv_meas(&c, 0.001);
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 0);
 
   for (int m = 0; m < 60; m++) {
     prv_run_minute(&c, prv_bursty_load, 1.0, 0.0, PBL_FUEL_GAUGE_DISCHARGING);
   }
-  cl_assert(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING) > 2.0f);
+  pbl_test_assert(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING) > 2.0f);
 }
 
-void test_fuel_gauge__keeps_reported_level_on_restore(void) {
+PBL_TEST(fuel_gauge, keeps_reported_level_on_restore) {
   Cell c = {.soc = 0.6, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   struct pbl_fuel_gauge_state state;
@@ -435,12 +435,12 @@ void test_fuel_gauge__keeps_reported_level_on_restore(void) {
   // Slightly below the estimate, as after the estimate rose while discharging
   state.soc_reported = pbl_fuel_gauge_soc_get(&s_fg) - 0.03f;
   meas = prv_meas(&c, 0.001);
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 1);
-  cl_assert(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING) <=
-            state.soc_reported * 100.0f);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &s_config, &meas, &state), 1);
+  pbl_test_assert(pbl_fuel_gauge_update(&s_fg, &meas, 0.0f, PBL_FUEL_GAUGE_DISCHARGING) <=
+                  state.soc_reported * 100.0f);
 }
 
-void test_fuel_gauge__discards_state_of_another_model(void) {
+PBL_TEST(fuel_gauge, discards_state_of_another_model) {
   Cell c = {.soc = 0.5, .t = 25.0};
   struct pbl_fuel_gauge_meas meas = prv_meas(&c, 0.0);
   struct pbl_fuel_gauge_cell cell = s_cell;
@@ -453,10 +453,10 @@ void test_fuel_gauge__discards_state_of_another_model(void) {
 
   cell.r0 = 0.5f;
   config.cell = &cell;
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &config, &meas, &state), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, &state), 0);
 
   estimator.r1 = 0.2f;
   config.cell = &s_cell;
   config.estimator = &estimator;
-  cl_assert_equal_i(pbl_fuel_gauge_init(&s_fg, &config, &meas, &state), 0);
+  pbl_test_assert_eq(pbl_fuel_gauge_init(&s_fg, &config, &meas, &state), 0);
 }

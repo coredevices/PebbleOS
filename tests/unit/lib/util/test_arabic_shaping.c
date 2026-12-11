@@ -6,7 +6,7 @@
 #include <pbl/util/arabic_shaping.h>
 #include <pbl/util/utf8_string.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -33,82 +33,82 @@ static size_t prv_shape(const char *in, uint32_t *cps, size_t max) {
   return count;
 }
 
-void test_arabic_shaping__initialize(void) {
+PBL_TEST_SETUP(arabic_shaping) {
 }
-void test_arabic_shaping__cleanup(void) {
+PBL_TEST_TEARDOWN(arabic_shaping) {
 }
 
 ///////////////////////////////////////////////////////////
 // Tests
 
 // "لا" = Lam (U+0644) + Alef (U+0627) -> isolated Lam-Alef ligature U+FEFB.
-void test_arabic_shaping__lam_alef_isolated(void) {
+PBL_TEST(arabic_shaping, lam_alef_isolated) {
   uint32_t cps[8];
   size_t n = prv_shape("\xD9\x84\xD8\xA7", cps, 8);
-  cl_assert_equal_i(n, 1);
-  cl_assert_equal_i(cps[0], 0xFEFB);
+  pbl_test_assert_eq(n, 1);
+  pbl_test_assert_eq(cps[0], 0xFEFB);
 }
 
 // "بلا" = Beh + Lam + Alef. Beh joins forward, so the ligature takes its
 // final form U+FEFC, preceded by Beh in initial form U+FE91.
-void test_arabic_shaping__lam_alef_final_after_connector(void) {
+PBL_TEST(arabic_shaping, lam_alef_final_after_connector) {
   uint32_t cps[8];
   size_t n = prv_shape("\xD8\xA8\xD9\x84\xD8\xA7", cps, 8);
-  cl_assert_equal_i(n, 2);
-  cl_assert_equal_i(cps[0], 0xFE91); // Beh initial
-  cl_assert_equal_i(cps[1], 0xFEFC); // Lam-Alef final ligature
+  pbl_test_assert_eq(n, 2);
+  pbl_test_assert_eq(cps[0], 0xFE91); // Beh initial
+  pbl_test_assert_eq(cps[1], 0xFEFC); // Lam-Alef final ligature
 }
 
 // "سلام" = Seen Lam Alef Meem -> Seen initial, Lam-Alef final ligature, Meem
 // isolated (Alef does not join forward). Four input letters, three glyphs.
-void test_arabic_shaping__salaam_has_ligature(void) {
+PBL_TEST(arabic_shaping, salaam_has_ligature) {
   uint32_t cps[8];
   size_t n = prv_shape("\xD8\xB3\xD9\x84\xD8\xA7\xD9\x85", cps, 8);
-  cl_assert_equal_i(n, 3);
-  cl_assert_equal_i(cps[0], 0xFEB3); // Seen initial
-  cl_assert_equal_i(cps[1], 0xFEFC); // Lam-Alef final
-  cl_assert_equal_i(cps[2], 0xFEE1); // Meem isolated
+  pbl_test_assert_eq(n, 3);
+  pbl_test_assert_eq(cps[0], 0xFEB3); // Seen initial
+  pbl_test_assert_eq(cps[1], 0xFEFC); // Lam-Alef final
+  pbl_test_assert_eq(cps[2], 0xFEE1); // Meem isolated
 }
 
 // "مكمّلات" = Meem Kaf Meem shadda Lam Alef Teh. The shadda is transparent for
 // joining, so the Meem stays medial and the Lam-Alef keeps its final form
 // U+FEFC, not isolated U+FEFB.
-void test_arabic_shaping__diacritic_transparent_join(void) {
+PBL_TEST(arabic_shaping, diacritic_transparent_join) {
   uint32_t cps[12];
   size_t n = prv_shape("\xD9\x85\xD9\x83\xD9\x85\xD9\x91\xD9\x84\xD8\xA7\xD8\xAA", cps, 12);
-  cl_assert_equal_i(n, 6);           // seven letters, Lam-Alef ligates into one
-  cl_assert_equal_i(cps[2], 0xFEE4); // Meem medial (joins forward through the shadda)
-  cl_assert_equal_i(cps[3], 0x0651); // shadda preserved, in place
-  cl_assert_equal_i(cps[4], 0xFEFC); // Lam-Alef final (connected), not isolated FEFB
+  pbl_test_assert_eq(n, 6);           // seven letters, Lam-Alef ligates into one
+  pbl_test_assert_eq(cps[2], 0xFEE4); // Meem medial (joins forward through the shadda)
+  pbl_test_assert_eq(cps[3], 0x0651); // shadda preserved, in place
+  pbl_test_assert_eq(cps[4], 0xFEFC); // Lam-Alef final (connected), not isolated FEFB
 }
 
 // Alef with Hamza above (U+0623) maps to its own ligature pair (U+FEF7/FEF8).
-void test_arabic_shaping__lam_alef_hamza_variant(void) {
+PBL_TEST(arabic_shaping, lam_alef_hamza_variant) {
   uint32_t cps[8];
   size_t n = prv_shape("\xD9\x84\xD8\xA3", cps, 8); // Lam + Alef-Hamza-above
-  cl_assert_equal_i(n, 1);
-  cl_assert_equal_i(cps[0], 0xFEF7);
+  pbl_test_assert_eq(n, 1);
+  pbl_test_assert_eq(cps[0], 0xFEF7);
 }
 
 // Non-Arabic text passes through untouched.
-void test_arabic_shaping__ascii_passthrough(void) {
+PBL_TEST(arabic_shaping, ascii_passthrough) {
   uint32_t cps[8];
   size_t n = prv_shape("Hi", cps, 8);
-  cl_assert_equal_i(n, 2);
-  cl_assert_equal_i(cps[0], 'H');
-  cl_assert_equal_i(cps[1], 'i');
+  pbl_test_assert_eq(n, 2);
+  pbl_test_assert_eq(cps[0], 'H');
+  pbl_test_assert_eq(cps[1], 'i');
 }
 
 // pbl_arabic_shape_pair: Lam + Alef returns the ligature and flags the Alef
 // consumed; anything else behaves like pbl_arabic_shape_codepoint with no consume.
-void test_arabic_shaping__shape_pair_consumes_alef(void) {
+PBL_TEST(arabic_shaping, shape_pair_consumes_alef) {
   bool consumed = false;
   uint32_t cp = pbl_arabic_shape_pair(0, 0x0644 /* Lam */, 0x0627 /* Alef */, &consumed);
-  cl_assert_equal_i(cp, 0xFEFB); // isolated Lam-Alef
-  cl_assert(consumed);
+  pbl_test_assert_eq(cp, 0xFEFB); // isolated Lam-Alef
+  pbl_test_assert(consumed);
 
   consumed = true; // ensure it gets cleared
   cp = pbl_arabic_shape_pair(0, 0x0628 /* Beh */, 0x0644 /* Lam */, &consumed);
-  cl_assert(!consumed);
-  cl_assert_equal_i(cp, pbl_arabic_shape_codepoint(0, 0x0628, 0x0644));
+  pbl_test_assert(!consumed);
+  pbl_test_assert_eq(cp, pbl_arabic_shape_codepoint(0, 0x0628, 0x0644));
 }

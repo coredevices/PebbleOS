@@ -12,7 +12,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/graphics_private.h>
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -33,12 +33,12 @@ static GBitmap s_dest_bitmap = {
 ////////////////////////////////////
 
 // setup and teardown
-void test_bitblt_palette_1bit__initialize(void) {
+PBL_TEST_SETUP(bitblt_palette_1bit) {
   // Set dest bitmap to white
   memset(s_dest_data, 0b11111111, sizeof(s_dest_data));
 }
 
-void test_bitblt_palette_1bit__cleanup(void) {
+PBL_TEST_TEARDOWN(bitblt_palette_1bit) {
 }
 
 // Test images reside in "pebble/tests/unit/support/test_images/".
@@ -50,12 +50,12 @@ void test_bitblt_palette_1bit__cleanup(void) {
 //   - Dest is 100x100, white.
 // Result:
 //   - All dithered gray.
-void test_bitblt_palette_1bit__1bit_palette_to_1bit_assign(void) {
+PBL_TEST(bitblt_palette_1bit, 1bit_palette_to_1bit_assign) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__1bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap(&s_dest_bitmap, src_bitmap, GPointZero, GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&s_dest_bitmap,
-                           "test_bitblt_palette_1bit__1bit_palette_to_1bit_assign-expect.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &s_dest_bitmap, "test_bitblt_palette_1bit__1bit_palette_to_1bit_assign-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -69,12 +69,12 @@ void test_bitblt_palette_1bit__1bit_palette_to_1bit_assign(void) {
 //   - Dest is 100x100, white.
 // Result:
 //   - The left half will be white and the right half will be dithered gray.
-void test_bitblt_palette_1bit__1bit_palette_to_1bit_set(void) {
+PBL_TEST(bitblt_palette_1bit, 1bit_palette_to_1bit_set) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__1bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap(&s_dest_bitmap, src_bitmap, GPointZero, GCompOpSet, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&s_dest_bitmap,
-                           "test_bitblt_palette_1bit__1bit_palette_to_1bit_set-expect.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&s_dest_bitmap,
+                                 "test_bitblt_palette_1bit__1bit_palette_to_1bit_set-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -88,11 +88,11 @@ void test_bitblt_palette_1bit__1bit_palette_to_1bit_set(void) {
 // Result:
 //   - The top half will be alternating between dithered gray and black lines
 //     The bottom half consists of a diagonal white line  on a black background
-void test_bitblt_palette_1bit__2bit_palette_to_1bit_assign(void) {
+PBL_TEST(bitblt_palette_1bit, 2bit_palette_to_1bit_assign) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__2bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap(&s_dest_bitmap, src_bitmap, GPointZero, GCompOpAssign, GColorWhite);
-  cl_assert(
+  pbl_test_assert(
       gbitmap_pbi_eq(&s_dest_bitmap, "test_bitblt_palette_1bit__2bit_palette_to_1bit-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
@@ -108,12 +108,12 @@ void test_bitblt_palette_1bit__2bit_palette_to_1bit_assign(void) {
 //   - The top right half will be alternating between dithered gray and black lines
 //     The bottom right half consists of a diagonal white line  on a black background
 //     The left half will be completely white
-void test_bitblt_palette_1bit__2bit_palette_to_1bit_set(void) {
+PBL_TEST(bitblt_palette_1bit, 2bit_palette_to_1bit_set) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__2bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap(&s_dest_bitmap, src_bitmap, GPointZero, GCompOpSet, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&s_dest_bitmap,
-                           "test_bitblt_palette_1bit__2bit_palette_to_1bit_set-expect.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&s_dest_bitmap,
+                                 "test_bitblt_palette_1bit__2bit_palette_to_1bit_set-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -129,13 +129,13 @@ void test_bitblt_palette_1bit__2bit_palette_to_1bit_set(void) {
 //     The top right half will be alternating between dithered gray and black lines
 //     The bottom right half consists of a diagonal white line  on a black background
 //     The left half will be completely white
-void test_bitblt_palette_1bit__2bit_palette_to_1bit_wrap(void) {
+PBL_TEST(bitblt_palette_1bit, 2bit_palette_to_1bit_wrap) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__2bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap_tiled(&s_dest_bitmap, src_bitmap, s_dest_bitmap.bounds, GPointZero,
                                   GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&s_dest_bitmap,
-                           "test_bitblt_palette_1bit__2bit_palette_to_1bit_wrap-expect.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&s_dest_bitmap,
+                                 "test_bitblt_palette_1bit__2bit_palette_to_1bit_wrap-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -151,41 +151,41 @@ void test_bitblt_palette_1bit__2bit_palette_to_1bit_wrap(void) {
 //     The top right half will be alternating between dithered gray and black lines
 //     The bottom right half consists of a diagonal white line  on a black background
 //     The left half will be completely white
-void test_bitblt_palette_1bit__2bit_palette_to_1bit_offset(void) {
+PBL_TEST(bitblt_palette_1bit, 2bit_palette_to_1bit_offset) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt_palette_1bit__2bit_palette_to_1bit.pbi");
 
   bitblt_bitmap_into_bitmap(&s_dest_bitmap, src_bitmap, GPoint(20, 20), GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&s_dest_bitmap,
-                           "test_bitblt_palette_1bit__2bit_palette_to_1bit_offset-expect.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &s_dest_bitmap, "test_bitblt_palette_1bit__2bit_palette_to_1bit_offset-expect.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
 
-void test_bitblt_palette_1bit__get_1bit_graphics_grayscale_pattern(void) {
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorWhite, 0), 0xFFFFFFFF);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorWhite, 1), 0xFFFFFFFF);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorLightGray, 0), 0x55555555);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorLightGray, 1), 0xAAAAAAAA);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorDarkGray, 0), 0x55555555);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorDarkGray, 1), 0xAAAAAAAA);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorBlack, 0), 0x00000000);
-  cl_assert_equal_i(graphics_private_get_1bit_grayscale_pattern(GColorBlack, 1), 0x00000000);
+PBL_TEST(bitblt_palette_1bit, get_1bit_graphics_grayscale_pattern) {
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorWhite, 0), 0xFFFFFFFF);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorWhite, 1), 0xFFFFFFFF);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorLightGray, 0), 0x55555555);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorLightGray, 1), 0xAAAAAAAA);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorDarkGray, 0), 0x55555555);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorDarkGray, 1), 0xAAAAAAAA);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorBlack, 0), 0x00000000);
+  pbl_test_assert_eq(graphics_private_get_1bit_grayscale_pattern(GColorBlack, 1), 0x00000000);
 }
 
-void test_bitblt_palette_1bit__prv_apply_tint_color(void) {
+PBL_TEST(bitblt_palette_1bit, prv_apply_tint_color) {
   GColor color = GColorBlack;
   GColor tinted_color = GColorBlack;
   prv_apply_tint_color(&color, GColorClear);
-  cl_assert_equal_i(color.argb, tinted_color.argb);
+  pbl_test_assert_eq(color.argb, tinted_color.argb);
   tinted_color = GColorRed;
   prv_apply_tint_color(&color, GColorRed);
-  cl_assert_equal_i(color.argb, tinted_color.argb);
+  pbl_test_assert_eq(color.argb, tinted_color.argb);
   tinted_color.a = 2;
   color.a = 2;
   prv_apply_tint_color(&color, GColorRed);
-  cl_assert_equal_i(color.argb, tinted_color.argb);
+  pbl_test_assert_eq(color.argb, tinted_color.argb);
   tinted_color.a = 1;
   color.a = 1;
   prv_apply_tint_color(&color, GColorRed);
-  cl_assert_equal_i(color.argb, tinted_color.argb);
+  pbl_test_assert_eq(color.argb, tinted_color.argb);
 }

@@ -7,7 +7,7 @@
 #include <pbl/bluetooth/clients/ams.h>
 #include <pbl/bluetooth/responsiveness.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_ams.h>
 #include <pebble/services/music_internal.h>
@@ -47,7 +47,7 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
   }
 
   // Simple fake, can only handle one call
-  cl_assert_equal_p(s_launcher_task_callback, nullptr);
+  pbl_test_assert_ptr_eq(s_launcher_task_callback, nullptr);
 
   s_launcher_task_callback = callback;
   s_launcher_task_callback_data = data;
@@ -56,7 +56,7 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
 static void prv_process_launcher_task_callback(void) {
   void (*callback)(void *data) = s_launcher_task_callback;
 
-  cl_assert(callback != nullptr);
+  pbl_test_assert(callback != nullptr);
   s_launcher_task_callback = nullptr;
   callback(s_launcher_task_callback_data);
 }
@@ -81,7 +81,7 @@ static int prv_handle_write(uint8_t chr, const uint8_t *data, uint16_t len) {
   if (s_write_rc != 0) {
     return s_write_rc;
   }
-  cl_assert(len <= sizeof(s_written));
+  pbl_test_assert(len <= sizeof(s_written));
   s_written_chr = chr;
   memcpy(s_written, data, len);
   s_written_len = len;
@@ -90,15 +90,15 @@ static int prv_handle_write(uint8_t chr, const uint8_t *data, uint16_t len) {
 }
 
 static void prv_assert_write(uint8_t chr, const uint8_t *data, uint16_t len) {
-  cl_assert_equal_i(s_num_writes, 1);
-  cl_assert_equal_i(s_written_chr, chr);
-  cl_assert_equal_i(s_written_len, len);
-  cl_assert_equal_m(s_written, data, len);
+  pbl_test_assert_eq(s_num_writes, 1);
+  pbl_test_assert_eq(s_written_chr, chr);
+  pbl_test_assert_eq(s_written_len, len);
+  pbl_test_assert_mem_eq(s_written, data, len);
   s_num_writes = 0;
 }
 
 static void prv_assert_no_write(void) {
-  cl_assert_equal_i(s_num_writes, 0);
+  pbl_test_assert_eq(s_num_writes, 0);
 }
 
 // Tests: Discover AMS
@@ -116,54 +116,54 @@ static void prv_registered(int status) {
   fake_gattc_service_written(ChrEntityUpdate, status);
 }
 
-void test_ams__discover_of_ams_should_subscribe_to_entity_update_characteristic(void) {
+PBL_TEST(ams, discover_of_ams_should_subscribe_to_entity_update_characteristic) {
   // Subscribing fails: the service is not used.
   fake_gattc_service_set_subscribe_rc(-EIO);
   prv_discover_ams();
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 
   // The service is found again, as after the phone's services changed:
   fake_gattc_service_set_subscribe_rc(0);
   prv_discover_ams();
   prv_subscribed(0);
-  cl_assert_equal_s(music_get_connected_server_debug_name(), ams_music_server_debug_name());
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), ams_music_server_debug_name());
 }
 
-void test_ams__connect_to_music_service_upon_subscribing_entity_update_characteristic(void) {
+PBL_TEST(ams, connect_to_music_service_upon_subscribing_entity_update_characteristic) {
   prv_discover_ams();
   // Not connected yet (still need to subscribe):
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 
   // Simulate successful subscription:
   prv_subscribed(0);
 
   // Music service should be connected now:
-  cl_assert_equal_s(music_get_connected_server_debug_name(), ams_music_server_debug_name());
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), ams_music_server_debug_name());
 
   // The service moving will disconnect music service (until resubscribed):
   prv_discover_ams();
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }
 
-void test_ams__dont_connect_music_service_if_subscribe_entity_update_characteristic_fails(void) {
+PBL_TEST(ams, dont_connect_music_service_if_subscribe_entity_update_characteristic_fails) {
   prv_discover_ams();
 
   // Simulate failed subscription:
   prv_subscribed(0x0E);
 
   // Not connected because subscription failed:
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }
 
-void test_ams__update_characteristics_ams_not_found(void) {
+PBL_TEST(ams, update_characteristics_ams_not_found) {
   // AMS Found:
   prv_discover_ams();
   prv_subscribed(0);
-  cl_assert_equal_s(music_get_connected_server_debug_name(), ams_music_server_debug_name());
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), ams_music_server_debug_name());
   // AMS Disappeared:
   fake_gattc_service_discovered(-ENOENT);
   // Verify ams.c is no longer the music server:
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }
 
 // Tests: Register for Entity Updates
@@ -181,10 +181,10 @@ static const uint8_t s_register_queue_entity[] = {0x01, 0x00, 0x01, 0x02, 0x03};
 
 static const uint8_t s_register_track_entity[] = {0x02, 0x00, 0x01, 0x02, 0x03};
 
-void test_ams__register_for_entity_updates(void) {
+PBL_TEST(ams, register_for_entity_updates) {
   prv_discover_ams();
 
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), false);
+  pbl_test_assert(!ams_is_registered_for_all_entity_updates());
 
   // Simulate successful subscription:
   prv_subscribed(0);
@@ -193,26 +193,26 @@ void test_ams__register_for_entity_updates(void) {
   prv_assert_write(ChrEntityUpdate, s_register_player_entity, sizeof(s_register_player_entity));
   prv_registered(0);
 
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), false);
+  pbl_test_assert(!ams_is_registered_for_all_entity_updates());
 
   // Expect to have written the command to register for the Queue entity:
   prv_assert_write(ChrEntityUpdate, s_register_queue_entity, sizeof(s_register_queue_entity));
   prv_registered(0);
 
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), false);
+  pbl_test_assert(!ams_is_registered_for_all_entity_updates());
 
   // Expect to have written the command to register for the Track entity:
   prv_assert_write(ChrEntityUpdate, s_register_track_entity, sizeof(s_register_track_entity));
   prv_registered(0);
 
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), true);
+  pbl_test_assert(ams_is_registered_for_all_entity_updates());
 
   // After the service moved, the registration needs to happen again
   prv_discover_ams();
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), false);
+  pbl_test_assert(!ams_is_registered_for_all_entity_updates());
 }
 
-void test_ams__register_for_entity_updates_restarts_when_the_service_moves(void) {
+PBL_TEST(ams, register_for_entity_updates_restarts_when_the_service_moves) {
   prv_discover_ams();
   prv_subscribed(0);
   prv_assert_write(ChrEntityUpdate, s_register_player_entity, sizeof(s_register_player_entity));
@@ -228,7 +228,7 @@ void test_ams__register_for_entity_updates_restarts_when_the_service_moves(void)
   prv_assert_write(ChrEntityUpdate, s_register_queue_entity, sizeof(s_register_queue_entity));
 }
 
-void test_ams__register_for_entity_updates_retry_if_out_of_resources(void) {
+PBL_TEST(ams, register_for_entity_updates_retry_if_out_of_resources) {
   prv_discover_ams();
 
   // Simulate not having enough resources to process the request:
@@ -259,10 +259,10 @@ static void prv_set_dummy_server_connected(bool connected) {
   music_set_connected_server(&s_dummy_server_implementation, connected /* connected */);
 }
 
-void test_ams__dont_register_if_another_music_server_is_already_connected(void) {
+PBL_TEST(ams, dont_register_if_another_music_server_is_already_connected) {
   prv_discover_ams();
   // Not connected yet (still need to subscribe):
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 
   prv_set_dummy_server_connected(true /* connected */);
 
@@ -290,7 +290,7 @@ static void prv_connect_ams(void) {
   prv_registered(0);
   prv_registered(0);
 
-  cl_assert_equal_b(ams_is_registered_for_all_entity_updates(), true);
+  pbl_test_assert(ams_is_registered_for_all_entity_updates());
 
   s_num_writes = 0;
 }
@@ -326,12 +326,12 @@ static uint8_t prv_ams_command_for_music_command(MusicCommand command) {
     case MusicCommandBookmark:
       return 0x0D;
     default:
-      cl_assert(false);
+      pbl_test_assert(false);
       return 0xFF;
   }
 }
 
-void test_ams__send_remote_command(void) {
+PBL_TEST(ams, send_remote_command) {
   prv_connect_ams();
 
   // Exercise all MusicCommand types (currently they are all supported):
@@ -350,7 +350,7 @@ void test_ams__send_remote_command(void) {
   prv_assert_no_write();
 }
 
-void test_ams__send_remote_command_non_kernel_main_task(void) {
+PBL_TEST(ams, send_remote_command_non_kernel_main_task) {
   prv_connect_ams();
 
   // Simulate Music app calling music_command_send():
@@ -366,7 +366,7 @@ void test_ams__send_remote_command_non_kernel_main_task(void) {
   prv_assert_write(ChrRemoteCommand, &ams_cmd, sizeof(ams_cmd));
 }
 
-void test_ams__send_remote_command_non_kernel_main_task_then_disconnect(void) {
+PBL_TEST(ams, send_remote_command_non_kernel_main_task_then_disconnect) {
   prv_connect_ams();
 
   // Simulate Music app calling music_command_send():
@@ -388,29 +388,29 @@ void test_ams__send_remote_command_non_kernel_main_task_then_disconnect(void) {
 // Tests: music_needs_user_to_start_playback_on_phone
 ///////////////////////////////////////////////////////////
 
-void test_ams__music_needs_user_to_start_playback_on_phone(void) {
+PBL_TEST(ams, music_needs_user_to_start_playback_on_phone) {
   prv_connect_ams();
 
   // No metadata received yet, user needs to start playback on phone
-  cl_assert_equal_b(music_needs_user_to_start_playback_on_phone(), true);
+  pbl_test_assert(music_needs_user_to_start_playback_on_phone());
 
   // Received metadata
-  //  cl_assert_equal_b(music_needs_user_to_start_playback_on_phone(), false);
+  //  pbl_test_assert(!music_needs_user_to_start_playback_on_phone());
 
   // Metadata cleared
-  cl_assert_equal_b(music_needs_user_to_start_playback_on_phone(), true);
+  pbl_test_assert(music_needs_user_to_start_playback_on_phone());
 }
 
 // Tests: music_request_..._latency
 ///////////////////////////////////////////////////////////
 
-void test_ams__music_request_low_latency_for_period(void) {
+PBL_TEST(ams, music_request_low_latency_for_period) {
   prv_connect_ams();
 
   const uint32_t period_s = 1234;
   music_request_low_latency_for_period(period_s * 1000);
-  cl_assert_equal_i(s_last_request.state, PBL_BT_RESPONSE_TIME_MIN);
-  cl_assert_equal_i(s_last_request.max_period_secs, period_s);
+  pbl_test_assert_eq(s_last_request.state, PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(s_last_request.max_period_secs, period_s);
 }
 
 // Tests: Receiving Player updates (the happy paths)
@@ -420,7 +420,7 @@ static void prv_receive_entity_update(const uint8_t *update, uint16_t update_len
   fake_gattc_service_notified(ChrEntityUpdate, update, update_length);
 }
 
-void test_ams__receive_player_name_update(void) {
+PBL_TEST(ams, receive_player_name_update) {
   prv_connect_ams();
 
   // 0000  00 00 00 4d 75 73 69 63                            ...Music
@@ -430,11 +430,11 @@ void test_ams__receive_player_name_update(void) {
   prv_receive_entity_update(player_name_update, sizeof(player_name_update));
 
   char player_name[MUSIC_BUFFER_LENGTH];
-  cl_assert_equal_b(music_get_player_name(player_name), true);
-  cl_assert_equal_s(player_name, "Music");
+  pbl_test_assert(music_get_player_name(player_name));
+  pbl_test_assert_str_eq(player_name, "Music");
 }
 
-void test_ams__receive_player_playback_info_update(void) {
+PBL_TEST(ams, receive_player_playback_info_update) {
   prv_connect_ams();
 
   // Receive: playing, 200% playback rate, elapsed time 184.755s
@@ -444,7 +444,7 @@ void test_ams__receive_player_playback_info_update(void) {
   };
   prv_receive_entity_update(playback_info_update, sizeof(playback_info_update));
 
-  cl_assert_equal_i(music_get_playback_state(), MusicPlayStatePlaying);
+  pbl_test_assert_eq(music_get_playback_state(), MusicPlayStatePlaying);
 
   // music_get_pos relies on having a sensible track duration, so simulate receiving this too:
   // 02 03 00 33 31 39 2e 35  30 37                     ...319.5 07
@@ -456,13 +456,13 @@ void test_ams__receive_player_playback_info_update(void) {
   uint32_t track_pos_ms;
   uint32_t track_duration_ms;
   music_get_pos(&track_pos_ms, &track_duration_ms);
-  cl_assert_equal_i(track_pos_ms, 184755);
-  cl_assert_equal_i(track_duration_ms, 319507);
+  pbl_test_assert_eq(track_pos_ms, 184755);
+  pbl_test_assert_eq(track_duration_ms, 319507);
 
-  cl_assert_equal_i(music_get_playback_rate_percent(), 200);
+  pbl_test_assert_eq(music_get_playback_rate_percent(), 200);
 }
 
-void test_ams__receive_player_playback_info_update_nulls(void) {
+PBL_TEST(ams, receive_player_playback_info_update_nulls) {
   prv_connect_ams();
 
   // Receive: paused, empty string, empty string
@@ -472,18 +472,18 @@ void test_ams__receive_player_playback_info_update_nulls(void) {
   };
   prv_receive_entity_update(playback_info_update, sizeof(playback_info_update));
 
-  cl_assert_equal_i(music_get_playback_state(), MusicPlayStatePaused);
+  pbl_test_assert_eq(music_get_playback_state(), MusicPlayStatePaused);
 
   uint32_t track_pos_ms;
   uint32_t track_duration_ms;
   music_get_pos(&track_pos_ms, &track_duration_ms);
-  cl_assert_equal_i(track_pos_ms, 0);
-  cl_assert_equal_i(track_duration_ms, 0);
+  pbl_test_assert_eq(track_pos_ms, 0);
+  pbl_test_assert_eq(track_duration_ms, 0);
 
-  cl_assert_equal_i(music_get_playback_rate_percent(), 0);
+  pbl_test_assert_eq(music_get_playback_rate_percent(), 0);
 }
 
-void test_ams__receive_player_volume_update(void) {
+PBL_TEST(ams, receive_player_volume_update) {
   prv_connect_ams();
 
   // Receive volume of 0.604925
@@ -493,25 +493,25 @@ void test_ams__receive_player_volume_update(void) {
   };
   prv_receive_entity_update(volume_update, sizeof(volume_update));
 
-  cl_assert_equal_i(music_get_volume_percent(), 60);
+  pbl_test_assert_eq(music_get_volume_percent(), 60);
 }
 
 // Tests: Receiving Player updates (the unhappy paths)
 ///////////////////////////////////////////////////////////
 
 static void prv_assert_initial_playback_state(void) {
-  cl_assert_equal_i(music_get_playback_state(), MusicPlayStateUnknown);
+  pbl_test_assert_eq(music_get_playback_state(), MusicPlayStateUnknown);
 
   uint32_t track_pos_ms;
   uint32_t track_duration_ms;
   music_get_pos(&track_pos_ms, &track_duration_ms);
-  cl_assert_equal_i(track_pos_ms, 0);
-  cl_assert_equal_i(track_duration_ms, 0);
+  pbl_test_assert_eq(track_pos_ms, 0);
+  pbl_test_assert_eq(track_duration_ms, 0);
 
-  cl_assert_equal_i(music_get_playback_rate_percent(), 0);
+  pbl_test_assert_eq(music_get_playback_rate_percent(), 0);
 }
 
-void test_ams__receive_non_numeric_player_playback_info_update(void) {
+PBL_TEST(ams, receive_non_numeric_player_playback_info_update) {
   prv_connect_ams();
 
   // Receive: 'A', 'B.0' playback rate, elapsed time 184.755s
@@ -524,7 +524,7 @@ void test_ams__receive_non_numeric_player_playback_info_update(void) {
   prv_assert_initial_playback_state();
 }
 
-void test_ams__receive_incomplete_csv_list_player_playback_info_update(void) {
+PBL_TEST(ams, receive_incomplete_csv_list_player_playback_info_update) {
   prv_connect_ams();
 
   // Receive: playing, 200% playback rate
@@ -538,7 +538,7 @@ void test_ams__receive_incomplete_csv_list_player_playback_info_update(void) {
   prv_assert_initial_playback_state();
 }
 
-void test_ams__receive_trailing_comma_player_playback_info_update(void) {
+PBL_TEST(ams, receive_trailing_comma_player_playback_info_update) {
   prv_connect_ams();
 
   // Receive: paused, 100% playback rate, elapsed time 2.0s, trailing comma
@@ -553,7 +553,7 @@ void test_ams__receive_trailing_comma_player_playback_info_update(void) {
   prv_assert_initial_playback_state();
 }
 
-void test_ams__receive_comma_decimal_player_playback_info_update(void) {
+PBL_TEST(ams, receive_comma_decimal_player_playback_info_update) {
   prv_connect_ams();
 
   // Receive: paused, "1,00" rate, "-0,00" elapsed time — floats formatted with
@@ -568,10 +568,10 @@ void test_ams__receive_comma_decimal_player_playback_info_update(void) {
   prv_assert_initial_playback_state();
 }
 
-void test_ams__receive_malformed_player_volume_update(void) {
+PBL_TEST(ams, receive_malformed_player_volume_update) {
   prv_connect_ams();
 
-  cl_assert_equal_i(music_get_volume_percent(), 0);
+  pbl_test_assert_eq(music_get_volume_percent(), 0);
 
   // Receive volume of 0.604925
   // 00 02 00 30 2e 41 30 34  39 32 35                  ...0.A04 925
@@ -580,13 +580,13 @@ void test_ams__receive_malformed_player_volume_update(void) {
   };
   prv_receive_entity_update(volume_update, sizeof(volume_update));
 
-  cl_assert_equal_i(music_get_volume_percent(), 0);
+  pbl_test_assert_eq(music_get_volume_percent(), 0);
 }
 
 // Tests: Receiving Track updates
 ///////////////////////////////////////////////////////////
 
-void test_ams__receive_track_artist_update(void) {
+PBL_TEST(ams, receive_track_artist_update) {
   prv_connect_ams();
 
   // 0000  02 00 00 4d 69 6c 65 73  20 44 61 76 69 73         ...Miles  Davis
@@ -598,10 +598,10 @@ void test_ams__receive_track_artist_update(void) {
   char artist[MUSIC_BUFFER_LENGTH];
   music_get_now_playing(nullptr, artist, nullptr);
 
-  cl_assert_equal_s(artist, "Miles Davis");
+  pbl_test_assert_str_eq(artist, "Miles Davis");
 }
 
-void test_ams__receive_track_title_update(void) {
+PBL_TEST(ams, receive_track_title_update) {
   prv_connect_ams();
 
   // 0000  02 02 00 53 6f 20 57 68  61 74                     ...So Wh at
@@ -613,10 +613,10 @@ void test_ams__receive_track_title_update(void) {
   char title[MUSIC_BUFFER_LENGTH];
   music_get_now_playing(title, nullptr, nullptr);
 
-  cl_assert_equal_s(title, "So What");
+  pbl_test_assert_str_eq(title, "So What");
 }
 
-void test_ams__receive_track_album_update(void) {
+PBL_TEST(ams, receive_track_album_update) {
   prv_connect_ams();
 
   // 0000  02 01 00 4b 69 6e 64 20  4f 66 20 42 6c 75 65 20   ...Kind  Of Blue
@@ -630,13 +630,13 @@ void test_ams__receive_track_album_update(void) {
   char album[MUSIC_BUFFER_LENGTH];
   music_get_now_playing(nullptr, nullptr, album);
 
-  cl_assert_equal_s(album, "Kind Of Blue (Legacy Edition)");
+  pbl_test_assert_str_eq(album, "Kind Of Blue (Legacy Edition)");
 }
 
 // Tests: Music service capabilities
 ///////////////////////////////////////////////////////////
 
-void test_ams__supported_capabilities(void) {
+PBL_TEST(ams, supported_capabilities) {
   prv_connect_ams();
 
   // music_is_progress_reporting_supported() relies on a valid track duration
@@ -645,50 +645,50 @@ void test_ams__supported_capabilities(void) {
   };
   prv_receive_entity_update(track_duration_update, sizeof(track_duration_update));
 
-  cl_assert_equal_b(music_is_playback_state_reporting_supported(), true);
-  cl_assert_equal_b(music_is_progress_reporting_supported(), true);
-  cl_assert_equal_b(music_is_volume_reporting_supported(), true);
-  cl_assert_equal_b(music_needs_user_to_start_playback_on_phone(), true);
+  pbl_test_assert(music_is_playback_state_reporting_supported());
+  pbl_test_assert(music_is_progress_reporting_supported());
+  pbl_test_assert(music_is_volume_reporting_supported());
+  pbl_test_assert(music_needs_user_to_start_playback_on_phone());
   for (MusicCommand cmd = 0; cmd < NumMusicCommand; ++cmd) {
-    cl_assert_equal_b(music_is_command_supported(cmd), true);
+    pbl_test_assert(music_is_command_supported(cmd));
   }
 
-  cl_assert_equal_b(music_is_command_supported(NumMusicCommand), false);
+  pbl_test_assert(!music_is_command_supported(NumMusicCommand));
 }
 
 // Tests: Create & Destroy
 ///////////////////////////////////////////////////////////
 
-void test_ams__create_again_trips_assert(void) {
-  cl_assert_panic(ams_create(CONN_HANDLE));
+PBL_TEST(ams, create_again_trips_assert) {
+  pbl_test_assert_panic(ams_create(CONN_HANDLE));
 }
 
-void test_ams__create_works_again_after_destroy(void) {
+PBL_TEST(ams, create_works_again_after_destroy) {
   ams_destroy();
   ams_create(CONN_HANDLE);
   // No assert hit.
 }
 
-void test_ams__destroy_after_destroy_is_fine(void) {
+PBL_TEST(ams, destroy_after_destroy_is_fine) {
   ams_destroy();
   ams_destroy();
   // No assert hit.
 }
 
-void test_ams__destroy_disconnects_from_music_service(void) {
+PBL_TEST(ams, destroy_disconnects_from_music_service) {
   prv_discover_ams();
 
   // Simulate successful subscription:
   prv_subscribed(0);
 
   ams_destroy();
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }
 
 // Test setup
 ///////////////////////////////////////////////////////////
 
-void test_ams__initialize(void) {
+PBL_TEST_SETUP(ams) {
   s_launcher_task_callback = nullptr;
   s_defer_launcher_task_callbacks = false;
   s_num_writes = 0;
@@ -700,9 +700,9 @@ void test_ams__initialize(void) {
   fake_gattc_service_set_write_handler(prv_handle_write);
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
   ams_create(CONN_HANDLE);
-  cl_assert_equal_s(music_get_connected_server_debug_name(), nullptr);
+  pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }
 
-void test_ams__cleanup(void) {
+PBL_TEST_TEARDOWN(ams) {
   ams_destroy();
 }

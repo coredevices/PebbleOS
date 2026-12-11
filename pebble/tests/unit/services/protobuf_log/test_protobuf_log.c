@@ -14,8 +14,8 @@
 #include <pbl/util/units.h>
 
 #include <applib/data_logging.h>
-#include <clar.h>
 #include <fake_rtc.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
@@ -58,11 +58,11 @@ static void prv_reset_captured_dls_data(void) {
 
 DataLoggingResult dls_log(DataLoggingSession *logging_session, const void *data,
                           uint32_t num_items) {
-  cl_assert(s_dls_session_created);
+  pbl_test_assert(s_dls_session_created);
 
   TestPLDLSRecord *records = (TestPLDLSRecord *)data;
   for (int i = 0; i < num_items; i++) {
-    cl_assert(s_num_dls_records < PBL_ARRAY_SIZE(s_dls_records));
+    pbl_test_assert(s_num_dls_records < PBL_ARRAY_SIZE(s_dls_records));
     s_dls_records[s_num_dls_records++] = records[i];
   }
 
@@ -73,7 +73,7 @@ DataLoggingSession *dls_create(uint32_t tag, DataLoggingItemType item_type, uint
                                bool buffered, bool resume, const Uuid *uuid) {
   if (tag == DlsSystemTagProtobufLogSession) {
     s_dls_session_created = true;
-    cl_assert_equal_i(item_size, sizeof(TestPLDLSRecord));
+    pbl_test_assert_eq(item_size, sizeof(TestPLDLSRecord));
     return (DataLoggingSession *)TEST_PL_DLS_SESSION_ID;
   } else {
     return nullptr;
@@ -84,7 +84,7 @@ void dls_finish(DataLoggingSession *logging_session) {
   if (logging_session == (DataLoggingSession *)TEST_PL_DLS_SESSION_ID) {
     s_dls_session_created = false;
   } else {
-    cl_assert(false);
+    pbl_test_assert(false);
   }
 }
 
@@ -116,7 +116,7 @@ static bool prv_protobuf_log_transport(uint8_t *buffer, size_t buf_size) {
     s_saved_encoded_msg = nullptr;
   }
   s_saved_encoded_msg = malloc(buf_size);
-  cl_assert(s_saved_encoded_msg != nullptr);
+  pbl_test_assert(s_saved_encoded_msg != nullptr);
   memcpy(s_saved_encoded_msg, buffer, buf_size);
   return true;
 }
@@ -291,46 +291,47 @@ static TestPLParsedMsg *prv_parse_encoded_event_payload(void *buffer) {
 // ---------------------------------------------------------------------------------------------
 static void prv_assert_msg_equal(TestPLParsedMsg *a, TestPLParsedMsg *b) {
   // Payload Specific
-  cl_assert_equal_s(a->payload_sender_type, b->payload_sender_type);
-  cl_assert_equal_s(a->payload_sender_id, b->payload_sender_id);
-  cl_assert_equal_i(a->payload_send_time, b->payload_send_time);
-  cl_assert_equal_i(a->payload_sender_v_major, b->payload_sender_v_major);
-  cl_assert_equal_i(a->payload_sender_v_minor, b->payload_sender_v_minor);
-  cl_assert_equal_s(a->payload_sender_version_patch, b->payload_sender_version_patch);
+  pbl_test_assert_str_eq(a->payload_sender_type, b->payload_sender_type);
+  pbl_test_assert_str_eq(a->payload_sender_id, b->payload_sender_id);
+  pbl_test_assert_eq(a->payload_send_time, b->payload_send_time);
+  pbl_test_assert_eq(a->payload_sender_v_major, b->payload_sender_v_major);
+  pbl_test_assert_eq(a->payload_sender_v_minor, b->payload_sender_v_minor);
+  pbl_test_assert_str_eq(a->payload_sender_version_patch, b->payload_sender_version_patch);
 
   // Ensure they are the same type
-  cl_assert_equal_i(a->type, b->type);
+  pbl_test_assert_eq(a->type, b->type);
 
   // MeasurementSet Specific
   if (a->type == ProtobufLogType_Measurements) {
-    cl_assert_equal_i(a->msrmt.time_utc, b->msrmt.time_utc);
-    cl_assert_equal_i(a->msrmt.utc_to_local, b->msrmt.utc_to_local);
-    cl_assert_equal_i(a->msrmt.num_types, b->msrmt.num_types);
-    cl_assert_equal_m(a->msrmt.types, b->msrmt.types,
-                      b->msrmt.num_types * sizeof(ProtobufLogMeasurementType));
-    cl_assert_equal_i(a->msrmt.num_samples, b->msrmt.num_samples);
-    cl_assert_equal_m(a->msrmt.offset_sec, b->msrmt.offset_sec,
-                      b->msrmt.num_samples * sizeof(uint32_t));
-    cl_assert_equal_i(a->msrmt.num_values, b->msrmt.num_values);
-    cl_assert_equal_m(a->msrmt.values, b->msrmt.values, b->msrmt.num_values * sizeof(uint32_t));
+    pbl_test_assert_eq(a->msrmt.time_utc, b->msrmt.time_utc);
+    pbl_test_assert_eq(a->msrmt.utc_to_local, b->msrmt.utc_to_local);
+    pbl_test_assert_eq(a->msrmt.num_types, b->msrmt.num_types);
+    pbl_test_assert_mem_eq(a->msrmt.types, b->msrmt.types,
+                           b->msrmt.num_types * sizeof(ProtobufLogMeasurementType));
+    pbl_test_assert_eq(a->msrmt.num_samples, b->msrmt.num_samples);
+    pbl_test_assert_mem_eq(a->msrmt.offset_sec, b->msrmt.offset_sec,
+                           b->msrmt.num_samples * sizeof(uint32_t));
+    pbl_test_assert_eq(a->msrmt.num_values, b->msrmt.num_values);
+    pbl_test_assert_mem_eq(a->msrmt.values, b->msrmt.values,
+                           b->msrmt.num_values * sizeof(uint32_t));
   } else if (a->type == ProtobufLogType_Events) {
-    cl_assert_equal_i(a->events.num_events, b->events.num_events);
-    cl_assert_equal_i(a->events.num_sessions, b->events.num_sessions);
+    pbl_test_assert_eq(a->events.num_events, b->events.num_events);
+    pbl_test_assert_eq(a->events.num_sessions, b->events.num_sessions);
     for (int i = 0; i < a->events.num_events; i++) {
       const pebble_pipeline_Event *a_event = &a->events.events[i];
       const pebble_pipeline_Event *b_event = &b->events.events[i];
 
-      cl_assert_equal_i(a_event->type, b_event->type);
-      cl_assert_equal_i(a_event->created_time_utc, b_event->created_time_utc);
-      cl_assert_equal_i(a_event->duration, b_event->duration);
-      cl_assert_equal_i(a_event->time_utc, b_event->time_utc);
-      cl_assert_equal_i(a_event->utc_to_local, b_event->utc_to_local);
+      pbl_test_assert_eq(a_event->type, b_event->type);
+      pbl_test_assert_eq(a_event->created_time_utc, b_event->created_time_utc);
+      pbl_test_assert_eq(a_event->duration, b_event->duration);
+      pbl_test_assert_eq(a_event->time_utc, b_event->time_utc);
+      pbl_test_assert_eq(a_event->utc_to_local, b_event->utc_to_local);
 
       if (a_event->type == pebble_pipeline_Event_Type_ActivitySessionEvent) {
-        cl_assert_equal_i(a_event->activity_session.type.type.internal_type,
-                          b_event->activity_session.type.type.internal_type);
-        cl_assert_equal_i(a_event->activity_session.start_reason,
-                          b_event->activity_session.start_reason);
+        pbl_test_assert_eq(a_event->activity_session.type.type.internal_type,
+                           b_event->activity_session.type.type.internal_type);
+        pbl_test_assert_eq(a_event->activity_session.start_reason,
+                           b_event->activity_session.start_reason);
         // TODO: Add more detailed comparisons
       }
     }
@@ -370,7 +371,7 @@ static ProtobufLogRef prv_log_create_measurement(TestPLParsedMsg *input, bool us
   };
 
   ProtobufLogRef session_ref = protobuf_log_create(&log_config, transport_cb, 0);
-  cl_assert(session_ref != nullptr);
+  pbl_test_assert(session_ref != nullptr);
   return session_ref;
 }
 
@@ -379,7 +380,7 @@ static TestPLParsedMsg *prv_flush_get_record(TestPLParsedMsg *input, bool use_da
   // Flush it out now, this should end up in our transport method being called
   input->payload_send_time = pbl_realtime();
   bool success = protobuf_log_session_flush(session_ref);
-  cl_assert(success);
+  pbl_test_assert(success);
 
   TestPLParsedMsg *(*parser)(void *);
   switch (input->type) {
@@ -394,7 +395,7 @@ static TestPLParsedMsg *prv_flush_get_record(TestPLParsedMsg *input, bool use_da
   // Verify the contents
   TestPLParsedMsg *msg;
   if (use_data_logging) {
-    cl_assert(s_num_dls_records == 1);
+    pbl_test_assert(s_num_dls_records == 1);
     msg = parser(&s_dls_records[0]);
   } else {
 #if WRITE_TO_FILE
@@ -418,7 +419,7 @@ static ProtobufLogRef *prv_test_encode_measurements(TestPLParsedMsg *input, bool
     success =
         protobuf_log_session_add_measurements(session_ref, pbl_realtime(), input->msrmt.num_types,
                                               &input->msrmt.values[i * values_per_samples]);
-    cl_assert(success);
+    pbl_test_assert(success);
   }
   return session_ref;
 }
@@ -434,7 +435,7 @@ static void prv_test_decode_payload(TestPLParsedMsg *input, bool use_data_loggin
 }
 
 // ---------------------------------------------------------------------------------------------
-void test_protobuf_log__initialize(void) {
+PBL_TEST_SETUP(protobuf_log) {
   struct pbl_tm time_tm = s_init_time_tm;
   time_t utc_sec = pbl_mktime(&time_tm);
   fake_rtc_init(100 /*initial_ticks*/, utc_sec);
@@ -452,12 +453,12 @@ void test_protobuf_log__initialize(void) {
 }
 
 // ---------------------------------------------------------------------------------------------
-void test_protobuf_log__cleanup(void) {
+PBL_TEST_TEARDOWN(protobuf_log) {
 }
 
 // ---------------------------------------------------------------------------------------------
 // Test some simple message variants
-void test_protobuf_log__measurements_simple(void) {
+PBL_TEST(protobuf_log, measurements_simple) {
   // A simple message with 2 types, 2 samples
   {
     ProtobufLogMeasurementType types[] = {
@@ -536,7 +537,7 @@ void test_protobuf_log__measurements_simple(void) {
 
 // ---------------------------------------------------------------------------------------------
 // Try doing multiple flushes from the same session
-void test_protobuf_log__measurements_multiple(void) {
+PBL_TEST(protobuf_log, measurements_multiple) {
   ProtobufLogMeasurementType types[] = {
     ProtobufLogMeasurementType_Steps, ProtobufLogMeasurementType_BPM
   };
@@ -568,7 +569,7 @@ void test_protobuf_log__measurements_multiple(void) {
   };
 
   ProtobufLogRef session_ref = protobuf_log_create(&log_config, prv_protobuf_log_transport, 0);
-  cl_assert(session_ref != nullptr);
+  pbl_test_assert(session_ref != nullptr);
 
   // ------------------
   // Encode the first set of measurements
@@ -579,7 +580,7 @@ void test_protobuf_log__measurements_multiple(void) {
     success =
         protobuf_log_session_add_measurements(session_ref, pbl_realtime(), input.msrmt.num_types,
                                               &input.msrmt.values[i * values_per_samples]);
-    cl_assert(success);
+    pbl_test_assert(success);
   }
 
   // Flush it out now, this should end up in our transport method being called
@@ -611,7 +612,7 @@ void test_protobuf_log__measurements_multiple(void) {
     success =
         protobuf_log_session_add_measurements(session_ref, pbl_realtime(), input.msrmt.num_types,
                                               &input.msrmt.values[i * values_per_samples]);
-    cl_assert(success);
+    pbl_test_assert(success);
   }
 
   // Flush it out now, this should end up in our transport method being called
@@ -624,7 +625,7 @@ void test_protobuf_log__measurements_multiple(void) {
 
 // ---------------------------------------------------------------------------------------------
 // Test the automatic flush functionality
-void test_protobuf_log__measurements_auto_flush(void) {
+PBL_TEST(protobuf_log, measurements_auto_flush) {
   ProtobufLogMeasurementType types[] = {
     ProtobufLogMeasurementType_Steps, ProtobufLogMeasurementType_BPM
   };
@@ -652,7 +653,7 @@ void test_protobuf_log__measurements_auto_flush(void) {
   };
 
   ProtobufLogRef session_ref = protobuf_log_create(&log_config, prv_protobuf_log_transport, 110);
-  cl_assert(session_ref != nullptr);
+  pbl_test_assert(session_ref != nullptr);
 
   // ------------------
   // Keep adding samples, relying on auto-flush
@@ -663,13 +664,14 @@ void test_protobuf_log__measurements_auto_flush(void) {
     pbl_realtime_set(start_time + offset_sec[i]);
     success = protobuf_log_session_add_measurements(
         session_ref, pbl_realtime(), num_values_per_sample, &values[i * num_values_per_sample]);
-    cl_assert(success);
+    pbl_test_assert(success);
     if (s_saved_encoded_msg == nullptr) {
       LOG("No message available yet...");
     } else {
       msg = prv_parse_encoded_mset_payload(s_saved_encoded_msg);
-      cl_assert_equal_m(msg->msrmt.values, &values[num_samples_encoded * num_values_per_sample],
-                        msg->msrmt.num_values * sizeof(uint32_t));
+      pbl_test_assert_mem_eq(msg->msrmt.values,
+                             &values[num_samples_encoded * num_values_per_sample],
+                             msg->msrmt.num_values * sizeof(uint32_t));
       num_samples_encoded += msg->msrmt.num_samples;
       free(s_saved_encoded_msg);
       s_saved_encoded_msg = nullptr;
@@ -678,15 +680,16 @@ void test_protobuf_log__measurements_auto_flush(void) {
 
   // Flush it out now, this should send any remaining data out
   success = protobuf_log_session_flush(session_ref);
-  cl_assert(success);
+  pbl_test_assert(success);
 
   if (num_samples_encoded < num_samples) {
     if (s_saved_encoded_msg == nullptr) {
       LOG("No message available yet...");
     } else {
       msg = prv_parse_encoded_mset_payload(s_saved_encoded_msg);
-      cl_assert_equal_m(msg->msrmt.values, &values[num_samples_encoded * num_values_per_sample],
-                        msg->msrmt.num_values * sizeof(uint32_t));
+      pbl_test_assert_mem_eq(msg->msrmt.values,
+                             &values[num_samples_encoded * num_values_per_sample],
+                             msg->msrmt.num_values * sizeof(uint32_t));
     }
   }
 
@@ -696,7 +699,7 @@ void test_protobuf_log__measurements_auto_flush(void) {
 
 // ---------------------------------------------------------------------------------------------
 // Test using the data logging transport
-void test_protobuf_log__measurements_with_data_logging(void) {
+PBL_TEST(protobuf_log, measurements_with_data_logging) {
   ProtobufLogMeasurementType types[] = {
     ProtobufLogMeasurementType_Steps, ProtobufLogMeasurementType_BPM
   };
@@ -722,7 +725,7 @@ void test_protobuf_log__measurements_with_data_logging(void) {
 
 // ---------------------------------------------------------------------------------------------
 // Test using the data logging transport
-void test_protobuf_log__hr_samples(void) {
+PBL_TEST(protobuf_log, hr_samples) {
   ProtobufLogMeasurementType types[] = {
     ProtobufLogMeasurementType_BPM, ProtobufLogMeasurementType_HRQuality
   };
@@ -750,7 +753,7 @@ void test_protobuf_log__hr_samples(void) {
   // Create a session
   ProtobufLogTransportCB transport_cb = prv_protobuf_log_transport;
   ProtobufLogRef session_ref = protobuf_log_hr_create(transport_cb);
-  cl_assert(session_ref != nullptr);
+  pbl_test_assert(session_ref != nullptr);
 
   const uint32_t values_per_samples = input.msrmt.num_types;
   bool success;
@@ -761,7 +764,7 @@ void test_protobuf_log__hr_samples(void) {
                                          vals[0], // BPM
                                          vals[1], // Confidence
                                          false /*off_wrist*/);
-    cl_assert(success);
+    pbl_test_assert(success);
   }
 
   // Convert the confidences to pebble_pipeline quality values
@@ -773,34 +776,34 @@ void test_protobuf_log__hr_samples(void) {
 }
 
 // ---------------------------------------------------------------------------------------------
-void test_protobuf_log__hr_quality(void) {
-  cl_assert_equal_i(protobuf_log_hr_quality(100, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Excellent);
-  cl_assert_equal_i(protobuf_log_hr_quality(90, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Excellent);
-  cl_assert_equal_i(protobuf_log_hr_quality(89, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Good);
-  cl_assert_equal_i(protobuf_log_hr_quality(HRM_CONFIDENCE_HIGH, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Good);
-  cl_assert_equal_i(protobuf_log_hr_quality(HRM_CONFIDENCE_HIGH - 1, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Acceptable);
-  cl_assert_equal_i(protobuf_log_hr_quality(60, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Acceptable);
-  cl_assert_equal_i(protobuf_log_hr_quality(59, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Poor);
-  cl_assert_equal_i(protobuf_log_hr_quality(40, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Poor);
-  cl_assert_equal_i(protobuf_log_hr_quality(39, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Worst);
-  cl_assert_equal_i(protobuf_log_hr_quality(0, false),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_Worst);
-  cl_assert_equal_i(protobuf_log_hr_quality(100, true),
-                    pebble_pipeline_MeasurementSet_HeartRateQuality_OffWrist);
+PBL_TEST(protobuf_log, hr_quality) {
+  pbl_test_assert_eq(protobuf_log_hr_quality(100, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Excellent);
+  pbl_test_assert_eq(protobuf_log_hr_quality(90, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Excellent);
+  pbl_test_assert_eq(protobuf_log_hr_quality(89, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Good);
+  pbl_test_assert_eq(protobuf_log_hr_quality(HRM_CONFIDENCE_HIGH, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Good);
+  pbl_test_assert_eq(protobuf_log_hr_quality(HRM_CONFIDENCE_HIGH - 1, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Acceptable);
+  pbl_test_assert_eq(protobuf_log_hr_quality(60, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Acceptable);
+  pbl_test_assert_eq(protobuf_log_hr_quality(59, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Poor);
+  pbl_test_assert_eq(protobuf_log_hr_quality(40, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Poor);
+  pbl_test_assert_eq(protobuf_log_hr_quality(39, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Worst);
+  pbl_test_assert_eq(protobuf_log_hr_quality(0, false),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_Worst);
+  pbl_test_assert_eq(protobuf_log_hr_quality(100, true),
+                     pebble_pipeline_MeasurementSet_HeartRateQuality_OffWrist);
 }
 
 // ---------------------------------------------------------------------------------------------
 // Test using the data logging transport
-void test_protobuf_log__events_basic(void) {
+PBL_TEST(protobuf_log, events_basic) {
   pebble_pipeline_Event events[] = {
     {
       .type = pebble_pipeline_Event_Type_UnknownEvent,
@@ -833,12 +836,12 @@ void test_protobuf_log__events_basic(void) {
 
   ProtobufLogTransportCB transport_cb = prv_protobuf_log_transport;
   ProtobufLogRef session_ref = protobuf_log_create(&log_config, transport_cb, 0);
-  cl_assert(session_ref != nullptr);
+  pbl_test_assert(session_ref != nullptr);
 
   bool success;
   for (int i = 0; i < PBL_ARRAY_SIZE(events); i++) {
     success = protobuf_log_session_add_event(session_ref, &events[i]);
-    cl_assert(success);
+    pbl_test_assert(success);
   }
 
   prv_test_decode_payload(&input, false /*use_data_logging*/, session_ref);

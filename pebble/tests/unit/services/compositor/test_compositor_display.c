@@ -9,8 +9,8 @@
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcolor_definitions.h>
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <pebble/services/compositor/compositor_private.h>
@@ -44,7 +44,7 @@ static PebbleEvent s_events[MAX_UPDATES];
 static int s_num_events;
 
 void event_put_isr(PebbleEvent *event) {
-  cl_assert(s_num_events < MAX_UPDATES);
+  pbl_test_assert(s_num_events < MAX_UPDATES);
   s_events[s_num_events++] = *event;
 }
 
@@ -110,7 +110,7 @@ static int prv_set_rotated(const struct pbl_display *disp, bool rotated) {
 // Completes later, from prv_band_out()
 static int prv_update(const struct pbl_display *disp, const struct pbl_display_buffer *buf,
                       uint16_t y0, uint16_t y1) {
-  cl_assert(s_num_updates < MAX_UPDATES);
+  pbl_test_assert(s_num_updates < MAX_UPDATES);
   s_updates[s_num_updates++] = (struct prv_update){.y0 = y0, .y1 = y1};
 
   return (s_num_updates == s_fail_start_at) ? -EIO : 0;
@@ -141,15 +141,15 @@ static void prv_band_out(int status) {
 // KernelMain handles the events put meanwhile
 static void prv_run_kernel_main(void) {
   for (int i = 0; i < s_num_events; i++) {
-    cl_assert_equal_i(s_events[i].type, PEBBLE_CALLBACK_EVENT);
+    pbl_test_assert_eq(s_events[i].type, PEBBLE_CALLBACK_EVENT);
     s_events[i].callback.callback(s_events[i].callback.data);
   }
   s_num_events = 0;
 }
 
 static void prv_assert_update(int idx, uint16_t y0, uint16_t y1) {
-  cl_assert_equal_i(s_updates[idx].y0, y0);
-  cl_assert_equal_i(s_updates[idx].y1, y1);
+  pbl_test_assert_eq(s_updates[idx].y0, y0);
+  pbl_test_assert_eq(s_updates[idx].y1, y1);
 }
 
 // Flush handlers
@@ -174,7 +174,7 @@ static void prv_refused_handler(bool success) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_compositor_display__initialize(void) {
+PBL_TEST_SETUP(compositor_display) {
   static bool s_ready;
 
   s_num_updates = 0;
@@ -190,88 +190,88 @@ void test_compositor_display__initialize(void) {
   framebuffer_reset_dirty(&s_fb);
 
   if (!s_ready) {
-    cl_assert_equal_i(pbl_device_init(&s_display.dev), 0);
+    pbl_test_assert_eq(pbl_device_init(&s_display.dev), 0);
     compositor_display_init();
     s_ready = true;
   }
 }
 
-void test_compositor_display__cleanup(void) {
+PBL_TEST_TEARDOWN(compositor_display) {
   // Every test leaves the flush over
-  cl_assert(!compositor_display_update_in_progress());
-  cl_assert(!pbl_display_update_in_progress(&s_display));
+  pbl_test_assert(!compositor_display_update_in_progress());
+  pbl_test_assert(!pbl_display_update_in_progress(&s_display));
 }
 
-void test_compositor_display__flush_in_bands(void) {
+PBL_TEST(compositor_display, flush_in_bands) {
   prv_mark_rows(10, 79);
   compositor_display_update(prv_handler);
 
-  cl_assert_equal_i(s_num_updates, 1);
+  pbl_test_assert_eq(s_num_updates, 1);
   prv_assert_update(0, 10, 33);
-  cl_assert(compositor_display_update_in_progress());
+  pbl_test_assert(compositor_display_update_in_progress());
 
   prv_band_out(0);
   // The next band starts on KernelMain, not from the interrupt
-  cl_assert_equal_i(s_num_updates, 1);
-  cl_assert(compositor_display_update_in_progress());
+  pbl_test_assert_eq(s_num_updates, 1);
+  pbl_test_assert(compositor_display_update_in_progress());
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 2);
+  pbl_test_assert_eq(s_num_updates, 2);
   prv_assert_update(1, 34, 57);
 
   prv_band_out(0);
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 3);
+  pbl_test_assert_eq(s_num_updates, 3);
   prv_assert_update(2, 58, 79);
-  cl_assert_equal_i(s_handler_count, 0);
+  pbl_test_assert_eq(s_handler_count, 0);
 
   prv_band_out(0);
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 3);
-  cl_assert_equal_i(s_handler_count, 1);
-  cl_assert(s_handler_success);
-  cl_assert(!framebuffer_is_dirty(&s_fb));
+  pbl_test_assert_eq(s_num_updates, 3);
+  pbl_test_assert_eq(s_handler_count, 1);
+  pbl_test_assert(s_handler_success);
+  pbl_test_assert(!framebuffer_is_dirty(&s_fb));
 }
 
-void test_compositor_display__flush_of_one_band(void) {
+PBL_TEST(compositor_display, flush_of_one_band) {
   prv_mark_rows(100, 100 + ROWS - 1);
   compositor_display_update(prv_handler);
 
-  cl_assert_equal_i(s_num_updates, 1);
+  pbl_test_assert_eq(s_num_updates, 1);
   prv_assert_update(0, 100, 100 + ROWS - 1);
 
   prv_band_out(0);
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 1);
-  cl_assert_equal_i(s_handler_count, 1);
-  cl_assert(s_handler_success);
+  pbl_test_assert_eq(s_num_updates, 1);
+  pbl_test_assert_eq(s_handler_count, 1);
+  pbl_test_assert(s_handler_success);
 }
 
-void test_compositor_display__band_failing_ends_the_flush_once(void) {
+PBL_TEST(compositor_display, band_failing_ends_the_flush_once) {
   prv_mark_rows(0, PBL_DISPLAY_HEIGHT - 1);
   compositor_display_update(prv_handler);
 
   // The corners are masked while the flush is out
-  cl_assert_equal_i(prv_pixel(0, 0), GColorBlackARGB8);
-  cl_assert_equal_i(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), GColorBlackARGB8);
+  pbl_test_assert_eq(prv_pixel(0, 0), GColorBlackARGB8);
+  pbl_test_assert_eq(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), GColorBlackARGB8);
 
   prv_band_out(0);
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 2);
+  pbl_test_assert_eq(s_num_updates, 2);
 
   prv_band_out(-EIO);
   prv_run_kernel_main();
 
   // No band after the failing one, one call of the handler, and the corners back
-  cl_assert_equal_i(s_num_updates, 2);
-  cl_assert_equal_i(s_handler_count, 1);
-  cl_assert(!s_handler_success);
-  cl_assert_equal_i(prv_pixel(0, 0), FILL);
-  cl_assert_equal_i(prv_pixel(2, 0), FILL);
-  cl_assert_equal_i(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), FILL);
-  cl_assert_equal_i(prv_pixel(0, PBL_DISPLAY_HEIGHT - 2), FILL);
+  pbl_test_assert_eq(s_num_updates, 2);
+  pbl_test_assert_eq(s_handler_count, 1);
+  pbl_test_assert(!s_handler_success);
+  pbl_test_assert_eq(prv_pixel(0, 0), FILL);
+  pbl_test_assert_eq(prv_pixel(2, 0), FILL);
+  pbl_test_assert_eq(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), FILL);
+  pbl_test_assert_eq(prv_pixel(0, PBL_DISPLAY_HEIGHT - 2), FILL);
 }
 
-void test_compositor_display__band_failing_to_start_ends_the_flush_once(void) {
+PBL_TEST(compositor_display, band_failing_to_start_ends_the_flush_once) {
   s_fail_start_at = 2;
   prv_mark_rows(0, PBL_DISPLAY_HEIGHT - 1);
   compositor_display_update(prv_handler);
@@ -279,38 +279,38 @@ void test_compositor_display__band_failing_to_start_ends_the_flush_once(void) {
   prv_band_out(0);
   prv_run_kernel_main();
 
-  cl_assert_equal_i(s_num_updates, 2);
-  cl_assert_equal_i(s_handler_count, 1);
-  cl_assert(!s_handler_success);
-  cl_assert_equal_i(prv_pixel(0, 0), FILL);
-  cl_assert_equal_i(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), FILL);
+  pbl_test_assert_eq(s_num_updates, 2);
+  pbl_test_assert_eq(s_handler_count, 1);
+  pbl_test_assert(!s_handler_success);
+  pbl_test_assert_eq(prv_pixel(0, 0), FILL);
+  pbl_test_assert_eq(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), FILL);
 }
 
-void test_compositor_display__flush_between_bands_is_refused(void) {
+PBL_TEST(compositor_display, flush_between_bands_is_refused) {
   prv_mark_rows(0, 47);
   compositor_display_update(prv_handler);
 
   // While a band is out
   compositor_display_update(prv_refused_handler);
-  cl_assert_equal_i(s_refused_count, 1);
-  cl_assert(!s_refused_success);
+  pbl_test_assert_eq(s_refused_count, 1);
+  pbl_test_assert(!s_refused_success);
 
   // Between bands: the display is idle, but the flush is not over
   prv_band_out(0);
-  cl_assert(!pbl_display_update_in_progress(&s_display));
-  cl_assert(compositor_display_update_in_progress());
+  pbl_test_assert(!pbl_display_update_in_progress(&s_display));
+  pbl_test_assert(compositor_display_update_in_progress());
   compositor_display_update(prv_refused_handler);
-  cl_assert_equal_i(s_refused_count, 2);
-  cl_assert(!s_refused_success);
-  cl_assert_equal_i(s_num_updates, 1);
+  pbl_test_assert_eq(s_refused_count, 2);
+  pbl_test_assert(!s_refused_success);
+  pbl_test_assert_eq(s_num_updates, 1);
 
   // The flush carries on as it was
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 2);
+  pbl_test_assert_eq(s_num_updates, 2);
   prv_assert_update(1, 24, 47);
   prv_band_out(0);
   prv_run_kernel_main();
-  cl_assert_equal_i(s_num_updates, 2);
-  cl_assert_equal_i(s_handler_count, 1);
-  cl_assert(s_handler_success);
+  pbl_test_assert_eq(s_num_updates, 2);
+  pbl_test_assert_eq(s_handler_count, 1);
+  pbl_test_assert(s_handler_success);
 }

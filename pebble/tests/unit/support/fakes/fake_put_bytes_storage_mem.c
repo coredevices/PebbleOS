@@ -8,7 +8,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/malloc.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 #include <pebble/services/put_bytes/put_bytes_storage_internal.h>
 
 #define FAKE_STORAGE_MAX_SIZE (512 * 1024)
@@ -127,12 +127,12 @@ bool fake_pb_storage_mem_get_last_success(void) {
 }
 
 void fake_pb_storage_mem_assert_contents_written(const uint8_t contents[], size_t size) {
-  cl_assert_equal_m(contents, s_storage_data.buffer + FAKE_STORAGE_START_OFFSET, size);
+  pbl_test_assert_mem_eq(contents, s_storage_data.buffer + FAKE_STORAGE_START_OFFSET, size);
 }
 
 #ifndef CONFIG_BOOT_PBLBOOT
 void fake_pb_storage_mem_assert_fw_description_written(const FirmwareDescription *fw_descr) {
-  cl_assert_equal_m(fw_descr, s_storage_data.buffer, sizeof(*fw_descr));
+  pbl_test_assert_mem_eq(fw_descr, s_storage_data.buffer, sizeof(*fw_descr));
 }
 #endif
 
