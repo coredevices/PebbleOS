@@ -36,20 +36,20 @@ typedef struct PBL_PACKED {
 
 // Poll a service at a specific interval
 typedef struct PBL_PACKED {
-  PollRemoteCommand cmd;
-  PollRemoteService service;
+  uint8_t cmd;
+  uint8_t service;
   uint8_t interval_minutes;
 } PollSetIntervalMessage;
 
 // Request to poll a service now
 typedef struct PBL_PACKED {
-  PollRemoteCommand cmd;
-  PollRemoteService service;
+  uint8_t cmd;
+  uint8_t service;
 } PollRequestMessage;
 
 typedef struct PBL_PACKED {
-  PollRemoteCommand cmd;
-  PollRemoteService service;
+  uint8_t cmd;
+  uint8_t service;
 } PollRemoteMessage;
 
 //! Struct that holds all the state required for a remote polling subsystem.
