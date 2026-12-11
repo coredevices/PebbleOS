@@ -136,3 +136,20 @@ pebble_unit_test(test_bt_advertising_handsfree
     CONFIG_SERVICE_BLUETOOTH_VENDOR_ID=0x0EEA
     CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
 )
+
+pebble_unit_test(test_bt_ctl
+  SOURCES
+    pebble/services/bluetooth/bluetooth_ctl.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_BT_SERVICE_BAS=1
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+    CONFIG_SETTINGS=1
+)
