@@ -69,5 +69,5 @@ The backends and the drivers they write through run on that stack.
 The platform implements `pbl_coredump_platform_prepare()`, which runs after the
 backends' `init` and before their `start`, so the drivers they use already work
 and nothing stored has been touched yet. It provides the serial number and build
-ID to store. `pebble/kernel/core_dump_platform.c`
+ID to store. `pebble/system/core_dump_platform.c`
 is the firmware's.

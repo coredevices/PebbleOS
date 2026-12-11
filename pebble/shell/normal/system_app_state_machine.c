@@ -9,11 +9,11 @@
 #include <apps/system_app_ids.h>
 #include <apps/watch/low_power/face.h>
 #include <kernel/low_power.h>
-#include <kernel/panic.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/watchface.h>
 #include <shell/system_app_state_machine.h>
+#include <system/panic.h>
 
 //! @file system_app_state_machine.c
 //!

@@ -16,7 +16,7 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mpu.h>
 #include <pbl/kernel/malloc.h>
-#include <kernel/util/fw_reset.h>
+#include <system/fw_reset.h>
 #include <resource/resource.h>
 #include <resource/language_pack.h>
 #include <resource/resource_ids.auto.h>

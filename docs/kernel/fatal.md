@@ -13,7 +13,7 @@ flash, and a call site without a message is reduced to its return address.
 
 `kernel/fatal.c` logs the error and the address of the code that raised it,
 then calls `pbl_fatal_error_handler()`, the one hook the platform implements.
-The firmware's, in `pebble/kernel/fault_handling.c`, records an assertion reboot
+The firmware's, in `pebble/system/fault_handling.c`, records an assertion reboot
 reason, saves a {doc}`core dump <../subsystems/coredump>` and reboots, or only
 kills the app when the error was raised by unprivileged code. Unit tests replace the whole of `kernel/fatal.c`
 with `tests/unit/support/stubs/default/fatal.c`, so `pbl_test_assert_panic()` can catch a panic.
@@ -32,6 +32,6 @@ registers, and hands a portable `struct pbl_fault_info` to one of two hooks:
   fault to `pbl_fault_fatal_record()` before logging anything, so a fault or
   hang while logging still leaves a record behind.
 
-The firmware's hooks, also in `pebble/kernel/fault_handling.c`, kill the app or
+The firmware's hooks, also in `pebble/system/fault_handling.c`, kill the app or
 worker that faulted, or record a hard fault or stack overflow reboot reason and
 reboot.

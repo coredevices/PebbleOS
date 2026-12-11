@@ -16,7 +16,6 @@
 #include <pbl/util/size.h>
 
 #include <applib/app_logging.h>
-#include <kernel/fault_handling.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_manager.h>
 #include <process_management/worker_manager.h>
@@ -24,6 +23,7 @@
 #include <process_state/worker_state/worker_state.h>
 #include <syscall/syscall.h>
 #include <system/die.h>
+#include <system/fault_handling.h>
 #include <system/reboot_reason.h>
 
 typedef struct CrashInfo {
