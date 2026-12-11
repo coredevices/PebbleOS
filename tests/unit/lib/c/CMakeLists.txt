@@ -11,3 +11,18 @@ pbl_unit_test(test_vsnprintf
     -Wno-pointer-to-int-cast
     -Wno-deprecated-declarations
 )
+
+pbl_unit_test(test_libc
+  SOURCES
+    lib/c/assert.c
+    lib/c/libutil.c
+)
+
+pbl_unit_test(test_libc_lock
+  SOURCES
+    lib/c/lock.c
+  OVERRIDES
+    libc_lock
+  DEFINES
+    CONFIG_LIBC_LOCKS=4
+)
