@@ -32,6 +32,18 @@ Areas overlap: a file belongs to every area matching it. A broad area covers
 a whole directory and its maintainers look after all of it; a narrower area
 covering some of its files names who looks after those in particular.
 
+## Pull requests
+
+When a pull request is opened or marked ready for review, CI gives each
+changed file to the most specific areas covering it, those whose matching glob
+is the longest. It assigns the pull request to the first maintainer, other than
+its author, of the area given the most files, unless someone is already
+assigned. It requests reviews from the maintainers and collaborators of every
+area touched, broad ones included.
+
+The assignee drives the pull request to a decision: they review it and ask the
+right people until it is accepted or closed.
+
 ## Who looks after a file
 
 ```shell
@@ -49,4 +61,5 @@ directory outside every area adds it to `MAINTAINERS.yml` too.
 
 To become a maintainer or collaborator of an area, open a pull request adding
 yourself, after contributing to it for a while. Maintainers and collaborators
-need access to the repository.
+need access to the repository: GitHub only assigns pull requests to and
+requests reviews from people with access.
