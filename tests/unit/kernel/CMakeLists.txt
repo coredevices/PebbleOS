@@ -182,3 +182,34 @@ pbl_unit_test(test_syscall_user
   COMPILE_OPTIONS
     -include ${CMAKE_CURRENT_SOURCE_DIR}/syscall_user.h
 )
+
+# Without CONFIG_ARCH_POSIX, to also run the C entry of devices.
+pbl_unit_test(test_kernel_init
+  SOURCES
+    kernel/init.c
+  INCLUDES
+    kernel
+    kernel/arch
+  OVERRIDES
+    version
+  DEFINES
+    # The linker script's symbols, under names the host's runtime does not use
+    __data_load_start=test__data_load_start
+    __data_start=test__data_start
+    __data_end=test__data_end
+    __ramfunc_load_start=test__ramfunc_load_start
+    __ramfunc_start=test__ramfunc_start
+    __ramfunc_end=test__ramfunc_end
+    __bss_start=test__bss_start
+    __bss_end=test__bss_end
+    __nocache_start=test__nocache_start
+    __nocache_end=test__nocache_end
+    CONFIG_CONSOLE=1
+    CONFIG_KERNEL_MAIN_STACK_SIZE=1024
+    CONFIG_KERNEL_MAIN_THREAD_PRIO=3
+    CONFIG_KERNEL_NOCACHE=1
+    CONFIG_MPU=1
+    CONFIG_RAMFUNC=1
+    CONFIG_TASK_WDT=1
+    CONFIG_XIP=1
+)
