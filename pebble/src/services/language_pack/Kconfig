@@ -4,6 +4,7 @@
 config SERVICE_LANGUAGE_PACK
     bool "Language packs"
     depends on I18N
+    select NOTIFY
     help
       Manages the installed language packs and gives the translation
       catalog of the selected one to the internationalization runtime.

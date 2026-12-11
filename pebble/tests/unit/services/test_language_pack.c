@@ -5,6 +5,7 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/i18n/i18n.h>
+#include <pbl/notify/notify.h>
 
 #include <pbl_test.h>
 #include <pebble/core/events.h>
@@ -48,11 +49,13 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
 }
 
 static int s_num_language_change_events;
-void event_put(PebbleEvent *event) {
-  if (event->type == PEBBLE_LANGUAGE_CHANGE_EVENT) {
-    s_num_language_change_events++;
-  }
+static uint32_t s_language_id;
+static void prv_language_changed(struct pbl_notify_channel *chan, void *user_data) {
+  s_num_language_change_events++;
+  pbl_notify_read(chan, &s_language_id);
 }
+PBL_NOTIFY_LISTENER_DEFINE(test_language, language_pack_language, prv_language_changed, nullptr,
+                           nullptr);
 
 // Setup
 /////////////////////////
@@ -203,6 +206,7 @@ PBL_TEST(language_pack, language_change_event) {
 
   language_pack_enable(false);
   pbl_test_assert_eq(s_num_language_change_events, 1);
+  pbl_test_assert_eq(s_language_id, 0);
   pbl_test_assert_str_eq(pbl_i18n_get("Music", __FILE__), "Music");
   pbl_i18n_free_all(__FILE__);
 
@@ -211,6 +215,7 @@ PBL_TEST(language_pack, language_change_event) {
 
   language_pack_enable(true);
   pbl_test_assert_eq(s_num_language_change_events, 2);
+  pbl_test_assert(s_language_id != 0);
   pbl_test_assert_str_eq(pbl_i18n_get("Music", __FILE__), "Musique");
   pbl_i18n_free_all(__FILE__);
 

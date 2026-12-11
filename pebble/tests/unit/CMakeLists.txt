@@ -340,6 +340,7 @@ pebble_unit_test(test_alarm
     pebble/src/services/alarms/alarm.c
     pebble/src/services/alarms/alarm_pin.c
     subsys/cron/cron.c
+    subsys/notify/notify.c
     pebble/src/services/blob_db/timeline_item_storage.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
@@ -351,6 +352,7 @@ pebble_unit_test(test_alarm_smart
     pebble/src/services/alarms/alarm_pin.c
     third_party/tinymt/TinyMT/tinymt/tinymt32.c
     subsys/cron/cron.c
+    subsys/notify/notify.c
     pebble/src/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/support/fakes/fake_clock.c
     tests/unit/support/fakes/fake_rtc.c

@@ -52,6 +52,7 @@ pebble_unit_test(test_language_pack
   MODULES resources
   SOURCES
     subsys/i18n/i18n.c
+    subsys/notify/notify.c
     pebble/src/services/language_pack/language_pack.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
@@ -62,6 +63,7 @@ pebble_unit_test(test_language_pack_storage
   SOURCES
     pebble/src/services/put_bytes/put_bytes_storage_file.c
     subsys/i18n/i18n.c
+    subsys/notify/notify.c
     pebble/src/services/language_pack/language_pack.c
     pebble/src/resource/resource.c
     pebble/src/resource/resource_storage.c
