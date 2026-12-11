@@ -151,6 +151,9 @@ static void prv_cleanup_action_result(ActionResultData *data, bool succeeded) {
   }
 
   if (data->action_menu) {
+    // The menu may close after data is freed, so it must not point to it anymore
+    TimelineActionMenu *timeline_action_menu = action_menu_get_context(data->action_menu);
+    timeline_action_menu->action_result = nullptr;
     action_menu_close(data->action_menu, true);
     data->action_menu = nullptr;
   } else if (data->chaining_data.action_chaining_window) {
