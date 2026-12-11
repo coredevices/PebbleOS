@@ -542,3 +542,18 @@ add_subdirectory(health)
 add_subdirectory(notifications)
 add_subdirectory(protobuf_log)
 add_subdirectory(timeline)
+
+pebble_unit_test(test_put_bytes_storage_raw
+  SOURCES
+    drivers/flash/crc.c
+    pebble/services/put_bytes/put_bytes_storage_raw.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
+
+pebble_unit_test(test_get_bytes_storage
+  SOURCES
+    pebble/services/get_bytes/get_bytes_storage.c
+  DEFINES
+    CONFIG_COREDUMP=1
+    CONFIG_FS=1
+)
