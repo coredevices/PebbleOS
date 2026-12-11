@@ -16,4 +16,14 @@ pbl_unit_test(test_uart_rtt
     CONFIG_UART_RTT_CHANNEL=0
     CONFIG_UART_RTT_POLL_MS=20
     CONFIG_UART_RTT_FLUSH_TIMEOUT_MS=1
+    CONFIG_UART_TX_BUF_SIZE=64
+)
+
+pbl_unit_test(test_uart_tx
+  SOURCES
+    drivers/base/device.c
+    drivers/uart/uart.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_UART_TX_BUF_SIZE=8
 )

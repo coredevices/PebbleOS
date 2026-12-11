@@ -5,10 +5,13 @@
 
 #include <stdatomic.h>
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include <pbl/device.h>
 #include <pbl/drivers/uart.h>
+#include <pbl/kernel/mutex.h>
+#include <pbl/kernel/sem.h>
 
 /**
  * @defgroup drivers_uart_driver Serial port drivers
@@ -27,13 +30,26 @@ struct pbl_uart_state {
   void *rx_arg;
   atomic_bool rx_enabled;
   bool early;
+  size_t tx_tail;
+  size_t tx_len;
+  bool tx_busy;
+  bool tx_waiting;
+  struct pbl_mutex tx_lock;
+  struct pbl_sem tx_room;
+  struct pbl_sem tx_drained;
 };
 /** @endcond */
 
 /**
  * @brief Port driver operations.
  *
- * Called with interrupts locked, except init().
+ * Called with interrupts locked, except init(), and flush() when the caller is a thread that
+ * can wait.
+ *
+ * A driver sends from the transmit buffer of the port: once tx_start() is called it takes bytes
+ * with pbl_uart_tx_claim(), from its interrupt, reports them taken with pbl_uart_tx_done() and,
+ * once the buffer is empty, calls pbl_uart_tx_idle(). A port that takes bytes without making
+ * the writer wait, such as an emulated one, uses pbl_uart_tx_start_polled() as its tx_start().
  */
 struct pbl_uart_ops {
   /** Set the port up. Returns 0 or a negative errno. */
@@ -45,10 +61,18 @@ struct pbl_uart_ops {
   int (*early_init)(const struct pbl_uart *uart);
   /** Apply line settings. Returns 0 or a negative errno. */
   int (*configure)(const struct pbl_uart *uart, const struct pbl_uart_config *cfg);
-  /** Send a byte, waiting for room. */
+  /** Send a byte, waiting for room. Not called between tx_start() and tx_stop(). */
   void (*poll_out)(const struct pbl_uart *uart, uint8_t c);
-  /** Optional. Wait until the bytes sent have left the port. */
+  /** Optional. Wait until the bytes the port took have left it. */
   void (*flush)(const struct pbl_uart *uart);
+  /** Bytes were queued: send them from the interrupt. Also called while sending. */
+  void (*tx_start)(const struct pbl_uart *uart);
+  /**
+   * Stop sending from the buffer, having reported with pbl_uart_tx_done() what the port took.
+   * Bytes the port holds may still be going out. Optional for a port that sends all that is
+   * queued within tx_start().
+   */
+  void (*tx_stop)(const struct pbl_uart *uart);
   /**
    * Start reception, handing bytes to pbl_uart_receive(). Returns 0 or a negative errno. May be
    * called from the port's interrupt.
@@ -66,6 +90,10 @@ struct pbl_uart {
   const struct pbl_uart_ops *ops;
   /** Runtime state. */
   struct pbl_uart_state *state;
+  /** Transmit buffer. */
+  uint8_t *tx_buf;
+  /** Size of the transmit buffer in bytes. */
+  size_t tx_size;
   /** Initial baud rate, in bits per second. */
   uint32_t baudrate;
 };
@@ -75,8 +103,9 @@ struct pbl_uart {
  *
  * @param sym Symbol of the port instance.
  */
-#define PBL_UART_STATE_DEFINE(sym) \
-  PBL_DEVICE_STATE_DEFINE(sym);    \
+#define PBL_UART_STATE_DEFINE(sym)                           \
+  PBL_DEVICE_STATE_DEFINE(sym);                              \
+  static uint8_t sym##_uart_tx_buf[CONFIG_UART_TX_BUF_SIZE]; \
   static struct pbl_uart_state sym##_uart_state
 
 /** @cond INTERNAL_HIDDEN */
@@ -97,6 +126,8 @@ extern const struct pbl_device_class pbl_uart_class;
     .dev = PBL_DEVICE_INIT_CLASS(sym, _name, pbl_uart_dev_init, _parent, &pbl_uart_class), \
     .ops = (_ops),                                                                         \
     .state = &sym##_uart_state,                                                            \
+    .tx_buf = sym##_uart_tx_buf,                                                           \
+    .tx_size = sizeof(sym##_uart_tx_buf),                                                  \
     .baudrate = (_baudrate),                                                               \
   }
 
@@ -119,5 +150,43 @@ int pbl_uart_dev_init(const struct pbl_device *dev);
  * @return true if reception is still enabled, false if the driver must hold further bytes back.
  */
 bool pbl_uart_receive(const struct pbl_uart *uart, uint8_t c);
+
+/**
+ * @brief Get the bytes to send next.
+ *
+ * Called by the port driver from its interrupt, or from tx_start(). The bytes stay in the buffer
+ * until pbl_uart_tx_done().
+ *
+ * @param uart Port.
+ * @param[out] data Bytes, contiguous in the buffer.
+ * @return Number of bytes at @p data, 0 if the buffer is empty.
+ */
+size_t pbl_uart_tx_claim(const struct pbl_uart *uart, const uint8_t **data);
+
+/**
+ * @brief Report claimed bytes taken by the port.
+ *
+ * @param uart Port.
+ * @param n Number of bytes, from the start of the last claim.
+ */
+void pbl_uart_tx_done(const struct pbl_uart *uart, size_t n);
+
+/**
+ * @brief Report that the port took all that was queued.
+ *
+ * Called by the port driver from its interrupt, or from tx_start(), once the buffer is empty.
+ * The driver's flush() waits for what the port still holds.
+ *
+ * @param uart Port.
+ */
+void pbl_uart_tx_idle(const struct pbl_uart *uart);
+
+/**
+ * @brief tx_start() of a port that takes bytes without making the writer wait: sends all that
+ * is queued with the driver's poll_out().
+ *
+ * @param uart Port.
+ */
+void pbl_uart_tx_start_polled(const struct pbl_uart *uart);
 
 /** @} */

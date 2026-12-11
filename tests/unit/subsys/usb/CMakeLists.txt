@@ -71,5 +71,6 @@ pbl_unit_test(test_usbd_cdc_acm
     ${usbd_defines}
     CONFIG_USB_CDC_ACM_COUNT=2
     CONFIG_USB_CDC_ACM_TX_BUF_SIZE=1024
+    CONFIG_UART_TX_BUF_SIZE=64
     "CONFIG_USB_CDC_ACM_NAME=\"Serial port\""
 )

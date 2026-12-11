@@ -8,6 +8,13 @@ menuconfig UART
 
 if UART
 
+config UART_TX_BUF_SIZE
+    int "Transmit buffer size in bytes"
+    default 1024
+    help
+      Size of the buffer each port queues output in, for its interrupt
+      to send. A writer waits only while it is full.
+
 rsource "Kconfig.nrf5"
 rsource "Kconfig.nrf54l"
 rsource "Kconfig.pac55xx"
