@@ -31,6 +31,12 @@ bool weather_layout_verify(bool existing_attributes[]) {
   return true;
 }
 
+// timeline_remove() deletes through BlobDB, which this test leaves out.
+int blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
+  cl_assert_equal_i(db_id, BlobDBIdPins);
+  return pin_db_delete(key, key_len);
+}
+
 const TimelineEventImpl *timeline_peek_get_event_service(void) {
   return nullptr;
 }
@@ -203,7 +209,7 @@ void test_calendar__init_with_future_event(void) {
   cl_assert_equal_i(10 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 }
 
-void test_calendar_handle__future_event_added_and_removed(void) {
+void test_calendar__handle_future_event_added_and_removed(void) {
   timeline_event_init();
   cl_assert_equal_i(fake_event_get_count(), 1);
   cl_assert(!prv_get_calendar_ongoing());
@@ -236,7 +242,7 @@ void test_calendar__init_with_ongoing_event(void) {
   cl_assert_equal_i(5 * 60, fake_work_timeout_ms(fake_work_get_next()) / 1000);
 }
 
-void test_calendar_handle__ongoing_event_added_and_removed(void) {
+void test_calendar__handle_ongoing_event_added_and_removed(void) {
   pbl_realtime_set(15 * 60);
   timeline_event_init();
   cl_assert_equal_i(fake_event_get_count(), 1);
@@ -270,7 +276,7 @@ void test_calendar__init_with_past_event(void) {
   cl_assert_equal_p(fake_work_get_next(), nullptr);
 }
 
-void test_calendar_handle__past_event_added_and_removed(void) {
+void test_calendar__handle_past_event_added_and_removed(void) {
   pbl_realtime_set(30 * 60);
   timeline_event_init();
   cl_assert_equal_i(fake_event_get_count(), 1);
