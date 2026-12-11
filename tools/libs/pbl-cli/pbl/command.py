@@ -306,7 +306,7 @@ class PblCommand(ABC):
             "-B",
             str(build),
             "-S",
-            os.path.abspath(app) if app else os.path.join(self.topdir, "pebble"),
+            os.path.abspath(app) if app else self.default_app(),
             "-G",
             generator,
             f"-DBOARD={board}",
@@ -323,6 +323,13 @@ class PblCommand(ABC):
         for target in targets:
             cmd += ["--target", target]
         return self.check_cmd(cmd, msg)
+
+    def default_app(self):
+        """The application built when none is named: the workspace's own,
+        or the firmware in the workspace of PebbleOS."""
+        if self.workspace.is_application:
+            return self.workspace.root
+        return os.path.join(self.topdir, "pebble")
 
     def script(self, *parts):
         """Absolute path to a helper script shipped in the checkout."""

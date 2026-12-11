@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Workspace descriptor for the `pbl` developer CLI. Its presence is what
-# marks this directory as a PebbleOS checkout: `pbl` walks up from wherever
-# it is run until it finds this file.
+# Workspace manifest of the `pbl` developer CLI. Its presence is what marks
+# this directory as a workspace: `pbl` walks up from wherever it is run until
+# it finds this file.
 
 build:
   dir: build
@@ -19,6 +19,76 @@ tests:
   integration:
     - tests/integration
     - pebble/tests/integration
+
+# The manifest: the modules, the repositories the workspace is made of
+# besides this one, each at the revision it is checked out at, under
+# deps/<name>. A build fetches the modules its configuration selects,
+# MODULE_<NAME> for each.
+manifest:
+  modules:
+    - name: bootloaders
+      url: https://github.com/coredevices/PebbleOS-bootloaders
+      revision: 2cb5d5330d1fb4929dccf13dfa88ac1b4b8bcc75
+    - name: cmsis_core
+      url: https://github.com/ARM-software/CMSIS_5
+      revision: 55b19837f5703e418ca37894d5745b1dc05e4c91
+    - name: devicetree
+      url: https://github.com/coredevices/devicetree-rebasing
+      revision: 44ab80381f4714c7e073a85fe9796f1cff8801c0
+    - name: fatfs
+      url: https://github.com/coredevices/fatfs
+      revision: 5832ba8057be7686b2effa678b110dc58ebc660b
+    - name: fff
+      url: https://github.com/meekrosoft/fff
+      revision: 5111c61e1ef7848e3afd3550044a8cf4405f4199
+    - name: hal_nordic
+      url: https://github.com/NordicSemiconductor/nrfx
+      revision: bacc23e5387964462e5638f0c914c2ab5802fa3c
+    - name: iconography
+      url: https://github.com/pebble-dev/iconography
+      revision: 99e2660ccd8c0c98e596612bb1c21700e28156b3
+    - name: lvgl
+      url: https://github.com/lvgl/lvgl
+      revision: 80ca777e37a2b176770726a02e07a6fb79ef0b39
+    - name: mbedtls
+      url: https://github.com/Mbed-TLS/mbedtls
+      revision: 068ff080b369adfac81509f9b57b2afabaf82dc5
+    - name: moddable
+      url: https://github.com/coredevices/moddable
+      revision: 0a0c79895249dbf9eb877b23ac790d972c879d62
+    - name: nanopb
+      url: https://github.com/nanopb/nanopb
+      revision: cad3c18ef15a663e30e3e43e3a752b66378adec1
+    - name: nimble
+      url: https://github.com/coredevices/mynewt-nimble
+      revision: ff551b4dcfd6f172b9abe71aea5447e6c876a392
+    - name: nonfree
+      url: https://github.com/coredevices/pebbleos-nonfree
+      revision: 9361ea8bc15f578ae07ca1c3215935442ecc1dce
+    - name: picolibc
+      url: https://github.com/picolibc/picolibc
+      revision: 2cb62b35aaf461e730860cb7ecc31c51b9848d78
+    - name: qr_code_generator
+      url: https://github.com/nayuki/QR-Code-generator
+      revision: 2c9044de6b049ca25cb3cd1649ed7e27aa055138
+    - name: samsa
+      url: https://github.com/coredevices/samsa
+      revision: 80f246c809f60ab14e21528095b1873e9684d092
+    - name: sbc
+      url: https://github.com/google/libsbc
+      revision: 6e505650145c9973d08a0bdd5e5f5e1914305e40
+    - name: speex
+      url: https://github.com/xiph/speex
+      revision: 05895229896dc942d453446eba6f9f5ddcf95422
+    - name: tinymt
+      url: https://github.com/MersenneTwister-Lab/TinyMT
+      revision: fabd14128db25498d6d3baf9cd25e15983bc12fd
+    - name: upng
+      url: https://github.com/coredevices/upng
+      revision: 0da81ad1f352b59863eb54af9cdad8884c746722
+    - name: uzlib
+      url: https://github.com/coredevices/uzlib
+      revision: 99ec014835613d7161dc010c882513a389d32fa7
 
 # Commands living outside the CLI package. Each entry names a Python file
 # and the PblCommand subclasses in it; they are only imported when one of
