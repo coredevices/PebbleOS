@@ -260,7 +260,8 @@ as CMake scopes variables by directory:
 - `PBL_TEST_OVERRIDE_DIRS`: where `OVERRIDES` are looked up
 - `PBL_TEST_FIXTURE_DIR`: what `PBL_TEST_FIXTURE_PATH` points to
 - `PBL_TEST_OPTIONS`: flags its tests may give `pbl_unit_test()`, each
-  bringing `PBL_TEST_OPTION_<OPTION>_DEFINES`, `_DEPENDS` and `_FIXTURES`
+  bringing `PBL_TEST_OPTION_<OPTION>_DEFINES`, `_DEPENDS` (targets to
+  build first), `_LINK_DEPENDS` (files the link waits for) and `_FIXTURES`
 
 `pebble/tests/unit/` is the Pebble application's root. Its tests see the
 application's sources and headers, and render against the image fixtures
