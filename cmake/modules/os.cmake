@@ -112,6 +112,9 @@ endif()
 
 # The generated headers every firmware library may include.
 add_custom_target(pbl_generated_headers)
+if(TARGET pbl_picolibc)
+  add_dependencies(pbl_generated_headers pbl_picolibc)
+endif()
 
 # FIXME: remove include/pbl once all modules use the prefix
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
