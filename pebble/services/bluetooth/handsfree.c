@@ -9,6 +9,7 @@
 #include <pbl/drivers/audio.h>
 #include <pbl/drivers/power/charger.h>
 #include <pbl/kernel/mutex.h>
+#include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
@@ -23,8 +24,8 @@ PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
 #define CLASS_OF_DEVICE \
   (BLE_BR_GAP_COD_SERVICE_AUDIO | BLE_BR_GAP_COD_MAJOR_AUDIO_VIDEO | BLE_BR_GAP_COD_MINOR_HANDSFREE)
 
-/* A phone that brings the audio of a call answered here does so well within this. */
-#define TAKE_AUDIO_DELAY_MS 1500
+/* A phone brings the audio of a call by itself well within this of the call changing. */
+#define PHONE_AUDIO_MS 1500
 
 /* What the audio path asks for: the speaker is right next to the microphone. */
 static struct pbl_bt_handsfree_config s_config = {
@@ -47,6 +48,7 @@ static atomic_bool s_connected;
 static atomic_bool s_audio_wanted;
 /* Only the host thread touches what follows. */
 static enum pbl_bt_handsfree_call s_call;
+static uint64_t s_call_changed_ms;
 #ifdef CONFIG_CHARGER_HIGH_LOAD
 static bool s_high_load;
 #endif
@@ -102,6 +104,7 @@ static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
   const enum pbl_bt_handsfree_call previous = s_call;
 
   s_call = event->call.state;
+  s_call_changed_ms = pbl_uptime_ms();
   PBL_LOG_DBG("Call state %d", (int)s_call);
 
   switch (s_call) {
@@ -117,7 +120,7 @@ static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
       prv_put_phone_event(PhoneEventType_Start, nullptr, nullptr);
       if (atomic_load(&s_audio_wanted)) {
         (void)pbl_delayed_work_reschedule(&pbl_sys_workq, &s_take_audio_work,
-                                          PBL_MSEC(TAKE_AUDIO_DELAY_MS));
+                                          PBL_MSEC(PHONE_AUDIO_MS));
       }
       break;
     case PBL_BT_HANDSFREE_CALL_IDLE:
@@ -131,6 +134,19 @@ static void prv_handle_call(const struct pbl_bt_handsfree_event *event) {
     default:
       break;
   }
+}
+
+/*
+ * Audio that comes with a change of the call is the phone's own doing; audio that comes later to
+ * a call in course was moved here by the user of the phone.
+ */
+static bool prv_audio_wanted(void) {
+  if (atomic_load(&s_audio_wanted)) {
+    return true;
+  }
+
+  return (s_call == PBL_BT_HANDSFREE_CALL_ACTIVE || s_call == PBL_BT_HANDSFREE_CALL_OUTGOING) &&
+         pbl_uptime_ms() - s_call_changed_ms >= PHONE_AUDIO_MS;
 }
 
 static void prv_handle_audio_disconnected(void) {
@@ -178,8 +194,8 @@ static void prv_handsfree_event(const struct pbl_bt_handsfree_event *event, void
       prv_put_phone_event(PhoneEventType_CallerID, event->caller.number, event->caller.name);
       break;
     case PBL_BT_HANDSFREE_EVENT_AUDIO_CONNECTED:
-      if (!atomic_load(&s_audio_wanted)) {
-        PBL_LOG_DBG("Audio of a call not answered here, refused");
+      if (!prv_audio_wanted()) {
+        PBL_LOG_DBG("Audio brought by the phone, refused");
         (void)pbl_bt_handsfree_set_audio(event->addr, false);
         break;
       }
