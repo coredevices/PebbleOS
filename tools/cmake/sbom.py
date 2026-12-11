@@ -23,6 +23,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "tools"))
 import gitinfo
 
 METADATA_NAME = "sbom.yml"
+MANIFEST_NAME = "pbl.yml"
 SPEC_VERSION = "1.6"
 SUPPLIER = "Core Devices LLC"
 REPO_URL = "https://github.com/coredevices/PebbleOS"
@@ -36,14 +37,18 @@ def git(*args, cwd=REPO_ROOT):
     return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
 
 
-def submodules():
-    """Submodule paths and the commits HEAD records for them."""
-    gitlinks = {}
-    for line in git("ls-files", "--stage").splitlines():
-        mode, sha, _, path = line.split(maxsplit=3)
-        if mode == "160000":
-            gitlinks[path] = sha
-    return gitlinks
+def modules():
+    """The modules of the manifest and the revisions it names for them."""
+    with open(os.path.join(REPO_ROOT, MANIFEST_NAME)) as f:
+        manifest = yaml.safe_load(f)["manifest"]
+    return {m["name"]: m["revision"] for m in manifest["modules"]}
+
+
+def modules_dir():
+    """Where the modules are checked out: the build says, else in deps."""
+    return os.path.realpath(
+        os.environ.get("PBL_MODULES_DIR") or os.path.join(REPO_ROOT, "deps")
+    )
 
 
 def load_components():
@@ -63,6 +68,10 @@ def load_components():
                 entry["paths"] = [entry.pop("path")]
             if "toolchain-path" in entry:
                 entry["toolchain-paths"] = [entry.pop("toolchain-path")]
+            # The paths of a component in a module are in its checkout.
+            if "module" in entry:
+                base = os.path.join(modules_dir(), entry["module"])
+                entry.setdefault("paths", ["."])
             entry["paths"] = [
                 os.path.normpath(os.path.join(base, p)) for p in entry.get("paths", [])
             ]
@@ -77,15 +86,8 @@ def within(path, prefix):
     return path == prefix or path.startswith(prefix.rstrip("/") + "/")
 
 
-def containing_submodule(path, gitlinks):
-    for sub in gitlinks:
-        if within(path, sub):
-            return sub
-    return None
-
-
-def check_components(components, gitlinks):
-    """Every submodule is described, and every description is current."""
+def check_components(components, pins):
+    """Every module is described, and every description is current."""
     errors = []
     names = set()
     for comp in components:
@@ -97,25 +99,24 @@ def check_components(components, gitlinks):
             errors.append(f"{where}: duplicate component name")
         names.add(comp.get("name"))
         if not comp["paths"] and not comp.get("toolchain-paths"):
-            errors.append(f"{where}: no 'path' or 'toolchain-path'")
+            errors.append(f"{where}: no 'path', 'module' or 'toolchain-path'")
 
-        subs = {containing_submodule(p, gitlinks) for p in comp["paths"]}
-        subs.discard(None)
-        if len(subs) > 1:
-            errors.append(f"{where}: paths span several submodules")
-        for sub in subs:
-            if comp.get("commit") != gitlinks[sub]:
-                errors.append(
-                    f"{where}: commit {comp.get('commit')} does not match "
-                    f"{sub} at {gitlinks[sub]}; update its version and commit"
-                )
-        for path in comp["paths"]:
-            if not subs and not os.path.exists(os.path.join(REPO_ROOT, path)):
-                errors.append(f"{where}: {path} does not exist")
+        module = comp.get("module")
+        if module is None:
+            for path in comp["paths"]:
+                if not os.path.exists(os.path.join(REPO_ROOT, path)):
+                    errors.append(f"{where}: {path} does not exist")
+        elif module not in pins:
+            errors.append(f"{where}: no module {module} in {MANIFEST_NAME}")
+        elif comp.get("commit") != pins[module]:
+            errors.append(
+                f"{where}: commit {comp.get('commit')} does not match module "
+                f"{module} at {pins[module]}; update its version and commit"
+            )
 
-    for sub in gitlinks:
-        if not any(within(p, sub) for c in components for p in c["paths"]):
-            errors.append(f"submodule {sub} is not described by any {METADATA_NAME}")
+    for module in pins:
+        if not any(c.get("module") == module for c in components):
+            errors.append(f"module {module} is not described by any {METADATA_NAME}")
     return errors
 
 
@@ -235,8 +236,7 @@ def cdx_component(comp, version):
 
 def cmd_generate(args):
     components = load_components()
-    gitlinks = submodules()
-    errors = check_components(components, gitlinks)
+    errors = check_components(components, modules())
     if errors:
         raise SbomError("\n".join(errors))
 
@@ -244,15 +244,11 @@ def cmd_generate(args):
     used = match_components(files, components, args)
 
     for comp in used:
-        sub = (
-            containing_submodule(comp["paths"][0], gitlinks) if comp["paths"] else None
-        )
-        if (
-            sub
-            and git("rev-parse", "HEAD", cwd=os.path.join(REPO_ROOT, sub))
-            != comp["commit"]
-        ):
-            raise SbomError(f"{sub} is not checked out at {comp['commit']}")
+        if "module" not in comp:
+            continue
+        checkout = os.path.join(modules_dir(), comp["module"])
+        if git("rev-parse", "HEAD", cwd=checkout) != comp["commit"]:
+            raise SbomError(f"module {comp['module']} is not at {comp['commit']}")
 
     revision = gitinfo.get_git_revision()
     version = revision["TAG"]
@@ -303,7 +299,7 @@ def cmd_generate(args):
 
 
 def cmd_check(args):
-    errors = check_components(load_components(), submodules())
+    errors = check_components(load_components(), modules())
     if errors:
         raise SbomError("\n".join(errors))
 

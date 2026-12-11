@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(nimble ${CMAKE_CURRENT_SOURCE_DIR}/mynewt-nimble)
+set(nimble ${PBL_MODULES_DIR}/nimble)
 
 set(includes
   # Ahead of porting/nimble/include, whose syscfg.h is a placeholder.

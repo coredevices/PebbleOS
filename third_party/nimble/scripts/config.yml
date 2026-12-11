@@ -5,7 +5,6 @@
 # grouped into Kconfig files, and the few options that need a hand-written
 # shape. See README.md.
 
-nimble: mynewt-nimble
 header: port/include/syscfg/syscfg.h
 booleans: booleans.yml
 

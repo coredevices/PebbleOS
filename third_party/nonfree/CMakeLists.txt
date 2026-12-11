@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(nonfree pebbleos-nonfree)
+set(nonfree ${PBL_MODULES_DIR}/nonfree)
 
 if(CONFIG_NRF_FUEL_GAUGE)
   if(CONFIG_CPU_HAS_FPU AND NOT CONFIG_FP_SOFTFP_ABI)

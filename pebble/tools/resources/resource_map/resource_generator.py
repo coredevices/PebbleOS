@@ -6,6 +6,12 @@ import os
 from resources.find_resource_filename import find_most_specific_filename
 from resources.types.resource_definition import ResourceDefinition, StorageType
 
+# The build says where the modules are; they are in deps without one.
+os.environ.setdefault(
+    "PBL_MODULES_DIR",
+    os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "deps"),
+)
+
 # This is all the classes that have been registered by inheriting from the ResourceGenerator
 # metaclass with a 'type' attribute set.
 _ResourceGenerators = {}
@@ -50,9 +56,12 @@ class ResourceGenerator(ResourceGeneratorBase):
         definitions = []
         for r in resources:
             if resource["filename"] is not None:
-                filename_path = os.path.join(resource_source_path, r["filename"])
-                # Handle paths that reference files outside the resources directory (e.g. ../third_party/...)
-                if filename_path.startswith(".."):
+                filename_path = os.path.join(
+                    resource_source_path, os.path.expandvars(r["filename"])
+                )
+                # A file of a module (${PBL_MODULES_DIR}/...), or one outside
+                # the resources directory, is taken where it is.
+                if os.path.isabs(filename_path) or filename_path.startswith(".."):
                     filename_path = os.path.normpath(filename_path)
                 else:
                     filename_path = find_most_specific_filename(

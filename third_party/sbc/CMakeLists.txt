@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(sbc_sources
-  libsbc/src/bits.c
-  libsbc/src/sbc.c
+  ${PBL_MODULES_DIR}/sbc/src/bits.c
+  ${PBL_MODULES_DIR}/sbc/src/sbc.c
 )
 
-pbl_include_directories(libsbc/include)
+pbl_include_directories(${PBL_MODULES_DIR}/sbc/include)
 
 pbl_library_named(sbc)
 pbl_library_kind(stlib)

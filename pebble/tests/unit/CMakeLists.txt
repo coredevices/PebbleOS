@@ -21,11 +21,11 @@ list(APPEND PBL_TEST_INCLUDES_TAIL
   pebble/include
   pebble
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto
-  third_party/nanopb/nanopb
-  third_party/tinymt/TinyMT/tinymt
+  ${PBL_MODULES_DIR}/nanopb
+  ${PBL_MODULES_DIR}/tinymt/tinymt
   third_party/upng
-  third_party/upng/upng
-  third_party/uzlib/uzlib/src
+  ${PBL_MODULES_DIR}/upng
+  ${PBL_MODULES_DIR}/uzlib/src
 )
 list(APPEND PBL_TEST_DEFINES
   # Third-party libraries
@@ -349,7 +349,7 @@ pebble_unit_test(test_alarm_smart
   SOURCES
     pebble/services/alarms/alarm.c
     pebble/services/alarms/alarm_pin.c
-    third_party/tinymt/TinyMT/tinymt/tinymt32.c
+    ${PBL_MODULES_DIR}/tinymt/tinymt/tinymt32.c
     subsys/cron/cron.c
     pebble/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/support/fakes/fake_clock.c

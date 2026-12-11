@@ -56,12 +56,11 @@ def test_no_longer_applies(tmp_path):
 
 
 def test_ours_apply(tmp_path):
-    upstream = (
-        validate.Path(__file__).resolve().parents[3] / "third_party" / "devicetree"
-    )
-    bindings = upstream / "devicetree-rebasing" / "Bindings"
+    root = validate.Path(__file__).resolve().parents[3]
+    modules_dir = validate.os.environ.get("PBL_MODULES_DIR") or root / "deps"
+    bindings = validate.Path(modules_dir) / "devicetree" / "Bindings"
     if not (bindings / "vendor-prefixes.yaml").exists():
-        pytest.skip("needs the devicetree-rebasing submodule")
+        pytest.skip("needs the devicetree module")
     tree = tmp_path / "upstream"
     validate.shutil.copytree(bindings, tree, symlinks=True)
     ours = (

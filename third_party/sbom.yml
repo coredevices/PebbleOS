@@ -1,14 +1,15 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Third-party components, see docs/third_party/sbom.md. Components inside a
-# submodule record the commit their version was taken from.
+# Third-party components, see docs/third_party/sbom.md. Each is in a module
+# of the workspace, and records the commit its version was taken from.
 
 components:
   - name: pblboot
+    module: bootloaders
     paths:
-      - bootloaders/pebbleos-bootloaders/pr2-bootloader.hex
-      - bootloaders/pebbleos-bootloaders/pt2-bootloader.hex
+      - pr2-bootloader.hex
+      - pt2-bootloader.hex
     type: firmware
     supplier: Core Devices LLC
     description: Bootloader of PR2 and PT2, flashed along with the firmware
@@ -18,7 +19,8 @@ components:
     url: https://github.com/coredevices/pblboot
 
   - name: asterix-bootloader
-    path: bootloaders/pebbleos-bootloaders/p2d-bootloader.hex
+    module: bootloaders
+    path: p2d-bootloader.hex
     type: firmware
     supplier: Core Devices LLC
     description: Bootloader of P2D, flashed along with the firmware
@@ -27,7 +29,7 @@ components:
     url: https://github.com/coredevices/PebbleOS-legacy-bootloaders
 
   - name: CMSIS
-    path: cmsis_core/CMSIS
+    module: cmsis_core
     supplier: Arm Limited
     version: 5.9.1-dev-126-g55b19837f
     commit: 55b19837f5703e418ca37894d5745b1dc05e4c91
@@ -36,7 +38,7 @@ components:
     url: https://github.com/ARM-software/CMSIS_5
 
   - name: devicetree-rebasing
-    path: devicetree/devicetree-rebasing
+    module: devicetree
     supplier: The Linux Kernel Organization
     description: Linux devicetree bindings, used only to check devicetrees
     version: v7.3-dts
@@ -45,7 +47,7 @@ components:
     url: https://git.kernel.org/pub/scm/linux/kernel/git/devicetree/devicetree-rebasing.git
 
   - name: FatFs
-    path: fatfs/fatfs
+    module: fatfs
     supplier: ChaN
     description: FatFs R0.16 FAT file system module, with its configuration left to PebbleOS
     version: R0.16
@@ -55,7 +57,7 @@ components:
     url: https://github.com/coredevices/fatfs
 
   - name: fff
-    path: fff/fff
+    module: fff
     supplier: Michael Long
     description: Fake Function Framework, used only by the host unit tests
     version: 1.1-18-g5111c61
@@ -65,7 +67,7 @@ components:
     url: https://github.com/meekrosoft/fff
 
   - name: nrfx
-    path: hal_nordic/nrfx
+    module: hal_nordic
     supplier: Nordic Semiconductor ASA
     version: 3.11.0
     commit: bacc23e5387964462e5638f0c914c2ab5802fa3c
@@ -74,7 +76,7 @@ components:
     url: https://github.com/NordicSemiconductor/nrfx
 
   - name: lvgl
-    path: lvgl/lvgl
+    module: lvgl
     supplier: LVGL Kft
     description: LVGL graphics library
     version: 9.6.0
@@ -85,7 +87,7 @@ components:
     url: https://github.com/lvgl/lvgl
 
   - name: mbedtls
-    path: mbedtls/mbedtls
+    module: mbedtls
     nested: [3rdparty]
     supplier: Mbed TLS
     version: 3.6.7
@@ -96,7 +98,7 @@ components:
     url: https://github.com/Mbed-TLS/mbedtls
 
   - name: moddable
-    path: moddable/moddable
+    module: moddable
     supplier: Moddable Tech, Inc.
     description: Moddable SDK (XS JavaScript engine) with PebbleOS changes
     version: 10.5.0
@@ -106,7 +108,7 @@ components:
     url: https://github.com/coredevices/moddable
 
   - name: nanopb
-    path: nanopb/nanopb
+    module: nanopb
     supplier: Petteri Aimonen
     version: 0.4.9.1
     commit: cad3c18ef15a663e30e3e43e3a752b66378adec1
@@ -116,7 +118,7 @@ components:
     url: https://github.com/nanopb/nanopb
 
   - name: mynewt-nimble
-    path: nimble/mynewt-nimble
+    module: nimble
     nested: [ext]
     supplier: The Apache Software Foundation
     description: Apache NimBLE Bluetooth LE stack with PebbleOS changes
@@ -126,7 +128,8 @@ components:
     url: https://github.com/coredevices/mynewt-nimble
 
   - name: nrf_fuel_gauge
-    path: nonfree/pebbleos-nonfree/npm1300
+    module: nonfree
+    path: npm1300
     type: library
     supplier: Nordic Semiconductor ASA
     description: nRF Fuel Gauge library and battery models, from sdk-nrfxlib 8f9ab9b01dd3
@@ -135,7 +138,8 @@ components:
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
   - name: nrf-mpsl
-    path: nonfree/pebbleos-nonfree/nordic/mpsl
+    module: nonfree
+    path: nordic/mpsl
     type: library
     supplier: Nordic Semiconductor ASA
     description: Multiprotocol service layer for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
@@ -144,7 +148,8 @@ components:
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
   - name: nrf-softdevice-controller
-    path: nonfree/pebbleos-nonfree/nordic/softdevice_controller
+    module: nonfree
+    path: nordic/softdevice_controller
     type: library
     supplier: Nordic Semiconductor ASA
     description: Bluetooth LE controller for the nRF54L15 and nRF54LM20, from sdk-nrfxlib v3.4.2
@@ -153,7 +158,8 @@ components:
     url: https://github.com/nrfconnect/sdk-nrfxlib
 
   - name: cst816-firmware
-    path: nonfree/pebbleos-nonfree/cst816
+    module: nonfree
+    path: cst816
     type: firmware
     supplier: Shanghai Hynitron Microelectronics Co., Ltd
     description: CST816 touch controller firmware
@@ -161,14 +167,16 @@ components:
     license: LicenseRef-Hynitron-5-Clause
 
   - name: gh3x2x
-    path: nonfree/pebbleos-nonfree/gh3x2x
+    module: nonfree
+    path: gh3x2x
     supplier: Shenzhen Goodix Technology Co., Ltd.
     description: GH3x2x heart rate algorithms
     commit: 9361ea8bc15f578ae07ca1c3215935442ecc1dce
     license: LicenseRef-Goodix-5-Clause
 
   - name: sf32lb52-lcpu-patch
-    path: nonfree/pebbleos-nonfree/sf32lb52
+    module: nonfree
+    path: sf32lb52
     type: firmware
     supplier: SiFli Technology
     description: SF32LB52 LCPU (Bluetooth controller) firmware patches
@@ -176,7 +184,8 @@ components:
     license: LicenseRef-SiFli-5-Clause
 
   - name: sf32lb57-lcpu-patch
-    path: nonfree/pebbleos-nonfree/sf32lb57
+    module: nonfree
+    path: sf32lb57
     type: firmware
     supplier: SiFli Technology
     description: SF32LB57 LCPU (Bluetooth controller) firmware patches
@@ -184,7 +193,7 @@ components:
     license: LicenseRef-SiFli-5-Clause
 
   - name: picolibc
-    path: picolibc
+    module: picolibc
     build-paths: [picolibc/install]
     supplier: Keith Packard
     version: 1.8.11-345-g2cb62b35a
@@ -194,7 +203,7 @@ components:
     url: https://github.com/picolibc/picolibc
 
   - name: QR-Code-generator
-    path: qr_code_generator/QR-Code-generator
+    module: qr_code_generator
     supplier: Project Nayuki
     version: 1.8.0-24-g2c9044d
     commit: 2c9044de6b049ca25cb3cd1649ed7e27aa055138
@@ -203,7 +212,7 @@ components:
     url: https://github.com/nayuki/QR-Code-generator
 
   - name: iconography
-    path: resources/iconography
+    module: iconography
     type: data
     supplier: Rebble
     commit: 99e2660ccd8c0c98e596612bb1c21700e28156b3
@@ -212,7 +221,7 @@ components:
     url: https://github.com/pebble-dev/iconography
 
   - name: samsa
-    path: samsa/samsa
+    module: samsa
     supplier: Joshua Jun
     description: Thumb-2 interpreter running third-party apps in native builds
     commit: 80f246c809f60ab14e21528095b1873e9684d092
@@ -221,7 +230,7 @@ components:
     url: https://github.com/coredevices/samsa
 
   - name: libsbc
-    path: sbc/libsbc
+    module: sbc
     supplier: Google LLC
     commit: 6e505650145c9973d08a0bdd5e5f5e1914305e40
     license: Apache-2.0
@@ -229,7 +238,7 @@ components:
     url: https://github.com/google/libsbc
 
   - name: speex
-    path: speex/speex
+    module: speex
     supplier: Xiph.Org Foundation
     version: 1.2.1-51-g0589522
     commit: 05895229896dc942d453446eba6f9f5ddcf95422
@@ -238,7 +247,7 @@ components:
     url: https://github.com/xiph/speex
 
   - name: TinyMT
-    path: tinymt/TinyMT
+    module: tinymt
     supplier: Mutsuo Saito, Makoto Matsumoto
     version: 1.1.2-4-gfabd141
     commit: fabd14128db25498d6d3baf9cd25e15983bc12fd
@@ -247,7 +256,7 @@ components:
     url: https://github.com/MersenneTwister-Lab/TinyMT
 
   - name: uPNG
-    path: upng/upng
+    module: upng
     supplier: Lode Vandevenne, Sean Middleditch, Matthew Hungerford
     description: PNG/APNG decoder derived from LodePNG 20100808, with PebbleOS changes
     commit: 0da81ad1f352b59863eb54af9cdad8884c746722
@@ -256,7 +265,7 @@ components:
     url: https://github.com/coredevices/upng
 
   - name: uzlib
-    path: uzlib/uzlib
+    module: uzlib
     supplier: Paul Sokolovsky
     description: uzlib v2.9.5 deflate decompressor with PebbleOS changes
     commit: 99ec014835613d7161dc010c882513a389d32fa7

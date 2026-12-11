@@ -2,12 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(mbedtls_sources
-  third_party/mbedtls/mbedtls/library/aes.c
-  third_party/mbedtls/mbedtls/library/platform_util.c
-  third_party/mbedtls/mbedtls/library/sha256.c
+  ${PBL_MODULES_DIR}/mbedtls/library/aes.c
+  ${PBL_MODULES_DIR}/mbedtls/library/platform_util.c
+  ${PBL_MODULES_DIR}/mbedtls/library/sha256.c
 )
 set(mbedtls_includes
-  third_party/mbedtls/mbedtls/include
+  ${PBL_MODULES_DIR}/mbedtls/include
   third_party/mbedtls/include
 )
 set(mbedtls_defines "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\"")

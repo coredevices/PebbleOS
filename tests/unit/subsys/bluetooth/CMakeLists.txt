@@ -8,10 +8,10 @@ pbl_unit_test(test_gattc_service
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
@@ -19,14 +19,14 @@ pbl_unit_test(test_ancs_client
   SOURCES
     subsys/bluetooth/clients/ancs/ancs.c
     tests/unit/support/fakes/fake_gattc_service.c
-  INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
+  INCLUDES ${PBL_MODULES_DIR}/nimble/nimble/host/include
 )
 
 pbl_unit_test(test_ams_client
   SOURCES
     subsys/bluetooth/clients/ams/ams.c
     tests/unit/support/fakes/fake_gattc_service.c
-  INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
+  INCLUDES ${PBL_MODULES_DIR}/nimble/nimble/host/include
 )
 
 pbl_unit_test(test_link
@@ -36,10 +36,10 @@ pbl_unit_test(test_link
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1
@@ -53,10 +53,10 @@ pbl_unit_test(test_handsfree
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1
@@ -73,10 +73,10 @@ pbl_unit_test(test_link_peer
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     "CONFIG_BT_LINK_FILE=\"/bt_link\""
@@ -95,10 +95,10 @@ pbl_unit_test(test_phonebook
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1
@@ -114,10 +114,10 @@ pbl_unit_test(test_responsiveness
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MIN_MS=45
@@ -134,8 +134,8 @@ pbl_unit_test(test_nimble_port
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
@@ -146,9 +146,9 @@ pbl_unit_test(test_nimble_sf32lb_sco
   INCLUDES
     third_party/nimble/transport
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_BREDR=1
@@ -167,16 +167,16 @@ pbl_unit_test(test_handsfree_audio
     subsys/bluetooth/handsfree/msbc.c
     lib/aec/aec.c
     lib/plc/plc.c
-    third_party/sbc/libsbc/src/bits.c
-    third_party/sbc/libsbc/src/sbc.c
+    ${PBL_MODULES_DIR}/sbc/src/bits.c
+    ${PBL_MODULES_DIR}/sbc/src/sbc.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/sbc/libsbc/include
+    ${PBL_MODULES_DIR}/sbc/include
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_BT_HANDSFREE_LOG_LEVEL=0
     CONFIG_BT_HANDSFREE_AEC=1
@@ -198,12 +198,12 @@ pbl_unit_test(test_prf_backend
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/store/config/src
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/store/config/src
     third_party/nimble/store
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_STORE_CONFIG_PERSIST=1
@@ -217,10 +217,10 @@ pbl_unit_test(test_prf_store
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
 )
 
 pbl_unit_test(test_prf_store_records
@@ -231,10 +231,10 @@ pbl_unit_test(test_prf_store_records
   INCLUDES
     subsys/bluetooth/prf_store
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
 )
 
 pbl_unit_test(test_bt_store
@@ -243,11 +243,11 @@ pbl_unit_test(test_bt_store
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/store/config/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/store/config/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_STORE_CONFIG=1
@@ -259,10 +259,10 @@ pbl_unit_test(test_bt_adv
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
@@ -274,10 +274,10 @@ pbl_unit_test(test_bt_gap
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_SM_SC=1
@@ -295,10 +295,10 @@ pbl_unit_test(test_bt_gap_ignore_repeat
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_BLE_SM_SC=1
@@ -314,12 +314,12 @@ pbl_unit_test(test_bt_gatts
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/bas/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/dis/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/bas/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/dis/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
@@ -331,11 +331,11 @@ pbl_unit_test(test_bt_clients
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/gatt/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/gatt/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
@@ -345,13 +345,13 @@ pbl_unit_test(test_bt_init
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/gap/include
-    third_party/nimble/mynewt-nimble/nimble/host/services/gatt/include
-    third_party/nimble/mynewt-nimble/nimble/host/util/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/gap/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/services/gatt/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/util/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
     CONFIG_NIMBLE_ID_ADDR=1

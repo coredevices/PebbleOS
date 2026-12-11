@@ -72,5 +72,5 @@ pebble_unit_test(test_ancs
     pebble/services/notifications/ancs/ancs_item.c
     pebble/services/notifications/ancs/ancs_filtering.c
     pebble/services/notifications/ancs/ancs_phone_call.c
-  INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
+  INCLUDES ${PBL_MODULES_DIR}/nimble/nimble/host/include
 )

@@ -7,10 +7,10 @@ pbl_compile_definitions_ifdef(CONFIG_HAL_NORDIC_NRF54L15 NRF54L15_XXAA NRF_APPLI
 pbl_compile_definitions_ifdef(CONFIG_HAL_NORDIC_NRF54LM20A NRF54LM20A_ENGA_XXAA NRF_APPLICATION)
 pbl_include_directories(
   .
-  nrfx
-  nrfx/hal
-  nrfx/helpers
-  nrfx/mdk
-  nrfx/drivers/include
-  nrfx/templates
+  ${PBL_MODULES_DIR}/hal_nordic
+  ${PBL_MODULES_DIR}/hal_nordic/hal
+  ${PBL_MODULES_DIR}/hal_nordic/helpers
+  ${PBL_MODULES_DIR}/hal_nordic/mdk
+  ${PBL_MODULES_DIR}/hal_nordic/drivers/include
+  ${PBL_MODULES_DIR}/hal_nordic/templates
 )
