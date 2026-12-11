@@ -100,3 +100,39 @@ pebble_unit_test(test_bt_gateway
     CONFIG_BT_ANCS_CLIENT=1
     CONFIG_BT_AMS_CLIENT=1
 )
+
+pebble_unit_test(test_bt_advertising
+  SOURCES
+    pebble/services/bluetooth/advertising.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  OVERRIDES version
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_SERVICE_BLUETOOTH_VENDOR_ID=0x0EEA
+    CONFIG_SERVICE_BLUETOOTH_ADV_RECONNECT=1
+)
+
+# With hands-free calls, without the reconnection advertisement.
+pebble_unit_test(test_bt_advertising_handsfree
+  SOURCE test_bt_advertising.c
+  SOURCES
+    pebble/services/bluetooth/advertising.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  OVERRIDES version
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_SERVICE_BLUETOOTH_VENDOR_ID=0x0EEA
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+)
