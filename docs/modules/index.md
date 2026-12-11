@@ -1,9 +1,11 @@
 # Modules
 
-Code PebbleOS builds on but does not maintain lives under `modules/`.
-Each component is a Git submodule, next to the glue that builds it into
-the firmware: a `CMakeLists.txt` and, for optional components, a Kconfig
-symbol that enables it. Some are forks under
+Code PebbleOS builds on but does not maintain is kept out of the
+repository, in modules: repositories `pbl` fetches for the builds that
+select them ({doc}`../pbl/modules`). What builds each of them into the
+firmware lives under `modules/`: a `CMakeLists.txt`, the Kconfig options
+of the module and the symbol that says its sources are needed,
+`MODULE_<NAME>`. Some are forks under
 [coredevices](https://github.com/coredevices) carrying PebbleOS changes.
 
 ## Components
@@ -26,7 +28,7 @@ symbol that enables it. Some are forks under
 | [TinyMT](https://github.com/MersenneTwister-Lab/TinyMT) | Pseudorandom numbers | BSD-3-Clause |
 | [iconography](https://github.com/pebble-dev/iconography) | System icons | Apache-2.0 |
 
-`modules/nonfree` holds the vendor binaries and libraries the hardware
+The `nonfree` module holds the vendor binaries and libraries the hardware
 needs but that are not open source: the nRF Fuel Gauge library, the
 CST816 touch controller firmware, the GH3x2x heart rate algorithms and the
 SF32LB52 Bluetooth controller patches. Each
@@ -34,12 +36,15 @@ keeps its vendor's license.
 
 ## Adding or updating a component
 
-Every component is described in `modules/sbom.yml`: its name,
-supplier, license and, for a submodule, the commit it is checked out at.
+{doc}`../pbl/modules` tells how a module is added and moved to another
+revision.
+
+Every component is also described in `modules/sbom.yml`: its name,
+supplier, license, the module it is in and the commit of that module.
 That metadata feeds the {doc}`sbom`, and CI checks it against
-the tree: a submodule without an entry, or an entry whose commit does not
-match the submodule, fails the check. Update the entry along with the
-submodule:
+the manifest: a module without an entry, or an entry whose commit does not
+match the module's revision, fails the check. Update the entry along with
+the revision:
 
 ```shell
 python3 tools/cmake/sbom.py check

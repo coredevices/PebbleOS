@@ -14,7 +14,7 @@ headers naming its copyright holder and the Apache-2.0 license:
 ```
 
 CI rejects a pull request that adds one of these files without the license
-identifier in its first ten lines. Files in submodules keep their own
+identifier in its first ten lines. Files in modules keep their own
 headers.
 
 ## Formatting
@@ -112,7 +112,7 @@ merging until they are removed:
 - `DNM`: do not merge;
 - `pending:hw-validation`: waiting for testing on real hardware;
 - `pending:sdk-review`: waiting for a review of an SDK change;
-- `pending:submodule-merge`: a submodule points at a commit not merged
+- `pending:submodule-merge`: a module is at a ref, or at a commit not merged
   in its own repository yet.
 
 A pull request with no activity for 30 days is marked stale, and closed
