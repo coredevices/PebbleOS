@@ -27,6 +27,8 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_drv2604, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define DRV2604_MODE_AUTOCAL                PBL_FIELD_PREP(DRV2604_MODE_MODE_MASK, 0x7)
 #define DRV2604_MODE_STANDBY                PBL_BIT(6)
 #define DRV2604_RTP_INPUT                   0x02
+#define DRV2604_WAV_FRM_SEQ0                0x04
+#define DRV2604_WAV_FRM_SEQ1                0x05
 #define DRV2604_GO                          0x0C
 #define DRV2604_GO_GO                       PBL_BIT(0)
 #define DRV2604_RATED_VOLTAGE               0x16
@@ -57,6 +59,9 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_drv2604, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 #define DRV2604_CONTROL4                    0x1E
 #define DRV2604_CONTROL4_AUTO_CAL_TIME_MASK PBL_GENMASK(5, 4)
 #define DRV2604_CONTROL4_AUTO_CAL_TIME(n)   PBL_FIELD_PREP(DRV2604_CONTROL4_AUTO_CAL_TIME_MASK, (n))
+#define DRV2604_RAM_ADDR_UB                 0xFD
+#define DRV2604_RAM_ADDR_LB                 0xFE
+#define DRV2604_RAM_DATA                    0xFF
 
 #define DRV2604_FBCTL_LRA_CFG                                                          \
   (DRV2604_FBCTL_LRA | DRV2604_FBCTL_FB_BRAKE_FACTOR(2) | DRV2604_FBCTL_LOOP_GAIN(2) | \
@@ -73,6 +78,18 @@ PBL_LOG_MODULE_DEFINE(driver_haptics_drv2604, CONFIG_DRIVER_HAPTICS_LOG_LEVEL);
 
 // With a zero input the closed loop brakes the actuator
 #define DRV2604_BRAKE_MS 20
+
+// A waveform in the RAM is voltages, of 63 at most with a signed input, each held for a number
+// of 5 ms ticks
+#define DRV2604_WAVEFORM_TICK_US     5000U
+#define DRV2604_WAVEFORM_TICKS_MAX   255U
+#define DRV2604_WAVEFORM_VOLTAGE_MAX 63U
+
+// The RAM holds a revision, a start address and a configuration per waveform, then the waveforms:
+// here one waveform, of a drive and of the zero that brakes
+#define DRV2604_RAM_WAVEFORM_ADDR 4U
+#define DRV2604_RAM_WAVEFORM_SIZE 4U
+#define DRV2604_RAM_WAVEFORM_ID   1U
 
 // AUTO_CAL_TIME of 3 takes up to 1.2 s
 #define DRV2604_AUTOCAL_POLL_MS 50
@@ -159,12 +176,28 @@ static int prv_init(const struct pbl_haptics *haptics) {
   return ret;
 }
 
+// A primitive plays until its waveform ends, or the GO bit is cleared
+static int prv_stop_primitive(const struct pbl_haptics_drv2604 *dev) {
+  if (!dev->state->primitive) {
+    return 0;
+  }
+
+  dev->state->primitive = false;
+
+  return prv_write_register(dev, DRV2604_GO, 0U);
+}
+
 // The RTP input is signed (BIDIR_INPUT)
 static int prv_on(const struct pbl_haptics *haptics, uint8_t amplitude) {
   const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
   int ret;
 
   ret = pbl_gpio_set(&dev->enable, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_stop_primitive(dev);
   if (ret != 0) {
     return ret;
   }
@@ -195,6 +228,8 @@ static int prv_off(const struct pbl_haptics *haptics) {
     }
   }
 
+  (void)prv_stop_primitive(dev);
+
   // Standby too, in case the enable line is not connected
   ret = prv_write_register(dev, DRV2604_MODE, DRV2604_MODE_STANDBY | DRV2604_MODE_RTP);
 
@@ -203,6 +238,99 @@ static int prv_off(const struct pbl_haptics *haptics) {
   dev->state->on = false;
 
   return ret;
+}
+
+//! The chip plays the waveform and brakes by itself. It stays awake after that, until turned off.
+static int prv_play(const struct pbl_haptics *haptics, enum pbl_haptics_primitive primitive,
+                    uint8_t scale, uint32_t *duration_ms) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
+  const uint8_t ticks = dev->state->primitives[primitive].ticks;
+  const uint8_t brake_ticks =
+      (uint8_t)PBL_DIV_ROUND_UP(DRV2604_BRAKE_MS * PBL_USEC_PER_MSEC, DRV2604_WAVEFORM_TICK_US);
+  const uint8_t voltage =
+      (uint8_t)PBL_MAX((uint32_t)scale * dev->state->primitives[primitive].percent *
+                           DRV2604_WAVEFORM_VOLTAGE_MAX / (100U * 100U),
+                       1U);
+  // The RAM address goes up with each byte written to the data register
+  const uint8_t ram[] = {
+    DRV2604_RAM_DATA,
+    0U, // revision
+    0U,
+    DRV2604_RAM_WAVEFORM_ADDR,
+    DRV2604_RAM_WAVEFORM_SIZE, // played once
+    voltage,
+    ticks,
+    0U, // with a zero input the closed loop brakes the actuator
+    brake_ticks,
+  };
+  const uint8_t start[][2] = {
+    {DRV2604_MODE, DRV2604_MODE_TRIGGER},
+    {DRV2604_RAM_ADDR_UB, 0U},
+    {DRV2604_RAM_ADDR_LB, 0U},
+  };
+  const uint8_t go[][2] = {
+    {DRV2604_WAV_FRM_SEQ0, DRV2604_RAM_WAVEFORM_ID},
+    {DRV2604_WAV_FRM_SEQ1, 0U},
+    {DRV2604_GO, DRV2604_GO_GO},
+  };
+  int ret;
+
+  if (ticks == 0U) {
+    return -ENOTSUP; // not set to anything the chip can time
+  }
+
+  ret = pbl_gpio_set(&dev->enable, true);
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_stop_primitive(dev);
+  if (ret != 0) {
+    return ret;
+  }
+
+  // Out of real-time playback, which ends a vibration without braking it
+  dev->state->on = false;
+
+  ret = prv_write_registers(dev, start, PBL_ARRAY_SIZE(start));
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = pbl_i2c_write(&dev->i2c, ram, sizeof(ram));
+  if (ret != 0) {
+    return ret;
+  }
+
+  ret = prv_write_registers(dev, go, PBL_ARRAY_SIZE(go));
+  if (ret != 0) {
+    return ret;
+  }
+
+  dev->state->primitive = true;
+
+  if (duration_ms != nullptr) {
+    *duration_ms = (uint32_t)(ticks + brake_ticks) * DRV2604_WAVEFORM_TICK_US / PBL_USEC_PER_MSEC;
+  }
+
+  return 0;
+}
+
+static int prv_set_primitive(const struct pbl_haptics *haptics,
+                             enum pbl_haptics_primitive primitive,
+                             const struct pbl_haptics_primitive_cfg *cfg) {
+  const struct pbl_haptics_drv2604 *dev = prv_get(haptics);
+  const uint32_t ticks =
+      (cfg->duration_us + DRV2604_WAVEFORM_TICK_US / 2U) / DRV2604_WAVEFORM_TICK_US;
+
+  if (ticks == 0U || ticks > DRV2604_WAVEFORM_TICKS_MAX) {
+    return -ERANGE;
+  }
+
+  dev->state->primitives[primitive].ticks = (uint8_t)ticks;
+  dev->state->primitives[primitive].percent = (uint8_t)cfg->amplitude;
+
+  return 0;
 }
 
 static int prv_wait_autocal(const struct pbl_haptics_drv2604 *dev) {
@@ -359,6 +487,8 @@ const struct pbl_haptics_ops pbl_haptics_drv2604_ops = {
   .init = prv_init,
   .on = prv_on,
   .off = prv_off,
+  .play = prv_play,
+  .set_primitive = prv_set_primitive,
   .calibrate = prv_calibrate,
   .set_calibration = prv_set_calibration,
 };

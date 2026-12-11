@@ -12,7 +12,12 @@
 /**
  * @defgroup drivers_haptics_drv2604 DRV2604
  * @ingroup drivers_haptics
- * @brief TI DRV2604 @ref drivers_haptics driver, driving an LRA in real-time playback mode.
+ * @brief TI DRV2604 @ref drivers_haptics driver, driving an LRA.
+ *
+ * Vibrates in real-time playback mode. A primitive is a waveform in the chip's memory, which the
+ * chip plays and brakes by itself: a drive for a time, set with pbl_haptics_set_primitive() and
+ * rounded to the 5 ms the chip counts in, 5 ms to 1275 ms. The chip stays awake after a primitive
+ * until pbl_haptics_off().
  *
  * @code{.c}
  * #include <dt-bindings/input/ti-drv260x.h>
@@ -29,6 +34,13 @@
 struct pbl_haptics_drv2604_state {
   /** Vibrating. */
   bool on;
+  /** A primitive was started, and may have ended. */
+  bool primitive;
+  /** Drive of each primitive: time in the 5 ms the chip counts in, and percentage. */
+  struct {
+    uint8_t ticks;
+    uint8_t percent;
+  } primitives[PBL_HAPTICS_PRIMITIVE_COUNT];
 };
 
 /** @brief DRV2604 haptic driver. */
@@ -69,18 +81,21 @@ extern const struct pbl_haptics_ops pbl_haptics_drv2604_ops;
  * @param _rated_mv Rated voltage of the actuator, in millivolts.
  * @param _overdrive_mv Overdrive voltage of the actuator, in millivolts.
  */
-#define PBL_HAPTICS_DRV2604_DEFINE(sym, _bus, _addr, _enable, _mode, _rated_mv, _overdrive_mv)    \
-  PBL_HAPTICS_STATE_DEFINE(sym);                                                                  \
-  static struct pbl_haptics_drv2604_state sym##_drv2604_state;                                    \
-  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, haptics) {             \
-    .haptics =                                                                                    \
-        PBL_HAPTICS_INIT(sym, "drv2604", &(_bus)->dev, &pbl_haptics_drv2604_ops,                  \
-                         .actuator = PBL_HAPTICS_ACTUATOR_LRA,                                    \
-                         .caps = PBL_HAPTICS_CAP_AMPLITUDE | PBL_HAPTICS_CAP_BRAKE |              \
-                                 ((_mode) == DRV260X_LRA_MODE ? PBL_HAPTICS_CAP_CALIBRATE : 0U)), \
-    .state = &sym##_drv2604_state, .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,            \
-    .mode = (_mode), .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                             \
-    .od_clamp = DRV2604_VOLTAGE_REG(_overdrive_mv),                                               \
+#define PBL_HAPTICS_DRV2604_DEFINE(sym, _bus, _addr, _enable, _mode, _rated_mv, _overdrive_mv)     \
+  PBL_HAPTICS_STATE_DEFINE(sym);                                                                   \
+  static struct pbl_haptics_drv2604_state sym##_drv2604_state;                                     \
+  PBL_DEVICE_INSTANCE(sym, struct pbl_haptics_drv2604, struct pbl_haptics, haptics) {              \
+    .haptics = PBL_HAPTICS_INIT(                                                                   \
+        sym, "drv2604", &(_bus)->dev, &pbl_haptics_drv2604_ops,                                    \
+        .actuator = PBL_HAPTICS_ACTUATOR_LRA,                                                      \
+        .caps = PBL_HAPTICS_CAP_AMPLITUDE | PBL_HAPTICS_CAP_BRAKE |                                \
+                ((_mode) == DRV260X_LRA_MODE ? PBL_HAPTICS_CAP_CALIBRATE : 0U),                    \
+        .primitives = PBL_BIT(PBL_HAPTICS_PRIMITIVE_TICK) | PBL_BIT(PBL_HAPTICS_PRIMITIVE_CLICK) | \
+                      PBL_BIT(PBL_HAPTICS_PRIMITIVE_THUD),                                         \
+        .amplitude_max = PBL_HAPTICS_AMPLITUDE_MAX),                                               \
+    .state = &sym##_drv2604_state, .i2c = PBL_I2C_DEV(_bus, _addr), .enable = _enable,             \
+    .mode = (_mode), .rated_voltage = DRV2604_VOLTAGE_REG(_rated_mv),                              \
+    .od_clamp = DRV2604_VOLTAGE_REG(_overdrive_mv),                                                \
   }
 
 /** @} */

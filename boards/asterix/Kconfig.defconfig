@@ -7,3 +7,21 @@ config FLASH_SPI_NOR_GD25LQ255E
     default y
 
 endif
+
+if HAPTICS
+
+# Tuned on a device: each twice as long as the one before, for them to be told
+# apart, and the click softer
+config HAPTICS_TICK_US
+    default 15000
+
+config HAPTICS_CLICK_US
+    default 30000
+
+config HAPTICS_CLICK_AMPLITUDE
+    default 75
+
+config HAPTICS_THUD_US
+    default 60000
+
+endif
