@@ -34,9 +34,6 @@
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/light.h>
@@ -51,6 +48,9 @@
 #include <popups/notifications/notifications_presented_list.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
+#include <ui/system_icons.h>
 
 #define DECLINE_DELAY_MS       2000
 #define SMS_REPLY_DELAY_MS     1200

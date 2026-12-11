@@ -6,7 +6,6 @@
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
 #include <kernel/events.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/app_inbox_service.h>
@@ -32,6 +31,7 @@
 #include <shell/prefs.h>
 #include <shell/prefs_private.h>
 #include <shell/shell_event_loop.h>
+#include <ui/modals/modal_manager.h>
 
 extern void shell_prefs_init(void);
 

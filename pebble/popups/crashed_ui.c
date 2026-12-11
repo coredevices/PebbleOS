@@ -12,12 +12,12 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/light.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/modals/modal_manager.h>
 
 typedef struct {
   ActionableDialog *actionable_dialog;

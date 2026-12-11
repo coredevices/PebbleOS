@@ -17,7 +17,6 @@
 #include <applib/ui/ui.h>
 #include <apps/system/timeline/layer.h>
 #include <apps/system/timeline/text_node.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/timeline_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
@@ -25,6 +24,7 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/timeline_resource_ids.auto.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
 
 #define ARROW_SIZE_PX                                                                         \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                              \

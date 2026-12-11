@@ -37,7 +37,6 @@
 #include <applib/ui/window_stack.h>
 #include <apps/system/timeline/peek_layer.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -69,6 +68,7 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_alerts, CONFIG_SERVICE_ALERTS_LOG_LEVEL);
 

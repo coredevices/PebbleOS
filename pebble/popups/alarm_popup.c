@@ -20,7 +20,6 @@
 #include <applib/ui/vibes.h>
 #include <kernel/event_loop.h>
 #include <kernel/low_power.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
@@ -28,6 +27,7 @@
 #include <pebble/services/vibes/vibe_client.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/modals/modal_manager.h>
 
 #ifdef CONFIG_SPEAKER
 #include <time.h>

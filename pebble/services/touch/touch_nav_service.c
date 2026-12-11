@@ -11,11 +11,11 @@
 #include <applib/ui/recognizer/touch_nav.h>
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/touch/touch.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
+#include <ui/modals/modal_manager.h>
 
 // --- Action-bar snapshot publish (applib -> current task's nav state) --------------------------
 

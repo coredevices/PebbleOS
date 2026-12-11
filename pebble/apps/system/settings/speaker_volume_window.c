@@ -17,10 +17,10 @@
 #include <applib/ui/action_bar_layer_private.h>
 #include <applib/ui/ui.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <shell/system_theme.h>
+#include <ui/system_icons.h>
 
 #define VOLUME_STEP               5
 #define BUTTON_REPEAT_INTERVAL_MS 100

@@ -8,11 +8,11 @@
 #include <apps/prf/low_power.h>
 #include <kernel/event_loop.h>
 #include <kernel/low_power.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <mfg/mfg_mode/mfg_factory_mode.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
+#include <ui/modals/modal_manager.h>
 
 static bool s_low_power_active, s_prev_low_power_active;
 

@@ -11,8 +11,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/graphics_private.h>
 #include <applib/graphics/gtypes.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/compositor/compositor_transitions.h>
+#include <ui/kernel_ui.h>
 
 // Window transition implementations
 //////////////////////////////////////

@@ -12,9 +12,9 @@
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/graphics.h>
 #include <applib/ui/action_bar_layer_private.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/system_icons.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
+#include <ui/system_icons.h>
 
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK
 #define NUMBER_FONT_KEY FONT_KEY_GOTHIC_24_BOLD

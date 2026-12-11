@@ -9,10 +9,10 @@
 #include <applib/fonts/fonts.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 typedef void (*EachCb)(AppInstallEntry *entry, void *data);
 

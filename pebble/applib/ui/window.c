@@ -19,12 +19,12 @@
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/window_manager.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/system_theme.h>
 #include <syscall/syscall.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 typedef enum {
   WindowHandlerOffsetLoad = offsetof(WindowHandlers, load),

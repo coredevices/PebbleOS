@@ -4,9 +4,9 @@
 #include <pbl/kernel/time.h>
 
 #include <fake_rtc.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/touch/touch_session.h>
+#include <ui/modals/modal_manager.h>
 
 // Stubs
 

@@ -11,11 +11,11 @@
 #include <applib/graphics/text.h>
 #include <applib/preferred_content_size.h>
 #include <font_resource_keys.auto.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/alarm_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
+#include <ui/kernel_ui.h>
 
 //////////////////////////////////////////
 //  Card Mode

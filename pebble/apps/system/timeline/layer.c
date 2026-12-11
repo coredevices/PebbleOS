@@ -27,8 +27,6 @@
 #include <applib/ui/kino/kino_layer.h>
 #include <applib/ui/property_animation.h>
 #include <applib/ui/window.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_layout.h>
@@ -36,6 +34,8 @@
 #include <popups/timeline/peek_animations.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
+#include <ui/system_icons.h>
 
 #define PAST_TOP_MARGIN_EXTRA   PBL_IF_RECT_ELSE(10, 38)
 #define FUTURE_TOP_MARGIN_EXTRA PBL_IF_RECT_ELSE(10, 18)

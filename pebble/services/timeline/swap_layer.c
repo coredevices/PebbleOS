@@ -9,7 +9,6 @@
 #include <applib/ui/property_animation.h>
 #include <applib/ui/status_bar_layer.h>
 #include <applib/ui/window.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/notification_layout.h>
@@ -17,6 +16,7 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
 
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>

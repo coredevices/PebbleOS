@@ -27,7 +27,6 @@
 #include <kernel/kernel_applib_state.h>
 #include <kernel/low_power.h>
 #include <kernel/panic.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/factory_reset.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/battery/battery_charger.h>
@@ -48,6 +47,7 @@
 #include <process_management/app_run_state.h>
 #include <process_management/process_manager.h>
 #include <process_management/worker_manager.h>
+#include <ui/modals/modal_manager.h>
 #ifdef CONFIG_SERVICE_MIC_STREAM
 #include <pebble/services/mic_stream.h>
 #endif

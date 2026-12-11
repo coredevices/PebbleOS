@@ -9,8 +9,8 @@
 #include <applib/ui/action_button.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/time.h>
+#include <ui/modals/modal_manager.h>
 
 void timeline_pin_window_set_item(TimelinePinWindow *pin_window, TimelineItem *item,
                                   time_t current_day) {

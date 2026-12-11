@@ -12,7 +12,6 @@
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
 #include <kernel/events.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>
@@ -22,6 +21,7 @@
 #include <process_management/pebble_process_md.h>
 #include <services/mic_manager/mic_source.h>
 #include <stubs_logging.h>
+#include <ui/modals/modal_manager.h>
 
 static const Uuid s_app = {.byte0 = 1};
 static const Uuid s_other = {.byte0 = 2};

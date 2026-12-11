@@ -13,13 +13,13 @@
 #include <applib/accel_service_private.h>
 #include <kernel/event_loop.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/stationary.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_stationary, CONFIG_SERVICE_STATIONARY_LOG_LEVEL);
 

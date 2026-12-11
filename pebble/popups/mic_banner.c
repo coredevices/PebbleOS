@@ -14,7 +14,6 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_stack.h>
 #include <applib/unobstructed_area_service.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/mic_manager.h>
 #include <popups/mic_banner.h>
@@ -22,6 +21,7 @@
 #include <process_management/app_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
+#include <ui/modals/modal_manager.h>
 
 #define ICON_MIN_TOP (4)
 

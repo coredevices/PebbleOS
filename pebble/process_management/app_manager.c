@@ -22,8 +22,6 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <kernel/util/task_init.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
@@ -40,6 +38,8 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 #ifdef CONFIG_SERVICE_SPEAKER
 #include <pebble/services/speaker/speaker_service.h>
 #endif

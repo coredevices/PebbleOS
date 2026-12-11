@@ -8,9 +8,9 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/preferred_durations.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/watchface.h>
+#include <ui/modals/modal_manager.h>
 
 static void prv_push_language_changed_dialog(void *data) {
   const char *lang_name = (const char *)data;

@@ -24,7 +24,6 @@
 #include <kernel/input_buttons.h>
 #include <kernel/kernel_applib_state.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/kernel_ui.h>
 #include <kernel/util/task_init.h>
 #include <mfg/mfg_info.h>
 #include <nimble/nimble_port_pbl.h>
@@ -41,6 +40,7 @@
 #include <system/firmware_storage.h>
 #include <system/task_wdt.h>
 #include <system/version.h>
+#include <ui/kernel_ui.h>
 #ifdef CONFIG_QEMU_SERIAL
 #include <debug/qemu/serial.h>
 #endif

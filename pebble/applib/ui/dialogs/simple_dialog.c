@@ -12,7 +12,7 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
-#include <kernel/ui/kernel_ui.h>
+#include <ui/kernel_ui.h>
 
 #if !defined(CONFIG_SYSTEM_RESOURCES_PACK) || defined(UNITTEST)
 #define SIMPLE_DIALOG_ANIMATED false

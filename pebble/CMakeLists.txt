@@ -83,6 +83,7 @@ set(dirs
   subsys
   syscall
   system
+  ui
   apps/core
 )
 if(CONFIG_SHELL_PRF)

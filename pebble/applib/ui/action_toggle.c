@@ -14,9 +14,9 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/vibes.h>
 #include <applib/ui/window_manager.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/modals/modal_manager.h>
 
 typedef struct ActionToggleDialogConfig {
   const char *window_name;

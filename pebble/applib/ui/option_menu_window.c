@@ -7,10 +7,10 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/ui/menu_text_scroll.h>
-#include <kernel/ui/kernel_ui.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
 #include <shell/system_theme_style.h>
+#include <ui/kernel_ui.h>
 
 #if PBL_ROUND
 //! Space between the text and the icon, and on the left of the text

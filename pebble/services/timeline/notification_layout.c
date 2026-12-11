@@ -10,7 +10,6 @@
 #include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gtypes.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -21,6 +20,7 @@
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
 
 // NOTIFICATION
 // Title -> Sender/App

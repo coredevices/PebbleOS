@@ -7,10 +7,10 @@
 #include <pbl/logging/logging.h>
 
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/mic_manager.h>
 #include <popups/mic_banner.h>
 #include <process_management/app_manager.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_mic_manager, CONFIG_SERVICE_MIC_MANAGER_LOG_LEVEL);
 

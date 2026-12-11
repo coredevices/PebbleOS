@@ -6,10 +6,10 @@
 #include <applib/graphics/gtypes.h>
 #include <fff.h>
 #include <kernel/events.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
+#include <ui/modals/modal_manager.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////

@@ -168,7 +168,7 @@ pebble_unit_test(test_window_stack
     pebble/applib/ui/window.c
     pebble/applib/ui/window_manager.c
     pebble/applib/ui/window_stack.c
-    pebble/kernel/ui/modals/modal_manager.c
+    pebble/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
@@ -187,7 +187,7 @@ pebble_unit_test(test_modal_touch_nav
     pebble/applib/ui/recognizer/pan.c
     pebble/applib/ui/recognizer/swipe.c
     pebble/applib/ui/recognizer/touch_nav.c
-    pebble/kernel/ui/modals/modal_manager.c
+    pebble/ui/modals/modal_manager.c
     pebble/tests/unit/support/fakes/fake_animation.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
