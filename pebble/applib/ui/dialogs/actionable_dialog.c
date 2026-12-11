@@ -14,7 +14,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 static void prv_actionable_dialog_load(Window *window) {
   ActionableDialog *actionable_dialog = window_get_user_data(window);

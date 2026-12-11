@@ -20,7 +20,7 @@
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 // NOTIFICATION
 // Title -> Sender/App

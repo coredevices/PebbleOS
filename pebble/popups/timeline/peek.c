@@ -22,8 +22,8 @@
 #include <popups/system_obstruction.h>
 #include <process_management/app_manager.h>
 #include <shell/prefs.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 #define TIMELINE_PEEK_FRAME_HIDDEN \
   GRect(0, PBL_DISPLAY_HEIGHT, PBL_DISPLAY_WIDTH, TIMELINE_PEEK_HEIGHT)

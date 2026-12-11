@@ -12,7 +12,7 @@
 #include <applib/graphics/graphics_private.h>
 #include <applib/graphics/gtypes.h>
 #include <pebble/services/compositor/compositor_transitions.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 // Window transition implementations
 //////////////////////////////////////

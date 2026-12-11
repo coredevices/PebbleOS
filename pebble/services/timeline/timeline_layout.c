@@ -24,7 +24,7 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/timeline_resource_ids.auto.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 #define ARROW_SIZE_PX                                                                         \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                              \

@@ -153,7 +153,7 @@ ModalProperty modal_manager_get_properties(void) {
                                     : ModalProperty_Exists;
 }
 
-GContext *kernel_ui_get_graphics_context(void) {
+GContext *system_ui_get_graphics_context(void) {
   static GContext s_context;
   return &s_context;
 }

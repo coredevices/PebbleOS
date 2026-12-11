@@ -14,7 +14,7 @@
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 //! Title text vertically centered position
 #define TEXT_OFFSET_Y ((PBL_DISPLAY_HEIGHT / 2) + PBL_IF_RECT_ELSE(46, 42))

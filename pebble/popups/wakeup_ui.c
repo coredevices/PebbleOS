@@ -11,8 +11,8 @@
 #include <core/event_loop.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 typedef void (*EachCb)(AppInstallEntry *entry, void *data);
 

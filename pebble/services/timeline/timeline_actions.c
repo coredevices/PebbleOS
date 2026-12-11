@@ -46,8 +46,8 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/notifications/notification_window.h>
 #include <process_state/app_state/app_state.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 
@@ -412,7 +412,7 @@ static void prv_handle_do_response_response(ActionResultData *data) {
 
   // Lack of an action menu means this was a standalone action, so adjust reply menu accordingly
   const TimelineItemActionSource current_item_source =
-      kernel_ui_get_current_timeline_item_action_source();
+      system_ui_get_current_timeline_item_action_source();
   ActionMenu *menu = timeline_actions_push_response_menu(
       item, reply_action, color, prv_cleanup_do_response_menu, prv_get_window_stack(data),
       current_item_source, data->standalone_action);
@@ -631,7 +631,7 @@ static void prv_do_action_analytics(const TimelineItem *pin, const ActionMenuIte
   }
 
   const TimelineItemActionSource current_item_source =
-      kernel_ui_get_current_timeline_item_action_source();
+      system_ui_get_current_timeline_item_action_source();
   if (current_item_source == TimelineItemActionSourceModalNotification) {
   } else if (current_item_source == TimelineItemActionSourceNotificationApp) {
   } else {
@@ -1067,7 +1067,7 @@ void timeline_actions_add_action_to_root_level(TimelineItemAction *action,
 ActionMenuLevel *timeline_actions_create_action_menu_root_level(uint8_t num_items,
                                                                 uint8_t separator_index,
                                                                 TimelineItemActionSource source) {
-  kernel_ui_set_current_timeline_item_action_source(source);
+  system_ui_set_current_timeline_item_action_source(source);
 
   ActionMenuLevel *root_level = prv_create_level(num_items, nullptr);
   root_level->separator_index = separator_index;
@@ -1125,7 +1125,7 @@ ActionMenu *timeline_actions_push_response_menu(TimelineItem *item,
                                                 WindowStack *window_stack,
                                                 TimelineItemActionSource source,
                                                 bool standalone_reply) {
-  kernel_ui_set_current_timeline_item_action_source(source);
+  system_ui_set_current_timeline_item_action_source(source);
   prv_request_responsive_session();
   ActionMenuConfig config = {
     .context = item,

@@ -31,8 +31,8 @@
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
 #include <ui/system_icons.h>
+#include <ui/system_ui.h>
 
 #define HEADER_BUFFER_SIZE 22
 

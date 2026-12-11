@@ -13,7 +13,7 @@
 #include <applib/ui/scroll_layer.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 #define SCROLL_ANIMATION_DURATION (300)
 #define POP_WINDOW_DELAY          (400)

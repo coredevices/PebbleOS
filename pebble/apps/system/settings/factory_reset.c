@@ -17,8 +17,8 @@
 #include <apps/system/timeline/peek_layer.h>
 #include <resource/resource_ids.auto.h>
 #include <system/factory_reset.h>
-#include <ui/kernel_ui.h>
 #include <ui/system_icons.h>
+#include <ui/system_ui.h>
 
 #define MESSAGE_BUF_SIZE 96
 

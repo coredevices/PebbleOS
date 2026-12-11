@@ -21,8 +21,8 @@
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 typedef void (*DialogUpdateFn)(Dialog *, void *);
 
