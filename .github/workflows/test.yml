@@ -31,7 +31,7 @@ jobs:
               - 'soc/**'
               - 'subsys/**'
               - 'tests/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'SDK_VERSION'
               - 'pbl.yml'

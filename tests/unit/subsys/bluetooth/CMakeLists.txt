@@ -7,7 +7,7 @@ pbl_unit_test(test_gattc_service
     subsys/bluetooth/clients/op_queue.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -35,7 +35,7 @@ pbl_unit_test(test_link
     subsys/bluetooth/link/reconnect.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -52,7 +52,7 @@ pbl_unit_test(test_handsfree
     subsys/bluetooth/handsfree/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -72,7 +72,7 @@ pbl_unit_test(test_link_peer
     subsys/bluetooth/link/peer.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -94,7 +94,7 @@ pbl_unit_test(test_phonebook
     lib/vcard/vcard.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -113,7 +113,7 @@ pbl_unit_test(test_responsiveness
     tests/unit/support/fakes/fake_rtc.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -129,11 +129,11 @@ pbl_unit_test(test_responsiveness
 
 pbl_unit_test(test_nimble_port
   SOURCES
-    third_party/nimble/port/npl_os_pbl.c
+    modules/nimble/port/npl_os_pbl.c
     tests/unit/support/fakes/fake_rtc.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
@@ -141,11 +141,11 @@ pbl_unit_test(test_nimble_port
 
 pbl_unit_test(test_nimble_sf32lb_sco
   SOURCES
-    third_party/nimble/transport/sf32lb_sco.c
+    modules/nimble/transport/sf32lb_sco.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/transport
-    third_party/nimble/port/include
+    modules/nimble/transport
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
     ${PBL_MODULES_DIR}/nimble/porting/nimble/include
@@ -172,7 +172,7 @@ pbl_unit_test(test_handsfree_audio
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     ${PBL_MODULES_DIR}/sbc/include
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -193,15 +193,15 @@ pbl_unit_test(test_handsfree_audio
 
 pbl_unit_test(test_prf_backend
   SOURCES
-    third_party/nimble/store/prf_backend.c
-    third_party/nimble/store/prf_sync.c
+    modules/nimble/store/prf_backend.c
+    modules/nimble/store/prf_sync.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/store/config/src
-    third_party/nimble/store
+    modules/nimble/store
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
     ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
@@ -216,7 +216,7 @@ pbl_unit_test(test_prf_store
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -230,7 +230,7 @@ pbl_unit_test(test_prf_store_records
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -242,7 +242,7 @@ pbl_unit_test(test_bt_store
     subsys/bluetooth/store.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/store/config/include
@@ -258,7 +258,7 @@ pbl_unit_test(test_bt_adv
     subsys/bluetooth/adv/adv.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -273,7 +273,7 @@ pbl_unit_test(test_bt_gap
     subsys/bluetooth/pairing_confirm.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -294,7 +294,7 @@ pbl_unit_test(test_bt_gap_ignore_repeat
     subsys/bluetooth/pairing_confirm.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -313,7 +313,7 @@ pbl_unit_test(test_bt_gatts
     subsys/bluetooth/services/pps/pps.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/services/bas/include
@@ -330,7 +330,7 @@ pbl_unit_test(test_bt_clients
     tests/unit/support/fakes/fake_gattc_service.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/services/gatt/include
@@ -344,7 +344,7 @@ pbl_unit_test(test_bt_init
     subsys/bluetooth/init.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/services/gap/include

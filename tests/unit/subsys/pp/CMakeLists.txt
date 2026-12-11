@@ -73,7 +73,7 @@ pbl_unit_test(test_ppogatt
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -92,7 +92,7 @@ pbl_unit_test(test_ppogatt_reversed
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -137,7 +137,7 @@ pbl_unit_test(test_ppogatt_reversed_service
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/pp
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include

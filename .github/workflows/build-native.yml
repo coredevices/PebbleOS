@@ -32,7 +32,7 @@ jobs:
               - 'lib/**'
               - 'soc/**'
               - 'subsys/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'CMakeLists.txt'
               - 'Kconfig*'

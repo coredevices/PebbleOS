@@ -147,7 +147,7 @@ kernel/index.md
 drivers/index.md
 subsystems/index.md
 libraries/index.md
-third_party/index.md
+modules/index.md
 ```
 
 ```{toctree}
