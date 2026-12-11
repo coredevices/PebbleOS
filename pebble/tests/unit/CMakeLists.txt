@@ -291,6 +291,7 @@ add_subdirectory(samsa)
 add_subdirectory(process_state)
 add_subdirectory(services)
 add_subdirectory(shell)
+add_subdirectory(syscall)
 add_subdirectory(ui)
 
 pebble_unit_test(test_pebble_asserts
