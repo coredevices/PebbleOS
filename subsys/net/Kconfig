@@ -88,6 +88,19 @@ config NET_SOCKETS
     help
       Sockets open at once, of any type.
 
+config NET_BSD_SOCKETS
+    bool "BSD socket API"
+    help
+      The sockets under their standard names (pbl/net/bsd.h): socket(),
+      bind(), connect(), select(), getaddrinfo() and the others, for
+      code written for them.
+
+config NET_BSD_RESOLVE_TIMEOUT_MS
+    int "Time getaddrinfo() tries for in milliseconds"
+    depends on NET_BSD_SOCKETS
+    default 10000
+    range 100 600000
+
 config NET_UDP_SOCKETS
     int "UDP sockets"
     default 2
