@@ -44,7 +44,7 @@ TouchServiceState *app_state_get_touch_service_state(void) {
   return &s_state;
 }
 
-TouchServiceState *kernel_applib_get_touch_service_state(void) {
+TouchServiceState *system_applib_get_touch_service_state(void) {
   return &s_state;
 }
 

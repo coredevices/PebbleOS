@@ -8,7 +8,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 
-#include <core/kernel_applib_state.h>
+#include <core/system_applib_state.h>
 #include <pebble/services/event_service.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
@@ -21,7 +21,7 @@ static EventServiceInfo *prv_get_state(void) {
   } else if (task == PebbleTask_Worker) {
     return worker_state_get_event_service_state();
   } else if (task == PebbleTask_Main) {
-    return kernel_applib_get_event_service_state();
+    return system_applib_get_event_service_state();
   } else {
     pbl_panic();
   }

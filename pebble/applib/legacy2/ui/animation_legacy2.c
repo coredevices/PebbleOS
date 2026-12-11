@@ -12,7 +12,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/ui/animation_timing.h>
-#include <core/kernel_applib_state.h>
+#include <core/system_applib_state.h>
 #include <process_state/app_state/app_state.h>
 
 ///////////////////
@@ -117,14 +117,14 @@ static AnimationLegacy2Scheduler *animation_legacy2_scheduler_data_for_app_ctx_i
   if (idx == AppTaskCtxIdxApp) {
     return (AnimationLegacy2Scheduler *)app_state_get_animation_state();
   }
-  return (AnimationLegacy2Scheduler *)kernel_applib_get_animation_state();
+  return (AnimationLegacy2Scheduler *)system_applib_get_animation_state();
 }
 
 static AnimationLegacy2Scheduler *get_current_scheduler(void) {
   if (pebble_task_get_current() == PebbleTask_App) {
     return (AnimationLegacy2Scheduler *)app_state_get_animation_state();
   }
-  return (AnimationLegacy2Scheduler *)kernel_applib_get_animation_state();
+  return (AnimationLegacy2Scheduler *)system_applib_get_animation_state();
 }
 
 inline static uint32_t animation_legacy2_get_ms_since_system_start(void) {

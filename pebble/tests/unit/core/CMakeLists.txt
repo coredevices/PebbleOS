@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_unit_test(test_kernel_applib_state
+pebble_unit_test(test_system_applib_state
   SOURCES
-    pebble/core/kernel_applib_state.c
+    pebble/core/system_applib_state.c
 )
 
 pebble_unit_test(test_pp

@@ -9,8 +9,8 @@
 
 #include <applib/event_service_client.h>
 #include <core/events.h>
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 
@@ -27,7 +27,7 @@ static TouchServiceState *prv_get_state(void) {
       }
       return app_state_get_touch_service_state();
     case PebbleTask_Main:
-      return kernel_applib_get_touch_service_state();
+      return system_applib_get_touch_service_state();
     case PebbleTask_Worker:
       // Touch is not available to background workers — they have no UI.
       return nullptr;
