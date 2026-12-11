@@ -6,7 +6,7 @@
 
 #include <pbl/drivers/power_domain/driver.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static uint32_t s_calls;
 static uint32_t s_last_id;
@@ -31,36 +31,36 @@ static const struct pbl_power_domain_provider s_provider =
 static const struct pbl_power_domain s_pd1 = PBL_POWER_DOMAIN(&s_provider, 1);
 static const struct pbl_power_domain s_pd_bad = PBL_POWER_DOMAIN(&s_provider, 2);
 
-void test_power_domain__initialize(void) {
+PBL_TEST_SETUP(power_domain) {
   s_calls = 0U;
   s_ret = 0;
   memset(s_provider_pd_levels, 0, sizeof(s_provider_pd_levels));
-  cl_assert_equal_i(pbl_device_init(&s_provider.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_provider.dev), 0);
 }
 
-void test_power_domain__set(void) {
-  cl_assert_equal_i(s_provider.num_domains, 2);
-  cl_assert_equal_i(pbl_power_domain_get_performance_state(&s_pd1), 0);
+PBL_TEST(power_domain, set) {
+  pbl_test_assert_eq(s_provider.num_domains, 2);
+  pbl_test_assert_eq(pbl_power_domain_get_performance_state(&s_pd1), 0);
 
-  cl_assert_equal_i(pbl_power_domain_set_performance_state(&s_pd1, 4), 0);
-  cl_assert_equal_i(s_calls, 1);
-  cl_assert_equal_i(s_last_id, 1);
-  cl_assert_equal_i(s_last_level, 4);
-  cl_assert_equal_i(pbl_power_domain_get_performance_state(&s_pd1), 4);
+  pbl_test_assert_eq(pbl_power_domain_set_performance_state(&s_pd1, 4), 0);
+  pbl_test_assert_eq(s_calls, 1);
+  pbl_test_assert_eq(s_last_id, 1);
+  pbl_test_assert_eq(s_last_level, 4);
+  pbl_test_assert_eq(pbl_power_domain_get_performance_state(&s_pd1), 4);
 
-  cl_assert_equal_i(pbl_power_domain_set_performance_state(&s_pd1, 4), 0);
-  cl_assert_equal_i(s_calls, 1);
+  pbl_test_assert_eq(pbl_power_domain_set_performance_state(&s_pd1, 4), 0);
+  pbl_test_assert_eq(s_calls, 1);
 }
 
-void test_power_domain__failure_keeps_the_state(void) {
-  cl_assert_equal_i(pbl_power_domain_set_performance_state(&s_pd1, 2), 0);
+PBL_TEST(power_domain, failure_keeps_the_state) {
+  pbl_test_assert_eq(pbl_power_domain_set_performance_state(&s_pd1, 2), 0);
   s_ret = -EIO;
-  cl_assert_equal_i(pbl_power_domain_set_performance_state(&s_pd1, 3), -EIO);
-  cl_assert_equal_i(pbl_power_domain_get_performance_state(&s_pd1), 2);
+  pbl_test_assert_eq(pbl_power_domain_set_performance_state(&s_pd1, 3), -EIO);
+  pbl_test_assert_eq(pbl_power_domain_get_performance_state(&s_pd1), 2);
 }
 
-void test_power_domain__invalid_domain(void) {
-  cl_assert_equal_i(pbl_power_domain_set_performance_state(&s_pd_bad, 1), -EINVAL);
-  cl_assert_equal_i(pbl_power_domain_get_performance_state(&s_pd_bad), 0);
-  cl_assert_equal_i(s_calls, 0);
+PBL_TEST(power_domain, invalid_domain) {
+  pbl_test_assert_eq(pbl_power_domain_set_performance_state(&s_pd_bad, 1), -EINVAL);
+  pbl_test_assert_eq(pbl_power_domain_get_performance_state(&s_pd_bad), 0);
+  pbl_test_assert_eq(s_calls, 0);
 }

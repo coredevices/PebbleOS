@@ -9,8 +9,8 @@
 #include <pbl/drivers/gpio/nrf5.h>
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
 #include <hardware/nrf52_i2s.h>
+#include <pbl_test.h>
 
 #define PERIOD_FRAMES 8U
 #define PERIODS       2U
@@ -192,7 +192,7 @@ static void prv_period_done(const struct pbl_audio *audio, enum pbl_audio_dir di
                             const struct pbl_audio_pos *pos, void *arg) {
   s_calls[dir]++;
   s_xrun[dir] = pos->xrun;
-  cl_assert_equal_i(pbl_audio_period_ready(audio, dir, period), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(audio, dir, period), 0);
 }
 
 static struct pbl_audio_stream prv_stream(enum pbl_audio_dir dir) {
@@ -225,7 +225,7 @@ static void prv_clear_tasks(void) {
   s_stops = 0;
 }
 
-void test_nrf5_i2s__initialize(void) {
+PBL_TEST_SETUP(nrf5_i2s) {
   memset(s_regs, 0, sizeof(s_regs));
   memset(s_tx_regs, 0, sizeof(s_tx_regs));
   memset(&s_i2s_state, 0, sizeof(s_i2s_state));
@@ -244,216 +244,217 @@ void test_nrf5_i2s__initialize(void) {
   s_clk = 0;
   s_codec_streaming = UINT8_MAX;
 
-  cl_assert_equal_i(pbl_device_init(&s_card.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_tx_card.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_card.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_tx_card.dev), 0);
 
   for (uint8_t dir = 0U; dir < PBL_AUDIO_DIRS; dir++) {
     const struct pbl_audio_stream stream = prv_stream(dir);
 
     s_rings[dir] = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&stream));
-    cl_assert(s_rings[dir] != nullptr);
+    pbl_test_assert(s_rings[dir] != nullptr);
   }
   s_allocs = 0;
 }
 
-void test_nrf5_i2s__cleanup(void) {
+PBL_TEST_TEARDOWN(nrf5_i2s) {
   for (uint8_t dir = 0U; dir < PBL_AUDIO_DIRS; dir++) {
     (void)pbl_audio_stop(&s_card, dir);
     (void)pbl_audio_stop(&s_tx_card, dir);
   }
 
-  cl_assert_equal_i(s_allocs, 0);
-  cl_assert_equal_i(s_clk, 0);
+  pbl_test_assert_eq(s_allocs, 0);
+  pbl_test_assert_eq(s_clk, 0);
 
   for (uint8_t dir = 0U; dir < PBL_AUDIO_DIRS; dir++) {
     pbl_audio_buf_free(s_rings[dir]);
   }
 }
 
-void test_nrf5_i2s__directions_follow_the_data_pins(void) {
+PBL_TEST(nrf5_i2s, directions_follow_the_data_pins) {
   struct pbl_audio_caps caps;
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_card, PBL_AUDIO_PLAYBACK, &caps), 0);
-  cl_assert_equal_i(caps.max_channels, 1);
-  cl_assert_equal_i(pbl_audio_get_caps(&s_card, PBL_AUDIO_CAPTURE, &caps), 0);
-  cl_assert_equal_i(caps.max_channels, 2);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_card, PBL_AUDIO_PLAYBACK, &caps), 0);
+  pbl_test_assert_eq(caps.max_channels, 1);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_card, PBL_AUDIO_CAPTURE, &caps), 0);
+  pbl_test_assert_eq(caps.max_channels, 2);
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_tx_card, PBL_AUDIO_PLAYBACK, &caps), 0);
-  cl_assert_equal_i(pbl_audio_get_caps(&s_tx_card, PBL_AUDIO_CAPTURE, &caps), -ENOTSUP);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_tx_card, PBL_AUDIO_PLAYBACK, &caps), 0);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_tx_card, PBL_AUDIO_CAPTURE, &caps), -ENOTSUP);
 }
 
-void test_nrf5_i2s__playback_alone_runs_no_rx(void) {
-  cl_assert_equal_i(prv_start(PBL_AUDIO_PLAYBACK), 0);
+PBL_TEST(nrf5_i2s, playback_alone_runs_no_rx) {
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_PLAYBACK), 0);
 
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), PIN_SDOUT);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), I2S_PSEL_DISCONNECTED);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_RXTXD_MAXCNT_OFFSET), PERIOD_FRAMES);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), PIN_SDOUT);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), I2S_PSEL_DISCONNECTED);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_RXTXD_MAXCNT_OFFSET), PERIOD_FRAMES);
   // Only the two playback blocks
-  cl_assert_equal_i(s_allocs, 2);
-  cl_assert(s_i2s_state.dirs[PBL_AUDIO_CAPTURE].bounce[0] == nullptr);
+  pbl_test_assert_eq(s_allocs, 2);
+  pbl_test_assert(s_i2s_state.dirs[PBL_AUDIO_CAPTURE].bounce[0] == nullptr);
 
   // A capture pointer update, as the hardware would not raise, is ignored
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 3);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 3);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
 
-  cl_assert_equal_i(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_ENABLE_OFFSET), 0);
-  cl_assert_equal_i(s_allocs, 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_ENABLE_OFFSET), 0);
+  pbl_test_assert_eq(s_allocs, 0);
 }
 
-void test_nrf5_i2s__capture_alone_runs_no_tx(void) {
-  cl_assert_equal_i(prv_start(PBL_AUDIO_CAPTURE), 0);
+PBL_TEST(nrf5_i2s, capture_alone_runs_no_tx) {
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_CAPTURE), 0);
 
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), I2S_PSEL_DISCONNECTED);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), PIN_SDIN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_RXPTRUPD);
-  cl_assert_equal_i(s_allocs, 2);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), I2S_PSEL_DISCONNECTED);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), PIN_SDIN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_RXPTRUPD);
+  pbl_test_assert_eq(s_allocs, 2);
 
   // The first update starts the first block; each one after completes one
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 0);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 0);
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 2);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 0);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 2);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 0);
 }
 
-void test_nrf5_i2s__capture_joins_playback_by_restarting(void) {
+PBL_TEST(nrf5_i2s, capture_joins_playback_by_restarting) {
   uint32_t queued;
 
-  cl_assert_equal_i(prv_start(PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_PLAYBACK), 0);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
   queued = REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET);
   prv_clear_tasks();
 
-  cl_assert_equal_i(prv_start(PBL_AUDIO_CAPTURE), 0);
-  cl_assert_equal_i(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_eq(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
 
   // Stopped, then started again in both directions
-  cl_assert_equal_i(s_stops, 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), PIN_SDIN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD | I2S_INT_RXPTRUPD);
-  cl_assert(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET) != 0U);
-  cl_assert_equal_i(s_allocs, 4);
-  cl_assert_equal_i(s_clk, 1);
+  pbl_test_assert_eq(s_stops, 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), PIN_SDIN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD | I2S_INT_RXPTRUPD);
+  pbl_test_assert(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET) != 0U);
+  pbl_test_assert_eq(s_allocs, 4);
+  pbl_test_assert_eq(s_clk, 1);
 
   // The block queued before the restart is sent first
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET), queued);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET), queued);
 
   // The playback lost the rest of the block in flight
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 3);
-  cl_assert(s_xrun[PBL_AUDIO_PLAYBACK]);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 3);
+  pbl_test_assert(s_xrun[PBL_AUDIO_PLAYBACK]);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert(!s_xrun[PBL_AUDIO_PLAYBACK]);
+  pbl_test_assert(!s_xrun[PBL_AUDIO_PLAYBACK]);
 
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 1);
-  cl_assert(!s_xrun[PBL_AUDIO_CAPTURE]);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 1);
+  pbl_test_assert(!s_xrun[PBL_AUDIO_CAPTURE]);
 }
 
-void test_nrf5_i2s__block_taken_before_the_restart_is_not_sent_again(void) {
+PBL_TEST(nrf5_i2s, block_taken_before_the_restart_is_not_sent_again) {
   uint32_t queued;
 
-  cl_assert_equal_i(prv_start(PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_PLAYBACK), 0);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
   queued = REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET);
 
   // The hardware took it, before the interrupt ran
   REG(s_regs, NRF52_I2S_EVENTS_TXPTRUPD_OFFSET) = 1U;
-  cl_assert_equal_i(prv_start(PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_CAPTURE), 0);
   // A new block is filled instead
-  cl_assert(REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET) != queued);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 3);
+  pbl_test_assert(REG(s_regs, NRF52_I2S_TXD_PTR_OFFSET) != queued);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 3);
 }
 
-void test_nrf5_i2s__capture_leaves_by_restarting(void) {
-  cl_assert_equal_i(prv_start(PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_i(prv_start(PBL_AUDIO_CAPTURE), 0);
+PBL_TEST(nrf5_i2s, capture_leaves_by_restarting) {
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_CAPTURE), 0);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
   prv_clear_tasks();
 
-  cl_assert_equal_i(pbl_audio_stop(&s_card, PBL_AUDIO_CAPTURE), 0);
-  cl_assert_equal_i(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
-  cl_assert_equal_i(s_stops, 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), I2S_PSEL_DISCONNECTED);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
-  cl_assert_equal_i(s_allocs, 2);
-  cl_assert(s_i2s_state.dirs[PBL_AUDIO_CAPTURE].bounce[0] == nullptr);
-  cl_assert(pbl_audio_is_running(&s_card, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(pbl_audio_stop(&s_card, PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_eq(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(s_stops, 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_TASKS_START_OFFSET), 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDIN_OFFSET), I2S_PSEL_DISCONNECTED);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_TXPTRUPD);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_RXD_PTR_OFFSET), 0);
+  pbl_test_assert_eq(s_allocs, 2);
+  pbl_test_assert(s_i2s_state.dirs[PBL_AUDIO_CAPTURE].bounce[0] == nullptr);
+  pbl_test_assert(pbl_audio_is_running(&s_card, PBL_AUDIO_PLAYBACK));
 
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 0);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 3);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 0);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 3);
 
-  cl_assert_equal_i(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_i(s_codec_streaming, 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_ENABLE_OFFSET), 0);
-  cl_assert_equal_i(s_allocs, 0);
-  cl_assert_equal_i(s_clk, 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(s_codec_streaming, 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_ENABLE_OFFSET), 0);
+  pbl_test_assert_eq(s_allocs, 0);
+  pbl_test_assert_eq(s_clk, 0);
 }
 
-void test_nrf5_i2s__playback_leaves_capture_running(void) {
-  cl_assert_equal_i(prv_start(PBL_AUDIO_CAPTURE), 0);
-  cl_assert_equal_i(prv_start(PBL_AUDIO_PLAYBACK), 0);
+PBL_TEST(nrf5_i2s, playback_leaves_capture_running) {
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_eq(prv_start(PBL_AUDIO_PLAYBACK), 0);
   prv_clear_tasks();
 
-  cl_assert_equal_i(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_i(s_stops, 1);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), I2S_PSEL_DISCONNECTED);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_RXPTRUPD);
-  cl_assert_equal_i(s_allocs, 2);
+  pbl_test_assert_eq(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(s_stops, 1);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_TXEN_OFFSET), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_CONFIG_RXEN_OFFSET), I2S_CONFIG_EN);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_PSEL_SDOUT_OFFSET), I2S_PSEL_DISCONNECTED);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_INTENSET_OFFSET), I2S_INT_RXPTRUPD);
+  pbl_test_assert_eq(s_allocs, 2);
 
   // A new first block, then the capture goes on, flagged for the block it lost
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
   prv_ptr_update(NRF52_I2S_EVENTS_RXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_CAPTURE], 1);
-  cl_assert(s_xrun[PBL_AUDIO_CAPTURE]);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_CAPTURE], 1);
+  pbl_test_assert(s_xrun[PBL_AUDIO_CAPTURE]);
 }
 
-void test_nrf5_i2s__blocks_are_capped(void) {
+PBL_TEST(nrf5_i2s, blocks_are_capped) {
   struct pbl_audio_stream stream = prv_stream(PBL_AUDIO_PLAYBACK);
   void *ring;
 
   // Twice the cap the test sets, so each period takes two blocks
   stream.period_frames = 2U * CONFIG_AUDIO_NRF5_I2S_BLOCK_FRAMES;
   ring = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&stream));
-  cl_assert(ring != nullptr);
+  pbl_test_assert(ring != nullptr);
   stream.buf = ring;
 
-  cl_assert_equal_i(pbl_audio_start(&s_card, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(REG(s_regs, NRF52_I2S_RXTXD_MAXCNT_OFFSET), CONFIG_AUDIO_NRF5_I2S_BLOCK_FRAMES);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_card, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(REG(s_regs, NRF52_I2S_RXTXD_MAXCNT_OFFSET),
+                     CONFIG_AUDIO_NRF5_I2S_BLOCK_FRAMES);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 0);
 
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 1);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 1);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 1);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 1);
   prv_ptr_update(NRF52_I2S_EVENTS_TXPTRUPD_OFFSET);
-  cl_assert_equal_i(s_calls[PBL_AUDIO_PLAYBACK], 2);
+  pbl_test_assert_eq(s_calls[PBL_AUDIO_PLAYBACK], 2);
 
-  cl_assert_equal_i(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_card, PBL_AUDIO_PLAYBACK), 0);
   pbl_audio_buf_free(ring);
 }

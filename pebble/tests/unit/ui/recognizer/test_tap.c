@@ -8,7 +8,7 @@
 #include <applib/ui/recognizer/recognizer_impl.h>
 #include <applib/ui/recognizer/recognizer_private.h>
 #include <applib/ui/recognizer/tap.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 #include <fake_rtc.h>
@@ -29,12 +29,12 @@ static void prv_event_cb(const Recognizer *recognizer, RecognizerEvent event) {
 }
 
 // setup and teardown
-void test_tap__initialize(void) {
+PBL_TEST_SETUP(tap) {
   s_last_event = -1;
   fake_rtc_init(0, 0);
 }
 
-void test_tap__cleanup(void) {
+PBL_TEST_TEARDOWN(tap) {
 }
 
 // Helpers
@@ -63,7 +63,7 @@ static uint64_t prv_ticks_for_floored_ms(uint32_t ms) {
 // tests
 
 // A short stationary press completes and reports the touched coordinate.
-void test_tap__short_press_completes(void) {
+PBL_TEST(tap, short_press_completes) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
@@ -71,39 +71,39 @@ void test_tap__short_press_completes(void) {
   prv_advance_ms(100);
   prv_dispatch(r, TouchEvent_Liftoff, 51, 61);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Completed);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).x, 51);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).y, 61);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).x, 51);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).y, 61);
 }
 
 // A press with no intervening position update still completes on a quick liftoff.
-void test_tap__no_position_update_completes(void) {
+PBL_TEST(tap, no_position_update_completes) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 30, 40);
   prv_advance_ms(50);
   prv_dispatch(r, TouchEvent_Liftoff, 30, 40);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
   // With no position update, the touchdown point is the reported coordinate.
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).x, 30);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).y, 40);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).x, 30);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).y, 40);
 }
 
 // Movement beyond the threshold fails the recognizer (a drag, not a tap).
-void test_tap__movement_beyond_threshold_fails(void) {
+PBL_TEST(tap, movement_beyond_threshold_fails) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
   // 11px in x exceeds the 10px threshold.
   prv_dispatch(r, TouchEvent_PositionUpdate, 61, 60);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // Movement right at the threshold keeps the gesture alive and completes.
-void test_tap__movement_at_threshold_completes(void) {
+PBL_TEST(tap, movement_at_threshold_completes) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
@@ -112,11 +112,11 @@ void test_tap__movement_at_threshold_completes(void) {
   prv_advance_ms(100);
   prv_dispatch(r, TouchEvent_Liftoff, 60, 70);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
 }
 
 // A hold longer than TAP_MAX_DURATION_MS fails on liftoff.
-void test_tap__long_hold_fails(void) {
+PBL_TEST(tap, long_hold_fails) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
@@ -124,36 +124,36 @@ void test_tap__long_hold_fails(void) {
   prv_advance_ms(500);
   prv_dispatch(r, TouchEvent_Liftoff, 50, 60);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A hold whose floored duration is exactly the cap is still a tap (the bound is
 // inclusive). Pins the inclusive edge: flipping `<=` to `<` reddens this.
-void test_tap__duration_at_boundary_completes(void) {
+PBL_TEST(tap, duration_at_boundary_completes) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
   fake_rtc_increment_ticks(prv_ticks_for_floored_ms(TAP_CAP_MS));
   prv_dispatch(r, TouchEvent_Liftoff, 50, 60);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
 }
 
 // One millisecond of floored duration past the cap fails. Pins the other side:
 // a 100ms/500ms pair leaves the off-by-one on the calibration constant open.
-void test_tap__duration_over_boundary_fails(void) {
+PBL_TEST(tap, duration_over_boundary_fails) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
   fake_rtc_increment_ticks(prv_ticks_for_floored_ms(TAP_CAP_MS + 1));
   prv_dispatch(r, TouchEvent_Liftoff, 50, 60);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A liftoff at (0, 0) does not corrupt the tap coordinate: it is taken from the
 // last position update, not the liftoff.
-void test_tap__liftoff_coordinate_ignored(void) {
+PBL_TEST(tap, liftoff_coordinate_ignored) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
@@ -161,22 +161,22 @@ void test_tap__liftoff_coordinate_ignored(void) {
   prv_advance_ms(100);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).x, 52);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).y, 63);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).x, 52);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).y, 63);
 }
 
 // After a reset the recognizer re-arms and a second tap completes again.
-void test_tap__reset_and_refire(void) {
+PBL_TEST(tap, reset_and_refire) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
   prv_advance_ms(100);
   prv_dispatch(r, TouchEvent_Liftoff, 50, 60);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
 
   recognizer_reset(r);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Possible);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Possible);
 
   s_last_event = -1;
   prv_dispatch(r, TouchEvent_Touchdown, 10, 20);
@@ -184,28 +184,28 @@ void test_tap__reset_and_refire(void) {
   prv_advance_ms(80);
   prv_dispatch(r, TouchEvent_Liftoff, 11, 21);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Completed);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).x, 11);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).y, 21);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).x, 11);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).y, 21);
 }
 
 // After a failed drag, a reset re-arms the recognizer to Possible so a fresh
 // short press completes again with the new coordinate (the reset counterpart of
 // reset_and_refire, which re-arms from a completed tap rather than a failure).
-void test_tap__reset_rearms_after_failed_drag(void) {
+PBL_TEST(tap, reset_rearms_after_failed_drag) {
   NEW_RECOGNIZER(r) = tap_recognizer_create(prv_event_cb, nullptr);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 60);
   prv_dispatch(r, TouchEvent_PositionUpdate, 90, 60);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 
   recognizer_reset(r);
 
   prv_dispatch(r, TouchEvent_Touchdown, 5, 6);
   prv_advance_ms(100);
   prv_dispatch(r, TouchEvent_Liftoff, 5, 6);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).x, 5);
-  cl_assert_equal_i(tap_recognizer_get_tap_point(r).y, 6);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).x, 5);
+  pbl_test_assert_eq(tap_recognizer_get_tap_point(r).y, 6);
 }

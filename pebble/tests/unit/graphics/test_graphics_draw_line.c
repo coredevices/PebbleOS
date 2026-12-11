@@ -9,7 +9,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Helper Functions
 ////////////////////////////////////
@@ -28,13 +28,13 @@
 static FrameBuffer *fb = nullptr;
 
 // Setup
-void test_graphics_draw_line__initialize(void) {
+PBL_TEST_SETUP(graphics_draw_line) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_graphics_draw_line__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_draw_line) {
   free(fb);
 }
 
@@ -83,96 +83,100 @@ void across_ny_layer_update_callback(Layer *me, GContext *ctx) {
   graphics_draw_line(ctx, GPoint(5, -30), GPoint(45, 30));
 }
 
-void test_graphics_draw_line__origin_layer(void) {
+PBL_TEST(graphics_draw_line, origin_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 60, 60));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_x_origin_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_nx_origin_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_y_origin_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_ny_origin_layer")));
 }
 
-void test_graphics_draw_line__offset_layer(void) {
+PBL_TEST(graphics_draw_line, offset_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(10, 10, 60, 60));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_offset_layer")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_offset_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_x_offset_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_nx_offset_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_y_offset_layer")));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_across_ny_offset_layer")));
 }
 
-void test_graphics_draw_line__clear(void) {
+PBL_TEST(graphics_draw_line, clear) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 60, 60));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_inside_origin_layer")));
   layer_set_update_proc(&layer, &clear_layer_update_callback);
   layer_render_tree(&layer, &ctx);
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clear")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clear")));
 #else
-  cl_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
 #endif
 }
 
@@ -182,7 +186,7 @@ void test_graphics_draw_line__clear(void) {
 #define ORIGIN_RECT_NO_CLIP   GRect(0, 0, MAX_NUM_COLS, MAX_NUM_ROWS)
 #define ORIGIN_RECT_CLIP_EVEN GRect(10, 10, 60, 60)
 #define ORIGIN_RECT_CLIP_ODD  GRect(11, 11, 61, 61)
-void test_graphics_draw_line___origin_horizontal_dotted(void) {
+PBL_TEST(graphics_draw_line, _origin_horizontal_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -192,8 +196,8 @@ void test_graphics_draw_line___origin_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(6, 23), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 13), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 24), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_no_clip")));
 
   // Even rows of different lengths
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
@@ -210,8 +214,8 @@ void test_graphics_draw_line___origin_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 20), 143);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 22), 145);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_even_rows_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_even_rows_no_clip")));
 
   // Odd rows of different lengths
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
@@ -227,15 +231,15 @@ void test_graphics_draw_line___origin_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 19), 22);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 21), 143);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 23), 145);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_odd_rows_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_odd_rows_no_clip")));
 
   // Test to make sure drawing on all rows creates checkerboard pattern
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_checkerboard_no_clip")));
 
   // Clipping on even boundaries - no offset
@@ -243,23 +247,23 @@ void test_graphics_draw_line___origin_horizontal_dotted(void) {
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_ODD, ORIGIN_RECT_NO_CLIP, false, 1);
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_origin_odd_clip")));
 }
 
 #define OFFSET_RECT_EVEN      GRect(14, 14, MAX_NUM_COLS, MAX_NUM_ROWS)
 #define OFFSET_RECT_ODD       GRect(15, 15, MAX_NUM_COLS, MAX_NUM_ROWS)
 #define OFFSET_RECT_CLIP_EVEN GRect(10, 10, 60, 60)
 #define OFFSET_RECT_CLIP_ODD  GRect(11, 11, 61, 61)
-void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
+PBL_TEST(graphics_draw_line, _even_offset_horizontal_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -269,8 +273,8 @@ void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(6, 23), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 13), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 24), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_no_clip")));
 
   // Even rows of different lengths
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_EVEN, OFFSET_RECT_EVEN, false, 1);
@@ -287,7 +291,7 @@ void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 20), MAX_NUM_COLS - 1);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 22), MAX_NUM_COLS + 1);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_even_rows_no_clip")));
 
@@ -305,7 +309,7 @@ void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 19), 22);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 21), MAX_NUM_COLS - 1);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 23), MAX_NUM_COLS + 1);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_odd_rows_no_clip")));
 
@@ -314,7 +318,7 @@ void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap,
       TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_checkerboard_no_clip")));
 
@@ -323,19 +327,19 @@ void test_graphics_draw_line___even_offset_horizontal_dotted(void) {
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_ODD, OFFSET_RECT_EVEN, false, 1);
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_even_offset_odd_clip")));
 }
 
-void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
+PBL_TEST(graphics_draw_line, _odd_offset_horizontal_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -345,8 +349,8 @@ void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(6, 23), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 13), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(7, 24), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_no_clip")));
 
   // Even rows of different lengths
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_ODD, OFFSET_RECT_ODD, false, 1);
@@ -362,7 +366,7 @@ void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 18), 22);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 20), MAX_NUM_COLS - 1);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 22), MAX_NUM_COLS + 1);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_even_rows_no_clip")));
 
@@ -380,7 +384,7 @@ void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 19), 22);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 21), MAX_NUM_COLS - 1);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, 23), MAX_NUM_COLS + 1);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_odd_rows_no_clip")));
 
   // Test to make sure drawing on all rows creates checkerboard pattern
@@ -388,7 +392,7 @@ void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap,
       TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_checkerboard_no_clip")));
 
@@ -397,19 +401,19 @@ void test_graphics_draw_line___odd_offset_horizontal_dotted(void) {
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_ODD, OFFSET_RECT_ODD, false, 1);
   for (int16_t row = 0; row < MAX_NUM_ROWS; row++) {
     graphics_draw_horizontal_line_dotted(&ctx, GPoint(0, row), MAX_NUM_COLS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_horiz_dotted_line_odd_offset_odd_clip")));
 }
 
-void test_graphics_draw_line___origin_vertical_dotted(void) {
+PBL_TEST(graphics_draw_line, _origin_vertical_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -419,8 +423,8 @@ void test_graphics_draw_line___origin_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 6), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(13, 7), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(24, 7), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_no_clip")));
 
   // Even cols of different lengths
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
@@ -437,8 +441,8 @@ void test_graphics_draw_line___origin_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(20, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(22, 0), MAX_NUM_ROWS + 1);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_even_cols_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_even_cols_no_clip")));
 
   // Odd cols of different lengths
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
@@ -454,15 +458,15 @@ void test_graphics_draw_line___origin_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(19, 0), 22);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(21, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 0), MAX_NUM_ROWS + 1);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_odd_cols_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_odd_cols_no_clip")));
 
   // Test to make sure drawing on all cols creates checkerboard pattern
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_checkerboard_no_clip")));
 
   // Clipping on even boundaries - no offset
@@ -470,19 +474,19 @@ void test_graphics_draw_line___origin_vertical_dotted(void) {
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_ODD, ORIGIN_RECT_NO_CLIP, false, 1);
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_origin_odd_clip")));
 }
 
-void test_graphics_draw_line___even_offset_vertical_dotted(void) {
+PBL_TEST(graphics_draw_line, _even_offset_vertical_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -492,8 +496,8 @@ void test_graphics_draw_line___even_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 6), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(13, 7), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(24, 7), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_no_clip")));
 
   // Even cols of different lengths
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_EVEN, OFFSET_RECT_EVEN, false, 1);
@@ -510,7 +514,7 @@ void test_graphics_draw_line___even_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(20, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(22, 0), MAX_NUM_ROWS + 1);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_even_cols_no_clip")));
 
@@ -528,7 +532,7 @@ void test_graphics_draw_line___even_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(19, 0), 22);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(21, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 0), MAX_NUM_ROWS + 1);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_odd_cols_no_clip")));
 
   // Test to make sure drawing on all cols creates checkerboard pattern
@@ -536,7 +540,7 @@ void test_graphics_draw_line___even_offset_vertical_dotted(void) {
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap,
       TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_checkerboard_no_clip")));
 
@@ -545,19 +549,19 @@ void test_graphics_draw_line___even_offset_vertical_dotted(void) {
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(
+      &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_ODD, OFFSET_RECT_EVEN, false, 1);
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_even_offset_odd_clip")));
 }
 
-void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
+PBL_TEST(graphics_draw_line, _odd_offset_vertical_dotted) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -567,8 +571,8 @@ void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 6), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(13, 7), 10);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(24, 7), 10);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_no_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_no_clip")));
 
   // Even cols of different lengths
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_ODD, OFFSET_RECT_ODD, false, 1);
@@ -584,7 +588,7 @@ void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(18, 0), 22);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(20, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(22, 0), MAX_NUM_ROWS + 1);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_even_cols_no_clip")));
 
   // Odd cols of different lengths
@@ -601,7 +605,7 @@ void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(19, 0), 22);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(21, 0), MAX_NUM_ROWS - 1);
   graphics_draw_vertical_line_dotted(&ctx, GPoint(23, 0), MAX_NUM_ROWS + 1);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_odd_cols_no_clip")));
 
   // Test to make sure drawing on all cols creates checkerboard pattern
@@ -609,7 +613,7 @@ void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap,
                      TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_checkerboard_no_clip")));
 
@@ -618,19 +622,19 @@ void test_graphics_draw_line___odd_offset_vertical_dotted(void) {
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_even_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_even_clip")));
 
   // Clipping on odd boundaries - no offset
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_ODD, OFFSET_RECT_ODD, false, 1);
   for (int16_t col = 0; col < MAX_NUM_COLS; col++) {
     graphics_draw_vertical_line_dotted(&ctx, GPoint(col, 0), MAX_NUM_ROWS);
   }
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
-                          TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_odd_clip")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap,
+                                TEST_NAMED_PBI_FILE("draw_vert_dotted_line_odd_offset_odd_clip")));
 }
 
-void test_graphics_draw_line__dotted_cross(void) {
+PBL_TEST(graphics_draw_line, dotted_cross) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -708,10 +712,10 @@ void test_graphics_draw_line__dotted_cross(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(131, 91), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(131, 96), 5);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_dotted_line_cross")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_dotted_line_cross")));
 }
 
-void test_graphics_draw_line_8bit__dotted_cross_color(void) {
+PBL_TEST(graphics_draw_line, dotted_cross_color) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -790,7 +794,8 @@ void test_graphics_draw_line_8bit__dotted_cross_color(void) {
   graphics_draw_vertical_line_dotted(&ctx, GPoint(131, 91), 10);
   graphics_draw_horizontal_line_dotted(&ctx, GPoint(131, 96), 5);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_dotted_line_cross_color")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_dotted_line_cross_color")));
 }
 
 static void draw_lines_same_point(GContext *ctx) {
@@ -835,18 +840,19 @@ static void draw_lines_same_point(GContext *ctx) {
   graphics_draw_line(ctx, GPoint(100, 100), GPoint(100, 100));
 }
 
-void test_graphics_draw_line__same_point(void) {
+PBL_TEST(graphics_draw_line, same_point) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
 
   draw_lines_same_point(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_same_point")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_same_point")));
 
 #if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
   graphics_context_set_stroke_color(&ctx, GColorRed);
   draw_lines_same_point(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_same_point_color")));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_same_point_color")));
 #endif
 }
 
@@ -876,7 +882,7 @@ static void prv_draw_lines(GContext *ctx, uint8_t sw, uint16_t xoffset, uint16_t
   graphics_draw_line(ctx, GPoint(5, 22), GPoint(-2, 15));  // bottom left corner
 }
 
-void test_graphics_draw_line__clipping_rect(void) {
+PBL_TEST(graphics_draw_line, clipping_rect) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, false, 1);
@@ -894,10 +900,10 @@ void test_graphics_draw_line__clipping_rect(void) {
   // Draw lines around boundaries of clipping box - AA false, SW 4
   prv_draw_lines(&ctx, 4, CLIP_OFFSET, CLIP_OFFSET);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clip_rect")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clip_rect")));
 }
 
-void test_graphics_draw_line__clipping_rect_aa(void) {
+PBL_TEST(graphics_draw_line, clipping_rect_aa) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   setup_test_aa_sw(&ctx, fb, CLIP_RECT_CLIP_BOX, CLIP_RECT_DRAW_BOX, true, 1);
@@ -915,5 +921,5 @@ void test_graphics_draw_line__clipping_rect_aa(void) {
   // Draw lines around boundaries of clipping box - AA true, SW 4
   prv_draw_lines(&ctx, 4, CLIP_OFFSET, CLIP_OFFSET);
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clip_rect_aa")));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, TEST_NAMED_PBI_FILE("draw_line_clip_rect_aa")));
 }

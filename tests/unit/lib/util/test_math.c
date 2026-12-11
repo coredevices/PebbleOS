@@ -4,12 +4,13 @@
 #include <inttypes.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 #include <pbl/util/trig.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////
@@ -23,7 +24,7 @@ static void check_atan2(int16_t x, int16_t y) {
   if (theirs < 0)
     theirs += 360;
 
-  cl_assert(abs(ours - (int)theirs) < 3); // Allow 3 degrees difference max
+  pbl_test_assert(abs(ours - (int)theirs) < 3); // Allow 3 degrees difference max
 }
 
 static double log_two(uint32_t n) {
@@ -33,16 +34,16 @@ static double log_two(uint32_t n) {
 static void check_ceil_log_two(uint32_t n) {
   int ours = ceil_log_two(n);
   int theirs = ceil(log_two(n));
-  cl_assert(ours == theirs);
+  pbl_test_assert(ours == theirs);
 }
 
-void test_math__initialize(void) {
+PBL_TEST_SETUP(math) {
 }
 
-void test_math__cleanup(void) {
+PBL_TEST_TEARDOWN(math) {
 }
 
-void test_math__atan2(void) {
+PBL_TEST(math, atan2) {
   check_atan2(10, 14);
   check_atan2(3, 5);
   check_atan2(5, 3);
@@ -86,7 +87,7 @@ void test_math__atan2(void) {
   check_atan2(1020, 1002);
 }
 
-void test_math__ceil_log_two(void) {
+PBL_TEST(math, ceil_log_two) {
   check_ceil_log_two(4);
   check_ceil_log_two(5);
   check_ceil_log_two(100);
@@ -94,80 +95,80 @@ void test_math__ceil_log_two(void) {
   check_ceil_log_two(123456);
 }
 
-void test_math__sign_extend(void) {
-  cl_assert_equal_i(pbl_sign_extend(0, 32), 0);
-  cl_assert_equal_i(pbl_sign_extend(0, 3), 0);
+PBL_TEST(math, sign_extend) {
+  pbl_test_assert_eq(pbl_sign_extend(0, 32), 0);
+  pbl_test_assert_eq(pbl_sign_extend(0, 3), 0);
 
-  cl_assert_equal_i(pbl_sign_extend(1, 32), 1);
-  cl_assert_equal_i(pbl_sign_extend(1, 3), 1);
+  pbl_test_assert_eq(pbl_sign_extend(1, 32), 1);
+  pbl_test_assert_eq(pbl_sign_extend(1, 3), 1);
 
-  cl_assert_equal_i(pbl_sign_extend(-1, 32), -1);
-  cl_assert_equal_i(pbl_sign_extend(-1, 3), -1);
+  pbl_test_assert_eq(pbl_sign_extend(-1, 32), -1);
+  pbl_test_assert_eq(pbl_sign_extend(-1, 3), -1);
 
-  cl_assert_equal_i(pbl_sign_extend(7, 32), 7);
-  cl_assert_equal_i(pbl_sign_extend(7, 3), -1);
+  pbl_test_assert_eq(pbl_sign_extend(7, 32), 7);
+  pbl_test_assert_eq(pbl_sign_extend(7, 3), -1);
 }
 
-void test_math__serial_distance32(void) {
+PBL_TEST(math, serial_distance32) {
   {
     int32_t dist = serial_distance32(0x0, 0x1);
-    cl_assert_equal_i(dist, 1);
+    pbl_test_assert_eq(dist, 1);
   }
   {
     int32_t dist = serial_distance32(0x1, 0x0);
-    cl_assert_equal_i(dist, -1);
+    pbl_test_assert_eq(dist, -1);
   }
   {
     int32_t dist = serial_distance32(0x0, 0xffffffff);
-    cl_assert_equal_i(dist, -1);
+    pbl_test_assert_eq(dist, -1);
   }
   {
     int32_t dist = serial_distance32(0xffffffff, 0x0);
-    cl_assert_equal_i(dist, 1);
+    pbl_test_assert_eq(dist, 1);
   }
   {
     int32_t dist = serial_distance32(0x0, 0x7fffffff);
-    cl_assert_equal_i(dist, 0x7fffffff);
+    pbl_test_assert_eq(dist, 0x7fffffff);
   }
 }
 
-void test_math__serial_distance3(void) {
+PBL_TEST(math, serial_distance3) {
   {
     int32_t dist = serial_distance(0, 1, 3);
-    cl_assert_equal_i(dist, 1);
+    pbl_test_assert_eq(dist, 1);
   }
   {
     int32_t dist = serial_distance(1, 0, 3);
-    cl_assert_equal_i(dist, -1);
+    pbl_test_assert_eq(dist, -1);
   }
   {
     int32_t dist = serial_distance(0, 7, 3);
-    cl_assert_equal_i(dist, -1);
+    pbl_test_assert_eq(dist, -1);
   }
   {
     int32_t dist = serial_distance(7, 0, 3);
-    cl_assert_equal_i(dist, 1);
+    pbl_test_assert_eq(dist, 1);
   }
   {
     int32_t dist = serial_distance(6, 0, 3);
-    cl_assert_equal_i(dist, 2);
+    pbl_test_assert_eq(dist, 2);
   }
   {
     int32_t dist = serial_distance(7, 1, 3);
-    cl_assert_equal_i(dist, 2);
+    pbl_test_assert_eq(dist, 2);
   }
   {
     int32_t dist = serial_distance(6, 1, 3);
-    cl_assert_equal_i(dist, 3);
+    pbl_test_assert_eq(dist, 3);
   }
 }
 
-void test_math__is_signed_macro(void) {
-  cl_assert(PBL_IS_SIGNED((int)-1) == true);
-  cl_assert(PBL_IS_SIGNED((unsigned int)1) == false);
+PBL_TEST(math, is_signed_macro) {
+  pbl_test_assert(PBL_IS_SIGNED((int)-1) == true);
+  pbl_test_assert(PBL_IS_SIGNED((unsigned int)1) == false);
 }
 
-void test_math__test_within_macro(void) {
+PBL_TEST(math, test_within_macro) {
   int16_t min;
   int16_t max;
 
@@ -177,21 +178,21 @@ void test_math__test_within_macro(void) {
   max = 10;
 
   // Min and max themselves should satisfy WITHIN
-  cl_assert_equal_b(PBL_IN_RANGE(min, min, max), true);
-  cl_assert_equal_b(PBL_IN_RANGE(max, min, max), true);
+  pbl_test_assert(PBL_IN_RANGE(min, min, max));
+  pbl_test_assert(PBL_IN_RANGE(max, min, max));
 
   // In the middle of the bounds
-  cl_assert_equal_b(PBL_IN_RANGE(7, min, max), true);
+  pbl_test_assert(PBL_IN_RANGE(7, min, max));
 
   // Just out of bounds
-  cl_assert_equal_b(PBL_IN_RANGE(4, min, max), false);
-  cl_assert_equal_b(PBL_IN_RANGE(11, min, max), false);
+  pbl_test_assert(!PBL_IN_RANGE(4, min, max));
+  pbl_test_assert(!PBL_IN_RANGE(11, min, max));
 
   // Negative out of bounds
-  cl_assert_equal_i(PBL_IN_RANGE(-5, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(-5, min, max), false);
 
   // Positive out of bounds
-  cl_assert_equal_i(PBL_IN_RANGE(0, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(0, min, max), false);
 
   // Min negative, max positive
   ////////////////////////////////
@@ -199,17 +200,17 @@ void test_math__test_within_macro(void) {
   max = 10;
 
   // Min and max themselves should satisfy WITHIN
-  cl_assert_equal_b(PBL_IN_RANGE(min, min, max), true);
-  cl_assert_equal_b(PBL_IN_RANGE(max, min, max), true);
+  pbl_test_assert(PBL_IN_RANGE(min, min, max));
+  pbl_test_assert(PBL_IN_RANGE(max, min, max));
 
   // In the middle of the bounds
-  cl_assert_equal_i(PBL_IN_RANGE(-5, min, max), true);
-  cl_assert_equal_i(PBL_IN_RANGE(0, min, max), true);
-  cl_assert_equal_i(PBL_IN_RANGE(5, min, max), true);
+  pbl_test_assert_eq(PBL_IN_RANGE(-5, min, max), true);
+  pbl_test_assert_eq(PBL_IN_RANGE(0, min, max), true);
+  pbl_test_assert_eq(PBL_IN_RANGE(5, min, max), true);
 
   // Just out of bounds
-  cl_assert_equal_i(PBL_IN_RANGE(-11, min, max), false);
-  cl_assert_equal_i(PBL_IN_RANGE(11, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(-11, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(11, min, max), false);
 
   // Min and max are both negative
   ////////////////////////////////
@@ -217,88 +218,88 @@ void test_math__test_within_macro(void) {
   max = -10;
 
   // Min and max themselves should satisfy WITHIN
-  cl_assert_equal_b(PBL_IN_RANGE(min, min, max), true);
-  cl_assert_equal_b(PBL_IN_RANGE(max, min, max), true);
+  pbl_test_assert(PBL_IN_RANGE(min, min, max));
+  pbl_test_assert(PBL_IN_RANGE(max, min, max));
 
   // In the middle of the bounds
-  cl_assert_equal_i(PBL_IN_RANGE(-15, min, max), true);
+  pbl_test_assert_eq(PBL_IN_RANGE(-15, min, max), true);
 
   // Just out of bounds
-  cl_assert_equal_i(PBL_IN_RANGE(-21, min, max), false);
-  cl_assert_equal_i(PBL_IN_RANGE(-9, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(-21, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(-9, min, max), false);
 
   // Positive out of bounds
-  cl_assert_equal_i(PBL_IN_RANGE(0, min, max), false);
-  cl_assert_equal_i(PBL_IN_RANGE(5, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(0, min, max), false);
+  pbl_test_assert_eq(PBL_IN_RANGE(5, min, max), false);
 }
 
-void test_math__distance_to_boundary(void) {
-  cl_assert_equal_i(10, distance_to_mod_boundary(10, 100));
-  cl_assert_equal_i(50, distance_to_mod_boundary(50, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(90, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(110, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(210, 100));
+PBL_TEST(math, distance_to_boundary) {
+  pbl_test_assert_eq(10, distance_to_mod_boundary(10, 100));
+  pbl_test_assert_eq(50, distance_to_mod_boundary(50, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(90, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(110, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(210, 100));
 
-  cl_assert_equal_i(10, distance_to_mod_boundary(-10, 100));
-  cl_assert_equal_i(50, distance_to_mod_boundary(-50, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(-90, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(-110, 100));
-  cl_assert_equal_i(10, distance_to_mod_boundary(-210, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(-10, 100));
+  pbl_test_assert_eq(50, distance_to_mod_boundary(-50, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(-90, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(-110, 100));
+  pbl_test_assert_eq(10, distance_to_mod_boundary(-210, 100));
 }
 
-void test_math__gcd_zero(void) {
-  cl_assert_equal_i(0, gcd(0, 0));
+PBL_TEST(math, gcd_zero) {
+  pbl_test_assert_eq(0, gcd(0, 0));
 }
 
-void test_math__gcd_coprime(void) {
-  cl_assert_equal_i(1, gcd(8, 27));
+PBL_TEST(math, gcd_coprime) {
+  pbl_test_assert_eq(1, gcd(8, 27));
 }
 
-void test_math__gcd_basic(void) {
-  cl_assert_equal_i(9, gcd(9, 18));
+PBL_TEST(math, gcd_basic) {
+  pbl_test_assert_eq(9, gcd(9, 18));
 }
 
-void test_math__gcd_basic_reversed(void) {
-  cl_assert_equal_i(9, gcd(18, 9));
+PBL_TEST(math, gcd_basic_reversed) {
+  pbl_test_assert_eq(9, gcd(18, 9));
 }
 
-void test_math__gcd_of_number_and_itself(void) {
-  cl_assert_equal_i(10, gcd(10, 10));
+PBL_TEST(math, gcd_of_number_and_itself) {
+  pbl_test_assert_eq(10, gcd(10, 10));
 }
 
-void test_math__u32_add_overflow(void) {
+PBL_TEST(math, u32_add_overflow) {
   uint32_t r;
-  cl_assert(!pbl_u32_add_overflow(1, 2, &r));
-  cl_assert_equal_i(r, 3);
-  cl_assert(!pbl_u32_add_overflow(UINT32_MAX - 1, 1, &r));
-  cl_assert(r == UINT32_MAX);
-  cl_assert(pbl_u32_add_overflow(UINT32_MAX, 2, &r));
-  cl_assert_equal_i(r, 1);
+  pbl_test_assert(!pbl_u32_add_overflow(1, 2, &r));
+  pbl_test_assert_eq(r, 3);
+  pbl_test_assert(!pbl_u32_add_overflow(UINT32_MAX - 1, 1, &r));
+  pbl_test_assert(r == UINT32_MAX);
+  pbl_test_assert(pbl_u32_add_overflow(UINT32_MAX, 2, &r));
+  pbl_test_assert_eq(r, 1);
 }
 
-void test_math__u32_mul_overflow(void) {
+PBL_TEST(math, u32_mul_overflow) {
   uint32_t r;
-  cl_assert(!pbl_u32_mul_overflow(3, 4, &r));
-  cl_assert_equal_i(r, 12);
-  cl_assert(!pbl_u32_mul_overflow(0x10000, 0xffff, &r));
-  cl_assert(r == 0xffff0000u);
-  cl_assert(pbl_u32_mul_overflow(0x10000, 0x10000, &r));
-  cl_assert_equal_i(r, 0);
+  pbl_test_assert(!pbl_u32_mul_overflow(3, 4, &r));
+  pbl_test_assert_eq(r, 12);
+  pbl_test_assert(!pbl_u32_mul_overflow(0x10000, 0xffff, &r));
+  pbl_test_assert(r == 0xffff0000u);
+  pbl_test_assert(pbl_u32_mul_overflow(0x10000, 0x10000, &r));
+  pbl_test_assert_eq(r, 0);
 }
 
-void test_math__size_add_overflow(void) {
+PBL_TEST(math, size_add_overflow) {
   size_t r;
-  cl_assert(!pbl_size_add_overflow(SIZE_MAX - 1, 1, &r));
-  cl_assert(r == SIZE_MAX);
-  cl_assert(pbl_size_add_overflow(SIZE_MAX, 1, &r));
-  cl_assert(r == 0);
+  pbl_test_assert(!pbl_size_add_overflow(SIZE_MAX - 1, 1, &r));
+  pbl_test_assert(r == SIZE_MAX);
+  pbl_test_assert(pbl_size_add_overflow(SIZE_MAX, 1, &r));
+  pbl_test_assert(r == 0);
 }
 
-void test_math__size_mul_overflow(void) {
+PBL_TEST(math, size_mul_overflow) {
   size_t r;
-  cl_assert(!pbl_size_mul_overflow(SIZE_MAX / 4, 4, &r));
-  cl_assert(r == SIZE_MAX / 4 * 4);
-  cl_assert(pbl_size_mul_overflow(SIZE_MAX / 4 + 1, 4, &r));
+  pbl_test_assert(!pbl_size_mul_overflow(SIZE_MAX / 4, 4, &r));
+  pbl_test_assert(r == SIZE_MAX / 4 * 4);
+  pbl_test_assert(pbl_size_mul_overflow(SIZE_MAX / 4 + 1, 4, &r));
 }
 
 // integer_sqrt() as first written: Newton's method, 15 steps from 0x3fff. Drawing code depends on
@@ -322,7 +323,7 @@ static void prv_check_integer_sqrt(int64_t x) {
   if (actual != expected) {
     printf("integer_sqrt(%" PRId64 ") = %" PRId32 ", expected %" PRId32 "\n", x, actual, expected);
   }
-  cl_assert_equal_i(actual, expected);
+  pbl_test_assert_eq(actual, expected);
 }
 
 static uint64_t prv_xorshift64(uint64_t *state) {
@@ -332,13 +333,13 @@ static uint64_t prv_xorshift64(uint64_t *state) {
   return *state;
 }
 
-void test_math__integer_sqrt_small(void) {
+PBL_TEST(math, integer_sqrt_small) {
   for (int64_t x = 0; x < (1 << 20); x++) {
     prv_check_integer_sqrt(x);
   }
 }
 
-void test_math__integer_sqrt_around_squares(void) {
+PBL_TEST(math, integer_sqrt_around_squares) {
   // Newton alternates between r and r + 1 at (r + 1)^2 - 1 and stops on either one.
   for (int64_t r = 1; r <= 65536; r++) {
     for (int64_t d = -2; d <= 2; d++) {
@@ -348,7 +349,7 @@ void test_math__integer_sqrt_around_squares(void) {
   }
 }
 
-void test_math__integer_sqrt_random(void) {
+PBL_TEST(math, integer_sqrt_random) {
   uint64_t state = 0x9e3779b97f4a7c15ULL;
   for (int i = 0; i < 1000000; i++) {
     prv_check_integer_sqrt((int64_t)(uint32_t)prv_xorshift64(&state));
@@ -360,7 +361,7 @@ void test_math__integer_sqrt_random(void) {
   }
 }
 
-void test_math__integer_sqrt_limits(void) {
+PBL_TEST(math, integer_sqrt_limits) {
   const int64_t values[] = {
     INT64_MIN,
     -1,

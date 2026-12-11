@@ -5,7 +5,7 @@
 #include <applib/graphics/graphics.h>
 #include <pbl/kernel/compiler.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include "util.h"
 
 
@@ -273,7 +273,7 @@ static bool validate_args(ArgsForMock *actual_args, ArgsForMock *valid_args) {
     actual_args = s_last_args_for_mock; \
     printf("2 %d %d %d %d\n", actual_args.r0.origin.x, actual_args.r0.origin.y, \
                               actual_args.r0.size.w, actual_args.r0.size.h); \
-    cl_assert(cmp_result);  \
+    pbl_test_assert(cmp_result);  \
   } while(0)
 
 // This is used to make sure nothing has changed when calling code_block
@@ -286,7 +286,7 @@ static bool validate_args(ArgsForMock *actual_args, ArgsForMock *valid_args) {
     copy_last_args_for_mock(&actual_args, &s_last_args_for_mock); \
     code_block; \
     bool cmp_result = validate_args(&actual_args, &s_last_args_for_mock); \
-    cl_assert(cmp_result);  \
+    pbl_test_assert(cmp_result);  \
   } while(0)
 
 static void setup_test(GContext* ctx, bool antialiased, uint8_t stroke_width, GColor stroke_color,
@@ -300,146 +300,146 @@ static void setup_test(GContext* ctx, bool antialiased, uint8_t stroke_width, GC
 }
 
 // Setup
-void test_graphics_context_${BIT_DEPTH_NAME}__initialize(void) {
+PBL_TEST_SETUP(graphics_context_${BIT_DEPTH_NAME}) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&context, fb);
 }
 
 // Teardown
-void test_graphics_context_${BIT_DEPTH_NAME}__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_context_${BIT_DEPTH_NAME}) {
   free(fb);
 }
 
 /////////////////////////////////////
 /// TESTS
 /////////////////////////////////////
-void test_graphics_context_${BIT_DEPTH_NAME}__set(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, set) {
   GDrawState draw_state;
   GColor color;
 
   // Stroke Color
   graphics_context_set_stroke_color(&context, GColorClear);
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorClear.argb);
 
   color = GColorBlue;
   graphics_context_set_stroke_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorBlue.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorBlue.argb);
 #else
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorBlack.argb);
 #endif
 
   color.a = 2;
   graphics_context_set_stroke_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorBlue.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorBlue.argb);
 #else
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorBlack.argb);
 #endif
 
   color.a = 1;
   graphics_context_set_stroke_color(&context, color);
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorClear.argb);
 
   color.a = 0;
   graphics_context_set_stroke_color(&context, color);
-  cl_assert_equal_i(context.draw_state.stroke_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.stroke_color.argb, GColorClear.argb);
 
   // Stroke Color - 2-bit
   graphics_context_set_stroke_color_2bit(&context, GColor2Black);
-  cl_assert(gcolor_equal(context.draw_state.stroke_color, GColorBlack));
+  pbl_test_assert(gcolor_equal(context.draw_state.stroke_color, GColorBlack));
 
   // Fill Color
   graphics_context_set_fill_color(&context, GColorClear);
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorClear.argb);
 
   color = GColorOrange;
   graphics_context_set_fill_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorOrange.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorOrange.argb);
 #else
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorDarkGray.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorDarkGray.argb);
 #endif
 
   color.a = 2;
   graphics_context_set_fill_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorOrange.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorOrange.argb);
 #else
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorDarkGray.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorDarkGray.argb);
 #endif
 
   color.a = 1;
   graphics_context_set_fill_color(&context, color);
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorClear.argb);
 
   color.a = 0;
   graphics_context_set_fill_color(&context, color);
-  cl_assert_equal_i(context.draw_state.fill_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.fill_color.argb, GColorClear.argb);
 
   // Fill Color - 2-bit
   graphics_context_set_fill_color_2bit(&context, GColor2White);
-  cl_assert(gcolor_equal(context.draw_state.fill_color, GColorWhite));
+  pbl_test_assert(gcolor_equal(context.draw_state.fill_color, GColorWhite));
 
   // Compositing Mode
   graphics_context_set_compositing_mode(&context, GCompOpOr);
-  cl_assert(context.draw_state.compositing_mode == GCompOpOr);
+  pbl_test_assert(context.draw_state.compositing_mode == GCompOpOr);
 
   // Text Color
   graphics_context_set_text_color(&context, GColorClear);
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorClear.argb);
 
   color = GColorYellow;
   graphics_context_set_text_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorYellow.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorYellow.argb);
 #else
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorWhite.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorWhite.argb);
 #endif
 
   color.a = 2;
   graphics_context_set_text_color(&context, color);
 #if PBL_COLOR
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorYellow.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorYellow.argb);
 #else
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorWhite.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorWhite.argb);
 #endif
 
   color.a = 1;
   graphics_context_set_text_color(&context, color);
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorClear.argb);
 
   color.a = 0;
   graphics_context_set_text_color(&context, color);
-  cl_assert_equal_i(context.draw_state.text_color.argb, GColorClear.argb);
+  pbl_test_assert_eq(context.draw_state.text_color.argb, GColorClear.argb);
 
   // Text Color - 2-bit
   graphics_context_set_text_color_2bit(&context, GColor2White);
-  cl_assert(gcolor_equal(context.draw_state.text_color, GColorWhite));
+  pbl_test_assert(gcolor_equal(context.draw_state.text_color, GColorWhite));
 
 #if PBL_COLOR
   // Antialiased
   graphics_context_set_antialiased(&context, true);
-  cl_assert(context.draw_state.antialiased == true);
+  pbl_test_assert(context.draw_state.antialiased == true);
 #endif
   
   // Stroke Width
   graphics_context_set_stroke_width(&context, 11);
-  cl_assert(context.draw_state.stroke_width == 11);
+  pbl_test_assert(context.draw_state.stroke_width == 11);
 
   // Make sure setting to zero is ignored
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_stroke_width(&context, 0);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Check draw state
   memset(&draw_state, 0x5A, sizeof(GDrawState));
   graphics_context_set_drawing_state(&context, draw_state);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_antialiased) {
   // Stroke width = 1, antialiased
   setup_test(&context, true, 1, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -471,7 +471,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased(void) {
 }
 
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_1(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_stroke_width_1) {
   // Stroke width 1, non-antialiased
   setup_test(&context, false, 1, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -490,7 +490,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_1(void) {
   ASSERT_CALLED(prv_draw_round_rect(&context, &GRect(20, 80, 40, 10), 4));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_2(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_stroke_width_2) {
   // Stroke width 2, non-antialiased
   setup_test(&context, false, 2, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -509,7 +509,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_2(void) {
   ASSERT_CALLED(prv_draw_round_rect_stroked(&context, &GRect(20, 80, 40, 10), 4, 2));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_even(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_stroke_width_even) {
   // Stroke width even > 2, non-antialiased
   setup_test(&context, false, SW_EVEN, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -528,7 +528,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_even(void) {
   ASSERT_CALLED(prv_draw_round_rect_stroked(&context, &GRect(20, 80, 40, 10), 4, SW_EVEN));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_odd(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_stroke_width_odd) {
   // Stroke width odd > 1, non-antialiased
   setup_test(&context, false, SW_ODD, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -547,7 +547,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_stroke_width_odd(void) {
   ASSERT_CALLED(prv_draw_round_rect_stroked(&context, &GRect(20, 80, 40, 10), 4, SW_ODD));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_2(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_antialiased_stroke_width_2) {
   // Stroke width = 2, antialiased
   setup_test(&context, true, 2, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -577,7 +577,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_2(vo
 #endif
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_even(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_antialiased_stroke_width_even) {
   // Stroke width even > 2, antialiased
   setup_test(&context, true, SW_EVEN, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -612,7 +612,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_even
 #endif
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_odd(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, draw_antialiased_stroke_width_odd) {
   // Stroke width odd > 1, antialiased
   setup_test(&context, true, SW_ODD, GColorBlack, GColorBlack, false);
   graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10));
@@ -647,7 +647,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__draw_antialiased_stroke_width_odd(
 #endif
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__fill(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, fill) {
   // Fill shape, non-antialiased (Stroke width/color N/A)
   setup_test(&context, false, 5, GColorBlack, GColorBlack, false);
   graphics_fill_rect(&context, &GRect(10, 20, 40, 10));
@@ -662,7 +662,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__fill(void) {
   ASSERT_CALLED(prv_fill_rect_non_aa(&context, &GRect(20, 80, 40, 10), 4, GCornersAll, GColorBlack));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__fill_antialiased(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, fill_antialiased) {
   // Fill shape, antialiased (Stroke width/color N/A)
 
   setup_test(&context, true, 5, GColorBlack, GColorBlack, false);
@@ -690,7 +690,7 @@ void test_graphics_context_${BIT_DEPTH_NAME}__fill_antialiased(void) {
 #endif
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock) {
   // Test all the setup test combinations as above
   setup_test(&context, false, 1, GColorBlack, GColorBlack, true);
   ASSERT_NO_CHANGE(graphics_draw_line(&context, GPoint(5, 5), GPoint(45, 10)));
@@ -747,42 +747,42 @@ void test_graphics_context_${BIT_DEPTH_NAME}__lock(void) {
   ASSERT_NO_CHANGE(graphics_fill_round_rect(&context, &GRect(20, 80, 40, 10), 4, GCornersAll));
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_context(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_context) {
   GDrawState draw_state;
   context.lock = true;
 
   // Stroke Color
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_stroke_color(&context, GColorBlue);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Fill Color
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_fill_color(&context, GColorGreen);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Compositing Mode
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_compositing_mode(&context, GCompOpOr);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Text Color
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_text_color(&context, GColorRed);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Antialiased
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_antialiased(&context, true);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 
   // Stroke Width
   draw_state = graphics_context_get_drawing_state(&context);
   graphics_context_set_stroke_width(&context, 11);
-  cl_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
+  pbl_test_assert(memcmp(&draw_state, &context.draw_state, sizeof(GDrawState)) == 0);
 }
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer) {
   FrameBuffer fb = {};
   framebuffer_init(&fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   GContext ctx = {.dest_bitmap.info = {
@@ -790,44 +790,44 @@ void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer(void) {
     .version = GBITMAP_VERSION_CURRENT,
   }, .parent_framebuffer=&fb};
   GBitmap *framebuffer = graphics_capture_frame_buffer(&ctx);
-  cl_assert(ctx.lock == true);
-  cl_assert_equal_p(framebuffer, &ctx.dest_bitmap);
+  pbl_test_assert(ctx.lock == true);
+  pbl_test_assert_ptr_eq(framebuffer, &ctx.dest_bitmap);
 
   // Test releasing on any platform
-  cl_assert(fb.is_dirty == false);
+  pbl_test_assert(fb.is_dirty == false);
   graphics_release_frame_buffer(&ctx, framebuffer);
-  cl_assert(ctx.lock == false);
-  cl_assert(fb.is_dirty == true);
+  pbl_test_assert(ctx.lock == false);
+  pbl_test_assert(fb.is_dirty == true);
 };
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer_8BitCircular(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer_8BitCircular) {
   // Test for locking of requested framebuffer format
   GContext ctx = {.dest_bitmap.info.format = GBitmapFormat8BitCircular};
   GBitmap *bmp = graphics_capture_frame_buffer_format(&ctx, GBitmapFormat8BitCircular);
-  cl_assert_equal_p(bmp, &ctx.dest_bitmap);
-  cl_assert(ctx.lock == true);
+  pbl_test_assert_ptr_eq(bmp, &ctx.dest_bitmap);
+  pbl_test_assert(ctx.lock == true);
 };
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer_fails_from_8BitCircular(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer_fails_from_8BitCircular) {
   // Test for locking of 8Bit Circular framebuffer when framebuffer is regular 8Bit
   GContext ctx = {.dest_bitmap.info.format = GBitmapFormat8BitCircular};
   GBitmap *bmp = graphics_capture_frame_buffer_format(&ctx, GBitmapFormat8Bit);
-  cl_assert(ctx.lock == false);
-  cl_assert_equal_p(bmp, nullptr);
+  pbl_test_assert(ctx.lock == false);
+  pbl_test_assert_ptr_eq(bmp, nullptr);
 };
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer_1Bit_on_8BitCircular_must_fail(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer_1Bit_on_8BitCircular_must_fail) {
   // Test for locking of 1Bit framebuffer when frambuffer is 8Bit Circular
   GContext ctx = {.dest_bitmap.info.format = GBitmapFormat8BitCircular};
   GBitmap *bmp = graphics_capture_frame_buffer_format(&ctx, GBitmapFormat1Bit);
-  cl_assert(ctx.lock == false);
-  cl_assert_equal_p(bmp, nullptr);
+  pbl_test_assert(ctx.lock == false);
+  pbl_test_assert_ptr_eq(bmp, nullptr);
 };
 
-void test_graphics_context_${BIT_DEPTH_NAME}__lock_framebuffer_2BitPalette_must_fail(void) {
+PBL_TEST(graphics_context_${BIT_DEPTH_NAME}, lock_framebuffer_2BitPalette_must_fail) {
   // Ensure that the code path for unsupported capture formats leaves the GContext unlocked.
   GContext ctx = {.dest_bitmap.info.format = GBitmapFormat8Bit};
   GBitmap *bmp = graphics_capture_frame_buffer_format(&ctx, GBitmapFormat2BitPalette);
-  cl_assert(ctx.lock == false);
-  cl_assert_equal_p(bmp, nullptr);
+  pbl_test_assert(ctx.lock == false);
+  pbl_test_assert_ptr_eq(bmp, nullptr);
 }

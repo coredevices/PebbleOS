@@ -14,7 +14,7 @@
 #include <pbl/usb/usb.h>
 #include <pbl/usb/usbd.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // A controller of FAKE_NUM_EPS endpoints, with FAKE_CAPS, as fast as FAKE_MAX_SPEED
 #ifndef FAKE_NUM_EPS
@@ -121,12 +121,12 @@ int pbl_udc_ep_enable(const struct pbl_udc *udc, uint8_t ep, enum pbl_udc_ep_typ
   bool in = (ep & PBL_UDC_EP_IN) != 0U;
   uint8_t n = ep & ~PBL_UDC_EP_IN;
 
-  cl_assert(n < FAKE_NUM_EPS);
+  pbl_test_assert(n < FAKE_NUM_EPS);
   if (ep == s_ep_refused) {
     return -EINVAL;
   }
   if (n != 0U && (FAKE_CAPS & PBL_UDC_CAP_EP_ONE_DIR) != 0U) {
-    cl_assert(!s_enabled_eps[!in][n]);
+    pbl_test_assert(!s_enabled_eps[!in][n]);
   }
   s_enabled_eps[in][n] = true;
   return 0;
@@ -159,7 +159,7 @@ int pbl_udc_ep_queue(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t le
     }
   }
   if (ep == PBL_UDC_EP_IN && len != 0U) {
-    cl_assert(len <= sizeof(s_in));
+    pbl_test_assert(len <= sizeof(s_in));
     memcpy(s_in, buf, len);
     s_in_len = len;
   }
@@ -181,7 +181,7 @@ static int prv_request(uint8_t type, uint8_t req, uint16_t value, uint16_t index
 
   s_in_len = 0U;
   s_stalled = false;
-  cl_assert(s_cb != nullptr);
+  pbl_test_assert(s_cb != nullptr);
   s_cb->event(UDC, PBL_UDC_EVENT_SETUP, setup, nullptr);
 
   return s_stalled ? -1 : (int)s_in_len;
@@ -209,12 +209,12 @@ static int prv_request(uint8_t type, uint8_t req, uint16_t value, uint16_t index
 [[maybe_unused]] static void prv_assert_utf16(size_t off, size_t len, const char *expected) {
   char str[128] = {0};
 
-  cl_assert(len / 2U < sizeof(str));
+  pbl_test_assert(len / 2U < sizeof(str));
   for (size_t i = 0U; i < len / 2U; i++) {
-    cl_assert_equal_i(s_in[off + 2U * i + 1U], 0);
+    pbl_test_assert_eq(s_in[off + 2U * i + 1U], 0);
     str[i] = s_in[off + 2U * i] != 0U ? (char)s_in[off + 2U * i] : '|';
   }
-  cl_assert_equal_s(str, expected);
+  pbl_test_assert_str_eq(str, expected);
 }
 
 [[maybe_unused]] static const uint8_t s_ms_os_20_uuid[16] = {
@@ -231,60 +231,60 @@ static int prv_request(uint8_t type, uint8_t req, uint16_t value, uint16_t index
 [[maybe_unused]] static void prv_assert_winusb(size_t off) {
   static const uint8_t compat[20] = {20, 0, 3, 0, 'W', 'I', 'N', 'U', 'S', 'B'};
 
-  cl_assert_equal_m(&s_in[off], compat, sizeof(compat));
+  pbl_test_assert_mem_eq(&s_in[off], compat, sizeof(compat));
   off += sizeof(compat);
 
-  cl_assert_equal_i(prv_le16(off), 132);
-  cl_assert_equal_i(prv_le16(off + 2U), 4);
-  cl_assert_equal_i(prv_le16(off + 4U), 7);
-  cl_assert_equal_i(prv_le16(off + 6U), 42);
+  pbl_test_assert_eq(prv_le16(off), 132);
+  pbl_test_assert_eq(prv_le16(off + 2U), 4);
+  pbl_test_assert_eq(prv_le16(off + 4U), 7);
+  pbl_test_assert_eq(prv_le16(off + 6U), 42);
   prv_assert_utf16(off + 8U, 42U, "DeviceInterfaceGUIDs|");
-  cl_assert_equal_i(prv_le16(off + 50U), 80);
+  pbl_test_assert_eq(prv_le16(off + 50U), 80);
   prv_assert_utf16(off + 52U, 80U, GUID "||");
 }
 
 // BOS with the USB 2.0 extension, MS OS 2.0 for a set of set_len bytes, and WebUSB
 [[maybe_unused]] static void prv_assert_bos(uint16_t set_len) {
-  cl_assert_equal_i(prv_get_descriptor(PBL_USB_DESC_BOS, 0U), 64);
-  cl_assert_equal_i(s_in[0], 5);
-  cl_assert_equal_i(s_in[1], 0x0f);
-  cl_assert_equal_i(prv_le16(2U), 64);
-  cl_assert_equal_i(s_in[4], 3);
+  pbl_test_assert_eq(prv_get_descriptor(PBL_USB_DESC_BOS, 0U), 64);
+  pbl_test_assert_eq(s_in[0], 5);
+  pbl_test_assert_eq(s_in[1], 0x0f);
+  pbl_test_assert_eq(prv_le16(2U), 64);
+  pbl_test_assert_eq(s_in[4], 3);
 
   static const uint8_t usb20_ext[7] = {7, 0x10, 0x02, 0, 0, 0, 0};
-  cl_assert_equal_m(&s_in[5], usb20_ext, sizeof(usb20_ext));
+  pbl_test_assert_mem_eq(&s_in[5], usb20_ext, sizeof(usb20_ext));
 
-  cl_assert_equal_i(s_in[12], 28);
-  cl_assert_equal_i(s_in[13], 0x10);
-  cl_assert_equal_i(s_in[14], 0x05);
-  cl_assert_equal_i(s_in[15], 0);
-  cl_assert_equal_m(&s_in[16], s_ms_os_20_uuid, 16U);
-  cl_assert_equal_i(prv_le16(32U), 0x0000);
-  cl_assert_equal_i(prv_le16(34U), 0x0603);
-  cl_assert_equal_i(prv_le16(36U), set_len);
-  cl_assert_equal_i(s_in[38], 0x01);
-  cl_assert_equal_i(s_in[39], 0);
+  pbl_test_assert_eq(s_in[12], 28);
+  pbl_test_assert_eq(s_in[13], 0x10);
+  pbl_test_assert_eq(s_in[14], 0x05);
+  pbl_test_assert_eq(s_in[15], 0);
+  pbl_test_assert_mem_eq(&s_in[16], s_ms_os_20_uuid, 16U);
+  pbl_test_assert_eq(prv_le16(32U), 0x0000);
+  pbl_test_assert_eq(prv_le16(34U), 0x0603);
+  pbl_test_assert_eq(prv_le16(36U), set_len);
+  pbl_test_assert_eq(s_in[38], 0x01);
+  pbl_test_assert_eq(s_in[39], 0);
 
-  cl_assert_equal_i(s_in[40], 24);
-  cl_assert_equal_i(s_in[41], 0x10);
-  cl_assert_equal_i(s_in[42], 0x05);
-  cl_assert_equal_i(s_in[43], 0);
-  cl_assert_equal_m(&s_in[44], s_webusb_uuid, 16U);
-  cl_assert_equal_i(prv_le16(60U), 0x0100);
-  cl_assert_equal_i(s_in[62], 0x02);
-  cl_assert_equal_i(s_in[63], 1);
+  pbl_test_assert_eq(s_in[40], 24);
+  pbl_test_assert_eq(s_in[41], 0x10);
+  pbl_test_assert_eq(s_in[42], 0x05);
+  pbl_test_assert_eq(s_in[43], 0);
+  pbl_test_assert_mem_eq(&s_in[44], s_webusb_uuid, 16U);
+  pbl_test_assert_eq(prv_le16(60U), 0x0100);
+  pbl_test_assert_eq(s_in[62], 0x02);
+  pbl_test_assert_eq(s_in[63], 1);
 }
 
 [[maybe_unused]] static void prv_assert_common(void) {
   static const uint8_t url[] = {18,  3,   1,   'e', 'x', 'a', 'm', 'p', 'l',
                                 'e', '.', 'c', 'o', 'm', '/', 'u', 's', 'b'};
 
-  cl_assert_equal_i(prv_get_descriptor(PBL_USB_DESC_DEVICE, 0U), 18);
-  cl_assert_equal_i(prv_le16(2U), 0x0210);
+  pbl_test_assert_eq(prv_get_descriptor(PBL_USB_DESC_DEVICE, 0U), 18);
+  pbl_test_assert_eq(prv_le16(2U), 0x0210);
 
-  cl_assert_equal_i(prv_vendor(0x02, 1U, 2U), sizeof(url));
-  cl_assert_equal_m(s_in, url, sizeof(url));
-  cl_assert_equal_i(prv_vendor(0x02, 2U, 2U), -1);
-  cl_assert_equal_i(prv_vendor(0x01, 0U, 8U), -1);
-  cl_assert_equal_i(prv_vendor(0x03, 0U, 7U), -1);
+  pbl_test_assert_eq(prv_vendor(0x02, 1U, 2U), sizeof(url));
+  pbl_test_assert_mem_eq(s_in, url, sizeof(url));
+  pbl_test_assert_eq(prv_vendor(0x02, 2U, 2U), -1);
+  pbl_test_assert_eq(prv_vendor(0x01, 0U, 8U), -1);
+  pbl_test_assert_eq(prv_vendor(0x03, 0U, 7U), -1);
 }

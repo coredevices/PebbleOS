@@ -3,32 +3,32 @@
 
 #include <pbl/util/misc.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 struct pair {
   int16_t a;
   int16_t b;
 };
 
-void test_misc__swap(void) {
+PBL_TEST(misc, swap) {
   int16_t x = -1;
   int16_t y = 7;
   PBL_SWAP(x, y);
-  cl_assert_equal_i(x, 7);
-  cl_assert_equal_i(y, -1);
+  pbl_test_assert_eq(x, 7);
+  pbl_test_assert_eq(y, -1);
 
   struct pair p = {.a = 1, .b = 2};
   PBL_SWAP(p.a, p.b);
-  cl_assert_equal_i(p.a, 2);
-  cl_assert_equal_i(p.b, 1);
+  pbl_test_assert_eq(p.a, 2);
+  pbl_test_assert_eq(p.b, 1);
 }
 
-void test_misc__fourcc(void) {
-  cl_assert_equal_i(PBL_FOURCC('P', 'D', 'C', 'S'), 0x50444353);
-  cl_assert_equal_i(PBL_FOURCC('\x89', 'P', 'N', 'G'), 0x89504e47);
+PBL_TEST(misc, fourcc) {
+  pbl_test_assert_eq(PBL_FOURCC('P', 'D', 'C', 'S'), 0x50444353);
+  pbl_test_assert_eq(PBL_FOURCC('\x89', 'P', 'N', 'G'), 0x89504e47);
 }
 
-void test_misc__container_of(void) {
+PBL_TEST(misc, container_of) {
   struct pair p;
-  cl_assert(PBL_CONTAINER_OF(&p.b, struct pair, b) == &p);
+  pbl_test_assert(PBL_CONTAINER_OF(&p.b, struct pair, b) == &p);
 }

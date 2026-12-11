@@ -5,8 +5,8 @@
 
 #include <pbl/drivers/ram/driver.h>
 
-#include <clar.h>
 #include <fake_mutex.h>
+#include <pbl_test.h>
 
 static unsigned int s_on;
 static unsigned int s_off;
@@ -61,93 +61,93 @@ static void prv_deep_sleep(void) {
   pbl_ram_resume(&s_ram);
 }
 
-void test_ram__initialize(void) {
+PBL_TEST_SETUP(ram) {
   s_on = s_off = s_retain = s_resume = s_quiesce = 0U;
   s_on_ret = 0;
   s_ram_ram_state.users = 0U;
   s_ram_ram_state.on = false;
   s_ram_ram_state.retained = false;
-  cl_assert_equal_i(pbl_device_init(&s_ram.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_ram.dev), 0);
 }
 
-void test_ram__cleanup(void) {
+PBL_TEST_TEARDOWN(ram) {
   fake_mutex_assert_all_unlocked();
 }
 
-void test_ram__region_from_the_driver(void) {
+PBL_TEST(ram, region_from_the_driver) {
   uintptr_t base;
   size_t size;
 
   pbl_ram_get_region(&s_ram, &base, &size);
-  cl_assert_equal_i(base, 0x60000000U);
-  cl_assert_equal_i(size, 0x100000U);
+  pbl_test_assert_eq(base, 0x60000000U);
+  pbl_test_assert_eq(size, 0x100000U);
 }
 
-void test_ram__first_user_powers_on(void) {
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
-  cl_assert_equal_i(s_on, 1);
+PBL_TEST(ram, first_user_powers_on) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(s_on, 1);
 
   pbl_ram_put(&s_ram);
   pbl_ram_put(&s_ram);
   // Still on until deep sleep
-  cl_assert_equal_i(s_off, 0);
+  pbl_test_assert_eq(s_off, 0);
 }
 
-void test_ram__off_in_deep_sleep_without_users(void) {
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
+PBL_TEST(ram, off_in_deep_sleep_without_users) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_ram_put(&s_ram);
 
   prv_deep_sleep();
-  cl_assert_equal_i(s_off, 1);
-  cl_assert_equal_i(s_retain, 0);
-  cl_assert_equal_i(s_resume, 0);
+  pbl_test_assert_eq(s_off, 1);
+  pbl_test_assert_eq(s_retain, 0);
+  pbl_test_assert_eq(s_resume, 0);
 
   // Already off
   prv_deep_sleep();
-  cl_assert_equal_i(s_off, 1);
+  pbl_test_assert_eq(s_off, 1);
 
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
-  cl_assert_equal_i(s_on, 2);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(s_on, 2);
   pbl_ram_put(&s_ram);
 }
 
-void test_ram__reused_before_deep_sleep_stays_on(void) {
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
+PBL_TEST(ram, reused_before_deep_sleep_stays_on) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_ram_put(&s_ram);
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
-  cl_assert_equal_i(s_on, 1);
-  cl_assert_equal_i(s_off, 0);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(s_on, 1);
+  pbl_test_assert_eq(s_off, 0);
   pbl_ram_put(&s_ram);
 }
 
-void test_ram__retained_in_deep_sleep_with_users(void) {
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
+PBL_TEST(ram, retained_in_deep_sleep_with_users) {
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
 
   prv_deep_sleep();
-  cl_assert_equal_i(s_retain, 1);
-  cl_assert_equal_i(s_resume, 1);
-  cl_assert_equal_i(s_off, 0);
+  pbl_test_assert_eq(s_retain, 1);
+  pbl_test_assert_eq(s_resume, 1);
+  pbl_test_assert_eq(s_off, 0);
 
   pbl_ram_put(&s_ram);
 }
 
-void test_ram__power_on_failure(void) {
+PBL_TEST(ram, power_on_failure) {
   s_on_ret = -EIO;
-  cl_assert_equal_i(pbl_ram_get(&s_ram), -EIO);
-  cl_assert_equal_i(s_ram_ram_state.users, 0);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), -EIO);
+  pbl_test_assert_eq(s_ram_ram_state.users, 0);
 
   s_on_ret = 0;
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_ram_put(&s_ram);
 }
 
-void test_ram__quiesced_only_while_on(void) {
+PBL_TEST(ram, quiesced_only_while_on) {
   pbl_ram_quiesce(&s_ram);
-  cl_assert_equal_i(s_quiesce, 0);
+  pbl_test_assert_eq(s_quiesce, 0);
 
-  cl_assert_equal_i(pbl_ram_get(&s_ram), 0);
+  pbl_test_assert_eq(pbl_ram_get(&s_ram), 0);
   pbl_ram_quiesce(&s_ram);
-  cl_assert_equal_i(s_quiesce, 1);
+  pbl_test_assert_eq(s_quiesce, 1);
   pbl_ram_put(&s_ram);
 }

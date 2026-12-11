@@ -5,7 +5,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notification_storage_private.h>
 
@@ -79,7 +79,7 @@ PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char 
 // Setup
 ////////////////////////////////////
 
-void test_notification_storage__initialize(void) {
+PBL_TEST_SETUP(notification_storage) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pbl_fs_format("/");
@@ -87,53 +87,53 @@ void test_notification_storage__initialize(void) {
   s_dismissal_sync = false;
 }
 
-void test_notification_storage__cleanup(void) {
+PBL_TEST_TEARDOWN(notification_storage) {
 }
 
 static void compare_attr_list(AttributeList a, AttributeList b) {
-  cl_assert_equal_i(a.num_attributes, b.num_attributes);
+  pbl_test_assert_eq(a.num_attributes, b.num_attributes);
   for (int i = 0; i < a.num_attributes; i++) {
-    cl_assert_equal_i(a.attributes[i].id, b.attributes[i].id);
+    pbl_test_assert_eq(a.attributes[i].id, b.attributes[i].id);
     switch (a.attributes[i].id) {
       case AttributeIdTitle:
       case AttributeIdSubtitle:
       case AttributeIdBody:
-        cl_assert_equal_s(a.attributes[i].cstring, b.attributes[i].cstring);
+        pbl_test_assert_str_eq(a.attributes[i].cstring, b.attributes[i].cstring);
         break;
       case AttributeIdAncsAction:
-        cl_assert_equal_i(a.attributes[i].int8, b.attributes[i].int8);
+        pbl_test_assert_eq(a.attributes[i].int8, b.attributes[i].int8);
         break;
       case AttributeIdCannedResponses: {
         struct pbl_string_list *list_a = a.attributes[i].string_list;
         struct pbl_string_list *list_b = b.attributes[i].string_list;
-        cl_assert_equal_i(list_a->serialized_byte_length, list_b->serialized_byte_length);
-        cl_assert_equal_i(pbl_string_list_count(list_a), pbl_string_list_count(list_b));
+        pbl_test_assert_eq(list_a->serialized_byte_length, list_b->serialized_byte_length);
+        pbl_test_assert_eq(pbl_string_list_count(list_a), pbl_string_list_count(list_b));
         uint32_t count = pbl_string_list_count(list_a);
         for (uint32_t idx = 0; i < count; i++) {
-          cl_assert_equal_s(pbl_string_list_get_at(list_a, idx),
-                            pbl_string_list_get_at(list_b, idx));
+          pbl_test_assert_str_eq(pbl_string_list_get_at(list_a, idx),
+                                 pbl_string_list_get_at(list_b, idx));
         }
         break;
       }
 
       default:
-        cl_assert(false);
+        pbl_test_assert(false);
         break;
     }
   }
 }
 
 static void compare_notifications(TimelineItem *a, TimelineItem *b) {
-  cl_assert(uuid_equal(&a->header.id, &b->header.id));
-  cl_assert_equal_i(a->header.ancs_uid, b->header.ancs_uid);
-  cl_assert_equal_i(a->header.status, b->header.status);
-  cl_assert_equal_i(a->header.timestamp, b->header.timestamp);
-  cl_assert_equal_i(a->header.layout, b->header.layout);
+  pbl_test_assert(uuid_equal(&a->header.id, &b->header.id));
+  pbl_test_assert_eq(a->header.ancs_uid, b->header.ancs_uid);
+  pbl_test_assert_eq(a->header.status, b->header.status);
+  pbl_test_assert_eq(a->header.timestamp, b->header.timestamp);
+  pbl_test_assert_eq(a->header.layout, b->header.layout);
   compare_attr_list(a->attr_list, b->attr_list);
-  cl_assert_equal_i(a->action_group.num_actions, b->action_group.num_actions);
+  pbl_test_assert_eq(a->action_group.num_actions, b->action_group.num_actions);
   for (int i = 0; i < a->action_group.num_actions; i++) {
-    cl_assert_equal_i(a->action_group.actions[i].id, b->action_group.actions[i].id);
-    cl_assert_equal_i(a->action_group.actions[i].type, b->action_group.actions[i].type);
+    pbl_test_assert_eq(a->action_group.actions[i].id, b->action_group.actions[i].id);
+    pbl_test_assert_eq(a->action_group.actions[i].type, b->action_group.actions[i].type);
     compare_attr_list(a->action_group.actions[i].attr_list, b->action_group.actions[i].attr_list);
   }
 }
@@ -162,14 +162,14 @@ static bool prv_items_iterator_callback(void *data, const CommonTimelineItemHead
   NotificationItemsIteratorContext *context = data;
   if (item) {
     context->item_count++;
-    cl_assert(uuid_equal(&item->header.id, &context->recent_id));
-    cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdTitle, nullptr),
-                      context->expected_title);
-    cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdSender, nullptr), "");
-    cl_assert(attribute_get_string(&item->attr_list, AttributeIdBody, nullptr) == nullptr);
+    pbl_test_assert(uuid_equal(&item->header.id, &context->recent_id));
+    pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdTitle, nullptr),
+                           context->expected_title);
+    pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdSender, nullptr), "");
+    pbl_test_assert(attribute_get_string(&item->attr_list, AttributeIdBody, nullptr) == nullptr);
   } else {
     context->header_count++;
-    cl_assert(uuid_equal(&header->id, &context->older_id));
+    pbl_test_assert(uuid_equal(&header->id, &context->older_id));
   }
   return true;
 }
@@ -183,16 +183,16 @@ static bool prv_recovering_items_iterator_callback(void *data,
                                                    const CommonTimelineItemHeader *header,
                                                    const TimelineItem *item) {
   RecoveringNotificationItemsIteratorContext *context = data;
-  cl_assert(item);
-  cl_assert(context->item_count < PBL_ARRAY_SIZE(context->expected_ids));
-  cl_assert(uuid_equal(&item->header.id, &context->expected_ids[context->item_count]));
+  pbl_test_assert(item);
+  pbl_test_assert(context->item_count < PBL_ARRAY_SIZE(context->expected_ids));
+  pbl_test_assert(uuid_equal(&item->header.id, &context->expected_ids[context->item_count]));
   context->item_count++;
   return true;
 }
 
 // Tests
 ////////////////////////////////////
-void test_notification_storage__basic(void) {
+PBL_TEST(notification_storage, basic) {
   Uuid id = {0x6b, 0xf6, 0x21, 0x5b, 0xc9, 0x7f, 0x40, 0x9e,
              0x8c, 0x31, 0x4f, 0x55, 0x65, 0x72, 0x22, 0xb4};
   TimelineItem e = {
@@ -217,20 +217,20 @@ void test_notification_storage__basic(void) {
   notification_storage_store(&e);
 
   TimelineItem r;
-  cl_assert(notification_storage_get(&id, &r));
+  pbl_test_assert(notification_storage_get(&id, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&id, &r));
+  pbl_test_assert(notification_storage_get(&id, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
   Uuid invalid_uuid;
   uuid_generate(&invalid_uuid);
-  cl_assert_equal_b(notification_storage_get(&invalid_uuid, &r), false);
+  pbl_test_assert(!notification_storage_get(&invalid_uuid, &r));
 }
 
-void test_notification_storage__count_excludes_removed_notifications(void) {
+PBL_TEST(notification_storage, count_excludes_removed_notifications) {
   TimelineItem first = {
     .header = {
       .id = UuidMake(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -241,16 +241,16 @@ void test_notification_storage__count_excludes_removed_notifications(void) {
   TimelineItem second = first;
   second.header.id = UuidMake(2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-  cl_assert_equal_i(notification_storage_get_count(), 0);
+  pbl_test_assert_eq(notification_storage_get_count(), 0);
   notification_storage_store(&first);
   notification_storage_store(&second);
-  cl_assert_equal_i(notification_storage_get_count(), 2);
+  pbl_test_assert_eq(notification_storage_get_count(), 2);
 
   notification_storage_remove(&first.header.id);
-  cl_assert_equal_i(notification_storage_get_count(), 1);
+  pbl_test_assert_eq(notification_storage_get_count(), 1);
 }
 
-void test_notification_storage__count_skips_hidden_notifications(void) {
+PBL_TEST(notification_storage, count_skips_hidden_notifications) {
   TimelineItem unread = {
     .header = {
       .id = UuidMake(1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
@@ -271,13 +271,13 @@ void test_notification_storage__count_skips_hidden_notifications(void) {
 
   // Without dismissal sync the Notifications app shows acted-on notifications too
   s_dismissal_sync = false;
-  cl_assert_equal_i(notification_storage_get_count(), 3);
+  pbl_test_assert_eq(notification_storage_get_count(), 3);
 
   s_dismissal_sync = true;
-  cl_assert_equal_i(notification_storage_get_count(), 1);
+  pbl_test_assert_eq(notification_storage_get_count(), 1);
 }
 
-void test_notification_storage__iterate_strings_after_skips_old_and_deleted_payloads(void) {
+PBL_TEST(notification_storage, iterate_strings_after_skips_old_and_deleted_payloads) {
   TimelineItem older = {
     .header =
         {
@@ -311,8 +311,8 @@ void test_notification_storage__iterate_strings_after_skips_old_and_deleted_payl
   notification_storage_iterate_strings_after(200, &s_string_attr_list, sizeof(s_title_buffer),
                                              prv_items_iterator_callback, &context);
 
-  cl_assert_equal_i(context.header_count, 1);
-  cl_assert_equal_i(context.item_count, 1);
+  pbl_test_assert_eq(context.header_count, 1);
+  pbl_test_assert_eq(context.item_count, 1);
 
   context.header_count = 0;
   context.item_count = 0;
@@ -320,11 +320,11 @@ void test_notification_storage__iterate_strings_after_skips_old_and_deleted_payl
   notification_storage_iterate_strings_after(200, &s_string_attr_list, 4,
                                              prv_items_iterator_callback, &context);
 
-  cl_assert_equal_i(context.header_count, 1);
-  cl_assert_equal_i(context.item_count, 1);
+  pbl_test_assert_eq(context.header_count, 1);
+  pbl_test_assert_eq(context.item_count, 1);
 }
 
-void test_notification_storage__iterate_strings_after_skips_corrupt_record(void) {
+PBL_TEST(notification_storage, iterate_strings_after_skips_corrupt_record) {
   TimelineItem first = {
     .header =
         {
@@ -356,10 +356,10 @@ void test_notification_storage__iterate_strings_after_skips_corrupt_record(void)
   notification_storage_iterate_strings_after(0, &s_string_attr_list, sizeof(s_title_buffer),
                                              prv_recovering_items_iterator_callback, &context);
 
-  cl_assert_equal_i(context.item_count, PBL_ARRAY_SIZE(context.expected_ids));
+  pbl_test_assert_eq(context.item_count, PBL_ARRAY_SIZE(context.expected_ids));
 }
 
-void test_notification_storage__multiple(void) {
+PBL_TEST(notification_storage, multiple) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -432,31 +432,31 @@ void test_notification_storage__multiple(void) {
   notification_storage_store(&e1);
 
   TimelineItem r;
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
   notification_storage_store(&e2);
   notification_storage_store(&e3);
 
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&i2, &r));
+  pbl_test_assert(notification_storage_get(&i2, &r));
   compare_notifications(&e2, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&i3, &r));
+  pbl_test_assert(notification_storage_get(&i3, &r));
   compare_notifications(&e3, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 }
 
-void test_notification_storage__remove_single(void) {
+PBL_TEST(notification_storage, remove_single) {
   Uuid i;
   uuid_generate(&i);
   TimelineItem e = {
@@ -483,15 +483,15 @@ void test_notification_storage__remove_single(void) {
   notification_storage_store(&e);
 
   TimelineItem r;
-  cl_assert(notification_storage_get(&i, &r));
+  pbl_test_assert(notification_storage_get(&i, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
   notification_storage_remove(&i);
-  cl_assert_equal_b(notification_storage_get(&i, &r), false);
+  pbl_test_assert(!notification_storage_get(&i, &r));
 }
 
-void test_notification_storage__exists_matches_deleted(void) {
+PBL_TEST(notification_storage, exists_matches_deleted) {
   Uuid i;
   uuid_generate(&i);
   TimelineItem e = {
@@ -512,17 +512,17 @@ void test_notification_storage__exists_matches_deleted(void) {
   notification_storage_remove(&i);
 
   uint8_t status;
-  cl_assert(notification_storage_notification_exists(&i));
-  cl_assert_equal_b(notification_storage_get_status(&i, &status), false);
-  cl_assert_equal_i(notification_storage_get_len(&i), 0);
+  pbl_test_assert(notification_storage_notification_exists(&i));
+  pbl_test_assert(!notification_storage_get_status(&i, &status));
+  pbl_test_assert_eq(notification_storage_get_len(&i), 0);
 
   notification_storage_set_status(&i, TimelineItemStatusActioned);
   TimelineItem r;
-  cl_assert_equal_b(notification_storage_get(&i, &r), false);
-  cl_assert_equal_b(notification_storage_get_status(&i, &status), false);
+  pbl_test_assert(!notification_storage_get(&i, &r));
+  pbl_test_assert(!notification_storage_get_status(&i, &status));
 }
 
-void test_notification_storage__set_actioned_flag(void) {
+PBL_TEST(notification_storage, set_actioned_flag) {
   Uuid i;
   uuid_generate(&i);
   TimelineItem e = {
@@ -549,21 +549,21 @@ void test_notification_storage__set_actioned_flag(void) {
   notification_storage_store(&e);
 
   TimelineItem r;
-  cl_assert(notification_storage_get(&i, &r));
+  pbl_test_assert(notification_storage_get(&i, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
   notification_storage_set_status(&i, TimelineItemStatusActioned);
-  cl_assert(notification_storage_get(&i, &r));
-  cl_assert(uuid_equal(&e.header.id, &r.header.id));
-  cl_assert_equal_i(e.header.ancs_uid, r.header.ancs_uid);
-  cl_assert_equal_i(TimelineItemStatusActioned, r.header.status);
-  cl_assert_equal_i(e.header.timestamp, r.header.timestamp);
-  cl_assert_equal_i(e.header.layout, r.header.layout);
+  pbl_test_assert(notification_storage_get(&i, &r));
+  pbl_test_assert(uuid_equal(&e.header.id, &r.header.id));
+  pbl_test_assert_eq(e.header.ancs_uid, r.header.ancs_uid);
+  pbl_test_assert_eq(TimelineItemStatusActioned, r.header.status);
+  pbl_test_assert_eq(e.header.timestamp, r.header.timestamp);
+  pbl_test_assert_eq(e.header.layout, r.header.layout);
   compare_attr_list(e.attr_list, r.attr_list);
 }
 
-void test_notification_storage__remove_multiple_first(void) {
+PBL_TEST(notification_storage, remove_multiple_first) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -616,14 +616,14 @@ void test_notification_storage__remove_multiple_first(void) {
   notification_storage_remove(&i1);
 
   TimelineItem r;
-  cl_assert_equal_b(notification_storage_get(&i1, &r), false);
+  pbl_test_assert(!notification_storage_get(&i1, &r));
 
-  cl_assert(notification_storage_get(&i2, &r));
+  pbl_test_assert(notification_storage_get(&i2, &r));
   compare_notifications(&e2, &r);
   free(r.allocated_buffer);
 }
 
-void test_notification_storage__remove_add(void) {
+PBL_TEST(notification_storage, remove_add) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -699,41 +699,41 @@ void test_notification_storage__remove_add(void) {
   notification_storage_remove(&i2);
 
   TimelineItem r;
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
-  cl_assert_equal_b(notification_storage_get(&i2, &r), false);
+  pbl_test_assert(!notification_storage_get(&i2, &r));
 
   notification_storage_store(&e3);
 
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
-  cl_assert_equal_b(notification_storage_get(&i2, &r), false);
+  pbl_test_assert(!notification_storage_get(&i2, &r));
 
-  cl_assert(notification_storage_get(&i3, &r));
+  pbl_test_assert(notification_storage_get(&i3, &r));
   compare_notifications(&e3, &r);
   free(r.allocated_buffer);
 
   e2.header.timestamp = e3.header.timestamp + 1;
   notification_storage_store(&e2);
 
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&i2, &r));
+  pbl_test_assert(notification_storage_get(&i2, &r));
   compare_notifications(&e2, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&i3, &r));
+  pbl_test_assert(notification_storage_get(&i3, &r));
   compare_notifications(&e3, &r);
   free(r.allocated_buffer);
 }
 
-void test_notification_storage__remove_add_compress(void) {
+PBL_TEST(notification_storage, remove_add_compress) {
   time_t timestamp = 0x10000000;
   TimelineItem e = {
     .header =
@@ -769,13 +769,13 @@ void test_notification_storage__remove_add_compress(void) {
     notification_storage_store(&e);
   }
   TimelineItem r;
-  cl_assert(notification_storage_get(&uuids[0], &r));
+  pbl_test_assert(notification_storage_get(&uuids[0], &r));
   e.header.id = uuids[0];
   e.header.timestamp = timestamp;
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
-  cl_assert(notification_storage_get(&uuids[i - 1], &r));
+  pbl_test_assert(notification_storage_get(&uuids[i - 1], &r));
   e.header.id = uuids[i - 1];
   e.header.timestamp = timestamp + i - 1;
   compare_notifications(&e, &r);
@@ -788,7 +788,7 @@ void test_notification_storage__remove_add_compress(void) {
   e.header.id = uuid;
   e.header.timestamp = timestamp + i;
   notification_storage_store(&e);
-  cl_assert(notification_storage_get(&uuid, &r));
+  pbl_test_assert(notification_storage_get(&uuid, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -798,11 +798,11 @@ void test_notification_storage__remove_add_compress(void) {
   for (j = 0; j < erase_count; j++) {
     e.header.id = uuids[j];
     e.header.timestamp = timestamp + j;
-    cl_assert_equal_b(notification_storage_get(&uuids[j], &r), false);
+    pbl_test_assert(!notification_storage_get(&uuids[j], &r));
   }
   e.header.id = uuids[j];
   e.header.timestamp = timestamp + j;
-  cl_assert(notification_storage_get(&uuids[j], &r));
+  pbl_test_assert(notification_storage_get(&uuids[j], &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -811,7 +811,7 @@ void test_notification_storage__remove_add_compress(void) {
     e.header.id = uuids[i % count];
     e.header.timestamp = timestamp + i;
     notification_storage_store(&e);
-    cl_assert(notification_storage_get(&uuids[i % count], &r));
+    pbl_test_assert(notification_storage_get(&uuids[i % count], &r));
     compare_notifications(&e, &r);
     free(r.allocated_buffer);
   }
@@ -819,7 +819,7 @@ void test_notification_storage__remove_add_compress(void) {
   // Check that no notifications have been deleted
   e.header.id = uuids[j];
   e.header.timestamp = timestamp + j;
-  cl_assert(notification_storage_get(&uuids[j], &r));
+  pbl_test_assert(notification_storage_get(&uuids[j], &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -827,21 +827,21 @@ void test_notification_storage__remove_add_compress(void) {
   notification_storage_remove(&uuids[i / 2]);
   e.header.id = uuids[i / 2];
   e.header.timestamp = timestamp + i / 2;
-  cl_assert_equal_b(notification_storage_get(&uuids[i / 2], &r), false);
+  pbl_test_assert(!notification_storage_get(&uuids[i / 2], &r));
 
   // Add another notification. Compression should take place without freeing up a 4k block
   uuid_generate(&uuid);
   e.header.id = uuid;
   e.header.timestamp = timestamp + i;
   notification_storage_store(&e);
-  cl_assert(notification_storage_get(&uuid, &r));
+  pbl_test_assert(notification_storage_get(&uuid, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
   // Ensure that compression does not remove old notifications
   e.header.id = uuids[j];
   e.header.timestamp = timestamp + j;
-  cl_assert(notification_storage_get(&uuids[j], &r));
+  pbl_test_assert(notification_storage_get(&uuids[j], &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -849,7 +849,7 @@ void test_notification_storage__remove_add_compress(void) {
   e.header.id = uuid;
   e.header.timestamp = timestamp + i;
   notification_storage_store(&e);
-  cl_assert(notification_storage_get(&uuid, &r));
+  pbl_test_assert(notification_storage_get(&uuid, &r));
   compare_notifications(&e, &r);
   free(r.allocated_buffer);
 
@@ -858,11 +858,11 @@ void test_notification_storage__remove_add_compress(void) {
   for (; j < erase_count; j++) {
     e.header.id = uuids[j];
     e.header.timestamp = timestamp + j;
-    cl_assert_equal_b(notification_storage_get(&uuids[j], &r), false);
+    pbl_test_assert(!notification_storage_get(&uuids[j], &r));
   }
 }
 
-void test_notification_storage__find_ancs_id(void) {
+PBL_TEST(notification_storage, find_ancs_id) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -937,23 +937,23 @@ void test_notification_storage__find_ancs_id(void) {
   notification_storage_store(&e3);
 
   Uuid u;
-  cl_assert(notification_storage_find_ancs_notification_id(0, &u));
-  cl_assert(uuid_equal(&u, &e1.header.id));
-  cl_assert(notification_storage_find_ancs_notification_id(1, &u));
-  cl_assert(uuid_equal(&u, &e2.header.id));
-  cl_assert(notification_storage_find_ancs_notification_id(84, &u));
-  cl_assert(uuid_equal(&u, &e3.header.id));
+  pbl_test_assert(notification_storage_find_ancs_notification_id(0, &u));
+  pbl_test_assert(uuid_equal(&u, &e1.header.id));
+  pbl_test_assert(notification_storage_find_ancs_notification_id(1, &u));
+  pbl_test_assert(uuid_equal(&u, &e2.header.id));
+  pbl_test_assert(notification_storage_find_ancs_notification_id(84, &u));
+  pbl_test_assert(uuid_equal(&u, &e3.header.id));
 
   // Add a new notification with the same ANCS UID as an existing notification to make sure we
   // return the new notification instead of the old one
   TimelineItem e4 = e3;
   uuid_generate(&e4.header.id);
   notification_storage_store(&e4);
-  cl_assert(notification_storage_find_ancs_notification_id(84, &u));
-  cl_assert(uuid_equal(&u, &e4.header.id));
+  pbl_test_assert(notification_storage_find_ancs_notification_id(84, &u));
+  pbl_test_assert(uuid_equal(&u, &e4.header.id));
 }
 
-void test_notification_storage__find_by_timestamp(void) {
+PBL_TEST(notification_storage, find_by_timestamp) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -1032,34 +1032,34 @@ void test_notification_storage__find_by_timestamp(void) {
   test.header.ancs_uid = 51;
 
   CommonTimelineItemHeader h;
-  cl_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
-  cl_assert_equal_m(&e1.header, &h, sizeof(CommonTimelineItemHeader));
+  pbl_test_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
+  pbl_test_assert_mem_eq(&e1.header, &h, sizeof(CommonTimelineItemHeader));
 
   test.action_group.num_actions = 2;
-  cl_assert_equal_b(notification_storage_find_ancs_notification_by_timestamp(&test, &h), false);
+  pbl_test_assert(!notification_storage_find_ancs_notification_by_timestamp(&test, &h));
 
   test = e2;
   test.header.id = UUID_INVALID;
-  cl_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
-  cl_assert_equal_m(&e2.header, &h, sizeof(CommonTimelineItemHeader));
+  pbl_test_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
+  pbl_test_assert_mem_eq(&e2.header, &h, sizeof(CommonTimelineItemHeader));
 
   test = e3;
   test.header.id = UUID_INVALID;
-  cl_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
-  cl_assert_equal_m(&e3.header, &h, sizeof(CommonTimelineItemHeader));
+  pbl_test_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
+  pbl_test_assert_mem_eq(&e3.header, &h, sizeof(CommonTimelineItemHeader));
 
   notification_storage_remove(&i2);
   test = e2;
   test.header.id = UUID_INVALID;
-  cl_assert_equal_b(notification_storage_find_ancs_notification_by_timestamp(&test, &h), false);
+  pbl_test_assert(!notification_storage_find_ancs_notification_by_timestamp(&test, &h));
 
   test = e3;
   test.header.id = UUID_INVALID;
-  cl_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
-  cl_assert_equal_m(&e3.header, &h, sizeof(CommonTimelineItemHeader));
+  pbl_test_assert(notification_storage_find_ancs_notification_by_timestamp(&test, &h));
+  pbl_test_assert_mem_eq(&e3.header, &h, sizeof(CommonTimelineItemHeader));
 }
 
-void test_notification_storage__should_detect_corruption(void) {
+PBL_TEST(notification_storage, should_detect_corruption) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -1085,7 +1085,7 @@ void test_notification_storage__should_detect_corruption(void) {
 
   notification_storage_store(&e1);
   TimelineItem r;
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&r, &e1);
 
   TimelineItem e2 = e1;
@@ -1094,7 +1094,7 @@ void test_notification_storage__should_detect_corruption(void) {
   e2.header.id = i2;
   e2.header.status = 0xC0;
   notification_storage_store(&e2);
-  cl_assert_equal_b(notification_storage_get(&i2, &r), false);
+  pbl_test_assert(!notification_storage_get(&i2, &r));
 
   TimelineItem e3 = e1;
   Uuid i3;
@@ -1102,7 +1102,7 @@ void test_notification_storage__should_detect_corruption(void) {
   e3.header.id = i3;
   e3.header.type = TimelineItemTypeOutOfRange;
   notification_storage_store(&e3);
-  cl_assert_equal_b(notification_storage_get(&i3, &r), false);
+  pbl_test_assert(!notification_storage_get(&i3, &r));
 
   Uuid i4;
   uuid_generate(&i4);
@@ -1110,7 +1110,7 @@ void test_notification_storage__should_detect_corruption(void) {
   e4.header.id = i4;
   e4.header.layout = NumLayoutIds;
   notification_storage_store(&e4);
-  cl_assert_equal_b(notification_storage_get(&i4, &r), false);
+  pbl_test_assert(!notification_storage_get(&i4, &r));
 }
 
 static void prv_rewrite_bump_timestamp_callback(TimelineItem *notification,
@@ -1121,7 +1121,7 @@ static void prv_rewrite_bump_timestamp_callback(TimelineItem *notification,
   notification->header.timestamp = header->common.timestamp;
 }
 
-void test_notification_storage__rewrite_skips_deleted(void) {
+PBL_TEST(notification_storage, rewrite_skips_deleted) {
   Uuid i1;
   uuid_generate(&i1);
   TimelineItem e1 = {
@@ -1164,18 +1164,18 @@ void test_notification_storage__rewrite_skips_deleted(void) {
 
   int count = 0;
   notification_storage_rewrite(prv_rewrite_bump_timestamp_callback, &count);
-  cl_assert_equal_i(count, 2);
+  pbl_test_assert_eq(count, 2);
 
   TimelineItem r;
   e1.header.timestamp += 42;
-  cl_assert(notification_storage_get(&i1, &r));
+  pbl_test_assert(notification_storage_get(&i1, &r));
   compare_notifications(&e1, &r);
   free(r.allocated_buffer);
 
-  cl_assert_equal_b(notification_storage_get(&i2, &r), false);
+  pbl_test_assert(!notification_storage_get(&i2, &r));
 
   e3.header.timestamp += 42;
-  cl_assert(notification_storage_get(&i3, &r));
+  pbl_test_assert(notification_storage_get(&i3, &r));
   compare_notifications(&e3, &r);
   free(r.allocated_buffer);
 
@@ -1185,7 +1185,7 @@ void test_notification_storage__rewrite_skips_deleted(void) {
   TimelineItem e4 = e1;
   e4.header.id = i4;
   notification_storage_store(&e4);
-  cl_assert(notification_storage_get(&i4, &r));
+  pbl_test_assert(notification_storage_get(&i4, &r));
   compare_notifications(&e4, &r);
   free(r.allocated_buffer);
 }

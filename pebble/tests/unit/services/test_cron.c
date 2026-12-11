@@ -5,10 +5,10 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/time.h>
 
 static uint32_t prv_wakeup_timeout_ms(void) {
@@ -36,11 +36,11 @@ static const TimezoneInfo s_timezone_gmt = {
   .dst_end = 0,
 };
 
-void test_cron__initialize(void) {
+PBL_TEST_SETUP(cron) {
   pbl_cron_init();
 }
 
-void test_cron__cleanup(void) {
+PBL_TEST_TEARDOWN(cron) {
   pbl_cron_deinit();
   fake_work_cleanup();
 }
@@ -63,7 +63,7 @@ static void prv_clock_change(int32_t time_diff, int32_t gmt_diff, bool dst_trans
   pbl_cron_handle_clock_change(time_diff, gmt_diff, dst_trans);
 }
 
-void test_cron__timer_aligned_to_execute_second(void) {
+PBL_TEST(cron, timer_aligned_to_execute_second) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = 45,
@@ -76,13 +76,13 @@ void test_cron__timer_aligned_to_execute_second(void) {
 
   const time_t execute_time = pbl_cron_job_schedule(&job);
 
-  cl_assert_equal_i(execute_time, 1447332300);
+  pbl_test_assert_eq(execute_time, 1447332300);
   // 603250 ms away, plus the margin.
-  cl_assert_equal_i(prv_wakeup_timeout_ms(), 603250 + 10);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq(prv_wakeup_timeout_ms(), 603250 + 10);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }
 
-void test_cron__time_change_basic(void) {
+PBL_TEST(cron, time_change_basic) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -103,59 +103,59 @@ void test_cron__time_change_basic(void) {
   int32_t target = 1447332300;
 
   pbl_cron_clear_all_jobs();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   pbl_cron_job_schedule(job);
-  cl_assert_equal_i((uintptr_t)job->cb_data, 0);
-  cl_assert_equal_i(job->cached_execute_time, target);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+  pbl_test_assert_eq((uintptr_t)job->cb_data, 0);
+  pbl_test_assert_eq(job->cached_execute_time, target);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 1);
 
   // Mutate the execute time to see if we actually effect change.
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = 10;
   prv_clock_change(0, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, UINT32_MAX);
+  pbl_test_assert_eq(job->cached_execute_time, UINT32_MAX);
   job->cached_execute_time = UINT32_MAX;
   prv_clock_change(0, 0, true);
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
   job->cached_execute_time = UINT32_MAX;
   prv_clock_change(0, 1, false);
   target--; // adjust for GMT offset change
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
   job->cached_execute_time = UINT32_MAX;
   prv_clock_change(0, 1, true);
   target--; // adjust for GMT offset change
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
 
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = 0;
   prv_clock_change(0, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
 
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = 0;
   prv_clock_change(1, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
 
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = 1;
   prv_clock_change(0, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, UINT32_MAX);
+  pbl_test_assert_eq(job->cached_execute_time, UINT32_MAX);
 
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = 1;
   prv_clock_change(1, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, target);
+  pbl_test_assert_eq(job->cached_execute_time, target);
 
   job->cached_execute_time = UINT32_MAX;
   job->clock_change_tolerance = UINT32_MAX;
   prv_clock_change(INT32_MAX, 0, false);
-  cl_assert_equal_i(job->cached_execute_time, UINT32_MAX);
+  pbl_test_assert_eq(job->cached_execute_time, UINT32_MAX);
 
   pbl_cron_clear_all_jobs();
 }
 
-void test_cron__time_change_instant(void) {
+PBL_TEST(cron, time_change_instant) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -176,19 +176,19 @@ void test_cron__time_change_instant(void) {
   int32_t target = 1447331700;
 
   pbl_cron_clear_all_jobs();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   pbl_cron_job_schedule(job);
-  cl_assert_equal_i((uintptr_t)job->cb_data, 0);
-  cl_assert_equal_i(job->cached_execute_time, target);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+  pbl_test_assert_eq((uintptr_t)job->cb_data, 0);
+  pbl_test_assert_eq(job->cached_execute_time, target);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 1);
 
   // Mutate the execute time to see if we actually effect change.
   job->clock_change_tolerance = 100;
   prv_clock_change(10, 0, false);
-  cl_assert_equal_i((uintptr_t)job->cb_data, 1);
-  cl_assert_equal_i(job->cached_execute_time, target);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job->cb_data, 1);
+  pbl_test_assert_eq(job->cached_execute_time, target);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   pbl_cron_clear_all_jobs();
 }
@@ -211,34 +211,34 @@ static void prv_basic_test(const TimezoneInfo *tz_info, struct pbl_cron_job *job
   prv_set_rtc(base, &new_tz_info);
 
   pbl_cron_clear_all_jobs();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   job->cb_data = (void *)0;
 
   pbl_cron_job_schedule(job);
-  cl_assert_equal_i((uintptr_t)job->cb_data, 0);
-  cl_assert_equal_i(job->cached_execute_time, base + offset);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+  pbl_test_assert_eq((uintptr_t)job->cb_data, 0);
+  pbl_test_assert_eq(job->cached_execute_time, base + offset);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 1);
 
   // Check that the timer doesn't fire early
   if (offset > 0) {
     fake_rtc_increment_time(increment - 1);
     pbl_cron_wakeup();
-    cl_assert_equal_i((uintptr_t)job->cb_data, 0);
-    cl_assert_equal_i(job->cached_execute_time, base + offset);
-    cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+    pbl_test_assert_eq((uintptr_t)job->cb_data, 0);
+    pbl_test_assert_eq(job->cached_execute_time, base + offset);
+    pbl_test_assert_eq(pbl_cron_get_job_count(), 1);
     fake_rtc_increment_time(1);
   } else {
     fake_rtc_increment_time(increment);
   }
 
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job->cb_data, 1);
-  cl_assert_equal_i(job->cached_execute_time, base + offset);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job->cb_data, 1);
+  pbl_test_assert_eq(job->cached_execute_time, base + offset);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__1_basic(void) {
+PBL_TEST(cron, 1_basic) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -254,7 +254,7 @@ void test_cron__1_basic(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, 0, 0, 0);
 }
 
-void test_cron__4_basic(void) {
+PBL_TEST(cron, 4_basic) {
   struct pbl_cron_job test_cron[4] = {
     {
       .cb = prv_cron_callback,
@@ -311,15 +311,15 @@ void test_cron__4_basic(void) {
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   pbl_cron_clear_all_jobs();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   // Add the jobs in reverse order to make sure they add properly.
   for (int i = 0; i < 4; i++) {
     struct pbl_cron_job *job = &test_cron[4 - i - 1];
     pbl_cron_job_schedule(job);
-    cl_assert_equal_i((uintptr_t)job->cb_data, 0);
-    cl_assert_equal_i(job->cached_execute_time, timestamps[4 - i - 1]);
-    cl_assert_equal_i(pbl_cron_get_job_count(), i + 1);
+    pbl_test_assert_eq((uintptr_t)job->cb_data, 0);
+    pbl_test_assert_eq(job->cached_execute_time, timestamps[4 - i - 1]);
+    pbl_test_assert_eq(pbl_cron_get_job_count(), i + 1);
   }
 
   time_t left = s_2015_nov12_123456_gmt;
@@ -327,14 +327,14 @@ void test_cron__4_basic(void) {
     fake_rtc_increment_time(timestamps[i] - left);
     left = timestamps[i];
     pbl_cron_wakeup();
-    cl_assert_equal_i(pbl_cron_get_job_count(), 4 - i - 1);
+    pbl_test_assert_eq(pbl_cron_get_job_count(), 4 - i - 1);
     for (int l = 0; l < 4; l++) {
-      cl_assert_equal_i((uintptr_t)test_cron[l].cb_data, i >= l ? 1 : 0);
+      pbl_test_assert_eq((uintptr_t)test_cron[l].cb_data, i >= l ? 1 : 0);
     }
   }
 }
 
-void test_cron__already_elapsed(void) {
+PBL_TEST(cron, already_elapsed) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -475,7 +475,7 @@ struct {
   {0, 0, 0, 0, 0, 0},
 };
 
-void test_cron__simples(void) {
+PBL_TEST(cron, simples) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -506,7 +506,7 @@ void test_cron__simples(void) {
   }
 }
 
-void test_cron__dst_simple_to(void) {
+PBL_TEST(cron, dst_simple_to) {
   // Nov 21st, 01:00:00 local
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
@@ -524,7 +524,7 @@ void test_cron__dst_simple_to(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, advance, advance, 1);
 }
 
-void test_cron__dst_simple_from(void) {
+PBL_TEST(cron, dst_simple_from) {
   // Dec 21st, 01:00:00 local
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
@@ -542,7 +542,7 @@ void test_cron__dst_simple_from(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_dec19_123456_gmt, advance, advance, 1);
 }
 
-void test_cron__dst_rollover_to(void) {
+PBL_TEST(cron, dst_rollover_to) {
   // Nov 20th, 03:00:00 local
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
@@ -560,7 +560,7 @@ void test_cron__dst_rollover_to(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, advance, advance, 1);
 }
 
-void test_cron__dst_rollover_from(void) {
+PBL_TEST(cron, dst_rollover_from) {
   // Dec 20th, 02:00:00 local
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
@@ -578,7 +578,7 @@ void test_cron__dst_rollover_from(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_dec19_123456_gmt, advance, advance, 1);
 }
 
-void test_cron__dst_hole_to(void) {
+PBL_TEST(cron, dst_hole_to) {
   // NOTE: This behavior is SUPER weird, and it could change in the future.
   // A failure in this test is not necessarily a problem.
 
@@ -599,7 +599,7 @@ void test_cron__dst_hole_to(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, advance, advance, 1);
 }
 
-void test_cron__dst_hole_from(void) {
+PBL_TEST(cron, dst_hole_from) {
   // NOTE: This behavior is SUPER weird, and it could change in the future.
   // A failure in this test is not necessarily a problem.
 
@@ -636,7 +636,7 @@ static void prv_counting_cb(struct pbl_cron_job *job, void *cb_data) {
     .may_be_instant = true,                  \
   },
 
-void test_cron__scheduled_after(void) {
+PBL_TEST(cron, scheduled_after) {
   struct pbl_cron_job jobs[] = {
     CRON_JOB(PBL_CRON_MINUTE_ANY, PBL_CRON_HOUR_ANY, PBL_CRON_MDAY_ANY, PBL_CRON_MONTH_ANY,
              prv_counting_cb) CRON_JOB(PBL_CRON_MINUTE_ANY, PBL_CRON_HOUR_ANY, PBL_CRON_MDAY_ANY,
@@ -658,30 +658,30 @@ void test_cron__scheduled_after(void) {
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   pbl_cron_clear_all_jobs();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 
   for (int i = 0; i < PBL_ARRAY_SIZE(jobs); ++i) {
     pbl_cron_job_schedule(&jobs[i]);
   }
   pbl_cron_job_schedule_after(&jobs[0], &new_job);
 
-  cl_assert_equal_i((uintptr_t)jobs[0].cb_data, 0);
-  cl_assert_equal_i((uintptr_t)new_job.cb_data, 0);
-  cl_assert_equal_i(pbl_cron_get_job_count(), PBL_ARRAY_SIZE(jobs) + 1);
+  pbl_test_assert_eq((uintptr_t)jobs[0].cb_data, 0);
+  pbl_test_assert_eq((uintptr_t)new_job.cb_data, 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), PBL_ARRAY_SIZE(jobs) + 1);
 
   fake_rtc_increment_time(0);
 
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)jobs[0].cb_data, 1);
-  cl_assert_equal_i((uintptr_t)new_job.cb_data, 2);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 6);
+  pbl_test_assert_eq((uintptr_t)jobs[0].cb_data, 1);
+  pbl_test_assert_eq((uintptr_t)new_job.cb_data, 2);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 6);
 
   fake_rtc_increment_time(PBL_SEC_PER_DAY * 60);
   pbl_cron_wakeup();
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__offset_negative_seconds_one_wday(void) {
+PBL_TEST(cron, offset_negative_seconds_one_wday) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -700,7 +700,7 @@ void test_cron__offset_negative_seconds_one_wday(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_000000_gmt, advance, advance, 1);
 }
 
-void test_cron__offset_negative_seconds_any_day(void) {
+PBL_TEST(cron, offset_negative_seconds_any_day) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -718,7 +718,7 @@ void test_cron__offset_negative_seconds_any_day(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_000000_gmt, advance, advance, 1);
 }
 
-void test_cron__offset_positive_seconds_one_wday(void) {
+PBL_TEST(cron, offset_positive_seconds_one_wday) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -737,7 +737,7 @@ void test_cron__offset_positive_seconds_one_wday(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_000000_gmt, advance, advance, 1);
 }
 
-void test_cron__offset_positive_seconds_any_day(void) {
+PBL_TEST(cron, offset_positive_seconds_any_day) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -755,7 +755,7 @@ void test_cron__offset_positive_seconds_any_day(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_000000_gmt, advance, advance, 1);
 }
 
-void test_cron__offset_negative_seconds_every_second(void) {
+PBL_TEST(cron, offset_negative_seconds_every_second) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -772,7 +772,7 @@ void test_cron__offset_negative_seconds_every_second(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, 0, 0, 0);
 }
 
-void test_cron__offset_positive_seconds_every_second(void) {
+PBL_TEST(cron, offset_positive_seconds_every_second) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -789,7 +789,7 @@ void test_cron__offset_positive_seconds_every_second(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_123456_gmt, 0, 0, 0);
 }
 
-void test_cron__offset_negative_seconds_any_day_dst(void) {
+PBL_TEST(cron, offset_negative_seconds_any_day_dst) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -807,7 +807,7 @@ void test_cron__offset_negative_seconds_any_day_dst(void) {
   prv_basic_test(&s_timezone_gmt, &test_cron, s_2015_nov12_000000_gmt, advance, advance, 2);
 }
 
-void test_cron__offset_positive_seconds_any_day_dst(void) {
+PBL_TEST(cron, offset_positive_seconds_any_day_dst) {
   struct pbl_cron_job test_cron = {
     .cb = prv_cron_callback,
     .cb_data = (void *)0,
@@ -834,48 +834,48 @@ static const TimezoneInfo s_timezone_plus_one = {
   .dst_end = 0,
 };
 
-void test_cron__schedule_at_fires_at_the_time(void) {
+PBL_TEST(cron, schedule_at_fires_at_the_time) {
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 100);
-  cl_assert_equal_i(job.cached_execute_time, s_2015_nov12_123456_gmt + 100);
-  cl_assert_equal_i(prv_wakeup_timeout_ms(), 100000 + 10);
+  pbl_test_assert_eq(job.cached_execute_time, s_2015_nov12_123456_gmt + 100);
+  pbl_test_assert_eq(prv_wakeup_timeout_ms(), 100000 + 10);
 
   // The timer expiring early re-arms for what is left.
   fake_rtc_increment_time(99);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 0);
-  cl_assert_equal_i(prv_wakeup_timeout_ms(), 1000 + 10);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 0);
+  pbl_test_assert_eq(prv_wakeup_timeout_ms(), 1000 + 10);
 
   fake_rtc_increment_time(1);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__schedule_at_ignores_time_zone_changes(void) {
+PBL_TEST(cron, schedule_at_ignores_time_zone_changes) {
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_plus_one);
 
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 3600);
   prv_clock_change(0, -3600, true);
-  cl_assert_equal_i(job.cached_execute_time, s_2015_nov12_123456_gmt + 3600);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 1);
+  pbl_test_assert_eq(job.cached_execute_time, s_2015_nov12_123456_gmt + 3600);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 1);
   pbl_cron_job_unschedule(&job);
 }
 
-void test_cron__schedule_at_runs_when_the_clock_passes_it(void) {
+PBL_TEST(cron, schedule_at_runs_when_the_clock_passes_it) {
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 3600);
   prv_clock_change(2 * 3600, 0, false);
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__schedule_at_reschedules(void) {
+PBL_TEST(cron, schedule_at_reschedules) {
   struct pbl_cron_job late = {.cb = prv_cron_callback};
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
@@ -883,28 +883,28 @@ void test_cron__schedule_at_reschedules(void) {
   pbl_cron_job_schedule_at(&late, s_2015_nov12_123456_gmt + 50);
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 100);
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 10);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 2);
-  cl_assert_equal_i(pbl_cron_get_next_execute_time(), s_2015_nov12_123456_gmt + 10);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 2);
+  pbl_test_assert_eq(pbl_cron_get_next_execute_time(), s_2015_nov12_123456_gmt + 10);
 
   fake_rtc_increment_time(10);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
-  cl_assert_equal_i((uintptr_t)late.cb_data, 0);
-  cl_assert(pbl_cron_job_unschedule(&late));
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq((uintptr_t)late.cb_data, 0);
+  pbl_test_assert(pbl_cron_job_unschedule(&late));
 }
 
-void test_cron__clock_correction_runs_due_jobs(void) {
+PBL_TEST(cron, clock_correction_runs_due_jobs) {
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 5);
   pbl_realtime_set(pbl_realtime() + 10);
   pbl_cron_handle_clock_correction();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__clock_correction_keeps_execute_times(void) {
+PBL_TEST(cron, clock_correction_keeps_execute_times) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = 45,
@@ -917,9 +917,9 @@ void test_cron__clock_correction_keeps_execute_times(void) {
   const time_t execute_time = pbl_cron_job_schedule(&job);
   pbl_realtime_set(pbl_realtime() + 10);
   pbl_cron_handle_clock_correction();
-  cl_assert_equal_i(job.cached_execute_time, execute_time);
-  cl_assert_equal_i((uintptr_t)job.cb_data, 0);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq(job.cached_execute_time, execute_time);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 0);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }
 
 // Europe/Vienna in 2026: CET (+1), CEST (+2) from 2026-03-29 01:00 UTC to
@@ -935,7 +935,7 @@ static const TimezoneInfo s_timezone_vienna = {
   .dst_end = 1792890000,
 };
 
-void test_cron__dst_end_overlap_minute_job_keeps_cadence(void) {
+PBL_TEST(cron, dst_end_overlap_minute_job_keeps_cadence) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = PBL_CRON_MINUTE_ANY,
@@ -947,23 +947,23 @@ void test_cron__dst_end_overlap_minute_job_keeps_cadence(void) {
 
   // 02:30:00 CEST, the first pass through the repeated hour: next minute is 02:31 CEST.
   prv_set_rtc(dst_end - 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end - 29 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end - 29 * PBL_SEC_PER_MIN);
 
   // 02:59:00 CEST: next minute is the transition itself, shown as 02:00 CET.
   prv_set_rtc(dst_end - PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end);
 
   // At the transition instant (02:00:00 CET): next minute is 02:01 CET, not now.
   prv_set_rtc(dst_end, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_MIN);
 
   // 02:30:00 CET, the second pass: next minute is 02:31 CET, not the CEST one.
   prv_set_rtc(dst_end + 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + 31 * PBL_SEC_PER_MIN);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + 31 * PBL_SEC_PER_MIN);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }
 
-void test_cron__dst_end_overlap_minute_job_fires_across_transition(void) {
+PBL_TEST(cron, dst_end_overlap_minute_job_fires_across_transition) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = PBL_CRON_MINUTE_ANY,
@@ -978,21 +978,21 @@ void test_cron__dst_end_overlap_minute_job_fires_across_transition(void) {
   pbl_cron_job_schedule(&job);
   fake_rtc_increment_time(PBL_SEC_PER_MIN);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
 
   // Rescheduled for 02:01 CET; the DST clock-change recompute leaves that alone.
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_MIN);
   prv_clock_change(0, 0, true);
-  cl_assert_equal_i(job.cached_execute_time, dst_end + PBL_SEC_PER_MIN);
-  cl_assert_equal_i((uintptr_t)job.cb_data, 1);
+  pbl_test_assert_eq(job.cached_execute_time, dst_end + PBL_SEC_PER_MIN);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 1);
 
   fake_rtc_increment_time(PBL_SEC_PER_MIN);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 2);
-  cl_assert_equal_i(pbl_cron_get_job_count(), 0);
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 2);
+  pbl_test_assert_eq(pbl_cron_get_job_count(), 0);
 }
 
-void test_cron__dst_end_overlap_hourly_job_runs_in_both_hours(void) {
+PBL_TEST(cron, dst_end_overlap_hourly_job_runs_in_both_hours) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = 30,
@@ -1004,24 +1004,24 @@ void test_cron__dst_end_overlap_hourly_job_runs_in_both_hours(void) {
 
   // 02:00 CEST: due at 02:30 CEST.
   prv_set_rtc(dst_end - PBL_SEC_PER_HOUR, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end - 30 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end - 30 * PBL_SEC_PER_MIN);
 
   // 02:00 CET: due again at 02:30 CET.
   prv_set_rtc(dst_end, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + 30 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + 30 * PBL_SEC_PER_MIN);
 
   // Top of the hour from 02:30 CEST: the transition instant shows as 02:00 CET.
   job.minute = 0;
   prv_set_rtc(dst_end - 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end);
 
   // Scheduled at the transition instant itself, it must not fire right now again.
   prv_set_rtc(dst_end, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_HOUR);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_HOUR);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }
 
-void test_cron__dst_end_overlap_fixed_hour_job_fires_once(void) {
+PBL_TEST(cron, dst_end_overlap_fixed_hour_job_fires_once) {
   struct pbl_cron_job job = {
     .cb = prv_cron_callback,
     .minute = 45,
@@ -1035,33 +1035,33 @@ void test_cron__dst_end_overlap_fixed_hour_job_fires_once(void) {
   // An alarm at 02:45 rings at the second 02:45 whether set before or after the transition, so
   // the clock-change recompute at the transition cannot make it ring twice.
   prv_set_rtc(dst_end - 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + 45 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + 45 * PBL_SEC_PER_MIN);
   prv_set_rtc(dst_end + 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + 45 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + 45 * PBL_SEC_PER_MIN);
 
   // 03:00 local only exists once, as CET.
   job.minute = 0;
   job.hour = 3;
   prv_set_rtc(dst_end - 30 * PBL_SEC_PER_MIN, &s_timezone_vienna);
-  cl_assert_equal_i(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_HOUR);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq(pbl_cron_job_schedule(&job), dst_end + PBL_SEC_PER_HOUR);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }
 
-void test_cron__far_job_arms_a_delay_that_fits(void) {
+PBL_TEST(cron, far_job_arms_a_delay_that_fits) {
   struct pbl_cron_job job = {.cb = prv_cron_callback};
   prv_set_rtc(s_2015_nov12_123456_gmt, &s_timezone_gmt);
 
   // Further than 32 bits of milliseconds can say.
   pbl_cron_job_schedule_at(&job, s_2015_nov12_123456_gmt + 100 * PBL_SEC_PER_DAY);
-  cl_assert(fake_work_get_next() != nullptr);
+  pbl_test_assert(fake_work_get_next() != nullptr);
   const uint32_t timeout_ms = prv_wakeup_timeout_ms();
-  cl_assert(timeout_ms > 20U * PBL_SEC_PER_DAY * 1000U);
-  cl_assert(timeout_ms < 30U * PBL_SEC_PER_DAY * 1000U);
+  pbl_test_assert(timeout_ms > 20U * PBL_SEC_PER_DAY * 1000U);
+  pbl_test_assert(timeout_ms < 30U * PBL_SEC_PER_DAY * 1000U);
 
   // Waking up then runs nothing, and arms for the rest.
   fake_rtc_increment_time(24 * PBL_SEC_PER_DAY);
   pbl_cron_wakeup();
-  cl_assert_equal_i((uintptr_t)job.cb_data, 0);
-  cl_assert(fake_work_get_next() != nullptr);
-  cl_assert(pbl_cron_job_unschedule(&job));
+  pbl_test_assert_eq((uintptr_t)job.cb_data, 0);
+  pbl_test_assert(fake_work_get_next() != nullptr);
+  pbl_test_assert(pbl_cron_job_unschedule(&job));
 }

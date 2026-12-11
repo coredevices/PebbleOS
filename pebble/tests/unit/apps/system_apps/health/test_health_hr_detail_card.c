@@ -29,7 +29,7 @@ bool clock_is_24h_style(void) {
 static uint8_t s_today_bpm[PBL_MIN_PER_DAY];
 static HealthHrChartData s_today;
 
-void test_health_hr_detail_card__initialize(void) {
+PBL_TEST_SETUP(health_hr_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -53,7 +53,7 @@ void test_health_hr_detail_card__initialize(void) {
   s_today = (HealthHrChartData){};
 }
 
-void test_health_hr_detail_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_hr_detail_card) {
 }
 
 // Helpers
@@ -89,12 +89,12 @@ static void prv_fill_today_bpm(void) {
 // Tests
 //////////////////////
 
-void test_health_hr_detail_card__render_no_data(void) {
+PBL_TEST(health_hr_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_zones(void) {
+PBL_TEST(health_hr_detail_card, render_zones) {
   HealthData health_data = {
     .hr_zone1_minutes = 21,
     .hr_zone2_minutes = 13,
@@ -104,10 +104,10 @@ void test_health_hr_detail_card__render_zones(void) {
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_zones2(void) {
+PBL_TEST(health_hr_detail_card, render_zones2) {
   HealthData health_data = {
     .hr_zone1_minutes = 30,
     .hr_zone2_minutes = 35,
@@ -117,10 +117,10 @@ void test_health_hr_detail_card__render_zones2(void) {
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_chart(void) {
+PBL_TEST(health_hr_detail_card, render_chart) {
   HealthData health_data = {
     .hr_zone1_minutes = 21,
     .hr_zone2_minutes = 13,
@@ -128,10 +128,10 @@ void test_health_hr_detail_card__render_chart(void) {
   };
   prv_fill_today_bpm();
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_chart_then_zones(void) {
+PBL_TEST(health_hr_detail_card, render_chart_then_zones) {
   HealthData health_data = {
     .hr_zone1_minutes = 21,
     .hr_zone2_minutes = 13,
@@ -140,17 +140,17 @@ void test_health_hr_detail_card__render_chart_then_zones(void) {
   prv_fill_today_bpm();
   HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&health_data);
   prv_show_zones(card);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_chart_24h(void) {
+PBL_TEST(health_hr_detail_card, render_chart_24h) {
   s_clock_24h = true;
   prv_fill_today_bpm();
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_detail_card__render_chart_just_after_midnight(void) {
+PBL_TEST(health_hr_detail_card, render_chart_just_after_midnight) {
   // A few readings within a couple of BPM of each other, so the axis is widened around them
   s_today_bpm[3] = 72;
   s_today_bpm[13] = 74;
@@ -160,5 +160,5 @@ void test_health_hr_detail_card__render_chart_just_after_midnight(void) {
     .num_minutes = 25,
   };
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

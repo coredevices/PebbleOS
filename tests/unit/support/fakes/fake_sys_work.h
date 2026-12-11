@@ -4,13 +4,14 @@
 #pragma once
 
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
 #include <pbl/util/list.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 typedef struct {
   ListNode node;
@@ -23,15 +24,15 @@ static uint32_t sys_work_available_space = ~(uint32_t)0;
 
 bool pbl_sys_work_call(pbl_work_call_fn_t cb, void *data) {
   SysWorkCallbackNode *node = (SysWorkCallbackNode *)malloc(sizeof(SysWorkCallbackNode));
-  cl_assert(node != nullptr);
+  pbl_test_assert(node != nullptr);
   list_init(&node->node);
 
-  cl_assert(cb);
+  pbl_test_assert(cb);
   node->callback = cb;
   node->data = data;
 
   s_sys_work_callback_head = list_prepend(s_sys_work_callback_head, &node->node);
-  cl_assert(s_sys_work_callback_head);
+  pbl_test_assert(s_sys_work_callback_head);
   sys_work_available_space--;
   return true;
 }
@@ -93,7 +94,7 @@ void fake_sys_work_callbacks_cleanup(void) {
     free(node);
     node = next;
   }
-  cl_assert(s_sys_work_callback_head == nullptr);
+  pbl_test_assert(s_sys_work_callback_head == nullptr);
 }
 
 uint32_t fake_sys_work_count_callbacks(void) {

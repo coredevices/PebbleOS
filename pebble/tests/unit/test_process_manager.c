@@ -6,7 +6,7 @@
 
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/pebble_process_info.h>
@@ -114,7 +114,7 @@ static AppInstallEntryTestCase s_test_cases[] = {
 };
 
 PlatformType process_metadata_get_app_sdk_platform(const PebbleProcessMd *md) {
-  cl_fail("should not be called");
+  pbl_test_fail("should not be called");
   return (PlatformType)-1;
 }
 
@@ -196,22 +196,22 @@ int process_metadata_get_res_bank_num(const PebbleProcessMd *md) {
 static PebbleEvent s_event_put__copy;
 static PebbleEvent *s_event_put__event;
 void event_put(PebbleEvent *event) {
-  cl_assert(event != nullptr);
+  pbl_test_assert(event != nullptr);
   s_event_put__copy = *event;
   s_event_put__event = &s_event_put__copy;
 }
 
 void event_put_from_app(PebbleEvent *event) {
-  cl_fail("unexpected");
+  pbl_test_fail("unexpected");
 }
 void event_put_from_process(PebbleTask task, PebbleEvent *event) {
-  cl_fail("unexpected");
+  pbl_test_fail("unexpected");
 }
 void event_reset_from_process_queue(PebbleTask task) {
-  cl_fail("unexpected");
+  pbl_test_fail("unexpected");
 }
 
-void test_process_manager__initialize(void) {
+PBL_TEST_SETUP(process_manager) {
   s_app_install_get_md__result = nullptr;
   s_app_db_get_app_entry_for_install_id__result = -ENOENT;
   s_app_db_get_app_entry_for_install_id__entry = (AppDBEntry){};
@@ -224,10 +224,11 @@ void test_process_manager__initialize(void) {
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
 }
 
-void test_process_manager__check_SDK_compatible(void) {
+PBL_TEST(process_manager, check_SDK_compatible) {
   for (uint32_t i = 0; i < PBL_ARRAY_SIZE(s_test_cases); i++) {
     // skipping 0, since it's INSTALL_ID_INVALID
-    cl_assert_equal_b(process_manager_check_SDK_compatible(i + 1), s_test_cases[i].should_pass);
+    pbl_test_assert_eq((bool)(process_manager_check_SDK_compatible(i + 1)),
+                       (bool)(s_test_cases[i].should_pass));
   }
 }
 
@@ -239,7 +240,7 @@ static const Uuid s_uuid_b = {0x49, 0x82, 0x77, 0x22, 0x00, 0x11, 0x22, 0x33,
 //! The app cache is keyed on the install ID alone and IDs get recycled, so a cache entry orphaned
 //! by a previous install leaves a stale binary at that ID. Launching must notice and refetch
 //! rather than silently running the wrong app.
-void test_process_manager__stale_cache_entry_is_refetched(void) {
+PBL_TEST(process_manager, stale_cache_entry_is_refetched) {
   static PebbleProcessMdFlash s_stale_md = {.common = {.uuid = {}}};
   s_stale_md.common.uuid = s_uuid_b;
   s_app_install_get_md__result = (PebbleProcessMd *)&s_stale_md;
@@ -250,13 +251,13 @@ void test_process_manager__stale_cache_entry_is_refetched(void) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  cl_assert(s_event_put__event != nullptr);
-  cl_assert_equal_i(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  cl_assert_equal_i(s_event_put__event->app_fetch_request.id, 1);
-  cl_assert_equal_i(s_app_manager_launch_new_app__callcount, 0);
+  pbl_test_assert(s_event_put__event != nullptr);
+  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
+  pbl_test_assert_eq(s_event_put__event->app_fetch_request.id, 1);
+  pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 0);
 }
 
-void test_process_manager__matching_cache_entry_launches(void) {
+PBL_TEST(process_manager, matching_cache_entry_launches) {
   static PebbleProcessMdFlash s_good_md = {.common = {.uuid = {}}};
   s_good_md.common.uuid = s_uuid_a;
   s_app_install_get_md__result = (PebbleProcessMd *)&s_good_md;
@@ -266,12 +267,12 @@ void test_process_manager__matching_cache_entry_launches(void) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  cl_assert(s_event_put__event == nullptr);
-  cl_assert_equal_i(s_app_manager_launch_new_app__callcount, 1);
+  pbl_test_assert(s_event_put__event == nullptr);
+  pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 1);
 }
 
 //! A requested forced close has to reach the app manager, or it's treated as a crash
-void test_process_manager__requested_kill_reaches_the_app_manager(void) {
+PBL_TEST(process_manager, requested_kill_reaches_the_app_manager) {
   static PebbleProcessMdFlash s_good_md = {.common = {.uuid = {}}};
   s_good_md.common.uuid = s_uuid_a;
   s_app_install_get_md__result = (PebbleProcessMd *)&s_good_md;
@@ -281,13 +282,13 @@ void test_process_manager__requested_kill_reaches_the_app_manager(void) {
   process_manager_launch_process(
       &(ProcessLaunchConfig){.id = 1, .forcefully = true, .kill_requested = true});
 
-  cl_assert_equal_i(s_app_manager_launch_new_app__callcount, 1);
-  cl_assert(s_app_manager_launch_new_app__config.forcefully);
-  cl_assert(s_app_manager_launch_new_app__config.kill_requested);
+  pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 1);
+  pbl_test_assert(s_app_manager_launch_new_app__config.forcefully);
+  pbl_test_assert(s_app_manager_launch_new_app__config.kill_requested);
 }
 
 //! An app that isn't cached yet goes through the fetch UI, so the request has to survive it
-void test_process_manager__requested_kill_survives_a_fetch(void) {
+PBL_TEST(process_manager, requested_kill_survives_a_fetch) {
   static PebbleProcessMdFlash s_stale_md = {.common = {.uuid = {}}};
   s_stale_md.common.uuid = s_uuid_b;
   s_app_install_get_md__result = (PebbleProcessMd *)&s_stale_md;
@@ -297,17 +298,17 @@ void test_process_manager__requested_kill_survives_a_fetch(void) {
   process_manager_launch_process(
       &(ProcessLaunchConfig){.id = 1, .forcefully = true, .kill_requested = true});
 
-  cl_assert(s_event_put__event != nullptr);
-  cl_assert_equal_i(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
+  pbl_test_assert(s_event_put__event != nullptr);
+  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
   const AppFetchUIArgs *fetch_args = s_event_put__event->app_fetch_request.fetch_args;
-  cl_assert(fetch_args != nullptr);
-  cl_assert(fetch_args->forcefully);
-  cl_assert(fetch_args->kill_requested);
+  pbl_test_assert(fetch_args != nullptr);
+  pbl_test_assert(fetch_args->forcefully);
+  pbl_test_assert(fetch_args->kill_requested);
 }
 
 //! A forced close's suspend and resume ends the wait with -EINTR and no event, so it waits again.
 //! Runs as the worker, the context the stubs provide. The app waits on the same syscall.
-void test_process_manager__get_pebble_event_waits_again_after_an_interrupted_wait(void) {
+PBL_TEST(process_manager, get_pebble_event_waits_again_after_an_interrupted_wait) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   s_pbl_msgq_get__interrupted_count = 1;
   s_pbl_msgq_get__event = (PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT};
@@ -315,44 +316,44 @@ void test_process_manager__get_pebble_event_waits_again_after_an_interrupted_wai
 
   sys_get_pebble_event(&event);
 
-  cl_assert_equal_i(event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert_eq(event.type, PEBBLE_PROCESS_DEINIT_EVENT);
 }
 
-void test_process_manager__range_in_region(void) {
+PBL_TEST(process_manager, range_in_region) {
   const PebbleTask t = PebbleTask_App;
   char *lower = &__APP_RAM__[64];
   char *end = __APP_RAM_end__;
 
-  cl_assert(process_manager_is_range_in_region(t, lower, 16, lower));
-  cl_assert(process_manager_is_range_in_region(t, end - 16, 16, lower));
-  cl_assert(process_manager_is_range_in_region(t, lower, end - lower, lower));
-  cl_assert(process_manager_is_range_in_region(t, end, 0, lower));
+  pbl_test_assert(process_manager_is_range_in_region(t, lower, 16, lower));
+  pbl_test_assert(process_manager_is_range_in_region(t, end - 16, 16, lower));
+  pbl_test_assert(process_manager_is_range_in_region(t, lower, end - lower, lower));
+  pbl_test_assert(process_manager_is_range_in_region(t, end, 0, lower));
 
-  cl_assert(!process_manager_is_range_in_region(t, lower - 1, 16, lower));
-  cl_assert(!process_manager_is_range_in_region(t, end - 16, 17, lower));
-  cl_assert(!process_manager_is_range_in_region(t, end, 1, lower));
-  cl_assert(!process_manager_is_range_in_region(t, nullptr, 0, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, lower - 1, 16, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, end - 16, 17, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, end, 1, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, nullptr, 0, lower));
 }
 
-void test_process_manager__range_in_region_rejects_wrapping_sizes(void) {
+PBL_TEST(process_manager, range_in_region_rejects_wrapping_sizes) {
   const PebbleTask t = PebbleTask_App;
   char *lower = &__APP_RAM__[64];
   char *buf = &__APP_RAM__[256];
 
   // buf + num_bytes wraps around to an address inside the region.
-  cl_assert(!process_manager_is_range_in_region(t, buf, SIZE_MAX - 15, lower));
-  cl_assert(!process_manager_is_range_in_region(t, buf, SIZE_MAX, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, buf, SIZE_MAX - 15, lower));
+  pbl_test_assert(!process_manager_is_range_in_region(t, buf, SIZE_MAX, lower));
 }
 
-void test_process_manager__region_bytes_from(void) {
+PBL_TEST(process_manager, region_bytes_from) {
   const PebbleTask t = PebbleTask_App;
   char *lower = &__APP_RAM__[64];
   char *end = __APP_RAM_end__;
 
-  cl_assert_equal_i(process_manager_region_bytes_from(t, lower, lower), end - lower);
-  cl_assert_equal_i(process_manager_region_bytes_from(t, end - 1, lower), 1);
-  cl_assert_equal_i(process_manager_region_bytes_from(t, end, lower), 0);
-  cl_assert_equal_i(process_manager_region_bytes_from(t, end + 1, lower), 0);
-  cl_assert_equal_i(process_manager_region_bytes_from(t, lower - 1, lower), 0);
-  cl_assert_equal_i(process_manager_region_bytes_from(t, nullptr, lower), 0);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, lower, lower), end - lower);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, end - 1, lower), 1);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, end, lower), 0);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, end + 1, lower), 0);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, lower - 1, lower), 0);
+  pbl_test_assert_eq(process_manager_region_bytes_from(t, nullptr, lower), 0);
 }

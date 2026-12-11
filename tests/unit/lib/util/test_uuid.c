@@ -3,16 +3,16 @@
 
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
+#include <pbl_test.h>
 
-void test_uuid__equal(void) {
+PBL_TEST(uuid, equal) {
   const Uuid system = UUID_SYSTEM;
   const Uuid invalid = UUID_INVALID;
 
-  cl_assert(uuid_equal(&system, &system));
-  cl_assert(uuid_equal(&invalid, &invalid));
-  cl_assert(!uuid_equal(&system, &invalid));
+  pbl_test_assert(uuid_equal(&system, &system));
+  pbl_test_assert(uuid_equal(&invalid, &invalid));
+  pbl_test_assert(!uuid_equal(&system, &invalid));
 
   const Uuid test_uuid_1 = (Uuid){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5};
 
@@ -24,40 +24,40 @@ void test_uuid__equal(void) {
   Uuid test_uuid_3 = test_uuid_1;
   ++test_uuid_3.byte15;
 
-  cl_assert(uuid_equal(&test_uuid_1, &test_uuid_1));
-  cl_assert(uuid_equal(&test_uuid_2, &test_uuid_2));
-  cl_assert(uuid_equal(&test_uuid_3, &test_uuid_3));
-  cl_assert(!uuid_equal(&test_uuid_1, &test_uuid_2));
-  cl_assert(!uuid_equal(&test_uuid_1, &test_uuid_3));
+  pbl_test_assert(uuid_equal(&test_uuid_1, &test_uuid_1));
+  pbl_test_assert(uuid_equal(&test_uuid_2, &test_uuid_2));
+  pbl_test_assert(uuid_equal(&test_uuid_3, &test_uuid_3));
+  pbl_test_assert(!uuid_equal(&test_uuid_1, &test_uuid_2));
+  pbl_test_assert(!uuid_equal(&test_uuid_1, &test_uuid_3));
 }
 
-void test_uuid__invalid(void) {
+PBL_TEST(uuid, invalid) {
   const Uuid system = UUID_SYSTEM;
   const Uuid invalid = UUID_INVALID;
 
   const Uuid test_uuid_1 = (Uuid){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5};
 
-  cl_assert(uuid_is_invalid(&invalid));
-  cl_assert(!uuid_is_invalid(&system));
-  cl_assert(!uuid_is_invalid(&test_uuid_1));
+  pbl_test_assert(uuid_is_invalid(&invalid));
+  pbl_test_assert(!uuid_is_invalid(&system));
+  pbl_test_assert(!uuid_is_invalid(&test_uuid_1));
 }
 
-void test_uuid__string(void) {
+PBL_TEST(uuid, string) {
   char buffer[UUID_STRING_BUFFER_LENGTH];
 
   const Uuid test_uuid_1 = (Uuid){0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0, 1, 2, 3, 4, 5};
 
   uuid_to_string(&test_uuid_1, buffer);
-  cl_assert_equal_s(buffer, "{00010203-0405-0607-0809-000102030405}");
+  pbl_test_assert_str_eq(buffer, "{00010203-0405-0607-0809-000102030405}");
 
   const Uuid system = UUID_SYSTEM;
   uuid_to_string(&system, buffer);
-  cl_assert_equal_s(buffer, "{00000000-0000-0000-0000-000000000000}");
+  pbl_test_assert_str_eq(buffer, "{00000000-0000-0000-0000-000000000000}");
 
   const Uuid invalid = UUID_INVALID;
   uuid_to_string(&invalid, buffer);
-  cl_assert_equal_s(buffer, "{ffffffff-ffff-ffff-ffff-ffffffffffff}");
+  pbl_test_assert_str_eq(buffer, "{ffffffff-ffff-ffff-ffff-ffffffffffff}");
 
   uuid_to_string(nullptr, buffer);
-  cl_assert_equal_s(buffer, "{NULL UUID}");
+  pbl_test_assert_str_eq(buffer, "{NULL UUID}");
 }

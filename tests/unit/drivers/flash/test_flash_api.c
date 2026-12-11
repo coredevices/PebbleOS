@@ -7,8 +7,8 @@
 #include <pbl/drivers/flash/driver.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 
 #define SECTOR_SIZE    0x10000U
 #define SUBSECTOR_SIZE 0x1000U
@@ -43,7 +43,7 @@ static int prv_write(const struct pbl_flash *flash, uint32_t addr, const void *b
 }
 
 static int prv_erase(const struct pbl_flash *flash, uint32_t addr, uint32_t size) {
-  cl_assert(s_num_erases < (int)PBL_ARRAY_SIZE(s_erases));
+  pbl_test_assert(s_num_erases < (int)PBL_ARRAY_SIZE(s_erases));
   s_erases[s_num_erases++] = (struct erase_cmd){.addr = addr, .size = size};
   return s_erase_ret;
 }
@@ -150,7 +150,7 @@ static void prv_fire_timers(int max) {
   }
 }
 
-void test_flash_api__initialize(void) {
+PBL_TEST_SETUP(flash_api) {
   s_sync_device_state = (struct pbl_device_state){};
   s_async_device_state = (struct pbl_device_state){};
   s_sync_flash_state = (struct pbl_flash_state){};
@@ -174,256 +174,256 @@ void test_flash_api__initialize(void) {
   s_cb_calls = 0;
   s_cb_arg = nullptr;
 
-  cl_assert_equal_i(pbl_device_init(&s_sync.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_async.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_sync.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_async.dev), 0);
 }
 
-void test_flash_api__cleanup(void) {
+PBL_TEST_TEARDOWN(flash_api) {
   fake_work_cleanup();
 }
 
-void test_flash_api__erase_subsector(void) {
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0x3000U, SUBSECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 1);
-  cl_assert_equal_i(s_erases[0].addr, 0x3000U);
-  cl_assert_equal_i(s_erases[0].size, SUBSECTOR_SIZE);
+PBL_TEST(flash_api, erase_subsector) {
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0x3000U, SUBSECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+  pbl_test_assert_eq(s_erases[0].addr, 0x3000U);
+  pbl_test_assert_eq(s_erases[0].size, SUBSECTOR_SIZE);
 }
 
-void test_flash_api__erase_sector(void) {
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 1);
-  cl_assert_equal_i(s_erases[0].addr, SECTOR_SIZE);
-  cl_assert_equal_i(s_erases[0].size, SECTOR_SIZE);
+PBL_TEST(flash_api, erase_sector) {
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+  pbl_test_assert_eq(s_erases[0].addr, SECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[0].size, SECTOR_SIZE);
 }
 
-void test_flash_api__erase_rounds_length_up(void) {
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0U, 1U), 0);
-  cl_assert_equal_i(s_num_erases, 1);
-  cl_assert_equal_i(s_erases[0].size, SUBSECTOR_SIZE);
+PBL_TEST(flash_api, erase_rounds_length_up) {
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U, 1U), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+  pbl_test_assert_eq(s_erases[0].size, SUBSECTOR_SIZE);
 }
 
-void test_flash_api__erase_uses_sectors_where_possible(void) {
+PBL_TEST(flash_api, erase_uses_sectors_where_possible) {
   // 2 leading subsectors, 2 sectors, 1 trailing subsector
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0xE000U, 0x31000U - 0xE000U), 0);
-  cl_assert_equal_i(s_num_erases, 5);
-  cl_assert_equal_i(s_erases[0].addr, 0xE000U);
-  cl_assert_equal_i(s_erases[0].size, SUBSECTOR_SIZE);
-  cl_assert_equal_i(s_erases[1].addr, 0xF000U);
-  cl_assert_equal_i(s_erases[1].size, SUBSECTOR_SIZE);
-  cl_assert_equal_i(s_erases[2].addr, 0x10000U);
-  cl_assert_equal_i(s_erases[2].size, SECTOR_SIZE);
-  cl_assert_equal_i(s_erases[3].addr, 0x20000U);
-  cl_assert_equal_i(s_erases[3].size, SECTOR_SIZE);
-  cl_assert_equal_i(s_erases[4].addr, 0x30000U);
-  cl_assert_equal_i(s_erases[4].size, SUBSECTOR_SIZE);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0xE000U, 0x31000U - 0xE000U), 0);
+  pbl_test_assert_eq(s_num_erases, 5);
+  pbl_test_assert_eq(s_erases[0].addr, 0xE000U);
+  pbl_test_assert_eq(s_erases[0].size, SUBSECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[1].addr, 0xF000U);
+  pbl_test_assert_eq(s_erases[1].size, SUBSECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[2].addr, 0x10000U);
+  pbl_test_assert_eq(s_erases[2].size, SECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[3].addr, 0x20000U);
+  pbl_test_assert_eq(s_erases[3].size, SECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[4].addr, 0x30000U);
+  pbl_test_assert_eq(s_erases[4].size, SUBSECTOR_SIZE);
 }
 
-void test_flash_api__erase_only_subsectors_when_no_sector_fits(void) {
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0x1000U, 0x3000U), 0);
-  cl_assert_equal_i(s_num_erases, 3);
+PBL_TEST(flash_api, erase_only_subsectors_when_no_sector_fits) {
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0x1000U, 0x3000U), 0);
+  pbl_test_assert_eq(s_num_erases, 3);
   for (int i = 0; i < 3; i++) {
-    cl_assert_equal_i(s_erases[i].addr, 0x1000U + i * SUBSECTOR_SIZE);
-    cl_assert_equal_i(s_erases[i].size, SUBSECTOR_SIZE);
+    pbl_test_assert_eq(s_erases[i].addr, 0x1000U + i * SUBSECTOR_SIZE);
+    pbl_test_assert_eq(s_erases[i].size, SUBSECTOR_SIZE);
   }
 }
 
-void test_flash_api__erase_skips_blank_units(void) {
+PBL_TEST(flash_api, erase_skips_blank_units) {
   s_blank = true;
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0U, 2U * SECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 0);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U, 2U * SECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 0);
 }
 
-void test_flash_api__erase_rejects_bad_ranges(void) {
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0x800U, SUBSECTOR_SIZE), -EINVAL);
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0U - SUBSECTOR_SIZE, SUBSECTOR_SIZE), -EINVAL);
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, s_geometry.size, SUBSECTOR_SIZE), -EINVAL);
-  cl_assert_equal_i(s_num_erases, 0);
+PBL_TEST(flash_api, erase_rejects_bad_ranges) {
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0x800U, SUBSECTOR_SIZE), -EINVAL);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U - SUBSECTOR_SIZE, SUBSECTOR_SIZE), -EINVAL);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, s_geometry.size, SUBSECTOR_SIZE), -EINVAL);
+  pbl_test_assert_eq(s_num_erases, 0);
 }
 
-void test_flash_api__access_out_of_range(void) {
+PBL_TEST(flash_api, access_out_of_range) {
   uint8_t buf[4];
 
-  cl_assert_equal_i(pbl_flash_read(&s_sync, s_geometry.size - 2U, buf, sizeof(buf)), -EINVAL);
-  cl_assert_equal_i(pbl_flash_write(&s_sync, 0U - 1U, buf, sizeof(buf)), -EINVAL);
-  cl_assert_equal_i(s_writes, 0);
+  pbl_test_assert_eq(pbl_flash_read(&s_sync, s_geometry.size - 2U, buf, sizeof(buf)), -EINVAL);
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, 0U - 1U, buf, sizeof(buf)), -EINVAL);
+  pbl_test_assert_eq(s_writes, 0);
 }
 
-void test_flash_api__erase_async_completes_through_callback(void) {
-  cl_assert_equal_i(pbl_flash_erase_async(&s_sync, 0U, 2U * SECTOR_SIZE, prv_cb, (void *)0x1234),
-                    0);
+PBL_TEST(flash_api, erase_async_completes_through_callback) {
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_sync, 0U, 2U * SECTOR_SIZE, prv_cb, (void *)0x1234),
+                     0);
   prv_fire_timers(10);
-  cl_assert_equal_i(s_num_erases, 2);
-  cl_assert_equal_i(s_cb_calls, 1);
-  cl_assert_equal_i(s_cb_status, 0);
-  cl_assert_equal_p(s_cb_arg, (void *)0x1234);
+  pbl_test_assert_eq(s_num_erases, 2);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, 0);
+  pbl_test_assert_ptr_eq(s_cb_arg, (void *)0x1234);
 }
 
-void test_flash_api__erase_async_empty_range(void) {
-  cl_assert_equal_i(pbl_flash_erase_async(&s_sync, 0U, 0U, prv_cb, nullptr), 0);
-  cl_assert_equal_i(s_cb_calls, 1);
-  cl_assert_equal_i(s_cb_status, 0);
-  cl_assert_equal_i(s_num_erases, 0);
+PBL_TEST(flash_api, erase_async_empty_range) {
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_sync, 0U, 0U, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, 0);
+  pbl_test_assert_eq(s_num_erases, 0);
 }
 
-void test_flash_api__async_driver_polls_status(void) {
+PBL_TEST(flash_api, async_driver_polls_status) {
   s_erase_status = -EBUSY;
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
-  cl_assert_equal_i(s_num_erases, 1);
-  cl_assert_equal_i(s_cb_calls, 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+  pbl_test_assert_eq(s_cb_calls, 0);
 
   prv_fire_timers(3);
-  cl_assert_equal_i(s_cb_calls, 0);
+  pbl_test_assert_eq(s_cb_calls, 0);
 
   s_erase_status = 0;
   prv_fire_timers(1);
-  cl_assert_equal_i(s_cb_calls, 1);
-  cl_assert_equal_i(s_cb_status, 0);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, 0);
 }
 
-void test_flash_api__erase_retried_on_error(void) {
+PBL_TEST(flash_api, erase_retried_on_error) {
   s_erase_errors = 1;
 
-  cl_assert_equal_i(pbl_flash_erase(&s_async, SECTOR_SIZE, SECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 2);
-  cl_assert_equal_i(s_erases[1].addr, SECTOR_SIZE);
+  pbl_test_assert_eq(pbl_flash_erase(&s_async, SECTOR_SIZE, SECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 2);
+  pbl_test_assert_eq(s_erases[1].addr, SECTOR_SIZE);
 }
 
-void test_flash_api__erase_gives_up_after_retries(void) {
+PBL_TEST(flash_api, erase_gives_up_after_retries) {
   s_erase_errors = 100;
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
   prv_fire_timers(20);
-  cl_assert_equal_i(s_cb_calls, 1);
-  cl_assert_equal_i(s_cb_status, -EIO);
+  pbl_test_assert_eq(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_status, -EIO);
   // The first attempt and three retries
-  cl_assert_equal_i(s_num_erases, 4);
+  pbl_test_assert_eq(s_num_erases, 4);
 }
 
-void test_flash_api__read_suspends_and_resumes_erase(void) {
+PBL_TEST(flash_api, read_suspends_and_resumes_erase) {
   uint8_t buf[4];
 
   s_erase_status = -EBUSY;
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
 
-  cl_assert_equal_i(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
-  cl_assert_equal_i(s_suspends, 1);
-  cl_assert_equal_i(s_resumes, 0);
-  cl_assert(fake_work_is_scheduled(&s_async_flash_state.resume_timer));
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(s_suspends, 1);
+  pbl_test_assert_eq(s_resumes, 0);
+  pbl_test_assert(fake_work_is_scheduled(&s_async_flash_state.resume_timer));
 
   // Further reads while suspended do not suspend again
-  cl_assert_equal_i(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
-  cl_assert_equal_i(s_suspends, 1);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(s_suspends, 1);
 
   fake_work_fire(&s_async_flash_state.resume_timer);
-  cl_assert_equal_i(s_resumes, 1);
+  pbl_test_assert_eq(s_resumes, 1);
 }
 
-void test_flash_api__is_erased(void) {
-  cl_assert(!pbl_flash_is_erased(&s_sync, 0U, SUBSECTOR_SIZE));
+PBL_TEST(flash_api, is_erased) {
+  pbl_test_assert(!pbl_flash_is_erased(&s_sync, 0U, SUBSECTOR_SIZE));
   s_blank = true;
-  cl_assert(pbl_flash_is_erased(&s_sync, 0U, SUBSECTOR_SIZE));
+  pbl_test_assert(pbl_flash_is_erased(&s_sync, 0U, SUBSECTOR_SIZE));
 }
 
-void test_flash_api__protected_range(void) {
+PBL_TEST(flash_api, protected_range) {
   uint8_t buf[4] = {};
 
-  cl_assert_equal_i(pbl_flash_protect(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
+  pbl_test_assert_eq(pbl_flash_protect(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_sync, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr),
-                    -EACCES);
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0U, 2U * SECTOR_SIZE), -EACCES);
-  cl_assert_equal_i(pbl_flash_write(&s_sync, SECTOR_SIZE - 2U, buf, sizeof(buf)), -EACCES);
-  cl_assert_equal_i(s_num_erases, 0);
-  cl_assert_equal_i(s_writes, 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_sync, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr),
+                     -EACCES);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U, 2U * SECTOR_SIZE), -EACCES);
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, SECTOR_SIZE - 2U, buf, sizeof(buf)), -EACCES);
+  pbl_test_assert_eq(s_num_erases, 0);
+  pbl_test_assert_eq(s_writes, 0);
 
-  cl_assert_equal_i(pbl_flash_unprotect(&s_sync), 0);
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
-  cl_assert_equal_i(pbl_flash_write(&s_sync, SECTOR_SIZE, buf, sizeof(buf)), 0);
-  cl_assert_equal_i(s_num_erases, 1);
-  cl_assert_equal_i(s_writes, 1);
+  pbl_test_assert_eq(pbl_flash_unprotect(&s_sync), 0);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, SECTOR_SIZE, SECTOR_SIZE), 0);
+  pbl_test_assert_eq(pbl_flash_write(&s_sync, SECTOR_SIZE, buf, sizeof(buf)), 0);
+  pbl_test_assert_eq(s_num_erases, 1);
+  pbl_test_assert_eq(s_writes, 1);
 }
 
-void test_flash_api__not_ready(void) {
+PBL_TEST(flash_api, not_ready) {
   uint8_t buf[4];
 
   s_sync_device_state = (struct pbl_device_state){};
 
-  cl_assert_equal_i(pbl_flash_read(&s_sync, 0U, buf, sizeof(buf)), -ENODEV);
-  cl_assert_equal_i(pbl_flash_erase(&s_sync, 0U, SUBSECTOR_SIZE), -ENODEV);
+  pbl_test_assert_eq(pbl_flash_read(&s_sync, 0U, buf, sizeof(buf)), -ENODEV);
+  pbl_test_assert_eq(pbl_flash_erase(&s_sync, 0U, SUBSECTOR_SIZE), -ENODEV);
 }
 
-void test_flash_api__coredump_mode_is_synchronous(void) {
-  cl_assert_equal_i(pbl_flash_coredump_init(&s_async), 0);
+PBL_TEST(flash_api, coredump_mode_is_synchronous) {
+  pbl_test_assert_eq(pbl_flash_coredump_init(&s_async), 0);
 
-  cl_assert_equal_i(pbl_flash_erase(&s_async, 0U, SECTOR_SIZE + SUBSECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 2);
-  cl_assert_equal_i(s_erases[0].size, SECTOR_SIZE);
-  cl_assert_equal_i(s_erases[1].size, SUBSECTOR_SIZE);
-  cl_assert_equal_i(s_suspends, 0);
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, 0U, SUBSECTOR_SIZE, prv_cb, nullptr), -EPERM);
+  pbl_test_assert_eq(pbl_flash_erase(&s_async, 0U, SECTOR_SIZE + SUBSECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 2);
+  pbl_test_assert_eq(s_erases[0].size, SECTOR_SIZE);
+  pbl_test_assert_eq(s_erases[1].size, SUBSECTOR_SIZE);
+  pbl_test_assert_eq(s_suspends, 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, 0U, SUBSECTOR_SIZE, prv_cb, nullptr), -EPERM);
 }
 
-void test_flash_api__stays_powered_during_erase(void) {
+PBL_TEST(flash_api, stays_powered_during_erase) {
   s_erase_status = -EBUSY;
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
   pbl_flash_power_down(&s_async, prv_fn, nullptr);
-  cl_assert_equal_i(s_power_downs, 0);
-  cl_assert_equal_i(s_fn_calls, 1);
+  pbl_test_assert_eq(s_power_downs, 0);
+  pbl_test_assert_eq(s_fn_calls, 1);
 
   s_erase_status = 0;
   prv_fire_timers(1);
-  cl_assert_equal_i(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_calls, 1);
 
   pbl_flash_power_down(&s_async, prv_fn, nullptr);
-  cl_assert_equal_i(s_power_downs, 1);
-  cl_assert_equal_i(s_fn_calls, 2);
+  pbl_test_assert_eq(s_power_downs, 1);
+  pbl_test_assert_eq(s_fn_calls, 2);
 }
 
-void test_flash_api__stays_powered_up_during_erase(void) {
+PBL_TEST(flash_api, stays_powered_up_during_erase) {
   s_erase_status = -EBUSY;
 
-  cl_assert_equal_i(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
-  cl_assert_equal_i(pbl_flash_pm_suspend(&s_async), -EBUSY);
-  cl_assert_equal_i(s_pm_suspends, 0);
+  pbl_test_assert_eq(pbl_flash_erase_async(&s_async, SECTOR_SIZE, SECTOR_SIZE, prv_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_flash_pm_suspend(&s_async), -EBUSY);
+  pbl_test_assert_eq(s_pm_suspends, 0);
 
   s_erase_status = 0;
   prv_fire_timers(1);
-  cl_assert_equal_i(s_cb_calls, 1);
+  pbl_test_assert_eq(s_cb_calls, 1);
 
-  cl_assert_equal_i(pbl_flash_pm_suspend(&s_async), 0);
+  pbl_test_assert_eq(pbl_flash_pm_suspend(&s_async), 0);
   pbl_flash_pm_resume(&s_async);
-  cl_assert_equal_i(s_pm_suspends, 1);
-  cl_assert_equal_i(s_pm_resumes, 1);
+  pbl_test_assert_eq(s_pm_suspends, 1);
+  pbl_test_assert_eq(s_pm_resumes, 1);
 }
 
-void test_flash_api__suspend_needs_the_driver(void) {
-  cl_assert_equal_i(pbl_flash_pm_suspend(&s_sync), -ENOTSUP);
+PBL_TEST(flash_api, suspend_needs_the_driver) {
+  pbl_test_assert_eq(pbl_flash_pm_suspend(&s_sync), -ENOTSUP);
 }
 
-void test_flash_api__stop_refuses_access(void) {
+PBL_TEST(flash_api, stop_refuses_access) {
   uint8_t byte;
 
   pbl_flash_stop(&s_async);
-  cl_assert_equal_i(s_stops, 1);
+  pbl_test_assert_eq(s_stops, 1);
 
-  cl_assert_equal_i(pbl_flash_read(&s_async, 0U, &byte, 1U), -ENODEV);
-  cl_assert_equal_i(pbl_flash_write(&s_async, 0U, &byte, 1U), -ENODEV);
-  cl_assert_equal_i(pbl_flash_erase(&s_async, 0U, SUBSECTOR_SIZE), -ENODEV);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, &byte, 1U), -ENODEV);
+  pbl_test_assert_eq(pbl_flash_write(&s_async, 0U, &byte, 1U), -ENODEV);
+  pbl_test_assert_eq(pbl_flash_erase(&s_async, 0U, SUBSECTOR_SIZE), -ENODEV);
 
   pbl_flash_stop(&s_async);
-  cl_assert_equal_i(s_stops, 1);
+  pbl_test_assert_eq(s_stops, 1);
 
-  cl_assert_equal_i(pbl_flash_coredump_init(&s_async), 0);
-  cl_assert_equal_i(pbl_flash_read(&s_async, 0U, &byte, 1U), 0);
+  pbl_test_assert_eq(pbl_flash_coredump_init(&s_async), 0);
+  pbl_test_assert_eq(pbl_flash_read(&s_async, 0U, &byte, 1U), 0);
 }
 
-void test_flash_api__erase_completed_by_driver(void) {
+PBL_TEST(flash_api, erase_completed_by_driver) {
   s_erase_ret = 1;
 
-  cl_assert_equal_i(pbl_flash_erase(&s_async, 0U, SECTOR_SIZE + SUBSECTOR_SIZE), 0);
-  cl_assert_equal_i(s_num_erases, 2);
-  cl_assert_equal_i(s_status_calls, 0);
+  pbl_test_assert_eq(pbl_flash_erase(&s_async, 0U, SECTOR_SIZE + SUBSECTOR_SIZE), 0);
+  pbl_test_assert_eq(s_num_erases, 2);
+  pbl_test_assert_eq(s_status_calls, 0);
 }

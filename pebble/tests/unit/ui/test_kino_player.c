@@ -8,7 +8,7 @@
 #include <applib/ui/kino/kino_reel_gbitmap_sequence.h>
 #include <applib/ui/kino/kino_reel_pdci.h>
 #include <applib/ui/kino/kino_reel_pdcs.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 ////////////////////////////////////
@@ -56,7 +56,7 @@ static KinoReel *test_reel = nullptr;
 static KinoPlayer *test_player = nullptr;
 
 // Setup
-void test_kino_player__initialize(void) {
+PBL_TEST_SETUP(kino_player) {
   test_reel_data = malloc(sizeof(TestReelData));
   memset(test_reel_data, 0, sizeof(TestReelData));
 
@@ -71,7 +71,7 @@ void test_kino_player__initialize(void) {
   };
 
   test_reel = kino_reel_custom_create(test_reel_impl, test_reel_data);
-  cl_assert(test_reel != nullptr);
+  pbl_test_assert(test_reel != nullptr);
 
   test_player = malloc(sizeof(KinoPlayer));
   memset(test_player, 0, sizeof(KinoPlayer));
@@ -80,7 +80,7 @@ void test_kino_player__initialize(void) {
 }
 
 // Teardown
-void test_kino_player__cleanup(void) {
+PBL_TEST_TEARDOWN(kino_player) {
   kino_reel_destroy(test_reel);
 }
 
@@ -89,7 +89,7 @@ void test_kino_player__cleanup(void) {
 
 extern void prv_play_animation_update(Animation *animation, const AnimationProgress normalized);
 
-void test_kino_player__finite_animation_finite_reel_forward(void) {
+PBL_TEST(kino_player, finite_animation_finite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
@@ -98,24 +98,24 @@ void test_kino_player__finite_animation_finite_reel_forward(void) {
   animation_set_elapsed(test_player->animation, 1234); // intentionally bad value
   prv_play_animation_update(test_player->animation, ANIMATION_NORMALIZED_MAX * 20 / 300);
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__create_finite_animation_finite_reel_forward(void) {
+PBL_TEST(kino_player, create_finite_animation_finite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_elapsed(animation, 1234); // intentionally bad value
   prv_play_animation_update(animation, ANIMATION_NORMALIZED_MAX * 20 / 300);
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__finite_animation_finite_reel_reverse(void) {
+PBL_TEST(kino_player, finite_animation_finite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
@@ -126,15 +126,15 @@ void test_kino_player__finite_animation_finite_reel_reverse(void) {
   prv_play_animation_update(test_player->animation,
                             ANIMATION_NORMALIZED_MAX - ANIMATION_NORMALIZED_MAX * 20 / 300);
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 300 - 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 300 - 20);
 }
 
-void test_kino_player__create_finite_animation_finite_reel_reverse(void) {
+PBL_TEST(kino_player, create_finite_animation_finite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_reverse(animation, true);
@@ -142,10 +142,10 @@ void test_kino_player__create_finite_animation_finite_reel_reverse(void) {
   prv_play_animation_update(animation,
                             ANIMATION_NORMALIZED_MAX - ANIMATION_NORMALIZED_MAX * 20 / 300);
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 300 - 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 300 - 20);
 }
 
-void test_kino_player__finite_animation_infinite_reel_forward(void) {
+PBL_TEST(kino_player, finite_animation_infinite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
@@ -155,25 +155,25 @@ void test_kino_player__finite_animation_infinite_reel_forward(void) {
   animation_set_duration(test_player->animation, 300);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__create_finite_animation_infinite_reel_forward(void) {
+PBL_TEST(kino_player, create_finite_animation_infinite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_elapsed(animation, 20);
   animation_set_duration(animation, 300);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__infinite_animation_finite_reel_forward(void) {
+PBL_TEST(kino_player, infinite_animation_finite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
@@ -183,25 +183,25 @@ void test_kino_player__infinite_animation_finite_reel_forward(void) {
   animation_set_duration(test_player->animation, ANIMATION_DURATION_INFINITE);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__create_infinite_animation_finite_reel_forward(void) {
+PBL_TEST(kino_player, create_infinite_animation_finite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_elapsed(animation, 20);
   animation_set_duration(animation, ANIMATION_DURATION_INFINITE);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__infinite_animation_infinite_reel_forward(void) {
+PBL_TEST(kino_player, infinite_animation_infinite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
@@ -211,25 +211,25 @@ void test_kino_player__infinite_animation_infinite_reel_forward(void) {
   animation_set_duration(test_player->animation, ANIMATION_DURATION_INFINITE);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__create_infinite_animation_infinite_reel_forward(void) {
+PBL_TEST(kino_player, create_infinite_animation_infinite_reel_forward) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_elapsed(animation, 20);
   animation_set_duration(animation, ANIMATION_DURATION_INFINITE);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 20);
 }
 
-void test_kino_player__infinite_animation_finite_reel_reverse(void) {
+PBL_TEST(kino_player, infinite_animation_finite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
@@ -240,15 +240,15 @@ void test_kino_player__infinite_animation_finite_reel_reverse(void) {
   animation_set_elapsed(test_player->animation, 20);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 300 - 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 300 - 20);
 }
 
-void test_kino_player__create_infinite_animation_finite_reel_reverse(void) {
+PBL_TEST(kino_player, create_infinite_animation_finite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_reverse(animation, true);
@@ -256,10 +256,10 @@ void test_kino_player__create_infinite_animation_finite_reel_reverse(void) {
   animation_set_elapsed(animation, 20);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), 300 - 20);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), 300 - 20);
 }
 
-void test_kino_player__finite_animation_infinite_reel_reverse(void) {
+PBL_TEST(kino_player, finite_animation_infinite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
@@ -270,15 +270,15 @@ void test_kino_player__finite_animation_infinite_reel_reverse(void) {
   animation_set_elapsed(test_player->animation, 20);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
 }
 
-void test_kino_player__create_finite_animation_infinite_reel_reverse(void) {
+PBL_TEST(kino_player, create_finite_animation_infinite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_reverse(animation, true);
@@ -286,10 +286,10 @@ void test_kino_player__create_finite_animation_infinite_reel_reverse(void) {
   animation_set_elapsed(animation, 20);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
 }
 
-void test_kino_player__infinite_animation_infinite_reel_reverse(void) {
+PBL_TEST(kino_player, infinite_animation_infinite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
@@ -300,15 +300,15 @@ void test_kino_player__infinite_animation_infinite_reel_reverse(void) {
   animation_set_elapsed(test_player->animation, 20);
   prv_play_animation_update(test_player->animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
 }
 
-void test_kino_player__create_infinite_animation_infinite_reel_reverse(void) {
+PBL_TEST(kino_player, create_infinite_animation_infinite_reel_reverse) {
   // Choose duration and elapsed to have clean division for
   // ANIMATION_NORMALIZED_MAX * elapsed / duration = whole_number
   test_reel_data->duration_ms = ANIMATION_DURATION_INFINITE;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation_schedule(animation);
   animation_set_reverse(animation, true);
@@ -316,71 +316,71 @@ void test_kino_player__create_infinite_animation_infinite_reel_reverse(void) {
   animation_set_elapsed(animation, 20);
   prv_play_animation_update(animation, 0); // intentionally bad value
 
-  cl_assert_equal_i(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
+  pbl_test_assert_eq(kino_reel_get_elapsed(test_reel), ANIMATION_DURATION_INFINITE);
 }
 
-void test_kino_player__create_animation_is_immutable(void) {
+PBL_TEST(kino_player, create_animation_is_immutable) {
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
-  cl_assert_equal_i(animation_is_immutable(animation), true);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_immutable(animation), true);
 }
 
-void test_kino_player__create_animation_is_unscheduled_by_play_pause_rewind(void) {
+PBL_TEST(kino_player, create_animation_is_unscheduled_by_play_pause_rewind) {
   test_reel_data->duration_ms = 300;
   Animation *animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
   animation_schedule(animation);
 
   // Play plays a new animation
-  cl_assert_equal_i(animation_is_scheduled(animation), true);
+  pbl_test_assert_eq(animation_is_scheduled(animation), true);
   kino_player_play(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   // Create play animation unschedules previous animation
   animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
   animation_schedule(animation);
 
   // Pause unschedules the current animation
-  cl_assert_equal_i(animation_is_scheduled(animation), true);
+  pbl_test_assert_eq(animation_is_scheduled(animation), true);
   kino_player_pause(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 
   animation = (Animation *)kino_player_create_play_animation(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
   animation_schedule(animation);
 
   // Rewind unschedules the current animation
-  cl_assert_equal_i(animation_is_scheduled(animation), true);
+  pbl_test_assert_eq(animation_is_scheduled(animation), true);
   kino_player_rewind(test_player);
-  cl_assert_equal_i(animation_is_scheduled(animation), false);
+  pbl_test_assert_eq(animation_is_scheduled(animation), false);
 }
 
-void test_kino_player__set_reel_calls_destructor(void) {
+PBL_TEST(kino_player, set_reel_calls_destructor) {
   kino_player_set_reel(test_player, test_reel, true);
-  cl_assert_equal_p(test_player->reel, test_reel);
-  cl_assert_equal_i(s_num_destructor_calls, 0);
+  pbl_test_assert_ptr_eq(test_player->reel, test_reel);
+  pbl_test_assert_eq(s_num_destructor_calls, 0);
 
   kino_player_set_reel(test_player, nullptr, true);
-  cl_assert_equal_p(test_player->reel, nullptr);
-  cl_assert_equal_i(s_num_destructor_calls, 1);
+  pbl_test_assert_ptr_eq(test_player->reel, nullptr);
+  pbl_test_assert_eq(s_num_destructor_calls, 1);
 
   kino_player_set_reel(test_player, nullptr, true);
-  cl_assert_equal_p(test_player->reel, nullptr);
-  cl_assert_equal_i(s_num_destructor_calls, 1);
+  pbl_test_assert_ptr_eq(test_player->reel, nullptr);
+  pbl_test_assert_eq(s_num_destructor_calls, 1);
 
   test_reel = nullptr;
 }
 
-void test_kino_player__set_reel_does_not_call_destructor(void) {
+PBL_TEST(kino_player, set_reel_does_not_call_destructor) {
   test_player->owns_reel = false;
 
   kino_player_set_reel(test_player, test_reel, false);
-  cl_assert_equal_p(test_player->reel, test_reel);
-  cl_assert_equal_i(s_num_destructor_calls, 0);
+  pbl_test_assert_ptr_eq(test_player->reel, test_reel);
+  pbl_test_assert_eq(s_num_destructor_calls, 0);
 
   kino_player_set_reel(test_player, nullptr, true);
-  cl_assert_equal_p(test_player->reel, nullptr);
-  cl_assert_equal_i(s_num_destructor_calls, 0);
+  pbl_test_assert_ptr_eq(test_player->reel, nullptr);
+  pbl_test_assert_eq(s_num_destructor_calls, 0);
 }

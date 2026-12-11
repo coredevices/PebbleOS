@@ -3,7 +3,7 @@
 
 #include <applib/graphics/gbitmap_pbi.h>
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ///////////////////////
@@ -59,7 +59,7 @@ size_t sys_resource_load_range(ResAppNum app_num, uint32_t id, uint32_t start_of
 // Tests
 ///////////////////////
 
-void test_gbitmap_resource_validation__initialize(void) {
+PBL_TEST_SETUP(gbitmap_resource_validation) {
   s_resource_size = 0;
   s_fake_bitmap_data = (FakeBitmapData){};
 }
@@ -72,7 +72,7 @@ static uint32_t prv_calculate_size(FakeBitmapData *bitmap) {
   return required_size_bytes;
 }
 
-void test_gbitmap_resource_validation__total_size(void) {
+PBL_TEST(gbitmap_resource_validation, total_size) {
   s_fake_bitmap_data = (FakeBitmapData){
     .row_size_bytes = 8,
     .info.format = GBitmapFormat8Bit,
@@ -86,30 +86,30 @@ void test_gbitmap_resource_validation__total_size(void) {
 
   // We should load it successfully
   GBitmap bitmap;
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // However, if we corrupt the row_size_bytes field we should fail.
   s_fake_bitmap_data.row_size_bytes = 12;
-  cl_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // Corrupt it the other way, so that there's not enough data
   s_fake_bitmap_data.row_size_bytes = 4;
-  cl_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // Fix it up again
   s_fake_bitmap_data.row_size_bytes = 8;
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // But now change the palette format to something that requires more space and watch it fail
   s_fake_bitmap_data.info.format = GBitmapFormat4BitPalette;
-  cl_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // But if we have space for the palette, it should pass
   s_resource_size = prv_calculate_size(&s_fake_bitmap_data);
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 }
 
-void test_gbitmap_resource_validation__row_size(void) {
+PBL_TEST(gbitmap_resource_validation, row_size) {
   s_fake_bitmap_data = (FakeBitmapData){
     .row_size_bytes = 8,
     .info.format = GBitmapFormat8Bit,
@@ -123,24 +123,26 @@ void test_gbitmap_resource_validation__row_size(void) {
 
   // We should load it successfully
   GBitmap bitmap;
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // Vary the width without changing the height to be too large
-  s_fake_bitmap_data.width = 10, cl_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  s_fake_bitmap_data.width = 10;
+  pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // Too small is fine though
-  s_fake_bitmap_data.width = 6, cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  s_fake_bitmap_data.width = 6;
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   // Test with an uneven number of bits and make sure we're rounding correctly
   s_fake_bitmap_data.info.format = GBitmapFormat1Bit;
   s_fake_bitmap_data.width = 64;
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   s_fake_bitmap_data.info.format = GBitmapFormat1Bit;
   s_fake_bitmap_data.width = 65;
-  cl_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(!gbitmap_init_with_resource_system(&bitmap, 0, 0));
 
   s_fake_bitmap_data.info.format = GBitmapFormat1Bit;
   s_fake_bitmap_data.width = 63;
-  cl_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
+  pbl_test_assert(gbitmap_init_with_resource_system(&bitmap, 0, 0));
 }

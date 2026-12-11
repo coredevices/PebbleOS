@@ -7,8 +7,8 @@
 #include <pbl/kernel/kernel.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <kernel_test.h>
+#include <pbl_test.h>
 
 #define FLOOD (3 * CONFIG_KERNEL_SYS_WORKQ_CALLS)
 
@@ -59,7 +59,7 @@ static void prv_flood(void *data) {
 }
 
 static void prv_check_culprit(void *data) {
-  cl_assert(pbl_sys_work_current_fn() == (void *)prv_check_culprit);
+  pbl_test_assert(pbl_sys_work_current_fn() == (void *)prv_check_culprit);
   s_num_ran++;
 }
 
@@ -87,11 +87,11 @@ static void prv_run(void) {
     .stack_size = sizeof(s_main_stack),
     .work_pool = s_main_pool,
   };
-  cl_assert_equal_i(pbl_thread_create(&s_main, &attr), 0);
+  pbl_test_assert_eq(pbl_thread_create(&s_main, &attr), 0);
   pbl_test_kernel_run();
 }
 
-void test_kernel_sys_work__initialize(void) {
+PBL_TEST_SETUP(kernel_sys_work) {
   memset(&s_main, 0, sizeof(s_main));
   memset(s_ran, 0, sizeof(s_ran));
   s_panicked = false;
@@ -105,38 +105,38 @@ void test_kernel_sys_work__initialize(void) {
   sys_work_reset_for_test();
 }
 
-void test_kernel_sys_work__cleanup(void) {
+PBL_TEST_TEARDOWN(kernel_sys_work) {
   stub_pbl_malloc_set_should_fail(false);
 }
 
 // ---- tests ------------------------------------------------------------------
 
-void test_kernel_sys_work__overflowing_own_queue_never_blocks(void) {
+PBL_TEST(kernel_sys_work, overflowing_own_queue_never_blocks) {
   prv_run();
-  cl_assert(!s_panicked);
-  cl_assert_equal_i(s_flood_ticks, 0);
-  cl_assert_equal_i(s_num_ran, FLOOD);
+  pbl_test_assert(!s_panicked);
+  pbl_test_assert_eq(s_flood_ticks, 0);
+  pbl_test_assert_eq(s_num_ran, FLOOD);
   for (int i = 0; i < FLOOD; i++) {
-    cl_assert_equal_i(s_ran[i], i);
+    pbl_test_assert_eq(s_ran[i], i);
   }
 }
 
-void test_kernel_sys_work__overflow_without_memory_stops_the_system(void) {
+PBL_TEST(kernel_sys_work, overflow_without_memory_stops_the_system) {
   stub_pbl_malloc_set_should_fail(true);
   prv_run();
-  cl_assert(s_panicked);
-  cl_assert_equal_i(s_flood_ticks, 0);
+  pbl_test_assert(s_panicked);
+  pbl_test_assert_eq(s_flood_ticks, 0);
 }
 
-void test_kernel_sys_work__reports_the_function_behind_a_heap_call(void) {
+PBL_TEST(kernel_sys_work, reports_the_function_behind_a_heap_call) {
   s_first_fn = prv_queue_culprits;
   prv_run();
-  cl_assert(!s_panicked);
-  cl_assert_equal_i(s_num_ran, FLOOD);
+  pbl_test_assert(!s_panicked);
+  pbl_test_assert_eq(s_num_ran, FLOOD);
 }
 
 static void prv_high_record(void *data) {
-  cl_assert(pbl_workq_is_current(&pbl_sys_workq_high));
+  pbl_test_assert(pbl_workq_is_current(&pbl_sys_workq_high));
   s_ran[s_num_ran++] = (int)(uintptr_t)data;
 }
 
@@ -147,37 +147,37 @@ static void prv_high_burst(void *data) {
   pbl_sys_work_call_high_from_isr(prv_high_record, (void *)2);
   pbl_sys_work_call_high_from_isr(prv_high_record, (void *)3);
   pbl_test_isr_exit();
-  cl_assert_equal_i(s_num_ran, 3);
-  cl_assert_equal_i(s_ran[2], 3);
+  pbl_test_assert_eq(s_num_ran, 3);
+  pbl_test_assert_eq(s_ran[2], 3);
   pbl_test_kernel_stop();
 }
 
-void test_kernel_sys_work__high_calls_run_on_one_wake(void) {
+PBL_TEST(kernel_sys_work, high_calls_run_on_one_wake) {
   s_first_fn = prv_high_burst;
   prv_run();
 }
 
 static void prv_blocked(void *data) {
   pbl_sys_work_block(true);
-  cl_assert(!pbl_sys_work_call(prv_record, nullptr));
-  cl_assert(!pbl_sys_work_try_call(prv_record, nullptr));
+  pbl_test_assert(!pbl_sys_work_call(prv_record, nullptr));
+  pbl_test_assert(!pbl_sys_work_try_call(prv_record, nullptr));
   pbl_sys_work_block(false);
-  cl_assert(pbl_sys_work_try_call(prv_stop, nullptr));
+  pbl_test_assert(pbl_sys_work_try_call(prv_stop, nullptr));
 }
 
-void test_kernel_sys_work__blocked_calls_are_refused(void) {
+PBL_TEST(kernel_sys_work, blocked_calls_are_refused) {
   s_first_fn = prv_blocked;
   prv_run();
-  cl_assert_equal_i(s_num_ran, 0);
+  pbl_test_assert_eq(s_num_ran, 0);
 }
 
-void test_kernel_sys_work__a_thread_with_its_own_slots_uses_them(void) {
+PBL_TEST(kernel_sys_work, a_thread_with_its_own_slots_uses_them) {
   static struct pbl_work_call slots[2];
   static struct pbl_work_pool pool;
   pbl_work_pool_init(&pool, slots, PBL_ARRAY_SIZE(slots));
   s_main_pool = &pool;
   s_first_fn = prv_stop;
   prv_run();
-  cl_assert(!s_panicked);
-  cl_assert_equal_i(pbl_work_pool_num_free(&pool), 2);
+  pbl_test_assert(!s_panicked);
+  pbl_test_assert_eq(pbl_work_pool_num_free(&pool), 2);
 }

@@ -29,7 +29,7 @@ bool action_bar_layer_is_on_right(void) {
   return s_action_bar_on_right;
 }
 
-void test_timeline_list_view__initialize(void) {
+PBL_TEST_SETUP(timeline_list_view) {
   s_action_bar_on_right = true;
   s_relationship_only = false;
   fake_app_state_init();
@@ -39,7 +39,7 @@ void test_timeline_list_view__initialize(void) {
   pbl_realtime_set(3 * PBL_SEC_PER_DAY);
 }
 
-void test_timeline_list_view__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_list_view) {
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
@@ -124,8 +124,8 @@ static void prv_assert_title_centered(Window *window, TimelineLayout *layout) {
       }
     }
   }
-  cl_assert(top <= bottom);
-  cl_assert(PBL_ABS(top + bottom - PBL_DISPLAY_HEIGHT) <= 4);
+  pbl_test_assert(top <= bottom);
+  pbl_test_assert(PBL_ABS(top + bottom - PBL_DISPLAY_HEIGHT) <= 4);
   for (size_t i = 0; i < num_other_text; i++) {
     other_text[i]->color = colors[i];
   }
@@ -161,19 +161,19 @@ static void prv_create_list_view_and_render(ListViewConfig *config) {
 #if PBL_ROUND
   GRect icon_frame;
   timeline_layer_get_icon_frame(&timeline_layer, TIMELINE_LAYER_FIRST_VISIBLE_LAYOUT, &icon_frame);
-  cl_assert_equal_i(icon_frame.origin.y + icon_frame.size.h / 2, PBL_DISPLAY_HEIGHT / 2);
+  pbl_test_assert_eq(icon_frame.origin.y + icon_frame.size.h / 2, PBL_DISPLAY_HEIGHT / 2);
 #endif
 
   if (config->day_separator) {
     // Simulate showing the day separator
     int new_idx;
     bool has_new;
-    cl_assert(timeline_model_iter_next(&new_idx, &has_new));
+    pbl_test_assert(timeline_model_iter_next(&new_idx, &has_new));
     if (has_new) {
       timeline_layer_set_next_item(&timeline_layer, new_idx);
     }
     timeline_layer_move_data(&timeline_layer, 1);
-    cl_assert(timeline_layer_should_animate_day_separator(&timeline_layer));
+    pbl_test_assert(timeline_layer_should_animate_day_separator(&timeline_layer));
     fake_animation_complete(timeline_layer_create_day_sep_show(&timeline_layer));
     fake_animation_complete(timeline_layer.day_separator.kino_layer.player.animation);
     timeline_layer_set_layouts_hidden(&timeline_layer, true);
@@ -193,8 +193,8 @@ static void prv_create_list_view_and_render(ListViewConfig *config) {
     GContext *ctx = fake_graphics_context_get_context();
     framebuffer_clear(fb);
     graphics_context_init(ctx, fb, GContextInitializationMode_App);
-    cl_assert_equal_i(timeline_layer.relbar_layer.curr_rel_bar.rel_bar_type,
-                      RelationshipBarTypeOverlap);
+    pbl_test_assert_eq(timeline_layer.relbar_layer.curr_rel_bar.rel_bar_type,
+                       RelationshipBarTypeOverlap);
     timeline_layer.relbar_layer.curr_rel_bar.anim_offset = 20;
     Layer *relbar = &timeline_layer.relbar_layer.layer;
     layer_set_hidden(relbar, false);
@@ -250,22 +250,22 @@ static void prv_create_and_render_title_and_subtitle(bool past, uint16_t first_d
   });
 }
 
-void test_timeline_list_view__title_and_subtitle_overlap_future(void) {
+PBL_TEST(timeline_list_view, title_and_subtitle_overlap_future) {
   prv_create_and_render_title_and_subtitle(false /* past */, PBL_MIN_PER_HOUR);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__title_and_subtitle_back_to_back_future(void) {
+PBL_TEST(timeline_list_view, title_and_subtitle_back_to_back_future) {
   prv_create_and_render_title_and_subtitle(false /* past */, PBL_MIN_PER_HOUR / 2);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__title_and_subtitle_free_time_future(void) {
+PBL_TEST(timeline_list_view, title_and_subtitle_free_time_future) {
   prv_create_and_render_title_and_subtitle(false /* past */, 5 /* first_duration_m */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__title_and_subtitle_free_time_past(void) {
+PBL_TEST(timeline_list_view, title_and_subtitle_free_time_past) {
   prv_create_and_render_title_and_subtitle(true /* past */, 5 /* first_duration_m */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP(TEST_PBI_FILE);
 }
@@ -297,11 +297,11 @@ static void prv_render_pin_and_dot_future(void) {
   prv_create_and_render_pin_and_dot(false /* past */);
 }
 
-void test_timeline_list_view__content_sizes_pin_and_dot_future(void) {
+PBL_TEST(timeline_list_view, content_sizes_pin_and_dot_future) {
   prv_check_for_each_size(prv_render_pin_and_dot_future, TEST_PBI_FILE);
 }
 
-void test_timeline_list_view__pin_and_dot_past(void) {
+PBL_TEST(timeline_list_view, pin_and_dot_past) {
   prv_create_and_render_pin_and_dot(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
@@ -310,11 +310,11 @@ static void prv_render_pin_and_dot_past(void) {
   prv_create_and_render_pin_and_dot(true /* past */);
 }
 
-void test_timeline_list_view__content_sizes_pin_and_dot_past(void) {
+PBL_TEST(timeline_list_view, content_sizes_pin_and_dot_past) {
   prv_check_for_each_size(prv_render_pin_and_dot_past, TEST_PBI_FILE);
 }
 
-void test_timeline_list_view__content_sizes_no_subtitle(void) {
+PBL_TEST(timeline_list_view, content_sizes_no_subtitle) {
   ScreenGrid grid;
   screen_grid_init(&grid, 2);
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -358,12 +358,12 @@ void prv_create_and_render_day_sep_tomorrow(bool past) {
   });
 }
 
-void test_timeline_list_view__day_sep_tomorrow_future(void) {
+PBL_TEST(timeline_list_view, day_sep_tomorrow_future) {
   prv_create_and_render_day_sep_tomorrow(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__day_sep_tomorrow_past(void) {
+PBL_TEST(timeline_list_view, day_sep_tomorrow_past) {
   prv_create_and_render_day_sep_tomorrow(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
@@ -372,7 +372,7 @@ static void prv_render_day_sep_tomorrow_future(void) {
   prv_create_and_render_day_sep_tomorrow(false /* past */);
 }
 
-void test_timeline_list_view__content_sizes_day_sep_tomorrow_future(void) {
+PBL_TEST(timeline_list_view, content_sizes_day_sep_tomorrow_future) {
   prv_check_for_each_size(prv_render_day_sep_tomorrow_future, TEST_PBI_FILE);
 }
 
@@ -389,12 +389,12 @@ void prv_create_and_render_pin_and_fin(bool past) {
   });
 }
 
-void test_timeline_list_view__pin_and_fin_future(void) {
+PBL_TEST(timeline_list_view, pin_and_fin_future) {
   prv_create_and_render_pin_and_fin(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__pin_and_fin_past(void) {
+PBL_TEST(timeline_list_view, pin_and_fin_past) {
   prv_create_and_render_pin_and_fin(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
@@ -414,12 +414,12 @@ void prv_create_and_render_all_day(bool past) {
   });
 }
 
-void test_timeline_list_view__all_day_future(void) {
+PBL_TEST(timeline_list_view, all_day_future) {
   prv_create_and_render_all_day(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__all_day_past(void) {
+PBL_TEST(timeline_list_view, all_day_past) {
   prv_create_and_render_all_day(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
@@ -443,7 +443,7 @@ static void prv_create_and_render_short_titles(bool past) {
   });
 }
 
-void test_timeline_list_view__content_sizes_time_title_spacing(void) {
+PBL_TEST(timeline_list_view, content_sizes_time_title_spacing) {
   ScreenGrid grid;
   screen_grid_init(&grid, 2);
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -456,7 +456,7 @@ void test_timeline_list_view__content_sizes_time_title_spacing(void) {
   screen_grid_check(&grid, TEST_PBI_FILE);
 }
 
-void test_timeline_list_view__content_sizes_all_day(void) {
+PBL_TEST(timeline_list_view, content_sizes_all_day) {
   ScreenGrid grid;
   screen_grid_init(&grid, 2);
   for (PreferredContentSize size = grid.first_size; size <= grid.last_size; size++) {
@@ -482,13 +482,13 @@ static uint8_t prv_pixel(const GBitmap *bitmap, int x, int y) {
 
 #endif
 
-void test_timeline_list_view__left_hand_overlap_bars_mirror_right_hand(void) {
+PBL_TEST(timeline_list_view, left_hand_overlap_bars_mirror_right_hand) {
 #if PBL_RECT
   s_relationship_only = true;
   prv_create_and_render_title_and_subtitle(false, PBL_MIN_PER_HOUR);
   GBitmap *bitmap = &fake_graphics_context_get_context()->dest_bitmap;
   uint8_t *right = malloc(PBL_DISPLAY_WIDTH * PBL_DISPLAY_HEIGHT);
-  cl_assert(right != nullptr);
+  pbl_test_assert(right != nullptr);
   for (int y = 0; y < PBL_DISPLAY_HEIGHT; y++) {
     for (int x = 0; x < PBL_DISPLAY_WIDTH; x++) {
       right[y * PBL_DISPLAY_WIDTH + x] = prv_pixel(bitmap, x, y);
@@ -500,46 +500,46 @@ void test_timeline_list_view__left_hand_overlap_bars_mirror_right_hand(void) {
   for (int y = 0; y < PBL_DISPLAY_HEIGHT; y++) {
     for (int x = 0; x < PBL_DISPLAY_WIDTH; x++) {
       const uint8_t expected = right[y * PBL_DISPLAY_WIDTH + PBL_DISPLAY_WIDTH - 1 - x];
-      cl_assert_equal_i(prv_pixel(bitmap, x, y), expected);
+      pbl_test_assert_eq(prv_pixel(bitmap, x, y), expected);
       changed_pixels += expected != right[0];
     }
   }
-  cl_assert(changed_pixels > 0);
+  pbl_test_assert(changed_pixels > 0);
   free(right);
 #endif
 }
 
-void test_timeline_list_view__left_hand_title_and_subtitle_overlap_future(void) {
+PBL_TEST(timeline_list_view, left_hand_title_and_subtitle_overlap_future) {
   s_action_bar_on_right = false;
   prv_create_and_render_title_and_subtitle(false /* past */, PBL_MIN_PER_HOUR);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__left_hand_title_and_subtitle_free_time_past(void) {
+PBL_TEST(timeline_list_view, left_hand_title_and_subtitle_free_time_past) {
   s_action_bar_on_right = false;
   prv_create_and_render_title_and_subtitle(true /* past */, 5 /* first_duration_m */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__left_hand_pin_and_dot_future(void) {
+PBL_TEST(timeline_list_view, left_hand_pin_and_dot_future) {
   s_action_bar_on_right = false;
   prv_create_and_render_pin_and_dot(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__left_hand_day_sep_tomorrow_future(void) {
+PBL_TEST(timeline_list_view, left_hand_day_sep_tomorrow_future) {
   s_action_bar_on_right = false;
   prv_create_and_render_day_sep_tomorrow(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__left_hand_pin_and_fin_past(void) {
+PBL_TEST(timeline_list_view, left_hand_pin_and_fin_past) {
   s_action_bar_on_right = false;
   prv_create_and_render_pin_and_fin(true /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();
 }
 
-void test_timeline_list_view__left_hand_all_day_future(void) {
+PBL_TEST(timeline_list_view, left_hand_all_day_future) {
   s_action_bar_on_right = false;
   prv_create_and_render_all_day(false /* past */);
   FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE();

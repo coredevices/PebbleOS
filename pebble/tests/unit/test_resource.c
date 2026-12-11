@@ -3,7 +3,7 @@
 
 #include <limits.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_storage.h>
 #include <resource/resource_storage_impl.h>
@@ -508,7 +508,7 @@ static const uint8_t no_litter[] = {
 extern uint32_t prv_get_data_section_length(ResourceStoreEntry *entry, ResourceManifest *manifest);
 extern uint32_t prv_get_store_length(ResourceStoreEntry *entry, ResourceManifest *manifest);
 
-void test_resource__initialize(void) {
+PBL_TEST_SETUP(resource) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   load_resource_fixture_in_flash(RESOURCES_FIXTURE_PATH, SYSTEM_RESOURCES_FIXTURE_NAME,
@@ -516,53 +516,53 @@ void test_resource__initialize(void) {
   pbl_fs_format("/");
 }
 
-void test_resource__cleanup(void) {
+PBL_TEST_TEARDOWN(resource) {
 }
 
-void test_resource__system_resource_init(void) {
+PBL_TEST(resource, system_resource_init) {
 }
 
-void test_resource__resource_update(void) {
+PBL_TEST(resource, resource_update) {
   load_resource_fixture_in_flash(RESOURCES_FIXTURE_PATH, SYSTEM_RESOURCES_FIXTURE_NAME,
                                  true /* is_next */);
   resource_init();
 }
 
-void test_resource__pug(void) {
+PBL_TEST(resource, pug) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, PUG_FIXTURE_NAME, "/pug");
   size_t pug_size = resource_size(SYSTEM_APP, RESOURCE_ID_PUG);
-  cl_assert_equal_i(pug_size, sizeof(pug));
+  pbl_test_assert_eq(pug_size, sizeof(pug));
   uint8_t pug_buf[pug_size];
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       resource_load_byte_range_system(SYSTEM_APP, RESOURCE_ID_PUG, 0, pug_buf, pug_size), pug_size);
   for (unsigned int i = 0; i < sizeof(pug); i++) {
-    cl_assert(pug[i] == pug_buf[i]);
+    pbl_test_assert(pug[i] == pug_buf[i]);
   }
 }
 
 static const uint32_t resource_bank = 5;
 static const uint32_t no_litter_res_id = 1;
 
-void test_resource__no_litter(void) {
+PBL_TEST(resource, no_litter) {
   char filename[32];
   resource_storage_get_file_name(filename, sizeof(filename), resource_bank);
 
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, APP_RESOURCES_FIXTURE_NAME, filename);
 
   size_t image_size = resource_size(resource_bank, no_litter_res_id);
-  cl_assert_equal_i(image_size, sizeof(no_litter));
+  pbl_test_assert_eq(image_size, sizeof(no_litter));
   uint8_t image_buf[image_size];
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       resource_load_byte_range_system(resource_bank, no_litter_res_id, 0, image_buf, image_size),
       image_size);
 
   for (unsigned int i = 0; i < sizeof(no_litter); i++) {
-    cl_assert(no_litter[i] == image_buf[i]);
+    pbl_test_assert(no_litter[i] == image_buf[i]);
   }
   return;
 }
 
-void test_resource__read_last_byte_resource(void) {
+PBL_TEST(resource, read_last_byte_resource) {
   char filename[32];
   resource_storage_get_file_name(filename, sizeof(filename), resource_bank);
 
@@ -571,14 +571,14 @@ void test_resource__read_last_byte_resource(void) {
   uint8_t image_buf[image_size];
 
   // read the last byte, and make sure it returns a successful 1 byte return value
-  cl_assert_equal_i(resource_load_byte_range_system(resource_bank, no_litter_res_id, image_size - 1,
-                                                    image_buf, 1),
-                    1);
+  pbl_test_assert_eq(resource_load_byte_range_system(resource_bank, no_litter_res_id,
+                                                     image_size - 1, image_buf, 1),
+                     1);
 
   return;
 }
 
-void test_resource__read_past_last_byte_resource(void) {
+PBL_TEST(resource, read_past_last_byte_resource) {
   char filename[32];
   snprintf(filename, 32, "res_bank%u", resource_bank);
 
@@ -587,7 +587,7 @@ void test_resource__read_past_last_byte_resource(void) {
   uint8_t image_buf[image_size];
 
   // read the last byte, and make sure it returns a a failure 0 byte return value
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       resource_load_byte_range_system(resource_bank, no_litter_res_id, image_size, image_buf, 1),
       0);
 
@@ -599,17 +599,17 @@ static void prv_res_changed_callback(void *data) {
   s_watch_res_callback_called_count++;
 }
 
-void test_resource__watch(void) {
+PBL_TEST(resource, watch) {
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, PUG_FIXTURE_NAME, "/pug");
 
   ResourceCallbackHandle cb_handle =
       resource_watch(SYSTEM_APP, RESOURCE_ID_PUG, prv_res_changed_callback, nullptr);
-  cl_assert(cb_handle);
+  pbl_test_assert(cb_handle);
 
   // Callback should get invoked if resource was written to
   s_watch_res_callback_called_count = 0;
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, PUG_FIXTURE_NAME, "/pug");
-  cl_assert(s_watch_res_callback_called_count == 1);
+  pbl_test_assert(s_watch_res_callback_called_count == 1);
 
   // Turn off watch
   resource_unwatch(cb_handle);
@@ -617,7 +617,7 @@ void test_resource__watch(void) {
   // Callback should get invoked if resource was written to
   s_watch_res_callback_called_count = 0;
   load_resource_fixture_on_pfs(RESOURCES_FIXTURE_PATH, PUG_FIXTURE_NAME, "/pug");
-  cl_assert(s_watch_res_callback_called_count == 0);
+  pbl_test_assert(s_watch_res_callback_called_count == 0);
 }
 
 static uint32_t prv_mock_resource_storage_app_read(ResourceStoreEntry *entry, uint32_t offset,
@@ -627,7 +627,7 @@ static uint32_t prv_mock_resource_storage_app_read(ResourceStoreEntry *entry, ui
   return 1;
 }
 
-void test_resource__overflow_data_section_length(void) {
+PBL_TEST(resource, overflow_data_section_length) {
   ResourceManifest manifest = {.num_resources = 1, .version = SYSTEM_RESOURCE_VERSION};
 
   ResourceStoreImplementation impl = {
@@ -644,5 +644,5 @@ void test_resource__overflow_data_section_length(void) {
     .impl = &impl
   };
 
-  cl_assert_equal_i(prv_get_store_length(&entry, &manifest), 0);
+  pbl_test_assert_eq(prv_get_store_length(&entry, &manifest), 0);
 }

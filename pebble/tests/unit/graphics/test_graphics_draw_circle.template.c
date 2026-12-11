@@ -11,7 +11,7 @@
 
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include "util.h"
 #include <pebble_asserts.h>
 
@@ -29,13 +29,13 @@
 static FrameBuffer *fb = nullptr;
 
 // Setup
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__initialize(void) {
+PBL_TEST_SETUP(graphics_draw_circle_${BIT_DEPTH_NAME}) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize) {PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_draw_circle_${BIT_DEPTH_NAME}) {
   free(fb);
 }
 
@@ -84,34 +84,34 @@ void across_ny_layer_update_callback(Layer* me, GContext* ctx) {
   graphics_draw_circle(ctx, GPoint(14, -14), 12);
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__origin_layer(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, origin_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 28, 28));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_x_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_x_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_nx_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_nx_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_y_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_y_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_ny_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_ny_origin_layer.${BIT_DEPTH_NAME}.pbi"));
 }
 
 #define RADIUS_BIG 15
@@ -127,95 +127,95 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__origin_layer(void) {
 #define CENTER_OF_ORIGIN_RECT      GPoint(20, 25)
 #define CENTER_OF_ORIGIN_RECT_NXNY GPoint(10, 15)
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__origin_layer_aa(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, origin_layer_aa) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   // Big circles
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY, ORIGIN_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r16_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Medium circles
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY, ORIGIN_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r8_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Small circles
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_XY, ORIGIN_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_CLIP_NXNY, ORIGIN_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r1_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Testing of the special cases for radius:
 
   // Radius of 3 - starting point for calculated edges
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_MIN_CALCULATED);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r3_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r3_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   // Radius of 2 - ending point for precomputed edges
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_MAX_PRECOMPUTED);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r2_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r2_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   // Radius of 0 - draw a single pixel
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_ORIGIN_RECT_NXNY, RADIUS_NONE);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r0_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_origin_aa_r0_no_clip.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__offset_layer(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, offset_layer) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(10, 15, 28, 28));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_x_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_x_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_x_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_nx_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_nx_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_nx_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_y_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_y_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_y_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &across_ny_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_ny_offset_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_across_ny_offset_layer.${BIT_DEPTH_NAME}.pbi"));
 }
 
 #define OFFSET_RECT_NO_CLIP        GRect(10, 10, 40, 50)
@@ -224,96 +224,96 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__offset_layer(void) {
 #define CENTER_OF_OFFSET_RECT      GPoint(10, 15)
 #define CENTER_OF_OFFSET_RECT_NXNY GPoint(0, 5)
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__offset_layer_aa(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, offset_layer_aa) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   // Big circles
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_NO_CLIP, OFFSET_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_XY, OFFSET_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_NXNY, OFFSET_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT_NXNY, RADIUS_BIG);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r16_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Medium circles
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_NO_CLIP, OFFSET_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_XY, OFFSET_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_NXNY, OFFSET_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT_NXNY, RADIUS_MEDIUM);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r8_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 
   // Small circles
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_NO_CLIP, OFFSET_RECT_NO_CLIP, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_no_clip.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_XY, OFFSET_RECT_CLIP_XY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_clip_xy.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_clip_xy.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, OFFSET_RECT_CLIP_NXNY, OFFSET_RECT_CLIP_NXNY, true, 1);
   graphics_draw_circle(&ctx, CENTER_OF_OFFSET_RECT_NXNY, RADIUS_SMALL);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_aa_r1_clip_nxny.${BIT_DEPTH_NAME}.pbi"));
 }
 
 extern void graphics_circle_quadrant_draw_1px_non_aa(GContext* ctx, GPoint p,
                                                      uint16_t radius,
                                                      GCornerMask quadrant);
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__quadrants(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, quadrants) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornerTopLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_top_left.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_top_left.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornerTopRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_top_right.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_top_right.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornerBottomLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_bottom_left.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_bottom_left.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornerBottomRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_bottom_right.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quad_bottom_right.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornersTop);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_top.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_top.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornersBottom);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_bottom.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_bottom.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornersRight);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_right.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_right.${BIT_DEPTH_NAME}.pbi"));
 
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 1);
   graphics_circle_quadrant_draw_1px_non_aa(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_MEDIUM, GCornersLeft);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_left.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_offset_r8_quads_left.${BIT_DEPTH_NAME}.pbi"));
 }
 
 extern void graphics_circle_quadrant_draw_1px_aa(GContext* ctx, GPoint p,
                                                  uint16_t radius,
                                                  GCornerMask quadrant);
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__quadrants_aa(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, quadrants_aa) {
   #if PBL_COLOR
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
@@ -379,33 +379,33 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__quadrants_aa(void) {
     char filename[100];
     snprintf(filename, sizeof(filename),
         "draw_circle_offset_aa_r8_%s.${BIT_DEPTH_NAME}.pbi", c.filename_part);
-    cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, filename));
+    pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, filename));
   }
   #endif
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__clear(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, clear) {
   GContext ctx;
   Layer layer;
   test_graphics_context_init(&ctx, fb);
   layer_init(&layer, &GRect(0, 0, 60, 60));
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &white_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("white_over_black", ctx.parent_framebuffer, GColorWhite));
 
   test_graphics_context_reset(&ctx, fb);
   layer_set_update_proc(&layer, &inside_layer_update_callback);
   layer_render_tree(&layer, &ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_inside_origin_layer.${BIT_DEPTH_NAME}.pbi"));
   layer_set_update_proc(&layer, &clear_layer_update_callback);
   layer_render_tree(&layer, &ctx);
 #if PBL_COLOR
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_clear.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_clear.8bit.pbi"));
 #else
-  cl_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty("clear_over_black", ctx.parent_framebuffer, GColorWhite));
 #endif
 }
 
@@ -427,7 +427,7 @@ static void prv_draw_circles(GContext *ctx) {
 
 #define TO_TRIG(deg) (((deg) * TRIG_MAX_ANGLE) / 360)
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_swX_black(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_swX_black) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -436,10 +436,10 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_swX_black(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 0);
   graphics_context_set_stroke_color(&ctx, GColorBlack);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_black.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_black.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_aa_swX_black(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_aa_swX_black) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -448,10 +448,11 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_aa_swX_black(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 0);
   graphics_context_set_stroke_color(&ctx, GColorBlack);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_black.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_black.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_8bit__zero_swX_color(void) {
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_swX_color) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -460,10 +461,12 @@ void test_graphics_draw_circle_8bit__zero_swX_color(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 0);
   graphics_context_set_stroke_color(&ctx, GColorRed);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_color.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_color.8bit.pbi"));
 }
+#endif
 
-void test_graphics_draw_circle_8bit__zero_aa_swX_color(void) {
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_aa_swX_color) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -472,10 +475,11 @@ void test_graphics_draw_circle_8bit__zero_aa_swX_color(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 0);
   graphics_context_set_stroke_color(&ctx, GColorRed);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_color.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_color.8bit.pbi"));
 }
+#endif
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_swX_clear(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_swX_clear) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -484,10 +488,10 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_swX_clear(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, false, 0);
   graphics_context_set_stroke_color(&ctx, GColorClear);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_clear.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_swX_clear.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_aa_swX_clear(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, zero_aa_swX_clear) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -496,10 +500,10 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__zero_aa_swX_clear(void) {
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 0);
   graphics_context_set_stroke_color(&ctx, GColorClear);
   prv_draw_circles(&ctx);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_clear.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_circle_r0_aa_swX_clear.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__arc_stroked(void){
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, arc_stroked) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -508,31 +512,31 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__arc_stroked(void){
   uint32_t angle_start = (TRIG_MAX_ANGLE / 8) * 3;
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 4);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
 
   // Stroke width bigger than radius
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, RADIUS_BIG * 2);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_stroke_bigger_than_radius.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_stroke_bigger_than_radius.${BIT_DEPTH_NAME}.pbi"));
 
   // Negative angle letter C
   angle_end -= TRIG_MAX_ANGLE;
   angle_start -= TRIG_MAX_ANGLE;
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 4);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
 
   // More negative angle letter C (both angle are actually negative)
   angle_end -= TRIG_MAX_ANGLE;
   angle_start -= TRIG_MAX_ANGLE;
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 4);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c.${BIT_DEPTH_NAME}.pbi"));
 
   // Incorrect angles (angle_start > angle_end) - should result in empty image
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, RADIUS_BIG * 2);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_end, angle_start);
-  cl_check(framebuffer_is_empty(nullptr, ctx.parent_framebuffer, GColorWhite));
+  pbl_test_check(framebuffer_is_empty(nullptr, ctx.parent_framebuffer, GColorWhite));
 
   // table with most popular angles to test
   typedef struct {
@@ -589,7 +593,7 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__arc_stroked(void){
     char filename[100];
     snprintf(filename, sizeof(filename),
              "draw_arc_offset_aa_end_angle_%s.${BIT_DEPTH_NAME}.pbi", test_angles[i].filename_part);
-    cl_check_(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), filename);
+    pbl_test_check_msg(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), "%s", filename);
   }
 
   for (int i = 0; i < PBL_ARRAY_SIZE(test_angles); i++) {
@@ -614,7 +618,7 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__arc_stroked(void){
     char filename[100];
     snprintf(filename, sizeof(filename),
              "draw_arc_offset_aa_start_angle_%s.${BIT_DEPTH_NAME}.pbi", test_angles[i].filename_part);
-    cl_check_(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), filename);
+    pbl_test_check_msg(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), "%s", filename);
   }
 
   // Additional 90° end_angle unit tests:
@@ -636,10 +640,11 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__arc_stroked(void){
     }
   }
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_aa_end_angle_on_divider.${BIT_DEPTH_NAME}.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_aa_end_angle_on_divider.${BIT_DEPTH_NAME}.pbi"));
 }
 
-void test_graphics_draw_circle_8bit__arc_colors(void){
+#if CONFIG_SCREEN_COLOR_DEPTH_BITS == 8
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, arc_colors) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -650,15 +655,16 @@ void test_graphics_draw_circle_8bit__arc_colors(void){
   graphics_context_set_fill_color(&ctx, GColorRed);
   graphics_context_set_stroke_color(&ctx, GColorGreen);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c_color_1px.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c_color_1px.8bit.pbi"));
 
   // Letter C SW 4
   setup_test_aa_sw(&ctx, fb, ORIGIN_RECT_NO_CLIP, ORIGIN_RECT_NO_CLIP, true, 4);
   graphics_context_set_fill_color(&ctx, GColorRed);
   graphics_context_set_stroke_color(&ctx, GColorGreen);
   graphics_draw_arc_internal(&ctx, CENTER_OF_ORIGIN_RECT, RADIUS_BIG, angle_start, angle_end);
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c_color_4px.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "draw_arc_origin_aa_letter_c_color_4px.8bit.pbi"));
 }
+#endif
 
 #define DRAWING_SPACING 40
 char *mode_names[] = {
@@ -672,7 +678,7 @@ char *precision_modes[] = {
   "with_fraction",
 };
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__radial_precise(void){
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, radial_precise) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
 
@@ -698,7 +704,7 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__radial_precise(void){
       char filename[100];
       snprintf(filename, sizeof(filename),
                "draw_arc_origin_aa_precise_%s_%s_.${BIT_DEPTH_NAME}.pbi", precision_modes[precision_mode], mode_names[mode]);
-      cl_check_(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), filename);
+      pbl_test_check_msg(gbitmap_pbi_eq(&ctx.dest_bitmap, filename), "%s", filename);
 
       center.y.integer -= DRAWING_SPACING;
       angle_end += TRIG_MAX_ANGLE / 4;
@@ -712,36 +718,36 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__radial_precise(void){
   }
 }
 
-void test_graphics_draw_circle_${BIT_DEPTH_NAME}__calc_draw_config_caps(void) {
+PBL_TEST(graphics_draw_circle_${BIT_DEPTH_NAME}, calc_draw_config_caps) {
   // ## Section with special cases
   // Test for no angles
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(0)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(0)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone}
   }));
 
   // Tests for 360° angle
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone},
     .full_quadrants = GCornersAll,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(20), TO_TRIG(380)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(20), TO_TRIG(380)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone},
     .full_quadrants = GCornersAll,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone}
   }));
 
   // Tests for overflowing angles
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(20), TO_TRIG(1000)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(20), TO_TRIG(1000)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone},
     .full_quadrants = GCornersAll,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerNone}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(360), TO_TRIG(370)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(360), TO_TRIG(370)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(10),GCornerTopRight}
@@ -749,75 +755,75 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__calc_draw_config_caps(void) {
 
   // # Section with quadrant filling
   // Tests for full quadrants
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(90)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(90)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight},
     .full_quadrants = GCornerTopRight,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(180)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(180)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight},
     .full_quadrants = GCornerBottomRight,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(270)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(270)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft},
     .full_quadrants = GCornerBottomLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft},
     .full_quadrants = GCornerTopLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight}
   }));
 
   // Tests for pairs of quadrants
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(180)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(180)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight},
     .full_quadrants = GCornersRight,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft},
     .full_quadrants = GCornersLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360 + 90)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360 + 90)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft},
     .full_quadrants = GCornersTop,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(270)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(270)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight},
     .full_quadrants = GCornersBottom,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft}
   }));
 
   // Tests for triples of quadrants
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(270)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0), TO_TRIG(270)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight},
     .full_quadrants = (GCornersBottom | GCornerTopRight),
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(90), TO_TRIG(360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight},
     .full_quadrants = (GCornersBottom | GCornerTopLeft),
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(0),GCornerTopRight}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(360 + 90)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(180), TO_TRIG(360 + 90)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft},
     .full_quadrants = (GCornersTop | GCornerBottomLeft),
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight}
   }));
 
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360 + 180)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(270), TO_TRIG(360 + 180)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270),GCornerTopLeft},
     .full_quadrants = (GCornersTop | GCornerBottomRight),
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft}
@@ -825,21 +831,21 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__calc_draw_config_caps(void) {
 
   // ## Section with regular angles
   // Within same quadrant
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(30), TO_TRIG(60)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(30), TO_TRIG(60)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(30),GCornerTopRight},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(60),GCornerTopRight}
   }));
 
   // Starting quadrant filling up and ending quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(45), TO_TRIG(270 + 45)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(45), TO_TRIG(270 + 45)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight},
     .full_quadrants = GCornersBottom,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270 + 45),GCornerTopLeft}
   }));
 
   // Ending quadrant filling up and starting quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(90 + 45), TO_TRIG(360 + 45)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(90 + 45), TO_TRIG(360 + 45)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90 + 45),GCornerBottomRight},
     .full_quadrants = GCornersLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight}
@@ -847,21 +853,21 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__calc_draw_config_caps(void) {
 
   // ## Section with regular angles but over 360°
   // Within same quadrant
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 30), TO_TRIG(360 + 60)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 30), TO_TRIG(360 + 60)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(30),GCornerTopRight},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(60),GCornerTopRight}
   }));
 
   // Starting quadrant filling up and ending quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 45), TO_TRIG(360 + 270 + 45)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 45), TO_TRIG(360 + 270 + 45)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight},
     .full_quadrants = GCornersBottom,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270 + 45),GCornerTopLeft}
   }));
 
   // Ending quadrant filling up and starting quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 90 + 45), TO_TRIG(360 + 360 + 45)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(360 + 90 + 45), TO_TRIG(360 + 360 + 45)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90 + 45),GCornerBottomRight},
     .full_quadrants = GCornersLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight}
@@ -869,42 +875,42 @@ void test_graphics_draw_circle_${BIT_DEPTH_NAME}__calc_draw_config_caps(void) {
 
   // ## Section with negative angles
   // Within same quadrant
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(30 - 360), TO_TRIG(60 - 360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(30 - 360), TO_TRIG(60 - 360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(30)+1,GCornerTopRight},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(60)+1,GCornerTopRight}
   }));
 
   // Starting quadrant filling up and ending quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(45 - 360), TO_TRIG(270 + 45 - 360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(45 - 360), TO_TRIG(270 + 45 - 360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight},
     .full_quadrants = GCornersBottom,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270 + 45),GCornerTopLeft}
   }));
 
   // Ending quadrant filling up and starting quadrant finishing
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(90 + 45 - 360), TO_TRIG(360 + 45 - 360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(90 + 45 - 360), TO_TRIG(360 + 45 - 360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90 + 45),GCornerBottomRight},
     .full_quadrants = GCornersLeft,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight}
   }));
 
   // Pair of quadrants
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(0 - 360), TO_TRIG(180 - 360)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(0 - 360), TO_TRIG(180 - 360)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(360),GCornerTopRight},
     .full_quadrants = GCornersRight,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(180),GCornerBottomLeft}
   }));
 
   // Negative to positive
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(-45), TO_TRIG(45)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(-45), TO_TRIG(45)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(270 + 45),GCornerTopLeft},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(45),GCornerTopRight}
   }));
 
   // Flipping quadrant issue
-  cl_assert_equal_edc(prv_calc_draw_config_ellipsis(TO_TRIG(70), TO_TRIG(90)), ((EllipsisDrawConfig){
+  pbl_test_assert_edc_eq(prv_calc_draw_config_ellipsis(TO_TRIG(70), TO_TRIG(90)), ((EllipsisDrawConfig){
     .start_quadrant = (EllipsisPartDrawConfig){TO_TRIG(70),GCornerTopRight},
     .full_quadrants = GCornerNone,
     .end_quadrant = (EllipsisPartDrawConfig){TO_TRIG(90),GCornerBottomRight}

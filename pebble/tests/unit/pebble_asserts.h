@@ -5,7 +5,9 @@
 
 #include <stdio.h>
 
-#define cl_assert_equal_grect(a, b)                                                             \
+#include <pbl_test.h>
+
+#define pbl_test_assert_grect_eq(a, b)                                                          \
   do {                                                                                          \
     GRect rect_a = (a);                                                                         \
     GRect rect_b = (b);                                                                         \
@@ -18,66 +20,66 @@
                "    rect_b: {%d,%d,%d,%d}\n",                                                   \
                rect_a.origin.x, rect_a.origin.y, rect_a.size.w, rect_a.size.h, rect_b.origin.x, \
                rect_b.origin.y, rect_b.size.w, rect_b.size.h);                                  \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1);            \
+      pbl_test_fail("%s", error_msg);                                                           \
     }                                                                                           \
   } while (0)
 
-#define cl_assert_equal_gpoint(a, b)                                                 \
-  do {                                                                               \
-    GPoint pt_a = (a);                                                               \
-    GPoint pt_b = (b);                                                               \
-    bool success = gpoint_equal(&pt_a, &pt_b);                                       \
-    if (!success) {                                                                  \
-      char error_msg[256] = {};                                                      \
-      snprintf(error_msg, sizeof(error_msg),                                         \
-               "gpoint_equal(pt_a, pt_b)\n"                                          \
-               "    pt_a: {%d,%d}\n"                                                 \
-               "    pt_b: {%d,%d}\n",                                                \
-               pt_a.x, pt_a.y, pt_b.x, pt_b.y);                                      \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1); \
-    }                                                                                \
+#define pbl_test_assert_gpoint_eq(a, b)         \
+  do {                                          \
+    GPoint pt_a = (a);                          \
+    GPoint pt_b = (b);                          \
+    bool success = gpoint_equal(&pt_a, &pt_b);  \
+    if (!success) {                             \
+      char error_msg[256] = {};                 \
+      snprintf(error_msg, sizeof(error_msg),    \
+               "gpoint_equal(pt_a, pt_b)\n"     \
+               "    pt_a: {%d,%d}\n"            \
+               "    pt_b: {%d,%d}\n",           \
+               pt_a.x, pt_a.y, pt_b.x, pt_b.y); \
+      pbl_test_fail("%s", error_msg);           \
+    }                                           \
   } while (0)
 
-#define cl_assert_equal_gsize(a, b)                                                  \
-  do {                                                                               \
-    GSize size_a = (a);                                                              \
-    GSize size_b = (b);                                                              \
-    bool success = gsize_equal(&size_a, &size_b);                                    \
-    if (!success) {                                                                  \
-      char error_msg[256] = {};                                                      \
-      snprintf(error_msg, sizeof(error_msg),                                         \
-               "gsize_equal(size_a, size_b)\n"                                       \
-               "    size_a: {%d,%d}\n"                                               \
-               "    size_b: {%d,%d}\n",                                              \
-               size_a.w, size_a.h, size_b.w, size_b.h);                              \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1); \
-    }                                                                                \
+#define pbl_test_assert_gsize_eq(a, b)                  \
+  do {                                                  \
+    GSize size_a = (a);                                 \
+    GSize size_b = (b);                                 \
+    bool success = gsize_equal(&size_a, &size_b);       \
+    if (!success) {                                     \
+      char error_msg[256] = {};                         \
+      snprintf(error_msg, sizeof(error_msg),            \
+               "gsize_equal(size_a, size_b)\n"          \
+               "    size_a: {%d,%d}\n"                  \
+               "    size_b: {%d,%d}\n",                 \
+               size_a.w, size_a.h, size_b.w, size_b.h); \
+      pbl_test_fail("%s", error_msg);                   \
+    }                                                   \
   } while (0)
 
-#define cl_assert_equal_uuid(a, b)                                                   \
-  do {                                                                               \
-    Uuid uuid_a = (a);                                                               \
-    Uuid uuid_b = (b);                                                               \
-    bool success = uuid_equal(&uuid_a, &uuid_b);                                     \
-    if (!success) {                                                                  \
-      char error_msg[256] = {};                                                      \
-      char uuid_a_buf[UUID_STRING_BUFFER_LENGTH] = {};                               \
-      char uuid_b_buf[UUID_STRING_BUFFER_LENGTH] = {};                               \
-      uuid_to_string(&uuid_a, uuid_a_buf);                                           \
-      uuid_to_string(&uuid_b, uuid_b_buf);                                           \
-      snprintf(error_msg, sizeof(error_msg),                                         \
-               "uuid_equal(uuid_a, uuid_b)\n"                                        \
-               "    uuid_a: %s\n"                                                    \
-               "    uuid_b: %s\n",                                                   \
-               uuid_a_buf, uuid_b_buf);                                              \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1); \
-    }                                                                                \
+#define pbl_test_assert_uuid_eq(a, b)                  \
+  do {                                                 \
+    Uuid uuid_a = (a);                                 \
+    Uuid uuid_b = (b);                                 \
+    bool success = uuid_equal(&uuid_a, &uuid_b);       \
+    if (!success) {                                    \
+      char error_msg[256] = {};                        \
+      char uuid_a_buf[UUID_STRING_BUFFER_LENGTH] = {}; \
+      char uuid_b_buf[UUID_STRING_BUFFER_LENGTH] = {}; \
+      uuid_to_string(&uuid_a, uuid_a_buf);             \
+      uuid_to_string(&uuid_b, uuid_b_buf);             \
+      snprintf(error_msg, sizeof(error_msg),           \
+               "uuid_equal(uuid_a, uuid_b)\n"          \
+               "    uuid_a: %s\n"                      \
+               "    uuid_b: %s\n",                     \
+               uuid_a_buf, uuid_b_buf);                \
+      pbl_test_fail("%s", error_msg);                  \
+    }                                                  \
   } while (0)
 
-/* Fits the cl_assert_equal_edc() message with every %d at full width */
+/* Fits the pbl_test_assert_edc_eq() message with every %d at full width */
 #define CL_ASSERT_EDC_MSG_SIZE 512
 
-#define cl_assert_equal_edc(a, b)                                                            \
+#define pbl_test_assert_edc_eq(a, b)                                                         \
   do {                                                                                       \
     EllipsisDrawConfig edc_a = (a);                                                          \
     EllipsisDrawConfig edc_b = (b);                                                          \
@@ -100,6 +102,6 @@
                edc_a.end_quadrant.angle, edc_a.end_quadrant.quadrant, edc_a.full_quadrants,  \
                edc_b.start_quadrant.angle, edc_b.start_quadrant.quadrant,                    \
                edc_b.end_quadrant.angle, edc_b.end_quadrant.quadrant, edc_b.full_quadrants); \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1);         \
+      pbl_test_fail("%s", error_msg);                                                        \
     }                                                                                        \
   } while (0)

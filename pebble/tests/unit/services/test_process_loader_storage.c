@@ -12,7 +12,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/memory_segment.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <process_management/pebble_process_info.h>
@@ -177,15 +177,15 @@ static void prv_load_fixture(const char *name) {
   char path[256];
   snprintf(path, sizeof(path), "%s/%s", CLAR_FIXTURE_PATH, name);
   struct stat st;
-  cl_assert(stat(path, &st) == 0);
-  cl_assert((size_t)st.st_size <= sizeof(s_image));
+  pbl_test_assert(stat(path, &st) == 0);
+  pbl_test_assert((size_t)st.st_size <= sizeof(s_image));
 
   FILE *file = fopen(path, "rb");
-  cl_assert(file);
+  pbl_test_assert(file);
   memset(s_image, 0, sizeof(s_image));
   s_image_len = fread(s_image, 1, st.st_size, file);
   fclose(file);
-  cl_assert_equal_i(s_image_len, st.st_size);
+  pbl_test_assert_eq(s_image_len, st.st_size);
 }
 
 static void *prv_load_from_resource(PebbleProcessMdResource *md,
@@ -204,60 +204,60 @@ static void *prv_load_from_flash(PebbleProcessMdFlash *md, struct pbl_memory_seg
 // Tests
 ////////////////////////////////////
 
-void test_process_loader_storage__initialize(void) {
+PBL_TEST_SETUP(process_loader_storage) {
   memset(s_ram, 0, sizeof(s_ram));
   s_image_len = 0;
   s_read_offset = 0;
 }
 
-void test_process_loader_storage__cleanup(void) {
+PBL_TEST_TEARDOWN(process_loader_storage) {
 }
 
-void test_process_loader_storage__app_info_accepts_an_image_over_64k(void) {
+PBL_TEST(process_loader_storage, app_info_accepts_an_image_over_64k) {
   prv_build_wide_image();
 
   PebbleProcessInfo info;
   const AppStorageGetAppInfoResult result =
       app_storage_get_process_info(&info, nullptr, nullptr, 1, PebbleTask_App);
 
-  cl_assert_equal_i(result, GET_APP_INFO_SUCCESS);
-  cl_assert_equal_i(process_info_get_virtual_size(&info), WIDE_VIRTUAL_SIZE);
+  pbl_test_assert_eq(result, GET_APP_INFO_SUCCESS);
+  pbl_test_assert_eq(process_info_get_virtual_size(&info), WIDE_VIRTUAL_SIZE);
 }
 
-void test_process_loader_storage__loads_an_image_over_64k(void) {
+PBL_TEST(process_loader_storage, loads_an_image_over_64k) {
   prv_build_wide_image();
 
   PebbleProcessMdResource md;
   struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
-  cl_assert_equal_p(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
+  pbl_test_assert_ptr_eq(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
 
   uint32_t relocated;
   memcpy(&relocated, &s_ram[WIDE_RELOC_SLOT], sizeof(relocated));
-  cl_assert_equal_i(relocated, (uint32_t)(uintptr_t)&s_ram[WIDE_RELOC_VALUE]);
+  pbl_test_assert_eq(relocated, (uint32_t)(uintptr_t)&s_ram[WIDE_RELOC_VALUE]);
 
   // The relocation table sat over the start of .bss and has to be zero again
   uint32_t reloc_slot;
   memcpy(&reloc_slot, &s_ram[WIDE_LOAD_SIZE], sizeof(reloc_slot));
-  cl_assert_equal_i(reloc_slot, 0);
+  pbl_test_assert_eq(reloc_slot, 0);
 
   // The heap starts past the whole static size, not past its low 16 bits
-  cl_assert_equal_p(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
+  pbl_test_assert_ptr_eq(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
 }
 
-void test_process_loader_storage__loads_an_image_over_64k_from_flash(void) {
+PBL_TEST(process_loader_storage, loads_an_image_over_64k_from_flash) {
   prv_build_wide_image();
 
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
   void *entry = prv_load_from_flash(&md, &segment);
 
-  cl_assert_equal_p(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
-  cl_assert_equal_p(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
+  pbl_test_assert_ptr_eq(entry, (void *)((uintptr_t)&s_ram[WIDE_ENTRY] | 1));
+  pbl_test_assert_ptr_eq(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
 }
 
-void test_process_loader_storage__refuses_a_virtual_size_past_the_segment(void) {
+PBL_TEST(process_loader_storage, refuses_a_virtual_size_past_the_segment) {
   prv_build_wide_image();
   prv_header()->virtual_size_hi = 0x03;
   prv_set_crc();
@@ -266,26 +266,26 @@ void test_process_loader_storage__refuses_a_virtual_size_past_the_segment(void) 
   struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
-  cl_assert_equal_p(entry, nullptr);
+  pbl_test_assert_ptr_eq(entry, nullptr);
 }
 
-void test_process_loader_storage__loads_an_existing_sdk_app(void) {
+PBL_TEST(process_loader_storage, loads_an_existing_sdk_app) {
   // Built long before struct version 0x10.0x01. Its CRC starts at 0x82 and its code at 0x84.
   prv_load_fixture(BIG_TIME_FIXTURE);
-  cl_assert_equal_i(prv_header()->struct_version.minor, 0x00);
+  pbl_test_assert_eq(prv_header()->struct_version.minor, 0x00);
 
   PebbleProcessMdResource md;
   struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
-  cl_assert(entry != nullptr);
+  pbl_test_assert(entry != nullptr);
   // The heap starts on the first boundary at or past the static size
   const uint8_t *heap_start = segment.start;
-  cl_assert(heap_start >= &s_ram[prv_header()->virtual_size]);
-  cl_assert(heap_start < &s_ram[prv_header()->virtual_size + alignof(max_align_t)]);
+  pbl_test_assert(heap_start >= &s_ram[prv_header()->virtual_size]);
+  pbl_test_assert(heap_start < &s_ram[prv_header()->virtual_size + alignof(max_align_t)]);
 }
 
-void test_process_loader_storage__ignores_the_high_bytes_in_a_0x10_00_image(void) {
+PBL_TEST(process_loader_storage, ignores_the_high_bytes_in_a_0x10_00_image) {
   // Only 0x10.0x01 headers carry sizes at 0x82 and 0x83. The CRC still covers the two bytes.
   prv_load_fixture(BIG_TIME_FIXTURE);
   prv_header()->load_size_hi = 0xaa;
@@ -296,11 +296,11 @@ void test_process_loader_storage__ignores_the_high_bytes_in_a_0x10_00_image(void
   struct pbl_memory_segment segment;
   void *entry = prv_load_from_resource(&md, &segment);
 
-  cl_assert(entry != nullptr);
-  cl_assert((uint8_t *)segment.start < &s_ram[0x10000]);
+  pbl_test_assert(entry != nullptr);
+  pbl_test_assert((uint8_t *)segment.start < &s_ram[0x10000]);
 }
 
-void test_process_loader_storage__loads_legacy_app_and_worker_from_flash(void) {
+PBL_TEST(process_loader_storage, loads_legacy_app_and_worker_from_flash) {
   prv_load_fixture(BIG_TIME_FIXTURE);
   const PebbleTask tasks[] = {PebbleTask_App, PebbleTask_Worker};
   for (size_t i = 0; i < sizeof(tasks) / sizeof(tasks[0]); ++i) {
@@ -308,14 +308,14 @@ void test_process_loader_storage__loads_legacy_app_and_worker_from_flash(void) {
     PebbleProcessMdFlash md;
     process_metadata_init_with_flash_header(&md, prv_header(), 1, task, nullptr, nullptr);
     struct pbl_memory_segment segment = {s_ram, s_ram + sizeof(s_ram)};
-    cl_assert(process_loader_load(&md.common, task, &segment) != nullptr);
+    pbl_test_assert(process_loader_load(&md.common, task, &segment) != nullptr);
     char expected_name[APP_FILENAME_MAX_LENGTH];
     app_storage_get_file_name(expected_name, sizeof(expected_name), 1, task);
-    cl_assert_equal_s(s_opened_name, expected_name);
+    pbl_test_assert_str_eq(s_opened_name, expected_name);
   }
 }
 
-void test_process_loader_storage__accepts_legacy_entry_at_0x82(void) {
+PBL_TEST(process_loader_storage, accepts_legacy_entry_at_0x82) {
   prv_load_fixture(BIG_TIME_FIXTURE);
   prv_header()->offset = 0x82;
   s_image[0x82] = 0x70; // bx lr
@@ -323,10 +323,10 @@ void test_process_loader_storage__accepts_legacy_entry_at_0x82(void) {
   prv_set_crc();
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
-  cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
+  pbl_test_assert(prv_load_from_flash(&md, &segment) != nullptr);
 }
 
-void test_process_loader_storage__accepts_legacy_relocation_at_0x82(void) {
+PBL_TEST(process_loader_storage, accepts_legacy_relocation_at_0x82) {
   prv_load_fixture(BIG_TIME_FIXTURE);
   const uint32_t value = 0x100;
   memcpy(&s_image[0x82], &value, sizeof(value));
@@ -338,30 +338,30 @@ void test_process_loader_storage__accepts_legacy_relocation_at_0x82(void) {
   prv_set_crc();
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
-  cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
+  pbl_test_assert(prv_load_from_flash(&md, &segment) != nullptr);
   uint32_t relocated;
   memcpy(&relocated, &s_ram[0x82], sizeof(relocated));
-  cl_assert_equal_i(relocated, (uint32_t)(uintptr_t)&s_ram[value]);
+  pbl_test_assert_eq(relocated, (uint32_t)(uintptr_t)&s_ram[value]);
 }
 
-void test_process_loader_storage__refuses_entry_in_wide_header(void) {
+PBL_TEST(process_loader_storage, refuses_entry_in_wide_header) {
   prv_build_wide_image();
   prv_header()->offset = 0x82;
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
-  cl_assert_equal_p(prv_load_from_flash(&md, &segment), nullptr);
+  pbl_test_assert_ptr_eq(prv_load_from_flash(&md, &segment), nullptr);
 }
 
-void test_process_loader_storage__refuses_relocation_in_wide_header(void) {
+PBL_TEST(process_loader_storage, refuses_relocation_in_wide_header) {
   prv_build_wide_image();
   const uint32_t slot = 0x82;
   memcpy(&s_image[WIDE_LOAD_SIZE], &slot, sizeof(slot));
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
-  cl_assert_equal_p(prv_load_from_flash(&md, &segment), nullptr);
+  pbl_test_assert_ptr_eq(prv_load_from_flash(&md, &segment), nullptr);
 }
 
-void test_process_loader_storage__loads_small_image_with_large_bss(void) {
+PBL_TEST(process_loader_storage, loads_small_image_with_large_bss) {
   prv_load_fixture(BIG_TIME_FIXTURE);
   prv_header()->struct_version = (Version){0x10, 0x01};
   prv_header()->load_size_hi = 0;
@@ -370,11 +370,11 @@ void test_process_loader_storage__loads_small_image_with_large_bss(void) {
   prv_set_crc();
   PebbleProcessMdFlash md;
   struct pbl_memory_segment segment;
-  cl_assert(prv_load_from_flash(&md, &segment) != nullptr);
-  cl_assert_equal_p(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
+  pbl_test_assert(prv_load_from_flash(&md, &segment) != nullptr);
+  pbl_test_assert_ptr_eq(segment.start, &s_ram[WIDE_VIRTUAL_SIZE]);
 }
 
-void test_process_loader_storage__reads_build_id_for_both_header_versions(void) {
+PBL_TEST(process_loader_storage, reads_build_id_for_both_header_versions) {
   const uint8_t expected[BUILD_ID_EXPECTED_LEN] = {
     0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
   };
@@ -384,30 +384,31 @@ void test_process_loader_storage__reads_build_id_for_both_header_versions(void) 
     prv_set_build_id(expected);
     uint8_t actual[BUILD_ID_EXPECTED_LEN];
     PebbleProcessInfo info;
-    cl_assert_equal_i(app_storage_get_process_info(&info, actual, nullptr, 1, PebbleTask_App),
-                      GET_APP_INFO_SUCCESS);
-    cl_assert_equal_i(memcmp(actual, expected, sizeof(expected)), 0);
+    pbl_test_assert_eq(app_storage_get_process_info(&info, actual, nullptr, 1, PebbleTask_App),
+                       GET_APP_INFO_SUCCESS);
+    pbl_test_assert_eq(memcmp(actual, expected, sizeof(expected)), 0);
   }
 }
 
-void test_process_loader_storage__reads_platform_info(void) {
+PBL_TEST(process_loader_storage, reads_platform_info) {
   prv_build_image_with_platform_info(&s_platform_info);
 
   PebbleProcessInfo info;
   PebblePlatformInfo platform_info;
-  cl_assert_equal_i(app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
-                    GET_APP_INFO_SUCCESS);
-  cl_assert_equal_m(&platform_info, &s_platform_info, sizeof(platform_info));
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_SUCCESS);
+  pbl_test_assert_mem_eq(&platform_info, &s_platform_info, sizeof(platform_info));
 
   PebbleProcessMdFlash md;
   process_metadata_init_with_flash_header(&md, &info, 1, PebbleTask_App, nullptr, &platform_info);
   const PebblePlatformInfo *md_platform_info = process_metadata_get_platform_info(&md.common);
-  cl_assert(md_platform_info != nullptr);
-  cl_assert_equal_i(md_platform_info->display_width, 200);
-  cl_assert_equal_i(md_platform_info->display_height, 228);
+  pbl_test_assert(md_platform_info != nullptr);
+  pbl_test_assert_eq(md_platform_info->display_width, 200);
+  pbl_test_assert_eq(md_platform_info->display_height, 228);
 }
 
-void test_process_loader_storage__reads_longer_platform_info(void) {
+PBL_TEST(process_loader_storage, reads_longer_platform_info) {
   // A later SDK may add fields at the end
   PebblePlatformInfo longer = s_platform_info;
   longer.length = sizeof(PebblePlatformInfo) + 8;
@@ -415,32 +416,34 @@ void test_process_loader_storage__reads_longer_platform_info(void) {
 
   PebbleProcessInfo info;
   PebblePlatformInfo platform_info;
-  cl_assert_equal_i(app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
-                    GET_APP_INFO_SUCCESS);
-  cl_assert_equal_i(platform_info.version, PROCESS_PLATFORM_INFO_VERSION);
-  cl_assert_equal_i(platform_info.display_width, 200);
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_SUCCESS);
+  pbl_test_assert_eq(platform_info.version, PROCESS_PLATFORM_INFO_VERSION);
+  pbl_test_assert_eq(platform_info.display_width, 200);
 }
 
 static void prv_assert_no_platform_info(void) {
   PebbleProcessInfo info;
   PebblePlatformInfo platform_info;
   memset(&platform_info, 0xff, sizeof(platform_info));
-  cl_assert_equal_i(app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
-                    GET_APP_INFO_SUCCESS);
-  cl_assert_equal_i(platform_info.version, 0);
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_SUCCESS);
+  pbl_test_assert_eq(platform_info.version, 0);
 
   PebbleProcessMdFlash md;
   process_metadata_init_with_flash_header(&md, &info, 1, PebbleTask_App, nullptr, &platform_info);
-  cl_assert(process_metadata_get_platform_info(&md.common) == nullptr);
+  pbl_test_assert(process_metadata_get_platform_info(&md.common) == nullptr);
 }
 
-void test_process_loader_storage__no_platform_info_without_flag(void) {
+PBL_TEST(process_loader_storage, no_platform_info_without_flag) {
   prv_build_image_with_platform_info(&s_platform_info);
   prv_header()->flags &= ~PROCESS_INFO_HAS_PLATFORM_INFO;
   prv_assert_no_platform_info();
 }
 
-void test_process_loader_storage__no_platform_info_without_build_id(void) {
+PBL_TEST(process_loader_storage, no_platform_info_without_build_id) {
   prv_build_image_with_platform_info(&s_platform_info);
   memset(&s_image[BUILD_ID_NOTE_OFFSET], 0, BUILD_ID_TOTAL_EXPECTED_LEN);
   prv_assert_no_platform_info();
@@ -457,18 +460,19 @@ static PebblePlatformInfo prv_flexible_platform_info(uint32_t features) {
   return platform_info;
 }
 
-void test_process_loader_storage__reads_flexible_platform_info(void) {
+PBL_TEST(process_loader_storage, reads_flexible_platform_info) {
   const PebblePlatformInfo flexible = prv_flexible_platform_info(PLATFORM_FEATURE_MICROPHONE);
   prv_build_image_with_platform_info(&flexible);
 
   PebbleProcessInfo info;
   PebblePlatformInfo platform_info;
-  cl_assert_equal_i(app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
-                    GET_APP_INFO_SUCCESS);
-  cl_assert_equal_m(&platform_info, &flexible, sizeof(platform_info));
+  pbl_test_assert_eq(
+      app_storage_get_process_info(&info, nullptr, &platform_info, 1, PebbleTask_App),
+      GET_APP_INFO_SUCCESS);
+  pbl_test_assert_mem_eq(&platform_info, &flexible, sizeof(platform_info));
 }
 
-void test_process_loader_storage__ignores_platform_info_it_cannot_read(void) {
+PBL_TEST(process_loader_storage, ignores_platform_info_it_cannot_read) {
   PebblePlatformInfo platform_info = s_platform_info;
   platform_info.version = PROCESS_PLATFORM_INFO_VERSION + 1;
   prv_build_image_with_platform_info(&platform_info);
@@ -485,16 +489,16 @@ void test_process_loader_storage__ignores_platform_info_it_cannot_read(void) {
   prv_assert_no_platform_info();
 }
 
-void test_process_loader_storage__platform_info_layout(void) {
-  cl_assert_equal_i(sizeof(PebblePlatformInfo), 16);
-  cl_assert_equal_i(
+PBL_TEST(process_loader_storage, platform_info_layout) {
+  pbl_test_assert_eq(sizeof(PebblePlatformInfo), 16);
+  pbl_test_assert_eq(
       sizeof(PebbleProcessInfo) + sizeof(PebbleProcessInfo) % 4 + BUILD_ID_TOTAL_EXPECTED_LEN,
       PLATFORM_INFO_OFFSET);
 }
 
-void test_process_loader_storage__no_platform_info_for_other_storage(void) {
+PBL_TEST(process_loader_storage, no_platform_info_for_other_storage) {
   prv_build_wide_image();
   PebbleProcessMdResource md;
   process_metadata_init_with_resource_header(&md, prv_header(), 1, PebbleTask_App);
-  cl_assert(process_metadata_get_platform_info(&md.common) == nullptr);
+  pbl_test_assert(process_metadata_get_platform_info(&md.common) == nullptr);
 }

@@ -5,11 +5,11 @@
 
 #include <pbl/bluetooth/responsiveness.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
 #include <fake_work.h>
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
+#include <pbl_test.h>
 
 #define CONN_HANDLE 1
 
@@ -40,7 +40,7 @@ int ble_gap_conn_find(uint16_t handle, struct ble_gap_conn_desc *out_desc) {
 }
 
 int ble_gap_update_params(uint16_t conn_handle, const struct ble_gap_upd_params *params) {
-  cl_assert_equal_i(conn_handle, CONN_HANDLE);
+  pbl_test_assert_eq(conn_handle, CONN_HANDLE);
   s_requested = *params;
   s_num_requests++;
   return s_request_rc;
@@ -90,7 +90,7 @@ static void prv_spend_seconds(uint32_t seconds) {
   }
 }
 
-void test_responsiveness__initialize(void) {
+PBL_TEST_SETUP(responsiveness) {
   fake_rtc_init(0, 0);
   fake_work_cleanup();
   s_desc = (struct ble_gap_conn_desc){.conn_handle = CONN_HANDLE, .conn_itvl = 24};
@@ -101,7 +101,7 @@ void test_responsiveness__initialize(void) {
   prv_connect();
 }
 
-void test_responsiveness__cleanup(void) {
+PBL_TEST_TEARDOWN(responsiveness) {
   struct ble_gap_event event = {
     .type = BLE_GAP_EVENT_DISCONNECT,
     .disconnect = {.conn = {.conn_handle = CONN_HANDLE}},
@@ -110,62 +110,62 @@ void test_responsiveness__cleanup(void) {
   s_listener(&event, nullptr);
 }
 
-void test_responsiveness__nothing_is_asked_for_on_its_own(void) {
+PBL_TEST(responsiveness, nothing_is_asked_for_on_its_own) {
   prv_spend_seconds(60);
-  cl_assert_equal_i(s_num_requests, 0);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert_eq(s_num_requests, 0);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
 }
 
-void test_responsiveness__waits_after_connecting(void) {
+PBL_TEST(responsiveness, waits_after_connecting) {
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 30);
-  cl_assert_equal_i(s_num_requests, 0);
+  pbl_test_assert_eq(s_num_requests, 0);
 
   prv_spend_seconds(1);
-  cl_assert_equal_i(s_num_requests, 1);
-  cl_assert_equal_i(s_requested.itvl_max, FAST);
-  cl_assert_equal_i(s_requested.latency, 0);
+  pbl_test_assert_eq(s_num_requests, 1);
+  pbl_test_assert_eq(s_requested.itvl_max, FAST);
+  pbl_test_assert_eq(s_requested.latency, 0);
 }
 
-void test_responsiveness__lasts_as_long_as_the_longest_request(void) {
+PBL_TEST(responsiveness, lasts_as_long_as_the_longest_request) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 30);
-  cl_assert_equal_i(s_requested.latency, 0);
+  pbl_test_assert_eq(s_requested.latency, 0);
   prv_update(0, FAST, 0);
 
   /* Nothing is asked of the central for a request already granted. */
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_other_req, PBL_BT_RESPONSE_TIME_MIN, 10);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
-  cl_assert_equal_i(s_num_requests, 1);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(s_num_requests, 1);
 
   prv_spend_seconds(11);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
-  cl_assert_equal_i(s_num_requests, 1);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(s_num_requests, 1);
 
   prv_spend_seconds(20);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
-  cl_assert_equal_i(s_num_requests, 2);
-  cl_assert_equal_i(s_requested.latency, 4);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert_eq(s_num_requests, 2);
+  pbl_test_assert_eq(s_requested.latency, 4);
 }
 
-void test_responsiveness__release_is_delayed(void) {
+PBL_TEST(responsiveness, release_is_delayed) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
                                 PBL_BT_RESPONSE_TIME_FOREVER);
   prv_update(0, FAST, 0);
   prv_spend_seconds(600);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MAX, 0);
   prv_spend_seconds(1);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
   prv_spend_seconds(2);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
-  cl_assert_equal_i(s_requested.latency, 4);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert_eq(s_requested.latency, 4);
 }
 
-void test_responsiveness__period_of_zero_ends_at_once(void) {
+PBL_TEST(responsiveness, period_of_zero_ends_at_once) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
@@ -173,74 +173,74 @@ void test_responsiveness__period_of_zero_ends_at_once(void) {
   prv_update(0, FAST, 0);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 0);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
-  cl_assert_equal_i(s_requested.latency, 4);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert_eq(s_requested.latency, 4);
 
   /* The request can be made again. */
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 60);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
 }
 
-void test_responsiveness__gives_up_after_three_requests(void) {
+PBL_TEST(responsiveness, gives_up_after_three_requests) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
                                 PBL_BT_RESPONSE_TIME_FOREVER);
   prv_spend_seconds(60);
-  cl_assert_equal_i(s_num_requests, 3);
+  pbl_test_assert_eq(s_num_requests, 3);
 
   /* Asking for something else starts over. */
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MAX, 0);
   prv_spend_seconds(3);
-  cl_assert_equal_i(s_num_requests, 4);
+  pbl_test_assert_eq(s_num_requests, 4);
 }
 
-void test_responsiveness__collisions_are_not_attempts(void) {
+PBL_TEST(responsiveness, collisions_are_not_attempts) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
                                 PBL_BT_RESPONSE_TIME_FOREVER);
   for (int i = 0; i < 5; i++) {
-    cl_assert_equal_i(s_num_requests, i + 1);
+    pbl_test_assert_eq(s_num_requests, i + 1);
     prv_update(BLE_HS_HCI_ERR(BLE_ERR_LMP_COLLISION), 0, 0);
     prv_spend_seconds(2);
   }
 
   prv_update(0, FAST, 0);
   prv_spend_seconds(60);
-  cl_assert_equal_i(s_num_requests, 6);
+  pbl_test_assert_eq(s_num_requests, 6);
 }
 
-void test_responsiveness__asks_again_when_the_central_changes_them(void) {
+PBL_TEST(responsiveness, asks_again_when_the_central_changes_them) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
                                 PBL_BT_RESPONSE_TIME_FOREVER);
   prv_update(0, FAST, 0);
-  cl_assert_equal_i(s_num_requests, 1);
+  pbl_test_assert_eq(s_num_requests, 1);
 
   prv_update(0, SLOW, 0);
-  cl_assert_equal_i(s_num_requests, 2);
+  pbl_test_assert_eq(s_num_requests, 2);
 }
 
-void test_responsiveness__no_connection(void) {
+PBL_TEST(responsiveness, no_connection) {
   pbl_bt_responsiveness_request(2, &s_req, PBL_BT_RESPONSE_TIME_MIN, 30);
   pbl_bt_responsiveness_request(BLE_HS_CONN_HANDLE_NONE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 30);
   prv_spend_seconds(5);
-  cl_assert_equal_i(s_num_requests, 0);
+  pbl_test_assert_eq(s_num_requests, 0);
 }
 
-void test_responsiveness__requests_end_with_the_connection(void) {
+PBL_TEST(responsiveness, requests_end_with_the_connection) {
   prv_spend_seconds(2);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN,
                                 PBL_BT_RESPONSE_TIME_FOREVER);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
 
-  test_responsiveness__cleanup();
+  test_responsiveness__teardown();
   prv_connect();
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MAX);
 
   pbl_bt_responsiveness_request(CONN_HANDLE, &s_req, PBL_BT_RESPONSE_TIME_MIN, 30);
-  cl_assert_equal_i(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(pbl_bt_responsiveness_get(CONN_HANDLE), PBL_BT_RESPONSE_TIME_MIN);
 }

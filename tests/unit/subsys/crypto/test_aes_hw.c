@@ -6,7 +6,7 @@
 #include <pbl/crypto/aes.h>
 #include <pbl/drivers/crypto.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 static uint8_t s_data[1024];
 static bool s_hw_available;
 static unsigned int s_hw_calls;
@@ -23,7 +23,7 @@ static size_t prv_hw(bool encrypt, const uint8_t *key, size_t key_len, uint8_t *
   }
 
   const size_t done = (nblocks + 1U) / 2U;
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, key, key_len), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, key, key_len), 0);
   for (size_t i = 0; i < done; i++) {
     if (encrypt) {
       pbl_aes_encrypt(&ctx, &out[16U * i], &in[16U * i]);
@@ -54,19 +54,19 @@ static void prv_roundtrip(size_t len) {
   static uint8_t buf[sizeof(s_data)];
 
   for (size_t key_len = 16; key_len <= 32; key_len += 8) {
-    cl_assert_equal_i(pbl_aes_expandkey(&ctx, &s_data[100], key_len), 0);
+    pbl_test_assert_eq(pbl_aes_expandkey(&ctx, &s_data[100], key_len), 0);
     for (size_t i = 0; i < len; i += PBL_AES_BLOCK_SIZE) {
       pbl_aes_encrypt(&ctx, &expected[i], &s_data[i]);
     }
 
-    cl_assert_equal_i(pbl_aes_ecb_encrypt(&ctx, buf, s_data, len), 0);
-    cl_assert_equal_m(buf, expected, len);
-    cl_assert_equal_i(pbl_aes_ecb_decrypt(&ctx, buf, buf, len), 0);
-    cl_assert_equal_m(buf, s_data, len);
+    pbl_test_assert_eq(pbl_aes_ecb_encrypt(&ctx, buf, s_data, len), 0);
+    pbl_test_assert_mem_eq(buf, expected, len);
+    pbl_test_assert_eq(pbl_aes_ecb_decrypt(&ctx, buf, buf, len), 0);
+    pbl_test_assert_mem_eq(buf, s_data, len);
   }
 }
 
-void test_aes_hw__initialize(void) {
+PBL_TEST_SETUP(aes_hw) {
   uint32_t x = 0xcafef00d;
   for (size_t i = 0; i < sizeof(s_data); i++) {
     x = x * 1103515245U + 12345U;
@@ -77,27 +77,27 @@ void test_aes_hw__initialize(void) {
   s_hw_blocks = 0;
 }
 
-void test_aes_hw__partial_offload(void) {
+PBL_TEST(aes_hw, partial_offload) {
   prv_roundtrip(sizeof(s_data));
-  cl_assert_equal_i(s_hw_calls, 6);
-  cl_assert(s_hw_blocks > 0);
+  pbl_test_assert_eq(s_hw_calls, 6);
+  pbl_test_assert(s_hw_blocks > 0);
 }
 
-void test_aes_hw__short_runs_stay_in_software(void) {
+PBL_TEST(aes_hw, short_runs_stay_in_software) {
   struct pbl_aes_ctx ctx;
   uint8_t block[PBL_AES_BLOCK_SIZE];
 
   prv_roundtrip(16);
-  cl_assert_equal_i(pbl_aes_expandkey(&ctx, s_data, 16), 0);
+  pbl_test_assert_eq(pbl_aes_expandkey(&ctx, s_data, 16), 0);
   pbl_aes_encrypt(&ctx, block, s_data);
   pbl_aes_decrypt(&ctx, block, block);
-  cl_assert_equal_m(block, s_data, sizeof(block));
-  cl_assert_equal_i(s_hw_calls, 0);
+  pbl_test_assert_mem_eq(block, s_data, sizeof(block));
+  pbl_test_assert_eq(s_hw_calls, 0);
 }
 
-void test_aes_hw__unavailable_falls_back(void) {
+PBL_TEST(aes_hw, unavailable_falls_back) {
   s_hw_available = false;
   prv_roundtrip(sizeof(s_data));
-  cl_assert_equal_i(s_hw_calls, 6);
-  cl_assert_equal_i(s_hw_blocks, 0);
+  pbl_test_assert_eq(s_hw_calls, 6);
+  pbl_test_assert_eq(s_hw_blocks, 0);
 }

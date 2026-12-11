@@ -30,7 +30,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_health_hr_summary_card__initialize(void) {
+PBL_TEST_SETUP(health_hr_summary_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -50,7 +50,7 @@ void test_health_hr_summary_card__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_hr_summary_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_hr_summary_card) {
 }
 
 // Helpers
@@ -71,21 +71,21 @@ static void prv_create_card_and_render(HealthData *health_data) {
 // Tests
 //////////////////////
 
-void test_health_hr_summary_card__render_no_data(void) {
+PBL_TEST(health_hr_summary_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_summary_card__render_current_bpm(void) {
+PBL_TEST(health_hr_summary_card, render_current_bpm) {
   HealthData health_data = {
     .current_hr_bpm = 110,
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_hr_summary_card__render_timestamp(void) {
+PBL_TEST(health_hr_summary_card, render_timestamp) {
   pbl_realtime_set(PBL_SEC_PER_DAY + (PBL_SEC_PER_HOUR * 12));
 
   HealthData health_data = {
@@ -94,5 +94,5 @@ void test_health_hr_summary_card__render_timestamp(void) {
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

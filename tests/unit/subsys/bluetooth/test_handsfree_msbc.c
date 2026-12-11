@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define FRAME_LEN PBL_BT_HANDSFREE_MSBC_FRAME_LEN
 #define CODED_LEN 57U
@@ -32,8 +32,8 @@ static uint8_t prv_sum(const uint8_t *coded) {
 }
 
 static bool prv_frame(const uint8_t *coded, void *arg) {
-  cl_assert(arg == &s_msbc);
-  cl_assert(s_got_len < sizeof(s_got) - 1U);
+  pbl_test_assert(arg == &s_msbc);
+  pbl_test_assert(s_got_len < sizeof(s_got) - 1U);
 
   if (coded == nullptr) {
     s_got[s_got_len++] = 'L';
@@ -119,7 +119,7 @@ static size_t prv_stream(const char *pieces, uint8_t *stream) {
         len += 5U;
         break;
       default:
-        cl_fail("Unknown piece");
+        pbl_test_fail("Unknown piece");
         break;
     }
   }
@@ -167,35 +167,35 @@ static const struct stream s_streams[] = {
   {"gFgF", 60U, -1, "01"},
 };
 
-void test_handsfree_msbc__initialize(void) {
+PBL_TEST_SETUP(handsfree_msbc) {
   pbl_bt_handsfree__msbc_init(&s_msbc, prv_frame, &s_msbc);
   memset(s_got, 0, sizeof(s_got));
   s_got_len = 0U;
 }
 
-void test_handsfree_msbc__cleanup(void) {
+PBL_TEST_TEARDOWN(handsfree_msbc) {
 }
 
-void test_handsfree_msbc__finds_the_frames(void) {
+PBL_TEST(handsfree_msbc, finds_the_frames) {
   uint8_t stream[20U * FRAME_LEN];
 
   for (size_t i = 0U; i < sizeof(s_streams) / sizeof(s_streams[0]); i++) {
     const struct stream *s = &s_streams[i];
     const size_t len = prv_stream(s->pieces, stream);
 
-    test_handsfree_msbc__initialize();
+    test_handsfree_msbc__setup();
     for (size_t at = 0U, packet = 0U; at < len; at += s->packet, packet++) {
       const size_t count = len - at < s->packet ? len - at : s->packet;
 
       pbl_bt_handsfree__msbc_rx(&s_msbc, &stream[at], count, (int)packet != s->lost);
     }
 
-    cl_assert_equal_s(s_got, s->expected);
+    pbl_test_assert_str_eq(s_got, s->expected);
   }
 }
 
 /* A frame is given out, found or made up, for every frame length of data, whatever comes */
-void test_handsfree_msbc__keeps_the_time(void) {
+PBL_TEST(handsfree_msbc, keeps_the_time) {
   uint8_t stream[20U * FRAME_LEN];
   uint32_t seed = 1U;
   const size_t len = prv_stream("FFFFFFFFFFFFFFFFFFFF", stream);
@@ -203,7 +203,7 @@ void test_handsfree_msbc__keeps_the_time(void) {
   for (unsigned int round = 0U; round < 200U; round++) {
     size_t given = 0U;
 
-    test_handsfree_msbc__initialize();
+    test_handsfree_msbc__setup();
     for (size_t at = 0U; at < len;) {
       size_t count;
 
@@ -223,22 +223,22 @@ void test_handsfree_msbc__keeps_the_time(void) {
       }
       at += count;
 
-      cl_assert_equal_i(s_got_len, (given - s_msbc.len - s_msbc.lost) / FRAME_LEN);
-      cl_assert_equal_i((given - s_msbc.len - s_msbc.lost) % FRAME_LEN, 0);
-      cl_assert(s_msbc.lost < FRAME_LEN);
+      pbl_test_assert_eq(s_got_len, (given - s_msbc.len - s_msbc.lost) / FRAME_LEN);
+      pbl_test_assert_eq((given - s_msbc.len - s_msbc.lost) % FRAME_LEN, 0);
+      pbl_test_assert(s_msbc.lost < FRAME_LEN);
       s_got_len = 0U;
       given = s_msbc.len + s_msbc.lost;
     }
   }
 }
 
-void test_handsfree_msbc__headers_count(void) {
+PBL_TEST(handsfree_msbc, headers_count) {
   static const uint8_t counts[] = {0x08U, 0x38U, 0xc8U, 0xf8U, 0x08U};
   uint8_t frame[FRAME_LEN];
 
   for (size_t i = 0U; i < sizeof(counts); i++) {
     pbl_bt_handsfree__msbc_header(&s_msbc, frame);
-    cl_assert_equal_i(frame[0], 0x01);
-    cl_assert_equal_i(frame[1], counts[i]);
+    pbl_test_assert_eq(frame[0], 0x01);
+    pbl_test_assert_eq(frame[1], counts[i]);
   }
 }

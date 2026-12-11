@@ -5,7 +5,7 @@
 
 #include <pbl/drivers/vibe.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/vibes/vibe_score.h>
 
 // stub
@@ -55,14 +55,14 @@ size_t sys_resource_size(ResAppNum app_num, uint32_t id) {
 // helpers
 
 // unit test code
-void test_vibe_score__initialize(void) {
+PBL_TEST_SETUP(vibe_score) {
   s_vibe_queue_index = 0;
 }
 
-void test_vibe_score__cleanup(void) {
+PBL_TEST_TEARDOWN(vibe_score) {
 }
 
-void test_vibe_score__double_pulse(void) {
+PBL_TEST(vibe_score, double_pulse) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -98,24 +98,24 @@ void test_vibe_score__double_pulse(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
+  pbl_test_assert(score);
   vibe_score_do_vibe(score);
   vibe_score_destroy(score);
 
-  cl_assert_equal_i(s_vibe_queue_index, 5);
-  cl_assert_equal_i(s_vibe_queue[0].duration_ms, 15);
-  cl_assert_equal_i(s_vibe_queue[0].strength, 100);
-  cl_assert_equal_i(s_vibe_queue[1].duration_ms, 9);
-  cl_assert_equal_i(s_vibe_queue[1].strength, -100);
-  cl_assert_equal_i(s_vibe_queue[2].duration_ms, 100);
-  cl_assert_equal_i(s_vibe_queue[2].strength, 0);
-  cl_assert_equal_i(s_vibe_queue[3].duration_ms, 15);
-  cl_assert_equal_i(s_vibe_queue[3].strength, 100);
-  cl_assert_equal_i(s_vibe_queue[4].duration_ms, 9);
-  cl_assert_equal_i(s_vibe_queue[4].strength, -100);
+  pbl_test_assert_eq(s_vibe_queue_index, 5);
+  pbl_test_assert_eq(s_vibe_queue[0].duration_ms, 15);
+  pbl_test_assert_eq(s_vibe_queue[0].strength, 100);
+  pbl_test_assert_eq(s_vibe_queue[1].duration_ms, 9);
+  pbl_test_assert_eq(s_vibe_queue[1].strength, -100);
+  pbl_test_assert_eq(s_vibe_queue[2].duration_ms, 100);
+  pbl_test_assert_eq(s_vibe_queue[2].strength, 0);
+  pbl_test_assert_eq(s_vibe_queue[3].duration_ms, 15);
+  pbl_test_assert_eq(s_vibe_queue[3].strength, 100);
+  pbl_test_assert_eq(s_vibe_queue[4].duration_ms, 9);
+  pbl_test_assert_eq(s_vibe_queue[4].strength, -100);
 }
 
-void test_vibe_score__repeat_delay_is_valid(void) {
+PBL_TEST(vibe_score, repeat_delay_is_valid) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -156,11 +156,11 @@ void test_vibe_score__repeat_delay_is_valid(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
+  pbl_test_assert(score);
   vibe_score_destroy(score);
 }
 
-void test_vibe_score__repeat_delay_lpm_alarm_is_valid(void) {
+PBL_TEST(vibe_score, repeat_delay_lpm_alarm_is_valid) {
   // 50s repeat delay, as used by the LPM alarm score
   uint8_t buffer[] = {
     'V',
@@ -202,12 +202,12 @@ void test_vibe_score__repeat_delay_lpm_alarm_is_valid(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
-  cl_assert_equal_i(vibe_score_get_repeat_delay_ms(score), 50000);
+  pbl_test_assert(score);
+  pbl_test_assert_eq(vibe_score_get_repeat_delay_ms(score), 50000);
   vibe_score_destroy(score);
 }
 
-void test_vibe_score__repeat_delay_too_long_is_invalid(void) {
+PBL_TEST(vibe_score, repeat_delay_too_long_is_invalid) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -247,10 +247,10 @@ void test_vibe_score__repeat_delay_too_long_is_invalid(void) {
   };
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
-  cl_assert(vibe_score_create_with_resource_system(0, 0) == nullptr);
+  pbl_test_assert(vibe_score_create_with_resource_system(0, 0) == nullptr);
 }
 
-void test_vibe_score__test_get_duration_ms(void) {
+PBL_TEST(vibe_score, test_get_duration_ms) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -286,12 +286,12 @@ void test_vibe_score__test_get_duration_ms(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
-  cl_assert_equal_i(vibe_score_get_duration_ms(score), (201 + 150 + 201));
+  pbl_test_assert(score);
+  pbl_test_assert_eq(vibe_score_get_duration_ms(score), (201 + 150 + 201));
   vibe_score_destroy(score);
 }
 
-void test_vibe_score__test_get_repeat_delay_ms_custom_delay(void) {
+PBL_TEST(vibe_score, test_get_repeat_delay_ms_custom_delay) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -332,12 +332,12 @@ void test_vibe_score__test_get_repeat_delay_ms_custom_delay(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
-  cl_assert_equal_i(vibe_score_get_repeat_delay_ms(score), 1111);
+  pbl_test_assert(score);
+  pbl_test_assert_eq(vibe_score_get_repeat_delay_ms(score), 1111);
   vibe_score_destroy(score);
 }
 
-void test_vibe_score__test_get_repeat_delay_ms_default_delay(void) {
+PBL_TEST(vibe_score, test_get_repeat_delay_ms_default_delay) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -373,12 +373,12 @@ void test_vibe_score__test_get_repeat_delay_ms_default_delay(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(score);
-  cl_assert_equal_i(vibe_score_get_repeat_delay_ms(score), 0);
+  pbl_test_assert(score);
+  pbl_test_assert_eq(vibe_score_get_repeat_delay_ms(score), 0);
   vibe_score_destroy(score);
 }
 
-void test_vibe_score__test_bad_attr_size(void) {
+PBL_TEST(vibe_score, test_bad_attr_size) {
   uint8_t buffer[] = {
     'V',
     'I',
@@ -408,13 +408,13 @@ void test_vibe_score__test_bad_attr_size(void) {
   s_resource_buffer = buffer;
   s_resource_buffer_size = sizeof(buffer);
   VibeScore *score = vibe_score_create_with_resource_system(0, 0);
-  cl_assert(!score);
+  pbl_test_assert(!score);
 }
 
-void test_vibe_score__get_duration_returns_zero_for_null_score(void) {
-  cl_assert_equal_i(vibe_score_get_duration_ms(nullptr), 0);
+PBL_TEST(vibe_score, get_duration_returns_zero_for_null_score) {
+  pbl_test_assert_eq(vibe_score_get_duration_ms(nullptr), 0);
 }
 
-void test_vibe_score__get_repeat_delay_returns_zero_for_null_score(void) {
-  cl_assert_equal_i(vibe_score_get_repeat_delay_ms(nullptr), 0);
+PBL_TEST(vibe_score, get_repeat_delay_returns_zero_for_null_score) {
+  pbl_test_assert_eq(vibe_score_get_repeat_delay_ms(nullptr), 0);
 }

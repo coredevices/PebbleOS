@@ -10,7 +10,7 @@
 #include <applib/graphics/bitblt.h>
 #include <applib/graphics/bitblt_private.h>
 #include <applib/graphics/graphics.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -40,12 +40,12 @@ static GColor prv_next_color(GColor color) {
 ////////////////////////////////////
 
 // setup and teardown
-void test_bitblt__initialize(void) {
+PBL_TEST_SETUP(bitblt) {
   framebuffer_init(&framebuffer, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&ctx, &framebuffer);
 }
 
-void test_bitblt__cleanup(void) {
+PBL_TEST_TEARDOWN(bitblt) {
 }
 
 // Test images reside in "pebble/tests/unit/support/test_images/".
@@ -62,7 +62,7 @@ void test_bitblt__cleanup(void) {
 //   - Dest is 10x10, green.
 // Result:
 //   - All white.
-void test_bitblt__8bit_compop(void) {
+PBL_TEST(bitblt, 8bit_compop) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_assign.8bit.pbi");
   uint8_t dest_data[src_bitmap->bounds.size.w * src_bitmap->bounds.size.h];
   GBitmap dest_bitmap = {
@@ -75,24 +75,24 @@ void test_bitblt__8bit_compop(void) {
   // All compositing modes except GCompOpSet should be the same as GCompAssign
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAssignInverted,
                             GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpOr, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAnd, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpClear, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorGreen.argb, sizeof(dest_data));
   // Update source bitmap to be semi-transparent
@@ -101,7 +101,7 @@ void test_bitblt__8bit_compop(void) {
     src_bitmap_buff[index] = src_bitmap_buff[index] & 0xbf;
   }
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpSet, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_set-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_set-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -113,7 +113,7 @@ void test_bitblt__8bit_compop(void) {
 // Result:
 //   - When source is transparent or tint color is clear, dest is black.
 //   - When source is opaque, dest is blended blue
-void test_bitblt__8bit_to_8bit_comptint(void) {
+PBL_TEST(bitblt, 8bit_to_8bit_comptint) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_assign.8bit.pbi");
   GRect bounds = gbitmap_get_bounds(src_bitmap);
 
@@ -140,7 +140,8 @@ void test_bitblt__8bit_to_8bit_comptint(void) {
   memset(dest_data, GColorClear.argb, sizeof(dest_data));
   memset(expect_bmp_data, GColorBlue.argb, sizeof(expect_bmp_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpTint, GColorBlue);
-  cl_assert(gbitmap_eq(&dest_bitmap, &expect_bmp, "test_bitblt__8bit_comptint-expect.8bit.pbi"));
+  pbl_test_assert(
+      gbitmap_eq(&dest_bitmap, &expect_bmp, "test_bitblt__8bit_comptint-expect.8bit.pbi"));
 
   // Rewrite the destination bitmap to be all black.
   memset(dest_data, GColorBlack.argb, sizeof(dest_data));
@@ -149,14 +150,14 @@ void test_bitblt__8bit_to_8bit_comptint(void) {
   // destination bitmap
   memset(expect_bmp_data, GColorBlack.argb, sizeof(expect_bmp_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpTint, GColorClear);
-  cl_assert(
+  pbl_test_assert(
       gbitmap_eq(&dest_bitmap, &expect_bmp, "test_bitblt__8bit_comptint_clear-expect.8bit.pbi"));
 
   // Verify that if the source is transparent, it should not affect the destination bitmap
   prv_set_opacity(src_bitmap, 0);
 
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpTint, GColorRed);
-  cl_assert(
+  pbl_test_assert(
       gbitmap_eq(&dest_bitmap, &expect_bmp, "test_bitblt__8bit_comptint_clear-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
@@ -170,7 +171,7 @@ void test_bitblt__8bit_to_8bit_comptint(void) {
 //     with an opacity in [0,3] inclusive.
 // Result:
 //   - Destination should be blended properly
-void test_bitblt__8bit_comptint_blend(void) {
+PBL_TEST(bitblt, 8bit_comptint_blend) {
   const uint8_t NUM_COLORS = 64;
   const uint8_t WIDTH = NUM_COLORS * 2;
   const uint8_t LEGEND_WIDTH = 4;
@@ -281,7 +282,7 @@ void test_bitblt__8bit_comptint_blend(void) {
                                     lower_tint_color);
   }
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_comptint_blend-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_comptint_blend-expect.8bit.pbi"));
 }
 
 // Tests assign, clipping, makes sure in bottom right corner.
@@ -291,7 +292,7 @@ void test_bitblt__8bit_comptint_blend(void) {
 //   - Dest offset is set to 5x10 pixels in bottom right corner.
 // Result:
 //   - White, with 5x10 black box in bottom right corner.
-void test_bitblt__8bit_clipping(void) {
+PBL_TEST(bitblt, 8bit_clipping) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_clipping.8bit.pbi");
   uint8_t dest_data[50 * 50];
   GBitmap dest_bitmap = {
@@ -306,7 +307,7 @@ void test_bitblt__8bit_clipping(void) {
   GPoint dest_offset = {dest_bitmap.bounds.size.w - 5, dest_bitmap.bounds.size.h - 10};
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, dest_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_clipping-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_clipping-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -323,7 +324,7 @@ void test_bitblt__8bit_clipping(void) {
 //   - 13px Black
 //   - 2px  Red
 //   - Rest Blue
-void test_bitblt__8bit_wrap_x(void) {
+PBL_TEST(bitblt, 8bit_wrap_x) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_wrap_x.8bit.pbi");
 
   uint8_t dest_data[50 * 50];
@@ -342,7 +343,7 @@ void test_bitblt__8bit_wrap_x(void) {
   bitblt_bitmap_into_bitmap_tiled_8bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect, GPointZero,
                                                GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_wrap_x-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_wrap_x-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -355,7 +356,7 @@ void test_bitblt__8bit_wrap_x(void) {
 //   - Dest Rect is 10 x 24 at (0, 0)
 // Result:
 //   - Pattern repeated vertically x2, plus 4 rows of red.
-void test_bitblt__8bit_wrap_y(void) {
+PBL_TEST(bitblt, 8bit_wrap_y) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_wrap_y.8bit.pbi");
 
   uint8_t dest_data[50 * 50];
@@ -372,7 +373,7 @@ void test_bitblt__8bit_wrap_y(void) {
   bitblt_bitmap_into_bitmap_tiled_8bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect, GPointZero,
                                                GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_wrap_y-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_wrap_y-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -387,7 +388,7 @@ void test_bitblt__8bit_wrap_y(void) {
 // Result:
 //   - No red in dest_bitmap.
 //   - 50x50 black square at (0,0), rest is blue.
-void test_bitblt__8bit_src_origin_offset_wrap(void) {
+PBL_TEST(bitblt, 8bit_src_origin_offset_wrap) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__8bit_src_origin_offset_wrap.8bit.pbi");
   uint8_t dest_data[100 * 100];
   GBitmap dest_bitmap = {
@@ -404,7 +405,7 @@ void test_bitblt__8bit_src_origin_offset_wrap(void) {
   bitblt_bitmap_into_bitmap_tiled_8bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect,
                                                src_origin_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(
+  pbl_test_assert(
       gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__8bit_src_origin_offset_wrap-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
@@ -421,7 +422,7 @@ void test_bitblt__8bit_src_origin_offset_wrap(void) {
 //   - Dest offset is (0,0) to blit to top left corner.
 // Result:
 //   - 25x25 alternating black / white lines in top left corner.
-void test_bitblt__1bit_to_8bit_compop(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_compop) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_assign.1bit.pbi");
   uint8_t dest_data[100 * 100];
   GBitmap dest_bitmap = {
@@ -433,29 +434,29 @@ void test_bitblt__1bit_to_8bit_compop(void) {
   };
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_assign-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_assign-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAssignInverted,
                             GColorWhite);
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_assigninverted-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpOr, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_or-expect.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_or-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpAnd, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_and-expect.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_and-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpClear, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_clear-expect.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_clear-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, GPointZero, GCompOpSet, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_set-expect.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_set-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -468,11 +469,11 @@ void test_bitblt__1bit_to_8bit_compop(void) {
 // Description:
 //   - This test verifies that when the bitmap is 1-bit, we treat white as a
 //     non-transparent color
-void test_bitblt__1bit_to_8bit_compor(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_compor) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_compor.1bit.pbi");
   GRect bounds = gbitmap_get_bounds(src_bitmap);
 
-  cl_assert_equal_i(src_bitmap->info.format, GBitmapFormat1Bit);
+  pbl_test_assert_eq(src_bitmap->info.format, GBitmapFormat1Bit);
 
   uint8_t dest_data[bounds.size.w * bounds.size.h];
   GBitmap dest_bitmap = {
@@ -486,7 +487,7 @@ void test_bitblt__1bit_to_8bit_compor(void) {
   memset(dest_data, GColorBlue.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpOr, GColorLightGray);
 
-  cl_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_compor-expect.8bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_compor-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -496,11 +497,11 @@ void test_bitblt__1bit_to_8bit_compor(void) {
 // Result:
 //   - The image names describe the expected result of each destination color / tint color
 //     combination
-void test_bitblt__1bit_to_8bit_comptint(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_comptint) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_comptint.1bit.pbi");
   const GRect bounds = gbitmap_get_bounds(src_bitmap);
 
-  cl_assert_equal_i(src_bitmap->info.format, GBitmapFormat1Bit);
+  pbl_test_assert_eq(src_bitmap->info.format, GBitmapFormat1Bit);
 
   uint8_t dest_data[bounds.size.w * bounds.size.h];
   GBitmap dest_bitmap = {
@@ -517,38 +518,38 @@ void test_bitblt__1bit_to_8bit_comptint(void) {
   // Destination White
   memset(dest_data, GColorWhite.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorWhite);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_white_cross_white_corners-expect.8bit.pbi"));
 
   memset(dest_data, GColorWhite.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorBlack);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_white_cross_black_corners-expect.8bit.pbi"));
 
   memset(dest_data, GColorWhite.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorLightGray);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_white_cross_lightgray_corners-expect.8bit.pbi"));
 
   // Destination Black
   memset(dest_data, GColorBlack.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorWhite);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_black_cross_white_corners-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlack.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorBlack);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_black_cross_black_corners-expect.8bit.pbi"));
 
   memset(dest_data, GColorBlack.argb, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorLightGray);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       &dest_bitmap,
       "test_bitblt__1bit_to_8bit_comptint_black_cross_lightgray_corners-expect.8bit.pbi"));
 
@@ -562,7 +563,7 @@ void test_bitblt__1bit_to_8bit_comptint(void) {
 //   - Dest offset is set to 8x10 clipped in the bottom right corner.
 // Result:
 //   - There should be an 8x10 alternating black & white lines in the bottom right corner.
-void test_bitblt__1bit_to_8bit_clipping(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_clipping) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_clipping.1bit.pbi");
 
   uint8_t dest_data[100 * 100];
@@ -577,7 +578,8 @@ void test_bitblt__1bit_to_8bit_clipping(void) {
   GPoint dest_offset = {dest_bitmap.bounds.size.w - 8, dest_bitmap.bounds.size.h - 10};
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, dest_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_clipping-expect.8bit.pbi"));
+  pbl_test_assert(
+      gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_clipping-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -589,7 +591,7 @@ void test_bitblt__1bit_to_8bit_clipping(void) {
 //   - Dest rect is 50 x 25, at (0, 0)
 // Result:
 //   - 50x20 of alternating stripes, rest is blue.
-void test_bitblt__1bit_to_8bit_wrap_x(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_wrap_x) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_wrap_x.1bit.pbi");
 
   uint8_t dest_data[100 * 100];
@@ -606,7 +608,7 @@ void test_bitblt__1bit_to_8bit_wrap_x(void) {
   bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect, GPointZero,
                                                GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_wrap_x-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_wrap_x-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -620,7 +622,7 @@ void test_bitblt__1bit_to_8bit_wrap_x(void) {
 //   - Destination rect is size of white portion of source.
 // Result:
 //   - Blue bitmap with white square at 0,0 of dest_rect size.
-void test_bitblt__1bit_to_8bit_src_origin_offset(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_src_origin_offset) {
   GBitmap *src_bitmap =
       get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_src_origin_offset.1bit.pbi");
   uint8_t dest_data[100 * 100];
@@ -638,7 +640,7 @@ void test_bitblt__1bit_to_8bit_src_origin_offset(void) {
   bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect,
                                                src_origin_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(
+  pbl_test_assert(
       gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__1bit_to_8bit_src_origin_offset-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
@@ -651,7 +653,7 @@ void test_bitblt__1bit_to_8bit_src_origin_offset(void) {
 //   - Dest clipped to 10x10
 // Result:
 //   - Black bitmap with 10x10 white square starting at (15, 10)
-void test_bitblt__1bit_to_8bit_dest_origin_offset_clip(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_dest_origin_offset_clip) {
   GBitmap *src_bitmap =
       get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_dest_origin_offset_clip.1bit.pbi");
 
@@ -670,8 +672,8 @@ void test_bitblt__1bit_to_8bit_dest_origin_offset_clip(void) {
   bitblt_bitmap_into_bitmap_tiled(&dest_bitmap, src_bitmap, dest_rect, src_origin_offset,
                                   GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap,
-                           "test_bitblt__1bit_to_8bit_dest_origin_offset_clip-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_8bit_dest_origin_offset_clip-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -683,7 +685,7 @@ void test_bitblt__1bit_to_8bit_dest_origin_offset_clip(void) {
 //   - Src origin is set to (4, 2)
 //   - dest origin is set to 10, 25
 //   - dest size is twice the height / width of the source.
-void test_bitblt__1bit_to_8bit_src_origin_offset_wrap(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_src_origin_offset_wrap) {
   GBitmap *src_bitmap =
       get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_src_origin_offset_wrap.1bit.pbi");
 
@@ -702,8 +704,8 @@ void test_bitblt__1bit_to_8bit_src_origin_offset_wrap(void) {
   bitblt_bitmap_into_bitmap_tiled(&dest_bitmap, src_bitmap, dest_rect, src_origin_offset,
                                   GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap,
-                           "test_bitblt__1bit_to_8bit_src_origin_offset_wrap-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_8bit_src_origin_offset_wrap-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -715,7 +717,7 @@ void test_bitblt__1bit_to_8bit_src_origin_offset_wrap(void) {
 //   - Src origin is set to (4, 2)
 //   - dest origin is set to 22, 6
 //   - dest size is twice the height / width of the source.
-void test_bitblt__1bit_to_8bit_src_origin_offset_wrap2(void) {
+PBL_TEST(bitblt, 1bit_to_8bit_src_origin_offset_wrap2) {
   GBitmap *src_bitmap =
       get_gbitmap_from_pbi("test_bitblt__1bit_to_8bit_src_origin_offset_wrap2.1bit.pbi");
 
@@ -734,8 +736,8 @@ void test_bitblt__1bit_to_8bit_src_origin_offset_wrap2(void) {
   bitblt_bitmap_into_bitmap_tiled(&dest_bitmap, src_bitmap, dest_rect, src_origin_offset,
                                   GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap,
-                           "test_bitblt__1bit_to_8bit_src_origin_offset_wrap2-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_8bit_src_origin_offset_wrap2-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -746,7 +748,7 @@ void test_bitblt__1bit_to_8bit_src_origin_offset_wrap2(void) {
 //   - Use gbitmap_init_as_sub_bitmap to get a sub-bitmap that starts at y = 2
 // Result:
 //   - A 48 x 50 black box starting at y=2 in dest, rest is blue.
-void test_bitblt__bitmap_into_bitmap_sub_bitmap(void) {
+PBL_TEST(bitblt, bitmap_into_bitmap_sub_bitmap) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__bitmap_into_bitmap_sub_bitmap.8bit.pbi");
 
   GBitmap cropped_src_bitmap;
@@ -765,7 +767,7 @@ void test_bitblt__bitmap_into_bitmap_sub_bitmap(void) {
   bitblt_bitmap_into_bitmap(&dest_bitmap, &cropped_src_bitmap, (GPoint){0, 2}, GCompOpAssign,
                             GColorWhite);
 
-  cl_assert(
+  pbl_test_assert(
       gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__bitmap_into_bitmap_sub_bitmap-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
@@ -788,7 +790,7 @@ void test_bitblt__bitmap_into_bitmap_sub_bitmap(void) {
 // Result:
 //   - Expect a 10 x 10 black box at { 4, 4 } that is of size { 10, 10 }
 //   - Remainder should be green.
-void test_bitblt__8bit_bounds_and_origin_offset(void) {
+PBL_TEST(bitblt, 8bit_bounds_and_origin_offset) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__bounds_and_origin_offset.8bit.pbi");
   src_bitmap->bounds = (GRect){{5, 5}, {10, 10}};
 
@@ -805,7 +807,8 @@ void test_bitblt__8bit_bounds_and_origin_offset(void) {
   const GPoint src_origin_offset = GPoint(3, 6);
   bitblt_bitmap_into_bitmap_tiled_8bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect,
                                                src_origin_offset, GCompOpAssign, GColorWhite);
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__bounds_and_origin_offset-expect.8bit.pbi"));
+  pbl_test_assert(
+      gbitmap_pbi_eq(&dest_bitmap, "test_bitblt__bounds_and_origin_offset-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -815,11 +818,11 @@ void test_bitblt__8bit_bounds_and_origin_offset(void) {
 // Result:
 //   - The image names describe the expected result of each destination color / tint color
 //     combination
-void test_bitblt__1bit_to_1bit_comptint(void) {
+PBL_TEST(bitblt, 1bit_to_1bit_comptint) {
   GBitmap *src_bitmap = get_gbitmap_from_pbi("test_bitblt__1bit_to_1bit_comptint.1bit.pbi");
   const GRect bounds = gbitmap_get_bounds(src_bitmap);
 
-  cl_assert_equal_i(src_bitmap->info.format, GBitmapFormat1Bit);
+  pbl_test_assert_eq(src_bitmap->info.format, GBitmapFormat1Bit);
 
   uint8_t dest_data[bounds.size.w * bounds.size.h];
   GBitmap dest_bitmap = {
@@ -836,34 +839,34 @@ void test_bitblt__1bit_to_1bit_comptint(void) {
   // Destination White
   memset(dest_data, 0b11111111, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorClear);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_white_on_white-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_white_on_white-expect.1bit.pbi"));
 
   memset(dest_data, 0b11111111, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_white_on_white-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_white_on_white-expect.1bit.pbi"));
 
   memset(dest_data, 0b11111111, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorBlack);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_black_on_white-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_black_on_white-expect.1bit.pbi"));
 
   // Destination Black
   memset(dest_data, 0b00000000, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorClear);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_black_on_black-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_black_on_black-expect.1bit.pbi"));
 
   memset(dest_data, 0b00000000, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorWhite);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_white_on_black-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_white_on_black-expect.1bit.pbi"));
 
   memset(dest_data, 0b00000000, sizeof(dest_data));
   bitblt_bitmap_into_bitmap(&dest_bitmap, src_bitmap, (GPoint){}, GCompOpTint, GColorBlack);
-  cl_check(gbitmap_pbi_eq(&dest_bitmap,
-                          "test_bitblt__1bit_to_1bit_comptint_black_on_black-expect.1bit.pbi"));
+  pbl_test_check(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_comptint_black_on_black-expect.1bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -899,8 +902,8 @@ void DISABLED_test_bitblt__1bit_to_8bit_bounds_and_origin_offset(void) {
   bitblt_bitmap_into_bitmap_tiled_1bit_to_8bit(&dest_bitmap, src_bitmap, dest_rect,
                                                src_origin_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap,
-                           "test_bitblt__1bit_to_8bit_bounds_and_origin_offset-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_8bit_bounds_and_origin_offset-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }
@@ -924,8 +927,8 @@ void DISABLED__test_bitblt__1bit_to_1bit_bounds_and_origin_offset(void) {
   bitblt_bitmap_into_bitmap_tiled_1bit_to_1bit(&dest_bitmap, src_bitmap, dest_rect,
                                                src_origin_offset, GCompOpAssign, GColorWhite);
 
-  cl_assert(gbitmap_pbi_eq(&dest_bitmap,
-                           "test_bitblt__1bit_to_1bit_bounds_and_origin_offset-expect.8bit.pbi"));
+  pbl_test_assert(gbitmap_pbi_eq(
+      &dest_bitmap, "test_bitblt__1bit_to_1bit_bounds_and_origin_offset-expect.8bit.pbi"));
 
   gbitmap_destroy(src_bitmap);
 }

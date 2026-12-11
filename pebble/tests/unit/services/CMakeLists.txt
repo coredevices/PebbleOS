@@ -224,6 +224,7 @@ pebble_clar_test(test_timezone_database
   SOURCES
     tests/unit/support/fakes/fake_spi_flash.c
     pebble/services/timezone_database/service.c
+  INCLUDES ${CMAKE_CURRENT_BINARY_DIR}
   DEPENDS pbl_timezone_fixture
 )
 

@@ -3,7 +3,7 @@
 
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/item.h>
 
 // Stubs
@@ -58,10 +58,10 @@ static uint8_t s_payload_complete[] = {
   0x01
 };
 
-void test_timeline_item__initialize(void) {
+PBL_TEST_SETUP(timeline_item) {
 }
 
-void test_timeline_item__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_item) {
 }
 
 static const uint8_t s_serialized_attribute_list[] = {
@@ -190,48 +190,48 @@ static const uint8_t s_invalid_serialized_attribute_list[] = {
   0xd1,
 };
 
-void test_timeline_item__get_serialized_attributes_length(void) {
+PBL_TEST(timeline_item, get_serialized_attributes_length) {
   const uint8_t *cursor = s_serialized_attribute_list;
   int32_t result = attribute_get_buffer_size_for_serialized_attributes(
       2, &cursor, s_serialized_attribute_list + sizeof(s_serialized_attribute_list));
-  cl_assert(result == 9);
+  pbl_test_assert(result == 9);
 
   cursor = s_invalid_serialized_attribute_list;
   result = attribute_get_buffer_size_for_serialized_attributes(
       3, &cursor,
       (uint8_t *)s_invalid_serialized_attribute_list + sizeof(s_invalid_serialized_attribute_list));
-  cl_assert(result < 0);
+  pbl_test_assert(result < 0);
 }
 
-void test_timeline_item__deserialize_payload(void) {
+PBL_TEST(timeline_item, deserialize_payload) {
   size_t buf_size = 18 + 9 + 64 + 8 + 5 + 5;
   char *buffer;
   TimelineItem *item = timeline_item_create(3, 2, (uint8_t[]){1, 2}, buf_size, (uint8_t **)&buffer);
   timeline_item_deserialize_payload(item, buffer, buf_size, s_payload_complete,
                                     sizeof(s_payload_complete));
-  cl_assert_equal_i(item->attr_list.num_attributes, 3);
-  cl_assert_equal_i(item->attr_list.attributes[0].id, AttributeIdTitle);
-  cl_assert_equal_s(item->attr_list.attributes[0].cstring, "Test Notification");
-  cl_assert_equal_i(item->attr_list.attributes[1].id, AttributeIdSubtitle);
-  cl_assert_equal_s(item->attr_list.attributes[1].cstring, "Subtitle");
-  cl_assert_equal_i(item->attr_list.attributes[2].id, AttributeIdBody);
-  cl_assert_equal_s(item->attr_list.attributes[2].cstring,
-                    "This is a test notification. "
-                    "Look at it and behold the awesome.");
-  cl_assert_equal_i(item->action_group.num_actions, 2);
-  cl_assert_equal_i(item->action_group.actions[0].id, 0);
-  cl_assert_equal_i(item->action_group.actions[0].type, TimelineItemActionTypeGeneric);
-  cl_assert_equal_i(item->action_group.actions[0].attr_list.num_attributes, 1);
-  cl_assert_equal_i(item->action_group.actions[0].attr_list.attributes[0].id, AttributeIdTitle);
-  cl_assert_equal_s(item->action_group.actions[0].attr_list.attributes[0].cstring, "Dismiss");
-  cl_assert_equal_i(item->action_group.actions[1].id, 1);
-  cl_assert_equal_i(item->action_group.actions[1].type, TimelineItemActionTypeGeneric);
-  cl_assert_equal_i(item->action_group.actions[1].attr_list.num_attributes, 2);
-  cl_assert_equal_i(item->action_group.actions[1].attr_list.attributes[0].id, AttributeIdTitle);
-  cl_assert_equal_s(item->action_group.actions[1].attr_list.attributes[0].cstring, "Like");
-  cl_assert_equal_i(item->action_group.actions[1].attr_list.attributes[1].id,
-                    AttributeIdAncsAction);
-  cl_assert_equal_i(item->action_group.actions[1].attr_list.attributes[1].uint8, 1);
+  pbl_test_assert_eq(item->attr_list.num_attributes, 3);
+  pbl_test_assert_eq(item->attr_list.attributes[0].id, AttributeIdTitle);
+  pbl_test_assert_str_eq(item->attr_list.attributes[0].cstring, "Test Notification");
+  pbl_test_assert_eq(item->attr_list.attributes[1].id, AttributeIdSubtitle);
+  pbl_test_assert_str_eq(item->attr_list.attributes[1].cstring, "Subtitle");
+  pbl_test_assert_eq(item->attr_list.attributes[2].id, AttributeIdBody);
+  pbl_test_assert_str_eq(item->attr_list.attributes[2].cstring,
+                         "This is a test notification. "
+                         "Look at it and behold the awesome.");
+  pbl_test_assert_eq(item->action_group.num_actions, 2);
+  pbl_test_assert_eq(item->action_group.actions[0].id, 0);
+  pbl_test_assert_eq(item->action_group.actions[0].type, TimelineItemActionTypeGeneric);
+  pbl_test_assert_eq(item->action_group.actions[0].attr_list.num_attributes, 1);
+  pbl_test_assert_eq(item->action_group.actions[0].attr_list.attributes[0].id, AttributeIdTitle);
+  pbl_test_assert_str_eq(item->action_group.actions[0].attr_list.attributes[0].cstring, "Dismiss");
+  pbl_test_assert_eq(item->action_group.actions[1].id, 1);
+  pbl_test_assert_eq(item->action_group.actions[1].type, TimelineItemActionTypeGeneric);
+  pbl_test_assert_eq(item->action_group.actions[1].attr_list.num_attributes, 2);
+  pbl_test_assert_eq(item->action_group.actions[1].attr_list.attributes[0].id, AttributeIdTitle);
+  pbl_test_assert_str_eq(item->action_group.actions[1].attr_list.attributes[0].cstring, "Like");
+  pbl_test_assert_eq(item->action_group.actions[1].attr_list.attributes[1].id,
+                     AttributeIdAncsAction);
+  pbl_test_assert_eq(item->action_group.actions[1].attr_list.attributes[1].uint8, 1);
   timeline_item_destroy(item);
 }
 
@@ -263,7 +263,7 @@ static TimelineItemAction actions[] = {
    }},
 };
 
-void test_timeline_item__serialize_payload(void) {
+PBL_TEST(timeline_item, serialize_payload) {
   TimelineItem item = {
     .attr_list.num_attributes = PBL_ARRAY_SIZE(attributes),
     .attr_list.attributes = attributes,
@@ -273,23 +273,23 @@ void test_timeline_item__serialize_payload(void) {
 
   uint8_t *buffer = malloc(sizeof(s_payload_complete));
   timeline_item_serialize_payload(&item, buffer, sizeof(s_payload_complete));
-  cl_assert(memcmp(buffer, s_payload_complete, sizeof(s_payload_complete)) == 0);
+  pbl_test_assert(memcmp(buffer, s_payload_complete, sizeof(s_payload_complete)) == 0);
 }
 
-void test_timeline_item__string_list(void) {
+PBL_TEST(timeline_item, string_list) {
   struct pbl_string_list *list = malloc(20);
   memset(list, 0, 20);
   // no data
   list->serialized_byte_length = 0;
-  cl_assert_equal_i(0, pbl_string_list_count(list));
+  pbl_test_assert_eq(0, pbl_string_list_count(list));
 
   list->serialized_byte_length = 3;
   // 4 empty strings
-  cl_assert_equal_i(4, pbl_string_list_count(list));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(4, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 3));
 
   // non-null-terminated string is treated as one string - this is the standard case
   // please note that the string will only be terminated if there's another \0 following
@@ -300,8 +300,8 @@ void test_timeline_item__string_list(void) {
   list->data[2] = 'c'; // end of data
   list->data[3] = 'd';
   list->data[4] = '\0';
-  cl_assert_equal_i(1, pbl_string_list_count(list));
-  cl_assert_equal_s("abcd", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_eq(1, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("abcd", pbl_string_list_get_at(list, 0));
 
   // 1 string (null terminated) => 2 strings, last is empty
   list->serialized_byte_length = 3;
@@ -309,9 +309,9 @@ void test_timeline_item__string_list(void) {
   list->data[1] = 'b';
   list->data[2] = '\0'; // end of data
   list->data[3] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
 
   // 2 strings (non-null terminated) - this is the standard case
   list->serialized_byte_length = 4;
@@ -320,9 +320,9 @@ void test_timeline_item__string_list(void) {
   list->data[2] = '\0';
   list->data[3] = 'c'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("c", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("c", pbl_string_list_get_at(list, 1));
 
   // 3 strings (last two are is empty)
   list->serialized_byte_length = 4;
@@ -331,11 +331,11 @@ void test_timeline_item__string_list(void) {
   list->data[2] = '\0';
   list->data[3] = '\0'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(3, pbl_string_list_count(list));
-  cl_assert_equal_s("ab", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s(nullptr, pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(3, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("ab", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq(nullptr, pbl_string_list_get_at(list, 3));
 
   // 4 strings (first and last two are empty)
   list->serialized_byte_length = 4;
@@ -344,11 +344,11 @@ void test_timeline_item__string_list(void) {
   list->data[2] = '\0';
   list->data[3] = '\0'; // end of data
   list->data[4] = '\0';
-  cl_assert_equal_i(4, pbl_string_list_count(list));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("b", pbl_string_list_get_at(list, 1));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 2));
-  cl_assert_equal_s("", pbl_string_list_get_at(list, 3));
+  pbl_test_assert_eq(4, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("b", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 2));
+  pbl_test_assert_str_eq("", pbl_string_list_get_at(list, 3));
 
   // 2 strings (last is not terminated and will fall through) will return 2 strings
   // when deserializing, the deserializer puts a \0 at the end
@@ -359,9 +359,9 @@ void test_timeline_item__string_list(void) {
   list->data[2] = 'b'; // end of data
   list->data[3] = 'c';
   list->data[4] = '\0';
-  cl_assert_equal_i(2, pbl_string_list_count(list));
-  cl_assert_equal_s("a", pbl_string_list_get_at(list, 0));
-  cl_assert_equal_s("bc", pbl_string_list_get_at(list, 1));
+  pbl_test_assert_eq(2, pbl_string_list_count(list));
+  pbl_test_assert_str_eq("a", pbl_string_list_get_at(list, 0));
+  pbl_test_assert_str_eq("bc", pbl_string_list_get_at(list, 1));
 }
 
 static TimelineItemAction s_basic_action_list[] = {
@@ -370,59 +370,59 @@ static TimelineItemAction s_basic_action_list[] = {
   {.id = 2, .type = TimelineItemActionTypeOpenPin},
 };
 
-void test_timeline_item__find_action_with_id(void) {
+PBL_TEST(timeline_item, find_action_with_id) {
   // Make sure we're resilient to NULL items
-  cl_assert_equal_p(timeline_item_find_action_with_id(nullptr, 0), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(nullptr, 0), nullptr);
 
   // Make sure we can handle timeline items with no actions
   TimelineItem item = {};
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 0), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 0), nullptr);
 
   // Make sure we actually find the items we're looking for
   item.action_group.num_actions = PBL_ARRAY_SIZE(s_basic_action_list);
   item.action_group.actions = s_basic_action_list;
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 0), &s_basic_action_list[0]);
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 1), &s_basic_action_list[1]);
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 2), &s_basic_action_list[2]);
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 3), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 0), &s_basic_action_list[0]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 1), &s_basic_action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 2), &s_basic_action_list[2]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 3), nullptr);
 
   item.header.id = UUID_INVALID;
-  cl_assert_equal_p(timeline_item_find_action_with_id(&item, 0), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_with_id(&item, 0), nullptr);
 }
 
-void test_timeline_item__find_action_by_type(void) {
+PBL_TEST(timeline_item, find_action_by_type) {
   // Make sure we're resilient to NULL items
-  cl_assert_equal_p(timeline_item_find_action_by_type(nullptr, TimelineItemActionTypeGeneric),
-                    nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(nullptr, TimelineItemActionTypeGeneric),
+                         nullptr);
 
   // Make sure we can handle timeline items with no actions
   TimelineItem item = {};
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, TimelineItemActionTypeGeneric),
-                    nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, TimelineItemActionTypeGeneric),
+                         nullptr);
 
   // Make sure we actually find the items we're looking for
   item.action_group.num_actions = PBL_ARRAY_SIZE(s_basic_action_list);
   item.action_group.actions = s_basic_action_list;
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, TimelineItemActionTypeGeneric),
-                    &s_basic_action_list[0]);
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, TimelineItemActionTypeHttp),
-                    &s_basic_action_list[1]);
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, TimelineItemActionTypeOpenPin),
-                    &s_basic_action_list[2]);
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, TimelineItemActionTypeRemove),
-                    nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, TimelineItemActionTypeGeneric),
+                         &s_basic_action_list[0]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, TimelineItemActionTypeHttp),
+                         &s_basic_action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, TimelineItemActionTypeOpenPin),
+                         &s_basic_action_list[2]);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, TimelineItemActionTypeRemove),
+                         nullptr);
 
   item.header.id = UUID_INVALID;
-  cl_assert_equal_p(timeline_item_find_action_by_type(&item, 0), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_action_by_type(&item, 0), nullptr);
 }
 
-void test_timeline_item__find_dismiss_action(void) {
+PBL_TEST(timeline_item, find_dismiss_action) {
   // Make sure we're resilient to NULL items
-  cl_assert_equal_p(timeline_item_find_dismiss_action(nullptr), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(nullptr), nullptr);
 
   // Make sure we can handle timeline items with no actions
   TimelineItem item = {};
-  cl_assert_equal_p(timeline_item_find_dismiss_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(&item), nullptr);
 
   // Copy the action list since it's easiest to just modify it
   TimelineItemAction *action_list = malloc(sizeof(s_basic_action_list));
@@ -431,27 +431,27 @@ void test_timeline_item__find_dismiss_action(void) {
   item.action_group.actions = action_list;
 
   // Make sure we don't return anything if the action doesn't exist
-  cl_assert_equal_p(timeline_item_find_dismiss_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(&item), nullptr);
 
   // Make sure we find both dismiss and ancs negative actions
   action_list[1].type = TimelineItemActionTypeDismiss;
-  cl_assert_equal_p(timeline_item_find_dismiss_action(&item), &action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(&item), &action_list[1]);
 
   action_list[1].type = TimelineItemActionTypeAncsNegative;
-  cl_assert_equal_p(timeline_item_find_dismiss_action(&item), &action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(&item), &action_list[1]);
 
   item.header.id = UUID_INVALID;
-  cl_assert_equal_p(timeline_item_find_dismiss_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_dismiss_action(&item), nullptr);
   free(action_list);
 }
 
-void test_timeline_item__find_reply_action(void) {
+PBL_TEST(timeline_item, find_reply_action) {
   // Make sure we're resilient to NULL items
-  cl_assert_equal_p(timeline_item_find_reply_action(nullptr), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(nullptr), nullptr);
 
   // Make sure we can handle timeline items with no actions
   TimelineItem item = {};
-  cl_assert_equal_p(timeline_item_find_reply_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(&item), nullptr);
 
   // Copy the action list since it's easiest to just modify it
   TimelineItemAction *action_list = malloc(sizeof(s_basic_action_list));
@@ -460,16 +460,16 @@ void test_timeline_item__find_reply_action(void) {
   item.action_group.actions = action_list;
 
   // Make sure we don't return anything if the action doesn't exist
-  cl_assert_equal_p(timeline_item_find_reply_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(&item), nullptr);
 
   // Make sure we find both response and ancs response actions
   action_list[1].type = TimelineItemActionTypeResponse;
-  cl_assert_equal_p(timeline_item_find_reply_action(&item), &action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(&item), &action_list[1]);
 
   action_list[1].type = TimelineItemActionTypeAncsResponse;
-  cl_assert_equal_p(timeline_item_find_reply_action(&item), &action_list[1]);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(&item), &action_list[1]);
 
   item.header.id = UUID_INVALID;
-  cl_assert_equal_p(timeline_item_find_reply_action(&item), nullptr);
+  pbl_test_assert_ptr_eq(timeline_item_find_reply_action(&item), nullptr);
   free(action_list);
 }

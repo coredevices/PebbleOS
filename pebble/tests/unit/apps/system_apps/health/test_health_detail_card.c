@@ -38,7 +38,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_health_detail_card__initialize(void) {
+PBL_TEST_SETUP(health_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -58,7 +58,7 @@ void test_health_detail_card__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_detail_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_detail_card) {
 }
 
 // Helpers
@@ -81,12 +81,12 @@ static void prv_show_last_page(HealthDetailCard *card) {
 // Tests
 //////////////////////
 
-void test_health_detail_card__render_no_data(void) {
+PBL_TEST(health_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthDetailCardConfig){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_one_heading(void) {
+PBL_TEST(health_detail_card, render_one_heading) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
@@ -102,31 +102,10 @@ void test_health_detail_card__render_one_heading(void) {
   };
 
   prv_create_card_and_render(&config);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_two_headings(void) {
-  HealthDetailCardConfig config = {
-    .num_headings = 1,
-    .headings =
-        &(HealthDetailHeading){
-          .primary_label = "LABEL1",
-          .primary_value = "value1",
-          .secondary_label = "LABEL2",
-          .secondary_value = "value2",
-          .fill_color = GColorWhite,
-#if PBL_BW
-          .outline_color = GColorBlack,
-#endif
-        },
-    .bg_color = BG_COLOR,
-  };
-
-  prv_create_card_and_render(&config);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
-}
-
-void test_health_detail_card__render_subtitle_text(void) {
+PBL_TEST(health_detail_card, render_two_headings) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
@@ -140,43 +119,14 @@ void test_health_detail_card__render_subtitle_text(void) {
           .outline_color = GColorBlack,
 #endif
         },
-    .num_subtitles = 1,
-    .subtitles =
-        &(HealthDetailSubtitle){
-          .label = "30 DAY AVG",
-          .fill_color = PBL_IF_COLOR_ELSE(GColorYellow, GColorBlack),
-        },
     .bg_color = BG_COLOR,
   };
 
   prv_create_card_and_render(&config);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_no_subtitle(void) {
-  HealthDetailCardConfig config = {
-    .num_headings = 1,
-    .headings =
-        &(HealthDetailHeading){
-          .primary_label = "LABEL1",
-          .primary_value = "value1",
-          .fill_color = GColorWhite,
-#if PBL_BW
-          .outline_color = GColorBlack,
-#endif
-        },
-    .bg_color = BG_COLOR,
-    .daily_avg = 900,
-    .weekly_max = 1300,
-    .num_zones = PBL_ARRAY_SIZE(s_zones),
-    .zones = s_zones,
-  };
-
-  prv_create_card_and_render(&config);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
-}
-
-void test_health_detail_card__render_zones(void) {
+PBL_TEST(health_detail_card, render_subtitle_text) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
@@ -197,28 +147,44 @@ void test_health_detail_card__render_zones(void) {
           .fill_color = PBL_IF_COLOR_ELSE(GColorYellow, GColorBlack),
         },
     .bg_color = BG_COLOR,
-    .daily_avg = 900,
-    .weekly_max = 1300,
-    .num_zones = PBL_ARRAY_SIZE(s_zones),
-    .zones = s_zones,
   };
 
-  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
-
-  prv_show_last_page(card);
-
-  window_render(&card->window, &s_ctx);
-
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  prv_create_card_and_render(&config);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_bg_and_zone_colors(void) {
+PBL_TEST(health_detail_card, render_no_subtitle) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
         &(HealthDetailHeading){
           .primary_label = "LABEL1",
           .primary_value = "value1",
+          .fill_color = GColorWhite,
+#if PBL_BW
+          .outline_color = GColorBlack,
+#endif
+        },
+    .bg_color = BG_COLOR,
+    .daily_avg = 900,
+    .weekly_max = 1300,
+    .num_zones = PBL_ARRAY_SIZE(s_zones),
+    .zones = s_zones,
+  };
+
+  prv_create_card_and_render(&config);
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_detail_card, render_zones) {
+  HealthDetailCardConfig config = {
+    .num_headings = 1,
+    .headings =
+        &(HealthDetailHeading){
+          .primary_label = "LABEL1",
+          .primary_value = "value1",
+          .secondary_label = "LABEL2",
+          .secondary_value = "value2",
           .fill_color = GColorWhite,
 #if PBL_BW
           .outline_color = GColorBlack,
@@ -243,10 +209,44 @@ void test_health_detail_card__render_bg_and_zone_colors(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_crown(void) {
+PBL_TEST(health_detail_card, render_bg_and_zone_colors) {
+  HealthDetailCardConfig config = {
+    .num_headings = 1,
+    .headings =
+        &(HealthDetailHeading){
+          .primary_label = "LABEL1",
+          .primary_value = "value1",
+          .fill_color = GColorWhite,
+#if PBL_BW
+          .outline_color = GColorBlack,
+#endif
+        },
+    .num_subtitles = 1,
+    .subtitles =
+        &(HealthDetailSubtitle){
+          .label = "30 DAY AVG",
+          .fill_color = PBL_IF_COLOR_ELSE(GColorYellow, GColorBlack),
+        },
+    .bg_color = BG_COLOR,
+    .daily_avg = 900,
+    .weekly_max = 1300,
+    .num_zones = PBL_ARRAY_SIZE(s_zones),
+    .zones = s_zones,
+  };
+
+  HealthDetailCard *card = (HealthDetailCard *)prv_create_card_and_render(&config);
+
+  prv_show_last_page(card);
+
+  window_render(&card->window, &s_ctx);
+
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+}
+
+PBL_TEST(health_detail_card, render_crown) {
   HealthDetailZone zones[] = DEFAULT_ZONES;
   zones[1].show_crown = true;
 
@@ -280,10 +280,10 @@ void test_health_detail_card__render_crown(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__render_zone_hide_typical(void) {
+PBL_TEST(health_detail_card, render_zone_hide_typical) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
@@ -308,10 +308,10 @@ void test_health_detail_card__render_zone_hide_typical(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_detail_card__scroll_down(void) {
+PBL_TEST(health_detail_card, scroll_down) {
   HealthDetailCardConfig config = {
     .num_headings = 1,
     .headings =
@@ -336,5 +336,5 @@ void test_health_detail_card__scroll_down(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

@@ -9,7 +9,7 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/transport.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////
@@ -39,10 +39,10 @@ void pbl_pp__meta_send_error(struct pbl_pp_session *session, enum pbl_pp__meta_e
   s_last_meta_endpoint_id = endpoint_id;
 }
 
-#define assert_meta_error_sent(e, id)               \
-  do {                                              \
-    cl_assert_equal_i(s_last_meta_error, e);        \
-    cl_assert_equal_i(s_last_meta_endpoint_id, id); \
+#define assert_meta_error_sent(e, id)                \
+  do {                                               \
+    pbl_test_assert_eq(s_last_meta_error, e);        \
+    pbl_test_assert_eq(s_last_meta_endpoint_id, id); \
   } while (0)
 
 static void prv_send_next(struct pbl_pp_session *session) {
@@ -83,7 +83,7 @@ static struct pbl_pp_receiver *prv_prepare(struct pbl_pp_session *session,
 }
 
 static void prv_write(struct pbl_pp_receiver *receiver, const uint8_t *data, size_t length) {
-  cl_assert(s_write_length + length < sizeof(s_write_buffer));
+  pbl_test_assert(s_write_length + length < sizeof(s_write_buffer));
   memcpy(s_write_buffer + s_write_length, data, length);
   s_write_length += length;
 }
@@ -145,7 +145,7 @@ static struct pbl_pp_session *s_session;
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_receive__initialize(void) {
+PBL_TEST_SETUP(receive) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_mark();
   s_session = pbl_pp_session_open(&s_transport, PBL_PP_DESTINATION_SYSTEM);
@@ -162,7 +162,7 @@ void test_receive__initialize(void) {
   s_kernel_prepare_endpoint = nullptr;
 }
 
-void test_receive__cleanup(void) {
+PBL_TEST_TEARDOWN(receive) {
   if (s_session) {
     pbl_pp_session_close(s_session);
     s_session = nullptr;
@@ -172,106 +172,106 @@ void test_receive__cleanup(void) {
   fake_kernel_malloc_deinit();
 }
 
-void test_receive__header_byte_by_byte(void) {
+PBL_TEST(receive, header_byte_by_byte) {
   // Length, big endian
   RECEIVE(0x00);
-  cl_assert_equal_i(s_prepare_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 0);
   RECEIVE(0x01);
-  cl_assert_equal_i(s_prepare_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 0);
 
   // Endpoint ID, big endian
   RECEIVE(TEST_ENDPOINT_ID >> 8);
-  cl_assert_equal_i(s_prepare_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 0);
   RECEIVE(TEST_ENDPOINT_ID & 0xff);
-  cl_assert_equal_i(s_prepare_count, 1);
-  cl_assert_equal_i(s_prepare_length, 1);
+  pbl_test_assert_eq(s_prepare_count, 1);
+  pbl_test_assert_eq(s_prepare_length, 1);
 }
 
-void test_receive__unhandled_endpoint(void) {
+PBL_TEST(receive, unhandled_endpoint) {
   RECEIVE(0x00, 0x01, NON_EXISTENT_ENDPOINT_ID >> 8, NON_EXISTENT_ENDPOINT_ID & 0xff, 0x55);
-  cl_assert_equal_i(s_prepare_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 0);
   assert_meta_error_sent(PBL_PP__META_UNHANDLED, NON_EXISTENT_ENDPOINT_ID);
 
   RECEIVE(0x00, 0x01, OTHER_NON_EXISTENT_ENDPOINT_ID >> 8, OTHER_NON_EXISTENT_ENDPOINT_ID & 0xff,
           0x55);
-  cl_assert_equal_i(s_prepare_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 0);
   assert_meta_error_sent(PBL_PP__META_UNHANDLED, OTHER_NON_EXISTENT_ENDPOINT_ID);
 
   RECEIVE(0x00, 0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
-  cl_assert_equal_i(s_prepare_count, 1);
-  cl_assert_equal_i(s_meta_error_count, 2);
+  pbl_test_assert_eq(s_prepare_count, 1);
+  pbl_test_assert_eq(s_meta_error_count, 2);
 }
 
-void test_receive__unhandled_and_supported_concat(void) {
+PBL_TEST(receive, unhandled_and_supported_concat) {
   RECEIVE(0x00, 0x01, NON_EXISTENT_ENDPOINT_ID >> 8, NON_EXISTENT_ENDPOINT_ID & 0xff, 0x55, 0x00,
           0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
   assert_meta_error_sent(PBL_PP__META_UNHANDLED, NON_EXISTENT_ENDPOINT_ID);
-  cl_assert_equal_i(s_prepare_count, 1);
-  cl_assert_equal_i(s_write_length, 1);
-  cl_assert_equal_i(s_write_buffer[0], 0xaa);
+  pbl_test_assert_eq(s_prepare_count, 1);
+  pbl_test_assert_eq(s_write_length, 1);
+  pbl_test_assert_eq(s_write_buffer[0], 0xaa);
 }
 
-void test_receive__skipped_payload_split_across_writes(void) {
+PBL_TEST(receive, skipped_payload_split_across_writes) {
   RECEIVE(0x00, 0x03, NON_EXISTENT_ENDPOINT_ID >> 8, NON_EXISTENT_ENDPOINT_ID & 0xff, 0x55);
   RECEIVE(0x55);
   RECEIVE(0x55, 0x00, 0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
-  cl_assert_equal_i(s_meta_error_count, 1);
-  cl_assert_equal_i(s_prepare_count, 1);
-  cl_assert_equal_i(s_finish_count, 1);
-  cl_assert_equal_i(s_write_buffer[0], 0xaa);
+  pbl_test_assert_eq(s_meta_error_count, 1);
+  pbl_test_assert_eq(s_prepare_count, 1);
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_write_buffer[0], 0xaa);
 }
 
-void test_receive__default_receiver_for_handler_endpoints(void) {
+PBL_TEST(receive, default_receiver_for_handler_endpoints) {
   RECEIVE(0x00, 0x01, HANDLER_TEST_ENDPOINT_ID >> 8, HANDLER_TEST_ENDPOINT_ID & 0xff, 0x55);
-  cl_assert_equal_i(s_kernel_prepare_count, 1);
-  cl_assert_equal_i(s_prepare_count, 0);
-  cl_assert(s_kernel_prepare_endpoint);
-  cl_assert_equal_i(s_kernel_prepare_endpoint->id, HANDLER_TEST_ENDPOINT_ID);
-  cl_assert_equal_p(s_kernel_prepare_endpoint->handler, prv_handler);
-  cl_assert_equal_i(s_kernel_prepare_endpoint->task, PBL_PP_HANDLER_BG);
-  cl_assert_equal_i(s_finish_count, 1);
+  pbl_test_assert_eq(s_kernel_prepare_count, 1);
+  pbl_test_assert_eq(s_prepare_count, 0);
+  pbl_test_assert(s_kernel_prepare_endpoint);
+  pbl_test_assert_eq(s_kernel_prepare_endpoint->id, HANDLER_TEST_ENDPOINT_ID);
+  pbl_test_assert_ptr_eq(s_kernel_prepare_endpoint->handler, prv_handler);
+  pbl_test_assert_eq(s_kernel_prepare_endpoint->task, PBL_PP_HANDLER_BG);
+  pbl_test_assert_eq(s_finish_count, 1);
 }
 
-void test_receive__ignore_message_if_no_receiver_could_be_prepared(void) {
+PBL_TEST(receive, ignore_message_if_no_receiver_could_be_prepared) {
   s_prepare_return_null = true;
   RECEIVE(0x00, 0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
-  cl_assert_equal_i(s_prepare_count, 1);
-  cl_assert_equal_i(s_finish_count, 0);
+  pbl_test_assert_eq(s_prepare_count, 1);
+  pbl_test_assert_eq(s_finish_count, 0);
   s_prepare_return_null = false;
 
   RECEIVE(0x00, 0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
-  cl_assert_equal_i(s_prepare_count, 2);
-  cl_assert_equal_i(s_finish_count, 1);
+  pbl_test_assert_eq(s_prepare_count, 2);
+  pbl_test_assert_eq(s_finish_count, 1);
 }
 
-void test_receive__cleanup_receiver_if_session_is_closed(void) {
+PBL_TEST(receive, cleanup_receiver_if_session_is_closed) {
   RECEIVE(0x00, 0x01, TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff);
-  cl_assert_equal_i(s_prepare_count, 1);
+  pbl_test_assert_eq(s_prepare_count, 1);
 
   pbl_pp_session_close(s_session);
   s_session = nullptr;
 
-  cl_assert_equal_i(s_cleanup_count, 1);
+  pbl_test_assert_eq(s_cleanup_count, 1);
 }
 
-void test_receive__payload_in_pieces(void) {
+PBL_TEST(receive, payload_in_pieces) {
   const uint8_t expected_payload[] = {0xaa, 0xbb, 0xcc, 0xdd, 0xee};
 
   RECEIVE(0x00, sizeof(expected_payload), TEST_ENDPOINT_ID >> 8, TEST_ENDPOINT_ID & 0xff, 0xaa);
-  cl_assert_equal_i(s_write_length, 1);
-  cl_assert_equal_i(s_finish_count, 0);
+  pbl_test_assert_eq(s_write_length, 1);
+  pbl_test_assert_eq(s_finish_count, 0);
 
   RECEIVE(0xbb, 0xcc, 0xdd);
-  cl_assert_equal_i(s_write_length, 4);
-  cl_assert_equal_i(s_finish_count, 0);
+  pbl_test_assert_eq(s_write_length, 4);
+  pbl_test_assert_eq(s_finish_count, 0);
 
   // Last payload byte, then the start of the next header
   RECEIVE(0xee, 0x00, 0x01, TEST_ENDPOINT_ID >> 8);
-  cl_assert_equal_i(s_finish_count, 1);
-  cl_assert_equal_i(s_write_length, sizeof(expected_payload));
-  cl_assert_equal_m(s_write_buffer, expected_payload, sizeof(expected_payload));
+  pbl_test_assert_eq(s_finish_count, 1);
+  pbl_test_assert_eq(s_write_length, sizeof(expected_payload));
+  pbl_test_assert_mem_eq(s_write_buffer, expected_payload, sizeof(expected_payload));
 
   RECEIVE(TEST_ENDPOINT_ID & 0xff, 0x11);
-  cl_assert_equal_i(s_prepare_count, 2);
-  cl_assert_equal_i(s_finish_count, 2);
+  pbl_test_assert_eq(s_prepare_count, 2);
+  pbl_test_assert_eq(s_finish_count, 2);
 }

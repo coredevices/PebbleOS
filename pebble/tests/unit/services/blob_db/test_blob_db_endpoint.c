@@ -6,7 +6,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/pp/session.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/endpoint.h>
 #include <pebble/services/blob_db/faithful.h>
@@ -59,14 +59,14 @@ static uint8_t *process_blob_db_command(const uint8_t *command, uint32_t length)
   blob_db_protocol_msg_callback(s_session, command, length);
   fake_sys_work_callbacks_invoke_pending();
   fake_comm_session_process_send_next();
-  cl_assert(BLOB_DB_ENDPOINT_ID == s_sending_endpoint_id);
+  pbl_test_assert(BLOB_DB_ENDPOINT_ID == s_sending_endpoint_id);
   return s_data;
 }
 
 /* Start of test */
 
 extern void blob_db_set_accepting_messages(bool enabled);
-void test_blob_db_endpoint__initialize(void) {
+PBL_TEST_SETUP(blob_db_endpoint) {
   blob_db_set_accepting_messages(true);
   fake_comm_session_init();
   struct fake_transport *transport =
@@ -75,7 +75,7 @@ void test_blob_db_endpoint__initialize(void) {
   fake_sys_work_set_num_free(sys_work_queue_size);
 }
 
-void test_blob_db_endpoint__cleanup(void) {
+PBL_TEST_TEARDOWN(blob_db_endpoint) {
   fake_comm_session_cleanup();
 }
 
@@ -436,49 +436,49 @@ static const uint8_t s_insert_cmd_success[] = {
 
 };
 
-void test_blob_db_endpoint__handle_insert_command_success(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_success) {
   uint8_t *cmd_ptr = (uint8_t *)s_insert_cmd_success;
 
   // check for INSERT
-  cl_assert(BLOB_DB_COMMAND_INSERT == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(BLOB_DB_COMMAND_INSERT == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // check for token
   uint16_t token = *(uint16_t *)cmd_ptr;
-  cl_assert(0 < token);
+  pbl_test_assert(0 < token);
   cmd_ptr += sizeof(uint16_t);
 
   // check for a Database entry
-  cl_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // check for a key size
-  cl_assert(TEST_KEY_SIZE == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_KEY_SIZE == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // go past key_bytes
   cmd_ptr += TEST_KEY_SIZE;
 
   // size value
-  cl_assert(TEST_VALUE_SIZE == *(uint16_t *)cmd_ptr);
+  pbl_test_assert(TEST_VALUE_SIZE == *(uint16_t *)cmd_ptr);
   cmd_ptr += sizeof(uint16_t);
 
   // go past value_bytes
   cmd_ptr += TEST_VALUE_SIZE;
 
-  cl_assert((cmd_ptr - s_insert_cmd_success) == sizeof(s_insert_cmd_success));
+  pbl_test_assert((cmd_ptr - s_insert_cmd_success) == sizeof(s_insert_cmd_success));
 
   // Process Command
   uint8_t *resp_ptr = process_blob_db_command(s_insert_cmd_success, sizeof(s_insert_cmd_success));
 
   // Check Response
-  cl_assert(token == *(uint16_t *)resp_ptr);
+  pbl_test_assert(token == *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_SUCCESS == *resp_ptr);
+  pbl_test_assert(BLOB_DB_SUCCESS == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /**************************************************
@@ -503,22 +503,22 @@ static const uint8_t s_insert_cmd_zero_key_size[] = {
   // no value size
 };
 
-void test_blob_db_endpoint__handle_insert_command_zero_key_size(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_zero_key_size) {
   // Ensure key length is 0
-  cl_assert(s_insert_cmd_zero_key_size[2] == 0);
+  pbl_test_assert(s_insert_cmd_zero_key_size[2] == 0);
 
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_insert_cmd_zero_key_size, sizeof(s_insert_cmd_zero_key_size));
 
   // Check Response
-  cl_assert(0 < *(uint16_t *)resp_ptr);
+  pbl_test_assert(0 < *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
+  pbl_test_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /**************************************************
@@ -556,19 +556,19 @@ static const uint8_t s_insert_cmd_zero_value_size[] = {
   0x00, // Size value
 };
 
-void test_blob_db_endpoint__handle_insert_command_zero_value_size(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_zero_value_size) {
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_insert_cmd_zero_value_size, sizeof(s_insert_cmd_zero_value_size));
 
   // Check Response
-  cl_assert(0 < *(uint16_t *)resp_ptr);
+  pbl_test_assert(0 < *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
+  pbl_test_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /**************************************************
@@ -588,22 +588,22 @@ static const uint8_t s_insert_cmd_no_value_size[] = {
   // no value size
 };
 
-void test_blob_db_endpoint__handle_insert_command_no_value_size(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_no_value_size) {
   // Ensure packet is too small
-  cl_assert(sizeof(s_insert_cmd_no_value_size) < 8);
+  pbl_test_assert(sizeof(s_insert_cmd_no_value_size) < 8);
 
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_insert_cmd_no_value_size, sizeof(s_insert_cmd_no_value_size));
 
   // Check Response
-  cl_assert(0 < *(uint16_t *)resp_ptr);
+  pbl_test_assert(0 < *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
+  pbl_test_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /**************************************************
@@ -674,19 +674,19 @@ static const uint8_t s_insert_cmd_size_value_wrong[] = {
   0xb4,
 };
 
-void test_blob_db_endpoint__handle_insert_command_length_data_mismatch(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_length_data_mismatch) {
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_insert_cmd_size_value_wrong, sizeof(s_insert_cmd_size_value_wrong));
 
   // Check Response
-  cl_assert(0 < *(uint16_t *)resp_ptr);
+  pbl_test_assert(0 < *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
+  pbl_test_assert(BLOB_DB_INVALID_DATA == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /**************************************************
@@ -709,19 +709,19 @@ static const uint8_t s_insert_cmd_smallest_length[] = {
   0x00
 };
 
-void test_blob_db_endpoint__handle_insert_command_smallest_length(void) {
+PBL_TEST(blob_db_endpoint, handle_insert_command_smallest_length) {
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_insert_cmd_smallest_length, sizeof(s_insert_cmd_smallest_length));
 
   // Check Response
-  cl_assert(0 < *(uint16_t *)resp_ptr);
+  pbl_test_assert(0 < *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_SUCCESS == *resp_ptr);
+  pbl_test_assert(BLOB_DB_SUCCESS == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /*************************************
@@ -755,42 +755,42 @@ static const uint8_t s_delete_cmd_success[] = {
   0xb4,
 };
 
-void test_blob_db_endpoint__handle_delete_command_success(void) {
+PBL_TEST(blob_db_endpoint, handle_delete_command_success) {
   uint8_t *cmd_ptr = (uint8_t *)s_delete_cmd_success;
 
   // check for DELETE
-  cl_assert(BLOB_DB_COMMAND_DELETE == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(BLOB_DB_COMMAND_DELETE == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // check for token
   uint16_t token = *(uint16_t *)cmd_ptr;
-  cl_assert(0 < token);
+  pbl_test_assert(0 < token);
   cmd_ptr += sizeof(uint16_t);
 
   // check for a Database entry
-  cl_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // check for a key size
-  cl_assert(TEST_KEY_SIZE == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_KEY_SIZE == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // go past key_bytes
   cmd_ptr += TEST_KEY_SIZE;
 
-  cl_assert((cmd_ptr - s_delete_cmd_success) == sizeof(s_delete_cmd_success));
+  pbl_test_assert((cmd_ptr - s_delete_cmd_success) == sizeof(s_delete_cmd_success));
 
   // Process Command
   uint8_t *resp_ptr = process_blob_db_command(s_delete_cmd_success, sizeof(s_delete_cmd_success));
 
   // Check Response
-  cl_assert(token == *(uint16_t *)resp_ptr);
+  pbl_test_assert(token == *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_SUCCESS == *resp_ptr);
+  pbl_test_assert(BLOB_DB_SUCCESS == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 /*************************************
@@ -805,50 +805,50 @@ static const uint8_t s_clear_cmd_success[] = {
   TEST_DB_ID, // BlobDBDatabaseId: 0x01
 };
 
-void test_blob_db_endpoint__handle_clear_command_success(void) {
+PBL_TEST(blob_db_endpoint, handle_clear_command_success) {
   uint8_t *cmd_ptr = (uint8_t *)s_clear_cmd_success;
 
   // check for CLEAR
-  cl_assert(BLOB_DB_COMMAND_CLEAR == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(BLOB_DB_COMMAND_CLEAR == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
   // check for token
   uint16_t token = *(uint16_t *)cmd_ptr;
-  cl_assert(0 < token);
+  pbl_test_assert(0 < token);
   cmd_ptr += sizeof(uint16_t);
 
   // check for a Database entry
-  cl_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
-  cl_assert((cmd_ptr - s_clear_cmd_success) == sizeof(s_clear_cmd_success));
+  pbl_test_assert((cmd_ptr - s_clear_cmd_success) == sizeof(s_clear_cmd_success));
 
   // Process Command
   uint8_t *resp_ptr = process_blob_db_command(s_clear_cmd_success, sizeof(s_clear_cmd_success));
 
   // Check Response
-  cl_assert_equal_i(token, *(uint16_t *)resp_ptr);
+  pbl_test_assert_eq(token, *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_SUCCESS == *resp_ptr);
+  pbl_test_assert(BLOB_DB_SUCCESS == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert_equal_i((resp_ptr - s_data), s_sending_data_length);
+  pbl_test_assert_eq((resp_ptr - s_data), s_sending_data_length);
 }
 
 static BlobDBResponse prv_clear_response(uint8_t db_id) {
   const uint8_t cmd[] = {BLOB_DB_COMMAND_CLEAR, 0x17, 0x00, db_id};
   const uint8_t *resp_ptr = process_blob_db_command(cmd, sizeof(cmd));
-  cl_assert_equal_i(0x17, *(uint16_t *)resp_ptr);
+  pbl_test_assert_eq(0x17, *(uint16_t *)resp_ptr);
   return resp_ptr[sizeof(uint16_t)];
 }
 
-void test_blob_db_endpoint__handle_clear_command_invalid_database(void) {
-  cl_assert_equal_i(BLOB_DB_INVALID_DATABASE_ID, prv_clear_response(NumBlobDBs));
+PBL_TEST(blob_db_endpoint, handle_clear_command_invalid_database) {
+  pbl_test_assert_eq(BLOB_DB_INVALID_DATABASE_ID, prv_clear_response(NumBlobDBs));
 }
 
-void test_blob_db_endpoint__handle_clear_command_unsupported(void) {
-  cl_assert_equal_i(BLOB_DB_DATA_STALE, prv_clear_response(BlobDBIdTest));
+PBL_TEST(blob_db_endpoint, handle_clear_command_unsupported) {
+  pbl_test_assert_eq(BLOB_DB_DATA_STALE, prv_clear_response(BlobDBIdTest));
 }
 
 /*************************************
@@ -863,34 +863,34 @@ static const uint8_t s_invalid_operation_cmd[] = {
   TEST_DB_ID, // BlobDBDatabaseId: 0x01
 };
 
-void test_blob_db_endpoint__handle_invalid_operation_command(void) {
+PBL_TEST(blob_db_endpoint, handle_invalid_operation_command) {
   uint8_t *cmd_ptr = (uint8_t *)s_invalid_operation_cmd;
 
   cmd_ptr += sizeof(uint8_t);
 
   // check for token
   uint16_t token = *(uint16_t *)cmd_ptr;
-  cl_assert(0 < token);
+  pbl_test_assert(0 < token);
   cmd_ptr += sizeof(uint16_t);
 
   // check for a Database entry
-  cl_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
+  pbl_test_assert(TEST_DB_ID == *(uint8_t *)cmd_ptr);
   cmd_ptr += sizeof(uint8_t);
 
-  cl_assert((cmd_ptr - s_invalid_operation_cmd) == sizeof(s_invalid_operation_cmd));
+  pbl_test_assert((cmd_ptr - s_invalid_operation_cmd) == sizeof(s_invalid_operation_cmd));
 
   // Process Command
   uint8_t *resp_ptr =
       process_blob_db_command(s_invalid_operation_cmd, sizeof(s_invalid_operation_cmd));
 
   // Check Response
-  cl_assert(token == *(uint16_t *)resp_ptr);
+  pbl_test_assert(token == *(uint16_t *)resp_ptr);
   resp_ptr += sizeof(uint16_t);
 
-  cl_assert(BLOB_DB_INVALID_OPERATION == *resp_ptr);
+  pbl_test_assert(BLOB_DB_INVALID_OPERATION == *resp_ptr);
   resp_ptr += sizeof(uint8_t);
 
-  cl_assert((resp_ptr - s_data) == s_sending_data_length);
+  pbl_test_assert((resp_ptr - s_data) == s_sending_data_length);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -901,7 +901,7 @@ static const uint8_t *s_expected_data;
 
 extern void prv_send_v2_response(struct pbl_pp_session *session, uint8_t *response,
                                  uint8_t response_length) {
-  cl_assert_equal_m(response, s_expected_data, response_length);
+  pbl_test_assert_mem_eq(response, s_expected_data, response_length);
 }
 
 static const uint8_t s_dirty_dbs_request[] = {
@@ -919,7 +919,7 @@ static const uint8_t s_dirty_dbs_response[] = {
   BlobDBIdiOSNotifPref // dirty db
 };
 
-void test_blob_db_endpoint__handle_dirty_dbs_request(void) {
+PBL_TEST(blob_db_endpoint, handle_dirty_dbs_request) {
   s_expected_data = s_dirty_dbs_response;
   blob_db_protocol_msg_callback(nullptr, s_dirty_dbs_request, sizeof(s_dirty_dbs_request));
 }
@@ -937,7 +937,7 @@ static const uint8_t s_start_sync_response[] = {
   BLOB_DB_SUCCESS, // status
 };
 
-void test_blob_db_endpoint__handle_start_sync_request(void) {
+PBL_TEST(blob_db_endpoint, handle_start_sync_request) {
   s_expected_data = s_start_sync_response;
   blob_db_protocol_msg_callback(nullptr, s_start_sync_request, sizeof(s_start_sync_request));
 }

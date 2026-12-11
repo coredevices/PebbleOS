@@ -8,7 +8,7 @@
 
 #include <applib/template_string.h>
 #include <applib/template_string_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 #define DEBUG_PRINTING 1
 #if DEBUG_PRINTING
@@ -71,10 +71,10 @@ static void prv_state_init(void) {
   s_cond.eval_time = INT_MAX;
 }
 
-void test_template_string__initialize(void) {
+PBL_TEST_SETUP(template_string) {
 }
 
-void test_template_string__cleanup(void) {
+PBL_TEST_TEARDOWN(template_string) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -124,7 +124,7 @@ static const struct {
   },
 };
 
-void test_template_string__truncation(void) {
+PBL_TEST(template_string, truncation) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_truncation_tests); i++) {
 #if DEBUG_PRINTING
     printf("size: %zu\n", s_truncation_tests[i].size);
@@ -144,14 +144,14 @@ void test_template_string__truncation(void) {
     template_string_evaluate(s_truncation_tests[i].instr, s_output, s_truncation_tests[i].size,
                              &cond, &vars, &err);
 
-    cl_assert_equal_s(s_output, s_truncation_tests[i].output);
+    pbl_test_assert_str_eq(s_output, s_truncation_tests[i].output);
   }
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Test NULL arguments
 
-void test_template_string__null_arguments(void) {
+PBL_TEST(template_string, null_arguments) {
   {
     TemplateStringVars vars = {};
     TemplateStringError err = {};
@@ -163,10 +163,10 @@ void test_template_string__null_arguments(void) {
     memset(s_output, 'Z', sizeof(s_output));
     bool ret = template_string_evaluate("test string {time_until(5)|format('%uS')}", s_output,
                                         sizeof(s_output), &cond, &vars, &err);
-    cl_assert_equal_b(ret, true);
-    cl_assert_equal_s(s_output, "test string 5 seconds");
-    cl_assert_equal_i(cond.eval_time, 1);
-    cl_assert_equal_b(cond.force_eval_on_time, true);
+    pbl_test_assert(ret);
+    pbl_test_assert_str_eq(s_output, "test string 5 seconds");
+    pbl_test_assert_eq(cond.eval_time, 1);
+    pbl_test_assert(cond.force_eval_on_time);
   }
 
   {
@@ -180,10 +180,10 @@ void test_template_string__null_arguments(void) {
     strcpy(s_output, "hurf");
     bool ret = template_string_evaluate("test string {time_until(5)|format('%uS')}", s_output, 0,
                                         &cond, &vars, &err);
-    cl_assert_equal_b(ret, true);
-    cl_assert_equal_s(s_output, "hurf");
-    cl_assert_equal_i(cond.eval_time, 1);
-    cl_assert_equal_b(cond.force_eval_on_time, true);
+    pbl_test_assert(ret);
+    pbl_test_assert_str_eq(s_output, "hurf");
+    pbl_test_assert_eq(cond.eval_time, 1);
+    pbl_test_assert(cond.force_eval_on_time);
   }
 
   {
@@ -197,10 +197,10 @@ void test_template_string__null_arguments(void) {
     strcpy(s_output, "hurf");
     bool ret = template_string_evaluate("test string {time_until(5)|format('%uS')}", nullptr,
                                         sizeof(s_output), &cond, &vars, &err);
-    cl_assert_equal_b(ret, true);
-    cl_assert_equal_s(s_output, "hurf");
-    cl_assert_equal_i(cond.eval_time, 1);
-    cl_assert_equal_b(cond.force_eval_on_time, true);
+    pbl_test_assert(ret);
+    pbl_test_assert_str_eq(s_output, "hurf");
+    pbl_test_assert_eq(cond.eval_time, 1);
+    pbl_test_assert(cond.force_eval_on_time);
   }
 
   {
@@ -211,8 +211,8 @@ void test_template_string__null_arguments(void) {
     memset(s_output, 'Z', sizeof(s_output));
     bool ret = template_string_evaluate("test string {time_until(5)|format('%uS')}", s_output,
                                         sizeof(s_output), nullptr, &vars, &err);
-    cl_assert_equal_b(ret, true);
-    cl_assert_equal_s(s_output, "test string 5 seconds");
+    pbl_test_assert(ret);
+    pbl_test_assert_str_eq(s_output, "test string 5 seconds");
   }
 
   {
@@ -222,9 +222,9 @@ void test_template_string__null_arguments(void) {
 
     bool ret = template_string_evaluate("test string {time_until(5)|format('%uS',)}", nullptr, 0,
                                         nullptr, &vars, &err);
-    cl_assert_equal_b(ret, false);
-    cl_assert_equal_i(err.status, TemplateStringErrorStatus_MissingArgument);
-    cl_assert_equal_i(err.index_in_string, 40);
+    pbl_test_assert(!ret);
+    pbl_test_assert_eq(err.status, TemplateStringErrorStatus_MissingArgument);
+    pbl_test_assert_eq(err.index_in_string, 40);
   }
 }
 
@@ -258,7 +258,7 @@ static const struct {
   },
 };
 
-void test_template_string__time_since_until(void) {
+PBL_TEST(template_string, time_since_until) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_time_since_tests); i++) {
 #if DEBUG_PRINTING
     printf("current_time: %ld\n", s_time_since_tests[i].current_time);
@@ -269,14 +269,14 @@ void test_template_string__time_since_until(void) {
     prv_state_init();
     s_vars.current_time = s_time_since_tests[i].current_time;
     prv_template_evaluate_filter(&s_state, "time_since", s_time_since_tests[i].params);
-    cl_assert_equal_b(s_state.filters_complete, false);
-    cl_assert_equal_i(s_state.filter_state, s_time_since_tests[i].done_state);
+    pbl_test_assert(!s_state.filters_complete);
+    pbl_test_assert_eq(s_state.filter_state, s_time_since_tests[i].done_state);
 
     prv_state_init();
     s_vars.current_time = s_time_since_tests[i].current_time;
     prv_template_evaluate_filter(&s_state, "time_until", s_time_since_tests[i].params);
-    cl_assert_equal_b(s_state.filters_complete, false);
-    cl_assert_equal_i(s_state.filter_state, -s_time_since_tests[i].done_state);
+    pbl_test_assert(!s_state.filters_complete);
+    pbl_test_assert_eq(s_state.filter_state, -s_time_since_tests[i].done_state);
   }
 }
 
@@ -603,7 +603,7 @@ static const FormatTestData s_format_tests[] = {
   },
 };
 
-void test_template_string__format(void) {
+PBL_TEST(template_string, format) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_format_tests); i++) {
     const FormatTestData *test = &s_format_tests[i];
 
@@ -614,7 +614,7 @@ void test_template_string__format(void) {
 
     // The filter isn't required to NUL-terminate, so we gotta do it manually sometimes.
     if (*s_state.output != 'Z') {
-      cl_assert_equal_i(*s_state.output, '\0');
+      pbl_test_assert_eq(*s_state.output, '\0');
     } else {
       *s_state.output = '\0';
     }
@@ -639,12 +639,12 @@ void test_template_string__format(void) {
         printf("%s\n", s_error_strings[s_error.status]);
       }
 #endif
-      cl_assert_equal_i(s_error.status, test->expect_status);
-      cl_assert_equal_i(err_index, test->expect_index);
+      pbl_test_assert_eq(s_error.status, test->expect_status);
+      pbl_test_assert_eq(err_index, test->expect_index);
     }
 
-    cl_assert_equal_s(s_output, test->expect_str);
-    cl_assert_equal_i(s_cond.eval_time, test->expect_eval_time);
+    pbl_test_assert_str_eq(s_output, test->expect_str);
+    pbl_test_assert_eq(s_cond.eval_time, test->expect_eval_time);
 
 #if DEBUG_PRINTING
     printf("\n");
@@ -868,7 +868,7 @@ static const struct {
 
 };
 
-void test_template_string__full_test(void) {
+PBL_TEST(template_string, full_test) {
   for (int i = 0; i < PBL_ARRAY_SIZE(s_full_tests); i++) {
     TemplateStringVars vars = {};
     TemplateStringError err = {};
@@ -899,17 +899,17 @@ void test_template_string__full_test(void) {
     printf("\n");
 #endif
 
-    cl_assert_equal_s(s_output, s_full_tests[i].expect_str);
-    cl_assert_equal_i(rv, s_full_tests[i].expect_rv);
-    cl_assert_equal_i(cond.eval_time, s_full_tests[i].expect_time);
+    pbl_test_assert_str_eq(s_output, s_full_tests[i].expect_str);
+    pbl_test_assert_eq(rv, s_full_tests[i].expect_rv);
+    pbl_test_assert_eq(cond.eval_time, s_full_tests[i].expect_time);
     if (cond.eval_time != 0) {
-      cl_assert_equal_b(cond.force_eval_on_time, true);
+      pbl_test_assert(cond.force_eval_on_time);
     } else {
-      cl_assert_equal_b(cond.force_eval_on_time, false);
+      pbl_test_assert(!cond.force_eval_on_time);
     }
     if (!rv) {
-      cl_assert_equal_i(err.status, s_full_tests[i].expect_status);
-      cl_assert_equal_i(err.index_in_string, s_full_tests[i].expect_index);
+      pbl_test_assert_eq(err.status, s_full_tests[i].expect_status);
+      pbl_test_assert_eq(err.index_in_string, s_full_tests[i].expect_index);
     }
   }
 }

@@ -18,7 +18,7 @@
 #include <applib/accel_service.h>
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
@@ -40,8 +40,13 @@
 #include <fake_sys_work.h>
 #include <pebble/services/time.h>
 
-#define ASSERT_EQUAL_I(i1, i2, file, line) \
-  clar__assert_equal_i((i1), (i2), file, line, #i1 " != " #i2, 1)
+#define ASSERT_EQUAL_I(i1, i2, file, line)                                              \
+  do {                                                                                  \
+    if ((i1) != (i2)) {                                                                 \
+      pbl_test_fail_at(file, line, "%s != %s: %lld != %lld", #i1, #i2, (long long)(i1), \
+                       (long long)(i2));                                                \
+    }                                                                                   \
+  } while (0)
 
 // Globals
 AccelSamplingRate s_sample_rate;
@@ -124,15 +129,15 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
 }
 
 bool sys_hrm_manager_unsubscribe(HRMSessionRef session) {
-  cl_assert(session < s_hrm_next_session_ref);
-  cl_assert(s_hrm_live_subscriptions > 0);
+  pbl_test_assert(session < s_hrm_next_session_ref);
+  pbl_test_assert(s_hrm_live_subscriptions > 0);
   s_hrm_live_subscriptions--;
   return true;
 }
 
 bool sys_hrm_manager_set_update_interval(HRMSessionRef session, uint32_t update_interval_s,
                                          uint16_t expire_s) {
-  cl_assert(session < s_hrm_next_session_ref);
+  pbl_test_assert(session < s_hrm_next_session_ref);
   s_hrm_last_expire_s = expire_s;
   return true;
 }
@@ -207,12 +212,12 @@ DataLoggingResult dls_log(DataLoggingSession *logging_session, const void *data,
   if (!s_capture_dls_records) {
     return DATA_LOGGING_SUCCESS;
   }
-  cl_assert(s_dls_created);
-  cl_assert_equal_p(logging_session, s_dls_session);
+  pbl_test_assert(s_dls_created);
+  pbl_test_assert_ptr_eq(logging_session, s_dls_session);
 
   AlgMinuteDLSRecord *records = (AlgMinuteDLSRecord *)data;
   for (int i = 0; i < num_items; i++) {
-    cl_assert(s_num_dls_records < PBL_ARRAY_SIZE(s_dls_records));
+    pbl_test_assert(s_num_dls_records < PBL_ARRAY_SIZE(s_dls_records));
     s_dls_records[s_num_dls_records++] = records[i];
   }
 
@@ -222,7 +227,7 @@ DataLoggingResult dls_log(DataLoggingSession *logging_session, const void *data,
 DataLoggingSession *dls_create(uint32_t tag, DataLoggingItemType item_type, uint16_t item_size,
                                bool buffered, bool resume, const Uuid *uuid) {
   s_dls_created = true;
-  cl_assert_equal_i(item_size, sizeof(AlgMinuteDLSRecord));
+  pbl_test_assert_eq(item_size, sizeof(AlgMinuteDLSRecord));
 
   return s_dls_session;
 }
@@ -319,7 +324,7 @@ void pbl_kraepelin_activities_update(struct pbl_kraepelin *state, time_t utc_now
                                      uint32_t resting_calories, uint32_t active_calories,
                                      uint32_t distance_mm, bool shutting_down,
                                      pbl_kraepelin_session_cb_t sessions_cb, void *context) {
-  cl_assert(s_kalg_num_pending_verdicts <= 1);
+  pbl_test_assert(s_kalg_num_pending_verdicts <= 1);
   s_kalg_num_verdict_updates += s_kalg_num_pending_verdicts;
   s_kalg_num_pending_verdicts = 0;
 }
@@ -471,7 +476,7 @@ static void prv_feed_minute_data(uint32_t num_minutes, AlgMinuteDLSSample *minut
 
 // =============================================================================================
 // Start of unit tests
-void test_activity_algorithm_kraepelin__initialize(void) {
+PBL_TEST_SETUP(activity_algorithm_kraepelin) {
   time_t utc_sec = pbl_mktime(&s_start_time_tm);
   fake_rtc_init(100 /*initial_ticks*/, utc_sec);
 
@@ -504,14 +509,14 @@ void test_activity_algorithm_kraepelin__initialize(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_activity_algorithm_kraepelin__cleanup(void) {
+PBL_TEST_TEARDOWN(activity_algorithm_kraepelin) {
   fake_sys_work_callbacks_invoke_pending();
   activity_algorithm_deinit();
 }
 
 // ---------------------------------------------------------------------------------------
 // Test to make sure that the minute data gets sent to data logging correctly
-void test_activity_algorithm_kraepelin__data_logging_test(void) {
+PBL_TEST(activity_algorithm_kraepelin, data_logging_test) {
   const int k_num_records = 2;
   const int num_minutes = k_num_records * ALG_MINUTES_PER_DLS_RECORD;
 
@@ -524,29 +529,30 @@ void test_activity_algorithm_kraepelin__data_logging_test(void) {
   prv_feed_minute_data(num_minutes, minute_data, false /*simulate_bg_delays*/);
 
   // Make sure the correct data got saved to data logging
-  cl_assert_equal_i(s_num_dls_records, 2);
+  pbl_test_assert_eq(s_num_dls_records, 2);
   for (int j = 0; j < k_num_records; j++) {
-    cl_assert_equal_i(s_dls_records[j].hdr.version, ALG_DLS_MINUTES_RECORD_VERSION);
+    pbl_test_assert_eq(s_dls_records[j].hdr.version, ALG_DLS_MINUTES_RECORD_VERSION);
     for (int i = 0; i < ALG_MINUTES_PER_DLS_RECORD; i++) {
-      cl_assert_equal_m(&s_dls_records[j].samples[i],
-                        &minute_data[(j * ALG_MINUTES_PER_DLS_RECORD) + i], sizeof(minute_data[i]));
+      pbl_test_assert_mem_eq(&s_dls_records[j].samples[i],
+                             &minute_data[(j * ALG_MINUTES_PER_DLS_RECORD) + i],
+                             sizeof(minute_data[i]));
     }
   }
 }
 
 // ------------------------------------------------------------------------------------
 static void prv_assert_minute_data(HealthMinuteData *actual, AlgMinuteDLSSample *expected) {
-  cl_assert_equal_i(actual->steps, expected->base.steps);
-  cl_assert_equal_i(actual->orientation, expected->base.orientation);
-  cl_assert_equal_i(actual->vmc, expected->base.vmc);
-  cl_assert_equal_i(actual->light,
-                    light_level_to_enum(expected->base.light * ALG_RAW_LIGHT_SENSOR_DIVIDE_BY));
-  cl_assert_equal_i(actual->heart_rate_bpm, expected->heart_rate_bpm);
+  pbl_test_assert_eq(actual->steps, expected->base.steps);
+  pbl_test_assert_eq(actual->orientation, expected->base.orientation);
+  pbl_test_assert_eq(actual->vmc, expected->base.vmc);
+  pbl_test_assert_eq(actual->light,
+                     light_level_to_enum(expected->base.light * ALG_RAW_LIGHT_SENSOR_DIVIDE_BY));
+  pbl_test_assert_eq(actual->heart_rate_bpm, expected->heart_rate_bpm);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test to make sure that when we re-boot we correctly get the saved minute data
-void test_activity_algorithm_kraepelin__minute_data_after_boot(void) {
+PBL_TEST(activity_algorithm_kraepelin, minute_data_after_boot) {
   const int num_minutes = 4 * PBL_MIN_PER_HOUR;
   time_t start_utc = pbl_realtime();
 
@@ -571,8 +577,8 @@ void test_activity_algorithm_kraepelin__minute_data_after_boot(void) {
   uint32_t num_records = num_minutes;
   time_t start = start_utc;
   activity_algorithm_get_minute_history(retrieve, &num_records, &start);
-  cl_assert_equal_i(num_records, num_minutes);
-  cl_assert_equal_i(start, start_utc);
+  pbl_test_assert_eq(num_records, num_minutes);
+  pbl_test_assert_eq(start, start_utc);
   for (int i = 0; i < num_minutes; i++) {
     prv_assert_minute_data(&retrieve[i], &minute_data[i]);
   }
@@ -583,7 +589,7 @@ void test_activity_algorithm_kraepelin__minute_data_after_boot(void) {
 // ALG_MINUTE_DATA_FILE_LEN worth of data to the sleep file, it's size should be capped at
 // ALG_MINUTE_DATA_FILE_LEN and we should be able to successfully read back the most recent
 // data we wrote.
-void test_activity_algorithm_kraepelin__sleep_data_compaction_test(void) {
+PBL_TEST(activity_algorithm_kraepelin, sleep_data_compaction_test) {
   const int num_minutes = ALG_SLEEP_HISTORY_HOURS_FOR_TODAY * PBL_MIN_PER_HOUR;
 
   // The test data
@@ -615,10 +621,11 @@ void test_activity_algorithm_kraepelin__sleep_data_compaction_test(void) {
   uint32_t minutes;
   bool success = activity_algorithm_minute_file_info(false /*compact_first*/, &num_records,
                                                      &data_bytes, &minutes);
-  cl_assert(success);
-  cl_assert(data_bytes < ALG_MINUTE_DATA_FILE_LEN && data_bytes > ALG_MINUTE_DATA_FILE_LEN / 2);
-  cl_assert(minutes < ALG_MINUTE_FILE_MAX_ENTRIES * ALG_MINUTES_PER_FILE_RECORD);
-  cl_assert(minutes > ALG_MINUTE_FILE_MAX_ENTRIES * ALG_MINUTES_PER_FILE_RECORD / 2);
+  pbl_test_assert(success);
+  pbl_test_assert(data_bytes < ALG_MINUTE_DATA_FILE_LEN &&
+                  data_bytes > ALG_MINUTE_DATA_FILE_LEN / 2);
+  pbl_test_assert(minutes < ALG_MINUTE_FILE_MAX_ENTRIES * ALG_MINUTES_PER_FILE_RECORD);
+  pbl_test_assert(minutes > ALG_MINUTE_FILE_MAX_ENTRIES * ALG_MINUTES_PER_FILE_RECORD / 2);
 
   // Now, put in our expected data
   // Call the minute handler, which computes the minute stats and saves them to data logging
@@ -632,8 +639,8 @@ void test_activity_algorithm_kraepelin__sleep_data_compaction_test(void) {
   time_t start =
       start_of_data_utc; // starting just past the minute to test that &start gets updated
   activity_algorithm_get_minute_history(retrieve, &num_records, &start);
-  cl_assert_equal_i(num_records, num_minutes);
-  cl_assert_equal_i(start, start_of_data_utc);
+  pbl_test_assert_eq(num_records, num_minutes);
+  pbl_test_assert_eq(start, start_of_data_utc);
   for (int i = 0; i < num_minutes; i++) {
     prv_assert_minute_data(&retrieve[i], &minute_data[i]);
   }
@@ -641,7 +648,7 @@ void test_activity_algorithm_kraepelin__sleep_data_compaction_test(void) {
 
 // ---------------------------------------------------------------------------------------
 // Test that the call to retrieve minute history from flash works correctly
-void test_activity_algorithm_kraepelin__get_flash_minute_history(void) {
+PBL_TEST(activity_algorithm_kraepelin, get_flash_minute_history) {
   const int num_minutes = 4 * PBL_MIN_PER_HOUR;
   time_t start_utc = pbl_realtime();
 
@@ -662,8 +669,8 @@ void test_activity_algorithm_kraepelin__get_flash_minute_history(void) {
   uint32_t num_records = num_minutes;
   time_t start = start_utc + 5; // starting just past the minute to test that &start gets updated
   activity_algorithm_get_minute_history(retrieve, &num_records, &start);
-  cl_assert_equal_i(num_records, num_minutes);
-  cl_assert_equal_i(start, start_utc);
+  pbl_test_assert_eq(num_records, num_minutes);
+  pbl_test_assert_eq(start, start_utc);
   for (int i = 0; i < num_minutes; i++) {
     prv_assert_minute_data(&retrieve[i], &minute_data[i]);
   }
@@ -673,8 +680,8 @@ void test_activity_algorithm_kraepelin__get_flash_minute_history(void) {
   num_records = num_minutes * 2;
   start = start_utc - PBL_SEC_PER_DAY;
   activity_algorithm_get_minute_history(retrieve, &num_records, &start);
-  cl_assert_equal_i(num_records, num_minutes);
-  cl_assert_equal_i(start, start_utc);
+  pbl_test_assert_eq(num_records, num_minutes);
+  pbl_test_assert_eq(start, start_utc);
   for (int i = 0; i < num_minutes; i++) {
     prv_assert_minute_data(&retrieve[i], &minute_data[i]);
   }
@@ -688,12 +695,12 @@ void test_activity_algorithm_kraepelin__get_flash_minute_history(void) {
     chunk = PBL_MIN(10, num_records_left);
     time_t first_ts = start;
     activity_algorithm_get_minute_history(&retrieve[num_records_found], &chunk, &first_ts);
-    cl_assert_equal_i(start, first_ts);
+    pbl_test_assert_eq(start, first_ts);
     num_records_left -= chunk;
     num_records_found += chunk;
     start += chunk * PBL_SEC_PER_MIN;
   }
-  cl_assert_equal_i(num_records_found, num_minutes);
+  pbl_test_assert_eq(num_records_found, num_minutes);
   for (int i = 0; i < num_minutes; i++) {
     prv_assert_minute_data(&retrieve[i], &minute_data[i]);
   }
@@ -702,7 +709,7 @@ void test_activity_algorithm_kraepelin__get_flash_minute_history(void) {
 // ---------------------------------------------------------------------------------------
 // Heart rates are indexed from the requested start, from both flash and RAM, with minutes
 // before the first record left at 0
-void test_activity_algorithm_kraepelin__get_minute_heart_rate(void) {
+PBL_TEST(activity_algorithm_kraepelin, get_minute_heart_rate) {
   const int num_minutes = 4 * PBL_MIN_PER_HOUR;
   const int num_empty = 30;
   time_t start_utc = pbl_realtime();
@@ -719,19 +726,19 @@ void test_activity_algorithm_kraepelin__get_minute_heart_rate(void) {
   memset(bpm, 0xA5, sizeof(bpm));
   // Starting just past the minute to test that it is rounded down
   const time_t start = start_utc - (num_empty * PBL_SEC_PER_MIN) + 5;
-  cl_assert(activity_algorithm_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), start));
+  pbl_test_assert(activity_algorithm_get_minute_heart_rate(bpm, PBL_ARRAY_SIZE(bpm), start));
   for (int i = 0; i < num_empty; i++) {
-    cl_assert_equal_i(bpm[i], 0);
+    pbl_test_assert_eq(bpm[i], 0);
   }
   for (int i = 0; i < num_minutes; i++) {
-    cl_assert_equal_i(bpm[num_empty + i], minute_data[i].heart_rate_bpm);
+    pbl_test_assert_eq(bpm[num_empty + i], minute_data[i].heart_rate_bpm);
   }
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that retrieving the most recent minute history works correctly. This test insures that
 // we correctly include the minute history that has not yet been saved to flash
-void test_activity_algorithm_kraepelin__get_ram_minute_history(void) {
+PBL_TEST(activity_algorithm_kraepelin, get_ram_minute_history) {
   const int num_minutes = 1 * PBL_MIN_PER_HOUR;
   time_t start_utc = pbl_realtime();
 
@@ -762,8 +769,8 @@ void test_activity_algorithm_kraepelin__get_ram_minute_history(void) {
     HealthMinuteData received_records[ALG_MINUTES_PER_FILE_RECORD];
     activity_algorithm_get_minute_history(received_records, &num_records, &start);
 
-    cl_assert_equal_i(num_records, ALG_MINUTES_PER_FILE_RECORD);
-    cl_assert_equal_i(start, oldest_to_fetch);
+    pbl_test_assert_eq(num_records, ALG_MINUTES_PER_FILE_RECORD);
+    pbl_test_assert_eq(start, oldest_to_fetch);
 
     printf("\nReceived %d minute records", (int)num_records);
     for (int j = 0; j < num_records; j++) {
@@ -795,17 +802,17 @@ void test_activity_algorithm_kraepelin__get_ram_minute_history(void) {
   uint32_t num_records = 2;
   HealthMinuteData received_records[num_records];
   activity_algorithm_get_minute_history(received_records, &num_records, &start);
-  cl_assert_equal_i(num_records, 2);
-  cl_assert_equal_i(start, oldest_to_fetch);
+  pbl_test_assert_eq(num_records, 2);
+  pbl_test_assert_eq(start, oldest_to_fetch);
   prv_assert_minute_data(&received_records[0],
                          &minute_data[next_read_minute_idx + ALG_MINUTES_PER_FILE_RECORD - 1]);
-  cl_assert_equal_i(received_records[1].steps, exp_steps);
+  pbl_test_assert_eq(received_records[1].steps, exp_steps);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test the logic that detects naps. This logic is performed by the
 // prv_sleep_sessions_post_process() method.
-void test_activity_algorithm_kraepelin__sleep_post_process(void) {
+PBL_TEST(activity_algorithm_kraepelin, sleep_post_process) {
   // NOTE: All tests by default start at 5pm. Let's advance time to 9pm to give us more
   // time to test the various nap scenarios
   time_t now_utc = pbl_realtime();
@@ -829,8 +836,8 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Nap);
-    cl_assert_equal_i(sessions[1].type, ActivitySessionType_RestfulNap);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Nap);
+    pbl_test_assert_eq(sessions[1].type, ActivitySessionType_RestfulNap);
   }
 
   { // Create a 4 hour session at 1pm ==> should be regular sleep
@@ -844,7 +851,7 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Sleep);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Sleep);
   }
 
   { // Create two 2 hour sessions, they should both be considered as separate naps
@@ -863,8 +870,8 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Nap);
-    cl_assert_equal_i(sessions[1].type, ActivitySessionType_Nap);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Nap);
+    pbl_test_assert_eq(sessions[1].type, ActivitySessionType_Nap);
   }
 
   { // Create a 2 hour session that ends after 9pm ==> should be regular sleep
@@ -878,7 +885,7 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Sleep);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Sleep);
   }
 
   { // Create a 2 hour session that starts before 12pm ==> should be regular sleep
@@ -892,7 +899,7 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Sleep);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Sleep);
   }
 
   { // Create a 2 hour session that is still on-going - should register as normal sleep
@@ -913,8 +920,8 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
     };
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Sleep);
-    cl_assert_equal_i(sessions[1].type, ActivitySessionType_RestfulSleep);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Sleep);
+    pbl_test_assert_eq(sessions[1].type, ActivitySessionType_RestfulSleep);
   }
 
   { // Create a 2h 39m  session that starts at 11:59pm ==> should be regular sleep
@@ -928,13 +935,13 @@ void test_activity_algorithm_kraepelin__sleep_post_process(void) {
 
     uint16_t session_entries = PBL_ARRAY_SIZE(sessions);
     activity_algorithm_post_process_sleep_sessions(session_entries, sessions);
-    cl_assert_equal_i(sessions[0].type, ActivitySessionType_Sleep);
+    pbl_test_assert_eq(sessions[0].type, ActivitySessionType_Sleep);
   }
 }
 
 // ---------------------------------------------------------------------------------------
 // Test to make sure we don't get steps counted while sleeping
-void test_activity_algorithm_kraepelin__steps_during_sleep(void) {
+PBL_TEST(activity_algorithm_kraepelin, steps_during_sleep) {
   const int num_minutes = 120;
 
   // The test data
@@ -979,7 +986,7 @@ void test_activity_algorithm_kraepelin__steps_during_sleep(void) {
   for (int i = 0; i < num_minutes; i++) {
     exp_steps += minute_data[i].base.steps;
   }
-  cl_assert_equal_i(steps_awake_120m, exp_steps);
+  pbl_test_assert_eq(steps_awake_120m, exp_steps);
 
   // -------------------------------------------------------------------------------
   // Try again while sleeping
@@ -1012,12 +1019,12 @@ void test_activity_algorithm_kraepelin__steps_during_sleep(void) {
   printf("\n  Total: %d\n", steps_asleep_120m);
 
   // We should only get the steps counted from the last 20 minutes after waking
-  cl_assert_equal_i(steps_asleep_120m, steps_awake_120m - steps_awake_100m);
+  pbl_test_assert_eq(steps_asleep_120m, steps_awake_120m - steps_awake_100m);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test to make sure that the minute data we save has no steps during sleep
-void test_activity_algorithm_kraepelin__minute_data_steps_during_sleep(void) {
+PBL_TEST(activity_algorithm_kraepelin, minute_data_steps_during_sleep) {
   const int num_minutes = 120;
 
   // The test data
@@ -1044,20 +1051,20 @@ void test_activity_algorithm_kraepelin__minute_data_steps_during_sleep(void) {
   uint32_t num_records = num_minutes;
   time_t start = start_utc;
   activity_algorithm_get_minute_history(retrieve, &num_records, &start);
-  cl_assert_equal_i(num_records, num_minutes);
-  cl_assert_equal_i(start, start_utc);
+  pbl_test_assert_eq(num_records, num_minutes);
+  pbl_test_assert_eq(start, start_utc);
   for (int i = 0; i < num_minutes; i++) {
     // If this is during the sleep period, steps should be 0
     if (i < 100) {
-      cl_assert_equal_i(retrieve[i].steps, 0);
+      pbl_test_assert_eq(retrieve[i].steps, 0);
     } else {
-      cl_assert_equal_i(retrieve[i].steps, minute_data[i].base.steps);
+      pbl_test_assert_eq(retrieve[i].steps, minute_data[i].base.steps);
     }
-    cl_assert_equal_i(retrieve[i].orientation, minute_data[i].base.orientation);
-    cl_assert_equal_i(retrieve[i].vmc, minute_data[i].base.vmc);
-    cl_assert_equal_i(retrieve[i].light, light_level_to_enum(minute_data[i].base.light *
-                                                             ALG_RAW_LIGHT_SENSOR_DIVIDE_BY));
-    cl_assert_equal_i(retrieve[i].heart_rate_bpm, minute_data[i].heart_rate_bpm);
+    pbl_test_assert_eq(retrieve[i].orientation, minute_data[i].base.orientation);
+    pbl_test_assert_eq(retrieve[i].vmc, minute_data[i].base.vmc);
+    pbl_test_assert_eq(retrieve[i].light, light_level_to_enum(minute_data[i].base.light *
+                                                              ALG_RAW_LIGHT_SENSOR_DIVIDE_BY));
+    pbl_test_assert_eq(retrieve[i].heart_rate_bpm, minute_data[i].heart_rate_bpm);
   }
 }
 
@@ -1091,113 +1098,113 @@ static void prv_feed_step_activities(uint32_t walk_len_m, bool walk_active, uint
 
 // ---------------------------------------------------------------------------------------
 // A walk in progress turns the HRM on once it is 3 minutes long, until it ends.
-void test_activity_algorithm_kraepelin__hrm_follows_step_activity(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_follows_step_activity) {
   prv_feed_step_activities(0, false, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
 
   prv_feed_step_activities(1, true, 0, false);
   prv_feed_step_activities(2, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
 
   // Not taken on an inactive minute
   prv_feed_step_activities(3, false, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
 
   prv_feed_step_activities(4, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Walk);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Walk);
 
   // Kept during a pause
   prv_feed_step_activities(5, false, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
 
   prv_feed_step_activities(0, false, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Default);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Default);
 }
 
 // ---------------------------------------------------------------------------------------
 // The subscription is bounded and re-armed each active minute, so it lapses on its own if the
 // minute handler ever stops running.
-void test_activity_algorithm_kraepelin__hrm_subscription_is_bounded(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_subscription_is_bounded) {
   prv_feed_step_activities(5, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
 
   // The window has to outlast the inactive-minute grace period, or an ongoing activity would
   // lose its subscription mid-walk
-  cl_assert(s_hrm_last_expire_s > 7 * PBL_SEC_PER_MIN);
+  pbl_test_assert(s_hrm_last_expire_s > 7 * PBL_SEC_PER_MIN);
 
   // Each further active minute re-arms it rather than subscribing again
   s_hrm_last_expire_s = 0;
   prv_feed_step_activities(6, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
-  cl_assert(s_hrm_last_expire_s > 7 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
+  pbl_test_assert(s_hrm_last_expire_s > 7 * PBL_SEC_PER_MIN);
 
   // An inactive minute does not
   s_hrm_last_expire_s = 0;
   prv_feed_step_activities(7, false, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
-  cl_assert_equal_i(s_hrm_last_expire_s, 0);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_last_expire_s, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // No subscription is taken when the user disabled HR during activities.
-void test_activity_algorithm_kraepelin__hrm_not_used_when_disabled(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_not_used_when_disabled) {
   s_hrm_activity_tracking_enabled = false;
   prv_feed_step_activities(5, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Default);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Default);
 }
 
 // ---------------------------------------------------------------------------------------
 // The HR algorithm follows the most intense activity sampling HR.
-void test_activity_algorithm_kraepelin__hrm_scene_follows_activities(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_scene_follows_activities) {
   prv_feed_step_activities(5, true, 0, false);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Walk);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Walk);
 
   prv_feed_step_activities(6, false, 3, true);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 2);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Run);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 2);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Run);
 
   prv_feed_step_activities(7, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Walk);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Walk);
 }
 
 // ---------------------------------------------------------------------------------------
 // The subscription must be released when activity tracking is disabled. Otherwise starting a
 // workout leaves a subscription behind that keeps the sensor on.
-void test_activity_algorithm_kraepelin__hrm_released_when_tracking_disabled(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_released_when_tracking_disabled) {
   prv_feed_step_activities(5, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
 
   // Starting a workout disables activity tracking while the walk is still in progress
   activity_algorithm_enable_activity_tracking(false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Default);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Default);
 }
 
 // ---------------------------------------------------------------------------------------
 // A walk that restarts, e.g. after a time jump, does not inherit the subscription of the one it
 // replaces.
-void test_activity_algorithm_kraepelin__hrm_released_when_activity_restarts(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_released_when_activity_restarts) {
   prv_feed_step_activities(5, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 1);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 1);
 
   prv_feed_step_activities(1, true, 0, false);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
-  cl_assert_equal_i(s_hrm_activity_scene, HRMActivityScene_Default);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_activity_scene, HRMActivityScene_Default);
 }
 
 // ---------------------------------------------------------------------------------------
 // Deinit must release a subscription held by an activity in progress, the state holding it is
 // freed.
-void test_activity_algorithm_kraepelin__hrm_released_on_deinit(void) {
+PBL_TEST(activity_algorithm_kraepelin, hrm_released_on_deinit) {
   prv_feed_step_activities(5, true, 6, true);
-  cl_assert_equal_i(s_hrm_live_subscriptions, 2);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 2);
 
   activity_algorithm_deinit();
-  cl_assert_equal_i(s_hrm_live_subscriptions, 0);
+  pbl_test_assert_eq(s_hrm_live_subscriptions, 0);
 
   // For the cleanup
   activity_algorithm_init(&s_sample_rate);
@@ -1205,7 +1212,7 @@ void test_activity_algorithm_kraepelin__hrm_released_on_deinit(void) {
 
 // ---------------------------------------------------------------------------------------
 // The van Hees classifier always gets the samples, but only decides when it is selected
-void test_activity_algorithm_kraepelin__sleep_algorithm(void) {
+PBL_TEST(activity_algorithm_kraepelin, sleep_algorithm) {
   const int k_num_minutes = 5;
   AlgMinuteDLSSample minute_data[k_num_minutes];
   prv_create_test_data(k_num_minutes, minute_data);
@@ -1213,26 +1220,26 @@ void test_activity_algorithm_kraepelin__sleep_algorithm(void) {
   s_vanhees_next_valid = true;
   s_vanhees_next_inactive = true;
   prv_feed_minute_data(k_num_minutes, minute_data, false /*simulate_bg_delays*/);
-  cl_assert_equal_i(s_vanhees_num_samples, k_num_minutes * s_sample_rate);
-  cl_assert_equal_i(s_kalg_num_verdict_updates, 0);
+  pbl_test_assert_eq(s_vanhees_num_samples, k_num_minutes * s_sample_rate);
+  pbl_test_assert_eq(s_kalg_num_verdict_updates, 0);
 
   s_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
   prv_feed_minute_data(k_num_minutes, minute_data, false /*simulate_bg_delays*/);
-  cl_assert_equal_i(s_kalg_num_verdict_updates, k_num_minutes);
-  cl_assert(s_kalg_last_verdict);
+  pbl_test_assert_eq(s_kalg_num_verdict_updates, k_num_minutes);
+  pbl_test_assert(s_kalg_last_verdict);
 
   s_vanhees_next_inactive = false;
   prv_feed_minute_data(1, minute_data, false /*simulate_bg_delays*/);
-  cl_assert(!s_kalg_last_verdict);
+  pbl_test_assert(!s_kalg_last_verdict);
 
   // Without enough history, the minute is not a sleep minute
   s_vanhees_next_inactive = true;
   s_vanhees_next_valid = false;
   prv_feed_minute_data(1, minute_data, false /*simulate_bg_delays*/);
-  cl_assert_equal_i(s_kalg_num_verdict_updates, k_num_minutes + 2);
-  cl_assert(!s_kalg_last_verdict);
+  pbl_test_assert_eq(s_kalg_num_verdict_updates, k_num_minutes + 2);
+  pbl_test_assert(!s_kalg_last_verdict);
 
   s_sleep_algorithm = ActivitySleepAlgorithm_Kraepelin;
   prv_feed_minute_data(k_num_minutes, minute_data, false /*simulate_bg_delays*/);
-  cl_assert_equal_i(s_kalg_num_verdict_updates, k_num_minutes + 2);
+  pbl_test_assert_eq(s_kalg_num_verdict_updates, k_num_minutes + 2);
 }

@@ -6,12 +6,12 @@
 #include "fake_events.h"
 
 #include <applib/event_service_client.h>
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 static EventServiceInfo s_event_handler[PEBBLE_NUM_EVENTS];
 
 void event_service_client_subscribe(EventServiceInfo *service_info) {
-  cl_assert_equal_p(s_event_handler[service_info->type].handler, nullptr);
+  pbl_test_assert_ptr_eq(s_event_handler[service_info->type].handler, nullptr);
   s_event_handler[service_info->type] = *service_info;
 }
 
@@ -26,7 +26,7 @@ void fake_event_service_init(void) {
 void fake_event_service_handle_last(void) {
   PebbleEvent event = fake_event_get_last();
   EventServiceInfo *service_info = &s_event_handler[event.type];
-  cl_assert(service_info->handler);
+  pbl_test_assert(service_info->handler);
   service_info->handler(&event, service_info->context);
 }
 

@@ -6,8 +6,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/settings/settings.h>
 
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/app_session.h>
 #include <process_management/pebble_process_md.h>
 
@@ -58,7 +58,7 @@ static int prv_settings_file_get(struct pbl_settings_file *file, const void *key
 static uint64_t s_set_value;
 static int prv_settings_file_set(struct pbl_settings_file *file, const void *key, size_t key_len,
                                  const void *val, size_t val_len) {
-  cl_assert_equal_i(val_len, sizeof(uint64_t));
+  pbl_test_assert_eq(val_len, sizeof(uint64_t));
   s_set_value = *(uint64_t *)val;
   return 0;
 }
@@ -76,7 +76,7 @@ static void prv_set_cache(uint64_t value) {
 
 static struct pbl_pp_session *s_fake_app_session = (struct pbl_pp_session *)~0;
 
-void test_app_session_capabilities__initialize(void) {
+PBL_TEST_SETUP(app_session_capabilities) {
   FAKES(RESET_FAKE);
   FFF_RESET_HISTORY();
   pbl_settings_get_fake.return_val = -ENOENT;
@@ -84,69 +84,69 @@ void test_app_session_capabilities__initialize(void) {
   s_app_md = (PebbleProcessMd){};
 }
 
-void test_app_session_capabilities__cleanup(void) {
+PBL_TEST_TEARDOWN(app_session_capabilities) {
 }
 
-void test_app_session_capabilities__no_cache_file_and_not_connected(void) {
+PBL_TEST(app_session_capabilities, no_cache_file_and_not_connected) {
   pbl_settings_open_fake.return_val = -EIO;
   bool has_cap = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(false, has_cap);
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 0);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 0);
+  pbl_test_assert(!has_cap);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 0);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 0);
 }
 
-void test_app_session_capabilities__no_cache_file_but_connected(void) {
+PBL_TEST(app_session_capabilities, no_cache_file_but_connected) {
   pbl_settings_open_fake.return_val = -EIO;
   app_session_get_current_fake.return_val = s_fake_app_session;
   bool has_cap = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(true, has_cap);
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 0);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 0);
+  pbl_test_assert(has_cap);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 0);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 0);
 }
 
-void test_app_session_capabilities__cache_file_and_not_connected(void) {
+PBL_TEST(app_session_capabilities, cache_file_and_not_connected) {
   prv_set_cache(PBL_PP_CAP_INFINITE_LOG_DUMPING);
   bool has_cap = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(true, has_cap);
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 1);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 1);
+  pbl_test_assert(has_cap);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 1);
 }
 
-void test_app_session_capabilities__cache_file_but_no_key_and_not_connected(void) {
+PBL_TEST(app_session_capabilities, cache_file_but_no_key_and_not_connected) {
   bool has_cap = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(false, has_cap);
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 1);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 1);
+  pbl_test_assert(!has_cap);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 1);
 }
 
-void test_app_session_capabilities__cache_file_and_connected_new_value(void) {
+PBL_TEST(app_session_capabilities, cache_file_and_connected_new_value) {
   prv_set_cache(PBL_PP_CAP_EXTENDED_NOTIFICATIONS);
   app_session_get_current_fake.return_val = s_fake_app_session;
 
   bool has_cap_infinite_log_dumping = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(true, has_cap_infinite_log_dumping);
+  pbl_test_assert(has_cap_infinite_log_dumping);
 
   bool has_ext_notifications = app_session_has_capability(PBL_PP_CAP_EXTENDED_NOTIFICATIONS);
-  cl_assert_equal_b(false, has_ext_notifications);
+  pbl_test_assert(!has_ext_notifications);
 
   // Check that cache is re-written:
-  cl_assert(pbl_settings_set_fake.call_count > 0);
-  cl_assert_equal_i(s_set_value, s_live_capabilities);
+  pbl_test_assert(pbl_settings_set_fake.call_count > 0);
+  pbl_test_assert_eq(s_set_value, s_live_capabilities);
 
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 2);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 2);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 2);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 2);
 }
 
-void test_app_session_capabilities__cache_file_and_connected_same_value(void) {
+PBL_TEST(app_session_capabilities, cache_file_and_connected_same_value) {
   prv_set_cache(PBL_PP_CAP_INFINITE_LOG_DUMPING);
   app_session_get_current_fake.return_val = s_fake_app_session;
 
   bool has_cap_infinite_log_dumping = app_session_has_capability(PBL_PP_CAP_INFINITE_LOG_DUMPING);
-  cl_assert_equal_b(true, has_cap_infinite_log_dumping);
+  pbl_test_assert(has_cap_infinite_log_dumping);
 
   // Check that cache is NOT re-written:
-  cl_assert_equal_i(pbl_settings_set_fake.call_count, 0);
+  pbl_test_assert_eq(pbl_settings_set_fake.call_count, 0);
 
-  cl_assert_equal_i(pbl_settings_get_fake.call_count, 1);
-  cl_assert_equal_i(pbl_settings_close_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_settings_get_fake.call_count, 1);
+  pbl_test_assert_eq(pbl_settings_close_fake.call_count, 1);
 }

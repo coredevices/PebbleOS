@@ -7,7 +7,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Exercise the production module macros with this suite's explicit Kconfig symbols.
 #undef UNITTEST
@@ -74,7 +74,7 @@ PBL_LOG_BACKEND_DEFINE(test_serial, s_serial_api, LOG_LEVEL_INFO, true);
 
 static void prv_flash_process(const struct pbl_log_backend *backend,
                               const struct pbl_log_msg *msg) {
-  cl_assert_equal_i(msg->text_len, strlen(msg->text));
+  pbl_test_assert_eq(msg->text_len, strlen(msg->text));
   s_flash_count++;
   s_flash_level = msg->level;
   s_flash_async = msg->flags & PBL_LOG_MSG_ASYNC;
@@ -88,7 +88,7 @@ static const struct pbl_log_backend_api s_flash_api = {
 
 PBL_LOG_BACKEND_DEFINE(test_flash, s_flash_api, LOG_LEVEL_INFO, true);
 
-void test_log_modules__initialize(void) {
+PBL_TEST_SETUP(log_modules) {
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, CONFIG_TEST_RUNTIME_LOG_LEVEL);
   s_state = (LogState){};
   s_serial_count = s_flash_count = 0;
@@ -102,131 +102,131 @@ void test_log_modules__initialize(void) {
   pbl_log_backend_enable(PBL_LOG_BACKEND_GET(test_flash));
 }
 
-void test_log_modules__default_filters_debug_without_evaluating_arguments(void) {
+PBL_TEST(log_modules, default_filters_debug_without_evaluating_arguments) {
   int evaluations = 0;
   PBL_LOG_DBG("debug %d", ++evaluations);
-  cl_assert_equal_i(evaluations, 0);
-  cl_assert_equal_i(s_serial_count, 0);
-  cl_assert_equal_i(s_flash_count, 0);
+  pbl_test_assert_eq(evaluations, 0);
+  pbl_test_assert_eq(s_serial_count, 0);
+  pbl_test_assert_eq(s_flash_count, 0);
   PBL_LOG_INFO("info");
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
-  cl_assert_equal_s(s_message, "test_runtime: info");
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
+  pbl_test_assert_str_eq(s_message, "test_runtime: info");
 }
 
-void test_log_modules__debug_reaches_both_sinks_with_original_severity(void) {
+PBL_TEST(log_modules, debug_reaches_both_sinks_with_original_severity) {
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_DEBUG);
   PBL_LOG_DBG("debug");
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
-  cl_assert_equal_i(s_serial_level, LOG_LEVEL_DEBUG);
-  cl_assert_equal_i(s_flash_level, LOG_LEVEL_DEBUG);
-  cl_assert(s_serial_async && s_flash_async);
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_level, LOG_LEVEL_DEBUG);
+  pbl_test_assert_eq(s_flash_level, LOG_LEVEL_DEBUG);
+  pbl_test_assert(s_serial_async && s_flash_async);
   PBL_LOG_SYNC_DBG("sync debug");
-  cl_assert_equal_i(s_serial_count, 2);
-  cl_assert_equal_i(s_flash_count, 2);
-  cl_assert(!s_serial_async && !s_flash_async);
+  pbl_test_assert_eq(s_serial_count, 2);
+  pbl_test_assert_eq(s_flash_count, 2);
+  pbl_test_assert(!s_serial_async && !s_flash_async);
 }
 
-void test_log_modules__level_is_shared_across_files_and_resets(void) {
+PBL_TEST(log_modules, level_is_shared_across_files_and_resets) {
   test_log_runtime_peer();
-  cl_assert_equal_i(s_flash_count, 0);
+  pbl_test_assert_eq(s_flash_count, 0);
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_DEBUG);
   test_log_runtime_peer();
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, CONFIG_TEST_RUNTIME_LOG_LEVEL);
   test_log_runtime_peer();
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
 }
 
-void test_log_modules__other_modules_keep_their_filters(void) {
+PBL_TEST(log_modules, other_modules_keep_their_filters) {
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_DEBUG);
   int evaluations = 0;
   test_log_static_peer(&evaluations);
-  cl_assert_equal_i(evaluations, 0);
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(evaluations, 0);
+  pbl_test_assert_eq(s_flash_count, 1);
   // A debug message from another compiled-in source still obeys the sink levels.
   pbl_log(LOG_LEVEL_DEBUG, __FILE__, __LINE__, "other debug");
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
 }
 
-void test_log_modules__verbose_can_be_enabled_at_runtime(void) {
+PBL_TEST(log_modules, verbose_can_be_enabled_at_runtime) {
   int evaluations = 0;
   PBL_LOG_VERBOSE("verbose %d", ++evaluations);
-  cl_assert_equal_i(evaluations, 0);
+  pbl_test_assert_eq(evaluations, 0);
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_DEBUG_VERBOSE);
-  cl_assert_equal_i(PBL_LOG_MODULE_LEVEL_GET(test_runtime), LOG_LEVEL_DEBUG_VERBOSE);
+  pbl_test_assert_eq(PBL_LOG_MODULE_LEVEL_GET(test_runtime), LOG_LEVEL_DEBUG_VERBOSE);
   PBL_LOG_VERBOSE("verbose %d", ++evaluations);
-  cl_assert_equal_i(evaluations, 1);
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
-  cl_assert_equal_i(s_serial_level, LOG_LEVEL_DEBUG_VERBOSE);
-  cl_assert_equal_i(s_flash_level, LOG_LEVEL_DEBUG_VERBOSE);
+  pbl_test_assert_eq(evaluations, 1);
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_level, LOG_LEVEL_DEBUG_VERBOSE);
+  pbl_test_assert_eq(s_flash_level, LOG_LEVEL_DEBUG_VERBOSE);
 }
 
-void test_log_modules__off_and_warning_levels(void) {
+PBL_TEST(log_modules, off_and_warning_levels) {
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_WARNING);
   PBL_LOG_INFO("info");
   PBL_LOG_WRN("warning");
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_OFF);
   PBL_LOG_ERR("error");
   PBL_LOG_ALWAYS("always");
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
 }
 
-void test_log_modules__global_disable_applies(void) {
+PBL_TEST(log_modules, global_disable_applies) {
   PBL_LOG_MODULE_LEVEL_SET(test_runtime, LOG_LEVEL_DEBUG);
   g_pbl_log_enabled = false;
   PBL_LOG_DBG("disabled");
-  cl_assert_equal_i(s_serial_count, 0);
-  cl_assert_equal_i(s_flash_count, 0);
+  pbl_test_assert_eq(s_serial_count, 0);
+  pbl_test_assert_eq(s_flash_count, 0);
   g_pbl_log_enabled = true;
   PBL_LOG_DBG("enabled");
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
 }
 
-void test_log_modules__backend_levels_and_disable(void) {
+PBL_TEST(log_modules, backend_levels_and_disable) {
   const struct pbl_log_backend *flash = PBL_LOG_BACKEND_GET(test_flash);
   pbl_log(LOG_LEVEL_DEBUG, __FILE__, __LINE__, "debug");
-  cl_assert_equal_i(s_serial_count, 0);
-  cl_assert_equal_i(s_flash_count, 0);
+  pbl_test_assert_eq(s_serial_count, 0);
+  pbl_test_assert_eq(s_flash_count, 0);
   pbl_log_backend_set_level(flash, LOG_LEVEL_DEBUG);
   pbl_log(LOG_LEVEL_DEBUG, __FILE__, __LINE__, "debug");
-  cl_assert_equal_i(s_serial_count, 0);
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_count, 0);
+  pbl_test_assert_eq(s_flash_count, 1);
   pbl_log_backend_disable(flash);
   pbl_log(LOG_LEVEL_ERROR, __FILE__, __LINE__, "error");
-  cl_assert_equal_i(s_serial_count, 1);
-  cl_assert_equal_i(s_flash_count, 1);
+  pbl_test_assert_eq(s_serial_count, 1);
+  pbl_test_assert_eq(s_flash_count, 1);
   pbl_log_backend_enable(flash);
   pbl_log_backend_set_level(flash, LOG_LEVEL_INFO);
-  cl_assert(pbl_log_backend_get_by_name("test_flash") == flash);
-  cl_assert(pbl_log_backend_get_by_name("nope") == nullptr);
+  pbl_test_assert(pbl_log_backend_get_by_name("test_flash") == flash);
+  pbl_test_assert(pbl_log_backend_get_by_name("nope") == nullptr);
 }
 
-void test_log_modules__start_replays_messages_logged_while_disabled(void) {
+PBL_TEST(log_modules, start_replays_messages_logged_while_disabled) {
   const struct pbl_log_backend *flash = PBL_LOG_BACKEND_GET(test_flash);
   pbl_log_backend_disable(flash);
   pbl_log(LOG_LEVEL_ERROR, __FILE__, __LINE__, "early");
   pbl_log(LOG_LEVEL_DEBUG, __FILE__, __LINE__, "not wanted");
-  cl_assert_equal_i(s_flash_count, 0);
+  pbl_test_assert_eq(s_flash_count, 0);
 
   pbl_log_backend_start(flash);
-  cl_assert(pbl_log_backend_is_enabled(flash));
-  cl_assert(s_flash_count >= 1);
-  cl_assert_equal_s(s_flash_message, "early");
-  cl_assert_equal_i(s_flash_level, LOG_LEVEL_ERROR);
+  pbl_test_assert(pbl_log_backend_is_enabled(flash));
+  pbl_test_assert(s_flash_count >= 1);
+  pbl_test_assert_str_eq(s_flash_message, "early");
+  pbl_test_assert_eq(s_flash_level, LOG_LEVEL_ERROR);
 
   const int count = s_flash_count;
   pbl_log(LOG_LEVEL_ERROR, __FILE__, __LINE__, "live");
-  cl_assert_equal_i(s_flash_count, count + 1);
-  cl_assert_equal_s(s_flash_message, "live");
+  pbl_test_assert_eq(s_flash_count, count + 1);
+  pbl_test_assert_str_eq(s_flash_message, "live");
 }
 
-void test_log_modules__long_message_length_matches_text(void) {
+PBL_TEST(log_modules, long_message_length_matches_text) {
   char buffer[LOG_BUFFER_LENGTH];
   char text[300];
   memset(text, 'a', sizeof(text) - 1);
@@ -237,23 +237,23 @@ void test_log_modules__long_message_length_matches_text(void) {
 
   const LogBinaryMessage *msg = (const LogBinaryMessage *)buffer;
   const size_t max_message_length = sizeof(buffer) - sizeof(LogBinaryMessage);
-  cl_assert_equal_i(msg->message_length, max_message_length - 1);
-  cl_assert_equal_i(strlen(msg->message), msg->message_length);
-  cl_assert_equal_i(len, sizeof(LogBinaryMessage) + msg->message_length);
+  pbl_test_assert_eq(msg->message_length, max_message_length - 1);
+  pbl_test_assert_eq(strlen(msg->message), msg->message_length);
+  pbl_test_assert_eq(len, sizeof(LogBinaryMessage) + msg->message_length);
 }
 
-void test_log_modules__start_does_not_replay_without_replay(void) {
+PBL_TEST(log_modules, start_does_not_replay_without_replay) {
   const struct pbl_log_backend *serial = PBL_LOG_BACKEND_GET(test_serial);
   pbl_log_backend_disable(serial);
   pbl_log(LOG_LEVEL_ERROR, __FILE__, __LINE__, "not kept");
 
   pbl_log_backend_start(serial);
-  cl_assert(pbl_log_backend_is_enabled(serial));
-  cl_assert_equal_i(s_serial_count, 0);
+  pbl_test_assert(pbl_log_backend_is_enabled(serial));
+  pbl_test_assert_eq(s_serial_count, 0);
 
   const struct pbl_log_backend *flash = PBL_LOG_BACKEND_GET(test_flash);
   pbl_log_backend_disable(flash);
   s_flash_message[0] = '\0';
   pbl_log_backend_start(flash);
-  cl_assert(strcmp(s_flash_message, "not kept") != 0);
+  pbl_test_assert(strcmp(s_flash_message, "not kept") != 0);
 }

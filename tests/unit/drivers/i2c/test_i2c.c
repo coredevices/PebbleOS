@@ -8,7 +8,7 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/util/misc.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 /* Kernel timer: started, stopped and fired by hand. */
 static struct pbl_timer *s_timer;
@@ -62,7 +62,7 @@ static void prv_disable(const struct pbl_i2c_bus *bus) {
 
 static int prv_start(const struct pbl_i2c_bus *bus, uint16_t addr, struct pbl_i2c_msg *msgs,
                      uint8_t num_msgs) {
-  cl_assert(s_enabled);
+  pbl_test_assert(s_enabled);
   s_starts++;
   s_addr = addr;
   return s_start_ret;
@@ -126,7 +126,7 @@ static void prv_done(struct pbl_i2c_async *async, int status) {
   xfer->status = status;
   s_num_done++;
   if (xfer->chain != nullptr) {
-    cl_assert_equal_i(prv_queue(xfer->chain, &s_dev_b), 0);
+    pbl_test_assert_eq(prv_queue(xfer->chain, &s_dev_b), 0);
   }
 }
 
@@ -142,8 +142,8 @@ static int prv_queue(struct xfer *xfer, const struct pbl_i2c_dev *dev) {
   return pbl_i2c_transfer_async(&xfer->async);
 }
 
-void test_i2c__initialize(void) {
-  cl_assert_equal_i(pbl_device_init(&s_bus.dev), 0);
+PBL_TEST_SETUP(i2c) {
+  pbl_test_assert_eq(pbl_device_init(&s_bus.dev), 0);
   s_timer_active = false;
   s_enabled = false;
   s_enables = 0;
@@ -159,109 +159,109 @@ void test_i2c__initialize(void) {
   s_num_done = 0;
 }
 
-void test_i2c__transfers_run_one_at_a_time_in_order(void) {
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_b), 0);
-  cl_assert_equal_i(s_starts, 1);
-  cl_assert_equal_i(s_addr, 0x0a);
-  cl_assert(s_timer_active);
+PBL_TEST(i2c, transfers_run_one_at_a_time_in_order) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
+  pbl_test_assert_eq(s_starts, 1);
+  pbl_test_assert_eq(s_addr, 0x0a);
+  pbl_test_assert(s_timer_active);
 
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_a.done, 1);
-  cl_assert_equal_i(s_b.done, 0);
-  cl_assert_equal_i(s_starts, 2);
-  cl_assert_equal_i(s_addr, 0x0b);
+  pbl_test_assert_eq(s_a.done, 1);
+  pbl_test_assert_eq(s_b.done, 0);
+  pbl_test_assert_eq(s_starts, 2);
+  pbl_test_assert_eq(s_addr, 0x0b);
 
   pbl_i2c_bus_complete(&s_bus, -EIO);
-  cl_assert_equal_i(s_b.done, 1);
-  cl_assert_equal_i(s_a.status, 0);
-  cl_assert_equal_i(s_b.status, -EIO);
-  cl_assert(!s_timer_active);
+  pbl_test_assert_eq(s_b.done, 1);
+  pbl_test_assert_eq(s_a.status, 0);
+  pbl_test_assert_eq(s_b.status, -EIO);
+  pbl_test_assert(!s_timer_active);
 }
 
-void test_i2c__controller_is_powered_while_transfers_are_queued(void) {
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_b), 0);
+PBL_TEST(i2c, controller_is_powered_while_transfers_are_queued) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert(s_enabled);
+  pbl_test_assert(s_enabled);
 
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert(!s_enabled);
-  cl_assert_equal_i(s_enables, 1);
-  cl_assert_equal_i(s_disables, 1);
+  pbl_test_assert(!s_enabled);
+  pbl_test_assert_eq(s_enables, 1);
+  pbl_test_assert_eq(s_disables, 1);
 }
 
-void test_i2c__a_transfer_queued_from_a_callback_goes_behind_the_pending_ones(void) {
+PBL_TEST(i2c, a_transfer_queued_from_a_callback_goes_behind_the_pending_ones) {
   s_a.chain = &s_c;
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_a), 0);
 
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert(s_enabled);
+  pbl_test_assert(s_enabled);
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_b.done, 1);
-  cl_assert_equal_i(s_c.done, 0);
+  pbl_test_assert_eq(s_b.done, 1);
+  pbl_test_assert_eq(s_c.done, 0);
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_c.done, 1);
-  cl_assert_equal_i(s_enables, 1);
-  cl_assert(!s_enabled);
+  pbl_test_assert_eq(s_c.done, 1);
+  pbl_test_assert_eq(s_enables, 1);
+  pbl_test_assert(!s_enabled);
 }
 
-void test_i2c__a_transfer_the_controller_rejects_fails_and_the_next_runs(void) {
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_b), 0);
-  cl_assert_equal_i(prv_queue(&s_c, &s_dev_b), 0);
+PBL_TEST(i2c, a_transfer_the_controller_rejects_fails_and_the_next_runs) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
+  pbl_test_assert_eq(prv_queue(&s_c, &s_dev_b), 0);
 
   s_start_ret = -ENOTSUP;
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_b.status, -ENOTSUP);
-  cl_assert_equal_i(s_c.status, -ENOTSUP);
-  cl_assert_equal_i(s_num_done, 3);
-  cl_assert(!s_enabled);
-  cl_assert(!s_timer_active);
+  pbl_test_assert_eq(s_b.status, -ENOTSUP);
+  pbl_test_assert_eq(s_c.status, -ENOTSUP);
+  pbl_test_assert_eq(s_num_done, 3);
+  pbl_test_assert(!s_enabled);
+  pbl_test_assert(!s_timer_active);
 }
 
-void test_i2c__a_transfer_that_does_not_finish_times_out(void) {
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_b), 0);
+PBL_TEST(i2c, a_transfer_that_does_not_finish_times_out) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
 
   prv_expire();
-  cl_assert_equal_i(s_aborts, 1);
-  cl_assert_equal_i(s_a.status, -ETIMEDOUT);
-  cl_assert_equal_i(s_starts, 2);
-  cl_assert(s_timer_active);
+  pbl_test_assert_eq(s_aborts, 1);
+  pbl_test_assert_eq(s_a.status, -ETIMEDOUT);
+  pbl_test_assert_eq(s_starts, 2);
+  pbl_test_assert(s_timer_active);
 
   /* The aborted transfer never completes; this is the next one. */
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_b.done, 1);
-  cl_assert_equal_i(s_b.status, 0);
+  pbl_test_assert_eq(s_b.done, 1);
+  pbl_test_assert_eq(s_b.status, 0);
 }
 
-void test_i2c__a_timeout_racing_a_completion_spares_the_next_transfer(void) {
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
-  cl_assert_equal_i(prv_queue(&s_b, &s_dev_b), 0);
+PBL_TEST(i2c, a_timeout_racing_a_completion_spares_the_next_transfer) {
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_b, &s_dev_b), 0);
 
   /* The timer expired, then the first transfer completed before its callback ran. */
   pbl_i2c_bus_complete(&s_bus, 0);
   s_timer->fn(s_timer);
-  cl_assert_equal_i(s_aborts, 0);
-  cl_assert_equal_i(s_b.done, 0);
+  pbl_test_assert_eq(s_aborts, 0);
+  pbl_test_assert_eq(s_b.done, 0);
 
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_b.status, 0);
+  pbl_test_assert_eq(s_b.status, 0);
 
   /* And with nothing in flight. */
   s_timer->fn(s_timer);
-  cl_assert_equal_i(s_aborts, 0);
+  pbl_test_assert_eq(s_aborts, 0);
 }
 
-void test_i2c__a_completion_with_nothing_in_flight_is_ignored(void) {
+PBL_TEST(i2c, a_completion_with_nothing_in_flight_is_ignored) {
   pbl_i2c_bus_complete(&s_bus, 0);
-  cl_assert_equal_i(s_num_done, 0);
-  cl_assert_equal_i(s_disables, 0);
+  pbl_test_assert_eq(s_num_done, 0);
+  pbl_test_assert_eq(s_disables, 0);
 }
 
-void test_i2c__invalid_messages_are_not_queued(void) {
+PBL_TEST(i2c, invalid_messages_are_not_queued) {
   s_a.msg = (struct pbl_i2c_msg){
     .buf = &s_a.data,
     .len = 1U,
@@ -269,38 +269,38 @@ void test_i2c__invalid_messages_are_not_queued(void) {
   };
   s_a.async =
       (struct pbl_i2c_async){.dev = &s_dev_a, .msgs = &s_a.msg, .num_msgs = 1U, .done = prv_done};
-  cl_assert_equal_i(pbl_i2c_transfer_async(&s_a.async), -EINVAL);
+  pbl_test_assert_eq(pbl_i2c_transfer_async(&s_a.async), -EINVAL);
 
   s_a.async.num_msgs = 0U;
-  cl_assert_equal_i(pbl_i2c_transfer_async(&s_a.async), -EINVAL);
-  cl_assert_equal_i(s_starts, 0);
-  cl_assert_equal_i(s_num_done, 0);
+  pbl_test_assert_eq(pbl_i2c_transfer_async(&s_a.async), -EINVAL);
+  pbl_test_assert_eq(s_starts, 0);
+  pbl_test_assert_eq(s_num_done, 0);
 }
 
-void test_i2c__blocking_transfers_return_the_outcome(void) {
+PBL_TEST(i2c, blocking_transfers_return_the_outcome) {
   uint8_t data = 0U;
 
-  cl_assert_equal_i(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
-  cl_assert_equal_i(s_addr, 0x0a);
-  cl_assert(!s_enabled);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_a, &data, 1U), 0);
+  pbl_test_assert_eq(s_addr, 0x0a);
+  pbl_test_assert(!s_enabled);
 
   s_sync_status = -ENXIO;
-  cl_assert_equal_i(pbl_i2c_write(&s_dev_b, &data, 1U), -ENXIO);
-  cl_assert_equal_i(s_addr, 0x0b);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), -ENXIO);
+  pbl_test_assert_eq(s_addr, 0x0b);
 
   s_start_ret = -ENOTSUP;
-  cl_assert_equal_i(pbl_i2c_write(&s_dev_b, &data, 1U), -ENOTSUP);
-  cl_assert_equal_i(s_enables, s_disables);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), -ENOTSUP);
+  pbl_test_assert_eq(s_enables, s_disables);
 }
 
-void test_i2c__blocking_transfers_wait_behind_queued_ones(void) {
+PBL_TEST(i2c, blocking_transfers_wait_behind_queued_ones) {
   uint8_t data = 0U;
 
-  cl_assert_equal_i(prv_queue(&s_a, &s_dev_a), 0);
+  pbl_test_assert_eq(prv_queue(&s_a, &s_dev_a), 0);
 
   /* Waiting completes the queued transfer, which starts the blocking one. */
   s_sync_status = -EIO;
-  cl_assert_equal_i(pbl_i2c_write(&s_dev_b, &data, 1U), -EIO);
-  cl_assert_equal_i(s_a.done, 1);
-  cl_assert_equal_i(s_a.status, -EIO);
+  pbl_test_assert_eq(pbl_i2c_write(&s_dev_b, &data, 1U), -EIO);
+  pbl_test_assert_eq(s_a.done, 1);
+  pbl_test_assert_eq(s_a.status, -EIO);
 }

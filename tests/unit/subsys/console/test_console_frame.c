@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <string.h>
 
 #include <pbl/console/console.h>
@@ -11,6 +9,7 @@
 #include <pbl/util/base64.h>
 
 #include <console/console_private.h>
+#include <pbl_test.h>
 
 static char s_text[512];
 static size_t s_text_len;
@@ -144,12 +143,12 @@ static void prv_assert_ack(uint8_t seq) {
   char expected[64];
   const size_t len = prv_encode(expected, CONSOLE_FRAME_CHANNEL_ACK, 0, &seq, sizeof(seq));
 
-  cl_assert_equal_i(s_tx_len, len);
-  cl_assert(memcmp(s_tx, expected, len) == 0);
+  pbl_test_assert_eq(s_tx_len, len);
+  pbl_test_assert(memcmp(s_tx, expected, len) == 0);
   s_tx_len = 0;
 }
 
-void test_console_frame__initialize(void) {
+PBL_TEST_SETUP(console_frame) {
   s_text_len = 0;
   s_pp_len = 0;
   s_pp_count = 0;
@@ -166,32 +165,32 @@ void test_console_frame__initialize(void) {
   s_tx_len = 0;
 }
 
-void test_console_frame__text_passes_through(void) {
+PBL_TEST(console_frame, text_passes_through) {
   prv_feed_str("help\r");
 
-  cl_assert_equal_i(s_text_len, 5);
-  cl_assert(memcmp(s_text, "help\r", 5) == 0);
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_text_len, 5);
+  pbl_test_assert(memcmp(s_text, "help\r", 5) == 0);
+  pbl_test_assert_eq(s_pp_count, 0);
 }
 
-void test_console_frame__escape_sequences_reach_the_shell(void) {
+PBL_TEST(console_frame, escape_sequences_reach_the_shell) {
   prv_feed_str("\x1b[A\x1b\x1b[B");
 
-  cl_assert_equal_i(s_text_len, 7);
-  cl_assert(memcmp(s_text, "\x1b[A\x1b\x1b[B", 7) == 0);
+  pbl_test_assert_eq(s_text_len, 7);
+  pbl_test_assert(memcmp(s_text, "\x1b[A\x1b\x1b[B", 7) == 0);
 }
 
-void test_console_frame__frame_is_delivered_and_acknowledged(void) {
+PBL_TEST(console_frame, frame_is_delivered_and_acknowledged) {
   prv_feed_frame(7, "payload");
 
-  cl_assert_equal_i(s_pp_count, 1);
-  cl_assert_equal_i(s_pp_len, 7);
-  cl_assert(memcmp(s_pp, "payload", 7) == 0);
-  cl_assert_equal_i(s_text_len, 0);
+  pbl_test_assert_eq(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_len, 7);
+  pbl_test_assert(memcmp(s_pp, "payload", 7) == 0);
+  pbl_test_assert_eq(s_text_len, 0);
   prv_assert_ack(7);
 }
 
-void test_console_frame__largest_frame(void) {
+PBL_TEST(console_frame, largest_frame) {
   char frame[1024];
   char payload[PBL_CONSOLE_FRAME_MTU];
 
@@ -199,31 +198,31 @@ void test_console_frame__largest_frame(void) {
   prv_feed(frame, prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 1, payload, sizeof(payload)));
   prv_run_task();
 
-  cl_assert_equal_i(s_pp_count, 1);
-  cl_assert_equal_i(s_pp_len, PBL_CONSOLE_FRAME_MTU);
+  pbl_test_assert_eq(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_len, PBL_CONSOLE_FRAME_MTU);
   prv_assert_ack(1);
 }
 
-void test_console_frame__repeat_is_acknowledged_but_not_handled(void) {
+PBL_TEST(console_frame, repeat_is_acknowledged_but_not_handled) {
   prv_feed_frame(9, "one");
   prv_assert_ack(9);
   prv_feed_frame(9, "one");
   prv_assert_ack(9);
-  cl_assert_equal_i(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_count, 1);
 
   prv_feed_frame(10, "two");
   prv_assert_ack(10);
-  cl_assert_equal_i(s_pp_count, 2);
+  pbl_test_assert_eq(s_pp_count, 2);
 }
 
-void test_console_frame__seq_0_is_always_handled(void) {
+PBL_TEST(console_frame, seq_0_is_always_handled) {
   prv_feed_frame(0, "open");
   prv_feed_frame(0, "open");
 
-  cl_assert_equal_i(s_pp_count, 2);
+  pbl_test_assert_eq(s_pp_count, 2);
 }
 
-void test_console_frame__bad_crc_is_dropped_silently(void) {
+PBL_TEST(console_frame, bad_crc_is_dropped_silently) {
   char frame[64];
   const size_t len = prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 3, "abc", 3);
 
@@ -231,33 +230,33 @@ void test_console_frame__bad_crc_is_dropped_silently(void) {
   prv_feed(frame, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_pp_count, 0);
-  cl_assert_equal_i(s_tx_len, 0);
+  pbl_test_assert_eq(s_pp_count, 0);
+  pbl_test_assert_eq(s_tx_len, 0);
 
   // The repeat gets through.
   prv_feed_frame(3, "abc");
   prv_assert_ack(3);
-  cl_assert_equal_i(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_count, 1);
 }
 
-void test_console_frame__not_a_frame_goes_back_to_text(void) {
+PBL_TEST(console_frame, not_a_frame_goes_back_to_text) {
   prv_feed_str("\x1b_Pabc\rhelp\r");
 
   // What was taken for a frame is gone, what follows is text.
-  cl_assert_equal_i(s_text_len, 5);
-  cl_assert(memcmp(s_text, "help\r", 5) == 0);
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_text_len, 5);
+  pbl_test_assert(memcmp(s_text, "help\r", 5) == 0);
+  pbl_test_assert_eq(s_pp_count, 0);
 }
 
-void test_console_frame__bad_terminator_goes_back_to_text(void) {
+PBL_TEST(console_frame, bad_terminator_goes_back_to_text) {
   prv_feed_str("\x1b_PAAAA\x1bxhelp\r");
 
-  cl_assert_equal_i(s_text_len, 5);
-  cl_assert(memcmp(s_text, "help\r", 5) == 0);
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_text_len, 5);
+  pbl_test_assert(memcmp(s_text, "help\r", 5) == 0);
+  pbl_test_assert_eq(s_pp_count, 0);
 }
 
-void test_console_frame__frame_after_a_cut_one_is_delivered(void) {
+PBL_TEST(console_frame, frame_after_a_cut_one_is_delivered) {
   char frame[64];
   const size_t len = prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 6, "abc", 3);
 
@@ -265,27 +264,27 @@ void test_console_frame__frame_after_a_cut_one_is_delivered(void) {
   prv_feed(frame, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_pp_count, 1);
-  cl_assert(memcmp(s_pp, "abc", 3) == 0);
-  cl_assert_equal_i(s_text_len, 0);
+  pbl_test_assert_eq(s_pp_count, 1);
+  pbl_test_assert(memcmp(s_pp, "abc", 3) == 0);
+  pbl_test_assert_eq(s_text_len, 0);
   prv_assert_ack(6);
 }
 
-void test_console_frame__oversized_frame_goes_back_to_text(void) {
+PBL_TEST(console_frame, oversized_frame_goes_back_to_text) {
   prv_feed_str("\x1b_P");
   for (int i = 0; i < 2000; i++) {
     prv_feed_str("A");
   }
   // Past the buffer, so these count as text.
-  cl_assert(s_text_len > 0);
+  pbl_test_assert(s_text_len > 0);
   s_text_len = 0;
 
   prv_feed_str("help\r");
-  cl_assert_equal_i(s_text_len, 5);
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_text_len, 5);
+  pbl_test_assert_eq(s_pp_count, 0);
 }
 
-void test_console_frame__busy_frame_is_dropped(void) {
+PBL_TEST(console_frame, busy_frame_is_dropped) {
   char frame[64];
   const size_t len = prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 4, "abc", 3);
 
@@ -296,18 +295,18 @@ void test_console_frame__busy_frame_is_dropped(void) {
   prv_feed(other, other_len);
   prv_run_task();
 
-  cl_assert_equal_i(s_pp_count, 1);
-  cl_assert(memcmp(s_pp, "abc", 3) == 0);
+  pbl_test_assert_eq(s_pp_count, 1);
+  pbl_test_assert(memcmp(s_pp, "abc", 3) == 0);
   prv_assert_ack(4);
 
   // The host repeats it, as it was not acknowledged.
   prv_feed(other, other_len);
   prv_run_task();
-  cl_assert_equal_i(s_pp_count, 2);
+  pbl_test_assert_eq(s_pp_count, 2);
   prv_assert_ack(5);
 }
 
-void test_console_frame__largest_frame_survives_a_busy_frame(void) {
+PBL_TEST(console_frame, largest_frame_survives_a_busy_frame) {
   char frame[1024];
   char payload[PBL_CONSOLE_FRAME_MTU];
   char other[64];
@@ -317,38 +316,38 @@ void test_console_frame__largest_frame_survives_a_busy_frame(void) {
   prv_feed(other, prv_encode(other, PBL_CONSOLE_CHANNEL_PP, 2, "xyz", 3));
   prv_run_task();
 
-  cl_assert_equal_i(s_text_len, 0);
-  cl_assert_equal_i(s_pp_count, 1);
-  cl_assert_equal_i(s_pp_len, PBL_CONSOLE_FRAME_MTU);
+  pbl_test_assert_eq(s_text_len, 0);
+  pbl_test_assert_eq(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_len, PBL_CONSOLE_FRAME_MTU);
   prv_assert_ack(1);
 }
 
-void test_console_frame__full_task_queue_drops_the_frame(void) {
+PBL_TEST(console_frame, full_task_queue_drops_the_frame) {
   s_task_queue_full = true;
   prv_feed_frame(6, "abc");
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_pp_count, 0);
 
   s_task_queue_full = false;
   prv_feed_frame(6, "abc");
-  cl_assert_equal_i(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_count, 1);
   prv_assert_ack(6);
 }
 
-void test_console_frame__sends_decodable_frame(void) {
+PBL_TEST(console_frame, sends_decodable_frame) {
   char expected[64];
 
   pbl_console_frame_send(PBL_CONSOLE_CHANNEL_PP, 9, "abc", 3);
 
   const size_t len = prv_encode(expected, PBL_CONSOLE_CHANNEL_PP, 9, "abc", 3);
-  cl_assert_equal_i(s_tx_len, len);
-  cl_assert(memcmp(s_tx, expected, len) == 0);
+  pbl_test_assert_eq(s_tx_len, len);
+  pbl_test_assert(memcmp(s_tx, expected, len) == 0);
 }
 
 static size_t prv_encode_ack(char *out, uint8_t seq) {
   return prv_encode(out, CONSOLE_FRAME_CHANNEL_ACK, 0, &seq, sizeof(seq));
 }
 
-void test_console_frame__ack_reaches_the_transport_unacknowledged(void) {
+PBL_TEST(console_frame, ack_reaches_the_transport_unacknowledged) {
   char ack[64];
   const size_t len = prv_encode_ack(ack, 42);
 
@@ -356,11 +355,11 @@ void test_console_frame__ack_reaches_the_transport_unacknowledged(void) {
   prv_feed(ack, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_acked, 42);
-  cl_assert_equal_i(s_tx_len, 0);
+  pbl_test_assert_eq(s_acked, 42);
+  pbl_test_assert_eq(s_tx_len, 0);
 }
 
-void test_console_frame__ack_gets_through_while_a_frame_waits(void) {
+PBL_TEST(console_frame, ack_gets_through_while_a_frame_waits) {
   char frame[64];
   char ack[64];
   const size_t frame_len = prv_encode(frame, PBL_CONSOLE_CHANNEL_PP, 3, "abc", 3);
@@ -370,13 +369,13 @@ void test_console_frame__ack_gets_through_while_a_frame_waits(void) {
   pbl_work_call_fn_t frame_cb = s_task_cb;
   prv_feed(ack, ack_len);
   prv_run_task();
-  cl_assert_equal_i(s_acked, 42);
+  pbl_test_assert_eq(s_acked, 42);
 
   frame_cb(nullptr);
-  cl_assert_equal_i(s_pp_count, 1);
+  pbl_test_assert_eq(s_pp_count, 1);
 }
 
-void test_console_frame__damaged_ack_is_ignored(void) {
+PBL_TEST(console_frame, damaged_ack_is_ignored) {
   char ack[64];
   const size_t len = prv_encode_ack(ack, 42);
 
@@ -385,10 +384,10 @@ void test_console_frame__damaged_ack_is_ignored(void) {
   prv_feed(ack, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_acked, -1);
+  pbl_test_assert_eq(s_acked, -1);
 }
 
-void test_console_frame__short_ack_is_ignored(void) {
+PBL_TEST(console_frame, short_ack_is_ignored) {
   char ack[64];
   const size_t len = prv_encode_ack(ack, 42);
 
@@ -396,38 +395,38 @@ void test_console_frame__short_ack_is_ignored(void) {
   prv_feed(ack, len - 4);
   prv_run_task();
 
-  cl_assert_equal_i(s_acked, -1);
+  pbl_test_assert_eq(s_acked, -1);
 }
 
-void test_console_frame__channel_receiver_gets_its_frames(void) {
+PBL_TEST(console_frame, channel_receiver_gets_its_frames) {
   char frame[64];
   const size_t len = prv_encode(frame, TEST_CHANNEL, 5, "xyz", 3);
 
   prv_feed(frame, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_test_count, 1);
-  cl_assert_equal_i(s_test_len, 3);
-  cl_assert(memcmp(s_test, "xyz", 3) == 0);
-  cl_assert_equal_i(s_pp_count, 0);
+  pbl_test_assert_eq(s_test_count, 1);
+  pbl_test_assert_eq(s_test_len, 3);
+  pbl_test_assert(memcmp(s_test, "xyz", 3) == 0);
+  pbl_test_assert_eq(s_pp_count, 0);
   prv_assert_ack(5);
 
   prv_feed_frame(6, "pp");
-  cl_assert_equal_i(s_test_count, 1);
-  cl_assert_equal_i(s_pp_count, 1);
+  pbl_test_assert_eq(s_test_count, 1);
+  pbl_test_assert_eq(s_pp_count, 1);
 }
 
-void test_console_frame__channel_receiver_gets_acks(void) {
+PBL_TEST(console_frame, channel_receiver_gets_acks) {
   char ack[64];
   const size_t len = prv_encode_ack(ack, 42);
 
   prv_feed(ack, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_test_acked, 42);
+  pbl_test_assert_eq(s_test_acked, 42);
 }
 
-void test_console_frame__channel_receiver_ignores_damaged_acks(void) {
+PBL_TEST(console_frame, channel_receiver_ignores_damaged_acks) {
   char ack[64];
   const size_t len = prv_encode_ack(ack, 42);
 
@@ -435,5 +434,5 @@ void test_console_frame__channel_receiver_ignores_damaged_acks(void) {
   prv_feed(ack, len);
   prv_run_task();
 
-  cl_assert_equal_i(s_test_acked, -1);
+  pbl_test_assert_eq(s_test_acked, -1);
 }

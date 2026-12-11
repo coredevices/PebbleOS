@@ -8,7 +8,7 @@
 #include <pbl/util/trig.h>
 
 #include <applib/graphics/perimeter.h>
-#include <clar.h>
+#include <pbl_test.h>
 #ifndef M_PI
 // M_PI doesn't exist in Linux
 #define M_PI 3.14159265358979323846 /* pi */
@@ -30,11 +30,9 @@ GRangeHorizontal perimeter_for_display_rect(const GPerimeter *perimeter, const G
                                             GRangeVertical vertical_range, uint16_t inset);
 
 // perimeter_for_circle and perimeter_for_display_round exist only on round
-// displays, perimeter_for_display_rect only on rectangular ones. clar scans
-// this file textually (no preprocessing), so every test_ function must stay
-// defined on both platforms; guard each body by display shape instead.
-void test_perimeter__perimeter_for_circle(void) {
+// displays, perimeter_for_display_rect only on rectangular ones.
 #if PBL_ROUND
+PBL_TEST(perimeter, perimeter_for_circle) {
   GRect bounds = GRect(0, 0, 180, 180);
   GPoint center = grect_center_point(&bounds);
   int16_t radius = bounds.size.w / 2;
@@ -51,20 +49,20 @@ void test_perimeter__perimeter_for_circle(void) {
     int16_t test_origin = 90 - width;
 
     // Due to integer math and truncation, we need to test +-1
-    cl_assert(BETWEEN(h_range.origin_x, test_origin - 1, test_origin + 1));
-    cl_assert(BETWEEN(h_range.size_w, (width - 1) * 2, (width + 1) * 2));
+    pbl_test_assert(BETWEEN(h_range.origin_x, test_origin - 1, test_origin + 1));
+    pbl_test_assert(BETWEEN(h_range.size_w, (width - 1) * 2, (width + 1) * 2));
   }
-#endif
 }
+#endif
 
-#define cl_assert_equal_rangehorizontal(r1, r2)      \
-  do {                                               \
-    cl_assert_equal_i((r1).origin_x, (r2).origin_x); \
-    cl_assert_equal_i((r1).size_w, (r2).size_w);     \
+#define pbl_test_assert_rangehorizontal_eq(r1, r2)    \
+  do {                                                \
+    pbl_test_assert_eq((r1).origin_x, (r2).origin_x); \
+    pbl_test_assert_eq((r1).size_w, (r2).size_w);     \
   } while (0)
 
-void test_perimeter__perimeter_for_display_rect(void) {
 #if PBL_RECT
+PBL_TEST(perimeter, perimeter_for_display_rect) {
   GPerimeter p = {
     .callback = perimeter_for_display_rect,
   };
@@ -72,15 +70,15 @@ void test_perimeter__perimeter_for_display_rect(void) {
   GRangeVertical r = {.origin_y = 10, .size_h = 10};
 
   GRangeHorizontal expected = (GRangeHorizontal){.origin_x = 0, .size_w = PBL_DISPLAY_WIDTH};
-  cl_assert_equal_rangehorizontal(expected, perimeter_for_display_rect(&p, &ctx_size, r, 0));
+  pbl_test_assert_rangehorizontal_eq(expected, perimeter_for_display_rect(&p, &ctx_size, r, 0));
   expected = (GRangeHorizontal){.origin_x = 5, .size_w = PBL_DISPLAY_WIDTH - 10};
-  cl_assert_equal_rangehorizontal(expected, perimeter_for_display_rect(&p, &ctx_size, r, 5));
-  cl_assert_equal_i(0, perimeter_for_display_rect(&p, &ctx_size, r, 500).size_w);
-#endif
+  pbl_test_assert_rangehorizontal_eq(expected, perimeter_for_display_rect(&p, &ctx_size, r, 5));
+  pbl_test_assert_eq(0, perimeter_for_display_rect(&p, &ctx_size, r, 500).size_w);
 }
+#endif
 
-void test_perimeter__perimeter_for_display_round(void) {
 #if PBL_ROUND
+PBL_TEST(perimeter, perimeter_for_display_round) {
   GPerimeter p = {
     .callback = perimeter_for_display_round,
   };
@@ -90,15 +88,15 @@ void test_perimeter__perimeter_for_display_round(void) {
 
   GRangeHorizontal expected =
       perimeter_for_circle(r, grect_center_point(&disp), grect_shortest_side(disp) / 2);
-  cl_assert_equal_rangehorizontal(expected, perimeter_for_display_round(&p, &ctx_size, r, 0));
+  pbl_test_assert_rangehorizontal_eq(expected, perimeter_for_display_round(&p, &ctx_size, r, 0));
   expected = perimeter_for_circle(r, grect_center_point(&disp), grect_shortest_side(disp) / 2 - 5);
-  cl_assert_equal_rangehorizontal(expected, perimeter_for_display_round(&p, &ctx_size, r, 5));
-  cl_assert_equal_i(0, perimeter_for_display_round(&p, &ctx_size, r, 500).size_w);
-#endif
+  pbl_test_assert_rangehorizontal_eq(expected, perimeter_for_display_round(&p, &ctx_size, r, 5));
+  pbl_test_assert_eq(0, perimeter_for_display_round(&p, &ctx_size, r, 500).size_w);
 }
+#endif
 
-void test_perimeter__g_perimeter_for_display(void) {
+PBL_TEST(perimeter, g_perimeter_for_display) {
   GPerimeterCallback expected =
       PBL_IF_RECT_ELSE(perimeter_for_display_rect, perimeter_for_display_round);
-  cl_assert_equal_p(expected, g_perimeter_for_display->callback);
+  pbl_test_assert_ptr_eq(expected, g_perimeter_for_display->callback);
 }

@@ -15,7 +15,7 @@
 #include <applib/ui/animation.h>
 #include <applib/ui/animation_interpolate.h>
 #include <applib/ui/animation_timing.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -30,17 +30,17 @@ InterpolateInt64Function animation_private_current_interpolate_override(void) {
 static FrameBuffer *fb = nullptr;
 
 // Setup
-void test_gdraw_command_transforms__initialize(void) {
+PBL_TEST_SETUP(gdraw_command_transforms) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
 }
 
 // Teardown
-void test_gdraw_command_transforms__cleanup(void) {
+PBL_TEST_TEARDOWN(gdraw_command_transforms) {
   free(fb);
 }
 
-void test_gdraw_command_transforms__to_square(void) {
+PBL_TEST(gdraw_command_transforms, to_square) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_fill_color(&ctx, GColorFromHEX(0x55aaff));
@@ -73,7 +73,8 @@ void test_gdraw_command_transforms__to_square(void) {
   gdraw_command_image_attract_to_square(l, t += dt);
   gdraw_command_image_draw(&ctx, l, GPoint(48, 96));
 
-  cl_check(gbitmap_pbi_eq(&ctx.dest_bitmap, "test_gdraw_command_transforms__to_square.8bit.pbi"));
+  pbl_test_check(
+      gbitmap_pbi_eq(&ctx.dest_bitmap, "test_gdraw_command_transforms__to_square.8bit.pbi"));
 }
 
 // re-enable this "test" to debug per-frame transitions
@@ -106,32 +107,32 @@ int16_t prv_int_scale_and_translate_to(int16_t value, int16_t size, int16_t from
 
 int64_t prv_default_interpolate(int32_t normalized, int64_t from, int64_t to);
 
-void test_gdraw_command_transforms__int_scale_to_translate_overflow(void) {
+PBL_TEST(gdraw_command_transforms, int_scale_to_translate_overflow) {
   InterpolateInt64Function interp = prv_default_interpolate;
   int y = prv_int_scale_and_translate_to(255, 10, 10, 10, 0, 255, ANIMATION_NORMALIZED_MAX, interp);
-  cl_assert_equal_i(y, 255 + 255);
+  pbl_test_assert_eq(y, 255 + 255);
 }
 
-void test_gdraw_command_transforms__int_scale_to_translate_overflow_neg(void) {
+PBL_TEST(gdraw_command_transforms, int_scale_to_translate_overflow_neg) {
   InterpolateInt64Function interp = prv_default_interpolate;
   int y =
       prv_int_scale_and_translate_to(-255, 10, 10, 10, 0, -255, ANIMATION_NORMALIZED_MAX, interp);
-  cl_assert_equal_i(y, -255 + -255);
+  pbl_test_assert_eq(y, -255 + -255);
 }
 
-void test_gdraw_command_transforms__int_scale_to_scale_overflow(void) {
+PBL_TEST(gdraw_command_transforms, int_scale_to_scale_overflow) {
   InterpolateInt64Function interp = prv_default_interpolate;
   int y = prv_int_scale_and_translate_to(181, 1, 1, 181, 0, 0, ANIMATION_NORMALIZED_MAX, interp);
-  cl_assert_equal_i(y, 181 * 181);
+  pbl_test_assert_eq(y, 181 * 181);
 }
 
-void test_gdraw_command_transforms__int_scale_to_scale_overflow_neg(void) {
+PBL_TEST(gdraw_command_transforms, int_scale_to_scale_overflow_neg) {
   InterpolateInt64Function interp = prv_default_interpolate;
   int y = prv_int_scale_and_translate_to(-181, 1, 1, 181, 0, 0, ANIMATION_NORMALIZED_MAX, interp);
-  cl_assert_equal_i(y, -181 * 181);
+  pbl_test_assert_eq(y, -181 * 181);
 }
 
-void test_gdraw_command_transforms__segmented_scale(void) {
+PBL_TEST(gdraw_command_transforms, segmented_scale) {
   GContext ctx;
   test_graphics_context_init(&ctx, fb);
   graphics_context_set_fill_color(&ctx, GColorFromHEX(0x55aaff));
@@ -176,7 +177,7 @@ void test_gdraw_command_transforms__segmented_scale(void) {
 
   free(index_lookup);
 
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&ctx.dest_bitmap, "test_gdraw_command_transforms__segmented_scale.8bit.pbi"));
 }
 

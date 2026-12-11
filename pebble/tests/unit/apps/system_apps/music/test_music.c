@@ -10,7 +10,7 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/vibes/vibe_score.h>
@@ -101,7 +101,7 @@ const struct GBitmap *music_album_art_lock(void) {
 }
 
 void music_album_art_unlock(void) {
-  cl_assert(s_album_art_lock_depth > 0);
+  pbl_test_assert(s_album_art_lock_depth > 0);
   s_album_art_lock_depth--;
 }
 
@@ -250,7 +250,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_music__initialize(void) {
+PBL_TEST_SETUP(music) {
   s_left_handed = false;
   s_music_title[0] = '\0';
   s_music_artist[0] = '\0';
@@ -286,9 +286,9 @@ void test_music__initialize(void) {
   resource_init();
 }
 
-void test_music__cleanup(void) {
+PBL_TEST_TEARDOWN(music) {
   // The app must never leave the service's art bitmap locked.
-  cl_assert_equal_i(s_album_art_lock_depth, 0);
+  pbl_test_assert_eq(s_album_art_lock_depth, 0);
   if (s_album_art) {
     free(s_album_art->addr);
     free(s_album_art->palette);
@@ -325,7 +325,7 @@ static void prv_render(void) {
 // app requests for this platform), 4-bit palette.
 static void prv_receive_album_art(void) {
   s_album_art = get_gbitmap_from_pbi("test_music__art_cover_" PLATFORM_NAME ".pbi");
-  cl_assert(s_album_art != nullptr);
+  pbl_test_assert(s_album_art != nullptr);
   s_album_art_current = true;
 }
 #endif
@@ -333,7 +333,7 @@ static void prv_receive_album_art(void) {
 // Tests
 //////////////////////
 
-void test_music__playing(void) {
+PBL_TEST(music, playing) {
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePlaying;
   s_music_track_pos_ms = 75 * 1000;
@@ -341,10 +341,10 @@ void test_music__playing(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__playing_long_text(void) {
+PBL_TEST(music, playing_long_text) {
   prv_set_now_playing("It Could Be The First Day Of Springtime", "Godspeed You! Black Emperor");
   s_music_play_state = MusicPlayStatePlaying;
   s_music_track_pos_ms = 754 * 1000;
@@ -352,10 +352,10 @@ void test_music__playing_long_text(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__playing_emoji(void) {
+PBL_TEST(music, playing_emoji) {
   prv_set_now_playing("Heaven \xF0\x9F\x98\x80\xF0\x9F\x8E\xB8", "The Cure \xF0\x9F\x98\x8E");
   s_music_play_state = MusicPlayStatePlaying;
   s_music_track_pos_ms = 75 * 1000;
@@ -363,10 +363,10 @@ void test_music__playing_emoji(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__paused(void) {
+PBL_TEST(music, paused) {
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePaused;
   s_music_track_pos_ms = 75 * 1000;
@@ -374,22 +374,22 @@ void test_music__paused(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__no_progress_reporting(void) {
+PBL_TEST(music, no_progress_reporting) {
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePlaying;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__no_music(void) {
+PBL_TEST(music, no_music) {
   s_music_needs_user_to_start_playback = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
 // Album art
@@ -397,7 +397,7 @@ void test_music__no_music(void) {
 
 // On launch with art enabled but none fetched yet, the app asks the imaging service for a cover
 // sized to its art square, keyed to the current track. Platforms without art support never ask.
-void test_music__album_art_requested_on_launch(void) {
+PBL_TEST(music, album_art_requested_on_launch) {
   prv_set_now_playing("Crumbling Castle", "King Gizzard & The Lizard Wizard");
   s_music_play_state = MusicPlayStatePlaying;
   s_music_now_playing_generation = 1;
@@ -407,20 +407,20 @@ void test_music__album_art_requested_on_launch(void) {
   prv_launch_app_and_render();
 
 #if MUSIC_ALBUM_ART_SUPPORTED
-  cl_assert_equal_i(s_imaging_request_count, 1);
-  cl_assert_equal_i(s_imaging_request_token, 1);
-  cl_assert_equal_i(s_imaging_request_format, ImagingFormat4BitPalette);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_token, 1);
+  pbl_test_assert_eq(s_imaging_request_format, ImagingFormat4BitPalette);
   const int16_t side = PBL_IF_RECT_ELSE(PBL_DISPLAY_WIDTH - ACTION_BAR_WIDTH, PBL_DISPLAY_WIDTH);
-  cl_assert_equal_i(s_imaging_request_width, side);
-  cl_assert_equal_i(s_imaging_request_height, side);
-  cl_assert_equal_s(s_imaging_request_title, "Crumbling Castle");
-  cl_assert_equal_s(s_imaging_request_artist, "King Gizzard & The Lizard Wizard");
+  pbl_test_assert_eq(s_imaging_request_width, side);
+  pbl_test_assert_eq(s_imaging_request_height, side);
+  pbl_test_assert_str_eq(s_imaging_request_title, "Crumbling Castle");
+  pbl_test_assert_str_eq(s_imaging_request_artist, "King Gizzard & The Lizard Wizard");
 #else
-  cl_assert_equal_i(s_imaging_request_count, 0);
+  pbl_test_assert_eq(s_imaging_request_count, 0);
 #endif
 }
 
-void test_music__album_art_not_requested_when_pref_off(void) {
+PBL_TEST(music, album_art_not_requested_when_pref_off) {
   prv_set_now_playing("Crumbling Castle", "King Gizzard & The Lizard Wizard");
   s_music_play_state = MusicPlayStatePlaying;
   s_music_now_playing_generation = 1;
@@ -428,17 +428,17 @@ void test_music__album_art_not_requested_when_pref_off(void) {
   s_prefs_music_show_album_art = false;
 
   prv_launch_app_and_render();
-  cl_assert_equal_i(s_imaging_request_count, 0);
+  pbl_test_assert_eq(s_imaging_request_count, 0);
 }
 
-void test_music__album_art_failure_retries_are_bounded_per_generation(void) {
+PBL_TEST(music, album_art_failure_retries_are_bounded_per_generation) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Track One", "Artist");
   s_music_now_playing_generation = 1;
   s_imaging_supported = true;
   s_prefs_music_show_album_art = true;
   prv_launch_app_and_render();
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 
   PebbleEvent event = {
     .type = PEBBLE_MEDIA_EVENT,
@@ -446,37 +446,37 @@ void test_music__album_art_failure_retries_are_bounded_per_generation(void) {
   };
   prv_music_event_handler(&event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 2);
+  pbl_test_assert_eq(s_imaging_request_count, 2);
   prv_music_event_handler(&event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 3);
+  pbl_test_assert_eq(s_imaging_request_count, 3);
   prv_music_event_handler(&event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 3);
+  pbl_test_assert_eq(s_imaging_request_count, 3);
 
   prv_set_now_playing("Track Two", "Artist");
   s_music_now_playing_generation = 2;
   event.media.type = PebbleMediaEventTypeNowPlayingChanged;
   prv_music_event_handler(&event, nullptr);
   prv_album_art_request_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 4);
+  pbl_test_assert_eq(s_imaging_request_count, 4);
 
   s_album_art_current = true;
   event.media.type = PebbleMediaEventTypeAlbumArtUpdated;
   prv_music_event_handler(&event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 4);
+  pbl_test_assert_eq(s_imaging_request_count, 4);
 #endif
 }
 
-void test_music__album_art_requests_coalesce_now_playing_updates(void) {
+PBL_TEST(music, album_art_requests_coalesce_now_playing_updates) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Track One", "Artist");
   s_music_now_playing_generation = 1;
   s_imaging_supported = true;
   s_prefs_music_show_album_art = true;
   prv_launch_app_and_render();
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 
   PebbleEvent event = {
     .type = PEBBLE_MEDIA_EVENT,
@@ -488,22 +488,22 @@ void test_music__album_art_requests_coalesce_now_playing_updates(void) {
   prv_set_now_playing("Track Two", "New Artist");
   s_music_now_playing_generation = 3;
   prv_music_event_handler(&event, nullptr);
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 
   prv_album_art_request_timer(app_state_get_user_data());
-  cl_assert_equal_i(s_imaging_request_count, 2);
-  cl_assert_equal_i(s_imaging_request_token, 3);
+  pbl_test_assert_eq(s_imaging_request_count, 2);
+  pbl_test_assert_eq(s_imaging_request_token, 3);
 #endif
 }
 
-void test_music__album_art_success_does_not_duplicate_request(void) {
+PBL_TEST(music, album_art_success_does_not_duplicate_request) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Track One", "Artist");
   s_music_now_playing_generation = 1;
   s_imaging_supported = true;
   s_prefs_music_show_album_art = true;
   prv_launch_app_and_render();
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 
   s_album_art_current = true;
   PebbleEvent event = {
@@ -511,11 +511,11 @@ void test_music__album_art_success_does_not_duplicate_request(void) {
     .media = {.type = PebbleMediaEventTypeAlbumArtUpdated},
   };
   prv_music_event_handler(&event, nullptr);
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 #endif
 }
 
-void test_music__playing_album_art(void) {
+PBL_TEST(music, playing_album_art) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Crumbling Castle", "King Gizzard & The Lizard Wizard");
   s_music_play_state = MusicPlayStatePlaying;
@@ -528,13 +528,13 @@ void test_music__playing_album_art(void) {
   prv_receive_album_art();
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
 // Art that arrives after launch (the normal fetch flow) must produce the same screen as art that
 // was already cached at launch.
-void test_music__album_art_shown_when_received(void) {
+PBL_TEST(music, album_art_shown_when_received) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Crumbling Castle", "King Gizzard & The Lizard Wizard");
   s_music_play_state = MusicPlayStatePlaying;
@@ -546,7 +546,7 @@ void test_music__album_art_shown_when_received(void) {
   s_prefs_music_show_album_art = true;
 
   prv_launch_app_and_render();
-  cl_assert_equal_i(s_imaging_request_count, 1);
+  pbl_test_assert_eq(s_imaging_request_count, 1);
 
   prv_receive_album_art();
   PebbleEvent event = {
@@ -556,14 +556,14 @@ void test_music__album_art_shown_when_received(void) {
   prv_music_event_handler(&event, nullptr);
 
   prv_render();
-  cl_check(
+  pbl_test_check(
       gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing_album_art")));
 #endif
 }
 
 // Toggling the pref off from the phone while the app is open must land exactly on the stock
 // no-art screen — the test_music__playing baseline, hence that test's now-playing metadata.
-void test_music__album_art_pref_toggled_off(void) {
+PBL_TEST(music, album_art_pref_toggled_off) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePlaying;
@@ -588,27 +588,27 @@ void test_music__album_art_pref_toggled_off(void) {
   prv_pref_change_handler(&event, nullptr);
 
   prv_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));
 #endif
 }
 
-void test_music__left_hand_content_stays_beside_bar(void) {
+PBL_TEST(music, left_hand_content_stays_beside_bar) {
   s_left_handed = true;
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePlaying;
   prv_launch_app_and_render();
   MusicAppData *data = app_state_get_user_data();
-  cl_assert_equal_i(data->action_bar.layer.frame.origin.x, 0);
+  pbl_test_assert_eq(data->action_bar.layer.frame.origin.x, 0);
 #if PBL_RECT
   GRect icon_frame;
   layer_get_global_frame(&data->cassette_layer.layer, &icon_frame);
-  cl_assert_equal_i(icon_frame.origin.x, ACTION_BAR_WIDTH + prv_config()->horizontal_margin);
-  cl_assert_equal_i(data->artist_text_layer.layer.frame.origin.x,
-                    ACTION_BAR_WIDTH + prv_config()->horizontal_margin);
+  pbl_test_assert_eq(icon_frame.origin.x, ACTION_BAR_WIDTH + prv_config()->horizontal_margin);
+  pbl_test_assert_eq(data->artist_text_layer.layer.frame.origin.x,
+                     ACTION_BAR_WIDTH + prv_config()->horizontal_margin);
 #endif
 }
 
-void test_music__left_hand_album_art_uses_content_bounds(void) {
+PBL_TEST(music, left_hand_album_art_uses_content_bounds) {
 #if PBL_RECT && MUSIC_ALBUM_ART_SUPPORTED
   s_left_handed = true;
   prv_set_now_playing("Just Like Heaven", "The Cure");
@@ -617,16 +617,16 @@ void test_music__left_hand_album_art_uses_content_bounds(void) {
   prv_receive_album_art();
   prv_launch_app_and_render();
   MusicAppData *data = app_state_get_user_data();
-  cl_assert(data->has_album_art);
-  cl_assert_equal_i(data->album_art_layer.frame.origin.x, ACTION_BAR_WIDTH);
-  cl_assert_equal_i(grect_get_max_x(&data->album_art_layer.frame), PBL_DISPLAY_WIDTH);
-  cl_assert_equal_i(data->artist_text_layer.layer.frame.origin.x, ACTION_BAR_WIDTH);
+  pbl_test_assert(data->has_album_art);
+  pbl_test_assert_eq(data->album_art_layer.frame.origin.x, ACTION_BAR_WIDTH);
+  pbl_test_assert_eq(grect_get_max_x(&data->album_art_layer.frame), PBL_DISPLAY_WIDTH);
+  pbl_test_assert_eq(data->artist_text_layer.layer.frame.origin.x, ACTION_BAR_WIDTH);
   const GRect title = prv_art_title_rect();
-  cl_assert_equal_i(grect_get_max_x(&title), PBL_DISPLAY_WIDTH - 7);
+  pbl_test_assert_eq(grect_get_max_x(&title), PBL_DISPLAY_WIDTH - 7);
 #endif
 }
 
-void test_music__left_hand_playing(void) {
+PBL_TEST(music, left_hand_playing) {
   s_left_handed = true;
   prv_set_now_playing("Just Like Heaven", "The Cure");
   s_music_play_state = MusicPlayStatePlaying;
@@ -635,10 +635,10 @@ void test_music__left_hand_playing(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__left_hand_playing_long_text(void) {
+PBL_TEST(music, left_hand_playing_long_text) {
   s_left_handed = true;
   prv_set_now_playing("It Could Be The First Day Of Springtime", "Godspeed You! Black Emperor");
   s_music_play_state = MusicPlayStatePlaying;
@@ -647,10 +647,10 @@ void test_music__left_hand_playing_long_text(void) {
   s_music_progress_supported = true;
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_music__left_hand_playing_album_art(void) {
+PBL_TEST(music, left_hand_playing_album_art) {
 #if MUSIC_ALBUM_ART_SUPPORTED
   s_left_handed = true;
   prv_set_now_playing("Crumbling Castle", "King Gizzard & The Lizard Wizard");
@@ -664,6 +664,6 @@ void test_music__left_hand_playing_album_art(void) {
   prv_receive_album_art();
 
   prv_launch_app_and_render();
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 #endif
 }

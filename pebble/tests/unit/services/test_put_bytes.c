@@ -12,7 +12,6 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/byteorder.h>
 
-#include <clar.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_put_bytes_storage_mem.h>
@@ -22,6 +21,7 @@
 #include <fake_spi_flash.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
+#include <pbl_test.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <system/firmware_storage.h>
@@ -219,26 +219,26 @@ static void prv_receive_install(uint32_t cookie) {
   prv_receive_data(s_session, (const uint8_t *)&install_msg, sizeof(install_msg));
 }
 
-#define assert_ack_count(c)                \
-  {                                        \
-    fake_comm_session_process_send_next(); \
-    cl_assert_equal_i(s_acks_received, c); \
-  }
-
-#define assert_nack_count(c)                \
+#define assert_ack_count(c)                 \
   {                                         \
     fake_comm_session_process_send_next();  \
-    cl_assert_equal_i(s_nacks_received, c); \
+    pbl_test_assert_eq(s_acks_received, c); \
   }
 
-#define assert_cleanup_event(object_type_, object_size_)                   \
-  PebbleEvent event = fake_event_get_last();                               \
-  cl_assert_equal_i(event.type, PEBBLE_PUT_BYTES_EVENT);                   \
-  cl_assert_equal_i(event.put_bytes.type, PebblePutBytesEventTypeCleanup); \
-  cl_assert_equal_i(event.put_bytes.object_type, object_type_);            \
-  cl_assert_equal_i(event.put_bytes.total_size, object_size_);             \
-  cl_assert_equal_i(event.put_bytes.progress_percent, 0);                  \
-  cl_assert_equal_b(event.put_bytes.failed, true);
+#define assert_nack_count(c)                 \
+  {                                          \
+    fake_comm_session_process_send_next();   \
+    pbl_test_assert_eq(s_nacks_received, c); \
+  }
+
+#define assert_cleanup_event(object_type_, object_size_)                    \
+  PebbleEvent event = fake_event_get_last();                                \
+  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);                   \
+  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeCleanup); \
+  pbl_test_assert_eq(event.put_bytes.object_type, object_type_);            \
+  pbl_test_assert_eq(event.put_bytes.total_size, object_size_);             \
+  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);                  \
+  pbl_test_assert(event.put_bytes.failed);
 
 static void prv_receive_init_fw_object(void) {
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
@@ -294,7 +294,7 @@ static void prv_system_msg_sent_callback(uint16_t endpoint_id, const uint8_t *da
   }
 
   // We should only be getting ACKs and NACKs back on this endpoint, which are both 5 bytes long
-  cl_assert_equal_i(data_length, 5);
+  pbl_test_assert_eq(data_length, 5);
 
   ResponseMsg *response_msg = (ResponseMsg *)data;
   s_last_response_cookie = pbl_be32_to_cpu(response_msg->cookie);
@@ -305,7 +305,7 @@ static void prv_system_msg_sent_callback(uint16_t endpoint_id, const uint8_t *da
   }
 }
 
-void test_put_bytes__initialize(void) {
+PBL_TEST_SETUP(put_bytes) {
   fake_pb_storage_mem_reset();
   fake_pb_storage_mem_set_crc(EXPECTED_CRC);
   fake_comm_session_init();
@@ -314,7 +314,7 @@ void test_put_bytes__initialize(void) {
   struct fake_transport *transport =
       fake_transport_create(PBL_PP_DESTINATION_SYSTEM, prv_system_msg_sent_callback);
   s_session = fake_transport_set_connected(transport, true /* connected */);
-  cl_assert_equal_p(pbl_pp_session_get_system(), s_session);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), s_session);
 
   prv_process_and_reset_test_counters();
   s_last_response_cookie = 0;
@@ -329,7 +329,7 @@ void test_put_bytes__initialize(void) {
   put_bytes_init();
 }
 
-void test_put_bytes__cleanup(void) {
+PBL_TEST_TEARDOWN(put_bytes) {
   put_bytes_deinit();
 
   fake_comm_session_cleanup();
@@ -347,7 +347,7 @@ static pbl_tick_t prv_taking_too_long_yield_cb(struct pbl_sem *queue) {
   return pbl_ms_to_ticks(1000);
 }
 
-void test_put_bytes__lock_contention_upon_prepare_message(void) {
+PBL_TEST(put_bytes, lock_contention_upon_prepare_message) {
   // When the PutBytes lock is taken for a long time when a PutBytes message is prepared,
   // expect to receive a Nack:
 
@@ -370,7 +370,7 @@ static void prv_hold_lock_before_write(void) {
   fake_sem_set_yield_callback(put_bytes_get_semaphore(), prv_taking_too_long_yield_cb);
 }
 
-void test_put_bytes__lock_contention_upon_write_message(void) {
+PBL_TEST(put_bytes, lock_contention_upon_write_message) {
   // When the PutBytes lock is taken for a long time when a PutBytes message is written,
   // expect to receive a Nack:
 
@@ -389,7 +389,7 @@ static void prv_cancel_before_write_second_message(void) {
   put_bytes_cancel();
 }
 
-void test_put_bytes__cancel_between_prepare_and_finish(void) {
+PBL_TEST(put_bytes, cancel_between_prepare_and_finish) {
   // When the put_bytes_cancel() is called while the PutBytes message is written (between "prepare"
   // and "finish"), expect to receive a Nack:
 
@@ -405,7 +405,7 @@ void test_put_bytes__cancel_between_prepare_and_finish(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__invalid_command_opcode(void) {
+PBL_TEST(put_bytes, invalid_command_opcode) {
   uint8_t invalid_cmd[] = {CmdInvalid};
   prv_receive_data(s_session, (const uint8_t *)invalid_cmd, sizeof(invalid_cmd));
 
@@ -417,7 +417,7 @@ void test_put_bytes__invalid_command_opcode(void) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Init Message
 
-void test_put_bytes__init_firmware(void) {
+PBL_TEST(put_bytes, init_firmware) {
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
 
   // All good!
@@ -426,21 +426,21 @@ void test_put_bytes__init_firmware(void) {
 
   // Expect "Start" event:
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_PUT_BYTES_EVENT);
-  cl_assert_equal_i(event.put_bytes.type, PebblePutBytesEventTypeStart);
-  cl_assert_equal_i(event.put_bytes.object_type, ObjectFirmware);
-  cl_assert_equal_i(event.put_bytes.total_size, VALID_OBJECT_SIZE);
-  cl_assert_equal_i(event.put_bytes.progress_percent, 0);
-  cl_assert_equal_b(event.put_bytes.failed, false);
+  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
+  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeStart);
+  pbl_test_assert_eq(event.put_bytes.object_type, ObjectFirmware);
+  pbl_test_assert_eq(event.put_bytes.total_size, VALID_OBJECT_SIZE);
+  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);
+  pbl_test_assert(!event.put_bytes.failed);
 }
 
-void test_put_bytes__init_while_already_busy(void) {
+PBL_TEST(put_bytes, init_while_already_busy) {
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_too_large(void) {
+PBL_TEST(put_bytes, init_too_large) {
   prv_receive_init(UINT_MAX, ObjectFirmware);
 
   // Fail due to massive total_size in our init message
@@ -448,14 +448,14 @@ void test_put_bytes__init_too_large(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_msg_incomplete(void) {
+PBL_TEST(put_bytes, init_msg_incomplete) {
   const uint8_t incomplete_init_msg = CmdInit;
   prv_receive_data(s_session, (const uint8_t *)&incomplete_init_msg, sizeof(incomplete_init_msg));
   assert_ack_count(0);
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_invalid_object_type(void) {
+PBL_TEST(put_bytes, init_invalid_object_type) {
   PutBytesObjectType invalid_object_type = 0xff;
   prv_receive_init(VALID_OBJECT_SIZE, invalid_object_type);
 
@@ -464,46 +464,46 @@ void test_put_bytes__init_invalid_object_type(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_firmware_object_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_firmware_object_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
   assert_ack_count(0);
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_recovery_object_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_recovery_object_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init(VALID_OBJECT_SIZE, ObjectRecovery);
   assert_ack_count(0);
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_sys_resources_object_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_sys_resources_object_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init(VALID_OBJECT_SIZE, ObjectSysResources);
   assert_ack_count(0);
   assert_nack_count(1);
 }
 
-void test_put_bytes__init_app_resources_okay_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_app_resources_okay_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init_cookie(VALID_OBJECT_SIZE, ObjectAppResources, EXPECTED_COOKIE);
   assert_ack_count(1);
   assert_nack_count(0);
 
-  cl_assert_equal_i(EXPECTED_COOKIE, put_bytes_get_index());
+  pbl_test_assert_eq(EXPECTED_COOKIE, put_bytes_get_index());
 }
 
-void test_put_bytes__init_watch_app_okay_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_watch_app_okay_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init_cookie(VALID_OBJECT_SIZE, ObjectWatchApp, EXPECTED_COOKIE);
   assert_ack_count(1);
   assert_nack_count(0);
 
-  cl_assert_equal_i(EXPECTED_COOKIE, put_bytes_get_index());
+  pbl_test_assert_eq(EXPECTED_COOKIE, put_bytes_get_index());
 }
 
-void test_put_bytes__init_file_okay_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_file_okay_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   const char fn[] = "test.txt";
   prv_receive_init_file(VALID_OBJECT_SIZE, fn, strlen(fn) + 1);
@@ -511,16 +511,16 @@ void test_put_bytes__init_file_okay_while_not_in_fw_update_mode(void) {
   assert_nack_count(0);
 }
 
-void test_put_bytes__init_worker_okay_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, init_worker_okay_while_not_in_fw_update_mode) {
   s_firmware_update_is_in_progress = false;
   prv_receive_init_cookie(VALID_OBJECT_SIZE, ObjectWatchWorker, EXPECTED_COOKIE);
   assert_ack_count(1);
   assert_nack_count(0);
 
-  cl_assert_equal_i(EXPECTED_COOKIE, put_bytes_get_index());
+  pbl_test_assert_eq(EXPECTED_COOKIE, put_bytes_get_index());
 }
 
-void test_put_bytes__init_nack_upon_oom(void) {
+PBL_TEST(put_bytes, init_nack_upon_oom) {
   fake_malloc_set_largest_free_block(1024); // PutBytes allocates ~2K
   prv_receive_init(1024 * 1024, ObjectFirmware);
 
@@ -532,7 +532,7 @@ void test_put_bytes__init_nack_upon_oom(void) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Put Message
 
-void test_put_bytes__put_message_too_short(void) {
+PBL_TEST(put_bytes, put_message_too_short) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -542,7 +542,7 @@ void test_put_bytes__put_message_too_short(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__put_message_length_field_too_long(void) {
+PBL_TEST(put_bytes, put_message_length_field_too_long) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -563,7 +563,7 @@ void test_put_bytes__put_message_length_field_too_long(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__invalid_session_cookie(void) {
+PBL_TEST(put_bytes, invalid_session_cookie) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -574,7 +574,7 @@ void test_put_bytes__invalid_session_cookie(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, not_in_fw_update_mode) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -587,7 +587,7 @@ void test_put_bytes__not_in_fw_update_mode(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__previous_chunk_not_acked_yet(void) {
+PBL_TEST(put_bytes, previous_chunk_not_acked_yet) {
   uint8_t max_put_ops = prv_put_bytes_get_max_batched_pb_ops();
   prv_receive_init(VALID_OBJECT_SIZE * max_put_ops, ObjectFirmware);
   prv_process_and_reset_test_counters();
@@ -602,7 +602,7 @@ void test_put_bytes__previous_chunk_not_acked_yet(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__chunk_too_large(void) {
+PBL_TEST(put_bytes, chunk_too_large) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -615,7 +615,7 @@ void test_put_bytes__chunk_too_large(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__app_cancelled_before_chunk_got_processed(void) {
+PBL_TEST(put_bytes, app_cancelled_before_chunk_got_processed) {
   prv_receive_init_cookie(VALID_OBJECT_SIZE, ObjectWatchApp, EXPECTED_COOKIE);
   prv_process_and_reset_test_counters();
 
@@ -635,7 +635,7 @@ void test_put_bytes__app_cancelled_before_chunk_got_processed(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__chunk_written_to_storage_and_progress_event_put(void) {
+PBL_TEST(put_bytes, chunk_written_to_storage_and_progress_event_put) {
   prv_receive_init_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -648,12 +648,12 @@ void test_put_bytes__chunk_written_to_storage_and_progress_event_put(void) {
   fake_pb_storage_mem_assert_contents_written(chunk, sizeof(chunk));
 
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_PUT_BYTES_EVENT);
-  cl_assert_equal_i(event.put_bytes.type, PebblePutBytesEventTypeProgress);
-  cl_assert_equal_i(event.put_bytes.object_type, ObjectFirmware);
-  cl_assert_equal_i(event.put_bytes.bytes_transferred, sizeof(chunk));
-  cl_assert_equal_i(event.put_bytes.progress_percent, 100 * sizeof(chunk) / VALID_OBJECT_SIZE);
-  cl_assert_equal_b(event.put_bytes.failed, false);
+  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
+  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeProgress);
+  pbl_test_assert_eq(event.put_bytes.object_type, ObjectFirmware);
+  pbl_test_assert_eq(event.put_bytes.bytes_transferred, sizeof(chunk));
+  pbl_test_assert_eq(event.put_bytes.progress_percent, 100 * sizeof(chunk) / VALID_OBJECT_SIZE);
+  pbl_test_assert(!event.put_bytes.failed);
 }
 
 static uint32_t s_next_value_to_write;
@@ -661,7 +661,7 @@ static void prv_cb_before_write(void) {
   prv_receive_put(s_last_response_cookie, (uint8_t *)&s_next_value_to_write, VALID_OBJECT_SIZE);
 }
 
-void test_put_bytes__receive_batched_messages(void) {
+PBL_TEST(put_bytes, receive_batched_messages) {
   uint8_t max_batched_ops = prv_put_bytes_get_max_batched_pb_ops();
   int num_ops = 500;
 
@@ -695,7 +695,7 @@ void test_put_bytes__receive_batched_messages(void) {
   fake_pb_storage_mem_assert_contents_written(buffer, sizeof(buffer));
 }
 
-void test_put_bytes__batched_messages_share_one_callback(void) {
+PBL_TEST(put_bytes, batched_messages_share_one_callback) {
   if (prv_put_bytes_get_max_batched_pb_ops() < 3) {
     return;
   }
@@ -706,20 +706,20 @@ void test_put_bytes__batched_messages_share_one_callback(void) {
   const uint8_t chunks[] = {0xaa, 0xbb, 0xcc, 0xdd};
   prv_receive_put(s_last_response_cookie, &chunks[0], 2);
   prv_receive_put(s_last_response_cookie, &chunks[2], 2);
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 
   fake_sys_work_callbacks_invoke_pending();
   assert_ack_count(2);
   fake_pb_storage_mem_assert_contents_written(chunks, sizeof(chunks));
 
   prv_receive_put(s_last_response_cookie, chunks, 2);
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Commit Message
 
-void test_put_bytes__commit_message_too_short(void) {
+PBL_TEST(put_bytes, commit_message_too_short) {
   prv_receive_init_and_put_fw_object();
 
   const uint8_t incomplete_put_msg = CmdCommit;
@@ -728,7 +728,7 @@ void test_put_bytes__commit_message_too_short(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__commit_message_sent_while_previous_put_was_not_acked_yet(void) {
+PBL_TEST(put_bytes, commit_message_sent_while_previous_put_was_not_acked_yet) {
   uint8_t max_put_ops = prv_put_bytes_get_max_batched_pb_ops();
   prv_receive_init(VALID_OBJECT_SIZE * max_put_ops, ObjectFirmware);
   prv_process_and_reset_test_counters();
@@ -743,7 +743,7 @@ void test_put_bytes__commit_message_sent_while_previous_put_was_not_acked_yet(vo
   assert_nack_count(1);          // For the Commit
 }
 
-void test_put_bytes__commit_message_cookie_mismatch(void) {
+PBL_TEST(put_bytes, commit_message_cookie_mismatch) {
   prv_receive_init_and_put_fw_object();
 
   prv_receive_commit(~s_last_response_cookie, EXPECTED_CRC);
@@ -751,7 +751,7 @@ void test_put_bytes__commit_message_cookie_mismatch(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__commit_message_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, commit_message_while_not_in_fw_update_mode) {
   prv_receive_init_and_put_fw_object();
 
   s_firmware_update_is_in_progress = false;
@@ -760,7 +760,7 @@ void test_put_bytes__commit_message_while_not_in_fw_update_mode(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__commit_message_crc_mismatch(void) {
+PBL_TEST(put_bytes, commit_message_crc_mismatch) {
   prv_receive_init_and_put_fw_object();
 
   prv_receive_commit(s_last_response_cookie, ~EXPECTED_CRC);
@@ -774,7 +774,7 @@ static void prv_flag_write(void) {
   s_written_after_commit = true;
 }
 
-void test_put_bytes__commit_message_fw_description(void) {
+PBL_TEST(put_bytes, commit_message_fw_description) {
   prv_receive_init_and_put_fw_object();
   s_written_after_commit = false;
   fake_pb_storage_register_cb_before_write(prv_flag_write);
@@ -784,11 +784,11 @@ void test_put_bytes__commit_message_fw_description(void) {
   fake_pb_storage_register_cb_before_write(nullptr);
 
 #ifdef CONFIG_BOOT_PBLBOOT
-  cl_assert(!s_written_after_commit);
+  pbl_test_assert(!s_written_after_commit);
   const uint8_t chunk[] = {0xaa, 0xbb, 0xcc, 0xdd};
   fake_pb_storage_mem_assert_contents_written(chunk, sizeof(chunk));
 #else
-  cl_assert(s_written_after_commit);
+  pbl_test_assert(s_written_after_commit);
   const FirmwareDescription fw_descr = {
     .description_length = sizeof(FirmwareDescription),
     .firmware_length = VALID_OBJECT_SIZE,
@@ -801,7 +801,7 @@ void test_put_bytes__commit_message_fw_description(void) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Abort Message
 
-void test_put_bytes__abort_message_too_short(void) {
+PBL_TEST(put_bytes, abort_message_too_short) {
   prv_receive_init_and_put_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -811,7 +811,7 @@ void test_put_bytes__abort_message_too_short(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__abort_message_cookie_mismatch(void) {
+PBL_TEST(put_bytes, abort_message_cookie_mismatch) {
   prv_receive_init_and_put_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -821,7 +821,7 @@ void test_put_bytes__abort_message_cookie_mismatch(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__abort_message_ok(void) {
+PBL_TEST(put_bytes, abort_message_ok) {
   prv_receive_init_and_put_fw_object();
   prv_process_and_reset_test_counters();
 
@@ -835,7 +835,7 @@ void test_put_bytes__abort_message_ok(void) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Install Message
 
-void test_put_bytes__install_message_while_not_idle(void) {
+PBL_TEST(put_bytes, install_message_while_not_idle) {
   prv_receive_init(VALID_OBJECT_SIZE, ObjectFirmware);
   prv_process_and_reset_test_counters();
 
@@ -844,7 +844,7 @@ void test_put_bytes__install_message_while_not_idle(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__install_message_too_short(void) {
+PBL_TEST(put_bytes, install_message_too_short) {
   prv_receive_init_put_and_commit_fw_object();
 
   const uint8_t incomplete_install_msg = CmdInstall;
@@ -854,7 +854,7 @@ void test_put_bytes__install_message_too_short(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__install_message_while_not_in_fw_update_mode(void) {
+PBL_TEST(put_bytes, install_message_while_not_in_fw_update_mode) {
   prv_receive_init_put_and_commit_fw_object();
 
   s_firmware_update_is_in_progress = false;
@@ -863,7 +863,7 @@ void test_put_bytes__install_message_while_not_in_fw_update_mode(void) {
   assert_nack_count(1);
 }
 
-void test_put_bytes__install_message_cookie_mismatch(void) {
+PBL_TEST(put_bytes, install_message_cookie_mismatch) {
   prv_receive_init_put_and_commit_fw_object();
   prv_receive_install(~s_last_response_cookie);
   assert_ack_count(0);
@@ -873,40 +873,40 @@ void test_put_bytes__install_message_cookie_mismatch(void) {
 // The phone matches a response to the request it sent, and the commit that precedes an install has
 // already cleaned the transfer state up, so the install's own token is the only one left to answer
 // with.
-void test_put_bytes__install_ack_carries_the_install_token(void) {
+PBL_TEST(put_bytes, install_ack_carries_the_install_token) {
   prv_receive_init_put_and_commit_fw_object();
   const uint32_t install_token = s_last_response_cookie;
 
   prv_receive_install(install_token);
   assert_ack_count(1);
-  cl_assert_equal_i(s_last_response_cookie, install_token);
+  pbl_test_assert_eq(s_last_response_cookie, install_token);
 }
 
-void test_put_bytes__install_nack_carries_the_install_token(void) {
+PBL_TEST(put_bytes, install_nack_carries_the_install_token) {
   prv_receive_init_put_and_commit_fw_object();
   const uint32_t unknown_token = ~s_last_response_cookie;
 
   prv_receive_install(unknown_token);
   assert_nack_count(1);
-  cl_assert_equal_i(s_last_response_cookie, unknown_token);
+  pbl_test_assert_eq(s_last_response_cookie, unknown_token);
 }
 
-void test_put_bytes__install_message_prf_boot_bit_set(void) {
+PBL_TEST(put_bytes, install_message_prf_boot_bit_set) {
   prv_receive_init_put_commit_and_install(ObjectRecovery);
   assert_ack_count(1);
   assert_nack_count(0);
-  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE)),
-                    PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE));
+  pbl_test_assert_eq((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE)),
+                     PBL_BIT(BOOTBIT_NEW_PRF_AVAILABLE));
 }
 
-void test_put_bytes__install_message_fw_and_sys_resources_boot_bits_set(void) {
+PBL_TEST(put_bytes, install_message_fw_and_sys_resources_boot_bits_set) {
   // Firmware object:
   prv_receive_init_put_commit_and_install(ObjectFirmware);
   assert_ack_count(1);
   assert_nack_count(0);
 
   // Expect boot bit not to be set yet:
-  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)), 0);
+  pbl_test_assert_eq((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)), 0);
 
   // System Resources object:
   prv_receive_init_put_commit_and_install(ObjectSysResources);
@@ -914,22 +914,22 @@ void test_put_bytes__install_message_fw_and_sys_resources_boot_bits_set(void) {
   assert_nack_count(0);
 
   // Finally, expect the boot bit to be set:
-  cl_assert_equal_i((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)),
-                    PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE));
+  pbl_test_assert_eq((s_boot_bits_orred & PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE)),
+                     PBL_BIT(BOOTBIT_NEW_FW_AVAILABLE));
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Timeouts
 
-void test_put_bytes__init_starts_timeout_timer(void) {
+PBL_TEST(put_bytes, init_starts_timeout_timer) {
   prv_receive_init_fw_object();
 
   struct pbl_delayed_work *timer_id = put_bytes_get_timer();
-  cl_assert_equal_b(true, fake_work_is_scheduled(timer_id));
-  cl_assert_equal_i(PUT_BYTES_TIMEOUT_MS, fake_work_timeout_ms(timer_id));
+  pbl_test_assert(fake_work_is_scheduled(timer_id));
+  pbl_test_assert_eq(PUT_BYTES_TIMEOUT_MS, fake_work_timeout_ms(timer_id));
 }
 
-void test_put_bytes__put_chunk_restarts_timeout_timer(void) {
+PBL_TEST(put_bytes, put_chunk_restarts_timeout_timer) {
   prv_receive_init_fw_object();
 
   // Stop the timer, so we can easily detect it gets restarted again:
@@ -940,11 +940,11 @@ void test_put_bytes__put_chunk_restarts_timeout_timer(void) {
   prv_receive_put(s_last_response_cookie, chunk, sizeof(chunk));
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_b(true, fake_work_is_scheduled(timer_id));
-  cl_assert_equal_i(PUT_BYTES_TIMEOUT_MS, fake_work_timeout_ms(timer_id));
+  pbl_test_assert(fake_work_is_scheduled(timer_id));
+  pbl_test_assert_eq(PUT_BYTES_TIMEOUT_MS, fake_work_timeout_ms(timer_id));
 }
 
-void test_put_bytes__after_timeout_cleanup_and_allow_init_again(void) {
+PBL_TEST(put_bytes, after_timeout_cleanup_and_allow_init_again) {
   prv_receive_init_fw_object();
   assert_ack_count(1);
   assert_nack_count(0);
@@ -952,7 +952,7 @@ void test_put_bytes__after_timeout_cleanup_and_allow_init_again(void) {
   fake_work_fire(put_bytes_get_timer());
   fake_sys_work_callbacks_invoke_pending();
 
-  cl_assert_equal_b(fake_pb_storage_mem_get_last_success(), false);
+  pbl_test_assert(!fake_pb_storage_mem_get_last_success());
 
   assert_cleanup_event(ObjectFirmware, VALID_OBJECT_SIZE);
 
@@ -965,52 +965,52 @@ void test_put_bytes__after_timeout_cleanup_and_allow_init_again(void) {
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // put_bytes_expect_init
 
-void test_put_bytes__expect_init_noop_while_not_idle(void) {
-  cl_assert(EXPECT_INIT_TIMEOUT_MS != PUT_BYTES_TIMEOUT_MS);
+PBL_TEST(put_bytes, expect_init_noop_while_not_idle) {
+  pbl_test_assert(EXPECT_INIT_TIMEOUT_MS != PUT_BYTES_TIMEOUT_MS);
 
   prv_receive_init_fw_object();
 
   put_bytes_expect_init(EXPECT_INIT_TIMEOUT_MS);
 
   // The timer is still not overridden by the "expect_init" timer:
-  cl_assert_equal_i(fake_work_timeout_ms(put_bytes_get_timer()), PUT_BYTES_TIMEOUT_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(put_bytes_get_timer()), PUT_BYTES_TIMEOUT_MS);
 }
 
-void test_put_bytes__expect_init_no_event_when_init_received(void) {
+PBL_TEST(put_bytes, expect_init_no_event_when_init_received) {
   put_bytes_expect_init(EXPECT_INIT_TIMEOUT_MS);
 
   prv_receive_init_fw_object();
 
   // The timer is overridden by the 30s Put Bytes timeout:
-  cl_assert_equal_i(fake_work_timeout_ms(put_bytes_get_timer()), PUT_BYTES_TIMEOUT_MS);
+  pbl_test_assert_eq(fake_work_timeout_ms(put_bytes_get_timer()), PUT_BYTES_TIMEOUT_MS);
 
   fake_event_reset_count();
   fake_work_fire(put_bytes_get_timer());
   fake_sys_work_callbacks_invoke_pending();
 
   // Expect only "Cleanup" event:
-  cl_assert_equal_i(fake_event_get_count(), 1);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
   assert_cleanup_event(ObjectFirmware, VALID_OBJECT_SIZE);
 }
 
-void test_put_bytes__expect_init_event_upon_timeout(void) {
+PBL_TEST(put_bytes, expect_init_event_upon_timeout) {
   put_bytes_expect_init(EXPECT_INIT_TIMEOUT_MS);
 
   fake_work_fire(put_bytes_get_timer());
 
   PebbleEvent event = fake_event_get_last();
-  cl_assert_equal_i(event.type, PEBBLE_PUT_BYTES_EVENT);
-  cl_assert_equal_i(event.put_bytes.type, PebblePutBytesEventTypeInitTimeout);
-  cl_assert_equal_i(event.put_bytes.object_type, ObjectUnknown);
-  cl_assert_equal_i(event.put_bytes.total_size, 0);
-  cl_assert_equal_i(event.put_bytes.progress_percent, 0);
-  cl_assert_equal_b(event.put_bytes.failed, true);
+  pbl_test_assert_eq(event.type, PEBBLE_PUT_BYTES_EVENT);
+  pbl_test_assert_eq(event.put_bytes.type, PebblePutBytesEventTypeInitTimeout);
+  pbl_test_assert_eq(event.put_bytes.object_type, ObjectUnknown);
+  pbl_test_assert_eq(event.put_bytes.total_size, 0);
+  pbl_test_assert_eq(event.put_bytes.progress_percent, 0);
+  pbl_test_assert(event.put_bytes.failed);
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // put_bytes_handle_remote_app_event
 
-void test_put_bytes__session_closed_after_fw_init(void) {
+PBL_TEST(put_bytes, session_closed_after_fw_init) {
   prv_receive_init_fw_object();
 
   PebbleCommSessionEvent app_event = {.is_open = false, .is_system = true};
@@ -1022,7 +1022,7 @@ void test_put_bytes__session_closed_after_fw_init(void) {
   assert_cleanup_event(ObjectFirmware, VALID_OBJECT_SIZE);
 }
 
-void test_put_bytes__session_opened_before_fw_init(void) {
+PBL_TEST(put_bytes, session_opened_before_fw_init) {
   put_bytes_expect_init(EXPECT_INIT_TIMEOUT_MS);
 
   PebbleCommSessionEvent app_event = {.is_open = true, .is_system = true};
@@ -1031,14 +1031,14 @@ void test_put_bytes__session_opened_before_fw_init(void) {
   put_bytes_handle_comm_session_event(&app_event);
   fake_event_reset_count();
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(fake_event_get_count(), 0);
+  pbl_test_assert_eq(fake_event_get_count(), 0);
 
   prv_receive_init_fw_object();
   assert_ack_count(1);
   assert_nack_count(0);
 }
 
-void test_put_bytes__session_closed_after_expect_init(void) {
+PBL_TEST(put_bytes, session_closed_after_expect_init) {
   put_bytes_expect_init(EXPECT_INIT_TIMEOUT_MS);
 
   PebbleCommSessionEvent app_event = {.is_open = false, .is_system = true};

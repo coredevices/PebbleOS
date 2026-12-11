@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <popups/phone_formatting.h>
 
 // Stubs
@@ -21,104 +21,104 @@
 static const char GUARD_CHAR = 'F';
 static const char *GUARD_REFERENCE = "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF";
 
-void test_phone_formatting__name_single(void) {
+PBL_TEST(phone_formatting, name_single) {
   char dest[NAME_LENGTH];
   phone_format_caller_name("Katharine", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine");
+  pbl_test_assert_str_eq(dest, "Katharine");
 }
 
-void test_phone_formatting__name_multiple(void) {
+PBL_TEST(phone_formatting, name_multiple) {
   char dest[NAME_LENGTH];
   phone_format_caller_name("Katharine Claire Berry", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine C. B.");
+  pbl_test_assert_str_eq(dest, "Katharine C. B.");
 }
 
-void test_phone_formatting__name_double_space(void) {
+PBL_TEST(phone_formatting, name_double_space) {
   char dest[NAME_LENGTH];
   phone_format_caller_name("Katharine  Berry", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine B.");
+  pbl_test_assert_str_eq(dest, "Katharine B.");
 }
 
-void test_phone_formatting__name_trailing_space(void) {
+PBL_TEST(phone_formatting, name_trailing_space) {
   char dest[NAME_LENGTH];
   phone_format_caller_name("Katharine Berry ", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine B.");
+  pbl_test_assert_str_eq(dest, "Katharine B.");
 
   memset(dest, 0, NAME_LENGTH);
   phone_format_caller_name("Katharine Berry  ", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine B.");
+  pbl_test_assert_str_eq(dest, "Katharine B.");
 }
 
-void test_phone_formatting__single_name_trailing_space(void) {
+PBL_TEST(phone_formatting, single_name_trailing_space) {
   char dest[NAME_LENGTH];
   phone_format_caller_name("Katharine ", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine");
+  pbl_test_assert_str_eq(dest, "Katharine");
 
   memset(dest, 0, NAME_LENGTH);
   phone_format_caller_name("Katharine  ", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Katharine");
+  pbl_test_assert_str_eq(dest, "Katharine");
 }
 
-void test_phone_formatting__multibyte_initial(void) {
+PBL_TEST(phone_formatting, multibyte_initial) {
   char dest[NAME_LENGTH];
 
   phone_format_caller_name("Donut " E_ACUTE "clair", dest, NAME_LENGTH);
 
-  cl_assert_equal_s(dest, "Donut " E_ACUTE ".");
+  pbl_test_assert_str_eq(dest, "Donut " E_ACUTE ".");
 }
 
-void test_phone_formatting__overflowing_single_name(void) {
+PBL_TEST(phone_formatting, overflowing_single_name) {
   const size_t buffer_length = 10;
   char dest[NAME_LENGTH];
   memset(dest, GUARD_CHAR, NAME_LENGTH);
 
   phone_format_caller_name("Pankajavalli", dest, buffer_length);
 
-  cl_assert_equal_s(dest, "Pankajava");
-  cl_assert_equal_m(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
+  pbl_test_assert_str_eq(dest, "Pankajava");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
 }
 
-void test_phone_formatting__overflowing_first_name(void) {
+PBL_TEST(phone_formatting, overflowing_first_name) {
   const size_t buffer_length = 10;
   char dest[NAME_LENGTH];
   memset(dest, GUARD_CHAR, NAME_LENGTH);
 
   phone_format_caller_name("Pankajavalli Balamarugan", dest, buffer_length);
 
-  cl_assert_equal_s(dest, "Pankajava");
-  cl_assert_equal_m(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
+  pbl_test_assert_str_eq(dest, "Pankajava");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
 }
 
-void test_phone_formatting__overflowing_space(void) {
+PBL_TEST(phone_formatting, overflowing_space) {
   const size_t buffer_length = 10;
   char dest[NAME_LENGTH];
   memset(dest, GUARD_CHAR, NAME_LENGTH);
 
   phone_format_caller_name("Katharine Berry", dest, buffer_length);
 
-  cl_assert_equal_s(dest, "Katharine");
-  cl_assert_equal_m(dest + buffer_length, GUARD_REFERENCE, buffer_length);
+  pbl_test_assert_str_eq(dest, "Katharine");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, buffer_length);
 }
 
-void test_phone_formatting__overflowing_initial(void) {
+PBL_TEST(phone_formatting, overflowing_initial) {
   const size_t buffer_length = 12;
   char dest[NAME_LENGTH];
   memset(dest, GUARD_CHAR, NAME_LENGTH);
 
   phone_format_caller_name("Katharine Berry", dest, buffer_length);
 
-  cl_assert_equal_s(dest, "Katharine");
-  cl_assert_equal_m(dest + buffer_length, GUARD_REFERENCE, buffer_length);
+  pbl_test_assert_str_eq(dest, "Katharine");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, buffer_length);
 }
 
-void test_phone_formatting__overflowing_multibyte_initial(void) {
+PBL_TEST(phone_formatting, overflowing_multibyte_initial) {
   const size_t buffer_length = 9;
   char dest[NAME_LENGTH];
   memset(dest, GUARD_CHAR, NAME_LENGTH);
@@ -126,86 +126,86 @@ void test_phone_formatting__overflowing_multibyte_initial(void) {
   // This wouldn't overflow if E_ACUTE was one byte.
   phone_format_caller_name("Donut " E_ACUTE "clair", dest, buffer_length);
 
-  cl_assert_equal_s(dest, "Donut");
-  cl_assert_equal_m(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
+  pbl_test_assert_str_eq(dest, "Donut");
+  pbl_test_assert_mem_eq(dest + buffer_length, GUARD_REFERENCE, NAME_LENGTH - buffer_length);
 }
 
-void test_phone_formatting__phone_number_intl_std(void) {
+PBL_TEST(phone_formatting, phone_number_intl_std) {
   char test_number[] = "+55 408-555-1212";
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "+55 408\n555-1212");
+  pbl_test_assert_str_eq(dest, "+55 408\n555-1212");
 }
 
-void test_phone_formatting__phone_number_intl_parens(void) {
+PBL_TEST(phone_formatting, phone_number_intl_parens) {
   char test_number[] = "+55 (408) 555-1212";
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "+55 (408)\n555-1212");
+  pbl_test_assert_str_eq(dest, "+55 (408)\n555-1212");
 }
 
-void test_phone_formatting__phone_number_long_distance_parens(void) {
+PBL_TEST(phone_formatting, phone_number_long_distance_parens) {
   char test_number[] = "(608) 555-1212"; // typical format on android
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "(608)\n555-1212");
+  pbl_test_assert_str_eq(dest, "(608)\n555-1212");
 }
 
-void test_phone_formatting__phone_number_long_distance_parens_plus(void) {
+PBL_TEST(phone_formatting, phone_number_long_distance_parens_plus) {
   char test_number[] = "+1 (608) 555-1212"; // typical format on iOS
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "+1 (608)\n555-1212");
+  pbl_test_assert_str_eq(dest, "+1 (608)\n555-1212");
 }
 
-void test_phone_formatting__phone_number_long_distance_parens_plus_leading_ltor_ancs(void) {
+PBL_TEST(phone_formatting, phone_number_long_distance_parens_plus_leading_ltor_ancs) {
   char test_number[] = "+1 (608) 555-1212"; // typical format on iOS
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "+1 (608)\n555-1212");
+  pbl_test_assert_str_eq(dest, "+1 (608)\n555-1212");
 }
 
-void test_phone_formatting__phone_number_long_distance_uk(void) {
+PBL_TEST(phone_formatting, phone_number_long_distance_uk) {
   char test_number[] = "12345-123456";
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "12345\n123456");
+  pbl_test_assert_str_eq(dest, "12345\n123456");
 }
 
-void test_phone_formatting__phone_number_intl_germany(void) {
+PBL_TEST(phone_formatting, phone_number_intl_germany) {
   char test_number[] = "+49 030 90 26 0"; // Berlin, Rotes Rathaus
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "+49 030\n90 26 0");
+  pbl_test_assert_str_eq(dest, "+49 030\n90 26 0");
 }
 
-void test_phone_formatting__phone_number_std_germany(void) {
+PBL_TEST(phone_formatting, phone_number_std_germany) {
   char test_number[] = "030 90 26 0"; // Berlin, Rotes Rathaus
   int dest_len = sizeof(test_number) + 1;
   char *dest = malloc(dest_len); // malloc'd memory is checked by AddressSanitizer
 
   phone_format_phone_number(test_number, dest, dest_len);
 
-  cl_assert_equal_s(dest, "030 90 26 0");
+  pbl_test_assert_str_eq(dest, "030 90 26 0");
 }

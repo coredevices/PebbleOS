@@ -7,7 +7,7 @@
 
 #include <applib/pbl_std/locale.h>
 #include <applib/pbl_std/pbl_std.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 //////////////////////////////////////////////////////////
@@ -132,7 +132,7 @@ size_t sys_i18n_get_length(const char *string) {
 // C99 spec says the result is undefined so it's fine if these tests don't pass.
 #define SUPER_STRICT_FAILURE 0
 
-void test_strftime__simple(void) {
+PBL_TEST(strftime, simple) {
   char tmbuf[512];
 
   struct pbl_tm jan_2_2015__13_00_00 = {
@@ -151,94 +151,94 @@ void test_strftime__simple(void) {
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
 
 #if EXTENSION_SU
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%C %h", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "20 Jan");
+  pbl_test_assert_str_eq(tmbuf, "20 Jan");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%D %e", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "01/02/15  2");
+  pbl_test_assert_str_eq(tmbuf, "01/02/15  2");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%n %r", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "\n 01:00:00 PM");
+  pbl_test_assert_str_eq(tmbuf, "\n 01:00:00 PM");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%R %t %T", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "13:00 \t 13:00:00");
+  pbl_test_assert_str_eq(tmbuf, "13:00 \t 13:00:00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%u %V", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "5 01");
+  pbl_test_assert_str_eq(tmbuf, "5 01");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0000");
+  pbl_test_assert_str_eq(tmbuf, "+0000");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%d", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "02");
+  pbl_test_assert_str_eq(tmbuf, "02");
 
 #if EXTENSION_C99
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%F", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "2015-01-02");
+  pbl_test_assert_str_eq(tmbuf, "2015-01-02");
 #endif
 
 #if EXTENSION_TZ
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%G %g", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "2015 15");
+  pbl_test_assert_str_eq(tmbuf, "2015 15");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%k %l", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "13  1");
+  pbl_test_assert_str_eq(tmbuf, "13  1");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%H %I", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "13 01");
+  pbl_test_assert_str_eq(tmbuf, "13 01");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%j %m %M %p", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "002 01 00 PM");
+  pbl_test_assert_str_eq(tmbuf, "002 01 00 PM");
 
 #if EXTENSION_GNU
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%P", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "pm");
+  pbl_test_assert_str_eq(tmbuf, "pm");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%S %U", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "00 00");
+  pbl_test_assert_str_eq(tmbuf, "00 00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%w %W", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "5 00");
+  pbl_test_assert_str_eq(tmbuf, "5 00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%x %X", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "01/02/15 13:00:00");
+  pbl_test_assert_str_eq(tmbuf, "01/02/15 13:00:00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%y %Y", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "15 2015");
+  pbl_test_assert_str_eq(tmbuf, "15 2015");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%Z %%", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "UTC %");
+  pbl_test_assert_str_eq(tmbuf, "UTC %");
 }
 
-void test_strftime__return_value(void) {
+PBL_TEST(strftime, return_value) {
   char tmbuf[512];
 
   struct pbl_tm jan_2_2015__13_00_00 = {
@@ -256,11 +256,12 @@ void test_strftime__return_value(void) {
   };
 
   tmbuf[0] = '\0';
-  cl_assert_equal_i(pbl_strftime_r(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00), 22);
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_eq(pbl_strftime_r(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00),
+                     22);
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
 }
 
-void test_strftime__abusive(void) {
+PBL_TEST(strftime, abusive) {
   char tmbuf[512];
 
   struct pbl_tm gobbledygook = {
@@ -279,10 +280,10 @@ void test_strftime__abusive(void) {
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%c", &gobbledygook);
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
 }
 
-void test_strftime__small_buffer(void) {
+PBL_TEST(strftime, small_buffer) {
   char tmbuf[8];
 
   struct pbl_tm jan_2_2015__13_00_00 = {
@@ -301,19 +302,19 @@ void test_strftime__small_buffer(void) {
 
 #if SUPER_STRICT_FAILURE
   memset(tmbuf, 0xFF, sizeof(tmbuf));
-  cl_assert_equal_i(pbl_strftime_r(tmbuf, 4, "%a %A %b %B", &jan_2_2015__13_00_00), 0);
+  pbl_test_assert_eq(pbl_strftime_r(tmbuf, 4, "%a %A %b %B", &jan_2_2015__13_00_00), 0);
   // This is how our current strftime works, so we need to obey...
-  cl_assert_equal_m(tmbuf, "Fri\xFF\xFF", 5);
+  pbl_test_assert_mem_eq(tmbuf, "Fri\xFF\xFF", 5);
 
   memset(tmbuf, 0xFF, sizeof(tmbuf));
-  cl_assert_equal_i(pbl_strftime_r(tmbuf, 4, "%a ", &jan_2_2015__13_00_00), 0);
+  pbl_test_assert_eq(pbl_strftime_r(tmbuf, 4, "%a ", &jan_2_2015__13_00_00), 0);
   // This is how our current strftime works, so we need to obey...
-  cl_assert_equal_m(tmbuf, "Fri\xFF\xFF", 5);
+  pbl_test_assert_mem_eq(tmbuf, "Fri\xFF\xFF", 5);
 #endif
 
   memset(tmbuf, 0xFF, sizeof(tmbuf));
-  cl_assert_equal_i(pbl_strftime_r(tmbuf, 4, "%a", &jan_2_2015__13_00_00), 3);
-  cl_assert_equal_m(tmbuf, "Fri\x00\xFF", 5);
+  pbl_test_assert_eq(pbl_strftime_r(tmbuf, 4, "%a", &jan_2_2015__13_00_00), 3);
+  pbl_test_assert_mem_eq(tmbuf, "Fri\x00\xFF", 5);
 }
 
 #if EXTENSION_SU
@@ -1312,7 +1313,7 @@ static const ISO8601TestData s_iso8601_data[] = {
   {1198886400, "52", "07"}, {1198972800, "52", "07"},
 };
 
-void test_strftime__full_iso8601(void) {
+PBL_TEST(strftime, full_iso8601) {
   char tmbuf[512];
 
   struct pbl_tm wrk = {};
@@ -1323,18 +1324,18 @@ void test_strftime__full_iso8601(void) {
            wrk.tm_mon, wrk.tm_mday);
     tmbuf[0] = '\0';
     pbl_strftime_r(tmbuf, sizeof(tmbuf), "%V", &wrk);
-    cl_assert_equal_s(tmbuf, s_iso8601_data[i].str_V);
+    pbl_test_assert_str_eq(tmbuf, s_iso8601_data[i].str_V);
     printf("%s, ", tmbuf);
     tmbuf[0] = '\0';
     pbl_strftime_r(tmbuf, sizeof(tmbuf), "%g", &wrk);
-    cl_assert_equal_s(tmbuf, s_iso8601_data[i].str_g);
+    pbl_test_assert_str_eq(tmbuf, s_iso8601_data[i].str_g);
     printf("%s\n", tmbuf);
   }
 }
 #endif
 
 #if EXTENSION_SU
-void test_strftime__full_percent_z(void) {
+PBL_TEST(strftime, full_percent_z) {
   char tmbuf[512];
 
   struct pbl_tm jan_2_2015__13_00_00 = {
@@ -1353,79 +1354,79 @@ void test_strftime__full_percent_z(void) {
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0000");
+  pbl_test_assert_str_eq(tmbuf, "+0000");
 
   jan_2_2015__13_00_00.tm_gmtoff = 60;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0001");
+  pbl_test_assert_str_eq(tmbuf, "+0001");
 
   jan_2_2015__13_00_00.tm_gmtoff = 600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0010");
+  pbl_test_assert_str_eq(tmbuf, "+0010");
 
   jan_2_2015__13_00_00.tm_gmtoff = 3600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0100");
+  pbl_test_assert_str_eq(tmbuf, "+0100");
 
   jan_2_2015__13_00_00.tm_gmtoff = 4200;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0110");
+  pbl_test_assert_str_eq(tmbuf, "+0110");
 
   jan_2_2015__13_00_00.tm_gmtoff = 36000;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+1000");
+  pbl_test_assert_str_eq(tmbuf, "+1000");
 
   jan_2_2015__13_00_00.tm_gmtoff = 39600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+1100");
+  pbl_test_assert_str_eq(tmbuf, "+1100");
 
   jan_2_2015__13_00_00.tm_gmtoff = -60;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
 #if !OUR_STRFTIME_BUGS
-  cl_assert_equal_s(tmbuf, "-0001");
+  pbl_test_assert_str_eq(tmbuf, "-0001");
 #else // BUG!!
-  cl_assert_equal_s(tmbuf, "+0001");
+  pbl_test_assert_str_eq(tmbuf, "+0001");
 #endif
 
   jan_2_2015__13_00_00.tm_gmtoff = -600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
 #if !OUR_STRFTIME_BUGS
-  cl_assert_equal_s(tmbuf, "-0010");
+  pbl_test_assert_str_eq(tmbuf, "-0010");
 #else // BUG!!
-  cl_assert_equal_s(tmbuf, "+0010");
+  pbl_test_assert_str_eq(tmbuf, "+0010");
 #endif
 
   jan_2_2015__13_00_00.tm_gmtoff = -3600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "-0100");
+  pbl_test_assert_str_eq(tmbuf, "-0100");
 
   jan_2_2015__13_00_00.tm_gmtoff = -4200;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "-0110");
+  pbl_test_assert_str_eq(tmbuf, "-0110");
 
   jan_2_2015__13_00_00.tm_gmtoff = -36000;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "-1000");
+  pbl_test_assert_str_eq(tmbuf, "-1000");
 
   jan_2_2015__13_00_00.tm_gmtoff = -39600;
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%z", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "-1100");
+  pbl_test_assert_str_eq(tmbuf, "-1100");
 }
 #endif
 
-void test_strftime__full_percent_U(void) {
+PBL_TEST(strftime, full_percent_U) {
   char tmbuf[512];
 
   struct pbl_tm dec_30_2014__13_00_00 = {
@@ -1472,19 +1473,19 @@ void test_strftime__full_percent_U(void) {
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%U", &dec_30_2014__13_00_00);
-  cl_assert_equal_s(tmbuf, "52");
+  pbl_test_assert_str_eq(tmbuf, "52");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%U", &jan_2_2015__13_00_00);
-  cl_assert_equal_s(tmbuf, "00");
+  pbl_test_assert_str_eq(tmbuf, "00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%U", &jan_1_2016__13_00_00);
-  cl_assert_equal_s(tmbuf, "00");
+  pbl_test_assert_str_eq(tmbuf, "00");
 }
 
 // Test the zero flag
-void test_strftime__zeroflag(void) {
+PBL_TEST(strftime, zeroflag) {
   char tmbuf[512];
 
   struct pbl_tm jan_2_10015__13_00_00 = {
@@ -1503,97 +1504,97 @@ void test_strftime__zeroflag(void) {
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%02a %01A %06b %04B", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%06c", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 10015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 10015");
 
 #if EXTENSION_SU
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%0C %01h", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "100 Jan");
+  pbl_test_assert_str_eq(tmbuf, "100 Jan");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%02D %04e", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "01/02/15 0002");
+  pbl_test_assert_str_eq(tmbuf, "01/02/15 0002");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%05n %03r", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "\n 01:00:00 PM");
+  pbl_test_assert_str_eq(tmbuf, "\n 01:00:00 PM");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%02R %06t %04T", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "13:00 \t 13:00:00");
+  pbl_test_assert_str_eq(tmbuf, "13:00 \t 13:00:00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%5u %3V", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "00005 001");
+  pbl_test_assert_str_eq(tmbuf, "00005 001");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%9z", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "+0000");
+  pbl_test_assert_str_eq(tmbuf, "+0000");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%12d", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "000000000002");
+  pbl_test_assert_str_eq(tmbuf, "000000000002");
 
 #if EXTENSION_C99
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%123F", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "10015-01-02");
+  pbl_test_assert_str_eq(tmbuf, "10015-01-02");
 #endif
 
 #if EXTENSION_TZ
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%7G %01g", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "0010015 15");
+  pbl_test_assert_str_eq(tmbuf, "0010015 15");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%4k %0l", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "  13 01");
+  pbl_test_assert_str_eq(tmbuf, "  13 01");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%3H %4I", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "013 0001");
+  pbl_test_assert_str_eq(tmbuf, "013 0001");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%01j %05m %03M %05p", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "002 00001 000 PM");
+  pbl_test_assert_str_eq(tmbuf, "002 00001 000 PM");
 
 #if EXTENSION_GNU
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%05P", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "pm");
+  pbl_test_assert_str_eq(tmbuf, "pm");
 #endif
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%4S %2U", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "0000 00");
+  pbl_test_assert_str_eq(tmbuf, "0000 00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%3w %1W", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "005 00");
+  pbl_test_assert_str_eq(tmbuf, "005 00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%123x %432X", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "01/02/15 13:00:00");
+  pbl_test_assert_str_eq(tmbuf, "01/02/15 13:00:00");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%6Y %3y", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "010015 015");
+  pbl_test_assert_str_eq(tmbuf, "010015 015");
 
   tmbuf[0] = '\0';
   pbl_strftime_r(tmbuf, sizeof(tmbuf), "%Z %%", &jan_2_10015__13_00_00);
-  cl_assert_equal_s(tmbuf, "UTC %");
+  pbl_test_assert_str_eq(tmbuf, "UTC %");
 }
 
 extern size_t localized_strftime(char *s, size_t maxsize, const char *format,
                                  const struct pbl_tm *tim_p, const char *locale);
 
-void test_strftime__i18n(void) {
+PBL_TEST(strftime, i18n) {
   char tmbuf[512];
 
   struct pbl_tm jan_2_2015__13_00_00 = {
@@ -1614,71 +1615,71 @@ void test_strftime__i18n(void) {
   s_i18n_locale_other = false;
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00,
                      pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
 
   s_i18n_translate = true;
   s_i18n_locale_other = false;
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Hola Hola Hola Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola Hola Hola Hola");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00,
                      pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
 
   s_i18n_translate = false;
   s_i18n_locale_other = true;
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00,
                      pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Friday Jan January");
+  pbl_test_assert_str_eq(tmbuf, "Fri Friday Jan January");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Fri Jan  2 13:00:00 2015");
+  pbl_test_assert_str_eq(tmbuf, "Fri Jan  2 13:00:00 2015");
 
   s_i18n_translate = true;
   s_i18n_locale_other = true;
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Hola Hola Hola Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola Hola Hola Hola");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, nullptr);
-  cl_assert_equal_s(tmbuf, "Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%a %A %b %B", &jan_2_2015__13_00_00,
                      pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Hola Hola Hola Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola Hola Hola Hola");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%c", &jan_2_2015__13_00_00, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "Hola");
+  pbl_test_assert_str_eq(tmbuf, "Hola");
 
   s_i18n_translate = false;
   s_i18n_locale_other = false;
 }
 
-void test_strftime__i18n_month_abbr_context(void) {
+PBL_TEST(strftime, i18n_month_abbr_context) {
   char tmbuf[512];
 
   struct pbl_tm may_2_2015 = {
@@ -1692,18 +1693,18 @@ void test_strftime__i18n_month_abbr_context(void) {
 
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%b %h %B", &may_2_2015, nullptr);
-  cl_assert_equal_s(tmbuf, "May May May");
+  pbl_test_assert_str_eq(tmbuf, "May May May");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%b %h %B", &may_2_2015, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "May May May");
+  pbl_test_assert_str_eq(tmbuf, "May May May");
 
   s_i18n_translate_may = true;
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%b %h %B", &may_2_2015, nullptr);
-  cl_assert_equal_s(tmbuf, "Mai. Mai. Mai");
+  pbl_test_assert_str_eq(tmbuf, "Mai. Mai. Mai");
   tmbuf[0] = '\0';
   localized_strftime(tmbuf, sizeof(tmbuf), "%b %h %B", &may_2_2015, pbl_i18n_get_locale());
-  cl_assert_equal_s(tmbuf, "May May May");
+  pbl_test_assert_str_eq(tmbuf, "May May May");
 
   s_i18n_translate_may = false;
 }

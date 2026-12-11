@@ -22,7 +22,7 @@
 #include <applib/ui/content_indicator_private.h>
 #include <applib/ui/crumbs_layer.h>
 #include <apps/system/settings/notifications_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <shell/system_theme.h>
 
@@ -99,7 +99,7 @@ bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   return true;
 }
 
-void test_action_menu_window__initialize(void) {
+PBL_TEST_SETUP(action_menu_window) {
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, fb);
@@ -115,7 +115,7 @@ void test_action_menu_window__initialize(void) {
   resource_init();
 }
 
-void test_action_menu_window__cleanup(void) {
+PBL_TEST_TEARDOWN(action_menu_window) {
   free(fb);
 
   gbitmap_destroy(s_dest_bitmap);
@@ -303,7 +303,7 @@ void prv_prepare_canvas_and_render_action_menus_animated(const ActionMenuLevel *
 // Tests
 //////////////////////
 
-void test_action_menu_window__wide_display_mode_with_just_titles(void) {
+PBL_TEST(action_menu_window, wide_display_mode_with_just_titles) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -316,7 +316,7 @@ void test_action_menu_window__wide_display_mode_with_just_titles(void) {
 
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_animated(root_level, selected_index);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_render_emoji_picker(unsigned int selected_index, bool glyph_grid) {
@@ -358,43 +358,43 @@ static void prv_check_emoji_picker(unsigned int selected_index, const char *file
     gbitmap_destroy(glyph_area);
     gbitmap_destroy(legacy_area);
   }
-  cl_check(equal);
+  pbl_test_check(equal);
   gbitmap_destroy(legacy);
 #else
   prv_render_emoji_picker(selected_index, true);
 #endif
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, filename));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, filename));
 }
 
-void test_action_menu_window__thin_display_mode_with_emoji(void) {
+PBL_TEST(action_menu_window, thin_display_mode_with_emoji) {
   prv_check_emoji_picker(0, TEST_PBI_FILE);
   const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_28_EMOJI);
-  cl_assert_equal_i(HAS_FEATURE(font->base.md.version, VERSION_FIELD_FEATURE_COLOR) != 0,
-                    PBL_IF_COLOR_ELSE(true, false));
+  pbl_test_assert_eq(HAS_FEATURE(font->base.md.version, VERSION_FIELD_FEATURE_COLOR) != 0,
+                     PBL_IF_COLOR_ELSE(true, false));
 }
 
 // Apps can only use the thin display mode, which must show the selected emoji too
-void test_action_menu_window__thin_display_mode_emoji_selection(void) {
+PBL_TEST(action_menu_window, thin_display_mode_emoji_selection) {
   prv_render_emoji_picker(4, false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__emoji_picker_snooze(void) {
+PBL_TEST(action_menu_window, emoji_picker_snooze) {
   prv_check_emoji_picker(12, TEST_PBI_FILE);
 }
 
-void test_action_menu_window__emoji_picker_last_page(void) {
+PBL_TEST(action_menu_window, emoji_picker_last_page) {
   prv_check_emoji_picker(20, TEST_PBI_FILE);
 }
 
-void test_action_menu_window__glyph_grid_not_settable_from_sdk(void) {
+PBL_TEST(action_menu_window, glyph_grid_not_settable_from_sdk) {
   ActionMenuLevel *level = action_menu_level_create(1);
   action_menu_level_set_display_mode(level, ActionMenuLevelDisplayModeGlyphGrid);
-  cl_assert_equal_i(level->display_mode, ActionMenuLevelDisplayModeWide);
+  pbl_test_assert_eq(level->display_mode, ActionMenuLevelDisplayModeWide);
   action_menu_hierarchy_destroy(level, nullptr, nullptr);
 }
 
-void test_action_menu_window__wide_items_reset_glyph_grid(void) {
+PBL_TEST(action_menu_window, wide_items_reset_glyph_grid) {
   ActionMenuLevel *root_level = action_menu_level_create(3);
   root_level->display_mode = ActionMenuLevelDisplayModeGlyphGrid;
   for (int i = 0; i < 3; ++i) {
@@ -408,15 +408,15 @@ void test_action_menu_window__wide_items_reset_glyph_grid(void) {
   window_set_on_screen(&action_menu->window, true, true);
   ActionMenuData *data = window_get_user_data(&action_menu->window);
   ActionMenuLayer *aml = &data->action_menu_layer;
-  cl_assert(aml->glyph_grid);
+  pbl_test_assert(aml->glyph_grid);
 
   action_menu_layer_set_short_items(aml, nullptr, 0, 0);
   action_menu_layer_set_items(aml, root_level->items, 3, 0, 0);
-  cl_assert(!aml->glyph_grid);
-  cl_assert(aml->layout_cache.font != fonts_get_system_font(FONT_KEY_GOTHIC_28_EMOJI));
+  pbl_test_assert(!aml->glyph_grid);
+  pbl_test_assert(aml->layout_cache.font != fonts_get_system_font(FONT_KEY_GOTHIC_28_EMOJI));
 }
 
-void test_action_menu_window__thin_display_mode_two_row(void) {
+PBL_TEST(action_menu_window, thin_display_mode_two_row) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -429,10 +429,10 @@ void test_action_menu_window__thin_display_mode_two_row(void) {
 
   const unsigned int selected_index = 4;
   prv_prepare_canvas_and_render_action_menus_static(root_level, selected_index, 0);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__thin_display_mode_one_row(void) {
+PBL_TEST(action_menu_window, thin_display_mode_one_row) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -445,10 +445,10 @@ void test_action_menu_window__thin_display_mode_one_row(void) {
 
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_static(root_level, selected_index, 0);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__thin_display_mode_one_item(void) {
+PBL_TEST(action_menu_window, thin_display_mode_one_item) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -461,7 +461,7 @@ void test_action_menu_window__thin_display_mode_one_item(void) {
 
   const unsigned int selected_index = 0;
   prv_prepare_canvas_and_render_action_menus_static(root_level, selected_index, 0);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 static ActionMenuLevel *prv_create_chevron_levels(void) {
@@ -483,16 +483,16 @@ static ActionMenuLevel *prv_create_chevron_levels(void) {
   return root_level;
 }
 
-void test_action_menu_window__wide_display_mode_with_chevron(void) {
+PBL_TEST(action_menu_window, wide_display_mode_with_chevron) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_static(prv_create_chevron_levels(), selected_index, 0);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__content_size_override(void) {
+PBL_TEST(action_menu_window, content_size_override) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -500,12 +500,12 @@ void test_action_menu_window__content_size_override(void) {
   prv_prepare_canvas_and_render_for_each_size(prv_render_action_menus_static_override,
                                               prv_create_chevron_levels(), selected_index,
                                               1 /* num_rows */, 0 /* additional_crumbs */);
-  cl_check(gbitmap_pbi_eq(
+  pbl_test_check(gbitmap_pbi_eq(
       s_dest_bitmap,
       TEST_NAMED_PBI_FILE("test_action_menu_window__wide_display_mode_with_chevron")));
 }
 
-void test_action_menu_window__wide_display_mode_with_chevron_and_long_labels(void) {
+PBL_TEST(action_menu_window, wide_display_mode_with_chevron_and_long_labels) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -528,10 +528,10 @@ void test_action_menu_window__wide_display_mode_with_chevron_and_long_labels(voi
 
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_animated(root_level, selected_index);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__wide_display_mode_with_chevron_and_long_labels_hyphenated(void) {
+PBL_TEST(action_menu_window, wide_display_mode_with_chevron_and_long_labels_hyphenated) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -554,10 +554,10 @@ void test_action_menu_window__wide_display_mode_with_chevron_and_long_labels_hyp
 
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_animated(root_level, selected_index);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_action_menu_window__wide_display_mode_with_separator(void) {
+PBL_TEST(action_menu_window, wide_display_mode_with_separator) {
   if (!PBL_COLOR) {
     return; // no monochrome baseline
   }
@@ -575,7 +575,7 @@ void test_action_menu_window__wide_display_mode_with_separator(void) {
 
   const unsigned int selected_index = 1;
   prv_prepare_canvas_and_render_action_menus_static(root_level, selected_index, 1);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 static int s_freezing_action_count;
@@ -587,7 +587,7 @@ static void prv_emoji_action_callback(ActionMenu *action_menu, const ActionMenuI
   action_menu_freeze(action_menu);
 }
 
-void test_action_menu_window__emoji_picker_selection(void) {
+PBL_TEST(action_menu_window, emoji_picker_selection) {
   ActionMenuLevel *root_level = action_menu_level_create(21);
   root_level->display_mode = ActionMenuLevelDisplayModeGlyphGrid;
   for (int i = 0; i < 21; ++i) {
@@ -603,13 +603,13 @@ void test_action_menu_window__emoji_picker_selection(void) {
   ActionMenuLayer *aml = &data->action_menu_layer;
   MenuLayer *menu = &aml->menu_layer;
 #if PBL_COLOR
-  cl_assert_equal_i(fonts_get_font_height(aml->layout_cache.font), 28);
+  pbl_test_assert_eq(fonts_get_font_height(aml->layout_cache.font), 28);
 #else
   const GFont font = aml->layout_cache.font;
   const PreferredContentSize size = system_theme_get_content_size();
   system_theme_set_content_size(PreferredContentSizeSmall);
   action_menu_layer_set_short_items(aml, root_level->items, 21, 0);
-  cl_assert(aml->layout_cache.font == font);
+  pbl_test_assert(aml->layout_cache.font == font);
   system_theme_set_content_size(size);
 #endif
 
@@ -619,19 +619,19 @@ void test_action_menu_window__emoji_picker_selection(void) {
     action_menu_layer_set_short_items(aml, root_level->items, count, 0);
     const int expected_rows =
         PBL_IF_ROUND_ELSE(PBL_DIV_ROUND_UP(count, 10), PBL_DIV_ROUND_UP(count, 3));
-    cl_assert_equal_i(menu->callbacks.get_num_rows(menu, 0, aml), expected_rows);
+    pbl_test_assert_eq(menu->callbacks.get_num_rows(menu, 0, aml), expected_rows);
 #if PBL_ROUND
     int page_counts[3] = {};
     for (int i = 0; i < count; ++i) {
       prv_set_selected_index(aml, i, false);
       const int page = menu_layer_get_selected_index(menu).row;
-      cl_assert(page >= 0 && page < expected_rows);
+      pbl_test_assert(page >= 0 && page < expected_rows);
       ++page_counts[page];
     }
     for (int page = 0; page < expected_rows; ++page) {
-      cl_assert(page_counts[page] > 0 && page_counts[page] <= 10);
-      cl_assert(page_counts[page] >= page_counts[0] - 1);
-      cl_assert(page_counts[page] <= page_counts[0] + 1);
+      pbl_test_assert(page_counts[page] > 0 && page_counts[page] <= 10);
+      pbl_test_assert(page_counts[page] >= page_counts[0] - 1);
+      pbl_test_assert(page_counts[page] <= page_counts[0] + 1);
     }
 #endif
   }
@@ -639,16 +639,16 @@ void test_action_menu_window__emoji_picker_selection(void) {
   for (int i = 0; i < 21; ++i) {
     prv_set_selected_index(aml, i, false);
     MenuIndex selected = menu_layer_get_selected_index(menu);
-    cl_assert_equal_i(selected.row, PBL_IF_ROUND_ELSE(round_rows[i], i / 3));
+    pbl_test_assert_eq(selected.row, PBL_IF_ROUND_ELSE(round_rows[i], i / 3));
     s_last_emoji_action = nullptr;
     menu->callbacks.select_click(menu, &selected, menu->callback_context);
-    cl_assert(s_last_emoji_action == &root_level->items[i]);
+    pbl_test_assert(s_last_emoji_action == &root_level->items[i]);
     action_menu_unfreeze(action_menu);
   }
   prv_set_selected_index(aml, 21, false);
-  cl_assert_equal_i(aml->selected_index, 20);
+  pbl_test_assert_eq(aml->selected_index, 20);
   prv_set_selected_index(aml, -1, false);
-  cl_assert_equal_i(aml->selected_index, 0);
+  pbl_test_assert_eq(aml->selected_index, 0);
 }
 
 static void prv_freezing_action_callback(ActionMenu *action_menu, const ActionMenuItem *action,
@@ -657,7 +657,7 @@ static void prv_freezing_action_callback(ActionMenu *action_menu, const ActionMe
   action_menu_freeze(action_menu);
 }
 
-void test_action_menu_window__frozen_ignores_tap(void) {
+PBL_TEST(action_menu_window, frozen_ignores_tap) {
   ActionMenuLevel *root_level = action_menu_level_create(2);
   action_menu_level_add_action(root_level, "Send to phone", prv_freezing_action_callback, nullptr);
   action_menu_level_add_action(root_level, "Other", prv_noop_action_callback, nullptr);
@@ -675,16 +675,16 @@ void test_action_menu_window__frozen_ignores_tap(void) {
 
   s_freezing_action_count = 0;
   menu_layer->callbacks.select_click(menu_layer, &index, menu_layer->callback_context);
-  cl_assert(action_menu_is_frozen(action_menu));
+  pbl_test_assert(action_menu_is_frozen(action_menu));
   menu_layer->callbacks.select_click(menu_layer, &index, menu_layer->callback_context);
-  cl_assert_equal_i(s_freezing_action_count, 1);
+  pbl_test_assert_eq(s_freezing_action_count, 1);
 
   action_menu_unfreeze(action_menu);
   menu_layer->callbacks.select_click(menu_layer, &index, menu_layer->callback_context);
-  cl_assert_equal_i(s_freezing_action_count, 2);
+  pbl_test_assert_eq(s_freezing_action_count, 2);
 }
 
-void test_action_menu_window__crumbs_follow_theme(void) {
+PBL_TEST(action_menu_window, crumbs_follow_theme) {
   system_theme_set_dark_mode(false);
   ActionMenuLevel *root_level = action_menu_level_create(1);
   action_menu_level_add_action(root_level, "Dismiss", prv_noop_action_callback, nullptr);
@@ -696,19 +696,19 @@ void test_action_menu_window__crumbs_follow_theme(void) {
   window_set_on_screen(&action_menu->window, true, true);
 
   ActionMenuData *data = window_get_user_data(&action_menu->window);
-  cl_assert_equal_i(data->crumbs_layer.bg_color.argb, GColorWhite.argb);
-  cl_assert_equal_i(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorWhite.argb);
+  pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);
   data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx);
 
-  cl_assert_equal_i(data->crumbs_layer.bg_color.argb, GColorBlack.argb);
-  cl_assert_equal_i(data->crumbs_layer.fg_color.argb, GColorWhite.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorWhite.argb);
 
   action_menu_close(action_menu, false /* animated */);
 }
 
-void test_action_menu_window__custom_crumb_colors_do_not_follow_theme(void) {
+PBL_TEST(action_menu_window, custom_crumb_colors_do_not_follow_theme) {
   system_theme_set_dark_mode(false);
   ActionMenuLevel *root_level = action_menu_level_create(1);
   action_menu_level_add_action(root_level, "Dismiss", prv_noop_action_callback, nullptr);
@@ -724,14 +724,14 @@ void test_action_menu_window__custom_crumb_colors_do_not_follow_theme(void) {
   window_set_on_screen(&action_menu->window, true, true);
 
   ActionMenuData *data = window_get_user_data(&action_menu->window);
-  cl_assert_equal_i(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
-  cl_assert_equal_i(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
+  pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   system_theme_set_dark_mode(true);
   data->action_menu.window.layer.update_proc(&data->action_menu.window.layer, &s_ctx);
 
-  cl_assert_equal_i(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
-  cl_assert_equal_i(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
+  pbl_test_assert_eq(data->crumbs_layer.bg_color.argb, GColorChromeYellow.argb);
+  pbl_test_assert_eq(data->crumbs_layer.fg_color.argb, GColorBlack.argb);
 
   action_menu_close(action_menu, false /* animated */);
 }

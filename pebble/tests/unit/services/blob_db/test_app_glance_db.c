@@ -9,8 +9,8 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/app_glance.h>
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -206,7 +206,7 @@ static const uint8_t s_app_glance_with_invalid_slice_total_sizes[] = {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_app_glance_db__initialize(void) {
+PBL_TEST_SETUP(app_glance_db) {
   s_app_cache_entry_exists = true;
   s_app_install_id = 1;
   RESET_FAKE(app_cache_app_launched);
@@ -218,45 +218,45 @@ void test_app_glance_db__initialize(void) {
 
 void app_glance_db_deinit(void);
 
-void test_app_glance_db__cleanup(void) {
+PBL_TEST_TEARDOWN(app_glance_db) {
   app_glance_db_deinit();
 }
 
 // Blob Tests
 ////////////////////////////////////////////////////////////////
 
-void test_app_glance_db__blob_insertion_with_invalid_key_or_val_length_fails(void) {
+PBL_TEST(app_glance_db, blob_insertion_with_invalid_key_or_val_length_fails) {
   // Invalid key length should fail
   const size_t invalid_key_length = 1337;
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, invalid_key_length,
                            (uint8_t *)&s_app_glance_basic, sizeof(s_app_glance_basic)),
       -EINVAL);
 
   // Invalid val length should fail
   const size_t invalid_val_size = sizeof(SerializedAppGlanceHeader) - 1;
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&s_app_glance_basic, invalid_val_size),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&s_app_glance_basic, invalid_val_size),
+                     -EINVAL);
 }
 
-void test_app_glance_db__basic_glance_blob_insert_and_read(void) {
+PBL_TEST(app_glance_db, basic_glance_blob_insert_and_read) {
   const size_t glance_size = sizeof(s_app_glance_basic);
 
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&s_app_glance_basic, glance_size),
-                    0);
-  cl_assert_equal_i(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
-                    glance_size);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&s_app_glance_basic, glance_size),
+                     0);
+  pbl_test_assert_eq(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
+                     glance_size);
 
   uint8_t *glance_out = pbl_malloc(glance_size);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE, glance_out, glance_size), 0);
-  cl_assert_equal_m(glance_out, (uint8_t *)s_app_glance_basic, glance_size);
+  pbl_test_assert_mem_eq(glance_out, (uint8_t *)s_app_glance_basic, glance_size);
   pbl_free(glance_out);
 }
 
-void test_app_glance_db__blob_read_with_invalid_key_length_or_null_val_out_fails(void) {
+PBL_TEST(app_glance_db, blob_read_with_invalid_key_length_or_null_val_out_fails) {
   // Call the basic glance blob insert test to insert the basic glance blob
   test_app_glance_db__basic_glance_blob_insert_and_read();
 
@@ -265,60 +265,60 @@ void test_app_glance_db__blob_read_with_invalid_key_length_or_null_val_out_fails
 
   // Trying to read the basic glance blob back with an invalid key length should fail
   const size_t invalid_key_length = 1337;
-  cl_assert_equal_i(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, invalid_key_length,
-                                       glance_out, glance_size),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, invalid_key_length,
+                                        glance_out, glance_size),
+                     -EINVAL);
 
   // Trying to read the basic glance blob back with a NULL glance_out argument should fail
   uint8_t *invalid_glance_out = nullptr;
-  cl_assert_equal_i(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                       invalid_glance_out, glance_size),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                        invalid_glance_out, glance_size),
+                     -EINVAL);
 }
 
-void test_app_glance_db__basic_glance_blob_delete(void) {
+PBL_TEST(app_glance_db, basic_glance_blob_delete) {
   // Call the basic glance blob insert test to insert the basic glance blob
   test_app_glance_db__basic_glance_blob_insert_and_read();
 
   // Delete the basic glance blob
-  cl_assert_equal_i(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE), 0);
+  pbl_test_assert_eq(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE), 0);
 
   const size_t glance_size = sizeof(s_app_glance_basic);
   uint8_t glance_out[glance_size];
 
   // Trying to read the basic glance blob now should fail because it should no longer exist
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE, glance_out, glance_size),
       -ENOENT);
 }
 
-void test_app_glance_db__delete_non_existing_blob_does_nothing(void) {
+PBL_TEST(app_glance_db, delete_non_existing_blob_does_nothing) {
   // Trying to delete a glance that is not actually in the database should do nothing
-  cl_assert_equal_i(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE), 0);
+  pbl_test_assert_eq(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE), 0);
 }
 
-void test_app_glance_db__delete_blob_with_invalid_key_length_fails(void) {
+PBL_TEST(app_glance_db, delete_blob_with_invalid_key_length_fails) {
   // Call the basic glance blob insert test to insert the basic glance blob
   test_app_glance_db__basic_glance_blob_insert_and_read();
 
   // Trying to delete the basic glance blob with an invalid key length should fail
   const size_t invalid_key_length = 1337;
-  cl_assert_equal_i(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, invalid_key_length),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_delete((uint8_t *)&APP_GLANCE_TEST_UUID, invalid_key_length),
+                     -EINVAL);
 }
 
-void test_app_glance_db__glance_blob_with_older_creation_time_than_existing_not_inserted(void) {
+PBL_TEST(app_glance_db, glance_blob_with_older_creation_time_than_existing_not_inserted) {
   // Insert the first glance blob
   SerializedAppGlanceHeader app_glance_1 = (SerializedAppGlanceHeader){
     .version = APP_GLANCE_DB_CURRENT_VERSION,
     .creation_time = 1464734484, // Tue, 31 May 2016 22:41:24 GMT
   };
   const size_t glance_1_size = sizeof(app_glance_1);
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&app_glance_1, glance_1_size),
-                    0);
-  cl_assert_equal_i(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
-                    glance_1_size);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&app_glance_1, glance_1_size),
+                     0);
+  pbl_test_assert_eq(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
+                     glance_1_size);
 
   // Try to insert a different glance blob with an older creation time; this should fail
   SerializedAppGlanceHeader app_glance_2 = (SerializedAppGlanceHeader){
@@ -326,31 +326,32 @@ void test_app_glance_db__glance_blob_with_older_creation_time_than_existing_not_
     .creation_time = 1464648084, // Mon, 30 May 2016 22:41:24 GMT
   };
   const size_t glance_2_size = sizeof(app_glance_2);
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&app_glance_2, glance_2_size),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&app_glance_2, glance_2_size),
+                     -EINVAL);
 }
 
-void test_app_glance_db__glance_blob_with_too_many_slices_inserted_but_trimmed(void) {
+PBL_TEST(app_glance_db, glance_blob_with_too_many_slices_inserted_but_trimmed) {
   const size_t original_glance_size = sizeof(s_app_glance_with_too_many_slices);
   const size_t excess_slices_size = 11;
   const size_t trimmed_glance_size = original_glance_size - excess_slices_size;
 
   // Insert the glance blob with too many slices; this should succeed
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
                            (uint8_t *)&s_app_glance_with_too_many_slices, original_glance_size),
       0);
   // But the length we read back should be trimmed of the excess slices
-  cl_assert_equal_i(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
-                    trimmed_glance_size);
+  pbl_test_assert_eq(app_glance_db_get_len((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE),
+                     trimmed_glance_size);
 
   // The glance blob read back from the database should match everything up to where we trimmed
   uint8_t glance_out[trimmed_glance_size];
-  cl_assert_equal_i(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE, glance_out,
-                                       trimmed_glance_size),
-                    0);
-  cl_assert_equal_m(glance_out, (uint8_t *)s_app_glance_with_too_many_slices, trimmed_glance_size);
+  pbl_test_assert_eq(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE, glance_out,
+                                        trimmed_glance_size),
+                     0);
+  pbl_test_assert_mem_eq(glance_out, (uint8_t *)s_app_glance_with_too_many_slices,
+                         trimmed_glance_size);
 }
 
 static void prv_check_invalid_version_code_blob_not_inserted(uint8_t version) {
@@ -358,18 +359,18 @@ static void prv_check_invalid_version_code_blob_not_inserted(uint8_t version) {
     .version = version,
   };
 
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&app_glance, sizeof(app_glance)),
-                    -EINVAL);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&app_glance, sizeof(app_glance)),
+                     -EINVAL);
 }
 
-void test_app_glance_db__lower_version_blob_not_inserted(void) {
+PBL_TEST(app_glance_db, lower_version_blob_not_inserted) {
   for (uint8_t version = 0; version < APP_GLANCE_DB_CURRENT_VERSION; version++) {
     prv_check_invalid_version_code_blob_not_inserted(version);
   }
 }
 
-void test_app_glance_db__higher_version_not_blob_inserted(void) {
+PBL_TEST(app_glance_db, higher_version_not_blob_inserted) {
   prv_check_invalid_version_code_blob_not_inserted(APP_GLANCE_DB_CURRENT_VERSION + 1);
 }
 
@@ -391,42 +392,42 @@ static int prv_insert_dummy_glance_blob_with_size(uint16_t blob_size) {
                               (uint8_t *)&dummy_app_glance, sizeof(dummy_app_glance));
 }
 
-void test_app_glance_db__check_too_small_blob_not_inserted(void) {
-  cl_assert_equal_i(prv_insert_dummy_glance_blob_with_size(APP_GLANCE_DB_SLICE_MIN_SIZE - 1),
-                    -EINVAL);
+PBL_TEST(app_glance_db, check_too_small_blob_not_inserted) {
+  pbl_test_assert_eq(prv_insert_dummy_glance_blob_with_size(APP_GLANCE_DB_SLICE_MIN_SIZE - 1),
+                     -EINVAL);
 }
 
-void test_app_glance_db__check_too_large_blob_not_inserted(void) {
-  cl_assert_equal_i(prv_insert_dummy_glance_blob_with_size(APP_GLANCE_DB_SLICE_MAX_SIZE + 1),
-                    -EINVAL);
+PBL_TEST(app_glance_db, check_too_large_blob_not_inserted) {
+  pbl_test_assert_eq(prv_insert_dummy_glance_blob_with_size(APP_GLANCE_DB_SLICE_MAX_SIZE + 1),
+                     -EINVAL);
 }
 
-void test_app_glance_db__check_invalid_slice_total_sizes_blob_not_inserted(void) {
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&s_app_glance_with_invalid_slice_total_sizes,
-                                         sizeof(s_app_glance_with_invalid_slice_total_sizes)),
-                    -EINVAL);
+PBL_TEST(app_glance_db, check_invalid_slice_total_sizes_blob_not_inserted) {
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&s_app_glance_with_invalid_slice_total_sizes,
+                                          sizeof(s_app_glance_with_invalid_slice_total_sizes)),
+                     -EINVAL);
 }
 
 int app_glance_db_insert_stale(const uint8_t *key, int key_len, const uint8_t *val, int val_len);
 
-void test_app_glance_db__read_stale_glance_blob(void) {
+PBL_TEST(app_glance_db, read_stale_glance_blob) {
   // Force the insertion of a stale glance blob (outdated version)
   const SerializedAppGlanceHeader app_glance = (SerializedAppGlanceHeader){
     .version = APP_GLANCE_DB_CURRENT_VERSION - 1,
   };
-  cl_assert_equal_i(app_glance_db_insert_stale((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                               (uint8_t *)&app_glance, sizeof(app_glance)),
-                    0);
+  pbl_test_assert_eq(app_glance_db_insert_stale((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                                (uint8_t *)&app_glance, sizeof(app_glance)),
+                     0);
 
   // Verify that trying to read the blob back fails due to it not existing
   SerializedAppGlanceHeader glance_out = {};
-  cl_assert_equal_i(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                       (uint8_t *)&glance_out, sizeof(SerializedAppGlanceHeader)),
-                    -ENOENT);
+  pbl_test_assert_eq(app_glance_db_read((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                        (uint8_t *)&glance_out, sizeof(SerializedAppGlanceHeader)),
+                     -ENOENT);
 }
 
-void test_app_glance_db__glance_blob_with_slice_missing_expiration_time_gets_default_value(void) {
+PBL_TEST(app_glance_db, glance_blob_with_slice_missing_expiration_time_gets_default_value) {
   const uint8_t app_glance_with_slice_missing_expiration_time[] = {
     // Version
     APP_GLANCE_DB_CURRENT_VERSION,
@@ -471,20 +472,20 @@ void test_app_glance_db__glance_blob_with_slice_missing_expiration_time_gets_def
   const size_t app_glance_with_slice_missing_expiration_time_size =
       sizeof(app_glance_with_slice_missing_expiration_time);
 
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         (uint8_t *)&app_glance_with_slice_missing_expiration_time,
-                                         app_glance_with_slice_missing_expiration_time_size),
-                    0);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          (uint8_t *)&app_glance_with_slice_missing_expiration_time,
+                                          app_glance_with_slice_missing_expiration_time_size),
+                     0);
 
   AppGlance read_back_glance = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
-  cl_assert_equal_i(read_back_glance.slices[0].expiration_time, APP_GLANCE_SLICE_NO_EXPIRATION);
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
+  pbl_test_assert_eq(read_back_glance.slices[0].expiration_time, APP_GLANCE_SLICE_NO_EXPIRATION);
 }
 
 // Glance Tests
 ////////////////////////////////////////////////////////////////
 
-void test_app_glance_db__basic_glance_insert_and_read(void) {
+PBL_TEST(app_glance_db, basic_glance_insert_and_read) {
   const AppGlance glance = (AppGlance){
     .num_slices = 2,
     .slices = {
@@ -507,41 +508,41 @@ void test_app_glance_db__basic_glance_insert_and_read(void) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   AppGlance read_back_glance = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
-  cl_assert_equal_m(&glance, &read_back_glance, sizeof(AppGlance));
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
+  pbl_test_assert_mem_eq(&glance, &read_back_glance, sizeof(AppGlance));
 }
 
-void test_app_glance_db__reading_nonexistent_glance_returns_does_not_exist(void) {
+PBL_TEST(app_glance_db, reading_nonexistent_glance_returns_does_not_exist) {
   AppGlance glance = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&UUID_INVALID, &glance), -ENOENT);
+  pbl_test_assert_eq(app_glance_db_read_glance(&UUID_INVALID, &glance), -ENOENT);
 }
 
-void test_app_glance_db__reading_glance_with_invalid_arguments_fails(void) {
+PBL_TEST(app_glance_db, reading_glance_with_invalid_arguments_fails) {
   // NULL UUID fails
   AppGlance glance_out = {};
-  cl_assert_equal_i(app_glance_db_read_glance(nullptr, &glance_out), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read_glance(nullptr, &glance_out), -EINVAL);
 
   // NULL glance_out fails
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
 }
 
-void test_app_glance_db__inserting_glance_with_invalid_arguments_fails(void) {
+PBL_TEST(app_glance_db, inserting_glance_with_invalid_arguments_fails) {
   // NULL UUID fails
   const AppGlance glance = {};
-  cl_assert_equal_i(app_glance_db_insert_glance(nullptr, &glance), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_insert_glance(nullptr, &glance), -EINVAL);
 
   // NULL glance fails
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
 
   // Glance with too many slices fails
   const AppGlance glance_with_too_many_slices = (AppGlance){
     .num_slices = 1337,
   };
-  cl_assert(glance_with_too_many_slices.num_slices > APP_GLANCE_DB_MAX_SLICES_PER_GLANCE);
-  cl_assert_equal_i(
+  pbl_test_assert(glance_with_too_many_slices.num_slices > APP_GLANCE_DB_MAX_SLICES_PER_GLANCE);
+  pbl_test_assert_eq(
       app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance_with_too_many_slices), -EINVAL);
 
   // Glance containing a slice with an invalid type fails
@@ -554,34 +555,35 @@ void test_app_glance_db__inserting_glance_with_invalid_arguments_fails(void) {
       },
     },
   };
-  cl_assert(glance_containing_slice_with_invalid_type.slices[0].type >= AppGlanceSliceTypeCount);
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID,
-                                                &glance_containing_slice_with_invalid_type),
-                    -EINVAL);
+  pbl_test_assert(glance_containing_slice_with_invalid_type.slices[0].type >=
+                  AppGlanceSliceTypeCount);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID,
+                                                 &glance_containing_slice_with_invalid_type),
+                     -EINVAL);
 }
 
-void test_app_glance_db__read_glance_creation_time(void) {
+PBL_TEST(app_glance_db, read_glance_creation_time) {
   time_t time_out;
 
   // Reading the creation time of a glance that doesn't exist should return "does not exist"
-  cl_assert_equal_i(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), -ENOENT);
+  pbl_test_assert_eq(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), -ENOENT);
 
   // Insert a glance and check that the creation time we read back matches
   test_app_glance_db__basic_glance_blob_insert_and_read();
-  cl_assert_equal_i(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), 0);
-  cl_assert_equal_i(time_out, 1464734484);
+  pbl_test_assert_eq(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, &time_out), 0);
+  pbl_test_assert_eq(time_out, 1464734484);
 }
 
-void test_app_glance_db__read_glance_creation_time_with_invalid_arguments_fails(void) {
+PBL_TEST(app_glance_db, read_glance_creation_time_with_invalid_arguments_fails) {
   // NULL UUID fails
   time_t time_out;
-  cl_assert_equal_i(app_glance_db_read_creation_time(nullptr, &time_out), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read_creation_time(nullptr, &time_out), -EINVAL);
 
   // NULL time_out fails
-  cl_assert_equal_i(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
+  pbl_test_assert_eq(app_glance_db_read_creation_time(&APP_GLANCE_TEST_UUID, nullptr), -EINVAL);
 }
 
-void test_app_glance_db__empty_glance_insert_after_basic_glance_insert_succeeds(void) {
+PBL_TEST(app_glance_db, empty_glance_insert_after_basic_glance_insert_succeeds) {
   // Call the basic glance insert test to insert the basic glance
   test_app_glance_db__basic_glance_insert_and_read();
 
@@ -590,36 +592,36 @@ void test_app_glance_db__empty_glance_insert_after_basic_glance_insert_succeeds(
 
   // Try inserting an empty glance; this should succeed and clear the glance
   AppGlance empty_glance = {};
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &empty_glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &empty_glance), 0);
   AppGlance read_back_glance = {};
-  cl_assert_equal_i(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
-  cl_assert_equal_m(&empty_glance, &read_back_glance, sizeof(AppGlance));
+  pbl_test_assert_eq(app_glance_db_read_glance(&APP_GLANCE_TEST_UUID, &read_back_glance), 0);
+  pbl_test_assert_mem_eq(&empty_glance, &read_back_glance, sizeof(AppGlance));
 }
 
-void test_app_glance_db__insert_no_app_installed(void) {
+PBL_TEST(app_glance_db, insert_no_app_installed) {
   s_app_install_id = INSTALL_ID_INVALID;
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         s_app_glance_basic, sizeof(s_app_glance_basic)),
-                    -ENOENT);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          s_app_glance_basic, sizeof(s_app_glance_basic)),
+                     -ENOENT);
 }
 
-void test_app_glance_db__insert_app_not_in_cache(void) {
+PBL_TEST(app_glance_db, insert_app_not_in_cache) {
   s_app_install_id = 10;
   s_app_cache_entry_exists = false;
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         s_app_glance_basic, sizeof(s_app_glance_basic)),
-                    0);
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          s_app_glance_basic, sizeof(s_app_glance_basic)),
+                     0);
 
-  cl_assert_equal_i(fake_event_get_count(), 1);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
   PebbleEvent e = fake_event_get_last();
-  cl_assert_equal_i(e.type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  cl_assert(!e.app_fetch_request.with_ui);
-  cl_assert_equal_i(e.app_fetch_request.id, 10);
+  pbl_test_assert_eq(e.type, PEBBLE_APP_FETCH_REQUEST_EVENT);
+  pbl_test_assert(!e.app_fetch_request.with_ui);
+  pbl_test_assert_eq(e.app_fetch_request.id, 10);
 }
 
-void test_app_glance_db__insert_app_in_cache(void) {
-  cl_assert_equal_i(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
-                                         s_app_glance_basic, sizeof(s_app_glance_basic)),
-                    0);
-  cl_assert_equal_i(app_cache_app_launched_fake.call_count, 1);
+PBL_TEST(app_glance_db, insert_app_in_cache) {
+  pbl_test_assert_eq(app_glance_db_insert((uint8_t *)&APP_GLANCE_TEST_UUID, UUID_SIZE,
+                                          s_app_glance_basic, sizeof(s_app_glance_basic)),
+                     0);
+  pbl_test_assert_eq(app_cache_app_launched_fake.call_count, 1);
 }

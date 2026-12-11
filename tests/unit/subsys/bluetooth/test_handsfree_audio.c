@@ -5,6 +5,7 @@
 #define alignas(x)
 
 #include "bluetooth/handsfree/handsfree_priv.h"
+#include "fake_pbl_malloc.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -14,14 +15,9 @@
 #include <pbl/bluetooth/handsfree.h>
 #include <pbl/drivers/audio.h>
 
-#include <clar.h>
 #include <host/ble_br_sco.h>
+#include <pbl_test.h>
 #include <sbc.h>
-
-// The fake needs clar.h first
-// clang-format off
-#include "fake_pbl_malloc.h"
-// clang-format on
 
 /*
  * A call, in time counted in samples: the host hands a packet over every 7.5 ms, and the
@@ -119,7 +115,7 @@ void *pbl_audio_buf_alloc(size_t size) {
 
 void pbl_audio_buf_free(void *buf) {
   if (buf != nullptr) {
-    cl_assert(s_bufs > 0U);
+    pbl_test_assert(s_bufs > 0U);
     s_bufs--;
     free(buf);
   }
@@ -127,13 +123,13 @@ void pbl_audio_buf_free(void *buf) {
 
 int pbl_audio_start(const struct pbl_audio *audio, enum pbl_audio_dir dir,
                     const struct pbl_audio_stream *stream) {
-  cl_assert(audio == (dir == PBL_AUDIO_PLAYBACK ? s_speaker : s_mic));
-  cl_assert(!s_streaming[dir]);
+  pbl_test_assert(audio == (dir == PBL_AUDIO_PLAYBACK ? s_speaker : s_mic));
+  pbl_test_assert(!s_streaming[dir]);
   if (s_start_ret[dir] != 0) {
     return s_start_ret[dir];
   }
 
-  cl_assert(stream->buf != nullptr);
+  pbl_test_assert(stream->buf != nullptr);
   s_stream[dir] = *stream;
   s_streaming[dir] = true;
 
@@ -159,8 +155,8 @@ static int16_t prv_get_le16(const uint8_t *data) {
 }
 
 int ble_br_sco_tx(uint16_t sco_handle, const uint8_t *data, uint16_t len) {
-  cl_assert_equal_i(sco_handle, HANDLE);
-  cl_assert(len <= sizeof(s_tx));
+  pbl_test_assert_eq(sco_handle, HANDLE);
+  pbl_test_assert(len <= sizeof(s_tx));
   if (s_tx_ret != 0) {
     return s_tx_ret;
   }
@@ -172,17 +168,17 @@ int ble_br_sco_tx(uint16_t sco_handle, const uint8_t *data, uint16_t len) {
   if (s_wideband) {
     struct sbc_frame desc;
 
-    cl_assert_equal_i(len, 60);
-    cl_assert_equal_i(data[0], 0x01);
-    cl_assert(s_up_len + SBC_MSBC_SAMPLES <= MAX_SAMPLES);
-    cl_assert_equal_i(
+    pbl_test_assert_eq(len, 60);
+    pbl_test_assert_eq(data[0], 0x01);
+    pbl_test_assert(s_up_len + SBC_MSBC_SAMPLES <= MAX_SAMPLES);
+    pbl_test_assert_eq(
         sbc_decode(&s_sbc_up, &data[2], SBC_MSBC_SIZE, &desc, &s_up[s_up_len], 1, nullptr, 0), 0);
     for (size_t i = 0U; i < SBC_MSBC_SAMPLES; i++) {
       s_up_at[s_up_len + i] = (uint32_t)s_now;
     }
     s_up_len += SBC_MSBC_SAMPLES;
   } else {
-    cl_assert(s_up_len + len / 2U <= MAX_SAMPLES);
+    pbl_test_assert(s_up_len + len / 2U <= MAX_SAMPLES);
     for (size_t i = 0U; i < len / 2U; i++) {
       s_up[s_up_len] = prv_get_le16(&data[2U * i]);
       s_up_at[s_up_len++] = (uint32_t)s_now;
@@ -216,8 +212,8 @@ static void prv_periods(void) {
   const struct pbl_audio_pos pos = {.frame = s_now, .xrun = s_xrun};
   int16_t *period = s_stream[PBL_AUDIO_PLAYBACK].buf;
 
-  cl_assert_equal_i(s_stream[PBL_AUDIO_PLAYBACK].period_frames, frames);
-  cl_assert_equal_i(s_stream[PBL_AUDIO_CAPTURE].period_frames, frames);
+  pbl_test_assert_eq(s_stream[PBL_AUDIO_PLAYBACK].period_frames, frames);
+  pbl_test_assert_eq(s_stream[PBL_AUDIO_CAPTURE].period_frames, frames);
 
   /* What the speaker is given now is what it plays next */
   s_stream[PBL_AUDIO_PLAYBACK].period_done(s_speaker, PBL_AUDIO_PLAYBACK, period, &pos,
@@ -257,7 +253,7 @@ static void prv_deliver(uint8_t status) {
     memset(data, 0, 60U);
     data[0] = 0x01U;
     data[1] = counts[s_count++ % 4U];
-    cl_assert_equal_i(
+    pbl_test_assert_eq(
         sbc_encode(&s_sbc_down, samples, 1, nullptr, 0, &desc, &data[2], SBC_MSBC_SIZE), 0);
     len = 60U;
   } else {
@@ -282,7 +278,7 @@ enum link {
 
 /* Lets time go by */
 static void prv_run(size_t until, enum link link) {
-  cl_assert(until <= MAX_SAMPLES - prv_period());
+  pbl_test_assert(until <= MAX_SAMPLES - prv_period());
 
   for (; s_now < until; s_now++) {
     if (s_now == 0U) {
@@ -314,11 +310,11 @@ static struct pbl_bt_handsfree_audio_stats prv_stats(void) {
 
 static void prv_start(bool wideband) {
   s_wideband = wideband;
-  cl_assert_equal_i(pbl_bt_handsfree__audio_start(wideband), 0);
-  cl_assert(s_streaming[PBL_AUDIO_PLAYBACK]);
-  cl_assert(s_streaming[PBL_AUDIO_CAPTURE]);
-  cl_assert_equal_i(s_stream[PBL_AUDIO_PLAYBACK].rate, wideband ? 16000 : 8000);
-  cl_assert_equal_i(s_stream[PBL_AUDIO_CAPTURE].rate, wideband ? 16000 : 8000);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_start(wideband), 0);
+  pbl_test_assert(s_streaming[PBL_AUDIO_PLAYBACK]);
+  pbl_test_assert(s_streaming[PBL_AUDIO_CAPTURE]);
+  pbl_test_assert_eq(s_stream[PBL_AUDIO_PLAYBACK].rate, wideband ? 16000 : 8000);
+  pbl_test_assert_eq(s_stream[PBL_AUDIO_CAPTURE].rate, wideband ? 16000 : 8000);
 }
 
 static void prv_clicks(int16_t *samples) {
@@ -350,7 +346,7 @@ static size_t prv_latency(const int16_t *out, const uint32_t *out_at, size_t len
       break;
     }
   }
-  cl_assert(found > 0U);
+  pbl_test_assert(found > 0U);
 
   return latency;
 }
@@ -363,7 +359,7 @@ static size_t prv_uplink_latency(size_t from, size_t to) {
   return prv_latency(s_up, s_up_at, s_up_len, from, to);
 }
 
-void test_handsfree_audio__initialize(void) {
+PBL_TEST_SETUP(handsfree_audio) {
   memset(s_stream, 0, sizeof(s_stream));
   memset(s_streaming, 0, sizeof(s_streaming));
   memset(s_start_ret, 0, sizeof(s_start_ret));
@@ -386,73 +382,73 @@ void test_handsfree_audio__initialize(void) {
   sbc_reset(&s_sbc_down);
   sbc_reset(&s_sbc_up);
 
-  cl_assert_equal_i(pbl_bt_handsfree__audio_init(&s_config), 0);
-  cl_assert(s_rx != nullptr);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_init(&s_config), 0);
+  pbl_test_assert(s_rx != nullptr);
   pbl_bt_handsfree__audio_set_aec(true);
 }
 
-void test_handsfree_audio__cleanup(void) {
+PBL_TEST_TEARDOWN(handsfree_audio) {
   pbl_bt_handsfree__audio_stop();
-  cl_assert(!s_streaming[PBL_AUDIO_PLAYBACK]);
-  cl_assert(!s_streaming[PBL_AUDIO_CAPTURE]);
-  cl_assert_equal_i(s_bufs, 0);
+  pbl_test_assert(!s_streaming[PBL_AUDIO_PLAYBACK]);
+  pbl_test_assert(!s_streaming[PBL_AUDIO_CAPTURE]);
+  pbl_test_assert_eq(s_bufs, 0);
   fake_pbl_malloc_check_net_allocs();
   fake_pbl_malloc_clear_tracking();
 }
 
-void test_handsfree_audio__takes_memory_for_a_call_only(void) {
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
-  cl_assert_equal_i(s_bufs, 0);
+PBL_TEST(handsfree_audio, takes_memory_for_a_call_only) {
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_bufs, 0);
 
   prv_start(true);
-  cl_assert(fake_pbl_malloc_num_net_allocs() > 0);
-  cl_assert_equal_i(s_bufs, 2);
+  pbl_test_assert(fake_pbl_malloc_num_net_allocs() > 0);
+  pbl_test_assert_eq(s_bufs, 2);
   /* Starting what runs changes nothing */
-  cl_assert_equal_i(pbl_bt_handsfree__audio_start(true), 0);
-  cl_assert_equal_i(s_bufs, 2);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_start(true), 0);
+  pbl_test_assert_eq(s_bufs, 2);
 
   pbl_bt_handsfree__audio_stop();
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
-  cl_assert_equal_i(s_bufs, 0);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_bufs, 0);
   pbl_bt_handsfree__audio_stop();
 }
 
-void test_handsfree_audio__a_start_that_fails_leaves_nothing(void) {
+PBL_TEST(handsfree_audio, a_start_that_fails_leaves_nothing) {
   fake_malloc_set_largest_free_block(1024U);
-  cl_assert_equal_i(pbl_bt_handsfree__audio_start(false), -ENOMEM);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_start(false), -ENOMEM);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
   fake_malloc_set_largest_free_block(~(size_t)0);
 
   for (int at = 0; at < 2; at++) {
     s_buf_fail_at = at;
-    cl_assert_equal_i(pbl_bt_handsfree__audio_start(false), -ENOMEM);
-    cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
-    cl_assert_equal_i(s_bufs, 0);
+    pbl_test_assert_eq(pbl_bt_handsfree__audio_start(false), -ENOMEM);
+    pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
+    pbl_test_assert_eq(s_bufs, 0);
   }
   s_buf_fail_at = -1;
 
   s_start_ret[PBL_AUDIO_PLAYBACK] = -EIO;
-  cl_assert_equal_i(pbl_bt_handsfree__audio_start(false), -EIO);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
-  cl_assert_equal_i(s_bufs, 0);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_start(false), -EIO);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_bufs, 0);
   s_start_ret[PBL_AUDIO_PLAYBACK] = 0;
 
   s_start_ret[PBL_AUDIO_CAPTURE] = -EBUSY;
-  cl_assert_equal_i(pbl_bt_handsfree__audio_start(false), -EBUSY);
-  cl_assert(!s_streaming[PBL_AUDIO_PLAYBACK]);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), 0);
-  cl_assert_equal_i(s_bufs, 0);
+  pbl_test_assert_eq(pbl_bt_handsfree__audio_start(false), -EBUSY);
+  pbl_test_assert(!s_streaming[PBL_AUDIO_PLAYBACK]);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), 0);
+  pbl_test_assert_eq(s_bufs, 0);
   s_start_ret[PBL_AUDIO_CAPTURE] = 0;
 
   /* Packets that come all the same go nowhere */
   s_now = 60U;
   prv_deliver(BLE_BR_SCO_STATUS_GOOD);
-  cl_assert_equal_i(s_tx_count, 0);
+  pbl_test_assert_eq(s_tx_count, 0);
 
   prv_start(false);
 }
 
-void test_handsfree_audio__packets_after_the_call_go_nowhere(void) {
+PBL_TEST(handsfree_audio, packets_after_the_call_go_nowhere) {
   struct pbl_bt_handsfree_status status = {};
 
   prv_start(false);
@@ -461,13 +457,13 @@ void test_handsfree_audio__packets_after_the_call_go_nowhere(void) {
 
   s_tx_count = 0U;
   prv_deliver(BLE_BR_SCO_STATUS_GOOD);
-  cl_assert_equal_i(s_tx_count, 0);
+  pbl_test_assert_eq(s_tx_count, 0);
 
   /* The counters of the call stay; the canceller is gone */
   pbl_bt_handsfree__audio_get_status(&status);
-  cl_assert(status.stats.rx_packets > 100U);
-  cl_assert_equal_i(status.aec_attenuation_db, 0);
-  cl_assert_equal_i(status.aec_delay, 0);
+  pbl_test_assert(status.stats.rx_packets > 100U);
+  pbl_test_assert_eq(status.aec_attenuation_db, 0);
+  pbl_test_assert_eq(status.aec_delay, 0);
 }
 
 static void prv_plays_and_sends(bool wideband) {
@@ -486,34 +482,34 @@ static void prv_plays_and_sends(bool wideband) {
   prv_run(4U * rate, LINK_GOOD);
 
   stats = prv_stats();
-  cl_assert_equal_i(stats.rx_packets, (4U * rate - 1U) / prv_packet());
-  cl_assert_equal_i(stats.tx_packets, stats.rx_packets);
-  cl_assert_equal_i(stats.tx_dropped, 0);
-  cl_assert_equal_i(stats.rx_bad, 0);
-  cl_assert_equal_i(stats.underruns, 0);
-  cl_assert_equal_i(stats.overruns, 0);
-  cl_assert_equal_i(stats.tx_gaps, 0);
-  cl_assert_equal_i(stats.playback_drops, 0);
-  cl_assert_equal_i(stats.capture_drops, 0);
-  cl_assert_equal_i(stats.xruns, 0);
-  cl_assert_equal_i(s_tx_count, stats.tx_packets);
+  pbl_test_assert_eq(stats.rx_packets, (4U * rate - 1U) / prv_packet());
+  pbl_test_assert_eq(stats.tx_packets, stats.rx_packets);
+  pbl_test_assert_eq(stats.tx_dropped, 0);
+  pbl_test_assert_eq(stats.rx_bad, 0);
+  pbl_test_assert_eq(stats.underruns, 0);
+  pbl_test_assert_eq(stats.overruns, 0);
+  pbl_test_assert_eq(stats.tx_gaps, 0);
+  pbl_test_assert_eq(stats.playback_drops, 0);
+  pbl_test_assert_eq(stats.capture_drops, 0);
+  pbl_test_assert_eq(stats.xruns, 0);
+  pbl_test_assert_eq(s_tx_count, stats.tx_packets);
 
   /* Each way is late by what a ring is kept ahead by, 30 ms, and little more */
-  cl_assert(prv_playback_latency(rate, 4U * rate) >= target - prv_period());
-  cl_assert(prv_playback_latency(rate, 4U * rate) <= target + slack);
-  cl_assert(prv_uplink_latency(rate, 4U * rate) >= target - prv_period());
-  cl_assert(prv_uplink_latency(rate, 4U * rate) <= target + slack);
+  pbl_test_assert(prv_playback_latency(rate, 4U * rate) >= target - prv_period());
+  pbl_test_assert(prv_playback_latency(rate, 4U * rate) <= target + slack);
+  pbl_test_assert(prv_uplink_latency(rate, 4U * rate) >= target - prv_period());
+  pbl_test_assert(prv_uplink_latency(rate, 4U * rate) <= target + slack);
 }
 
-void test_handsfree_audio__narrowband_plays_and_sends(void) {
+PBL_TEST(handsfree_audio, narrowband_plays_and_sends) {
   prv_plays_and_sends(false);
 }
 
-void test_handsfree_audio__wideband_plays_and_sends(void) {
+PBL_TEST(handsfree_audio, wideband_plays_and_sends) {
   prv_plays_and_sends(true);
 }
 
-void test_handsfree_audio__narrowband_samples_have_the_low_byte_first(void) {
+PBL_TEST(handsfree_audio, narrowband_samples_have_the_low_byte_first) {
   for (size_t n = 0U; n < MAX_SAMPLES; n++) {
     s_down[n] = 0x1234;
     s_near[n] = 0x0102;
@@ -523,12 +519,12 @@ void test_handsfree_audio__narrowband_samples_have_the_low_byte_first(void) {
   prv_start(false);
   prv_run(8000U, LINK_GOOD);
 
-  cl_assert_equal_i(s_played[7000], 0x1234);
-  cl_assert_equal_i(s_tx[0], 0x02);
-  cl_assert_equal_i(s_tx[1], 0x01);
+  pbl_test_assert_eq(s_played[7000], 0x1234);
+  pbl_test_assert_eq(s_tx[0], 0x02);
+  pbl_test_assert_eq(s_tx[1], 0x01);
 }
 
-void test_handsfree_audio__silence_before_the_peer_sends_keeps_the_time(void) {
+PBL_TEST(handsfree_audio, silence_before_the_peer_sends_keeps_the_time) {
   struct pbl_bt_handsfree_audio_stats stats;
   uint8_t zeros[60] = {0};
 
@@ -546,15 +542,15 @@ void test_handsfree_audio__silence_before_the_peer_sends_keeps_the_time(void) {
   }
 
   stats = prv_stats();
-  cl_assert_equal_i(stats.rx_packets, 400);
-  cl_assert_equal_i(stats.tx_packets, 400);
-  cl_assert_equal_i(stats.rx_bad, 0);
-  cl_assert_equal_i(stats.rx_concealed, 0);
-  cl_assert_equal_i(stats.overruns, 0);
-  cl_assert_equal_i(stats.capture_drops, 0);
+  pbl_test_assert_eq(stats.rx_packets, 400);
+  pbl_test_assert_eq(stats.tx_packets, 400);
+  pbl_test_assert_eq(stats.rx_bad, 0);
+  pbl_test_assert_eq(stats.rx_concealed, 0);
+  pbl_test_assert_eq(stats.overruns, 0);
+  pbl_test_assert_eq(stats.capture_drops, 0);
 }
 
-void test_handsfree_audio__lost_packets_are_made_up(void) {
+PBL_TEST(handsfree_audio, lost_packets_are_made_up) {
   struct pbl_bt_handsfree_audio_stats stats;
 
   for (size_t n = 0U; n < MAX_SAMPLES; n++) {
@@ -567,13 +563,13 @@ void test_handsfree_audio__lost_packets_are_made_up(void) {
   prv_run(32000U, LINK_GOOD);
 
   stats = prv_stats();
-  cl_assert_equal_i(stats.rx_bad, 2);
-  cl_assert_equal_i(stats.rx_concealed, 2);
-  cl_assert_equal_i(stats.tx_packets, stats.rx_packets);
-  cl_assert_equal_i(stats.underruns, 0);
+  pbl_test_assert_eq(stats.rx_bad, 2);
+  pbl_test_assert_eq(stats.rx_concealed, 2);
+  pbl_test_assert_eq(stats.tx_packets, stats.rx_packets);
+  pbl_test_assert_eq(stats.underruns, 0);
 }
 
-void test_handsfree_audio__a_packet_of_any_length_gets_as_much_back(void) {
+PBL_TEST(handsfree_audio, a_packet_of_any_length_gets_as_much_back) {
   uint8_t data[121];
 
   for (size_t i = 0U; i < sizeof(data); i++) {
@@ -582,37 +578,37 @@ void test_handsfree_audio__a_packet_of_any_length_gets_as_much_back(void) {
 
   prv_start(false);
   s_rx(HANDLE, data, sizeof(data), BLE_BR_SCO_STATUS_GOOD, nullptr);
-  cl_assert_equal_i(s_tx_count, 1);
-  cl_assert_equal_i(s_tx_len, 121);
-  cl_assert_equal_i(s_tx[120], 0);
+  pbl_test_assert_eq(s_tx_count, 1);
+  pbl_test_assert_eq(s_tx_len, 121);
+  pbl_test_assert_eq(s_tx[120], 0);
 
   s_rx(HANDLE, data, 1U, BLE_BR_SCO_STATUS_GOOD, nullptr);
   s_rx(HANDLE, data, 0U, BLE_BR_SCO_STATUS_GOOD, nullptr);
-  cl_assert_equal_i(s_tx_count, 1);
-  cl_assert_equal_i(prv_stats().rx_packets, 3);
+  pbl_test_assert_eq(s_tx_count, 1);
+  pbl_test_assert_eq(prv_stats().rx_packets, 3);
 }
 
-void test_handsfree_audio__counts_what_is_not_sent(void) {
+PBL_TEST(handsfree_audio, counts_what_is_not_sent) {
   struct pbl_bt_handsfree_audio_stats stats;
 
   prv_start(false);
   prv_run(4000U, LINK_GOOD);
   stats = prv_stats();
-  cl_assert_equal_i(stats.tx_dropped, 0);
+  pbl_test_assert_eq(stats.tx_dropped, 0);
 
   s_tx_ret = 7;
   prv_run(4000U + 10U * 60U, LINK_GOOD);
   s_tx_ret = 0;
   prv_run(8000U, LINK_GOOD);
 
-  cl_assert_equal_i(prv_stats().tx_dropped, 10);
-  cl_assert_equal_i(prv_stats().tx_packets + 10U, prv_stats().rx_packets);
+  pbl_test_assert_eq(prv_stats().tx_dropped, 10);
+  pbl_test_assert_eq(prv_stats().tx_packets + 10U, prv_stats().rx_packets);
 }
 
-void test_handsfree_audio__counts_missed_periods(void) {
+PBL_TEST(handsfree_audio, counts_missed_periods) {
   prv_start(false);
   prv_run(4000U, LINK_GOOD);
-  cl_assert_equal_i(prv_stats().xruns, 0);
+  pbl_test_assert_eq(prv_stats().xruns, 0);
 
   s_xrun = true;
   prv_run(4000U + 2U * 80U, LINK_GOOD);
@@ -620,7 +616,7 @@ void test_handsfree_audio__counts_missed_periods(void) {
   prv_run(8000U, LINK_GOOD);
 
   /* Both streams, twice */
-  cl_assert_equal_i(prv_stats().xruns, 4);
+  pbl_test_assert_eq(prv_stats().xruns, 4);
 }
 
 static void prv_stall(bool wideband, unsigned int burst) {
@@ -644,61 +640,61 @@ static void prv_stall(bool wideband, unsigned int burst) {
   prv_run(5U * rate, LINK_GOOD);
 
   stats = prv_stats();
-  cl_assert(stats.underruns >= 1U);
-  cl_assert(stats.overruns >= 1U);
-  cl_assert(stats.capture_drops >= 1U);
+  pbl_test_assert(stats.underruns >= 1U);
+  pbl_test_assert(stats.overruns >= 1U);
+  pbl_test_assert(stats.capture_drops >= 1U);
 
   /* The speaker is no later than its ring is let to be, the microphone as it was before */
-  cl_assert(prv_playback_latency(3U * rate, 5U * rate) <= 2U * target + slack);
-  cl_assert(prv_uplink_latency(3U * rate, 5U * rate) <= target + slack);
+  pbl_test_assert(prv_playback_latency(3U * rate, 5U * rate) <= 2U * target + slack);
+  pbl_test_assert(prv_uplink_latency(3U * rate, 5U * rate) <= target + slack);
 }
 
-void test_handsfree_audio__a_stall_does_not_stay_narrowband(void) {
+PBL_TEST(handsfree_audio, a_stall_does_not_stay_narrowband) {
   /* All a controller keeps: a few packets */
   prv_stall(false, 3U);
 }
 
-void test_handsfree_audio__a_stall_does_not_stay_wideband(void) {
+PBL_TEST(handsfree_audio, a_stall_does_not_stay_wideband) {
   prv_stall(true, 7U);
 }
 
-void test_handsfree_audio__a_burst_too_long_is_cut_back(void) {
+PBL_TEST(handsfree_audio, a_burst_too_long_is_cut_back) {
   struct pbl_bt_handsfree_audio_stats stats;
 
   pbl_bt_handsfree__audio_set_aec(false);
   prv_clicks(s_down);
   prv_start(false);
   prv_run(16000U, LINK_GOOD);
-  cl_assert_equal_i(prv_stats().playback_drops, 0);
+  pbl_test_assert_eq(prv_stats().playback_drops, 0);
 
   /* More than the speaker should be late by: back to what the ring is kept ahead by */
   prv_burst(6U);
   prv_run(24000U, LINK_GOOD);
   stats = prv_stats();
-  cl_assert(stats.playback_drops >= 1U);
-  cl_assert(prv_playback_latency(18000U, 24000U) <= 240U + 80U + 2U * 60U);
+  pbl_test_assert(stats.playback_drops >= 1U);
+  pbl_test_assert(prv_playback_latency(18000U, 24000U) <= 240U + 80U + 2U * 60U);
 
   /* More than the ring holds */
   prv_burst(20U);
   prv_run(32000U, LINK_GOOD);
-  cl_assert(prv_stats().playback_drops > stats.playback_drops);
-  cl_assert(prv_playback_latency(26000U, 32000U) <= 240U + 80U + 2U * 60U);
+  pbl_test_assert(prv_stats().playback_drops > stats.playback_drops);
+  pbl_test_assert(prv_playback_latency(26000U, 32000U) <= 240U + 80U + 2U * 60U);
 }
 
-void test_handsfree_audio__the_speaker_fills_again_after_running_dry(void) {
+PBL_TEST(handsfree_audio, the_speaker_fills_again_after_running_dry) {
   prv_clicks(s_down);
   prv_start(false);
   prv_run(8000U, LINK_GOOD);
-  cl_assert_equal_i(prv_stats().underruns, 0);
+  pbl_test_assert_eq(prv_stats().underruns, 0);
 
   /* 100 ms with no packets, and none kept by the controller */
   prv_run(8800U, LINK_STALLED);
   prv_run(16000U, LINK_GOOD);
 
   /* Dry once, not at every period from then on, and as far ahead as at first */
-  cl_assert_equal_i(prv_stats().underruns, 1);
-  cl_assert(prv_playback_latency(10000U, 16000U) >= 240U - 80U);
-  cl_assert(prv_playback_latency(10000U, 16000U) <= 240U + 80U + 2U * 60U);
+  pbl_test_assert_eq(prv_stats().underruns, 1);
+  pbl_test_assert(prv_playback_latency(10000U, 16000U) >= 240U - 80U);
+  pbl_test_assert(prv_playback_latency(10000U, 16000U) <= 240U + 80U + 2U * 60U);
 }
 
 static struct pbl_bt_handsfree_status prv_status(void) {
@@ -709,7 +705,7 @@ static struct pbl_bt_handsfree_status prv_status(void) {
   return status;
 }
 
-void test_handsfree_audio__the_echo_stays_where_it_is_after_a_stall(void) {
+PBL_TEST(handsfree_audio, the_echo_stays_where_it_is_after_a_stall) {
   unsigned int delay;
 
   /* The peer is noise, heard in the microphone a little later */
@@ -722,8 +718,8 @@ void test_handsfree_audio__the_echo_stays_where_it_is_after_a_stall(void) {
   prv_start(false);
   prv_run(3U * 8000U, LINK_GOOD);
   delay = prv_status().aec_delay;
-  cl_assert_equal_i(delay, ECHO_DELAY);
-  cl_assert(prv_status().aec_attenuation_db > 20);
+  pbl_test_assert_eq(delay, ECHO_DELAY);
+  pbl_test_assert(prv_status().aec_attenuation_db > 20);
 
   /* Stalls of every length, each with what a controller keeps */
   for (unsigned int i = 0U; i < 8U; i++) {
@@ -733,9 +729,9 @@ void test_handsfree_audio__the_echo_stays_where_it_is_after_a_stall(void) {
     prv_burst(3U);
     prv_run(at + 8000U, LINK_GOOD);
     /* The echo is where it was, and is still taken out */
-    cl_assert_equal_i(prv_status().aec_delay, delay);
-    cl_assert(prv_status().aec_attenuation_db > 20);
+    pbl_test_assert_eq(prv_status().aec_delay, delay);
+    pbl_test_assert(prv_status().aec_attenuation_db > 20);
   }
-  cl_assert(prv_stats().overruns >= 8U);
-  cl_assert(prv_stats().capture_drops >= 8U);
+  pbl_test_assert(prv_stats().overruns >= 8U);
+  pbl_test_assert(prv_stats().capture_drops >= 8U);
 }

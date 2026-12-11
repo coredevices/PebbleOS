@@ -8,8 +8,8 @@
 #include <pbl/util/byteorder.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_mutex.h>
+#include <pbl_test.h>
 
 struct pbl_workq pbl_sys_workq_high;
 static struct pbl_work *s_work;
@@ -182,7 +182,7 @@ static uint8_t s_frames[4U * FRAME_SIZE];
 static void prv_report_frames(int n, bool defer) {
   uint8_t *data = pbl_sensor_buf_alloc(&s_fake, nullptr);
 
-  cl_assert(data != nullptr);
+  pbl_test_assert(data != nullptr);
   for (int i = 0; i < n; i++) {
     prv_put_frame(&data[i * FRAME_SIZE], (int16_t)(i + 1), (int16_t)(10 * (i + 1)), 100, 0);
   }
@@ -204,14 +204,14 @@ static void prv_report_frames(int n, bool defer) {
   }
 }
 
-void test_sensor__initialize(void) {
-  cl_assert_equal_i(pbl_device_init(&s_fake.dev), 0);
+PBL_TEST_SETUP(sensor) {
+  pbl_test_assert_eq(pbl_device_init(&s_fake.dev), 0);
   /* Tests leave buffers allocated, held and queued. */
   memset(s_fake_sensor_bufs, 0, sizeof(s_fake_sensor_bufs));
   s_fake_sensor_state.starved = false;
   s_fake_sensor_state.evq_num = 0U;
   s_fake_sensor_state.listener = nullptr;
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, &s_listener), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, &s_listener), 0);
   s_xyz[0] = s_xyz[1] = s_xyz[2] = 0;
   s_temp_raw = 0U;
   s_batches = 0;
@@ -226,62 +226,63 @@ void test_sensor__initialize(void) {
   s_work = nullptr;
 }
 
-void test_sensor__cleanup(void) {
+PBL_TEST_TEARDOWN(sensor) {
   (void)pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, false);
   (void)pbl_sensor_set_listener(&s_fake, nullptr);
   prv_run_work();
   fake_mutex_reset(true /* assert_all_unlocked */);
 }
 
-void test_sensor__read_scales_scalars(void) {
+PBL_TEST(sensor, read_scales_scalars) {
   int32_t mc;
   uint64_t ts;
 
   s_temp_raw = 0x0100U;
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), MILLI, &mc, &ts), 0);
-  cl_assert_equal_i(mc, 256 * 250 - 10000);
-  cl_assert_equal_i(ts, 1234);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), MILLI, &mc, &ts),
+                     0);
+  pbl_test_assert_eq(mc, 256 * 250 - 10000);
+  pbl_test_assert_eq(ts, 1234);
 }
 
-void test_sensor__read_applies_mount(void) {
+PBL_TEST(sensor, read_applies_mount) {
   int32_t xyz[3];
 
   s_xyz[0] = 1;
   s_xyz[1] = 2;
   s_xyz[2] = 3;
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), UM, xyz, nullptr),
-                    0);
-  cl_assert_equal_i(xyz[0], -2000);
-  cl_assert_equal_i(xyz[1], 1000);
-  cl_assert_equal_i(xyz[2], 3000);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), UM, xyz, nullptr),
+                     0);
+  pbl_test_assert_eq(xyz[0], -2000);
+  pbl_test_assert_eq(xyz[1], 1000);
+  pbl_test_assert_eq(xyz[2], 3000);
 }
 
-void test_sensor__read_selects_one_axis(void) {
+PBL_TEST(sensor, read_selects_one_axis) {
   int32_t val;
 
   s_xyz[0] = 1;
   s_xyz[1] = 2;
   s_xyz[2] = 3;
-  cl_assert_equal_i(pbl_sensor_num_values(PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X)), 1);
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X),
-                                    UM, &val, nullptr),
-                    0);
-  cl_assert_equal_i(val, -2000);
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y),
-                                    UM, &val, nullptr),
-                    0);
-  cl_assert_equal_i(val, 1000);
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Z),
-                                    UM, &val, nullptr),
-                    0);
-  cl_assert_equal_i(val, 3000);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(pbl_sensor_num_values(PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X)), 1);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_X),
+                                     UM, &val, nullptr),
+                     0);
+  pbl_test_assert_eq(val, -2000);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y),
+                                     UM, &val, nullptr),
+                     0);
+  pbl_test_assert_eq(val, 1000);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Z),
+                                     UM, &val, nullptr),
+                     0);
+  pbl_test_assert_eq(val, 3000);
+  pbl_test_assert_eq(
       pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_TEMP_OBJECT), UM,
                       &val, nullptr),
       -ENOTSUP);
 }
 
-void test_sensor__decode_selects_modifier(void) {
+PBL_TEST(sensor, decode_selects_modifier) {
   static const struct pbl_sensor_chan chans[] = {
     PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_TEMP_AMBIENT, 0, PBL_SENSOR_FMT_S16_LE, 10, 1,
                     -3, 0),
@@ -303,24 +304,25 @@ void test_sensor__decode_selects_modifier(void) {
   pbl_put_le16(2510U, &data[4]);
   pbl_put_le16(3700U, &data[6]);
 
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch,
-                                      PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_TEMP_AMBIENT),
-                                      MILLI, 0U, 2U, out),
-                    1);
-  cl_assert_equal_i(out[0], 25000);
-  cl_assert_equal_i(out[1], 25100);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch,
-                                      PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_TEMP_OBJECT),
-                                      MILLI, 1U, 1U, out),
-                    1);
-  cl_assert_equal_i(out[0], 37000);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
+      pbl_sensor_decode(&s_fake, &batch,
+                        PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_TEMP_AMBIENT), MILLI, 0U,
+                        2U, out),
+      1);
+  pbl_test_assert_eq(out[0], 25000);
+  pbl_test_assert_eq(out[1], 25100);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch,
+                                       PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_TEMP_OBJECT),
+                                       MILLI, 1U, 1U, out),
+                     1);
+  pbl_test_assert_eq(out[0], 37000);
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE),
                         MILLI, 0U, 1U, out),
       -ENOENT);
 }
 
-void test_sensor__read_scales_to_the_requested_unit(void) {
+PBL_TEST(sensor, read_scales_to_the_requested_unit) {
   int32_t xyz[3];
   int32_t val;
 
@@ -328,39 +330,39 @@ void test_sensor__read_scales_to_the_requested_unit(void) {
   s_xyz[0] = 1500;
   s_xyz[1] = 1500;
   s_xyz[2] = 2;
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1000U, xyz, nullptr), 0);
-  cl_assert_equal_i(xyz[0], -1500);
-  cl_assert_equal_i(xyz[1], 1500);
-  cl_assert_equal_i(xyz[2], 2);
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1U, xyz, nullptr),
-                    0);
-  cl_assert_equal_i(xyz[0], -2);
-  cl_assert_equal_i(xyz[1], 2);
-  cl_assert_equal_i(xyz[2], 0);
+  pbl_test_assert_eq(xyz[0], -1500);
+  pbl_test_assert_eq(xyz[1], 1500);
+  pbl_test_assert_eq(xyz[2], 2);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1U, xyz, nullptr),
+                     0);
+  pbl_test_assert_eq(xyz[0], -2);
+  pbl_test_assert_eq(xyz[1], 2);
+  pbl_test_assert_eq(xyz[2], 0);
 
   /* 54 C: in C, and saturating in nC. */
   s_temp_raw = 0x0100U;
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1U, &val, nullptr),
-                    0);
-  cl_assert_equal_i(val, 54);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1U, &val, nullptr),
+                     0);
+  pbl_test_assert_eq(val, 54);
+  pbl_test_assert_eq(
       pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1000000000U, &val, nullptr),
       -ERANGE);
-  cl_assert_equal_i(val, INT32_MAX);
+  pbl_test_assert_eq(val, INT32_MAX);
 
-  cl_assert_equal_i(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 3U, &val, nullptr),
-                    -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 3U, &val, nullptr),
+                     -EINVAL);
 }
 
-void test_sensor__raw_then_convert_then_mount_equals_decode(void) {
+PBL_TEST(sensor, raw_then_convert_then_mount_equals_decode) {
   int32_t raw[6];
   int32_t out[6];
   int32_t decoded[6];
   int32_t t;
 
   prv_report_frames(2, false);
-  cl_assert_equal_i(s_decoded_n, 3);
+  pbl_test_assert_eq(s_decoded_n, 3);
 
   const struct pbl_sensor_batch batch = {
     .data = s_frames,
@@ -371,50 +373,51 @@ void test_sensor__raw_then_convert_then_mount_equals_decode(void) {
   };
 
   /* Raw values in the sensor frame, as the hardware gave them. */
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 0U, 2U, raw),
-                    3);
-  cl_assert_equal_i(raw[0], 1);
-  cl_assert_equal_i(raw[1], 10);
-  cl_assert_equal_i(raw[3], 2);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 0U, 2U, raw),
+                     3);
+  pbl_test_assert_eq(raw[0], 1);
+  pbl_test_assert_eq(raw[1], 10);
+  pbl_test_assert_eq(raw[3], 2);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_convert(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1000U, 2U, raw, out), 3);
-  cl_assert_equal_i(out[0], 1);
-  cl_assert_equal_i(out[1], 10);
+  pbl_test_assert_eq(out[0], 1);
+  pbl_test_assert_eq(out[1], 10);
   pbl_sensor_mount_apply(&s_fake, 2U, out);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL), 1000U, 0U, 2U, decoded),
       3);
-  cl_assert_equal_m(out, decoded, sizeof(decoded));
+  pbl_test_assert_mem_eq(out, decoded, sizeof(decoded));
 
   /* A single raw axis is the sensor's own. */
-  cl_assert_equal_i(pbl_sensor_decode_raw(
-                        &batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y), 1U, 1U, raw),
-                    1);
-  cl_assert_equal_i(raw[0], 20);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(
+                         &batch, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL, PBL_SENSOR_MOD_Y), 1U, 1U, raw),
+                     1);
+  pbl_test_assert_eq(raw[0], 20);
 
   /* Scalars convert with their bias: 0 raw is -10 C. */
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 0U, 1U, &t), 1);
-  cl_assert_equal_i(t, 0);
-  cl_assert_equal_i(pbl_sensor_convert(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1U, 1U, &t, &t),
-                    1);
-  cl_assert_equal_i(t, -10);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 0U, 1U, &t),
+                     1);
+  pbl_test_assert_eq(t, 0);
+  pbl_test_assert_eq(pbl_sensor_convert(&batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1U, 1U, &t, &t),
+                     1);
+  pbl_test_assert_eq(t, -10);
 }
 
-void test_sensor__mount_matrix_is_published(void) {
+PBL_TEST(sensor, mount_matrix_is_published) {
   int8_t m[3][3];
 
   pbl_sensor_get_mount_matrix(&s_fake, m);
-  cl_assert_equal_i(m[0][0], 0);
-  cl_assert_equal_i(m[0][1], -1);
-  cl_assert_equal_i(m[0][2], 0);
-  cl_assert_equal_i(m[1][0], 1);
-  cl_assert_equal_i(m[1][1], 0);
-  cl_assert_equal_i(m[2][2], 1);
+  pbl_test_assert_eq(m[0][0], 0);
+  pbl_test_assert_eq(m[0][1], -1);
+  pbl_test_assert_eq(m[0][2], 0);
+  pbl_test_assert_eq(m[1][0], 1);
+  pbl_test_assert_eq(m[1][1], 0);
+  pbl_test_assert_eq(m[2][2], 1);
 }
 
-void test_sensor__index_selects_among_same_channels(void) {
+PBL_TEST(sensor, index_selects_among_same_channels) {
   static const struct pbl_sensor_chan chans[] = {
     PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S16_LE, 1, 1, -3, 0),
     PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 2, PBL_SENSOR_FMT_S16_LE, 1, 1, -3, 0,
@@ -432,17 +435,17 @@ void test_sensor__index_selects_among_same_channels(void) {
 
   pbl_put_le16(20000U, &data[0]);
   pbl_put_le16(30000U, &data[2]);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), MILLI, 0U, 1U, &out), 1);
-  cl_assert_equal_i(out, 20000);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(out, 20000);
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 1),
                         MILLI, 0U, 1U, &out),
       1);
-  cl_assert_equal_i(out, 30000);
+  pbl_test_assert_eq(out, 30000);
 }
 
-void test_sensor__exponent_sets_the_resolution_of_scale_and_bias(void) {
+PBL_TEST(sensor, exponent_sets_the_resolution_of_scale_and_bias) {
   /* Quarters of a degree from 25 °C; then a value in GPa-like steps that cannot fit at 10^-9. */
   static const struct pbl_sensor_chan chans[] = {
     PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S16_LE, 1, 4, 0, 25),
@@ -461,54 +464,54 @@ void test_sensor__exponent_sets_the_resolution_of_scale_and_bias(void) {
   int32_t out;
 
   pbl_put_le16(10U, &data[0]);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), MILLI, 0U, 1U, &out), 1);
-  cl_assert_equal_i(out, 27500);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(out, 27500);
+  pbl_test_assert_eq(
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), 1U, 0U, 1U, &out), 1);
-  cl_assert_equal_i(out, 28);
+  pbl_test_assert_eq(out, 28);
 
   pbl_put_le16(2U, &data[2]);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, big, 1U, 0U, 1U, &out), 1);
-  cl_assert_equal_i(out, 2000000000);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, big, MILLI, 0U, 1U, &out), -ERANGE);
-  cl_assert_equal_i(out, INT32_MAX);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, big, 1U, 0U, 1U, &out), 1);
+  pbl_test_assert_eq(out, 2000000000);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, big, MILLI, 0U, 1U, &out), -ERANGE);
+  pbl_test_assert_eq(out, INT32_MAX);
   pbl_put_le16((uint16_t)-3, &data[2]);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, big, 1000000000U, 0U, 1U, &out), -ERANGE);
-  cl_assert_equal_i(out, INT32_MIN);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, big, 1000000000U, 0U, 1U, &out), -ERANGE);
+  pbl_test_assert_eq(out, INT32_MIN);
 }
 
-void test_sensor__unmeasured_types_are_not_supported(void) {
+PBL_TEST(sensor, unmeasured_types_are_not_supported) {
   int32_t xyz[3];
   int32_t val = 0;
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       pbl_sensor_read(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ANGL_VEL), UM, xyz, nullptr), -ENOTSUP);
-  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ANGL_VEL),
-                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
-                    -ENOTSUP);
-  cl_assert_equal_i(pbl_sensor_attr_get(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
-                                        PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
-                    -ENOTSUP);
-  cl_assert_equal_i(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_DOUBLE_TAP, true), -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ANGL_VEL),
+                                         PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
+                     -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_attr_get(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                         PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &val),
+                     -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_DOUBLE_TAP, true), -ENOTSUP);
 }
 
-void test_sensor__attributes_take_a_channel(void) {
+PBL_TEST(sensor, attributes_take_a_channel) {
   int32_t val = 1;
 
-  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, 0, 1),
-                                        PBL_SENSOR_ATTR_ENABLE, &val),
-                    0);
-  cl_assert_equal_i(s_attr_spec.type, PBL_SENSOR_TEMP);
-  cl_assert_equal_i(s_attr_spec.idx, 1);
+  pbl_test_assert_eq(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP, 0, 1),
+                                         PBL_SENSOR_ATTR_ENABLE, &val),
+                     0);
+  pbl_test_assert_eq(s_attr_spec.type, PBL_SENSOR_TEMP);
+  pbl_test_assert_eq(s_attr_spec.idx, 1);
 }
 
-void test_sensor__batch_max_is_read_only(void) {
+PBL_TEST(sensor, batch_max_is_read_only) {
   int32_t val = 1;
 
-  cl_assert_equal_i(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
-                                        PBL_SENSOR_ATTR_BATCH_MAX, &val),
-                    -EACCES);
+  pbl_test_assert_eq(pbl_sensor_attr_set(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                         PBL_SENSOR_ATTR_BATCH_MAX, &val),
+                     -EACCES);
 }
 
 static int s_saturated;
@@ -528,61 +531,61 @@ static int32_t prv_decode_one(const struct pbl_sensor_chan *chan, int32_t raw, u
   pbl_put_le32((uint32_t)raw, data);
   s_saturated =
       pbl_sensor_decode(&s_fake, &batch, PBL_SENSOR_SPEC(PBL_SENSOR_TEMP), scale, 0U, 1U, &out);
-  cl_assert(s_saturated == 1 || s_saturated == -ERANGE);
+  pbl_test_assert(s_saturated == 1 || s_saturated == -ERANGE);
   s_saturated = (s_saturated == -ERANGE);
 
   return out;
 }
 
-void test_sensor__values_round_to_the_nearest_away_from_zero(void) {
+PBL_TEST(sensor, values_round_to_the_nearest_away_from_zero) {
   /* Quarters of a degree. */
   static const struct pbl_sensor_chan chan =
       PBL_SENSOR_CHAN(PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 1, 4, 0, 0);
 
-  cl_assert_equal_i(prv_decode_one(&chan, 1, 1U), 0);
-  cl_assert_equal_i(prv_decode_one(&chan, 2, 1U), 1);
-  cl_assert_equal_i(prv_decode_one(&chan, -1, 1U), 0);
-  cl_assert_equal_i(prv_decode_one(&chan, -2, 1U), -1);
-  cl_assert_equal_i(prv_decode_one(&chan, -3, 1U), -1);
-  cl_assert_equal_i(prv_decode_one(&chan, -1, MILLI), -250);
+  pbl_test_assert_eq(prv_decode_one(&chan, 1, 1U), 0);
+  pbl_test_assert_eq(prv_decode_one(&chan, 2, 1U), 1);
+  pbl_test_assert_eq(prv_decode_one(&chan, -1, 1U), 0);
+  pbl_test_assert_eq(prv_decode_one(&chan, -2, 1U), -1);
+  pbl_test_assert_eq(prv_decode_one(&chan, -3, 1U), -1);
+  pbl_test_assert_eq(prv_decode_one(&chan, -1, MILLI), -250);
 
   /* Scaling up, the remainder rounds the same way: 2.5 and 7.5 tenths. */
-  cl_assert_equal_i(prv_decode_one(&chan, 1, 10U), 3);
-  cl_assert_equal_i(prv_decode_one(&chan, -1, 10U), -3);
-  cl_assert_equal_i(prv_decode_one(&chan, -3, 10U), -8);
-  cl_assert_equal_i(prv_decode_one(&chan, -7, 10U), -18);
+  pbl_test_assert_eq(prv_decode_one(&chan, 1, 10U), 3);
+  pbl_test_assert_eq(prv_decode_one(&chan, -1, 10U), -3);
+  pbl_test_assert_eq(prv_decode_one(&chan, -3, 10U), -8);
+  pbl_test_assert_eq(prv_decode_one(&chan, -7, 10U), -18);
 }
 
-void test_sensor__values_saturate_scaling_down(void) {
+PBL_TEST(sensor, values_saturate_scaling_down) {
   /* Thousands of degrees, described in millidegrees. */
   static const struct pbl_sensor_chan chan = PBL_SENSOR_CHAN(
       PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 1000000, 1, -3, 0);
 
-  cl_assert_equal_i(prv_decode_one(&chan, 2000000, 1U), 2000000000);
-  cl_assert(!s_saturated);
-  cl_assert_equal_i(prv_decode_one(&chan, 3000000, 1U), INT32_MAX);
-  cl_assert(s_saturated);
-  cl_assert_equal_i(prv_decode_one(&chan, -3000000, 1U), INT32_MIN);
-  cl_assert_equal_i(prv_decode_one(&chan, INT32_MIN, 1U), INT32_MIN);
+  pbl_test_assert_eq(prv_decode_one(&chan, 2000000, 1U), 2000000000);
+  pbl_test_assert(!s_saturated);
+  pbl_test_assert_eq(prv_decode_one(&chan, 3000000, 1U), INT32_MAX);
+  pbl_test_assert(s_saturated);
+  pbl_test_assert_eq(prv_decode_one(&chan, -3000000, 1U), INT32_MIN);
+  pbl_test_assert_eq(prv_decode_one(&chan, INT32_MIN, 1U), INT32_MIN);
 }
 
-void test_sensor__small_values_scale_up_past_the_largest_multiplier(void) {
+PBL_TEST(sensor, small_values_scale_up_past_the_largest_multiplier) {
   /* Thirds of a thousandth of a degree, described in thousands of degrees. */
   static const struct pbl_sensor_chan chan = PBL_SENSOR_CHAN(
       PBL_SENSOR_TEMP, PBL_SENSOR_MOD_NONE, 0, PBL_SENSOR_FMT_S32_LE, 1, 3000000, 3, 0);
 
-  cl_assert_equal_i(prv_decode_one(&chan, 1, 1000000000U), 333333);
-  cl_assert_equal_i(prv_decode_one(&chan, 2, 1000000000U), 666667);
-  cl_assert_equal_i(prv_decode_one(&chan, -2, 1000000000U), -666667);
-  cl_assert_equal_i(prv_decode_one(&chan, 6000, 1000000000U), 2000000000);
-  cl_assert(!s_saturated);
-  cl_assert_equal_i(prv_decode_one(&chan, 9000, 1000000000U), INT32_MAX);
-  cl_assert(s_saturated);
-  cl_assert_equal_i(prv_decode_one(&chan, -9000, 1000000000U), INT32_MIN);
-  cl_assert_equal_i(prv_decode_one(&chan, 9000000, 1000000000U), INT32_MAX);
+  pbl_test_assert_eq(prv_decode_one(&chan, 1, 1000000000U), 333333);
+  pbl_test_assert_eq(prv_decode_one(&chan, 2, 1000000000U), 666667);
+  pbl_test_assert_eq(prv_decode_one(&chan, -2, 1000000000U), -666667);
+  pbl_test_assert_eq(prv_decode_one(&chan, 6000, 1000000000U), 2000000000);
+  pbl_test_assert(!s_saturated);
+  pbl_test_assert_eq(prv_decode_one(&chan, 9000, 1000000000U), INT32_MAX);
+  pbl_test_assert(s_saturated);
+  pbl_test_assert_eq(prv_decode_one(&chan, -9000, 1000000000U), INT32_MIN);
+  pbl_test_assert_eq(prv_decode_one(&chan, 9000000, 1000000000U), INT32_MAX);
 }
 
-void test_sensor__frames_past_the_batch_are_rejected(void) {
+PBL_TEST(sensor, frames_past_the_batch_are_rejected) {
   uint8_t data[2U * FRAME_SIZE] = {0};
   const struct pbl_sensor_batch batch = {
     .data = data,
@@ -594,103 +597,103 @@ void test_sensor__frames_past_the_batch_are_rejected(void) {
   const struct pbl_sensor_chan_spec accel = PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL);
   int32_t out[6];
 
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, UM, 0U, 2U, out), 3);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, UM, 1U, 2U, out), -EINVAL);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, UM, 2U, 1U, out), -EINVAL);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, UM, UINT16_MAX, 2U, out), -EINVAL);
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, accel, 0U, 2U, out), 3);
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, accel, 1U, 2U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, UM, 0U, 2U, out), 3);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, UM, 1U, 2U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, UM, 2U, 1U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, UM, UINT16_MAX, 2U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, accel, 0U, 2U, out), 3);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, accel, 1U, 2U, out), -EINVAL);
 }
 
-void test_sensor__reported_batches_are_decoded_and_freed(void) {
+PBL_TEST(sensor, reported_batches_are_decoded_and_freed) {
   prv_report_frames(3, false);
 
-  cl_assert_equal_i(s_batches, 1);
-  cl_assert_equal_i(s_decoded_n, 3);
-  cl_assert_equal_i(s_decoded[0], -10000);
-  cl_assert_equal_i(s_decoded[1], 1000);
-  cl_assert_equal_i(s_decoded[2], 100000);
-  cl_assert_equal_i(s_decoded[6], -30000);
-  cl_assert_equal_i(s_decoded[7], 3000);
+  pbl_test_assert_eq(s_batches, 1);
+  pbl_test_assert_eq(s_decoded_n, 3);
+  pbl_test_assert_eq(s_decoded[0], -10000);
+  pbl_test_assert_eq(s_decoded[1], 1000);
+  pbl_test_assert_eq(s_decoded[2], 100000);
+  pbl_test_assert_eq(s_decoded[6], -30000);
+  pbl_test_assert_eq(s_decoded[7], 3000);
 
   prv_report_frames(1, false);
   prv_report_frames(1, false);
-  cl_assert_equal_i(s_batches, 3);
+  pbl_test_assert_eq(s_batches, 3);
 }
 
-void test_sensor__held_buffers_wait_for_release(void) {
+PBL_TEST(sensor, held_buffers_wait_for_release) {
   s_hold = true;
   prv_report_frames(1, false);
   prv_report_frames(1, false);
-  cl_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) == nullptr);
+  pbl_test_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) == nullptr);
 
   pbl_sensor_release(&s_fake, &s_held[1]);
   s_hold = false;
   prv_report_frames(1, false);
-  cl_assert_equal_i(s_batches, 3);
+  pbl_test_assert_eq(s_batches, 3);
   pbl_sensor_release(&s_fake, &s_held[0]);
 }
 
-void test_sensor__driver_out_of_buffers_is_told_when_one_is_free(void) {
+PBL_TEST(sensor, driver_out_of_buffers_is_told_when_one_is_free) {
   s_hold = true;
   prv_report_frames(1, false);
   prv_report_frames(1, false);
 
   /* Nobody is waiting for a buffer yet. */
   pbl_sensor_release(&s_fake, &s_held[1]);
-  cl_assert(s_work == nullptr);
+  pbl_test_assert(s_work == nullptr);
   prv_report_frames(1, false);
 
-  cl_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) == nullptr);
-  cl_assert_equal_i(s_buf_ready_calls, 0);
+  pbl_test_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) == nullptr);
+  pbl_test_assert_eq(s_buf_ready_calls, 0);
   pbl_sensor_release(&s_fake, &s_held[0]);
   prv_run_work();
-  cl_assert_equal_i(s_buf_ready_calls, 1);
+  pbl_test_assert_eq(s_buf_ready_calls, 1);
 
   /* Told once per time it ran out. */
   pbl_sensor_release(&s_fake, &s_held[2]);
-  cl_assert(s_work == nullptr);
-  cl_assert_equal_i(s_buf_ready_calls, 1);
+  pbl_test_assert(s_work == nullptr);
+  pbl_test_assert_eq(s_buf_ready_calls, 1);
 }
 
-void test_sensor__batches_are_reported_in_order_from_work(void) {
+PBL_TEST(sensor, batches_are_reported_in_order_from_work) {
   prv_report_frames(1, true);
   prv_report_frames(2, true);
-  cl_assert_equal_i(s_batches, 0);
+  pbl_test_assert_eq(s_batches, 0);
 
   prv_run_work();
-  cl_assert_equal_i(s_batches, 2);
-  cl_assert_equal_i(s_decoded_n, 3);
-  cl_assert_equal_i(s_decoded[3], -20000);
-  cl_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
+  pbl_test_assert_eq(s_batches, 2);
+  pbl_test_assert_eq(s_decoded_n, 3);
+  pbl_test_assert_eq(s_decoded[3], -20000);
+  pbl_test_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
 }
 
-void test_sensor__frame_times_count_back_from_the_last(void) {
+PBL_TEST(sensor, frame_times_count_back_from_the_last) {
   const struct pbl_sensor_batch batch = {.num_frames = 3, .timestamp_us = 1000, .interval_us = 100};
 
-  cl_assert_equal_i(pbl_sensor_num_frames(&batch, PBL_SENSOR_ACCEL), 3);
-  cl_assert_equal_i(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 0), 800);
-  cl_assert_equal_i(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 2), 1000);
+  pbl_test_assert_eq(pbl_sensor_num_frames(&batch, PBL_SENSOR_ACCEL), 3);
+  pbl_test_assert_eq(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 0), 800);
+  pbl_test_assert_eq(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 2), 1000);
 }
 
-void test_sensor__event_attrs_apply_to_detected_events(void) {
+PBL_TEST(sensor, event_attrs_apply_to_detected_events) {
   int32_t val = 2960;
 
-  cl_assert_equal_i(pbl_sensor_event_attr_set(&s_fake, PBL_SENSOR_EVENT_SHAKE,
-                                              PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
-                    0);
-  cl_assert_equal_i(val, 3000);
+  pbl_test_assert_eq(pbl_sensor_event_attr_set(&s_fake, PBL_SENSOR_EVENT_SHAKE,
+                                               PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
+                     0);
+  pbl_test_assert_eq(val, 3000);
   val = 0;
-  cl_assert_equal_i(pbl_sensor_event_attr_get(&s_fake, PBL_SENSOR_EVENT_SHAKE,
-                                              PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
-                    0);
-  cl_assert_equal_i(val, 3000);
-  cl_assert_equal_i(pbl_sensor_event_attr_set(&s_fake, PBL_SENSOR_EVENT_DOUBLE_TAP,
-                                              PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
-                    -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_event_attr_get(&s_fake, PBL_SENSOR_EVENT_SHAKE,
+                                               PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
+                     0);
+  pbl_test_assert_eq(val, 3000);
+  pbl_test_assert_eq(pbl_sensor_event_attr_set(&s_fake, PBL_SENSOR_EVENT_DOUBLE_TAP,
+                                               PBL_SENSOR_EVENT_ATTR_THRESHOLD, &val),
+                     -ENOTSUP);
 }
 
-void test_sensor__events_are_filtered_and_remapped(void) {
+PBL_TEST(sensor, events_are_filtered_and_remapped) {
   const struct pbl_sensor_event event = {
     .type = PBL_SENSOR_EVENT_SHAKE,
     .mod = PBL_SENSOR_MOD_Y,
@@ -699,17 +702,17 @@ void test_sensor__events_are_filtered_and_remapped(void) {
 
   pbl_sensor_report_event(&s_fake, &event);
   prv_run_work();
-  cl_assert_equal_i(s_events, 0);
+  pbl_test_assert_eq(s_events, 0);
 
-  cl_assert_equal_i(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
-  cl_assert(pbl_sensor_get_event(&s_fake, PBL_SENSOR_EVENT_SHAKE));
-  cl_assert_equal_i(s_set_event_calls, 1);
+  pbl_test_assert_eq(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
+  pbl_test_assert(pbl_sensor_get_event(&s_fake, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert_eq(s_set_event_calls, 1);
 
   pbl_sensor_report_event(&s_fake, &event);
   prv_run_work();
-  cl_assert_equal_i(s_events, 1);
-  cl_assert_equal_i(s_event.mod, PBL_SENSOR_MOD_X);
-  cl_assert_equal_i(s_event.direction, -1);
+  pbl_test_assert_eq(s_events, 1);
+  pbl_test_assert_eq(s_event.mod, PBL_SENSOR_MOD_X);
+  pbl_test_assert_eq(s_event.direction, -1);
 }
 
 static void prv_report_event(enum pbl_sensor_mod mod, int8_t direction) {
@@ -723,63 +726,63 @@ static void prv_report_event(enum pbl_sensor_mod mod, int8_t direction) {
   prv_run_work();
 }
 
-void test_sensor__events_follow_the_mount_on_every_axis(void) {
-  cl_assert_equal_i(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
+PBL_TEST(sensor, events_follow_the_mount_on_every_axis) {
+  pbl_test_assert_eq(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
 
   /* Sensor X is device Y. */
   prv_report_event(PBL_SENSOR_MOD_X, 1);
-  cl_assert_equal_i(s_event.mod, PBL_SENSOR_MOD_Y);
-  cl_assert_equal_i(s_event.direction, 1);
+  pbl_test_assert_eq(s_event.mod, PBL_SENSOR_MOD_Y);
+  pbl_test_assert_eq(s_event.direction, 1);
 
   /* Sensor Y is device -X. */
   prv_report_event(PBL_SENSOR_MOD_Y, -1);
-  cl_assert_equal_i(s_event.mod, PBL_SENSOR_MOD_X);
-  cl_assert_equal_i(s_event.direction, 1);
+  pbl_test_assert_eq(s_event.mod, PBL_SENSOR_MOD_X);
+  pbl_test_assert_eq(s_event.direction, 1);
 
   prv_report_event(PBL_SENSOR_MOD_Z, -1);
-  cl_assert_equal_i(s_event.mod, PBL_SENSOR_MOD_Z);
-  cl_assert_equal_i(s_event.direction, -1);
-  cl_assert_equal_i(s_events, 3);
+  pbl_test_assert_eq(s_event.mod, PBL_SENSOR_MOD_Z);
+  pbl_test_assert_eq(s_event.direction, -1);
+  pbl_test_assert_eq(s_events, 3);
 
   /* Not an axis. */
   prv_report_event(PBL_SENSOR_MOD_NONE, 1);
   prv_report_event(PBL_SENSOR_MOD_TEMP_OBJECT, 1);
-  cl_assert_equal_i(s_events, 3);
+  pbl_test_assert_eq(s_events, 3);
 }
 
-void test_sensor__listener_runs_without_the_device_lock(void) {
+PBL_TEST(sensor, listener_runs_without_the_device_lock) {
   pbl_sensor_lock(&s_fake);
   prv_report_frames(1, true);
-  cl_assert_equal_i(s_batches, 0);
+  pbl_test_assert_eq(s_batches, 0);
   pbl_sensor_unlock(&s_fake);
 
   prv_run_work();
-  cl_assert_equal_i(s_batches, 1);
-  cl_assert(!s_locked_in_listener);
+  pbl_test_assert_eq(s_batches, 1);
+  pbl_test_assert(!s_locked_in_listener);
 }
 
-void test_sensor__a_sensor_has_one_listener(void) {
+PBL_TEST(sensor, a_sensor_has_one_listener) {
   static const struct pbl_sensor_listener other = {.batch = prv_batch};
 
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, &other), -EBUSY);
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, &s_listener), 0);
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, nullptr), 0);
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, &other), 0);
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, nullptr), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, &other), -EBUSY);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, &s_listener), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, nullptr), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, &other), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, nullptr), 0);
 }
 
-void test_sensor__batches_without_a_listener_are_dropped(void) {
+PBL_TEST(sensor, batches_without_a_listener_are_dropped) {
   prv_report_frames(1, true);
   prv_report_frames(1, true);
-  cl_assert_equal_i(pbl_sensor_set_listener(&s_fake, nullptr), 0);
+  pbl_test_assert_eq(pbl_sensor_set_listener(&s_fake, nullptr), 0);
 
   prv_run_work();
-  cl_assert_equal_i(s_batches, 0);
-  cl_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
-  cl_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
+  pbl_test_assert_eq(s_batches, 0);
+  pbl_test_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
+  pbl_test_assert(pbl_sensor_buf_alloc(&s_fake, nullptr) != nullptr);
 }
 
-void test_sensor__events_carry_their_time_and_wait_for_work(void) {
+PBL_TEST(sensor, events_carry_their_time_and_wait_for_work) {
   struct pbl_sensor_event event = {
     .type = PBL_SENSOR_EVENT_SHAKE,
     .mod = PBL_SENSOR_MOD_Z,
@@ -787,12 +790,12 @@ void test_sensor__events_carry_their_time_and_wait_for_work(void) {
     .timestamp_us = 4242U,
   };
 
-  cl_assert_equal_i(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
+  pbl_test_assert_eq(pbl_sensor_set_event(&s_fake, PBL_SENSOR_EVENT_SHAKE, true), 0);
   pbl_sensor_report_event(&s_fake, &event);
-  cl_assert_equal_i(s_events, 0);
+  pbl_test_assert_eq(s_events, 0);
   prv_run_work();
-  cl_assert_equal_i(s_events, 1);
-  cl_assert_equal_i(s_event.timestamp_us, 4242);
+  pbl_test_assert_eq(s_events, 1);
+  pbl_test_assert_eq(s_event.timestamp_us, 4242);
 
   /* Only so many wait for the listener. */
   for (uint32_t i = 0U; i < PBL_SENSOR_EVENT_QUEUE_SIZE + 2U; i++) {
@@ -800,72 +803,72 @@ void test_sensor__events_carry_their_time_and_wait_for_work(void) {
     pbl_sensor_report_event(&s_fake, &event);
   }
   prv_run_work();
-  cl_assert_equal_i(s_events, 1 + PBL_SENSOR_EVENT_QUEUE_SIZE);
-  cl_assert_equal_i(s_event.timestamp_us, PBL_SENSOR_EVENT_QUEUE_SIZE - 1U);
+  pbl_test_assert_eq(s_events, 1 + PBL_SENSOR_EVENT_QUEUE_SIZE);
+  pbl_test_assert_eq(s_event.timestamp_us, PBL_SENSOR_EVENT_QUEUE_SIZE - 1U);
 }
 
-void test_sensor__flush_asks_the_driver(void) {
-  cl_assert_equal_i(pbl_sensor_flush(&s_fake), 0);
-  cl_assert_equal_i(s_flush_calls, 1);
+PBL_TEST(sensor, flush_asks_the_driver) {
+  pbl_test_assert_eq(pbl_sensor_flush(&s_fake), 0);
+  pbl_test_assert_eq(s_flush_calls, 1);
 }
 
-void test_sensor__attributes_tell_the_values_they_take(void) {
+PBL_TEST(sensor, attributes_tell_the_values_they_take) {
   struct pbl_sensor_attr_avail avail;
 
-  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
-                                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
-                    0);
-  cl_assert_equal_i(avail.kind, PBL_SENSOR_AVAIL_LIST);
-  cl_assert_equal_i(avail.num, 2);
-  cl_assert_equal_i(avail.vals[1], 25000);
-  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
-                                              PBL_SENSOR_ATTR_RANGE, &avail),
-                    -ENOTSUP);
-  cl_assert_equal_i(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
-                                              PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
-                    -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                               PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
+                     0);
+  pbl_test_assert_eq(avail.kind, PBL_SENSOR_AVAIL_LIST);
+  pbl_test_assert_eq(avail.num, 2);
+  pbl_test_assert_eq(avail.vals[1], 25000);
+  pbl_test_assert_eq(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_ACCEL),
+                                               PBL_SENSOR_ATTR_RANGE, &avail),
+                     -ENOTSUP);
+  pbl_test_assert_eq(pbl_sensor_attr_get_avail(&s_fake, PBL_SENSOR_SPEC(PBL_SENSOR_MAGN),
+                                               PBL_SENSOR_ATTR_SAMPLING_FREQUENCY, &avail),
+                     -ENOTSUP);
 }
 
-void test_sensor__channels_are_listed(void) {
+PBL_TEST(sensor, channels_are_listed) {
   const struct pbl_sensor_chan *chans;
   uint8_t num;
 
   chans = pbl_sensor_get_chans(&s_fake, &num);
-  cl_assert_equal_i(num, 4);
-  cl_assert_equal_i(chans[3].type, PBL_SENSOR_TEMP);
-  cl_assert(pbl_sensor_has_type(&s_fake, PBL_SENSOR_ACCEL));
-  cl_assert(pbl_sensor_has_type(&s_fake, PBL_SENSOR_TEMP));
-  cl_assert(!pbl_sensor_has_type(&s_fake, PBL_SENSOR_MAGN));
+  pbl_test_assert_eq(num, 4);
+  pbl_test_assert_eq(chans[3].type, PBL_SENSOR_TEMP);
+  pbl_test_assert(pbl_sensor_has_type(&s_fake, PBL_SENSOR_ACCEL));
+  pbl_test_assert(pbl_sensor_has_type(&s_fake, PBL_SENSOR_TEMP));
+  pbl_test_assert(!pbl_sensor_has_type(&s_fake, PBL_SENSOR_MAGN));
 }
 
-void test_sensor__report_latency_becomes_frames(void) {
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(PBL_SENSOR_LATENCY_NONE, 40000U, 32U), 0);
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(0, 40000U, 32U), 1);
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(39999, 40000U, 32U), 1);
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(1000000, 40000U, 32U), 25);
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(1000000, 10000U, 32U), 32);
-  cl_assert_equal_i(pbl_sensor_latency_to_frames(1000000, 0U, 32U), 1);
+PBL_TEST(sensor, report_latency_becomes_frames) {
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(PBL_SENSOR_LATENCY_NONE, 40000U, 32U), 0);
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(0, 40000U, 32U), 1);
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(39999, 40000U, 32U), 1);
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(1000000, 40000U, 32U), 25);
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(1000000, 10000U, 32U), 32);
+  pbl_test_assert_eq(pbl_sensor_latency_to_frames(1000000, 0U, 32U), 1);
 }
 
-void test_sensor__sampling_interval_is_measured(void) {
+PBL_TEST(sensor, sampling_interval_is_measured) {
   struct pbl_sensor_rate rate;
   uint32_t measured;
 
   pbl_sensor_rate_reset(&rate, 40000U);
-  cl_assert_equal_i(pbl_sensor_rate_update(&rate, 1000000U, 25U), 40000);
+  pbl_test_assert_eq(pbl_sensor_rate_update(&rate, 1000000U, 25U), 40000);
 
   /* A part 2% slow: the measurement closes in on 40800. */
   for (uint64_t t = 1000000U + 25U * 40800U; t < 30000000U; t += 25U * 40800U) {
     (void)pbl_sensor_rate_update(&rate, t, 25U);
   }
-  cl_assert(rate.interval_us >= 40799U && rate.interval_us <= 40800U);
+  pbl_test_assert(rate.interval_us >= 40799U && rate.interval_us <= 40800U);
 
   /* A gap twice as long is frames lost, not the rate. */
   measured = rate.interval_us;
-  cl_assert_equal_i(pbl_sensor_rate_update(&rate, 40000000U, 25U), measured);
+  pbl_test_assert_eq(pbl_sensor_rate_update(&rate, 40000000U, 25U), measured);
 
   pbl_sensor_rate_reset(&rate, 10000U);
-  cl_assert_equal_i(pbl_sensor_rate_update(&rate, 50000000U, 10U), 10000);
+  pbl_test_assert_eq(pbl_sensor_rate_update(&rate, 50000000U, 10U), 10000);
 }
 
 /*
@@ -896,7 +899,7 @@ static const uint8_t *prv_next_tagged(const struct pbl_sensor_batch *batch, uint
   return nullptr;
 }
 
-void test_sensor__frames_the_driver_finds_decode_like_any_other(void) {
+PBL_TEST(sensor, frames_the_driver_finds_decode_like_any_other) {
   static const uint8_t data[] = {'A', 1, 2, 3, 'T', 20, 'A', 4, 5, 6, 'A', 7, 8, 9, 'T', 21};
   const struct pbl_sensor_batch batch = {
     .data = data,
@@ -909,32 +912,32 @@ void test_sensor__frames_the_driver_finds_decode_like_any_other(void) {
   const struct pbl_sensor_chan_spec temp = PBL_SENSOR_SPEC(PBL_SENSOR_TEMP);
   int32_t out[6];
 
-  cl_assert_equal_i(pbl_sensor_num_frames(&batch, PBL_SENSOR_ACCEL), 3);
-  cl_assert_equal_i(pbl_sensor_num_frames(&batch, PBL_SENSOR_TEMP), 2);
-  cl_assert_equal_i(pbl_sensor_num_frames(&batch, PBL_SENSOR_MAGN), 0);
+  pbl_test_assert_eq(pbl_sensor_num_frames(&batch, PBL_SENSOR_ACCEL), 3);
+  pbl_test_assert_eq(pbl_sensor_num_frames(&batch, PBL_SENSOR_TEMP), 2);
+  pbl_test_assert_eq(pbl_sensor_num_frames(&batch, PBL_SENSOR_MAGN), 0);
 
   /* Device X is sensor -Y, device Y is sensor X. */
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, 1U, 1U, 2U, out), 3);
-  cl_assert_equal_i(out[0], -5);
-  cl_assert_equal_i(out[1], 4);
-  cl_assert_equal_i(out[2], 6);
-  cl_assert_equal_i(out[3], -8);
-  cl_assert_equal_i(out[4], 7);
-  cl_assert_equal_i(out[5], 9);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, 1U, 1U, 2U, out), 3);
+  pbl_test_assert_eq(out[0], -5);
+  pbl_test_assert_eq(out[1], 4);
+  pbl_test_assert_eq(out[2], 6);
+  pbl_test_assert_eq(out[3], -8);
+  pbl_test_assert_eq(out[4], 7);
+  pbl_test_assert_eq(out[5], 9);
 
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, temp, MILLI, 0U, 2U, out), 1);
-  cl_assert_equal_i(out[0], 20000);
-  cl_assert_equal_i(out[1], 21000);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, temp, MILLI, 0U, 2U, out), 1);
+  pbl_test_assert_eq(out[0], 20000);
+  pbl_test_assert_eq(out[1], 21000);
 
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, accel, 0U, 1U, out), 3);
-  cl_assert_equal_i(out[0], 1);
-  cl_assert_equal_i(out[2], 3);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, accel, 0U, 1U, out), 3);
+  pbl_test_assert_eq(out[0], 1);
+  pbl_test_assert_eq(out[2], 3);
 
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, accel, 1U, 2U, 2U, out), -EINVAL);
-  cl_assert_equal_i(pbl_sensor_decode(&s_fake, &batch, temp, 1U, 2U, 1U, out), -EINVAL);
-  cl_assert_equal_i(pbl_sensor_decode_raw(&batch, temp, 0U, 3U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, accel, 1U, 2U, 2U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode(&s_fake, &batch, temp, 1U, 2U, 1U, out), -EINVAL);
+  pbl_test_assert_eq(pbl_sensor_decode_raw(&batch, temp, 0U, 3U, out), -EINVAL);
 
-  cl_assert_equal_i(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 0), 1000);
-  cl_assert_equal_i(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 2), 1010);
-  cl_assert_equal_i(pbl_sensor_frame_time(&batch, PBL_SENSOR_TEMP, 1), 1014);
+  pbl_test_assert_eq(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 0), 1000);
+  pbl_test_assert_eq(pbl_sensor_frame_time(&batch, PBL_SENSOR_ACCEL, 2), 1010);
+  pbl_test_assert_eq(pbl_sensor_frame_time(&batch, PBL_SENSOR_TEMP, 1), 1014);
 }

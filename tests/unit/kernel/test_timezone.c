@@ -4,7 +4,7 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // 2026-07-01 12:00:00 UTC
 #define SUMMER_UTC ((time_t)1782907200)
@@ -19,7 +19,7 @@
 // 2025-11-02 09:00:00 UTC
 #define PREV_DST_END ((time_t)1762074000)
 
-void test_timezone__initialize(void) {
+PBL_TEST_SETUP(timezone) {
   const struct pbl_tz tz = {
     .std_abbr = "PST",
     .dst_abbr = "PDT",
@@ -33,52 +33,52 @@ void test_timezone__initialize(void) {
   pbl_tz_set(&tz);
 }
 
-void test_timezone__getters(void) {
-  cl_assert_equal_i(pbl_tz_gmtoff(), -8 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_dst_offset(), PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_dst_start(), DST_START);
+PBL_TEST(timezone, getters) {
+  pbl_test_assert_eq(pbl_tz_gmtoff(), -8 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_dst_offset(), PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_dst_start(), DST_START);
 }
 
-void test_timezone__is_dst(void) {
-  cl_assert(pbl_tz_is_dst(SUMMER_UTC));
-  cl_assert(!pbl_tz_is_dst(WINTER_UTC));
-  cl_assert(pbl_tz_is_dst(DST_START));
-  cl_assert(!pbl_tz_is_dst(DST_START - 1));
-  cl_assert(!pbl_tz_is_dst(DST_END));
-  cl_assert(pbl_tz_is_dst(PREV_DST_START));
-  cl_assert(!pbl_tz_is_dst(PREV_DST_END));
+PBL_TEST(timezone, is_dst) {
+  pbl_test_assert(pbl_tz_is_dst(SUMMER_UTC));
+  pbl_test_assert(!pbl_tz_is_dst(WINTER_UTC));
+  pbl_test_assert(pbl_tz_is_dst(DST_START));
+  pbl_test_assert(!pbl_tz_is_dst(DST_START - 1));
+  pbl_test_assert(!pbl_tz_is_dst(DST_END));
+  pbl_test_assert(pbl_tz_is_dst(PREV_DST_START));
+  pbl_test_assert(!pbl_tz_is_dst(PREV_DST_END));
 }
 
-void test_timezone__no_dst(void) {
+PBL_TEST(timezone, no_dst) {
   pbl_tz_set(&(struct pbl_tz){.std_abbr = "UTC", .dst_abbr = "UTC"});
-  cl_assert(!pbl_tz_is_dst(SUMMER_UTC));
-  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC);
+  pbl_test_assert(!pbl_tz_is_dst(SUMMER_UTC));
+  pbl_test_assert_eq(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC);
 }
 
-void test_timezone__conversions(void) {
-  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
-  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(WINTER_UTC)), WINTER_UTC);
+PBL_TEST(timezone, conversions) {
+  pbl_test_assert_eq(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_local_to_utc(pbl_tz_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
+  pbl_test_assert_eq(pbl_tz_local_to_utc(pbl_tz_utc_to_local(WINTER_UTC)), WINTER_UTC);
 }
 
-void test_timezone__abbr(void) {
+PBL_TEST(timezone, abbr) {
   char abbr[PBL_TZ_LEN];
   pbl_tz_abbr(abbr, SUMMER_UTC);
-  cl_assert_equal_s(abbr, "PDT");
+  pbl_test_assert_str_eq(abbr, "PDT");
   pbl_tz_abbr(abbr, WINTER_UTC);
-  cl_assert_equal_s(abbr, "PST");
+  pbl_test_assert_str_eq(abbr, "PST");
 }
 
-void test_timezone__localtime(void) {
+PBL_TEST(timezone, localtime) {
   const time_t t = SUMMER_UTC;
   struct pbl_tm tm;
-  cl_assert(pbl_localtime_r(&t, &tm) == &tm);
-  cl_assert_equal_i(tm.tm_year, 126);
-  cl_assert_equal_i(tm.tm_mon, 6);
-  cl_assert_equal_i(tm.tm_mday, 1);
-  cl_assert_equal_i(tm.tm_hour, 5);
-  cl_assert_equal_i(tm.tm_isdst, 1);
-  cl_assert_equal_i(tm.tm_gmtoff, -7 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_s(tm.tm_zone, "PDT");
+  pbl_test_assert(pbl_localtime_r(&t, &tm) == &tm);
+  pbl_test_assert_eq(tm.tm_year, 126);
+  pbl_test_assert_eq(tm.tm_mon, 6);
+  pbl_test_assert_eq(tm.tm_mday, 1);
+  pbl_test_assert_eq(tm.tm_hour, 5);
+  pbl_test_assert_eq(tm.tm_isdst, 1);
+  pbl_test_assert_eq(tm.tm_gmtoff, -7 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_str_eq(tm.tm_zone, "PDT");
 }

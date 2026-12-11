@@ -5,15 +5,15 @@
 
 #include <pbl/util/pstring.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
-void test_pstring__initialize(void) {
+PBL_TEST_SETUP(pstring) {
 }
 
-void test_pstring__cleanup(void) {
+PBL_TEST_TEARDOWN(pstring) {
 }
 
-void test_pstring__equal(void) {
+PBL_TEST(pstring, equal) {
   const char *ps1_str = "Phil";
   uint8_t ps1_buf[128];
   struct pbl_pstring16 *ps1 = (struct pbl_pstring16 *)&ps1_buf;
@@ -38,15 +38,15 @@ void test_pstring__equal(void) {
   ps4->str_length = strlen(ps4_str);
   memcpy(ps4->str_value, ps4_str, strlen(ps4_str));
 
-  cl_assert(pbl_pstring16_equal(ps1, ps4));
-  cl_assert(!pbl_pstring16_equal(ps1, ps2));
-  cl_assert(!pbl_pstring16_equal(ps1, ps3));
-  cl_assert(!pbl_pstring16_equal(ps2, ps3));
-  cl_assert(!pbl_pstring16_equal(ps1, nullptr));
-  cl_assert(!pbl_pstring16_equal(nullptr, nullptr));
+  pbl_test_assert(pbl_pstring16_equal(ps1, ps4));
+  pbl_test_assert(!pbl_pstring16_equal(ps1, ps2));
+  pbl_test_assert(!pbl_pstring16_equal(ps1, ps3));
+  pbl_test_assert(!pbl_pstring16_equal(ps2, ps3));
+  pbl_test_assert(!pbl_pstring16_equal(ps1, nullptr));
+  pbl_test_assert(!pbl_pstring16_equal(nullptr, nullptr));
 }
 
-void test_pstring__equal_cstring(void) {
+PBL_TEST(pstring, equal_cstring) {
   const char *str1 = "Phil";
   uint8_t ps1_buf[128];
   struct pbl_pstring16 *ps1 = (struct pbl_pstring16 *)&ps1_buf;
@@ -55,10 +55,10 @@ void test_pstring__equal_cstring(void) {
 
   const char *str2 = "PhilG";
 
-  cl_assert(pbl_pstring16_equal_cstring(ps1, str1));
-  cl_assert(!pbl_pstring16_equal_cstring(ps1, str2));
-  cl_assert(!pbl_pstring16_equal_cstring(ps1, nullptr));
-  cl_assert(!pbl_pstring16_equal_cstring(nullptr, nullptr));
+  pbl_test_assert(pbl_pstring16_equal_cstring(ps1, str1));
+  pbl_test_assert(!pbl_pstring16_equal_cstring(ps1, str2));
+  pbl_test_assert(!pbl_pstring16_equal_cstring(ps1, nullptr));
+  pbl_test_assert(!pbl_pstring16_equal_cstring(nullptr, nullptr));
 }
 
 static size_t prv_append(uint8_t *cursor, const char *str, uint16_t length) {
@@ -70,7 +70,7 @@ static size_t prv_append(uint8_t *cursor, const char *str, uint16_t length) {
   return sizeof(length) + length;
 }
 
-void test_pstring__list(void) {
+PBL_TEST(pstring, list) {
   uint8_t buf[64] = {};
   struct pbl_serialized_array *array = (struct pbl_serialized_array *)buf;
   size_t offset = 0;
@@ -81,29 +81,29 @@ void test_pstring__list(void) {
 
   struct pbl_pstring16_list list;
   pbl_pstring16_list_init(&list, array);
-  cl_assert_equal_i(list.count, 3);
-  cl_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 0), "Palo Alto"));
-  cl_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 1), ""));
-  cl_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 2), "Sunny"));
-  cl_assert_equal_p(pbl_pstring16_list_get(&list, 3), nullptr);
+  pbl_test_assert_eq(list.count, 3);
+  pbl_test_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 0), "Palo Alto"));
+  pbl_test_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 1), ""));
+  pbl_test_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 2), "Sunny"));
+  pbl_test_assert_ptr_eq(pbl_pstring16_list_get(&list, 3), nullptr);
 
   char out[16];
   pbl_pstring16_to_cstring(pbl_pstring16_list_get(&list, 2), out);
-  cl_assert_equal_s(out, "Sunny");
+  pbl_test_assert_str_eq(out, "Sunny");
 }
 
-void test_pstring__list_empty(void) {
+PBL_TEST(pstring, list_empty) {
   uint8_t buf[16] = {};
   struct pbl_serialized_array *array = (struct pbl_serialized_array *)buf;
   array->data_size = 8;
 
   struct pbl_pstring16_list list;
   pbl_pstring16_list_init(&list, array);
-  cl_assert_equal_i(list.count, 0);
-  cl_assert_equal_p(pbl_pstring16_list_get(&list, 0), nullptr);
+  pbl_test_assert_eq(list.count, 0);
+  pbl_test_assert_ptr_eq(pbl_pstring16_list_get(&list, 0), nullptr);
 }
 
-void test_pstring__list_long_entry(void) {
+PBL_TEST(pstring, list_long_entry) {
   uint8_t buf[512] = {};
   struct pbl_serialized_array *array = (struct pbl_serialized_array *)buf;
   size_t offset = 0;
@@ -113,7 +113,7 @@ void test_pstring__list_long_entry(void) {
 
   struct pbl_pstring16_list list;
   pbl_pstring16_list_init(&list, array);
-  cl_assert_equal_i(list.count, 2);
-  cl_assert_equal_i(pbl_pstring16_list_get(&list, 0)->str_length, 300);
-  cl_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 1), "tail"));
+  pbl_test_assert_eq(list.count, 2);
+  pbl_test_assert_eq(pbl_pstring16_list_get(&list, 0)->str_length, 300);
+  pbl_test_assert(pbl_pstring16_equal_cstring(pbl_pstring16_list_get(&list, 1), "tail"));
 }

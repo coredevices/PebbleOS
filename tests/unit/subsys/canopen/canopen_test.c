@@ -13,8 +13,8 @@
 #include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 
-#include <clar_asserts.h>
 #include <kernel_test.h>
+#include <pbl_test.h>
 
 // A node on a fake controller that completes every frame at once, driven by
 // a test thread below the node's priority: time only moves while both wait.
@@ -80,7 +80,7 @@ static void prv_stop(const struct pbl_can *can) {
 
 static int prv_send(const struct pbl_can *can, const struct pbl_can_frame *frame,
                     pbl_can_tx_callback_t cb, void *arg) {
-  cl_assert(s_num_sent < MAX_SENT);
+  pbl_test_assert(s_num_sent < MAX_SENT);
   s_sent[s_num_sent++] = *frame;
   pbl_can_tx_done(can, cb, arg, 0);
   return 0;
@@ -171,17 +171,17 @@ const struct pbl_can_frame *ct_last(uint32_t id) {
     printf("sent %03x len %u\n", (unsigned int)s_sent[i].id, s_sent[i].len);
   }
   snprintf(msg, sizeof(msg), "frame %03x not sent", (unsigned int)id);
-  cl_fail(msg);
+  pbl_test_fail("%s", msg);
   return nullptr;
 }
 
 void ct_assert_data(const struct pbl_can_frame *f, int len, ...) {
   va_list ap;
 
-  cl_assert_equal_i(f->len, len);
+  pbl_test_assert_eq(f->len, len);
   va_start(ap, len);
   for (int i = 0; i < len; i++) {
-    cl_assert_equal_i(f->data[i], va_arg(ap, int));
+    pbl_test_assert_eq(f->data[i], va_arg(ap, int));
   }
   va_end(ap);
 }
@@ -195,7 +195,7 @@ const struct pbl_can_frame *ct_sdo(uint8_t b0, uint16_t index, uint8_t sub, uint
   ct_clear();
   ct_rx(0x600U + CT_NODE, 8U, b0, index & 0xff, index >> 8, sub, val & 0xff, (val >> 8) & 0xff,
         (val >> 16) & 0xff, val >> 24);
-  cl_assert_equal_i(ct_count(0x580U + CT_NODE), 1);
+  pbl_test_assert_eq(ct_count(0x580U + CT_NODE), 1);
   return ct_last(0x580U + CT_NODE);
 }
 
@@ -207,20 +207,20 @@ void ct_sdo_segment(uint8_t b0, const uint8_t data[7]) {
 uint32_t ct_sdo_read(uint16_t index, uint8_t sub) {
   const struct pbl_can_frame *f = ct_sdo(0x40U, index, sub, 0U);
 
-  cl_assert_equal_i(f->data[0] & 0xe3U, 0x43U);
+  pbl_test_assert_eq(f->data[0] & 0xe3U, 0x43U);
   return ct_get_le32(&f->data[4]);
 }
 
 void ct_sdo_write(uint16_t index, uint8_t sub, uint32_t val, uint8_t len) {
   const struct pbl_can_frame *f = ct_sdo((uint8_t)(0x23U | ((4U - len) << 2)), index, sub, val);
 
-  cl_assert_equal_i(f->data[0], 0x60U);
+  pbl_test_assert_eq(f->data[0], 0x60U);
 }
 
 uint32_t ct_sdo_abort(uint8_t b0, uint16_t index, uint8_t sub, uint32_t val) {
   const struct pbl_can_frame *f = ct_sdo(b0, index, sub, val);
 
-  cl_assert_equal_i(f->data[0], 0x80U);
+  pbl_test_assert_eq(f->data[0], 0x80U);
   return ct_get_le32(&f->data[4]);
 }
 
@@ -237,15 +237,15 @@ static void prv_entry(void *arg) {
     .cb = s_cb,
   };
 
-  cl_assert_equal_i(pbl_device_init(&ct_can.dev), 0);
-  cl_assert_equal_i(pbl_canopen_init(&ct_co, &cfg), 0);
+  pbl_test_assert_eq(pbl_device_init(&ct_can.dev), 0);
+  pbl_test_assert_eq(pbl_canopen_init(&ct_co, &cfg), 0);
   if (s_attach != nullptr) {
     s_attach(&ct_co);
   }
-  cl_assert_equal_i(pbl_canopen_start(&ct_co), 0);
+  pbl_test_assert_eq(pbl_canopen_start(&ct_co), 0);
   ct_sleep(1U);
   s_scenario();
-  cl_assert_equal_i(pbl_canopen_stop(&ct_co), 0);
+  pbl_test_assert_eq(pbl_canopen_stop(&ct_co), 0);
   pbl_test_kernel_stop();
 }
 
@@ -264,7 +264,7 @@ void ct_run(const struct pbl_canopen_od *od, const struct pbl_canopen_callbacks 
   s_cb = cb;
   s_attach = attach;
   s_scenario = scenario;
-  cl_assert_equal_i(pbl_thread_create(&s_thread, &attr), 0);
+  pbl_test_assert_eq(pbl_thread_create(&s_thread, &attr), 0);
   pbl_test_kernel_run();
 }
 

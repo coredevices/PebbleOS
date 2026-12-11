@@ -3,12 +3,13 @@
 
 #include <errno.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/crc/crc.h>
 #include <pbl/settings/settings.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 struct {
   bool open;
@@ -48,12 +49,12 @@ int pbl_settings_set(struct pbl_settings_file *file, const void *key, size_t key
                      const void *val, size_t val_len) {
   void *val_copy = malloc(val_len);
   void *key_copy = malloc(key_len);
-  cl_assert(val_copy && key_copy);
+  pbl_test_assert(val_copy && key_copy);
   memcpy(val_copy, val, val_len);
   memcpy(key_copy, key, key_len);
   const uint8_t key_crc8 = pbl_crc8(0, key, key_len);
   if (s_settings_file.values[key_crc8] != nullptr) {
-    cl_assert(memcmp(key, s_settings_file.keys[key_crc8], key_len) == 0);
+    pbl_test_assert(memcmp(key, s_settings_file.keys[key_crc8], key_len) == 0);
   }
 
   free(s_settings_file.values[key_crc8]);
@@ -107,12 +108,12 @@ int pbl_settings_open_growable(struct pbl_settings_file *file, const char *name,
 }
 
 int pbl_settings_compact(struct pbl_settings_file *file) {
-  cl_assert(s_settings_file.open);
+  pbl_test_assert(s_settings_file.open);
   return 0;
 }
 
 void pbl_settings_close(struct pbl_settings_file *file) {
-  cl_assert(s_settings_file.open);
+  pbl_test_assert(s_settings_file.open);
   s_settings_file.open = false;
 }
 

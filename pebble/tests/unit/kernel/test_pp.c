@@ -5,11 +5,11 @@
 #include <pbl/pp/session.h>
 #include <pbl/pp/transport.h>
 
-#include <clar.h>
 #include <fake_kernel_malloc.h>
 #include <fake_sys_work.h>
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 
 void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
   pbl_sys_work_call(callback, data);
@@ -55,7 +55,7 @@ static const struct pbl_pp_transport s_gatt = {
   .close = prv_close,
 };
 
-void test_pp__initialize(void) {
+PBL_TEST_SETUP(pp) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_mark();
   s_system_events_open = 0;
@@ -64,30 +64,30 @@ void test_pp__initialize(void) {
   s_app_events_closed = 0;
 }
 
-void test_pp__cleanup(void) {
+PBL_TEST_TEARDOWN(pp) {
   fake_sys_work_callbacks_cleanup();
   fake_kernel_malloc_mark_assert_equal();
   fake_kernel_malloc_deinit();
 }
 
-void test_pp__system_events(void) {
+PBL_TEST(pp, system_events) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_SYSTEM);
-  cl_assert_equal_p(pbl_pp_session_get_system(), session);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), session);
   pbl_pp_session_close(session);
 
-  cl_assert_equal_i(s_system_events_open, 1);
-  cl_assert_equal_i(s_system_events_closed, 1);
-  cl_assert_equal_i(s_app_events_open, 0);
-  cl_assert_equal_i(s_app_events_closed, 0);
+  pbl_test_assert_eq(s_system_events_open, 1);
+  pbl_test_assert_eq(s_system_events_closed, 1);
+  pbl_test_assert_eq(s_app_events_open, 0);
+  pbl_test_assert_eq(s_app_events_closed, 0);
 }
 
-void test_pp__hybrid_events(void) {
+PBL_TEST(pp, hybrid_events) {
   struct pbl_pp_session *session = pbl_pp_session_open(&s_gatt, PBL_PP_DESTINATION_HYBRID);
-  cl_assert_equal_p(pbl_pp_session_get_system(), session);
+  pbl_test_assert_ptr_eq(pbl_pp_session_get_system(), session);
   pbl_pp_session_close(session);
 
-  cl_assert_equal_i(s_system_events_open, 1);
-  cl_assert_equal_i(s_system_events_closed, 1);
-  cl_assert_equal_i(s_app_events_open, 1);
-  cl_assert_equal_i(s_app_events_closed, 1);
+  pbl_test_assert_eq(s_system_events_open, 1);
+  pbl_test_assert_eq(s_system_events_closed, 1);
+  pbl_test_assert_eq(s_app_events_open, 1);
+  pbl_test_assert_eq(s_app_events_closed, 1);
 }

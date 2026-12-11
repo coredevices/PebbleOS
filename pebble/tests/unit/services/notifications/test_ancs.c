@@ -8,7 +8,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
@@ -162,8 +162,8 @@ void prv_cmp_last_received_notification(TimelineItem *item) {
   uint8_t *buf1 = prv_serialize_timeline_item(notification, &size1);
   uint8_t *buf2 = prv_serialize_timeline_item(item, &size2);
 
-  cl_assert_equal_i(size1, size2);
-  cl_assert_equal_m(buf1, buf2, size1);
+  pbl_test_assert_eq(size1, size2);
+  pbl_test_assert_mem_eq(buf1, buf2, size1);
 
   free(buf1);
   free(buf2);
@@ -171,7 +171,7 @@ void prv_cmp_last_received_notification(TimelineItem *item) {
 
 // What the phone answers to a command written to the Control Point, right away.
 static int prv_handle_write(uint8_t chr, const uint8_t *buffer, uint16_t length) {
-  cl_assert_equal_i(chr, ChrControlPoint);
+  pbl_test_assert_eq(chr, ChrControlPoint);
 
   if (s_gatt_client_op_write_should_fail_once) {
     s_gatt_client_op_write_should_fail_once = false;
@@ -322,7 +322,7 @@ static int prv_handle_write(uint8_t chr, const uint8_t *buffer, uint16_t length)
 #define TEST_START FILESYSTEM_FILE_TEST_SPACE_BEGIN
 #define TEST_SIZE  (FILESYSTEM_FILE_TEST_SPACE_END - FILESYSTEM_FILE_TEST_SPACE_BEGIN)
 
-void test_ancs__initialize(void) {
+PBL_TEST_SETUP(ancs) {
   s_block_event_callback = false;
   s_num_requested_notif_attributes = 0;
   s_num_requested_app_attributes = 0;
@@ -340,10 +340,10 @@ void test_ancs__initialize(void) {
   fake_gattc_service_discovered(0);
 }
 
-void test_ancs__cleanup(void) {
+PBL_TEST_TEARDOWN(ancs) {
   ancs_destroy();
-  cl_assert_equal_i(prv_wallclock_work_count(1), 0);
-  cl_assert_equal_i(prv_wallclock_work_count(60), 0);
+  pbl_test_assert_eq(prv_wallclock_work_count(1), 0);
+  pbl_test_assert_eq(prv_wallclock_work_count(60), 0);
   fake_wallclock_work_cleanup();
 }
 
@@ -351,124 +351,124 @@ void test_ancs__cleanup(void) {
 // whose characteristics can't be subscribed to (e.g. missing CCCD). Subscribing
 // fails; we must reject the service instead of asserting (which crash-loops the
 // watch into recovery).
-void test_ancs__should_fail_soft_on_subscribe_failure(void) {
+PBL_TEST(ancs, should_fail_soft_on_subscribe_failure) {
   fake_gattc_service_set_subscribe_rc(-ENOTCONN);
   fake_gattc_service_discovered(0);
 
   // ANCS is left disconnected rather than crashing:
-  cl_assert_equal_i(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
 }
 
 // Janky black box smoke-test to exercise the ANCS message re-assembly state
 // machine
-void test_ancs__should_handle_small_and_large_messages(void) {
+PBL_TEST(ancs, should_handle_small_and_large_messages) {
   // Get 4 complete notifications
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 4);
-  cl_assert_equal_i(s_num_ds_notifications_received, 4);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 4);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 4);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 4);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 4);
 
   // Get 4 2-part notifications
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 4 + 4);
-  cl_assert_equal_i(s_num_ds_notifications_received, 4 + 2 * 4);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 4 + 4);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 4 + 2 * 4);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4);
 
   // Some alternating complete / 2-part notifications
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_chunked_dict_part_one);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 8 + 4);
-  cl_assert_equal_i(s_num_ds_notifications_received, 12 + 1 + 2 + 1 + 2);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4 + 4);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 8 + 4);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 12 + 1 + 2 + 1 + 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4 + 4);
 
   // Send a "corrupted" notification.
   prv_send_notification((uint8_t *)&s_invalid_attribute_length);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 12 + 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 18 + 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 12 + 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 18 + 1);
   // No increment:
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4 + 4);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 4 + 4 + 4);
 }
 
-void test_ancs__should_handle_message_size_attribute(void) {
+PBL_TEST(ancs, should_handle_message_size_attribute) {
   prv_send_notification((uint8_t *)&s_message_size_attr_dict);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
-void test_ancs__should_filter_out_loading_messages_from_mail_app(void) {
+PBL_TEST(ancs, should_filter_out_loading_messages_from_mail_app) {
   // Get notification for which we'll get a "Loading..." response:
   prv_send_notification((uint8_t *)&s_loading_response);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 1);
   // Assert it got filtered out:
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Get notification for which we'll get a "This message has no content." response:
   prv_send_notification((uint8_t *)&s_this_message_has_no_content_response);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 2);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
   // Assert it got filtered out:
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_ancs__should_filter_out_duplicate_messages(void) {
+PBL_TEST(ancs, should_filter_out_duplicate_messages) {
   // With an empty db, new notifications should be added as usual
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_remove_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_remove_count(), 0);
 
   // We should reject any notification that matches and has the exact same uid
   uint32_t uid = ((GetNotificationAttributesMsg *)&s_complete_dict)->notification_uid;
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, uid);
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_remove_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_remove_count(), 0);
 
   // If there's a notification that matches with a different uid, we update the notification by
   // removing and then storing again (we don't send a NotificationAdded event)
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, UINT32_MAX);
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 2);
-  cl_assert_equal_i(fake_notification_storage_get_remove_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 2);
+  pbl_test_assert_eq(fake_notification_storage_get_remove_count(), 1);
 }
 
-void test_ancs__should_handle_split_timestamp_messages(void) {
+PBL_TEST(ancs, should_handle_split_timestamp_messages) {
   prv_send_notification((uint8_t *)&s_split_timestamp_dict_part_one);
 
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
-void test_ancs__attribute_at_end(void) {
+PBL_TEST(ancs, attribute_at_end) {
   prv_send_notification((uint8_t *)&memory_with_attribute_id_at_end.attribute_data);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
 }
 
-void test_ancs__app_name_cache(void) {
+PBL_TEST(ancs, app_name_cache) {
   prv_send_notification((uint8_t *)&s_message_dict);
   prv_send_notification((uint8_t *)&s_message_dict);
 
-  cl_assert_equal_i(s_num_requested_notif_attributes, 2);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
   // should have gotten cached the second time around
-  cl_assert_equal_i(s_num_requested_app_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(s_num_requested_app_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
 }
 
-void test_ancs__ancs_invalid_param(void) {
+PBL_TEST(ancs, ancs_invalid_param) {
   NSNotification ns_notification = {
     .event_id = PBL_BT_ANCS_EVENT_ADDED,
     .event_flags = 0,
@@ -484,32 +484,32 @@ void test_ancs__ancs_invalid_param(void) {
   // This will return with an error ANCS_INVALID_PARAM
   // Should not get re-requested
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(s_num_ds_notifications_received, 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 1);
 
   ns_notification.uid = complete_dict_uid;
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 2);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
 
   ns_notification.uid = s_invalid_param_uid;
   // This will return with an error ANCS_INVALID_PARAM
   // Should not get re-requested
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 3);
-  cl_assert_equal_i(s_num_ds_notifications_received, 3);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 3);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 3);
 
   ns_notification.uid = s_invalid_param_uid;
   // This will return with an error ANCS_INVALID_PARAM
   // Should not get re-requested
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 4);
-  cl_assert_equal_i(s_num_ds_notifications_received, 4);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 4);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 4);
 
   ns_notification.uid = complete_dict_uid;
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 5);
-  cl_assert_equal_i(s_num_ds_notifications_received, 5);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 5);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 5);
 }
 
 extern ANCSClientState prv_get_state(void);
@@ -530,34 +530,34 @@ static void prv_send_unanswered_notification(uint32_t uid) {
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
 }
 
-void test_ancs__alive_check_disconnection(void) {
+PBL_TEST(ancs, alive_check_disconnection) {
   prv_check_ancs_alive();
   // check we're in the alive check state and we sent a single request
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateAliveCheck);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateAliveCheck);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
   // simulate a disconnection/reconnection
   ancs_handle_services_changed();
   fake_gattc_service_discovered(0);
   // we should be back in the Idle state
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
   // Make sure we can still receive notifications
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 2);
-  cl_assert_equal_i(s_num_ds_notifications_received, 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // iOS answers the alive check with an ATT error when it no longer lets this
 // watch read notifications. Warn the user once, and re-arm only after iOS
 // answers normally again.
-void test_ancs__alive_check_rejected_warns_user_once(void) {
+PBL_TEST(ancs, alive_check_rejected_warns_user_once) {
   prv_check_ancs_alive();
   fake_gattc_service_written(ChrControlPoint, 0x03);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   prv_check_ancs_alive();
   fake_gattc_service_written(ChrControlPoint, 0x03);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // Further rejections, including across a reconnect, don't repeat the warning.
   prv_check_ancs_alive();
@@ -568,7 +568,7 @@ void test_ancs__alive_check_rejected_warns_user_once(void) {
   fake_gattc_service_written(ChrControlPoint, 0x03);
   prv_check_ancs_alive();
   fake_gattc_service_written(ChrControlPoint, 0x03);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // iOS answers normally again: a later block warns again.
   prv_check_ancs_alive();
@@ -577,13 +577,13 @@ void test_ancs__alive_check_rejected_warns_user_once(void) {
   fake_gattc_service_written(ChrControlPoint, 0x03);
   prv_check_ancs_alive();
   fake_gattc_service_written(ChrControlPoint, 0x03);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
 
   prv_check_ancs_alive();
   fake_gattc_service_written(ChrControlPoint, 0xA2);
 }
 
-void test_ancs__notification_dismissal(void) {
+PBL_TEST(ancs, notification_dismissal) {
   NSNotification ns_notification = {
     .event_id = PBL_BT_ANCS_EVENT_REMOVED,
     .event_flags = 0,
@@ -592,10 +592,10 @@ void test_ancs__notification_dismissal(void) {
   };
 
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(fake_kernel_services_notifications_acted_upon_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_acted_upon_count(), 1);
 }
 
-void test_ancs__notification_parsing(void) {
+PBL_TEST(ancs, notification_parsing) {
   // Test a recognized app with a duplicated title
   // Run multiple times to make sure we're not corrupting the app name cache
   for (int i = 0; i < 4; ++i) {
@@ -608,7 +608,7 @@ void test_ancs__notification_parsing(void) {
   prv_cmp_last_received_notification(&s_unknown_app_parsed_item);
 
   // Make sure both apps attributes were requested (Messages and FakeApp)
-  cl_assert_equal_i(s_num_requested_app_attributes, 2);
+  pbl_test_assert_eq(s_num_requested_app_attributes, 2);
 
   // Test a recognized app with a unique title
   prv_send_notification((uint8_t *)&s_message_dict);
@@ -634,50 +634,50 @@ void test_ancs__notification_parsing(void) {
 
 // EventFlagSilent must be propagated and end up as
 // header.silent on the stored notification
-void test_ancs__silent_event_flag(void) {
+PBL_TEST(ancs, silent_event_flag) {
   // Without the Silent flag the stored notification must not be marked silent
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
   TimelineItem *notification = fake_notification_storage_get_last_notification();
-  cl_assert_equal_i(notification->header.silent, 0);
+  pbl_test_assert_eq(notification->header.silent, 0);
 
   // With the Silent flag the stored notification must be marked silent
   prv_send_notification_with_event_flags((uint8_t *)&s_complete_dict, EventFlagSilent);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
   notification = fake_notification_storage_get_last_notification();
-  cl_assert_equal_i(notification->header.silent, 1);
-  cl_assert_equal_i(notification->header.ancs_notif, 1);
+  pbl_test_assert_eq(notification->header.silent, 1);
+  pbl_test_assert_eq(notification->header.ancs_notif, 1);
 }
 
 // Make sure we send an ANCS_DISCONNECTED event whenever our session goes away
-void test_ancs__disconnection(void) {
+PBL_TEST(ancs, disconnection) {
   // Simulate a disconnection/reconnection
   ancs_handle_services_changed();
   fake_gattc_service_discovered(0);
-  cl_assert_equal_i(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
   fake_event_clear_last();
 
   // The service is gone
   ancs_handle_services_changed();
   fake_gattc_service_discovered(-ENOENT);
-  cl_assert_equal_i(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
 
   // Make sure that losing BT altogether sends the event
   ancs_destroy();
-  cl_assert_equal_i(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ANCS_DISCONNECTED_EVENT);
   fake_event_clear_last();
 }
 
-void test_ancs__unrequested_notifications(void) {
+PBL_TEST(ancs, unrequested_notifications) {
   prv_fake_receiving_ds_notification(PBL_ARRAY_SIZE(s_complete_dict), (uint8_t *)s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   prv_fake_receiving_ds_notification(PBL_ARRAY_SIZE(s_message_app_info_dict),
                                      (uint8_t *)s_message_app_info_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_ancs__handle_unexpected_notifications(void) {
+PBL_TEST(ancs, handle_unexpected_notifications) {
   NSNotification ns_notification = {
     .event_id = PBL_BT_ANCS_EVENT_ADDED,
     .event_flags = 0,
@@ -686,122 +686,122 @@ void test_ancs__handle_unexpected_notifications(void) {
     .uid = s_get_wrong_data_uid,
   };
   prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t *)&ns_notification);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // And make sure we get to a state where we can handle more messages
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 2);
-  cl_assert_equal_i(s_num_ds_notifications_received, 2);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 2);
+  pbl_test_assert_eq(s_num_ds_notifications_received, 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
-void test_ancs__get_notif_attributes_retry(void) {
+PBL_TEST(ancs, get_notif_attributes_retry) {
   s_gatt_client_op_write_should_fail_once = true;
 
   prv_send_notification((uint8_t *)&s_complete_dict);
   // We will be successful on the retry (second attempt)
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   s_gatt_client_op_write_should_fail_unlimited = true;
   prv_send_notification((uint8_t *)&s_complete_dict);
   // The retry fails and we give up on this one
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // And make sure we get to a state where we can handle more messages
   s_gatt_client_op_write_should_fail_unlimited = false;
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
 }
 
-void test_ancs__reset_after_retry(void) {
+PBL_TEST(ancs, reset_after_retry) {
   s_block_event_callback = true;
   s_gatt_client_op_write_should_fail_once = true;
   prv_send_notification((uint8_t *)&s_complete_dict);
   ancs_handle_services_changed();
   fake_gattc_service_discovered(-ENOENT);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
 }
 
 // Services of the phone that change leave the session alone if ANCS is still where it was: the
 // client then reports nothing.
-void test_ancs__services_changed_elsewhere(void) {
+PBL_TEST(ancs, services_changed_elsewhere) {
   prv_send_unanswered_notification(0xD0000001);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
   fake_event_clear_last();
 
   ancs_handle_services_changed();
 
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
-  cl_assert(fake_event_get_last().type != PEBBLE_ANCS_DISCONNECTED_EVENT);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert(fake_event_get_last().type != PEBBLE_ANCS_DISCONNECTED_EVENT);
 }
 
 // A lost DS response must not wedge the queue: the watchdog drops the stuck head.
-void test_ancs__op_timeout_recovers_wedged_head(void) {
+PBL_TEST(ancs, op_timeout_recovers_wedged_head) {
   // The fake never answers this uid, so the head wedges in-flight.
   prv_send_unanswered_notification(0xD0000001);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
 
   // Queue more behind it (distinct uids so they aren't deduped).
   prv_send_notification((uint8_t *)&s_complete_dict);
   prv_send_notification((uint8_t *)&s_message_size_attr_dict);
-  cl_assert_equal_i(prv_get_queue_depth(), 3);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(prv_get_queue_depth(), 3);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   fake_wallclock_work_advance(1, ANCS_OP_RESPONSE_TIMEOUT_SECONDS - 1);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
 
   // Watchdog fires: stuck head dropped, queue drains.
   fake_wallclock_work_advance(1, 1);
 
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateIdle);
-  cl_assert_equal_i(prv_get_queue_depth(), 0);
-  cl_assert_equal_i(s_num_requested_notif_attributes, 3);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
-  cl_assert_equal_i(prv_wallclock_work_count(1), 0);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(prv_get_queue_depth(), 0);
+  pbl_test_assert_eq(s_num_requested_notif_attributes, 3);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  pbl_test_assert_eq(prv_wallclock_work_count(1), 0);
 }
 
 // When full, evict the oldest pending request rather than drop the newest.
-void test_ancs__queue_full_evicts_oldest(void) {
+PBL_TEST(ancs, queue_full_evicts_oldest) {
   // Wedge the head so nothing drains while we fill the queue.
   prv_send_unanswered_notification(0xD0000002);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
 
   // Fill the queue (1 head + 15 pending == ANCS_NOTIF_QUEUE_MAX_DEPTH).
   const uint32_t first_pending = 0xC0000000;
   for (uint32_t i = 0; i < 15; i++) {
     prv_send_unanswered_notification(first_pending + i);
   }
-  cl_assert_equal_i(prv_get_queue_depth(), 16);
-  cl_assert(prv_queue_contains_uid(first_pending));
+  pbl_test_assert_eq(prv_get_queue_depth(), 16);
+  pbl_test_assert(prv_queue_contains_uid(first_pending));
 
   // One more while full: oldest evicted, newest kept, head safe.
   const uint32_t newest = 0xB0000000;
   prv_send_unanswered_notification(newest);
 
-  cl_assert_equal_i(prv_get_queue_depth(), 16);
-  cl_assert(prv_queue_contains_uid(newest));
-  cl_assert(!prv_queue_contains_uid(first_pending));
-  cl_assert(prv_queue_contains_uid(0xD0000002));
+  pbl_test_assert_eq(prv_get_queue_depth(), 16);
+  pbl_test_assert(prv_queue_contains_uid(newest));
+  pbl_test_assert(!prv_queue_contains_uid(first_pending));
+  pbl_test_assert(prv_queue_contains_uid(0xD0000002));
 }
 
 // If wedged across consecutive alive checks, escalate to flush + resubscribe.
-void test_ancs__alive_check_escalates_when_wedged(void) {
+PBL_TEST(ancs, alive_check_escalates_when_wedged) {
   prv_send_unanswered_notification(0xD0000003);
   prv_send_notification((uint8_t *)&s_complete_dict);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
-  cl_assert_equal_i(prv_get_queue_depth(), 2);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_queue_depth(), 2);
 
   // First busy alive check: defer, don't escalate yet.
   prv_is_ancs_alive_launcher_task_cb(nullptr);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateRequestedNotification);
-  cl_assert_equal_i(prv_get_queue_depth(), 2);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateRequestedNotification);
+  pbl_test_assert_eq(prv_get_queue_depth(), 2);
 
   // Second consecutive busy alive check: force flush + resubscribe.
   prv_is_ancs_alive_launcher_task_cb(nullptr);
-  cl_assert_equal_i(prv_get_state(), ANCSClientStateIdle);
-  cl_assert_equal_i(prv_get_queue_depth(), 0);
+  pbl_test_assert_eq(prv_get_state(), ANCSClientStateIdle);
+  pbl_test_assert_eq(prv_get_queue_depth(), 0);
 }
 
 // s_complete_dict is dated 2013-11-05T18:19:28
@@ -828,41 +828,41 @@ static void prv_send_pre_existing_complete_dict(void) {
 }
 
 // Posted while disconnected and still fresh: alert as if it just arrived.
-void test_ancs__recovered_recent_notification_alerts(void) {
+PBL_TEST(ancs, recovered_recent_notification_alerts) {
   prv_reconnect(COMPLETE_DICT_TIME - 120, COMPLETE_DICT_TIME + 60);
   prv_send_pre_existing_complete_dict();
 
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // Posted while disconnected but a while ago: keep it, but don't alert.
-void test_ancs__recovered_old_notification_stored_silently(void) {
+PBL_TEST(ancs, recovered_old_notification_stored_silently) {
   prv_reconnect(COMPLETE_DICT_TIME - 120, COMPLETE_DICT_TIME + 30 * 60);
   prv_send_pre_existing_complete_dict();
 
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
 // Posted before the session was lost: already seen, ignore it.
-void test_ancs__pre_existing_from_before_disconnection_ignored(void) {
+PBL_TEST(ancs, pre_existing_from_before_disconnection_ignored) {
   prv_reconnect(COMPLETE_DICT_TIME + 10 * 60, COMPLETE_DICT_TIME + 20 * 60);
   prv_send_pre_existing_complete_dict();
 
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 0);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
 // The window is 10 s from the subscribe; after it, pre-existing ones are new.
-void test_ancs__pre_existing_window_ends_after_10_s(void) {
+PBL_TEST(ancs, pre_existing_window_ends_after_10_s) {
   prv_reconnect(COMPLETE_DICT_TIME + 10 * 60, COMPLETE_DICT_TIME + 20 * 60);
   prv_send_pre_existing_complete_dict();
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 0);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 0);
 
   fake_rtc_increment_ticks(10 * PBL_TICK_HZ);
   prv_send_pre_existing_complete_dict();
-  cl_assert_equal_i(fake_notification_storage_get_store_count(), 1);
+  pbl_test_assert_eq(fake_notification_storage_get_store_count(), 1);
 }
 
 // No Longer Supported
@@ -880,9 +880,9 @@ void test_ancs__pre_existing_window_ends_after_10_s(void) {
 //  ((GetNotificationAttributesMsg*)s_multiple_complete_dicts)->notification_uid;
 //  ns_notification.uid = multiple_complete_dict_uid;
 //  prv_fake_receiving_ns_notification(sizeof(ns_notification), (uint8_t*) &ns_notification);
-//  cl_assert_equal_i(s_num_requested_notif_attributes, 1);
-//  cl_assert_equal_i(s_num_ds_notifications_received, 3);
+//  pbl_test_assert_eq(s_num_requested_notif_attributes, 1);
+//  pbl_test_assert_eq(s_num_ds_notifications_received, 3);
 //
 //  // The last one was a phone notification but I changed it so it no longer is
-//  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 3);
+//  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 3);
 //}

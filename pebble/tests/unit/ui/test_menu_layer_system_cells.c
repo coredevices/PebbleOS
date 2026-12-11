@@ -11,8 +11,8 @@
 #include <applib/graphics/raw_image.h>
 #include <applib/ui/menu_layer.h>
 #include <applib/ui/status_bar_layer.h>
-#include <clar.h>
 #include <kernel/pebble_tasks.h>
+#include <pbl_test.h>
 #include <process_management/app_install_types.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -110,7 +110,7 @@ static void prv_initialize_icons(void) {
   gbitmap_init_with_resource(&s_smart_alarm_icon_bitmap, RESOURCE_ID_SMART_ALARM_ICON_BLACK);
 }
 
-void test_menu_layer_system_cells__initialize(void) {
+PBL_TEST_SETUP(menu_layer_system_cells) {
   process_manager_set_compiled_with_legacy2_sdk(false);
 
   fb = malloc(sizeof(FrameBuffer));
@@ -131,7 +131,7 @@ void test_menu_layer_system_cells__initialize(void) {
   prv_initialize_icons();
 }
 
-void test_menu_layer_system_cells__cleanup(void) {
+PBL_TEST_TEARDOWN(menu_layer_system_cells) {
   free(fb);
   fb = nullptr;
 
@@ -352,7 +352,7 @@ void prv_prepare_canvas_and_render_cells(MenuCellType cell_type, int16_t cell_wi
 // Tests
 //////////////////////
 
-void test_menu_layer_system_cells__basic_cell_width_144_legacy2(void) {
+PBL_TEST(menu_layer_system_cells, basic_cell_width_144_legacy2) {
 #if defined(CONFIG_PLATFORM_FLINT)
   // NOTE: The generated bitmap will look really funky because it's rendering 8bit gbitmaps as
   //       1bit due to the legacy2 check in gbitmap_get_format. This is normal and expected.
@@ -362,69 +362,69 @@ void test_menu_layer_system_cells__basic_cell_width_144_legacy2(void) {
                                       s_menu_system_basic_cell_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_basic_cell_test_column_data),
                                       /* is_legacy2 */ true);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
-void test_menu_layer_system_cells__basic_cell_width_144(void) {
+PBL_TEST(menu_layer_system_cells, basic_cell_width_144) {
   const int16_t cell_width = 144;
   prv_prepare_canvas_and_render_cells(MenuCellType_Basic, cell_width,
                                       s_menu_system_basic_cell_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_basic_cell_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_menu_layer_system_cells__basic_custom_cell_width_144(void) {
+PBL_TEST(menu_layer_system_cells, basic_custom_cell_width_144) {
   const int16_t cell_width = 144;
   prv_prepare_canvas_and_render_cells(MenuCellType_BasicCustom, cell_width,
                                       s_menu_system_cell_layer_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_cell_layer_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_menu_layer_system_cells__cell_width_32(void) {
+PBL_TEST(menu_layer_system_cells, cell_width_32) {
 #if PBL_ROUND
   const int16_t cell_width = 32;
   prv_prepare_canvas_and_render_cells(MenuCellType_CellLayer, cell_width,
                                       s_menu_system_cell_layer_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_cell_layer_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
-void test_menu_layer_system_cells__cell_width_100(void) {
+PBL_TEST(menu_layer_system_cells, cell_width_100) {
   const int16_t cell_width = 100;
   prv_prepare_canvas_and_render_cells(MenuCellType_CellLayer, cell_width,
                                       s_menu_system_cell_layer_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_cell_layer_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_menu_layer_system_cells__cell_width_144(void) {
+PBL_TEST(menu_layer_system_cells, cell_width_144) {
   const int16_t cell_width = 144;
   prv_prepare_canvas_and_render_cells(MenuCellType_CellLayer, cell_width,
                                       s_menu_system_cell_layer_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_cell_layer_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_menu_layer_system_cells__cell_width_180(void) {
+PBL_TEST(menu_layer_system_cells, cell_width_180) {
   const int16_t cell_width = 180;
   prv_prepare_canvas_and_render_cells(MenuCellType_CellLayer, cell_width,
                                       s_menu_system_cell_layer_test_column_data,
                                       PBL_ARRAY_SIZE(s_menu_system_cell_layer_test_column_data),
                                       /* is_legacy2 */ false);
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 //! Renders the basic cell rows once per PreferredContentSize (columns, focused and unfocused
 //! side-by-side) to verify that fonts and cell heights follow the user's content size.
-void test_menu_layer_system_cells__basic_cell_content_sizes(void) {
+PBL_TEST(menu_layer_system_cells, basic_cell_content_sizes) {
   const int16_t cell_width = 144;
   const unsigned int num_rows = PBL_ARRAY_SIZE(s_menu_system_cell_test_row_data);
 
@@ -478,12 +478,12 @@ void test_menu_layer_system_cells__basic_cell_content_sizes(void) {
   // The content size setting leaks across tests in this process, restore it before checking
   system_theme_set_content_size(PreferredContentSizeDefault);
 
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 }
 
 //! Highlighted text that doesn't fit shows an ellipsis, then scrolls sideways after a pause.
 //! Columns: start, mid-scroll, and a third-party app at the same time, which never scrolls.
-void test_menu_layer_system_cells__scrolling_text(void) {
+PBL_TEST(menu_layer_system_cells, scrolling_text) {
 #if PBL_RECT
   const int16_t cell_width = 144;
   const MenuLayerSystemCellTestRowData rows[] = {
@@ -529,13 +529,13 @@ void test_menu_layer_system_cells__scrolling_text(void) {
     s_current_process_id = (AppInstallId)(-1);
   }
 
-  cl_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(s_dest_bitmap, TEST_PBI_FILE));
 #endif
 }
 
 //! Third-party apps must keep the runtime platform's default cell dimensions no matter what
 //! content size the user prefers.
-void test_menu_layer_system_cells__third_party_app_keeps_platform_default(void) {
+PBL_TEST(menu_layer_system_cells, third_party_app_keeps_platform_default) {
   // Simulate a third-party app: app task with an app-db (positive) install id
   s_current_task = PebbleTask_App;
   s_current_process_id = (AppInstallId)1;
@@ -547,22 +547,22 @@ void test_menu_layer_system_cells__third_party_app_keeps_platform_default(void) 
   const int16_t default_horizontal_inset = menu_cell_basic_horizontal_inset();
   // 144x168 displays default to Medium, the others to Large
   const bool default_is_medium = (PreferredContentSizeDefault == PreferredContentSizeMedium);
-  cl_assert_equal_i(default_basic_cell_height, default_is_medium ? 44 : 61);
-  cl_assert_equal_i(default_small_cell_height, default_is_medium ? 34 : 42);
-  cl_assert_equal_i(default_horizontal_inset, default_is_medium ? 5 : 10);
+  pbl_test_assert_eq(default_basic_cell_height, default_is_medium ? 44 : 61);
+  pbl_test_assert_eq(default_small_cell_height, default_is_medium ? 34 : 42);
+  pbl_test_assert_eq(default_horizontal_inset, default_is_medium ? 5 : 10);
 
   for (PreferredContentSize size = PreferredContentSizeSmall; size < NumPreferredContentSizes;
        size++) {
     system_theme_set_content_size(size);
-    cl_assert_equal_i(menu_cell_basic_cell_height(), default_basic_cell_height);
-    cl_assert_equal_i(menu_cell_small_cell_height(), default_small_cell_height);
-    cl_assert_equal_i(menu_cell_basic_horizontal_inset(), default_horizontal_inset);
+    pbl_test_assert_eq(menu_cell_basic_cell_height(), default_basic_cell_height);
+    pbl_test_assert_eq(menu_cell_small_cell_height(), default_small_cell_height);
+    pbl_test_assert_eq(menu_cell_basic_horizontal_inset(), default_horizontal_inset);
   }
 
   // Positive control: a system process follows the content size
   system_theme_set_content_size(PreferredContentSizeExtraLarge);
   s_current_task = PebbleTask_KernelMain;
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       menu_cell_basic_cell_height(),
       system_theme_get_style_for_size(PreferredContentSizeExtraLarge)->menu_cell.basic_cell_height);
 
@@ -571,7 +571,7 @@ void test_menu_layer_system_cells__third_party_app_keeps_platform_default(void) 
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
-void test_menu_layer_system_cells__system_cell_heights(void) {
+PBL_TEST(menu_layer_system_cells, system_cell_heights) {
   const int16_t expected_heights[NumPreferredContentSizes] = {
     PBL_IF_RECT_ELSE(42, 44),
     44,
@@ -585,7 +585,7 @@ void test_menu_layer_system_cells__system_cell_heights(void) {
   for (PreferredContentSize size = PreferredContentSizeSmall; size < NumPreferredContentSizes;
        size++) {
     system_theme_set_content_size(size);
-    cl_assert_equal_i(menu_cell_basic_cell_height(), expected_heights[size]);
+    pbl_test_assert_eq(menu_cell_basic_cell_height(), expected_heights[size]);
   }
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
@@ -597,7 +597,7 @@ static unsigned int prv_count_basic_cell_foreground(int16_t cell_height, const c
   const int16_t width = 144;
   GBitmap *bitmap = gbitmap_create_blank(GSize(width, 128),
                                          PBL_IF_COLOR_ELSE(GBitmapFormat8Bit, GBitmapFormat1Bit));
-  cl_assert(bitmap);
+  pbl_test_assert(bitmap);
   memset(bitmap->addr, PBL_IF_COLOR_ELSE(GColorWhiteARGB8, 0xff),
          bitmap->row_size_bytes * bitmap->bounds.size.h);
 
@@ -647,7 +647,7 @@ static unsigned int prv_count_basic_cell_foreground(int16_t cell_height, const c
   return foreground_pixels;
 }
 
-void test_menu_layer_system_cells__basic_height_preserves_accents_and_descenders(void) {
+PBL_TEST(menu_layer_system_cells, basic_height_preserves_accents_and_descenders) {
   const char *titles[NumPreferredContentSizes] = {"Ůgj", "Ůĺgj", "Ůĺgj", "ŐŰgj"};
   for (PreferredContentSize size = PreferredContentSizeSmall; size < NumPreferredContentSizes;
        size++) {
@@ -658,14 +658,14 @@ void test_menu_layer_system_cells__basic_height_preserves_accents_and_descenders
           128, titles[size], "ÿģĳ,", nullptr, icon, selected, nullptr);
       const unsigned int actual_pixels = prv_count_basic_cell_foreground(
           menu_cell_basic_cell_height(), titles[size], "ÿģĳ,", nullptr, icon, selected, nullptr);
-      cl_assert(reference_pixels > 0);
-      cl_assert_equal_i(actual_pixels, reference_pixels);
+      pbl_test_assert(reference_pixels > 0);
+      pbl_test_assert_eq(actual_pixels, reference_pixels);
     }
   }
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
-void test_menu_layer_system_cells__caption_rows_preserve_accents_and_descenders(void) {
+PBL_TEST(menu_layer_system_cells, caption_rows_preserve_accents_and_descenders) {
   const char *titles[NumPreferredContentSizes] = {"Ůgj", "Ůĺgj", "Ůĺgj", "ŐŰgj"};
   for (PreferredContentSize size = PreferredContentSizeSmall; size < NumPreferredContentSizes;
        size++) {
@@ -679,29 +679,29 @@ void test_menu_layer_system_cells__caption_rows_preserve_accents_and_descenders(
     const unsigned int actual_pixels =
         prv_count_basic_cell_foreground(menu_cell_basic_cell_height() - saved_height, titles[size],
                                         "ÿgj,", caption_font, nullptr, true, nullptr);
-    cl_assert(reference_pixels > 0);
-    cl_assert_equal_i(actual_pixels, reference_pixels);
+    pbl_test_assert(reference_pixels > 0);
+    pbl_test_assert_eq(actual_pixels, reference_pixels);
   }
   system_theme_set_content_size(PreferredContentSizeDefault);
 }
 
-void test_menu_layer_system_cells__larger_two_line_cell_has_matching_padding(void) {
+PBL_TEST(menu_layer_system_cells, larger_two_line_cell_has_matching_padding) {
 #ifdef CONFIG_PLATFORM_FLINT
   system_theme_set_content_size(PreferredContentSizeLarge);
   const int16_t height = menu_cell_basic_cell_height();
   GRect foreground;
   prv_count_basic_cell_foreground(height, "Backlight", "Standard", nullptr, nullptr, true,
                                   &foreground);
-  cl_assert(foreground.size.h > 0);
-  cl_assert(foreground.origin.x >= menu_cell_basic_horizontal_inset());
-  cl_assert_equal_i(foreground.origin.y, foreground.origin.x);
-  cl_assert_equal_i(height - foreground.origin.y - foreground.size.h, foreground.origin.x);
+  pbl_test_assert(foreground.size.h > 0);
+  pbl_test_assert(foreground.origin.x >= menu_cell_basic_horizontal_inset());
+  pbl_test_assert_eq(foreground.origin.y, foreground.origin.x);
+  pbl_test_assert_eq(height - foreground.origin.y - foreground.size.h, foreground.origin.x);
   system_theme_set_content_size(PreferredContentSizeDefault);
 #endif
 }
 
 //! A screen of rows with only a title, as Settings and Quiet Time list them, at each size
-void test_menu_layer_system_cells__single_line_content_sizes(void) {
+PBL_TEST(menu_layer_system_cells, single_line_content_sizes) {
   static const char *const titles[] = {
     "Notifications", "Bluetooth", "Quiet Time", "Display", "Timeline", "Health", "System",
   };

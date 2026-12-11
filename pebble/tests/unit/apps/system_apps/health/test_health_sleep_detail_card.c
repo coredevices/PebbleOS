@@ -21,7 +21,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_health_sleep_detail_card__initialize(void) {
+PBL_TEST_SETUP(health_sleep_detail_card) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -41,7 +41,7 @@ void test_health_sleep_detail_card__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_sleep_detail_card__cleanup(void) {
+PBL_TEST_TEARDOWN(health_sleep_detail_card) {
 }
 
 // Helpers
@@ -63,50 +63,50 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
 // Tests
 //////////////////////
 
-void test_health_sleep_detail_card__render_no_data(void) {
+PBL_TEST(health_sleep_detail_card, render_no_data) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_sleep_session(void) {
+PBL_TEST(health_sleep_detail_card, render_sleep_session) {
   HealthData health_data = {
     .sleep_start = (23 * PBL_SEC_PER_HOUR) + (3 * PBL_SEC_PER_MIN),
     .sleep_end = (7 * PBL_SEC_PER_HOUR) + (45 * PBL_SEC_PER_MIN),
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_sleep_session_same_start_end_time(void) {
+PBL_TEST(health_sleep_detail_card, render_sleep_session_same_start_end_time) {
   HealthData health_data = {
     .sleep_start = (16 * PBL_SEC_PER_HOUR),
     .sleep_end = (16 * PBL_SEC_PER_HOUR),
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_30_day_avg(void) {
+PBL_TEST(health_sleep_detail_card, render_30_day_avg) {
   HealthData health_data = {
     .monthly_sleep_average = (8 * PBL_SEC_PER_HOUR) + (17 * PBL_SEC_PER_MIN),
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_deep_sleep(void) {
+PBL_TEST(health_sleep_detail_card, render_deep_sleep) {
   HealthData health_data = {
     .deep_sleep = (3 * PBL_SEC_PER_HOUR) + (23 * PBL_SEC_PER_MIN),
   };
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_sleep_data_1(void) {
+PBL_TEST(health_sleep_detail_card, render_sleep_data_1) {
   HealthData health_data = {
     .sleep_data[0] = (7 * PBL_SEC_PER_HOUR) + (11 * PBL_SEC_PER_MIN),
     .sleep_data[1] = (6 * PBL_SEC_PER_HOUR) + (52 * PBL_SEC_PER_MIN),
@@ -123,10 +123,10 @@ void test_health_sleep_detail_card__render_sleep_data_1(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_health_sleep_detail_card__render_sleep_data_2(void) {
+PBL_TEST(health_sleep_detail_card, render_sleep_data_2) {
   HealthData health_data = {
     .sleep_data[0] = (7 * PBL_SEC_PER_HOUR) + (14 * PBL_SEC_PER_MIN),
     .sleep_data[1] = (4 * PBL_SEC_PER_HOUR) + (59 * PBL_SEC_PER_MIN),
@@ -147,7 +147,7 @@ void test_health_sleep_detail_card__render_sleep_data_2(void) {
 
   window_render(&card->window, &s_ctx);
 
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
 // Two sleep sessions with a spell awake between them, each with restful stretches
@@ -172,7 +172,7 @@ static void prv_add_night(HealthData *health_data) {
   health_data->num_activity_sessions = PBL_ARRAY_SIZE(sessions);
 }
 
-void test_health_sleep_detail_card__render_sleep_stages(void) {
+PBL_TEST(health_sleep_detail_card, render_sleep_stages) {
   HealthData health_data = {
     .sleep_data[0] = (7 * PBL_SEC_PER_HOUR) + (55 * PBL_SEC_PER_MIN),
     .deep_sleep = (2 * PBL_SEC_PER_HOUR) + (40 * PBL_SEC_PER_MIN),
@@ -183,5 +183,5 @@ void test_health_sleep_detail_card__render_sleep_stages(void) {
   prv_add_night(&health_data);
 
   prv_create_card_and_render(&health_data);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

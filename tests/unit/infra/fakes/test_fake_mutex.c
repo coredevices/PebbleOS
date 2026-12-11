@@ -1,16 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <clar.h>
 #include <fake_mutex.h>
+#include <pbl_test.h>
 
 // Setup and Teardown
 ////////////////////////////////////
 
-void test_fake_mutex__initialize(void) {
+PBL_TEST_SETUP(fake_mutex) {
 }
 
-void test_fake_mutex__cleanup(void) {
+PBL_TEST_TEARDOWN(fake_mutex) {
   const bool assert_all_unlocked = false;
   fake_mutex_reset(assert_all_unlocked);
 }
@@ -18,22 +18,22 @@ void test_fake_mutex__cleanup(void) {
 // Tests
 ////////////////////////////////////
 
-void test_fake_mutex__normal_mutex(void) {
+PBL_TEST(fake_mutex, normal_mutex) {
   struct pbl_mutex mutex;
   pbl_mutex_init(&mutex);
   pbl_mutex_lock(&mutex, PBL_FOREVER);
   pbl_mutex_unlock(&mutex);
-  cl_assert_equal_b(fake_mutex_all_unlocked(), true);
+  pbl_test_assert(fake_mutex_all_unlocked());
 }
 
-void test_fake_mutex__leave_unlocked(void) {
+PBL_TEST(fake_mutex, leave_unlocked) {
   struct pbl_mutex mutex;
   pbl_mutex_init(&mutex);
   pbl_mutex_lock(&mutex, PBL_FOREVER);
-  cl_assert_equal_b(fake_mutex_all_unlocked(), false);
+  pbl_test_assert(!fake_mutex_all_unlocked());
 }
 
-void test_fake_mutex__double_unlock(void) {
+PBL_TEST(fake_mutex, double_unlock) {
   fake_mutex_set_should_assert(false);
 
   struct pbl_mutex mutex;
@@ -41,10 +41,10 @@ void test_fake_mutex__double_unlock(void) {
   pbl_mutex_lock(&mutex, PBL_FOREVER);
   pbl_mutex_unlock(&mutex);
   pbl_mutex_unlock(&mutex);
-  cl_assert_equal_b(true, fake_mutex_get_assert_triggered());
+  pbl_test_assert(fake_mutex_get_assert_triggered());
 }
 
-void test_fake_mutex__recursive(void) {
+PBL_TEST(fake_mutex, recursive) {
   struct pbl_mutex mutex;
   pbl_mutex_init(&mutex);
   pbl_mutex_lock(&mutex, PBL_FOREVER);
@@ -53,22 +53,22 @@ void test_fake_mutex__recursive(void) {
   pbl_mutex_unlock(&mutex);
   pbl_mutex_unlock(&mutex);
   pbl_mutex_unlock(&mutex);
-  cl_assert_equal_b(fake_mutex_all_unlocked(), true);
+  pbl_test_assert(fake_mutex_all_unlocked());
 }
 
-void test_fake_mutex__recursive_mismatched_counts(void) {
+PBL_TEST(fake_mutex, recursive_mismatched_counts) {
   struct pbl_mutex mutex;
   pbl_mutex_init(&mutex);
   pbl_mutex_lock(&mutex, PBL_FOREVER);
   pbl_mutex_lock(&mutex, PBL_FOREVER);
   pbl_mutex_unlock(&mutex);
-  cl_assert_equal_b(fake_mutex_all_unlocked(), false);
+  pbl_test_assert(!fake_mutex_all_unlocked());
 }
 
-void test_fake_mutex__defined_without_init(void) {
+PBL_TEST(fake_mutex, defined_without_init) {
   static PBL_MUTEX_DEFINE(s_mutex);
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
-  cl_assert_equal_b(pbl_mutex_is_owner(&s_mutex), true);
+  pbl_test_assert(pbl_mutex_is_owner(&s_mutex));
   pbl_mutex_unlock(&s_mutex);
-  cl_assert_equal_b(fake_mutex_all_unlocked(), true);
+  pbl_test_assert(fake_mutex_all_unlocked());
 }

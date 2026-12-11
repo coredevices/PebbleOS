@@ -5,7 +5,7 @@
 
 #include <pbl/cron/cron.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 static struct pbl_cron_job *s_job = nullptr;
 static time_t s_job_time;
@@ -37,7 +37,7 @@ bool pbl_cron_job_unschedule(struct pbl_cron_job *job) {
 }
 
 void fake_cron_job_fire(void) {
-  cl_assert(s_job != nullptr);
+  pbl_test_assert(s_job != nullptr);
   struct pbl_cron_job *job = s_job;
   s_job = nullptr;
   job->cb(job, job->cb_data);

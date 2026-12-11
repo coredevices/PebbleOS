@@ -7,7 +7,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/dialogs/actionable_dialog.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
@@ -68,7 +68,7 @@ uint16_t time_ms(time_t *tloc, uint16_t *out_ms) {
 // Setup and Teardown
 ////////////////////////////////////
 
-void test_actionable_dialog__initialize(void) {
+PBL_TEST_SETUP(actionable_dialog) {
   display_orientation_set_left(false);
   fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
@@ -85,7 +85,7 @@ void test_actionable_dialog__initialize(void) {
   resource_init();
 }
 
-void test_actionable_dialog__cleanup(void) {
+PBL_TEST_TEARDOWN(actionable_dialog) {
   free(fb);
 }
 
@@ -111,23 +111,23 @@ static void prv_assert_content_centered(ActionableDialog *actionable_dialog) {
   const GRect icon_frame = actionable_dialog->dialog.icon_layer.layer.frame;
   const GRect text_frame = actionable_dialog->dialog.text_layer.layer.frame;
 
-  cl_assert_equal_i(icon_frame.origin.x + icon_frame.size.w / 2, PBL_DISPLAY_WIDTH / 2);
-  cl_assert_equal_i(text_frame.origin.x + text_frame.size.w / 2, PBL_DISPLAY_WIDTH / 2);
-  cl_assert_equal_i(actionable_dialog->dialog.text_layer.text_alignment, GTextAlignmentCenter);
-  cl_assert(text_frame.origin.x >= ACTION_BAR_WIDTH);
-  cl_assert(grect_get_max_x(&text_frame) <= PBL_DISPLAY_WIDTH - ACTION_BAR_WIDTH);
+  pbl_test_assert_eq(icon_frame.origin.x + icon_frame.size.w / 2, PBL_DISPLAY_WIDTH / 2);
+  pbl_test_assert_eq(text_frame.origin.x + text_frame.size.w / 2, PBL_DISPLAY_WIDTH / 2);
+  pbl_test_assert_eq(actionable_dialog->dialog.text_layer.text_alignment, GTextAlignmentCenter);
+  pbl_test_assert(text_frame.origin.x >= ACTION_BAR_WIDTH);
+  pbl_test_assert(grect_get_max_x(&text_frame) <= PBL_DISPLAY_WIDTH - ACTION_BAR_WIDTH);
 }
 
 // Tests
 ////////////////////////////////////
 
-void test_actionable_dialog__content_is_centered(void) {
+PBL_TEST(actionable_dialog, content_is_centered) {
   prv_assert_content_centered(prv_create_dialog());
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_actionable_dialog__left_hand_content_is_centered(void) {
+PBL_TEST(actionable_dialog, left_hand_content_is_centered) {
   display_orientation_set_left(true);
   prv_assert_content_centered(prv_create_dialog());
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

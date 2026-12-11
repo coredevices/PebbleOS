@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pbl_test.h>
 #include <resource/resource.h>
 #include <resource/resource_version.auto.h>
 #include <pbl/fs/fs.h>
@@ -36,19 +37,19 @@ void load_resource_fixture_on_pfs(const char *fixture_path, const char *name, co
   snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, fixture_path, name);
   // check that file exists and fits in buffer
   struct stat st;
-  cl_assert(stat(res_path, &st) == 0);
+  pbl_test_assert(stat(res_path, &st) == 0);
 
   FILE *file = fopen(res_path, "r");
-  cl_assert(file);
+  pbl_test_assert(file);
 
   uint8_t buf[st.st_size];
   // copy file to fake flash storage
-  cl_assert(fread(buf, 1, st.st_size, file) > 0);
+  pbl_test_assert(fread(buf, 1, st.st_size, file) > 0);
 
   struct pbl_fs_file pfs_file;
-  cl_assert_equal_i(fake_pfs_create(&pfs_file, pfs_name, st.st_size), 0);
+  pbl_test_assert_eq(fake_pfs_create(&pfs_file, pfs_name, st.st_size), 0);
   int bytes_written = pbl_fs_write(&pfs_file, buf, st.st_size);
-  cl_assert(st.st_size == bytes_written);
+  pbl_test_assert(st.st_size == bytes_written);
   pbl_fs_close(&pfs_file);
 }
 

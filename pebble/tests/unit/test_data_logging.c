@@ -17,7 +17,7 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/data_logging.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_list.h>
 #include <pebble/services/data_logging/dls_private.h>
@@ -102,7 +102,7 @@ static void prv_init_fake_flash(void) {
   pbl_fs_format("/");
 
   struct pbl_fs_statvfs stat;
-  cl_assert_equal_i(pbl_fs_statvfs("/", &stat), 0);
+  pbl_test_assert_eq(pbl_fs_statvfs("/", &stat), 0);
   PBL_LOG_INFO("\nFile system size: %d, avail: %d", (int)(stat.f_blocks * stat.f_frsize),
                (int)(stat.f_bfree * stat.f_frsize));
 }
@@ -148,13 +148,13 @@ static void prv_check_session_data(DataLoggingSessionRef logging_session, uint32
                                    unsigned int num_bytes) {
   uint8_t buffer[PBL_MAX(num_bytes, 1U)];
   uint32_t read_bytes = dls_test_read(logging_session, buffer, num_bytes);
-  cl_assert(read_bytes == num_bytes);
+  pbl_test_assert(read_bytes == num_bytes);
 
   uint32_t session_crc = pbl_crc32_legacy(buffer, num_bytes);
-  cl_assert(crc == session_crc);
+  pbl_test_assert(crc == session_crc);
 
   dls_test_consume(logging_session, num_bytes);
-  cl_assert(dls_test_get_num_bytes(logging_session) == 0);
+  pbl_test_assert(dls_test_get_num_bytes(logging_session) == 0);
 }
 
 // ----------------------------------------------------------------------------------------
@@ -179,7 +179,7 @@ static void prv_log_consume_random(DataLoggingSessionRef logging_session, int it
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__initialize(void) {
+PBL_TEST_SETUP(data_logging) {
   prv_init_fake_flash();
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   dls_clear();
@@ -197,20 +197,20 @@ void test_data_logging__initialize(void) {
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__cleanup(void) {
+PBL_TEST_TEARDOWN(data_logging) {
   fake_wallclock_work_cleanup();
   fake_comm_session_cleanup();
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__log_consume(void) {
+PBL_TEST(data_logging, log_consume) {
   DataLoggingSessionRef logging_sessions[10];
   const int item_size = 1;
 
   // Create sessions
   for (int i = 0; i < 10; i++) {
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
   }
 
@@ -221,7 +221,7 @@ void test_data_logging__log_consume(void) {
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__log_consume_non_buffered(void) {
+PBL_TEST(data_logging, log_consume_non_buffered) {
   DataLoggingSessionRef logging_sessions[10];
   Uuid system_uuid = UUID_SYSTEM;
 
@@ -232,7 +232,7 @@ void test_data_logging__log_consume_non_buffered(void) {
   for (int i = 0; i < 10; i++) {
     logging_sessions[i] = (DataLoggingSessionRef)dls_create(
         i, DATA_LOGGING_BYTE_ARRAY, item_size, false /*buffered*/, false /*resume*/, &system_uuid);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
   }
 
   // Log Consume
@@ -242,7 +242,7 @@ void test_data_logging__log_consume_non_buffered(void) {
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__log_consume_large_items(void) {
+PBL_TEST(data_logging, log_consume_large_items) {
   DataLoggingSessionRef logging_sessions[10];
   int item_size[10];
 
@@ -250,7 +250,7 @@ void test_data_logging__log_consume_large_items(void) {
   for (int i = 0; i < 10; i++) {
     item_size[i] = 50 + (rand() % 250);
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_BYTE_ARRAY, item_size[i], false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
   }
 
@@ -263,14 +263,14 @@ void test_data_logging__log_consume_large_items(void) {
 // ----------------------------------------------------------------------------------------
 // Test writing and consuming so much that we are forced to reallocate the file partway
 // through
-void test_data_logging__log_realloc(void) {
+PBL_TEST(data_logging, log_realloc) {
   DataLoggingSessionRef logging_sessions[5];
   const int item_size = 1;
 
   // Create sessions
   for (int i = 0; i < 5; i++) {
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
   }
 
@@ -288,27 +288,27 @@ void test_data_logging__log_realloc(void) {
 
 // ----------------------------------------------------------------------------------------
 // Grow a session with a lot of unread data, so that each reallocation copies it all over
-void test_data_logging__log_realloc_large_unread(void) {
+PBL_TEST(data_logging, log_realloc_large_unread) {
   const int item_size = 1;
   const int num_bytes = PBL_KIB(300);
 
   DataLoggingSessionRef logging_session =
       data_logging_create(0, DATA_LOGGING_UINT, item_size, false);
-  cl_assert(logging_session);
+  pbl_test_assert(logging_session);
   fake_sys_work_callbacks_invoke_pending();
 
   s_flash_ops_at_feed = prv_flash_ops();
   s_max_flash_ops_between_feeds = 0;
   uint32_t crc = prv_log_random_data(logging_session, item_size, num_bytes);
   // Each reallocation copies the whole session, so it must keep the watchdog fed
-  cl_assert(s_max_flash_ops_between_feeds < 8192);
+  pbl_test_assert(s_max_flash_ops_between_feeds < 8192);
   prv_check_session_data(logging_session, crc, num_bytes);
 }
 
 // ----------------------------------------------------------------------------------------
 // Filling up the file system. We should be limited to creating DLS_MAX_DATA_BYTES worth
 // of storage
-void test_data_logging__fill_quota(void) {
+PBL_TEST(data_logging, fill_quota) {
   const int item_size = 1;
   const int num_sessions = 5;
   DataLoggingSessionRef logging_sessions[DLS_MAX_NUM_SESSIONS];
@@ -316,7 +316,7 @@ void test_data_logging__fill_quota(void) {
   // Create sessions
   for (int i = 0; i < num_sessions; i++) {
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
   }
 
@@ -336,12 +336,12 @@ void test_data_logging__fill_quota(void) {
   }
 
   PBL_LOG_INFO("total bytes: %d", total_bytes);
-  cl_assert(total_bytes < DLS_TOTAL_STORAGE_BYTES);
+  pbl_test_assert(total_bytes < DLS_TOTAL_STORAGE_BYTES);
 
   // We should still be able to create more sessions up to the max
   for (int i = num_sessions; i < DLS_MAX_NUM_SESSIONS; i++) {
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
     prv_log_random_data(logging_sessions[i], item_size, DLS_FILE_INIT_SIZE_BYTES);
   }
@@ -355,30 +355,30 @@ void test_data_logging__fill_quota(void) {
   }
 
   PBL_LOG_INFO("total bytes: %d", total_bytes);
-  cl_assert(total_bytes < DLS_TOTAL_STORAGE_BYTES);
+  pbl_test_assert(total_bytes < DLS_TOTAL_STORAGE_BYTES);
 }
 
 // ----------------------------------------------------------------------------------------
 // Test logging a LOT of data.
-void test_data_logging__large_session(void) {
+PBL_TEST(data_logging, large_session) {
   const int item_size = DLS_ENDPOINT_MAX_PAYLOAD;
   DataLoggingSessionRef logging_session;
   Uuid system_uuid = UUID_SYSTEM;
 
   logging_session = (DataLoggingSessionRef)dls_create(
       0, DATA_LOGGING_BYTE_ARRAY, item_size, false /*buffered*/, false /*resume*/, &system_uuid);
-  cl_assert(logging_session);
+  pbl_test_assert(logging_session);
   fake_sys_work_callbacks_invoke_pending();
 
   // We should be able to create a really large session.
   int num_bytes = DLS_MAX_DATA_BYTES / 2;
   int num_items = num_bytes / item_size;
-  cl_assert(num_bytes > 0);
+  pbl_test_assert(num_bytes > 0);
   prv_log_consume_random(logging_session, item_size, num_items);
 }
 
 // ----------------------------------------------------------------------------------------
-void test_data_logging__interleave(void) {
+PBL_TEST(data_logging, interleave) {
   DataLoggingSessionRef logging_sessions[10];
   uint32_t crcs[10];
   uint8_t *buf[10];
@@ -388,7 +388,7 @@ void test_data_logging__interleave(void) {
 
   for (int i = 0; i < 10; i++) {
     logging_sessions[i] = data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_sessions[i]);
+    pbl_test_assert(logging_sessions[i]);
     fake_sys_work_callbacks_invoke_pending();
 
     buf_size[i] = bytes_left[i] = rand() % (50 * 300);
@@ -426,7 +426,7 @@ static void prv_do_recovery_test(int num_sessions) {
   for (int i = 0; i < num_sessions; i++) {
     DataLoggingSessionRef logging_session =
         data_logging_create(i, DATA_LOGGING_UINT, item_size, false);
-    cl_assert(logging_session);
+    pbl_test_assert(logging_session);
     num_bytes[i] = rand() % 12345;
     crcs[i] = prv_log_random_data(logging_session, item_size, num_bytes[i]);
   }
@@ -434,7 +434,7 @@ static void prv_do_recovery_test(int num_sessions) {
   // Clear the logging sessions from RAM
   dls_list_remove_all();
   DataLoggingSessionRef logging_session = dls_list_get_next(nullptr);
-  cl_assert(logging_session == nullptr);
+  pbl_test_assert(logging_session == nullptr);
 
   // dls_init() starts the same timer again
   fake_wallclock_work_cleanup();
@@ -446,32 +446,32 @@ static void prv_do_recovery_test(int num_sessions) {
   // Check the sessions
   for (int i = 0; i < num_sessions; i++) {
     logging_session = dls_list_get_next(logging_session);
-    cl_assert(logging_session != nullptr);
+    pbl_test_assert(logging_session != nullptr);
 
     uint32_t tag = dls_test_get_tag(logging_session);
     prv_check_session_data(logging_session, crcs[tag], num_bytes[tag]);
   }
   logging_session = dls_list_get_next(logging_session);
-  cl_assert(logging_session == nullptr);
+  pbl_test_assert(logging_session == nullptr);
 }
 
-void test_data_logging__recover_one(void) {
+PBL_TEST(data_logging, recover_one) {
   prv_do_recovery_test(1);
 }
 
-void test_data_logging__recover_five(void) {
+PBL_TEST(data_logging, recover_five) {
   prv_do_recovery_test(5);
 }
 
 // ----------------------------------------------------------------------------------------
 //! Try passing garbage pointers to sessions to data logging functions.
-void test_data_logging__invalid_session_garbage(void) {
+PBL_TEST(data_logging, invalid_session_garbage) {
   uint32_t data[] = {1, 2, 3};
 
   // Make sure logging to bogus sessions does the right thing.
-  cl_assert_equal_i(data_logging_log(0, data, PBL_ARRAY_SIZE(data)), DATA_LOGGING_INVALID_PARAMS);
-  cl_assert_equal_i(data_logging_log(&data, data, PBL_ARRAY_SIZE(data)),
-                    DATA_LOGGING_INVALID_PARAMS);
+  pbl_test_assert_eq(data_logging_log(0, data, PBL_ARRAY_SIZE(data)), DATA_LOGGING_INVALID_PARAMS);
+  pbl_test_assert_eq(data_logging_log(&data, data, PBL_ARRAY_SIZE(data)),
+                     DATA_LOGGING_INVALID_PARAMS);
 
   // Make sure closing invalid sessions doesn't crash. It's defined to be a no-op
   data_logging_finish(0);
@@ -480,19 +480,19 @@ void test_data_logging__invalid_session_garbage(void) {
 
 // ----------------------------------------------------------------------------------------
 //! Try using sessions after we've closed them.
-void test_data_logging__invalid_session_use_after_close(void) {
+PBL_TEST(data_logging, invalid_session_use_after_close) {
   uint32_t data[] = {1, 2, 3};
 
   DataLoggingSessionRef session = data_logging_create(0x1234, DATA_LOGGING_UINT, 4, false);
-  cl_assert(session);
+  pbl_test_assert(session);
   fake_sys_work_callbacks_invoke_pending();
 
   data_logging_finish(session);
   fake_sys_work_callbacks_invoke_pending();
 
   // Log to the session after it's closed.
-  cl_assert_equal_i(data_logging_log(session, data, PBL_ARRAY_SIZE(data)),
-                    DATA_LOGGING_INVALID_PARAMS);
+  pbl_test_assert_eq(data_logging_log(session, data, PBL_ARRAY_SIZE(data)),
+                     DATA_LOGGING_INVALID_PARAMS);
 
   // Finish the session again without a crash.
   data_logging_finish(0);
@@ -500,17 +500,17 @@ void test_data_logging__invalid_session_use_after_close(void) {
 
 // ----------------------------------------------------------------------------------------
 //! Try passing invalid params to data_logging_log
-void test_data_logging__invalid_params(void) {
+PBL_TEST(data_logging, invalid_params) {
   uint32_t data[] = {1, 2, 3};
 
   DataLoggingSessionRef session = data_logging_create(0x1234, DATA_LOGGING_UINT, 4, false);
-  cl_assert(session);
+  pbl_test_assert(session);
   fake_sys_work_callbacks_invoke_pending();
 
   // Log to the session after it's closed.
-  cl_assert_equal_i(data_logging_log(session, nullptr, 4), DATA_LOGGING_INVALID_PARAMS);
-  cl_assert_equal_i(data_logging_log(nullptr, data, PBL_ARRAY_SIZE(data)),
-                    DATA_LOGGING_INVALID_PARAMS);
+  pbl_test_assert_eq(data_logging_log(session, nullptr, 4), DATA_LOGGING_INVALID_PARAMS);
+  pbl_test_assert_eq(data_logging_log(nullptr, data, PBL_ARRAY_SIZE(data)),
+                     DATA_LOGGING_INVALID_PARAMS);
 
   // Finish the session without a crash
   data_logging_finish(0);
@@ -532,7 +532,7 @@ static void prv_endpoint_test(bool buffered, const int item_size, const int num_
   }
   logging_session = (DataLoggingSessionRef)dls_create(0, DATA_LOGGING_BYTE_ARRAY, item_size,
                                                       buffered, false /*resume*/, uuid);
-  cl_assert(logging_session);
+  pbl_test_assert(logging_session);
   fake_sys_work_callbacks_invoke_pending();
 
   // This sends the open session request out the transport
@@ -567,7 +567,7 @@ static void prv_endpoint_test(bool buffered, const int item_size, const int num_
   for (int i = 0; i < num_sends + 5; i++) {
     // This sends a chunk out and it should show up in our prv_transport_sent_data_cb callback
     fake_comm_session_process_send_next();
-    cl_assert(s_prev_send_data_bytes <= buf_size - rcv_bytes);
+    pbl_test_assert(s_prev_send_data_bytes <= buf_size - rcv_bytes);
     memcpy(rcv_buffer + rcv_bytes, s_prev_send_data, s_prev_send_data_bytes);
     rcv_bytes += s_prev_send_data_bytes;
     s_prev_send_data_bytes = 0;
@@ -579,7 +579,7 @@ static void prv_endpoint_test(bool buffered, const int item_size, const int num_
 
   // Verify the received data
   uint32_t session_crc = pbl_crc32_legacy(rcv_buffer, rcv_bytes);
-  cl_assert(random_crc == session_crc);
+  pbl_test_assert(random_crc == session_crc);
 
   // Free buffer
   free(rcv_buffer);
@@ -587,24 +587,24 @@ static void prv_endpoint_test(bool buffered, const int item_size, const int num_
 
 // ----------------------------------------------------------------------------------------
 // Test using the endpoint to empty the session
-void test_data_logging__send_session_1(void) {
+PBL_TEST(data_logging, send_session_1) {
   prv_endpoint_test(true /*buffered*/, 1, 1000);
 }
 
 // ----------------------------------------------------------------------------------------
 // Test using the endpoint to empty a session using large item sizes
-void test_data_logging__send_session_large(void) {
+PBL_TEST(data_logging, send_session_large) {
   prv_endpoint_test(false /*buffered*/, DLS_ENDPOINT_MAX_PAYLOAD, 20);
 }
 
 // ----------------------------------------------------------------------------------------
 // Test using the endpoint to empty a session using medium item sizes
-void test_data_logging__send_session_medium(void) {
+PBL_TEST(data_logging, send_session_medium) {
   prv_endpoint_test(true /*buffered*/, 90, 20);
 }
 
 // ----------------------------------------------------------------------------------------
 // Test using the endpoint to empty a session using small, odd item sizes.
-void test_data_logging__send_session_small(void) {
+PBL_TEST(data_logging, send_session_small) {
   prv_endpoint_test(true /*buffered*/, 19, 45);
 }

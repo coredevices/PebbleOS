@@ -8,7 +8,7 @@
 #include <applib/ui/recognizer/recognizer_impl.h>
 #include <applib/ui/recognizer/recognizer_private.h>
 #include <applib/ui/recognizer/swipe.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 #include <fake_rtc.h>
@@ -32,12 +32,12 @@ static void prv_event_cb(const Recognizer *recognizer, RecognizerEvent event) {
 }
 
 // setup and teardown
-void test_swipe__initialize(void) {
+PBL_TEST_SETUP(swipe) {
   s_last_event = -1;
   fake_rtc_init(0, 0);
 }
 
-void test_swipe__cleanup(void) {
+PBL_TEST_TEARDOWN(swipe) {
 }
 
 // Helpers
@@ -79,39 +79,39 @@ static void prv_swipe(Recognizer *r, int16_t sx, int16_t sy, int16_t ex, int16_t
 // tests
 
 // One completed swipe per accepted direction, with the correct reported direction.
-void test_swipe__completes_right(void) {
+PBL_TEST(swipe, completes_right) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
   prv_swipe(r, 10, 50, 70, 50);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Right);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Right);
   // A completed swipe reports a non-zero velocity along the swipe axis.
-  cl_assert(swipe_recognizer_get_velocity(r).x > 0);
+  pbl_test_assert(swipe_recognizer_get_velocity(r).x > 0);
 }
 
-void test_swipe__completes_left(void) {
+PBL_TEST(swipe, completes_left) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
   prv_swipe(r, 70, 50, 10, 50);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Left);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Left);
 }
 
-void test_swipe__completes_down(void) {
+PBL_TEST(swipe, completes_down) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
   prv_swipe(r, 50, 10, 50, 70);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Down);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Down);
 }
 
-void test_swipe__completes_up(void) {
+PBL_TEST(swipe, completes_up) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
   prv_swipe(r, 50, 70, 50, 10);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Up);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Up);
 }
 
 // A swipe shorter than the minimum length fails on liftoff.
-void test_swipe__too_short_fails(void) {
+PBL_TEST(swipe, too_short_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -120,22 +120,22 @@ void test_swipe__too_short_fails(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A swipe that takes longer than the maximum duration fails early (too slow to be a flick).
-void test_swipe__too_slow_fails(void) {
+PBL_TEST(swipe, too_slow_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
   prv_advance_ms(400); // exceeds the 300ms max duration
   prv_dispatch(r, TouchEvent_PositionUpdate, 70, 50);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A path that wanders too far off the major axis (minor projection > half the major) fails early.
-void test_swipe__too_crooked_fails(void) {
+PBL_TEST(swipe, too_crooked_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 10);
@@ -143,7 +143,7 @@ void test_swipe__too_crooked_fails(void) {
   // major = 20 (> straightness min of 10), minor = 15 which exceeds half the major: too crooked.
   prv_dispatch(r, TouchEvent_PositionUpdate, 30, 25);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A fast, straight path whose finger then lingers past the max duration before
@@ -151,7 +151,7 @@ void test_swipe__too_crooked_fails(void) {
 // within the window, so the position-update early check never fires — this is
 // the only test that exercises (and thus pins) the otherwise mutation-dead
 // fast_enough term on the liftoff branch.
-void test_swipe__slow_liftoff_after_fast_path_fails(void) {
+PBL_TEST(swipe, slow_liftoff_after_fast_path_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -160,12 +160,12 @@ void test_swipe__slow_liftoff_after_fast_path_fails(void) {
   prv_advance_ms(400); // finger lingers; no further update, so the early check stays silent
   prv_dispatch(r, TouchEvent_Liftoff, 70, 50);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // A path whose floored duration is exactly the cap still completes (inclusive
 // bound). Flipping the liftoff `<=` to `<` reddens this.
-void test_swipe__duration_at_boundary_completes(void) {
+PBL_TEST(swipe, duration_at_boundary_completes) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -173,11 +173,11 @@ void test_swipe__duration_at_boundary_completes(void) {
   fake_rtc_increment_ticks(prv_ticks_for_floored_ms(SWIPE_CAP_MS));
   prv_dispatch(r, TouchEvent_Liftoff, 70, 50);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
 }
 
 // Major-axis travel of exactly the minimum length is long enough (inclusive).
-void test_swipe__length_at_boundary_completes(void) {
+PBL_TEST(swipe, length_at_boundary_completes) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -186,12 +186,12 @@ void test_swipe__length_at_boundary_completes(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
 }
 
 // One pixel short of the minimum length fails. Pins the off-by-one that a
 // 20px/60px pair leaves open; flipping `>=` to `>` reddens the boundary case.
-void test_swipe__length_below_boundary_fails(void) {
+PBL_TEST(swipe, length_below_boundary_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -200,13 +200,13 @@ void test_swipe__length_below_boundary_fails(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // Minor projection exactly half the major (minor * 2 == major) is straight
 // enough — the inclusive-pass boundary, complement of the too-crooked early
 // fail. Pins the straightness `>` against a `>=` regression.
-void test_swipe__straightness_at_boundary_completes(void) {
+PBL_TEST(swipe, straightness_at_boundary_completes) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 0, 0);
@@ -216,23 +216,23 @@ void test_swipe__straightness_at_boundary_completes(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Right);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Right);
 }
 
 // A swipe whose direction is not in the accepted mask fails on liftoff.
-void test_swipe__forbidden_direction_fails(void) {
+PBL_TEST(swipe, forbidden_direction_fails) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, SwipeDirection_Right);
 
   // A clean leftward swipe: valid shape, but Left is not in the (Right-only) mask.
   prv_swipe(r, 70, 50, 10, 50);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // Liftoff reported at (0, 0) must not fabricate an up-left swipe: the gesture end is the last
 // position update, so a clean rightward path stays a rightward swipe.
-void test_swipe__liftoff_origin_ignored(void) {
+PBL_TEST(swipe, liftoff_origin_ignored) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -241,13 +241,13 @@ void test_swipe__liftoff_origin_ignored(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(swipe_recognizer_get_direction(r), SwipeDirection_Right);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(swipe_recognizer_get_direction(r), SwipeDirection_Right);
 }
 
 // dt == 0: position updates at the same tick yield zero velocity with no divide-by-zero, and the
 // swipe still completes on its geometry.
-void test_swipe__zero_dt_velocity_zero(void) {
+PBL_TEST(swipe, zero_dt_velocity_zero) {
   NEW_RECOGNIZER(r) = swipe_recognizer_create(prv_event_cb, nullptr, ALL_DIRECTIONS);
 
   prv_dispatch(r, TouchEvent_Touchdown, 10, 50);
@@ -255,8 +255,8 @@ void test_swipe__zero_dt_velocity_zero(void) {
   prv_dispatch(r, TouchEvent_PositionUpdate, 70, 50); // same tick
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
   const GPoint v = swipe_recognizer_get_velocity(r);
-  cl_assert_equal_i(v.x, 0);
-  cl_assert_equal_i(v.y, 0);
+  pbl_test_assert_eq(v.x, 0);
+  pbl_test_assert_eq(v.y, 0);
 }

@@ -9,7 +9,7 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/graphics/text_render.h>
 #include <applib/graphics/text_resources.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 ResAppNum app_get_resource_num(void) {
   return 0;
@@ -63,7 +63,7 @@ static int32_t prv_get_8bit_x_from_1bit_x(int32_t dest_1bit_x) {
   return (((dest_1bit_x / 32) * 4)) * 8;
 }
 
-void test_text_render__convert_1bit_to_8bit_144x168(void) {
+PBL_TEST(text_render, convert_1bit_to_8bit_144x168) {
   GSize size = GSize(144, 168);
   const int row_1bit_size_words = PBL_DIV_ROUND_UP(size.w, 32);
 
@@ -74,31 +74,31 @@ void test_text_render__convert_1bit_to_8bit_144x168(void) {
   int32_t block = 0;
 
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 50;
   dest_y = 0;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 0;
   dest_y = 50;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 20;
   dest_y = 100;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   gbitmap_destroy(bitmap);
 }
 
-void test_text_render__convert_1bit_to_8bit_180x180(void) {
+PBL_TEST(text_render, convert_1bit_to_8bit_180x180) {
   GSize size = GSize(180, 180);
   const int row_1bit_size_words = PBL_DIV_ROUND_UP(size.w, 32);
 
@@ -109,26 +109,26 @@ void test_text_render__convert_1bit_to_8bit_180x180(void) {
   int32_t block = 0;
 
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 50;
   dest_y = 0;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 0;
   dest_y = 50;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   dest_x = 20;
   dest_y = 100;
   block = (dest_y * row_1bit_size_words) + (dest_x / 32);
-  cl_assert_equal_i(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
-                    prv_get_8bit_x_from_1bit_x(dest_x));
+  pbl_test_assert_eq(prv_convert_1bit_block_to_8bit_x(bitmap, block, dest_y),
+                     prv_get_8bit_x_from_1bit_x(dest_x));
 
   gbitmap_destroy(bitmap);
 }
@@ -169,23 +169,23 @@ static uint8_t prv_pixel(int x, int y) {
 }
 
 static void prv_assert_row(int y, uint8_t a, uint8_t b, uint8_t c, uint8_t d, uint8_t e) {
-  cl_assert_equal_i(prv_pixel(0, y), a);
-  cl_assert_equal_i(prv_pixel(1, y), b);
-  cl_assert_equal_i(prv_pixel(2, y), c);
-  cl_assert_equal_i(prv_pixel(3, y), d);
-  cl_assert_equal_i(prv_pixel(4, y), e);
+  pbl_test_assert_eq(prv_pixel(0, y), a);
+  pbl_test_assert_eq(prv_pixel(1, y), b);
+  pbl_test_assert_eq(prv_pixel(2, y), c);
+  pbl_test_assert_eq(prv_pixel(3, y), d);
+  pbl_test_assert_eq(prv_pixel(4, y), e);
 }
 
-void test_text_render__initialize(void) {
+PBL_TEST_SETUP(text_render) {
   s_dest_bitmap = gbitmap_create_blank(GSize(5, 4), GBitmapFormat8Bit);
   memset(s_dest_bitmap->addr, WHITE, s_dest_bitmap->row_size_bytes * 4);
 }
 
-void test_text_render__cleanup(void) {
+PBL_TEST_TEARDOWN(text_render) {
   gbitmap_destroy(s_dest_bitmap);
 }
 
-void test_text_render__color_glyph_raw(void) {
+PBL_TEST(text_render, color_glyph_raw) {
   // 2 bpp rows: [1 0 2] [2 2 1]
   const uint8_t data[] = {0x48, 0xA4};
   prv_set_glyph(1 | (ColorGlyphModeRaw << 2), data, sizeof(data));
@@ -197,7 +197,7 @@ void test_text_render__color_glyph_raw(void) {
   prv_assert_row(3, WHITE, WHITE, WHITE, WHITE, WHITE);
 }
 
-void test_text_render__color_glyph_rle(void) {
+PBL_TEST(text_render, color_glyph_rle) {
   // runs: red x2, clear x2, blue x2 (the clear run crosses rows)
   const uint8_t data[] = {0x11, 0x10, 0x12};
   prv_set_glyph(1 | (ColorGlyphModeRle << 2), data, sizeof(data));
@@ -207,7 +207,7 @@ void test_text_render__color_glyph_rle(void) {
   prv_assert_row(2, WHITE, WHITE, BLUE, BLUE, WHITE);
 }
 
-void test_text_render__color_glyph_tinted(void) {
+PBL_TEST(text_render, color_glyph_tinted) {
   // 1 bpp rows: [1 0 1] [0 1 0], drawn in the text color
   const uint8_t data[] = {0xA0, 0x40};
   prv_set_glyph(0 | (ColorGlyphModeTinted << 2), data, sizeof(data));
@@ -217,7 +217,7 @@ void test_text_render__color_glyph_tinted(void) {
   prv_assert_row(2, WHITE, WHITE, GColorGreenARGB8, WHITE, WHITE);
 }
 
-void test_text_render__color_glyph_clipped(void) {
+PBL_TEST(text_render, color_glyph_clipped) {
   const uint8_t data[] = {0x48, 0xA4};
   prv_set_glyph(1 | (ColorGlyphModeRaw << 2), data, sizeof(data));
   prv_render(GRect(2, 2, 3, 2));

@@ -4,7 +4,7 @@
 
 #include "pp_private.h"
 
-#include <clar.h>
+#include <pbl_test.h>
 
 extern const struct pbl_pp_endpoint pbl_pp_endpoint_0x0000;
 
@@ -30,7 +30,7 @@ static void prv_process_and_assert_sent(const uint8_t data[], uint16_t length) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_meta__initialize(void) {
+PBL_TEST_SETUP(meta) {
   fake_kernel_malloc_init();
   fake_kernel_malloc_mark();
   fake_comm_session_init();
@@ -39,16 +39,16 @@ void test_meta__initialize(void) {
   s_session = fake_transport_set_connected(s_transport, true);
 }
 
-void test_meta__cleanup(void) {
+PBL_TEST_TEARDOWN(meta) {
   fake_comm_session_cleanup();
 
   fake_kernel_malloc_mark_assert_equal();
   fake_kernel_malloc_deinit();
 }
 
-void test_meta__endpoint(void) {
-  cl_assert_equal_i(pbl_pp_endpoint_0x0000.id, PBL_PP_ENDPOINT_META);
-  cl_assert(pbl_pp_endpoint_0x0000.handler);
+PBL_TEST(meta, endpoint) {
+  pbl_test_assert_eq(pbl_pp_endpoint_0x0000.id, PBL_PP_ENDPOINT_META);
+  pbl_test_assert(pbl_pp_endpoint_0x0000.handler);
 
   const uint8_t data[] = {0x01};
   pbl_pp_endpoint_0x0000.handler(s_session, data, sizeof(data));
@@ -56,14 +56,14 @@ void test_meta__endpoint(void) {
   fake_transport_assert_nothing_sent(s_transport);
 }
 
-void test_meta__send_corrupted_message(void) {
+PBL_TEST(meta, send_corrupted_message) {
   pbl_pp__meta_send_error(s_session, PBL_PP__META_CORRUPTED, 0x1234);
 
   const uint8_t expected_payload[] = {0xd0};
   prv_process_and_assert_sent(expected_payload, sizeof(expected_payload));
 }
 
-void test_meta__send_unhandled_message(void) {
+PBL_TEST(meta, send_unhandled_message) {
   pbl_pp__meta_send_error(s_session, PBL_PP__META_UNHANDLED, 0x1234);
 
   const uint8_t expected_payload[] = {0xdc, 0x12, 0x34};

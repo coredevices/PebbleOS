@@ -6,8 +6,8 @@
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
 #include <kernel.h>
+#include <pbl_test.h>
 
 #define CYCLES_PER_TICK 1024U
 
@@ -95,33 +95,33 @@ void pbl_irq_lock(void) {
 void pbl_irq_unlock(void) {
 }
 
-void test_timekeeping__initialize(void) {
+PBL_TEST_SETUP(timekeeping) {
   s_counter = 0U;
   s_ticks = 0U;
   timekeeping_start();
 }
 
-void test_timekeeping__waking_up_with_a_timer_due_raises_the_event_at_once(void) {
+PBL_TEST(timekeeping, waking_up_with_a_timer_due_raises_the_event_at_once) {
   s_timer_due_on_wake = true;
   idle_enter(1U);
-  cl_assert_equal_i(s_ticks, 1);
-  cl_assert_equal_i(s_last_delta, 1);
+  pbl_test_assert_eq(s_ticks, 1);
+  pbl_test_assert_eq(s_last_delta, 1);
 }
 
-void test_timekeeping__waking_up_with_no_timer_due_raises_the_next_tick(void) {
+PBL_TEST(timekeeping, waking_up_with_no_timer_due_raises_the_next_tick) {
   s_timer_due_on_wake = false;
   idle_enter(1U);
-  cl_assert_equal_i(s_ticks, 1);
-  cl_assert_equal_i(s_last_delta, CYCLES_PER_TICK);
+  pbl_test_assert_eq(s_ticks, 1);
+  pbl_test_assert_eq(s_last_delta, CYCLES_PER_TICK);
 }
 
-void test_timekeeping__uptime_in_microseconds_advances_within_a_tick(void) {
+PBL_TEST(timekeeping, uptime_in_microseconds_advances_within_a_tick) {
   const uint64_t ticks = s_ticks;
   const uint64_t us = pbl_uptime_us();
 
   s_counter += CYCLES_PER_TICK / 2U;
-  cl_assert_equal_i(pbl_uptime_us() - us, 500000U / PBL_TICK_HZ);
+  pbl_test_assert_eq(pbl_uptime_us() - us, 500000U / PBL_TICK_HZ);
   s_counter += CYCLES_PER_TICK / 2U;
-  cl_assert_equal_i(pbl_uptime_us() - us, 1000000U / PBL_TICK_HZ);
-  cl_assert_equal_i(s_ticks, ticks);
+  pbl_test_assert_eq(pbl_uptime_us() - us, 1000000U / PBL_TICK_HZ);
+  pbl_test_assert_eq(s_ticks, ticks);
 }

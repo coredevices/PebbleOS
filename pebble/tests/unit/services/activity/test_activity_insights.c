@@ -8,7 +8,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>
@@ -184,11 +184,11 @@ void prv_add_sleep_or_nap_session(ActivitySessionType session_type, double offse
   if (start_utc > pbl_realtime()) {
     printf("now_utc: %ld, start_utc: %ld\n", pbl_realtime(), start_utc);
   }
-  cl_assert(start_utc <= pbl_realtime());
+  pbl_test_assert(start_utc <= pbl_realtime());
   if (start_utc + length_sec > pbl_realtime()) {
     printf("now_utc: %ld, end_utc: %ld\n", pbl_realtime(), start_utc + length_sec);
   }
-  cl_assert(start_utc + length_sec <= pbl_realtime());
+  pbl_test_assert(start_utc + length_sec <= pbl_realtime());
   s_data.activity_sessions[s_data.num_sessions++] = (ActivitySession){
     .type = session_type,
     .length_min = length_min,
@@ -407,7 +407,7 @@ static void prv_set_time(const struct pbl_tm *input) {
 
 // =============================================================================================
 // Start of unit tests
-void test_activity_insights__initialize(void) {
+PBL_TEST_SETUP(activity_insights) {
   prv_set_time(&s_init_time_tm);
 
   fake_kernel_services_notifications_reset();
@@ -419,13 +419,13 @@ void test_activity_insights__initialize(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_activity_insights__cleanup(void) {
+PBL_TEST_TEARDOWN(activity_insights) {
   fake_settings_reset();
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that we correctly calculate the statistics (# days of history, median, etc)
-void test_activity_insights__calculate_metric_history_stats(void) {
+PBL_TEST(activity_insights, calculate_metric_history_stats) {
   // Construct history
   static const int32_t complete_history[ACTIVITY_HISTORY_DAYS] = {
     1234, // This value is ignored since it's loaded in as the current value
@@ -437,9 +437,9 @@ void test_activity_insights__calculate_metric_history_stats(void) {
 
   ActivityInsightMetricHistoryStats stats;
   prv_calculate_metric_history_stats(ActivityMetricStepCount, &stats);
-  cl_assert_equal_i(stats.median, 5079);
-  cl_assert_equal_i(stats.total_days, 29);
-  cl_assert_equal_i(stats.consecutive_days, 29);
+  pbl_test_assert_eq(stats.median, 5079);
+  pbl_test_assert_eq(stats.total_days, 29);
+  pbl_test_assert_eq(stats.consecutive_days, 29);
 
   // Test sparse history
   static const int32_t sparse_history[ACTIVITY_HISTORY_DAYS] = {
@@ -449,14 +449,14 @@ void test_activity_insights__calculate_metric_history_stats(void) {
   };
   memcpy(&s_data.metric_history[ActivityMetricStepCount], sparse_history, sizeof(sparse_history));
   prv_calculate_metric_history_stats(ActivityMetricStepCount, &stats);
-  cl_assert_equal_i(stats.median, 4277);
-  cl_assert_equal_i(stats.total_days, 16);
-  cl_assert_equal_i(stats.consecutive_days, 3);
+  pbl_test_assert_eq(stats.median, 4277);
+  pbl_test_assert_eq(stats.total_days, 16);
+  pbl_test_assert_eq(stats.consecutive_days, 3);
 }
 
 // ---------------------------------------------------------------------------------------
 // Test that the sleep reward triggers when it should, and doesn't trigger when it shouldn't
-void test_activity_insights__sleep_reward(void) {
+PBL_TEST(activity_insights, sleep_reward) {
   // Use reasonable insight settings
   const ActivityScalarStore AVERAGE_SLEEP = 5 * PBL_MIN_PER_HOUR;
   const ActivityScalarStore GOOD_SLEEP = 8 * PBL_MIN_PER_HOUR;
@@ -477,25 +477,25 @@ void test_activity_insights__sleep_reward(void) {
   // Make sure we don't trigger while still asleep
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateLightSleep;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Make sure we don't trigger as soon as we're awake
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 1 * PBL_SEC_PER_HOUR;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Make sure we do not trigger, the insights are disabled
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 2 * PBL_SEC_PER_HOUR;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Advance the clock some and make sure we still don't get notifications
   for (int i = 0; i < 100; ++i) {
     pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_MIN);
     activity_insights_process_sleep_data(pbl_realtime());
-    cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+    pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
   }
 
   //  // These tests only make sense if the insights are enabled
@@ -504,20 +504,20 @@ void test_activity_insights__sleep_reward(void) {
   //    pbl_realtime_set(pbl_realtime() + SECONDS_PER_DAY);
   //    activity_insights_recalculate_stats();
   //    activity_insights_process_sleep_data(pbl_realtime());
-  //    cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  //    pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
   //  }
   //
   //  pbl_realtime_set(pbl_realtime() + SECONDS_PER_DAY);
   //  activity_insights_recalculate_stats();
   //  activity_insights_process_sleep_data(pbl_realtime());
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
   //
   //  // Make sure we don't trigger if we didn't get enough sleep
   //  pbl_realtime_set(pbl_realtime() + 7 * SECONDS_PER_DAY);
   //  activity_insights_recalculate_stats();
   //  s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = AVERAGE_SLEEP;
   //  activity_insights_process_sleep_data(pbl_realtime());
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
   //
   //  // Fall back asleep, make sure we get the reward
   //  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateLightSleep;
@@ -525,7 +525,7 @@ void test_activity_insights__sleep_reward(void) {
   //  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
   //  s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = GOOD_SLEEP;
   //  activity_insights_process_sleep_data(pbl_realtime());
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 3);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 3);
   //
   //  // Make sure setting enable to false actually disables things
   //  pbl_realtime_set(pbl_realtime() + 7 * SECONDS_PER_DAY);
@@ -539,7 +539,7 @@ void test_activity_insights__sleep_reward(void) {
   //                    sizeof(disabled_sleep));
   //  pfs_watch_cb(NULL); // Update the settings cache
   //  activity_insights_process_sleep_data(pbl_realtime());
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 3);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 3);
 }
 
 static void prv_minute_update(int iterations) {
@@ -575,7 +575,7 @@ void prv_set_sleep_history_avg() {
 
 // ---------------------------------------------------------------------------------------
 // Test that the activity reward triggers when it should, and doesn't trigger when it shouldn't
-void test_activity_insights__activity_reward_no_trigger_default_state(void) {
+PBL_TEST(activity_insights, activity_reward_no_trigger_default_state) {
   prv_set_step_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -583,10 +583,10 @@ void test_activity_insights__activity_reward_no_trigger_default_state(void) {
   s_data.steps_per_minute = 0;
   s_data.metric_history[ActivityMetricStepCount][0] = AVERAGE_STEPS;
   prv_minute_update(ACTIVE_MINUTES);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_activity_insights__activity_reward_no_trigger_below_avg(void) {
+PBL_TEST(activity_insights, activity_reward_no_trigger_below_avg) {
   prv_set_step_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -594,10 +594,10 @@ void test_activity_insights__activity_reward_no_trigger_below_avg(void) {
   s_data.steps_per_minute = 80;
   s_data.metric_history[ActivityMetricStepCount][0] = AVERAGE_STEPS;
   prv_minute_update(ACTIVE_MINUTES);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_activity_insights__activity_reward_no_trigger_not_active(void) {
+PBL_TEST(activity_insights, activity_reward_no_trigger_not_active) {
   prv_set_step_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -605,10 +605,10 @@ void test_activity_insights__activity_reward_no_trigger_not_active(void) {
   s_data.steps_per_minute = 0;
   s_data.metric_history[ActivityMetricStepCount][0] = HIGH_STEPS;
   prv_minute_update(ACTIVE_MINUTES);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_activity_insights__activity_reward_trigger(void) {
+PBL_TEST(activity_insights, activity_reward_trigger) {
   prv_set_step_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -616,18 +616,18 @@ void test_activity_insights__activity_reward_trigger(void) {
   s_data.steps_per_minute = 80;
   s_data.metric_history[ActivityMetricStepCount][0] = HIGH_STEPS;
   prv_minute_update(ACTIVE_MINUTES);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   //  // This tests multi day triggers if insights are enabled
   //  prv_minute_update(ACTIVE_MINUTES);
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
   //  pbl_realtime_set(pbl_realtime() + 1 * SECONDS_PER_DAY);
   //  activity_insights_recalculate_stats();
   //  prv_minute_update(ACTIVE_MINUTES);
-  //  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  //  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
-void test_activity_insights__disable_activity_reward(void) {
+PBL_TEST(activity_insights, disable_activity_reward) {
   prv_set_step_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -646,12 +646,12 @@ void test_activity_insights__disable_activity_reward(void) {
                    sizeof(disabled_activity));
   pfs_watch_cb(nullptr); // Update the settings cache
   prv_minute_update(ACTIVE_MINUTES);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Make sure we don't push an activity pin when we have no history to compare against
-void test_activity_insights__activity_summary_no_history(void) {
+PBL_TEST(activity_insights, activity_summary_no_history) {
   // Tests init with zero history
 
   // Set time to be after 8:30PM
@@ -662,11 +662,11 @@ void test_activity_insights__activity_summary_no_history(void) {
   // Provide non-zero step count
   s_data.metric_history[ActivityMetricStepCount][0] = 500;
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_activity_insights__sleep_summary(void) {
+PBL_TEST(activity_insights, sleep_summary) {
   // Use reasonable insight settings
   prv_set_sleep_history_avg();
 
@@ -685,7 +685,7 @@ void test_activity_insights__sleep_summary(void) {
   // Make sure we don't trigger while still asleep
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateLightSleep;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
 
   // Put in a 1 hour sleep session that ends at 11pm. This is after
   // ACTIVITY_LAST_SLEEP_MINUTE_OF_DAY (9pm), so it should be part of "tonight's" sleep.
@@ -698,7 +698,7 @@ void test_activity_insights__sleep_summary(void) {
 
   // Should generate a pin
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
   Uuid orig_id = s_last_timeline_id;
 
   // Advance to midnight and perform the midnight rollover logic
@@ -716,20 +716,20 @@ void test_activity_insights__sleep_summary(void) {
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 5 * PBL_SEC_PER_MIN;
   activity_insights_process_sleep_data(pbl_realtime());
   // Pin added should have been called again, but with the same UUID
-  cl_assert_equal_i(s_data.pins_added, 2);
-  cl_assert(uuid_equal(&orig_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.pins_added, 2);
+  pbl_test_assert(uuid_equal(&orig_id, &s_last_timeline_id));
 
   // Make sure we don't trigger again for the same sleep session
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 60 * PBL_SEC_PER_MIN;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
+  pbl_test_assert_eq(s_data.pins_added, 2);
 }
 
 // ---------------------------------------------------------------------------------------
 // This makes sure the sleep summary properly handles the midnight rollover for non-UTC timezones
 // since when there's no sleep, the enter/exit times will be set to midnight UTC and the metrics
 // will return that time in localtime
-void test_activity_insights__sleep_summary_midnight_timezone(void) {
+PBL_TEST(activity_insights, sleep_summary_midnight_timezone) {
   // Set to a non-UTC timezone
   static TimezoneInfo tz = {
     .tm_gmtoff = -8 * PBL_SEC_PER_HOUR, // PST
@@ -750,17 +750,17 @@ void test_activity_insights__sleep_summary_midnight_timezone(void) {
   s_data.metric_history[ActivityMetricSleepEnterAtSeconds][0] = midnight_local;
   s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = 0;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
 
   // Make sure pin is pushed once we have slept some
   prv_add_sleep_session(0, 7);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 }
 
 // ---------------------------------------------------------------------------------------
 // Make sure that if you wake up for a short period of time, we'll move the sleep pin
-void test_activity_insights__sleep_summary_merge(void) {
+PBL_TEST(activity_insights, sleep_summary_merge) {
   prv_set_sleep_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -772,26 +772,26 @@ void test_activity_insights__sleep_summary_merge(void) {
   // First session should always produce a pin
   prv_add_sleep_session(0, 7);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
   Uuid orig_id = s_last_timeline_id;
 
   // Next session, < 1h after should move the pin
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   prv_add_sleep_session(0.5, 1.5);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
-  cl_assert(uuid_equal(&orig_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.pins_added, 2);
+  pbl_test_assert(uuid_equal(&orig_id, &s_last_timeline_id));
 
   // Nap sessions shouldn't be added
   pbl_realtime_set(pbl_realtime() + 3 * PBL_SEC_PER_HOUR);
   prv_add_nap_session(2, 1);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
+  pbl_test_assert_eq(s_data.pins_added, 2);
 }
 
 // ---------------------------------------------------------------------------------------
 // Make sure that when the watch resets, we retain state properly
-void test_activity_insights__sleep_summary_power_cycle(void) {
+PBL_TEST(activity_insights, sleep_summary_power_cycle) {
   prv_set_sleep_history_avg();
   activity_insights_init(pbl_realtime());
 
@@ -804,24 +804,24 @@ void test_activity_insights__sleep_summary_power_cycle(void) {
   pbl_realtime_set(pbl_realtime() + 5 * PBL_SEC_PER_HOUR);
   prv_add_sleep_session(0, 7);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 
   // Re-init (simulates power cycle) and make sure we don't add a pin again
   activity_insights_init(pbl_realtime());
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 
   // Make sure we still merge properly after a power cycle
   activity_insights_init(pbl_realtime());
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   prv_add_sleep_session(0.5, 1.5);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
+  pbl_test_assert_eq(s_data.pins_added, 2);
 }
 
 // ---------------------------------------------------------------------------------------
 // Make sure we don't push a pin when we have no history to compare against
-void test_activity_insights__sleep_summary_no_history(void) {
+PBL_TEST(activity_insights, sleep_summary_no_history) {
   // Tests init with zero history
 
   activity_insights_init(pbl_realtime());
@@ -831,7 +831,7 @@ void test_activity_insights__sleep_summary_no_history(void) {
   s_data.metric_history[ActivityMetricSleepExitAtSeconds][0] = 7 * PBL_SEC_PER_HOUR;
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 30 * PBL_SEC_PER_MIN;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -843,64 +843,64 @@ void test_activity_insights__sleep_summary_no_history(void) {
 // activation-delay notification. These cases now assert that contract: stepping the clock across
 // the windows that used to trigger the day 1 / day 4 / day 10 nags produces no ANCS
 // notifications.
-void test_activity_insights__activation_delay_insights_time_trigger(void) {
+PBL_TEST(activity_insights, activation_delay_insights_time_trigger) {
   time_t now = pbl_mktime(&s_init_time_tm);
   prv_set_activation_time(now);
 
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += PBL_SEC_PER_DAY; // Jan 2 @ 10:00am
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += 8 * PBL_SEC_PER_HOUR; // Jan 2 @ 6:00pm - used to fire the day 1 nag
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += (3 * PBL_SEC_PER_DAY) + (2 * PBL_SEC_PER_HOUR); // Jan 5 @ 8:00pm
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   s_health_app_opened_version = 1;
 
   now += 30 * PBL_SEC_PER_MIN; // Jan 5 @ 8:30pm - used to fire the day 4 nag
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += 6 * PBL_SEC_PER_DAY; // Jan 11 @ 8:30pm - used to fire the day 10 nag
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // See the note above: the activation-delay nag was removed in aaf2f45f3, so the 15-minute
 // retry window that used to fire the day 1 nag now produces no notification either.
-void test_activity_insights__activation_delay_insights_fifteen_interval_trigger(void) {
+PBL_TEST(activity_insights, activation_delay_insights_fifteen_interval_trigger) {
   time_t now = pbl_mktime(&s_init_time_tm);
   prv_set_activation_time(now);
 
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += PBL_SEC_PER_DAY + (8 * PBL_SEC_PER_HOUR) + (5 * PBL_SEC_PER_MIN); // Jan 2 @ 6:05pm
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   now += (10 * PBL_SEC_PER_MIN); // Jan 2 @ 6:15pm
   pbl_realtime_set(now);
   activity_insights_process_minute_data(now);
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 }
 
 // Make sure that when the watch resets, we retain state properly
-void test_activity_insights__nap_session_power_cycle(void) {
+PBL_TEST(activity_insights, nap_session_power_cycle) {
   // Enable this unit test when re-enabling nap session notifications
 #if 0
   prv_set_sleep_history_avg();
@@ -915,24 +915,24 @@ void test_activity_insights__nap_session_power_cycle(void) {
   pbl_realtime_set(pbl_realtime() + 5 * PBL_SEC_PER_HOUR);
   prv_add_nap_session(0, 1);
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 
   // Re-init (simulates power cycle) and make sure we don't add a pin again
   activity_insights_init(pbl_realtime());
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 
   // Make sure we still trigger properly after a power cycle
   activity_insights_init(pbl_realtime());
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   prv_add_nap_session(0.5, 1.5);
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
+  pbl_test_assert_eq(s_data.pins_added, 2);
 #endif
 }
 
 // Make sure that when the watch resets, we retain state properly
-void test_activity_insights__walk_session_power_cycle(void) {
+PBL_TEST(activity_insights, walk_session_power_cycle) {
   activity_insights_init(pbl_realtime());
   // Common metrics
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
@@ -944,19 +944,19 @@ void test_activity_insights__walk_session_power_cycle(void) {
   prv_add_walk_session(0, 1);
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 
   // Re-init (simulates power cycle) and make sure we don't add a pin again
   activity_insights_init(pbl_realtime());
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 
   // Make sure we still trigger properly after a power cycle
   activity_insights_init(pbl_realtime());
   prv_add_walk_session(0, 1);
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.notifs_shown, 2);
+  pbl_test_assert_eq(s_data.notifs_shown, 2);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -971,23 +971,23 @@ static void prv_push_detected_walk_session(uint8_t minute_heart_rate_bpm) {
   prv_add_walk_session(0, 1);
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR);
   activity_insights_process_minute_data(pbl_realtime());
-  cl_assert_equal_i(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 }
 
-void test_activity_insights__walk_session_notification_includes_hr(void) {
+PBL_TEST(activity_insights, walk_session_notification_includes_hr) {
   prv_push_detected_walk_session(145);
-  cl_assert_equal_i(prv_get_notification_metric("Avg HR"), 145);
+  pbl_test_assert_eq(prv_get_notification_metric("Avg HR"), 145);
   // The minute without a reading is left out
-  cl_assert_equal_i(prv_get_notification_metric("Fat Burn"), 59);
-  cl_assert_equal_i(prv_get_notification_metric("Endurance"), -1);
-  cl_assert_equal_i(prv_get_notification_metric("Steps"), 3600);
+  pbl_test_assert_eq(prv_get_notification_metric("Fat Burn"), 59);
+  pbl_test_assert_eq(prv_get_notification_metric("Endurance"), -1);
+  pbl_test_assert_eq(prv_get_notification_metric("Steps"), 3600);
 }
 
-void test_activity_insights__walk_session_notification_omits_missing_hr(void) {
+PBL_TEST(activity_insights, walk_session_notification_omits_missing_hr) {
   prv_push_detected_walk_session(0);
-  cl_assert_equal_i(prv_get_notification_metric("Avg HR"), -1);
-  cl_assert_equal_i(prv_get_notification_metric("Fat Burn"), -1);
-  cl_assert_equal_i(prv_get_notification_metric("Steps"), 3600);
+  pbl_test_assert_eq(prv_get_notification_metric("Avg HR"), -1);
+  pbl_test_assert_eq(prv_get_notification_metric("Fat Burn"), -1);
+  pbl_test_assert_eq(prv_get_notification_metric("Steps"), 3600);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1004,7 +1004,7 @@ static void prv_use_utc_timezone(void) {
 // Within one sleep window (9pm-to-9pm local) the summary notification fires at most once,
 // even when a later (false) sleep session extends the day's sleep bounds. The pin still
 // updates silently.
-void test_activity_insights__sleep_summary_no_renotify_same_window(void) {
+PBL_TEST(activity_insights, sleep_summary_no_renotify_same_window) {
   prv_use_utc_timezone();
   prv_set_sleep_history_avg();
 
@@ -1018,9 +1018,9 @@ void test_activity_insights__sleep_summary_no_renotify_same_window(void) {
   s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
   s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 30 * PBL_SEC_PER_MIN;
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
   Uuid orig_id = s_last_timeline_id;
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Advance past midnight, sleep midnight-7am, awake at 7:05am Friday - same sleep window
   pbl_realtime_set(pbl_realtime() + 30 * PBL_SEC_PER_MIN);
@@ -1028,8 +1028,8 @@ void test_activity_insights__sleep_summary_no_renotify_same_window(void) {
   pbl_realtime_set(pbl_realtime() + 7 * PBL_SEC_PER_HOUR + 5 * PBL_SEC_PER_MIN);
   prv_add_sleep_session(1, 7);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
-  cl_assert(uuid_equal(&orig_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.pins_added, 2);
+  pbl_test_assert(uuid_equal(&orig_id, &s_last_timeline_id));
 
   // Be active for a couple of minutes, then pass the 30 minute post-wake mark: the summary
   // notification fires exactly once
@@ -1037,26 +1037,26 @@ void test_activity_insights__sleep_summary_no_renotify_same_window(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // Same window, hours later: a false sleep session 4:30pm-5:30pm extends the bounds. The
   // pin updates in place but no second notification may fire.
   pbl_realtime_set(pbl_realtime() + 10 * PBL_SEC_PER_HOUR + 25 * PBL_SEC_PER_MIN);
   prv_add_sleep_session(9.5, 1);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 3);
-  cl_assert(uuid_equal(&orig_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.pins_added, 3);
+  pbl_test_assert(uuid_equal(&orig_id, &s_last_timeline_id));
 
   // Stay active past the 30 minute post-exit mark - still only one notification
   prv_minute_update(2);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // ---------------------------------------------------------------------------------------
 // A time zone change (travel or DST) shifts the local 9pm cutoff, but it is still the same
 // sleep window: the summary notification must not fire again
-void test_activity_insights__sleep_summary_no_renotify_timezone_change(void) {
+PBL_TEST(activity_insights, sleep_summary_no_renotify_timezone_change) {
   prv_use_utc_timezone();
   prv_set_sleep_history_avg();
 
@@ -1078,7 +1078,7 @@ void test_activity_insights__sleep_summary_no_renotify_timezone_change(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // Travel one time zone west, later that morning
   static TimezoneInfo tz = {
@@ -1090,7 +1090,7 @@ void test_activity_insights__sleep_summary_no_renotify_timezone_change(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 30 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 
   // And back east again
   tz.tm_gmtoff = 0;
@@ -1100,13 +1100,13 @@ void test_activity_insights__sleep_summary_no_renotify_timezone_change(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 30 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // ---------------------------------------------------------------------------------------
 // A new sleep window (past the 9pm cutoff) resets the notification guard: the next night's
 // sleep notifies again
-void test_activity_insights__sleep_summary_notify_next_window(void) {
+PBL_TEST(activity_insights, sleep_summary_notify_next_window) {
   prv_use_utc_timezone();
   prv_set_sleep_history_avg();
 
@@ -1128,7 +1128,7 @@ void test_activity_insights__sleep_summary_notify_next_window(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
   Uuid night1_id = s_last_timeline_id;
 
   // Night 2: 11pm-11:30pm Friday is past the 9pm cutoff, starting a new sleep window with
@@ -1136,7 +1136,7 @@ void test_activity_insights__sleep_summary_notify_next_window(void) {
   pbl_realtime_set(pbl_realtime() + 16 * PBL_SEC_PER_HOUR + 15 * PBL_SEC_PER_MIN);
   prv_add_sleep_session(16, 0.5);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert(!uuid_equal(&night1_id, &s_last_timeline_id));
+  pbl_test_assert(!uuid_equal(&night1_id, &s_last_timeline_id));
 
   // Sleep midnight-6:30am Saturday; the notification fires again for the new window
   pbl_realtime_set(pbl_realtime() + 6 * PBL_SEC_PER_HOUR + 45 * PBL_SEC_PER_MIN);
@@ -1145,13 +1145,13 @@ void test_activity_insights__sleep_summary_notify_next_window(void) {
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 2);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
 }
 
 // ---------------------------------------------------------------------------------------
 // A sleep exit in the middle of the night is not a plausible wake-up, so it must not notify.
 // Skipping must not consume the window's notification: the real morning wake-up still does.
-void test_activity_insights__sleep_summary_notification_wake_window_gate(void) {
+PBL_TEST(activity_insights, sleep_summary_notification_wake_window_gate) {
   prv_use_utc_timezone();
   prv_set_sleep_history_avg();
 
@@ -1164,29 +1164,29 @@ void test_activity_insights__sleep_summary_notification_wake_window_gate(void) {
   // Sleep 10pm-11pm Thursday, awake at 11:30pm
   prv_add_sleep_session(22, 1);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.pins_added, 1);
 
   // Sleep midnight-2am, awake at 2:05am with some activity: exit is outside the wake
   // window, so no notification
   pbl_realtime_set(pbl_realtime() + 2 * PBL_SEC_PER_HOUR + 35 * PBL_SEC_PER_MIN);
   prv_add_sleep_session(1, 2);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 2);
+  pbl_test_assert_eq(s_data.pins_added, 2);
   s_data.steps_per_minute = 80;
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
 
   // Back to sleep 3am-7am; the real morning wake-up still notifies
   pbl_realtime_set(pbl_realtime() + 4 * PBL_SEC_PER_HOUR + 30 * PBL_SEC_PER_MIN);
   prv_add_sleep_session(1, 4);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(s_data.pins_added, 3);
+  pbl_test_assert_eq(s_data.pins_added, 3);
   prv_minute_update(2);
   pbl_realtime_set(pbl_realtime() + 28 * PBL_SEC_PER_MIN);
   activity_insights_process_sleep_data(pbl_realtime());
-  cl_assert_equal_i(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1207,25 +1207,25 @@ static void prv_push_session_notification(ActivitySessionType type, int32_t acti
 }
 
 // A manual "Workout" (Open) session should report its active calories, just like Run and Walk.
-void test_activity_insights__open_session_notification_includes_calories(void) {
+PBL_TEST(activity_insights, open_session_notification_includes_calories) {
   prv_push_session_notification(ActivitySessionType_Open, 250);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(prv_get_notification_metric("Active Calories"), 250);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(prv_get_notification_metric("Active Calories"), 250);
 }
 
 // Open workouts are often stationary, where the distance-based estimate is 0. Skip the row
 // rather than showing a misleading zero.
-void test_activity_insights__open_session_notification_omits_zero_calories(void) {
+PBL_TEST(activity_insights, open_session_notification_omits_zero_calories) {
   prv_push_session_notification(ActivitySessionType_Open, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(prv_get_notification_metric("Active Calories"), -1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(prv_get_notification_metric("Active Calories"), -1);
 }
 
 // Regression guard: Run always reports the row, even when the value is zero.
-void test_activity_insights__run_session_notification_includes_zero_calories(void) {
+PBL_TEST(activity_insights, run_session_notification_includes_zero_calories) {
   prv_push_session_notification(ActivitySessionType_Run, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(prv_get_notification_metric("Active Calories"), 0);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(prv_get_notification_metric("Active Calories"), 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1236,13 +1236,13 @@ static void prv_assert_sleep_fmt(int32_t total, int32_t average, const char *nee
   for (ActivityInsightsStyle style = 0; style < ActivityInsightsStyleCount; style++) {
     for (int variant = 0; variant < 2; variant++) {
       const char *fmt = prv_get_sleep_summary_fmt(total, average, variant, style);
-      cl_assert(fmt);
-      cl_assert_((strstr(fmt, needle) != nullptr) == expect, fmt);
+      pbl_test_assert(fmt);
+      pbl_test_assert_msg((strstr(fmt, needle) != nullptr) == expect, "%s", fmt);
     }
   }
 }
 
-void test_activity_insights__sleep_summary_duration_bands(void) {
+PBL_TEST(activity_insights, sleep_summary_duration_bands) {
   activity_insights_init(pbl_realtime());
 
   // Long nights are above the typical, but must not be praised as such
@@ -1262,9 +1262,9 @@ void test_activity_insights__sleep_summary_duration_bands(void) {
   prv_assert_sleep_fmt(HOURS(8.5), HOURS(7), "above your typical", true);
 
   // Variants past the end are rejected
-  cl_assert_equal_p(
+  pbl_test_assert_ptr_eq(
       prv_get_sleep_summary_fmt(HOURS(11), HOURS(8), 2, ActivityInsightsStyle_Standard), nullptr);
-  cl_assert_equal_p(
+  pbl_test_assert_ptr_eq(
       prv_get_sleep_summary_fmt(HOURS(11), HOURS(8), 2, ActivityInsightsStyle_Playful), nullptr);
 }
 
@@ -1276,7 +1276,7 @@ static int prv_count_int_conversions(const char *fmt) {
   return count;
 }
 
-void test_activity_insights__sleep_summary_playful(void) {
+PBL_TEST(activity_insights, sleep_summary_playful) {
   activity_insights_init(pbl_realtime());
 
   // Playful copy replaces the copy of each band outside the recommended range, and takes the
@@ -1293,31 +1293,32 @@ void test_activity_insights__sleep_summary_playful(void) {
                                                     ActivityInsightsStyle_Standard);
       const char *playful = prv_get_sleep_summary_fmt(nights[i][0], nights[i][1], variant,
                                                       ActivityInsightsStyle_Playful);
-      cl_assert(plain && playful);
-      cl_assert(strcmp(plain, playful) != 0);
-      cl_assert_equal_i(prv_count_int_conversions(playful), prv_count_int_conversions(plain));
+      pbl_test_assert(plain && playful);
+      pbl_test_assert(strcmp(plain, playful) != 0);
+      pbl_test_assert_eq(prv_count_int_conversions(playful), prv_count_int_conversions(plain));
     }
   }
 
   // Within the recommended range the copy is the same
-  cl_assert_equal_p(
+  pbl_test_assert_ptr_eq(
       prv_get_sleep_summary_fmt(HOURS(8), HOURS(8), 0, ActivityInsightsStyle_Playful),
       prv_get_sleep_summary_fmt(HOURS(8), HOURS(8), 0, ActivityInsightsStyle_Standard));
 }
 
-void test_activity_insights__sleep_pin_duration_bands(void) {
+PBL_TEST(activity_insights, sleep_pin_duration_bands) {
   activity_insights_init(pbl_realtime());
 
   for (ActivityInsightsStyle style = 0; style < ActivityInsightsStyleCount; style++) {
-    cl_assert(prv_get_sleep_pin_body(HOURS(11), HOURS(8), style));
-    cl_assert(prv_get_sleep_pin_body(HOURS(9.5), HOURS(9.5), style));
-    cl_assert(prv_get_sleep_pin_body(HOURS(5), HOURS(5), style));
-    cl_assert(prv_get_sleep_pin_body(HOURS(6.5), HOURS(6), style));
-    cl_assert_equal_p(prv_get_sleep_pin_body(HOURS(6.5), HOURS(8), style), nullptr);
-    cl_assert_equal_p(prv_get_sleep_pin_body(HOURS(8), HOURS(7), style), nullptr);
+    pbl_test_assert(prv_get_sleep_pin_body(HOURS(11), HOURS(8), style));
+    pbl_test_assert(prv_get_sleep_pin_body(HOURS(9.5), HOURS(9.5), style));
+    pbl_test_assert(prv_get_sleep_pin_body(HOURS(5), HOURS(5), style));
+    pbl_test_assert(prv_get_sleep_pin_body(HOURS(6.5), HOURS(6), style));
+    pbl_test_assert_ptr_eq(prv_get_sleep_pin_body(HOURS(6.5), HOURS(8), style), nullptr);
+    pbl_test_assert_ptr_eq(prv_get_sleep_pin_body(HOURS(8), HOURS(7), style), nullptr);
   }
-  cl_assert(strcmp(prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Standard),
-                   prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Playful)) != 0);
+  pbl_test_assert(
+      strcmp(prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Standard),
+             prv_get_sleep_pin_body(HOURS(5), HOURS(5), ActivityInsightsStyle_Playful)) != 0);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1335,76 +1336,76 @@ static void prv_process_minute_at(time_t utc_sec) {
   activity_insights_process_minute_data(utc_sec);
 }
 
-void test_activity_insights__activity_summary_default_time(void) {
+PBL_TEST(activity_insights, activity_summary_default_time) {
   const time_t midnight = prv_init_activity_summary_test();
   const time_t trigger_utc = midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN);
 
   prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
-  cl_assert_equal_i(s_data.pins_added, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
 
   prv_process_minute_at(trigger_utc);
-  cl_assert_equal_i(s_data.pins_added, 1);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
-  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.last_pin_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.last_notif_timestamp, trigger_utc);
   const Uuid pin_id = s_last_timeline_id;
 
   prv_process_minute_at(midnight + (21 * PBL_SEC_PER_HOUR));
-  cl_assert_equal_i(s_data.pins_added, 2);
-  cl_assert(uuid_equal(&pin_id, &s_last_timeline_id));
-  cl_assert_equal_i(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+  pbl_test_assert(uuid_equal(&pin_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 }
 
-void test_activity_insights__activity_summary_custom_time(void) {
+PBL_TEST(activity_insights, activity_summary_custom_time) {
   s_activity_summary_minute = (22 * PBL_MIN_PER_HOUR) + 30;
   const time_t midnight = prv_init_activity_summary_test();
   const time_t trigger_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
 
   prv_process_minute_at(midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN));
-  cl_assert_equal_i(s_data.pins_added, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
 
   prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
-  cl_assert_equal_i(s_data.pins_added, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
 
   prv_process_minute_at(trigger_utc);
-  cl_assert_equal_i(s_data.pins_added, 1);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
-  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.last_pin_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.last_notif_timestamp, trigger_utc);
   const Uuid pin_id = s_last_timeline_id;
 
   prv_process_minute_at(midnight + (23 * PBL_SEC_PER_HOUR));
-  cl_assert_equal_i(s_data.pins_added, 2);
-  cl_assert(uuid_equal(&pin_id, &s_last_timeline_id));
-  cl_assert_equal_i(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+  pbl_test_assert(uuid_equal(&pin_id, &s_last_timeline_id));
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 }
 
-void test_activity_insights__activity_summary_after_configured_time_no_notif(void) {
+PBL_TEST(activity_insights, activity_summary_after_configured_time_no_notif) {
   s_activity_summary_minute = 21 * PBL_MIN_PER_HOUR;
   const time_t midnight = prv_init_activity_summary_test();
   const time_t expected_pin_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
 
   prv_process_minute_at(expected_pin_utc + (5 * PBL_SEC_PER_MIN));
-  cl_assert_equal_i(s_data.pins_added, 1);
-  cl_assert_equal_i(s_data.last_pin_timestamp, expected_pin_utc);
-  cl_assert_equal_i(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.last_pin_timestamp, expected_pin_utc);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
 }
 
-void test_activity_insights__activity_summary_late_night_boundary(void) {
+PBL_TEST(activity_insights, activity_summary_late_night_boundary) {
   s_activity_summary_minute = PBL_MIN_PER_DAY - 1;
   const time_t midnight = prv_init_activity_summary_test();
   const time_t trigger_utc = midnight + (s_activity_summary_minute * PBL_SEC_PER_MIN);
 
   prv_process_minute_at(trigger_utc - PBL_SEC_PER_MIN);
-  cl_assert_equal_i(s_data.pins_added, 0);
-  cl_assert_equal_i(s_data.notifs_shown, 0);
+  pbl_test_assert_eq(s_data.pins_added, 0);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
 
   prv_process_minute_at(trigger_utc);
-  cl_assert_equal_i(s_data.pins_added, 1);
-  cl_assert_equal_i(s_data.notifs_shown, 1);
-  cl_assert_equal_i(s_data.last_pin_timestamp, trigger_utc);
-  cl_assert_equal_i(s_data.last_notif_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.last_pin_timestamp, trigger_utc);
+  pbl_test_assert_eq(s_data.last_notif_timestamp, trigger_utc);
 }

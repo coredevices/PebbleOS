@@ -5,7 +5,7 @@
 
 #include <pbl/kernel/print.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static char s_out[256];
 static size_t s_len;
@@ -18,39 +18,39 @@ static void prv_output(const char *data, size_t len) {
   s_calls++;
 }
 
-void test_print__initialize(void) {
+PBL_TEST_SETUP(print) {
   s_out[0] = '\0';
   s_len = 0;
   s_calls = 0;
   pbl_print_set_output(prv_output);
 }
 
-void test_print__cleanup(void) {
+PBL_TEST_TEARDOWN(print) {
   pbl_print_set_output(nullptr);
 }
 
-void test_print__formats_into_one_write(void) {
+PBL_TEST(print, formats_into_one_write) {
   pbl_print("*** Booting %s %d ***\n", "v1", 2);
-  cl_assert_equal_s(s_out, "*** Booting v1 2 ***\n");
-  cl_assert_equal_i(s_calls, 1);
+  pbl_test_assert_str_eq(s_out, "*** Booting v1 2 ***\n");
+  pbl_test_assert_eq(s_calls, 1);
 }
 
-void test_print__dropped_without_output(void) {
+PBL_TEST(print, dropped_without_output) {
   pbl_print_set_output(nullptr);
   pbl_print("hidden\n");
-  cl_assert_equal_i(s_calls, 0);
+  pbl_test_assert_eq(s_calls, 0);
 }
 
-void test_print__empty_text_writes_nothing(void) {
+PBL_TEST(print, empty_text_writes_nothing) {
   pbl_print("%s", "");
-  cl_assert_equal_i(s_calls, 0);
+  pbl_test_assert_eq(s_calls, 0);
 }
 
-void test_print__cut_at_127_bytes(void) {
+PBL_TEST(print, cut_at_127_bytes) {
   char line[200];
 
   memset(line, 'x', sizeof(line) - 1);
   line[sizeof(line) - 1] = '\0';
   pbl_print("%s", line);
-  cl_assert_equal_i(s_len, 127);
+  pbl_test_assert_eq(s_len, 127);
 }

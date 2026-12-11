@@ -6,7 +6,7 @@
 #include <pbl/util/circular_cache.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define NUM_TEST_ITEMS (3)
 
@@ -37,7 +37,7 @@ static int prv_comparator(void *a, void *b) {
 }
 
 // setup and teardown
-void test_circular_cache__initialize(void) {
+PBL_TEST_SETUP(circular_cache) {
   memset(s_cache_buffer, 0, sizeof(s_cache_buffer));
   circular_cache_init(&s_test_cache, (uint8_t *)s_cache_buffer, sizeof(TestCacheItem),
                       NUM_TEST_ITEMS, prv_comparator);
@@ -46,87 +46,87 @@ void test_circular_cache__initialize(void) {
   }
 }
 
-void test_circular_cache__cleanup(void) {
+PBL_TEST_TEARDOWN(circular_cache) {
 }
 
 // tests
-void test_circular_cache__push(void) {
+PBL_TEST(circular_cache, push) {
   circular_cache_set_item_destructor(&s_test_cache, prv_destructor);
 
   circular_cache_push(&s_test_cache, &s_test_item[0]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &ZERO_ITEM, sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &ZERO_ITEM, sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &ZERO_ITEM, sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &ZERO_ITEM, sizeof(TestCacheItem));
 
   circular_cache_push(&s_test_cache, &s_test_item[2]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &ZERO_ITEM, sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &ZERO_ITEM, sizeof(TestCacheItem));
 
   circular_cache_push(&s_test_cache, &s_test_item[1]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[0], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
 
   circular_cache_push(&s_test_cache, &s_test_item[1]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert(*s_test_item[0].freed);
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &s_test_item[2], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert(*s_test_item[0].freed);
 
   circular_cache_push(&s_test_cache, &s_test_item[1]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert(*s_test_item[2].freed);
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert(*s_test_item[2].freed);
 }
 
-void test_circular_cache__get(void) {
-  cl_assert(!circular_cache_get(&s_test_cache, &s_test_item[0]));
-  cl_assert(!circular_cache_get(&s_test_cache, &s_test_item[1]));
-  cl_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
+PBL_TEST(circular_cache, get) {
+  pbl_test_assert(!circular_cache_get(&s_test_cache, &s_test_item[0]));
+  pbl_test_assert(!circular_cache_get(&s_test_cache, &s_test_item[1]));
+  pbl_test_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
 
   circular_cache_push(&s_test_cache, &s_test_item[0]);
   circular_cache_push(&s_test_cache, &s_test_item[1]);
 
-  cl_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
-  cl_assert_equal_p(circular_cache_get(&s_test_cache, &s_test_item[0]), &s_cache_buffer[0]);
-  cl_assert_equal_p(circular_cache_get(&s_test_cache, &s_test_item[1]), &s_cache_buffer[1]);
+  pbl_test_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
+  pbl_test_assert_ptr_eq(circular_cache_get(&s_test_cache, &s_test_item[0]), &s_cache_buffer[0]);
+  pbl_test_assert_ptr_eq(circular_cache_get(&s_test_cache, &s_test_item[1]), &s_cache_buffer[1]);
 
   circular_cache_push(&s_test_cache, &s_test_item[1]);
-  cl_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
-  cl_assert_equal_p(circular_cache_get(&s_test_cache, &s_test_item[1]), &s_cache_buffer[1]);
+  pbl_test_assert(!circular_cache_get(&s_test_cache, &s_test_item[2]));
+  pbl_test_assert_ptr_eq(circular_cache_get(&s_test_cache, &s_test_item[1]), &s_cache_buffer[1]);
 }
 
-void test_circular_cache__contains(void) {
-  cl_assert(!circular_cache_contains(&s_test_cache, &s_test_item[0]));
-  cl_assert(!circular_cache_contains(&s_test_cache, &s_test_item[1]));
-  cl_assert(!circular_cache_contains(&s_test_cache, &s_test_item[2]));
+PBL_TEST(circular_cache, contains) {
+  pbl_test_assert(!circular_cache_contains(&s_test_cache, &s_test_item[0]));
+  pbl_test_assert(!circular_cache_contains(&s_test_cache, &s_test_item[1]));
+  pbl_test_assert(!circular_cache_contains(&s_test_cache, &s_test_item[2]));
 
   circular_cache_push(&s_test_cache, &s_test_item[0]);
   circular_cache_push(&s_test_cache, &s_test_item[1]);
 
-  cl_assert(!circular_cache_contains(&s_test_cache, &s_test_item[2]));
-  cl_assert(circular_cache_contains(&s_test_cache, &s_test_item[0]));
-  cl_assert(circular_cache_contains(&s_test_cache, &s_test_item[1]));
+  pbl_test_assert(!circular_cache_contains(&s_test_cache, &s_test_item[2]));
+  pbl_test_assert(circular_cache_contains(&s_test_cache, &s_test_item[0]));
+  pbl_test_assert(circular_cache_contains(&s_test_cache, &s_test_item[1]));
 }
 
-void test_circular_cache__fill(void) {
+PBL_TEST(circular_cache, fill) {
   circular_cache_fill(&s_test_cache, (uint8_t *)&s_test_item[1]);
-  cl_assert_equal_m(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[1], &s_test_item[1], sizeof(TestCacheItem));
-  cl_assert_equal_m(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[0], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[1], &s_test_item[1], sizeof(TestCacheItem));
+  pbl_test_assert_mem_eq(&s_cache_buffer[2], &s_test_item[1], sizeof(TestCacheItem));
 }
 
-void test_circular_cache__flush(void) {
+PBL_TEST(circular_cache, flush) {
   circular_cache_set_item_destructor(&s_test_cache, prv_destructor);
 
   circular_cache_push(&s_test_cache, &s_test_item[0]);
 
   circular_cache_flush(&s_test_cache);
-  cl_assert(*s_test_item[0].freed);
-  cl_assert(!(*s_test_item[1].freed));
-  cl_assert(!(*s_test_item[2].freed));
+  pbl_test_assert(*s_test_item[0].freed);
+  pbl_test_assert(!(*s_test_item[1].freed));
+  pbl_test_assert(!(*s_test_item[2].freed));
 
   memset(s_cache_buffer, 0, sizeof(s_cache_buffer));
   *s_test_item[0].freed = false;
@@ -135,7 +135,7 @@ void test_circular_cache__flush(void) {
   circular_cache_push(&s_test_cache, &s_test_item[1]);
   circular_cache_push(&s_test_cache, &s_test_item[2]);
   circular_cache_flush(&s_test_cache);
-  cl_assert(*s_test_item[0].freed);
-  cl_assert(*s_test_item[1].freed);
-  cl_assert(*s_test_item[2].freed);
+  pbl_test_assert(*s_test_item[0].freed);
+  pbl_test_assert(*s_test_item[1].freed);
+  pbl_test_assert(*s_test_item[2].freed);
 }

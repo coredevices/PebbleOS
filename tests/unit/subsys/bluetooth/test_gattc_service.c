@@ -11,8 +11,8 @@
 #include <pbl/util/bits.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <host/ble_hs.h>
+#include <pbl_test.h>
 
 #define CONN_HANDLE 1
 
@@ -76,7 +76,7 @@ static void prv_run_queue(void) {
 
 int ble_gattc_disc_svc_by_uuid(uint16_t conn_handle, const ble_uuid_t *uuid,
                                ble_gatt_disc_svc_fn *cb, void *cb_arg) {
-  cl_assert(s_svc_cb == nullptr);
+  pbl_test_assert(s_svc_cb == nullptr);
   s_svc_cb = cb;
   s_disc_arg = cb_arg;
   return 0;
@@ -101,8 +101,8 @@ int ble_gattc_write_flat(uint16_t conn_handle, uint16_t attr_handle, const void 
   }
 
   /* One procedure at a time. */
-  cl_assert(s_svc_cb == nullptr);
-  cl_assert_equal_i(s_num_writes, 0);
+  pbl_test_assert(s_svc_cb == nullptr);
+  pbl_test_assert_eq(s_num_writes, 0);
   s_writes[s_num_writes].handle = attr_handle;
   s_writes[s_num_writes].cb = cb;
   s_writes[s_num_writes].arg = cb_arg;
@@ -136,7 +136,7 @@ static void prv_answer_discovery(uint16_t start_handle) {
 
   prv_run_queue();
   svc_cb = s_svc_cb;
-  cl_assert(svc_cb != nullptr);
+  pbl_test_assert(svc_cb != nullptr);
   s_svc_cb = nullptr;
 
   if (start_handle != 0) {
@@ -180,7 +180,7 @@ static uint16_t prv_answer_write(void) {
   uint16_t handle;
 
   prv_run_queue();
-  cl_assert_equal_i(s_num_writes, 1);
+  pbl_test_assert_eq(s_num_writes, 1);
   handle = s_writes[0].handle;
   s_num_writes = 0;
   s_writes[0].cb(CONN_HANDLE, &ok, nullptr, s_writes[0].arg);
@@ -208,7 +208,7 @@ static const struct pbl_bt_gattc_service_cb s_cb = {
   .written = prv_written,
 };
 
-void test_gattc_service__initialize(void) {
+PBL_TEST_SETUP(gattc_service) {
   s_num_writes = 0;
   s_write_rc = 0;
   s_svc_cb = nullptr;
@@ -218,157 +218,157 @@ void test_gattc_service__initialize(void) {
   s_num_written = 0;
   s_written_status = 0;
 
-  cl_assert_equal_i(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
   prv_answer_discovery(0x10);
-  cl_assert_equal_i(s_num_discovered, 1);
-  cl_assert_equal_i(s_discovered_status, 0);
+  pbl_test_assert_eq(s_num_discovered, 1);
+  pbl_test_assert_eq(s_discovered_status, 0);
 }
 
-void test_gattc_service__cleanup(void) {
+PBL_TEST_TEARDOWN(gattc_service) {
   pbl_bt_gattc_service_stop(&s_svc);
   pbl_bt__gattc_op_queue_init();
   s_queue_event = nullptr;
 }
 
-void test_gattc_service__answers_one_at_a_time(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_subscribe(&s_svc, CHR_A, true), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+PBL_TEST(gattc_service, answers_one_at_a_time) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_subscribe(&s_svc, CHR_A, true), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
 
   /* Nothing starts on the caller's thread. */
-  cl_assert_equal_i(s_num_writes, 0);
+  pbl_test_assert_eq(s_num_writes, 0);
 
-  cl_assert_equal_i(prv_answer_write(), 0x13);
-  cl_assert_equal_i(s_num_subscribed, 1);
-  cl_assert_equal_i(prv_answer_write(), 0x15);
-  cl_assert_equal_i(s_num_written, 1);
+  pbl_test_assert_eq(prv_answer_write(), 0x13);
+  pbl_test_assert_eq(s_num_subscribed, 1);
+  pbl_test_assert_eq(prv_answer_write(), 0x15);
+  pbl_test_assert_eq(s_num_written, 1);
 }
 
-void test_gattc_service__failure_to_start_is_reported(void) {
+PBL_TEST(gattc_service, failure_to_start_is_reported) {
   s_write_rc = BLE_HS_ENOTCONN;
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
   prv_run_queue();
-  cl_assert_equal_i(s_num_written, 1);
-  cl_assert_equal_i(s_written_status, -ENOTCONN);
+  pbl_test_assert_eq(s_num_written, 1);
+  pbl_test_assert_eq(s_written_status, -ENOTCONN);
 
   /* The next one runs. */
   s_write_rc = 0;
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
-  cl_assert_equal_i(prv_answer_write(), 0x15);
-  cl_assert_equal_i(s_num_written, 2);
-  cl_assert_equal_i(s_written_status, 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(prv_answer_write(), 0x15);
+  pbl_test_assert_eq(s_num_written, 2);
+  pbl_test_assert_eq(s_written_status, 0);
 }
 
-void test_gattc_service__rediscover_where_it_was_keeps_what_was_asked(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+PBL_TEST(gattc_service, rediscover_where_it_was_keeps_what_was_asked) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
 
   prv_answer_discovery(0x10);
-  cl_assert_equal_i(s_num_discovered, 1);
+  pbl_test_assert_eq(s_num_discovered, 1);
 
-  cl_assert_equal_i(prv_answer_write(), 0x15);
-  cl_assert_equal_i(s_num_written, 1);
+  pbl_test_assert_eq(prv_answer_write(), 0x15);
+  pbl_test_assert_eq(s_num_written, 1);
 }
 
-void test_gattc_service__rediscover_moved_drops_what_was_asked(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_subscribe(&s_svc, CHR_A, true), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+PBL_TEST(gattc_service, rediscover_moved_drops_what_was_asked) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_subscribe(&s_svc, CHR_A, true), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
 
   prv_answer_discovery(0x20);
-  cl_assert_equal_i(s_num_discovered, 2);
-  cl_assert_equal_i(s_discovered_status, 0);
+  pbl_test_assert_eq(s_num_discovered, 2);
+  pbl_test_assert_eq(s_discovered_status, 0);
 
   /* What was asked of the service where it was is not written where it is not. */
   prv_run_queue();
-  cl_assert_equal_i(s_num_writes, 0);
-  cl_assert_equal_i(s_num_subscribed, 0);
-  cl_assert_equal_i(s_num_written, 0);
+  pbl_test_assert_eq(s_num_writes, 0);
+  pbl_test_assert_eq(s_num_subscribed, 0);
+  pbl_test_assert_eq(s_num_written, 0);
 
   /* What is asked of it where it is now. */
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
-  cl_assert_equal_i(prv_answer_write(), 0x25);
-  cl_assert_equal_i(s_num_written, 1);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(prv_answer_write(), 0x25);
+  pbl_test_assert_eq(s_num_written, 1);
 }
 
-void test_gattc_service__rediscover_gone_drops_what_was_asked(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+PBL_TEST(gattc_service, rediscover_gone_drops_what_was_asked) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
 
   prv_answer_discovery(0);
-  cl_assert_equal_i(s_num_discovered, 2);
-  cl_assert_equal_i(s_discovered_status, -ENOENT);
+  pbl_test_assert_eq(s_num_discovered, 2);
+  pbl_test_assert_eq(s_discovered_status, -ENOENT);
 
   prv_run_queue();
-  cl_assert_equal_i(s_num_writes, 0);
-  cl_assert_equal_i(s_num_written, 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), -ENOTCONN);
+  pbl_test_assert_eq(s_num_writes, 0);
+  pbl_test_assert_eq(s_num_written, 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), -ENOTCONN);
 }
 
-void test_gattc_service__rediscover_queued_twice_looks_once(void) {
+PBL_TEST(gattc_service, rediscover_queued_twice_looks_once) {
   /* A burst of Service Changed indications. */
   for (int i = 0; i < 4; i++) {
-    cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+    pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
   }
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
 
   prv_answer_discovery(0x10);
-  cl_assert_equal_i(s_num_discovered, 1);
+  pbl_test_assert_eq(s_num_discovered, 1);
 
   /* What was asked after the burst waits for one discovery only. */
-  cl_assert_equal_i(prv_answer_write(), 0x15);
-  cl_assert(s_svc_cb == nullptr);
-  cl_assert_equal_i(s_num_written, 1);
+  pbl_test_assert_eq(prv_answer_write(), 0x15);
+  pbl_test_assert(s_svc_cb == nullptr);
+  pbl_test_assert_eq(s_num_written, 1);
 }
 
-void test_gattc_service__rediscover_while_looking_looks_again(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+PBL_TEST(gattc_service, rediscover_while_looking_looks_again) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
   prv_run_queue();
-  cl_assert(s_svc_cb != nullptr);
+  pbl_test_assert(s_svc_cb != nullptr);
 
   /* The one that runs may have seen the services before they changed. */
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
 
   prv_answer_discovery(0x20);
-  cl_assert_equal_i(s_num_discovered, 2);
+  pbl_test_assert_eq(s_num_discovered, 2);
 
   prv_answer_discovery(0x30);
-  cl_assert_equal_i(s_num_discovered, 3);
+  pbl_test_assert_eq(s_num_discovered, 3);
 
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
-  cl_assert_equal_i(prv_answer_write(), 0x35);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(prv_answer_write(), 0x35);
 }
 
-void test_gattc_service__rediscovery_from_before_a_restart_is_dropped(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+PBL_TEST(gattc_service, rediscovery_from_before_a_restart_is_dropped) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
 
   pbl_bt_gattc_service_stop(&s_svc);
-  cl_assert_equal_i(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
 
   prv_answer_discovery(0x20);
-  cl_assert_equal_i(s_num_discovered, 1);
+  pbl_test_assert_eq(s_num_discovered, 1);
 
   prv_answer_discovery(0x10);
-  cl_assert_equal_i(s_num_discovered, 2);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
-  cl_assert_equal_i(prv_answer_write(), 0x15);
+  pbl_test_assert_eq(s_num_discovered, 2);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(prv_answer_write(), 0x15);
 }
 
-void test_gattc_service__rediscover_after_a_restart_is_not_merged_into_one_from_before(void) {
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+PBL_TEST(gattc_service, rediscover_after_a_restart_is_not_merged_into_one_from_before) {
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
 
   pbl_bt_gattc_service_stop(&s_svc);
-  cl_assert_equal_i(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
-  cl_assert_equal_i(pbl_bt_gattc_service_rediscover(&s_svc), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_start(&s_svc, CONN_HANDLE, &s_cb), 0);
+  pbl_test_assert_eq(pbl_bt_gattc_service_rediscover(&s_svc), 0);
 
   /* From before the restart: dropped. */
   prv_answer_discovery(0x20);
-  cl_assert_equal_i(s_num_discovered, 1);
+  pbl_test_assert_eq(s_num_discovered, 1);
 
   prv_answer_discovery(0x10);
-  cl_assert_equal_i(s_num_discovered, 2);
+  pbl_test_assert_eq(s_num_discovered, 2);
 
   prv_answer_discovery(0x30);
-  cl_assert_equal_i(s_num_discovered, 3);
-  cl_assert_equal_i(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
-  cl_assert_equal_i(prv_answer_write(), 0x35);
+  pbl_test_assert_eq(s_num_discovered, 3);
+  pbl_test_assert_eq(pbl_bt_gattc_service_write(&s_svc, CHR_B, "x", 1), 0);
+  pbl_test_assert_eq(prv_answer_write(), 0x35);
 }

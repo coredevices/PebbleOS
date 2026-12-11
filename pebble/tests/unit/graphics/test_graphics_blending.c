@@ -3,7 +3,7 @@
 
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 const int FrameBuffer_MaxX = 144;
 const int FrameBuffer_MaxY = 85;
@@ -60,45 +60,45 @@ GBitmap framebuffer_get_as_bitmap(FrameBuffer *fb, const GSize *size) {
 }
 
 // tests
-void test_graphics_blending__closest_opaque(void) {
-  cl_assert_equal_i(GColorRedARGB8, gcolor_closest_opaque((GColor8){.a = 3, .r = 3}).argb);
-  cl_assert_equal_i(GColorRedARGB8, gcolor_closest_opaque((GColor8){.a = 2, .r = 3}).argb);
-  cl_assert_equal_i(GColorClearARGB8, gcolor_closest_opaque((GColor8){.a = 1, .r = 3}).argb);
-  cl_assert_equal_i(GColorClearARGB8, gcolor_closest_opaque((GColor8){.a = 0, .r = 3}).argb);
+PBL_TEST(graphics_blending, closest_opaque) {
+  pbl_test_assert_eq(GColorRedARGB8, gcolor_closest_opaque((GColor8){.a = 3, .r = 3}).argb);
+  pbl_test_assert_eq(GColorRedARGB8, gcolor_closest_opaque((GColor8){.a = 2, .r = 3}).argb);
+  pbl_test_assert_eq(GColorClearARGB8, gcolor_closest_opaque((GColor8){.a = 1, .r = 3}).argb);
+  pbl_test_assert_eq(GColorClearARGB8, gcolor_closest_opaque((GColor8){.a = 0, .r = 3}).argb);
 }
 
-void test_graphics_blending__ctx_text_color_discards_alpha(void) {
+PBL_TEST(graphics_blending, ctx_text_color_discards_alpha) {
   GContext ctx = {};
   graphics_context_set_text_color(&ctx, (GColor8){.a = 3, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.text_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.text_color.argb);
   graphics_context_set_text_color(&ctx, (GColor8){.a = 2, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.text_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.text_color.argb);
   graphics_context_set_text_color(&ctx, (GColor8){.a = 1, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.text_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.text_color.argb);
   graphics_context_set_text_color(&ctx, (GColor8){.a = 0, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.text_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.text_color.argb);
 }
 
-void test_graphics_blending__ctx_stroke_color_discards_alpha(void) {
+PBL_TEST(graphics_blending, ctx_stroke_color_discards_alpha) {
   GContext ctx = {};
   graphics_context_set_stroke_color(&ctx, (GColor8){.a = 3, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.stroke_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.stroke_color.argb);
   graphics_context_set_stroke_color(&ctx, (GColor8){.a = 2, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.stroke_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.stroke_color.argb);
   graphics_context_set_stroke_color(&ctx, (GColor8){.a = 1, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.stroke_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.stroke_color.argb);
   graphics_context_set_stroke_color(&ctx, (GColor8){.a = 0, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.stroke_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.stroke_color.argb);
 }
 
-void test_graphics_blending__ctx_fill_color_discards_alpha(void) {
+PBL_TEST(graphics_blending, ctx_fill_color_discards_alpha) {
   GContext ctx = {};
   graphics_context_set_fill_color(&ctx, (GColor8){.a = 3, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.fill_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.fill_color.argb);
   graphics_context_set_fill_color(&ctx, (GColor8){.a = 2, .r = 3});
-  cl_assert_equal_i(GColorRedARGB8, ctx.draw_state.fill_color.argb);
+  pbl_test_assert_eq(GColorRedARGB8, ctx.draw_state.fill_color.argb);
   graphics_context_set_fill_color(&ctx, (GColor8){.a = 1, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.fill_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.fill_color.argb);
   graphics_context_set_fill_color(&ctx, (GColor8){.a = 0, .r = 3});
-  cl_assert_equal_i(GColorClearARGB8, ctx.draw_state.fill_color.argb);
+  pbl_test_assert_eq(GColorClearARGB8, ctx.draw_state.fill_color.argb);
 }

@@ -6,7 +6,7 @@
 
 #include <pbl/drivers/reset/driver.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static int s_lock_depth;
 static char s_log[16];
@@ -28,15 +28,15 @@ static void prv_log(char c) {
 }
 
 static int prv_assert(const struct pbl_reset_controller *ctrl, uint32_t id) {
-  cl_assert(s_lock_depth > 0);
-  cl_assert_equal_i(id, 2);
+  pbl_test_assert(s_lock_depth > 0);
+  pbl_test_assert_eq(id, 2);
   prv_log('a');
   return s_assert_ret;
 }
 
 static int prv_deassert(const struct pbl_reset_controller *ctrl, uint32_t id) {
-  cl_assert(s_lock_depth > 0);
-  cl_assert_equal_i(id, 2);
+  pbl_test_assert(s_lock_depth > 0);
+  pbl_test_assert_eq(id, 2);
   prv_log('d');
   return 0;
 }
@@ -54,44 +54,44 @@ static const struct pbl_reset s_rst = PBL_RESET(&s_ctrl, 2);
 static const struct pbl_reset s_rst_bad = PBL_RESET(&s_ctrl, 4);
 static const struct pbl_reset s_rst_none = PBL_RESET_NONE;
 
-void test_reset__initialize(void) {
+PBL_TEST_SETUP(reset) {
   s_lock_depth = 0;
   s_log[0] = '\0';
   s_assert_ret = 0;
-  cl_assert_equal_i(pbl_device_init(&s_ctrl.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
 }
 
-void test_reset__assert_deassert(void) {
-  cl_assert_equal_i(pbl_reset_assert(&s_rst), 0);
-  cl_assert_equal_i(pbl_reset_deassert(&s_rst), 0);
-  cl_assert_equal_s(s_log, "ad");
-  cl_assert_equal_i(s_lock_depth, 0);
+PBL_TEST(reset, assert_deassert) {
+  pbl_test_assert_eq(pbl_reset_assert(&s_rst), 0);
+  pbl_test_assert_eq(pbl_reset_deassert(&s_rst), 0);
+  pbl_test_assert_str_eq(s_log, "ad");
+  pbl_test_assert_eq(s_lock_depth, 0);
 }
 
-void test_reset__pulse(void) {
-  cl_assert_equal_i(pbl_reset_reset(&s_rst), 0);
-  cl_assert_equal_s(s_log, "ad");
+PBL_TEST(reset, pulse) {
+  pbl_test_assert_eq(pbl_reset_reset(&s_rst), 0);
+  pbl_test_assert_str_eq(s_log, "ad");
 }
 
-void test_reset__pulse_stops_on_failure(void) {
+PBL_TEST(reset, pulse_stops_on_failure) {
   s_assert_ret = -EIO;
-  cl_assert_equal_i(pbl_reset_reset(&s_rst), -EIO);
-  cl_assert_equal_s(s_log, "a");
+  pbl_test_assert_eq(pbl_reset_reset(&s_rst), -EIO);
+  pbl_test_assert_str_eq(s_log, "a");
 }
 
-void test_reset__invalid_id(void) {
-  cl_assert_equal_i(pbl_reset_assert(&s_rst_bad), -EINVAL);
-  cl_assert_equal_i(pbl_reset_deassert(&s_rst_bad), -EINVAL);
-  cl_assert_equal_s(s_log, "");
+PBL_TEST(reset, invalid_id) {
+  pbl_test_assert_eq(pbl_reset_assert(&s_rst_bad), -EINVAL);
+  pbl_test_assert_eq(pbl_reset_deassert(&s_rst_bad), -EINVAL);
+  pbl_test_assert_str_eq(s_log, "");
 }
 
-void test_reset__none_does_nothing(void) {
-  cl_assert(!pbl_reset_is_connected(&s_rst_none));
-  cl_assert(pbl_reset_is_connected(&s_rst));
-  cl_assert_equal_i(pbl_reset_init(&s_rst_none), 0);
-  cl_assert_equal_i(pbl_reset_assert(&s_rst_none), 0);
-  cl_assert_equal_i(pbl_reset_deassert(&s_rst_none), 0);
-  cl_assert_equal_i(pbl_reset_reset(&s_rst_none), 0);
-  cl_assert_equal_s(s_log, "");
-  cl_assert_equal_i(s_lock_depth, 0);
+PBL_TEST(reset, none_does_nothing) {
+  pbl_test_assert(!pbl_reset_is_connected(&s_rst_none));
+  pbl_test_assert(pbl_reset_is_connected(&s_rst));
+  pbl_test_assert_eq(pbl_reset_init(&s_rst_none), 0);
+  pbl_test_assert_eq(pbl_reset_assert(&s_rst_none), 0);
+  pbl_test_assert_eq(pbl_reset_deassert(&s_rst_none), 0);
+  pbl_test_assert_eq(pbl_reset_reset(&s_rst_none), 0);
+  pbl_test_assert_str_eq(s_log, "");
+  pbl_test_assert_eq(s_lock_depth, 0);
 }

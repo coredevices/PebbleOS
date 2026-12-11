@@ -6,7 +6,7 @@
 
 #include <pbl/crypto/sha256.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 static uint8_t s_data[1031];
 
@@ -22,10 +22,10 @@ static void prv_check(const char *msg, const char *expected) {
 
   pbl_sha256(msg, strlen(msg), digest);
   prv_hex(digest, hex);
-  cl_assert_equal_s(hex, expected);
+  pbl_test_assert_str_eq(hex, expected);
 }
 
-void test_sha256__initialize(void) {
+PBL_TEST_SETUP(sha256) {
   uint32_t x = 0x12345678;
   for (size_t i = 0; i < sizeof(s_data); i++) {
     x = x * 1103515245U + 12345U;
@@ -34,27 +34,27 @@ void test_sha256__initialize(void) {
 }
 
 // FIPS 180-4 examples
-void test_sha256__empty(void) {
+PBL_TEST(sha256, empty) {
   prv_check("", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 }
 
-void test_sha256__one_block(void) {
+PBL_TEST(sha256, one_block) {
   prv_check("abc", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
 }
 
-void test_sha256__two_blocks(void) {
+PBL_TEST(sha256, two_blocks) {
   prv_check("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq",
             "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1");
 }
 
-void test_sha256__896_bits(void) {
+PBL_TEST(sha256, 896_bits) {
   prv_check(
       "abcdefghbcdefghicdefghijdefghijkefghijklfghijklmghijklmnhijklmnoijklmnopjklmnopqklmnopqr"
       "lmnopqrsmnopqrstnopqrstu",
       "cf5b16a778af8380036ce59e7b0492370b249b11e8f07a51afac45037afee9d1");
 }
 
-void test_sha256__million_a(void) {
+PBL_TEST(sha256, million_a) {
   struct pbl_sha256_ctx ctx;
   uint8_t chunk[1000];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
@@ -67,10 +67,10 @@ void test_sha256__million_a(void) {
   }
   pbl_sha256_final(&ctx, digest);
   prv_hex(digest, hex);
-  cl_assert_equal_s(hex, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
+  pbl_test_assert_str_eq(hex, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0");
 }
 
-void test_sha256__padding_boundaries(void) {
+PBL_TEST(sha256, padding_boundaries) {
   // 55 to 59 bytes, around the length that spills the padding into another block
   static const char *const expected[] = {
     "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318",
@@ -89,7 +89,7 @@ void test_sha256__padding_boundaries(void) {
   }
 }
 
-void test_sha256__streaming(void) {
+PBL_TEST(sha256, streaming) {
   uint8_t whole[PBL_SHA256_DIGEST_SIZE];
 
   pbl_sha256(s_data, sizeof(s_data), whole);
@@ -101,11 +101,11 @@ void test_sha256__streaming(void) {
     pbl_sha256_update(&ctx, s_data, split);
     pbl_sha256_update(&ctx, &s_data[split], sizeof(s_data) - split);
     pbl_sha256_final(&ctx, digest);
-    cl_assert_equal_m(digest, whole, sizeof(whole));
+    pbl_test_assert_mem_eq(digest, whole, sizeof(whole));
   }
 }
 
-void test_sha256__byte_at_a_time(void) {
+PBL_TEST(sha256, byte_at_a_time) {
   struct pbl_sha256_ctx ctx;
   uint8_t whole[PBL_SHA256_DIGEST_SIZE];
   uint8_t digest[PBL_SHA256_DIGEST_SIZE];
@@ -116,10 +116,10 @@ void test_sha256__byte_at_a_time(void) {
     pbl_sha256_update(&ctx, &s_data[i], 1);
   }
   pbl_sha256_final(&ctx, digest);
-  cl_assert_equal_m(digest, whole, sizeof(whole));
+  pbl_test_assert_mem_eq(digest, whole, sizeof(whole));
 }
 
-void test_sha256__blocks_generic(void) {
+PBL_TEST(sha256, blocks_generic) {
   static const uint32_t expected[8] = {
     0xba7816bf, 0x8f01cfea, 0x414140de, 0x5dae2223, 0xb00361a3, 0x96177a9c, 0xb410ff61, 0xf20015ad,
   };
@@ -130,5 +130,5 @@ void test_sha256__blocks_generic(void) {
 
   block[PBL_SHA256_BLOCK_SIZE - 1] = 24;
   pbl_sha256_blocks_generic(state, block, 1);
-  cl_assert_equal_m(state, expected, sizeof(expected));
+  pbl_test_assert_mem_eq(state, expected, sizeof(expected));
 }

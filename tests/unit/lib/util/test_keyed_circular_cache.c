@@ -6,7 +6,7 @@
 #include <pbl/util/keyed_circular_cache.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define TEST_BUFFER_SIZE (3)
 
@@ -77,14 +77,14 @@ static const TestCacheDefinition s_test_data[] = {
 };
 
 // setup and teardown
-void test_keyed_circular_cache__initialize(void) {
+PBL_TEST_SETUP(keyed_circular_cache) {
   memset(s_cache_buffer, 0, sizeof(s_cache_buffer));
   memset(s_cache_keys, 0, sizeof(s_cache_keys));
   keyed_circular_cache_init(&s_test_cache, s_cache_keys, s_cache_buffer, sizeof(TestCacheItem),
                             TEST_BUFFER_SIZE);
 }
 
-void test_keyed_circular_cache__cleanup(void) {
+PBL_TEST_TEARDOWN(keyed_circular_cache) {
 }
 
 // tests
@@ -97,27 +97,28 @@ static TestCacheItem *prv_get(KeyedCircularCacheKey key) {
 }
 
 static void prv_test_backing_data(int cache_idx, int data_idx) {
-  cl_assert_equal_i(s_cache_keys[cache_idx], s_test_data[data_idx].key);
-  cl_assert_equal_m(&s_cache_buffer[cache_idx], &s_test_data[data_idx].item, sizeof(TestCacheItem));
+  pbl_test_assert_eq(s_cache_keys[cache_idx], s_test_data[data_idx].key);
+  pbl_test_assert_mem_eq(&s_cache_buffer[cache_idx], &s_test_data[data_idx].item,
+                         sizeof(TestCacheItem));
 }
 
 static void prv_test_backing_data_empty(int cache_idx) {
-  cl_assert_equal_i(s_cache_keys[cache_idx], 0);
-  cl_assert_equal_m(&s_cache_buffer[cache_idx], &ZERO_ITEM, sizeof(TestCacheItem));
+  pbl_test_assert_eq(s_cache_keys[cache_idx], 0);
+  pbl_test_assert_mem_eq(&s_cache_buffer[cache_idx], &ZERO_ITEM, sizeof(TestCacheItem));
 }
 
 static void prv_test_get_miss(int data_idx) {
-  cl_assert(!prv_get(s_test_data[data_idx].key));
+  pbl_test_assert(!prv_get(s_test_data[data_idx].key));
 }
 
 static void prv_test_get_hit(int data_idx, int cache_idx) {
   TestCacheItem *data = prv_get(s_test_data[data_idx].key);
-  cl_assert(data);
-  cl_assert_equal_m(data, &s_test_data[data_idx].item, sizeof(TestCacheItem));
-  cl_assert(data == &s_cache_buffer[cache_idx]);
+  pbl_test_assert(data);
+  pbl_test_assert_mem_eq(data, &s_test_data[data_idx].item, sizeof(TestCacheItem));
+  pbl_test_assert(data == &s_cache_buffer[cache_idx]);
 }
 
-void test_keyed_circular_cache__push(void) {
+PBL_TEST(keyed_circular_cache, push) {
   prv_push(0);
   prv_test_backing_data(0, 0);
   prv_test_backing_data_empty(1);
@@ -149,7 +150,7 @@ void test_keyed_circular_cache__push(void) {
   prv_test_backing_data(2, 1);
 }
 
-void test_keyed_circular_cache__get(void) {
+PBL_TEST(keyed_circular_cache, get) {
   prv_test_get_miss(0);
   prv_test_get_miss(1);
   prv_test_get_miss(2);

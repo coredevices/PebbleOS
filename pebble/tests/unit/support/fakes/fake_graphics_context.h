@@ -5,6 +5,7 @@
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
+#include <pbl_test.h>
 
 #if !FAKE_GRAPHICS_CONTEXT_C
 #include <graphics/util.h>
@@ -17,7 +18,10 @@ FrameBuffer *fake_graphics_context_get_framebuffer(void);
 void fake_graphics_context_init(void);
 
 #define FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP(name) \
-  ({ cl_check(gbitmap_pbi_eq(&fake_graphics_context_get_context()->dest_bitmap, name)); })
+  ({ pbl_test_check(gbitmap_pbi_eq(&fake_graphics_context_get_context()->dest_bitmap, name)); })
 
-#define FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE() \
-  ({ cl_check(gbitmap_pbi_eq(&fake_graphics_context_get_context()->dest_bitmap, TEST_PBI_FILE)); })
+#define FAKE_GRAPHICS_CONTEXT_CHECK_DEST_BITMAP_FILE()                                     \
+  ({                                                                                       \
+    pbl_test_check(                                                                        \
+        gbitmap_pbi_eq(&fake_graphics_context_get_context()->dest_bitmap, TEST_PBI_FILE)); \
+  })

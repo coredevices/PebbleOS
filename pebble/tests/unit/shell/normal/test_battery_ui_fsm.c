@@ -8,10 +8,10 @@
 
 #include <applib/ui/vibes.h>
 #include <apps/system_app_ids.h>
-#include <clar.h>
 #include <fff.h>
 #include <kernel/low_power.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pbl_test.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/battery_ui.h>
@@ -120,7 +120,7 @@ BatteryChargeState battery_get_charge_state(void) {
 
 // Setup
 ////////////////////////////////////
-void test_battery_ui_fsm__initialize(void) {
+PBL_TEST_SETUP(battery_ui_fsm) {
   prv_set_state(PowerGood);
 
   RESET_FAKE(do_not_disturb_is_active);
@@ -135,7 +135,7 @@ void test_battery_ui_fsm__initialize(void) {
   battery_ui_reset_fsm_for_tests();
 }
 
-void test_battery_ui_fsm__cleanup(void) {
+PBL_TEST_TEARDOWN(battery_ui_fsm) {
 }
 
 // Helpers
@@ -159,7 +159,7 @@ static uint8_t prv_warning_percent(BatteryUIWarningLevel level) {
 // Tests
 ////////////////////////////////////
 
-void test_battery_ui_fsm__transitions(void) {
+PBL_TEST(battery_ui_fsm, transitions) {
   PreciseBatteryChargeState charging = prv_make_state(100, true, true),
                             fully_charged = prv_make_state(100, false, true),
                             nop = prv_make_state(50, false, false);
@@ -170,44 +170,45 @@ void test_battery_ui_fsm__transitions(void) {
 
   // Good - shouldn't do anything
   prv_change_state(nop);
-  cl_assert(!s_modal_onscreen && !s_low_power && !s_critical);
+  pbl_test_assert(!s_modal_onscreen && !s_low_power && !s_critical);
 
   // Charging - should open charging modal
   prv_change_state(charging);
-  cl_assert(s_modal_onscreen && s_modal_charging);
+  pbl_test_assert(s_modal_onscreen && s_modal_charging);
 
   // Fully charged - should trigger another event, opening fully charged modal
   prv_change_state(fully_charged);
-  cl_assert(s_modal_onscreen && !s_modal_charging);
+  pbl_test_assert(s_modal_onscreen && !s_modal_charging);
 
   // Back to good - modal should have closed
   prv_change_state(nop);
-  cl_assert(!s_modal_onscreen);
+  pbl_test_assert(!s_modal_onscreen);
 
   // Warning - Should trigger various modals
   prv_change_state(first_warning);
-  cl_assert(s_modal_onscreen && s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_Low));
+  pbl_test_assert(s_modal_onscreen &&
+                  s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_Low));
   prv_change_state(second_warning);
-  cl_assert(s_modal_onscreen &&
-            s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_VeryLow));
+  pbl_test_assert(s_modal_onscreen &&
+                  s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_VeryLow));
 
   // Low Power - should enter low power watchface, modal should have closed
   prv_set_state(PowerLow);
   prv_change_state(nop);
-  cl_assert(!s_modal_onscreen && s_low_power);
+  pbl_test_assert(!s_modal_onscreen && s_low_power);
 
   // Critical - should enter critical app, low power should have closed
   prv_set_state(PowerCritical);
   prv_change_state(nop);
-  cl_assert(!s_low_power && s_critical);
+  pbl_test_assert(!s_low_power && s_critical);
 
   // Charging - critical should disable, modal should appear
   prv_set_state(PowerGood);
   prv_change_state(charging);
-  cl_assert(!s_critical && s_modal_onscreen);
+  pbl_test_assert(!s_critical && s_modal_onscreen);
 }
 
-void test_battery_ui_fsm__warning(void) {
+PBL_TEST(battery_ui_fsm, warning) {
   PreciseBatteryChargeState nop = prv_make_state(50, false, false);
   PreciseBatteryChargeState first_warning =
       prv_make_state(prv_warning_percent(BatteryUIWarningLevel_Low), false, false);
@@ -218,40 +219,40 @@ void test_battery_ui_fsm__warning(void) {
   prv_change_state(second_warning);
   prv_change_state(first_warning);
   // We started at the second warning, so only update once
-  cl_assert(s_modal_onscreen);
-  cl_assert_equal_i(s_modal_percent, prv_warning_percent(BatteryUIWarningLevel_VeryLow));
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen);
+  pbl_test_assert_eq(s_modal_percent, prv_warning_percent(BatteryUIWarningLevel_VeryLow));
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 
   // But we can jump around as long as we switch first
   prv_change_state(nop);
-  cl_assert(!s_modal_onscreen);
+  pbl_test_assert(!s_modal_onscreen);
 
   prv_change_state(second_warning);
-  cl_assert(s_modal_onscreen &&
-            s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_VeryLow));
+  pbl_test_assert(s_modal_onscreen &&
+                  s_modal_percent == prv_warning_percent(BatteryUIWarningLevel_VeryLow));
 }
 
-void test_battery_ui_fsm__uses_configured_warning_percentages(void) {
+PBL_TEST(battery_ui_fsm, uses_configured_warning_percentages) {
 #if CONFIG_BATTERY_WARNING_FIRST_PERCENT && CONFIG_BATTERY_WARNING_SECOND_PERCENT
   prv_change_state(prv_make_state(20, false, false));
-  cl_assert(!s_modal_onscreen);
+  pbl_test_assert(!s_modal_onscreen);
 
   prv_change_state(prv_make_state(12, false, false));
-  cl_assert(s_modal_onscreen);
-  cl_assert_equal_i(s_modal_percent, 12);
+  pbl_test_assert(s_modal_onscreen);
+  pbl_test_assert_eq(s_modal_percent, 12);
 
   prv_change_state(prv_make_state(8, false, false));
-  cl_assert(s_modal_onscreen);
-  cl_assert_equal_i(s_modal_percent, 8);
+  pbl_test_assert(s_modal_onscreen);
+  pbl_test_assert_eq(s_modal_percent, 8);
 #else
-  cl_assert_equal_i(prv_warning_percent(BatteryUIWarningLevel_Low),
-                    battery_curve_get_percent_remaining(18));
-  cl_assert_equal_i(prv_warning_percent(BatteryUIWarningLevel_VeryLow),
-                    battery_curve_get_percent_remaining(12));
+  pbl_test_assert_eq(prv_warning_percent(BatteryUIWarningLevel_Low),
+                     battery_curve_get_percent_remaining(18));
+  pbl_test_assert_eq(prv_warning_percent(BatteryUIWarningLevel_VeryLow),
+                     battery_curve_get_percent_remaining(12));
 #endif
 }
 
-void test_battery_ui_fsm__skip_first_warning_when_next_is_close(void) {
+PBL_TEST(battery_ui_fsm, skip_first_warning_when_next_is_close) {
   // If the first warning would fire at a battery level already within
   // BATTERY_WARNING_MIN_HOURS_HEADROOM (3h) of the next threshold, the
   // gray warning is skipped so the user doesn't get contradictory daypart
@@ -264,66 +265,66 @@ void test_battery_ui_fsm__skip_first_warning_when_next_is_close(void) {
   PreciseBatteryChargeState second_warning = prv_make_state(second_warning_percent, false, false);
 
   prv_change_state(near_second_warning);
-  cl_assert(!s_modal_onscreen);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 0);
+  pbl_test_assert(!s_modal_onscreen);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
 
   // Dropping below the red threshold should fire red normally.
   prv_change_state(second_warning);
-  cl_assert(s_modal_onscreen);
-  cl_assert_equal_i(s_modal_percent, second_warning_percent);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen);
+  pbl_test_assert_eq(s_modal_percent, second_warning_percent);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 }
 
-void test_battery_ui_fsm__honor_dnd(void) {
+PBL_TEST(battery_ui_fsm, honor_dnd) {
   PreciseBatteryChargeState nop = prv_make_state(50, false, false),
                             charging = prv_make_state(50, true, true),
                             warning = prv_make_state(prv_warning_percent(BatteryUIWarningLevel_Low),
                                                      false, false);
   do_not_disturb_is_active_fake.return_val = true;
   prv_change_state(charging);
-  cl_assert(s_modal_onscreen && s_modal_charging);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 0);
+  pbl_test_assert(s_modal_onscreen && s_modal_charging);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
 
   // With DND off, another charging event shouldn't vibe since we didn't update
   do_not_disturb_is_active_fake.return_val = false;
   prv_change_state(charging);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 0);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
 
   // Now we should vibe
   prv_change_state(nop);
 
   prv_change_state(charging);
-  cl_assert(s_modal_onscreen && s_modal_charging);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen && s_modal_charging);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 
   // Same for warnings
   do_not_disturb_is_active_fake.return_val = true;
   prv_change_state(warning);
-  cl_assert(s_modal_onscreen && s_modal_percent);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen && s_modal_percent);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 
   do_not_disturb_is_active_fake.return_val = false;
   prv_change_state(warning);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 
   prv_change_state(nop);
   prv_change_state(warning);
-  cl_assert(s_modal_onscreen && s_modal_percent);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 2);
+  pbl_test_assert(s_modal_onscreen && s_modal_percent);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 2);
 }
 
-void test_battery_ui_fsm__no_vibe_complete(void) {
+PBL_TEST(battery_ui_fsm, no_vibe_complete) {
   PreciseBatteryChargeState charging = prv_make_state(50, true, true),
                             fully_charged = prv_make_state(100, false, true);
 
   do_not_disturb_is_active_fake.return_val = false;
   // Charging starts
   prv_change_state(charging);
-  cl_assert(s_modal_onscreen && s_modal_charging);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen && s_modal_charging);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 
   // Charging completes
   prv_change_state(fully_charged);
-  cl_assert(s_modal_onscreen && !s_modal_charging);
-  cl_assert_equal_i(vibes_short_pulse_fake.call_count, 1);
+  pbl_test_assert(s_modal_onscreen && !s_modal_charging);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
 }

@@ -11,12 +11,12 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
 #include <fake_app_manager.h>
 #include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
+#include <pbl_test.h>
 #include <pebble/services/event_service.h>
 
 // helpers from accel manager
@@ -186,7 +186,7 @@ int pbl_mutex_lock_lr(struct pbl_mutex *m, pbl_timeout_t timeout, uintptr_t lr) 
   if (m == &s_fake_accel_sensor_state.lock) {
     s_device_lock_depth++;
   } else {
-    cl_assert_equal_i(s_device_lock_depth, 0);
+    pbl_test_assert_eq(s_device_lock_depth, 0);
   }
   return 0;
 }
@@ -213,8 +213,8 @@ bool pbl_sys_work_call_high(pbl_work_call_fn_t cb, void *data) {
 
 // Unit Test Code
 
-void test_accel_manager__initialize(void) {
-  cl_assert_equal_i(pbl_device_init(&s_fake_accel.dev), 0);
+PBL_TEST_SETUP(accel_manager) {
+  pbl_test_assert_eq(pbl_device_init(&s_fake_accel.dev), 0);
   accel_manager_init();
 
   s_sampling_interval_us = 1000000 / ACCEL_SAMPLING_25HZ;
@@ -229,7 +229,7 @@ void test_accel_manager__initialize(void) {
   s_uptime_ms = 0;
 }
 
-void test_accel_manager__cleanup(void) {
+PBL_TEST_TEARDOWN(accel_manager) {
   accel_manager_set_rotated(false);
   (void)pbl_sensor_set_event(ACCEL, PBL_SENSOR_EVENT_SHAKE, false);
   test_accel_manager_reset();
@@ -244,7 +244,7 @@ static uint64_t s_now_us;
 // Feeds a sample in from the driver, in mg, at a rate
 static void prv_feed_xyz_at(int rate_hz, int16_t x, int16_t y, int16_t z) {
   uint8_t *frame = pbl_sensor_buf_alloc(ACCEL, nullptr);
-  cl_assert(frame != nullptr);
+  pbl_test_assert(frame != nullptr);
   pbl_put_le16((uint16_t)x, &frame[0]);
   pbl_put_le16((uint16_t)y, &frame[2]);
   pbl_put_le16((uint16_t)z, &frame[4]);
@@ -288,7 +288,7 @@ static void prv_validate_sample_rates(int *arr, int num_samples) {
       case ACCEL_SAMPLING_100HZ:
         break;
       default:
-        cl_assert(0);
+        pbl_test_assert(0);
     }
   }
 }
@@ -315,8 +315,8 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
     sys_accel_manager_set_sample_buffer(sessions[i], fake_buf, 1);
   }
 
-  cl_assert_equal_i(1000000 / s_sampling_interval_us, fastest_rate);
-  cl_assert_equal_i(s_num_samples, 1);
+  pbl_test_assert_eq(1000000 / s_sampling_interval_us, fastest_rate);
+  pbl_test_assert_eq(s_num_samples, 1);
 
   // Each subscriber gets its own rate out of a second of samples, kept waiting
   for (int i = 0; i < num_items; i++) {
@@ -325,7 +325,7 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
   prv_feed_at(fastest_rate, fastest_rate);
   for (int i = 0; i < num_items; i++) {
     struct pbl_sensing_client *client = test_accel_manager_get_client(sessions[i]);
-    cl_assert_equal_i(pbl_sensing_available(client), sample_arr[i]);
+    pbl_test_assert_eq(pbl_sensing_available(client), sample_arr[i]);
     pbl_sensing_discard(client);
   }
 
@@ -337,31 +337,31 @@ static void prv_run_accel_test(int *sample_arr, int num_items) {
 
 // enumerate through all possible sampling rate combinations and confirm
 // that the correct frequency is selected
-void test_accel_manager__sensitivity_sets_the_shake_threshold(void) {
+PBL_TEST(accel_manager, sensitivity_sets_the_shake_threshold) {
   accel_manager_update_sensitivity(100);
-  cl_assert_equal_i(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, 1000);
   accel_manager_update_sensitivity(0);
-  cl_assert_equal_i(s_shake_threshold, 9000);
+  pbl_test_assert_eq(s_shake_threshold, 9000);
   accel_manager_update_sensitivity(50);
-  cl_assert_equal_i(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, 5000);
   accel_enable_high_sensitivity(true);
-  cl_assert_equal_i(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, 1000);
   accel_enable_high_sensitivity(false);
-  cl_assert_equal_i(s_shake_threshold, 5000);
+  pbl_test_assert_eq(s_shake_threshold, 5000);
 }
 
-void test_accel_manager__high_sensitivity_gives_back_the_drivers_threshold(void) {
+PBL_TEST(accel_manager, high_sensitivity_gives_back_the_drivers_threshold) {
   s_shake_threshold = 4321;
 
   accel_enable_high_sensitivity(true);
-  cl_assert_equal_i(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, 1000);
   accel_enable_high_sensitivity(true);
-  cl_assert_equal_i(s_shake_threshold, 1000);
+  pbl_test_assert_eq(s_shake_threshold, 1000);
   accel_enable_high_sensitivity(false);
-  cl_assert_equal_i(s_shake_threshold, 4321);
+  pbl_test_assert_eq(s_shake_threshold, 4321);
 }
 
-void test_accel_manager__samples_round_to_the_nearest_mg(void) {
+PBL_TEST(accel_manager, samples_round_to_the_nearest_mg) {
   AccelData data;
 
   /* 1 mg is 9.80665 mm/s2. */
@@ -369,40 +369,40 @@ void test_accel_manager__samples_round_to_the_nearest_mg(void) {
   s_read_mg[0] = 5;
   s_read_mg[1] = -5;
   s_read_mg[2] = -4;
-  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
-  cl_assert_equal_i(data.x, 1);
-  cl_assert_equal_i(data.y, -1);
-  cl_assert_equal_i(data.z, 0);
+  pbl_test_assert_eq(sys_accel_manager_peek(&data), 0);
+  pbl_test_assert_eq(data.x, 1);
+  pbl_test_assert_eq(data.y, -1);
+  pbl_test_assert_eq(data.z, 0);
 
   s_read_mg[0] = -9807;
   s_read_mg[1] = -14;
   s_read_mg[2] = -15;
-  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
-  cl_assert_equal_i(data.x, -1000);
-  cl_assert_equal_i(data.y, -1);
-  cl_assert_equal_i(data.z, -2);
+  pbl_test_assert_eq(sys_accel_manager_peek(&data), 0);
+  pbl_test_assert_eq(data.x, -1000);
+  pbl_test_assert_eq(data.y, -1);
+  pbl_test_assert_eq(data.z, -2);
 }
 
-void test_accel_manager__rotation_inverts_x_and_y(void) {
+PBL_TEST(accel_manager, rotation_inverts_x_and_y) {
   AccelData data;
 
   s_read_mg[0] = 1;
   s_read_mg[1] = 2;
   s_read_mg[2] = 3;
-  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
-  cl_assert_equal_i(data.x, 1);
-  cl_assert_equal_i(data.y, 2);
-  cl_assert_equal_i(data.z, 3);
+  pbl_test_assert_eq(sys_accel_manager_peek(&data), 0);
+  pbl_test_assert_eq(data.x, 1);
+  pbl_test_assert_eq(data.y, 2);
+  pbl_test_assert_eq(data.z, 3);
 
   accel_manager_set_rotated(true);
-  cl_assert_equal_i(sys_accel_manager_peek(&data), 0);
-  cl_assert_equal_i(data.x, -1);
-  cl_assert_equal_i(data.y, -2);
-  cl_assert_equal_i(data.z, 3);
+  pbl_test_assert_eq(sys_accel_manager_peek(&data), 0);
+  pbl_test_assert_eq(data.x, -1);
+  pbl_test_assert_eq(data.y, -2);
+  pbl_test_assert_eq(data.z, 3);
   accel_manager_set_rotated(false);
 }
 
-void test_accel_manager__subscription_sampling_rates(void) {
+PBL_TEST(accel_manager, subscription_sampling_rates) {
   int sample_rates[] = {
     ACCEL_SAMPLING_10HZ, ACCEL_SAMPLING_25HZ, ACCEL_SAMPLING_50HZ, ACCEL_SAMPLING_100HZ
   };
@@ -436,7 +436,7 @@ void test_accel_manager__subscription_sampling_rates(void) {
   }
 }
 
-void test_accel_manager__jitterfree(void) {
+PBL_TEST(accel_manager, jitterfree) {
   // Force the fake accel to only support the 125hz sample rate.
   s_force_sampling_interval = true;
   s_sampling_interval_us = (1000000000 / 125000);
@@ -448,15 +448,15 @@ void test_accel_manager__jitterfree(void) {
   uint32_t resulting_mhz = accel_manager_set_jitterfree_sampling_rate(state, 12500);
   sys_accel_manager_set_sample_buffer(state, fake_buf, PBL_ARRAY_SIZE(fake_buf));
 
-  cl_assert_equal_i(resulting_mhz, 12500);
+  pbl_test_assert_eq(resulting_mhz, 12500);
 
   // Every tenth sample of the 125 Hz the accelerometer runs at, kept waiting
   pbl_sensing_arm(test_accel_manager_get_client(state), 0U);
   prv_feed_at(125, 20);
-  cl_assert_equal_i(pbl_sensing_available(test_accel_manager_get_client(state)), 2);
+  pbl_test_assert_eq(pbl_sensing_available(test_accel_manager_get_client(state)), 2);
 }
 
-void test_accel_manager__batched_samples(void) {
+PBL_TEST(accel_manager, batched_samples) {
   AccelRawData fake_buf[30];
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
@@ -469,11 +469,11 @@ void test_accel_manager__batched_samples(void) {
       ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr, PebbleTask_KernelMain);
   sys_accel_manager_set_sample_buffer(worker_session, fake_buf, 22);
 
-  cl_assert_equal_i(s_num_samples, 22);
+  pbl_test_assert_eq(s_num_samples, 22);
 
   stub_pebble_tasks_set_current(PebbleTask_KernelMain);
   sys_accel_manager_set_sample_buffer(main_session, fake_buf, 3);
-  cl_assert_equal_i(s_num_samples, 7); /* 300ms / (1000ms / 25 samps) */
+  pbl_test_assert_eq(s_num_samples, 7); /* 300ms / (1000ms / 25 samps) */
 }
 
 // Data events
@@ -513,7 +513,7 @@ static bool prv_consume(AccelManagerState *state) {
 //! A subscriber with no buffer, or a batch size of 0, has its data dropped. Left in the shared
 //! buffer, it would keep the buffer from emptying, and every other subscriber's timestamps would
 //! wrap after 65 s
-void test_accel_manager__a_subscriber_without_a_buffer_doesnt_hold_back_timestamps(void) {
+PBL_TEST(accel_manager, a_subscriber_without_a_buffer_doesnt_hold_back_timestamps) {
   prv_subscribe_on_new_timers();
   AccelManagerState *idle = prv_subscribe_on_new_timers();
   sys_accel_manager_set_sample_buffer(idle, nullptr, 0);
@@ -528,11 +528,11 @@ void test_accel_manager__a_subscriber_without_a_buffer_doesnt_hold_back_timestam
     timestamp_ms = prv_consume_timestamp(state);
   }
 
-  cl_assert_equal_i(timestamp_ms, (num_samples - 1) * (1000 / ACCEL_SAMPLING_25HZ));
+  pbl_test_assert_eq(timestamp_ms, (num_samples - 1) * (1000 / ACCEL_SAMPLING_25HZ));
 }
 
 //! A buffer change while an event is out posts no second event for the subscription
-void test_accel_manager__a_buffer_change_with_an_event_out_posts_no_second_event(void) {
+PBL_TEST(accel_manager, a_buffer_change_with_an_event_out_posts_no_second_event) {
   AccelRawData buffer[2];
   AccelRawData new_buffer[2];
   AccelManagerState *state = prv_subscribe_on_new_timers();
@@ -542,11 +542,11 @@ void test_accel_manager__a_buffer_change_with_an_event_out_posts_no_second_event
 
   prv_feed(2);
 
-  cl_assert_equal_i(s_posted_events, 1);
+  pbl_test_assert_eq(s_posted_events, 1);
 }
 
 //! A consume from an old buffer's event keeps the new buffer's samples
-void test_accel_manager__a_consume_with_an_old_generation_keeps_the_new_samples(void) {
+PBL_TEST(accel_manager, a_consume_with_an_old_generation_keeps_the_new_samples) {
   AccelRawData buffer[2];
   AccelRawData new_buffer[2];
   AccelManagerState *state = prv_subscribe_on_new_timers();
@@ -561,14 +561,14 @@ void test_accel_manager__a_consume_with_an_old_generation_keeps_the_new_samples(
   bool more;
   bool result = sys_accel_manager_consume_samples(state, 2, old_generation, &more);
 
-  cl_assert(result);
+  pbl_test_assert(result);
   uint32_t generation;
   uint32_t num_samples = sys_accel_manager_get_num_samples(state, &timestamp_ms, &generation);
-  cl_assert_equal_i(num_samples, 2);
+  pbl_test_assert_eq(num_samples, 2);
 }
 
 //! A consume of 0 releases the event and keeps the samples, so the next full batch posts
-void test_accel_manager__a_consume_of_0_releases_the_event_and_keeps_the_samples(void) {
+PBL_TEST(accel_manager, a_consume_of_0_releases_the_event_and_keeps_the_samples) {
   AccelRawData buffer[3];
   AccelRawData new_buffer[3];
   AccelManagerState *state = prv_subscribe_on_new_timers();
@@ -584,11 +584,11 @@ void test_accel_manager__a_consume_of_0_releases_the_event_and_keeps_the_samples
 
   prv_feed(2);
 
-  cl_assert_equal_i(s_posted_events, 2);
+  pbl_test_assert_eq(s_posted_events, 2);
 }
 
 //! A batch already waiting goes to the running callback, without waiting on free queue space
-void test_accel_manager__a_consume_hands_a_waiting_batch_to_the_running_callback(void) {
+PBL_TEST(accel_manager, a_consume_hands_a_waiting_batch_to_the_running_callback) {
   AccelRawData buffer[2];
   AccelManagerState *state = prv_subscribe_on(PebbleTask_SysWorkq);
   sys_accel_manager_set_sample_buffer(state, buffer, 2);
@@ -596,12 +596,12 @@ void test_accel_manager__a_consume_hands_a_waiting_batch_to_the_running_callback
 
   bool result = prv_consume(state);
 
-  cl_assert(result);
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert(result);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 }
 
 //! While the running callback has a batch, the driver posts no second event for it
-void test_accel_manager__a_waiting_batch_holds_off_the_next_event(void) {
+PBL_TEST(accel_manager, a_waiting_batch_holds_off_the_next_event) {
   AccelRawData buffer[2];
   AccelManagerState *state = prv_subscribe_on(PebbleTask_SysWorkq);
   sys_accel_manager_set_sample_buffer(state, buffer, 2);
@@ -610,26 +610,26 @@ void test_accel_manager__a_waiting_batch_holds_off_the_next_event(void) {
 
   prv_feed(2);
 
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 1);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 1);
 }
 
 //! Once nothing is waiting, the consume releases the event and the next full batch posts one
-void test_accel_manager__a_consume_with_nothing_waiting_releases_the_event(void) {
+PBL_TEST(accel_manager, a_consume_with_nothing_waiting_releases_the_event) {
   AccelRawData buffer[2];
   AccelManagerState *state = prv_subscribe_on(PebbleTask_SysWorkq);
   sys_accel_manager_set_sample_buffer(state, buffer, 2);
   prv_feed(4);
   prv_consume(state);
   bool result = prv_consume(state);
-  cl_assert(!result);
+  pbl_test_assert(!result);
 
   prv_feed(2);
 
-  cl_assert_equal_i(fake_sys_work_count_callbacks(), 2);
+  pbl_test_assert_eq(fake_sys_work_count_callbacks(), 2);
 }
 
 //! A consume posts no other subscriber's event, since that could wait on their queue under the lock
-void test_accel_manager__a_consume_posts_no_other_subscribers_event(void) {
+PBL_TEST(accel_manager, a_consume_posts_no_other_subscribers_event) {
   AccelRawData buffer[2];
   AccelRawData other_buffer[2];
   AccelManagerState *other = prv_subscribe_on_new_timers();
@@ -642,11 +642,11 @@ void test_accel_manager__a_consume_posts_no_other_subscribers_event(void) {
 
   prv_consume(state);
 
-  cl_assert_equal_i(s_posted_events, 0);
+  pbl_test_assert_eq(s_posted_events, 0);
 }
 
 //! A SysWorkqHigh subscriber gets a waiting batch straight away too, not at the next driver batch
-void test_accel_manager__a_consume_on_new_timers_hands_over_a_waiting_batch(void) {
+PBL_TEST(accel_manager, a_consume_on_new_timers_hands_over_a_waiting_batch) {
   AccelRawData buffer[2];
   AccelManagerState *state = prv_subscribe_on_new_timers();
   sys_accel_manager_set_sample_buffer(state, buffer, 2);
@@ -654,11 +654,11 @@ void test_accel_manager__a_consume_on_new_timers_hands_over_a_waiting_batch(void
 
   bool result = prv_consume(state);
 
-  cl_assert(result);
-  cl_assert_equal_i(s_posted_events, 1);
+  pbl_test_assert(result);
+  pbl_test_assert_eq(s_posted_events, 1);
 }
 
-void test_accel_manager__rotation_inverts_batched_samples(void) {
+PBL_TEST(accel_manager, rotation_inverts_batched_samples) {
   AccelRawData buffer[1];
   uint64_t timestamp_ms;
   uint32_t generation;
@@ -668,10 +668,10 @@ void test_accel_manager__rotation_inverts_batched_samples(void) {
   accel_manager_set_rotated(true);
   prv_feed_xyz(5, -7, 9);
 
-  cl_assert_equal_i(sys_accel_manager_get_num_samples(state, &timestamp_ms, &generation), 1);
-  cl_assert_equal_i(buffer[0].x, -5);
-  cl_assert_equal_i(buffer[0].y, 7);
-  cl_assert_equal_i(buffer[0].z, 9);
+  pbl_test_assert_eq(sys_accel_manager_get_num_samples(state, &timestamp_ms, &generation), 1);
+  pbl_test_assert_eq(buffer[0].x, -5);
+  pbl_test_assert_eq(buffer[0].y, 7);
+  pbl_test_assert_eq(buffer[0].z, 9);
 }
 
 static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
@@ -684,37 +684,37 @@ static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
   pbl_sensor_report_event(ACCEL, &event);
 }
 
-void test_accel_manager__rotation_inverts_shakes_on_x_and_y(void) {
+PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
   PebbleEvent e;
 
   accel_manager_set_motion_backlight_enabled(true);
-  cl_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
 
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
   e = fake_event_get_last();
-  cl_assert_equal_i(e.type, PEBBLE_ACCEL_SHAKE_EVENT);
-  cl_assert_equal_i(e.accel_tap.axis, AXIS_Y);
-  cl_assert_equal_i(e.accel_tap.direction, 1);
+  pbl_test_assert_eq(e.type, PEBBLE_ACCEL_SHAKE_EVENT);
+  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
+  pbl_test_assert_eq(e.accel_tap.direction, 1);
 
   accel_manager_set_rotated(true);
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
   e = fake_event_get_last();
-  cl_assert_equal_i(e.accel_tap.axis, AXIS_Y);
-  cl_assert_equal_i(e.accel_tap.direction, -1);
+  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
+  pbl_test_assert_eq(e.accel_tap.direction, -1);
 
   prv_report_shake(PBL_SENSOR_MOD_X, -1);
   e = fake_event_get_last();
-  cl_assert_equal_i(e.accel_tap.axis, AXIS_X);
-  cl_assert_equal_i(e.accel_tap.direction, 1);
+  pbl_test_assert_eq(e.accel_tap.axis, AXIS_X);
+  pbl_test_assert_eq(e.accel_tap.direction, 1);
 
   prv_report_shake(PBL_SENSOR_MOD_Z, -1);
   e = fake_event_get_last();
-  cl_assert_equal_i(e.accel_tap.axis, AXIS_Z);
-  cl_assert_equal_i(e.accel_tap.direction, -1);
+  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Z);
+  pbl_test_assert_eq(e.accel_tap.direction, -1);
 }
 
 //! Batches are stamped in uptime; subscribers get the wall clock
-void test_accel_manager__timestamps_are_on_the_wall_clock(void) {
+PBL_TEST(accel_manager, timestamps_are_on_the_wall_clock) {
   AccelRawData buffer[1];
   AccelManagerState *state = prv_subscribe_on_new_timers();
 
@@ -724,7 +724,7 @@ void test_accel_manager__timestamps_are_on_the_wall_clock(void) {
   s_now_us = 4960000;
 
   prv_feed(1);
-  cl_assert_equal_i(prv_consume_timestamp(state), 100000000 - 5000 + 4960);
+  pbl_test_assert_eq(prv_consume_timestamp(state), 100000000 - 5000 + 4960);
   prv_feed(1);
-  cl_assert_equal_i(prv_consume_timestamp(state), 100000000 - 5000 + 5000);
+  pbl_test_assert_eq(prv_consume_timestamp(state), 100000000 - 5000 + 5000);
 }

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_private.h>
@@ -42,255 +42,255 @@ bool do_not_disturb_is_active(void) {
 // Setup
 /////////////////////////////////
 
-void test_alerts__initialize(void) {
+PBL_TEST_SETUP(alerts) {
   s_dnd_active = false;
   s_low_power_active = false;
   alerts_set_mask(AlertMaskAllOn);
 }
 
-void test_alerts__cleanup(void) {
+PBL_TEST_TEARDOWN(alerts) {
 }
 
 // Tests
 /////////////////////////////////
 
-void test_alerts__enabled(void) {
+PBL_TEST(alerts, enabled) {
   alerts_set_mask(AlertMaskAllOn);
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   // Should allow all notifications to go through
-  cl_assert(alerts_should_notify_for_type(AlertMobile));
-  cl_assert(alerts_should_notify_for_type(AlertReminder));
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
 
   // Should not allow invalid Notifications though
-  cl_assert(!alerts_should_notify_for_type(AlertInvalid));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertInvalid));
 }
 
-void test_alerts__disabled(void) {
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+PBL_TEST(alerts, disabled) {
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   // Should not allow any notifications through
   alerts_set_mask(AlertMaskAllOff);
 
-  cl_assert(!alerts_should_notify_for_type(AlertInvalid));
-  cl_assert(!alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertInvalid));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertPhoneCall));
 }
 
-void test_alerts__do_not_disturb(void) {
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+PBL_TEST(alerts, do_not_disturb) {
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   // We now allow notifications to come through in DND mode
   s_dnd_active = true;
 
-  cl_assert(alerts_should_notify_for_type(AlertMobile));
-  cl_assert(alerts_should_notify_for_type(AlertReminder));
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
 
   // Should not allow invalid Notifications though
-  cl_assert(!alerts_should_notify_for_type(AlertInvalid));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertInvalid));
 }
 
-void test_alerts__low_power(void) {
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+PBL_TEST(alerts, low_power) {
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   // Should not allow any notifications through while in low power
   s_low_power_active = true;
 
-  cl_assert(!alerts_should_notify_for_type(AlertInvalid));
-  cl_assert(!alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertInvalid));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertPhoneCall));
 }
 
-void test_alerts__phone_calls_only(void) {
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+PBL_TEST(alerts, phone_calls_only) {
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   alerts_set_mask(AlertMaskPhoneCalls);
 
   // Should allow a phone call notification
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
 
   // Should not allow any other notifications through
-  cl_assert(!alerts_should_notify_for_type(AlertInvalid));
-  cl_assert(!alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertInvalid));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertReminder));
 }
 
-void test_alerts__migration(void) {
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+PBL_TEST(alerts, migration) {
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 
   alerts_set_mask(AlertMaskAllOnLegacy);
 
-  cl_assert(alerts_get_mask() == AlertMaskAllOn);
+  pbl_test_assert(alerts_get_mask() == AlertMaskAllOn);
 }
 
-void test_alerts__dnd_notification_backlight(void) {
+PBL_TEST(alerts, dnd_notification_backlight) {
   s_dnd_active = true;
   alerts_set_mask(AlertMaskAllOn);
   alerts_set_dnd_mask(AlertMaskPhoneCalls);
 
   // Default: whitelisted alerts still light the screen during DND
-  cl_assert(alerts_preferences_dnd_get_notification_backlight());
-  cl_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(alerts_preferences_dnd_get_notification_backlight());
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
 
   // Off: no backlight for any alert during DND, vibe decision untouched
   alerts_preferences_dnd_set_notification_backlight(false);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
 
   // Outside DND the toggle has no effect
   s_dnd_active = false;
-  cl_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
-  cl_assert(alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertMobile));
 
   alerts_preferences_dnd_set_notification_backlight(true);
 }
 
-void test_alerts__dnd_interruptions(void) {
+PBL_TEST(alerts, dnd_interruptions) {
   s_dnd_active = true;
   alerts_set_dnd_mask(AlertMaskAllOff);
   alerts_set_mask(AlertMaskAllOn);
 
-  cl_assert(alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_vibrate_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
 
-  cl_assert(alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_vibrate_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertReminder));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
 
-  cl_assert(alerts_should_notify_for_type(AlertOther));
-  cl_assert(!alerts_should_vibrate_for_type(AlertOther));
+  pbl_test_assert(alerts_should_notify_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertOther));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertOther));
 
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
-  cl_assert(!alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertPhoneCall));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
 
   s_dnd_active = true;
   alerts_set_dnd_mask(AlertMaskPhoneCalls);
   alerts_set_mask(AlertMaskAllOn);
 
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
-  cl_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
 
-  cl_assert(alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_vibrate_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
 
-  cl_assert(alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_vibrate_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertReminder));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
 
-  cl_assert(alerts_should_notify_for_type(AlertOther));
-  cl_assert(!alerts_should_vibrate_for_type(AlertOther));
+  pbl_test_assert(alerts_should_notify_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertOther));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertOther));
 
   s_dnd_active = true;
   alerts_set_dnd_mask(AlertMaskAllOff);
   alerts_set_mask(AlertMaskAllOff);
 
-  cl_assert(!alerts_should_notify_for_type(AlertPhoneCall));
-  cl_assert(!alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertPhoneCall));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertPhoneCall));
 
-  cl_assert(!alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_vibrate_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
 
-  cl_assert(!alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_vibrate_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertReminder));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
 
-  cl_assert(!alerts_should_notify_for_type(AlertOther));
-  cl_assert(!alerts_should_vibrate_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertOther));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertOther));
 
   s_dnd_active = false;
   alerts_set_dnd_mask(AlertMaskAllOff);
   alerts_set_mask(AlertMaskPhoneCalls);
 
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
-  cl_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
 
-  cl_assert(!alerts_should_notify_for_type(AlertMobile));
-  cl_assert(!alerts_should_vibrate_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertMobile));
 
-  cl_assert(!alerts_should_notify_for_type(AlertReminder));
-  cl_assert(!alerts_should_vibrate_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertReminder));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertReminder));
 
-  cl_assert(!alerts_should_notify_for_type(AlertOther));
-  cl_assert(!alerts_should_vibrate_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_notify_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_vibrate_for_type(AlertOther));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(!alerts_should_enable_backlight_for_type(AlertOther));
+  pbl_test_assert(!alerts_should_enable_backlight_for_type(AlertOther));
 
   s_dnd_active = false;
   alerts_set_mask(AlertMaskAllOn);
   alerts_set_dnd_mask(AlertMaskAllOff);
 
-  cl_assert(alerts_should_notify_for_type(AlertPhoneCall));
-  cl_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_notify_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertPhoneCall));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertPhoneCall));
 
-  cl_assert(alerts_should_notify_for_type(AlertMobile));
-  cl_assert(alerts_should_vibrate_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_notify_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertMobile));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertMobile));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertMobile));
 
-  cl_assert(alerts_should_notify_for_type(AlertReminder));
-  cl_assert(alerts_should_vibrate_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_notify_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertReminder));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertReminder));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertReminder));
 
-  cl_assert(alerts_should_notify_for_type(AlertOther));
-  cl_assert(alerts_should_vibrate_for_type(AlertOther));
+  pbl_test_assert(alerts_should_notify_for_type(AlertOther));
+  pbl_test_assert(alerts_should_vibrate_for_type(AlertOther));
   alerts_set_notification_vibe_timestamp();
   fake_rtc_set_ticks(pbl_uptime_ticks() + NOTIFICATION_VIBE_HOLDOFF_TICKS);
-  cl_assert(alerts_should_enable_backlight_for_type(AlertOther));
+  pbl_test_assert(alerts_should_enable_backlight_for_type(AlertOther));
 }

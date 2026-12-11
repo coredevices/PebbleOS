@@ -6,7 +6,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/item.h>
@@ -86,7 +86,7 @@ void notifications_handle_notification_removed(Uuid *notification_id) {
 // Setup
 /////////////////////////
 
-void test_timeline_api__initialize(void) {
+PBL_TEST_SETUP(timeline_api) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   pin_db_init();
@@ -94,16 +94,16 @@ void test_timeline_api__initialize(void) {
 
 // Tests
 ///////////////////////////
-void test_timeline_api__item(void) {
+PBL_TEST(timeline_api, item) {
   TimelineItem *item = timeline_item_create_with_attributes(30, 0, TimelineItemTypePin,
                                                             LayoutIdTest, nullptr, nullptr);
 
-  cl_assert_equal_i(item->header.layout, LayoutIdTest);
-  cl_assert_equal_i(item->header.timestamp, 30);
+  pbl_test_assert_eq(item->header.layout, LayoutIdTest);
+  pbl_test_assert_eq(item->header.timestamp, 30);
   timeline_item_destroy(item);
 }
 
-void test_timeline_api__pin_two_items(void) {
+PBL_TEST(timeline_api, pin_two_items) {
   TimelineItem *item1 = timeline_item_create_with_attributes(30, 0, TimelineItemTypePin,
                                                              LayoutIdTest, nullptr, nullptr);
   fake_rtc_increment_ticks(1);
@@ -112,20 +112,20 @@ void test_timeline_api__pin_two_items(void) {
   Uuid id1 = item1->header.id;
   Uuid id2 = item2->header.id;
 
-  cl_assert(timeline_add(item1));
-  cl_assert(timeline_add(item2));
+  pbl_test_assert(timeline_add(item1));
+  pbl_test_assert(timeline_add(item2));
 
   TimelineItem item_temp = {};
-  cl_assert_equal_i(pin_db_get(&id1, &item_temp), 0);
-  cl_assert(uuid_equal(&item1->header.id, &item_temp.header.id));
-  cl_assert_equal_i(pin_db_get(&id2, &item_temp), 0);
-  cl_assert(uuid_equal(&item2->header.id, &item_temp.header.id));
+  pbl_test_assert_eq(pin_db_get(&id1, &item_temp), 0);
+  pbl_test_assert(uuid_equal(&item1->header.id, &item_temp.header.id));
+  pbl_test_assert_eq(pin_db_get(&id2, &item_temp), 0);
+  pbl_test_assert(uuid_equal(&item2->header.id, &item_temp.header.id));
 
   timeline_item_destroy(item1);
   timeline_item_destroy(item2);
 }
 
-void test_timeline_api__item_attributes(void) {
+PBL_TEST(timeline_api, item_attributes) {
   AttributeList list = {};
   attribute_list_add_cstring(&list, AttributeIdTitle, "title");
   attribute_list_add_cstring(&list, AttributeIdSubtitle, "subtitle");
@@ -133,32 +133,32 @@ void test_timeline_api__item_attributes(void) {
       timeline_item_create_with_attributes(0, 0, TimelineItemTypePin, LayoutIdTest, &list, nullptr);
   attribute_list_destroy_list(&list);
 
-  cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdTitle, "none"), "title");
-  cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdSubtitle, "none"),
-                    "subtitle");
+  pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdTitle, "none"), "title");
+  pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdSubtitle, "none"),
+                         "subtitle");
   timeline_item_destroy(item);
 }
 
-void test_timeline_api__item_pin_to_timeline(void) {
+PBL_TEST(timeline_api, item_pin_to_timeline) {
   TimelineItem *item = timeline_item_create_with_attributes(0, 0, TimelineItemTypePin, LayoutIdTest,
                                                             nullptr, nullptr);
   Uuid id = item->header.id;
-  cl_assert(!timeline_exists(&id));
+  pbl_test_assert(!timeline_exists(&id));
 
-  cl_assert(timeline_add(item));
+  pbl_test_assert(timeline_add(item));
   timeline_item_destroy(item);
-  cl_assert(timeline_exists(&id));
+  pbl_test_assert(timeline_exists(&id));
 
   TimelineItem item_temp;
-  cl_assert_equal_i(pin_db_get(&id, &item_temp), 0);
-  cl_assert(uuid_equal(&id, &item_temp.header.id));
+  pbl_test_assert_eq(pin_db_get(&id, &item_temp), 0);
+  pbl_test_assert(uuid_equal(&id, &item_temp.header.id));
 
-  cl_assert(timeline_remove(&id));
-  cl_assert(!timeline_exists(&id));
-  cl_assert_equal_i(pin_db_get(&id, &item_temp), -ENOENT);
+  pbl_test_assert(timeline_remove(&id));
+  pbl_test_assert(!timeline_exists(&id));
+  pbl_test_assert_eq(pin_db_get(&id, &item_temp), -ENOENT);
 }
 
-void test_timeline_api__item_attributes_pin_to_timeline(void) {
+PBL_TEST(timeline_api, item_attributes_pin_to_timeline) {
   AttributeList list = {};
   attribute_list_add_cstring(&list, AttributeIdTitle, "title");
   attribute_list_add_cstring(&list, AttributeIdSubtitle, "subtitle");
@@ -166,23 +166,24 @@ void test_timeline_api__item_attributes_pin_to_timeline(void) {
       timeline_item_create_with_attributes(0, 0, TimelineItemTypePin, LayoutIdTest, &list, nullptr);
   attribute_list_destroy_list(&list);
   Uuid id = item->header.id;
-  cl_assert(!timeline_exists(&id));
-  cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdTitle, "none"), "title");
-  cl_assert_equal_s(attribute_get_string(&item->attr_list, AttributeIdSubtitle, "none"),
-                    "subtitle");
+  pbl_test_assert(!timeline_exists(&id));
+  pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdTitle, "none"), "title");
+  pbl_test_assert_str_eq(attribute_get_string(&item->attr_list, AttributeIdSubtitle, "none"),
+                         "subtitle");
 
-  cl_assert(timeline_add(item));
+  pbl_test_assert(timeline_add(item));
   timeline_item_destroy(item);
 
-  cl_assert(timeline_exists(&id));
+  pbl_test_assert(timeline_exists(&id));
   TimelineItem item_temp;
-  cl_assert_equal_i(pin_db_get(&id, &item_temp), 0);
-  cl_assert(uuid_equal(&id, &item_temp.header.id));
-  cl_assert_equal_s(attribute_get_string(&item_temp.attr_list, AttributeIdTitle, "none"), "title");
-  cl_assert_equal_s(attribute_get_string(&item_temp.attr_list, AttributeIdSubtitle, "none"),
-                    "subtitle");
+  pbl_test_assert_eq(pin_db_get(&id, &item_temp), 0);
+  pbl_test_assert(uuid_equal(&id, &item_temp.header.id));
+  pbl_test_assert_str_eq(attribute_get_string(&item_temp.attr_list, AttributeIdTitle, "none"),
+                         "title");
+  pbl_test_assert_str_eq(attribute_get_string(&item_temp.attr_list, AttributeIdSubtitle, "none"),
+                         "subtitle");
 
-  cl_assert(timeline_remove(&id));
-  cl_assert(!timeline_exists(&id));
-  cl_assert_equal_i(pin_db_get(&id, &item_temp), -ENOENT);
+  pbl_test_assert(timeline_remove(&id));
+  pbl_test_assert(!timeline_exists(&id));
+  pbl_test_assert_eq(pin_db_get(&id, &item_temp), -ENOENT);
 }

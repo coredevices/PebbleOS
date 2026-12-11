@@ -8,7 +8,7 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 struct test_dev {
   struct pbl_device dev;
@@ -105,7 +105,7 @@ static struct test_dev *const s_all[] = {
   &s_noinit, &s_cycle_a, &s_cycle_b, &s_cycle_parent, &s_cycle_child, &s_cycle_dep, &s_listed,
 };
 
-void test_device__initialize(void) {
+PBL_TEST_SETUP(device) {
   s_order[0] = '\0';
   s_initializing_seen = false;
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_all); i++) {
@@ -115,121 +115,121 @@ void test_device__initialize(void) {
   s_absent.res = -ENODEV;
 }
 
-void test_device__deps_first(void) {
-  cl_assert_equal_i(pbl_device_init(&s_pmic.dev), 0);
-  cl_assert_equal_s(s_order, "gip");
-  cl_assert(pbl_device_is_ready(&s_gpio.dev));
-  cl_assert(pbl_device_is_ready(&s_i2c.dev));
-  cl_assert(pbl_device_is_ready(&s_pmic.dev));
-  cl_assert(!pbl_device_is_ready(&s_sensor.dev));
+PBL_TEST(device, deps_first) {
+  pbl_test_assert_eq(pbl_device_init(&s_pmic.dev), 0);
+  pbl_test_assert_str_eq(s_order, "gip");
+  pbl_test_assert(pbl_device_is_ready(&s_gpio.dev));
+  pbl_test_assert(pbl_device_is_ready(&s_i2c.dev));
+  pbl_test_assert(pbl_device_is_ready(&s_pmic.dev));
+  pbl_test_assert(!pbl_device_is_ready(&s_sensor.dev));
 }
 
-void test_device__initializing_during_init(void) {
-  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
-  cl_assert_equal_i(pbl_device_init(&s_gpio.dev), 0);
-  cl_assert(s_initializing_seen);
-  cl_assert(!pbl_device_is_initializing(&s_gpio.dev));
+PBL_TEST(device, initializing_during_init) {
+  pbl_test_assert(!pbl_device_is_initializing(&s_gpio.dev));
+  pbl_test_assert_eq(pbl_device_init(&s_gpio.dev), 0);
+  pbl_test_assert(s_initializing_seen);
+  pbl_test_assert(!pbl_device_is_initializing(&s_gpio.dev));
 }
 
-void test_device__init_is_idempotent(void) {
-  cl_assert_equal_i(pbl_device_init(&s_i2c.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_i2c.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_gpio.dev), 0);
-  cl_assert_equal_s(s_order, "gi");
+PBL_TEST(device, init_is_idempotent) {
+  pbl_test_assert_eq(pbl_device_init(&s_i2c.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_i2c.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_gpio.dev), 0);
+  pbl_test_assert_str_eq(s_order, "gi");
 }
 
-void test_device__init_all(void) {
-  cl_assert_equal_i(pbl_device_init_all(), 1);
-  cl_assert_equal_i(strlen(s_order), 7);
-  cl_assert(strchr(s_order, 'g') < strchr(s_order, 'i'));
-  cl_assert(strchr(s_order, 'i') < strchr(s_order, 's'));
-  cl_assert(strchr(s_order, 'i') < strchr(s_order, 'p'));
-  cl_assert(strchr(s_order, 'p') < strchr(s_order, 'm'));
-  cl_assert(strchr(s_order, 'm') < strchr(s_order, 'c'));
-  cl_assert(strchr(s_order, 'a') != nullptr);
-  cl_assert(pbl_device_is_ready(&s_noinit.dev));
-  cl_assert(!pbl_device_is_ready(&s_absent.dev));
-  cl_assert(!pbl_device_is_ready(&s_cycle_a.dev));
+PBL_TEST(device, init_all) {
+  pbl_test_assert_eq(pbl_device_init_all(), 1);
+  pbl_test_assert_eq(strlen(s_order), 7);
+  pbl_test_assert(strchr(s_order, 'g') < strchr(s_order, 'i'));
+  pbl_test_assert(strchr(s_order, 'i') < strchr(s_order, 's'));
+  pbl_test_assert(strchr(s_order, 'i') < strchr(s_order, 'p'));
+  pbl_test_assert(strchr(s_order, 'p') < strchr(s_order, 'm'));
+  pbl_test_assert(strchr(s_order, 'm') < strchr(s_order, 'c'));
+  pbl_test_assert(strchr(s_order, 'a') != nullptr);
+  pbl_test_assert(pbl_device_is_ready(&s_noinit.dev));
+  pbl_test_assert(!pbl_device_is_ready(&s_absent.dev));
+  pbl_test_assert(!pbl_device_is_ready(&s_cycle_a.dev));
 }
 
-void test_device__parent_inits_children(void) {
-  cl_assert_equal_i(pbl_device_init(&s_mfd.dev), 0);
-  cl_assert_equal_s(s_order, "gipmc");
-  cl_assert(pbl_device_is_ready(&s_mfd_child.dev));
+PBL_TEST(device, parent_inits_children) {
+  pbl_test_assert_eq(pbl_device_init(&s_mfd.dev), 0);
+  pbl_test_assert_str_eq(s_order, "gipmc");
+  pbl_test_assert(pbl_device_is_ready(&s_mfd_child.dev));
 }
 
-void test_device__child_pulls_parent(void) {
-  cl_assert_equal_i(pbl_device_init(&s_mfd_child.dev), 0);
-  cl_assert_equal_s(s_order, "gipmc");
-  cl_assert(pbl_device_is_ready(&s_mfd.dev));
+PBL_TEST(device, child_pulls_parent) {
+  pbl_test_assert_eq(pbl_device_init(&s_mfd_child.dev), 0);
+  pbl_test_assert_str_eq(s_order, "gipmc");
+  pbl_test_assert(pbl_device_is_ready(&s_mfd.dev));
 }
 
-void test_device__failed_parent_fails_children(void) {
+PBL_TEST(device, failed_parent_fails_children) {
   s_pmic.res = -EIO;
-  cl_assert_equal_i(pbl_device_init(&s_mfd_child.dev), -ENODEV);
-  cl_assert_equal_i(pbl_device_init(&s_mfd.dev), -ENODEV);
-  cl_assert_equal_i(pbl_device_init(&s_pmic.dev), -EIO);
-  cl_assert_equal_s(s_order, "gip");
+  pbl_test_assert_eq(pbl_device_init(&s_mfd_child.dev), -ENODEV);
+  pbl_test_assert_eq(pbl_device_init(&s_mfd.dev), -ENODEV);
+  pbl_test_assert_eq(pbl_device_init(&s_pmic.dev), -EIO);
+  pbl_test_assert_str_eq(s_order, "gip");
 }
 
-void test_device__failed_dep_fails_dependents(void) {
+PBL_TEST(device, failed_dep_fails_dependents) {
   s_gpio.res = -EIO;
-  cl_assert_equal_i(pbl_device_init(&s_sensor.dev), -ENODEV);
-  cl_assert_equal_i(pbl_device_init(&s_i2c.dev), -ENODEV);
-  cl_assert_equal_s(s_order, "g");
+  pbl_test_assert_eq(pbl_device_init(&s_sensor.dev), -ENODEV);
+  pbl_test_assert_eq(pbl_device_init(&s_i2c.dev), -ENODEV);
+  pbl_test_assert_str_eq(s_order, "g");
 }
 
-void test_device__listed_deps_first(void) {
-  cl_assert_equal_i(pbl_device_init(&s_listed.dev), 0);
-  cl_assert_equal_s(s_order, "gipl");
+PBL_TEST(device, listed_deps_first) {
+  pbl_test_assert_eq(pbl_device_init(&s_listed.dev), 0);
+  pbl_test_assert_str_eq(s_order, "gipl");
 }
 
-void test_device__failed_listed_dep_fails_dependents(void) {
+PBL_TEST(device, failed_listed_dep_fails_dependents) {
   s_pmic.res = -EIO;
-  cl_assert_equal_i(pbl_device_init(&s_listed.dev), -ENODEV);
-  cl_assert_equal_s(s_order, "gip");
-  cl_assert(!pbl_device_is_ready(&s_listed.dev));
+  pbl_test_assert_eq(pbl_device_init(&s_listed.dev), -ENODEV);
+  pbl_test_assert_str_eq(s_order, "gip");
+  pbl_test_assert(!pbl_device_is_ready(&s_listed.dev));
 }
 
-void test_device__absent(void) {
-  cl_assert_equal_i(pbl_device_init(&s_absent.dev), -ENODEV);
-  cl_assert_equal_s(s_order, "gia");
-  cl_assert(!pbl_device_is_ready(&s_absent.dev));
-  cl_assert(pbl_device_is_ready(&s_i2c.dev));
+PBL_TEST(device, absent) {
+  pbl_test_assert_eq(pbl_device_init(&s_absent.dev), -ENODEV);
+  pbl_test_assert_str_eq(s_order, "gia");
+  pbl_test_assert(!pbl_device_is_ready(&s_absent.dev));
+  pbl_test_assert(pbl_device_is_ready(&s_i2c.dev));
 }
 
-void test_device__cycle_asserts(void) {
-  cl_assert_panic(pbl_device_init(&s_cycle_a.dev));
+PBL_TEST(device, cycle_asserts) {
+  pbl_test_assert_panic(pbl_device_init(&s_cycle_a.dev));
 }
 
-void test_device__cycle_under_initializing_parent_asserts(void) {
-  cl_assert_panic(pbl_device_init(&s_cycle_parent.dev));
+PBL_TEST(device, cycle_under_initializing_parent_asserts) {
+  pbl_test_assert_panic(pbl_device_init(&s_cycle_parent.dev));
 }
 
-void test_device__class_foreach(void) {
+PBL_TEST(device, class_foreach) {
   const struct pbl_device *dev;
   int count = 0;
   bool a = false, b = false;
 
   PBL_DEVICE_CLASS_FOREACH(&s_port_class, dev) {
-    cl_assert_equal_p(dev->cls, &s_port_class);
+    pbl_test_assert_ptr_eq(dev->cls, &s_port_class);
     a |= (dev == &s_port_a.dev);
     b |= (dev == &s_port_b.dev);
     count++;
   }
 
-  cl_assert_equal_i(count, 2);
-  cl_assert(a && b);
+  pbl_test_assert_eq(count, 2);
+  pbl_test_assert(a && b);
 
   PBL_DEVICE_CLASS_FOREACH(&s_empty_class, dev) {
-    cl_fail("empty class has a device");
+    pbl_test_fail("empty class has a device");
   }
 }
 
-void test_device__find(void) {
-  cl_assert_equal_p(pbl_device_find(&s_port_class, "port_b"), &s_port_b.dev);
-  cl_assert_equal_p(pbl_device_find(&s_port_class, "port_c"), nullptr);
-  cl_assert_equal_p(pbl_device_find(&s_port_class, "s_gpio"), nullptr);
-  cl_assert_equal_p(pbl_device_find(&s_empty_class, "port_a"), nullptr);
-  cl_assert_equal_p(s_port_unregistered.dev.cls, &s_port_class);
+PBL_TEST(device, find) {
+  pbl_test_assert_ptr_eq(pbl_device_find(&s_port_class, "port_b"), &s_port_b.dev);
+  pbl_test_assert_ptr_eq(pbl_device_find(&s_port_class, "port_c"), nullptr);
+  pbl_test_assert_ptr_eq(pbl_device_find(&s_port_class, "s_gpio"), nullptr);
+  pbl_test_assert_ptr_eq(pbl_device_find(&s_empty_class, "port_a"), nullptr);
+  pbl_test_assert_ptr_eq(s_port_unregistered.dev.cls, &s_port_class);
 }

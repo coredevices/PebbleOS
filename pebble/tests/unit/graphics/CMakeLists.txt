@@ -3,7 +3,7 @@
 
 # The bit-depth-agnostic tests are written once and compiled for the
 # display depth, with ${BIT_DEPTH_NAME} standing in for it in both the
-# fixture paths and the clar suite names.
+# fixture paths and the suite names.
 set(BIT_DEPTH_NAME 8bit)
 
 set(graphics_sources

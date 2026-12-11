@@ -6,8 +6,8 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
 #include <fake_rtc.h>
+#include <pbl_test.h>
 #include <pebble/services/time.h>
 
 // 2026-07-01 12:00:00 UTC
@@ -30,35 +30,35 @@ static void prv_set_pacific(void) {
   time_util_update_timezone(&tz, 0, 0);
 }
 
-void test_clock_time__initialize(void) {
+PBL_TEST_SETUP(clock_time) {
   fake_rtc_init(0, SUMMER_UTC);
   prv_set_pacific();
 }
 
-void test_clock_time__isdst(void) {
-  cl_assert(pbl_tz_is_dst(SUMMER_UTC));
-  cl_assert(!pbl_tz_is_dst(WINTER_UTC));
-  cl_assert(pbl_tz_is_dst(DST_START));
-  cl_assert(!pbl_tz_is_dst(DST_START - 1));
-  cl_assert(!pbl_tz_is_dst(DST_END));
+PBL_TEST(clock_time, isdst) {
+  pbl_test_assert(pbl_tz_is_dst(SUMMER_UTC));
+  pbl_test_assert(!pbl_tz_is_dst(WINTER_UTC));
+  pbl_test_assert(pbl_tz_is_dst(DST_START));
+  pbl_test_assert(!pbl_tz_is_dst(DST_START - 1));
+  pbl_test_assert(!pbl_tz_is_dst(DST_END));
 }
 
-void test_clock_time__utc_to_local(void) {
-  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
-  cl_assert_equal_i(pbl_tz_local_to_utc(pbl_tz_utc_to_local(WINTER_UTC)), WINTER_UTC);
+PBL_TEST(clock_time, utc_to_local) {
+  pbl_test_assert_eq(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC - 7 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_utc_to_local(WINTER_UTC), WINTER_UTC - 8 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_local_to_utc(pbl_tz_utc_to_local(SUMMER_UTC)), SUMMER_UTC);
+  pbl_test_assert_eq(pbl_tz_local_to_utc(pbl_tz_utc_to_local(WINTER_UTC)), WINTER_UTC);
 }
 
-void test_clock_time__timezone_abbr(void) {
+PBL_TEST(clock_time, timezone_abbr) {
   char abbr[PBL_TZ_LEN];
   pbl_tz_abbr(abbr, SUMMER_UTC);
-  cl_assert_equal_s(abbr, "PDT");
+  pbl_test_assert_str_eq(abbr, "PDT");
   pbl_tz_abbr(abbr, WINTER_UTC);
-  cl_assert_equal_s(abbr, "PST");
+  pbl_test_assert_str_eq(abbr, "PST");
 }
 
-void test_clock_time__uk_abbr(void) {
+PBL_TEST(clock_time, uk_abbr) {
   const TimezoneInfo tz = {
     .tm_zone = "B*T",
     .dst_start = DST_START,
@@ -68,12 +68,12 @@ void test_clock_time__uk_abbr(void) {
 
   char abbr[PBL_TZ_LEN];
   pbl_tz_abbr(abbr, SUMMER_UTC);
-  cl_assert_equal_s(abbr, "BST");
+  pbl_test_assert_str_eq(abbr, "BST");
   pbl_tz_abbr(abbr, WINTER_UTC);
-  cl_assert_equal_s(abbr, "GMT");
+  pbl_test_assert_str_eq(abbr, "GMT");
 }
 
-void test_clock_time__lord_howe_half_hour_dst(void) {
+PBL_TEST(clock_time, lord_howe_half_hour_dst) {
   const TimezoneInfo tz = {
     .tm_zone = "LHST",
     .dst_id = DSTID_LORDHOWE,
@@ -82,29 +82,30 @@ void test_clock_time__lord_howe_half_hour_dst(void) {
     .dst_end = DST_END,
   };
   time_util_update_timezone(&tz, 0, 0);
-  cl_assert_equal_i(pbl_tz_dst_offset(), PBL_SEC_PER_HOUR / 2);
-  cl_assert_equal_i(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC + 11 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(pbl_tz_dst_offset(), PBL_SEC_PER_HOUR / 2);
+  pbl_test_assert_eq(pbl_tz_utc_to_local(SUMMER_UTC), SUMMER_UTC + 11 * PBL_SEC_PER_HOUR);
 }
 
-void test_clock_time__localtime(void) {
+PBL_TEST(clock_time, localtime) {
   const time_t t = SUMMER_UTC;
   struct pbl_tm tm;
-  cl_assert(pbl_localtime_r(&t, &tm) == &tm);
-  cl_assert_equal_i(tm.tm_year, 126);
-  cl_assert_equal_i(tm.tm_mon, 6);
-  cl_assert_equal_i(tm.tm_mday, 1);
-  cl_assert_equal_i(tm.tm_hour, 5);
-  cl_assert_equal_i(tm.tm_isdst, 1);
-  cl_assert_equal_i(tm.tm_gmtoff, -7 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_s(tm.tm_zone, "PDT");
+  pbl_test_assert(pbl_localtime_r(&t, &tm) == &tm);
+  pbl_test_assert_eq(tm.tm_year, 126);
+  pbl_test_assert_eq(tm.tm_mon, 6);
+  pbl_test_assert_eq(tm.tm_mday, 1);
+  pbl_test_assert_eq(tm.tm_hour, 5);
+  pbl_test_assert_eq(tm.tm_isdst, 1);
+  pbl_test_assert_eq(tm.tm_gmtoff, -7 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_str_eq(tm.tm_zone, "PDT");
 }
 
-void test_clock_time__day_helpers(void) {
-  cl_assert_equal_i(time_util_get_minute_of_day(SUMMER_UTC), 5 * PBL_MIN_PER_HOUR);
-  cl_assert_equal_i(time_util_get_day_in_week(SUMMER_UTC), PBL_WEDNESDAY);
-  cl_assert_equal_i(time_util_get_midnight_of(SUMMER_UTC), SUMMER_UTC - 5 * PBL_SEC_PER_HOUR);
-  cl_assert_equal_i(time_start_of_today(), SUMMER_UTC - 5 * PBL_SEC_PER_HOUR);
-  cl_assert(time_util_range_spans_day(SUMMER_UTC - PBL_SEC_PER_HOUR, SUMMER_UTC + PBL_SEC_PER_DAY,
-                                      SUMMER_UTC));
-  cl_assert(!time_util_range_spans_day(SUMMER_UTC, SUMMER_UTC + PBL_SEC_PER_HOUR, SUMMER_UTC));
+PBL_TEST(clock_time, day_helpers) {
+  pbl_test_assert_eq(time_util_get_minute_of_day(SUMMER_UTC), 5 * PBL_MIN_PER_HOUR);
+  pbl_test_assert_eq(time_util_get_day_in_week(SUMMER_UTC), PBL_WEDNESDAY);
+  pbl_test_assert_eq(time_util_get_midnight_of(SUMMER_UTC), SUMMER_UTC - 5 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(time_start_of_today(), SUMMER_UTC - 5 * PBL_SEC_PER_HOUR);
+  pbl_test_assert(time_util_range_spans_day(SUMMER_UTC - PBL_SEC_PER_HOUR,
+                                            SUMMER_UTC + PBL_SEC_PER_DAY, SUMMER_UTC));
+  pbl_test_assert(
+      !time_util_range_spans_day(SUMMER_UTC, SUMMER_UTC + PBL_SEC_PER_HOUR, SUMMER_UTC));
 }

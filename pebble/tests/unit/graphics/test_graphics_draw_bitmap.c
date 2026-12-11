@@ -9,7 +9,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/bitmap_layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Helper Functions
 ////////////////////////////////////
@@ -37,14 +37,14 @@ static GBitmap test_image;
 static GContext s_ctx;
 static FrameBuffer *s_fb = nullptr;
 
-void test_graphics_draw_bitmap__initialize(void) {
+PBL_TEST_SETUP(graphics_draw_bitmap) {
   s_fb = malloc(sizeof(FrameBuffer));
   framebuffer_init(s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&s_ctx, s_fb);
   read_pbi("no_litter_crop.png.pbi", &test_image);
 }
 
-void test_graphics_draw_bitmap__cleanup(void) {
+PBL_TEST_TEARDOWN(graphics_draw_bitmap) {
   free(s_fb);
   free(test_image.addr);
 }
@@ -143,7 +143,7 @@ static GBitmap *prv_create_bitmap_from_png_file(const char *png_filename_without
     if (fseek(fp, 0L, SEEK_SET) != 0) {
       goto cleanup;
     }
-    cl_assert_equal_i(fread(png_data, 1, file_size, fp), file_size);
+    pbl_test_assert_eq(fread(png_data, 1, file_size, fp), file_size);
 
     // Create a GBitmap using the PNG data
     result = gbitmap_create_from_png_data(png_data, file_size);
@@ -251,8 +251,8 @@ static void prv_composite_test(const char *unit_test_name, GCompOp compositing_m
              test_data->test_name);
 
     GBitmap *bitmap = test_data->bitmap_create_func(test_image_filename);
-    cl_assert(bitmap);
-    cl_assert(gbitmap_get_format(bitmap) == test_data->expected_test_image_bitmap_format);
+    pbl_test_assert(bitmap);
+    pbl_test_assert(gbitmap_get_format(bitmap) == test_data->expected_test_image_bitmap_format);
 
     // Draw the two variations of the test image at GPointZero
     prv_composite_test_draw_bitmap(&s_ctx, bitmap, GPointZero, compositing_mode);
@@ -271,7 +271,7 @@ static void prv_composite_test(const char *unit_test_name, GCompOp compositing_m
     char unit_test_result_image_file_base_name[PATH_STRING_LENGTH] = {};
     snprintf(unit_test_result_image_file_base_name, PATH_STRING_LENGTH, "%s_%s", unit_test_name,
              test_data->test_name);
-    cl_check(
+    pbl_test_check(
         gbitmap_pbi_eq(&s_ctx.dest_bitmap, namecat(unit_test_result_image_file_base_name, ".pbi")));
 
     if (test_data->need_to_destroy_bitmap) {
@@ -283,141 +283,141 @@ static void prv_composite_test(const char *unit_test_name, GCompOp compositing_m
 // Tests
 ////////////////////////////////////
 
-void test_graphics_draw_bitmap__origin_layer_inside(void) {
+PBL_TEST(graphics_draw_bitmap, origin_layer_inside) {
   prv_origin_layer_test(GPointZero);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_layer_across_x(void) {
+PBL_TEST(graphics_draw_bitmap, origin_layer_across_x) {
   prv_origin_layer_test(GPoint(25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_layer_across_nx(void) {
+PBL_TEST(graphics_draw_bitmap, origin_layer_across_nx) {
   prv_origin_layer_test(GPoint(-25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_layer_across_y(void) {
+PBL_TEST(graphics_draw_bitmap, origin_layer_across_y) {
   prv_origin_layer_test(GPoint(0, 40));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_layer_across_ny(void) {
+PBL_TEST(graphics_draw_bitmap, origin_layer_across_ny) {
   prv_origin_layer_test(GPoint(0, -40));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_bitmap_layer_inside(void) {
+PBL_TEST(graphics_draw_bitmap, origin_bitmap_layer_inside) {
   prv_origin_bitmap_layer_test(GPointZero);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_bitmap_layer_across_x(void) {
+PBL_TEST(graphics_draw_bitmap, origin_bitmap_layer_across_x) {
   prv_origin_bitmap_layer_test(GPoint(25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_bitmap_layer_across_nx(void) {
+PBL_TEST(graphics_draw_bitmap, origin_bitmap_layer_across_nx) {
   prv_origin_bitmap_layer_test(GPoint(-25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_bitmap_layer_across_y(void) {
+PBL_TEST(graphics_draw_bitmap, origin_bitmap_layer_across_y) {
   prv_origin_bitmap_layer_test(GPoint(0, 75));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__origin_bitmap_layer_across_ny(void) {
+PBL_TEST(graphics_draw_bitmap, origin_bitmap_layer_across_ny) {
   prv_origin_bitmap_layer_test(GPoint(0, -25));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_layer_inside(void) {
+PBL_TEST(graphics_draw_bitmap, offset_layer_inside) {
   prv_offset_layer_test(GPointZero);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_layer_across_x(void) {
+PBL_TEST(graphics_draw_bitmap, offset_layer_across_x) {
   prv_offset_layer_test(GPoint(25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_layer_across_nx(void) {
+PBL_TEST(graphics_draw_bitmap, offset_layer_across_nx) {
   prv_offset_layer_test(GPoint(-25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_layer_across_y(void) {
+PBL_TEST(graphics_draw_bitmap, offset_layer_across_y) {
   prv_offset_layer_test(GPoint(0, 40));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_layer_across_ny(void) {
+PBL_TEST(graphics_draw_bitmap, offset_layer_across_ny) {
   prv_offset_layer_test(GPoint(0, -40));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_bitmap_layer_inside(void) {
+PBL_TEST(graphics_draw_bitmap, offset_bitmap_layer_inside) {
   prv_offset_bitmap_layer_test(GPointZero);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_bitmap_layer_across_x(void) {
+PBL_TEST(graphics_draw_bitmap, offset_bitmap_layer_across_x) {
   prv_offset_bitmap_layer_test(GPoint(25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_bitmap_layer_across_nx(void) {
+PBL_TEST(graphics_draw_bitmap, offset_bitmap_layer_across_nx) {
   prv_offset_bitmap_layer_test(GPoint(-25, 0));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_bitmap_layer_across_y(void) {
+PBL_TEST(graphics_draw_bitmap, offset_bitmap_layer_across_y) {
   prv_offset_bitmap_layer_test(GPoint(0, 75));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__offset_bitmap_layer_across_ny(void) {
+PBL_TEST(graphics_draw_bitmap, offset_bitmap_layer_across_ny) {
   prv_offset_bitmap_layer_test(GPoint(0, -25));
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_graphics_draw_bitmap__composite_assign(void) {
+PBL_TEST(graphics_draw_bitmap, composite_assign) {
   prv_composite_test(__func__, GCompOpAssign);
 }
 
-void test_graphics_draw_bitmap__composite_assign_inverted(void) {
+PBL_TEST(graphics_draw_bitmap, composite_assign_inverted) {
   prv_composite_test(__func__, GCompOpAssignInverted);
 }
 
-void test_graphics_draw_bitmap__composite_or(void) {
+PBL_TEST(graphics_draw_bitmap, composite_or) {
   prv_composite_test(__func__, GCompOpOr);
 }
 
-void test_graphics_draw_bitmap__composite_and(void) {
+PBL_TEST(graphics_draw_bitmap, composite_and) {
   prv_composite_test(__func__, GCompOpAnd);
 }
 
-void test_graphics_draw_bitmap__composite_clear(void) {
+PBL_TEST(graphics_draw_bitmap, composite_clear) {
   prv_composite_test(__func__, GCompOpClear);
 }
 
-void test_graphics_draw_bitmap__composite_set(void) {
+PBL_TEST(graphics_draw_bitmap, composite_set) {
   prv_composite_test(__func__, GCompOpSet);
 }
 
-void test_graphics_draw_bitmap__composite_tint(void) {
+PBL_TEST(graphics_draw_bitmap, composite_tint) {
   graphics_context_set_tint_color(&s_ctx, GColorOrange);
   prv_composite_test(__func__, GCompOpTint);
 }
 
-void test_graphics_draw_bitmap__composite_tint_luminance_black_opaque(void) {
+PBL_TEST(graphics_draw_bitmap, composite_tint_luminance_black_opaque) {
   graphics_context_set_tint_color(&s_ctx, GColorBlack);
   prv_composite_test(__func__, GCompOpTintLuminance);
 }
 
-void test_graphics_draw_bitmap__composite_tint_luminance_black_semitransparent(void) {
+PBL_TEST(graphics_draw_bitmap, composite_tint_luminance_black_semitransparent) {
   GColor tint_color = GColorBlack;
   tint_color.a = 2;
   // We have to set the tint color directly in the GContext because
@@ -426,7 +426,7 @@ void test_graphics_draw_bitmap__composite_tint_luminance_black_semitransparent(v
   prv_composite_test(__func__, GCompOpTintLuminance);
 }
 
-void test_graphics_draw_bitmap__composite_tint_luminance_blue_opaque(void) {
+PBL_TEST(graphics_draw_bitmap, composite_tint_luminance_blue_opaque) {
   graphics_context_set_tint_color(&s_ctx, GColorBlue);
   prv_composite_test(__func__, GCompOpTintLuminance);
 }

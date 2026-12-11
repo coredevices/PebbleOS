@@ -6,94 +6,94 @@
 #include <pbl/util/size.h>
 #include <pbl/util/stats.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
-void test_stats__initialize(void) {
+PBL_TEST_SETUP(stats) {
 }
 
-void test_stats__cleanup(void) {
+PBL_TEST_TEARDOWN(stats) {
 }
 
-void test_stats__min(void) {
+PBL_TEST(stats, min) {
   const int32_t data[] = {10, 40, 6, 32, 73, 80, 34, 25, 62};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_MIN;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 6);
+  pbl_test_assert_eq(result, 6);
 }
 
-void test_stats__max(void) {
+PBL_TEST(stats, max) {
   const int32_t data[] = {10, 40, 6, 32, 73, 80, 34, 25, 62};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_MAX;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 80);
+  pbl_test_assert_eq(result, 80);
 }
 
-void test_stats__avg(void) {
+PBL_TEST(stats, avg) {
   const int32_t data[] = {10, 40, 6, 32, 73, 80, 34, 25, 62};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_AVERAGE;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 40);
+  pbl_test_assert_eq(result, 40);
 }
 
-void test_stats__sum(void) {
+PBL_TEST(stats, sum) {
   const int32_t data[] = {10, 40, 6, 32, 73, 80, 34, 25, 62};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_SUM;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 362);
+  pbl_test_assert_eq(result, 362);
 }
 
 static void *s_context = nullptr;
 
 static bool prv_filter(int index, int32_t value, void *context) {
-  cl_assert_equal_p(context, &s_context);
+  pbl_test_assert_ptr_eq(context, &s_context);
   return (value > 0);
 }
 
-void test_stats__filtered_count(void) {
+PBL_TEST(stats, filtered_count) {
   const int32_t data[] = {1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_COUNT;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, prv_filter, &s_context, &result);
-  cl_assert_equal_i(result, 14);
+  pbl_test_assert_eq(result, 14);
 }
 
-void test_stats__filtered_consecutive(void) {
+PBL_TEST(stats, filtered_consecutive) {
   const int32_t data[] = {1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_CONSECUTIVE;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, prv_filter, &s_context, &result);
-  cl_assert_equal_i(result, 5);
+  pbl_test_assert_eq(result, 5);
 }
 
-void test_stats__filtered_consecutive_first(void) {
+PBL_TEST(stats, filtered_consecutive_first) {
   const int32_t data[] = {1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_CONSECUTIVE_FIRST;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, prv_filter, &s_context, &result);
-  cl_assert_equal_i(result, 3);
+  pbl_test_assert_eq(result, 3);
 }
 
-void test_stats__median(void) {
+PBL_TEST(stats, median) {
   const int32_t data[] = {10, 40, 6, 32, 73, 80, 34, 25, 62};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = PBL_STATS_OP_MEDIAN;
   int32_t result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 34);
+  pbl_test_assert_eq(result, 34);
 }
 
-void test_stats__all_basic_ops(void) {
+PBL_TEST(stats, all_basic_ops) {
   const int32_t data[] = {10, 0, 40, 6, 0, -5, 0, 32, 73, 0, 80, 34, 25, 62, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = (PBL_STATS_OP_SUM | PBL_STATS_OP_AVERAGE | PBL_STATS_OP_MIN |
@@ -110,17 +110,17 @@ void test_stats__all_basic_ops(void) {
     int32_t median;
   } result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result.sum);
-  cl_assert_equal_i(result.sum, 357);
-  cl_assert_equal_i(result.avg, 23);
-  cl_assert_equal_i(result.min, -5);
-  cl_assert_equal_i(result.max, 80);
-  cl_assert_equal_i(result.count, num_data);
-  cl_assert_equal_i(result.max_streak, num_data);
-  cl_assert_equal_i(result.first_streak, num_data);
-  cl_assert_equal_i(result.median, 10);
+  pbl_test_assert_eq(result.sum, 357);
+  pbl_test_assert_eq(result.avg, 23);
+  pbl_test_assert_eq(result.min, -5);
+  pbl_test_assert_eq(result.max, 80);
+  pbl_test_assert_eq(result.count, num_data);
+  pbl_test_assert_eq(result.max_streak, num_data);
+  pbl_test_assert_eq(result.first_streak, num_data);
+  pbl_test_assert_eq(result.median, 10);
 }
 
-void test_stats__all_basic_ops_filtered(void) {
+PBL_TEST(stats, all_basic_ops_filtered) {
   const int32_t data[] = {10, 0, 40, 6, 0, 0, 0, 32, 73, 0, 80, 34, 25, 62, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = (PBL_STATS_OP_SUM | PBL_STATS_OP_AVERAGE | PBL_STATS_OP_MIN |
@@ -137,17 +137,17 @@ void test_stats__all_basic_ops_filtered(void) {
     int32_t median;
   } result;
   pbl_stats_calculate(op, data, num_data, prv_filter, &s_context, &result.sum);
-  cl_assert_equal_i(result.sum, 362);
-  cl_assert_equal_i(result.avg, 40);
-  cl_assert_equal_i(result.min, 6);
-  cl_assert_equal_i(result.max, 80);
-  cl_assert_equal_i(result.count, 9);
-  cl_assert_equal_i(result.max_streak, 4);
-  cl_assert_equal_i(result.first_streak, 1);
-  cl_assert_equal_i(result.median, 34);
+  pbl_test_assert_eq(result.sum, 362);
+  pbl_test_assert_eq(result.avg, 40);
+  pbl_test_assert_eq(result.min, 6);
+  pbl_test_assert_eq(result.max, 80);
+  pbl_test_assert_eq(result.count, 9);
+  pbl_test_assert_eq(result.max_streak, 4);
+  pbl_test_assert_eq(result.first_streak, 1);
+  pbl_test_assert_eq(result.median, 34);
 }
 
-void test_stats__all_basic_ops_filtered_out(void) {
+PBL_TEST(stats, all_basic_ops_filtered_out) {
   const int32_t data[] = {0, 0, 0, 0, 0};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = (PBL_STATS_OP_SUM | PBL_STATS_OP_AVERAGE | PBL_STATS_OP_MIN |
@@ -164,17 +164,17 @@ void test_stats__all_basic_ops_filtered_out(void) {
     int32_t median;
   } result;
   pbl_stats_calculate(op, data, num_data, prv_filter, &s_context, &result.sum);
-  cl_assert_equal_i(result.sum, 0);
-  cl_assert_equal_i(result.avg, 0);
-  cl_assert_equal_i(result.min, INT32_MAX);
-  cl_assert_equal_i(result.max, INT32_MIN);
-  cl_assert_equal_i(result.count, 0);
-  cl_assert_equal_i(result.max_streak, 0);
-  cl_assert_equal_i(result.first_streak, 0);
-  cl_assert_equal_i(result.median, 0);
+  pbl_test_assert_eq(result.sum, 0);
+  pbl_test_assert_eq(result.avg, 0);
+  pbl_test_assert_eq(result.min, INT32_MAX);
+  pbl_test_assert_eq(result.max, INT32_MIN);
+  pbl_test_assert_eq(result.count, 0);
+  pbl_test_assert_eq(result.max_streak, 0);
+  pbl_test_assert_eq(result.first_streak, 0);
+  pbl_test_assert_eq(result.median, 0);
 }
 
-void test_stats__all_basic_one_value(void) {
+PBL_TEST(stats, all_basic_one_value) {
   const int32_t data[] = {42};
   const size_t num_data = PBL_ARRAY_SIZE(data);
   const enum pbl_stats_op op = (PBL_STATS_OP_SUM | PBL_STATS_OP_AVERAGE | PBL_STATS_OP_MIN |
@@ -191,17 +191,17 @@ void test_stats__all_basic_one_value(void) {
     int32_t median;
   } result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result.sum);
-  cl_assert_equal_i(result.sum, 42);
-  cl_assert_equal_i(result.avg, 42);
-  cl_assert_equal_i(result.min, 42);
-  cl_assert_equal_i(result.max, 42);
-  cl_assert_equal_i(result.count, 1);
-  cl_assert_equal_i(result.max_streak, 1);
-  cl_assert_equal_i(result.first_streak, 1);
-  cl_assert_equal_i(result.median, 42);
+  pbl_test_assert_eq(result.sum, 42);
+  pbl_test_assert_eq(result.avg, 42);
+  pbl_test_assert_eq(result.min, 42);
+  pbl_test_assert_eq(result.max, 42);
+  pbl_test_assert_eq(result.count, 1);
+  pbl_test_assert_eq(result.max_streak, 1);
+  pbl_test_assert_eq(result.first_streak, 1);
+  pbl_test_assert_eq(result.median, 42);
 }
 
-void test_stats__all_basic_no_values(void) {
+PBL_TEST(stats, all_basic_no_values) {
   const int32_t data[] = {};
   const size_t num_data = 0;
   const enum pbl_stats_op op = (PBL_STATS_OP_SUM | PBL_STATS_OP_AVERAGE | PBL_STATS_OP_MIN |
@@ -218,21 +218,21 @@ void test_stats__all_basic_no_values(void) {
     int32_t median;
   } result;
   pbl_stats_calculate(op, data, num_data, nullptr, nullptr, &result.sum);
-  cl_assert_equal_i(result.sum, 0);
-  cl_assert_equal_i(result.avg, 0);
-  cl_assert_equal_i(result.min, INT32_MAX);
-  cl_assert_equal_i(result.max, INT32_MIN);
-  cl_assert_equal_i(result.count, 0);
-  cl_assert_equal_i(result.max_streak, 0);
-  cl_assert_equal_i(result.first_streak, 0);
-  cl_assert_equal_i(result.median, 0);
+  pbl_test_assert_eq(result.sum, 0);
+  pbl_test_assert_eq(result.avg, 0);
+  pbl_test_assert_eq(result.min, INT32_MAX);
+  pbl_test_assert_eq(result.max, INT32_MIN);
+  pbl_test_assert_eq(result.count, 0);
+  pbl_test_assert_eq(result.max_streak, 0);
+  pbl_test_assert_eq(result.first_streak, 0);
+  pbl_test_assert_eq(result.median, 0);
 }
 
-void test_stats__null_data(void) {
+PBL_TEST(stats, null_data) {
   const enum pbl_stats_op op = PBL_STATS_OP_AVERAGE;
   int32_t result = 0x73110;
   pbl_stats_calculate(op, nullptr, 0, nullptr, nullptr, &result);
-  cl_assert_equal_i(result, 0x73110);
+  pbl_test_assert_eq(result, 0x73110);
 }
 
 typedef struct WeightedValue {
@@ -240,7 +240,7 @@ typedef struct WeightedValue {
   int32_t weight_x100;
 } WeightedValue;
 
-void test_stats__weighted_median(void) {
+PBL_TEST(stats, weighted_median) {
   //! Taken from https://en.wikipedia.org/wiki/Weighted_median
   struct {
     int32_t values[10];
@@ -332,6 +332,6 @@ void test_stats__weighted_median(void) {
     int32_t w_median = pbl_stats_weighted_median(test_cases[i].values, test_cases[i].weights,
                                                  test_cases[i].num_values);
     printf("W_Median test case: %d\n", (int)i);
-    cl_assert_equal_i(test_cases[i].answer, w_median);
+    pbl_test_assert_eq(test_cases[i].answer, w_median);
   }
 }

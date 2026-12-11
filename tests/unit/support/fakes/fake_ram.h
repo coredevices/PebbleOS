@@ -9,7 +9,7 @@
 #include <pbl/drivers/ram/driver.h>
 #include <pbl/kernel/scratch.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // External RAM the size of the scratch heap, which is built on top of it
 static uint8_t s_fake_ram_mem[CONFIG_SCRATCH_HEAP_SIZE] __attribute__((aligned(1024)));
@@ -39,7 +39,7 @@ int pbl_ram_get(const struct pbl_ram *ram) {
 }
 
 void pbl_ram_put(const struct pbl_ram *ram) {
-  cl_assert(ram->state->users > 0U);
+  pbl_test_assert(ram->state->users > 0U);
   ram->state->users--;
 }
 

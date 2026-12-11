@@ -4,10 +4,10 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 
-#include <clar.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager_private.h>
@@ -49,10 +49,10 @@ bool app_install_do_callbacks(InstallEventType type, AppInstallId id, Uuid *uuid
 
 static void prv_insert(const Uuid *uuid, uint32_t permissions, size_t len) {
   AppDBEntry entry = {.uuid = *uuid, .permissions = permissions};
-  cl_assert_equal_i(0, app_db_insert((uint8_t *)uuid, UUID_SIZE, (uint8_t *)&entry, len));
+  pbl_test_assert_eq(0, app_db_insert((uint8_t *)uuid, UUID_SIZE, (uint8_t *)&entry, len));
 }
 
-void test_health_permission__initialize(void) {
+PBL_TEST_SETUP(health_permission) {
   fake_settings_reset();
   app_db_init();
   s_app_md = (PebbleProcessMd){.uuid = s_app};
@@ -60,42 +60,42 @@ void test_health_permission__initialize(void) {
   health_permission_handle_changed(nullptr);
 }
 
-void test_health_permission__cleanup(void) {
+PBL_TEST_TEARDOWN(health_permission) {
   app_db_flush();
 }
 
-void test_health_permission__only_an_enforced_ungranted_app_is_denied(void) {
+PBL_TEST(health_permission, only_an_enforced_ungranted_app_is_denied) {
   prv_insert(&s_app, 0, APP_DB_LEGACY_ENTRY_SIZE);
-  cl_assert(health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_App));
   prv_insert(&s_app, APP_DB_PERMISSION_MICROPHONE, sizeof(AppDBEntry));
-  cl_assert(health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_App));
   prv_insert(&s_app, APP_DB_PERMISSION_HEALTH_ENFORCED, sizeof(AppDBEntry));
-  cl_assert(!health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_App));
   prv_insert(&s_app, APP_DB_PERMISSION_HEALTH_ENFORCED | APP_DB_PERMISSION_HEALTH_GRANTED,
              sizeof(AppDBEntry));
-  cl_assert(health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_App));
 }
 
-void test_health_permission__changes_reach_running_processes(void) {
+PBL_TEST(health_permission, changes_reach_running_processes) {
   prv_insert(&s_app, APP_DB_PERMISSION_HEALTH_ENFORCED, sizeof(AppDBEntry));
   prv_insert(&s_worker, APP_DB_PERMISSION_HEALTH_ENFORCED, sizeof(AppDBEntry));
-  cl_assert(!health_permission_allowed(PebbleTask_App));
-  cl_assert(!health_permission_allowed(PebbleTask_Worker));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_Worker));
   // A legacy resend leaves the permissions alone
   prv_insert(&s_app, 0, APP_DB_LEGACY_ENTRY_SIZE);
-  cl_assert(!health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_App));
   prv_insert(&s_worker, APP_DB_PERMISSION_HEALTH_ENFORCED | APP_DB_PERMISSION_HEALTH_GRANTED,
              sizeof(AppDBEntry));
-  cl_assert(!health_permission_allowed(PebbleTask_App));
-  cl_assert(health_permission_allowed(PebbleTask_Worker));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_Worker));
   app_db_delete((uint8_t *)&s_app, UUID_SIZE);
-  cl_assert(health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_App));
 }
 
-void test_health_permission__a_new_process_gets_its_own_answer(void) {
+PBL_TEST(health_permission, a_new_process_gets_its_own_answer) {
   prv_insert(&s_app, APP_DB_PERMISSION_HEALTH_ENFORCED, sizeof(AppDBEntry));
-  cl_assert(!health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(!health_permission_allowed(PebbleTask_App));
   s_app_md.uuid = s_worker;
-  cl_assert(health_permission_allowed(PebbleTask_App));
-  cl_assert(health_permission_allowed(PebbleTask_KernelMain));
+  pbl_test_assert(health_permission_allowed(PebbleTask_App));
+  pbl_test_assert(health_permission_allowed(PebbleTask_KernelMain));
 }

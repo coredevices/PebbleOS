@@ -7,7 +7,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/ui/menu_layer.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <process_management/app_install_manager.h>
@@ -155,7 +155,7 @@ static bool everything_filter_callback(struct AppMenuDataSource *source, AppInst
   return true;
 }
 
-void test_app_menu_data_source__initialize(void) {
+PBL_TEST_SETUP(app_menu_data_source) {
   fake_spi_flash_init(0, 0x1000000);
 
   fake_pfs_mount();
@@ -177,21 +177,21 @@ void test_app_menu_data_source__initialize(void) {
                 sizeof(AppDBEntry));
   bg_counter_app_id = app_db_get_install_id_for_uuid(&bg_counter_app.uuid);
   app_cache_add_entry(bg_counter_app_id, 10701);
-  cl_assert_equal_i(BG_COUNTER_APP_ID, bg_counter_app_id);
+  pbl_test_assert_eq(BG_COUNTER_APP_ID, bg_counter_app_id);
 
   // simulate installing menu_layer_app on flash
   app_db_insert((uint8_t *)&menu_layer_app.uuid, sizeof(Uuid), (uint8_t *)&menu_layer_app,
                 sizeof(AppDBEntry));
   menu_layer_app_id = app_db_get_install_id_for_uuid(&menu_layer_app.uuid);
   app_cache_add_entry(menu_layer_app_id, 10701);
-  cl_assert_equal_i(MENU_LAYER_APP_ID, menu_layer_app_id);
+  pbl_test_assert_eq(MENU_LAYER_APP_ID, menu_layer_app_id);
 
   // simulate installing big_time_app on flash
   app_db_insert((uint8_t *)&big_time_app.uuid, sizeof(Uuid), (uint8_t *)&big_time_app,
                 sizeof(AppDBEntry));
   big_time_app_id = app_db_get_install_id_for_uuid(&big_time_app.uuid);
   app_cache_add_entry(big_time_app_id, 10701);
-  cl_assert_equal_i(BIG_TIME_APP_ID, big_time_app_id);
+  pbl_test_assert_eq(BIG_TIME_APP_ID, big_time_app_id);
 
   menu_layer_init(&menu_layer, &GRect(0, 0, 144, 76));
 
@@ -200,7 +200,7 @@ void test_app_menu_data_source__initialize(void) {
 
 extern ListNode *s_head_callback_node_list;
 
-void test_app_menu_data_source__cleanup(void) {
+PBL_TEST_TEARDOWN(app_menu_data_source) {
   s_head_callback_node_list = nullptr;
   app_install_manager_flush_recent_communication_timestamps();
 }
@@ -210,11 +210,11 @@ void test_app_menu_data_source__cleanup(void) {
  *************************************/
 
 static void prv_menu_layer_reload_data(void *data) {
-  cl_assert_equal_p(data, &menu_layer);
+  pbl_test_assert_ptr_eq(data, &menu_layer);
   menu_layer_reload_data(&menu_layer);
 }
 
-void test_app_menu_data_source__pass_init(void) {
+PBL_TEST(app_menu_data_source, pass_init) {
   app_menu_data_source_init(&data_source,
                             &(AppMenuDataSourceCallbacks){
                               .changed = prv_menu_layer_reload_data,
@@ -225,11 +225,11 @@ void test_app_menu_data_source__pass_init(void) {
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert(node);
+    pbl_test_assert(node);
   }
 }
 
-void test_app_menu_data_source__check_default_order_apps(void) {
+PBL_TEST(app_menu_data_source, check_default_order_apps) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   static const AppInstallId app_default_order[] = {APP_ID_SETTINGS,      APP_ID_MUSIC,
                                                    APP_ID_NOTIFICATIONS, APP_ID_ALARMS,
@@ -242,11 +242,11 @@ void test_app_menu_data_source__check_default_order_apps(void) {
                             },
                             &menu_layer);
   uint16_t num_apps = app_menu_data_source_get_count(&data_source);
-  cl_assert_equal_i(num_apps, PBL_ARRAY_SIZE(app_default_order));
+  pbl_test_assert_eq(num_apps, PBL_ARRAY_SIZE(app_default_order));
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, app_default_order[i]);
+    pbl_test_assert_eq(node->install_id, app_default_order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
@@ -257,7 +257,7 @@ static uint16_t prv_reverse_index(AppMenuDataSource *data_source, uint16_t origi
   return app_menu_data_source_get_count(data_source) - 1 - original_index;
 }
 
-void test_app_menu_data_source__transform_index(void) {
+PBL_TEST(app_menu_data_source, transform_index) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   static const AppInstallId app_default_order[] = {APP_ID_SETTINGS,      APP_ID_MUSIC,
                                                    APP_ID_NOTIFICATIONS, APP_ID_ALARMS,
@@ -271,17 +271,17 @@ void test_app_menu_data_source__transform_index(void) {
                             },
                             &menu_layer);
   uint16_t num_apps = app_menu_data_source_get_count(&data_source);
-  cl_assert_equal_i(num_apps, PBL_ARRAY_SIZE(app_default_order));
+  pbl_test_assert_eq(num_apps, PBL_ARRAY_SIZE(app_default_order));
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, app_default_order[num_apps - 1 - i]);
+    pbl_test_assert_eq(node->install_id, app_default_order[num_apps - 1 - i]);
   }
 
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_app_menu_data_source__check_default_order_watchfaces(void) {
+PBL_TEST(app_menu_data_source, check_default_order_watchfaces) {
   static const AppInstallId watchface_default_order[] = {APP_ID_TICTOC, BIG_TIME_APP_ID};
   app_menu_data_source_init(&data_source,
                             &(AppMenuDataSourceCallbacks){
@@ -290,11 +290,11 @@ void test_app_menu_data_source__check_default_order_watchfaces(void) {
                             },
                             &menu_layer);
   uint16_t num_apps = app_menu_data_source_get_count(&data_source);
-  cl_assert_equal_i(num_apps, PBL_ARRAY_SIZE(watchface_default_order));
+  pbl_test_assert_eq(num_apps, PBL_ARRAY_SIZE(watchface_default_order));
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, watchface_default_order[i]);
+    pbl_test_assert_eq(node->install_id, watchface_default_order[i]);
   }
   app_menu_data_source_deinit(&data_source);
 }
@@ -305,7 +305,7 @@ void prv_write_order_to_file(const AppInstallId order[], uint8_t num_entries) {
 
   pbl_fs_unlink("/lnc_ord");
   struct pbl_fs_file file;
-  cl_assert_equal_i(fake_pfs_create(&file, "/lnc_ord", file_len), 0);
+  pbl_test_assert_eq(fake_pfs_create(&file, "/lnc_ord", file_len), 0);
   pbl_fs_write(&file, &entries_to_write, sizeof(entries_to_write));
   pbl_fs_write(&file, order, sizeof(AppInstallId) * num_entries);
   AppInstallId zero_id = 0;
@@ -324,11 +324,11 @@ void prv_test_new_order_with_filter_callback(const AppInstallId order[], uint8_t
                             },
                             &menu_layer);
   uint16_t num_apps = app_menu_data_source_get_count(&data_source);
-  // cl_assert_equal_i(num_apps, num_entries);
+  // pbl_test_assert_eq(num_apps, num_entries);
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, order[i]);
+    pbl_test_assert_eq(node->install_id, order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
@@ -343,7 +343,7 @@ void prv_shuffle(AppInstallId *array, uint8_t n) {
   }
 }
 
-void test_app_menu_data_source__change_order_apps(void) {
+PBL_TEST(app_menu_data_source, change_order_apps) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   AppInstallId app_order[] = {APP_ID_SETTINGS,   APP_ID_MUSIC,      APP_ID_NOTIFICATIONS,
                               APP_ID_ALARMS,     APP_ID_WATCHFACES, APP_ID_WORKOUT,
@@ -353,7 +353,7 @@ void test_app_menu_data_source__change_order_apps(void) {
   prv_test_new_order_with_filter_callback(app_order, num_entries, app_filter_callback);
 }
 
-void test_app_menu_data_source__change_order_watchfaces(void) {
+PBL_TEST(app_menu_data_source, change_order_watchfaces) {
   AppInstallId watchface_order[] = {BIG_TIME_APP_ID, APP_ID_TICTOC};
 
   for (int i = 0; i < 10; i++) {
@@ -364,7 +364,7 @@ void test_app_menu_data_source__change_order_watchfaces(void) {
   }
 }
 
-void test_app_menu_data_source__last_app_not_in_order_file(void) {
+PBL_TEST(app_menu_data_source, last_app_not_in_order_file) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   AppInstallId app_order[] = {APP_ID_SETTINGS,  APP_ID_MUSIC,      APP_ID_NOTIFICATIONS,
                               APP_ID_ALARMS,    APP_ID_WATCHFACES, APP_ID_WORKOUT,
@@ -380,23 +380,23 @@ void test_app_menu_data_source__last_app_not_in_order_file(void) {
                             },
                             &menu_layer);
   uint16_t num_apps = app_menu_data_source_get_count(&data_source);
-  cl_assert_equal_i(num_apps, num_entries + 1);
+  pbl_test_assert_eq(num_apps, num_entries + 1);
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
 
     // MENU_LAYER_APP_ID isn't in file, but it should still be in the list at the end.
     if (i == (num_apps - 1)) {
-      cl_assert_equal_i(node->install_id, MENU_LAYER_APP_ID);
+      pbl_test_assert_eq(node->install_id, MENU_LAYER_APP_ID);
     } else {
-      cl_assert_equal_i(node->install_id, app_order[i]);
+      pbl_test_assert_eq(node->install_id, app_order[i]);
     }
   }
 
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_app_menu_data_source__floating_music_app(void) {
+PBL_TEST(app_menu_data_source, floating_music_app) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   // This test will move the music app to the second position
   AppInstallId written_order[] = {APP_ID_SETTINGS,   APP_ID_NOTIFICATIONS, APP_ID_ALARMS,
@@ -422,13 +422,13 @@ void test_app_menu_data_source__floating_music_app(void) {
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, desired_order[i]);
+    pbl_test_assert_eq(node->install_id, desired_order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_app_menu_data_source__all_floating_apps(void) {
+PBL_TEST(app_menu_data_source, all_floating_apps) {
   // settings has to be at the beginning. The app_menu_data_source module enforces it
   // This test will move the music app to the second position
   AppInstallId written_order[] = {APP_ID_SETTINGS,   APP_ID_NOTIFICATIONS, APP_ID_ALARMS,
@@ -455,13 +455,13 @@ void test_app_menu_data_source__all_floating_apps(void) {
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, desired_order[i]);
+    pbl_test_assert_eq(node->install_id, desired_order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_app_menu_data_source__complete_sorted_order(void) {
+PBL_TEST(app_menu_data_source, complete_sorted_order) {
   // Apps are sorted in the order of Quick Launch only, Override apps, Storage (smallest first),
   // Record (smallest first), and finally Install ID (smallest first). Verify that this is true.
   // This also tests that the Settings app (a special case) respects storage order if it exists
@@ -504,13 +504,13 @@ void test_app_menu_data_source__complete_sorted_order(void) {
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, desired_order[i]);
+    pbl_test_assert_eq(node->install_id, desired_order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
 }
 
-void test_app_menu_data_source__settings_app_floats_to_top_if_absent_from_storage_order(void) {
+PBL_TEST(app_menu_data_source, settings_app_floats_to_top_if_absent_from_storage_order) {
   AppInstallId storage_order[] = {APP_ID_NOTIFICATIONS, BG_COUNTER_APP_ID, APP_ID_MUSIC};
 
   AppInstallId desired_order[] = {
@@ -544,7 +544,7 @@ void test_app_menu_data_source__settings_app_floats_to_top_if_absent_from_storag
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = app_menu_data_source_get_node_at_index(&data_source, i);
-    cl_assert_equal_i(node->install_id, desired_order[i]);
+    pbl_test_assert_eq(node->install_id, desired_order[i]);
   }
 
   app_menu_data_source_deinit(&data_source);
@@ -552,7 +552,7 @@ void test_app_menu_data_source__settings_app_floats_to_top_if_absent_from_storag
 
 int prv_app_node_comparator(void *app_node_ref, void *new_node_ref);
 
-void test_app_menu_data_source__app_node_comparator_equality_cases(void) {
+PBL_TEST(app_menu_data_source, app_node_comparator_equality_cases) {
   // Test handling of storage and record equality cases
   AppMenuNode app_menu_nodes[] = {
     {
@@ -601,6 +601,6 @@ void test_app_menu_data_source__app_node_comparator_equality_cases(void) {
 
   for (uint16_t i = 0; i < num_apps; i++) {
     AppMenuNode *node = (AppMenuNode *)list_get_at(&app_list->node, i);
-    cl_assert_equal_i(node->install_id, desired_order[i]);
+    pbl_test_assert_eq(node->install_id, desired_order[i]);
   }
 }

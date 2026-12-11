@@ -10,7 +10,7 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/persist.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/persist.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/pebble_process_md.h>
@@ -75,7 +75,7 @@ const char lipsum[] =
 static_assert(sizeof(lipsum) > PERSIST_STRING_MAX_LENGTH,
               "lipsum string is not long enough for persist tests");
 
-void test_persist__initialize(void) {
+PBL_TEST_SETUP(persist) {
   fake_spi_flash_init(0, 0x1000000);
 
   fake_pfs_mount();
@@ -84,59 +84,61 @@ void test_persist__initialize(void) {
   persist_service_client_open(&test_uuid_a);
 }
 
-void test_persist__cleanup(void) {
+PBL_TEST_TEARDOWN(persist) {
   persist_service_client_close(&test_uuid_a);
 }
 
-void test_persist__int(void) {
+PBL_TEST(persist, int) {
   const uint32_t key = 0;
-  const uint32_t value = ~0;
-  cl_assert_equal_i(persist_read_int(key), 0);
-  cl_assert_equal_i(persist_write_int(key, value), sizeof(int));
-  cl_assert_equal_i(persist_get_size(key), sizeof(int));
-  cl_assert_equal_i(persist_read_int(key), value);
+  const int32_t value = -1;
+  pbl_test_assert_eq(persist_read_int(key), 0);
+  pbl_test_assert_eq(persist_write_int(key, value), sizeof(int));
+  pbl_test_assert_eq(persist_get_size(key), sizeof(int));
+  pbl_test_assert_eq(persist_read_int(key), value);
 }
 
-void test_persist__bool(void) {
+PBL_TEST(persist, bool) {
   const uint32_t key = 0;
-  cl_assert_equal_i(persist_read_bool(key), false);
-  cl_assert_equal_i(persist_write_bool(key, true), sizeof(bool));
-  cl_assert_equal_i(persist_get_size(key), sizeof(bool));
-  cl_assert_equal_i(persist_read_bool(key), true);
+  pbl_test_assert_eq(persist_read_bool(key), false);
+  pbl_test_assert_eq(persist_write_bool(key, true), sizeof(bool));
+  pbl_test_assert_eq(persist_get_size(key), sizeof(bool));
+  pbl_test_assert_eq(persist_read_bool(key), true);
 }
 
-void test_persist__data(void) {
+PBL_TEST(persist, data) {
   const uint32_t key = 0;
   const int size = sizeof(test_uuid_a);
   Uuid uuid_buffer;
-  cl_assert_equal_i(persist_read_data(key, &uuid_buffer, sizeof(uuid_buffer)), E_DOES_NOT_EXIST);
+  pbl_test_assert_eq(persist_read_data(key, &uuid_buffer, sizeof(uuid_buffer)), E_DOES_NOT_EXIST);
 
-  cl_assert_equal_i(persist_write_data(key, &test_uuid_a, sizeof(test_uuid_a)), size);
+  pbl_test_assert_eq(persist_write_data(key, &test_uuid_a, sizeof(test_uuid_a)), size);
 
-  cl_assert_equal_i(persist_get_size(key), size);
+  pbl_test_assert_eq(persist_get_size(key), size);
 
-  cl_assert_equal_i(persist_read_data(key, &uuid_buffer, sizeof(uuid_buffer)), size);
+  pbl_test_assert_eq(persist_read_data(key, &uuid_buffer, sizeof(uuid_buffer)), size);
 
-  cl_assert(uuid_equal(&test_uuid_a, &uuid_buffer));
+  pbl_test_assert(uuid_equal(&test_uuid_a, &uuid_buffer));
 }
 
-void test_persist__data_too_big(void) {
+PBL_TEST(persist, data_too_big) {
   char buf[PERSIST_DATA_MAX_LENGTH + 2];
   memset(buf, '~', sizeof(buf));
 
-  cl_assert_equal_i(persist_write_data(0, lipsum, sizeof(lipsum)), PERSIST_DATA_MAX_LENGTH);
-  cl_assert_equal_i(persist_read_data(0, buf, sizeof(buf)), PERSIST_DATA_MAX_LENGTH);
-  cl_assert(memcmp(lipsum, buf, PERSIST_DATA_MAX_LENGTH) == 0);
+  pbl_test_assert_eq(persist_write_data(0, lipsum, sizeof(lipsum)), PERSIST_DATA_MAX_LENGTH);
+  pbl_test_assert_eq(persist_read_data(0, buf, sizeof(buf)), PERSIST_DATA_MAX_LENGTH);
+  pbl_test_assert(memcmp(lipsum, buf, PERSIST_DATA_MAX_LENGTH) == 0);
   for (size_t i = PERSIST_DATA_MAX_LENGTH; i < sizeof(buf); ++i) {
-    cl_assert_(buf[i] == '~', "persist_read_data writes past the end of destination buffer");
+    pbl_test_assert_msg(buf[i] == '~',
+                        "persist_read_data writes past the end of destination buffer");
   }
 }
 
-void test_persist__string_does_not_exist(void) {
+PBL_TEST(persist, string_does_not_exist) {
   char string_buffer[PERSIST_STRING_MAX_LENGTH];
   memset(string_buffer, '~', sizeof(string_buffer));
 
-  cl_assert_equal_i(persist_read_string(0, string_buffer, sizeof(string_buffer)), E_DOES_NOT_EXIST);
+  pbl_test_assert_eq(persist_read_string(0, string_buffer, sizeof(string_buffer)),
+                     E_DOES_NOT_EXIST);
 
   for (size_t i = 0; i < sizeof(string_buffer); ++i) {
     if (string_buffer[i] != '~') {
@@ -145,99 +147,99 @@ void test_persist__string_does_not_exist(void) {
                "persist_read_string clobbers "
                "destination buffer at %zd when key does not exist",
                i);
-      cl_fail(error_msg);
+      pbl_test_fail("%s", error_msg);
     }
   }
 }
 
-void test_persist__string_write_unterminated_string(void) {
+PBL_TEST(persist, string_write_unterminated_string) {
   char string_buffer[PERSIST_STRING_MAX_LENGTH + 2];
   memset(string_buffer, '~', sizeof(string_buffer));
 
-  cl_assert_equal_i(persist_write_string(0, lipsum), PERSIST_STRING_MAX_LENGTH);
-  cl_assert_equal_i(persist_get_size(0), PERSIST_STRING_MAX_LENGTH);
+  pbl_test_assert_eq(persist_write_string(0, lipsum), PERSIST_STRING_MAX_LENGTH);
+  pbl_test_assert_eq(persist_get_size(0), PERSIST_STRING_MAX_LENGTH);
 
-  cl_assert_equal_i(persist_read_string(0, string_buffer, sizeof(string_buffer)),
-                    PERSIST_STRING_MAX_LENGTH);
+  pbl_test_assert_eq(persist_read_string(0, string_buffer, sizeof(string_buffer)),
+                     PERSIST_STRING_MAX_LENGTH);
 
-  cl_assert_equal_i(string_buffer[PERSIST_STRING_MAX_LENGTH - 1], '\0');
-  cl_assert(strncmp(lipsum, string_buffer, PERSIST_STRING_MAX_LENGTH - 1) == 0);
+  pbl_test_assert_eq(string_buffer[PERSIST_STRING_MAX_LENGTH - 1], '\0');
+  pbl_test_assert(strncmp(lipsum, string_buffer, PERSIST_STRING_MAX_LENGTH - 1) == 0);
 
   for (size_t i = PERSIST_STRING_MAX_LENGTH; i < sizeof(string_buffer); ++i) {
-    cl_assert_(string_buffer[i] == '~',
-               "persist_read_string writes past the end of destination buffer");
+    pbl_test_assert_msg(string_buffer[i] == '~',
+                        "persist_read_string writes past the end of destination buffer");
   }
 }
 
-void test_persist__size_of_nonexistent_key(void) {
-  cl_assert_equal_i(persist_get_size(0), E_DOES_NOT_EXIST);
+PBL_TEST(persist, size_of_nonexistent_key) {
+  pbl_test_assert_eq(persist_get_size(0), E_DOES_NOT_EXIST);
 }
 
-void test_persist__size(void) {
+PBL_TEST(persist, size) {
   char data[] = {1, 2, 3, 4, 5, 6};
-  cl_assert_equal_i(persist_write_data(0, data, sizeof(data)), sizeof(data));
-  cl_assert_equal_i(persist_get_size(0), sizeof(data));
+  pbl_test_assert_eq(persist_write_data(0, data, sizeof(data)), sizeof(data));
+  pbl_test_assert_eq(persist_get_size(0), sizeof(data));
 }
 
-void test_persist__exists(void) {
-  cl_assert(!persist_exists(0));
-  cl_assert(persist_write_int(0, 0) >= 0);
-  cl_assert_equal_i(persist_exists(0), S_TRUE);
+PBL_TEST(persist, exists) {
+  pbl_test_assert(!persist_exists(0));
+  pbl_test_assert(persist_write_int(0, 0) >= 0);
+  pbl_test_assert_eq(persist_exists(0), S_TRUE);
 }
 
-void test_persist__delete(void) {
-  cl_assert_equal_i(persist_delete(0), E_DOES_NOT_EXIST);
-  cl_assert(persist_write_int(0, 0) >= 0);
-  cl_assert_equal_i(persist_delete(0), S_TRUE);
-  cl_assert_equal_i(persist_delete(0), E_DOES_NOT_EXIST);
+PBL_TEST(persist, delete) {
+  pbl_test_assert_eq(persist_delete(0), E_DOES_NOT_EXIST);
+  pbl_test_assert(persist_write_int(0, 0) >= 0);
+  pbl_test_assert_eq(persist_delete(0), S_TRUE);
+  pbl_test_assert_eq(persist_delete(0), E_DOES_NOT_EXIST);
 }
 
 /*
  * Confirm that fields can be reassigned values.
  */
-void test_persist__overwrite(void) {
+PBL_TEST(persist, overwrite) {
   const uint32_t key = 0;
-  cl_assert_equal_i(persist_write_int(key, 1), sizeof(int));
-  cl_assert_equal_i(persist_read_int(key), 1);
-  cl_assert_equal_i(persist_write_int(key, 2), sizeof(int));
-  cl_assert_equal_i(persist_read_int(key), 2);
+  pbl_test_assert_eq(persist_write_int(key, 1), sizeof(int));
+  pbl_test_assert_eq(persist_read_int(key), 1);
+  pbl_test_assert_eq(persist_write_int(key, 2), sizeof(int));
+  pbl_test_assert_eq(persist_read_int(key), 2);
 }
 
 /*
  * Confirm that overwriting with a smaller data size does not break tuple finding.
  */
-void test_persist__overwrite_shrink(void) {
-  cl_assert(persist_write_int(0, 1) >= 0);
-  cl_assert(persist_write_bool(0, false) >= 0);
-  cl_assert(persist_write_int(1, 2) >= 0);
-  cl_assert(persist_read_int(1) == 2);
+PBL_TEST(persist, overwrite_shrink) {
+  pbl_test_assert(persist_write_int(0, 1) >= 0);
+  pbl_test_assert(persist_write_bool(0, false) >= 0);
+  pbl_test_assert(persist_write_int(1, 2) >= 0);
+  pbl_test_assert(persist_read_int(1) == 2);
 }
 
 /*
  * Confirm that loading a smaller amount of data, then a larger amount of data,
  * always returns the appropriate amount of data.
  */
-void test_persist__partial_read_extension(void) {
+PBL_TEST(persist, partial_read_extension) {
   char buffer[] = "Hello thar";
 
   // Write out data
-  cl_assert_equal_i(persist_write_string(0, buffer), sizeof(buffer));
+  pbl_test_assert_eq(persist_write_string(0, buffer), sizeof(buffer));
   // Clear the cache (which has the entire string right now)
   persist_service_client_close(&test_uuid_a);
   persist_service_client_open(&test_uuid_a);
   // Reset out buffer so we can check the read's honesty.
   memset(buffer, 0, strlen(buffer));
   // Read part of the data we wrote
-  cl_assert_equal_i(persist_read_string(0, buffer, 2), 2);
-  cl_assert_equal_i(strlen(buffer), 2 - 1); // -1 because null termination
-  cl_assert_equal_i(buffer[0], 'H');
+  pbl_test_assert_eq(persist_read_string(0, buffer, 2), 2);
+  pbl_test_assert_eq(strlen(buffer), 2 - 1); // -1 because null termination
+  pbl_test_assert_eq(buffer[0], 'H');
   // Then attempt to read back the entire thing
-  cl_assert_equal_i(persist_read_string(0, buffer, sizeof(buffer)), sizeof(buffer));
-  cl_assert_equal_i(strlen(buffer), 10);
-  cl_assert(strcmp(buffer, "Hello thar") == 0);
+  pbl_test_assert_eq(persist_read_string(0, buffer, sizeof(buffer)), sizeof(buffer));
+  pbl_test_assert_eq(strlen(buffer), 10);
+  pbl_test_assert(strcmp(buffer, "Hello thar") == 0);
 }
 
-void test_persist__legacy2_max_usage(void) {
+PBL_TEST(persist, legacy2_max_usage) {
   uint8_t buffer[256];
   memset(buffer, 1, sizeof(buffer));
 
@@ -248,13 +250,13 @@ void test_persist__legacy2_max_usage(void) {
   PBL_LOG_VERBOSE("n = %d", n);
   for (int i = 0; i < n; ++i) {
     PBL_LOG_DBG("i = %d", i);
-    cl_assert_equal_i(persist_write_data(i, &buffer, sizeof(buffer)), sizeof(buffer));
+    pbl_test_assert_eq(persist_write_data(i, &buffer, sizeof(buffer)), sizeof(buffer));
   }
 
   // Don't be too strict about preventing apps from using more persist than they
   // had available under the old implementation.
-  // cl_assert_equal_i(persist_write_data(n + 1, &buffer, sizeof(buffer)),
-  //                  E_OUT_OF_STORAGE);
+  // pbl_test_assert_eq(persist_write_data(n + 1, &buffer, sizeof(buffer)),
+  //                    E_OUT_OF_STORAGE);
 }
 
 // Legacy persist_map layout, used to seed a migration scenario.
@@ -269,9 +271,9 @@ typedef struct PBL_PACKED {
 
 static void prv_write_raw_file(const char *name, const void *data, size_t len) {
   struct pbl_fs_file file;
-  cl_assert_equal_i(fake_pfs_create(&file, name, len), 0);
-  cl_assert_equal_i(pbl_fs_write(&file, data, len), (int)len);
-  cl_assert_equal_i(pbl_fs_close(&file), 0);
+  pbl_test_assert_eq(fake_pfs_create(&file, name, len), 0);
+  pbl_test_assert_eq(pbl_fs_write(&file, data, len), (int)len);
+  pbl_test_assert_eq(pbl_fs_close(&file), 0);
 }
 
 static void prv_uuid_file_name(char *name, const Uuid *uuid) {
@@ -285,7 +287,7 @@ static void prv_uuid_file_name(char *name, const Uuid *uuid) {
 
 // Persist files written under the legacy "ps%06d" scheme (indexed by the pmap
 // UUID->id table) must be migrated to the "ps<uuid-hex>" scheme on boot.
-void test_persist__legacy_migration(void) {
+PBL_TEST(persist, legacy_migration) {
   const int legacy_id = 42;
   const Uuid uuid = test_uuid_b;
   const uint8_t content[] = "legacy persist payload";
@@ -308,14 +310,14 @@ void test_persist__legacy_migration(void) {
   char new_name[sizeof("/ps") + 32];
   prv_uuid_file_name(new_name, &uuid);
   struct pbl_fs_file file;
-  cl_assert_equal_i(pbl_fs_open(&file, new_name, PBL_FS_O_READ), 0);
+  pbl_test_assert_eq(pbl_fs_open(&file, new_name, PBL_FS_O_READ), 0);
   uint8_t readback[sizeof(content)];
-  cl_assert_equal_i(pbl_fs_read(&file, readback, sizeof(readback)), (int)sizeof(readback));
-  cl_assert(memcmp(readback, content, sizeof(content)) == 0);
+  pbl_test_assert_eq(pbl_fs_read(&file, readback, sizeof(readback)), (int)sizeof(readback));
+  pbl_test_assert(memcmp(readback, content, sizeof(content)) == 0);
   pbl_fs_close(&file);
 
   // The legacy file and the pmap are gone.
   struct pbl_fs_dirent entry;
-  cl_assert_equal_i(pbl_fs_stat(legacy_name, &entry), -ENOENT);
-  cl_assert_equal_i(pbl_fs_stat("/pmap", &entry), -ENOENT);
+  pbl_test_assert_eq(pbl_fs_stat(legacy_name, &entry), -ENOENT);
+  pbl_test_assert_eq(pbl_fs_stat("/pmap", &entry), -ENOENT);
 }

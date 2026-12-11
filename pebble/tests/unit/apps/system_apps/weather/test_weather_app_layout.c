@@ -19,7 +19,7 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
@@ -108,7 +108,7 @@ UnitsTemperature shell_prefs_get_units_temperature(void) {
   return s_units_temperature;
 }
 
-void test_weather_app_layout__initialize(void) {
+PBL_TEST_SETUP(weather_app_layout) {
   s_translations = nullptr;
   s_units_distance = UnitsDistance_Miles;
   s_units_wind = UnitsWind_Mph;
@@ -138,7 +138,7 @@ void test_weather_app_layout__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_weather_app_layout__cleanup(void) {
+PBL_TEST_TEARDOWN(weather_app_layout) {
   free(fb);
 }
 
@@ -176,7 +176,7 @@ static void prv_create_layout_and_render(WeatherLocationForecast *today,
 // Tests
 //////////////////////
 
-void test_weather_app_layout__render_palo_alto(void) {
+PBL_TEST(weather_app_layout, render_palo_alto) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -209,10 +209,10 @@ void test_weather_app_layout__render_palo_alto(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_wind_meters_per_second(void) {
+PBL_TEST(weather_app_layout, render_wind_meters_per_second) {
   s_units_distance = UnitsDistance_KM;
   s_units_wind = UnitsWind_MetersPerSecond;
   WeatherLocationForecast today = {
@@ -247,10 +247,10 @@ void test_weather_app_layout__render_wind_meters_per_second(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_celsius_with_miles(void) {
+PBL_TEST(weather_app_layout, render_celsius_with_miles) {
   s_units_distance = UnitsDistance_Miles;
   s_units_temperature = UnitsTemperature_Celsius;
   WeatherLocationForecast today = {
@@ -285,7 +285,7 @@ void test_weather_app_layout__render_celsius_with_miles(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
 static void prv_render_long_strings_test(bool is_current_location) {
@@ -319,19 +319,19 @@ static void prv_render_long_strings_test(bool is_current_location) {
   prv_create_layout_and_render(&today, &next);
 }
 
-void test_weather_app_layout__render_longer_strings(void) {
+PBL_TEST(weather_app_layout, render_longer_strings) {
   const bool is_current_location = false;
   prv_render_long_strings_test(is_current_location);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_longer_strings_for_current_location(void) {
+PBL_TEST(weather_app_layout, render_longer_strings_for_current_location) {
   const bool is_current_location = true;
   prv_render_long_strings_test(is_current_location);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_large_numbers(void) {
+PBL_TEST(weather_app_layout, render_large_numbers) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -358,10 +358,10 @@ void test_weather_app_layout__render_large_numbers(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_cloudy_light_snow(void) {
+PBL_TEST(weather_app_layout, render_cloudy_light_snow) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -388,10 +388,10 @@ void test_weather_app_layout__render_cloudy_light_snow(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_light_rain_heavy_rain(void) {
+PBL_TEST(weather_app_layout, render_light_rain_heavy_rain) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -418,10 +418,10 @@ void test_weather_app_layout__render_light_rain_heavy_rain(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_generic_generic(void) {
+PBL_TEST(weather_app_layout, render_generic_generic) {
   WeatherLocationForecast today = {
     .location_name = "HOUSTON",
     .today_wmo = -1,
@@ -448,10 +448,10 @@ void test_weather_app_layout__render_generic_generic(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_heavy_snow_rain_snow(void) {
+PBL_TEST(weather_app_layout, render_heavy_snow_rain_snow) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -478,10 +478,10 @@ void test_weather_app_layout__render_heavy_snow_rain_snow(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_light_rain_summary(void) {
+PBL_TEST(weather_app_layout, render_light_rain_summary) {
   // A light rain day with no other warning must not sign off with "All clear"
   s_units_distance = UnitsDistance_KM;
   s_units_wind = UnitsWind_KmH;
@@ -518,10 +518,10 @@ void test_weather_app_layout__render_light_rain_summary(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_no_next_forecast(void) {
+PBL_TEST(weather_app_layout, render_no_next_forecast) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -536,10 +536,10 @@ void test_weather_app_layout__render_no_next_forecast(void) {
   };
 
   prv_create_layout_and_render(&today, nullptr);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_all_unknown_values(void) {
+PBL_TEST(weather_app_layout, render_all_unknown_values) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -572,10 +572,10 @@ void test_weather_app_layout__render_all_unknown_values(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_some_unknown_values(void) {
+PBL_TEST(weather_app_layout, render_some_unknown_values) {
   WeatherLocationForecast today = {
     .location_name = "PALO ALTO",
     .today_wmo = -1,
@@ -605,10 +605,10 @@ void test_weather_app_layout__render_some_unknown_values(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_current_location(void) {
+PBL_TEST(weather_app_layout, render_current_location) {
   WeatherLocationForecast today = {
     .location_name = "PHILADELPHIA",
     .today_wmo = -1,
@@ -637,10 +637,10 @@ void test_weather_app_layout__render_current_location(void) {
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__render_long_current_location_name_pbl_38049(void) {
+PBL_TEST(weather_app_layout, render_long_current_location_name_pbl_38049) {
   WeatherLocationForecast today = {
     .location_name = "DA'AN DISTRICT",
     .today_wmo = -1,
@@ -669,88 +669,88 @@ void test_weather_app_layout__render_long_current_location_name_pbl_38049(void) 
   };
 
   prv_create_layout_and_render(&today, &next);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_weather_app_layout__store_hourly_precip(void) {
+PBL_TEST(weather_app_layout, store_hourly_precip) {
   uint8_t hours[WEATHER_PRECIP_HOURS];
   uint8_t precip[WEATHER_PRECIP_HOURS];
   for (int i = 0; i < WEATHER_PRECIP_HOURS; i++)
     precip[i] = (uint8_t)i;
   precip[5] = 101; // more than certain
   precip[30] = WEATHER_PRECIP_UNKNOWN;
-  cl_assert_equal_i(weather_store_hourly_precip(hours, precip, WEATHER_PRECIP_HOURS), 48);
-  cl_assert_equal_i(hours[4], 4);
-  cl_assert_equal_i(hours[5], WEATHER_PRECIP_UNKNOWN);
-  cl_assert_equal_i(hours[30], WEATHER_PRECIP_UNKNOWN);
-  cl_assert_equal_i(hours[47], 47);
+  pbl_test_assert_eq(weather_store_hourly_precip(hours, precip, WEATHER_PRECIP_HOURS), 48);
+  pbl_test_assert_eq(hours[4], 4);
+  pbl_test_assert_eq(hours[5], WEATHER_PRECIP_UNKNOWN);
+  pbl_test_assert_eq(hours[30], WEATHER_PRECIP_UNKNOWN);
+  pbl_test_assert_eq(hours[47], 47);
 
   // A day's series after a two-day one leaves no hour of the old tomorrow behind
-  cl_assert_equal_i(weather_store_hourly_precip(hours, precip, 24), 24);
-  cl_assert_equal_i(hours[23], 23);
+  pbl_test_assert_eq(weather_store_hourly_precip(hours, precip, 24), 24);
+  pbl_test_assert_eq(hours[23], 23);
   for (int i = 24; i < WEATHER_PRECIP_HOURS; i++)
-    cl_assert_equal_i(hours[i], WEATHER_PRECIP_UNKNOWN);
+    pbl_test_assert_eq(hours[i], WEATHER_PRECIP_UNKNOWN);
 
   // Less than a day is no series
-  cl_assert_equal_i(weather_store_hourly_precip(hours, precip, 23), 0);
-  cl_assert_equal_i(hours[0], WEATHER_PRECIP_UNKNOWN);
+  pbl_test_assert_eq(weather_store_hourly_precip(hours, precip, 23), 0);
+  pbl_test_assert_eq(hours[0], WEATHER_PRECIP_UNKNOWN);
 
   // No known hour makes the series unavailable, which takes the clock off its precipitation mode
   memset(precip, WEATHER_PRECIP_UNKNOWN, sizeof(precip));
-  cl_assert_equal_i(weather_store_hourly_precip(hours, precip, WEATHER_PRECIP_HOURS), 0);
+  pbl_test_assert_eq(weather_store_hourly_precip(hours, precip, WEATHER_PRECIP_HOURS), 0);
 }
 
-void test_weather_app_layout__golden_hour_comes_before_the_sunset(void) {
+PBL_TEST(weather_app_layout, golden_hour_comes_before_the_sunset) {
   fake_rtc_init(0, 1781956800); // 2026-06-20 12:00 UTC
   // London on summer time: the sun is 6 degrees up most of an hour before it sets
-  cl_assert_equal_i(weather_sun_sunset_minutes(5150, -12, 60), 21 * 60 + 20);
-  cl_assert_equal_i(weather_sun_golden_minutes(5150, -12, 60), 20 * 60 + 26);
+  pbl_test_assert_eq(weather_sun_sunset_minutes(5150, -12, 60), 21 * 60 + 20);
+  pbl_test_assert_eq(weather_sun_golden_minutes(5150, -12, 60), 20 * 60 + 26);
   // Quito, where the sun drops steeply: half an hour
-  cl_assert_equal_i(weather_sun_sunset_minutes(-22, -7847, -300), 18 * 60 + 18);
-  cl_assert_equal_i(weather_sun_golden_minutes(-22, -7847, -300), 17 * 60 + 48);
+  pbl_test_assert_eq(weather_sun_sunset_minutes(-22, -7847, -300), 18 * 60 + 18);
+  pbl_test_assert_eq(weather_sun_golden_minutes(-22, -7847, -300), 17 * 60 + 48);
   // Longyearbyen keeps the sun above 6 degrees all day in June: there is no golden hour,
   // while the sunset keeps its clamped time
-  cl_assert_equal_i(weather_sun_golden_minutes(7822, 1565, 120), -1);
-  cl_assert(weather_sun_sunset_minutes(7822, 1565, 120) >= 0);
+  pbl_test_assert_eq(weather_sun_golden_minutes(7822, 1565, 120), -1);
+  pbl_test_assert(weather_sun_sunset_minutes(7822, 1565, 120) >= 0);
   // And never lifts it that high in December
   fake_rtc_init(0, 1797854400); // 2026-12-21 12:00 UTC
-  cl_assert_equal_i(weather_sun_golden_minutes(7822, 1565, 60), -1);
-  cl_assert_equal_i(weather_sun_golden_minutes(INT16_MIN, INT16_MIN, 0), -1);
+  pbl_test_assert_eq(weather_sun_golden_minutes(7822, 1565, 60), -1);
+  pbl_test_assert_eq(weather_sun_golden_minutes(INT16_MIN, INT16_MIN, 0), -1);
 }
 
-void test_weather_app_layout__copy_text_cuts_on_character_boundary(void) {
+PBL_TEST(weather_app_layout, copy_text_cuts_on_character_boundary) {
   char buf[8];
   weather_copy_text(buf, sizeof(buf), "Oslo");
-  cl_assert_equal_s(buf, "Oslo");
+  pbl_test_assert_str_eq(buf, "Oslo");
   weather_copy_text(buf, sizeof(buf), "Ottawa!"); // exactly fills the buffer
-  cl_assert_equal_s(buf, "Ottawa!");
+  pbl_test_assert_str_eq(buf, "Ottawa!");
   weather_copy_text(buf, sizeof(buf), "Montreal");
-  cl_assert_equal_s(buf, "Montrea");
+  pbl_test_assert_str_eq(buf, "Montrea");
   weather_copy_text(buf, sizeof(buf), "Bogot\xC3\xA1 DC"); // U+00E1 ends at the 7th byte: kept
-  cl_assert_equal_s(buf, "Bogot\xC3\xA1");
+  pbl_test_assert_str_eq(buf, "Bogot\xC3\xA1");
   weather_copy_text(buf, sizeof(buf), "Malm\xC3\xB6\xC3\xA9x"); // U+00E9 would straddle the end
-  cl_assert_equal_s(buf, "Malm\xC3\xB6");
+  pbl_test_assert_str_eq(buf, "Malm\xC3\xB6");
   weather_copy_text(buf, sizeof(buf), "Tok\xE6\x9D\xB1\xE4\xBA\xAC"); // U+4EAC would be cut
-  cl_assert_equal_s(buf, "Tok\xE6\x9D\xB1");
+  pbl_test_assert_str_eq(buf, "Tok\xE6\x9D\xB1");
   weather_copy_text(buf, sizeof(buf),
                     "\x80\x80\x80\x80\x80\x80\x80\x80\x80"); // continuation bytes only
-  cl_assert_equal_s(buf, "");
+  pbl_test_assert_str_eq(buf, "");
   weather_copy_text(buf, sizeof(buf), nullptr);
-  cl_assert_equal_s(buf, "");
+  pbl_test_assert_str_eq(buf, "");
   char one[1] = {'x'};
   weather_copy_text(one, sizeof(one), "Lima");
-  cl_assert_equal_s(one, "");
+  pbl_test_assert_str_eq(one, "");
 }
 
-void test_weather_app_layout__uv_value_does_not_depend_on_the_translation(void) {
+PBL_TEST(weather_app_layout, uv_value_does_not_depend_on_the_translation) {
   char text[32];
   char value[8];
   weather_app_layout_format_uv(7, nullptr, text, sizeof(text), value, sizeof(value));
-  cl_assert_equal_s(text, "UV 7");
-  cl_assert_equal_s(value, "7");
+  pbl_test_assert_str_eq(text, "UV 7");
+  pbl_test_assert_str_eq(value, "7");
   weather_app_layout_format_uv(-1, nullptr, text, sizeof(text), value, sizeof(value));
-  cl_assert_equal_s(text, "UV --");
-  cl_assert_equal_s(value, "--");
+  pbl_test_assert_str_eq(text, "UV --");
+  pbl_test_assert_str_eq(value, "--");
 
   // The value first, and a label longer than the English one
   static const char *const value_first[][2] = {
@@ -759,6 +759,6 @@ void test_weather_app_layout__uv_value_does_not_depend_on_the_translation(void) 
   };
   s_translations = value_first;
   weather_app_layout_format_uv(11, nullptr, text, sizeof(text), value, sizeof(value));
-  cl_assert_equal_s(text, "11 \xC3\x8Dndice UV");
-  cl_assert_equal_s(value, "11");
+  pbl_test_assert_str_eq(text, "11 \xC3\x8Dndice UV");
+  pbl_test_assert_str_eq(value, "11");
 }

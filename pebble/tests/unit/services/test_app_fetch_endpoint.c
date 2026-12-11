@@ -7,7 +7,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/pp/session.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_fetch_endpoint.h>
 
 // Fakes
@@ -69,13 +69,13 @@ struct fake_transport *s_transport;
 
 /* Start of test */
 
-void test_app_fetch_endpoint__initialize(void) {
+PBL_TEST_SETUP(app_fetch_endpoint) {
   fake_comm_session_init();
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   fake_transport_set_connected(s_transport, true /* connected */);
 }
 
-void test_app_fetch_endpoint__cleanup(void) {
+PBL_TEST_TEARDOWN(app_fetch_endpoint) {
   fake_transport_destroy(s_transport);
   s_transport = nullptr;
   fake_comm_session_cleanup();
@@ -98,17 +98,17 @@ static void prv_check_valid_app_fetch_request(uint16_t endpoint_id, const uint8_
   PBL_LOG_DBG("sizeof: %lu length: %u", sizeof(AppFetchRequest), data_length);
   AppFetchRequest request = *(AppFetchRequest *)data;
 
-  cl_assert_equal_i(endpoint_id, APP_FETCH_ENDPOINT_ID);
-  cl_assert_equal_i(request.command, APP_FETCH_INSTALL_COMMAND);
-  cl_assert_equal_i(request.app_id, app_id_1);
-  cl_assert_equal_b(true, uuid_equal(&request.uuid, &uuid_1));
+  pbl_test_assert_eq(endpoint_id, APP_FETCH_ENDPOINT_ID);
+  pbl_test_assert_eq(request.command, APP_FETCH_INSTALL_COMMAND);
+  pbl_test_assert_eq(request.app_id, app_id_1);
+  pbl_test_assert(uuid_equal(&request.uuid, &uuid_1));
 
   // if anything is planning on being done relating to this ACK, then it will be done after this
   app_fetch_protocol_msg_callback(pbl_pp_session_get_system(), s_app_fetch_success,
                                   sizeof(s_app_fetch_success));
 }
 
-void test_app_fetch_endpoint__app_fetch_binaries(void) {
+PBL_TEST(app_fetch_endpoint, app_fetch_binaries) {
   // set the function that will validate the data in the send buffer
   fake_transport_set_sent_cb(s_transport, prv_check_valid_app_fetch_request);
 
@@ -139,10 +139,10 @@ static void prv_fetch_complete_app() {
   fake_sys_work_callbacks_invoke_pending();
 }
 
-void test_app_fetch_endpoint__fetch_complete(void) {
+PBL_TEST(app_fetch_endpoint, fetch_complete) {
   prv_fetch_complete_app();
 
   const PebbleEvent e = fake_event_get_last();
-  cl_assert_equal_i(PEBBLE_APP_FETCH_EVENT, e.type);
-  cl_assert_equal_i(AppFetchEventTypeFinish, e.app_fetch.type);
+  pbl_test_assert_eq(PEBBLE_APP_FETCH_EVENT, e.type);
+  pbl_test_assert_eq(AppFetchEventTypeFinish, e.app_fetch.type);
 }

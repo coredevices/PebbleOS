@@ -10,8 +10,8 @@
 
 #include <applib/app_malloc.h>
 #include <applib/app_message/app_message_internal.h>
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/app_session.h>
@@ -102,7 +102,7 @@ void app_session_sanitize(struct pbl_pp_session **session_in_out) {
 static void prv_send_outbox_raw_data(const uint8_t *data, size_t length) {
   AppOutboxMessage *outbox_message =
       pbl_zalloc(sizeof(AppOutboxMessage) + app_outbox_service_register_fake.arg3_val);
-  cl_assert(outbox_message);
+  pbl_test_assert(outbox_message);
   outbox_message->data = data;
   outbox_message->length = length;
   app_outbox_service_register_fake.arg1_val(outbox_message);
@@ -114,7 +114,7 @@ static AppMessageAppOutboxData *prv_create_and_send_outbox_message(struct pbl_pp
                                                                    size_t payload_length) {
   const size_t outbox_data_size = sizeof(AppMessageAppOutboxData) + payload_length;
   AppMessageAppOutboxData *outbox_data = app_malloc(outbox_data_size);
-  cl_assert(outbox_data);
+  pbl_test_assert(outbox_data);
   outbox_data->session = session;
   outbox_data->endpoint_id = endpoint_id;
   memcpy(outbox_data->payload, payload, payload_length);
@@ -123,22 +123,22 @@ static AppMessageAppOutboxData *prv_create_and_send_outbox_message(struct pbl_pp
 }
 
 static void prv_process_send_queue(struct pbl_pp_session *session) {
-  cl_assert(session);
+  pbl_test_assert(session);
   size_t length = pbl_pp_session_send_queue_length(session);
   if (length) {
     pbl_pp_session_send_queue_consume(session, length);
   }
 }
 
-#define assert_consumed(expected_last_status, expected_consumed_count)                         \
-  {                                                                                            \
-    cl_assert_equal_i(expected_last_status, app_outbox_service_consume_message_fake.arg1_val); \
-    cl_assert_equal_i(expected_consumed_count,                                                 \
-                      app_outbox_service_consume_message_fake.call_count);                     \
+#define assert_consumed(expected_last_status, expected_consumed_count)                          \
+  {                                                                                             \
+    pbl_test_assert_eq(expected_last_status, app_outbox_service_consume_message_fake.arg1_val); \
+    pbl_test_assert_eq(expected_consumed_count,                                                 \
+                       app_outbox_service_consume_message_fake.call_count);                     \
   }
 
 #define assert_not_consumed() \
-  cl_assert_equal_i(0, app_outbox_service_consume_message_fake.call_count);
+  pbl_test_assert_eq(0, app_outbox_service_consume_message_fake.call_count);
 
 // Tests
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -149,7 +149,7 @@ static void prv_process_send_queue(struct pbl_pp_session *session) {
 static const uint8_t TEST_PAYLOAD[] = {0xaa, 0xbb, 0xcc, 0xdd};
 static uint8_t TEST_EXPECTED_PP_MSG[sizeof(struct pbl_pp_header) + sizeof(TEST_PAYLOAD)];
 
-void test_app_message_sender__initialize(void) {
+PBL_TEST_SETUP(app_message_sender) {
   s_system_session_ptr = &s_system_session;
   s_app_session_ptr = &s_app_session;
   RESET_FAKE(app_install_mark_prioritized);
@@ -168,10 +168,10 @@ void test_app_message_sender__initialize(void) {
   memcpy(TEST_EXPECTED_PP_MSG + sizeof(*header), TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
 
   app_message_sender_init();
-  cl_assert(app_outbox_service_register_fake.arg1_val);
+  pbl_test_assert(app_outbox_service_register_fake.arg1_val);
 }
 
-void test_app_message_sender__cleanup(void) {
+PBL_TEST_TEARDOWN(app_message_sender) {
   // Flush out to avoid other tests failing:
   if (s_system_session_ptr) {
     prv_process_send_queue(s_system_session_ptr);
@@ -184,28 +184,28 @@ void test_app_message_sender__cleanup(void) {
 // Tests that exercise the sanity checking of the input from the app
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void test_app_message_sender__outbox_data_too_short(void) {
+PBL_TEST(app_message_sender, outbox_data_too_short) {
   // This is one byte too small, because the PP payload has to be at least one in length:
   AppMessageAppOutboxData data = {};
   prv_send_outbox_raw_data((const uint8_t *)&data, sizeof(data));
   assert_consumed(AppMessageSenderErrorDataTooShort, 1);
 }
 
-void test_app_message_sender__disallowed_endpoint(void) {
+PBL_TEST(app_message_sender, disallowed_endpoint) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       s_system_session_ptr, DISALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   assert_consumed(AppMessageSenderErrorEndpointDisallowed, 1);
   app_free(outbox_data);
 }
 
-void test_app_message_sender__system_session_but_not_js_app(void) {
+PBL_TEST(app_message_sender, system_session_but_not_js_app) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       s_system_session_ptr, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   assert_consumed(AppMessageSenderErrorDisconnected, 1);
   app_free(outbox_data);
 }
 
-void test_app_message_sender__app_session_but_js_app(void) {
+PBL_TEST(app_message_sender, app_session_but_js_app) {
   s_process_md.allow_js = true;
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       s_app_session_ptr, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
@@ -213,7 +213,7 @@ void test_app_message_sender__app_session_but_js_app(void) {
   app_free(outbox_data);
 }
 
-void test_app_message_sender__no_sessions_connected(void) {
+PBL_TEST(app_message_sender, no_sessions_connected) {
   s_system_session_ptr = nullptr;
   s_app_session_ptr = nullptr;
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
@@ -222,7 +222,7 @@ void test_app_message_sender__no_sessions_connected(void) {
   app_free(outbox_data);
 }
 
-void test_app_message_sender__auto_select_not_js_app(void) {
+PBL_TEST(app_message_sender, auto_select_not_js_app) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       nullptr /* auto-select */, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   prv_process_send_queue(s_system_session_ptr);
@@ -234,7 +234,7 @@ void test_app_message_sender__auto_select_not_js_app(void) {
   app_free(outbox_data);
 }
 
-void test_app_message_sender__auto_select_js_app(void) {
+PBL_TEST(app_message_sender, auto_select_js_app) {
   s_process_md.allow_js = true;
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       nullptr /* auto-select */, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
@@ -247,72 +247,72 @@ void test_app_message_sender__auto_select_js_app(void) {
   app_free(outbox_data);
 }
 
-void test_app_message_sender__system_session_and_js_app(void) {
+PBL_TEST(app_message_sender, system_session_and_js_app) {
   s_process_md.allow_js = true;
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       s_system_session_ptr, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   assert_not_consumed();
   prv_process_send_queue(s_system_session_ptr);
   assert_consumed(AppMessageSenderErrorSuccess, 1);
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 1);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 1);
   app_free(outbox_data);
 }
 
 // Tests that exercise interface towards the Send Queue
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void test_app_message_sender__freed_but_not_sent_entirely(void) {
+PBL_TEST(app_message_sender, freed_but_not_sent_entirely) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       nullptr /* auto-select */, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   size_t length = pbl_pp_session_send_queue_length(s_app_session_ptr);
   pbl_pp_session_send_queue_consume(s_app_session_ptr, length - 1);
   pbl_pp__send_queue_drop(s_app_session_ptr);
   assert_consumed(AppMessageSenderErrorDisconnected, 1);
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 0);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 0);
   app_free(outbox_data);
 }
 
-void test_app_message_sender__byte_by_byte_consume(void) {
+PBL_TEST(app_message_sender, byte_by_byte_consume) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       nullptr /* auto-select */, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   size_t length = pbl_pp_session_send_queue_length(s_app_session_ptr);
-  cl_assert_equal_i(length, sizeof(struct pbl_pp_header) + sizeof(TEST_PAYLOAD));
+  pbl_test_assert_eq(length, sizeof(struct pbl_pp_header) + sizeof(TEST_PAYLOAD));
 
   for (int i = 0; i < length; ++i) {
     // Test the `length` implementation:
-    cl_assert_equal_i(length - i, pbl_pp_session_send_queue_length(s_app_session_ptr));
+    pbl_test_assert_eq(length - i, pbl_pp_session_send_queue_length(s_app_session_ptr));
 
     // Test the `read_pointer` implementation:
     const uint8_t *read_pointer = nullptr;
     size_t length_available = pbl_pp_session_send_queue_peek(s_app_session_ptr, &read_pointer);
-    cl_assert(read_pointer);
-    cl_assert_equal_i(TEST_EXPECTED_PP_MSG[i], *read_pointer);
+    pbl_test_assert(read_pointer);
+    pbl_test_assert_eq(TEST_EXPECTED_PP_MSG[i], *read_pointer);
     // Expect that the header and payload will be non-contiguous:
     if (i < sizeof(struct pbl_pp_header)) {
-      cl_assert_equal_i(sizeof(struct pbl_pp_header) - i, length_available);
+      pbl_test_assert_eq(sizeof(struct pbl_pp_header) - i, length_available);
     } else {
-      cl_assert_equal_i(length - i, length_available);
+      pbl_test_assert_eq(length - i, length_available);
     }
 
     // Test the `copy` implementation:
     uint8_t byte_out = 0xff;
-    cl_assert_equal_i(1, pbl_pp_session_send_queue_copy(s_app_session_ptr, 0 /* offset */,
-                                                        1 /* length */, &byte_out));
-    cl_assert_equal_i(TEST_EXPECTED_PP_MSG[i], byte_out);
+    pbl_test_assert_eq(1, pbl_pp_session_send_queue_copy(s_app_session_ptr, 0 /* offset */,
+                                                         1 /* length */, &byte_out));
+    pbl_test_assert_eq(TEST_EXPECTED_PP_MSG[i], byte_out);
 
     pbl_pp_session_send_queue_consume(s_app_session_ptr, 1 /* length */);
   }
 
   assert_consumed(AppMessageSenderErrorSuccess, 1);
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 1);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 1);
   app_free(outbox_data);
 }
 
-void test_app_message_sender__byte_by_byte_copy_with_offset(void) {
+PBL_TEST(app_message_sender, byte_by_byte_copy_with_offset) {
   AppMessageAppOutboxData *outbox_data = prv_create_and_send_outbox_message(
       nullptr /* auto-select */, ALLOWED_ENDPOINT_ID, TEST_PAYLOAD, sizeof(TEST_PAYLOAD));
   size_t length = pbl_pp_session_send_queue_length(s_app_session_ptr);
-  cl_assert_equal_i(length, sizeof(struct pbl_pp_header) + sizeof(TEST_PAYLOAD));
+  pbl_test_assert_eq(length, sizeof(struct pbl_pp_header) + sizeof(TEST_PAYLOAD));
 
   uint8_t bytes_out[length];
   memset(bytes_out, 0xff, length);
@@ -322,16 +322,16 @@ void test_app_message_sender__byte_by_byte_copy_with_offset(void) {
     // Shift offset byte by byte:
     for (int o = 0; o < (length - c); ++o) {
       size_t length_to_copy = (length - c - o);
-      cl_assert_equal_i(length_to_copy, pbl_pp_session_send_queue_copy(s_app_session_ptr, o,
-                                                                       length_to_copy, bytes_out));
-      cl_assert_equal_i(0, memcmp(bytes_out, TEST_EXPECTED_PP_MSG + o + c, length_to_copy));
+      pbl_test_assert_eq(length_to_copy, pbl_pp_session_send_queue_copy(s_app_session_ptr, o,
+                                                                        length_to_copy, bytes_out));
+      pbl_test_assert_eq(0, memcmp(bytes_out, TEST_EXPECTED_PP_MSG + o + c, length_to_copy));
     }
 
     pbl_pp_session_send_queue_consume(s_app_session_ptr, 1 /* length */);
   }
 
   assert_consumed(AppMessageSenderErrorSuccess, 1);
-  cl_assert_equal_i(app_install_mark_prioritized_fake.call_count, 1);
+  pbl_test_assert_eq(app_install_mark_prioritized_fake.call_count, 1);
   app_free(outbox_data);
 }
 
@@ -350,8 +350,8 @@ static void prv_quit_app_after_pp_msg_byte(uint32_t num_bytes) {
 
   // Copy & consume one byte of the header -- note the header is 4 bytes total:
   size_t first_length = num_bytes;
-  cl_assert_equal_i(first_length,
-                    pbl_pp_session_send_queue_copy(s_app_session_ptr, 0, first_length, bytes_out));
+  pbl_test_assert_eq(first_length,
+                     pbl_pp_session_send_queue_copy(s_app_session_ptr, 0, first_length, bytes_out));
   pbl_pp_session_send_queue_consume(s_app_session_ptr, first_length);
 
   // App quits with only one header byte consumed:
@@ -359,9 +359,9 @@ static void prv_quit_app_after_pp_msg_byte(uint32_t num_bytes) {
 
   // Copy & consume the rest:
   size_t second_length = (length - first_length);
-  cl_assert_equal_i(second_length,
-                    pbl_pp_session_send_queue_copy(s_app_session_ptr, 0, second_length,
-                                                   bytes_out + first_length));
+  pbl_test_assert_eq(second_length,
+                     pbl_pp_session_send_queue_copy(s_app_session_ptr, 0, second_length,
+                                                    bytes_out + first_length));
   pbl_pp_session_send_queue_consume(s_app_session_ptr, second_length);
 
   // The message should be consumed now (to free the resources associated with it):
@@ -369,22 +369,22 @@ static void prv_quit_app_after_pp_msg_byte(uint32_t num_bytes) {
 
   // Expect at least the PebbleProtocol header or more to be intact:
   size_t intact_size = PBL_MAX(num_bytes, sizeof(struct pbl_pp_header));
-  cl_assert_equal_m(bytes_out, TEST_EXPECTED_PP_MSG, intact_size);
+  pbl_test_assert_mem_eq(bytes_out, TEST_EXPECTED_PP_MSG, intact_size);
 
   // Expect the remainder to be filled with zeroes:
   for (int i = 0; i < (length - intact_size); ++i) {
-    cl_assert_equal_i(bytes_out[intact_size + i], 0x00);
+    pbl_test_assert_eq(bytes_out[intact_size + i], 0x00);
   }
 
   app_free(outbox_data);
 }
 
-void test_app_message_sender__cancelled_message_in_flight_header_and_payload_not_finished(void) {
+PBL_TEST(app_message_sender, cancelled_message_in_flight_header_and_payload_not_finished) {
   // Expect header to get sent out normally, then a payload with all zeroes
   prv_quit_app_after_pp_msg_byte(sizeof(struct pbl_pp_header) - 1);
 }
 
-void test_app_message_sender__cancelled_message_in_flight_payload_not_finished(void) {
+PBL_TEST(app_message_sender, cancelled_message_in_flight_payload_not_finished) {
   // Expect remainder payload to be all zeroes
   prv_quit_app_after_pp_msg_byte(sizeof(struct pbl_pp_header) + 1);
 }

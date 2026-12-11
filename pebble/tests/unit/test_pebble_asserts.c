@@ -4,10 +4,10 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/graphics/graphics_circle_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble_asserts.h>
 
-//! Welcome to the test file for all of our additional cl_assert macros.
+//! Welcome to the test file for all of our additional assertion macros.
 //! You will find very basic tests, and only ones that pass (because a failure
 //! would halt execution).
 //!
@@ -18,49 +18,49 @@
 //!
 //! ../../tests/pebble/graphics/test_graphics_circle.c:181:3: error: cannot take the address of an
 //! rvalue of type 'GRect' (aka 'struct GRect')
-//! cl_assert_equal_grect(GRect(-6, -6, 2, 2), grect_centered_internal(&p4, GSize(2, 2)));
+//! pbl_test_assert_grect_eq(GRect(-6, -6, 2, 2), grect_centered_internal(&p4, GSize(2, 2)));
 //!
 //! Please follow the guidelines and blend in with the other tests.
 
 // Integer Comparisons
 /////////////////////////
 
-void test_clar__test_assert_cmp(void) {
-  cl_assert_gt(2, 1);
+PBL_TEST(pebble_asserts, assert_cmp) {
+  pbl_test_assert_gt(2, 1);
 
-  cl_assert_lt(1, 2);
+  pbl_test_assert_lt(1, 2);
 
-  cl_assert_le(1, 2);
-  cl_assert_le(1, 1);
+  pbl_test_assert_le(1, 2);
+  pbl_test_assert_le(1, 1);
 
-  cl_assert_ge(2, 1);
-  cl_assert_ge(1, 1);
+  pbl_test_assert_ge(2, 1);
+  pbl_test_assert_ge(1, 1);
 
-  cl_assert_ne(1, 2);
+  pbl_test_assert_ne(1, 2);
 }
 
-void test_clar__test_assert_within(void) {
-  cl_assert_within(0, 0, 0);
-  cl_assert_within(1, 1, 1);
+PBL_TEST(pebble_asserts, assert_within) {
+  pbl_test_assert_within(0, 0, 0);
+  pbl_test_assert_within(1, 1, 1);
 
-  cl_assert_within(1, 1, 10);
-  cl_assert_within(5, 1, 10);
-  cl_assert_within(10, 1, 10);
+  pbl_test_assert_within(1, 1, 10);
+  pbl_test_assert_within(5, 1, 10);
+  pbl_test_assert_within(10, 1, 10);
 
-  cl_assert_within(-10, -10, 0);
-  cl_assert_within(-5, -10, 0);
-  cl_assert_within(0, -10, 0);
+  pbl_test_assert_within(-10, -10, 0);
+  pbl_test_assert_within(-5, -10, 0);
+  pbl_test_assert_within(0, -10, 0);
 
-  cl_assert_within(0, -10, 0);
+  pbl_test_assert_within(0, -10, 0);
 }
 
-void test_clar__test_assert_near(void) {
-  cl_assert_near(0, 0, 0);
-  cl_assert_near(1, 1, 1);
+PBL_TEST(pebble_asserts, assert_near) {
+  pbl_test_assert_near(0, 0, 0);
+  pbl_test_assert_near(1, 1, 1);
 
-  cl_assert_near(1, 10, 10);
-  cl_assert_near(1, 5, 10);
-  cl_assert_near(0, 10, 10);
+  pbl_test_assert_near(1, 10, 10);
+  pbl_test_assert_near(1, 5, 10);
+  pbl_test_assert_near(0, 10, 10);
 }
 
 // GRect
@@ -72,14 +72,14 @@ static GRect prv_get_grect(void) {
   return EX_GRECT;
 }
 
-void test_clar__equal_grect(void) {
+PBL_TEST(pebble_asserts, equal_grect) {
   // test with local variable
   GRect a = EX_GRECT;
   GRect b = EX_GRECT;
-  cl_assert_equal_grect(a, b);
+  pbl_test_assert_grect_eq(a, b);
 
   // test with reference
-  cl_assert_equal_grect(prv_get_grect(), prv_get_grect());
+  pbl_test_assert_grect_eq(prv_get_grect(), prv_get_grect());
 }
 
 // GPoint
@@ -91,14 +91,14 @@ static GPoint prv_get_gpoint(void) {
   return EX_GPOINT;
 }
 
-void test_clar__equal_gpoint(void) {
+PBL_TEST(pebble_asserts, equal_gpoint) {
   // test with local variable
   GPoint a = EX_GPOINT;
   GPoint b = EX_GPOINT;
-  cl_assert_equal_gpoint(a, b);
+  pbl_test_assert_gpoint_eq(a, b);
 
   // test with reference
-  cl_assert_equal_gpoint(prv_get_gpoint(), prv_get_gpoint());
+  pbl_test_assert_gpoint_eq(prv_get_gpoint(), prv_get_gpoint());
 }
 
 // GSize
@@ -110,14 +110,14 @@ static GSize prv_get_gsize(void) {
   return EX_GSIZE;
 }
 
-void test_clar__equal_gsize(void) {
+PBL_TEST(pebble_asserts, equal_gsize) {
   // test with local variable
   GSize a = EX_GSIZE;
   GSize b = EX_GSIZE;
-  cl_assert_equal_gsize(a, b);
+  pbl_test_assert_gsize_eq(a, b);
 
   // test with reference
-  cl_assert_equal_gsize(prv_get_gsize(), prv_get_gsize());
+  pbl_test_assert_gsize_eq(prv_get_gsize(), prv_get_gsize());
 }
 
 // Uuid
@@ -132,14 +132,14 @@ static Uuid prv_get_uuid(void) {
   return EX_UUID;
 }
 
-void test_clar__equal_uuid(void) {
+PBL_TEST(pebble_asserts, equal_uuid) {
   // test with local variable
   Uuid a = EX_UUID;
   Uuid b = EX_UUID;
-  cl_assert_equal_uuid(a, b);
+  pbl_test_assert_uuid_eq(a, b);
 
   // test with reference
-  cl_assert_equal_uuid(prv_get_uuid(), prv_get_uuid());
+  pbl_test_assert_uuid_eq(prv_get_uuid(), prv_get_uuid());
 }
 
 // EllipsisDrawConfig
@@ -159,12 +159,12 @@ static EllipsisDrawConfig prv_get_edc(void) {
   return EX_QDC;
 }
 
-void test_clar__equal_qdc(void) {
+PBL_TEST(pebble_asserts, equal_qdc) {
   // test with local variable
   EllipsisDrawConfig a = EX_QDC;
   EllipsisDrawConfig b = EX_QDC;
-  cl_assert_equal_edc(a, b);
+  pbl_test_assert_edc_eq(a, b);
 
   // test with reference
-  cl_assert_equal_edc(prv_get_edc(), prv_get_edc());
+  pbl_test_assert_edc_eq(prv_get_edc(), prv_get_edc());
 }

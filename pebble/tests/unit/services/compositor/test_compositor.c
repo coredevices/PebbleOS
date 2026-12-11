@@ -4,10 +4,10 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcontext.h>
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
 #include <fff.h>
 #include <kernel/events.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pbl_test.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 
@@ -79,9 +79,9 @@ void bitblt_bitmap_into_bitmap(GBitmap *dest_bitmap, const GBitmap *src_bitmap, 
   ++s_count_bitblt;
   s_last_bitblt_rect = (GRect){dest_offset, src_bitmap->bounds.size};
   // The compositor must never copy outside the display
-  cl_assert(dest_offset.x >= 0 && dest_offset.y >= 0);
-  cl_assert(dest_offset.x + src_bitmap->bounds.size.w <= PBL_DISPLAY_WIDTH);
-  cl_assert(dest_offset.y + src_bitmap->bounds.size.h <= PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(dest_offset.x >= 0 && dest_offset.y >= 0);
+  pbl_test_assert(dest_offset.x + src_bitmap->bounds.size.w <= PBL_DISPLAY_WIDTH);
+  pbl_test_assert(dest_offset.y + src_bitmap->bounds.size.h <= PBL_DISPLAY_HEIGHT);
   // Copy the pixels too, so the system framebuffer really holds the frame afterwards
   for (int16_t y = 0; y < src_bitmap->bounds.size.h; y++) {
     memcpy((uint8_t *)dest_bitmap->addr + (dest_offset.y + y) * dest_bitmap->row_size_bytes +
@@ -95,7 +95,7 @@ void bitblt_bitmap_into_bitmap(GBitmap *dest_bitmap, const GBitmap *src_bitmap, 
 
 GBitmapDataRowInfo gbitmap_get_data_row_info(const GBitmap *bitmap, uint16_t y) {
   // The compositor must never compare rows outside the display
-  cl_assert(y < PBL_DISPLAY_HEIGHT);
+  pbl_test_assert(y < PBL_DISPLAY_HEIGHT);
   return (GBitmapDataRowInfo){
     .data = (uint8_t *)bitmap->addr + y * bitmap->row_size_bytes,
     .min_x = 0,
@@ -272,7 +272,7 @@ static void prv_frozen_cb(void *data) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_compositor__initialize(void) {
+PBL_TEST_SETUP(compositor) {
   RESET_FAKE(animation_set_implementation);
   animation_set_implementation_fake.return_val = true;
 
@@ -313,68 +313,68 @@ void test_compositor__initialize(void) {
   compositor_init();
 }
 
-void test_compositor__cleanup(void) {
+PBL_TEST_TEARDOWN(compositor) {
 }
 
-void test_compositor__simple(void) {
+PBL_TEST(compositor, simple) {
   compositor_transition(&s_transition_a);
 
   // The animation should be created but not scheduled, as we're waiting for the app to render
-  cl_assert_equal_i(s_count_animation_create, 1);
-  cl_assert_equal_i(s_count_compositor_init_func_a, 1);
-  cl_assert_equal_i(s_count_animation_schedule, 0);
+  pbl_test_assert_eq(s_count_animation_create, 1);
+  pbl_test_assert_eq(s_count_compositor_init_func_a, 1);
+  pbl_test_assert_eq(s_count_animation_schedule, 0);
 
   // Make the app render, now the animation should be scheduled
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
 
   compositor_transition(&s_transition_b);
 
   // We should create a second animation, calling the b's transition init func. The animation
   // should not be scheduled as we're waiting for the interrupted app to render
-  cl_assert_equal_i(s_count_animation_create, 2);
-  cl_assert_equal_i(s_count_animation_schedule, 1);
-  cl_assert_equal_i(s_count_compositor_init_func_a, 1);
-  cl_assert_equal_i(s_count_compositor_init_func_b, 1);
+  pbl_test_assert_eq(s_count_animation_create, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_compositor_init_func_a, 1);
+  pbl_test_assert_eq(s_count_compositor_init_func_b, 1);
 
   // Make the app render, now the animation should be scheduled
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_animation_schedule, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 2);
 
   // Push a modal window mid transition, the resulting animation should be scheduled immediately.
   s_modal_window_present = true;
   compositor_transition(&s_transition_b);
-  cl_assert_equal_i(s_count_animation_create, 3);
-  cl_assert_equal_i(s_count_animation_schedule, 3);
-  cl_assert_equal_i(s_count_compositor_init_func_a, 1);
-  cl_assert_equal_i(s_count_compositor_init_func_b, 2);
+  pbl_test_assert_eq(s_count_animation_create, 3);
+  pbl_test_assert_eq(s_count_animation_schedule, 3);
+  pbl_test_assert_eq(s_count_compositor_init_func_a, 1);
+  pbl_test_assert_eq(s_count_compositor_init_func_b, 2);
 }
 
-void test_compositor__app_render_busy(void) {
+PBL_TEST(compositor, app_render_busy) {
   // Set the display as busy and then render the app. Nothing should update.
   s_display_update_in_progress = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 0);
+  pbl_test_assert_eq(s_count_display_update, 0);
 
   // Now fake the display update completeing. The app should know draw.
   s_display_update_in_progress = false;
   prv_handle_display_update_complete(true /* success */);
-  cl_assert_equal_i(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
 
   // Subsequent app updates should now draw straight through.
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_display_update, 2);
 
   // test animation updates
   s_display_update_in_progress = true;
   // start a transition
   compositor_transition(&s_transition_a);
-  cl_assert_equal_i(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_display_update, 2);
 
   // app render will be handled before transition
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 2);
-  cl_assert_equal_i(s_count_animation_schedule, 0);
+  pbl_test_assert_eq(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 0);
 
   // The deferred transition now fires. Since this is an App-to-App transition, the compositor
   // requests a fresh app render and schedules the transition animation rather than rendering the
@@ -384,48 +384,48 @@ void test_compositor__app_render_busy(void) {
   // update happens here.
   s_display_update_in_progress = false;
   prv_handle_display_update_complete(true /* success */);
-  cl_assert_equal_i(s_count_display_update, 2);
-  cl_assert_equal_i(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
 
   // A subsequent app render arrives mid-transition; the animation is already scheduled and the
   // display is not updated again here.
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_animation_schedule, 1);
-  cl_assert_equal_i(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_display_update, 2);
 }
 
-void test_compositor__modal_transition_cancels_deferred_app(void) {
+PBL_TEST(compositor, modal_transition_cancels_deferred_app) {
   // Set the display as busy and then render the app. Nothing should update.
   s_display_update_in_progress = true;
   s_render_pending = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 0);
-  cl_assert_equal_i(s_render_pending, true);
+  pbl_test_assert_eq(s_count_display_update, 0);
+  pbl_test_assert_eq(s_render_pending, true);
 
   // Now transition to a modal. The app framebuffer should be released. No animation should be
   // started.
   s_modal_window_present = true;
   compositor_transition(&s_transition_a);
-  cl_assert_equal_i(s_render_pending, false);
-  cl_assert_equal_i(s_count_animation_create, 0);
+  pbl_test_assert_eq(s_render_pending, false);
+  pbl_test_assert_eq(s_count_animation_create, 0);
 
   // Start the animation
   s_display_update_in_progress = false;
   prv_handle_display_update_complete(true /* success */);
-  cl_assert_equal_i(s_count_animation_create, 1);
-  cl_assert_equal_i(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_animation_create, 1);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
 }
 
-void test_compositor__app_no_animation(void) {
+PBL_TEST(compositor, app_no_animation) {
   // Start a transition. We shouldn't update the screen because the app hasn't rendered
   // yet.
   compositor_transition(nullptr);
-  cl_assert_equal_i(s_count_display_update, 0);
-  cl_assert_equal_i(s_count_animation_create, 0);
+  pbl_test_assert_eq(s_count_display_update, 0);
+  pbl_test_assert_eq(s_count_animation_create, 0);
 
   // Now the app has rendered something and we should actually update the display.
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
 }
 
 // Paints the app framebuffer within rect with a value it has not had before
@@ -446,7 +446,7 @@ static void prv_mark_app_framebuffer_dirty(GRect rect) {
   prv_paint_app_framebuffer(rect);
 }
 
-void test_compositor__app_frame_copies_dirty_rect(void) {
+PBL_TEST(compositor, app_frame_copies_dirty_rect) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
@@ -454,63 +454,63 @@ void test_compositor__app_frame_copies_dirty_rect(void) {
   // app's dirty rect is consumed
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 1);
-  cl_assert_equal_i(s_count_bitblt, 1);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
-  cl_assert(!s_app_framebuffer.is_dirty);
+  pbl_test_assert_eq(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_bitblt, 1);
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(!s_app_framebuffer.is_dirty);
 
   // The next frame copies and marks only what the app touched
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 2);
-  cl_assert_equal_i(s_count_bitblt, 2);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
-  cl_assert(grect_equal(&s_last_marked_rect, &dirty_rect));
-  cl_assert(!s_app_framebuffer.is_dirty);
+  pbl_test_assert_eq(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_bitblt, 2);
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_marked_rect, &dirty_rect));
+  pbl_test_assert(!s_app_framebuffer.is_dirty);
 
   // A rect from app memory is clipped to the display before it is used
   prv_mark_app_framebuffer_dirty(GRect(-10, PBL_DISPLAY_HEIGHT - 5, 50, 100));
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 3);
+  pbl_test_assert_eq(s_count_bitblt, 3);
   const GRect clipped_rect = GRect(0, PBL_DISPLAY_HEIGHT - 5, 40, 5);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &clipped_rect));
-  cl_assert(grect_equal(&s_last_marked_rect, &clipped_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &clipped_rect));
+  pbl_test_assert(grect_equal(&s_last_marked_rect, &clipped_rect));
 
   // A frame with nothing dirty copies nothing
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 3);
+  pbl_test_assert_eq(s_count_bitblt, 3);
 }
 
-void test_compositor__app_frame_copies_changed_rows_only(void) {
+PBL_TEST(compositor, app_frame_copies_changed_rows_only) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
 
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // An app that marks the whole screen but only changed a few rows gets those rows copied
   s_app_framebuffer.dirty_rect = full_rect;
   s_app_framebuffer.is_dirty = true;
   prv_paint_app_framebuffer(GRect(50, 100, 20, 11));
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 2);
+  pbl_test_assert_eq(s_count_bitblt, 2);
   const GRect changed_rows = GRect(0, 100, PBL_DISPLAY_WIDTH, 11);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &changed_rows));
-  cl_assert(grect_equal(&s_last_marked_rect, &changed_rows));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &changed_rows));
+  pbl_test_assert(grect_equal(&s_last_marked_rect, &changed_rows));
 
   // Marking the whole screen without changing a pixel copies nothing
   s_app_framebuffer.dirty_rect = full_rect;
   s_app_framebuffer.is_dirty = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 2);
+  pbl_test_assert_eq(s_count_bitblt, 2);
 }
 
-void test_compositor__app_frame_ignores_alpha_bits(void) {
+PBL_TEST(compositor, app_frame_ignores_alpha_bits) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
 
   // An opaque frame, every pixel with its alpha bits set
   memset(s_app_framebuffer_data, 0xff, sizeof(s_app_framebuffer_data));
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // The display driver converted the flushed rows in place and cleared their alpha bits, as the
   // SF32LB one does, which must not count as a change
@@ -520,42 +520,42 @@ void test_compositor__app_frame_ignores_alpha_bits(void) {
   s_app_framebuffer.dirty_rect = full_rect;
   s_app_framebuffer.is_dirty = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 1);
+  pbl_test_assert_eq(s_count_bitblt, 1);
 
   // A real change in the colour bits still is one
   s_app_framebuffer.dirty_rect = full_rect;
   s_app_framebuffer.is_dirty = true;
   prv_paint_app_framebuffer(GRect(0, 30, PBL_DISPLAY_WIDTH, 2));
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 2);
+  pbl_test_assert_eq(s_count_bitblt, 2);
   const GRect changed_rows = GRect(0, 30, PBL_DISPLAY_WIDTH, 2);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &changed_rows));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &changed_rows));
 }
 
-void test_compositor__app_frame_full_after_modal(void) {
+PBL_TEST(compositor, app_frame_full_after_modal) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // A modal is pushed and popped without animation; its frames flush over the app's
   s_modal_window_present = true;
   compositor_transition(nullptr);
-  cl_assert_equal_i(modal_manager_render_fake.call_count, 1);
+  pbl_test_assert_eq(modal_manager_render_fake.call_count, 1);
   s_modal_window_present = false;
   compositor_transition(nullptr);
 
   // The app's first frame after the modal is composited in full again, the one after it is not
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
 }
 
-void test_compositor__app_frame_under_transparent_modal(void) {
+PBL_TEST(compositor, app_frame_under_transparent_modal) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
@@ -565,105 +565,105 @@ void test_compositor__app_frame_under_transparent_modal(void) {
   modal_manager_render_fake.custom_fake = prv_modal_render_strip;
   compositor_transition(nullptr);
   compositor_app_render_ready();
-  cl_assert_equal_i(modal_manager_render_fake.call_count, 1);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert_eq(modal_manager_render_fake.call_count, 1);
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // The next frame copies the app's dirty rect and the strip the modal drew, then draws the
   // modal again; the system framebuffer's dirty rect covers both
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert_equal_i(modal_manager_render_fake.call_count, 2);
+  pbl_test_assert_eq(modal_manager_render_fake.call_count, 2);
   const GRect expected_copy = grect_union(&dirty_rect, &s_modal_strip);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &expected_copy));
-  cl_assert(grect_equal(&compositor_get_framebuffer()->dirty_rect, &expected_copy));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &expected_copy));
+  pbl_test_assert(grect_equal(&compositor_get_framebuffer()->dirty_rect, &expected_copy));
 
   // Once the modal draws nothing (hidden offscreen), only the app's rect is copied, after one
   // more frame that restores the app's pixels where the modal was
   modal_manager_render_fake.custom_fake = nullptr;
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &expected_copy));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &expected_copy));
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
 }
 
-void test_compositor__app_frame_full_after_transition(void) {
+PBL_TEST(compositor, app_frame_full_after_transition) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // A new app without a transition animation: its first frame is composited in full even
   // though it only marked a corner dirty
   compositor_transition(nullptr);
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
 }
 
-void test_compositor__app_frame_rejects_wrapped_rect(void) {
+PBL_TEST(compositor, app_frame_rejects_wrapped_rect) {
   // A transparent modal strip sits over the app, like the timeline peek
   s_modal_window_present = true;
   s_modal_window_transparent = true;
   modal_manager_render_fake.custom_fake = prv_modal_render_strip;
   compositor_transition(nullptr);
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 1);
+  pbl_test_assert_eq(s_count_bitblt, 1);
 
   // A rect from app memory whose clipping wraps around in 16 bits is dropped rather than copied
   // from outside the display, so only the modal's strip is copied back
   s_app_framebuffer.dirty_rect = GRect(0, INT16_MIN, 10, INT16_MAX);
   s_app_framebuffer.is_dirty = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_bitblt, 2);
-  cl_assert(grect_equal(&s_last_bitblt_rect, &s_modal_strip));
+  pbl_test_assert_eq(s_count_bitblt, 2);
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &s_modal_strip));
 }
 
-void test_compositor__app_frame_full_after_mirror_invalidate(void) {
+PBL_TEST(compositor, app_frame_full_after_mirror_invalidate) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // The system framebuffer or the panel changed behind the compositor's back, as on a display
   // rotation, so the next frame is composited in full again
   compositor_app_framebuffer_mirror_invalidate();
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
 }
 
-void test_compositor__app_frame_full_after_failed_flush(void) {
+PBL_TEST(compositor, app_frame_full_after_failed_flush) {
   const GRect full_rect = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT);
   const GRect dirty_rect = GRect(10, 20, 30, 40);
 
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
 
   // A partial frame's rows never reach the panel, so the frame after it is sent in full
   s_display_update_success = false;
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
   s_display_update_success = true;
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &full_rect));
   prv_mark_app_framebuffer_dirty(dirty_rect);
   compositor_app_render_ready();
-  cl_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
+  pbl_test_assert(grect_equal(&s_last_bitblt_rect, &dirty_rect));
 }
 
-void test_compositor__app_not_ready_modal_push_pop(void) {
+PBL_TEST(compositor, app_not_ready_modal_push_pop) {
   // If a modal window is popped revealing an app that has not yet rendered itself for the first
   // time we shouldn't render the app immediately. We need to still wait for the app to render
   // itself for the first time. This is a known issue that doesn't seem to happen too frequently
@@ -671,31 +671,31 @@ void test_compositor__app_not_ready_modal_push_pop(void) {
 
   // Start a null window transition to an app. It should wait for the app to report ready
   compositor_transition(nullptr);
-  cl_assert_equal_i(s_count_display_update, 0);
-  cl_assert_equal_i(s_count_animation_create, 0);
+  pbl_test_assert_eq(s_count_display_update, 0);
+  pbl_test_assert_eq(s_count_animation_create, 0);
 
   // Push a modal window with an animation and then pop it without an animation. The app still
   // shouldn't be ready.
   s_modal_window_present = true;
   compositor_transition(&s_transition_a);
-  cl_assert_equal_i(s_count_animation_create, 1);
+  pbl_test_assert_eq(s_count_animation_create, 1);
 
   s_modal_window_present = false;
   compositor_transition(nullptr);
 
   // previous animation is unscheduled
-  cl_assert_equal_i(s_count_animation_destroy, 1);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
 
   // Throughout pushing this modal the app never reported it was ready, so we still shouldn't have
   // rendered from the app frame buffer.
-  cl_assert_equal_i(s_app_window_render_count, 0);
+  pbl_test_assert_eq(s_app_window_render_count, 0);
 
   // Now the app has rendered something and we should actually update the display.
   compositor_app_render_ready();
-  cl_assert_equal_i(s_app_window_render_count, 1);
+  pbl_test_assert_eq(s_app_window_render_count, 1);
 }
 
-void test_compositor__app_not_ready_cancelled_animation_deferred(void) {
+PBL_TEST(compositor, app_not_ready_cancelled_animation_deferred) {
   // Show a modal window
   s_modal_window_present = true;
   compositor_transition(nullptr);
@@ -703,7 +703,7 @@ void test_compositor__app_not_ready_cancelled_animation_deferred(void) {
   // Now pop it with a transition
   s_modal_window_present = false;
   compositor_transition(&s_transition_a);
-  cl_assert_equal_i(s_count_animation_create, 1);
+  pbl_test_assert_eq(s_count_animation_create, 1);
 
   // Pretend we're in the middle of copying a frame to the display hardware
   s_display_update_in_progress = true;
@@ -712,114 +712,114 @@ void test_compositor__app_not_ready_cancelled_animation_deferred(void) {
   // app to report ready. This shouldn't cancel any animation, as the animation isn't started yet,
   // as it should be waiting for the app to render for the first time before starting.
   compositor_transition(nullptr);
-  cl_assert_equal_i(s_count_animation_destroy, 1);
-  cl_assert_equal_i(s_app_window_render_count, 0);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
+  pbl_test_assert_eq(s_app_window_render_count, 0);
 
   // Now complete the animation teardown by finishing the copy to the display. We shouldn't render
   // the app because it hasn't rendered anything yet.
   s_display_update_in_progress = false;
   prv_handle_display_update_complete(true /* success */);
-  cl_assert_equal_i(s_app_window_render_count, 0);
-  cl_assert_equal_i(s_count_animation_destroy, 1);
+  pbl_test_assert_eq(s_app_window_render_count, 0);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
 
   // Now the app has rendered something and we should actually update the display.
   compositor_app_render_ready();
-  cl_assert_equal_i(s_app_window_render_count, 1);
-  cl_assert_equal_i(s_count_animation_destroy, 1);
+  pbl_test_assert_eq(s_app_window_render_count, 1);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
 }
 
-void test_compositor__cancel_modal_to_app_with_another_modal(void) {
+PBL_TEST(compositor, cancel_modal_to_app_with_another_modal) {
   // Show a modal window
   s_modal_window_present = true;
   compositor_transition(nullptr);
-  cl_assert_equal_i(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
 
   // Now pop it with a transition
   s_modal_window_present = false;
   compositor_transition(&s_transition_a);
-  cl_assert_equal_i(s_count_animation_create, 1);
-  cl_assert_equal_i(s_count_display_update, 1);
-  cl_assert_equal_i(s_count_animation_schedule, 0);
+  pbl_test_assert_eq(s_count_animation_create, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_animation_schedule, 0);
 
   // Have the app render once so the animation can start
   s_render_pending = true;
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_animation_schedule, 1);
+  pbl_test_assert_eq(s_count_animation_schedule, 1);
   // Don't allow the app to render while we're animating to it
-  cl_assert_equal_i(s_render_pending, true);
+  pbl_test_assert_eq(s_render_pending, true);
 
   // Now before the previous animation completes, transition to a different modal
   s_modal_window_present = true;
   compositor_transition(&s_transition_b);
   // Create and schedule a new modal animation, destroying the old one
-  cl_assert_equal_i(s_count_animation_create, 2);
-  cl_assert_equal_i(s_count_animation_schedule, 2);
-  cl_assert_equal_i(s_count_animation_destroy, 1);
+  pbl_test_assert_eq(s_count_animation_create, 2);
+  pbl_test_assert_eq(s_count_animation_schedule, 2);
+  pbl_test_assert_eq(s_count_animation_destroy, 1);
   // The app framebuffer should still be locked while we're animating away
-  cl_assert_equal_i(s_render_pending, true);
+  pbl_test_assert_eq(s_render_pending, true);
 
   // Finish the animation
   animation_set_implementation_fake.arg1_val->teardown(
       (Animation *)(uintptr_t)s_count_animation_create);
   // App should be free to render again
-  cl_assert_equal_i(s_render_pending, false);
+  pbl_test_assert_eq(s_render_pending, false);
 }
 
-void test_compositor__freeze_idle_display(void) {
+PBL_TEST(compositor, freeze_idle_display) {
   int data;
   compositor_freeze(prv_frozen_cb, &data);
   // Nothing happens until the freeze runs on KernelMain
-  cl_assert_equal_i(s_count_frozen, 0);
+  pbl_test_assert_eq(s_count_frozen, 0);
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
 
   // No display update in flight: the callback fires as soon as the freeze takes effect
   prv_run_launcher_callback();
-  cl_assert_equal_i(s_count_frozen, 1);
-  cl_assert_equal_p(s_frozen_data, &data);
+  pbl_test_assert_eq(s_count_frozen, 1);
+  pbl_test_assert_ptr_eq(s_frozen_data, &data);
 
   // Frames are held back while frozen
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
 
   // ... and flushed once unfrozen
   compositor_unfreeze();
   prv_run_launcher_callback();
-  cl_assert_equal_i(s_count_display_update, 2);
-  cl_assert_equal_i(s_count_frozen, 1);
+  pbl_test_assert_eq(s_count_display_update, 2);
+  pbl_test_assert_eq(s_count_frozen, 1);
 }
 
-void test_compositor__freeze_waits_for_display_update(void) {
+PBL_TEST(compositor, freeze_waits_for_display_update) {
   s_display_update_in_progress = true;
   compositor_freeze(prv_frozen_cb, nullptr);
   prv_run_launcher_callback();
   // The framebuffer is still being pushed to the display, so it isn't stable yet
-  cl_assert_equal_i(s_count_frozen, 0);
+  pbl_test_assert_eq(s_count_frozen, 0);
 
   compositor_app_render_ready();
-  cl_assert_equal_i(s_count_display_update, 0);
+  pbl_test_assert_eq(s_count_display_update, 0);
 
   // The update completes: the deferred frame stays held back and the callback fires
   s_display_update_in_progress = false;
   prv_handle_display_update_complete(true /* success */);
-  cl_assert_equal_i(s_count_display_update, 0);
-  cl_assert_equal_i(s_count_frozen, 1);
+  pbl_test_assert_eq(s_count_display_update, 0);
+  pbl_test_assert_eq(s_count_frozen, 1);
 
   compositor_unfreeze();
   prv_run_launcher_callback();
-  cl_assert_equal_i(s_count_display_update, 1);
-  cl_assert_equal_i(s_count_frozen, 1);
+  pbl_test_assert_eq(s_count_display_update, 1);
+  pbl_test_assert_eq(s_count_frozen, 1);
 }
 
 static void prv_assert_scaled_app_frame(GSize app_size, GRect expected) {
   const GRect frame = compositor_get_scaled_app_frame(app_size);
-  cl_assert_equal_i(frame.origin.x, expected.origin.x);
-  cl_assert_equal_i(frame.origin.y, expected.origin.y);
-  cl_assert_equal_i(frame.size.w, expected.size.w);
-  cl_assert_equal_i(frame.size.h, expected.size.h);
+  pbl_test_assert_eq(frame.origin.x, expected.origin.x);
+  pbl_test_assert_eq(frame.origin.y, expected.origin.y);
+  pbl_test_assert_eq(frame.size.w, expected.size.w);
+  pbl_test_assert_eq(frame.size.h, expected.size.h);
 }
 
-void test_compositor__scaled_app_frame_keeps_the_aspect_ratio(void) {
+PBL_TEST(compositor, scaled_app_frame_keeps_the_aspect_ratio) {
   const int16_t w = PBL_DISPLAY_WIDTH;
   const int16_t h = PBL_DISPLAY_HEIGHT;
 

@@ -6,7 +6,7 @@
 
 #include <pbl/drivers/can/driver.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define MAX_SEMS 4
 
@@ -49,7 +49,7 @@ static uint32_t *prv_count(struct pbl_sem *s) {
       return &s_sems[i].count;
     }
   }
-  cl_fail("too many semaphores");
+  pbl_test_fail("too many semaphores");
   return nullptr;
 }
 
@@ -128,7 +128,7 @@ static int prv_start(const struct pbl_can *can) {
 static void prv_complete(const struct pbl_can *can, int status) {
   pbl_can_tx_callback_t cb = s_tx_cb;
 
-  cl_assert(cb != nullptr);
+  pbl_test_assert(cb != nullptr);
   s_tx_cb = nullptr;
   pbl_can_tx_done(can, cb, s_tx_arg, status);
 }
@@ -230,11 +230,11 @@ static void prv_state_cb(const struct pbl_can *can, enum pbl_can_bus_state state
 static void prv_start_classic(void) {
   const struct pbl_can_config cfg = {.bitrate = 500000U};
 
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert_equal_i(pbl_can_start(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert_eq(pbl_can_start(&s_can), 0);
 }
 
-void test_can_class__initialize(void) {
+PBL_TEST_SETUP(can_class) {
   memset(s_sems, 0, sizeof(s_sems));
   s_filters_set = 0U;
   s_starts = 0;
@@ -246,11 +246,11 @@ void test_can_class__initialize(void) {
   s_rx_count = 0;
   s_states = 0;
   s_recovers = 0;
-  cl_assert_equal_i(pbl_device_init(&s_can.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_can.dev), 0);
 }
 
-void test_can_class__cleanup(void) {
-  cl_assert_equal_i(pbl_can_stop(&s_can), 0);
+PBL_TEST_TEARDOWN(can_class) {
+  pbl_test_assert_eq(pbl_can_stop(&s_can), 0);
   for (int i = 0; i < 2; i++) {
     (void)pbl_can_remove_filter(&s_can, i);
   }
@@ -258,147 +258,147 @@ void test_can_class__cleanup(void) {
   pbl_can_set_state_callback(&s_can, nullptr, nullptr);
 }
 
-void test_can_class__timing(void) {
+PBL_TEST(can_class, timing) {
   struct pbl_can_timing t;
 
   // 500 kbit/s from 48 MHz: 2 * 48 time quanta, sampled at 87.5%
-  cl_assert_equal_i(pbl_can_calc_timing(&s_limits, CLOCK, 500000U, 875U, &t), 0);
-  cl_assert_equal_i(t.prescaler, 2);
-  cl_assert_equal_i(t.tseg1, 41);
-  cl_assert_equal_i(t.tseg2, 6);
-  cl_assert_equal_i(t.sjw, 6);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_limits, CLOCK, 500000U, 875U, &t), 0);
+  pbl_test_assert_eq(t.prescaler, 2);
+  pbl_test_assert_eq(t.tseg1, 41);
+  pbl_test_assert_eq(t.tseg2, 6);
+  pbl_test_assert_eq(t.sjw, 6);
 
   // 1 Mbit/s at 75%: 2 * 24 time quanta
-  cl_assert_equal_i(pbl_can_calc_timing(&s_limits, CLOCK, 1000000U, 750U, &t), 0);
-  cl_assert_equal_i(t.prescaler, 2);
-  cl_assert_equal_i(t.tseg1, 17);
-  cl_assert_equal_i(t.tseg2, 6);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_limits, CLOCK, 1000000U, 750U, &t), 0);
+  pbl_test_assert_eq(t.prescaler, 2);
+  pbl_test_assert_eq(t.tseg1, 17);
+  pbl_test_assert_eq(t.tseg2, 6);
 
   // 1 Mbit/s at 50%: the synchronization jump width fits phase segment 1 too
-  cl_assert_equal_i(pbl_can_calc_timing(&s_limits, CLOCK, 1000000U, 500U, &t), 0);
-  cl_assert_equal_i(t.tseg1, 11);
-  cl_assert_equal_i(t.tseg2, 12);
-  cl_assert_equal_i(t.sjw, 11);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_limits, CLOCK, 1000000U, 500U, &t), 0);
+  pbl_test_assert_eq(t.tseg1, 11);
+  pbl_test_assert_eq(t.tseg2, 12);
+  pbl_test_assert_eq(t.sjw, 11);
 
   // 100 kbit/s: phase segment 1 at its longest moves the sample point earlier
-  cl_assert_equal_i(pbl_can_calc_timing(&s_limits, CLOCK, 100000U, 875U, &t), 0);
-  cl_assert_equal_i(t.prescaler * (1U + t.tseg1 + t.tseg2), 480);
-  cl_assert(t.tseg1 <= 64U && t.tseg2 <= 32U);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_limits, CLOCK, 100000U, 875U, &t), 0);
+  pbl_test_assert_eq(t.prescaler * (1U + t.tseg1 + t.tseg2), 480);
+  pbl_test_assert(t.tseg1 <= 64U && t.tseg2 <= 32U);
 
   // 2 Mbit/s data phase: 2 * 12 time quanta
-  cl_assert_equal_i(pbl_can_calc_timing(&s_data_limits, CLOCK, 2000000U, 750U, &t), 0);
-  cl_assert_equal_i(t.prescaler, 2);
-  cl_assert_equal_i(t.tseg1, 8);
-  cl_assert_equal_i(t.tseg2, 3);
-  cl_assert_equal_i(t.sjw, 3);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_data_limits, CLOCK, 2000000U, 750U, &t), 0);
+  pbl_test_assert_eq(t.prescaler, 2);
+  pbl_test_assert_eq(t.tseg1, 8);
+  pbl_test_assert_eq(t.tseg2, 3);
+  pbl_test_assert_eq(t.sjw, 3);
 
   // Not divided exactly, or too fast for the shortest bit
-  cl_assert_equal_i(pbl_can_calc_timing(&s_data_limits, CLOCK, 5000000U, 750U, &t), -EINVAL);
-  cl_assert_equal_i(pbl_can_calc_timing(&s_data_limits, CLOCK, 8000000U, 750U, &t), -EINVAL);
-  cl_assert_equal_i(pbl_can_calc_timing(&s_limits, CLOCK, 0U, 875U, &t), -EINVAL);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_data_limits, CLOCK, 5000000U, 750U, &t), -EINVAL);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_data_limits, CLOCK, 8000000U, 750U, &t), -EINVAL);
+  pbl_test_assert_eq(pbl_can_calc_timing(&s_limits, CLOCK, 0U, 875U, &t), -EINVAL);
 }
 
-void test_can_class__dlc(void) {
-  cl_assert_equal_i(pbl_can_len_to_dlc(8U), 8);
-  cl_assert_equal_i(pbl_can_len_to_dlc(12U), 9);
-  cl_assert_equal_i(pbl_can_len_to_dlc(64U), 15);
-  cl_assert_equal_i(pbl_can_dlc_to_len(13U), 32);
-  cl_assert_equal_i(pbl_can_dlc_to_len(15U), 64);
+PBL_TEST(can_class, dlc) {
+  pbl_test_assert_eq(pbl_can_len_to_dlc(8U), 8);
+  pbl_test_assert_eq(pbl_can_len_to_dlc(12U), 9);
+  pbl_test_assert_eq(pbl_can_len_to_dlc(64U), 15);
+  pbl_test_assert_eq(pbl_can_dlc_to_len(13U), 32);
+  pbl_test_assert_eq(pbl_can_dlc_to_len(15U), 64);
 }
 
-void test_can_class__configure(void) {
+PBL_TEST(can_class, configure) {
   struct pbl_can_config cfg = {.bitrate = 500000U, .data_bitrate = 2000000U};
   struct pbl_can_config got;
 
-  cl_assert_equal_i(pbl_can_start(&s_can), -EINVAL);
+  pbl_test_assert_eq(pbl_can_start(&s_can), -EINVAL);
 
   // The default sample point of the nominal bit rate is CiA 301's
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert(!s_has_data);
-  cl_assert_equal_i(s_nominal.tseg1, 41);
-  cl_assert_equal_i(pbl_can_config_get(&s_can, &got), 0);
-  cl_assert_equal_i(got.data_bitrate, 0);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert(!s_has_data);
+  pbl_test_assert_eq(s_nominal.tseg1, 41);
+  pbl_test_assert_eq(pbl_can_config_get(&s_can, &got), 0);
+  pbl_test_assert_eq(got.data_bitrate, 0);
 
   cfg.mode = PBL_CAN_MODE_FD;
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert(s_has_data);
-  cl_assert_equal_i(s_data.prescaler, 2);
-  cl_assert_equal_i(s_mode, PBL_CAN_MODE_FD);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert(s_has_data);
+  pbl_test_assert_eq(s_data.prescaler, 2);
+  pbl_test_assert_eq(s_mode, PBL_CAN_MODE_FD);
 
   cfg.mode = PBL_CAN_MODE_LOOPBACK;
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), -ENOTSUP);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), -ENOTSUP);
 
   cfg.mode = PBL_CAN_MODE_FD_NON_ISO;
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), -EINVAL);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), -EINVAL);
 
   cfg.mode = 0U;
   cfg.bitrate = 333333U;
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), -EINVAL);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), -EINVAL);
 
   prv_start_classic();
   cfg.bitrate = 250000U;
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), -EBUSY);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), -EBUSY);
 }
 
-void test_can_class__filters(void) {
+PBL_TEST(can_class, filters) {
   struct pbl_can_filter filter = {.id = 0x123, .mask = 0x7ff};
 
-  cl_assert_equal_i(pbl_can_add_filter(&s_can, &filter), 0);
+  pbl_test_assert_eq(pbl_can_add_filter(&s_can, &filter), 0);
   filter.flags = PBL_CAN_FRAME_IDE;
   filter.id = 0x1abcdef0;
   filter.mask = 0x1fffffff;
-  cl_assert_equal_i(pbl_can_add_filter(&s_can, &filter), 1);
-  cl_assert_equal_i(pbl_can_add_filter(&s_can, &filter), -ENOSPC);
-  cl_assert_equal_i(s_filters_set, 0x3);
+  pbl_test_assert_eq(pbl_can_add_filter(&s_can, &filter), 1);
+  pbl_test_assert_eq(pbl_can_add_filter(&s_can, &filter), -ENOSPC);
+  pbl_test_assert_eq(s_filters_set, 0x3);
 
-  cl_assert_equal_i(pbl_can_remove_filter(&s_can, 0), 0);
-  cl_assert_equal_i(pbl_can_remove_filter(&s_can, 0), -EINVAL);
-  cl_assert_equal_i(s_filters_set, 0x2);
+  pbl_test_assert_eq(pbl_can_remove_filter(&s_can, 0), 0);
+  pbl_test_assert_eq(pbl_can_remove_filter(&s_can, 0), -EINVAL);
+  pbl_test_assert_eq(s_filters_set, 0x2);
 
   filter.flags = 0U;
-  cl_assert_equal_i(pbl_can_add_filter(&s_can, &filter), -EINVAL);
+  pbl_test_assert_eq(pbl_can_add_filter(&s_can, &filter), -EINVAL);
 
   prv_start_classic();
   filter.id = 0x7ff;
   filter.mask = 0x7ff;
-  cl_assert_equal_i(pbl_can_add_filter(&s_can, &filter), -EBUSY);
-  cl_assert_equal_i(pbl_can_remove_filter(&s_can, 1), -EBUSY);
+  pbl_test_assert_eq(pbl_can_add_filter(&s_can, &filter), -EBUSY);
+  pbl_test_assert_eq(pbl_can_remove_filter(&s_can, 1), -EBUSY);
 }
 
-void test_can_class__send_validates(void) {
+PBL_TEST(can_class, send_validates) {
   struct pbl_can_frame frame = {.id = 0x123, .len = 2};
 
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -ENETDOWN);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -ENETDOWN);
 
   prv_start_classic();
 
   frame.id = 0x800;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
   frame.id = 0x123;
   frame.len = 9;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
   frame.len = 8;
   frame.flags = PBL_CAN_FRAME_FDF;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
   frame.flags = PBL_CAN_FRAME_BRS;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EINVAL);
   frame.flags = PBL_CAN_FRAME_IDE;
   frame.id = 0x1fffffff;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
-  cl_assert_equal_i(s_status, 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
+  pbl_test_assert_eq(s_status, 0);
 }
 
-void test_can_class__send_listen_only(void) {
+PBL_TEST(can_class, send_listen_only) {
   const struct pbl_can_config cfg = {.bitrate = 500000U, .mode = PBL_CAN_MODE_LISTEN_ONLY};
   struct pbl_can_frame frame = {.id = 0x123, .len = 2};
 
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert_equal_i(pbl_can_start(&s_can), 0);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EPERM);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), -EPERM);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert_eq(pbl_can_start(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EPERM);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), -EPERM);
 }
 
-void test_can_class__send_fd(void) {
+PBL_TEST(can_class, send_fd) {
   const struct pbl_can_config cfg = {
     .bitrate = 500000U,
     .data_bitrate = 2000000U,
@@ -406,103 +406,103 @@ void test_can_class__send_fd(void) {
   };
   struct pbl_can_frame frame = {.id = 0x123, .flags = PBL_CAN_FRAME_FDF | PBL_CAN_FRAME_BRS};
 
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert_equal_i(pbl_can_start(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert_eq(pbl_can_start(&s_can), 0);
 
   frame.len = 10;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), -EINVAL);
   frame.len = 64;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), 0);
-  cl_assert_equal_i(s_sent.len, 64);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), 0);
+  pbl_test_assert_eq(s_sent.len, 64);
   frame.flags = PBL_CAN_FRAME_FDF | PBL_CAN_FRAME_RTR;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), -EINVAL);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, nullptr, nullptr), -EINVAL);
 }
 
-void test_can_class__send_waits_for_room(void) {
+PBL_TEST(can_class, send_waits_for_room) {
   struct pbl_can_frame frame = {.id = 0x123, .len = 1};
 
   prv_start_classic();
   s_complete_now = false;
 
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EAGAIN);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), -EAGAIN);
 
   prv_complete(&s_can, 0);
-  cl_assert_equal_i(s_status, 0);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
+  pbl_test_assert_eq(s_status, 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
 
   // Stopping completes the frame in flight and gives its room back
-  cl_assert_equal_i(pbl_can_stop(&s_can), 0);
-  cl_assert_equal_i(s_status, -ENETDOWN);
-  cl_assert_equal_i(pbl_can_start(&s_can), 0);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_can_stop(&s_can), 0);
+  pbl_test_assert_eq(s_status, -ENETDOWN);
+  pbl_test_assert_eq(pbl_can_start(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
 }
 
-void test_can_class__send_blocking(void) {
+PBL_TEST(can_class, send_blocking) {
   struct pbl_can_frame frame = {.id = 0x123, .len = 1};
 
   prv_start_classic();
 
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), 0);
-  cl_assert_equal_i(s_aborts, 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), 0);
+  pbl_test_assert_eq(s_aborts, 0);
 
   // A frame that does not go in time is aborted
   s_complete_now = false;
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), -ETIMEDOUT);
-  cl_assert_equal_i(s_aborts, 1);
-  cl_assert_equal_i(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_MSEC(10), nullptr, nullptr), -ETIMEDOUT);
+  pbl_test_assert_eq(s_aborts, 1);
+  pbl_test_assert_eq(pbl_can_send(&s_can, &frame, PBL_NO_WAIT, prv_tx_cb, nullptr), 0);
 }
 
-void test_can_class__reports(void) {
+PBL_TEST(can_class, reports) {
   struct pbl_can_frame frame = {.id = 0x123};
   enum pbl_can_bus_state state;
   struct pbl_can_err_cnt cnt;
 
-  cl_assert_equal_i(pbl_can_get_state(&s_can, &state, &cnt), 0);
-  cl_assert_equal_i(state, PBL_CAN_STATE_STOPPED);
-  cl_assert_equal_i(cnt.tx, 0);
+  pbl_test_assert_eq(pbl_can_get_state(&s_can, &state, &cnt), 0);
+  pbl_test_assert_eq(state, PBL_CAN_STATE_STOPPED);
+  pbl_test_assert_eq(cnt.tx, 0);
 
   prv_start_classic();
-  cl_assert_equal_i(pbl_can_get_state(&s_can, &state, &cnt), 0);
-  cl_assert_equal_i(state, PBL_CAN_STATE_ERROR_PASSIVE);
-  cl_assert_equal_i(cnt.tx, 130);
+  pbl_test_assert_eq(pbl_can_get_state(&s_can, &state, &cnt), 0);
+  pbl_test_assert_eq(state, PBL_CAN_STATE_ERROR_PASSIVE);
+  pbl_test_assert_eq(cnt.tx, 130);
 
   pbl_can_receive(&s_can, &frame);
   pbl_can_set_rx_callback(&s_can, prv_rx_cb, nullptr);
   pbl_can_receive(&s_can, &frame);
-  cl_assert_equal_i(s_rx_count, 1);
+  pbl_test_assert_eq(s_rx_count, 1);
 
   pbl_can_set_state_callback(&s_can, prv_state_cb, nullptr);
   pbl_can_report_state(&s_can, PBL_CAN_STATE_BUS_OFF, cnt);
-  cl_assert_equal_i(s_states, 1);
+  pbl_test_assert_eq(s_states, 1);
 }
 
-void test_can_class__recover(void) {
+PBL_TEST(can_class, recover) {
   const struct pbl_can_config cfg = {.bitrate = 500000U, .mode = PBL_CAN_MODE_MANUAL_RECOVERY};
   const struct pbl_can_err_cnt cnt = {.tx = 255U};
 
-  cl_assert_equal_i(pbl_can_recover(&s_can), -ENETDOWN);
+  pbl_test_assert_eq(pbl_can_recover(&s_can), -ENETDOWN);
 
   prv_start_classic();
-  cl_assert_equal_i(pbl_can_recover(&s_can), -ENOTSUP);
-  cl_assert_equal_i(pbl_can_stop(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_recover(&s_can), -ENOTSUP);
+  pbl_test_assert_eq(pbl_can_stop(&s_can), 0);
 
-  cl_assert_equal_i(pbl_can_configure(&s_can, &cfg), 0);
-  cl_assert_equal_i(s_mode, PBL_CAN_MODE_MANUAL_RECOVERY);
-  cl_assert_equal_i(pbl_can_start(&s_can), 0);
-  cl_assert_equal_i(pbl_can_recover(&s_can), 0);
-  cl_assert_equal_i(s_recovers, 0);
+  pbl_test_assert_eq(pbl_can_configure(&s_can, &cfg), 0);
+  pbl_test_assert_eq(s_mode, PBL_CAN_MODE_MANUAL_RECOVERY);
+  pbl_test_assert_eq(pbl_can_start(&s_can), 0);
+  pbl_test_assert_eq(pbl_can_recover(&s_can), 0);
+  pbl_test_assert_eq(s_recovers, 0);
 
   pbl_can_report_state(&s_can, PBL_CAN_STATE_BUS_OFF, cnt);
-  cl_assert_equal_i(pbl_can_recover(&s_can), 0);
-  cl_assert_equal_i(s_recovers, 1);
+  pbl_test_assert_eq(pbl_can_recover(&s_can), 0);
+  pbl_test_assert_eq(s_recovers, 1);
 }
 
-void test_can_class__stats(void) {
+PBL_TEST(can_class, stats) {
   const struct pbl_can_err_cnt cnt = {.tx = 255U};
   struct pbl_can_stats before, after;
 
-  cl_assert_equal_i(pbl_can_get_stats(&s_can, &before), 0);
+  pbl_test_assert_eq(pbl_can_get_stats(&s_can, &before), 0);
 
   prv_start_classic();
   pbl_can_report_error(&s_can, PBL_CAN_ERROR_ACK);
@@ -514,11 +514,11 @@ void test_can_class__stats(void) {
   pbl_can_report_state(&s_can, PBL_CAN_STATE_ERROR_ACTIVE, cnt);
   pbl_can_report_state(&s_can, PBL_CAN_STATE_BUS_OFF, cnt);
 
-  cl_assert_equal_i(pbl_can_get_stats(&s_can, &after), 0);
-  cl_assert_equal_i(after.errors[PBL_CAN_ERROR_ACK] - before.errors[PBL_CAN_ERROR_ACK], 2);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(pbl_can_get_stats(&s_can, &after), 0);
+  pbl_test_assert_eq(after.errors[PBL_CAN_ERROR_ACK] - before.errors[PBL_CAN_ERROR_ACK], 2);
+  pbl_test_assert_eq(
       after.errors[PBL_CAN_ERROR_ARBITRATION_LOST] - before.errors[PBL_CAN_ERROR_ARBITRATION_LOST],
       1);
-  cl_assert_equal_i(after.errors[PBL_CAN_ERROR_BIT] - before.errors[PBL_CAN_ERROR_BIT], 0);
-  cl_assert_equal_i(after.bus_off - before.bus_off, 2);
+  pbl_test_assert_eq(after.errors[PBL_CAN_ERROR_BIT] - before.errors[PBL_CAN_ERROR_BIT], 0);
+  pbl_test_assert_eq(after.bus_off - before.bus_off, 2);
 }

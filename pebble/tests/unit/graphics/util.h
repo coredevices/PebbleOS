@@ -14,7 +14,7 @@
 
 #include <applib/graphics/gbitmap_png.h>
 #include <applib/graphics/raw_image.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -227,14 +227,14 @@ static void prv_write_diff_to_file(const char *filename, GBitmap *expected_bmp, 
     strncpy(bmp_filename, filename, PATH_STRING_LENGTH - strlen(EXPECTED_PBI_FILE_EXTENSION) - 1);
     char *ext = strrchr(bmp_filename, '.');
     strncpy(ext, EXPECTED_PBI_FILE_EXTENSION, strlen(EXPECTED_PBI_FILE_EXTENSION) + 1);
-    cl_assert(tests_write_gbitmap_to_pbi(expected_bmp, bmp_filename));
+    pbl_test_assert(tests_write_gbitmap_to_pbi(expected_bmp, bmp_filename));
 
     if (actual_bmp->info.format == GBitmapFormat8Bit && diff_bmp) {
       // Only write the diff file if there is an expected image
       strncpy(bmp_filename, filename, PATH_STRING_LENGTH - strlen(DIFF_PBI_FILE_EXTENSION) - 1);
       ext = strrchr(bmp_filename, '.');
       strncpy(ext, DIFF_PBI_FILE_EXTENSION, strlen(DIFF_PBI_FILE_EXTENSION) + 1);
-      cl_assert(tests_write_gbitmap_to_pbi(diff_bmp, bmp_filename));
+      pbl_test_assert(tests_write_gbitmap_to_pbi(diff_bmp, bmp_filename));
     }
   }
 
@@ -242,7 +242,7 @@ static void prv_write_diff_to_file(const char *filename, GBitmap *expected_bmp, 
   strncpy(bmp_filename, filename, PATH_STRING_LENGTH - strlen(ACTUAL_PBI_FILE_EXTENSION) - 1);
   char *ext = strrchr(bmp_filename, '.');
   strncpy(ext, ACTUAL_PBI_FILE_EXTENSION, strlen(ACTUAL_PBI_FILE_EXTENSION) + 1);
-  cl_assert(tests_write_gbitmap_to_pbi(actual_bmp, bmp_filename));
+  pbl_test_assert(tests_write_gbitmap_to_pbi(actual_bmp, bmp_filename));
 }
 
 // declared in gbitmap.c
@@ -375,7 +375,7 @@ size_t load_file(const char *filename, uint8_t **data) {
   FILE *file = fopen(full_path, "rb");
   if (file == nullptr) {
     printf("Error: couldn't open file: %s\n", filename);
-    cl_assert(false);
+    pbl_test_assert(false);
   }
   fseek(file, 0, SEEK_END);
   int data_size = ftell(file);
@@ -435,8 +435,8 @@ GBitmap *setup_pbi_test(const char *filename) {
   uint8_t *pbi_data = nullptr;
   size_t pbi_size = 0;
   pbi_size = load_file(filename, &pbi_data);
-  cl_assert(pbi_size > 0);
-  cl_assert(pbi_data);
+  pbl_test_assert(pbi_size > 0);
+  pbl_test_assert(pbi_data);
   return gbitmap_create_with_data(pbi_data);
 }
 
@@ -444,8 +444,8 @@ static inline GBitmap *setup_png_test(const char *filename) {
   uint8_t *png_data = nullptr;
   size_t png_size = 0;
   png_size = load_file(filename, &png_data);
-  cl_assert(png_size > 0);
-  cl_assert(png_data);
+  pbl_test_assert(png_size > 0);
+  pbl_test_assert(png_data);
   return gbitmap_create_from_png_data(png_data, png_size);
 }
 

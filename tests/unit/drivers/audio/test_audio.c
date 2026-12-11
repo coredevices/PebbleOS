@@ -8,7 +8,7 @@
 #include <pbl/drivers/audio/driver.h>
 #include <pbl/kernel/time.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define PERIOD_FRAMES 8U
 #define PERIODS       3U
@@ -150,8 +150,8 @@ static void prv_codec_get_caps(const struct pbl_audio_codec *codec, enum pbl_aud
 static int prv_codec_enable(const struct pbl_audio_codec *codec,
                             const struct pbl_audio_codec_cfg *cfg) {
   prv_log('C');
-  cl_assert_equal_i(cfg->rate, RATE);
-  cl_assert_equal_i(cfg->fmt, PBL_AUDIO_FMT_I2S | PBL_AUDIO_FMT_CODEC_MASTER);
+  pbl_test_assert_eq(cfg->rate, RATE);
+  pbl_test_assert_eq(cfg->fmt, PBL_AUDIO_FMT_I2S | PBL_AUDIO_FMT_CODEC_MASTER);
   s_codec_dir = cfg->dir;
   s_codec_streaming = cfg->streaming;
   s_codec_gain = cfg->gain_mdb;
@@ -267,13 +267,13 @@ PBL_AUDIO_CARD_DEFINE(s_play, "play", &s_play_dai, nullptr, nullptr, 0, 0);
 
 static void prv_period_done(const struct pbl_audio *audio, enum pbl_audio_dir dir, void *period,
                             const struct pbl_audio_pos *pos, void *arg) {
-  cl_assert_equal_i(s_lock_depth, 0);
+  pbl_test_assert_eq(s_lock_depth, 0);
   s_periods[s_calls] = period;
   s_dirs[s_calls] = dir;
   s_pos[s_calls] = *pos;
   s_calls++;
   if (s_refill) {
-    cl_assert_equal_i(pbl_audio_period_ready(audio, dir, period), 0);
+    pbl_test_assert_eq(pbl_audio_period_ready(audio, dir, period), 0);
   }
 }
 
@@ -292,7 +292,7 @@ static uint8_t *prv_period(uint8_t idx) {
   return (uint8_t *)s_ring + idx * PERIOD_FRAMES * sizeof(int16_t);
 }
 
-void test_audio__initialize(void) {
+PBL_TEST_SETUP(audio) {
   struct pbl_audio_stream stream = prv_stream();
 
   s_lock_depth = 0;
@@ -328,19 +328,19 @@ void test_audio__initialize(void) {
   memset(&s_dmic_device_state, 0, sizeof(s_dmic_device_state));
   memset(&s_codec_device_state, 0, sizeof(s_codec_device_state));
   memset(&s_amp_device_state, 0, sizeof(s_amp_device_state));
-  cl_assert_equal_i(pbl_device_init(&s_out.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_in.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_linked.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_mic.dev), 0);
-  cl_assert_equal_i(pbl_device_init(&s_play.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_out.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_in.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_linked.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_mic.dev), 0);
+  pbl_test_assert_eq(pbl_device_init(&s_play.dev), 0);
 
   s_ring = nullptr;
   stream.buf = nullptr;
   s_ring = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&stream));
-  cl_assert(s_ring != nullptr);
+  pbl_test_assert(s_ring != nullptr);
 }
 
-void test_audio__cleanup(void) {
+PBL_TEST_TEARDOWN(audio) {
   const struct pbl_audio *const cards[] = {&s_out, &s_in, &s_linked, &s_mic, &s_play};
 
   for (size_t i = 0U; i < sizeof(cards) / sizeof(cards[0]); i++) {
@@ -351,102 +351,102 @@ void test_audio__cleanup(void) {
   pbl_audio_buf_free(s_ring);
 }
 
-void test_audio__buf_alloc(void) {
+PBL_TEST(audio, buf_alloc) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_ring_bytes(&stream), 64);
-  cl_assert_equal_i((uintptr_t)s_ring % PBL_AUDIO_BUF_ALIGN, 0);
+  pbl_test_assert_eq(pbl_audio_ring_bytes(&stream), 64);
+  pbl_test_assert_eq((uintptr_t)s_ring % PBL_AUDIO_BUF_ALIGN, 0);
   for (size_t i = 0U; i < 64U; i++) {
-    cl_assert_equal_i(((uint8_t *)s_ring)[i], 0);
+    pbl_test_assert_eq(((uint8_t *)s_ring)[i], 0);
   }
 }
 
-void test_audio__rate_bit(void) {
-  cl_assert_equal_i(pbl_audio_rate_bit(16000U), PBL_AUDIO_RATE_16000);
-  cl_assert_equal_i(pbl_audio_rate_bit(44100U), PBL_AUDIO_RATE_44100);
-  cl_assert_equal_i(pbl_audio_rate_bit(16001U), 0);
+PBL_TEST(audio, rate_bit) {
+  pbl_test_assert_eq(pbl_audio_rate_bit(16000U), PBL_AUDIO_RATE_16000);
+  pbl_test_assert_eq(pbl_audio_rate_bit(44100U), PBL_AUDIO_RATE_44100);
+  pbl_test_assert_eq(pbl_audio_rate_bit(16001U), 0);
 }
 
-void test_audio__start_validates(void) {
+PBL_TEST(audio, start_validates) {
   struct pbl_audio_stream stream = prv_stream();
 
   stream.rate = 48000U;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
 
   stream = prv_stream();
   stream.periods = 1U;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
 
   stream = prv_stream();
   stream.periods = 5U;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
 
   stream = prv_stream();
   stream.channels = 3U;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
 
   stream = prv_stream();
   stream.buf = (uint8_t *)s_ring + 2;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EINVAL);
 
-  cl_assert_equal_s(s_log, "");
-  cl_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_str_eq(s_log, "");
+  pbl_test_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
 
   stream = prv_stream();
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert(pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EBUSY);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert(pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EBUSY);
 }
 
-void test_audio__start_failure(void) {
+PBL_TEST(audio, start_failure) {
   struct pbl_audio_stream stream = prv_stream();
 
   s_start_ret = -EIO;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EIO);
-  cl_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), -EIO);
+  pbl_test_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
 
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_calls, 0);
+  pbl_test_assert_eq(s_calls, 0);
 }
 
-void test_audio__gain(void) {
+PBL_TEST(audio, gain) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_caps caps;
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_out, PBL_AUDIO_PLAYBACK, &caps), 0);
-  cl_assert_equal_i(caps.gain_default_mdb, -6000);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_out, PBL_AUDIO_PLAYBACK, &caps), 0);
+  pbl_test_assert_eq(caps.gain_default_mdb, -6000);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, -12345), 0);
-  cl_assert_equal_i(s_hw_gain, 1);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, -12345), 0);
+  pbl_test_assert_eq(s_hw_gain, 1);
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(s_hw_gain, -12500);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(s_hw_gain, -12500);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, 5000), 0);
-  cl_assert_equal_i(s_hw_gain, 0);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, 5000), 0);
+  pbl_test_assert_eq(s_hw_gain, 0);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, -99000), 0);
-  cl_assert_equal_i(s_hw_gain, -36000);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_out, PBL_AUDIO_PLAYBACK, -99000), 0);
+  pbl_test_assert_eq(s_hw_gain, -36000);
 }
 
-void test_audio__mute_without_op_sets_lowest_gain(void) {
+PBL_TEST(audio, mute_without_op_sets_lowest_gain) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(s_hw_gain, -6000);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(s_hw_gain, -6000);
 
-  cl_assert_equal_i(pbl_audio_set_mute(&s_out, PBL_AUDIO_PLAYBACK, true), 0);
-  cl_assert_equal_i(s_hw_gain, -36000);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_out, PBL_AUDIO_PLAYBACK, true), 0);
+  pbl_test_assert_eq(s_hw_gain, -36000);
 
-  cl_assert_equal_i(pbl_audio_set_mute(&s_out, PBL_AUDIO_PLAYBACK, false), 0);
-  cl_assert_equal_i(s_hw_gain, -6000);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_out, PBL_AUDIO_PLAYBACK, false), 0);
+  pbl_test_assert_eq(s_hw_gain, -6000);
 }
 
-void test_audio__playback_positions_and_zero_fill(void) {
+PBL_TEST(audio, playback_positions_and_zero_fill) {
   struct pbl_audio_stream stream = prv_stream();
 
   memset(s_ring, 0x55, PERIODS * PERIOD_FRAMES * sizeof(int16_t));
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
 
   s_ticks = PBL_TICK_HZ;
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
@@ -455,337 +455,338 @@ void test_audio__playback_positions_and_zero_fill(void) {
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
 
-  cl_assert_equal_i(s_calls, 4);
-  cl_assert(s_periods[0] == prv_period(0));
-  cl_assert(s_periods[1] == prv_period(1));
-  cl_assert(s_periods[2] == prv_period(2));
-  cl_assert(s_periods[3] == prv_period(0));
+  pbl_test_assert_eq(s_calls, 4);
+  pbl_test_assert(s_periods[0] == prv_period(0));
+  pbl_test_assert(s_periods[1] == prv_period(1));
+  pbl_test_assert(s_periods[2] == prv_period(2));
+  pbl_test_assert(s_periods[3] == prv_period(0));
 
-  cl_assert_equal_i(s_pos[0].frame, PERIOD_FRAMES);
-  cl_assert_equal_i(s_pos[0].ts_us, 1000000);
-  cl_assert_equal_i(s_pos[1].frame, 2 * PERIOD_FRAMES);
-  cl_assert_equal_i(s_pos[1].ts_us, 2000000);
-  cl_assert_equal_i(s_pos[3].frame, 4 * PERIOD_FRAMES);
+  pbl_test_assert_eq(s_pos[0].frame, PERIOD_FRAMES);
+  pbl_test_assert_eq(s_pos[0].ts_us, 1000000);
+  pbl_test_assert_eq(s_pos[1].frame, 2 * PERIOD_FRAMES);
+  pbl_test_assert_eq(s_pos[1].ts_us, 2000000);
+  pbl_test_assert_eq(s_pos[3].frame, 4 * PERIOD_FRAMES);
   for (int i = 0; i < 4; i++) {
-    cl_assert(!s_pos[i].xrun);
+    pbl_test_assert(!s_pos[i].xrun);
   }
 
   for (size_t i = 0U; i < PERIODS * PERIOD_FRAMES * sizeof(int16_t); i++) {
-    cl_assert_equal_i(((uint8_t *)s_ring)[i], 0);
+    pbl_test_assert_eq(((uint8_t *)s_ring)[i], 0);
   }
-  cl_assert(s_syncs > 0);
+  pbl_test_assert(s_syncs > 0);
 }
 
-void test_audio__playback_underrun(void) {
+PBL_TEST(audio, playback_underrun) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
 
   s_refill = false;
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert(!s_pos[0].xrun);
-  cl_assert(!s_pos[1].xrun);
+  pbl_test_assert(!s_pos[0].xrun);
+  pbl_test_assert(!s_pos[1].xrun);
 
   // The hardware wraps back to period 0, which was never refilled
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert(s_pos[2].xrun);
+  pbl_test_assert(s_pos[2].xrun);
 
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(1)), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(2)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(1)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(2)), 0);
   s_refill = true;
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert(!s_pos[3].xrun);
+  pbl_test_assert(!s_pos[3].xrun);
 }
 
-void test_audio__period_ready_checks_ownership(void) {
+PBL_TEST(audio, period_ready_checks_ownership) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EAGAIN);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EAGAIN);
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EINVAL);
 
   s_refill = false;
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0) + 2), -EINVAL);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(3)), -EINVAL);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0) + 2),
+                     -EINVAL);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(3)), -EINVAL);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_out, PBL_AUDIO_PLAYBACK, prv_period(0)), -EINVAL);
 }
 
-void test_audio__capture_overrun(void) {
+PBL_TEST(audio, capture_overrun) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_start(&s_in, PBL_AUDIO_CAPTURE, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_in, PBL_AUDIO_CAPTURE, &stream), 0);
 
   s_refill = false;
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
-  cl_assert(!s_pos[0].xrun);
+  pbl_test_assert(!s_pos[0].xrun);
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
-  cl_assert(!s_pos[1].xrun);
+  pbl_test_assert(!s_pos[1].xrun);
 
   // Period 0 is still held while the hardware writes to it
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
-  cl_assert(s_pos[2].xrun);
+  pbl_test_assert(s_pos[2].xrun);
 
-  cl_assert_equal_i(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(0)), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(1)), 0);
-  cl_assert_equal_i(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(2)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(0)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(1)), 0);
+  pbl_test_assert_eq(pbl_audio_period_ready(&s_in, PBL_AUDIO_CAPTURE, prv_period(2)), 0);
   s_refill = true;
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
-  cl_assert(!s_pos[3].xrun);
+  pbl_test_assert(!s_pos[3].xrun);
 }
 
-void test_audio__reported_xrun(void) {
+PBL_TEST(audio, reported_xrun) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_start(&s_in, PBL_AUDIO_CAPTURE, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_in, PBL_AUDIO_CAPTURE, &stream), 0);
   pbl_audio_report_xrun(&s_in, PBL_AUDIO_CAPTURE);
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
   pbl_audio_period_elapsed(&s_in, PBL_AUDIO_CAPTURE);
-  cl_assert(s_pos[0].xrun);
-  cl_assert(!s_pos[1].xrun);
+  pbl_test_assert(s_pos[0].xrun);
+  pbl_test_assert(!s_pos[1].xrun);
 }
 
-void test_audio__stop(void) {
+PBL_TEST(audio, stop) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_stop(&s_out, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_s(s_log, "");
+  pbl_test_assert_eq(pbl_audio_stop(&s_out, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_str_eq(s_log, "");
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(pbl_audio_stop(&s_out, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_s(s_log, "Ss");
-  cl_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_out, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_str_eq(s_log, "Ss");
+  pbl_test_assert(!pbl_audio_is_running(&s_out, PBL_AUDIO_PLAYBACK));
 
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_calls, 0);
+  pbl_test_assert_eq(s_calls, 0);
 }
 
-void test_audio__position(void) {
+PBL_TEST(audio, position) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_pos pos;
 
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), -EAGAIN);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), -EAGAIN);
 
   s_ticks = PBL_TICK_HZ;
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, 0);
 
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
   s_pointer = PERIOD_FRAMES + 3U;
   s_ticks = 2U * PBL_TICK_HZ;
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, PERIOD_FRAMES + 3U);
-  cl_assert_equal_i(pos.ts_us, 2000000);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, PERIOD_FRAMES + 3U);
+  pbl_test_assert_eq(pos.ts_us, 2000000);
 }
 
-void test_audio__position_ahead_of_interrupt(void) {
+PBL_TEST(audio, position_ahead_of_interrupt) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_pos pos;
 
-  cl_assert_equal_i(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_out, PBL_AUDIO_PLAYBACK, &stream), 0);
 
   s_pointer = PERIOD_FRAMES - 1U;
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, PERIOD_FRAMES - 1U);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, PERIOD_FRAMES - 1U);
 
   // Past the period end, before its interrupt
   s_pointer = PERIOD_FRAMES + 3U;
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, PERIOD_FRAMES + 3U);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, PERIOD_FRAMES + 3U);
 
   pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, PERIOD_FRAMES + 3U);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, PERIOD_FRAMES + 3U);
 
   // Wrapped around the ring
   s_pointer = 1U;
   for (size_t i = 1U; i < PERIODS; i++) {
     pbl_audio_period_elapsed(&s_out, PBL_AUDIO_PLAYBACK);
   }
-  cl_assert_equal_i(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
-  cl_assert_equal_i(pos.frame, PERIODS * PERIOD_FRAMES + 1U);
+  pbl_test_assert_eq(pbl_audio_get_position(&s_out, PBL_AUDIO_PLAYBACK, &pos), 0);
+  pbl_test_assert_eq(pos.frame, PERIODS * PERIOD_FRAMES + 1U);
 }
 
-void test_audio__link_sequencing(void) {
+PBL_TEST(audio, link_sequencing) {
   struct pbl_audio_stream stream = prv_stream();
 
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(pbl_audio_stop(&s_linked, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_s(s_log, "ASCasc");
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_linked, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_str_eq(s_log, "ASCasc");
 }
 
-void test_audio__link_routes_gain_to_codec(void) {
+PBL_TEST(audio, link_routes_gain_to_codec) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_caps caps;
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_linked, PBL_AUDIO_PLAYBACK, &caps), 0);
-  cl_assert_equal_i(caps.gain_min_mdb, -78000);
-  cl_assert_equal_i(caps.gain_step_mdb, 750);
-  cl_assert_equal_i(caps.rates, PBL_AUDIO_RATE_16000);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_linked, PBL_AUDIO_PLAYBACK, &caps), 0);
+  pbl_test_assert_eq(caps.gain_min_mdb, -78000);
+  pbl_test_assert_eq(caps.gain_step_mdb, 750);
+  pbl_test_assert_eq(caps.rates, PBL_AUDIO_RATE_16000);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -1000), 0);
-  cl_assert_equal_i(pbl_audio_set_mute(&s_linked, PBL_AUDIO_PLAYBACK, true), 0);
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_i(s_codec_gain, -1500);
-  cl_assert(s_codec_mute);
-  cl_assert_equal_i(s_hw_gain, 0);
-  cl_assert(!s_hw_mute);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -1000), 0);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_linked, PBL_AUDIO_PLAYBACK, true), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_eq(s_codec_gain, -1500);
+  pbl_test_assert(s_codec_mute);
+  pbl_test_assert_eq(s_hw_gain, 0);
+  pbl_test_assert(!s_hw_mute);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -48000), 0);
-  cl_assert_equal_i(s_codec_gain, -48000);
-  cl_assert_equal_i(pbl_audio_set_mute(&s_linked, PBL_AUDIO_PLAYBACK, false), 0);
-  cl_assert(!s_codec_mute);
-  cl_assert_equal_i(s_hw_gain, 0);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -48000), 0);
+  pbl_test_assert_eq(s_codec_gain, -48000);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_linked, PBL_AUDIO_PLAYBACK, false), 0);
+  pbl_test_assert(!s_codec_mute);
+  pbl_test_assert_eq(s_hw_gain, 0);
 }
 
-void test_audio__link_unwinds_on_codec_failure(void) {
+PBL_TEST(audio, link_unwinds_on_codec_failure) {
   struct pbl_audio_stream stream = prv_stream();
 
   s_codec_enable_ret = -EIO;
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), -EIO);
-  cl_assert_equal_s(s_log, "ASCsa");
-  cl_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &stream), -EIO);
+  pbl_test_assert_str_eq(s_log, "ASCsa");
+  pbl_test_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
 }
 
-void test_audio__codec_without_gain_is_prepared_around_the_stream(void) {
+PBL_TEST(audio, codec_without_gain_is_prepared_around_the_stream) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_caps caps;
 
   stream.buf = s_ring;
-  cl_assert_equal_i(pbl_audio_get_caps(&s_mic, PBL_AUDIO_CAPTURE, &caps), 0);
-  cl_assert(caps.gain_step_mdb != 0);
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_mic, PBL_AUDIO_CAPTURE, &caps), 0);
+  pbl_test_assert(caps.gain_step_mdb != 0);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_mic, PBL_AUDIO_CAPTURE, -12000), 0);
-  cl_assert_equal_i(pbl_audio_start(&s_mic, PBL_AUDIO_CAPTURE, &stream), 0);
-  cl_assert_equal_s(s_log, "PS");
-  cl_assert_equal_i(s_hw_gain, -12000);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_mic, PBL_AUDIO_CAPTURE, -12000), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_mic, PBL_AUDIO_CAPTURE, &stream), 0);
+  pbl_test_assert_str_eq(s_log, "PS");
+  pbl_test_assert_eq(s_hw_gain, -12000);
 
-  cl_assert_equal_i(pbl_audio_stop(&s_mic, PBL_AUDIO_CAPTURE), 0);
-  cl_assert_equal_s(s_log, "PSsp");
+  pbl_test_assert_eq(pbl_audio_stop(&s_mic, PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_str_eq(s_log, "PSsp");
 }
 
-void test_audio__both_directions_on_one_card(void) {
+PBL_TEST(audio, both_directions_on_one_card) {
   struct pbl_audio_stream play = prv_stream();
   struct pbl_audio_stream rec = prv_stream();
 
   rec.buf = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&rec));
-  cl_assert(rec.buf != nullptr);
+  pbl_test_assert(rec.buf != nullptr);
 
   // Playback powers the amplifier; the codec is told nothing else streams
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
-  cl_assert_equal_s(s_log, "ASC");
-  cl_assert_equal_i(s_dai_dir, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_codec_dir, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_codec_streaming, 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
+  pbl_test_assert_str_eq(s_log, "ASC");
+  pbl_test_assert_eq(s_dai_dir, PBL_AUDIO_PLAYBACK);
+  pbl_test_assert_eq(s_codec_dir, PBL_AUDIO_PLAYBACK);
+  pbl_test_assert_eq(s_codec_streaming, 0);
 
   // Capture joins on the same card, without the amplifier, told playback streams
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), 0);
-  cl_assert_equal_s(s_log, "ASCSC");
-  cl_assert_equal_i(s_dai_dir, PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_codec_dir, PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
-  cl_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
-  cl_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), -EBUSY);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), 0);
+  pbl_test_assert_str_eq(s_log, "ASCSC");
+  pbl_test_assert_eq(s_dai_dir, PBL_AUDIO_CAPTURE);
+  pbl_test_assert_eq(s_codec_dir, PBL_AUDIO_CAPTURE);
+  pbl_test_assert_eq(s_codec_streaming, PBL_BIT(PBL_AUDIO_PLAYBACK));
+  pbl_test_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), -EBUSY);
 
   // Each direction has its own ring and position
   pbl_audio_period_elapsed(&s_linked, PBL_AUDIO_CAPTURE);
   pbl_audio_period_elapsed(&s_linked, PBL_AUDIO_PLAYBACK);
   pbl_audio_period_elapsed(&s_linked, PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_calls, 3);
-  cl_assert_equal_i(s_dirs[0], PBL_AUDIO_CAPTURE);
-  cl_assert(s_periods[0] == rec.buf);
-  cl_assert_equal_i(s_pos[0].frame, PERIOD_FRAMES);
-  cl_assert_equal_i(s_dirs[1], PBL_AUDIO_PLAYBACK);
-  cl_assert(s_periods[1] == prv_period(0));
-  cl_assert_equal_i(s_pos[1].frame, PERIOD_FRAMES);
-  cl_assert_equal_i(s_dirs[2], PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_pos[2].frame, 2 * PERIOD_FRAMES);
+  pbl_test_assert_eq(s_calls, 3);
+  pbl_test_assert_eq(s_dirs[0], PBL_AUDIO_CAPTURE);
+  pbl_test_assert(s_periods[0] == rec.buf);
+  pbl_test_assert_eq(s_pos[0].frame, PERIOD_FRAMES);
+  pbl_test_assert_eq(s_dirs[1], PBL_AUDIO_PLAYBACK);
+  pbl_test_assert(s_periods[1] == prv_period(0));
+  pbl_test_assert_eq(s_pos[1].frame, PERIOD_FRAMES);
+  pbl_test_assert_eq(s_dirs[2], PBL_AUDIO_CAPTURE);
+  pbl_test_assert_eq(s_pos[2].frame, 2 * PERIOD_FRAMES);
 
   // Playback leaves: the codec keeps the capture path
-  cl_assert_equal_i(pbl_audio_stop(&s_linked, PBL_AUDIO_PLAYBACK), 0);
-  cl_assert_equal_s(s_log, "ASCSCasc");
-  cl_assert_equal_i(s_dai_dir, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_codec_dir, PBL_AUDIO_PLAYBACK);
-  cl_assert_equal_i(s_codec_streaming, PBL_BIT(PBL_AUDIO_CAPTURE));
-  cl_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
-  cl_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
+  pbl_test_assert_eq(pbl_audio_stop(&s_linked, PBL_AUDIO_PLAYBACK), 0);
+  pbl_test_assert_str_eq(s_log, "ASCSCasc");
+  pbl_test_assert_eq(s_dai_dir, PBL_AUDIO_PLAYBACK);
+  pbl_test_assert_eq(s_codec_dir, PBL_AUDIO_PLAYBACK);
+  pbl_test_assert_eq(s_codec_streaming, PBL_BIT(PBL_AUDIO_CAPTURE));
+  pbl_test_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
 
   pbl_audio_period_elapsed(&s_linked, PBL_AUDIO_PLAYBACK);
   pbl_audio_period_elapsed(&s_linked, PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_calls, 4);
-  cl_assert_equal_i(s_dirs[3], PBL_AUDIO_CAPTURE);
+  pbl_test_assert_eq(s_calls, 4);
+  pbl_test_assert_eq(s_dirs[3], PBL_AUDIO_CAPTURE);
 
   // The last one powers the codec down
-  cl_assert_equal_i(pbl_audio_stop(&s_linked, PBL_AUDIO_CAPTURE), 0);
-  cl_assert_equal_s(s_log, "ASCSCascsc");
-  cl_assert_equal_i(s_codec_dir, PBL_AUDIO_CAPTURE);
-  cl_assert_equal_i(s_codec_streaming, 0);
+  pbl_test_assert_eq(pbl_audio_stop(&s_linked, PBL_AUDIO_CAPTURE), 0);
+  pbl_test_assert_str_eq(s_log, "ASCSCascsc");
+  pbl_test_assert_eq(s_codec_dir, PBL_AUDIO_CAPTURE);
+  pbl_test_assert_eq(s_codec_streaming, 0);
 
   pbl_audio_buf_free(rec.buf);
 }
 
-void test_audio__gain_and_mute_per_direction(void) {
+PBL_TEST(audio, gain_and_mute_per_direction) {
   struct pbl_audio_stream play = prv_stream();
   struct pbl_audio_stream rec = prv_stream();
 
   rec.buf = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&rec));
-  cl_assert(rec.buf != nullptr);
+  pbl_test_assert(rec.buf != nullptr);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -1500), 0);
-  cl_assert_equal_i(pbl_audio_set_gain(&s_linked, PBL_AUDIO_CAPTURE, 6000), 0);
-  cl_assert_equal_i(pbl_audio_set_mute(&s_linked, PBL_AUDIO_CAPTURE, true), 0);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_linked, PBL_AUDIO_PLAYBACK, -1500), 0);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_linked, PBL_AUDIO_CAPTURE, 6000), 0);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_linked, PBL_AUDIO_CAPTURE, true), 0);
 
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
-  cl_assert(!s_codec_mute);
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), 0);
-  cl_assert(s_codec_mute);
-  cl_assert_equal_i(s_codec_gains[PBL_AUDIO_PLAYBACK], -1500);
-  cl_assert_equal_i(s_codec_gains[PBL_AUDIO_CAPTURE], 6000);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
+  pbl_test_assert(!s_codec_mute);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), 0);
+  pbl_test_assert(s_codec_mute);
+  pbl_test_assert_eq(s_codec_gains[PBL_AUDIO_PLAYBACK], -1500);
+  pbl_test_assert_eq(s_codec_gains[PBL_AUDIO_CAPTURE], 6000);
 
-  cl_assert_equal_i(pbl_audio_set_gain(&s_linked, PBL_AUDIO_CAPTURE, -3000), 0);
-  cl_assert_equal_i(s_codec_gains[PBL_AUDIO_PLAYBACK], -1500);
-  cl_assert_equal_i(s_codec_gains[PBL_AUDIO_CAPTURE], -3000);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_linked, PBL_AUDIO_CAPTURE, -3000), 0);
+  pbl_test_assert_eq(s_codec_gains[PBL_AUDIO_PLAYBACK], -1500);
+  pbl_test_assert_eq(s_codec_gains[PBL_AUDIO_CAPTURE], -3000);
 
   pbl_audio_buf_free(rec.buf);
 }
 
-void test_audio__direction_the_card_does_not_stream(void) {
+PBL_TEST(audio, direction_the_card_does_not_stream) {
   struct pbl_audio_stream stream = prv_stream();
   struct pbl_audio_caps caps;
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_play, PBL_AUDIO_CAPTURE, &caps), -ENOTSUP);
-  cl_assert_equal_i(pbl_audio_start(&s_play, PBL_AUDIO_CAPTURE, &stream), -ENOTSUP);
-  cl_assert_equal_i(pbl_audio_set_gain(&s_play, PBL_AUDIO_CAPTURE, 0), -ENOTSUP);
-  cl_assert_equal_i(pbl_audio_set_mute(&s_play, PBL_AUDIO_CAPTURE, true), -ENOTSUP);
-  cl_assert_equal_i(pbl_audio_start(&s_play, PBL_AUDIO_DIRS, &stream), -ENOTSUP);
-  cl_assert(!pbl_audio_is_running(&s_play, PBL_AUDIO_DIRS));
-  cl_assert_equal_s(s_log, "");
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_play, PBL_AUDIO_CAPTURE, &caps), -ENOTSUP);
+  pbl_test_assert_eq(pbl_audio_start(&s_play, PBL_AUDIO_CAPTURE, &stream), -ENOTSUP);
+  pbl_test_assert_eq(pbl_audio_set_gain(&s_play, PBL_AUDIO_CAPTURE, 0), -ENOTSUP);
+  pbl_test_assert_eq(pbl_audio_set_mute(&s_play, PBL_AUDIO_CAPTURE, true), -ENOTSUP);
+  pbl_test_assert_eq(pbl_audio_start(&s_play, PBL_AUDIO_DIRS, &stream), -ENOTSUP);
+  pbl_test_assert(!pbl_audio_is_running(&s_play, PBL_AUDIO_DIRS));
+  pbl_test_assert_str_eq(s_log, "");
 
-  cl_assert_equal_i(pbl_audio_get_caps(&s_play, PBL_AUDIO_PLAYBACK, &caps), 0);
-  cl_assert_equal_i(pbl_audio_start(&s_play, PBL_AUDIO_PLAYBACK, &stream), 0);
-  cl_assert_equal_s(s_log, "S");
+  pbl_test_assert_eq(pbl_audio_get_caps(&s_play, PBL_AUDIO_PLAYBACK, &caps), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_play, PBL_AUDIO_PLAYBACK, &stream), 0);
+  pbl_test_assert_str_eq(s_log, "S");
 }
 
-void test_audio__capture_failure_leaves_playback_running(void) {
+PBL_TEST(audio, capture_failure_leaves_playback_running) {
   struct pbl_audio_stream play = prv_stream();
   struct pbl_audio_stream rec = prv_stream();
 
   rec.buf = pbl_audio_buf_alloc(pbl_audio_ring_bytes(&rec));
-  cl_assert(rec.buf != nullptr);
+  pbl_test_assert(rec.buf != nullptr);
 
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_PLAYBACK, &play), 0);
   s_codec_enable_ret = -EIO;
-  cl_assert_equal_i(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), -EIO);
-  cl_assert_equal_s(s_log, "ASCSCs");
-  cl_assert_equal_i(s_dai_dir, PBL_AUDIO_CAPTURE);
-  cl_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
-  cl_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
+  pbl_test_assert_eq(pbl_audio_start(&s_linked, PBL_AUDIO_CAPTURE, &rec), -EIO);
+  pbl_test_assert_str_eq(s_log, "ASCSCs");
+  pbl_test_assert_eq(s_dai_dir, PBL_AUDIO_CAPTURE);
+  pbl_test_assert(pbl_audio_is_running(&s_linked, PBL_AUDIO_PLAYBACK));
+  pbl_test_assert(!pbl_audio_is_running(&s_linked, PBL_AUDIO_CAPTURE));
 
   pbl_audio_buf_free(rec.buf);
 }

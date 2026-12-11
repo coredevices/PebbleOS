@@ -7,7 +7,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/weather/weather_service_private.h>
 
@@ -46,7 +46,7 @@ static uint8_t s_weather_prefs[WEATHER_DATA_SIZE];
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_watch_app_prefs_db__initialize(void) {
+PBL_TEST_SETUP(watch_app_prefs_db) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   watch_app_prefs_db_init();
@@ -69,111 +69,111 @@ void test_watch_app_prefs_db__initialize(void) {
   }
 }
 
-void test_watch_app_prefs_db__cleanup(void) {
+PBL_TEST_TEARDOWN(watch_app_prefs_db) {
 }
 
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_watch_app_prefs_db__insert_send_text(void) {
+PBL_TEST(watch_app_prefs_db, insert_send_text) {
   const int data_len = sizeof(s_send_text_prefs);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs, data_len), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), data_len);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), data_len);
 
   // Make sure we get back the correct data
   uint8_t send_text_prefs_out[data_len];
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_read(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, send_text_prefs_out, data_len), 0);
-  cl_assert_equal_m(s_send_text_prefs, send_text_prefs_out, data_len);
+  pbl_test_assert_mem_eq(s_send_text_prefs, send_text_prefs_out, data_len);
 
   // Make sure we reject malformed data (not aligned to list size)
-  cl_assert_equal_i(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
-                                              (data_len + 1)),
-                    -EINVAL);
+  pbl_test_assert_eq(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
+                                               (data_len + 1)),
+                     -EINVAL);
 
   // Make sure we reject data that is too small to hold all entries
-  cl_assert_equal_i(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
-                                              (data_len - sizeof(SerializedSendTextContact))),
-                    -EINVAL);
+  pbl_test_assert_eq(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
+                                               (data_len - sizeof(SerializedSendTextContact))),
+                     -EINVAL);
 
   // Make sure we reject keys we don't recognize
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(INVALID_KEY, INVALID_KEY_LEN, s_send_text_prefs, data_len),
       -EINVAL);
 }
 
-void test_watch_app_prefs_db__insert_weather(void) {
+PBL_TEST(watch_app_prefs_db, insert_weather) {
   const int data_len = sizeof(s_weather_prefs);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs, data_len), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), data_len);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), data_len);
 
   // Make sure we get back the correct data
   uint8_t weather_prefs_out[data_len];
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_read(WEATHER_KEY, WEATHER_KEY_LEN, weather_prefs_out, data_len), 0);
-  cl_assert_equal_m(s_weather_prefs, weather_prefs_out, data_len);
+  pbl_test_assert_mem_eq(s_weather_prefs, weather_prefs_out, data_len);
 
   // Make sure we reject malformed data (not aligned to list size)
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs, (data_len + 1)),
       -EINVAL);
 
   // Make sure we reject data that is too small to hold all entries
-  cl_assert_equal_i(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
-                                              (data_len - sizeof(SerializedWeatherAppPrefs))),
-                    -EINVAL);
+  pbl_test_assert_eq(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
+                                               (data_len - sizeof(SerializedWeatherAppPrefs))),
+                     -EINVAL);
 }
 
-void test_watch_app_prefs_db__insert_remove(void) {
-  cl_assert_equal_i(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
-                                              sizeof(s_send_text_prefs)),
-                    0);
-  cl_assert_equal_i(watch_app_prefs_db_delete(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
+PBL_TEST(watch_app_prefs_db, insert_remove) {
+  pbl_test_assert_eq(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
+                                               sizeof(s_send_text_prefs)),
+                     0);
+  pbl_test_assert_eq(watch_app_prefs_db_delete(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
 
-  cl_assert_equal_i(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
-                                              sizeof(s_weather_prefs)),
-                    0);
-  cl_assert_equal_i(watch_app_prefs_db_delete(WEATHER_KEY, WEATHER_KEY_LEN), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), 0);
+  pbl_test_assert_eq(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
+                                               sizeof(s_weather_prefs)),
+                     0);
+  pbl_test_assert_eq(watch_app_prefs_db_delete(WEATHER_KEY, WEATHER_KEY_LEN), 0);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), 0);
 }
 
-void test_watch_app_prefs_db__flush(void) {
-  cl_assert_equal_i(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
-                                              sizeof(s_send_text_prefs)),
-                    0);
-  cl_assert_equal_i(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
-                                              sizeof(s_weather_prefs)),
-                    0);
-  cl_assert_equal_i(watch_app_prefs_db_flush(), 0);
+PBL_TEST(watch_app_prefs_db, flush) {
+  pbl_test_assert_eq(watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs,
+                                               sizeof(s_send_text_prefs)),
+                     0);
+  pbl_test_assert_eq(watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs,
+                                               sizeof(s_weather_prefs)),
+                     0);
+  pbl_test_assert_eq(watch_app_prefs_db_flush(), 0);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), 0);
 }
 
-void test_watch_app_prefs_db__get_send_text(void) {
+PBL_TEST(watch_app_prefs_db, get_send_text) {
   const int data_len = sizeof(s_send_text_prefs);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN, s_send_text_prefs, data_len), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), data_len);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(SEND_TEXT_KEY, SEND_TEXT_KEY_LEN), data_len);
 
   SerializedSendTextPrefs *send_text_prefs_out = watch_app_prefs_get_send_text();
-  cl_assert_equal_m(s_send_text_prefs, send_text_prefs_out, data_len);
+  pbl_test_assert_mem_eq(s_send_text_prefs, send_text_prefs_out, data_len);
   pbl_free(send_text_prefs_out);
 }
 
-void test_watch_app_prefs_db__get_weather(void) {
+PBL_TEST(watch_app_prefs_db, get_weather) {
   const int data_len = sizeof(s_weather_prefs);
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       watch_app_prefs_db_insert(WEATHER_KEY, WEATHER_KEY_LEN, s_weather_prefs, data_len), 0);
-  cl_assert_equal_i(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), data_len);
+  pbl_test_assert_eq(watch_app_prefs_db_get_len(WEATHER_KEY, WEATHER_KEY_LEN), data_len);
 
   SerializedWeatherAppPrefs *weather_prefs_out = watch_app_prefs_get_weather();
-  cl_assert_equal_m(s_weather_prefs, weather_prefs_out, data_len);
+  pbl_test_assert_mem_eq(s_weather_prefs, weather_prefs_out, data_len);
   watch_app_prefs_destroy_weather(weather_prefs_out);
 }

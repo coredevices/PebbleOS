@@ -1,8 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
-
 #include <errno.h>
 #include <math.h>
 #include <stdint.h>
@@ -10,6 +8,8 @@
 #include <string.h>
 
 #include <pbl/plc/plc.h>
+
+#include <pbl_test.h>
 
 // A voice is made up: harmonics of a pitch that wanders, stronger around two frequencies as a
 // vowel is, whose level rises and falls
@@ -126,11 +126,11 @@ static void prv_lose(size_t packets, uint32_t percent, size_t burst) {
   }
 }
 
-void test_plc__initialize(void) {
-  cl_assert_equal_i(prv_init(16000U), 0);
+PBL_TEST_SETUP(plc) {
+  pbl_test_assert_eq(prv_init(16000U), 0);
 }
 
-void test_plc__cleanup(void) {
+PBL_TEST_TEARDOWN(plc) {
 }
 
 struct stream {
@@ -143,7 +143,7 @@ static void prv_lossy(const struct stream *stream, double *level, double *step,
                       double *silence_level, double *silence_step) {
   const size_t count = 4U * stream->rate;
 
-  cl_assert_equal_i(prv_init(stream->rate), 0);
+  pbl_test_assert_eq(prv_init(stream->rate), 0);
   prv_voice(count, stream->rate);
   prv_lose(count / stream->packet, 5U, 1U);
 
@@ -153,51 +153,51 @@ static void prv_lossy(const struct stream *stream, double *level, double *step,
   prv_score(count, stream->packet, silence_level, silence_step);
 }
 
-void test_plc__rejects_other_rates(void) {
-  cl_assert_equal_i(prv_init(0U), -EINVAL);
-  cl_assert_equal_i(prv_init(PBL_PLC_RATE_MIN - 1U), -EINVAL);
-  cl_assert_equal_i(prv_init(PBL_PLC_RATE_MAX + 1U), -EINVAL);
-  cl_assert_equal_i(prv_init(PBL_PLC_RATE_MIN), 0);
-  cl_assert_equal_i(prv_init(11025U), 0);
-  cl_assert_equal_i(prv_init(PBL_PLC_RATE_MAX), 0);
+PBL_TEST(plc, rejects_other_rates) {
+  pbl_test_assert_eq(prv_init(0U), -EINVAL);
+  pbl_test_assert_eq(prv_init(PBL_PLC_RATE_MIN - 1U), -EINVAL);
+  pbl_test_assert_eq(prv_init(PBL_PLC_RATE_MAX + 1U), -EINVAL);
+  pbl_test_assert_eq(prv_init(PBL_PLC_RATE_MIN), 0);
+  pbl_test_assert_eq(prv_init(11025U), 0);
+  pbl_test_assert_eq(prv_init(PBL_PLC_RATE_MAX), 0);
 }
 
-void test_plc__good_samples_go_out_as_they_are(void) {
+PBL_TEST(plc, good_samples_go_out_as_they_are) {
   const size_t count = 16000U;
 
   prv_voice(count, 16000U);
   memset(s_lost, 0, sizeof(s_lost));
   prv_run(count, 120U, true);
 
-  cl_assert_equal_i(memcmp(s_out, s_voice, count * sizeof(s_out[0])), 0);
+  pbl_test_assert_eq(memcmp(s_out, s_voice, count * sizeof(s_out[0])), 0);
 }
 
-void test_plc__conceals_wideband(void) {
+PBL_TEST(plc, conceals_wideband) {
   const struct stream stream = {16000U, 120U};
   double level, step, silence_level, silence_step;
 
   prv_lossy(&stream, &level, &step, &silence_level, &silence_step);
 
   // 0.4 dB and 1.2 steps as this was written, against 86 dB and 2.5 steps
-  cl_assert(level < 3.0);
-  cl_assert(step < 1.5);
-  cl_assert(silence_level > 40.0);
-  cl_assert(silence_step > step);
+  pbl_test_assert(level < 3.0);
+  pbl_test_assert(step < 1.5);
+  pbl_test_assert(silence_level > 40.0);
+  pbl_test_assert(silence_step > step);
 }
 
-void test_plc__conceals_narrowband(void) {
+PBL_TEST(plc, conceals_narrowband) {
   const struct stream stream = {8000U, 60U};
   double level, step, silence_level, silence_step;
 
   prv_lossy(&stream, &level, &step, &silence_level, &silence_step);
 
-  cl_assert(level < 3.0);
-  cl_assert(step < 1.5);
-  cl_assert(silence_level > 40.0);
-  cl_assert(silence_step > step);
+  pbl_test_assert(level < 3.0);
+  pbl_test_assert(step < 1.5);
+  pbl_test_assert(silence_level > 40.0);
+  pbl_test_assert(silence_step > step);
 }
 
-void test_plc__conceals_packets_of_any_size(void) {
+PBL_TEST(plc, conceals_packets_of_any_size) {
   static const struct stream streams[] = {
     {8000U, 24U}, {8000U, 30U}, {8000U, 77U}, {8000U, 180U}, {16000U, 60U}, {16000U, 500U},
   };
@@ -207,13 +207,13 @@ void test_plc__conceals_packets_of_any_size(void) {
 
     prv_lossy(&streams[i], &level, &step, &silence_level, &silence_step);
 
-    cl_assert(level < 3.0);
-    cl_assert(step < 1.5);
-    cl_assert(silence_step > step);
+    pbl_test_assert(level < 3.0);
+    pbl_test_assert(step < 1.5);
+    pbl_test_assert(silence_step > step);
   }
 }
 
-void test_plc__a_loss_is_the_same_in_pieces_of_any_size(void) {
+PBL_TEST(plc, a_loss_is_the_same_in_pieces_of_any_size) {
   static const size_t pieces[] = {1U, 7U, 120U, 241U};
   const size_t start = 8000U;
   const size_t lost = 482U;
@@ -225,7 +225,7 @@ void test_plc__a_loss_is_the_same_in_pieces_of_any_size(void) {
   pbl_plc_lost(&s_plc, whole, lost);
 
   for (size_t i = 0U; i < sizeof(pieces) / sizeof(pieces[0]); i++) {
-    cl_assert_equal_i(prv_init(16000U), 0);
+    pbl_test_assert_eq(prv_init(16000U), 0);
     // The good samples in pieces too
     for (size_t n = 0U; n < start; n += pieces[i]) {
       pbl_plc_good(&s_plc, &s_out[n], (start - n < pieces[i]) ? start - n : pieces[i]);
@@ -233,7 +233,7 @@ void test_plc__a_loss_is_the_same_in_pieces_of_any_size(void) {
     for (size_t n = 0U; n < lost; n += pieces[i]) {
       pbl_plc_lost(&s_plc, &s_out[start + n], (lost - n < pieces[i]) ? lost - n : pieces[i]);
     }
-    cl_assert_equal_i(memcmp(&s_out[start], whole, sizeof(whole)), 0);
+    pbl_test_assert_eq(memcmp(&s_out[start], whole, sizeof(whole)), 0);
   }
 }
 
@@ -247,7 +247,7 @@ static double prv_rms(const int16_t *samples, size_t count) {
   return sqrt(sum / (double)count);
 }
 
-void test_plc__a_long_loss_fades_to_silence(void) {
+PBL_TEST(plc, a_long_loss_fades_to_silence) {
   static const uint32_t rates[] = {8000U, 16000U};
 
   for (size_t r = 0U; r < sizeof(rates) / sizeof(rates[0]); r++) {
@@ -256,7 +256,7 @@ void test_plc__a_long_loss_fades_to_silence(void) {
     const int16_t *lost = &s_out[start];
     double before;
 
-    cl_assert_equal_i(prv_init(rates[r]), 0);
+    pbl_test_assert_eq(prv_init(rates[r]), 0);
     prv_voice(rates[r], rates[r]);
     memcpy(s_out, s_voice, start * sizeof(s_out[0]));
     pbl_plc_good(&s_plc, s_out, start);
@@ -267,30 +267,30 @@ void test_plc__a_long_loss_fades_to_silence(void) {
     }
 
     // As loud as the voice was for 10 ms, then weaker and weaker, and nothing from 60 ms on
-    cl_assert(fabs(20.0 * log10(prv_rms(lost, 10U * ms) / before)) < 3.0);
-    cl_assert(prv_rms(&lost[20U * ms], 10U * ms) < 0.9 * prv_rms(lost, 10U * ms));
-    cl_assert(prv_rms(&lost[30U * ms], 10U * ms) < 0.8 * prv_rms(&lost[20U * ms], 10U * ms));
-    cl_assert(prv_rms(&lost[40U * ms], 10U * ms) < 0.8 * prv_rms(&lost[30U * ms], 10U * ms));
-    cl_assert(prv_rms(&lost[50U * ms], 10U * ms) < 0.6 * prv_rms(&lost[40U * ms], 10U * ms));
-    cl_assert(prv_rms(&lost[50U * ms], 10U * ms) > 0.0);
+    pbl_test_assert(fabs(20.0 * log10(prv_rms(lost, 10U * ms) / before)) < 3.0);
+    pbl_test_assert(prv_rms(&lost[20U * ms], 10U * ms) < 0.9 * prv_rms(lost, 10U * ms));
+    pbl_test_assert(prv_rms(&lost[30U * ms], 10U * ms) < 0.8 * prv_rms(&lost[20U * ms], 10U * ms));
+    pbl_test_assert(prv_rms(&lost[40U * ms], 10U * ms) < 0.8 * prv_rms(&lost[30U * ms], 10U * ms));
+    pbl_test_assert(prv_rms(&lost[50U * ms], 10U * ms) < 0.6 * prv_rms(&lost[40U * ms], 10U * ms));
+    pbl_test_assert(prv_rms(&lost[50U * ms], 10U * ms) > 0.0);
     for (size_t n = 60U * ms; n < 100U * ms; n++) {
-      cl_assert_equal_i(lost[n], 0);
+      pbl_test_assert_eq(lost[n], 0);
     }
 
     // What comes after fades in from that silence, over 2.5 ms
     memcpy(s_out, &s_voice[start], 10U * ms * sizeof(s_out[0]));
     pbl_plc_good(&s_plc, s_out, 10U * ms);
-    cl_assert(abs(s_out[0]) <= abs(s_voice[start]) / 10 + 1);
+    pbl_test_assert(abs(s_out[0]) <= abs(s_voice[start]) / 10 + 1);
     for (size_t n = 0U; n < 5U * ms / 2U; n++) {
-      cl_assert(abs(s_out[n]) <= abs(s_voice[start + n]));
+      pbl_test_assert(abs(s_out[n]) <= abs(s_voice[start + n]));
     }
-    cl_assert_equal_i(memcmp(&s_out[5U * ms / 2U], &s_voice[start + 5U * ms / 2U],
-                             (10U * ms - 5U * ms / 2U) * sizeof(s_out[0])),
-                      0);
+    pbl_test_assert_eq(memcmp(&s_out[5U * ms / 2U], &s_voice[start + 5U * ms / 2U],
+                              (10U * ms - 5U * ms / 2U) * sizeof(s_out[0])),
+                       0);
   }
 }
 
-void test_plc__what_comes_after_a_loss_is_joined(void) {
+PBL_TEST(plc, what_comes_after_a_loss_is_joined) {
   const size_t packet = 120U;
   const size_t start = 8040U;
   const size_t join = 40U;
@@ -308,24 +308,25 @@ void test_plc__what_comes_after_a_loss_is_joined(void) {
 
   // No step bigger than the voice has, into the loss, through it and out of it
   for (size_t n = start; n < start + 2U * packet; n++) {
-    cl_assert(fabs((double)s_out[n] - s_out[n - 1U]) < 1.2 * natural);
+    pbl_test_assert(fabs((double)s_out[n] - s_out[n - 1U]) < 1.2 * natural);
   }
 
   // The first 2.5 ms are changed, on their way from what was made up; the rest is not
-  cl_assert(memcmp(&s_out[start + packet], &s_voice[start + packet], join * sizeof(s_out[0])) != 0);
-  cl_assert_equal_i(memcmp(&s_out[start + packet + join], &s_voice[start + packet + join],
-                           (packet - join) * sizeof(s_out[0])),
-                    0);
+  pbl_test_assert(
+      memcmp(&s_out[start + packet], &s_voice[start + packet], join * sizeof(s_out[0])) != 0);
+  pbl_test_assert_eq(memcmp(&s_out[start + packet + join], &s_voice[start + packet + join],
+                            (packet - join) * sizeof(s_out[0])),
+                     0);
 }
 
-void test_plc__a_rise_out_of_bounds_is_rejected(void) {
+PBL_TEST(plc, a_rise_out_of_bounds_is_rejected) {
   const struct pbl_plc_config config = {.rate = 16000U, .rise = PBL_PLC_RISE_MAX + 1U};
 
-  cl_assert_equal_i(pbl_plc_init(&s_plc, &config), -EINVAL);
+  pbl_test_assert_eq(pbl_plc_init(&s_plc, &config), -EINVAL);
 }
 
 // A decoder gets the first samples after a loss wrong: they are kept out for the rise
-void test_plc__what_is_wrong_after_a_loss_is_kept_out(void) {
+PBL_TEST(plc, what_is_wrong_after_a_loss_is_kept_out) {
   const struct pbl_plc_config config = {.rate = 16000U, .rise = 36U};
   const size_t packet = 120U;
   const size_t start = 8040U;
@@ -339,13 +340,13 @@ void test_plc__what_is_wrong_after_a_loss_is_kept_out(void) {
   }
 
   // What the concealment goes on with, had the loss lasted
-  cl_assert_equal_i(pbl_plc_init(&s_plc, &config), 0);
+  pbl_test_assert_eq(pbl_plc_init(&s_plc, &config), 0);
   memcpy(s_out, s_voice, 16000U * sizeof(s_out[0]));
   pbl_plc_good(&s_plc, s_out, start);
   pbl_plc_lost(&s_plc, &s_out[start], packet);
   pbl_plc_lost(&s_plc, made_up, config.rise);
 
-  cl_assert_equal_i(pbl_plc_init(&s_plc, &config), 0);
+  pbl_test_assert_eq(pbl_plc_init(&s_plc, &config), 0);
   memcpy(s_out, s_voice, 16000U * sizeof(s_out[0]));
   pbl_plc_good(&s_plc, s_out, start);
   pbl_plc_lost(&s_plc, &s_out[start], packet);
@@ -356,21 +357,21 @@ void test_plc__what_is_wrong_after_a_loss_is_kept_out(void) {
   pbl_plc_good(&s_plc, &s_out[start + packet], packet);
 
   // None of them gets through, and no step is bigger than the voice has
-  cl_assert_equal_i(memcmp(&s_out[start + packet], made_up, sizeof(made_up)), 0);
+  pbl_test_assert_eq(memcmp(&s_out[start + packet], made_up, sizeof(made_up)), 0);
   for (size_t n = start; n < start + 2U * packet; n++) {
-    cl_assert(fabs((double)s_out[n] - s_out[n - 1U]) < 1.2 * natural);
+    pbl_test_assert(fabs((double)s_out[n] - s_out[n - 1U]) < 1.2 * natural);
   }
 
   // The join follows the rise; the rest is as it came
-  cl_assert(memcmp(&s_out[start + packet + config.rise], &s_voice[start + packet + config.rise],
-                   join * sizeof(s_out[0])) != 0);
-  cl_assert_equal_i(memcmp(&s_out[start + packet + config.rise + join],
-                           &s_voice[start + packet + config.rise + join],
-                           (packet - config.rise - join) * sizeof(s_out[0])),
-                    0);
+  pbl_test_assert(memcmp(&s_out[start + packet + config.rise],
+                         &s_voice[start + packet + config.rise], join * sizeof(s_out[0])) != 0);
+  pbl_test_assert_eq(memcmp(&s_out[start + packet + config.rise + join],
+                            &s_voice[start + packet + config.rise + join],
+                            (packet - config.rise - join) * sizeof(s_out[0])),
+                     0);
 }
 
-void test_plc__a_rise_is_the_same_in_pieces_of_any_size(void) {
+PBL_TEST(plc, a_rise_is_the_same_in_pieces_of_any_size) {
   static const size_t pieces[] = {1U, 7U, 30U, 120U};
   const struct pbl_plc_config config = {.rate = 16000U, .rise = 36U};
   const size_t packet = 120U;
@@ -378,7 +379,7 @@ void test_plc__a_rise_is_the_same_in_pieces_of_any_size(void) {
 
   prv_voice(16000U, 16000U);
   for (size_t p = 0U; p < sizeof(pieces) / sizeof(pieces[0]); p++) {
-    cl_assert_equal_i(pbl_plc_init(&s_plc, &config), 0);
+    pbl_test_assert_eq(pbl_plc_init(&s_plc, &config), 0);
     memcpy(s_out, s_voice, 16000U * sizeof(s_out[0]));
     pbl_plc_good(&s_plc, s_out, start);
     pbl_plc_lost(&s_plc, &s_out[start], packet);
@@ -391,18 +392,18 @@ void test_plc__a_rise_is_the_same_in_pieces_of_any_size(void) {
     if (p == 0U) {
       memcpy(s_lost_ref, &s_out[start + packet], packet * sizeof(s_out[0]));
     } else {
-      cl_assert_equal_i(memcmp(s_lost_ref, &s_out[start + packet], packet * sizeof(s_out[0])), 0);
+      pbl_test_assert_eq(memcmp(s_lost_ref, &s_out[start + packet], packet * sizeof(s_out[0])), 0);
     }
   }
 }
 
-void test_plc__a_loss_with_nothing_before_is_silence(void) {
+PBL_TEST(plc, a_loss_with_nothing_before_is_silence) {
   int16_t samples[120];
 
   memset(samples, 0x55, sizeof(samples));
   pbl_plc_lost(&s_plc, samples, 120U);
   for (size_t n = 0U; n < 120U; n++) {
-    cl_assert_equal_i(samples[n], 0);
+    pbl_test_assert_eq(samples[n], 0);
   }
 
   // Also after silence
@@ -411,17 +412,17 @@ void test_plc__a_loss_with_nothing_before_is_silence(void) {
   memset(samples, 0x55, sizeof(samples));
   pbl_plc_lost(&s_plc, samples, 120U);
   for (size_t n = 0U; n < 120U; n++) {
-    cl_assert_equal_i(samples[n], 0);
+    pbl_test_assert_eq(samples[n], 0);
   }
 }
 
-void test_plc__any_sizes_in_any_order(void) {
+PBL_TEST(plc, any_sizes_in_any_order) {
   static const uint32_t rates[] = {8000U, 11025U, 16000U};
   int16_t *samples;
 
   s_seed = 99U;
   for (size_t r = 0U; r < sizeof(rates) / sizeof(rates[0]); r++) {
-    cl_assert_equal_i(prv_init(rates[r]), 0);
+    pbl_test_assert_eq(prv_init(rates[r]), 0);
     prv_voice(rates[r], rates[r]);
 
     for (size_t n = 0U; n + 600U < rates[r];) {

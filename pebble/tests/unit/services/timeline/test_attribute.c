@@ -6,7 +6,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/attributes_actions.h>
 
@@ -32,16 +32,16 @@ static Attribute attributes[] = {
               "Look at it and behold the awesome."},
 };
 
-void test_attribute__initialize(void) {
+PBL_TEST_SETUP(attribute) {
 }
 
-void test_attribute__cleanup(void) {
+PBL_TEST_TEARDOWN(attribute) {
 }
 
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_attribute__uint32_list(void) {
+PBL_TEST(attribute, uint32_list) {
   AttributeList attr_list = {};
   uint8_t metric_buffer[Uint32ListSize(3)];
   Uint32List *metric_values = (Uint32List *)metric_buffer;
@@ -53,11 +53,11 @@ void test_attribute__uint32_list(void) {
 
   Uint32List *other = attribute_get_uint32_list(&attr_list, AttributeIdMetricIcons);
   for (int i = 0; i < metric_values->num_values; i++) {
-    cl_assert_equal_i(metric_values->values[i], other->values[i]);
+    pbl_test_assert_eq(metric_values->values[i], other->values[i]);
   }
 
   const size_t serialized_size = attribute_list_get_serialized_size(&attr_list);
-  cl_assert_equal_i(serialized_size, 19);
+  pbl_test_assert_eq(serialized_size, 19);
   uint8_t serialized_buffer[serialized_size];
   attribute_list_serialize(&attr_list, serialized_buffer, &serialized_buffer[serialized_size]);
 
@@ -72,7 +72,7 @@ void test_attribute__uint32_list(void) {
                              &serialized_buffer[serialized_size], &attr_list_out);
   other = attribute_get_uint32_list(&attr_list_out, AttributeIdMetricIcons);
   for (int i = 0; i < metric_values->num_values; i++) {
-    cl_assert_equal_i(metric_values->values[i], other->values[i]);
+    pbl_test_assert_eq(metric_values->values[i], other->values[i]);
   }
 }
 
@@ -82,11 +82,11 @@ static void prv_check_attribute_list_serialize(AttributeList *attr_list_to_seria
   uint8_t buffer[expected_attr_list_serialized_size];
   const size_t size = attribute_list_serialize(attr_list_to_serialize, buffer,
                                                buffer + expected_attr_list_serialized_size);
-  cl_assert_equal_i(size, expected_attr_list_serialized_size);
-  cl_assert_equal_m(expected_attr_list_serialized, buffer, expected_attr_list_serialized_size);
+  pbl_test_assert_eq(size, expected_attr_list_serialized_size);
+  pbl_test_assert_mem_eq(expected_attr_list_serialized, buffer, expected_attr_list_serialized_size);
 }
 
-void test_attribute__serialize_attr_list(void) {
+PBL_TEST(attribute, serialize_attr_list) {
   AttributeList attr_list1 = {
     .num_attributes = PBL_ARRAY_SIZE(action1_attributes),
     .attributes = action1_attributes
@@ -242,36 +242,36 @@ void test_attribute__serialize_attr_list(void) {
                                      sizeof(attr_list3_serialized));
 }
 
-void test_attribute__attributes_add_to_list(void) {
+PBL_TEST(attribute, attributes_add_to_list) {
   static const uint32_t value_uint32 = 123123423;
   static const uint8_t value_uint8 = 17;
 
   AttributeList list = {};
 
   attribute_list_add_cstring(&list, AttributeIdTitle, "Title1");
-  cl_assert_equal_s(attribute_get_string(&list, AttributeIdTitle, ""), "Title1");
-  cl_assert_equal_i(list.num_attributes, 1);
+  pbl_test_assert_str_eq(attribute_get_string(&list, AttributeIdTitle, ""), "Title1");
+  pbl_test_assert_eq(list.num_attributes, 1);
 
   attribute_list_add_cstring(&list, AttributeIdSubtitle, "Subtitle");
-  cl_assert_equal_s(attribute_get_string(&list, AttributeIdSubtitle, ""), "Subtitle");
-  cl_assert_equal_s(attribute_get_string(&list, AttributeIdTitle, ""), "Title1");
-  cl_assert_equal_i(list.num_attributes, 2);
+  pbl_test_assert_str_eq(attribute_get_string(&list, AttributeIdSubtitle, ""), "Subtitle");
+  pbl_test_assert_str_eq(attribute_get_string(&list, AttributeIdTitle, ""), "Title1");
+  pbl_test_assert_eq(list.num_attributes, 2);
 
   attribute_list_add_cstring(&list, AttributeIdTitle, "Title2");
-  cl_assert_equal_s(attribute_get_string(&list, AttributeIdTitle, ""), "Title2");
-  cl_assert_equal_s(attribute_get_string(&list, AttributeIdSubtitle, ""), "Subtitle");
-  cl_assert_equal_i(list.num_attributes, 2);
+  pbl_test_assert_str_eq(attribute_get_string(&list, AttributeIdTitle, ""), "Title2");
+  pbl_test_assert_str_eq(attribute_get_string(&list, AttributeIdSubtitle, ""), "Subtitle");
+  pbl_test_assert_eq(list.num_attributes, 2);
 
   attribute_list_add_uint32(&list, AttributeIdLastUpdated, value_uint32);
   attribute_list_add_uint8(&list, AttributeIdBgColor, value_uint8);
-  cl_assert_equal_i(value_uint32, attribute_get_uint32(&list, AttributeIdLastUpdated, 0));
-  cl_assert_equal_i(value_uint8, attribute_get_uint8(&list, AttributeIdBgColor, 0));
-  cl_assert_equal_i(list.num_attributes, 4);
+  pbl_test_assert_eq(value_uint32, attribute_get_uint32(&list, AttributeIdLastUpdated, 0));
+  pbl_test_assert_eq(value_uint8, attribute_get_uint8(&list, AttributeIdBgColor, 0));
+  pbl_test_assert_eq(list.num_attributes, 4);
 
   attribute_list_destroy_list(&list);
 }
 
-void test_attribute__attribute_list_copy(void) {
+PBL_TEST(attribute, attribute_list_copy) {
   AttributeList list = {};
   attribute_list_add_cstring(&list, AttributeIdTitle, "Title");
   attribute_list_add_cstring(&list, AttributeIdSubtitle, "Subtitle");
@@ -279,24 +279,24 @@ void test_attribute__attribute_list_copy(void) {
 
   // title + subtitle + body + 3 * (attributeid + pointer)
   size_t size_list = attribute_list_get_buffer_size(&list);
-  cl_assert_equal_i(size_list, (5 + 1) + (8 + 1) + (4 + 1) + 3 * sizeof(Attribute));
+  pbl_test_assert_eq(size_list, (5 + 1) + (8 + 1) + (4 + 1) + 3 * sizeof(Attribute));
   uint8_t *buffer = pbl_malloc_check(size_list);
   uint8_t *buffer_orig = buffer;
   AttributeList list2 = {};
-  cl_assert(attribute_list_copy(&list2, &list, buffer, buffer + size_list));
+  pbl_test_assert(attribute_list_copy(&list2, &list, buffer, buffer + size_list));
   // check that we haven't modified buffer
-  cl_assert(buffer == buffer_orig);
-  cl_assert_equal_s(attribute_get_string(&list2, AttributeIdTitle, ""), "Title");
-  cl_assert_equal_s(attribute_get_string(&list2, AttributeIdSubtitle, ""), "Subtitle");
-  cl_assert_equal_s(attribute_get_string(&list2, AttributeIdBody, ""), "Body");
+  pbl_test_assert(buffer == buffer_orig);
+  pbl_test_assert_str_eq(attribute_get_string(&list2, AttributeIdTitle, ""), "Title");
+  pbl_test_assert_str_eq(attribute_get_string(&list2, AttributeIdSubtitle, ""), "Subtitle");
+  pbl_test_assert_str_eq(attribute_get_string(&list2, AttributeIdBody, ""), "Body");
 
   // check that the pointers have moved
-  cl_assert(attribute_get_string(&list2, AttributeIdTitle, "") !=
-            attribute_get_string(&list, AttributeIdTitle, ""));
-  cl_assert(attribute_get_string(&list2, AttributeIdSubtitle, "") !=
-            attribute_get_string(&list, AttributeIdSubtitle, ""));
-  cl_assert(attribute_get_string(&list2, AttributeIdBody, "") !=
-            attribute_get_string(&list, AttributeIdBody, ""));
+  pbl_test_assert(attribute_get_string(&list2, AttributeIdTitle, "") !=
+                  attribute_get_string(&list, AttributeIdTitle, ""));
+  pbl_test_assert(attribute_get_string(&list2, AttributeIdSubtitle, "") !=
+                  attribute_get_string(&list, AttributeIdSubtitle, ""));
+  pbl_test_assert(attribute_get_string(&list2, AttributeIdBody, "") !=
+                  attribute_get_string(&list, AttributeIdBody, ""));
   attribute_list_destroy_list(&list);
   pbl_free(buffer);
 }
@@ -327,17 +327,16 @@ static void prv_check_app_glance_subtitle_in_attribute_list_deserializes(
   const uint8_t *deserialization_cursor = serialized_attribute_list_to_deserialize;
 
   // Check that the deserialization completes successfully
-  cl_assert_equal_b(attribute_deserialize_list(
-                        &attribute_data_buffer_pointer, attribute_data_buffer + buffer_size,
-                        &deserialization_cursor, end, &deserialization_result_attribute_list),
-                    true);
+  pbl_test_assert(attribute_deserialize_list(
+      &attribute_data_buffer_pointer, attribute_data_buffer + buffer_size, &deserialization_cursor,
+      end, &deserialization_result_attribute_list));
   // Check that the app glance subtitle string we deserialized matches the string we expect
-  cl_assert_equal_s(attribute_get_string(&deserialization_result_attribute_list,
-                                         AttributeIdSubtitleTemplateString, nullptr),
-                    expected_app_glance_subtitle_after_deserializing);
+  pbl_test_assert_str_eq(attribute_get_string(&deserialization_result_attribute_list,
+                                              AttributeIdSubtitleTemplateString, nullptr),
+                         expected_app_glance_subtitle_after_deserializing);
 }
 
-void test_attribute__app_glance_subtitle_in_attribute_list(void) {
+PBL_TEST(attribute, app_glance_subtitle_in_attribute_list) {
   Attribute app_glance_subtitle_attributes[] = {
     {.id = AttributeIdSubtitleTemplateString, .cstring = "Your app at a glance!"},
   };
@@ -394,7 +393,7 @@ void test_attribute__app_glance_subtitle_in_attribute_list(void) {
                            nullptr));
 }
 
-void test_attribute__too_long_app_glance_subtitle_in_attribute_list(void) {
+PBL_TEST(attribute, too_long_app_glance_subtitle_in_attribute_list) {
   Attribute app_glance_subtitle_attributes[] = {
     {.id = AttributeIdSubtitleTemplateString,
      .cstring = "This is a really really really really really really really really really "
@@ -402,8 +401,8 @@ void test_attribute__too_long_app_glance_subtitle_in_attribute_list(void) {
                 "long subtitle!"},
   };
   // Check that we're actually using a string longer than the max app glance subtitle length
-  cl_assert(strlen(app_glance_subtitle_attributes->cstring) >
-            ATTRIBUTE_APP_GLANCE_SUBTITLE_MAX_LEN);
+  pbl_test_assert(strlen(app_glance_subtitle_attributes->cstring) >
+                  ATTRIBUTE_APP_GLANCE_SUBTITLE_MAX_LEN);
 
   AttributeList app_glance_subtitle_attribute_list = {
     .num_attributes = PBL_ARRAY_SIZE(app_glance_subtitle_attributes),
@@ -596,7 +595,7 @@ void test_attribute__too_long_app_glance_subtitle_in_attribute_list(void) {
       "really really really really really really really really long su");
 }
 
-void test_attribute__image_aspect_ratio_deserializes(void) {
+PBL_TEST(attribute, image_aspect_ratio_deserializes) {
   static const uint8_t serialized[] = {
     0x34, // AttributeIdImageAspectRatio
     0x01, 0x00,
@@ -619,15 +618,13 @@ void test_attribute__image_aspect_ratio_deserializes(void) {
   };
   const uint8_t *cursor = serialized;
 
-  cl_assert_equal_b(
-      attribute_deserialize_list(&attribute_data_buffer_pointer,
-                                 attribute_data_buffer + buffer_size, &cursor, end, &result),
-      true);
-  cl_assert_equal_i(attribute_get_uint8(&result, AttributeIdImageAspectRatio, 0), 12);
-  cl_assert_equal_s(attribute_get_string(&result, AttributeIdTitle, nullptr), "Next");
+  pbl_test_assert(attribute_deserialize_list(
+      &attribute_data_buffer_pointer, attribute_data_buffer + buffer_size, &cursor, end, &result));
+  pbl_test_assert_eq(attribute_get_uint8(&result, AttributeIdImageAspectRatio, 0), 12);
+  pbl_test_assert_str_eq(attribute_get_string(&result, AttributeIdTitle, nullptr), "Next");
 }
 
-void test_attribute__unknown_attribute_id_does_not_overflow(void) {
+PBL_TEST(attribute, unknown_attribute_id_does_not_overflow) {
   // has_attribute is indexed by attribute id, so an id this firmware doesn't know must not be
   // written into it.
   static const uint8_t serialized[] = {
@@ -637,11 +634,10 @@ void test_attribute__unknown_attribute_id_does_not_overflow(void) {
     1,
   };
   bool has_attribute[NumAttributeIds] = {};
-  cl_assert_equal_b(attribute_check_serialized_list(serialized, serialized + sizeof(serialized), 1,
-                                                    has_attribute),
-                    true);
+  pbl_test_assert(attribute_check_serialized_list(serialized, serialized + sizeof(serialized), 1,
+                                                  has_attribute));
   for (int i = 0; i < NumAttributeIds; i++) {
-    cl_assert_equal_b(has_attribute[i], false);
+    pbl_test_assert(!has_attribute[i]);
   }
 }
 
@@ -657,7 +653,7 @@ static bool prv_deserialize(const uint8_t *serialized, size_t size, uint8_t num_
                                     serialized + size, result);
 }
 
-void test_attribute__unknown_attribute_id_is_skipped(void) {
+PBL_TEST(attribute, unknown_attribute_id_is_skipped) {
   static const uint8_t serialized[] = {
     0x01, // AttributeIdTitle
     0x05, 0x00, 'T', 'i', 't', 'l', 'e', NumAttributeIds + 3, 0x03, 0x00, 0xAA, 0xBB, 0xCC,
@@ -669,27 +665,25 @@ void test_attribute__unknown_attribute_id_is_skipped(void) {
   const uint8_t *buffer_size_cursor = serialized;
   const int32_t buffer_size =
       attribute_get_buffer_size_for_serialized_attributes(num_attributes, &buffer_size_cursor, end);
-  cl_assert(buffer_size > 0);
-  cl_assert(buffer_size_cursor == end);
+  pbl_test_assert(buffer_size > 0);
+  pbl_test_assert(buffer_size_cursor == end);
 
   bool has_attribute[NumAttributeIds] = {};
-  cl_assert_equal_b(attribute_check_serialized_list(serialized, end, num_attributes, has_attribute),
-                    true);
-  cl_assert_equal_b(has_attribute[AttributeIdTitle], true);
-  cl_assert_equal_b(has_attribute[AttributeIdSubtitle], true);
+  pbl_test_assert(attribute_check_serialized_list(serialized, end, num_attributes, has_attribute));
+  pbl_test_assert(has_attribute[AttributeIdTitle]);
+  pbl_test_assert(has_attribute[AttributeIdSubtitle]);
 
   Attribute attribute_buffer[num_attributes];
   char data_buffer[buffer_size];
   AttributeList result;
-  cl_assert_equal_b(prv_deserialize(serialized, sizeof(serialized), num_attributes,
-                                    attribute_buffer, data_buffer, buffer_size, &result),
-                    true);
-  cl_assert_equal_i(result.num_attributes, 2);
-  cl_assert_equal_s(attribute_get_string(&result, AttributeIdTitle, nullptr), "Title");
-  cl_assert_equal_s(attribute_get_string(&result, AttributeIdSubtitle, nullptr), "Sub");
+  pbl_test_assert(prv_deserialize(serialized, sizeof(serialized), num_attributes, attribute_buffer,
+                                  data_buffer, buffer_size, &result));
+  pbl_test_assert_eq(result.num_attributes, 2);
+  pbl_test_assert_str_eq(attribute_get_string(&result, AttributeIdTitle, nullptr), "Title");
+  pbl_test_assert_str_eq(attribute_get_string(&result, AttributeIdSubtitle, nullptr), "Sub");
 }
 
-void test_attribute__truncated_unknown_attribute_is_rejected(void) {
+PBL_TEST(attribute, truncated_unknown_attribute_is_rejected) {
   static const uint8_t serialized[] = {
     0x01, // AttributeIdTitle
     0x02, 0x00, 'O', 'k', NumAttributeIds + 3, 0x08, 0x00, 0xAA, 0xBB,
@@ -697,35 +691,34 @@ void test_attribute__truncated_unknown_attribute_is_rejected(void) {
   const uint8_t num_attributes = 2;
   const uint8_t *end = serialized + sizeof(serialized);
   const uint8_t *buffer_size_cursor = serialized;
-  cl_assert(attribute_get_buffer_size_for_serialized_attributes(num_attributes, &buffer_size_cursor,
-                                                                end) < 0);
+  pbl_test_assert(attribute_get_buffer_size_for_serialized_attributes(
+                      num_attributes, &buffer_size_cursor, end) < 0);
 
   bool has_attribute[NumAttributeIds] = {};
-  cl_assert_equal_b(attribute_check_serialized_list(serialized, end, num_attributes, has_attribute),
-                    false);
+  pbl_test_assert(!attribute_check_serialized_list(serialized, end, num_attributes, has_attribute));
 
   Attribute attribute_buffer[num_attributes];
   char data_buffer[16];
   AttributeList result;
-  cl_assert_equal_b(prv_deserialize(serialized, sizeof(serialized), num_attributes,
-                                    attribute_buffer, data_buffer, sizeof(data_buffer), &result),
-                    false);
+  pbl_test_assert(!(prv_deserialize(serialized, sizeof(serialized), num_attributes,
+                                    attribute_buffer, data_buffer, sizeof(data_buffer), &result)));
 }
 
-void test_attribute__truncated_header_is_rejected(void) {
+PBL_TEST(attribute, truncated_header_is_rejected) {
   static const uint8_t serialized[] = {
     0x01, // AttributeIdTitle
     0x02,
   };
   const uint8_t *end = serialized + sizeof(serialized);
   const uint8_t *buffer_size_cursor = serialized;
-  cl_assert(attribute_get_buffer_size_for_serialized_attributes(1, &buffer_size_cursor, end) < 0);
+  pbl_test_assert(attribute_get_buffer_size_for_serialized_attributes(1, &buffer_size_cursor, end) <
+                  0);
 
   bool has_attribute[NumAttributeIds] = {};
-  cl_assert_equal_b(attribute_check_serialized_list(serialized, end, 1, has_attribute), false);
+  pbl_test_assert(!attribute_check_serialized_list(serialized, end, 1, has_attribute));
 }
 
-void test_attribute__unknown_attribute_keeps_actions(void) {
+PBL_TEST(attribute, unknown_attribute_keeps_actions) {
   static const uint8_t serialized[] = {
     NumAttributeIds + 3,
     0x02,
@@ -756,10 +749,9 @@ void test_attribute__unknown_attribute_keeps_actions(void) {
   const uint8_t num_actions = 1;
   uint8_t attributes_per_action[num_actions];
   size_t string_alloc_size;
-  cl_assert_equal_b(attributes_actions_parse_serial_data(num_attributes, num_actions, serialized,
-                                                         sizeof(serialized), &string_alloc_size,
-                                                         attributes_per_action),
-                    true);
+  pbl_test_assert(attributes_actions_parse_serial_data(num_attributes, num_actions, serialized,
+                                                       sizeof(serialized), &string_alloc_size,
+                                                       attributes_per_action));
 
   const size_t buffer_size = attributes_actions_get_required_buffer_size(
       num_attributes, num_actions, attributes_per_action, string_alloc_size);
@@ -770,21 +762,20 @@ void test_attribute__unknown_attribute_keeps_actions(void) {
   TimelineItemActionGroup action_group;
   attributes_actions_init(&attr_list, &action_group, &cursor, num_attributes, num_actions,
                           attributes_per_action);
-  cl_assert_equal_b(attributes_actions_deserialize(&attr_list, &action_group, cursor, buffer_end,
-                                                   serialized, sizeof(serialized)),
-                    true);
+  pbl_test_assert(attributes_actions_deserialize(&attr_list, &action_group, cursor, buffer_end,
+                                                 serialized, sizeof(serialized)));
 
-  cl_assert_equal_i(attr_list.num_attributes, 1);
-  cl_assert_equal_s(attribute_get_string(&attr_list, AttributeIdTitle, nullptr), "Pin");
-  cl_assert_equal_i(action_group.num_actions, 1);
-  cl_assert_equal_i(action_group.actions[0].id, 0x07);
-  cl_assert_equal_i(action_group.actions[0].attr_list.num_attributes, 1);
-  cl_assert_equal_s(
+  pbl_test_assert_eq(attr_list.num_attributes, 1);
+  pbl_test_assert_str_eq(attribute_get_string(&attr_list, AttributeIdTitle, nullptr), "Pin");
+  pbl_test_assert_eq(action_group.num_actions, 1);
+  pbl_test_assert_eq(action_group.actions[0].id, 0x07);
+  pbl_test_assert_eq(action_group.actions[0].attr_list.num_attributes, 1);
+  pbl_test_assert_str_eq(
       attribute_get_string(&action_group.actions[0].attr_list, AttributeIdTitle, nullptr), "Go");
   pbl_free(buffer);
 }
 
-void test_attribute__weather_pin_kind_deserializes(void) {
+PBL_TEST(attribute, weather_pin_kind_deserializes) {
   static const uint8_t serialized[] = {
     0x01, // AttributeIdTitle
     0x06, 0x00, 'S', 'u', 'n', 's', 'e', 't',
@@ -794,16 +785,14 @@ void test_attribute__weather_pin_kind_deserializes(void) {
   const uint8_t num_attributes = 2;
   const uint8_t *end = serialized + sizeof(serialized);
   bool has_attribute[NumAttributeIds] = {};
-  cl_assert_equal_b(attribute_check_serialized_list(serialized, end, num_attributes, has_attribute),
-                    true);
-  cl_assert_equal_b(has_attribute[AttributeIdWeatherPinKind], true);
+  pbl_test_assert(attribute_check_serialized_list(serialized, end, num_attributes, has_attribute));
+  pbl_test_assert(has_attribute[AttributeIdWeatherPinKind]);
 
   Attribute attribute_buffer[num_attributes];
   char data_buffer[16];
   AttributeList result;
-  cl_assert_equal_b(prv_deserialize(serialized, sizeof(serialized), num_attributes,
-                                    attribute_buffer, data_buffer, sizeof(data_buffer), &result),
-                    true);
-  cl_assert_equal_i(result.num_attributes, 2);
-  cl_assert_equal_i(attribute_get_uint8(&result, AttributeIdWeatherPinKind, 0), 2);
+  pbl_test_assert(prv_deserialize(serialized, sizeof(serialized), num_attributes, attribute_buffer,
+                                  data_buffer, sizeof(data_buffer), &result));
+  pbl_test_assert_eq(result.num_attributes, 2);
+  pbl_test_assert_eq(attribute_get_uint8(&result, AttributeIdWeatherPinKind, 0), 2);
 }

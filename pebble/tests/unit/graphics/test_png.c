@@ -7,7 +7,7 @@
 #include <string.h>
 
 #include <applib/graphics/gbitmap_png.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -29,136 +29,136 @@
 // so bitdepth was detected as 0 (incorrectly)
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_1_bit_jazzberry_jam(void) {
+PBL_TEST(png, color_1_bit_jazzberry_jam) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 1-bit red&white palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_1_bit(void) {
+PBL_TEST(png, color_1_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 2-bit palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_2_bit(void) {
+PBL_TEST(png, color_2_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(2bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
 }
 
 // Tests 4-bit palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_4_bit(void) {
+PBL_TEST(png, color_4_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(4bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
 }
 
 // Tests 8-bit palettized 64-color PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_8_bit(void) {
+PBL_TEST(png, color_8_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(8bit));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
 }
 
 // Tests 1-bit transparent palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_1_bit_transparent(void) {
+PBL_TEST(png, color_1_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 2-bit transparent palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_2_bit_transparent(void) {
+PBL_TEST(png, color_2_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(2bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
 }
 
 // Tests 4-bit transparent palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_4_bit_transparent(void) {
+PBL_TEST(png, color_4_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(4bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
 }
 
 // Tests 8-bit transparent palettized PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_8_bit_transparent(void) {
+PBL_TEST(png, color_8_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(8bit));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
 }
 
 // Tests 1-bit all black greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_1_bit_black(void) {
+PBL_TEST(png, greyscale_1_bit_black) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 1-bit b&w greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_1_bit(void) {
+PBL_TEST(png, greyscale_1_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 2-bit greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_2_bit(void) {
+PBL_TEST(png, greyscale_2_bit) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(2bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
 }
 
 // Tests 1-bit transparent greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_1_bit_transparent(void) {
+PBL_TEST(png, greyscale_1_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(1bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(1bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat1BitPalette);
 }
 
 // Tests 2-bit transparent greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_2_bit_transparent(void) {
+PBL_TEST(png, greyscale_2_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(2bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(2bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat2BitPalette);
 }
 
 // Tests 4-bit transparent greyscale PNG loading into gbitmap
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__greyscale_4_bit_transparent(void) {
+PBL_TEST(png, greyscale_4_bit_transparent) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(4bitpalette));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(4bitpalette)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat4BitPalette);
 }
 
 // Tests 8-bit transparent color PNG with 4-bit number of colors (<= 16 colors)
@@ -167,11 +167,11 @@ void test_png__greyscale_4_bit_transparent(void) {
 // number of colors and not index value bits-per-pixel (bpp).
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_8_bit_transparent_bpp_check(void) {
+PBL_TEST(png, color_8_bit_transparent_bpp_check) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(8bit));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(8bit)));
   // Make sure bpp detection doesn't fail in the future
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
 }
 
 // Tests 8-bit transparent color PNG with 256 Colors
@@ -180,8 +180,8 @@ void test_png__color_8_bit_transparent_bpp_check(void) {
 // causing failure to load palette
 // Result:
 //   - gbitmap matches platform loaded PNG
-void test_png__color_256_colors_check(void) {
+PBL_TEST(png, color_256_colors_check) {
   GBitmap *bitmap = setup_png_test(TEST_PNG_FILE_FMT(raw));
-  cl_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(raw)));
-  cl_assert_equal_i(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
+  pbl_test_assert(gbitmap_pbi_eq(bitmap, TEST_PBI_FILE_FMT(raw)));
+  pbl_test_assert_eq(gbitmap_get_format(bitmap), GBitmapFormat8Bit);
 }

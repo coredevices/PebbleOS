@@ -10,7 +10,7 @@
 #include <pbl/drivers/net/phy.h>
 #include <pbl/drivers/net/phy/generic.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #define PHY_ADDR 1U
 
@@ -60,7 +60,7 @@ static int prv_mdio_read(const struct pbl_mdio *mdio, uint8_t addr, uint8_t reg,
 }
 
 static int prv_mdio_write(const struct pbl_mdio *mdio, uint8_t addr, uint8_t reg, uint16_t val) {
-  cl_assert_equal_i(addr, PHY_ADDR);
+  pbl_test_assert_eq(addr, PHY_ADDR);
 
   if (reg == BMCR && (val & BMCR_RESET) != 0U && !s_reset_stuck) {
     val &= (uint16_t)~BMCR_RESET;
@@ -100,12 +100,12 @@ static void prv_set_link(bool up, uint16_t lpa) {
 static void prv_poll(void) {
   struct pbl_delayed_work *next = fake_work_get_next();
 
-  cl_assert(next != nullptr);
-  cl_assert_equal_i(fake_work_timeout_ms(next), 1000);
+  pbl_test_assert(next != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(next), 1000);
   fake_work_fire(next);
 }
 
-void test_net_phy__initialize(void) {
+PBL_TEST_SETUP(net_phy) {
   memset(s_regs, 0, sizeof(s_regs));
   s_regs[0x02] = 0x0007U;
   s_regs[0x03] = 0xC131U;
@@ -117,172 +117,172 @@ void test_net_phy__initialize(void) {
   s_last_link = (struct pbl_net_phy_link){0};
 
   if (!pbl_device_is_ready(&s_phy.dev)) {
-    cl_assert_equal_i(pbl_device_init(&s_phy.dev), 0);
+    pbl_test_assert_eq(pbl_device_init(&s_phy.dev), 0);
     pbl_net_phy_add_listener(&s_phy, &s_listener);
   }
-  cl_assert_equal_i(s_phy_inst.phy.ops->init(&s_phy), 0);
+  pbl_test_assert_eq(s_phy_inst.phy.ops->init(&s_phy), 0);
 }
 
-void test_net_phy__cleanup(void) {
+PBL_TEST_TEARDOWN(net_phy) {
   (void)pbl_net_phy_stop(&s_phy);
   while (fake_work_get_next() != nullptr) {
     prv_fake_work_remove(fake_work_get_next());
   }
 }
 
-void test_net_phy__mdio_range(void) {
+PBL_TEST(net_phy, mdio_range) {
   uint16_t val;
 
-  cl_assert_equal_i(pbl_mdio_read(&s_mdio, PBL_MDIO_NUM_ADDRS, 0U, &val), -EINVAL);
-  cl_assert_equal_i(pbl_mdio_read(&s_mdio, 0U, PBL_MDIO_NUM_REGS, &val), -EINVAL);
-  cl_assert_equal_i(pbl_mdio_write(&s_mdio, PBL_MDIO_NUM_ADDRS, 0U, 0U), -EINVAL);
-  cl_assert_equal_i(pbl_mdio_write(&s_mdio, 0U, PBL_MDIO_NUM_REGS, 0U), -EINVAL);
+  pbl_test_assert_eq(pbl_mdio_read(&s_mdio, PBL_MDIO_NUM_ADDRS, 0U, &val), -EINVAL);
+  pbl_test_assert_eq(pbl_mdio_read(&s_mdio, 0U, PBL_MDIO_NUM_REGS, &val), -EINVAL);
+  pbl_test_assert_eq(pbl_mdio_write(&s_mdio, PBL_MDIO_NUM_ADDRS, 0U, 0U), -EINVAL);
+  pbl_test_assert_eq(pbl_mdio_write(&s_mdio, 0U, PBL_MDIO_NUM_REGS, 0U), -EINVAL);
 }
 
-void test_net_phy__init_leaves_phy_running(void) {
-  cl_assert_equal_i(s_regs[BMCR] & BMCR_PDOWN, 0);
+PBL_TEST(net_phy, init_leaves_phy_running) {
+  pbl_test_assert_eq(s_regs[BMCR] & BMCR_PDOWN, 0);
 }
 
-void test_net_phy__absent(void) {
-  cl_assert_equal_i(pbl_device_init(&s_absent.dev), -ENODEV);
+PBL_TEST(net_phy, absent) {
+  pbl_test_assert_eq(pbl_device_init(&s_absent.dev), -ENODEV);
 }
 
-void test_net_phy__reset_timeout(void) {
+PBL_TEST(net_phy, reset_timeout) {
   s_reset_stuck = true;
-  cl_assert_equal_i(s_phy_inst.phy.ops->init(&s_phy), -ETIMEDOUT);
+  pbl_test_assert_eq(s_phy_inst.phy.ops->init(&s_phy), -ETIMEDOUT);
 }
 
-void test_net_phy__start_advertises_supported_modes(void) {
+PBL_TEST(net_phy, start_advertises_supported_modes) {
   s_regs[BMSR] = 0x6009U;
-  cl_assert_equal_i(s_phy_inst.phy.ops->init(&s_phy), 0);
+  pbl_test_assert_eq(s_phy_inst.phy.ops->init(&s_phy), 0);
 
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
-  cl_assert_equal_i(s_regs[ANAR], 0x0181U);
-  cl_assert_equal_i(s_regs[BMCR], BMCR_ANENABLE | BMCR_ANRESTART);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+  pbl_test_assert_eq(s_regs[ANAR], 0x0181U);
+  pbl_test_assert_eq(s_regs[BMCR], BMCR_ANENABLE | BMCR_ANRESTART);
 }
 
-void test_net_phy__start_errors(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, 0U), -EINVAL);
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_BIT(31)), -EINVAL);
+PBL_TEST(net_phy, start_errors) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, 0U), -EINVAL);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_BIT(31)), -EINVAL);
 
   s_regs[BMSR] = 0x6009U;
-  cl_assert_equal_i(s_phy_inst.phy.ops->init(&s_phy), 0);
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_10_HALF), -EINVAL);
-  cl_assert(fake_work_get_next() == nullptr);
+  pbl_test_assert_eq(s_phy_inst.phy.ops->init(&s_phy), 0);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_10_HALF), -EINVAL);
+  pbl_test_assert(fake_work_get_next() == nullptr);
 
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), -EALREADY);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), -EALREADY);
 }
 
-void test_net_phy__link_up_reported_once(void) {
+PBL_TEST(net_phy, link_up_reported_once) {
   struct pbl_net_phy_link link;
 
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
-  cl_assert_equal_i(s_regs[ANAR], ADV_ALL);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+  pbl_test_assert_eq(s_regs[ANAR], ADV_ALL);
 
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 0);
+  pbl_test_assert_eq(s_num_reports, 0);
 
   prv_set_link(true, ADV_ALL);
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
-  cl_assert(s_last_link.up);
-  cl_assert(s_last_link.full_duplex);
-  cl_assert_equal_i(s_last_link.speed, PBL_NET_PHY_SPEED_100);
+  pbl_test_assert_eq(s_num_reports, 1);
+  pbl_test_assert(s_last_link.up);
+  pbl_test_assert(s_last_link.full_duplex);
+  pbl_test_assert_eq(s_last_link.speed, PBL_NET_PHY_SPEED_100);
 
   pbl_net_phy_get_link(&s_phy, &link);
-  cl_assert(link.up);
+  pbl_test_assert(link.up);
 
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
+  pbl_test_assert_eq(s_num_reports, 1);
 }
 
-void test_net_phy__link_resolves_common_mode(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+PBL_TEST(net_phy, link_resolves_common_mode) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
 
   prv_set_link(true, 0x0001U | ADV_10HALF);
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
-  cl_assert(s_last_link.up);
-  cl_assert(!s_last_link.full_duplex);
-  cl_assert_equal_i(s_last_link.speed, PBL_NET_PHY_SPEED_10);
+  pbl_test_assert_eq(s_num_reports, 1);
+  pbl_test_assert(s_last_link.up);
+  pbl_test_assert(!s_last_link.full_duplex);
+  pbl_test_assert_eq(s_last_link.speed, PBL_NET_PHY_SPEED_10);
 }
 
-void test_net_phy__no_common_mode_is_no_link(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_100_FULL), 0);
+PBL_TEST(net_phy, no_common_mode_is_no_link) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_100_FULL), 0);
 
   prv_set_link(true, 0x0001U | ADV_10HALF);
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 0);
+  pbl_test_assert_eq(s_num_reports, 0);
 }
 
-void test_net_phy__latched_loss_ignored_once_recovered(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+PBL_TEST(net_phy, latched_loss_ignored_once_recovered) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
 
   prv_set_link(true, ADV_ALL);
   s_link_latched_low = true;
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
-  cl_assert(s_last_link.up);
+  pbl_test_assert_eq(s_num_reports, 1);
+  pbl_test_assert(s_last_link.up);
 }
 
-void test_net_phy__link_down_reported(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+PBL_TEST(net_phy, link_down_reported) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
 
   prv_set_link(true, ADV_100FULL);
   prv_poll();
   prv_set_link(false, 0U);
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 2);
-  cl_assert(!s_last_link.up);
+  pbl_test_assert_eq(s_num_reports, 2);
+  pbl_test_assert(!s_last_link.up);
 }
 
-void test_net_phy__read_error_keeps_state_and_polling(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+PBL_TEST(net_phy, read_error_keeps_state_and_polling) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
 
   prv_set_link(true, ADV_ALL);
   prv_poll();
 
   s_read_ret = -EIO;
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
-  cl_assert(s_last_link.up);
+  pbl_test_assert_eq(s_num_reports, 1);
+  pbl_test_assert(s_last_link.up);
 
   s_read_ret = 0;
   prv_poll();
-  cl_assert_equal_i(s_num_reports, 1);
+  pbl_test_assert_eq(s_num_reports, 1);
 }
 
-void test_net_phy__stop_reports_down_and_powers_down(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+PBL_TEST(net_phy, stop_reports_down_and_powers_down) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
 
   prv_set_link(true, ADV_ALL);
   prv_poll();
 
-  cl_assert_equal_i(pbl_net_phy_stop(&s_phy), 0);
-  cl_assert_equal_i(s_num_reports, 2);
-  cl_assert(!s_last_link.up);
-  cl_assert_equal_i(s_regs[BMCR], BMCR_PDOWN);
-  cl_assert(fake_work_get_next() == nullptr);
-  cl_assert_equal_i(pbl_net_phy_stop(&s_phy), -EALREADY);
+  pbl_test_assert_eq(pbl_net_phy_stop(&s_phy), 0);
+  pbl_test_assert_eq(s_num_reports, 2);
+  pbl_test_assert(!s_last_link.up);
+  pbl_test_assert_eq(s_regs[BMCR], BMCR_PDOWN);
+  pbl_test_assert(fake_work_get_next() == nullptr);
+  pbl_test_assert_eq(pbl_net_phy_stop(&s_phy), -EALREADY);
 }
 
-void test_net_phy__stop_without_link_reports_nothing(void) {
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
-  cl_assert_equal_i(pbl_net_phy_stop(&s_phy), 0);
-  cl_assert_equal_i(s_num_reports, 0);
+PBL_TEST(net_phy, stop_without_link_reports_nothing) {
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+  pbl_test_assert_eq(pbl_net_phy_stop(&s_phy), 0);
+  pbl_test_assert_eq(s_num_reports, 0);
 }
 
-void test_net_phy__poll_racing_stop_does_nothing(void) {
+PBL_TEST(net_phy, poll_racing_stop_does_nothing) {
   struct pbl_delayed_work *poll;
 
-  cl_assert_equal_i(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
+  pbl_test_assert_eq(pbl_net_phy_start(&s_phy, PBL_NET_PHY_ADV_ALL), 0);
   poll = fake_work_get_next();
-  cl_assert_equal_i(pbl_net_phy_stop(&s_phy), 0);
+  pbl_test_assert_eq(pbl_net_phy_stop(&s_phy), 0);
 
   prv_set_link(true, ADV_ALL);
   poll->work.armed = true;
   fake_work_fire(poll);
-  cl_assert_equal_i(s_num_reports, 0);
-  cl_assert(fake_work_get_next() == nullptr);
+  pbl_test_assert_eq(s_num_reports, 0);
+  pbl_test_assert(fake_work_get_next() == nullptr);
 }

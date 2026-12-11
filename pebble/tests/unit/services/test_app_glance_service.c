@@ -6,7 +6,7 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/app_glance.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -33,7 +33,7 @@ int pbl_fs_unlink(const char *path) {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_app_glance_service__initialize(void) {
+PBL_TEST_SETUP(app_glance_service) {
   fake_settings_reset();
   app_glance_db_init();
   app_glance_service_init();
@@ -41,7 +41,7 @@ void test_app_glance_service__initialize(void) {
 
 void app_glance_db_deinit(void);
 
-void test_app_glance_service__cleanup(void) {
+PBL_TEST_TEARDOWN(app_glance_service) {
   app_glance_db_deinit();
 }
 
@@ -53,28 +53,26 @@ static void prv_check_expected_slice_data(const AppGlanceSliceInternal *expected
   AppGlanceSliceInternal slice_out;
   if (expected_slice_data) {
     // Request the current slice from the glance, expecting it to return true
-    cl_assert_equal_b(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out),
-                      true);
+    pbl_test_assert(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out));
     // Check that it matches the slice data we expect
-    cl_assert_equal_m(&slice_out, expected_slice_data, sizeof(AppGlanceSliceInternal));
+    pbl_test_assert_mem_eq(&slice_out, expected_slice_data, sizeof(AppGlanceSliceInternal));
   } else {
     // Check that requesting the current slice returns false
-    cl_assert_equal_b(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out),
-                      false);
+    pbl_test_assert(!app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, &slice_out));
   }
 }
 
-void test_app_glance_service__get_current_slice_basic(void) {
+PBL_TEST(app_glance_service, get_current_slice_basic) {
   AppGlanceSliceInternal slice_out;
 
   // Requesting the current slice with a NULL UUID should return false
-  cl_assert_equal_b(app_glance_service_get_current_slice(nullptr, &slice_out), false);
+  pbl_test_assert(!app_glance_service_get_current_slice(nullptr, &slice_out));
 
   // Requesting the current slice with an invalid UUID should return false
-  cl_assert_equal_b(app_glance_service_get_current_slice(&UUID_INVALID, &slice_out), false);
+  pbl_test_assert(!app_glance_service_get_current_slice(&UUID_INVALID, &slice_out));
 
   // Requesting the current slice with a NULL slice_out argument should return false
-  cl_assert_equal_b(app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, nullptr), false);
+  pbl_test_assert(!app_glance_service_get_current_slice(&APP_GLANCE_TEST_UUID, nullptr));
 
   // Insert a glance
   const AppGlance glance = (AppGlance){
@@ -90,7 +88,7 @@ void test_app_glance_service__get_current_slice_basic(void) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   // This is the slice we expect to get when we request the current slice
   // Note that we don't expect the pointer to the slice but rather the data behind the pointer
@@ -105,7 +103,7 @@ void test_app_glance_service__get_current_slice_basic(void) {
   prv_check_expected_slice_data(nullptr, expected_slice_data->expiration_time);
 }
 
-void test_app_glance_service__get_current_slice_from_glance_with_multiple_unsorted_slices(void) {
+PBL_TEST(app_glance_service, get_current_slice_from_glance_with_multiple_unsorted_slices) {
   // Insert a glance with multiple, unsorted slices
   // Note that the expiration time for each of these are a minimum of 10 seconds apart
   const AppGlance glance = (AppGlance){
@@ -130,7 +128,7 @@ void test_app_glance_service__get_current_slice_from_glance_with_multiple_unsort
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   // This is the slice we expect to get when we request the current slice
   // Note that we don't expect the pointer to the slice but rather the data behind the pointer
@@ -148,7 +146,7 @@ void test_app_glance_service__get_current_slice_from_glance_with_multiple_unsort
   prv_check_expected_slice_data(nullptr, expected_slice_data->expiration_time);
 }
 
-void test_app_glance_service__slice_with_no_expiration(void) {
+PBL_TEST(app_glance_service, slice_with_no_expiration) {
   // Insert a glance with multiple, unsorted slices
   // Note that the expiration time for each of these are a minimum of 10 seconds apart
   const AppGlance glance = (AppGlance){
@@ -173,7 +171,7 @@ void test_app_glance_service__slice_with_no_expiration(void) {
       },
     },
   };
-  cl_assert_equal_i(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
+  pbl_test_assert_eq(app_glance_db_insert_glance(&APP_GLANCE_TEST_UUID, &glance), 0);
 
   // We expect the slice with the defined expiration time when we request the current slice
   // Note that we don't expect the pointer to the slice but rather the data behind the pointer

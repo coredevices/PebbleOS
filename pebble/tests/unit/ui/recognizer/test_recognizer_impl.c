@@ -5,7 +5,7 @@
 
 #include <applib/ui/recognizer/recognizer.h>
 #include <applib/ui/recognizer/recognizer_impl.h>
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 static const int TEST_PATTERN = 0xA5A5A5A5;
 
@@ -13,7 +13,7 @@ static RecognizerImpl s_test_impl;
 
 static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *touch_event) {
   TestImplData *data = recognizer_get_impl_data(recognizer, &s_test_impl);
-  cl_assert_equal_i(data->test, TEST_PATTERN);
+  pbl_test_assert_eq(data->test, TEST_PATTERN);
   if (data->last_touch_event) {
     *data->last_touch_event = *touch_event;
   }
@@ -21,8 +21,8 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
     *data->handled = true;
   }
   if (data->new_state && (*data->new_state != RecognizerState_Possible)) {
-    cl_assert(data->updated);
-    cl_assert_equal_p(*data->updated, false);
+    pbl_test_assert(data->updated);
+    pbl_test_assert_ptr_eq(*data->updated, false);
     *data->updated = true;
     recognizer_transition_state(recognizer, *data->new_state);
   }
@@ -30,9 +30,9 @@ static void prv_handle_touch_event(Recognizer *recognizer, const TouchEvent *tou
 
 static bool prv_cancel(Recognizer *recognizer) {
   TestImplData *data = recognizer_get_impl_data(recognizer, &s_test_impl);
-  cl_assert_equal_i(data->test, TEST_PATTERN);
+  pbl_test_assert_eq(data->test, TEST_PATTERN);
   if (data->cancelled) {
-    cl_assert_equal_b(*data->cancelled, false);
+    pbl_test_assert(!(*data->cancelled));
     *data->cancelled = true;
   }
   return true;
@@ -40,27 +40,27 @@ static bool prv_cancel(Recognizer *recognizer) {
 
 static void prv_reset(Recognizer *recognizer) {
   TestImplData *data = recognizer_get_impl_data(recognizer, &s_test_impl);
-  cl_assert_equal_i(data->test, TEST_PATTERN);
+  pbl_test_assert_eq(data->test, TEST_PATTERN);
   if (data->reset) {
-    cl_assert_equal_b(*data->reset, false);
+    pbl_test_assert(!(*data->reset));
     *data->reset = true;
   }
 }
 
 static void prv_on_destroy(Recognizer *recognizer) {
   TestImplData *data = recognizer_get_impl_data(recognizer, &s_test_impl);
-  cl_assert_equal_i(data->test, TEST_PATTERN);
+  pbl_test_assert_eq(data->test, TEST_PATTERN);
   if (data->destroyed) {
-    cl_assert_equal_b(*data->destroyed, false);
+    pbl_test_assert(!(*data->destroyed));
     *data->destroyed = true;
   }
 }
 
 static void prv_on_fail(Recognizer *recognizer) {
   TestImplData *data = recognizer_get_impl_data(recognizer, &s_test_impl);
-  cl_assert_equal_i(data->test, TEST_PATTERN);
+  pbl_test_assert_eq(data->test, TEST_PATTERN);
   if (data->failed) {
-    cl_assert_equal_b(*data->failed, false);
+    pbl_test_assert(!(*data->failed));
     *data->failed = true;
   }
 }

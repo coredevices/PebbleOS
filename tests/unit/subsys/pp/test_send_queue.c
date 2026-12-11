@@ -9,7 +9,7 @@
 #include <pbl/pp/transport.h>
 #include <pbl/util/math.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -26,12 +26,12 @@ void pbl_pp__lock(void) {
 }
 
 void pbl_pp__unlock(void) {
-  cl_assert(s_lock_depth > 0);
+  pbl_test_assert(s_lock_depth > 0);
   --s_lock_depth;
 }
 
 void pbl_pp__assert_locked(void) {
-  cl_assert(s_lock_depth > 0);
+  pbl_test_assert(s_lock_depth > 0);
 }
 
 bool pbl_pp__session_is_open(const struct pbl_pp_session *session) {
@@ -39,7 +39,7 @@ bool pbl_pp__session_is_open(const struct pbl_pp_session *session) {
 }
 
 void pbl_pp_session_send_next(struct pbl_pp_session *session) {
-  cl_assert_equal_i(s_lock_depth, 0);
+  pbl_test_assert_eq(s_lock_depth, 0);
   ++s_send_next_count;
 }
 
@@ -62,7 +62,7 @@ static const uint8_t *prv_get_read_pointer(const struct test_job *job) {
 }
 
 static size_t prv_job_get_length(const struct pbl_pp_send_job *send_job) {
-  cl_assert(s_lock_depth > 0);
+  pbl_test_assert(s_lock_depth > 0);
   return prv_get_length((const struct test_job *)send_job);
 }
 
@@ -90,7 +90,7 @@ static void prv_job_consume(const struct pbl_pp_send_job *send_job, size_t lengt
 static int s_free_count;
 
 static void prv_job_free(struct pbl_pp_send_job *send_job) {
-  cl_assert(s_lock_depth > 0);
+  pbl_test_assert(s_lock_depth > 0);
   pbl_free(send_job);
   ++s_free_count;
 }
@@ -105,7 +105,7 @@ static const struct pbl_pp_send_job_api s_test_job_api = {
 
 static struct pbl_pp_send_job *prv_create_test_job(const uint8_t *data, size_t length) {
   struct test_job *job = pbl_malloc(sizeof(*job) + length);
-  cl_assert(job);
+  pbl_test_assert(job);
   *job = (struct test_job){
     .job = {.api = &s_test_job_api},
     .length = length,
@@ -120,7 +120,7 @@ static void prv_add_jobs(int num_jobs) {
   for (int i = 0; i < num_jobs; ++i) {
     struct pbl_pp_send_job *job = prv_create_test_job(TEST_DATA, sizeof(TEST_DATA));
     pbl_pp_send_job_submit(s_valid_session, &job);
-    cl_assert(job);
+    pbl_test_assert(job);
   }
 }
 
@@ -133,7 +133,7 @@ static void prv_drop(void) {
 // Tests
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-void test_send_queue__initialize(void) {
+PBL_TEST_SETUP(send_queue) {
   s_session = (struct pbl_pp_session){};
   s_valid_session = &s_session;
   s_free_count = 0;
@@ -144,132 +144,132 @@ void test_send_queue__initialize(void) {
   fake_kernel_malloc_mark();
 }
 
-void test_send_queue__cleanup(void) {
+PBL_TEST_TEARDOWN(send_queue) {
   prv_drop();
-  cl_assert_equal_i(s_lock_depth, 0);
+  pbl_test_assert_eq(s_lock_depth, 0);
 
   fake_kernel_malloc_mark_assert_equal();
   fake_kernel_malloc_deinit();
 }
 
-void test_send_queue__submit_kicks_transport(void) {
+PBL_TEST(send_queue, submit_kicks_transport) {
   prv_add_jobs(2);
-  cl_assert_equal_i(s_send_next_count, 2);
+  pbl_test_assert_eq(s_send_next_count, 2);
 }
 
-void test_send_queue__length_is_sum_of_all_jobs(void) {
-  cl_assert_equal_i(0, pbl_pp_session_send_queue_length(&s_session));
+PBL_TEST(send_queue, length_is_sum_of_all_jobs) {
+  pbl_test_assert_eq(0, pbl_pp_session_send_queue_length(&s_session));
 
   for (int i = 0; i < 3; ++i) {
     prv_add_jobs(1);
-    cl_assert_equal_i((i + 1) * sizeof(TEST_DATA), pbl_pp_session_send_queue_length(&s_session));
+    pbl_test_assert_eq((i + 1) * sizeof(TEST_DATA), pbl_pp_session_send_queue_length(&s_session));
   }
 }
 
-void test_send_queue__copy_empty_queue(void) {
+PBL_TEST(send_queue, copy_empty_queue) {
   uint8_t data_out[2];
-  cl_assert_equal_i(0, pbl_pp_session_send_queue_copy(&s_session, 0, sizeof(data_out), data_out));
+  pbl_test_assert_eq(0, pbl_pp_session_send_queue_copy(&s_session, 0, sizeof(data_out), data_out));
 }
 
-void test_send_queue__copy_less_than_head_job_zero_offset(void) {
+PBL_TEST(send_queue, copy_less_than_head_job_zero_offset) {
   prv_add_jobs(3);
 
   uint8_t data_out[2] = {};
-  cl_assert_equal_i(sizeof(data_out),
-                    pbl_pp_session_send_queue_copy(&s_session, 0, sizeof(data_out), data_out));
-  cl_assert_equal_m(data_out, TEST_DATA, sizeof(data_out));
+  pbl_test_assert_eq(sizeof(data_out),
+                     pbl_pp_session_send_queue_copy(&s_session, 0, sizeof(data_out), data_out));
+  pbl_test_assert_mem_eq(data_out, TEST_DATA, sizeof(data_out));
 }
 
-void test_send_queue__copy_less_than_head_job_with_offset_shorter_than_job(void) {
+PBL_TEST(send_queue, copy_less_than_head_job_with_offset_shorter_than_job) {
   prv_add_jobs(3);
 
   uint8_t data_out[1] = {};
   const size_t offset = 1;
-  cl_assert_equal_i(sizeof(data_out),
-                    pbl_pp_session_send_queue_copy(&s_session, offset, sizeof(data_out), data_out));
-  cl_assert_equal_m(data_out, TEST_DATA + offset, sizeof(data_out));
+  pbl_test_assert_eq(sizeof(data_out), pbl_pp_session_send_queue_copy(&s_session, offset,
+                                                                      sizeof(data_out), data_out));
+  pbl_test_assert_mem_eq(data_out, TEST_DATA + offset, sizeof(data_out));
 }
 
-void test_send_queue__copy_with_offset_longer_than_job(void) {
+PBL_TEST(send_queue, copy_with_offset_longer_than_job) {
   prv_add_jobs(3);
 
   uint8_t data_out[sizeof(TEST_DATA) - 1] = {};
   const size_t offset = sizeof(TEST_DATA) + 1;
-  cl_assert_equal_i(sizeof(data_out),
-                    pbl_pp_session_send_queue_copy(&s_session, offset, sizeof(data_out), data_out));
-  cl_assert_equal_m(data_out, TEST_DATA + (offset % sizeof(TEST_DATA)), sizeof(data_out));
+  pbl_test_assert_eq(sizeof(data_out), pbl_pp_session_send_queue_copy(&s_session, offset,
+                                                                      sizeof(data_out), data_out));
+  pbl_test_assert_mem_eq(data_out, TEST_DATA + (offset % sizeof(TEST_DATA)), sizeof(data_out));
 }
 
-void test_send_queue__copy_overlapping_multiple_jobs_with_offset(void) {
+PBL_TEST(send_queue, copy_overlapping_multiple_jobs_with_offset) {
   prv_add_jobs(3);
 
   uint8_t data_out[2 * sizeof(TEST_DATA)] = {};
   const size_t offset = 1;
-  cl_assert_equal_i(sizeof(data_out),
-                    pbl_pp_session_send_queue_copy(&s_session, offset, sizeof(data_out), data_out));
+  pbl_test_assert_eq(sizeof(data_out), pbl_pp_session_send_queue_copy(&s_session, offset,
+                                                                      sizeof(data_out), data_out));
   for (int i = 0; i < 2; ++i) {
-    cl_assert_equal_m(data_out + (i * sizeof(TEST_DATA)), TEST_DATA + offset,
-                      sizeof(TEST_DATA) - offset);
-    cl_assert_equal_m(data_out + ((i + 1) * sizeof(TEST_DATA)) - offset, TEST_DATA, offset);
+    pbl_test_assert_mem_eq(data_out + (i * sizeof(TEST_DATA)), TEST_DATA + offset,
+                           sizeof(TEST_DATA) - offset);
+    pbl_test_assert_mem_eq(data_out + ((i + 1) * sizeof(TEST_DATA)) - offset, TEST_DATA, offset);
   }
 }
 
-void test_send_queue__peek(void) {
+PBL_TEST(send_queue, peek) {
   prv_add_jobs(3);
   const uint8_t *data_out = nullptr;
 
   for (size_t consumed = 0; consumed < sizeof(TEST_DATA); ++consumed) {
-    cl_assert_equal_i(pbl_pp_session_send_queue_peek(&s_session, &data_out),
-                      sizeof(TEST_DATA) - consumed);
-    cl_assert_equal_m(data_out, TEST_DATA + consumed, sizeof(TEST_DATA) - consumed);
+    pbl_test_assert_eq(pbl_pp_session_send_queue_peek(&s_session, &data_out),
+                       sizeof(TEST_DATA) - consumed);
+    pbl_test_assert_mem_eq(data_out, TEST_DATA + consumed, sizeof(TEST_DATA) - consumed);
     pbl_pp_session_send_queue_consume(&s_session, 1);
   }
 
-  cl_assert_equal_i(s_free_count, 1);
+  pbl_test_assert_eq(s_free_count, 1);
 
-  cl_assert_equal_i(pbl_pp_session_send_queue_peek(&s_session, &data_out), sizeof(TEST_DATA));
-  cl_assert_equal_m(data_out, TEST_DATA, sizeof(TEST_DATA));
+  pbl_test_assert_eq(pbl_pp_session_send_queue_peek(&s_session, &data_out), sizeof(TEST_DATA));
+  pbl_test_assert_mem_eq(data_out, TEST_DATA, sizeof(TEST_DATA));
 }
 
-void test_send_queue__peek_no_jobs(void) {
+PBL_TEST(send_queue, peek_no_jobs) {
   const uint8_t *data_out = nullptr;
-  cl_assert_equal_i(0, pbl_pp_session_send_queue_peek(&s_session, &data_out));
+  pbl_test_assert_eq(0, pbl_pp_session_send_queue_peek(&s_session, &data_out));
 }
 
-void test_send_queue__consume_more_than_one_job(void) {
+PBL_TEST(send_queue, consume_more_than_one_job) {
   prv_add_jobs(3);
 
   const size_t consumed = sizeof(TEST_DATA) + 1;
   pbl_pp_session_send_queue_consume(&s_session, consumed);
 
-  cl_assert_equal_i(s_free_count, 1);
-  cl_assert_equal_i((3 * sizeof(TEST_DATA)) - consumed,
-                    pbl_pp_session_send_queue_length(&s_session));
+  pbl_test_assert_eq(s_free_count, 1);
+  pbl_test_assert_eq((3 * sizeof(TEST_DATA)) - consumed,
+                     pbl_pp_session_send_queue_length(&s_session));
 }
 
-void test_send_queue__consume_all(void) {
+PBL_TEST(send_queue, consume_all) {
   prv_add_jobs(3);
 
   pbl_pp_session_send_queue_consume(&s_session, SIZE_MAX);
 
-  cl_assert_equal_i(s_free_count, 3);
-  cl_assert_equal_i(0, pbl_pp_session_send_queue_length(&s_session));
+  pbl_test_assert_eq(s_free_count, 3);
+  pbl_test_assert_eq(0, pbl_pp_session_send_queue_length(&s_session));
 }
 
-void test_send_queue__drop_frees_all_jobs(void) {
+PBL_TEST(send_queue, drop_frees_all_jobs) {
   prv_add_jobs(3);
 
   prv_drop();
 
-  cl_assert_equal_i(s_free_count, 3);
+  pbl_test_assert_eq(s_free_count, 3);
 }
 
-void test_send_queue__session_closed_when_submit_is_called(void) {
+PBL_TEST(send_queue, session_closed_when_submit_is_called) {
   s_valid_session = nullptr;
 
   struct pbl_pp_send_job *job = prv_create_test_job(TEST_DATA, sizeof(TEST_DATA));
   pbl_pp_send_job_submit(&s_session, &job);
-  cl_assert_equal_p(job, nullptr);
-  cl_assert_equal_i(s_free_count, 1);
-  cl_assert_equal_i(s_send_next_count, 0);
+  pbl_test_assert_ptr_eq(job, nullptr);
+  pbl_test_assert_eq(s_free_count, 1);
+  pbl_test_assert_eq(s_send_next_count, 0);
 }

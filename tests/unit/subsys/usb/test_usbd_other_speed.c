@@ -61,61 +61,61 @@ PBL_USBD_FUNCTION_DEFINE(vendor) = {
 static void prv_assert_config(uint8_t type, enum pbl_udc_speed speed) {
   bool high = speed == PBL_UDC_SPEED_HIGH;
 
-  cl_assert_equal_i(prv_get_descriptor(type, 0U), CONFIG_LEN);
-  cl_assert_equal_i(s_in[0], sizeof(struct pbl_usb_desc_config));
-  cl_assert_equal_i(s_in[1], type);
-  cl_assert_equal_i(prv_le16(2U), CONFIG_LEN);
-  cl_assert_equal_i(s_in[4], 1);
-  cl_assert_equal_i(s_in[5], 1);
+  pbl_test_assert_eq(prv_get_descriptor(type, 0U), CONFIG_LEN);
+  pbl_test_assert_eq(s_in[0], sizeof(struct pbl_usb_desc_config));
+  pbl_test_assert_eq(s_in[1], type);
+  pbl_test_assert_eq(prv_le16(2U), CONFIG_LEN);
+  pbl_test_assert_eq(s_in[4], 1);
+  pbl_test_assert_eq(s_in[5], 1);
 
-  cl_assert_equal_i(prv_le16(OFF(bulk_out.wMaxPacketSize)), high ? 512 : 64);
-  cl_assert_equal_i(prv_le16(OFF(bulk_in.wMaxPacketSize)), high ? 512 : 64);
-  cl_assert_equal_i(prv_le16(OFF(intr.wMaxPacketSize)), 16);
+  pbl_test_assert_eq(prv_le16(OFF(bulk_out.wMaxPacketSize)), high ? 512 : 64);
+  pbl_test_assert_eq(prv_le16(OFF(bulk_in.wMaxPacketSize)), high ? 512 : 64);
+  pbl_test_assert_eq(prv_le16(OFF(intr.wMaxPacketSize)), 16);
   // 2 frames, 16 microframes at high speed
-  cl_assert_equal_i(s_in[OFF(intr.bInterval)], high ? 5 : 2);
+  pbl_test_assert_eq(s_in[OFF(intr.bInterval)], high ? 5 : 2);
 }
 
-void test_usbd_other_speed__initialize(void) {
+PBL_TEST_SETUP(usbd_other_speed) {
   s_speed = PBL_UDC_SPEED_FULL;
-  cl_assert_equal_i(pbl_usbd_enable(), 0);
+  pbl_test_assert_eq(pbl_usbd_enable(), 0);
 }
 
-void test_usbd_other_speed__high(void) {
+PBL_TEST(usbd_other_speed, high) {
   s_speed = PBL_UDC_SPEED_HIGH;
   prv_assert_config(PBL_USB_DESC_CONFIGURATION, PBL_UDC_SPEED_HIGH);
   prv_assert_config(PBL_USB_DESC_OTHER_SPEED, PBL_UDC_SPEED_FULL);
 }
 
-void test_usbd_other_speed__full(void) {
+PBL_TEST(usbd_other_speed, full) {
   s_speed = PBL_UDC_SPEED_FULL;
   prv_assert_config(PBL_USB_DESC_CONFIGURATION, PBL_UDC_SPEED_FULL);
   prv_assert_config(PBL_USB_DESC_OTHER_SPEED, PBL_UDC_SPEED_HIGH);
 }
 
-void test_usbd_other_speed__qualifier(void) {
-  cl_assert_equal_i(prv_get_descriptor(PBL_USB_DESC_DEVICE_QUALIFIER, 0U), 10);
-  cl_assert_equal_i(s_in[1], PBL_USB_DESC_DEVICE_QUALIFIER);
-  cl_assert_equal_i(s_in[8], 1);
+PBL_TEST(usbd_other_speed, qualifier) {
+  pbl_test_assert_eq(prv_get_descriptor(PBL_USB_DESC_DEVICE_QUALIFIER, 0U), 10);
+  pbl_test_assert_eq(s_in[1], PBL_USB_DESC_DEVICE_QUALIFIER);
+  pbl_test_assert_eq(s_in[8], 1);
 }
 
-void test_usbd_other_speed__second_configuration(void) {
-  cl_assert_equal_i(prv_get_descriptor(PBL_USB_DESC_OTHER_SPEED, 1U), -1);
+PBL_TEST(usbd_other_speed, second_configuration) {
+  pbl_test_assert_eq(prv_get_descriptor(PBL_USB_DESC_OTHER_SPEED, 1U), -1);
 }
 
 // A configuration whose endpoints the controller cannot all take is not set
-void test_usbd_other_speed__endpoint_refused(void) {
+PBL_TEST(usbd_other_speed, endpoint_refused) {
   uint8_t type = PBL_USB_TYPE_STANDARD | PBL_USB_RECIP_DEVICE;
 
   s_ep_refused = 0x82;
-  cl_assert_equal_i(prv_request(type, PBL_USB_REQ_SET_CONFIGURATION, 1U, 0U, 0U), -1);
-  cl_assert(!s_enabled_eps[0][1]);
-  cl_assert(!s_enabled_eps[1][1]);
-  cl_assert_equal_i(prv_request_in(type, PBL_USB_REQ_GET_CONFIGURATION, 0U, 0U, 1U), 1);
-  cl_assert_equal_i(s_in[0], 0);
+  pbl_test_assert_eq(prv_request(type, PBL_USB_REQ_SET_CONFIGURATION, 1U, 0U, 0U), -1);
+  pbl_test_assert(!s_enabled_eps[0][1]);
+  pbl_test_assert(!s_enabled_eps[1][1]);
+  pbl_test_assert_eq(prv_request_in(type, PBL_USB_REQ_GET_CONFIGURATION, 0U, 0U, 1U), 1);
+  pbl_test_assert_eq(s_in[0], 0);
 
   s_ep_refused = -1;
-  cl_assert_equal_i(prv_request(type, PBL_USB_REQ_SET_CONFIGURATION, 1U, 0U, 0U), 0);
-  cl_assert(s_enabled_eps[0][1]);
-  cl_assert(s_enabled_eps[1][1]);
-  cl_assert(s_enabled_eps[1][2]);
+  pbl_test_assert_eq(prv_request(type, PBL_USB_REQ_SET_CONFIGURATION, 1U, 0U, 0U), 0);
+  pbl_test_assert(s_enabled_eps[0][1]);
+  pbl_test_assert(s_enabled_eps[1][1]);
+  pbl_test_assert(s_enabled_eps[1][2]);
 }

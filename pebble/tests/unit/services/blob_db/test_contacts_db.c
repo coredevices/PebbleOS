@@ -5,7 +5,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/uuid.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/contacts_db.h>
 #include <pebble/services/contacts/contacts.h>
 
@@ -126,66 +126,66 @@ static const uint8_t s_contact_1[] = {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_contacts_db__initialize(void) {
+PBL_TEST_SETUP(contacts_db) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   contacts_db_init();
 }
 
-void test_contacts_db__cleanup(void) {
+PBL_TEST_TEARDOWN(contacts_db) {
 }
 
 // Tests
 ////////////////////////////////////////////////////////////////
 
-void test_contacts_db__insert(void) {
+PBL_TEST(contacts_db, insert) {
   uint8_t contact[sizeof(s_contact_1)];
   memcpy(contact, s_contact_1, sizeof(s_contact_1));
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       contacts_db_insert((uint8_t *)&contact, UUID_SIZE, (uint8_t *)&contact, sizeof(contact)), 0);
-  cl_assert_equal_i(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), sizeof(contact));
+  pbl_test_assert_eq(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), sizeof(contact));
 
   uint8_t *contact_out = pbl_malloc(sizeof(contact));
-  cl_assert_equal_i(contacts_db_read((uint8_t *)&contact, UUID_SIZE, contact_out, sizeof(contact)),
-                    0);
-  cl_assert_equal_m((uint8_t *)s_contact_1, contact_out, sizeof(contact));
+  pbl_test_assert_eq(contacts_db_read((uint8_t *)&contact, UUID_SIZE, contact_out, sizeof(contact)),
+                     0);
+  pbl_test_assert_mem_eq((uint8_t *)s_contact_1, contact_out, sizeof(contact));
   pbl_free(contact_out);
 }
 
-void test_contacts_db__insert_remove(void) {
+PBL_TEST(contacts_db, insert_remove) {
   uint8_t contact[sizeof(s_contact_1)];
   memcpy(contact, s_contact_1, sizeof(s_contact_1));
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       contacts_db_insert((uint8_t *)&contact, UUID_SIZE, (uint8_t *)&contact, sizeof(contact)), 0);
-  cl_assert_equal_i(contacts_db_delete((uint8_t *)&contact, UUID_SIZE), 0);
-  cl_assert_equal_i(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), 0);
+  pbl_test_assert_eq(contacts_db_delete((uint8_t *)&contact, UUID_SIZE), 0);
+  pbl_test_assert_eq(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), 0);
 }
 
-void test_contacts_db__flush(void) {
+PBL_TEST(contacts_db, flush) {
   uint8_t contact[sizeof(s_contact_1)];
   memcpy(contact, s_contact_1, sizeof(s_contact_1));
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       contacts_db_insert((uint8_t *)&contact, UUID_SIZE, (uint8_t *)&contact, sizeof(contact)), 0);
-  cl_assert_equal_i(contacts_db_flush(), 0);
+  pbl_test_assert_eq(contacts_db_flush(), 0);
   fake_sys_work_callbacks_invoke_pending();
-  cl_assert_equal_i(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), 0);
+  pbl_test_assert_eq(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), 0);
 }
 
-void test_contacts_db__get_serialized_contact(void) {
+PBL_TEST(contacts_db, get_serialized_contact) {
   uint8_t contact[sizeof(s_contact_1)];
   memcpy(contact, s_contact_1, sizeof(s_contact_1));
 
-  cl_assert_equal_i(
+  pbl_test_assert_eq(
       contacts_db_insert((uint8_t *)&contact, UUID_SIZE, (uint8_t *)&contact, sizeof(contact)), 0);
-  cl_assert_equal_i(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), sizeof(contact));
+  pbl_test_assert_eq(contacts_db_get_len((uint8_t *)&contact, UUID_SIZE), sizeof(contact));
 
   SerializedContact *serialized_contact;
   contacts_db_get_serialized_contact((Uuid *)&contact, &serialized_contact);
-  cl_assert_equal_i(serialized_contact->flags, 0);
-  cl_assert_equal_i(serialized_contact->num_attributes, 1);
-  cl_assert_equal_i(serialized_contact->num_addresses, 2);
+  pbl_test_assert_eq(serialized_contact->flags, 0);
+  pbl_test_assert_eq(serialized_contact->num_attributes, 1);
+  pbl_test_assert_eq(serialized_contact->num_addresses, 2);
   contacts_db_free_serialized_contact(serialized_contact);
 }

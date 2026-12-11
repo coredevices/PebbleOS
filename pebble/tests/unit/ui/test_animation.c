@@ -16,7 +16,7 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/property_animation.h>
 #include <applib/ui/property_animation_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs
@@ -78,44 +78,44 @@ void window_schedule_render(struct Window *window) {
 struct pbl_delayed_work *animation_service_test_get_timer(void);
 
 // --------------------------------------------------------------------------------------
-static void cl_assert_equal_point(const GPoint a, const GPoint b) {
-  cl_assert_equal_i(a.x, b.x);
-  cl_assert_equal_i(a.y, b.y);
+static void pbl_test_assert_point_eq(const GPoint a, const GPoint b) {
+  pbl_test_assert_eq(a.x, b.x);
+  pbl_test_assert_eq(a.y, b.y);
 }
 
 // --------------------------------------------------------------------------------------
-static void cl_assert_equal_rect(const GRect a, const GRect b) {
-  cl_assert_equal_point(a.origin, b.origin);
-  cl_assert_equal_i(a.size.w, b.size.w);
-  cl_assert_equal_i(a.size.h, b.size.h);
+static void pbl_test_assert_rect_eq(const GRect a, const GRect b) {
+  pbl_test_assert_point_eq(a.origin, b.origin);
+  pbl_test_assert_eq(a.size.w, b.size.w);
+  pbl_test_assert_eq(a.size.h, b.size.h);
 }
 
 // --------------------------------------------------------------------------------------
-static void cl_assert_equal_gtransform(const GTransform a, const GTransform b) {
-  cl_assert_equal_i(a.a.raw_value, b.a.raw_value);
-  cl_assert_equal_i(a.b.raw_value, b.b.raw_value);
-  cl_assert_equal_i(a.c.raw_value, b.c.raw_value);
-  cl_assert_equal_i(a.d.raw_value, b.d.raw_value);
-  cl_assert_equal_i(a.tx.raw_value, b.tx.raw_value);
-  cl_assert_equal_i(a.ty.raw_value, b.ty.raw_value);
+static void pbl_test_assert_gtransform_eq(const GTransform a, const GTransform b) {
+  pbl_test_assert_eq(a.a.raw_value, b.a.raw_value);
+  pbl_test_assert_eq(a.b.raw_value, b.b.raw_value);
+  pbl_test_assert_eq(a.c.raw_value, b.c.raw_value);
+  pbl_test_assert_eq(a.d.raw_value, b.d.raw_value);
+  pbl_test_assert_eq(a.tx.raw_value, b.tx.raw_value);
+  pbl_test_assert_eq(a.ty.raw_value, b.ty.raw_value);
 }
 
-static void cl_assert_close_gtransform(const GTransform a, const GTransform b) {
-  cl_assert(abs(a.a.integer - b.a.integer) < 10);
-  cl_assert(abs(a.b.integer - b.b.integer) < 10);
-  cl_assert(abs(a.c.integer - b.c.integer) < 10);
-  cl_assert(abs(a.d.integer - b.d.integer) < 10);
-  cl_assert(abs(a.tx.integer - b.tx.integer) < 10);
-  cl_assert(abs(a.ty.integer - b.ty.integer) < 10);
+static void pbl_test_assert_close_gtransform(const GTransform a, const GTransform b) {
+  pbl_test_assert(abs(a.a.integer - b.a.integer) < 10);
+  pbl_test_assert(abs(a.b.integer - b.b.integer) < 10);
+  pbl_test_assert(abs(a.c.integer - b.c.integer) < 10);
+  pbl_test_assert(abs(a.d.integer - b.d.integer) < 10);
+  pbl_test_assert(abs(a.tx.integer - b.tx.integer) < 10);
+  pbl_test_assert(abs(a.ty.integer - b.ty.integer) < 10);
 }
 
 // --------------------------------------------------------------------------------------
-static void cl_assert_equal_fixed_s32_16(const Fixed_S32_16 a, const Fixed_S32_16 b) {
-  cl_assert_equal_i(a.raw_value, b.raw_value);
+static void pbl_test_assert_fixed_s32_16_eq(const Fixed_S32_16 a, const Fixed_S32_16 b) {
+  pbl_test_assert_eq(a.raw_value, b.raw_value);
 }
 
-static void cl_assert_close_fixed_s32_16(const Fixed_S32_16 a, const Fixed_S32_16 b) {
-  cl_assert(abs(a.integer - b.integer) < 10);
+static void pbl_test_assert_close_fixed_s32_16(const Fixed_S32_16 a, const Fixed_S32_16 b) {
+  pbl_test_assert(abs(a.integer - b.integer) < 10);
 }
 
 // --------------------------------------------------------------------------------------
@@ -141,7 +141,7 @@ static void prv_advance_by_ms_no_timers(uint64_t ms_delta) {
     new_ticks--;
   }
   new_ms = (new_ticks * 1000 + PBL_TICK_HZ / 2) / PBL_TICK_HZ;
-  cl_assert(new_ms == target_ms);
+  pbl_test_assert(new_ms == target_ms);
   fake_rtc_set_ticks(new_ticks);
 }
 
@@ -164,7 +164,7 @@ static void prv_fire_animation_timer(void) {
 
   // Get the callback event and process it
   PebbleEvent evt = fake_event_get_last();
-  cl_assert_equal_i(evt.type, PEBBLE_CALLBACK_EVENT);
+  pbl_test_assert_eq(evt.type, PEBBLE_CALLBACK_EVENT);
   evt.callback.callback(evt.callback.data);
 }
 
@@ -231,7 +231,7 @@ static void prv_clear_handler_histories(void) {
 // Add an entry to the history
 static void prv_add_handler_entry(AnimTestHandlerHistory *history, Animation *animation,
                                   bool finished, void *context) {
-  cl_assert(history->num_calls < MAX_HANDLER_CALLS);
+  pbl_test_assert(history->num_calls < MAX_HANDLER_CALLS);
   history->entries[history->num_calls++] = (AnimTestHandlerEntry){
     .fired_time_ms = prv_now_ms(),
     .fire_order = s_fire_order_index++,
@@ -304,11 +304,11 @@ static void prv_stopped_handler(Animation *animation, bool finished, void *conte
 static void prv_stopped_handler_check_finished(Animation *animation, bool finished, void *context) {
   prv_add_handler_entry(&s_stopped_handler_calls, animation, finished, context);
   DPRINTF("%" PRIu64 " ms: Executing stopped handler for %p\n", prv_now_ms(), (void *)animation);
-  cl_assert(finished);
+  pbl_test_assert(finished);
   AnimationPrivate *animation_private = animation_private_animation_find(animation);
   if (animation_private) {
     // Flag should now get reset to false before entering stopped handler
-    cl_assert(animation_private->is_completed == false);
+    pbl_test_assert(animation_private->is_completed == false);
   }
 }
 
@@ -349,7 +349,7 @@ AnimationPrivate *prv_animation_get_current(void);
 
 void prv_update_handler(Animation *animation, const AnimationProgress distance) {
   // always ensure that animation state gives access to the current animation
-  cl_assert_equal_p(animation_private_animation_find(animation), prv_animation_get_current());
+  pbl_test_assert_ptr_eq(animation_private_animation_find(animation), prv_animation_get_current());
 
   prv_add_handler_entry(&s_update_handler_calls, animation, false,
                         (void *)(uintptr_t)distance /*context*/);
@@ -451,7 +451,7 @@ static Animation *prv_create_test_animation(void) {
   };
 
   h = animation_create();
-  cl_assert(h != nullptr);
+  pbl_test_assert(h != nullptr);
   void *context = h;
   animation_set_handlers(h, handlers, context);
   animation_set_implementation(h, &implementation);
@@ -461,7 +461,7 @@ static Animation *prv_create_test_animation(void) {
 
 // --------------------------------------------------------------------------------------
 // Setup. Called before each of the tests execute
-void test_animation__initialize(void) {
+PBL_TEST_SETUP(animation) {
   fake_rtc_init(1024 * 200 /*ticks */, 200 /*seconds */);
 
   AnimationState *state = kernel_applib_get_animation_state();
@@ -477,15 +477,15 @@ void test_animation__initialize(void) {
 
 // -------------------------------------------------------------------------------------
 // Cleanup, called after each test executes
-void test_animation__cleanup(void) {
+PBL_TEST_TEARDOWN(animation) {
   // Make sure no animations were left over
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 }
 
 // --------------------------------------------------------------------------------------
 // Test a basic layer_frame property animation
 // Test that the started and stopped handlers get called at the right time
-void test_animation__property_layer_frame(void) {
+PBL_TEST(animation, property_layer_frame) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -513,11 +513,11 @@ void test_animation__property_layer_frame(void) {
   // Clone it and make sure the clone is correct
   PropertyAnimation *clone_h = (PropertyAnimation *)animation_clone((Animation *)prop_h);
   property_animation_get_from_grect(clone_h, &r);
-  cl_assert_equal_rect(from_r, r);
+  pbl_test_assert_rect_eq(from_r, r);
   property_animation_get_to_grect(clone_h, &r);
-  cl_assert_equal_rect(to_r, r);
+  pbl_test_assert_rect_eq(to_r, r);
   property_animation_get_subject(prop_h, &subject);
-  cl_assert(subject == &layer);
+  pbl_test_assert(subject == &layer);
   property_animation_destroy(clone_h);
 
   prv_clear_handler_histories();
@@ -532,53 +532,53 @@ void test_animation__property_layer_frame(void) {
     DPRINTF("%" PRIu64 ": frame at: %d, %d, %d %d\n", time_ms - start_ms, layer.frame.origin.x,
             layer.frame.origin.y, layer.frame.size.w, layer.frame.size.h);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_point(layer.frame.origin, to_r.origin);
+  pbl_test_assert_point_eq(layer.frame.origin, to_r.origin);
 
   // Make sure our started and stopped handlers got called
-  cl_assert_equal_i(s_started_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_started_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
-  cl_assert(s_started_handler_calls.entries[0].context == context);
+  pbl_test_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
+  pbl_test_assert(s_started_handler_calls.entries[0].context == context);
 
-  cl_assert_equal_i(s_stopped_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_stopped_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
-  cl_assert(s_stopped_handler_calls.entries[0].context == context);
-  cl_assert(s_stopped_handler_calls.entries[0].finished);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].context == context);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].finished);
 
   // -------------------------------------------------------------------------------------------
   // Test the accessor functions
   property_animation_get_from_grect(prop_h, &r);
-  cl_assert_equal_rect(from_r, r);
+  pbl_test_assert_rect_eq(from_r, r);
 
   property_animation_get_to_grect(prop_h, &r);
-  cl_assert_equal_rect(to_r, r);
+  pbl_test_assert_rect_eq(to_r, r);
 
   property_animation_get_subject(prop_h, &subject);
-  cl_assert(subject == &layer);
+  pbl_test_assert(subject == &layer);
 
   GRect set_r = GRect(1, 2, 3, 4);
   property_animation_set_from_grect(prop_h, &set_r);
   r = GRect(0, 0, 0, 0);
   property_animation_get_from_grect(prop_h, &r);
-  cl_assert_equal_rect(set_r, r);
+  pbl_test_assert_rect_eq(set_r, r);
 
   set_r = GRect(5, 6, 7, 8);
   property_animation_set_to_grect(prop_h, &set_r);
   r = GRect(0, 0, 0, 0);
   property_animation_get_to_grect(prop_h, &r);
-  cl_assert_equal_rect(set_r, r);
+  pbl_test_assert_rect_eq(set_r, r);
 
   subject = (void *)0x11223344;
   property_animation_set_subject(prop_h, &subject);
   subject = nullptr;
   property_animation_get_subject(prop_h, &subject);
-  cl_assert(subject == (void *)0x11223344);
+  pbl_test_assert(subject == (void *)0x11223344);
 
   // Destroy it
   animation_destroy(h);
@@ -592,7 +592,7 @@ void test_animation__property_layer_frame(void) {
 // Test that delay works
 // Test that duration works
 // Test that custom curve works
-void test_animation__property_int16(void) {
+PBL_TEST(animation, property_int16) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   int16_t value = 0;
@@ -643,54 +643,54 @@ void test_animation__property_int16(void) {
     time_ms = prv_now_ms();
     DPRINTF("%" PRIu64 ": value at: %d\n", time_ms - start_ms, value);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_i(value, 100);
+  pbl_test_assert_eq(value, 100);
 
   // Make sure our started and stopped handlers got called
-  cl_assert_equal_i(s_started_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_started_handler_calls.num_calls, 1);
   ;
-  cl_assert(ABSOLUTE_VALUE(s_started_handler_calls.entries[0].fired_time_ms - start_ms - delay) <=
-            1);
+  pbl_test_assert(
+      ABSOLUTE_VALUE(s_started_handler_calls.entries[0].fired_time_ms - start_ms - delay) <= 1);
 
-  cl_assert_equal_i(s_setup_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_setup_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_setup_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
+  pbl_test_assert(s_setup_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
 
-  cl_assert_equal_i(s_stopped_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_stopped_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
-  cl_assert(s_stopped_handler_calls.entries[0].finished);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].finished);
 
-  cl_assert_equal_i(s_teardown_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_teardown_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_teardown_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
+  pbl_test_assert(s_teardown_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
 
   // Make sure the custom curve function got called
-  cl_assert_equal_i(num_loops, s_custom_curve_call_count);
+  pbl_test_assert_eq(num_loops, s_custom_curve_call_count);
 
   // -------------------------------------------------------------------------------------------
   // Test the int16 accessor functions
   int16_t test_value;
   property_animation_get_from_int16(prop_h, &test_value);
-  cl_assert_equal_i(test_value, start_value);
+  pbl_test_assert_eq(test_value, start_value);
 
   property_animation_get_to_int16(prop_h, &test_value);
-  cl_assert_equal_i(test_value, end_value);
+  pbl_test_assert_eq(test_value, end_value);
 
   int16_t set_value;
   set_value = 42;
   property_animation_set_from_int16(prop_h, &set_value);
   property_animation_get_from_int16(prop_h, &test_value);
-  cl_assert_equal_i(test_value, set_value);
+  pbl_test_assert_eq(test_value, set_value);
 
   set_value = 43;
   property_animation_set_to_int16(prop_h, &set_value);
   property_animation_get_to_int16(prop_h, &test_value);
-  cl_assert_equal_i(test_value, set_value);
+  pbl_test_assert_eq(test_value, set_value);
 
   // Destroy it
   animation_destroy(h);
@@ -699,7 +699,7 @@ void test_animation__property_int16(void) {
 
 // --------------------------------------------------------------------------------------
 // Test a basic gpoint property animation
-void test_animation__property_gpoint(void) {
+PBL_TEST(animation, property_gpoint) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   GPoint value;
@@ -748,32 +748,32 @@ void test_animation__property_gpoint(void) {
     time_ms = prv_now_ms();
     DPRINTF("%" PRIu64 ": value at: (%d, %d)\n", time_ms - start_ms, value.x, value.y);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_point(value, end_value);
+  pbl_test_assert_point_eq(value, end_value);
 
   // -------------------------------------------------------------------------------------------
   // Test the GPoint accessor functions
   GPoint test_value;
   property_animation_get_from_gpoint(prop_h, &test_value);
-  cl_assert_equal_point(test_value, start_value);
+  pbl_test_assert_point_eq(test_value, start_value);
 
   property_animation_get_to_gpoint(prop_h, &test_value);
-  cl_assert_equal_point(test_value, end_value);
+  pbl_test_assert_point_eq(test_value, end_value);
 
   GPoint set_value;
   set_value = GPoint(42, 43);
   property_animation_set_from_gpoint(prop_h, &set_value);
   property_animation_get_from_gpoint(prop_h, &test_value);
-  cl_assert_equal_point(test_value, set_value);
+  pbl_test_assert_point_eq(test_value, set_value);
 
   set_value = GPoint(44, 45);
   property_animation_set_to_gpoint(prop_h, &set_value);
   property_animation_get_to_gpoint(prop_h, &test_value);
-  cl_assert_equal_point(test_value, set_value);
+  pbl_test_assert_point_eq(test_value, set_value);
 
   // Destroy it
   animation_destroy(h);
@@ -782,7 +782,7 @@ void test_animation__property_gpoint(void) {
 
 // --------------------------------------------------------------------------------------
 // Test a basic gtransform property animation
-void test_animation__property_gtransform(void) {
+PBL_TEST(animation, property_gtransform) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   GTransform value;
@@ -827,36 +827,36 @@ void test_animation__property_gtransform(void) {
   // Test the accessor functions
   GTransform test_value;
   property_animation_get_from_gtransform(prop_h, &test_value);
-  cl_assert_equal_gtransform(test_value, start_value);
+  pbl_test_assert_gtransform_eq(test_value, start_value);
 
   property_animation_get_to_gtransform(prop_h, &test_value);
-  cl_assert_equal_gtransform(test_value, end_value);
+  pbl_test_assert_gtransform_eq(test_value, end_value);
 
   GTransform set_value;
   set_value = GTransformIdentity();
   property_animation_set_from_gtransform(prop_h, &set_value);
   property_animation_get_from_gtransform(prop_h, &test_value);
-  cl_assert_equal_gtransform(test_value, GTransformIdentity());
+  pbl_test_assert_gtransform_eq(test_value, GTransformIdentity());
   property_animation_set_from_gtransform(prop_h, &start_value);
 
   // Start, we should start at the start values
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_gtransform(value, start_value);
+  pbl_test_assert_gtransform_eq(value, start_value);
 
   // Halfway through
   prv_advance_to_ms_with_timers(start_ms + duration / 2);
-  cl_assert_close_gtransform(value, mid_value);
+  pbl_test_assert_close_gtransform(value, mid_value);
 
   // End
   prv_advance_to_ms_with_timers(start_ms + duration + MIN_FRAME_INTERVAL_MS * 2);
-  cl_assert_equal_gtransform(value, end_value);
+  pbl_test_assert_gtransform_eq(value, end_value);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a basic Fixed_S32_16 property animation
-void test_animation__property_fixed_s32_16(void) {
+PBL_TEST(animation, property_fixed_s32_16) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Fixed_S32_16 value;
@@ -898,36 +898,36 @@ void test_animation__property_fixed_s32_16(void) {
   // Test the accessor functions
   Fixed_S32_16 test_value;
   property_animation_get_from_fixed_s32_16(prop_h, &test_value);
-  cl_assert_equal_fixed_s32_16(test_value, start_value);
+  pbl_test_assert_fixed_s32_16_eq(test_value, start_value);
 
   property_animation_get_to_fixed_s32_16(prop_h, &test_value);
-  cl_assert_equal_fixed_s32_16(test_value, end_value);
+  pbl_test_assert_fixed_s32_16_eq(test_value, end_value);
 
   Fixed_S32_16 set_value;
   set_value = FIXED_S32_16_ONE;
   property_animation_set_from_fixed_s32_16(prop_h, &set_value);
   property_animation_get_from_fixed_s32_16(prop_h, &test_value);
-  cl_assert_equal_fixed_s32_16(test_value, FIXED_S32_16_ONE);
+  pbl_test_assert_fixed_s32_16_eq(test_value, FIXED_S32_16_ONE);
   property_animation_set_from_fixed_s32_16(prop_h, &start_value);
 
   // Start, we should start at the start values
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_fixed_s32_16(value, start_value);
+  pbl_test_assert_fixed_s32_16_eq(value, start_value);
 
   // Halfway through
   prv_advance_to_ms_with_timers(start_ms + duration / 2);
-  cl_assert_close_fixed_s32_16(value, mid_value);
+  pbl_test_assert_close_fixed_s32_16(value, mid_value);
 
   // End
   prv_advance_to_ms_with_timers(start_ms + duration + MIN_FRAME_INTERVAL_MS * 2);
-  cl_assert_equal_fixed_s32_16(value, end_value);
+  pbl_test_assert_fixed_s32_16_eq(value, end_value);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a basic uint32_t property animation
-void test_animation__property_uint32(void) {
+PBL_TEST(animation, property_uint32) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   uint32_t value;
@@ -969,35 +969,35 @@ void test_animation__property_uint32(void) {
   // Test the accessor functions
   uint32_t test_value;
   property_animation_get_from_uint32(prop_h, &test_value);
-  cl_assert_equal_i(test_value, start_value);
+  pbl_test_assert_eq(test_value, start_value);
 
   property_animation_get_to_uint32(prop_h, &test_value);
-  cl_assert_equal_i(test_value, end_value);
+  pbl_test_assert_eq(test_value, end_value);
 
   uint32_t set_value = 1;
   property_animation_set_from_uint32(prop_h, &set_value);
   property_animation_get_from_uint32(prop_h, &test_value);
-  cl_assert_equal_i(test_value, 1);
+  pbl_test_assert_eq(test_value, 1);
   property_animation_set_from_uint32(prop_h, &start_value);
 
   // Start, we should start at the start values
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(value, start_value);
+  pbl_test_assert_eq(value, start_value);
 
   // Halfway through
   prv_advance_to_ms_with_timers(start_ms + duration / 2);
-  cl_assert(abs((int32_t)value - (int32_t)mid_value) < 10);
+  pbl_test_assert(abs((int32_t)value - (int32_t)mid_value) < 10);
 
   // End
   prv_advance_to_ms_with_timers(start_ms + duration + MIN_FRAME_INTERVAL_MS * 2);
-  cl_assert_equal_i(value, end_value);
+  pbl_test_assert_eq(value, end_value);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a basic gcolor8 property animation
-void test_animation__property_gcolor8(void) {
+PBL_TEST(animation, property_gcolor8) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   GColor8 value;
@@ -1040,36 +1040,36 @@ void test_animation__property_gcolor8(void) {
   // Test the accessor functions
   GColor8 test_value;
   property_animation_get_from_gcolor8(prop_h, &test_value);
-  cl_assert(gcolor_equal(test_value, start_value));
+  pbl_test_assert(gcolor_equal(test_value, start_value));
 
   property_animation_get_to_gcolor8(prop_h, &test_value);
-  cl_assert(gcolor_equal(test_value, end_value));
+  pbl_test_assert(gcolor_equal(test_value, end_value));
 
   GColor8 set_value;
   set_value = (GColor8){.a = 0, .r = 1, .g = 2, .b = 3};
   property_animation_set_from_gcolor8(prop_h, &set_value);
   property_animation_get_from_gcolor8(prop_h, &test_value);
-  cl_assert(gcolor_equal(test_value, set_value));
+  pbl_test_assert(gcolor_equal(test_value, set_value));
   property_animation_set_from_gcolor8(prop_h, &start_value);
 
   // Start, we should start at the start values
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert(gcolor_equal(value, start_value));
+  pbl_test_assert(gcolor_equal(value, start_value));
 
   // Halfway through
   prv_advance_to_ms_with_timers(start_ms + duration / 2);
-  cl_assert(gcolor_equal(value, mid_value));
+  pbl_test_assert(gcolor_equal(value, mid_value));
 
   // End
   prv_advance_to_ms_with_timers(start_ms + duration + MIN_FRAME_INTERVAL_MS * 2);
-  cl_assert(gcolor_equal(value, end_value));
+  pbl_test_assert(gcolor_equal(value, end_value));
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test that the schedule/unschedule calls work correctly.
 // We should be able to unschedule an animation pathway through
-void test_animation__unschedule(void) {
+PBL_TEST(animation, unschedule) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -1115,19 +1115,20 @@ void test_animation__unschedule(void) {
   }
 
   // Make sure the frame stopped at the state it was in when we unscheduled it
-  cl_assert_equal_point(layer.frame.origin, stopped_at_r.origin);
+  pbl_test_assert_point_eq(layer.frame.origin, stopped_at_r.origin);
 
   // Make sure our started and stopped handlers got called at
-  cl_assert_equal_i(s_started_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_started_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
-  cl_assert(s_started_handler_calls.entries[0].context == context);
+  pbl_test_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
+  pbl_test_assert(s_started_handler_calls.entries[0].context == context);
 
-  cl_assert_equal_i(s_stopped_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_stopped_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms < duration);
-  cl_assert(ABSOLUTE_VALUE(s_stopped_handler_calls.entries[0].fired_time_ms - unschedule_time) < 1);
-  cl_assert(!s_stopped_handler_calls.entries[0].finished);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms < duration);
+  pbl_test_assert(
+      ABSOLUTE_VALUE(s_stopped_handler_calls.entries[0].fired_time_ms - unschedule_time) < 1);
+  pbl_test_assert(!s_stopped_handler_calls.entries[0].finished);
 
   // Destroy it
   animation_destroy(h);
@@ -1136,7 +1137,7 @@ void test_animation__unschedule(void) {
 
 // --------------------------------------------------------------------------------------
 // Test that we can reschedule an animation after it completes and have it run again
-void test_animation__reschedule(void) {
+PBL_TEST(animation, reschedule) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -1171,12 +1172,12 @@ void test_animation__reschedule(void) {
     DPRINTF("%" PRIu64 ": frame at: %d, %d, %d %d\n", time_ms - start_ms, layer.frame.origin.x,
             layer.frame.origin.y, layer.frame.size.w, layer.frame.size.h);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_point(layer.frame.origin, to_r.origin);
+  pbl_test_assert_point_eq(layer.frame.origin, to_r.origin);
 
   // -------------------------------------------------------------------------------
   // Now, reschedule it
@@ -1192,19 +1193,19 @@ void test_animation__reschedule(void) {
     DPRINTF("%" PRIu64 ": frame at: %d, %d, %d %d\n", time_ms - start_ms, layer.frame.origin.x,
             layer.frame.origin.y, layer.frame.size.w, layer.frame.size.h);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure our started and stopped handlers got called
-  cl_assert_equal_i(s_started_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_started_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
+  pbl_test_assert(s_started_handler_calls.entries[0].fired_time_ms - start_ms <= 1);
 
-  cl_assert_equal_i(s_stopped_handler_calls.num_calls, 1);
+  pbl_test_assert_eq(s_stopped_handler_calls.num_calls, 1);
   ;
-  cl_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
-  cl_assert(s_stopped_handler_calls.entries[0].finished);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].fired_time_ms - start_ms >= duration);
+  pbl_test_assert(s_stopped_handler_calls.entries[0].finished);
 
   // Destroy it
   animation_destroy(h);
@@ -1213,7 +1214,7 @@ void test_animation__reschedule(void) {
 
 // --------------------------------------------------------------------------------------
 // Test that we can reschedule an animation from the stopped handler
-void test_animation__reschedule_from_stopped_handler(void) {
+PBL_TEST(animation, reschedule_from_stopped_handler) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -1258,23 +1259,23 @@ void test_animation__reschedule_from_stopped_handler(void) {
       detected_reset_of_elapsed = true;
     }
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure we detected a reset of the elapsed after rescheduling
-  cl_assert(s_stopped_handler_calls.num_calls == 2);
-  cl_assert(detected_reset_of_elapsed);
+  pbl_test_assert(s_stopped_handler_calls.num_calls == 2);
+  pbl_test_assert(detected_reset_of_elapsed);
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_point(layer.frame.origin, to_r.origin);
+  pbl_test_assert_point_eq(layer.frame.origin, to_r.origin);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test that auto-destroy works correctly
-void test_animation__auto_destroy(void) {
+PBL_TEST(animation, auto_destroy) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -1299,7 +1300,7 @@ void test_animation__auto_destroy(void) {
   prv_clear_handler_histories();
 
   // Before we run, the context should be non NULL
-  cl_assert(animation_get_context(h) == context);
+  pbl_test_assert(animation_get_context(h) == context);
 
   animation_schedule(h);
   int max_loops = 20;
@@ -1311,21 +1312,21 @@ void test_animation__auto_destroy(void) {
     DPRINTF("%" PRIu64 ": frame at: %d, %d, %d %d\n", time_ms - start_ms, layer.frame.origin.x,
             layer.frame.origin.y, layer.frame.size.w, layer.frame.size.h);
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // This should return a NULL context now if the animation got destroyed
-  cl_assert(animation_get_context(h) == nullptr);
+  pbl_test_assert(animation_get_context(h) == nullptr);
 
   // Make sure no animations exist
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test that we can reschedule an animation from the stopped handler that has auto-destroy on
-void test_animation__auto_destroy_reschedule(void) {
+PBL_TEST(animation, auto_destroy_reschedule) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   Layer layer;
@@ -1370,22 +1371,22 @@ void test_animation__auto_destroy_reschedule(void) {
       detected_reset_of_elapsed = true;
     }
 
-    cl_assert(max_loops > 0);
+    pbl_test_assert(max_loops > 0);
     max_loops--;
   }
 
   // Make sure we detected a reset of the elapsed after rescheduling
-  cl_assert(s_stopped_handler_calls.num_calls == 2);
-  cl_assert(detected_reset_of_elapsed);
+  pbl_test_assert(s_stopped_handler_calls.num_calls == 2);
+  pbl_test_assert(detected_reset_of_elapsed);
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_point(layer.frame.origin, to_r.origin);
+  pbl_test_assert_point_eq(layer.frame.origin, to_r.origin);
 
   // This should return a NULL context now if the animation got destroyed
-  cl_assert(animation_get_context(h) == nullptr);
+  pbl_test_assert(animation_get_context(h) == nullptr);
 
   // Make sure no animations exist
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 #endif
 }
 
@@ -1414,7 +1415,7 @@ static void prv_test_destroy_from_stopped_handler(bool auto_destroy) {
   };
 
   h = animation_create();
-  cl_assert(h != nullptr);
+  pbl_test_assert(h != nullptr);
   void *context = h;
   animation_set_handlers(h, handlers, context);
   animation_set_implementation(h, &implementation);
@@ -1428,24 +1429,24 @@ static void prv_test_destroy_from_stopped_handler(bool auto_destroy) {
   animation_schedule(h);
   prv_advance_to_ms_with_timers(start_ms + duration + 2 * MIN_FRAME_INTERVAL_MS);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, h), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, h), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, h), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, h), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, h), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, h), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, h), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, h), 1);
 
   // Make sure the frame reached the "to" state
-  cl_assert_equal_i(prv_last_update_distance(h), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(h), ANIMATION_NORMALIZED_MAX);
 
   // This should return NULL now if the animation got destroyed
-  cl_assert(animation_private_animation_find(h) == nullptr);
+  pbl_test_assert(animation_private_animation_find(h) == nullptr);
 
   // Make sure no animations exist
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 }
 
 // --------------------------------------------------------------------------------------
 // Test that animation_destroy can be called from the stopped handler
-void test_animation__destroy_from_stopped_handler_with_auto_destroy(void) {
+PBL_TEST(animation, destroy_from_stopped_handler_with_auto_destroy) {
 #ifdef TEST_INCLUDE_BASIC
   prv_test_destroy_from_stopped_handler(true);
 #endif
@@ -1453,7 +1454,7 @@ void test_animation__destroy_from_stopped_handler_with_auto_destroy(void) {
 
 // --------------------------------------------------------------------------------------
 // Test that animation_destroy can be called from the stopped handler
-void test_animation__destroy_from_stopped_handler_without_auto_destroy(void) {
+PBL_TEST(animation, destroy_from_stopped_handler_without_auto_destroy) {
 #ifdef TEST_INCLUDE_BASIC
   prv_test_destroy_from_stopped_handler(false);
 #endif
@@ -1468,7 +1469,7 @@ static void prv_stopped_handler_unschedule(Animation *animation, bool finished, 
 
 // --------------------------------------------------------------------------------------
 // Test that animation_unschedule can be called from the stopped handler
-void test_animation__unschedule_from_stopped_handler(void) {
+PBL_TEST(animation, unschedule_from_stopped_handler) {
   const int duration = 100;
 
   const AnimationHandlers handlers = {
@@ -1485,16 +1486,16 @@ void test_animation__unschedule_from_stopped_handler(void) {
   animation_schedule(a);
   prv_advance_to_ms_with_timers(start_ms + duration + 2 * MIN_FRAME_INTERVAL_MS);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
   // Make sure no animations exist
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 }
 
 // --------------------------------------------------------------------------------------
 // Test setting a play count of 0
-void test_animation__basic_play_count_0(void) {
+PBL_TEST(animation, basic_play_count_0) {
 #ifdef TEST_INCLUDE_BASIC
 
   const int duration_a = 300;
@@ -1509,21 +1510,21 @@ void test_animation__basic_play_count_0(void) {
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
 
   // Should not have run at all
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
 
   // Should have been deleted automatically
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test setting a duration of infinite duration
-void test_animation__basic_infinite_duration(void) {
+PBL_TEST(animation, basic_infinite_duration) {
 #ifdef TEST_INCLUDE_BASIC
   // A long time, but not so long as to use up our 500 capacity callback history limit
   const uint32_t test_duration = 10000;
@@ -1538,15 +1539,15 @@ void test_animation__basic_infinite_duration(void) {
   prv_advance_to_ms_with_timers(start_ms + test_duration);
 
   // Should still be running
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert(prv_count_handler_entries(&s_update_handler_calls, a) >=
-            test_duration / MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert(prv_count_handler_entries(&s_update_handler_calls, a) >=
+                  test_duration / MIN_FRAME_INTERVAL_MS);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
 
   // The distance should always be at 0
-  cl_assert_equal_i(prv_last_update_distance(a), 0);
+  pbl_test_assert_eq(prv_last_update_distance(a), 0);
 
   // Destroy it
   animation_destroy(a);
@@ -1556,7 +1557,7 @@ void test_animation__basic_infinite_duration(void) {
 
 // --------------------------------------------------------------------------------------
 // Test a simple sequence animation
-void test_animation__simple_sequence(void) {
+PBL_TEST(animation, simple_sequence) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -1573,7 +1574,7 @@ void test_animation__simple_sequence(void) {
 
   // Create a sequence
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
 
   // Setup started/stopped handlers for the sequence
   const AnimationHandlers handlers = {
@@ -1589,70 +1590,70 @@ void test_animation__simple_sequence(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
   // Just before A completes
   prv_advance_to_ms_with_timers(start_ms + duration_a - 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
   // Complete A and start B
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
   // The stopped handler for A should fire before the started handler for B
-  cl_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
-            prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
+  pbl_test_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
+                  prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
 
   // Just before B completes the 2nd play
   prv_advance_to_ms_with_timers(start_ms + duration_total - 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
   // Complete B
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 #endif
 }
 
@@ -1665,7 +1666,7 @@ static void prv_unschedule_parent(Animation *animation, bool finished, void *con
 
 // --------------------------------------------------------------------------------------
 // Test calling unschedule on the sequence from the stopped handler of one of its children
-void test_animation__sequence_unschedule_from_child(void) {
+PBL_TEST(animation, sequence_unschedule_from_child) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -1698,21 +1699,21 @@ void test_animation__sequence_unschedule_from_child(void) {
 
   // Complete A and start B. This should unschedule the parent
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 
   // Everything should have been freed
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a seeking in a basic sequence animation
-void test_animation__simple_sequence_set_elapsed(void) {
+PBL_TEST(animation, simple_sequence_set_elapsed) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -1735,15 +1736,15 @@ void test_animation__simple_sequence_set_elapsed(void) {
 
   // Create a sequence out of them.
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
 
   // Create a shorter animation to play in parallel
   Animation *c = prv_create_test_animation();
-  cl_assert(c != nullptr);
+  pbl_test_assert(c != nullptr);
   animation_set_duration(c, duration_c);
 
   Animation *complex = animation_spawn_create(seq, c, nullptr);
-  cl_assert(complex != nullptr);
+  pbl_test_assert(complex != nullptr);
   animation_set_handlers(complex, handlers, complex);
 
   prv_clear_handler_histories();
@@ -1753,97 +1754,97 @@ void test_animation__simple_sequence_set_elapsed(void) {
   // -------------------------------------------------------------------------------------
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
 
   // -------------------------------------------------------------------------------------
   // Execute about half of A
   prv_advance_to_ms_with_timers(start_ms + duration_a / 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
 
   // -------------------------------------------------------------------------------------
   // Seek to about the middle of B
   // Save the current update elapsed
   animation_set_elapsed(complex, duration_a + duration_b / 2);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
 
   // A should be at the end
   int32_t update_a_after = prv_last_update_distance(a);
-  cl_assert_equal_i(update_a_after, ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(update_a_after, ANIMATION_NORMALIZED_MAX);
 
   // B should be in the middle
   int32_t update_b_after = prv_last_update_distance(b);
-  cl_assert(abs(update_b_after - ANIMATION_NORMALIZED_MAX / 2) < 5000);
+  pbl_test_assert(abs(update_b_after - ANIMATION_NORMALIZED_MAX / 2) < 5000);
 
   // C should be at the end
   int32_t update_c_after = prv_last_update_distance(c);
-  cl_assert_equal_i(update_c_after, ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(update_c_after, ANIMATION_NORMALIZED_MAX);
 
   // -------------------------------------------------------------------------------------
   // Seek to just before the end of the second B
   // Save the current update elapsed
   animation_set_elapsed(complex, duration_total - 2 * MIN_FRAME_INTERVAL_MS);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
 
   // -------------------------------------------------------------------------------------
   // animation a has completed, but it shouldn't be deleted yet until the top-level
   // animation is done.
   uint32_t duration = animation_get_duration(a, false, false);
-  cl_assert_equal_i(duration, duration_a);
+  pbl_test_assert_eq(duration, duration_a);
 
   // -------------------------------------------------------------------------------------
   // Advance to the end
   animation_set_elapsed(complex, duration_total);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, complex), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, complex), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
 
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_last_update_distance(c), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(c), ANIMATION_NORMALIZED_MAX);
 
   // Make sure each animation got to the end
   AnimTestHandlerEntry *entry;
   entry = prv_last_handler_entry(&s_update_handler_calls, c);
-  cl_assert_equal_i((uint32_t)(uintptr_t)entry->context, ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq((uint32_t)(uintptr_t)entry->context, ANIMATION_NORMALIZED_MAX);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test unscheduling a complex animation
-void test_animation__sequence_unschedule(void) {
+PBL_TEST(animation, sequence_unschedule) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 200;
@@ -1863,7 +1864,7 @@ void test_animation__sequence_unschedule(void) {
 
   // Create a spawn out of b and c
   Animation *spawn = animation_spawn_create(b, c, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
 
   // Create a sequence by putting a in front
   // We now have a -> (b | c)
@@ -1878,75 +1879,75 @@ void test_animation__sequence_unschedule(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, c), 0);
 
   // Execute to the start of B and C
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 0);
 
   // Execute to the end of B & C
   prv_advance_to_ms_with_timers(start_ms + duration_total + 1 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
 
   // If we keep going, we should repeat the whole sequence
   prv_advance_to_ms_with_timers(start_ms + 2 * (duration_total + 4 * MIN_FRAME_INTERVAL_MS));
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 3);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 2);
 
   // Unschedule the top-level
   animation_unschedule(seq);
 
   // Keep going, nothing new should happen except the stop handler for a (which we started)
   prv_advance_to_ms_with_timers(start_ms + 5 * (duration_total + 3 * MIN_FRAME_INTERVAL_MS));
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 3);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 3);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, c), 1);
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test using clone and reverse in a complex animation
-void test_animation__complex_reverse(void) {
+PBL_TEST(animation, complex_reverse) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_total = 2 * duration_a;
@@ -1970,72 +1971,72 @@ void test_animation__complex_reverse(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // A should start out low
   distance = prv_last_update_distance(a);
-  cl_assert(distance < TEST_ANIMATION_NORMALIZED_LOW);
+  pbl_test_assert(distance < TEST_ANIMATION_NORMALIZED_LOW);
 
   // Execute to the start of B
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
   // A should end high
   distance = prv_last_update_distance(a);
-  cl_assert(distance > TEST_ANIMATION_NORMALIZED_HIGH);
+  pbl_test_assert(distance > TEST_ANIMATION_NORMALIZED_HIGH);
 
   // B should start high
   distance = prv_last_update_distance(b);
-  cl_assert(distance > TEST_ANIMATION_NORMALIZED_HIGH);
+  pbl_test_assert(distance > TEST_ANIMATION_NORMALIZED_HIGH);
 
   // Execute to the end of B
   prv_advance_to_ms_with_timers(start_ms + duration_total + 1 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
 
   // B should end low
   distance = prv_last_update_distance(b);
-  cl_assert(distance < TEST_ANIMATION_NORMALIZED_LOW);
+  pbl_test_assert(distance < TEST_ANIMATION_NORMALIZED_LOW);
 
   // If we keep going, we should repeat the whole sequence
   prv_advance_to_ms_with_timers(start_ms + 2 * (duration_total + 10 * MIN_FRAME_INTERVAL_MS));
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 1);
 
   // A should end up at max
   // A should end high
   distance = prv_last_update_distance(a);
-  cl_assert_equal_i(distance, ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(distance, ANIMATION_NORMALIZED_MAX);
 
   // B should start high
   distance = prv_last_update_distance(b);
-  cl_assert_equal_i(distance, ANIMATION_NORMALIZED_MIN);
+  pbl_test_assert_eq(distance, ANIMATION_NORMALIZED_MIN);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test cloning complex animation
-void test_animation__complex_clone(void) {
+PBL_TEST(animation, complex_clone) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 200;
@@ -2055,7 +2056,7 @@ void test_animation__complex_clone(void) {
 
   // Create a spawn out of b and c
   Animation *spawn = animation_spawn_create(b, c, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
 
   // Create a sequence by putting a in front and repeat it 5 times
   // We now have a -> (b | c)
@@ -2074,31 +2075,31 @@ void test_animation__complex_clone(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, nullptr), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, nullptr), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 0);
 
   // Execute to the start of B and C
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, nullptr), 3);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, nullptr), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 1);
 
   // Execute to the end of B & C
   prv_advance_to_ms_with_timers(start_ms + duration_total + 1 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, nullptr), 3);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, nullptr), 3);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 3);
 
   // If we keep going, we should repeat the whole sequence another time
   prv_advance_to_ms_with_timers(start_ms + 2 * (duration_total + 4 * MIN_FRAME_INTERVAL_MS));
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, nullptr), 7);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 6);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, nullptr), 7);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 6);
 
   // Unschedule the top-level
   animation_unschedule(clone);
 
   // Keep going, nothing new should happen except stop handlers for each component
   prv_advance_to_ms_with_timers(start_ms + 5 * (duration_total + 3 * MIN_FRAME_INTERVAL_MS));
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, nullptr), 7);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 7);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, nullptr), 7);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, nullptr), 7);
 #endif
 }
 
@@ -2163,28 +2164,28 @@ static void prv_test_sequence_of_spawns(int create_order[4]) {
 
   // Let the first spawn finish
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a0), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a0), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a1), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a1), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a2), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a2), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a3), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a3), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a0), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a0), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a1), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a1), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a2), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a2), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a3), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a3), 1);
 
   // None of the b's should finish yet
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b0), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b1), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b2), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b3), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b0), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b1), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b2), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b3), 0);
 
   // Let it finish completely
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b0), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b1), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b2), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b3), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b0), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b1), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b2), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b3), 1);
 
   // Make sure the all the spawn a stopped handlers got called before any of the spawn b
   // started handlers
@@ -2210,15 +2211,15 @@ static void prv_test_sequence_of_spawns(int create_order[4]) {
   first_fire_b =
       PBL_MIN(first_fire_b, prv_last_handler_entry(&s_started_handler_calls, spawn_b)->fire_order);
 
-  cl_assert(last_fire_a < first_fire_b);
+  pbl_test_assert(last_fire_a < first_fire_b);
 
-  cl_assert_equal_i(prv_count_animations(), 0);
+  pbl_test_assert_eq(prv_count_animations(), 0);
 }
 
 // --------------------------------------------------------------------------------------
 // Test scheduling a sequence of 2 spawns. Insure that ALL of the primitives in the first spawn,
 // finish before the primitives from the 2nd spawn start.
-void test_animation__sequence_of_spawns(void) {
+PBL_TEST(animation, sequence_of_spawns) {
 #ifdef TEST_INCLUDE_COMPLEX
   int order_a[4] = {0, 1, 2, 3};
   prv_test_sequence_of_spawns(order_a);
@@ -2233,7 +2234,7 @@ void test_animation__sequence_of_spawns(void) {
 
 // --------------------------------------------------------------------------------------
 // Test delays in sequence animation
-void test_animation__sequence_delay(void) {
+PBL_TEST(animation, sequence_delay) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int delay_a = 100;
@@ -2253,7 +2254,7 @@ void test_animation__sequence_delay(void) {
 
   // Create a sequence
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
   animation_set_delay(seq, delay_seq);
 
   prv_clear_handler_histories();
@@ -2264,61 +2265,61 @@ void test_animation__sequence_delay(void) {
   // Test the elapsed
   int32_t elapsed_ms;
   animation_get_elapsed(seq, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_seq));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_seq));
 
   animation_get_elapsed(a, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_seq + delay_a));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_seq + delay_a));
 
   animation_get_elapsed(b, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_seq + delay_a + duration_a + delay_b));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_seq + delay_a + duration_a + delay_b));
 
   // Start
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Start A after delay
   prv_advance_to_ms_with_timers(start_ms + delay_seq + delay_a + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Just before A completes
   prv_advance_to_ms_with_timers(start_ms + delay_seq + delay_a + duration_a - 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Complete A and start B
   prv_advance_to_ms_with_timers(start_ms + duration_a + delay_seq + delay_a + delay_b +
                                 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
   // Complete B
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test delays in spawn animation
-void test_animation__spawn_delay(void) {
+PBL_TEST(animation, spawn_delay) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int delay_a = 100;
@@ -2338,7 +2339,7 @@ void test_animation__spawn_delay(void) {
 
   // Create a spawn
   Animation *spawn = animation_spawn_create(a, b, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
   animation_set_delay(spawn, delay_spawn);
 
   prv_clear_handler_histories();
@@ -2349,61 +2350,61 @@ void test_animation__spawn_delay(void) {
   // Test the elapsed
   int32_t elapsed_ms;
   animation_get_elapsed(spawn, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_spawn));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_spawn));
 
   animation_get_elapsed(a, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_spawn + delay_a));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_spawn + delay_a));
 
   animation_get_elapsed(b, &elapsed_ms);
-  cl_assert_equal_i(elapsed_ms, -1 * (delay_spawn + delay_b));
+  pbl_test_assert_eq(elapsed_ms, -1 * (delay_spawn + delay_b));
 
   // Start
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + delay_spawn + delay_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
   // Start B
   prv_advance_to_ms_with_timers(start_ms + delay_spawn + PBL_MAX(delay_a, delay_b) +
                                 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
   // Complete A and start B
   prv_advance_to_ms_with_timers(start_ms + delay_spawn + duration_a + delay_a +
                                 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
   // Complete B
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a sequence animation with a component that has a play count of 0
-void test_animation__sequence_with_0_component(void) {
+PBL_TEST(animation, sequence_with_0_component) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -2420,11 +2421,11 @@ void test_animation__sequence_with_0_component(void) {
 
   // Create a sequence
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
   animation_set_play_count(seq, play_count_seq);
 
   // Check the duration
-  cl_assert_equal_i(animation_get_duration(seq, true, true), play_count_seq * duration_a);
+  pbl_test_assert_eq(animation_get_duration(seq, true, true), play_count_seq * duration_a);
 
   prv_clear_handler_histories();
 
@@ -2433,47 +2434,47 @@ void test_animation__sequence_with_0_component(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Just before A completes
   prv_advance_to_ms_with_timers(start_ms + duration_a - 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Complete A the first time
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
   // Complete sequence
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a spawn animation with a component that has a play count of 0
-void test_animation__spawn_with_0_component(void) {
+PBL_TEST(animation, spawn_with_0_component) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -2490,11 +2491,11 @@ void test_animation__spawn_with_0_component(void) {
 
   // Create a spawn that repeats
   Animation *spawn = animation_spawn_create(a, b, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
   animation_set_play_count(spawn, play_count_spawn);
 
   // Check the duration
-  cl_assert_equal_i(animation_get_duration(spawn, true, true), play_count_spawn * duration_a);
+  pbl_test_assert_eq(animation_get_duration(spawn, true, true), play_count_spawn * duration_a);
 
   prv_clear_handler_histories();
 
@@ -2503,47 +2504,47 @@ void test_animation__spawn_with_0_component(void) {
 
   // Start A
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Just before A completes
   prv_advance_to_ms_with_timers(start_ms + duration_a - 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Complete A the first time
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
   // Complete spawn
   prv_advance_to_ms_with_timers(start_ms + duration_total + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 2);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a sequence animation with a play count of 0
-void test_animation__sequence_with_0_play_count(void) {
+PBL_TEST(animation, sequence_with_0_play_count) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -2558,11 +2559,11 @@ void test_animation__sequence_with_0_play_count(void) {
 
   // Create a sequence
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
   animation_set_play_count(seq, play_count_seq);
 
   // Check the duration
-  cl_assert_equal_i(animation_get_duration(seq, true, true), 0);
+  pbl_test_assert_eq(animation_get_duration(seq, true, true), 0);
 
   prv_clear_handler_histories();
 
@@ -2571,33 +2572,33 @@ void test_animation__sequence_with_0_play_count(void) {
 
   // Start
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Complete sequence
   prv_advance_to_ms_with_timers(start_ms + duration_a + duration_b + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MIN);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MIN);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MIN);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MIN);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a sequence within a sequence where the imbedded one has a play count of 0
-void test_animation__nested_sequence_with_0_play_count(void) {
+PBL_TEST(animation, nested_sequence_with_0_play_count) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -2639,48 +2640,48 @@ void test_animation__nested_sequence_with_0_play_count(void) {
   prv_advance_to_ms_with_timers(start_ms + total_duration + 5 * MIN_FRAME_INTERVAL_MS);
 
   // Make sure neither inner_seq, a, nor b played
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, inner_seq), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, inner_seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, inner_seq), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, inner_seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, b), 0);
 
   // Make sure seq, c, and d completed
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, c), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, d), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, d), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, d), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, d), 1);
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test a spawn animation with a play count of 0
-void test_animation__spawn_with_0_play_count(void) {
+PBL_TEST(animation, spawn_with_0_play_count) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int duration_b = 500;
@@ -2695,11 +2696,11 @@ void test_animation__spawn_with_0_play_count(void) {
 
   // Create a spawn
   Animation *spawn = animation_sequence_create(a, b, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
   animation_set_play_count(spawn, play_count_spawn);
 
   // Check the duration
-  cl_assert_equal_i(animation_get_duration(spawn, true, true), 0);
+  pbl_test_assert_eq(animation_get_duration(spawn, true, true), 0);
 
   prv_clear_handler_histories();
 
@@ -2708,33 +2709,33 @@ void test_animation__spawn_with_0_play_count(void) {
 
   // Start
   prv_advance_to_ms_with_timers(start_ms + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_update_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_update_handler_calls, b), 0);
 
   // Complete sequence
   prv_advance_to_ms_with_timers(start_ms + duration_a + duration_b + 5 * MIN_FRAME_INTERVAL_MS + 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MIN);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MIN);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MIN);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MIN);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test the get_duration call on a sequence animation
-void test_animation__sequence_get_duration(void) {
+PBL_TEST(animation, sequence_get_duration) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int delay_a = 100;
@@ -2764,27 +2765,28 @@ void test_animation__sequence_get_duration(void) {
 
   // Create a sequence
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
   animation_set_delay(seq, delay_seq);
   animation_set_play_count(seq, play_count_seq);
 
   // Check durations
-  cl_assert_equal_i(animation_get_duration(a, false, false), duration_a);
-  cl_assert_equal_i(animation_get_duration(a, false, true), play_count_a * duration_a);
-  cl_assert_equal_i(animation_get_duration(a, true, false), delay_a + duration_a);
-  cl_assert_equal_i(animation_get_duration(a, true, true), total_duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, false, false), duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, false, true), play_count_a * duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, true, false), delay_a + duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, true, true), total_duration_a);
 
-  cl_assert_equal_i(animation_get_duration(b, false, false), duration_b);
-  cl_assert_equal_i(animation_get_duration(b, false, true), play_count_b * duration_b);
-  cl_assert_equal_i(animation_get_duration(b, true, false), delay_b + duration_b);
-  cl_assert_equal_i(animation_get_duration(b, true, true), total_duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, false, false), duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, false, true), play_count_b * duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, true, false), delay_b + duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, true, true), total_duration_b);
 
-  cl_assert_equal_i(animation_get_duration(seq, false, false), total_duration_a + total_duration_b);
-  cl_assert_equal_i(animation_get_duration(seq, false, true),
-                    play_count_seq * (total_duration_a + total_duration_b));
-  cl_assert_equal_i(animation_get_duration(seq, true, false),
-                    delay_seq + total_duration_a + total_duration_b);
-  cl_assert_equal_i(animation_get_duration(seq, true, true), duration_total);
+  pbl_test_assert_eq(animation_get_duration(seq, false, false),
+                     total_duration_a + total_duration_b);
+  pbl_test_assert_eq(animation_get_duration(seq, false, true),
+                     play_count_seq * (total_duration_a + total_duration_b));
+  pbl_test_assert_eq(animation_get_duration(seq, true, false),
+                     delay_seq + total_duration_a + total_duration_b);
+  pbl_test_assert_eq(animation_get_duration(seq, true, true), duration_total);
 
   animation_destroy(seq);
 
@@ -2793,7 +2795,7 @@ void test_animation__sequence_get_duration(void) {
 
 // --------------------------------------------------------------------------------------
 // Test the get_duration call on a spawn animation
-void test_animation__spawn_get_duration(void) {
+PBL_TEST(animation, spawn_get_duration) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int delay_a = 100;
@@ -2824,28 +2826,28 @@ void test_animation__spawn_get_duration(void) {
 
   // Create a spawn
   Animation *spawn = animation_spawn_create(a, b, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
   animation_set_delay(spawn, delay_spawn);
   animation_set_play_count(spawn, play_count_spawn);
 
   // Check durations
-  cl_assert_equal_i(animation_get_duration(a, false, false), duration_a);
-  cl_assert_equal_i(animation_get_duration(a, false, true), play_count_a * duration_a);
-  cl_assert_equal_i(animation_get_duration(a, true, false), delay_a + duration_a);
-  cl_assert_equal_i(animation_get_duration(a, true, true), total_duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, false, false), duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, false, true), play_count_a * duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, true, false), delay_a + duration_a);
+  pbl_test_assert_eq(animation_get_duration(a, true, true), total_duration_a);
 
-  cl_assert_equal_i(animation_get_duration(b, false, false), duration_b);
-  cl_assert_equal_i(animation_get_duration(b, false, true), play_count_b * duration_b);
-  cl_assert_equal_i(animation_get_duration(b, true, false), delay_b + duration_b);
-  cl_assert_equal_i(animation_get_duration(b, true, true), total_duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, false, false), duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, false, true), play_count_b * duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, true, false), delay_b + duration_b);
+  pbl_test_assert_eq(animation_get_duration(b, true, true), total_duration_b);
 
-  cl_assert_equal_i(animation_get_duration(spawn, false, false),
-                    PBL_MAX(total_duration_a, total_duration_b));
-  cl_assert_equal_i(animation_get_duration(spawn, false, true),
-                    play_count_spawn * (PBL_MAX(total_duration_a, total_duration_b)));
-  cl_assert_equal_i(animation_get_duration(spawn, true, false),
-                    delay_spawn + PBL_MAX(total_duration_a, total_duration_b));
-  cl_assert_equal_i(animation_get_duration(spawn, true, true), duration_total);
+  pbl_test_assert_eq(animation_get_duration(spawn, false, false),
+                     PBL_MAX(total_duration_a, total_duration_b));
+  pbl_test_assert_eq(animation_get_duration(spawn, false, true),
+                     play_count_spawn * (PBL_MAX(total_duration_a, total_duration_b)));
+  pbl_test_assert_eq(animation_get_duration(spawn, true, false),
+                     delay_spawn + PBL_MAX(total_duration_a, total_duration_b));
+  pbl_test_assert_eq(animation_get_duration(spawn, true, true), duration_total);
 
   animation_destroy(spawn);
 
@@ -2854,7 +2856,7 @@ void test_animation__spawn_get_duration(void) {
 
 // --------------------------------------------------------------------------------------
 // Test unschedule all when we have multiple animations, some complex
-void test_animation__unschedule_all(void) {
+PBL_TEST(animation, unschedule_all) {
 #ifdef TEST_INCLUDE_COMPLEX
 
   // Create animations
@@ -2863,13 +2865,13 @@ void test_animation__unschedule_all(void) {
   Animation *a = prv_create_test_animation();
   Animation *b = prv_create_test_animation();
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
 
   // Create a spawn
   Animation *c = prv_create_test_animation();
   Animation *d = prv_create_test_animation();
   Animation *spawn = animation_spawn_create(c, d, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
 
   // Create a primitive one
   Animation *e = prv_create_test_animation();
@@ -2880,24 +2882,24 @@ void test_animation__unschedule_all(void) {
   animation_schedule(e);
 
   // Verify count
-  cl_assert_equal_i(prv_count_scheduled_animations(), 7);
+  pbl_test_assert_eq(prv_count_scheduled_animations(), 7);
 
   // Unschedule all
   animation_unschedule_all();
-  cl_assert_equal_i(prv_count_scheduled_animations(), 0);
+  pbl_test_assert_eq(prv_count_scheduled_animations(), 0);
 
   // Make sure just the setup and teardown handlers were called
-  cl_assert_equal_i(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_setup_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_teardown_handler_calls, a), 1);
 
 #endif
 }
 
 // --------------------------------------------------------------------------------------
 // Test that we fail if we try and put a component in more than 1 complex animation
-void test_animation__reuse_components(void) {
+PBL_TEST(animation, reuse_components) {
 #ifdef TEST_INCLUDE_COMPLEX
 
   // Create animations
@@ -2906,17 +2908,17 @@ void test_animation__reuse_components(void) {
   Animation *a = prv_create_test_animation();
   Animation *b = prv_create_test_animation();
   Animation *seq = animation_sequence_create(a, b, nullptr);
-  cl_assert(seq != nullptr);
+  pbl_test_assert(seq != nullptr);
 
   // Try to create a spawn out of b and c
   Animation *c = prv_create_test_animation();
   Animation *spawn = animation_spawn_create(c, b, nullptr);
-  cl_assert(spawn == nullptr);
+  pbl_test_assert(spawn == nullptr);
 
   // We should be able to create one out of c and d
   Animation *d = prv_create_test_animation();
   spawn = animation_spawn_create(c, d, nullptr);
-  cl_assert(spawn != nullptr);
+  pbl_test_assert(spawn != nullptr);
 
   animation_destroy(seq);
   animation_destroy(spawn);
@@ -2925,7 +2927,7 @@ void test_animation__reuse_components(void) {
 }
 
 // Test all the accessors
-void test_animation__accessors(void) {
+PBL_TEST(animation, accessors) {
 #ifdef TEST_INCLUDE_BASIC
   PropertyAnimation *prop_h;
   int16_t value = 0;
@@ -2955,38 +2957,38 @@ void test_animation__accessors(void) {
   prop_h = property_animation_create(&implementation, &value, &start_value, &end_value);
   Animation *h = property_animation_get_animation(prop_h);
 
-  cl_assert(animation_set_auto_destroy(h, false) == true);
+  pbl_test_assert(animation_set_auto_destroy(h, false) == true);
 
   // Handlers
   void *context = &value;
   animation_set_handlers(h, handlers, context);
   AnimationHandlers c_handlers = animation_get_handlers(h);
-  cl_assert(memcmp(&c_handlers, &handlers, sizeof(AnimationHandlers)) == 0);
+  pbl_test_assert(memcmp(&c_handlers, &handlers, sizeof(AnimationHandlers)) == 0);
 
   // Context
-  cl_assert(animation_get_context(h) == context);
+  pbl_test_assert(animation_get_context(h) == context);
 
   // Duration
-  cl_assert(animation_get_duration(h, true, true) == 250); // default value
+  pbl_test_assert(animation_get_duration(h, true, true) == 250); // default value
   animation_set_duration(h, duration);
-  cl_assert(animation_get_duration(h, true, true) == duration);
+  pbl_test_assert(animation_get_duration(h, true, true) == duration);
 
   // Delay
-  cl_assert(animation_get_delay(h) == 0);
+  pbl_test_assert(animation_get_delay(h) == 0);
   animation_set_delay(h, delay);
-  cl_assert(animation_get_delay(h) == delay);
-  cl_assert(animation_get_duration(h, true, true) == (duration + delay));
+  pbl_test_assert(animation_get_delay(h) == delay);
+  pbl_test_assert(animation_get_duration(h, true, true) == (duration + delay));
 
   // Play count
-  cl_assert_equal_i(animation_get_play_count(h), 1);
+  pbl_test_assert_eq(animation_get_play_count(h), 1);
   animation_set_play_count(h, 2);
-  cl_assert_equal_i(animation_get_play_count(h), 2);
-  cl_assert(animation_get_duration(h, true, true) == 2 * (duration + delay));
+  pbl_test_assert_eq(animation_get_play_count(h), 2);
+  pbl_test_assert(animation_get_duration(h, true, true) == 2 * (duration + delay));
 
   // Curve
-  cl_assert(animation_get_curve(h) == AnimationCurveDefault);
+  pbl_test_assert(animation_get_curve(h) == AnimationCurveDefault);
   animation_set_curve(h, AnimationCurveEaseOut);
-  cl_assert(animation_get_curve(h) == AnimationCurveEaseOut);
+  pbl_test_assert(animation_get_curve(h) == AnimationCurveEaseOut);
 
   static const PropertyAnimationImplementation implementation2 = {
     .base =
@@ -3003,45 +3005,45 @@ void test_animation__accessors(void) {
   };
 
   // Implementation
-  cl_assert(animation_get_implementation(h) == &implementation.base);
+  pbl_test_assert(animation_get_implementation(h) == &implementation.base);
   animation_set_implementation(h, &implementation2.base);
-  cl_assert(animation_get_implementation(h) != &implementation.base);
-  cl_assert(animation_get_implementation(h) == &implementation2.base);
+  pbl_test_assert(animation_get_implementation(h) != &implementation.base);
+  pbl_test_assert(animation_get_implementation(h) == &implementation2.base);
 
   // Custom Curve
-  cl_assert(animation_get_custom_curve(h) != prv_custom_curve);
+  pbl_test_assert(animation_get_custom_curve(h) != prv_custom_curve);
   animation_set_custom_curve(h, prv_custom_curve);
-  cl_assert(animation_get_custom_curve(h) == prv_custom_curve);
+  pbl_test_assert(animation_get_custom_curve(h) == prv_custom_curve);
 
   // Reverse
-  cl_assert(animation_get_reverse(h) == false);
+  pbl_test_assert(animation_get_reverse(h) == false);
   animation_set_reverse(h, true);
-  cl_assert(animation_get_reverse(h) == true);
+  pbl_test_assert(animation_get_reverse(h) == true);
   animation_set_reverse(h, false);
 
   // Position
   int32_t elapsed_ms = 0;
   AnimationProgress progress = 0;
   animation_schedule(h);
-  cl_must_pass(animation_get_elapsed(h, &elapsed_ms));
-  cl_assert_equal_i(elapsed_ms, -delay);
-  cl_assert_panic(animation_get_progress(h, &progress));
+  pbl_test_assert_ok(animation_get_elapsed(h, &elapsed_ms));
+  pbl_test_assert_eq(elapsed_ms, -delay);
+  pbl_test_assert_panic(animation_get_progress(h, &progress));
   animation_set_elapsed(h, 0);
-  cl_must_pass(animation_get_elapsed(h, &elapsed_ms));
-  cl_assert_equal_i(elapsed_ms, 0);
-  cl_must_pass(animation_get_progress(h, &progress));
-  cl_assert_equal_i(progress, 0);
+  pbl_test_assert_ok(animation_get_elapsed(h, &elapsed_ms));
+  pbl_test_assert_eq(elapsed_ms, 0);
+  pbl_test_assert_ok(animation_get_progress(h, &progress));
+  pbl_test_assert_eq(progress, 0);
   animation_set_elapsed(h, duration / 2);
-  cl_must_pass(animation_get_elapsed(h, &elapsed_ms));
-  cl_assert_equal_i(elapsed_ms, duration / 2);
-  cl_must_pass(animation_get_progress(h, &progress));
-  cl_assert_equal_i(progress, 32768); // Rounding occurs within, this is close to MAX / 2
+  pbl_test_assert_ok(animation_get_elapsed(h, &elapsed_ms));
+  pbl_test_assert_eq(elapsed_ms, duration / 2);
+  pbl_test_assert_ok(animation_get_progress(h, &progress));
+  pbl_test_assert_eq(progress, 32768); // Rounding occurs within, this is close to MAX / 2
 
   animation_destroy(h);
 #endif
 }
 
-void test_animation__completed(void) {
+PBL_TEST(animation, completed) {
 #ifdef TEST_INCLUDE_BASIC
   const int duration_a = 300;
 
@@ -3076,7 +3078,7 @@ void test_animation__completed(void) {
 //                      |   delay_b   | duration_b  |
 //                 | seq scheduled
 //
-void test_animation__sequence_of_already_scheduled_started(void) {
+PBL_TEST(animation, sequence_of_already_scheduled_started) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
   const int delay_a = 60;
@@ -3106,11 +3108,11 @@ void test_animation__sequence_of_already_scheduled_started(void) {
   // -------------------------------------------------------------------------------------
   // Start A and advance it
   prv_advance_to_ms_with_timers(start_ms + delay_a + MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
   animation_set_elapsed(a, duration_a - leftover_a);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
   // -------------------------------------------------------------------------------------
   // Build up a sequence out of the leftover a + b
@@ -3120,7 +3122,7 @@ void test_animation__sequence_of_already_scheduled_started(void) {
 
   // Should be an error trying to use a scheduled animation not in the first position
   Animation *seq = animation_sequence_create(b, a, nullptr);
-  cl_assert(seq == nullptr);
+  pbl_test_assert(seq == nullptr);
 
   seq = animation_sequence_create(a, b, nullptr);
   animation_set_delay(seq, delay_seq); // This delay not applicable since a was already scheduled
@@ -3129,13 +3131,13 @@ void test_animation__sequence_of_already_scheduled_started(void) {
 
   // The duration of seq should include all of a and b
   uint32_t duration = animation_get_duration(seq, true, true);
-  cl_assert_equal_i(duration, duration_a + delay_a + duration_b + delay_b);
+  pbl_test_assert_eq(duration, duration_a + delay_a + duration_b + delay_b);
 
   // The position of seq should be the amount we already played of a, including the 'a' delay
   //  since a is embedded within seq
   int32_t position;
   animation_get_elapsed(seq, &position);
-  cl_assert_equal_i(position, duration_a + delay_a - leftover_a);
+  pbl_test_assert_eq(position, duration_a + delay_a - leftover_a);
 
   // Now, advance sequence to almost the end of seq. Positions don't include the delay, so
   // pass false for 'include_delay'
@@ -3143,24 +3145,24 @@ void test_animation__sequence_of_already_scheduled_started(void) {
       seq, animation_get_duration(seq, false /*delay*/, true /*play_count*/) - leftover_seq);
 
   // Verify that a finished and that a's stop handler got called before B's start handler
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
-  cl_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
-            prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
+  pbl_test_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
+                  prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
 
   // Finish the sequence
   prv_advance_to_ms_with_timers(prv_now_ms() + leftover_seq + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 
 #endif
 }
@@ -3178,7 +3180,7 @@ void test_animation__sequence_of_already_scheduled_started(void) {
 //                        |   delay_b   | duration_b  |
 //     | seq scheduled
 //
-void test_animation__sequence_of_already_scheduled_not_started(void) {
+PBL_TEST(animation, sequence_of_already_scheduled_not_started) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 160;
   const int delay_a = 200;
@@ -3205,8 +3207,8 @@ void test_animation__sequence_of_already_scheduled_not_started(void) {
   // -------------------------------------------------------------------------------------
   // Got partway through the delayof a
   prv_advance_to_ms_with_timers(start_ms + 100);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 0);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 0);
 
   // -------------------------------------------------------------------------------------
   // Build up a sequence out of the leftover a + b
@@ -3220,13 +3222,13 @@ void test_animation__sequence_of_already_scheduled_not_started(void) {
 
   // The duration of seq should include all of a and b
   uint32_t duration = animation_get_duration(seq, true, true);
-  cl_assert_equal_i(duration, duration_a + delay_a + duration_b + delay_b);
+  pbl_test_assert_eq(duration, duration_a + delay_a + duration_b + delay_b);
 
   // The position of seq should be the amount we already played of a, including the 'a' delay
   //  since a is embedded within seq
   int32_t position;
   animation_get_elapsed(seq, &position);
-  cl_assert_equal_i(position, 100);
+  pbl_test_assert_eq(position, 100);
 
   // Now, advance sequence to almost the end of seq. Positions don't include the delay, so
   // pass false for 'include_delay'
@@ -3234,24 +3236,24 @@ void test_animation__sequence_of_already_scheduled_not_started(void) {
       seq, animation_get_duration(seq, false /*delay*/, true /*play_count*/) - leftover_seq);
 
   // Verify that a finished and that a's stop handler got called before B's start handler
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 0);
 
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 0);
 
-  cl_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
-            prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
+  pbl_test_assert(prv_last_handler_entry(&s_stopped_handler_calls, a)->fire_order <
+                  prv_last_handler_entry(&s_started_handler_calls, b)->fire_order);
 
   // Finish the sequence
   prv_advance_to_ms_with_timers(prv_now_ms() + leftover_seq + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 
 #endif
 }
@@ -3261,7 +3263,7 @@ void test_animation__sequence_of_already_scheduled_not_started(void) {
 // We will first create animation 'a' and run it to the end
 // We will then create a sequence out of 'a' + 'b' and verify that if we advance that 'b' runs
 //  correctly.
-void test_animation__sequence_of_already_completed(void) {
+PBL_TEST(animation, sequence_of_already_completed) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300;
 
@@ -3287,9 +3289,9 @@ void test_animation__sequence_of_already_completed(void) {
   // -------------------------------------------------------------------------------------
   // Start A and play to the end
   prv_advance_to_ms_with_timers(start_ms + duration_a + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_last_update_distance(a), ANIMATION_NORMALIZED_MAX);
 
   // -------------------------------------------------------------------------------------
   // Build up a sequence out of a + b
@@ -3304,20 +3306,20 @@ void test_animation__sequence_of_already_completed(void) {
 
   // The duration of seq should include all of b
   uint32_t duration = animation_get_duration(seq, true, true);
-  cl_assert_equal_i(duration, duration_b + delay_b + delay_seq);
+  pbl_test_assert_eq(duration, duration_b + delay_b + delay_seq);
 
   // The position of seq should be at -delay_seq
   int32_t position;
   animation_get_elapsed(seq, &position);
-  cl_assert_equal_i(position, -delay_seq);
+  pbl_test_assert_eq(position, -delay_seq);
 
   // Finish the sequence
   prv_advance_to_ms_with_timers(prv_now_ms() + delay_b + duration_b + delay_seq +
                                 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_last_update_distance(b), ANIMATION_NORMALIZED_MAX);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, seq), 1);
 
 #endif
 }
@@ -3337,7 +3339,7 @@ void test_animation__sequence_of_already_completed(void) {
 //                                           | delay_s  | delay_d     | duration_d   |
 // -----------------------------------------------------------------------------------
 //                                           | spawn scheduled here
-void test_animation__spawn_of_already_scheduled(void) {
+PBL_TEST(animation, spawn_of_already_scheduled) {
 #ifdef TEST_INCLUDE_COMPLEX
   const int duration_a = 300; // This one will complete
   const int delay_a = 10;
@@ -3382,7 +3384,7 @@ void test_animation__spawn_of_already_scheduled(void) {
   // Run A to completion
   animation_schedule(a);
   prv_advance_to_ms_with_timers(start_ms + 20);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, a), 1);
   prv_advance_to_ms_with_timers(start_ms + 310);
 
   // Schedule B now and run for a little
@@ -3391,8 +3393,8 @@ void test_animation__spawn_of_already_scheduled(void) {
 
   // Schedule C now and run for a while
   prv_advance_to_ms_with_timers(start_ms + 500);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, a), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, b), 1);
   animation_schedule(c);
 
   // Create the spawn using a, b, c, and d
@@ -3404,27 +3406,27 @@ void test_animation__spawn_of_already_scheduled(void) {
 
   // Check the duration and position of the spawn
   uint32_t duration = animation_get_duration(spawn, true /*delay*/, true /*play_count*/);
-  cl_assert_equal_i(duration, 1300 - 310);
+  pbl_test_assert_eq(duration, 1300 - 310);
 
   int32_t position;
   animation_get_elapsed(spawn, &position);
-  cl_assert_equal_i(position, (680 - 310));
+  pbl_test_assert_eq(position, (680 - 310));
 
   // Run to the completion of B, start of C
   prv_advance_to_ms_with_timers(start_ms + 730 + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, spawn), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, b), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, spawn), 1);
 
   // Run to the completion of C, start of D
   prv_advance_to_ms_with_timers(start_ms + 1080 + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_started_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, c), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_started_handler_calls, d), 1);
 
   // Run to the completion of D
   prv_advance_to_ms_with_timers(start_ms + 1300 + 2 * MIN_FRAME_INTERVAL_MS);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, d), 1);
-  cl_assert_equal_i(prv_count_handler_entries(&s_stopped_handler_calls, spawn), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, d), 1);
+  pbl_test_assert_eq(prv_count_handler_entries(&s_stopped_handler_calls, spawn), 1);
 
 #endif
 }
@@ -3482,13 +3484,13 @@ static void prv_unschedule_all_in_update_handler(bool auto_destroy) {
 
 // --------------------------------------------------------------------------------------
 // Test unscheduling animations arbitrarily in an update handler with auto destroy.
-void test_animation__unschedule_all_in_update_handler_with_auto_destroy(void) {
+PBL_TEST(animation, unschedule_all_in_update_handler_with_auto_destroy) {
   prv_unschedule_all_in_update_handler(true);
 }
 
 // --------------------------------------------------------------------------------------
 // Test unscheduling animations arbitrarily in an update handler without auto destroy.
-void test_animation__unschedule_all_in_update_handler_without_auto_destroy(void) {
+PBL_TEST(animation, unschedule_all_in_update_handler_without_auto_destroy) {
   prv_unschedule_all_in_update_handler(false);
 }
 
@@ -3543,63 +3545,63 @@ void prv_test_unschedule_all_in_stopped_handler(bool auto_destroy) {
 
 // --------------------------------------------------------------------------------------
 // Test unscheduling animations arbitrarily in a stopped handler with auto destroy.
-void test_animation__unschedule_all_in_stopped_handler_with_auto_destroy(void) {
+PBL_TEST(animation, unschedule_all_in_stopped_handler_with_auto_destroy) {
   prv_test_unschedule_all_in_stopped_handler(true);
 }
 
 // --------------------------------------------------------------------------------------
 // Test unscheduling animations arbitrarily in a stopped handler without auto destroy.
-void test_animation__unschedule_all_in_stopped_handler_without_auto_destroy(void) {
+PBL_TEST(animation, unschedule_all_in_stopped_handler_without_auto_destroy) {
   prv_test_unschedule_all_in_stopped_handler(false);
 }
 
-void test_animation__custom_functions(void) {
+PBL_TEST(animation, custom_functions) {
   // just some pointer to compare against
   AnimationCurveFunction curve = (void *)1;
   InterpolateInt64Function interpolation = (void *)2;
 
   Animation *a = prv_create_test_animation();
-  cl_assert_equal_p(animation_get_custom_curve(a), nullptr);
-  cl_assert_equal_p(animation_get_custom_interpolation(a), nullptr);
-  cl_assert_equal_i(animation_get_curve(a), AnimationCurveDefault);
+  pbl_test_assert_ptr_eq(animation_get_custom_curve(a), nullptr);
+  pbl_test_assert_ptr_eq(animation_get_custom_interpolation(a), nullptr);
+  pbl_test_assert_eq(animation_get_curve(a), AnimationCurveDefault);
 
   animation_set_custom_curve(a, curve);
-  cl_assert_equal_p(animation_get_custom_curve(a), curve);
-  cl_assert_equal_p(animation_get_custom_interpolation(a), nullptr);
-  cl_assert_equal_i(animation_get_curve(a), AnimationCurveCustomFunction);
+  pbl_test_assert_ptr_eq(animation_get_custom_curve(a), curve);
+  pbl_test_assert_ptr_eq(animation_get_custom_interpolation(a), nullptr);
+  pbl_test_assert_eq(animation_get_curve(a), AnimationCurveCustomFunction);
 
   animation_set_custom_interpolation(a, interpolation);
-  cl_assert_equal_p(animation_get_custom_curve(a), nullptr);
-  cl_assert_equal_p(animation_get_custom_interpolation(a), interpolation);
-  cl_assert_equal_i(animation_get_curve(a), AnimationCurveCustomInterpolationFunction);
+  pbl_test_assert_ptr_eq(animation_get_custom_curve(a), nullptr);
+  pbl_test_assert_ptr_eq(animation_get_custom_interpolation(a), interpolation);
+  pbl_test_assert_eq(animation_get_curve(a), AnimationCurveCustomInterpolationFunction);
 
   animation_set_curve(a, AnimationCurveDefault);
-  cl_assert_equal_p(animation_get_custom_curve(a), nullptr);
-  cl_assert_equal_p(animation_get_custom_interpolation(a), nullptr);
-  cl_assert_equal_i(animation_get_curve(a), AnimationCurveDefault);
+  pbl_test_assert_ptr_eq(animation_get_custom_curve(a), nullptr);
+  pbl_test_assert_ptr_eq(animation_get_custom_interpolation(a), nullptr);
+  pbl_test_assert_eq(animation_get_curve(a), AnimationCurveDefault);
 
   animation_destroy(a);
 }
 
-void test_animation__current_interpolate_override(void) {
+PBL_TEST(animation, current_interpolate_override) {
   // just some pointer to compare against
   AnimationCurveFunction curve = (void *)1;
   InterpolateInt64Function interpolation = (void *)2;
 
   AnimationState *state = kernel_applib_get_animation_state();
-  cl_assert_equal_p(state->aux->current_animation, nullptr);
-  cl_assert_equal_p(animation_private_current_interpolate_override(), nullptr);
+  pbl_test_assert_ptr_eq(state->aux->current_animation, nullptr);
+  pbl_test_assert_ptr_eq(animation_private_current_interpolate_override(), nullptr);
 
   Animation *a = prv_create_test_animation();
   AnimationPrivate *a_p = animation_private_animation_find(a);
   state->aux->current_animation = a_p;
-  cl_assert_equal_p(animation_private_current_interpolate_override(), nullptr);
+  pbl_test_assert_ptr_eq(animation_private_current_interpolate_override(), nullptr);
 
   animation_set_custom_interpolation(a, interpolation);
-  cl_assert_equal_p(animation_private_current_interpolate_override(), interpolation);
+  pbl_test_assert_ptr_eq(animation_private_current_interpolate_override(), interpolation);
 
   animation_set_custom_curve(a, curve);
-  cl_assert_equal_p(animation_private_current_interpolate_override(), nullptr);
+  pbl_test_assert_ptr_eq(animation_private_current_interpolate_override(), nullptr);
 
   animation_destroy(a);
 }

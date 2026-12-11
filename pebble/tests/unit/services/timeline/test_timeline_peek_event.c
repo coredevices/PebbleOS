@@ -3,8 +3,8 @@
 
 #include <pbl/logging/logging.h>
 
-#include <clar.h>
 #include <kernel/events.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/peek.h>
@@ -311,7 +311,7 @@ static TimelineItem s_back_to_back_calendar_item2 = {
 // Setup
 ////////////////////////////////////////////////////////////////
 
-void test_timeline_peek_event__initialize(void) {
+PBL_TEST_SETUP(timeline_peek_event) {
   s_data = (PeekTestData){};
   pbl_realtime_set(0);
   fake_event_init();
@@ -320,7 +320,7 @@ void test_timeline_peek_event__initialize(void) {
   timeline_event_init();
 }
 
-void test_timeline_peek_event__cleanup(void) {
+PBL_TEST_TEARDOWN(timeline_peek_event) {
   timeline_peek_set_show_before_time(TIMELINE_PEEK_DEFAULT_SHOW_BEFORE_TIME_S);
   timeline_event_deinit();
   fake_work_cleanup();
@@ -334,12 +334,12 @@ typedef struct AddEventParams {
   TimelineItem *item;
 } AddEventParams;
 
-#define ADD_EVENT(...)                     \
-  ({                                       \
-    AddEventParams params = {__VA_ARGS__}; \
-    cl_assert(timeline_add(params.item));  \
-    timeline_event_handle_blobdb_event();  \
-    params.item;                           \
+#define ADD_EVENT(...)                          \
+  ({                                            \
+    AddEventParams params = {__VA_ARGS__};      \
+    pbl_test_assert(timeline_add(params.item)); \
+    timeline_event_handle_blobdb_event();       \
+    params.item;                                \
   })
 
 typedef struct CreateEventParams {
@@ -381,17 +381,17 @@ typedef struct CheckNoEventsParams {
   bool is_future_empty;
 } CheckNoEventsParams;
 
-#define CHECK_NO_EVENTS(...)                                                         \
-  ({                                                                                 \
-    CheckNoEventsParams params = {__VA_ARGS__};                                      \
-    PebbleTimelinePeekEvent peek = prv_get_peek_event();                             \
-    cl_assert_equal_i(s_data.num_peek_events, params.count);                         \
-    cl_assert_equal_uuid(peek.item_id ? *peek.item_id : UUID_INVALID, UUID_INVALID); \
-    cl_assert_equal_i(peek.time_type, TimelinePeekTimeType_None);                    \
-    cl_assert_equal_i(peek.num_concurrent, 0);                                       \
-    cl_assert_equal_b(peek.is_future_empty, params.is_future_empty);                 \
-    cl_assert_equal_p(fake_work_get_next(), nullptr);                                \
-    peek;                                                                            \
+#define CHECK_NO_EVENTS(...)                                                            \
+  ({                                                                                    \
+    CheckNoEventsParams params = {__VA_ARGS__};                                         \
+    PebbleTimelinePeekEvent peek = prv_get_peek_event();                                \
+    pbl_test_assert_eq(s_data.num_peek_events, params.count);                           \
+    pbl_test_assert_uuid_eq(peek.item_id ? *peek.item_id : UUID_INVALID, UUID_INVALID); \
+    pbl_test_assert_eq(peek.time_type, TimelinePeekTimeType_None);                      \
+    pbl_test_assert_eq(peek.num_concurrent, 0);                                         \
+    pbl_test_assert_eq((bool)(peek.is_future_empty), (bool)(params.is_future_empty));   \
+    pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);                              \
+    peek;                                                                               \
   })
 
 typedef struct CheckEventParams {
@@ -403,20 +403,20 @@ typedef struct CheckEventParams {
   bool is_first_event;
 } CheckEventParams;
 
-#define CHECK_EVENT(...)                                                               \
-  ({                                                                                   \
-    CheckEventParams params = {__VA_ARGS__};                                           \
-    PebbleTimelinePeekEvent peek = prv_get_peek_event();                               \
-    cl_assert_equal_i(s_data.num_peek_events, params.count);                           \
-    cl_assert_equal_uuid(peek.item_id ? *peek.item_id : UUID_INVALID, params.item_id); \
-    cl_assert_equal_i(peek.time_type, params.time_type);                               \
-    cl_assert_equal_i(peek.num_concurrent, params.num_concurrent);                     \
-    cl_assert_equal_b(peek.is_first_event, params.is_first_event);                     \
-    cl_assert_equal_b(peek.is_future_empty, false);                                    \
-    const struct pbl_delayed_work *timer = fake_work_get_next();                       \
-    cl_assert(timer != nullptr);                                                       \
-    cl_assert_equal_i(fake_work_timeout_ms(timer), params.timeout_ms);                 \
-    peek;                                                                              \
+#define CHECK_EVENT(...)                                                                  \
+  ({                                                                                      \
+    CheckEventParams params = {__VA_ARGS__};                                              \
+    PebbleTimelinePeekEvent peek = prv_get_peek_event();                                  \
+    pbl_test_assert_eq(s_data.num_peek_events, params.count);                             \
+    pbl_test_assert_uuid_eq(peek.item_id ? *peek.item_id : UUID_INVALID, params.item_id); \
+    pbl_test_assert_eq(peek.time_type, params.time_type);                                 \
+    pbl_test_assert_eq(peek.num_concurrent, params.num_concurrent);                       \
+    pbl_test_assert_eq((bool)(peek.is_first_event), (bool)(params.is_first_event));       \
+    pbl_test_assert(!peek.is_future_empty);                                               \
+    const struct pbl_delayed_work *timer = fake_work_get_next();                          \
+    pbl_test_assert(timer != nullptr);                                                    \
+    pbl_test_assert_eq(fake_work_timeout_ms(timer), params.timeout_ms);                   \
+    peek;                                                                                 \
   })
 
 static void prv_invoke_timer(unsigned int timeout_s) {
@@ -427,30 +427,30 @@ static void prv_invoke_timer(unsigned int timeout_s) {
   }
 }
 
-void test_timeline_peek_event__no_events(void) {
+PBL_TEST(timeline_peek_event, no_events) {
   CHECK_NO_EVENTS(.count = 1, .is_future_empty = true);
 }
 
-void test_timeline_peek_event__calendar_event(void) {
+PBL_TEST(timeline_peek_event, calendar_event) {
   ADD_EVENT(.item = &s_item1);
   CHECK_EVENT(.count = 2, .item_id = s_item1.header.id, .num_concurrent = 0,
               .timeout_ms = PBL_SEC_PER_MIN * PBL_MSEC_PER_SEC,
               .time_type = TimelinePeekTimeType_ShowWillStart, .is_first_event = true);
 }
 
-void test_timeline_peek_event__calendar_event_all_day(void) {
+PBL_TEST(timeline_peek_event, calendar_event_all_day) {
   ADD_EVENT(.item = &s_all_day_item);
   CHECK_NO_EVENTS(.count = 2, .is_future_empty = true);
 }
 
-void test_timeline_peek_event__weather_event(void) {
+PBL_TEST(timeline_peek_event, weather_event) {
   ADD_EVENT(.item = &s_weather_item);
   CHECK_EVENT(.count = 2, .item_id = s_weather_item.header.id, .num_concurrent = 0,
               .timeout_ms = s_weather_item.header.timestamp * PBL_MSEC_PER_SEC,
               .time_type = TimelinePeekTimeType_ShowWillStart, .is_first_event = true);
 }
 
-void test_timeline_peek_event__concurrent_count_and_priority(void) {
+PBL_TEST(timeline_peek_event, concurrent_count_and_priority) {
   // Test that num_concurrent increases accordingly
   // Also test that upcoming items take priority
   ADD_EVENT(.item = &s_item1);
@@ -472,7 +472,7 @@ void test_timeline_peek_event__concurrent_count_and_priority(void) {
               .time_type = TimelinePeekTimeType_ShowWillStart);
 }
 
-void test_timeline_peek_event__before_upcoming_event(void) {
+PBL_TEST(timeline_peek_event, before_upcoming_event) {
   // Check that the event is about an upcoming item
   ADD_EVENT(.item = &s_future_item);
   CHECK_EVENT(.count = 2, .item_id = s_future_item.header.id, .num_concurrent = 0,
@@ -482,7 +482,7 @@ void test_timeline_peek_event__before_upcoming_event(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext, .is_first_event = true);
 }
 
-void test_timeline_peek_event__before_upcoming_event_custom_5min(void) {
+PBL_TEST(timeline_peek_event, before_upcoming_event_custom_5min) {
   // Check that the event is about an upcoming item at a custom 5min timeout
   const unsigned int show_before_time_s = 5 * PBL_SEC_PER_MIN;
   timeline_peek_set_show_before_time(show_before_time_s);
@@ -493,7 +493,7 @@ void test_timeline_peek_event__before_upcoming_event_custom_5min(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext, .is_first_event = true);
 }
 
-void test_timeline_peek_event__before_event_starts(void) {
+PBL_TEST(timeline_peek_event, before_event_starts) {
   // Check that the event is about an item that is about to start
   pbl_realtime_set(s_future_item.header.timestamp - TIMELINE_PEEK_DEFAULT_SHOW_BEFORE_TIME_S / 2);
   ADD_EVENT(.item = &s_future_item);
@@ -502,7 +502,7 @@ void test_timeline_peek_event__before_event_starts(void) {
               .time_type = TimelinePeekTimeType_ShowWillStart, .is_first_event = true);
 }
 
-void test_timeline_peek_event__after_event_starts(void) {
+PBL_TEST(timeline_peek_event, after_event_starts) {
   // Check that the event is about an item about to pass the hide time
   pbl_realtime_set(5 * PBL_SEC_PER_MIN);
   ADD_EVENT(.item = &s_item1);
@@ -513,7 +513,7 @@ void test_timeline_peek_event__after_event_starts(void) {
               .time_type = TimelinePeekTimeType_ShowStarted, .is_first_event = true);
 }
 
-void test_timeline_peek_event__after_event_starts_short_event(void) {
+PBL_TEST(timeline_peek_event, after_event_starts_short_event) {
   // Check that for a short event, the timeout is the end of the item instead
   pbl_realtime_set(10 * PBL_SEC_PER_MIN);
   ADD_EVENT(.item = &s_item3);
@@ -522,20 +522,20 @@ void test_timeline_peek_event__after_event_starts_short_event(void) {
               .time_type = TimelinePeekTimeType_ShowStarted, .is_first_event = true);
 }
 
-void test_timeline_peek_event__after_event_passed_hide_time(void) {
+PBL_TEST(timeline_peek_event, after_event_passed_hide_time) {
   // Check that there is no event if the last item passed the hide time
   pbl_realtime_set(15 * PBL_SEC_PER_MIN);
   ADD_EVENT(.item = &s_item2);
   CHECK_NO_EVENTS(.count = 2);
 }
 
-void test_timeline_peek_event__after_event_passed_completely(void) {
+PBL_TEST(timeline_peek_event, after_event_passed_completely) {
   pbl_realtime_set(30 * PBL_SEC_PER_MIN);
   ADD_EVENT(.item = &s_item2);
   CHECK_NO_EVENTS(.count = 2, .is_future_empty = true);
 }
 
-void test_timeline_peek_event__dismiss_event(void) {
+PBL_TEST(timeline_peek_event, dismiss_event) {
   // Check that dismissing the last event causes no events to peek
   TimelineItem *item = &s_future_item;
   pbl_realtime_set(item->header.timestamp - TIMELINE_PEEK_DEFAULT_SHOW_BEFORE_TIME_S / 2);
@@ -545,13 +545,13 @@ void test_timeline_peek_event__dismiss_event(void) {
               .time_type = TimelinePeekTimeType_ShowWillStart, .is_first_event = true);
 
   // Simulate a timeline peek dismiss
-  cl_must_pass(pin_db_set_status_bits(&item->header.id, TimelineItemStatusDismissed));
+  pbl_test_assert_ok(pin_db_set_status_bits(&item->header.id, TimelineItemStatusDismissed));
   timeline_event_refresh();
 
   CHECK_NO_EVENTS(.count = 3);
 }
 
-void test_timeline_peek_event__first_event_with_past_event(void) {
+PBL_TEST(timeline_peek_event, first_event_with_past_event) {
   TimelineItem item = DEFINE_EVENT(.id = 0x01, .timestamp = 20 * PBL_SEC_PER_MIN, .duration = 70);
   [[maybe_unused]] TimelineItem item2 =
       DEFINE_EVENT(.id = 0x02, .timestamp = -50 * PBL_SEC_PER_MIN, .duration = 30);
@@ -561,7 +561,7 @@ void test_timeline_peek_event__first_event_with_past_event(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext, .is_first_event = true);
 }
 
-void test_timeline_peek_event__first_event_with_all_day_event_before(void) {
+PBL_TEST(timeline_peek_event, first_event_with_all_day_event_before) {
   // All day events show up if no timed event has yet passed
   TimelineItem item = DEFINE_EVENT(.id = 0x01, .timestamp = 20 * PBL_SEC_PER_MIN, .duration = 70);
   [[maybe_unused]] TimelineItem item2 =
@@ -572,7 +572,7 @@ void test_timeline_peek_event__first_event_with_all_day_event_before(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext);
 }
 
-void test_timeline_peek_event__first_event_with_all_day_event_after(void) {
+PBL_TEST(timeline_peek_event, first_event_with_all_day_event_after) {
   // After a timed event has passed, all day events no longer show up for the day
   pbl_realtime_set(PBL_SEC_PER_HOUR);
   TimelineItem item = DEFINE_EVENT(.id = 0x01, .timestamp = PBL_SEC_PER_HOUR + 20 * PBL_SEC_PER_MIN,
@@ -586,7 +586,7 @@ void test_timeline_peek_event__first_event_with_all_day_event_after(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext, .is_first_event = true);
 }
 
-void test_timeline_peek_event__one_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, one_event_lifecycle) {
   // Check that one event progresses through SomeTimeNext, WillStart, ShowStarted, None
   TimelineItem *item = &s_future_item;
   ADD_EVENT(.item = item);
@@ -608,7 +608,7 @@ void test_timeline_peek_event__one_event_lifecycle(void) {
   CHECK_NO_EVENTS(.count = 5);
 }
 
-void test_timeline_peek_event__one_short_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, one_short_event_lifecycle) {
   // Check that one event progresses through SomeTimeNext, WillStart, ShowStarted, None
   TimelineItem *item = &s_short_future_item;
   ADD_EVENT(.item = item);
@@ -630,7 +630,7 @@ void test_timeline_peek_event__one_short_event_lifecycle(void) {
   CHECK_NO_EVENTS(.count = 5);
 }
 
-void test_timeline_peek_event__0_duration_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, 0_duration_event_lifecycle) {
   // Check that one event progresses through SomeTimeNext, WillStart, ShowStarted, None
   TimelineItem *item = &s_point_item;
   ADD_EVENT(.item = item);
@@ -647,7 +647,7 @@ void test_timeline_peek_event__0_duration_event_lifecycle(void) {
   CHECK_NO_EVENTS(.count = 4);
 }
 
-void test_timeline_peek_event__one_recurring_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, one_recurring_event_lifecycle) {
   // Check that one event progresses through SomeTimeNext, WillStart, ShowStarted
   TimelineItem *item = &s_recurring_calendar_item2;
   ADD_EVENT(.item = &s_recurring_calendar_item1);
@@ -675,7 +675,7 @@ void test_timeline_peek_event__one_recurring_event_lifecycle(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext);
 }
 
-void test_timeline_peek_event__two_back_to_back_events(void) {
+PBL_TEST(timeline_peek_event, two_back_to_back_events) {
   // Check that one event progresses through SomeTimeNext, WillStart, ShowStarted
   TimelineItem *item = &s_back_to_back_calendar_item1;
   ADD_EVENT(.item = item);
@@ -701,7 +701,7 @@ void test_timeline_peek_event__two_back_to_back_events(void) {
               .time_type = TimelinePeekTimeType_SomeTimeNext);
 }
 
-void test_timeline_peek_event__one_persistent_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, one_persistent_event_lifecycle) {
   TimelineItem item = DEFINE_EVENT(.id = 0x01, .timestamp = 20 * PBL_SEC_PER_MIN, .duration = 30,
                                    .persistent = true);
   unsigned int timeout_s = item.header.timestamp - TIMELINE_PEEK_DEFAULT_SHOW_BEFORE_TIME_S;
@@ -732,7 +732,7 @@ void test_timeline_peek_event__one_persistent_event_lifecycle(void) {
   CHECK_NO_EVENTS(.count = 6);
 }
 
-void test_timeline_peek_event__upcoming_prioritized_over_persistent_event_lifecycle(void) {
+PBL_TEST(timeline_peek_event, upcoming_prioritized_over_persistent_event_lifecycle) {
   TimelineItem item = DEFINE_EVENT(.id = 0x01, .timestamp = 20 * PBL_SEC_PER_MIN, .duration = 70,
                                    .persistent = true);
   TimelineItem item2 = DEFINE_EVENT(.id = 0x02, .timestamp = 50 * PBL_SEC_PER_MIN, .duration = 30);

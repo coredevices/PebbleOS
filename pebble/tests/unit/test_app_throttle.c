@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "clar.h"
 #include "fake_work.h"
 #include "process_management/app_throttle.h"
 
@@ -10,6 +9,7 @@
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <kernel/pebble_tasks.h>
+#include <pbl_test.h>
 
 // Stubs
 
@@ -29,7 +29,7 @@ struct pbl_thread *pebble_task_get_thread(PebbleTask task) {
 }
 
 void pbl_thread_prio_set(struct pbl_thread *t, pbl_prio_t prio) {
-  cl_assert(t == s_app);
+  pbl_test_assert(t == s_app);
   s_app_prio = prio;
 }
 
@@ -52,7 +52,7 @@ int pbl_task_wdt_add_workq(struct pbl_workq *q, uint32_t timeout_ms, pbl_task_wd
 }
 
 bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
-  cl_assert(q == &pbl_sys_workq);
+  pbl_test_assert(q == &pbl_sys_workq);
   s_submitted = work;
   return true;
 }
@@ -67,14 +67,14 @@ static void prv_starve(void) {
 static void prv_run_submitted(void) {
   struct pbl_work *work = s_submitted;
 
-  cl_assert(work != nullptr);
+  pbl_test_assert(work != nullptr);
   s_submitted = nullptr;
   work->fn(work);
 }
 
 // Tests
 
-void test_app_throttle__initialize(void) {
+PBL_TEST_SETUP(app_throttle) {
   s_app_prio = CONFIG_APP_THREAD_PRIO;
   s_workq_state = PBL_THREAD_BLOCKED;
   s_current_fn = nullptr;
@@ -83,37 +83,37 @@ void test_app_throttle__initialize(void) {
   fake_work_cleanup();
 
   app_throttle_init();
-  cl_assert(s_expired_cb != nullptr);
+  pbl_test_assert(s_expired_cb != nullptr);
 }
 
-void test_app_throttle__idle_queue_is_left_alone(void) {
+PBL_TEST(app_throttle, idle_queue_is_left_alone) {
   s_expired_cb(0, nullptr);
 
-  cl_assert_equal_i(s_app_prio, CONFIG_APP_THREAD_PRIO);
-  cl_assert(s_submitted == nullptr);
+  pbl_test_assert_eq(s_app_prio, CONFIG_APP_THREAD_PRIO);
+  pbl_test_assert(s_submitted == nullptr);
 }
 
-void test_app_throttle__app_parked_until_queue_catches_up(void) {
+PBL_TEST(app_throttle, app_parked_until_queue_catches_up) {
   prv_starve();
-  cl_assert_equal_i(s_app_prio, PBL_PRIO_IDLE);
+  pbl_test_assert_eq(s_app_prio, PBL_PRIO_IDLE);
 
   // Still behind a while later: the app stays parked.
   prv_starve();
-  cl_assert_equal_i(s_app_prio, PBL_PRIO_IDLE);
+  pbl_test_assert_eq(s_app_prio, PBL_PRIO_IDLE);
 
   prv_run_submitted();
-  cl_assert_equal_i(s_app_prio, CONFIG_APP_THREAD_PRIO);
-  cl_assert(fake_work_get_next() == nullptr);
+  pbl_test_assert_eq(s_app_prio, CONFIG_APP_THREAD_PRIO);
+  pbl_test_assert(fake_work_get_next() == nullptr);
 }
 
-void test_app_throttle__app_released_when_queue_never_catches_up(void) {
+PBL_TEST(app_throttle, app_released_when_queue_never_catches_up) {
   struct pbl_delayed_work *timeout;
 
   prv_starve();
   timeout = fake_work_get_next();
-  cl_assert(timeout != nullptr);
-  cl_assert_equal_i(fake_work_timeout_ms(timeout), CONFIG_TASK_WDT_TIMEOUT_MS);
+  pbl_test_assert(timeout != nullptr);
+  pbl_test_assert_eq(fake_work_timeout_ms(timeout), CONFIG_TASK_WDT_TIMEOUT_MS);
 
   fake_work_fire(timeout);
-  cl_assert_equal_i(s_app_prio, CONFIG_APP_THREAD_PRIO);
+  pbl_test_assert_eq(s_app_prio, CONFIG_APP_THREAD_PRIO);
 }

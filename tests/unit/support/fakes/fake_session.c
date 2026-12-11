@@ -14,7 +14,7 @@
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/list.h>
 
-#include <clar_asserts.h>
+#include <pbl_test.h>
 
 extern void fake_sys_work_callbacks_invoke_pending(void);
 
@@ -74,11 +74,11 @@ struct pbl_pp_session *pbl_pp_session_get_app(void) {
 }
 
 void pbl_pp_session_reset(struct pbl_pp_session *session) {
-  cl_assert_(false, "Not implemented: pbl_pp_session_reset");
+  pbl_test_assert_msg(false, "Not implemented: pbl_pp_session_reset");
 }
 
 void pbl_pp_session_close(struct pbl_pp_session *session) {
-  cl_assert(prv_is_open(session));
+  pbl_test_assert(prv_is_open(session));
   if (session->temp_write_buffer) {
     pbl_free(session->temp_write_buffer);
   }
@@ -118,7 +118,7 @@ struct pbl_pp_session *pbl_pp_session_open(const struct pbl_pp_transport *transp
 
   const size_t max_pp_msg_size = session->max_out_payload_length + sizeof(struct pbl_pp_header);
   // If this fails, you need to bump up the size of the storage[] array in the fake session
-  cl_assert(sizeof(session->storage) >= max_pp_msg_size);
+  pbl_test_assert(sizeof(session->storage) >= max_pp_msg_size);
   circular_buffer_init(&session->send_buffer, session->storage, max_pp_msg_size);
 
   s_session_head =
@@ -127,14 +127,14 @@ struct pbl_pp_session *pbl_pp_session_open(const struct pbl_pp_transport *transp
 }
 
 size_t pbl_pp_session_send_queue_length(const struct pbl_pp_session *session) {
-  cl_assert(prv_is_open(session));
+  pbl_test_assert(prv_is_open(session));
   return circular_buffer_get_read_space_remaining(&session->send_buffer);
 }
 
 size_t pbl_pp_session_send_queue_copy(struct pbl_pp_session *session, size_t offset, size_t length,
                                       uint8_t *data_out) {
-  cl_assert(data_out);
-  cl_assert(prv_is_open(session));
+  pbl_test_assert(data_out);
+  pbl_test_assert(prv_is_open(session));
   return circular_buffer_copy_offset(&session->send_buffer, offset, data_out, length);
 }
 
@@ -203,9 +203,9 @@ struct pbl_pp_send_buffer *pbl_pp_send_buffer_begin_bulk(struct pbl_pp_session *
 
 bool pbl_pp_send_buffer_write(struct pbl_pp_send_buffer *sb, const uint8_t *data, size_t length) {
   struct pbl_pp_session *session = (struct pbl_pp_session *)sb;
-  cl_assert(session);
-  cl_assert(session->temp_write_buffer);
-  cl_assert(length + session->bytes_written <= session->max_out_payload_length);
+  pbl_test_assert(session);
+  pbl_test_assert(session->temp_write_buffer);
+  pbl_test_assert(length + session->bytes_written <= session->max_out_payload_length);
 
   memcpy(session->temp_write_buffer + session->bytes_written, data, length);
   session->bytes_written += length;
@@ -214,8 +214,8 @@ bool pbl_pp_send_buffer_write(struct pbl_pp_send_buffer *sb, const uint8_t *data
 
 void pbl_pp_send_buffer_end(struct pbl_pp_send_buffer *sb) {
   struct pbl_pp_session *session = (struct pbl_pp_session *)sb;
-  cl_assert(session);
-  cl_assert(session->temp_write_buffer);
+  pbl_test_assert(session);
+  pbl_test_assert(session->temp_write_buffer);
 
   const struct pbl_pp_header pp_header = {
     .length = session->bytes_written,
@@ -294,7 +294,7 @@ static bool prv_filter_by_session_callback(ListNode *node, void *data) {
 static void prv_fake_transport_send_next(struct pbl_pp_session *session) {
   struct fake_transport *fake_transport = (struct fake_transport *)list_find(
       (ListNode *)s_fake_transport_head, prv_filter_by_session_callback, session);
-  cl_assert(fake_transport);
+  pbl_test_assert(fake_transport);
   struct pbl_pp_header pp_header;
   uint8_t *buffer = pbl_malloc(1024);
   while (circular_buffer_copy(&session->send_buffer, (uint8_t *)&pp_header, sizeof(pp_header)) ==
@@ -340,12 +340,12 @@ struct fake_transport *fake_transport_create(enum pbl_pp_destination destination
 struct pbl_pp_session *fake_transport_set_connected(struct fake_transport *transport,
                                                     bool connected) {
   if (connected) {
-    cl_assert_equal_p(transport->session, nullptr);
+    pbl_test_assert_ptr_eq(transport->session, nullptr);
     transport->session = pbl_pp_session_open(&s_fake_transport, transport->destination);
     return transport->session;
   }
 
-  cl_assert(transport->session);
+  pbl_test_assert(transport->session);
   pbl_pp_session_close(transport->session);
   transport->session = nullptr;
   return nullptr;
@@ -353,21 +353,21 @@ struct pbl_pp_session *fake_transport_set_connected(struct fake_transport *trans
 
 void fake_transport_set_sent_cb(struct fake_transport *transport,
                                 FakeTransportSentCallback sent_cb) {
-  cl_assert(transport);
+  pbl_test_assert(transport);
   transport->sent_cb = sent_cb;
 }
 
 void fake_transport_assert_sent(struct fake_transport *transport, uint16_t index,
                                 uint16_t endpoint_id, const uint8_t data[], size_t length) {
-  cl_assert(transport);
+  pbl_test_assert(transport);
   DataNode *data_node = transport->sent_data;
   for (uint16_t i = 0; i <= index; ++i) {
-    cl_assert_(data_node, "Sent out too few packets");
+    pbl_test_assert_msg(data_node, "Sent out too few packets");
 
     if (i == index) {
-      cl_assert_equal_i(data_node->endpoint_id, endpoint_id);
-      cl_assert_equal_i(data_node->length, length);
-      cl_assert_equal_m(data_node->data, data, length);
+      pbl_test_assert_eq(data_node->endpoint_id, endpoint_id);
+      pbl_test_assert_eq(data_node->length, length);
+      pbl_test_assert_mem_eq(data_node->data, data, length);
     }
 
     data_node = (DataNode *)data_node->node.next;
@@ -375,14 +375,14 @@ void fake_transport_assert_sent(struct fake_transport *transport, uint16_t index
 }
 
 void fake_transport_assert_nothing_sent(struct fake_transport *transport) {
-  cl_assert(transport);
-  cl_assert_equal_p(transport->sent_data, nullptr);
+  pbl_test_assert(transport);
+  pbl_test_assert_ptr_eq(transport->sent_data, nullptr);
 }
 
 void fake_transport_destroy(struct fake_transport *transport) {
-  cl_assert(transport);
-  cl_assert_equal_b(
-      list_contains((const ListNode *)s_fake_transport_head, (const ListNode *)transport), true);
+  pbl_test_assert(transport);
+  pbl_test_assert(
+      list_contains((const ListNode *)s_fake_transport_head, (const ListNode *)transport));
   if (transport->session) {
     fake_transport_set_connected(transport, false /* connected */);
   }
@@ -401,7 +401,7 @@ void fake_transport_destroy(struct fake_transport *transport) {
 
 bool fake_comm_session_send_buffer_write_raw(struct pbl_pp_session *session, const uint8_t *data,
                                              size_t length) {
-  cl_assert(prv_is_open(session));
+  pbl_test_assert(prv_is_open(session));
   return circular_buffer_write(&session->send_buffer, data, length);
 }
 
@@ -409,8 +409,8 @@ bool fake_comm_session_send_buffer_write_raw(struct pbl_pp_session *session, con
 // Fake life cycle
 
 void fake_comm_session_init(void) {
-  cl_assert_(s_fake_transport_head == nullptr,
-             "Didn't clean up the fake transports? \
+  pbl_test_assert_msg(s_fake_transport_head == nullptr, "%s",
+                      "Didn't clean up the fake transports? \
              Call fake_comm_session_cleanup() if you don't want to clean them up manually.");
 
   s_session_close_call_count = 0;

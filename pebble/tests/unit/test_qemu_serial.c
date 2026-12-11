@@ -8,9 +8,9 @@
 
 #include <pbl/util/byteorder.h>
 
-#include <clar.h>
 #include <debug/qemu/serial.h>
 #include <debug/qemu/serial_private.h>
+#include <pbl_test.h>
 
 extern bool qemu_test_add_byte_from_isr(QemuSerialGlobals *state, uint8_t byte);
 
@@ -22,11 +22,11 @@ QemuSerialGlobals s_state;
 
 // Setup
 ////////////////////////////////////
-void test_qemu_serial__initialize(void) {
+PBL_TEST_SETUP(qemu_serial) {
   qemu_serial_private_init_state(&s_state);
 }
 
-void test_qemu_serial__cleanup(void) {
+PBL_TEST_TEARDOWN(qemu_serial) {
 }
 
 // ------------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ static void prv_send_footer(void) {
 
 // ------------------------------------------------------------------------------------
 // Tests
-void test_qemu_serial__foo(void) {
+PBL_TEST(qemu_serial, foo) {
   uint8_t *rcv_msg;
   uint32_t rcv_bytes;
   uint16_t rcv_protocol;
@@ -70,10 +70,10 @@ void test_qemu_serial__foo(void) {
   prv_send_footer();
 
   rcv_msg = qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol);
-  cl_assert(rcv_msg);
-  cl_assert_equal_i(rcv_protocol, QemuProtocol_SPP);
-  cl_assert_equal_i(rcv_bytes, sizeof(msg_data));
-  cl_assert_equal_m(msg_data, rcv_msg, sizeof(msg_data));
+  pbl_test_assert(rcv_msg);
+  pbl_test_assert_eq(rcv_protocol, QemuProtocol_SPP);
+  pbl_test_assert_eq(rcv_bytes, sizeof(msg_data));
+  pbl_test_assert_mem_eq(msg_data, rcv_msg, sizeof(msg_data));
 
   // -----------------------------------------------------------------------------
   // Send 2 messages before checking
@@ -84,47 +84,47 @@ void test_qemu_serial__foo(void) {
   }
   for (int i = 0; i < 2; i++) {
     rcv_msg = qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol);
-    cl_assert(rcv_msg);
-    cl_assert_equal_i(rcv_protocol, QemuProtocol_SPP);
-    cl_assert_equal_i(rcv_bytes, sizeof(msg_data));
-    cl_assert_equal_m(msg_data, rcv_msg, sizeof(msg_data));
+    pbl_test_assert(rcv_msg);
+    pbl_test_assert_eq(rcv_protocol, QemuProtocol_SPP);
+    pbl_test_assert_eq(rcv_bytes, sizeof(msg_data));
+    pbl_test_assert_mem_eq(msg_data, rcv_msg, sizeof(msg_data));
   }
 
   // -----------------------------------------------------------------------------
   // Check after each part
   prv_send_hdr(QemuProtocol_SPP, sizeof(msg_data));
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_bytes(msg_data, sizeof(msg_data));
   // Message is available now
-  cl_assert(qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_footer();
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
 
   // -----------------------------------------------------------------------------
   // Send garbage before a good packet
   prv_send_bytes(msg_data, sizeof(msg_data));
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_hdr(QemuProtocol_SPP, sizeof(msg_data));
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_bytes(msg_data, sizeof(msg_data));
-  cl_assert(qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_footer();
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
 
   // -----------------------------------------------------------------------------
   // Check after just part of the data
   prv_send_hdr(QemuProtocol_SPP, 2 * sizeof(msg_data));
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_bytes(msg_data, sizeof(msg_data));
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
   prv_send_bytes(msg_data, sizeof(msg_data));
 
   rcv_msg = qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol);
-  cl_assert(rcv_msg);
-  cl_assert_equal_i(rcv_bytes, 2 * sizeof(msg_data));
-  cl_assert_equal_m(msg_data, rcv_msg, sizeof(msg_data));
-  cl_assert_equal_m(msg_data, rcv_msg + sizeof(msg_data), sizeof(msg_data));
+  pbl_test_assert(rcv_msg);
+  pbl_test_assert_eq(rcv_bytes, 2 * sizeof(msg_data));
+  pbl_test_assert_mem_eq(msg_data, rcv_msg, sizeof(msg_data));
+  pbl_test_assert_mem_eq(msg_data, rcv_msg + sizeof(msg_data), sizeof(msg_data));
 
   prv_send_footer();
-  cl_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
+  pbl_test_assert(!qemu_serial_private_assemble_message(&s_state, &rcv_bytes, &rcv_protocol));
 }

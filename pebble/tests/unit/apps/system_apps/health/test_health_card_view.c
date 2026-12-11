@@ -32,7 +32,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_health_card_view__initialize(void) {
+PBL_TEST_SETUP(health_card_view) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -52,7 +52,7 @@ void test_health_card_view__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_health_card_view__cleanup(void) {
+PBL_TEST_TEARDOWN(health_card_view) {
 }
 
 // Helpers
@@ -68,7 +68,7 @@ static Window *prv_create_card_and_render(HealthData *health_data) {
 // Tests
 //////////////////////
 
-void test_health_card_view__render_indicators(void) {
+PBL_TEST(health_card_view, render_indicators) {
   prv_create_card_and_render(&(HealthData){});
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }

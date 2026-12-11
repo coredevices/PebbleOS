@@ -4,10 +4,10 @@
 #include <pbl/pp/session.h>
 
 #include <applib/ui/dialogs/simple_dialog.h>
-#include <clar.h>
 #include <fff.h>
 #include <kernel/event_loop.h>
 #include <kernel/ui/modals/modal_manager.h>
+#include <pbl_test.h>
 
 extern void ping_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
                                        size_t length);
@@ -20,7 +20,7 @@ static int s_num_dialogs;
 static SimpleDialog s_dialog;
 
 void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
-  cl_assert(s_num_callbacks < MAX_CALLBACKS);
+  pbl_test_assert(s_num_callbacks < MAX_CALLBACKS);
   s_callbacks[s_num_callbacks++] = callback;
 }
 
@@ -95,31 +95,31 @@ static void prv_receive_ping(uint8_t cookie) {
   ping_protocol_msg_callback(nullptr, ping, sizeof(ping));
 }
 
-void test_ping__initialize(void) {
+PBL_TEST_SETUP(ping) {
   s_num_callbacks = 0;
   RESET_FAKE(pbl_pp_send);
   pbl_pp_send_fake.return_val = 0;
   s_num_dialogs = 0;
 }
 
-void test_ping__cleanup(void) {
+PBL_TEST_TEARDOWN(ping) {
   prv_run_callbacks();
   if (s_num_dialogs) {
     prv_dismiss_dialog();
   }
 }
 
-void test_ping__burst_shows_one_dialog(void) {
+PBL_TEST(ping, burst_shows_one_dialog) {
   for (int i = 0; i < 100; i++) {
     prv_receive_ping(i);
   }
   prv_run_callbacks();
 
-  cl_assert_equal_i(pbl_pp_send_fake.call_count, 100);
-  cl_assert_equal_i(s_num_dialogs, 1);
+  pbl_test_assert_eq(pbl_pp_send_fake.call_count, 100);
+  pbl_test_assert_eq(s_num_dialogs, 1);
 }
 
-void test_ping__dialog_shown_again_once_dismissed(void) {
+PBL_TEST(ping, dialog_shown_again_once_dismissed) {
   prv_receive_ping(0);
   prv_run_callbacks();
   prv_dismiss_dialog();
@@ -127,6 +127,6 @@ void test_ping__dialog_shown_again_once_dismissed(void) {
   prv_receive_ping(1);
   prv_run_callbacks();
 
-  cl_assert_equal_i(pbl_pp_send_fake.call_count, 2);
-  cl_assert_equal_i(s_num_dialogs, 2);
+  pbl_test_assert_eq(pbl_pp_send_fake.call_count, 2);
+  pbl_test_assert_eq(s_num_dialogs, 2);
 }

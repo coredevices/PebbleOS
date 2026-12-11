@@ -8,7 +8,7 @@
 #include <pbl/pp/session.h>
 
 #include <applib/app_watch_info.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 extern void factory_registry_protocol_msg_callback(struct pbl_pp_session *session,
                                                    const uint8_t *data, size_t length_bytes);
@@ -25,10 +25,10 @@ int pbl_pp_send(struct pbl_pp_session *comm_session_ref, uint16_t endpoint_id, c
                 size_t length, uint32_t timeout_ms) {
   ++s_send_data_count;
 
-  cl_assert_equal_i(endpoint_id, 5001);
-  cl_assert_equal_i(length, s_expected_response_length);
+  pbl_test_assert_eq(endpoint_id, 5001);
+  pbl_test_assert_eq(length, s_expected_response_length);
   for (int i = 0; i < length; ++i) {
-    cl_assert_equal_i(data[i], s_expected_response[i]);
+    pbl_test_assert_eq(data[i], s_expected_response[i]);
   }
 
   return 0;
@@ -52,7 +52,7 @@ struct pbl_pp_session *pbl_pp_session_get_system(void) {
 // Tests
 /////////////////////////////////////////////////////////////////////
 
-void test_registry_endpoint__initialize(void) {
+PBL_TEST_SETUP(registry_endpoint) {
   s_send_data_count = 0;
   s_expected_response = nullptr;
   s_expected_response_length = 0;
@@ -60,7 +60,7 @@ void test_registry_endpoint__initialize(void) {
   s_watch_color = 0x1;
 }
 
-void test_registry_endpoint__pass(void) {
+PBL_TEST(registry_endpoint, pass) {
   uint8_t message[] = {0x0, 0x9, 'm', 'f', 'g', '_', 'c', 'o', 'l', 'o', 'r'};
 
   uint8_t expected_response[] = {0x01, 0x04, 0x0, 0x0, 0x0, 0x1};
@@ -69,10 +69,10 @@ void test_registry_endpoint__pass(void) {
 
   factory_registry_protocol_msg_callback(nullptr, message, sizeof(message));
 
-  cl_assert_equal_i(s_send_data_count, 1);
+  pbl_test_assert_eq(s_send_data_count, 1);
 }
 
-void test_registry_endpoint__fail_write(void) {
+PBL_TEST(registry_endpoint, fail_write) {
   // Write mfg_color to 4 bytes of zeros
   uint8_t message[] = {0x2, 0x9, 0x4, 'm', 'f', 'g', '_', 'c', 'o', 'l', 'o', 'r', 0, 0, 0, 0};
 
@@ -82,10 +82,10 @@ void test_registry_endpoint__fail_write(void) {
 
   factory_registry_protocol_msg_callback(nullptr, message, sizeof(message));
 
-  cl_assert_equal_i(s_send_data_count, 1);
+  pbl_test_assert_eq(s_send_data_count, 1);
 }
 
-void test_registry_endpoint__fail_read_other(void) {
+PBL_TEST(registry_endpoint, fail_read_other) {
   uint8_t message[] = {
     0x0, 0x7, 'm', 'f', 'g', '_', 'x', 'x', 'x',
   };
@@ -96,5 +96,5 @@ void test_registry_endpoint__fail_read_other(void) {
 
   factory_registry_protocol_msg_callback(nullptr, message, sizeof(message));
 
-  cl_assert_equal_i(s_send_data_count, 1);
+  pbl_test_assert_eq(s_send_data_count, 1);
 }

@@ -7,8 +7,8 @@
 
 #include <pbl/util/rand32.h>
 
-#include <clar.h>
 #include <kernel/pebble_tasks.h>
+#include <pbl_test.h>
 
 // Stubs
 ///////////////////////////////////////////////////////////
@@ -20,7 +20,7 @@ PebbleTask pebble_task_get_current(void) {
 // Tests
 ///////////////////////////////////////////////////////////
 
-void test_rand__smoke_test(void) {
+PBL_TEST(rand, smoke_test) {
 #define RANDOM_CHECK_LENGTH 512
 
   uint32_t values[RANDOM_CHECK_LENGTH];
@@ -28,7 +28,7 @@ void test_rand__smoke_test(void) {
     values[i] = pbl_rand32();
     for (size_t l = 0; l < i; l++) {
       printf("i,l: %zu,%zu\n", i, l);
-      cl_assert(values[i] != values[l]);
+      pbl_test_assert(values[i] != values[l]);
     }
   }
 }

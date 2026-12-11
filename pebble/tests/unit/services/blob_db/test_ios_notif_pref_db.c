@@ -7,7 +7,7 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 
 // Fixture
@@ -60,14 +60,14 @@ static void prv_set_rules(FilteringRules *rules, const char *data, uint16_t leng
   memcpy(rules->list.data, data, length);
 }
 
-void test_ios_notif_pref_db__initialize(void) {
+PBL_TEST_SETUP(ios_notif_pref_db) {
 }
 
-void test_ios_notif_pref_db__cleanup(void) {
+PBL_TEST_TEARDOWN(ios_notif_pref_db) {
   fake_settings_reset();
 }
 
-void test_ios_notif_pref_db__insert_inverts_flags(void) {
+PBL_TEST(ios_notif_pref_db, insert_inverts_flags) {
   // Make a local copy of dict since ios_notif_pref_db_insert() modifies val
   uint8_t val[sizeof(s_ios_pref_db_insert_dict)];
   memcpy(val, s_ios_pref_db_insert_dict, sizeof(s_ios_pref_db_insert_dict));
@@ -83,12 +83,12 @@ void test_ios_notif_pref_db__insert_inverts_flags(void) {
   pbl_settings_close(&file);
 
   uint32_t flags = *((uint32_t *)prefs_out);
-  cl_assert_equal_i(flags, ~0);
+  pbl_test_assert_eq(flags, UINT32_MAX);
 
   pbl_free(prefs_out);
 }
 
-void test_ios_notif_pref_db__read_flags(void) {
+PBL_TEST(ios_notif_pref_db, read_flags) {
   // Make a local copy of dict since ios_notif_pref_db_insert() modifies val
   uint8_t val[sizeof(s_ios_pref_db_insert_dict)];
   memcpy(val, s_ios_pref_db_insert_dict, sizeof(s_ios_pref_db_insert_dict));
@@ -96,10 +96,10 @@ void test_ios_notif_pref_db__read_flags(void) {
   ios_notif_pref_db_insert(key, sizeof(key), val, sizeof(val));
 
   uint32_t flags = ios_notif_pref_db_get_flags(key, sizeof(key));
-  cl_assert_equal_i(flags, 0);
+  pbl_test_assert_eq(flags, 0);
 }
 
-void test_ios_notif_pref_db__store_prefs(void) {
+PBL_TEST(ios_notif_pref_db, store_prefs) {
   // Create an attribute list and action group
   FilteringRules filtering_rules;
   prv_set_rules(&filtering_rules, (const char[]){0x01, 0x00, 0x00, 0x00, 's', 'p', 'a', 'm', '\0'},
@@ -123,22 +123,22 @@ void test_ios_notif_pref_db__store_prefs(void) {
 
   // Make sure we can get the data back
   iOSNotifPrefs *notif_prefs = ios_notif_pref_db_get_prefs((uint8_t *)key, key_len);
-  cl_assert(notif_prefs);
+  pbl_test_assert(notif_prefs);
   Attribute *title = attribute_find(&notif_prefs->attr_list, AttributeIdShortTitle);
-  cl_assert(title);
-  cl_assert_equal_s(title->cstring, "Title");
+  pbl_test_assert(title);
+  pbl_test_assert_str_eq(title->cstring, "Title");
   Attribute *mute = attribute_find(&notif_prefs->attr_list, AttributeIdMuteDayOfWeek);
-  cl_assert(mute);
-  cl_assert_equal_i(mute->uint8, 0x1F);
+  pbl_test_assert(mute);
+  pbl_test_assert_eq(mute->uint8, 0x1F);
   Attribute *name = attribute_find(&notif_prefs->attr_list, AttributeIdAppName);
-  cl_assert(name);
-  cl_assert_equal_s(name->cstring, "GMail");
+  pbl_test_assert(name);
+  pbl_test_assert_str_eq(name->cstring, "GMail");
   struct pbl_string_list *rules =
       attribute_get_string_list(&notif_prefs->attr_list, AttributeIdNotificationFilteringRules);
-  cl_assert(rules);
-  cl_assert_equal_i(rules->serialized_byte_length, filtering_rules.list.serialized_byte_length);
-  cl_assert_equal_m(rules->data, filtering_rules.list.data,
-                    filtering_rules.list.serialized_byte_length);
+  pbl_test_assert(rules);
+  pbl_test_assert_eq(rules->serialized_byte_length, filtering_rules.list.serialized_byte_length);
+  pbl_test_assert_mem_eq(rules->data, filtering_rules.list.data,
+                         filtering_rules.list.serialized_byte_length);
 
   // Update the current entry with a new attribute
   attribute_list_add_uint32(&attr_list, AttributeIdLastUpdated, 123456);
@@ -148,33 +148,33 @@ void test_ios_notif_pref_db__store_prefs(void) {
   // Make sure we can get all the data back
   ios_notif_pref_db_free_prefs(notif_prefs);
   notif_prefs = ios_notif_pref_db_get_prefs((uint8_t *)key, key_len);
-  cl_assert(notif_prefs);
+  pbl_test_assert(notif_prefs);
   title = attribute_find(&notif_prefs->attr_list, AttributeIdShortTitle);
-  cl_assert(title);
-  cl_assert_equal_s(title->cstring, "Title");
+  pbl_test_assert(title);
+  pbl_test_assert_str_eq(title->cstring, "Title");
   mute = attribute_find(&notif_prefs->attr_list, AttributeIdMuteDayOfWeek);
-  cl_assert(mute);
-  cl_assert_equal_i(mute->uint8, 0x1F);
+  pbl_test_assert(mute);
+  pbl_test_assert_eq(mute->uint8, 0x1F);
   name = attribute_find(&notif_prefs->attr_list, AttributeIdAppName);
-  cl_assert(name);
-  cl_assert_equal_s(name->cstring, "GMail");
+  pbl_test_assert(name);
+  pbl_test_assert_str_eq(name->cstring, "GMail");
   rules = attribute_get_string_list(&notif_prefs->attr_list, AttributeIdNotificationFilteringRules);
-  cl_assert(rules);
-  cl_assert_equal_i(rules->serialized_byte_length, filtering_rules.list.serialized_byte_length);
-  cl_assert_equal_m(rules->data, filtering_rules.list.data,
-                    filtering_rules.list.serialized_byte_length);
+  pbl_test_assert(rules);
+  pbl_test_assert_eq(rules->serialized_byte_length, filtering_rules.list.serialized_byte_length);
+  pbl_test_assert_mem_eq(rules->data, filtering_rules.list.data,
+                         filtering_rules.list.serialized_byte_length);
   Attribute *updated = attribute_find(&notif_prefs->attr_list, AttributeIdLastUpdated);
-  cl_assert(updated);
-  cl_assert_equal_i(updated->uint32, 123456);
+  pbl_test_assert(updated);
+  pbl_test_assert_eq(updated->uint32, 123456);
   Attribute *expiration = attribute_find(&notif_prefs->attr_list, AttributeIdMuteExpiration);
-  cl_assert(expiration);
-  cl_assert_equal_i(expiration->uint32, 1767322800);
+  pbl_test_assert(expiration);
+  pbl_test_assert_eq(expiration->uint32, 1767322800);
 
   attribute_list_destroy_list(&attr_list);
   ios_notif_pref_db_free_prefs(notif_prefs);
 }
 
-void test_ios_notif_pref_db__store_empty_prefs(void) {
+PBL_TEST(ios_notif_pref_db, store_empty_prefs) {
   // Store empty prefs
   char *key = "key1";
   int key_len = strlen(key);
@@ -182,23 +182,23 @@ void test_ios_notif_pref_db__store_empty_prefs(void) {
 
   // Read them back
   iOSNotifPrefs *notif_prefs = ios_notif_pref_db_get_prefs((uint8_t *)key, key_len);
-  cl_assert(notif_prefs);
-  cl_assert_equal_i(notif_prefs->attr_list.num_attributes, 0);
-  cl_assert_equal_i(notif_prefs->action_group.num_actions, 0);
+  pbl_test_assert(notif_prefs);
+  pbl_test_assert_eq(notif_prefs->attr_list.num_attributes, 0);
+  pbl_test_assert_eq(notif_prefs->action_group.num_actions, 0);
 
   ios_notif_pref_db_free_prefs(notif_prefs);
 }
 
-void test_ios_notif_pref_db__store_prefs_does_not_leak(void) {
+PBL_TEST(ios_notif_pref_db, store_prefs_does_not_leak) {
   char *key = "key1";
   int key_len = strlen(key);
 
   int net_allocs = fake_pbl_malloc_num_net_allocs();
   ios_notif_pref_db_store_prefs((uint8_t *)key, key_len, nullptr, nullptr);
-  cl_assert_equal_i(fake_pbl_malloc_num_net_allocs(), net_allocs);
+  pbl_test_assert_eq(fake_pbl_malloc_num_net_allocs(), net_allocs);
 }
 
-void test_ios_notif_pref_db__is_dirty_insert_from_phone(void) {
+PBL_TEST(ios_notif_pref_db, is_dirty_insert_from_phone) {
   char *keys[] = {"key1", "key2", "key3", "key4", "key5"};
   int key_len = strlen(keys[0]);
   char *values[] = {"val1", "val2", "val3", "val4", "val5"};
@@ -211,14 +211,14 @@ void test_ios_notif_pref_db__is_dirty_insert_from_phone(void) {
   }
 
   bool is_dirty = true;
-  cl_assert_equal_i(ios_notif_pref_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(ios_notif_pref_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   BlobDBDirtyItem *dirty_list = ios_notif_pref_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }
 
-void test_ios_notif_pref_db__is_dirty_insert_locally(void) {
+PBL_TEST(ios_notif_pref_db, is_dirty_insert_locally) {
   char *keys[] = {"key1", "key2", "key3", "key4", "key5"};
   int key_len = strlen(keys[0]);
 
@@ -229,12 +229,12 @@ void test_ios_notif_pref_db__is_dirty_insert_locally(void) {
   }
 
   bool is_dirty = false;
-  cl_assert_equal_i(ios_notif_pref_db_is_dirty(&is_dirty), 0);
-  cl_assert(is_dirty);
+  pbl_test_assert_eq(ios_notif_pref_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(is_dirty);
 
   BlobDBDirtyItem *dirty_list = ios_notif_pref_db_get_dirty_list();
-  cl_assert(dirty_list);
-  cl_assert(list_count((ListNode *)dirty_list) == PBL_ARRAY_SIZE(keys));
+  pbl_test_assert(dirty_list);
+  pbl_test_assert(list_count((ListNode *)dirty_list) == PBL_ARRAY_SIZE(keys));
 
   // Mark some items as synced
   ios_notif_pref_db_mark_synced((uint8_t *)keys[0], key_len);
@@ -242,21 +242,21 @@ void test_ios_notif_pref_db__is_dirty_insert_locally(void) {
   ios_notif_pref_db_mark_synced((uint8_t *)keys[2], key_len);
 
   // We should now only have 2 dirty items
-  cl_assert_equal_i(ios_notif_pref_db_is_dirty(&is_dirty), 0);
-  cl_assert(is_dirty);
+  pbl_test_assert_eq(ios_notif_pref_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(is_dirty);
 
   dirty_list = ios_notif_pref_db_get_dirty_list();
-  cl_assert(dirty_list);
-  cl_assert_equal_i(list_count((ListNode *)dirty_list), 2);
+  pbl_test_assert(dirty_list);
+  pbl_test_assert_eq(list_count((ListNode *)dirty_list), 2);
 
   // Mark the final 2 items as synced
   ios_notif_pref_db_mark_synced((uint8_t *)keys[3], key_len);
   ios_notif_pref_db_mark_synced((uint8_t *)keys[4], key_len);
 
   // And nothing should be dirty
-  cl_assert_equal_i(ios_notif_pref_db_is_dirty(&is_dirty), 0);
-  cl_assert(!is_dirty);
+  pbl_test_assert_eq(ios_notif_pref_db_is_dirty(&is_dirty), 0);
+  pbl_test_assert(!is_dirty);
 
   dirty_list = ios_notif_pref_db_get_dirty_list();
-  cl_assert(!dirty_list);
+  pbl_test_assert(!dirty_list);
 }

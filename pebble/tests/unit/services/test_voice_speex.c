@@ -6,9 +6,9 @@
 
 #include <pbl/kernel/scratch.h>
 
-#include <clar.h>
 #include <fake_mutex.h>
 #include <fake_ram.h>
+#include <pbl_test.h>
 #include <pebble/services/voice/voice_speex.h>
 #include <stubs_logging.h>
 
@@ -52,59 +52,59 @@ static void prv_fill_frame(int16_t *frame, int n) {
   }
 }
 
-void test_voice_speex__cleanup(void) {
-  cl_assert(!voice_speex_is_initialized());
-  cl_assert_equal_i(prv_allocations(), 0);
-  cl_assert_equal_i(s_kernel_allocations, 0);
-  cl_assert_equal_i(fake_ram_allocations(), 0);
+PBL_TEST_TEARDOWN(voice_speex) {
+  pbl_test_assert(!voice_speex_is_initialized());
+  pbl_test_assert_eq(prv_allocations(), 0);
+  pbl_test_assert_eq(s_kernel_allocations, 0);
+  pbl_test_assert_eq(fake_ram_allocations(), 0);
   fake_mutex_assert_all_unlocked();
 }
 
-void test_voice_speex__last_reference_frees_everything(void) {
-  cl_assert(voice_speex_init());
+PBL_TEST(voice_speex, last_reference_frees_everything) {
+  pbl_test_assert(voice_speex_init());
   // The frame and bits buffers are in the volatile heap, the encoder state on the kernel heap
   const unsigned int allocations = prv_allocations();
-  cl_assert_equal_i(allocations, 2);
-  cl_assert(s_kernel_allocations > 0);
-  cl_assert(fake_ram_allocations() > 0);
+  pbl_test_assert_eq(allocations, 2);
+  pbl_test_assert(s_kernel_allocations > 0);
+  pbl_test_assert(fake_ram_allocations() > 0);
 
-  cl_assert(voice_speex_init());
-  cl_assert_equal_i(prv_allocations(), allocations);
-
-  voice_speex_deinit();
-  cl_assert(voice_speex_is_initialized());
-  cl_assert_equal_i(prv_allocations(), allocations);
-  cl_assert(fake_ram_allocations() > 0);
+  pbl_test_assert(voice_speex_init());
+  pbl_test_assert_eq(prv_allocations(), allocations);
 
   voice_speex_deinit();
-  cl_assert(!voice_speex_is_initialized());
+  pbl_test_assert(voice_speex_is_initialized());
+  pbl_test_assert_eq(prv_allocations(), allocations);
+  pbl_test_assert(fake_ram_allocations() > 0);
+
+  voice_speex_deinit();
+  pbl_test_assert(!voice_speex_is_initialized());
 }
 
-void test_voice_speex__encodes_session_after_session(void) {
+PBL_TEST(voice_speex, encodes_session_after_session) {
   for (int session = 0; session < 3; ++session) {
-    cl_assert(voice_speex_init());
+    pbl_test_assert(voice_speex_init());
     // The microphone ring shares the heap with the encoder
     void *mic_ring = pbl_scratch_malloc(10240);
-    cl_assert(mic_ring);
+    pbl_test_assert(mic_ring);
 
     const int frame_size = voice_speex_get_frame_size();
-    cl_assert_equal_i(frame_size, 320);
+    pbl_test_assert_eq(frame_size, 320);
     int16_t *frame = voice_speex_get_frame_buffer();
     prv_fill_frame(frame, frame_size);
     uint8_t encoded[200];
-    cl_assert(voice_speex_encode_frame(frame, encoded, sizeof(encoded)) > 0);
+    pbl_test_assert(voice_speex_encode_frame(frame, encoded, sizeof(encoded)) > 0);
 
     voice_speex_deinit();
-    cl_assert(fake_ram_allocations() > 0);
+    pbl_test_assert(fake_ram_allocations() > 0);
     pbl_scratch_free(mic_ring);
-    cl_assert_equal_i(fake_ram_allocations(), 0);
+    pbl_test_assert_eq(fake_ram_allocations(), 0);
   }
 }
 
-void test_voice_speex__scratch_stack_holds_the_encoder(void) {
+PBL_TEST(voice_speex, scratch_stack_holds_the_encoder) {
   s_scratch_stack = nullptr;
-  cl_assert(voice_speex_init());
-  cl_assert(s_scratch_stack);
+  pbl_test_assert(voice_speex_init());
+  pbl_test_assert(s_scratch_stack);
   memset(s_scratch_stack, 0xa5, SCRATCH_STACK_BYTES);
 
   const int frame_size = voice_speex_get_frame_size();
@@ -112,15 +112,15 @@ void test_voice_speex__scratch_stack_holds_the_encoder(void) {
   uint8_t encoded[200];
   for (int i = 0; i < 50; ++i) {
     prv_fill_frame(frame, frame_size);
-    cl_assert(voice_speex_encode_frame(frame, encoded, sizeof(encoded)) > 0);
+    pbl_test_assert(voice_speex_encode_frame(frame, encoded, sizeof(encoded)) > 0);
   }
 
   int used = SCRATCH_STACK_BYTES;
   while (used > 0 && s_scratch_stack[used - 1] == 0xa5) {
     used--;
   }
-  cl_assert(used > 0);
-  cl_assert(used <= SCRATCH_STACK_BYTES - 256);
+  pbl_test_assert(used > 0);
+  pbl_test_assert(used <= SCRATCH_STACK_BYTES - 256);
 
   voice_speex_deinit();
 }

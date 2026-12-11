@@ -6,7 +6,7 @@
 #include <pbl/drivers/als.h> // PBL_ALS_LEVEL_MAX
 
 #include <applib/graphics/gtypes.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <services/light/als_screen_compensation.h>
 
 // Q8 unity gain and black-scale clamps used throughout.
@@ -44,98 +44,98 @@ static GBitmap prv_make_bitmap(uint8_t *pixels, int16_t w, int16_t h) {
   return b;
 }
 
-void test_als_screen_compensation__initialize(void) {
+PBL_TEST_SETUP(als_screen_compensation) {
 }
-void test_als_screen_compensation__cleanup(void) {
+PBL_TEST_TEARDOWN(als_screen_compensation) {
 }
 
 // --- als_compensation_apply() ----------------------------------------------
 
-void test_als_screen_compensation__apply_white_is_unity(void) {
+PBL_TEST(als_screen_compensation, apply_white_is_unity) {
   // White (L=1) -> gain 1.0x regardless of black_scale.
-  cl_assert_equal_i(als_compensation_apply(1000, UNITY_Q8, SCALE_8X_Q8), 1000);
+  pbl_test_assert_eq(als_compensation_apply(1000, UNITY_Q8, SCALE_8X_Q8), 1000);
 }
 
-void test_als_screen_compensation__apply_black_is_full_scale(void) {
+PBL_TEST(als_screen_compensation, apply_black_is_full_scale) {
   // Black (L=0) -> gain == black_scale.
-  cl_assert_equal_i(als_compensation_apply(100, 0, SCALE_8X_Q8), 800);
+  pbl_test_assert_eq(als_compensation_apply(100, 0, SCALE_8X_Q8), 800);
 }
 
-void test_als_screen_compensation__apply_inverse_luminance(void) {
+PBL_TEST(als_screen_compensation, apply_inverse_luminance) {
   // Inverse-luminance: gain(L) = 256/lum. Use a large black_scale so the dark
   // clamp doesn't engage. raw 256 -> corrected == gain (256/lum * 256 / 256).
-  cl_assert_equal_i(als_compensation_apply(256, UNITY_Q8 / 2, SCALE_32X_Q8), 512); // 2.00x
-  cl_assert_equal_i(als_compensation_apply(256, 85, SCALE_32X_Q8), 771);           // ~3.01x
-  cl_assert_equal_i(als_compensation_apply(256, 170, SCALE_32X_Q8), 385);          // ~1.51x
+  pbl_test_assert_eq(als_compensation_apply(256, UNITY_Q8 / 2, SCALE_32X_Q8), 512); // 2.00x
+  pbl_test_assert_eq(als_compensation_apply(256, 85, SCALE_32X_Q8), 771);           // ~3.01x
+  pbl_test_assert_eq(als_compensation_apply(256, 170, SCALE_32X_Q8), 385);          // ~1.51x
 }
 
-void test_als_screen_compensation__apply_clamps_dark_end(void) {
+PBL_TEST(als_screen_compensation, apply_clamps_dark_end) {
   // Near-black: 256/10 == 25.6x would exceed the 8x black_scale -> clamp to 8x.
-  cl_assert_equal_i(als_compensation_apply(256, 10, SCALE_8X_Q8), 256 * 8);
+  pbl_test_assert_eq(als_compensation_apply(256, 10, SCALE_8X_Q8), 256 * 8);
 }
 
-void test_als_screen_compensation__apply_unity_scale_is_passthrough(void) {
+PBL_TEST(als_screen_compensation, apply_unity_scale_is_passthrough) {
   // black_scale == 1.0x disables the feature: corrected == raw for any L.
-  cl_assert_equal_i(als_compensation_apply(1234, 0, UNITY_Q8), 1234);
-  cl_assert_equal_i(als_compensation_apply(1234, UNITY_Q8, UNITY_Q8), 1234);
-  cl_assert_equal_i(als_compensation_apply(1234, UNITY_Q8 / 2, UNITY_Q8), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, 0, UNITY_Q8), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8, UNITY_Q8), 1234);
+  pbl_test_assert_eq(als_compensation_apply(1234, UNITY_Q8 / 2, UNITY_Q8), 1234);
 }
 
-void test_als_screen_compensation__apply_zero_raw(void) {
-  cl_assert_equal_i(als_compensation_apply(0, 0, SCALE_8X_Q8), 0);
+PBL_TEST(als_screen_compensation, apply_zero_raw) {
+  pbl_test_assert_eq(als_compensation_apply(0, 0, SCALE_8X_Q8), 0);
 }
 
-void test_als_screen_compensation__apply_clamps_to_max(void) {
+PBL_TEST(als_screen_compensation, apply_clamps_to_max) {
   // 20000 * 8 == 160000 > PBL_ALS_LEVEL_MAX (65536 for 16-bit).
-  cl_assert_equal_i(als_compensation_apply(20000, 0, SCALE_8X_Q8), PBL_ALS_LEVEL_MAX);
+  pbl_test_assert_eq(als_compensation_apply(20000, 0, SCALE_8X_Q8), PBL_ALS_LEVEL_MAX);
 }
 
-void test_als_screen_compensation__apply_no_overflow(void) {
+PBL_TEST(als_screen_compensation, apply_no_overflow) {
   // Largest possible inputs must not overflow the 64-bit intermediate.
-  cl_assert_equal_i(als_compensation_apply(65535, 0, 65535), PBL_ALS_LEVEL_MAX);
+  pbl_test_assert_eq(als_compensation_apply(65535, 0, 65535), PBL_ALS_LEVEL_MAX);
 }
 
-void test_als_screen_compensation__apply_luminance_above_unity_clamped(void) {
+PBL_TEST(als_screen_compensation, apply_luminance_above_unity_clamped) {
   // avg_luminance_q8 > 256 is clamped to white (unity gain).
-  cl_assert_equal_i(als_compensation_apply(1000, 1000, SCALE_8X_Q8), 1000);
+  pbl_test_assert_eq(als_compensation_apply(1000, 1000, SCALE_8X_Q8), 1000);
 }
 
 // --- als_compensation_region_luminance() -----------------------------------
 
-void test_als_screen_compensation__region_all_white(void) {
+PBL_TEST(als_screen_compensation, region_all_white) {
   uint8_t px[4 * 4];
   memset(px, PX_WHITE, sizeof(px));
   GBitmap b = prv_make_bitmap(px, 4, 4);
-  cl_assert_equal_i(als_compensation_region_luminance(&b, 0, 0, 4, 4), 256);
+  pbl_test_assert_eq(als_compensation_region_luminance(&b, 0, 0, 4, 4), 256);
 }
 
-void test_als_screen_compensation__region_all_black(void) {
+PBL_TEST(als_screen_compensation, region_all_black) {
   uint8_t px[4 * 4];
   memset(px, PX_BLACK, sizeof(px));
   GBitmap b = prv_make_bitmap(px, 4, 4);
-  cl_assert_equal_i(als_compensation_region_luminance(&b, 0, 0, 4, 4), 0);
+  pbl_test_assert_eq(als_compensation_region_luminance(&b, 0, 0, 4, 4), 0);
 }
 
-void test_als_screen_compensation__region_checkerboard(void) {
+PBL_TEST(als_screen_compensation, region_checkerboard) {
   // Half white, half black -> avg 255/0 == 127 (Q8).
   uint8_t px[2 * 2] = {PX_WHITE, PX_BLACK, PX_BLACK, PX_WHITE};
   GBitmap b = prv_make_bitmap(px, 2, 2);
-  cl_assert_equal_i(als_compensation_region_luminance(&b, 0, 0, 2, 2), 127);
+  pbl_test_assert_eq(als_compensation_region_luminance(&b, 0, 0, 2, 2), 127);
 }
 
-void test_als_screen_compensation__region_clamps_offscreen(void) {
+PBL_TEST(als_screen_compensation, region_clamps_offscreen) {
   // A region extending past the bounds only counts the valid (white) pixels.
   uint8_t px[4 * 4];
   memset(px, PX_WHITE, sizeof(px));
   GBitmap b = prv_make_bitmap(px, 4, 4);
-  cl_assert_equal_i(als_compensation_region_luminance(&b, 2, 2, 10, 10), 256);
+  pbl_test_assert_eq(als_compensation_region_luminance(&b, 2, 2, 10, 10), 256);
 }
 
-void test_als_screen_compensation__region_empty_is_unity(void) {
+PBL_TEST(als_screen_compensation, region_empty_is_unity) {
   uint8_t px[4 * 4];
   memset(px, PX_BLACK, sizeof(px));
   GBitmap b = prv_make_bitmap(px, 4, 4);
   // Zero-area region and NULL bitmap both yield unity (256 == no-op gain).
-  cl_assert_equal_i(als_compensation_region_luminance(&b, 0, 0, 0, 4), 256);
-  cl_assert_equal_i(als_compensation_region_luminance(nullptr, 0, 0, 4, 4), 256);
+  pbl_test_assert_eq(als_compensation_region_luminance(&b, 0, 0, 0, 4), 256);
+  pbl_test_assert_eq(als_compensation_region_luminance(nullptr, 0, 0, 4, 4), 256);
 }

@@ -8,7 +8,7 @@
 
 #include <pbl/util/math_fixed.h>
 
-#include <clar.h>
+#include <pbl_test.h>
 
 #include <stdio.h>
 #include <string.h>
@@ -26,26 +26,26 @@
 /////////////////////////////////
 /// Generic matrix tests
 /////////////////////////////////
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__types_gtransformnumber(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, types_gtransformnumber) {
   GTransform t_c; // matrix to compare against
   GTransformNumber tn;
   int32_t test_num;
 
   tn = GTransformNumberFromNumber(1);
   test_num = (int32_t)((float)1 * (1 << FIXED_S32_16_PRECISION));
-  cl_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
+  pbl_test_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
 
   tn = GTransformNumberFromNumber(3.5);
   test_num = (int32_t)((float)3.5 * (1 << FIXED_S32_16_PRECISION));
-  cl_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
+  pbl_test_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
 
   tn = GTransformNumberFromNumber(-2);
   test_num = (int32_t)((float)-2 * (1 << FIXED_S32_16_PRECISION));
-  cl_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
+  pbl_test_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
 
   tn = GTransformNumberFromNumber(-3.5);
   test_num = (int32_t)((float)-3.5 * (1 << FIXED_S32_16_PRECISION));
-  cl_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
+  pbl_test_assert((memcmp(&tn, &test_num, sizeof(GTransformNumber)) == 0));
 
   t_c = GTransform(GTransformNumberFromNumber(1), GTransformNumberFromNumber(2), 
                    GTransformNumberFromNumber(3), GTransformNumberFromNumber(4), 
@@ -58,11 +58,11 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__types_gtransformnumber(void) {
                            5 * (1 << FIXED_S32_16_PRECISION), 
                            6 * (1 << FIXED_S32_16_PRECISION)};
 
-  cl_assert((memcmp(&t_c, &test_array, sizeof(GTransform)) == 0));
-  cl_assert(gtransform_is_equal(&t_c, (const GTransform*)&test_array));
+  pbl_test_assert((memcmp(&t_c, &test_array, sizeof(GTransform)) == 0));
+  pbl_test_assert(gtransform_is_equal(&t_c, (const GTransform*)&test_array));
 
   t_c = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
-  cl_assert(gtransform_is_equal(&t_c, (const GTransform*)&test_array));
+  pbl_test_assert(gtransform_is_equal(&t_c, (const GTransform*)&test_array));
 
   // Test to make sure implemented rotation calculation is correct
   int32_t angle = PBL_DEG_TO_TRIGANGLE(45);
@@ -71,25 +71,25 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__types_gtransformnumber(void) {
   GTransformNumber num2 = 
     (GTransformNumber) { .raw_value = (int32_t)(((int64_t)cosine * 
                                                  GTransformNumberOne.raw_value) / TRIG_MAX_RATIO) };
-  cl_assert(num.raw_value == num2.raw_value);
+  pbl_test_assert(num.raw_value == num2.raw_value);
 
 }
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__types_precise(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, types_precise) {
   GPointPrecise pointP = GPointPreciseFromGPoint(GPoint(2, 5));
   GPointPrecise pointP_c = GPointPrecise((2 % GPOINT_PRECISE_MAX) << GPOINT_PRECISE_PRECISION,
                                          (5 % GPOINT_PRECISE_MAX) << GPOINT_PRECISE_PRECISION);
   
-  cl_assert(gpointprecise_equal(&pointP, &pointP_c));
+  pbl_test_assert(gpointprecise_equal(&pointP, &pointP_c));
 
   GVectorPrecise vectorP = GVectorPreciseFromGVector(GVector(2, 5));
   GVectorPrecise vectorP_c = GVectorPrecise((2 % GVECTOR_PRECISE_MAX) << GVECTOR_PRECISE_PRECISION,
                                             (5 % GVECTOR_PRECISE_MAX) << GVECTOR_PRECISE_PRECISION);
 
-  cl_assert(gvectorprecise_equal(&vectorP, &vectorP_c));
+  pbl_test_assert(gvectorprecise_equal(&vectorP, &vectorP_c));
 }
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__init(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, init) {
   GTransform t;
   GTransform t_c; // matrix to compare against
 
@@ -97,31 +97,31 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__init(void) {
   t = GTransformIdentity();
   t_c = GTransformFromNumbers(1, 0, 0, 1, 0, 0);
 
-  cl_assert(gtransform_is_equal(&t, &t_c));
-  cl_assert(gtransform_is_identity(&t));
-  cl_assert(gtransform_is_identity(&t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_identity(&t));
+  pbl_test_assert(gtransform_is_identity(&t_c));
 
   // Test Scale Matrix
   t = GTransformScale(GTransformNumberFromNumber(2), GTransformNumberFromNumber(5));
   t_c = GTransformFromNumbers(2, 0, 0, 5, 0, 0);
 
-  cl_assert(gtransform_is_equal(&t, &t_c));
-  cl_assert(gtransform_is_only_scale(&t));
-  cl_assert(gtransform_is_only_scale(&t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_only_scale(&t));
+  pbl_test_assert(gtransform_is_only_scale(&t_c));
 
   t_c = GTransformScaleFromNumber(2, 5);
-  cl_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
 
   // Test Translation Matrix
   t = GTransformTranslation(GTransformNumberFromNumber(2), GTransformNumberFromNumber(5));
   t_c = GTransformFromNumbers(1, 0, 0, 1, 2, 5);
 
-  cl_assert(gtransform_is_equal(&t, &t_c));
-  cl_assert(gtransform_is_only_translation(&t));
-  cl_assert(gtransform_is_only_translation(&t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_only_translation(&t));
+  pbl_test_assert(gtransform_is_only_translation(&t_c));
 
   t_c = GTransformTranslationFromNumber(2, 5);
-  cl_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
 
   // Test Rotation Matrix
   int32_t angle = PBL_DEG_TO_TRIGANGLE(45);
@@ -136,7 +136,7 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__init(void) {
                    GTransformNumberFromNumber((float)cosine / TRIG_MAX_RATIO),
                    GTransformNumberZero,
                    GTransformNumberZero);
-  cl_assert(gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t, &t_c));
 
   angle = PBL_DEG_TO_TRIGANGLE(46);
   cosine = cos_lookup(angle);
@@ -148,13 +148,13 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__init(void) {
                    GTransformNumberFromNumber((float)cosine / TRIG_MAX_RATIO),
                    GTransformNumberZero,
                    GTransformNumberZero);
-  cl_assert(!gtransform_is_equal(&t, &t_c));
+  pbl_test_assert(!gtransform_is_equal(&t, &t_c));
 
   t = GTransformRotation(0); // Should return identity if angle == 0
-  cl_assert(gtransform_is_identity(&t));
+  pbl_test_assert(gtransform_is_identity(&t));
 }
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__concat(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, concat) {
   GTransform t_new;
   GTransform t1;
   GTransform t2;
@@ -166,29 +166,29 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__concat(void) {
   t_c = GTransformIdentity();
 
   gtransform_concat(&t_new, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
 
   // Test identity concatenation with non-identity
   t1 = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
   t2 = GTransformIdentity();
   t_c = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
   gtransform_concat(&t_new, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
 
   // Test pointer re-use
   gtransform_concat(&t2, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t2, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t2, &t_c));
 
   // Test non-identity concatenation with identity
   t1 = GTransformIdentity();
   t2 = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
   t_c = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
   gtransform_concat(&t_new, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
 
   // Test pointer re-use
   gtransform_concat(&t1, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t1, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t_c));
 
   
   // Test concatenation of two non-identity matrices  
@@ -196,10 +196,10 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__concat(void) {
   t2 = GTransformFromNumbers(1, 2, 3, 4, 5, 6);
   t_c = GTransformFromNumbers(18, 26, 40, 58, 69, 100);
   gtransform_concat(&t_new, &t1, &t2);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
 }
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__scale(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, scale) {
   GTransform t_new;
   GTransform t1;
   GTransform t2;
@@ -211,19 +211,19 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__scale(void) {
   t_c = GTransformFromNumbers(10, 20, 600, 800, 5, 6);
 
   gtransform_scale(&t_new, &t1, GTransformNumberFromNumber(10), GTransformNumberFromNumber(200));
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
-  cl_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
 
   gtransform_scale_number(&t_new, &t1, 10, 200);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
-  cl_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
 
   // Test pointer re-use
   gtransform_scale(&t1, &t1, GTransformNumberFromNumber(10), GTransformNumberFromNumber(200));
-  cl_assert(gtransform_is_equal(&t1, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t_c));
 }
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__translation(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, translation) {
   GTransform t_new;
   GTransform t1;
   GTransform t2;
@@ -236,20 +236,20 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__translation(void) {
 
   gtransform_translate(&t_new, &t1, 
                        GTransformNumberFromNumber(10), GTransformNumberFromNumber(200));
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
-  cl_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
 
   gtransform_translate_number(&t_new, &t1, 10, 200);
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
-  cl_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
 
   // Test pointer re-use
   gtransform_translate(&t1, &t1, GTransformNumberFromNumber(10), GTransformNumberFromNumber(200));
-  cl_assert(gtransform_is_equal(&t1, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t_c));
 }
 
 
-void test_graphics_gtransform_${BIT_DEPTH_NAME}__rotation(void) {
+PBL_TEST(graphics_gtransform_${BIT_DEPTH_NAME}, rotation) {
   GTransform t_new;
   GTransform t1;
   GTransform t2;
@@ -269,11 +269,11 @@ void test_graphics_gtransform_${BIT_DEPTH_NAME}__rotation(void) {
                    GTransformNumberFromNumber(10));
 
   gtransform_rotate(&t_new, &t1, PBL_DEG_TO_TRIGANGLE(45));
-  cl_assert(gtransform_is_equal(&t_new, &t_c));
-  cl_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
+  pbl_test_assert(gtransform_is_equal(&t_new, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t2)); // ensure t1 has not changed
 
   // Test pointer re-use
   gtransform_rotate(&t1, &t1, PBL_DEG_TO_TRIGANGLE(45));
-  cl_assert(gtransform_is_equal(&t1, &t_c));
+  pbl_test_assert(gtransform_is_equal(&t1, &t_c));
 }
 

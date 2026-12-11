@@ -7,7 +7,7 @@
 #include <applib/ui/recognizer/recognizer.h>
 #include <applib/ui/recognizer/recognizer_impl.h>
 #include <applib/ui/recognizer/recognizer_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Fakes
 #include <fake_rtc.h>
@@ -28,12 +28,12 @@ static void prv_event_cb(const Recognizer *recognizer, RecognizerEvent event) {
 }
 
 // setup and teardown
-void test_pan__initialize(void) {
+PBL_TEST_SETUP(pan) {
   s_last_event = -1;
   fake_rtc_init(0, 0);
 }
 
-void test_pan__cleanup(void) {
+PBL_TEST_TEARDOWN(pan) {
 }
 
 // Helpers
@@ -54,131 +54,131 @@ static void prv_advance_ms(uint32_t ms) {
 
 // Started fires exactly when the locked-axis movement crosses the threshold, not before. Movement
 // right at the threshold (10px) is not enough; one pixel more starts the pan.
-void test_pan__starts_when_threshold_crossed(void) {
+PBL_TEST(pan, starts_when_threshold_crossed) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
 
   // 10px in x is within the inclusive threshold: still Possible.
   prv_dispatch(r, TouchEvent_PositionUpdate, 60, 50);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Possible);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Possible);
 
   // 11px in x crosses the threshold: Started.
   prv_dispatch(r, TouchEvent_PositionUpdate, 61, 50);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Started);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Started);
 }
 
 // Movement exactly at the axis-dominance ratio (dx == 2 * dy) is ambiguous, so the pan stays
 // Possible even though the threshold is crossed; one more pixel on the dominant axis makes it
 // unambiguous and starts. Pins the dominance boundary that the 15/15 and 40/5 cases leave far off.
-void test_pan__dominance_at_ratio_stays_possible(void) {
+PBL_TEST(pan, dominance_at_ratio_stays_possible) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   // dx = 20, dy = 10: dx == 2 * dy exactly, so neither axis dominates (threshold is crossed).
   prv_dispatch(r, TouchEvent_PositionUpdate, 70, 60);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Possible);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Possible);
 }
 
-void test_pan__dominance_over_ratio_starts(void) {
+PBL_TEST(pan, dominance_over_ratio_starts) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   // dx = 21, dy = 10: dx > 2 * dy, horizontal dominates and matches the lock: Started.
   prv_dispatch(r, TouchEvent_PositionUpdate, 71, 60);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
 }
 
 // At the instant Started fires, delta_since_start is exactly (0, 0) (the anti-jump guarantee),
 // while total_delta reflects the full movement from touchdown.
-void test_pan__delta_since_start_zero_at_start(void) {
+PBL_TEST(pan, delta_since_start_zero_at_start) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   prv_dispatch(r, TouchEvent_PositionUpdate, 65, 50);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_start(r).x, 0);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_start(r).y, 0);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_start(r).x, 0);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_start(r).y, 0);
   // total_delta still measures from the touchdown point.
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).x, 15);
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).y, 0);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).x, 15);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).y, 0);
 }
 
 // After Started, each position update emits an Updated event with a growing delta_since_start; the
 // per-event delta and the total delta track the movement too.
-void test_pan__updated_events_grow(void) {
+PBL_TEST(pan, updated_events_grow) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   prv_dispatch(r, TouchEvent_PositionUpdate, 61, 50); // Started, anchor at x=61
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
 
   prv_dispatch(r, TouchEvent_PositionUpdate, 71, 50);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Updated);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Updated);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_start(r).x, 10);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_prev(r).x, 10);
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).x, 21);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Updated);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Updated);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_start(r).x, 10);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_prev(r).x, 10);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).x, 21);
 
   prv_dispatch(r, TouchEvent_PositionUpdate, 91, 50);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_start(r).x, 30);
-  cl_assert_equal_i(pan_recognizer_get_delta_since_prev(r).x, 20);
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).x, 41);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_start(r).x, 30);
+  pbl_test_assert_eq(pan_recognizer_get_delta_since_prev(r).x, 20);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).x, 41);
 }
 
 // A pan locked to the horizontal axis fails when the finger instead moves unambiguously along the
 // vertical (foreign) axis past the threshold.
-void test_pan__foreign_axis_fails(void) {
+PBL_TEST(pan, foreign_axis_fails) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   prv_dispatch(r, TouchEvent_PositionUpdate, 50, 61); // 11px vertical dominates, threshold crossed
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // Ambiguous (diagonal) movement, even past the threshold, keeps the recognizer Possible: it waits
 // for the movement to resolve to a dominant axis.
-void test_pan__ambiguous_stays_possible(void) {
+PBL_TEST(pan, ambiguous_stays_possible) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   // 15px in each axis: neither axis dominates by the 2x factor.
   prv_dispatch(r, TouchEvent_PositionUpdate, 65, 65);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Possible);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Possible);
 
   // Resolving to a clear horizontal movement then starts the pan.
   prv_dispatch(r, TouchEvent_PositionUpdate, 90, 55);
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
 }
 
 // A vertical pan starts on downward movement and completes on liftoff, reporting a non-zero
 // velocity along the locked axis.
-void test_pan__completes_with_velocity(void) {
+PBL_TEST(pan, completes_with_velocity) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Vertical);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_PositionUpdate, 50, 70); // Started
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Started);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Started);
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_PositionUpdate, 50, 90); // Updated
   prv_advance_ms(20);
   // Liftoff coordinates are ignored; the end point is the last position update.
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
-  cl_assert_equal_i(s_last_event, RecognizerEvent_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(s_last_event, RecognizerEvent_Completed);
   const GPoint v = pan_recognizer_get_velocity(r);
-  cl_assert(v.y > 0);
+  pbl_test_assert(v.y > 0);
 }
 
 // A liftoff at (0, 0) does not corrupt the reported movement: the driver's
 // finger-up recovery delivers (0, 0), but the total delta must stay anchored to
 // the last position update, not swing back toward the origin.
-void test_pan__liftoff_origin_ignored(void) {
+PBL_TEST(pan, liftoff_origin_ignored) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
@@ -187,14 +187,14 @@ void test_pan__liftoff_origin_ignored(void) {
   prv_advance_ms(20);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
   // 90 - 50 = 40, not 0 - 50 = -50 as a liftoff-coordinate leak would report.
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).x, 40);
-  cl_assert_equal_i(pan_recognizer_get_total_delta(r).y, 0);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).x, 40);
+  pbl_test_assert_eq(pan_recognizer_get_total_delta(r).y, 0);
 }
 
 // A liftoff before the pan ever starts (finger never crossed the threshold) fails: it is not a pan.
-void test_pan__liftoff_before_start_fails(void) {
+PBL_TEST(pan, liftoff_before_start_fails) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
@@ -202,29 +202,29 @@ void test_pan__liftoff_before_start_fails(void) {
   prv_advance_ms(50);
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Failed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Failed);
 }
 
 // dt == 0: two position updates at the same tick yield zero velocity with no divide-by-zero.
-void test_pan__zero_dt_velocity_zero(void) {
+PBL_TEST(pan, zero_dt_velocity_zero) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   prv_dispatch(r, TouchEvent_PositionUpdate, 70, 50); // Started, same tick as touchdown
   prv_dispatch(r, TouchEvent_Liftoff, 0, 0);
 
-  cl_assert_equal_i(recognizer_get_state(r), RecognizerState_Completed);
+  pbl_test_assert_eq(recognizer_get_state(r), RecognizerState_Completed);
   const GPoint v = pan_recognizer_get_velocity(r);
-  cl_assert_equal_i(v.x, 0);
-  cl_assert_equal_i(v.y, 0);
+  pbl_test_assert_eq(v.x, 0);
+  pbl_test_assert_eq(v.y, 0);
 }
 
 // A gesture with no intermediate position events reports zero velocity with no crash.
-void test_pan__no_events_velocity_zero(void) {
+PBL_TEST(pan, no_events_velocity_zero) {
   NEW_RECOGNIZER(r) = pan_recognizer_create(prv_event_cb, nullptr, PanAxis_Horizontal);
 
   prv_dispatch(r, TouchEvent_Touchdown, 50, 50);
   const GPoint v = pan_recognizer_get_velocity(r);
-  cl_assert_equal_i(v.x, 0);
-  cl_assert_equal_i(v.y, 0);
+  pbl_test_assert_eq(v.x, 0);
+  pbl_test_assert_eq(v.y, 0);
 }

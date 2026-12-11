@@ -4,8 +4,8 @@
 #include <pbl/kernel/work.h>
 #include <pbl/util/units.h>
 
-#include <clar.h>
 #include <fff.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/workout_service.h>
@@ -192,13 +192,14 @@ static void prv_inc_time(int seconds) {
 static void prv_assert_current_hr(int expected_bpm, HRZone expected_zone) {
   int32_t bpm;
   HRZone hr_zone;
-  cl_assert(workout_service_get_current_workout_info(nullptr, nullptr, nullptr, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, expected_bpm);
-  cl_assert_equal_i(hr_zone, expected_zone);
+  pbl_test_assert(
+      workout_service_get_current_workout_info(nullptr, nullptr, nullptr, &bpm, &hr_zone));
+  pbl_test_assert_eq(bpm, expected_bpm);
+  pbl_test_assert_eq(hr_zone, expected_zone);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__initialize(void) {
+PBL_TEST_SETUP(workout_service) {
   fake_rtc_init(0, 0);
 
   workout_service_reset();
@@ -216,7 +217,7 @@ void test_workout_service__initialize(void) {
   workout_service_init();
 }
 
-void test_workout_service__cleanup(void) {
+PBL_TEST_TEARDOWN(workout_service) {
   workout_service_stop_workout();
 
   const bool assert_all_unlocked = true;
@@ -226,63 +227,63 @@ void test_workout_service__cleanup(void) {
 // ---------------------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------------------
-void test_workout_service__basic(void) {
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+PBL_TEST(workout_service, basic) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   int32_t steps, duration_s, distance_m, bpm;
   HRZone hr_zone;
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 0);
-  cl_assert_equal_i(duration_s, 0);
-  cl_assert_equal_i(distance_m, 0);
-  cl_assert_equal_i(bpm, 0);
-  cl_assert_equal_i(hr_zone, 0);
+  pbl_test_assert_eq(steps, 0);
+  pbl_test_assert_eq(duration_s, 0);
+  pbl_test_assert_eq(distance_m, 0);
+  pbl_test_assert_eq(bpm, 0);
+  pbl_test_assert_eq(hr_zone, 0);
 
   // Get some step info
   prv_inc_time(5 * PBL_SEC_PER_MIN);
   prv_inc_steps_and_put_event(900 /* 180 steps per min * 5 mins */);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 900);
-  cl_assert_equal_i(5900, s_total_step_count);
-  cl_assert_equal_i(distance_m, 1201 /* 1.2km in 5 mins is reasonable */);
-  cl_assert_equal_i(duration_s, 5 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(steps, 900);
+  pbl_test_assert_eq(5900, s_total_step_count);
+  pbl_test_assert_eq(distance_m, 1201 /* 1.2km in 5 mins is reasonable */);
+  pbl_test_assert_eq(duration_s, 5 * PBL_SEC_PER_MIN);
 
   // Get some HR info
   prv_put_bpm_event(100, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 100);
-  cl_assert_equal_i(hr_zone, 0);
+  pbl_test_assert_eq(bpm, 100);
+  pbl_test_assert_eq(hr_zone, 0);
 
   // Get some more step info
   prv_inc_time(5 * PBL_SEC_PER_MIN);
   prv_inc_steps_and_put_event(900 /* 180 steps per min * 5 mins */);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 1800);
-  cl_assert_equal_i(6800, s_total_step_count);
-  cl_assert_equal_i(distance_m, 2402 /* 2.4km in 10 mins is reasonable */);
-  cl_assert_equal_i(duration_s, 10 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(steps, 1800);
+  pbl_test_assert_eq(6800, s_total_step_count);
+  pbl_test_assert_eq(distance_m, 2402 /* 2.4km in 10 mins is reasonable */);
+  pbl_test_assert_eq(duration_s, 10 * PBL_SEC_PER_MIN);
 
   // Get some more HR info
   prv_inc_time(10);
   prv_put_bpm_event(180, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 180);
-  cl_assert_equal_i(hr_zone, 3);
-  cl_assert_equal_i(duration_s, 10 * PBL_SEC_PER_MIN + 10);
+  pbl_test_assert_eq(bpm, 180);
+  pbl_test_assert_eq(hr_zone, 3);
+  pbl_test_assert_eq(duration_s, 10 * PBL_SEC_PER_MIN + 10);
 
-  cl_assert(workout_service_stop_workout());
-  cl_assert(
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(
       !workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__takeover_activity_session(void) {
+PBL_TEST(workout_service, takeover_activity_session) {
   int32_t steps, duration_s, distance_m, bpm, active_kcalories;
   HRZone hr_zone;
 
@@ -305,17 +306,17 @@ void test_workout_service__takeover_activity_session(void) {
     },
   };
 
-  cl_assert(workout_service_takeover_activity_session(&session));
+  pbl_test_assert(workout_service_takeover_activity_session(&session));
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 2000);
-  cl_assert_equal_i(duration_s, 600);
-  cl_assert_equal_i(distance_m, 1600);
+  pbl_test_assert_eq(steps, 2000);
+  pbl_test_assert_eq(duration_s, 600);
+  pbl_test_assert_eq(distance_m, 1600);
 
   // Get the active calories, should be same as session
   workout_service_get_active_kcalories(&active_kcalories);
-  cl_assert_equal_i(200, active_kcalories);
+  pbl_test_assert_eq(200, active_kcalories);
 
   // Add some time and steps
   prv_inc_time(600); /* 10 mins */
@@ -323,8 +324,8 @@ void test_workout_service__takeover_activity_session(void) {
 
   // Grab the new distance and active_kcalories
   int32_t new_active_kcalories, new_distance_m;
-  cl_assert(workout_service_get_current_workout_info(&steps, &duration_s, &new_distance_m, &bpm,
-                                                     &hr_zone));
+  pbl_test_assert(workout_service_get_current_workout_info(&steps, &duration_s, &new_distance_m,
+                                                           &bpm, &hr_zone));
 
   // Compute our own version of active_kcalories
   const int32_t distance_delta_m = (new_distance_m - distance_m);
@@ -335,174 +336,174 @@ void test_workout_service__takeover_activity_session(void) {
 
   // Make sure that the new_active_kcalories has increased
   workout_service_get_active_kcalories(&new_active_kcalories);
-  cl_assert(active_kcalories < new_active_kcalories);
+  pbl_test_assert(active_kcalories < new_active_kcalories);
 
   // Double check that we calculated the same value that the workout service got
-  cl_assert_equal_i(calculated_active_kcalories, new_active_kcalories - active_kcalories);
+  pbl_test_assert_eq(calculated_active_kcalories, new_active_kcalories - active_kcalories);
 
   workout_service_stop_workout();
 
   // Pull out the saved session and make sure it matches our numbers
   ActivitySession *stored_session = &s_saved_session;
-  cl_assert_equal_i(stored_session->start_utc, session.start_utc);
-  cl_assert_equal_i(stored_session->length_min, 20);
-  cl_assert_equal_i(stored_session->step_data.steps, 3800);
-  cl_assert_equal_i(stored_session->step_data.active_kcalories, 200 + calculated_active_kcalories);
-  cl_assert_equal_i(
+  pbl_test_assert_eq(stored_session->start_utc, session.start_utc);
+  pbl_test_assert_eq(stored_session->length_min, 20);
+  pbl_test_assert_eq(stored_session->step_data.steps, 3800);
+  pbl_test_assert_eq(stored_session->step_data.active_kcalories, 200 + calculated_active_kcalories);
+  pbl_test_assert_eq(
       stored_session->step_data.resting_kcalories,
       PBL_DIV_ROUND_CLOSEST(activity_private_compute_resting_calories(stored_session->length_min),
                             ACTIVITY_CALORIES_PER_KCAL));
-  cl_assert_equal_b(stored_session->manual, true);
-  cl_assert(stored_session->step_data.distance_meters > 2000);
+  pbl_test_assert(stored_session->manual);
+  pbl_test_assert(stored_session->step_data.distance_meters > 2000);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__pause_resume(void) {
+PBL_TEST(workout_service, pause_resume) {
   int32_t steps, duration_s, distance_m, bpm;
   HRZone hr_zone;
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(100, CONF_HIGH);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 10);
-  cl_assert_equal_i(duration_s, 10);
-  cl_assert_equal_i(bpm, 100);
+  pbl_test_assert_eq(steps, 10);
+  pbl_test_assert_eq(duration_s, 10);
+  pbl_test_assert_eq(bpm, 100);
 
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
 
   // Get some new data but out stats shouldn't change (except HR)
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(110, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 10);
-  cl_assert_equal_i(duration_s, 10);
-  cl_assert_equal_i(bpm, 110);
+  pbl_test_assert_eq(steps, 10);
+  pbl_test_assert_eq(duration_s, 10);
+  pbl_test_assert_eq(bpm, 110);
 
   // Get some more new data and out stats still shouldn't change (except HR)
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(190, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 10);
-  cl_assert_equal_i(duration_s, 10);
-  cl_assert_equal_i(bpm, 190);
+  pbl_test_assert_eq(steps, 10);
+  pbl_test_assert_eq(duration_s, 10);
+  pbl_test_assert_eq(bpm, 190);
 
   // Resume the workout and get more data (it updates this time)
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(80, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 20);
-  cl_assert_equal_i(duration_s, 20);
-  cl_assert_equal_i(bpm, 80);
+  pbl_test_assert_eq(steps, 20);
+  pbl_test_assert_eq(duration_s, 20);
+  pbl_test_assert_eq(bpm, 80);
 
-  cl_assert(workout_service_pause_workout(true));
-  cl_assert(workout_service_pause_workout(true));
-  cl_assert(
+  pbl_test_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 20);
-  cl_assert_equal_i(duration_s, 20);
-  cl_assert_equal_i(bpm, 80);
+  pbl_test_assert_eq(steps, 20);
+  pbl_test_assert_eq(duration_s, 20);
+  pbl_test_assert_eq(bpm, 80);
 
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(117, CONF_HIGH);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 20);
-  cl_assert_equal_i(duration_s, 20);
-  cl_assert_equal_i(bpm, 117);
+  pbl_test_assert_eq(steps, 20);
+  pbl_test_assert_eq(duration_s, 20);
+  pbl_test_assert_eq(bpm, 117);
 
-  cl_assert(workout_service_pause_workout(false));
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
 
   prv_inc_time(10);
   prv_inc_steps_and_put_event(10);
   prv_put_bpm_event(113, CONF_HIGH);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 30);
-  cl_assert_equal_i(duration_s, 30);
-  cl_assert_equal_i(bpm, 113);
+  pbl_test_assert_eq(steps, 30);
+  pbl_test_assert_eq(duration_s, 30);
+  pbl_test_assert_eq(bpm, 113);
 
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__expire_hr_reading(void) {
+PBL_TEST(workout_service, expire_hr_reading) {
   int32_t steps, duration_s, distance_m, bpm;
   HRZone hr_zone;
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_put_bpm_event(100, CONF_HIGH);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 100);
+  pbl_test_assert_eq(bpm, 100);
 
   // Time forward X seconds
   prv_inc_time(30);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 100);
+  pbl_test_assert_eq(bpm, 100);
 
   // Time forward X seconds
   prv_inc_time(30);
 
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
   // HR Reading has expired. Should return 0
-  cl_assert_equal_i(bpm, 0);
+  pbl_test_assert_eq(bpm, 0);
 
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__receive_offwrist_reading(void) {
+PBL_TEST(workout_service, receive_offwrist_reading) {
   int32_t steps, duration_s, distance_m, bpm;
   HRZone hr_zone;
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   // Put a good quality reading. Verify it was accepted.
   prv_put_bpm_event(100, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 100);
+  pbl_test_assert_eq(bpm, 100);
 
   // Put an OffWrist reading. Verify we received it.
   prv_put_offwrist_event();
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 0);
-  cl_assert_equal_i(hr_zone, HRZone_Zone0);
+  pbl_test_assert_eq(bpm, 0);
+  pbl_test_assert_eq(hr_zone, HRZone_Zone0);
 
   // Put a good quality reading. Verify it was accepted.
   prv_put_bpm_event(100, CONF_HIGH);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(bpm, 100);
+  pbl_test_assert_eq(bpm, 100);
 
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 }
 
 // ---------------------------------------------------------------------------------------
 // Confidence often stays below HRM_CONFIDENCE_HIGH for a whole run; the display must keep up.
-void test_workout_service__low_confidence_hr_is_used(void) {
+PBL_TEST(workout_service, low_confidence_hr_is_used) {
   int32_t avg_hr;
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   prv_put_bpm_event(120, CONF_LOW);
   prv_assert_current_hr(120, HRZone_Zone0);
@@ -513,13 +514,13 @@ void test_workout_service__low_confidence_hr_is_used(void) {
   prv_put_bpm_event(170, CONF_LOW);
   prv_assert_current_hr(160, HRZone_Zone2);
 
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 150);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 150);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__low_confidence_hr_extends_expiry(void) {
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+PBL_TEST(workout_service, low_confidence_hr_extends_expiry) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_put_bpm_event(168, CONF_HIGH);
 
   for (int i = 0; i < 4; i++) {
@@ -535,9 +536,9 @@ void test_workout_service__low_confidence_hr_extends_expiry(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__low_confidence_hr_median_and_high_recovery(void) {
+PBL_TEST(workout_service, low_confidence_hr_median_and_high_recovery) {
   int32_t avg_hr;
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   prv_put_bpm_event(160, CONF_LOW);
   prv_assert_current_hr(160, HRZone_Zone2);
@@ -553,8 +554,8 @@ void test_workout_service__low_confidence_hr_median_and_high_recovery(void) {
   prv_assert_current_hr(150, HRZone_Zone1);
 
   // The average uses raw samples, rather than the displayed medians.
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 150);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 150);
 
   prv_put_bpm_event(200, CONF_HIGH);
   prv_assert_current_hr(200, HRZone_Zone3);
@@ -563,8 +564,8 @@ void test_workout_service__low_confidence_hr_median_and_high_recovery(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__hr_resets_clear_median(void) {
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+PBL_TEST(workout_service, hr_resets_clear_median) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_put_bpm_event(140, CONF_LOW);
   prv_put_bpm_event(160, CONF_LOW);
   prv_put_bpm_event(150, CONF_LOW);
@@ -584,15 +585,15 @@ void test_workout_service__hr_resets_clear_median(void) {
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__hr_confidence_and_paused_statistics(void) {
+PBL_TEST(workout_service, hr_confidence_and_paused_statistics) {
   int32_t avg_hr;
   int32_t hr_zone_time_s[HRZoneCount];
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_put_bpm_event(140, CONF_HIGH);
   prv_inc_time(10);
   prv_put_bpm_event(140, CONF_HIGH);
 
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
   prv_inc_time(10);
   prv_put_bpm_event(160, CONF_LOW);
   prv_assert_current_hr(160, HRZone_Zone2);
@@ -603,144 +604,144 @@ void test_workout_service__hr_confidence_and_paused_statistics(void) {
   prv_put_bpm_event(180, CONF_HIGH);
   prv_assert_current_hr(180, HRZone_Zone3);
 
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 140);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 0);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 140);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 0);
 
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
   prv_inc_time(10);
   prv_put_bpm_event(160, CONF_LOW);
   prv_put_bpm_event(100, CONF_POOR);
   prv_put_bpm_event(200, CONF_POOR);
   prv_assert_current_hr(160, HRZone_Zone2);
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 148);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 0);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 148);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 0);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__working_out_past_midnight(void) {
+PBL_TEST(workout_service, working_out_past_midnight) {
   int32_t steps, duration_s, distance_m, bpm;
   HRZone hr_zone;
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   // Start with only 10 steps and make sure it updates.
   prv_inc_steps_and_put_event(10);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 10);
+  pbl_test_assert_eq(steps, 10);
 
   // Increment a lot so we can make sure that the wrap around of midnight works.
   prv_inc_steps_and_put_event(1000);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 1010);
+  pbl_test_assert_eq(steps, 1010);
 
   // Pretend we wrap around midnight. Midnight will reset the step count.
   s_total_step_count = 0;
 
   // Put some steps and make sure we don't delete or freak out, and append the new step count.
   prv_inc_steps_and_put_event(50);
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &hr_zone));
-  cl_assert_equal_i(steps, 1060);
+  pbl_test_assert_eq(steps, 1060);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app and close the app. Make sure the HR monitor turns off instantly
-void test_workout_service__app_open_close_no_workout(void) {
+PBL_TEST(workout_service, app_open_close_no_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app, start a workout, close the app. Make sure the HR stays on for
 // WORKOUT_ACTIVE_HR_SUBSCRIPTION_TS_EXPIRE
-void test_workout_service__app_open_close_active_workout(void) {
+PBL_TEST(workout_service, app_open_close_active_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, PBL_SEC_PER_HOUR);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app, start a workout, 30s, stop the workout. Make sure the HR turns off instantly
 // since workout wasn't valid (too short)
-void test_workout_service__app_open_close_ended_invalid_workout(void) {
+PBL_TEST(workout_service, app_open_close_ended_invalid_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
   prv_inc_time(1 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   // Workout of 30 seconds duration. Should be invalid, not keep HR on after leaving
   prv_inc_time(30);
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app, start a workout, 120s, stop the workout, 120s, close app.
 // Make sure the HR stays on for WORKOUT_ENDED_HR_SUBSCRIPTION_TS_EXPIRE - 120s
-void test_workout_service__app_open_close_valid_workout(void) {
+PBL_TEST(workout_service, app_open_close_valid_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
   prv_inc_time(1 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   // Workout of 120 seconds duration. Should be valid
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 
   prv_inc_time(2 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 8 * PBL_SEC_PER_MIN);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 8 * PBL_SEC_PER_MIN);
 }
 
 // ---------------------------------------------------------------------------------------
 // Same as above, but with background HR monitoring disabled. The user expects the sensor to run
 // only during an activity, so closing the app after a workout must turn it off immediately rather
 // than running the post-workout recovery window.
-void test_workout_service__app_open_close_valid_workout_hrm_disabled(void) {
+PBL_TEST(workout_service, app_open_close_valid_workout_hrm_disabled) {
   s_hrm_measurement_interval = HRMonitoringInterval_Disabled;
 
   // Put some time into the clock
@@ -748,172 +749,172 @@ void test_workout_service__app_open_close_valid_workout_hrm_disabled(void) {
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
   prv_inc_time(1 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   // Workout of 120 seconds duration. Should be valid
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 
   prv_inc_time(2 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // With background HR monitoring disabled, closing the app while a workout is still running must
 // still keep the sensor on -- an ongoing workout is exactly the "during an activity" case.
-void test_workout_service__app_open_close_active_workout_hrm_disabled(void) {
+PBL_TEST(workout_service, app_open_close_active_workout_hrm_disabled) {
   s_hrm_measurement_interval = HRMonitoringInterval_Disabled;
 
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, PBL_SEC_PER_HOUR);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app, start a workout, 120s, stop the workout, 20 min, close app.
 // Make sure the HR turns off right after we leave the app.
-void test_workout_service__app_open_wait_close_valid_workout(void) {
+PBL_TEST(workout_service, app_open_wait_close_valid_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Open the app, confirm that we are now subscribed with no end in sight
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
   prv_inc_time(1 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   // Workout of 120 seconds duration. Should be valid
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 
   // Wait 20 minutes. By this time, as soon as we leave the app, we should turn off the HR device.
   prv_inc_time(20 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_closed();
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Stopping a workout should immediately apply a recovery-window expiration to the active HR
 // subscription so sampling drops back to the user's preferred rate within a bounded time, even
 // if the user lingers on the summary screen or the app exit path is otherwise delayed.
-void test_workout_service__stop_workout_starts_recovery_timer(void) {
+PBL_TEST(workout_service, stop_workout_starts_recovery_timer) {
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
+  pbl_test_assert(workout_service_stop_workout());
 
   // The 1-second subscription should now have a 10-minute expiration so it doesn't run forever.
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
 }
 
 // ---------------------------------------------------------------------------------------
 // Starting another workout in the same app session before the 10-minute recovery window
 // expires must clear the expiration so HR stays on for the whole new workout.
-void test_workout_service__back_to_back_workout_clears_recovery_expiration(void) {
+PBL_TEST(workout_service, back_to_back_workout_clears_recovery_expiration) {
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
 
   prv_inc_time(20);
-  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Starting another workout in the same app session after the 10-minute recovery window has
 // already expired and freed the HRM session must re-subscribe cleanly.
-void test_workout_service__back_to_back_workout_resubscribes_after_recovery_expires(void) {
+PBL_TEST(workout_service, back_to_back_workout_resubscribes_after_recovery_expires) {
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 10 * PBL_SEC_PER_MIN);
 
   // Simulate hrm_manager expiring and removing the session after 10 minutes.
   prv_inc_time(11 * PBL_SEC_PER_MIN);
   s_hrm_subscribed = false;
   s_hrm_expiration = 0;
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // With background HR monitoring disabled, stopping a workout must unsubscribe immediately
 // rather than keeping the sensor on for a recovery window; starting another re-subscribes.
-void test_workout_service__stop_workout_unsubscribes_when_hrm_disabled(void) {
+PBL_TEST(workout_service, stop_workout_unsubscribes_when_hrm_disabled) {
   s_hrm_measurement_interval = HRMonitoringInterval_Disabled;
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(2 * PBL_SEC_PER_MIN);
-  cl_assert(workout_service_stop_workout());
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
 // Stopping an invalid (< 1 min) workout must unsubscribe immediately rather than starting
 // a 10-minute recovery window; starting another workout in the same app session re-subscribes.
-void test_workout_service__stop_invalid_workout_unsubscribes(void) {
+PBL_TEST(workout_service, stop_invalid_workout_unsubscribes) {
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   workout_service_frontend_opened();
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(30);
-  cl_assert(workout_service_stop_workout());
-  cl_assert_equal_b(s_hrm_subscribed, false);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(!s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
-  cl_assert_equal_b(s_hrm_subscribed, true);
-  cl_assert_equal_i(s_hrm_expiration, 0);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
+  pbl_test_assert(s_hrm_subscribed);
+  pbl_test_assert_eq(s_hrm_expiration, 0);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__heart_rate_zone_time(void) {
+PBL_TEST(workout_service, heart_rate_zone_time) {
   const int ZONE_0_HR = 100;
   const int ZONE_1_HR = 140;
   const int ZONE_2_HR = 160;
@@ -921,133 +922,133 @@ void test_workout_service__heart_rate_zone_time(void) {
 
   int32_t hr_zone_time_s[HRZoneCount];
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 0);
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 0);
 
   prv_put_bpm_event(ZONE_1_HR, CONF_HIGH);
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_1_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 0);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 0);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_2_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 0);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 0);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_3_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 0);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 10);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 0);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 10);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_0_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 10);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 10);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_1_HR, CONF_HIGH);
   workout_service_get_current_workout_hr_zone_time(hr_zone_time_s);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 10);
 
   // Pause the workout. Don't accumulate time in zones
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_3_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 10);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 10);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_1_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 10);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 10);
 
   // Unpause workout
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_3_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 20);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 20);
 
   prv_inc_time(10);
   prv_put_bpm_event(ZONE_2_HR, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone0], 10);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone1], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone2], 20);
-  cl_assert_equal_i(hr_zone_time_s[HRZone_Zone3], 20);
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone0], 10);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone1], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone2], 20);
+  pbl_test_assert_eq(hr_zone_time_s[HRZone_Zone3], 20);
 
-  cl_assert(!workout_service_get_current_workout_hr_zone_time(nullptr));
-  cl_assert(workout_service_stop_workout());
-  cl_assert(!workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert(!workout_service_get_current_workout_hr_zone_time(nullptr));
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert(!workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__avg_hr(void) {
+PBL_TEST(workout_service, avg_hr) {
   int32_t avg_hr;
-  cl_assert(!workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert(!workout_service_get_avg_hr(&avg_hr));
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
 
   prv_put_bpm_event(140, CONF_HIGH);
   prv_put_bpm_event(140, CONF_HIGH);
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 140);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 140);
 
   prv_put_bpm_event(160, CONF_HIGH);
   prv_put_bpm_event(160, CONF_HIGH);
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 150);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 150);
 
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
 
   prv_put_bpm_event(200, CONF_HIGH);
   prv_put_bpm_event(200, CONF_HIGH);
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 150);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 150);
 
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
 
   prv_put_bpm_event(180, CONF_HIGH);
   prv_put_bpm_event(180, CONF_HIGH);
-  cl_assert(workout_service_get_avg_hr(&avg_hr));
-  cl_assert_equal_i(avg_hr, 160);
+  pbl_test_assert(workout_service_get_avg_hr(&avg_hr));
+  pbl_test_assert_eq(avg_hr, 160);
 }
 
 // ---------------------------------------------------------------------------------------
 // Open the app, start a workout, close app.
 // 55 min - Make sure the notification was sent.
 // 60 min - Make sure the workout was ended.
-void test_workout_service__abandon_workout(void) {
+PBL_TEST(workout_service, abandon_workout) {
   // Put some time into the clock
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
@@ -1056,7 +1057,7 @@ void test_workout_service__abandon_workout(void) {
   prv_inc_time(1 * PBL_SEC_PER_MIN);
 
   // Start workout and workout for 5 minutes
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(5 * PBL_SEC_PER_MIN);
 
   // Close app and wait 30 minutes
@@ -1064,80 +1065,80 @@ void test_workout_service__abandon_workout(void) {
   prv_inc_time(30 * PBL_SEC_PER_MIN);
 
   // Make sure notification is not sent yet and the workout is still ongoing
-  cl_assert_equal_i(workout_utils_send_abandoned_workout_notification_fake.call_count, 0);
-  cl_assert_equal_b(workout_service_is_workout_ongoing(), true);
+  pbl_test_assert_eq(workout_utils_send_abandoned_workout_notification_fake.call_count, 0);
+  pbl_test_assert(workout_service_is_workout_ongoing());
 
   // Wait 25 minutes, call evented timer callback and make sure the notification is sent
   prv_inc_time(25 * PBL_SEC_PER_MIN);
   prv_abandoned_notification_timer_callback(nullptr);
-  cl_assert_equal_i(workout_utils_send_abandoned_workout_notification_fake.call_count, 1);
+  pbl_test_assert_eq(workout_utils_send_abandoned_workout_notification_fake.call_count, 1);
 
   // Wait 5 minutes, call evented timer callback and make sure the workout was ended
   prv_inc_time(5 * PBL_SEC_PER_MIN);
   prv_abandon_workout_timer_callback(nullptr);
-  cl_assert_equal_b(workout_service_is_workout_ongoing(), false);
+  pbl_test_assert(!workout_service_is_workout_ongoing());
 }
 
-void test_workout_service__metrics(void) {
+PBL_TEST(workout_service, metrics) {
   WorkoutServiceMetrics metrics = {.steps = 123};
-  cl_assert(!workout_service_get_current_workout_metrics(&metrics));
-  cl_assert_equal_i(123, metrics.steps);
-  cl_assert(!workout_service_get_current_workout_metrics(nullptr));
+  pbl_test_assert(!workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(123, metrics.steps);
+  pbl_test_assert(!workout_service_get_current_workout_metrics(nullptr));
 
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_inc_time(60);
   prv_put_bpm_event(140, CONF_HIGH);
   prv_put_bpm_event(140, CONF_HIGH);
   prv_put_bpm_event(160, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_metrics(&metrics));
-  cl_assert_equal_i(160, metrics.current_bpm);
-  cl_assert_equal_i(3, metrics.hr_samples);
-  cl_assert_equal_i(147, metrics.avg_bpm);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(160, metrics.current_bpm);
+  pbl_test_assert_eq(3, metrics.hr_samples);
+  pbl_test_assert_eq(147, metrics.avg_bpm);
 
   int32_t steps, duration_s, distance_m, bpm;
   HRZone zone;
   int32_t kcal;
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &zone));
   workout_service_get_active_kcalories(&kcal);
-  cl_assert_equal_i(steps, metrics.steps);
-  cl_assert_equal_i(duration_s, metrics.duration_s);
-  cl_assert_equal_i(distance_m, metrics.distance_m);
-  cl_assert_equal_i(zone, metrics.current_hr_zone);
-  cl_assert_equal_i(kcal, metrics.active_kcal);
+  pbl_test_assert_eq(steps, metrics.steps);
+  pbl_test_assert_eq(duration_s, metrics.duration_s);
+  pbl_test_assert_eq(distance_m, metrics.distance_m);
+  pbl_test_assert_eq(zone, metrics.current_hr_zone);
+  pbl_test_assert_eq(kcal, metrics.active_kcal);
   int32_t hr_zone_time_s[HRZoneCount];
-  cl_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
-  cl_assert_equal_m(hr_zone_time_s, metrics.hr_zone_time_s, sizeof(hr_zone_time_s));
+  pbl_test_assert(workout_service_get_current_workout_hr_zone_time(hr_zone_time_s));
+  pbl_test_assert_mem_eq(hr_zone_time_s, metrics.hr_zone_time_s, sizeof(hr_zone_time_s));
 
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
   prv_put_bpm_event(150, CONF_HIGH);
-  cl_assert(workout_service_get_current_workout_metrics(&metrics));
-  cl_assert_equal_i(3, metrics.hr_samples);
+  pbl_test_assert(workout_service_get_current_workout_metrics(&metrics));
+  pbl_test_assert_eq(3, metrics.hr_samples);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__hr_active_calories(void) {
+PBL_TEST(workout_service, hr_active_calories) {
   const uint32_t ten_s_cal = activity_private_compute_active_calories_from_hr(140, 10000);
   int32_t kcal;
 
   // An open workout with no steps still burns calories from heart rate
-  cl_assert(workout_service_start_workout(ActivitySessionType_Open));
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Open));
   prv_put_bpm_event(140, CONF_HIGH);
   for (int i = 0; i < 60; i++) {
     prv_inc_time(10);
     prv_put_bpm_event(140, CONF_HIGH);
   }
   workout_service_get_active_kcalories(&kcal);
-  cl_assert_equal_i(PBL_DIV_ROUND_CLOSEST(60 * ten_s_cal, ACTIVITY_CALORIES_PER_KCAL), kcal);
+  pbl_test_assert_eq(PBL_DIV_ROUND_CLOSEST(60 * ten_s_cal, ACTIVITY_CALORIES_PER_KCAL), kcal);
 
   // Time while paused isn't counted
-  cl_assert(workout_service_pause_workout(true));
+  pbl_test_assert(workout_service_pause_workout(true));
   prv_inc_time(10);
   prv_put_bpm_event(140, CONF_HIGH);
-  cl_assert(workout_service_pause_workout(false));
+  pbl_test_assert(workout_service_pause_workout(false));
   int32_t paused_kcal;
   workout_service_get_active_kcalories(&paused_kcal);
-  cl_assert_equal_i(kcal, paused_kcal);
+  pbl_test_assert_eq(kcal, paused_kcal);
 
   // A gap after going off-wrist isn't credited
   prv_put_offwrist_event();
@@ -1145,15 +1146,15 @@ void test_workout_service__hr_active_calories(void) {
   prv_put_bpm_event(140, CONF_HIGH);
   int32_t gap_kcal;
   workout_service_get_active_kcalories(&gap_kcal);
-  cl_assert_equal_i(kcal, gap_kcal);
+  pbl_test_assert_eq(kcal, gap_kcal);
 
-  cl_assert(workout_service_stop_workout());
-  cl_assert_equal_i(s_saved_session.step_data.active_kcalories, kcal);
+  pbl_test_assert(workout_service_stop_workout());
+  pbl_test_assert_eq(s_saved_session.step_data.active_kcalories, kcal);
 }
 
 // ---------------------------------------------------------------------------------------
-void test_workout_service__step_calories_win_when_higher(void) {
-  cl_assert(workout_service_start_workout(ActivitySessionType_Run));
+PBL_TEST(workout_service, step_calories_win_when_higher) {
+  pbl_test_assert(workout_service_start_workout(ActivitySessionType_Run));
   prv_put_bpm_event(70, CONF_HIGH);
   prv_inc_time(5 * PBL_SEC_PER_MIN);
   prv_put_bpm_event(70, CONF_HIGH);
@@ -1162,7 +1163,7 @@ void test_workout_service__step_calories_win_when_higher(void) {
   // A resting heart rate gives no active calories, so the distance estimate is reported
   int32_t steps, duration_s, distance_m, bpm;
   HRZone zone;
-  cl_assert(
+  pbl_test_assert(
       workout_service_get_current_workout_info(&steps, &duration_s, &distance_m, &bpm, &zone));
   const int32_t step_kcal =
       PBL_DIV_ROUND_CLOSEST(activity_private_compute_active_calories(
@@ -1170,6 +1171,6 @@ void test_workout_service__step_calories_win_when_higher(void) {
                             ACTIVITY_CALORIES_PER_KCAL);
   int32_t kcal;
   workout_service_get_active_kcalories(&kcal);
-  cl_assert_gt(step_kcal, 0);
-  cl_assert_equal_i(step_kcal, kcal);
+  pbl_test_assert_gt(step_kcal, 0);
+  pbl_test_assert_eq(step_kcal, kcal);
 }

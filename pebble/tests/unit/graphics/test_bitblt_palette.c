@@ -8,7 +8,7 @@
 #include <applib/graphics/bitblt.h>
 #include <applib/graphics/bitblt_private.h>
 #include <applib/graphics/graphics.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
@@ -76,15 +76,15 @@ static bool prv_check_source_stripe_blit(const uint8_t *data, const GBitmap *src
 ////////////////////////////////////
 
 // setup and teardown
-void test_bitblt_palette__initialize(void) {
+PBL_TEST_SETUP(bitblt_palette) {
   framebuffer_init(&framebuffer, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   test_graphics_context_init(&ctx, &framebuffer);
 }
 
-void test_bitblt_palette__cleanup(void) {
+PBL_TEST_TEARDOWN(bitblt_palette) {
 }
 
-void test_bitblt_palette__1Bit_color(void) {
+PBL_TEST(bitblt_palette, 1Bit_color) {
   const int BITS_PER_PIXEL = 1;
   const int PIXELS_PER_BYTE = (8 / BITS_PER_PIXEL);
   const int WIDTH = 2;
@@ -93,7 +93,7 @@ void test_bitblt_palette__1Bit_color(void) {
 
   uint8_t s_data[ROW_STRIDE * HEIGHT];
   GColor s_palette[1 << 1] = {GColorMelon, GColorIcterine};
-  cl_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
+  pbl_test_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
   GBitmap s_bmp = (GBitmap){
     .addr = s_data,
     .row_size_bytes = ROW_STRIDE,
@@ -116,14 +116,16 @@ void test_bitblt_palette__1Bit_color(void) {
   for (int y = 0; y < HEIGHT; ++y) {
     for (int x = 0; x < WIDTH; ++x) {
       snprintf(print_buf, sizeof(print_buf), "Failed index = %d, %d", x, y);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
     }
   }
 #endif
 }
 
-void test_bitblt_palette__4Bit_assign(void) {
+PBL_TEST(bitblt_palette, 4Bit_assign) {
   const int BITS_PER_PIXEL = 4;
   const int PIXELS_PER_BYTE = (8 / BITS_PER_PIXEL);
   const int WIDTH = 16;
@@ -137,7 +139,7 @@ void test_bitblt_palette__4Bit_assign(void) {
                               GColorPictonBlue,   GColorPurple,        GColorCadetBlue,
                               GColorMalachite,    GColorGreen,         GColorIndigo,
                               GColorVividCerulean};
-  cl_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
+  pbl_test_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
   GBitmap s_bmp = (GBitmap){
     .addr = s_data,
     .row_size_bytes = ROW_STRIDE,
@@ -160,15 +162,17 @@ void test_bitblt_palette__4Bit_assign(void) {
   for (int y = 0; y < HEIGHT; ++y) {
     for (int x = 0; x < WIDTH; ++x) {
       snprintf(print_buf, sizeof(print_buf), "Failed index = %d, %d", x, y);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
     }
   }
 #endif
 
   bitblt_bitmap_into_bitmap(&dest_bitmap, &s_bmp, GPointZero, GCompOpAssign, GColorWhite);
 
-  cl_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
+  pbl_test_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
 }
 
 static void prv_opaque_2bit_simple(GCompOp compositing_mode) {
@@ -181,7 +185,7 @@ static void prv_opaque_2bit_simple(GCompOp compositing_mode) {
   uint8_t s_data[ROW_STRIDE * HEIGHT];
   GColor s_palette[] = {GColorRed, GColorWhite, GColorBlack, GColorBlue};
 
-  cl_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
+  pbl_test_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
 
   GBitmap s_bmp = (GBitmap){
     .addr = s_data,
@@ -207,8 +211,10 @@ static void prv_opaque_2bit_simple(GCompOp compositing_mode) {
   for (int y = 0; y < HEIGHT; ++y) {
     for (int x = 0; x < WIDTH; ++x) {
       snprintf(print_buf, sizeof(print_buf), "Failed index = %d, %d", x, y);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
-      cl_check_(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
+      pbl_test_check_msg(gcolor_equal(get_bitmap_color(&s_bmp, x, y), s_palette[x]), "%s",
+                         print_buf);
     }
   }
 #endif
@@ -230,7 +236,7 @@ static void prv_opaque_2bit_simple(GCompOp compositing_mode) {
       break;
   }
 
-  cl_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
+  pbl_test_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
 }
 
 static void prv_4bit_simple(GCompOp compositing_mode, GColor color, bool transparent) {
@@ -246,7 +252,7 @@ static void prv_4bit_simple(GCompOp compositing_mode, GColor color, bool transpa
                         GColorLimerick,      GColorPictonBlue, GColorPurple, GColorCadetBlue,
                         GColorMalachite,     GColorGreen,      GColorIndigo, GColorVividCerulean};
 
-  cl_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
+  pbl_test_assert(sizeof(s_palette) == (1 << BITS_PER_PIXEL));
 
   if (transparent) {
     // Make all of those colors fully transparent
@@ -297,42 +303,42 @@ static void prv_4bit_simple(GCompOp compositing_mode, GColor color, bool transpa
       break;
   }
 
-  cl_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
+  pbl_test_assert(prv_check_source_stripe_blit(dest_bitmap_data, &s_bmp, GColorWhite));
 }
 
-void test_bitblt_palette__2Bit_assign_opaque(void) {
+PBL_TEST(bitblt_palette, 2Bit_assign_opaque) {
   prv_opaque_2bit_simple(GCompOpAssign);
 }
 
-void test_bitblt_palette__2Bit_set_opaque(void) {
+PBL_TEST(bitblt_palette, 2Bit_set_opaque) {
   prv_opaque_2bit_simple(GCompOpSet);
 }
 
-void test_bitblt_palette__2Bit_comptint_opaque(void) {
+PBL_TEST(bitblt_palette, 2Bit_comptint_opaque) {
   prv_opaque_2bit_simple(GCompOpTint);
 }
 
-void test_bitblt_palette__4Bit_assign_opaque(void) {
+PBL_TEST(bitblt_palette, 4Bit_assign_opaque) {
   prv_4bit_simple(GCompOpAssign, GColorWhite, false /* opaque */);
 }
 
-void test_bitblt_palette__4Bit_assign_transparent(void) {
+PBL_TEST(bitblt_palette, 4Bit_assign_transparent) {
   prv_4bit_simple(GCompOpAssign, GColorWhite, true /* transparent */);
 }
 
-void test_bitblt_palette__4Bit_set_opaque(void) {
+PBL_TEST(bitblt_palette, 4Bit_set_opaque) {
   prv_4bit_simple(GCompOpSet, GColorWhite, false /* opaque */);
 }
 
-void test_bitblt_palette__4Bit_set_transparent(void) {
+PBL_TEST(bitblt_palette, 4Bit_set_transparent) {
   prv_4bit_simple(GCompOpSet, GColorWhite, true /* transparent */);
 }
 
-void test_bitblt_palette__4Bit_comptint_opaque(void) {
+PBL_TEST(bitblt_palette, 4Bit_comptint_opaque) {
   prv_4bit_simple(GCompOpTint, GColorBlack, false /* opaque */);
   prv_4bit_simple(GCompOpTint, GColorBlue, false /* opaque */);
 }
 
-void test_bitblt_palette__4Bit_comptint_transparent(void) {
+PBL_TEST(bitblt_palette, 4Bit_comptint_transparent) {
   prv_4bit_simple(GCompOpTint, GColorWhite, true /* transparent */);
 }

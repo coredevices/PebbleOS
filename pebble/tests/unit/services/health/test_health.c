@@ -7,7 +7,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/health_service_private.h>
-#include <clar.h>
+#include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <shell/prefs_syscalls.h>
 
@@ -58,7 +58,7 @@ PebbleTask pebble_task_get_current(void) {
 }
 
 HealthServiceState *worker_state_get_health_service_state(void) {
-  cl_fail("should never be called");
+  pbl_test_fail("should never be called");
   return nullptr;
 }
 
@@ -102,7 +102,7 @@ static bool prv_handle_override(ActivityMetric metric, uint32_t history_len, int
   if (!s_metric_overrides[metric].overridden) {
     return false;
   }
-  cl_assert_equal_i(1, history_len);
+  pbl_test_assert_eq(1, history_len);
   *history = s_metric_overrides[metric].value;
   return true;
 }
@@ -117,7 +117,7 @@ static sys_activity_get_metric_values s_sys_activity_get_metric_values;
 
 // mock that simply copies values from static vars and stores args for later inspection
 bool sys_activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *history) {
-  cl_assert(history_len <= PBL_ARRAY_SIZE(s_sys_activity_get_metric_values.out.history));
+  pbl_test_assert(history_len <= PBL_ARRAY_SIZE(s_sys_activity_get_metric_values.out.history));
 
   s_sys_activity_get_metric_values.in.metric = metric;
   s_sys_activity_get_metric_values.in.history_len = history_len;
@@ -159,10 +159,10 @@ typedef struct {
 static sys_activity_get_sessions_values s_sys_activity_get_sessions_values;
 
 bool sys_activity_get_sessions(uint32_t *num_sessions, ActivitySession *sessions) {
-  cl_assert(num_sessions);
-  cl_assert(sessions);
-  cl_assert(s_sys_activity_get_sessions_values.out.num_sessions <=
-            PBL_ARRAY_SIZE(s_sys_activity_get_sessions_values.out.sessions));
+  pbl_test_assert(num_sessions);
+  pbl_test_assert(sessions);
+  pbl_test_assert(s_sys_activity_get_sessions_values.out.num_sessions <=
+                  PBL_ARRAY_SIZE(s_sys_activity_get_sessions_values.out.sessions));
 
   for (uint32_t i = 0;
        i < PBL_MIN(*num_sessions, s_sys_activity_get_sessions_values.out.num_sessions); i++) {
@@ -187,7 +187,7 @@ static sys_activity_get_step_averages_values s_sys_activity_get_step_averages_va
 static sys_activity_get_step_averages_values s_sys_activity_get_step_averages_values_weekend;
 
 bool sys_activity_get_step_averages(uint16_t day_of_week, ActivityMetricAverages *averages) {
-  cl_assert(averages);
+  pbl_test_assert(averages);
   if (day_of_week == PBL_SUNDAY || day_of_week == PBL_SATURDAY) {
     s_sys_activity_get_step_averages_values_weekend.in.day_of_week = day_of_week;
     memcpy(averages, &s_sys_activity_get_step_averages_values_weekend.out.averages,
@@ -222,7 +222,7 @@ bool prv_activity_cb(HealthActivity activity, pbl_time32_t time_start, pbl_time3
   };
   s_prv_activity_cb__call_count++;
 
-  cl_assert(s_prv_activity_cb__call_count <= s_prv_activity_cb__false_at_call_no);
+  pbl_test_assert(s_prv_activity_cb__call_count <= s_prv_activity_cb__false_at_call_no);
   return s_prv_activity_cb__call_count < s_prv_activity_cb__false_at_call_no;
 }
 
@@ -251,14 +251,14 @@ static sys_activity_get_minute_history_values s_sys_activity_get_minute_history_
 bool sys_activity_get_minute_history(HealthMinuteData *minute_data, uint32_t *num_records,
                                      time_t *utc_start) {
   int stage = s_sys_activity_get_minute_history_values.stage++;
-  cl_assert(stage < PBL_ARRAY_SIZE(s_sys_activity_get_minute_history_values.out));
+  pbl_test_assert(stage < PBL_ARRAY_SIZE(s_sys_activity_get_minute_history_values.out));
   sys_activity_get_minute_history_out_values *out =
       &s_sys_activity_get_minute_history_values.out[stage];
 
-  cl_assert_equal_b(out->asserts, false);
-  cl_assert(minute_data);
-  cl_assert(num_records);
-  cl_assert(utc_start);
+  pbl_test_assert(!out->asserts);
+  pbl_test_assert(minute_data);
+  pbl_test_assert(num_records);
+  pbl_test_assert(utc_start);
 
   s_sys_activity_get_minute_history_values.in[stage].num_records = *num_records;
   s_sys_activity_get_minute_history_values.in[stage].utc_start = *utc_start;
@@ -284,7 +284,7 @@ bool sys_activity_sessions_is_session_type_ongoing(ActivitySessionType type) {
 
 /////////////////////////////////////////
 
-void test_health__initialize(void) {
+PBL_TEST_SETUP(health) {
   TimezoneInfo tz_info = {
     .tm_zone = "UTC",
     .tm_gmtoff = 0,
@@ -316,23 +316,23 @@ void test_health__initialize(void) {
   s_activity_prefs_heart_rate_enabled = true;
 }
 
-void test_health__sum_today_returns_0_on_failure(void) {
+PBL_TEST(health, sum_today_returns_0_on_failure) {
   s_sys_activity_get_metric_values.out.result = false;
   s_sys_activity_get_metric_values.out.history[0] = 456;
   HealthValue result = health_service_sum_today(HealthMetricStepCount);
-  cl_assert_equal_i(0, result);
+  pbl_test_assert_eq(0, result);
 }
 
-void test_health__sum_today(void) {
+PBL_TEST(health, sum_today) {
   s_sys_activity_get_metric_values.out.history[0] = 123;
   s_sys_activity_get_metric_values.out.history[1] = 456;
   HealthValue result = health_service_sum_today(HealthMetricStepCount);
-  cl_assert_equal_i(123, result);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.metric, ActivityMetricStepCount);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
+  pbl_test_assert_eq(123, result);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.metric, ActivityMetricStepCount);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
 }
 
-#define cl_assert_equal_range(a, b)                                                                \
+#define pbl_test_assert_range_eq(a, b)                                                             \
   do {                                                                                             \
     HealthServiceTimeRange r_a = (a);                                                              \
     HealthServiceTimeRange r_b = (b);                                                              \
@@ -349,11 +349,11 @@ void test_health__sum_today(void) {
                (int)r_a.seconds_last_day, (int)r_a.seconds_total_last_day, (int)r_b.last_day_idx,  \
                (int)r_b.num_days, (int)r_b.seconds_first_day, (int)r_b.seconds_last_day,           \
                (int)r_b.seconds_total_last_day);                                                   \
-      clar__assert(0, __FILE__, __LINE__, "Expression is not true: ", error_msg, 1);               \
+      pbl_test_fail("%s", error_msg);                                                              \
     }                                                                                              \
   } while (0);
 
-void test_health__range_to_day_id(void) {
+PBL_TEST(health, range_to_day_id) {
   const time_t now = pbl_realtime();
 
   bool result;
@@ -361,40 +361,40 @@ void test_health__range_to_day_id(void) {
 
   // today
   result = prv_calculate_time_range(time_util_get_midnight_of(now), now, &range);
-  cl_assert(result);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 0,
-                                 .num_days = 1,
-                                 .seconds_first_day = 33142,
-                                 .seconds_last_day = 33142,
-                                 .seconds_total_last_day = 33142,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 0,
+                                    .num_days = 1,
+                                    .seconds_first_day = 33142,
+                                    .seconds_last_day = 33142,
+                                    .seconds_total_last_day = 33142,
+                                  }));
 
   // yesterday
   result = prv_calculate_time_range(time_util_get_midnight_of(now - PBL_SEC_PER_DAY),
                                     time_util_get_midnight_of(now), &range);
-  cl_assert(result);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 1,
-                                 .num_days = 1,
-                                 .seconds_first_day = 86400,
-                                 .seconds_last_day = 86400,
-                                 .seconds_total_last_day = 86400,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 1,
+                                    .num_days = 1,
+                                    .seconds_first_day = 86400,
+                                    .seconds_last_day = 86400,
+                                    .seconds_total_last_day = 86400,
+                                  }));
 
   // some time yesterday + today
   result = prv_calculate_time_range(now - PBL_SEC_PER_DAY, now, &range);
-  cl_assert(result);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 0,
-                                 .num_days = 2,
-                                 .seconds_first_day = 53258,
-                                 .seconds_last_day = 33142,
-                                 .seconds_total_last_day = 33142,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 0,
+                                    .num_days = 2,
+                                    .seconds_first_day = 53258,
+                                    .seconds_last_day = 33142,
+                                    .seconds_total_last_day = 33142,
+                                  }));
 }
 
-void test_health__range_to_day_id_respects_local_time(void) {
+PBL_TEST(health, range_to_day_id_respects_local_time) {
   const time_t now = pbl_realtime();
 
   bool result;
@@ -402,14 +402,14 @@ void test_health__range_to_day_id_respects_local_time(void) {
 
   // some time yesterday + today - as if UTC == localtime
   result = prv_calculate_time_range(now - PBL_SEC_PER_DAY, now, &range);
-  cl_assert(result);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 0,
-                                 .num_days = 2,
-                                 .seconds_first_day = 53258,
-                                 .seconds_last_day = 33142,
-                                 .seconds_total_last_day = 33142,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 0,
+                                    .num_days = 2,
+                                    .seconds_first_day = 53258,
+                                    .seconds_last_day = 33142,
+                                    .seconds_total_last_day = 33142,
+                                  }));
 
   // shifted one hour
   time_t utc_to_local_delta = PBL_SEC_PER_HOUR;
@@ -420,69 +420,69 @@ void test_health__range_to_day_id_respects_local_time(void) {
   time_util_update_timezone(&tz_info, 0, 0);
 
   result = prv_calculate_time_range(now - PBL_SEC_PER_DAY, now, &range);
-  cl_assert(result);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 0,
-                                 .num_days = 2,
-                                 .seconds_first_day = 53258 - utc_to_local_delta,
-                                 .seconds_last_day = 33142 + utc_to_local_delta,
-                                 .seconds_total_last_day = 33142 + utc_to_local_delta,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 0,
+                                    .num_days = 2,
+                                    .seconds_first_day = 53258 - utc_to_local_delta,
+                                    .seconds_last_day = 33142 + utc_to_local_delta,
+                                    .seconds_total_last_day = 33142 + utc_to_local_delta,
+                                  }));
 }
 
-void test_health__range_to_day_id_rejects_invalid_values(void) {
+PBL_TEST(health, range_to_day_id_rejects_invalid_values) {
   const time_t now = pbl_realtime();
   bool result;
 
   // check that we *can* return success
   result = prv_calculate_time_range(now - 10, now, nullptr);
-  cl_assert_equal_b(result, true);
+  pbl_test_assert(result);
 
   // in the future
   result = prv_calculate_time_range(now + 10, now + 20, nullptr);
-  cl_assert_equal_b(result, false);
+  pbl_test_assert(!result);
 
   // too far in the past
   result = prv_calculate_time_range(now - (ACTIVITY_HISTORY_DAYS + 10) * PBL_SEC_PER_DAY,
                                     now - (ACTIVITY_HISTORY_DAYS + 2) * PBL_SEC_PER_DAY, nullptr);
-  cl_assert_equal_b(result, false);
+  pbl_test_assert(!result);
 
   // start after end
   result = prv_calculate_time_range(now - 100, now - 200, nullptr);
-  cl_assert_equal_b(result, false);
+  pbl_test_assert(!result);
 }
 
-void test_health__range_to_day_id_clamps_values(void) {
+PBL_TEST(health, range_to_day_id_clamps_values) {
   const time_t now = pbl_realtime();
   bool result;
   HealthServiceTimeRange range;
 
   // clamps value that goes into the future
   result = prv_calculate_time_range(now - 10, now + 11, &range);
-  cl_assert_equal_b(result, true);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = 0,
-                                 .num_days = 1,
-                                 .seconds_first_day = 10,
-                                 .seconds_last_day = 10,
-                                 .seconds_total_last_day = 33142,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = 0,
+                                    .num_days = 1,
+                                    .seconds_first_day = 10,
+                                    .seconds_last_day = 10,
+                                    .seconds_total_last_day = 33142,
+                                  }));
 
   // clamps value that goes into the future
   const time_t first_valid_time =
       time_util_get_midnight_of(now - (ACTIVITY_HISTORY_DAYS - 1) * PBL_SEC_PER_DAY);
   result = prv_calculate_time_range(first_valid_time - 12, first_valid_time + 13, &range);
-  cl_assert_equal_b(result, true);
-  cl_assert_equal_range(range, ((HealthServiceTimeRange){
-                                 .last_day_idx = ACTIVITY_HISTORY_DAYS - 1,
-                                 .num_days = 1,
-                                 .seconds_first_day = 13,
-                                 .seconds_last_day = 13,
-                                 .seconds_total_last_day = 86400,
-                               }));
+  pbl_test_assert(result);
+  pbl_test_assert_range_eq(range, ((HealthServiceTimeRange){
+                                    .last_day_idx = ACTIVITY_HISTORY_DAYS - 1,
+                                    .num_days = 1,
+                                    .seconds_first_day = 13,
+                                    .seconds_last_day = 13,
+                                    .seconds_total_last_day = 86400,
+                                  }));
 }
 
-void test_health__sum_full_days(void) {
+PBL_TEST(health, sum_full_days) {
   // use values structured as binary mask so we can detect if we sum up currect days
   s_sys_activity_get_metric_values.out.history[0] = 1000;
   s_sys_activity_get_metric_values.out.history[1] = 2000;
@@ -494,26 +494,26 @@ void test_health__sum_full_days(void) {
   HealthValue result;
   // today until now
   result = health_service_sum(HealthMetricStepCount, time_util_get_midnight_of(now), now);
-  cl_assert_equal_i(result, 1000);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
+  pbl_test_assert_eq(result, 1000);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
 
   // today into future
   result = health_service_sum(HealthMetricStepCount, time_util_get_midnight_of(now), now + 12345);
-  cl_assert_equal_i(result, 1000);
+  pbl_test_assert_eq(result, 1000);
 
   // yesterday
   result =
       health_service_sum(HealthMetricStepCount, time_util_get_midnight_of(now) - PBL_SEC_PER_DAY,
                          time_util_get_midnight_of(now));
-  cl_assert_equal_i(result, 2000);
+  pbl_test_assert_eq(result, 2000);
 
   // yesterday and today
   result = health_service_sum(HealthMetricStepCount,
                               time_util_get_midnight_of(now) - PBL_SEC_PER_DAY, now);
-  cl_assert_equal_i(result, 1000 + 2000);
+  pbl_test_assert_eq(result, 1000 + 2000);
 }
 
-void test_health__process_range(void) {
+PBL_TEST(health, process_range) {
   HealthValue values[4] = {1000, 1000, 1000, 1000};
   HealthServiceTimeRange range = {
     .num_days = 3,
@@ -524,49 +524,49 @@ void test_health__process_range(void) {
 
   // make sure we treat first and last day correctly (last == idx 0)
   prv_adjust_value_boundaries(values, PBL_ARRAY_SIZE(values), &range);
-  cl_assert_equal_i(values[0], 1000 / 5);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000 / 10);
+  pbl_test_assert_eq(values[0], 1000 / 5);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000 / 10);
 
   // ensure we look at seconds_total_last_day
   values[0] = 1000;
   values[2] = 1000;
   range.seconds_total_last_day = PBL_SEC_PER_DAY / 4;
   prv_adjust_value_boundaries(values, PBL_ARRAY_SIZE(values), &range);
-  cl_assert_equal_i(values[0], 4 * 1000 / 5);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000 / 10);
+  pbl_test_assert_eq(values[0], 4 * 1000 / 5);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000 / 10);
 
   // ensure we don't calculate a single day multiple times
   values[0] = 1000;
   values[2] = 1000;
   range.num_days = 1;
   prv_adjust_value_boundaries(values, PBL_ARRAY_SIZE(values), &range);
-  cl_assert_equal_i(values[0], 4 * 1000 / 5);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000);
+  pbl_test_assert_eq(values[0], 4 * 1000 / 5);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000);
 
   // ensure we can handle smaller array than range - nothing will be processed
   values[0] = 1000;
   range.num_days = 2;
   prv_adjust_value_boundaries(values, 1, &range);
-  cl_assert_equal_i(values[0], 1000);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000);
+  pbl_test_assert_eq(values[0], 1000);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000);
 
   // ensure we can handle empty sets
   values[0] = 1000;
   prv_adjust_value_boundaries(values, 0, &range);
-  cl_assert_equal_i(values[0], 1000);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000);
+  pbl_test_assert_eq(values[0], 1000);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000);
 
   // ensure we can handle empty ranges
   range.num_days = 0;
   prv_adjust_value_boundaries(values, PBL_ARRAY_SIZE(values), &range);
-  cl_assert_equal_i(values[0], 1000);
-  cl_assert_equal_i(values[1], 1000);
-  cl_assert_equal_i(values[2], 1000);
+  pbl_test_assert_eq(values[0], 1000);
+  pbl_test_assert_eq(values[1], 1000);
+  pbl_test_assert_eq(values[2], 1000);
 
   // ensure we correctly handle the day index
   range = (HealthServiceTimeRange){
@@ -577,13 +577,13 @@ void test_health__process_range(void) {
     .seconds_total_last_day = PBL_SEC_PER_DAY,
   };
   prv_adjust_value_boundaries(values, PBL_ARRAY_SIZE(values), &range);
-  cl_assert_equal_i(values[0], 1000);
-  cl_assert_equal_i(values[1], 1000 / 5);
-  cl_assert_equal_i(values[2], 1000);
-  cl_assert_equal_i(values[3], 1000 / 10);
+  pbl_test_assert_eq(values[0], 1000);
+  pbl_test_assert_eq(values[1], 1000 / 5);
+  pbl_test_assert_eq(values[2], 1000);
+  pbl_test_assert_eq(values[3], 1000 / 10);
 }
 
-void test_health__sum_fraction_days(void) {
+PBL_TEST(health, sum_fraction_days) {
   // use values structured as binary mask so we can detect if we sum up currect days
   s_sys_activity_get_metric_values.out.history[0] = 1000;
   s_sys_activity_get_metric_values.out.history[1] = 2000;
@@ -597,84 +597,84 @@ void test_health__sum_fraction_days(void) {
   result =
       health_service_sum(HealthMetricStepCount, time_util_get_midnight_of(now) - PBL_SEC_PER_DAY,
                          time_util_get_midnight_of(now) - PBL_SEC_PER_DAY / 4);
-  cl_assert_equal_i(result, 1500);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
+  pbl_test_assert_eq(result, 1500);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.history_len, ACTIVITY_HISTORY_DAYS);
 
   // 1/2 of today's captured seconds so far
   result = health_service_sum(HealthMetricStepCount, time_util_get_midnight_of(now),
                               (time_util_get_midnight_of(now) + now) / 2);
-  cl_assert_equal_i(result, 500);
+  pbl_test_assert_eq(result, 500);
 }
 
-void test_health__cache(void) {
-  cl_assert_equal_p(s_health_service.cache, nullptr);
+PBL_TEST(health, cache) {
+  pbl_test_assert_ptr_eq(s_health_service.cache, nullptr);
   health_service_events_subscribe(nullptr, nullptr);
   HealthServiceCache *const cache = s_health_service.cache;
-  cl_assert(cache != nullptr);
+  pbl_test_assert(cache != nullptr);
 
   // cache is preserved
   health_service_events_subscribe(nullptr, nullptr);
-  cl_assert_equal_p(s_health_service.cache, cache);
+  pbl_test_assert_ptr_eq(s_health_service.cache, cache);
 
   health_service_events_unsubscribe();
-  cl_assert_equal_p(s_health_service.cache, nullptr);
+  pbl_test_assert_ptr_eq(s_health_service.cache, nullptr);
 
   // multiple unsubscribe/empty cache doesn't cause a problem
   health_service_events_unsubscribe();
-  cl_assert_equal_p(s_health_service.cache, nullptr);
+  pbl_test_assert_ptr_eq(s_health_service.cache, nullptr);
 }
 
-void test_health__metric_accessible(void) {
+PBL_TEST(health, metric_accessible) {
   const time_t now = pbl_realtime();
 
   HealthServiceAccessibilityMask accessible;
   // all value in the future
   accessible = health_service_metric_accessible(HealthMetricStepCount, now + 10, now + 20);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskNotAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskNotAvailable);
 
   // normal value is available
   accessible = health_service_metric_accessible(HealthMetricStepCount, now - 10, now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 
   // values that partly are in unsupported range are available
   accessible = health_service_metric_accessible(HealthMetricStepCount, now - 10, now + 20);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 
   // if all values are -1, data is not available
   s_sys_activity_get_metric_values.out.history[0] = -1;
   s_sys_activity_get_metric_values.out.history[1] = -1;
   accessible = health_service_metric_accessible(HealthMetricStepCount, now - PBL_SEC_PER_DAY, now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskNotAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskNotAvailable);
 
   // if some values are >= 0, data is not available (day at idx 2)
   accessible =
       health_service_metric_accessible(HealthMetricStepCount, now - 2 * PBL_SEC_PER_DAY, now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 }
 
-void test_health__metric_hr_accessible(void) {
+PBL_TEST(health, metric_hr_accessible) {
   const time_t now = pbl_realtime();
 
   HealthServiceAccessibilityMask accessible;
   // all value in the future
   accessible = health_service_metric_accessible(HealthMetricHeartRateBPM, now + 10, now + 20);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskNotAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskNotAvailable);
 
   // normal value is available
   accessible = health_service_metric_accessible(HealthMetricHeartRateBPM, now - 10, now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 
   // values that partly are in unsupported range are available
   accessible = health_service_metric_accessible(HealthMetricHeartRateBPM, now - 10, now + 20);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 
   // HR has a limit of two hours. Make sure if we are within that range it's available
   accessible =
       health_service_metric_accessible(HealthMetricHeartRateBPM, now - 2 * PBL_SEC_PER_HOUR, now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 }
 
-void test_health__metric_hr_averaged_accessible(void) {
+PBL_TEST(health, metric_hr_averaged_accessible) {
   const time_t now = pbl_realtime();
 
   typedef struct {
@@ -729,11 +729,11 @@ void test_health__metric_hr_averaged_accessible(void) {
                                                            test->in.time_end, test->in.scope);
     PBL_LOG_DBG("%s\nMetric: %d, start: %d, end: %d, Scope: %d", test->desc, (int)test->in.metric,
                 (int)test->in.time_start, (int)test->in.time_end, (int)test->in.scope);
-    cl_assert_equal_i(accessible, tests[i].out.accessible);
+    pbl_test_assert_eq(accessible, tests[i].out.accessible);
   }
 }
 
-void test_health__metric_hr_aggregate_averaged_accessible(void) {
+PBL_TEST(health, metric_hr_aggregate_averaged_accessible) {
   const time_t now = pbl_realtime();
 
   typedef struct {
@@ -805,11 +805,11 @@ void test_health__metric_hr_aggregate_averaged_accessible(void) {
     PBL_LOG_DBG("%s\nMetric: %d, start: %d, end: %d, Aggregation: %d, Scope: %d", test->desc,
                 (int)test->in.metric, (int)test->in.time_start, (int)test->in.time_end,
                 (int)test->in.aggregation, (int)test->in.scope);
-    cl_assert_equal_i(accessible, tests[i].out.accessible);
+    pbl_test_assert_eq(accessible, tests[i].out.accessible);
   }
 }
 
-void test_health__sleep_session_matches(void) {
+PBL_TEST(health, sleep_session_matches) {
   const time_t now = pbl_realtime();
   ActivitySession session = {
     .type = ActivitySessionType_Sleep,
@@ -820,60 +820,59 @@ void test_health__sleep_session_matches(void) {
       prv_activity_session_matches;
 
   // mask none matches nothing
-  cl_assert_equal_b(false, fun(&session, HealthActivityNone, now - (10 * PBL_SEC_PER_MIN), now));
+  pbl_test_assert(!(fun(&session, HealthActivityNone, now - (10 * PBL_SEC_PER_MIN), now)));
 
   // mask restful doesn't match
-  cl_assert_equal_b(false,
-                    fun(&session, HealthActivityRestfulSleep, now - (10 * PBL_SEC_PER_MIN), now));
+  pbl_test_assert(!(fun(&session, HealthActivityRestfulSleep, now - (10 * PBL_SEC_PER_MIN), now)));
 
   // exact time range matches
-  cl_assert_equal_b(true, fun(&session, HealthActivityMaskAll, now - (10 * PBL_SEC_PER_MIN), now));
+  pbl_test_assert(fun(&session, HealthActivityMaskAll, now - (10 * PBL_SEC_PER_MIN), now));
 
   // too large time range matches
-  cl_assert_equal_b(true, fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
-                              now + (10 * PBL_SEC_PER_MIN)));
+  pbl_test_assert(fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
+                      now + (10 * PBL_SEC_PER_MIN)));
 
   // range before doesn't match, even if it touches
-  cl_assert_equal_b(false, fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
-                               now - (10 * PBL_SEC_PER_MIN)));
+  pbl_test_assert(!(fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
+                        now - (10 * PBL_SEC_PER_MIN))));
 
   // range after doesn't match, even if it touches
-  cl_assert_equal_b(false, fun(&session, HealthActivityMaskAll, now, now + (10 * PBL_SEC_PER_MIN)));
+  pbl_test_assert(!(fun(&session, HealthActivityMaskAll, now, now + (10 * PBL_SEC_PER_MIN))));
 
   // range that starts before matches
-  cl_assert_equal_b(true, fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
-                              now - (9 * PBL_SEC_PER_MIN)));
+  pbl_test_assert(fun(&session, HealthActivityMaskAll, now - (20 * PBL_SEC_PER_MIN),
+                      now - (9 * PBL_SEC_PER_MIN)));
 
   // range that ends after matches
-  cl_assert_equal_b(true, fun(&session, HealthActivityMaskAll, now - (1 * PBL_SEC_PER_MIN),
-                              now + (10 * PBL_SEC_PER_MIN)));
+  pbl_test_assert(fun(&session, HealthActivityMaskAll, now - (1 * PBL_SEC_PER_MIN),
+                      now + (10 * PBL_SEC_PER_MIN)));
 }
 
-void test_health__any_activity_accessible(void) {
+PBL_TEST(health, any_activity_accessible) {
   const time_t now = pbl_realtime();
   HealthServiceAccessibilityMask accessible;
 
   // empty mask => not available
   accessible =
       health_service_any_activity_accessible(HealthActivityNone, now - (10 * PBL_SEC_PER_MIN), now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskNotAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskNotAvailable);
 
   accessible = health_service_any_activity_accessible(HealthActivityMaskAll,
                                                       now - (10 * PBL_SEC_PER_MIN), now);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 
   // too far in the past
   accessible = health_service_any_activity_accessible(
       HealthActivityMaskAll, now - 10 * PBL_SEC_PER_DAY, now - 9 * PBL_SEC_PER_DAY);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskNotAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskNotAvailable);
 
   // range far into to past and future
   accessible = health_service_any_activity_accessible(
       HealthActivityMaskAll, now - 10 * PBL_SEC_PER_DAY, now + 10 * PBL_SEC_PER_DAY);
-  cl_assert_equal_i(accessible, HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert_eq(accessible, HealthServiceAccessibilityMaskAvailable);
 }
 
-void test_health__activities_iterate(void) {
+PBL_TEST(health, activities_iterate) {
   const time_t now = pbl_realtime();
 
   // start from oldest to most-recent - this is more or less an arbitrary order
@@ -923,21 +922,22 @@ void test_health__activities_iterate(void) {
   // result from mocked sys_activity_get_sessions_values is still false
   health_service_activities_iterate(HealthActivityMaskAll, now - (100 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(0, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq(0, s_prv_activity_cb__call_count);
 
   s_sys_activity_get_sessions_values.out.result = true;
   // result from mocked sys_activity_get_sessions_values is still 0 sessions
   health_service_activities_iterate(HealthActivityMaskAll, now - (100 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(0, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq(0, s_prv_activity_cb__call_count);
 
   // respect mask for RestfulSleep
   s_prv_activity_cb__call_count = 0;
   s_sys_activity_get_sessions_values.out.num_sessions = 7;
   health_service_activities_iterate(HealthActivityRestfulSleep, now - (100 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(num_restfulsleep_sessions, s_prv_activity_cb__call_count);
-  cl_assert_equal_b(s_prv_activity_cb__args[0].activity, HealthActivityRestfulSleep);
+  pbl_test_assert_eq(num_restfulsleep_sessions, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq((bool)(s_prv_activity_cb__args[0].activity),
+                     (bool)(HealthActivityRestfulSleep));
 
   // respect mask for Run/Walk
   s_prv_activity_cb__call_count = 0;
@@ -945,102 +945,108 @@ void test_health__activities_iterate(void) {
   health_service_activities_iterate(
       HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout,
       now - (100 * PBL_SEC_PER_MIN), now, HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(num_run_sessions + num_walk_sessions + num_open_sessions,
-                    s_prv_activity_cb__call_count);
-  cl_assert_equal_b(s_prv_activity_cb__args[0].activity, HealthActivityRun);
+  pbl_test_assert_eq(num_run_sessions + num_walk_sessions + num_open_sessions,
+                     s_prv_activity_cb__call_count);
+  pbl_test_assert_eq((bool)(s_prv_activity_cb__args[0].activity), (bool)(HealthActivityRun));
 
   // respect range
   s_prv_activity_cb__call_count = 0;
   s_sys_activity_get_sessions_values.out.num_sessions = 7;
   health_service_activities_iterate(HealthActivitySleep, now - (15 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(1, s_prv_activity_cb__call_count);
-  cl_assert_equal_b(s_prv_activity_cb__args[0].activity, HealthActivitySleep);
+  pbl_test_assert_eq(1, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq((bool)(s_prv_activity_cb__args[0].activity), (bool)(HealthActivitySleep));
 
   // order direction past
   s_prv_activity_cb__call_count = 0;
   health_service_activities_iterate(HealthActivityMaskAll, now - (200 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionPast, prv_activity_cb, nullptr);
-  cl_assert_equal_i(7, s_prv_activity_cb__call_count);
-  cl_assert_equal_i(s_prv_activity_cb__args[0].time_start,
-                    s_sys_activity_get_sessions_values.out.sessions[1].start_utc);
-  cl_assert_equal_i(s_prv_activity_cb__args[3].time_start,
-                    s_sys_activity_get_sessions_values.out.sessions[2].start_utc);
+  pbl_test_assert_eq(7, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq(s_prv_activity_cb__args[0].time_start,
+                     s_sys_activity_get_sessions_values.out.sessions[1].start_utc);
+  pbl_test_assert_eq(s_prv_activity_cb__args[3].time_start,
+                     s_sys_activity_get_sessions_values.out.sessions[2].start_utc);
 
   // order direction future
   s_prv_activity_cb__call_count = 0;
   health_service_activities_iterate(HealthActivityMaskAll, now - (200 * PBL_SEC_PER_MIN), now,
                                     HealthIterationDirectionFuture, prv_activity_cb, nullptr);
-  cl_assert_equal_i(7, s_prv_activity_cb__call_count);
-  cl_assert_equal_i(s_prv_activity_cb__args[0].time_start,
-                    s_sys_activity_get_sessions_values.out.sessions[6].start_utc);
-  cl_assert_equal_i(s_prv_activity_cb__args[6].time_start,
-                    s_sys_activity_get_sessions_values.out.sessions[0].start_utc);
+  pbl_test_assert_eq(7, s_prv_activity_cb__call_count);
+  pbl_test_assert_eq(s_prv_activity_cb__args[0].time_start,
+                     s_sys_activity_get_sessions_values.out.sessions[6].start_utc);
+  pbl_test_assert_eq(s_prv_activity_cb__args[6].time_start,
+                     s_sys_activity_get_sessions_values.out.sessions[0].start_utc);
 }
 
-void test_health__peek_current_activities(void) {
+PBL_TEST(health, peek_current_activities) {
   HealthActivityMask activities;
   activities = health_service_peek_current_activities();
-  cl_assert_equal_i(activities, HealthActivityNone);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.history_len, 1);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.metric, ActivityMetricSleepState);
+  pbl_test_assert_eq(activities, HealthActivityNone);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.history_len, 1);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.metric, ActivityMetricSleepState);
 
   s_sys_activity_get_metric_values.out.history[0] = ActivitySleepStateLightSleep;
   activities = health_service_peek_current_activities();
-  cl_assert_equal_i(activities, HealthActivitySleep);
+  pbl_test_assert_eq(activities, HealthActivitySleep);
 
   s_sys_activity_get_metric_values.out.history[0] = ActivitySleepStateRestfulSleep;
   activities = health_service_peek_current_activities();
-  cl_assert_equal_i(activities, HealthActivitySleep | HealthActivityRestfulSleep);
+  pbl_test_assert_eq(activities, HealthActivitySleep | HealthActivityRestfulSleep);
 
   s_sys_activity_get_metric_values.out.history[0] = ActivitySleepStateAwake;
   s_activity_sessions_ongoing[ActivitySessionType_Run] = true;
   s_activity_sessions_ongoing[ActivitySessionType_Walk] = true;
   s_activity_sessions_ongoing[ActivitySessionType_Open] = true;
   activities = health_service_peek_current_activities();
-  cl_assert_equal_i(activities, HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout);
+  pbl_test_assert_eq(activities,
+                     HealthActivityRun | HealthActivityWalk | HealthActivityOpenWorkout);
 }
 
-void test_health__session_compare(void) {
+PBL_TEST(health, session_compare) {
   const time_t now = pbl_realtime();
 
   // both start at the same time
-  cl_assert(0 == prv_session_compare(&(ActivitySession){.start_utc = now, .length_min = 10},
-                                     &(ActivitySession){.start_utc = now, .length_min = 5},
-                                     HealthIterationDirectionFuture));
+  pbl_test_assert(0 == prv_session_compare(&(ActivitySession){.start_utc = now, .length_min = 10},
+                                           &(ActivitySession){.start_utc = now, .length_min = 5},
+                                           HealthIterationDirectionFuture));
 
   // a starts earlier
-  cl_assert(0 > prv_session_compare(
-                    &(ActivitySession){.start_utc = now, .length_min = 10},
-                    &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
-                    HealthIterationDirectionFuture));
+  pbl_test_assert(0 >
+                  prv_session_compare(
+                      &(ActivitySession){.start_utc = now, .length_min = 10},
+                      &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
+                      HealthIterationDirectionFuture));
 
   // b starts earlier
-  cl_assert(0 < prv_session_compare(
-                    &(ActivitySession){.start_utc = now, .length_min = 10},
-                    &(ActivitySession){.start_utc = now - (2 * PBL_SEC_PER_MIN), .length_min = 5},
-                    HealthIterationDirectionFuture));
+  pbl_test_assert(0 <
+                  prv_session_compare(
+                      &(ActivitySession){.start_utc = now, .length_min = 10},
+                      &(ActivitySession){.start_utc = now - (2 * PBL_SEC_PER_MIN), .length_min = 5},
+                      HealthIterationDirectionFuture));
 
   // both end at the same time
-  cl_assert(0 == prv_session_compare(
-                     &(ActivitySession){.start_utc = now, .length_min = 10},
-                     &(ActivitySession){.start_utc = now + (5 * PBL_SEC_PER_MIN), .length_min = 5},
-                     HealthIterationDirectionPast));
+  pbl_test_assert(0 ==
+                  prv_session_compare(
+                      &(ActivitySession){.start_utc = now, .length_min = 10},
+                      &(ActivitySession){.start_utc = now + (5 * PBL_SEC_PER_MIN), .length_min = 5},
+                      HealthIterationDirectionPast));
 
   // a ends later
-  cl_assert(0 > prv_session_compare(
-                    &(ActivitySession){.start_utc = now, .length_min = 10},
-                    &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
-                    HealthIterationDirectionPast));
+  pbl_test_assert(0 >
+                  prv_session_compare(
+                      &(ActivitySession){.start_utc = now, .length_min = 10},
+                      &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
+                      HealthIterationDirectionPast));
 
   // b ends later
-  cl_assert(0 < prv_session_compare(
-                    &(ActivitySession){.start_utc = now, .length_min = 5},
-                    &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
-                    HealthIterationDirectionPast));
+  pbl_test_assert(0 <
+                  prv_session_compare(
+                      &(ActivitySession){.start_utc = now, .length_min = 5},
+                      &(ActivitySession){.start_utc = now + (2 * PBL_SEC_PER_MIN), .length_min = 5},
+                      HealthIterationDirectionPast));
 }
 
-void test_health__get_minute_history_edge_case_args(void) {
+PBL_TEST(health, get_minute_history_edge_case_args) {
   const time_t now = pbl_realtime();
 
   HealthMinuteData data[5] = {};
@@ -1051,20 +1057,20 @@ void test_health__get_minute_history_edge_case_args(void) {
   pbl_time32_t time_end = now - 20;
   written =
       health_service_get_minute_history(nullptr, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(0, written);
+  pbl_test_assert_eq(0, written);
 
   // empty boundary
   written = health_service_get_minute_history(data, 0, &time_start, &time_end);
-  cl_assert_equal_i(0, written);
+  pbl_test_assert_eq(0, written);
 
   // empty start
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), nullptr, &time_end);
-  cl_assert_equal_i(0, written);
+  pbl_test_assert_eq(0, written);
 
   // empty end before start
   pbl_time32_t early_end = time_start - 20 * PBL_SEC_PER_MIN;
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &early_end);
-  cl_assert_equal_i(0, written);
+  pbl_test_assert_eq(0, written);
 
   // empty end works just fine
   s_sys_activity_get_minute_history_values = (sys_activity_get_minute_history_values){
@@ -1074,10 +1080,10 @@ void test_health__get_minute_history_edge_case_args(void) {
     },
   };
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, nullptr);
-  cl_assert_equal_i(2, written);
+  pbl_test_assert_eq(2, written);
 }
 
-void test_health__get_minute_history(void) {
+PBL_TEST(health, get_minute_history) {
   const time_t now = pbl_realtime();
 
   HealthMinuteData data[5] = {};
@@ -1099,21 +1105,21 @@ void test_health__get_minute_history(void) {
   pbl_time32_t time_start = now - 10 * PBL_SEC_PER_MIN - 30;
   pbl_time32_t time_end = now - 20;
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(3, written);
-  cl_assert_equal_i(now - 10 * PBL_SEC_PER_MIN, time_start);
-  cl_assert_equal_i(time_start + written * PBL_SEC_PER_MIN, time_end);
-  cl_assert_equal_i(1, data[0].steps);
-  cl_assert_equal_i(2, data[1].steps);
-  cl_assert_equal_i(3, data[2].steps);
+  pbl_test_assert_eq(3, written);
+  pbl_test_assert_eq(now - 10 * PBL_SEC_PER_MIN, time_start);
+  pbl_test_assert_eq(time_start + written * PBL_SEC_PER_MIN, time_end);
+  pbl_test_assert_eq(1, data[0].steps);
+  pbl_test_assert_eq(2, data[1].steps);
+  pbl_test_assert_eq(3, data[2].steps);
 
   // if internal sys_activity returns false, no records were written
   s_sys_activity_get_minute_history_values.stage = 0;
   s_sys_activity_get_minute_history_values.out[0].result = false;
   written = health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(0, written);
+  pbl_test_assert_eq(0, written);
 }
 
-void test_health__get_minute_history_respects_time_end(void) {
+PBL_TEST(health, get_minute_history_respects_time_end) {
   s_sys_activity_get_minute_history_values.stage = 0;
   s_sys_activity_get_minute_history_values.out[0].asserts = false;
 
@@ -1131,21 +1137,21 @@ void test_health__get_minute_history_respects_time_end(void) {
   time_start = time_on_boundary;
   time_end = time_start + (5 * PBL_SEC_PER_MIN / 2);
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(3, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(3, s_sys_activity_get_minute_history_values.in[0].num_records);
 
   // respects time_end, 1 minute => 1 records
   s_sys_activity_get_minute_history_values.stage = 0;
   time_start = time_on_boundary;
   time_end = time_start + PBL_SEC_PER_MIN;
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(1, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(1, s_sys_activity_get_minute_history_values.in[0].num_records);
 
   // respects time_end == time_start => 0 records
   s_sys_activity_get_minute_history_values.stage = 0;
   time_start = time_on_boundary;
   time_end = time_start;
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(0, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(0, s_sys_activity_get_minute_history_values.in[0].num_records);
 
   ////////////
   // start time almost on the next minute
@@ -1155,24 +1161,24 @@ void test_health__get_minute_history_respects_time_end(void) {
   time_start = time_almost_next_minute;
   time_end = time_start + (5 * PBL_SEC_PER_MIN / 2);
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(4, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(4, s_sys_activity_get_minute_history_values.in[0].num_records);
 
   // respects time_end, 1 minute => 1 records
   s_sys_activity_get_minute_history_values.stage = 0;
   time_start = time_almost_next_minute;
   time_end = time_start + PBL_SEC_PER_MIN;
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(2, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(2, s_sys_activity_get_minute_history_values.in[0].num_records);
 
   // respects time_end == time_start => 0 records
   s_sys_activity_get_minute_history_values.stage = 0;
   time_start = time_almost_next_minute;
   time_end = time_start;
   health_service_get_minute_history(data, PBL_ARRAY_SIZE(data), &time_start, &time_end);
-  cl_assert_equal_i(1, s_sys_activity_get_minute_history_values.in[0].num_records);
+  pbl_test_assert_eq(1, s_sys_activity_get_minute_history_values.in[0].num_records);
 }
 
-void test_health__get_yesterdays_sleep_activity(void) {
+PBL_TEST(health, get_yesterdays_sleep_activity) {
   HealthValue start_sec;
   HealthValue end_sec;
   // our mock setup doesn't provide configurations for multiple calls
@@ -1181,16 +1187,16 @@ void test_health__get_yesterdays_sleep_activity(void) {
 
   s_sys_activity_get_metric_values.out.history[0] = 123;
   bool success = health_service_private_get_yesterdays_sleep_activity(&start_sec, &end_sec);
-  cl_assert(success);
-  cl_assert_equal_i(123, start_sec);
-  cl_assert_equal_i(123, end_sec);
-  cl_assert_equal_i(1, s_sys_activity_get_metric_values.in.history_len);
-  cl_assert_equal_i(ActivityMetricSleepExitAtSeconds, s_sys_activity_get_metric_values.in.metric);
+  pbl_test_assert(success);
+  pbl_test_assert_eq(123, start_sec);
+  pbl_test_assert_eq(123, end_sec);
+  pbl_test_assert_eq(1, s_sys_activity_get_metric_values.in.history_len);
+  pbl_test_assert_eq(ActivityMetricSleepExitAtSeconds, s_sys_activity_get_metric_values.in.metric);
 }
 
 // Test that health_service_sum_averaged() returns the correct result when asked to get the
 // average daily value of a metric
-void test_health__avg_full_days(void) {
+PBL_TEST(health, avg_full_days) {
   // Get the current time and day
   const time_t now = pbl_realtime();
   struct pbl_tm local_tm;
@@ -1245,31 +1251,31 @@ void test_health__avg_full_days(void) {
   result = health_service_sum_averaged(HealthMetricStepCount,
                                        time_util_get_midnight_of(now) - PBL_SEC_PER_DAY,
                                        time_util_get_midnight_of(now), HealthServiceTimeScopeDaily);
-  cl_assert_equal_i(result, exp_daily);
+  pbl_test_assert_eq(result, exp_daily);
 
   // All of our tests set "now" to Mon, 28 Dec 2015 09:12:22 GMT, so yesterday was a Sunday
   result = health_service_sum_averaged(
       HealthMetricStepCount, time_util_get_midnight_of(now) - PBL_SEC_PER_DAY,
       time_util_get_midnight_of(now), HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(result, exp_weekend);
+  pbl_test_assert_eq(result, exp_weekend);
 
   // All of our tests set "now" to Mon, 28 Dec 2015 09:12:22 GMT, so today is a weekday
   result = health_service_sum_averaged(HealthMetricStepCount, time_util_get_midnight_of(now),
                                        time_util_get_midnight_of(now) + PBL_SEC_PER_DAY,
                                        HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(result, exp_weekday);
+  pbl_test_assert_eq(result, exp_weekday);
 
   // Average weekly value
   result = health_service_sum_averaged(HealthMetricStepCount, time_util_get_midnight_of(now),
                                        time_util_get_midnight_of(now) + PBL_SEC_PER_DAY,
                                        HealthServiceTimeScopeWeekly);
-  cl_assert_equal_i(result, exp_weekly);
+  pbl_test_assert_eq(result, exp_weekly);
 
   // Average weekly 48hr avg
   result = health_service_sum_averaged(HealthMetricStepCount, time_util_get_midnight_of(now),
                                        time_util_get_midnight_of(now) + 2 * PBL_SEC_PER_DAY,
                                        HealthServiceTimeScopeWeekly);
-  cl_assert_equal_i(result, 2 * exp_weekly);
+  pbl_test_assert_eq(result, 2 * exp_weekly);
 }
 
 // Return the sum of a bunch of step average chunks that cover the given time range. The time
@@ -1278,8 +1284,8 @@ void test_health__avg_full_days(void) {
 // Once the Health app is updated to also use the Health API, we can change this logic freely.
 static uint32_t prv_averages_sum(uint32_t minute_start_idx, uint32_t minute_end_idx,
                                  const ActivityMetricAverages *avgs) {
-  cl_assert(minute_start_idx < PBL_MIN_PER_DAY);
-  cl_assert(minute_end_idx < PBL_MIN_PER_DAY);
+  pbl_test_assert(minute_start_idx < PBL_MIN_PER_DAY);
+  pbl_test_assert(minute_end_idx < PBL_MIN_PER_DAY);
 
   const int k_minutes_per_step_avg = PBL_MIN_PER_DAY / ACTIVITY_NUM_METRIC_AVERAGES;
   uint32_t chunk_start_idx = minute_start_idx / k_minutes_per_step_avg;
@@ -1293,7 +1299,7 @@ static uint32_t prv_averages_sum(uint32_t minute_start_idx, uint32_t minute_end_
 
 // Test that health_service_sum_averaged() returns the correct result when asked to get the
 // intraday average of a metric.
-void test_health__avg_partial_days(void) {
+PBL_TEST(health, avg_partial_days) {
   // Get the current time and day
   const time_t now = pbl_realtime();
   struct pbl_tm local_tm;
@@ -1301,7 +1307,7 @@ void test_health__avg_partial_days(void) {
   enum pbl_weekday day_in_week = local_tm.tm_wday;
 
   // Our _initialize should set us to Monday, 9am UTC
-  cl_assert_equal_i(day_in_week, PBL_MONDAY);
+  pbl_test_assert_eq(day_in_week, PBL_MONDAY);
 
   // ----------------------------------
   // Let's fill in known data for the 15-minute step averages
@@ -1336,7 +1342,7 @@ void test_health__avg_partial_days(void) {
   HealthValue value = health_service_sum_averaged(HealthMetricStepCount, start_of_today,
                                                   start_of_today + (9 * PBL_SEC_PER_HOUR),
                                                   HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 
   // ---
   // Compute weekday HealthMetricActiveSeconds from midnight to 9am. This should use the daily
@@ -1347,7 +1353,7 @@ void test_health__avg_partial_days(void) {
   value = health_service_sum_averaged(HealthMetricActiveSeconds, start_of_today,
                                       start_of_today + (9 * PBL_SEC_PER_HOUR),
                                       HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 
   // ---
   // Compute weekend step average from 4am to 9am. This should use the 15-minute
@@ -1360,7 +1366,7 @@ void test_health__avg_partial_days(void) {
   value = health_service_sum_averaged(HealthMetricStepCount, start_time,
                                       start_time + (5 * PBL_SEC_PER_HOUR),
                                       HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 
   // ---
   // Compute weekend HealthMetricActiveSeconds average from 4am to 9am. This should use the
@@ -1371,7 +1377,7 @@ void test_health__avg_partial_days(void) {
   value = health_service_sum_averaged(HealthMetricActiveSeconds, start_time,
                                       start_time + (5 * PBL_SEC_PER_HOUR),
                                       HealthServiceTimeScopeDailyWeekdayOrWeekend);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 
   // ---
   // Compute daily step average from midnight to 9am. This should use the 15-minute
@@ -1386,24 +1392,24 @@ void test_health__avg_partial_days(void) {
   value = health_service_sum_averaged(HealthMetricStepCount, start_of_today,
                                       start_of_today + (9 * PBL_SEC_PER_HOUR),
                                       HealthServiceTimeScopeDaily);
-  cl_assert_equal_i(value, exp_value);
+  pbl_test_assert_eq(value, exp_value);
 }
 
-void test_health__get_measurement_system_for_display(void) {
+PBL_TEST(health, get_measurement_system_for_display) {
   MeasurementSystem actual =
       health_service_get_measurement_system_for_display(HealthMetricSleepSeconds);
-  cl_assert_equal_i(actual, MeasurementSystemUnknown);
+  pbl_test_assert_eq(actual, MeasurementSystemUnknown);
 
   s_units_distance_result = UnitsDistance_Miles;
   actual = health_service_get_measurement_system_for_display(HealthMetricWalkedDistanceMeters);
-  cl_assert_equal_i(actual, MeasurementSystemImperial);
+  pbl_test_assert_eq(actual, MeasurementSystemImperial);
 
   s_units_distance_result = UnitsDistance_KM;
   actual = health_service_get_measurement_system_for_display(HealthMetricWalkedDistanceMeters);
-  cl_assert_equal_i(actual, MeasurementSystemMetric);
+  pbl_test_assert_eq(actual, MeasurementSystemMetric);
 }
 
-void test_health__peek_current_value(void) {
+PBL_TEST(health, peek_current_value) {
   const time_t now_utc = pbl_realtime();
 
   // Set the return value to a valid time (Less than HS_MAX_AGE_HR_SAMPLE from the current time)
@@ -1412,36 +1418,36 @@ void test_health__peek_current_value(void) {
   s_sys_activity_get_metric_values.out.history[0] = 123;
   s_sys_activity_get_metric_values.out.history[1] = 456;
   HealthValue result = health_service_peek_current_value(HealthMetricHeartRateBPM);
-  cl_assert_equal_i(123, result);
+  pbl_test_assert_eq(123, result);
   const ActivityMetric IN_METRIC = ActivityMetricHeartRateFilteredBPM;
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.metric, IN_METRIC);
-  cl_assert_equal_i(s_sys_activity_get_metric_values.in.history_len, 1);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.metric, IN_METRIC);
+  pbl_test_assert_eq(s_sys_activity_get_metric_values.in.history_len, 1);
 
   // This is the equivalent to `peek_value` with HeartRateBPM. Make sure it is equal.
   result = health_service_aggregate_averaged(HealthMetricHeartRateBPM, now_utc, now_utc,
                                              HealthAggregationAvg, HealthServiceTimeScopeOnce);
-  cl_assert_equal_i(123, result);
+  pbl_test_assert_eq(123, result);
 
   // This is the equivalent to `peek_value` with HeartRateBPM. Make sure it is equal.
   result = health_service_aggregate_averaged(HealthMetricHeartRateBPM, now_utc - 60, now_utc - 60,
                                              HealthAggregationAvg, HealthServiceTimeScopeOnce);
-  cl_assert_equal_i(123, result);
+  pbl_test_assert_eq(123, result);
 
   // The function call is the equivalent to `peek_value` with HeartRateBPM except for the
   // time stamps, make sure it returns 0 because we haven't filled in that data)
   result = health_service_aggregate_averaged(HealthMetricHeartRateBPM, now_utc - 61, now_utc - 61,
                                              HealthAggregationAvg, HealthServiceTimeScopeOnce);
-  cl_assert_equal_i(0, result);
+  pbl_test_assert_eq(0, result);
 
   // Set the return value to an invalid time (More than HS_MAX_AGE_HR_SAMPLE from the current time)
   prv_override_metric(ActivityMetricHeartRateFilteredUpdatedTimeUTC,
                       pbl_realtime() - 20 * PBL_SEC_PER_MIN);
   result = health_service_peek_current_value(HealthMetricHeartRateBPM);
-  cl_assert_equal_i(0, result);
+  pbl_test_assert_eq(0, result);
 
   // Asking for a cumulative metric should return error (0)
   result = health_service_peek_current_value(HealthMetricStepCount);
-  cl_assert_equal_i(0, result);
+  pbl_test_assert_eq(0, result);
 }
 
 static void prv_update_stats(HealthServiceStats *stats, HealthValue value) {
@@ -1608,7 +1614,7 @@ void DISABLED_test_health__min_max_avg_full_days(void) {
       if (scope != HealthServiceTimeScopeOnce) {
         // Only test scoped results. Non-scoped results for heart rate are computed using
         // minute data and verified in the test_health__heart_rate_scope_once()
-        cl_assert_equal_i(result, exp_value);
+        pbl_test_assert_eq(result, exp_value);
       }
     }
   }
@@ -1617,7 +1623,7 @@ void DISABLED_test_health__min_max_avg_full_days(void) {
 // --------------------------------------------------------------------------------------
 // Test calls to compute heart rate stats with scope once. This ends up being implemented using
 // the minute history
-void test_health__heart_rate_scope_once(void) {
+PBL_TEST(health, heart_rate_scope_once) {
   const time_t now = pbl_realtime();
 
   const time_t time_start = now - 2 * PBL_SEC_PER_HOUR;
@@ -1678,22 +1684,22 @@ void test_health__heart_rate_scope_once(void) {
     HealthValue result = health_service_aggregate_averaged(
         HealthMetricHeartRateBPM, time_start, time_end, agg, HealthServiceTimeScopeOnce);
 
-    cl_assert_equal_i(s_sys_activity_get_minute_history_values.in[0].utc_start, time_start);
-    cl_assert_equal_i(s_sys_activity_get_minute_history_values.in[0].num_records,
-                      num_minutes_per_call);
-    cl_assert_equal_i(s_sys_activity_get_minute_history_values.in[1].utc_start,
-                      time_start + PBL_SEC_PER_HOUR);
-    cl_assert_equal_i(s_sys_activity_get_minute_history_values.in[1].num_records,
-                      num_minutes_per_call);
+    pbl_test_assert_eq(s_sys_activity_get_minute_history_values.in[0].utc_start, time_start);
+    pbl_test_assert_eq(s_sys_activity_get_minute_history_values.in[0].num_records,
+                       num_minutes_per_call);
+    pbl_test_assert_eq(s_sys_activity_get_minute_history_values.in[1].utc_start,
+                       time_start + PBL_SEC_PER_HOUR);
+    pbl_test_assert_eq(s_sys_activity_get_minute_history_values.in[1].num_records,
+                       num_minutes_per_call);
 
     if (agg == HealthAggregationAvg) {
-      cl_assert_equal_i(result, avg_value);
+      pbl_test_assert_eq(result, avg_value);
     } else if (agg == HealthAggregationMin) {
-      cl_assert_equal_i(result, min_value);
+      pbl_test_assert_eq(result, min_value);
     } else if (agg == HealthAggregationMax) {
-      cl_assert_equal_i(result, max_value);
+      pbl_test_assert_eq(result, max_value);
     } else {
-      cl_assert(false);
+      pbl_test_assert(false);
     }
   }
 }
@@ -1708,7 +1714,7 @@ static void prv_test_event_handler(HealthEventType event, void *context) {
 
 // --------------------------------------------------------------------------------------
 // Test the health metric alert generation
-void test_health__metric_alert_generation(void) {
+PBL_TEST(health, metric_alert_generation) {
   health_service_events_subscribe(prv_test_event_handler, nullptr);
   s_sys_activity_get_metric_values.out.result = true;
 
@@ -1724,7 +1730,7 @@ void test_health__metric_alert_generation(void) {
     prv_health_event_handler(&event, nullptr);
   }
   // Should not get any metric alerts because none registered
-  cl_assert_equal_i(s_metric_alert_count, 0);
+  pbl_test_assert_eq(s_metric_alert_count, 0);
 
   // Create an alert for heart rate 65
   HealthMetricAlert *alert = health_service_register_metric_alert(HealthMetricHeartRateBPM, 65);
@@ -1733,7 +1739,7 @@ void test_health__metric_alert_generation(void) {
     prv_health_event_handler(&event, nullptr);
   }
   // One alert on the way up
-  cl_assert_equal_i(s_metric_alert_count, 1);
+  pbl_test_assert_eq(s_metric_alert_count, 1);
 
   for (int i = 70; i >= 60; i--) {
     s_sys_activity_get_metric_values.out.history[0] = i;
@@ -1744,7 +1750,7 @@ void test_health__metric_alert_generation(void) {
     prv_health_event_handler(&event, nullptr);
   }
   // One alert on the way down
-  cl_assert_equal_i(s_metric_alert_count, 2);
+  pbl_test_assert_eq(s_metric_alert_count, 2);
 
   // Remove the alert
   s_metric_alert_count = 0;
@@ -1754,32 +1760,32 @@ void test_health__metric_alert_generation(void) {
     prv_health_event_handler(&event, nullptr);
   }
   // Should not get an alert
-  cl_assert_equal_i(s_metric_alert_count, 0);
+  pbl_test_assert_eq(s_metric_alert_count, 0);
 }
 
 // --------------------------------------------------------------------------------------
 // Test the health metric alert registration
-void test_health__metric_alert_registration(void) {
+PBL_TEST(health, metric_alert_registration) {
   health_service_events_subscribe(prv_test_event_handler, nullptr);
 
   time_t now = pbl_realtime();
   HealthServiceAccessibilityMask accessible = health_service_metric_aggregate_averaged_accessible(
       HealthMetricHeartRateBPM, now, now, HealthAggregationAvg, HealthServiceTimeScopeOnce);
-  cl_assert(accessible & HealthServiceAccessibilityMaskAvailable);
+  pbl_test_assert(accessible & HealthServiceAccessibilityMaskAvailable);
 
   // Create an alert for heart rate
   HealthMetricAlert *alert = health_service_register_metric_alert(HealthMetricHeartRateBPM, 65);
-  cl_assert(alert != nullptr);
+  pbl_test_assert(alert != nullptr);
 
   // If we try to register another for heart rate, it should fail
   HealthMetricAlert *fail_alert =
       health_service_register_metric_alert(HealthMetricHeartRateBPM, 65);
-  cl_assert(fail_alert == nullptr);
+  pbl_test_assert(fail_alert == nullptr);
 
   // Cancel the original
   health_service_cancel_metric_alert(alert);
 
   // Should be able to register another now
   alert = health_service_register_metric_alert(HealthMetricHeartRateBPM, 65);
-  cl_assert(alert != nullptr);
+  pbl_test_assert(alert != nullptr);
 }

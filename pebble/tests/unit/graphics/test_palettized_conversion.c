@@ -7,16 +7,16 @@
 
 #include <applib/graphics/gbitmap_png.h>
 #include <applib/graphics/graphics.h>
-#include <clar.h>
+#include <pbl_test.h>
 
 // Stubs
 ////////////////////////////////////
 
 extern uint8_t prv_byte_reverse(uint8_t b);
 
-void test_palettized_conversion__test_byte_reverse(void) {
-  cl_assert(prv_byte_reverse(0b11110000) == 0b00001111);
-  cl_assert(prv_byte_reverse(0b10100101) == 0b10100101);
+PBL_TEST(palettized_conversion, test_byte_reverse) {
+  pbl_test_assert(prv_byte_reverse(0b11110000) == 0b00001111);
+  pbl_test_assert(prv_byte_reverse(0b10100101) == 0b10100101);
 }
 
 // Each of the following tests depend on a PNG being converted into 1-bit PBI,
@@ -27,11 +27,11 @@ void test_palettized_conversion__test_byte_reverse(void) {
 #define TEST_1BIT_FILE       TEST_PBI_FILE_FMT(1bit)
 #define TEST_PALETTIZED_FILE TEST_PBI_FILE
 
-void test_palettized_conversion__create_palettized_from_1bit(void) {
+PBL_TEST(palettized_conversion, create_palettized_from_1bit) {
   GBitmap *img_1bit = get_gbitmap_from_pbi(TEST_1BIT_FILE);
-  cl_assert(img_1bit);
+  pbl_test_assert(img_1bit);
   GBitmap *img_palettized = gbitmap_create_palettized_from_1bit(img_1bit);
-  cl_assert(img_palettized);
+  pbl_test_assert(img_palettized);
 
   gbitmap_pbi_eq(img_palettized, TEST_PALETTIZED_FILE);
 
@@ -41,8 +41,8 @@ void test_palettized_conversion__create_palettized_from_1bit(void) {
   img_1bit->bounds = test_bounds;
   img_palettized = gbitmap_create_palettized_from_1bit(img_1bit);
 
-  cl_assert(gcolor_equal(img_palettized->palette[0], GColorBlack));
-  cl_assert(gcolor_equal(img_palettized->palette[1], GColorWhite));
+  pbl_test_assert(gcolor_equal(img_palettized->palette[0], GColorBlack));
+  pbl_test_assert(gcolor_equal(img_palettized->palette[1], GColorWhite));
 
   gbitmap_pbi_eq_with_bounds(img_palettized, TEST_PALETTIZED_FILE, &test_bounds);
 

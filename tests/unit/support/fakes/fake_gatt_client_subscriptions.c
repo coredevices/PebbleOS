@@ -3,7 +3,9 @@
 
 #include "fake_gatt_client_subscriptions.h"
 
-#include <clar_asserts.h>
+#include <stdlib.h>
+
+#include <pbl_test.h>
 
 typedef struct {
   ListNode node;
@@ -54,10 +56,10 @@ void fake_gatt_client_subscriptions_set_subscribe_return_value(int ret) {
 void fake_gatt_client_subscriptions_assert_subscribe(pbl_bt_characteristic_t characteristic,
                                                      BLESubscription subscription_type) {
   if (s_subscribe_head) {
-    cl_assert_equal_i(characteristic, s_subscribe_head->characteristic);
-    cl_assert_equal_i(subscription_type, s_subscribe_head->subscription_type);
+    pbl_test_assert_eq(characteristic, s_subscribe_head->characteristic);
+    pbl_test_assert_eq(subscription_type, s_subscribe_head->subscription_type);
   } else {
-    cl_assert_(false, "No gatt_client_subscriptions_subscribe() has happened at all");
+    pbl_test_assert_msg(false, "No gatt_client_subscriptions_subscribe() has happened at all");
   }
   s_subscribe_head = (Subscribe *)list_pop_head(&s_subscribe_head->node);
 }

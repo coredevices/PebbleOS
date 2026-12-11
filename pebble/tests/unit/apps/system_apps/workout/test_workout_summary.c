@@ -28,7 +28,7 @@ GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
 
-void test_workout_summary__initialize(void) {
+PBL_TEST_SETUP(workout_summary) {
   // Setup graphics context
   framebuffer_init(&s_fb, &(GSize){PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT});
   framebuffer_clear(&s_fb);
@@ -48,7 +48,7 @@ void test_workout_summary__initialize(void) {
   content_indicator_init_buffer(buffer);
 }
 
-void test_workout_summary__cleanup(void) {
+PBL_TEST_TEARDOWN(workout_summary) {
 }
 
 // Helpers
@@ -72,32 +72,32 @@ static void prv_create_window_and_render(ActivitySessionType activity_type) {
 // Tests
 //////////////////////
 
-void test_workout_summary__render_open_workout(void) {
+PBL_TEST(workout_summary, render_open_workout) {
   prv_create_window_and_render(ActivitySessionType_Open);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_summary__render_walk(void) {
+PBL_TEST(workout_summary, render_walk) {
   prv_create_window_and_render(ActivitySessionType_Walk);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_summary__render_run(void) {
+PBL_TEST(workout_summary, render_run) {
   prv_create_window_and_render(ActivitySessionType_Run);
-  cl_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
+  pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_PBI_FILE));
 }
 
-void test_workout_summary__cycle_activity_in_both_directions(void) {
+PBL_TEST(workout_summary, cycle_activity_in_both_directions) {
   WorkoutSummaryWindow *window = workout_summary_window_create(
       ActivitySessionType_Run, prv_start_workout_cb, prv_select_workout_cb);
   prv_cycle_activity(window, 1);
-  cl_assert_equal_i(s_selected_type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(s_selected_type, ActivitySessionType_Walk);
   prv_cycle_activity(window, 1);
-  cl_assert_equal_i(s_selected_type, ActivitySessionType_Open);
+  pbl_test_assert_eq(s_selected_type, ActivitySessionType_Open);
   prv_cycle_activity(window, 1);
-  cl_assert_equal_i(s_selected_type, ActivitySessionType_Run);
+  pbl_test_assert_eq(s_selected_type, ActivitySessionType_Run);
   prv_cycle_activity(window, -1);
-  cl_assert_equal_i(s_selected_type, ActivitySessionType_Open);
+  pbl_test_assert_eq(s_selected_type, ActivitySessionType_Open);
   prv_cycle_activity(window, -1);
-  cl_assert_equal_i(s_selected_type, ActivitySessionType_Walk);
+  pbl_test_assert_eq(s_selected_type, ActivitySessionType_Walk);
 }
