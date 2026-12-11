@@ -78,3 +78,17 @@ pebble_unit_test(test_fw_reset
   SOURCES
     pebble/kernel/util/fw_reset.c
 )
+
+pebble_unit_test(test_low_power
+  SOURCES
+    pebble/kernel/low_power.c
+)
+
+pebble_unit_test(test_low_power_prf
+  SOURCE test_low_power.c
+  SOURCES
+    pebble/kernel/low_power.c
+  DEFINES
+    CONFIG_MFG_MODE
+    CONFIG_SHELL_PRF
+)
