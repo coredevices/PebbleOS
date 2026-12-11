@@ -586,6 +586,7 @@ pebble_unit_test(test_ams_util
 
 add_subdirectory(activity)
 add_subdirectory(app_message)
+add_subdirectory(battery)
 add_subdirectory(blob_db)
 add_subdirectory(bluetooth)
 add_subdirectory(compositor)
