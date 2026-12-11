@@ -81,6 +81,7 @@ Additional requirements:
 
 ## Pull Request Requirements
 - Discuss large changes or new features with the maintainers before sending a big pull request.
+  `MAINTAINERS.yml` lists who looks after each area, see {doc}`maintainers`.
 - Changes impacting low-level components (e.g. hardware drivers, connectivity) are accompanied by
   proof of testing on real hardware, such as logs, measurements or captures. Testing on QEMU or the
   change compiling is not sufficient.
