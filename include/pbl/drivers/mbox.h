@@ -33,7 +33,8 @@
  * memory. One message per channel is in flight; sending while one is in flight queues the new
  * message, replacing an already queued one, and the controller sends it once the first is done.
  * The class reports completed messages through the client's @c tx_done, polling the controller
- * when it has no completion interrupt.
+ * when it has no completion interrupt. A queued message the controller then fails to take is
+ * reported there too, with the error.
  * @{
  */
 
@@ -103,7 +104,9 @@ int pbl_mbox_request(const struct pbl_mbox_chan *chan, const struct pbl_mbox_cli
 /**
  * @brief Disable a channel and release it, dropping any message in flight.
  *
- * @param chan Channel, requested.
+ * A channel not requested is left alone.
+ *
+ * @param chan Channel.
  */
 void pbl_mbox_free(const struct pbl_mbox_chan *chan);
 
