@@ -21,6 +21,7 @@ static char s_out[2048];
 static size_t s_out_len;
 static unsigned int s_log_begin;
 static unsigned int s_log_end;
+static unsigned int s_console_panics;
 static size_t s_stack_free;
 static uint64_t s_now_ms;
 static bool s_irq_locked;
@@ -44,6 +45,10 @@ void pbl_console_log_begin(void) {
 
 void pbl_console_log_end(void) {
   s_log_end++;
+}
+
+void pbl_console_panic(void) {
+  s_console_panics++;
 }
 
 size_t pbl_stack_free(void) {
@@ -111,6 +116,7 @@ PBL_TEST_SETUP(log_uart) {
   s_out[0] = '\0';
   s_log_begin = 0U;
   s_log_end = 0U;
+  s_console_panics = 0U;
   s_stack_free = 4096U;
   // 13:04:05.678 on some day
   s_now_ms = 86400000ULL * 3U + ((13U * 60U + 4U) * 60U + 5U) * 1000U + 678U;
@@ -248,4 +254,5 @@ PBL_TEST(log_uart, panic) {
   // Written out at once
   prv_backend()->api->panic(prv_backend());
   pbl_test_assert(strstr(s_out, "> pending\r\n") != nullptr);
+  pbl_test_assert_eq(s_console_panics, 1U);
 }
