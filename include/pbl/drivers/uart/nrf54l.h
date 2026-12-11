@@ -15,9 +15,11 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver for the nRF54L UARTE peripheral.
  *
- * Bytes are sent one at a time through EasyDMA. Reception runs through EasyDMA into the two
- * halves of a receive buffer in turn, each ending when its half is full or the line idles: only
- * then does EasyDMA write out the bytes it holds. Odd parity and flow control are not supported.
+ * Bytes are sent from the transmit buffer through EasyDMA, as many as are queued per
+ * transfer, the transmitter stopped once the buffer is empty. Reception runs through
+ * EasyDMA into the two halves of a receive buffer in turn, each ending when its half is full or the
+ * line idles: only then does EasyDMA write out the bytes it holds. Odd parity and flow control are
+ * not supported.
  *
  * TX is an output, idle high. RX is an input with its wiring flags, e.g. a pull, connected when
  * reception first starts. An instance connects its interrupt itself, with priority
@@ -38,6 +40,8 @@
 struct pbl_uart_nrf54l_state {
   uint8_t rx_buf[PBL_UART_NRF54L_RX_BUF_SIZE];
   uint8_t rx_half;
+  uint16_t tx_len;
+  bool tx_stopping;
 };
 /** @endcond */
 
