@@ -252,11 +252,11 @@ application, such as a sample, names it with the `application` marker, as
 its directory in the tree, and only runs on a build of it:
 
 ```python
-pytestmark = pytest.mark.application("samples/third_party/nimble/hfp_hf")
+pytestmark = pytest.mark.application("samples/modules/nimble/hfp_hf")
 ```
 
 ```shell
-pbl -b build-hfp configure --board qemu_pebble/m33 samples/third_party/nimble/hfp_hf
+pbl -b build-hfp configure --board qemu_pebble/m33 samples/modules/nimble/hfp_hf
 pbl -b build-hfp itest classic
 ```
 
@@ -278,7 +278,7 @@ nRF52840 dongles do not: a dual-mode USB dongle Bumble has a driver for,
 named by its Bumble transport:
 
 ```shell
-pbl -b build-hfp configure --board obelix@pvt samples/third_party/nimble/hfp_hf
+pbl -b build-hfp configure --board obelix@pvt samples/modules/nimble/hfp_hf
 pbl -b build-hfp itest --flash-before --ble-controller usb:2357:0604 classic
 ```
 

@@ -9,7 +9,7 @@ against the processed schema. Trees are checked from compiled blobs, or compiled
 tree. Needs dtschema, dtc and a C preprocessor. The tools
 report problems of the upstream bindings too and exit 0 on findings, so only lines about our
 files count. The upstream bindings and headers come from the devicetree module,
-with the patches in third_party/devicetree/patches applied, which extend upstream bindings in
+with the patches in modules/devicetree/patches applied, which extend upstream bindings in
 place.
 """
 
@@ -336,7 +336,7 @@ def main():
     parser.add_argument(
         "--patches",
         type=Path,
-        default=root / "third_party" / "devicetree" / "patches",
+        default=root / "modules" / "devicetree" / "patches",
         help="our patches to the upstream bindings",
     )
     parser.add_argument(

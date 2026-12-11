@@ -210,7 +210,7 @@ OS; a root's tests see them ahead of the OS's.
   `stubs/stubs_*.c` sources, are included or listed by the tests
   that need them.
 - **Spies** ([FFF](https://github.com/meekrosoft/fff), in
-  `third_party/fff/fff`): a test checking how its code calls a dependency
+  `modules/fff/fff`): a test checking how its code calls a dependency
   declares a fake with `FAKE_VOID_FUNC()` or `FAKE_VALUE_FUNC()` instead of
   hand-writing counters and argument copies. Each fake records its
   `call_count` and arguments (`argN_val`, `argN_history`) and returns

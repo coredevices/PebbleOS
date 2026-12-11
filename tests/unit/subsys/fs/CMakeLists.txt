@@ -23,7 +23,7 @@ pbl_unit_test(test_fat
     ${PBL_MODULES_DIR}/fatfs/source/ff.c
     ${PBL_MODULES_DIR}/fatfs/source/ffunicode.c
   INCLUDES
-    third_party/fatfs/include
+    modules/fatfs/include
     ${PBL_MODULES_DIR}/fatfs/source
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0

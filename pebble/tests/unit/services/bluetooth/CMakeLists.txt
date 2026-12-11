@@ -9,7 +9,7 @@ pebble_unit_test(test_bonding
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -27,7 +27,7 @@ pebble_unit_test(test_bonding_records
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -42,7 +42,7 @@ pebble_unit_test(test_pairability
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -59,7 +59,7 @@ pebble_unit_test(test_bt_settings
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include

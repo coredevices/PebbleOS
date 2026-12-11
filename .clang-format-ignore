@@ -6,5 +6,5 @@ pebble/sdk/defaults/lib/lib.h
 pebble/apps/demo/demo_images/*
 pebble/apps/demo/fps_test_bitmaps.h
 pebble/tests/unit/support/fixtures/**
-third_party/nimble/port/include/syscfg/syscfg.h
+modules/nimble/port/include/syscfg/syscfg.h
 lib/pdm/pdm_tables.h

@@ -224,7 +224,7 @@ pbl_unit_test(test_net_tls
     subsys/net
     ${PBL_MODULES_DIR}/mbedtls/include
     ${PBL_MODULES_DIR}/mbedtls/library
-    third_party/mbedtls/include
+    modules/mbedtls/include
   DEFINES
     ${net_app_defines}
     CONFIG_NET_TLS_SESSIONS=2

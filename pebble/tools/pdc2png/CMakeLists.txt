@@ -53,7 +53,7 @@ target_include_directories(pdc2png PRIVATE
   ${PBL_BASE}/pebble/tests/unit/support/stubs
   ${PBL_BASE}/tests/unit/support/stubs
   ${PBL_BASE}/pebble/tests/unit/graphics
-  ${PBL_BASE}/third_party/upng
+  ${PBL_BASE}/modules/upng
   ${PBL_MODULES_DIR}/upng
   ${PBL_MODULES_DIR}/uzlib/src
   ${PBL_BASE}/pebble/tests/unit/support/overrides/default

@@ -65,7 +65,7 @@ def test_ours_apply(tmp_path):
     validate.shutil.copytree(bindings, tree, symlinks=True)
     ours = (
         validate.Path(__file__).resolve().parents[3]
-        / "third_party"
+        / "modules"
         / "devicetree"
         / "patches"
     )

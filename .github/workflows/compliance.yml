@@ -121,7 +121,7 @@ jobs:
           python3 tools/modules.py update nimble
 
       - name: Check the generated Kconfig and syscfg.h are up to date
-        run: python3 third_party/nimble/scripts/gen_syscfg.py --check
+        run: python3 modules/nimble/scripts/gen_syscfg.py --check
 
   sbom:
     runs-on: ubuntu-24.04

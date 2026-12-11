@@ -15,7 +15,7 @@ events follows them with `ble_gap_event_listener_register()`.
 flowchart TD
   fw["Firmware<br/>pebble/services/bluetooth/"]
   glue["Bluetooth subsystem<br/>subsys/bluetooth/"]
-  nimble["NimBLE host and port<br/>third_party/nimble"]
+  nimble["NimBLE host and port<br/>modules/nimble"]
   nrf["NimBLE controller<br/>nRF52 radio"]
   sdc["SoftDevice Controller<br/>nRF54L, nonfree"]
   sifli["SiFli LCPU<br/>IPC, SF32LB52"]
@@ -56,7 +56,7 @@ with NimBLE alone. Changes to the bonds and pairings are reported to listeners
 `CONFIG_SHELL` the subsystem has the `bt` command set, to which its users add
 their commands.
 
-Beneath it sits NimBLE (`third_party/nimble`), which can also be used on its
+Beneath it sits NimBLE (`modules/nimble`), which can also be used on its
 own, with
 `CONFIG_NIMBLE`: its port runs the host, and the link layer when the
 controller is in the image, on threads that `nimble_port_pbl_init()`
@@ -70,7 +70,7 @@ channel, `pebble/debug/qemu/`.
 
 ## NimBLE port
 
-`third_party/nimble` builds NimBLE from its submodule, with every option of
+`modules/nimble` builds NimBLE from its submodule, with every option of
 its `syscfg.yml` files generated into Kconfig (`scripts/README.md`). The
 PebbleOS side of it is split by what it does:
 

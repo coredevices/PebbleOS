@@ -23,7 +23,7 @@ list(APPEND PBL_TEST_INCLUDES_TAIL
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto
   ${PBL_MODULES_DIR}/nanopb
   ${PBL_MODULES_DIR}/tinymt/tinymt
-  third_party/upng
+  modules/upng
   ${PBL_MODULES_DIR}/upng
   ${PBL_MODULES_DIR}/uzlib/src
 )
@@ -175,10 +175,10 @@ endfunction()
 set(PEBBLE_TEST_PLATFORMS emery gabbro flint)
 
 include(nanopb)
-add_subdirectory(${PBL_BASE}/third_party/nanopb ${CMAKE_BINARY_DIR}/third_party/nanopb)
+add_subdirectory(${PBL_BASE}/modules/nanopb ${CMAKE_BINARY_DIR}/modules/nanopb)
 add_subdirectory(${PBL_BASE}/pebble/services/protobuf_log/proto
                  ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto)
-add_subdirectory(${PBL_BASE}/third_party/speex ${CMAKE_BINARY_DIR}/third_party/speex)
+add_subdirectory(${PBL_BASE}/modules/speex ${CMAKE_BINARY_DIR}/modules/speex)
 add_subdirectory(${PBL_BASE}/pebble/tools/pdc2png ${CMAKE_BINARY_DIR}/tools/pdc2png)
 
 # The image fixtures. There are a couple of thousand of them, converted

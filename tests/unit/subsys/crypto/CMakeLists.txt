@@ -8,7 +8,7 @@ set(mbedtls_sources
 )
 set(mbedtls_includes
   ${PBL_MODULES_DIR}/mbedtls/include
-  third_party/mbedtls/include
+  modules/mbedtls/include
 )
 set(mbedtls_defines "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\"")
 
