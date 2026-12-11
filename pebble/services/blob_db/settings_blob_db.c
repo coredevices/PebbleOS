@@ -203,8 +203,9 @@ static const char *prv_find_in_list(const uint8_t *key, int key_len, const char 
     const char *list_key = list[i];
     size_t list_key_strlen = strlen(list_key);
     // Accept key_len matching strlen (no null) or strlen+1 (with null)
-    if ((key_len == (int)list_key_strlen || key_len == (int)(list_key_strlen + 1)) &&
-        memcmp(key, list_key, list_key_strlen) == 0) {
+    bool len_ok = key_len == (int)list_key_strlen ||
+                  (key_len == (int)(list_key_strlen + 1) && key[list_key_strlen] == '\0');
+    if (len_ok && memcmp(key, list_key, list_key_strlen) == 0) {
       return list_key;
     }
   }
