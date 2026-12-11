@@ -32,8 +32,10 @@ its selection and reporting options are all available:
 
 and `pbl test`'s own options:
 
-- `-C` / `--coverage`: collect coverage and generate an lcov HTML report at
-  `build-test/lcov-html/index.html`
+- `-C` / `--coverage`: collect coverage of the code under test, leaving
+  `build-test/lcov.info`, an HTML report at `build-test/lcov-html/index.html`
+  and a Markdown summary by area at `build-test/coverage.md`; needs lcov 2,
+  and llvm-cov with clang on Linux. Only sources built into a test count
 - `--no-images`: skip the image fixtures, which only some tests need and
   which are the slow part of a clean build
 - `--build-only`: build the test binaries without running them
