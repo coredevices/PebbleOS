@@ -34,3 +34,17 @@ pebble_unit_test(test_events
     pebble/kernel/events.c
   DEFINES CONFIG_ARCH_POSIX
 )
+
+pebble_unit_test(test_event_loop
+  SOURCES
+    pebble/kernel/event_loop.c
+  DEFINES
+    CONFIG_APP_SCALING
+    CONFIG_BACKLIGHT_HAS_COLOR
+    CONFIG_SENSOR_MAG
+    CONFIG_SERVICE_APP_FETCH_ENDPOINT
+    CONFIG_SERVICE_MUSIC
+    CONFIG_SERVICE_SERVICES_NORMAL
+    CONFIG_SERVICE_STATIONARY_MODE
+    CONFIG_TOUCH
+)
