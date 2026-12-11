@@ -735,3 +735,9 @@ pebble_unit_test(test_idle_watchdog
     pebble/src/services/idle_watchdog/service.c
   OVERRIDES nimble_ble
 )
+
+pebble_unit_test(test_rtc_sync
+  SOURCES
+    pebble/src/services/clock/rtc_sync.c
+  DEFINES CONFIG_SERVICE_CLOCK_RTC_SAVE_INTERVAL=600
+)
