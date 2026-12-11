@@ -599,6 +599,14 @@ pebble_unit_test(test_system_message
     pebble/src/services/system_message/service.c
 )
 
+pebble_unit_test(test_system_versions
+  SOURCES
+    pebble/src/services/system_versions/service.c
+  DEFINES
+    CONFIG_SERVICE_ACTIVITY
+    CONFIG_SERVICE_BLOB_DB
+)
+
 add_subdirectory(activity)
 add_subdirectory(app_message)
 add_subdirectory(battery)
