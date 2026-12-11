@@ -75,6 +75,11 @@ bool app_log_is_bt_enabled(void) {
     APP_LOG_COMMAND_ENABLE_LOGGING = 1,
   };
 
+  if (length < sizeof(AppLogCommand)) {
+    PBL_LOG_WRN("Invalid app log message, length %zu", length);
+    return;
+  }
+
   AppLogCommand *command = (AppLogCommand *)data;
   switch (command->commandType) {
     case APP_LOG_COMMAND_ENABLE_LOGGING:
