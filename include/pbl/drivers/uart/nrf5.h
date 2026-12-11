@@ -15,9 +15,10 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver for the nRF5 UARTE peripheral.
  *
- * Bytes are sent one at a time through EasyDMA. Reception runs through EasyDMA into the two
- * halves of a receive buffer, while a TIMER of its own in counter mode counts the received bytes
- * through a PPI channel. Odd parity and flow control are not supported.
+ * Bytes are sent from the transmit buffer through EasyDMA, as many as are queued per
+ * transfer, the transmitter stopped once the buffer is empty. Reception runs through
+ * EasyDMA into the two halves of a receive buffer, while a TIMER of its own in counter mode counts
+ * the received bytes through a PPI channel. Odd parity and flow control are not supported.
  *
  * TX is an output, idle high. RX is an input with its wiring flags, e.g. a pull, connected when
  * reception first starts. An instance connects its interrupt itself, with priority
@@ -40,6 +41,8 @@ struct pbl_uart_nrf5_state {
   uint32_t rx_consumed;
   uint8_t rx_next;
   uint8_t ppi_ch;
+  uint16_t tx_len;
+  bool tx_stopping;
 };
 /** @endcond */
 
