@@ -9,6 +9,19 @@ build:
   dir: build
   test-dir: build-test
 
+  # What this repository brings to a build, as any repository of a workspace
+  # says it: see docs/development/build_system/applications.md.
+  boards:
+    root: boards
+  dt:
+    root: dts
+    include: include
+    bindings: dts/bindings
+    binding-patches: modules/devicetree/patches
+    map: [drivers, kernel, soc]
+  drivers:
+    classes: [drivers, kernel, soc]
+
 # Directories of tests, the OS's own first. Each unit test root is a
 # directory the unit test project adds; the integration test roots are run
 # in one pytest session.

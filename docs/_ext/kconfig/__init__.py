@@ -68,7 +68,12 @@ def kconfig_load(app: Sphinx) -> tuple[kconfiglib.Kconfig, dict[str, str]]:
     """Load the Kconfig tree with the options of every board."""
     # The root Kconfig only sources the selected board; a glob takes them all.
     # Revision files only define hidden symbols, so none is selected.
-    env = {"srctree": str(PBL_BASE), "BOARD": "*", "BOARD_REVISION": "_"}
+    env = {
+        "srctree": str(PBL_BASE),
+        "BOARD": "*",
+        "BOARD_DIR": "boards/*",
+        "BOARD_REVISION": "_",
+    }
     saved = {name: os.environ.get(name) for name in env}
     os.environ.update(env)
     try:

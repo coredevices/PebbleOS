@@ -26,7 +26,7 @@ class Configure(PblCommand):
         try:
             from tools import boards
 
-            return boards.available_boards(self.workspace.topdir)
+            return boards.available_boards(self.workspace.topdir, self.workspace.root)
         except (AttributeError, ImportError, OSError, TypeError, ValueError):
             return None
 

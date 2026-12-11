@@ -36,20 +36,25 @@ include(pebbleos_sdk)
 # their cores and variants (BOARD[@REVISION][/CORE][/VARIANT]), the last one
 # that has one winning.
 string(REGEX REPLACE "[@/].*$" "" board_name "${BOARD}")
+# A board is PebbleOS's, or one another repository of the workspace brings
+execute_process(
+  COMMAND ${PYTHON_EXECUTABLE} ${PBL_BASE}/tools/boards.py dir ${board_name}
+          --srcdir ${PBL_BASE} --appdir ${PBL_APPLICATION_SOURCE_DIR}
+  OUTPUT_VARIABLE board_dir OUTPUT_STRIP_TRAILING_WHITESPACE)
 string(REPLACE "/" ";" board_qualifiers "${BOARD}")
 list(POP_FRONT board_qualifiers)
 list(REVERSE board_qualifiers)
 set(board_toolchain "")
 foreach(qualifier ${board_qualifiers})
-  if(NOT board_toolchain AND EXISTS ${PBL_BASE}/boards/${board_name}/toolchain.${qualifier}.cmake)
-    set(board_toolchain ${PBL_BASE}/boards/${board_name}/toolchain.${qualifier}.cmake)
+  if(NOT board_toolchain AND EXISTS ${board_dir}/toolchain.${qualifier}.cmake)
+    set(board_toolchain ${board_dir}/toolchain.${qualifier}.cmake)
   endif()
 endforeach()
 if(NOT CMAKE_TOOLCHAIN_FILE)
   if(board_toolchain)
     set(CMAKE_TOOLCHAIN_FILE ${board_toolchain})
-  elseif(EXISTS ${PBL_BASE}/boards/${board_name}/toolchain.cmake)
-    set(CMAKE_TOOLCHAIN_FILE ${PBL_BASE}/boards/${board_name}/toolchain.cmake)
+  elseif(EXISTS ${board_dir}/toolchain.cmake)
+    set(CMAKE_TOOLCHAIN_FILE ${board_dir}/toolchain.cmake)
   else()
     set(CMAKE_TOOLCHAIN_FILE ${PBL_BASE}/cmake/toolchain/arm.cmake)
   endif()

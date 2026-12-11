@@ -135,6 +135,61 @@ configuration follows the same layout: `pebble/prj.conf`,
 
 (application-images)=
 
+## Boards, drivers and bindings of a workspace
+
+A repository says what it brings to a build, besides sources, in the
+`build` section of its `pbl.yml`. PebbleOS does, and so can the
+application of a repository of its own
+({ref}`pbl-application-workspace`) and the modules of its workspace
+that are always fetched:
+
+```yaml
+build:
+  boards:
+    root: boards
+  dt:
+    root: dts
+    include: include
+    bindings: dts/bindings
+    binding-patches: dts/patches
+    map: [drivers]
+  drivers:
+    classes: [drivers]
+```
+
+| Key | What is there |
+| --- | --- |
+| `boards.root` | Boards, a directory each, laid out as the ones of PebbleOS: manifest, `defconfig`, `Kconfig`, devicetree, `roles.yml`, `support/`. A board is built for by its name, which no two repositories can both have |
+| `dt.root` | Devicetree files the boards and overlays include |
+| `dt.include` | Headers they include, such as `dt-bindings/` constants |
+| `dt.bindings` | Bindings for what upstream does not describe, with a `vendor-prefixes.txt` for the prefixes it lacks |
+| `dt.binding-patches` | Patches to the upstream bindings, indexed in a `patches.yaml` |
+| `dt.map` | Where driver specifications, `*.dtmap.yaml`, are looked for; see {doc}`devicetree` |
+| `drivers.classes` | Where device classes, `*.class.yaml`, are looked for |
+
+Every key takes a path or a list of them, relative to the repository, and
+all are optional: a repository brings only what it says. A module only
+takes part when the manifest gives it `fetch: always`, as it has to be
+there before the build is configured.
+
+The sources of drivers build with what brings them, the application's
+with the application, and their options come from its `Kconfig`. The
+headers of a class or a driver, which the code generated from the
+devicetree includes, are added with `pbl_include_directories()`, not to
+the application alone.
+
+An application kept in PebbleOS, as the samples, has no manifest of its
+own: driver specifications and classes anywhere in its directory are
+found.
+
+Bindings and patches take no part in the build. They are checked, with the
+devicetree of the build or of every board, by the validator of PebbleOS:
+
+```shell
+tools/devicetree/validate.py --app <application> build/devicetree/board.dtb \
+    --bindings <application>/dts/bindings/<binding>.yaml
+```
+
 ## Images
 
 A build flashes images: the application, and those it boots with, such as

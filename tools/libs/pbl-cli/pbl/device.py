@@ -7,7 +7,6 @@ Turns a configured build plus the parsed arguments into a runner ready to
 execute one of the device commands.
 """
 
-import os
 import struct
 import zlib
 
@@ -123,7 +122,7 @@ def make_runner(
         erase_code = _code_range(build)
 
     cfg = runners.RunnerConfig(
-        board_dir=os.path.join(build.topdir, "boards", build.board_spec.name),
+        board_dir=build.board_spec.dir,
         hex_file=build.hex,
         flash_files=flash_files,
         elf_file=build.elf,
