@@ -1260,6 +1260,163 @@ PBL_TEST(alarm, skip_two_alarms) {
   pbl_test_assert_eq(s_num_alarms_fired, 1);
 }
 
+PBL_TEST(alarm, just_once_delete_alarm_dismiss) {
+  AlarmId id;
+  bool just_once_schedule_thursday[7] = {false, false, false, false, true, false, false};
+  id = alarm_create(&(AlarmInfo){
+    .hour = 10,
+    .minute = 30,
+    .kind = ALARM_KIND_JUST_ONCE,
+    .delete_on_dismiss = true
+  });
+  prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_JUST_ONCE, just_once_schedule_thursday);
+  pbl_test_assert_eq(s_num_timeline_adds, 1);
+
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  // After firing, the alarm is disabled but still present.
+  prv_assert_alarm_config(id, 10, 30, true, ALARM_KIND_JUST_ONCE, just_once_schedule_thursday);
+
+  // Dismissing the alarm should delete it.
+  pbl_test_assert(alarm_dismiss_and_delete());
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
+  prv_assert_alarm_config_absent(id);
+  assert_alarm_pins_absent(id);
+  pbl_test_assert_eq(alarm_get_most_recent_id(), ALARM_INVALID_ID);
+  pbl_test_assert(!alarm_dismiss_and_delete());
+  pbl_test_assert_eq(s_num_alarm_events_put, 2);
+}
+
+PBL_TEST(alarm, just_once_delete_alarm_snooze_then_dismiss) {
+  AlarmId id;
+  bool just_once_schedule_thursday[7] = {false, false, false, false, true, false, false};
+  id = alarm_create(&(AlarmInfo){
+    .hour = 10,
+    .minute = 30,
+    .kind = ALARM_KIND_JUST_ONCE,
+    .delete_on_dismiss = true
+  });
+  prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_JUST_ONCE, just_once_schedule_thursday);
+  pbl_test_assert_eq(s_num_timeline_adds, 1);
+
+  // Fire the alarm.
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+  prv_assert_alarm_config(id, 10, 30, true, ALARM_KIND_JUST_ONCE, just_once_schedule_thursday);
+
+  // Snoozing should keep the alarm around.
+  alarm_set_snooze_alarm();
+  pbl_test_assert_eq(fake_work_timeout_ms(&s_snooze_timer), 10 * 60 * 1000);
+  prv_assert_alarm_config(id, 10, 30, true, ALARM_KIND_JUST_ONCE, just_once_schedule_thursday);
+
+  // Dismissing the alarm after snoozing should still delete it.
+  pbl_test_assert(alarm_dismiss_and_delete());
+  pbl_test_assert(!fake_work_is_scheduled(&s_snooze_timer));
+  prv_assert_alarm_config_absent(id);
+  assert_alarm_pins_absent(id);
+}
+
+PBL_TEST(alarm, just_once_delete_alarm_timeout_keeps_alarm) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 10,
+    .minute = 30,
+    .kind = ALARM_KIND_JUST_ONCE,
+    .delete_on_dismiss = true
+  });
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+
+  // Dismissing without user interaction must not delete the alarm.
+  alarm_dismiss_alarm();
+  bool thursday[7] = {false, false, false, false, true, false, false};
+  prv_assert_alarm_config(id, 10, 30, true, ALARM_KIND_JUST_ONCE, thursday);
+  pbl_test_assert_eq(s_num_alarm_events_put, 1);
+}
+
+PBL_TEST(alarm, just_once_alarm_dismiss_keeps_alarm) {
+  AlarmId id = alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_JUST_ONCE});
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+
+  pbl_test_assert(!alarm_dismiss_and_delete());
+  bool thursday[7] = {false, false, false, false, true, false, false};
+  prv_assert_alarm_config(id, 10, 30, true, ALARM_KIND_JUST_ONCE, thursday);
+}
+
+PBL_TEST(alarm, just_once_delete_alarm_survives_kind_change) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 10,
+    .minute = 30,
+    .kind = ALARM_KIND_JUST_ONCE,
+    .delete_on_dismiss = true
+  });
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+
+  alarm_set_kind(id, ALARM_KIND_EVERYDAY);
+  pbl_test_assert(!alarm_dismiss_and_delete());
+  prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
+}
+
+PBL_TEST(alarm, just_once_delete_alarm_reenabled_while_ringing) {
+  AlarmId id = alarm_create(&(AlarmInfo){
+    .hour = 10,
+    .minute = 30,
+    .kind = ALARM_KIND_JUST_ONCE,
+    .delete_on_dismiss = true
+  });
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+
+  alarm_set_enabled(id, true);
+  pbl_test_assert(!alarm_dismiss_and_delete());
+  pbl_test_assert(alarm_get_enabled(id));
+}
+
+PBL_TEST(alarm, delete_on_dismiss_set_after_creation) {
+  AlarmId id = alarm_create(&(AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_JUST_ONCE});
+  AlarmInfo info;
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert(!info.delete_on_dismiss);
+
+  alarm_set_delete_on_dismiss(id, true);
+  pbl_test_assert(alarm_get_info(id, &info));
+  pbl_test_assert(info.delete_on_dismiss);
+
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+  pbl_test_assert(alarm_dismiss_and_delete());
+  prv_assert_alarm_config_absent(id);
+}
+
+PBL_TEST(alarm, delete_on_dismiss_ignored_for_repeating_alarm) {
+  AlarmId id = alarm_create(&(
+      AlarmInfo){.hour = 10, .minute = 30, .kind = ALARM_KIND_EVERYDAY, .delete_on_dismiss = true});
+  s_current_hour = 10;
+  s_current_minute = 30;
+  pbl_cron_wakeup();
+  pbl_test_assert_eq(s_num_alarms_fired, 1);
+
+  pbl_test_assert(!alarm_dismiss_and_delete());
+  prv_assert_alarm_config(id, 10, 30, false, ALARM_KIND_EVERYDAY, s_every_day_schedule);
+}
+
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 //! Alarms missed while the watch was down
 

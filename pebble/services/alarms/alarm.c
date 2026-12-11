@@ -100,6 +100,8 @@ typedef struct PBL_PACKED {
       //! Selected tone (AlarmTone enum value). Default 0 (Reveille). Irrelevant when
       //! sound_enabled is 0.
       uint8_t tone : 3;
+      //! Whether a just once alarm is deleted when the user dismisses it. Default 0 (kept).
+      bool delete_on_dismiss : 1;
     };
     uint8_t flags;
   };
@@ -589,6 +591,7 @@ static void prv_persist_alarm(struct pbl_settings_file *fd, Alarm *alarm) {
     .sound_enabled = alarm->config.sound_enabled,
     .vibrate_disabled = alarm->config.vibrate_disabled,
     .tone = alarm->config.tone,
+    .delete_on_dismiss = alarm->config.delete_on_dismiss,
   };
   memcpy(&config.scheduled_days, alarm->config.scheduled_days, sizeof(config.scheduled_days));
   pbl_settings_set(fd, &key, sizeof(key), &config, sizeof(config));
@@ -631,6 +634,7 @@ static bool prv_alarm_get_config(struct pbl_settings_file *file, AlarmId id,
       .sound_enabled = config.sound_enabled,
       .vibrate_disabled = config.vibrate_disabled,
       .tone = config.tone,
+      .delete_on_dismiss = config.delete_on_dismiss,
     };
     memcpy(&config_out->scheduled_days, config.scheduled_days, sizeof(config.scheduled_days));
     return true;
@@ -748,6 +752,7 @@ AlarmId alarm_create(const AlarmInfo *info) {
     .sound_enabled = info->sound_enabled,
     .vibrate_disabled = !info->vibrate_enabled,
     .tone = info->tone,
+    .delete_on_dismiss = info->delete_on_dismiss,
   };
   if (info->kind == ALARM_KIND_CUSTOM && info->scheduled_days) {
     prv_set_alarm_custom_op(id, &config, (void *)info->scheduled_days);
@@ -859,6 +864,16 @@ void alarm_set_tone(AlarmId id, AlarmTone tone) {
 }
 
 // ----------------------------------------------------------------------------------------------
+static bool prv_set_delete_on_dismiss_op(AlarmId id, AlarmConfig *config, void *context) {
+  config->delete_on_dismiss = (uintptr_t)context;
+  return true;
+}
+
+void alarm_set_delete_on_dismiss(AlarmId id, bool enabled) {
+  prv_alarm_operation(id, prv_set_delete_on_dismiss_op, (void *)(uintptr_t)enabled, false);
+}
+
+// ----------------------------------------------------------------------------------------------
 static bool prv_set_alarm_kind_op(AlarmId id, AlarmConfig *config, void *context) {
   AlarmKind type = (uintptr_t)context;
   switch (type) {
@@ -953,12 +968,8 @@ cleanup:
 }
 
 // ----------------------------------------------------------------------------------------------
-void alarm_delete(AlarmId id) {
-  struct pbl_settings_file file;
-  if (!prv_file_open_and_lock(&file)) {
-    return;
-  }
-
+// Must be called with the alarm file open and locked.
+static void prv_delete_alarm(struct pbl_settings_file *file, AlarmId id) {
   if (id == s_most_recent_alarm_id) {
     PBL_LOG_DBG("Canceling snooze timer on delete");
     prv_clear_snooze_timer();
@@ -967,9 +978,18 @@ void alarm_delete(AlarmId id) {
   }
 
   AlarmStorageKey key = {.id = id, .type = ALARM_DATA_CONFIG};
-  pbl_settings_delete(&file, &key, sizeof(key));
-  prv_timeline_remove_alarm(&file, id);
-  prv_reload_alarms(&file);
+  pbl_settings_delete(file, &key, sizeof(key));
+  prv_timeline_remove_alarm(file, id);
+  prv_reload_alarms(file);
+}
+
+void alarm_delete(AlarmId id) {
+  struct pbl_settings_file file;
+  if (!prv_file_open_and_lock(&file)) {
+    return;
+  }
+
+  prv_delete_alarm(&file, id);
 
   prv_file_close_and_unlock(&file);
 }
@@ -1129,6 +1149,7 @@ bool alarm_get_info(AlarmId id, AlarmInfo *info_out) {
     .sound_enabled = config.sound_enabled,
     .vibrate_enabled = !config.vibrate_disabled,
     .tone = config.tone,
+    .delete_on_dismiss = config.delete_on_dismiss,
     .scheduled_days = nullptr,
   };
 
@@ -1175,6 +1196,33 @@ void alarm_dismiss_alarm(void) {
   prv_clear_snooze_timer();
 }
 
+bool alarm_dismiss_and_delete(void) {
+  alarm_dismiss_alarm();
+
+  struct pbl_settings_file file;
+  if (!prv_file_open_and_lock(&file)) {
+    return false;
+  }
+
+  // Check and delete under one lock, so another alarm firing cannot change the state in between.
+  const AlarmId id = s_most_recent_alarm_id;
+  AlarmConfig config;
+  const bool delete = (id != ALARM_INVALID_ID) && prv_alarm_get_config(&file, id, &config) &&
+                      (config.kind == ALARM_KIND_JUST_ONCE) && config.delete_on_dismiss &&
+                      config.is_disabled;
+  if (delete) {
+    prv_delete_alarm(&file, id);
+  }
+
+  prv_file_close_and_unlock(&file);
+
+  if (delete) {
+    PebbleEvent e = {.type = PEBBLE_ALARM_UPDATED_EVENT};
+    event_put(&e);
+  }
+  return delete;
+}
+
 // ----------------------------------------------------------------------------------------------
 typedef struct {
   AlarmForEach cb;
@@ -1212,6 +1260,7 @@ static bool alarm_for_each_itr(struct pbl_settings_file *file, struct pbl_settin
     .sound_enabled = config.sound_enabled,
     .vibrate_enabled = !config.vibrate_disabled,
     .tone = config.tone,
+    .delete_on_dismiss = config.delete_on_dismiss,
     .scheduled_days = &config.scheduled_days,
   };
   itr_data->cb(key.id, &alarm_info, itr_data->cb_data);

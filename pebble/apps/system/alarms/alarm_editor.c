@@ -36,6 +36,7 @@ typedef struct {
   int alarm_hour;
   int alarm_minute;
   AlarmKind alarm_kind;
+  bool delete_on_dismiss;
   bool creating_alarm;
 } AlarmEditorData;
 
@@ -88,11 +89,7 @@ static DayPickerKind prv_alarm_kind_to_day_picker_kind(AlarmKind kind) {
   }
 }
 
-static void prv_day_picker_callback(DayPickerResult result, void *context) {
-  AlarmEditorData *data = (AlarmEditorData *)context;
-
-  data->alarm_kind = prv_day_picker_kind_to_alarm_kind(result.kind);
-
+static void prv_complete_days(AlarmEditorData *data, DayPickerResult result) {
   if (data->creating_alarm) {
     if (data->alarm_kind == ALARM_KIND_CUSTOM) {
       const AlarmInfo info = {
@@ -115,6 +112,7 @@ static void prv_day_picker_callback(DayPickerResult result, void *context) {
         .kind = data->alarm_kind,
         .is_smart = (data->alarm_type == AlarmType_Smart),
         .vibrate_enabled = true,
+        .delete_on_dismiss = data->delete_on_dismiss,
 #ifdef CONFIG_SPEAKER
         .sound_enabled = false,
         .tone = AlarmTone_Reveille,
@@ -132,11 +130,66 @@ static void prv_day_picker_callback(DayPickerResult result, void *context) {
       alarm_set_custom(data->alarm_id, result.custom_days);
     } else {
       alarm_set_kind(data->alarm_id, data->alarm_kind);
+      alarm_set_delete_on_dismiss(data->alarm_id, data->delete_on_dismiss);
     }
     data->complete_callback(EDITED, data->alarm_id, data->callback_context);
     pbl_i18n_free_all(data);
     app_free(data);
   }
+}
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+//! Just Once Picker
+
+static void prv_once_menu_unload(OptionMenu *option_menu, void *context) {
+  AlarmEditorData *data = settings_option_menu_get_context(context);
+  // No data once an option was selected. When creating, back returns to the time picker.
+  if (data && !data->creating_alarm) {
+    pbl_i18n_free_all(data);
+    app_free(data);
+  }
+}
+
+static void prv_once_menu_select(OptionMenu *option_menu, int selection, void *context) {
+  SettingsOptionMenuData *menu_data = context;
+  AlarmEditorData *data = settings_option_menu_get_context(menu_data);
+  menu_data->context = nullptr;
+
+  data->delete_on_dismiss = (selection == 1);
+  prv_complete_days(data, (DayPickerResult){.kind = DayPickerKindJustOnce});
+  app_window_stack_remove(&option_menu->window, true);
+}
+
+static void prv_push_once_menu(AlarmEditorData *data) {
+  const OptionMenuCallbacks callbacks = {
+    .select = prv_once_menu_select,
+    .unload = prv_once_menu_unload,
+  };
+  static const char *s_once_labels[] = {
+    pbl_i18n_noop("Keep"),
+    pbl_i18n_noop("Auto-delete"),
+  };
+  OptionMenu *option_menu = settings_option_menu_push(
+      pbl_i18n_noop("Just Once"), OptionMenuContentType_Default, data->delete_on_dismiss ? 1 : 0,
+      &callbacks, PBL_ARRAY_SIZE(s_once_labels), false /* icons_enabled */, s_once_labels, data);
+  PBL_ASSERTN(option_menu);
+#if PBL_COLOR
+  option_menu_set_highlight_colors(option_menu, ALARMS_APP_HIGHLIGHT_COLOR, GColorWhite);
+#endif
+}
+
+static void prv_day_picker_callback(DayPickerResult result, void *context) {
+  AlarmEditorData *data = (AlarmEditorData *)context;
+
+  data->alarm_kind = prv_day_picker_kind_to_alarm_kind(result.kind);
+
+  if (data->alarm_kind == ALARM_KIND_JUST_ONCE) {
+    prv_push_once_menu(data);
+    return;
+  }
+
+  data->delete_on_dismiss = false;
+  prv_complete_days(data, result);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -313,7 +366,11 @@ void alarm_editor_update_alarm_days(AlarmId alarm_id, AlarmEditorCompleteCallbac
     .complete_callback = complete_callback,
     .callback_context = callback_context,
   };
-  alarm_get_kind(alarm_id, &data->alarm_kind);
+  AlarmInfo info;
+  if (alarm_get_info(alarm_id, &info)) {
+    data->alarm_kind = info.kind;
+    data->delete_on_dismiss = (info.kind == ALARM_KIND_JUST_ONCE) && info.delete_on_dismiss;
+  }
 
   DayPickerResult initial;
   initial.kind = prv_alarm_kind_to_day_picker_kind(data->alarm_kind);
