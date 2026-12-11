@@ -186,3 +186,15 @@ pbl_unit_test(test_net_http
     CONFIG_NET_HTTP_SERVER_TIMEOUT_MS=10000
     "CONFIG_NET_HTTP_USER_AGENT=\"PebbleOS\""
 )
+
+pbl_unit_test(test_net_mqtt
+  SOURCES
+    subsys/net/addr.c
+    subsys/net/mqtt.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_app_defines}
+    CONFIG_NET_MQTT_CLIENTS=1
+    CONFIG_NET_MQTT_RX_LEN=64
+)
