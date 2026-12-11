@@ -126,3 +126,11 @@ pbl_unit_test(test_mpu_region
   SOURCES
     kernel/mpu_region.c
 )
+
+pbl_unit_test(test_kernel_malloc
+  SOURCES
+    kernel/malloc.c
+  INCLUDES
+    kernel
+    kernel/arch
+)
