@@ -48,3 +48,9 @@ pebble_unit_test(test_event_loop
     CONFIG_SERVICE_STATIONARY_MODE
     CONFIG_TOUCH
 )
+
+pebble_unit_test(test_pebble_tasks
+  SOURCES
+    pebble/kernel/pebble_tasks.c
+  DEFINES CONFIG_KERNEL_MAX_THREADS=12
+)
