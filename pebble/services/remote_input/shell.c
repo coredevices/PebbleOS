@@ -1,15 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#ifdef CONFIG_SHELL
-
 #include <errno.h>
 
 #include <pbl/input/input.h>
 #include <pbl/shell/shell.h>
 
 #include <kernel/input_buttons.h>
-#include <kernel/remote_input.h>
+#include <pebble/services/remote_input.h>
 
 static int prv_press(const struct pbl_shell *sh, const char *button_str, const char *presses_str,
                      const char *hold_ms_str, const char *gap_ms_str) {
@@ -106,5 +104,3 @@ PBL_SHELL_SUBCMD_ADD(sub_button, read, nullptr, "Read the state of a button <btn
                      0);
 PBL_SHELL_SUBCMD_ADD(sub_button, raw, nullptr, "Report a raw event <btn> <0=up|1=down>",
                      prv_cmd_raw, 3, 0);
-
-#endif

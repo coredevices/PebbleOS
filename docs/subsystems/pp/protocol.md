@@ -30,9 +30,9 @@ endpoint's own format, most of them little endian.
 |---|---|---|---|
 | `0x0000` | Meta | yes | `subsys/pp/meta.c` |
 | `0x000b` | Clock (time) | | `pebble/services/clock/service.c` |
-| `0x0010` | System version | yes | `pebble/kernel/system_versions.c` |
+| `0x0010` | System version | yes | `pebble/services/system_versions/service.c` |
 | `0x0011` | Remote version | yes | `subsys/pp/version.c` |
-| `0x0012` | System message | yes | `pebble/kernel/system_message.c` |
+| `0x0012` | System message | yes | `pebble/services/system_message/service.c` |
 | `0x0020` | Music | | `pebble/services/music/endpoint.c` |
 | `0x0021` | Phone | | `pebble/services/phone_pp/service.c` |
 | `0x0030` | AppMessage | | `pebble/services/app_message/app_message_receiver.c` |
@@ -59,7 +59,7 @@ endpoint's own format, most of them little endian.
 | `0xbeef` | Put Bytes | yes | `pebble/services/put_bytes/put_bytes.c` |
 | `0xcafe` | Poll remote | | `pebble/services/poll_remote/service.c` |
 | `0xcaff` | xsbug | | `pebble/applib/moddable/moddable.c`, with moddable |
-| `0xf00d` | Remote input | yes | `pebble/kernel/remote_input.c` |
+| `0xf00d` | Remote input | yes | `pebble/services/remote_input/service.c` |
 
 The watch sends on any endpoint, including ones it does not receive on.
 

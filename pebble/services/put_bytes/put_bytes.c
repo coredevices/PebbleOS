@@ -22,12 +22,12 @@
 
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/system_message.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/process_management/app_storage.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/services/put_bytes/put_bytes_storage.h>
+#include <pebble/services/system_message.h>
 #include <resource/resource_storage_file.h>
 #include <system/firmware_storage.h>
 

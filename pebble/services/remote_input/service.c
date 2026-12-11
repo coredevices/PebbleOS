@@ -16,7 +16,7 @@
 #include <applib/event_service_client.h>
 #include <kernel/events.h>
 #include <kernel/input_buttons.h>
-#include <kernel/remote_input.h>
+#include <pebble/services/remote_input.h>
 
 #if defined(CONFIG_SERVICE_TOUCH)
 #include <applib/ui/recognizer/swipe.h>

@@ -7,10 +7,10 @@
 #include <pbl/util/math.h>
 
 #include <apps/core/progress_ui.h>
-#include <kernel/system_message.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/runlevel.h>
+#include <pebble/services/system_message.h>
 #include <process_management/app_manager.h>
 #include <ui/modals/modal_manager.h>
 

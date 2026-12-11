@@ -8,7 +8,7 @@ pebble_unit_test(test_kernel_applib_state
 
 pebble_unit_test(test_remote_input
   SOURCES
-    pebble/kernel/remote_input.c
+    pebble/services/remote_input/service.c
     pebble/kernel/input_buttons.c
     subsys/input/input.c
   DEFINES
