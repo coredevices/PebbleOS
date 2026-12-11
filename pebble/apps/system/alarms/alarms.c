@@ -54,6 +54,7 @@ typedef struct AlarmsAppData {
   uint32_t current_plus_icon_resource_id;
 
   EventServiceInfo alarm_event_info;
+  EventServiceInfo alarm_updated_event_info;
 } AlarmsAppData;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -176,6 +177,26 @@ static void prv_handle_alarm_event(PebbleEvent *e, void *callback_context) {
 static void prv_create_new_alarm(AlarmsAppData *data) {
   Window *editor = alarm_editor_create_new_alarm(prv_handle_alarm_editor_complete, data);
   app_window_stack_push(editor, true);
+}
+
+static void prv_handle_alarm_updated_event(PebbleEvent *e, void *callback_context) {
+  AlarmsAppData *data = (AlarmsAppData *)callback_context;
+
+  // Row 0 is the "add alarm" cell
+  const MenuIndex selected = menu_layer_get_selected_index(&data->menu_layer);
+  const AlarmNode *node =
+      (selected.row > 0)
+          ? (AlarmNode *)list_get_at((ListNode *)data->alarm_list_head, selected.row - 1)
+          : nullptr;
+  const AlarmId selected_id = node ? node->id : ALARM_INVALID_ID;
+
+  prv_update_alarm_list(data);
+  prv_update_menu_layer(data, selected_id);
+
+  if (!prv_are_alarms_scheduled(data) && app_window_stack_get_top_window() == &data->window) {
+    // We don't want to show an empty alarm list
+    prv_create_new_alarm(data);
+  }
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -426,6 +447,13 @@ static void prv_handle_init(void) {
   };
   event_service_client_subscribe(&data->alarm_event_info);
 
+  data->alarm_updated_event_info = (EventServiceInfo){
+    .type = PEBBLE_ALARM_UPDATED_EVENT,
+    .handler = prv_handle_alarm_updated_event,
+    .context = data,
+  };
+  event_service_client_subscribe(&data->alarm_updated_event_info);
+
   if (prv_are_alarms_scheduled(data)) {
     int list_idx = 1; // Default to first alarm entry in list
     if (app_launch_reason() == APP_LAUNCH_TIMELINE_ACTION) {
@@ -459,6 +487,7 @@ static void prv_handle_deinit(void) {
   pbl_i18n_free_all(data);
   prv_clear_alarm_list(data);
   event_service_client_unsubscribe(&data->alarm_event_info);
+  event_service_client_unsubscribe(&data->alarm_updated_event_info);
   app_free(data);
 }
 

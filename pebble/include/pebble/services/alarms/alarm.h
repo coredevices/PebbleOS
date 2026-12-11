@@ -108,6 +108,8 @@ typedef struct AlarmInfo {
   bool vibrate_enabled;
   /** Tone played when @ref sound_enabled is set. */
   AlarmTone tone;
+  /** Whether an @ref ALARM_KIND_JUST_ONCE alarm is deleted when the user dismisses it. */
+  bool delete_on_dismiss;
 } AlarmInfo;
 
 /**
@@ -187,6 +189,16 @@ void alarm_set_vibrate_enabled(AlarmId id, bool enabled);
  * @param tone Tone to play when sound is enabled.
  */
 void alarm_set_tone(AlarmId id, AlarmTone tone);
+
+/**
+ * @brief Set whether an alarm is deleted when the user dismisses it.
+ *
+ * Only @ref ALARM_KIND_JUST_ONCE alarms are deleted.
+ *
+ * @param id Alarm to update.
+ * @param enabled Whether to delete the alarm on dismiss.
+ */
+void alarm_set_delete_on_dismiss(AlarmId id, bool enabled);
 
 /**
  * @brief Get the configuration of an alarm.
@@ -305,6 +317,14 @@ void alarm_set_snooze_delay(uint16_t delay_m);
 
 /** @brief Dismiss the most recently fired alarm, cancelling its snooze. */
 void alarm_dismiss_alarm(void);
+
+/**
+ * @brief Dismiss the most recently fired alarm on user request, deleting it if it is an
+ * @ref ALARM_KIND_JUST_ONCE alarm set to be deleted on dismiss.
+ *
+ * @return true if the alarm was deleted.
+ */
+bool alarm_dismiss_and_delete(void);
 
 /**
  * @brief Call a function for each configured alarm.
