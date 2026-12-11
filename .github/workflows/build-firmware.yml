@@ -11,6 +11,10 @@ on:
         description: Also generate the software bill of materials
         type: boolean
         default: false
+      experimental:
+        description: Enable the experimental features
+        type: boolean
+        default: false
 
 jobs:
   changes-firmware:
@@ -120,7 +124,9 @@ jobs:
           fi
 
       - name: Configure
-        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y
+        run: >-
+          pbl configure --board '${{ matrix.board }}' -DCONFIG_FIRMWARE_SLOT=${{ matrix.slot }} -DCONFIG_RELEASE=y
+          ${{ inputs.experimental && '-DCONFIG_EXPERIMENTAL_FEATURES=y' || '' }}
 
       - name: Build
         run: pbl build
@@ -230,8 +236,9 @@ jobs:
         env:
           BOARD: ${{ matrix.board }}
 
+      # Builds and tests what nightly users run, the experimental features too
       - name: Configure
-        run: pbl configure --board '${{ matrix.board }}'
+        run: pbl configure --board '${{ matrix.board }}' -DCONFIG_EXPERIMENTAL_FEATURES=y
 
       - name: Build
         run: pbl build
