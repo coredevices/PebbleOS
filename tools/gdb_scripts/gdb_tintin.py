@@ -372,7 +372,7 @@ class QueueStats(gdb.Command):
         #  ...
         #  Thread Name N : [ [] ]
         owners_of_queues_to_dump = {
-            "KernelMain": [
+            "Main": [
                 [get_static_variable("s_kernel_event_queue"), "PebbleEvent"],
                 [get_static_variable("s_from_kernel_event_queue"), "PebbleEvent"],
                 [get_static_variable("s_from_app_event_queue"), "PebbleEvent"],
