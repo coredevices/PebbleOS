@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -340,6 +341,20 @@ struct pbl_net_keepalive {
  * @return 0, @c -EBADF, @c -EOPNOTSUPP for a datagram socket, or @c -EINVAL for a value of 0.
  */
 int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka);
+
+/**
+ * @brief Send small segments at once on a stream socket.
+ *
+ * Off by default: data less than a segment waits while data sent before is not acknowledged, so
+ * that many small writes go as few segments. For requests and answers written in pieces, which
+ * would wait for the peer's delayed acknowledgments. Connections that a listening socket accepts
+ * take its setting.
+ *
+ * @param s Stream socket.
+ * @param on Whether small segments go at once.
+ * @return 0, @c -EBADF, or @c -EOPNOTSUPP for a datagram socket.
+ */
+int pbl_net_set_nodelay(int s, bool on);
 
 /** @brief Data, a connection or the end of the stream to receive. */
 #define PBL_NET_POLLIN 0x01U

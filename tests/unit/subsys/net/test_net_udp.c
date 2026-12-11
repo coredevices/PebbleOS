@@ -571,6 +571,10 @@ PBL_TEST(net_udp, no_keepalive) {
   pbl_test_assert_eq(pbl_net_set_keepalive(prv_bound4(7U), &ka), -EOPNOTSUPP);
 }
 
+PBL_TEST(net_udp, no_nodelay) {
+  pbl_test_assert_eq(pbl_net_set_nodelay(prv_bound4(7U), true), -EOPNOTSUPP);
+}
+
 PBL_TEST(net_udp, path_mtu) {
   static const struct pbl_net_ipv4_addr router4 = {{192, 168, 1, 1}};
   static uint8_t big[1500];

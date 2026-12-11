@@ -322,7 +322,8 @@ static void prv_reset_for(struct pbl_net__if *nif, const struct seg *s) {
 }
 
 // Sends what the windows let through: data by whole segments unless it is the last of it
-// (Nagle), the FIN after it, or an ACK owed. @p force sends a small segment anyway.
+// (Nagle) or the connection does not wait for that, the FIN after it, or an ACK owed. @p force
+// sends a small segment anyway.
 static void prv_push(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c, bool force) {
   if (!prv_synchronized(c) || c->state == PBL_NET__TCP_TIME_WAIT) {
     return;
@@ -343,7 +344,8 @@ static void prv_push(struct pbl_net__if *nif, struct pbl_net__tcp_conn *c, bool 
     // largest window the peer offered, or the last of the data with nothing in flight. Data sent
     // before goes again as it is.
     if (!force && SEQ_GEQ(c->snd_nxt, c->snd_max) && len != 0U && len < c->mss &&
-        len < c->max_snd_wnd / 2U && (len < avail || (flight != 0U && !c->fin_queued))) {
+        len < c->max_snd_wnd / 2U &&
+        (len < avail || (flight != 0U && !c->fin_queued && !c->nodelay))) {
       len = 0U;
       fin = false;
     }
@@ -572,6 +574,7 @@ static void prv_init_conn(struct pbl_net__tcp_conn *c, const struct pbl_net__if 
     c->ka_idle_s = l->ka_idle_s;
     c->ka_interval_s = l->ka_interval_s;
     c->ka_count = l->ka_count;
+    c->nodelay = l->nodelay;
   }
   prv_ka_arm(c);
 }
@@ -1818,6 +1821,17 @@ void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka) {
   c->ka_at = 0U;
   if (c->state > PBL_NET__TCP_LISTEN) {
     prv_ka_arm(c);
+  }
+}
+
+void pbl_net__tcp_set_nodelay(int conn, bool on) {
+  struct pbl_net__tcp_conn *c = prv_conn(conn);
+  struct pbl_net__if *nif = prv_if(c);
+
+  c->nodelay = on;
+  // What was held goes now
+  if (on && nif != nullptr) {
+    prv_output(nif, c);
   }
 }
 

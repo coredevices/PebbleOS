@@ -1015,6 +1015,44 @@ PBL_TEST(net_tcp, keepalive) {
   pbl_test_assert_eq(pbl_net_recv(s, buf, sizeof(buf), PBL_NO_WAIT), -ETIMEDOUT);
 }
 
+PBL_TEST(net_tcp, small_segments_wait_unless_told) {
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s;
+
+  pbl_test_assert_eq(pbl_net_set_nodelay(99, true), -EBADF);
+
+  // Data less than a segment waits for the data before it to be acknowledged
+  s = prv_established(l, &iss);
+  pbl_test_assert_eq(pbl_net_send(s, "a", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(s_num_tx, 1);
+  pbl_test_assert_eq(pbl_net_send(s, "b", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(s_num_tx, 1);
+
+  // What was held goes once told not to wait, and what comes after at once
+  pbl_test_assert_eq(pbl_net_set_nodelay(s, true), 0);
+  pbl_test_assert_eq(s_num_tx, 2);
+  pbl_test_assert_eq(prv_last().seq, iss + 2U);
+  pbl_test_assert_eq(pbl_net_send(s, "c", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(s_num_tx, 3);
+
+  pbl_test_assert_eq(pbl_net_set_nodelay(s, false), 0);
+  pbl_test_assert_eq(pbl_net_send(s, "d", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(s_num_tx, 3);
+}
+
+PBL_TEST(net_tcp, small_segments_as_the_listener) {
+  int l = prv_listener(2);
+  uint32_t iss;
+  int s;
+
+  pbl_test_assert_eq(pbl_net_set_nodelay(l, true), 0);
+  s = prv_established(l, &iss);
+  pbl_test_assert_eq(pbl_net_send(s, "a", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(pbl_net_send(s, "b", 1U, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(s_num_tx, 2);
+}
+
 PBL_TEST(net_tcp, keepalive_not_while_sending) {
   static const struct pbl_net_keepalive ka = {.idle_s = 1U, .interval_s = 1U, .count = 1U};
   int l = prv_listener(2);

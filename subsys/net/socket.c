@@ -583,6 +583,28 @@ int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka) {
   return ret;
 }
 
+int pbl_net_set_nodelay(int s, bool on) {
+  struct prv_sock *so;
+  int ret = 0;
+
+  if (!pbl_net__lock()) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type != PBL_NET_STREAM) {
+    ret = -EOPNOTSUPP;
+  } else {
+    pbl_net__tcp_set_nodelay(so->id, on);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
 static uint8_t prv_ready(const struct prv_sock *so) {
   if (so->type == PBL_NET_DGRAM) {
     return (prv_udp(so)->ring_used != 0U ? PBL_NET_POLLIN : 0U) | PBL_NET_POLLOUT;

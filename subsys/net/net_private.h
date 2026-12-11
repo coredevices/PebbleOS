@@ -633,6 +633,8 @@ struct pbl_net__tcp_conn {
   bool wscale_ok;
   bool rtt_timing;
   bool in_recovery;
+  // Small segments go at once
+  bool nodelay;
   uint8_t snd_wscale;
   uint8_t retries;
   uint8_t dupacks;
@@ -729,6 +731,8 @@ void pbl_net__tcp_local(int conn, struct pbl_net_sockaddr *addr);
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
 // As pbl_net_set_keepalive(), @p ka checked.
 void pbl_net__tcp_set_keepalive(int conn, const struct pbl_net_keepalive *ka);
+// As pbl_net_set_nodelay().
+void pbl_net__tcp_set_nodelay(int conn, bool on);
 // A router could not forward a segment from @p local to @p remote, of sequence number @p seq,
 // larger than @p mtu: taken if a connection has that segment in flight.
 void pbl_net__tcp_pmtu(struct pbl_net__if *nif, const struct pbl_net_sockaddr *local,
