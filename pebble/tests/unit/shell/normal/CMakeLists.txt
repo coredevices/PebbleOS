@@ -61,3 +61,8 @@ pebble_unit_test(test_shell_prefs
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=100
     CONFIG_TOUCH
 )
+
+pebble_unit_test(test_prefs_sync
+  SOURCES
+    pebble/shell/normal/prefs_sync.c
+)
