@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include <pbl/i18n/i18n.h>
+#include <pbl/wire/wire.h>
 
 /**
  * @defgroup services_language_pack Language packs
@@ -14,9 +15,15 @@
  *
  * A language pack is a file of system resources: a translation catalog and fonts. The catalog of
  * the selected pack is given to @ref i18n, and is given again whenever its file changes.
- * Changing the language puts a @c PEBBLE_LANGUAGE_CHANGE_EVENT.
+ * Changing the language publishes @ref language_pack_chan.
  * @{
  */
+
+/**
+ * @brief Channel of the language translations come from. The datum is the CRC of its catalog,
+ * 0 for English.
+ */
+PBL_WIRE_CHANNEL_DECLARE(language_pack_chan);
 
 /**
  * @brief Select the system resource holding the translation catalog.
