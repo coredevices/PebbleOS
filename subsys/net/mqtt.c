@@ -401,7 +401,7 @@ static int prv_publish(struct pbl_net_mqtt *c, uint8_t flags, uint8_t *p, size_t
 
   ret = prv_publish_ack(c, qos, id);
 
-  return ret != 0 ? ret : (deliver ? 1 : 0);
+  return ret != 0 ? ret : ((deliver && c->cfg->on_message != nullptr) ? 1 : 0);
 }
 
 // Handles a packet: the messages given on, or an error that has ended the connection

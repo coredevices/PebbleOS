@@ -678,7 +678,7 @@ PBL_TEST(net_mqtt, receive_without_callback) {
   s_fs[0].rx_end = -EAGAIN;
 
   // Taken in and acknowledged, though nobody is given it
-  pbl_test_assert_eq(pbl_net_mqtt_process(s_c, PBL_NO_WAIT), 1);
+  pbl_test_assert_eq(pbl_net_mqtt_process(s_c, PBL_NO_WAIT), 0);
   EXPECT_TX(0x40, 0x02, 0x00, 0x03);
 }
 
