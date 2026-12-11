@@ -45,6 +45,8 @@ config SERVICE_BLUETOOTH_ADV_RECONNECT
 
 config SERVICE_BLUETOOTH_HANDSFREE
     bool "Hands-free calls"
+    default y
+    depends on EXPERIMENTAL_FEATURES
     depends on BT_HANDSFREE
     depends on SERVICE_PHONE_CALL
     depends on SETTINGS
