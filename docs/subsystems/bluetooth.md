@@ -70,7 +70,7 @@ channel, `pebble/debug/qemu/`.
 
 ## NimBLE port
 
-`modules/nimble` builds NimBLE from its submodule, with every option of
+`modules/nimble` builds NimBLE from its module, with every option of
 its `syscfg.yml` files generated into Kconfig (`scripts/README.md`). The
 PebbleOS side of it is split by what it does:
 
