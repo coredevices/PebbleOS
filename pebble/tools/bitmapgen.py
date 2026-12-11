@@ -7,6 +7,7 @@ import argparse
 import os
 import struct
 import sys
+from array import array
 from io import StringIO
 
 import generate_c_byte_array
@@ -18,6 +19,9 @@ from pebble_image_routines import (
 )
 
 SCALE_TO_GCOLOR8 = 64
+
+# An array type whose items are 4 bytes, one RGBA8 pixel each.
+_PIXEL_TYPECODE = next(t for t in "IL" if array(t).itemsize == 4)
 
 WHITE_COLOR_MAP = {
     "white": 1,
@@ -96,23 +100,54 @@ class PebbleBitmap:
         self.color_reduction_method = color_reduction_method
         width, height, pixels, _metadata = png.Reader(filename=path).asRGBA8()
 
-        # convert planar boxed row flat pixel to 2d array of (R, G, B, A)
-        self._im_pixels = []
+        # Rows of pixels, each an RGBA8 pixel packed in one integer. Images
+        # hold few distinct colors, so each is converted once and looked up.
+        self._im_rows = []
         for row in pixels:
-            row_list = []
-            for r, g, b, a in grouper(row, 4):
-                row_list.append((r, g, b, a))
-            self._im_pixels.append(row_list)
+            words = array(_PIXEL_TYPECODE)
+            words.frombytes(bytes(row))
+            self._im_rows.append(words)
 
         self._im_size = (width, height)
         self._set_bbox(crop)
+
+    @staticmethod
+    def _rgba(word):
+        return tuple(struct.pack("=I", word))
+
+    def _convert_row(self, row, convert, cache, start, end):
+        """The pixels of ``row`` from ``start`` to ``end``, each converted
+        once per distinct color by ``convert``."""
+        words = row[start:end]
+        for word in set(words).difference(cache):
+            cache[word] = convert(*self._rgba(word))
+        return [cache[word] for word in words]
+
+    def _argb8(self, r, g, b, a):
+        """A pixel as the ARGB8 color it reduces to in the palette."""
+        fn = get_reduction_func(self.palette_name, self.color_reduction_method)
+        r, g, b, a = fn(r, g, b, a)
+        if a == 0:
+            # clear values in transparent pixels
+            r, g, b = (0, 0, 0)
+        return rgba32_triplet_to_argb8(r, g, b, a)
+
+    def _argb8_rows(self):
+        """The ARGB8 colors of the bitmap, row by row."""
+        cache = {}
+        return [
+            self._convert_row(
+                self._im_rows[row], self._argb8, cache, self.x, self.x + self.w
+            )
+            for row in range(self.y, self.y + self.h)
+        ]
 
     def _set_bbox(self, crop=True):
         left, top = (0, 0)
         right, bottom = self._im_size
 
         if crop:
-            alphas = [[p[3] for p in row] for row in self._im_pixels]
+            alphas = [[self._rgba(word)[3] for word in row] for row in self._im_rows]
             alphas_transposed = list(zip(*alphas))
             for row in alphas:
                 if any(row):
@@ -176,34 +211,30 @@ class PebbleBitmap:
         The returned bitmap will always be y * row_size_bytes large.
         """
 
-        def get_monochrome_value_for_pixel(pixel):
-            if pixel[3] < 127:
+        def get_monochrome_value_for_pixel(r, g, b, a):
+            if a < 127:
                 return self.color_map["transparent"]
-            if ((pixel[0] + pixel[1] + pixel[2]) / 3) < 127:
+            if ((r + g + b) / 3) < 127:
                 return self.color_map["black"]
             return self.color_map["white"]
 
-        def pack_pixels_to_bitblt_word(pixels, x_offset, x_max):
-            word = 0
-            for column in range(32):
-                x = x_offset + column
-                if x < x_max:
-                    pixel = pixels[x]
-                    word |= get_monochrome_value_for_pixel(pixel) << (column)
-
-            return struct.pack("<I", word)
-
-        src_pixels = self._im_pixels
+        cache = {}
         out_pixels = []
         row_size_words = self.row_size_bytes() // 4
+        x_max = self._im_size[0]
 
         for row in range(self.y, self.y + self.h):
-            x_max = self._im_size[0]
+            values = self._convert_row(
+                self._im_rows[row], get_monochrome_value_for_pixel, cache, 0, x_max
+            )
             for column_word in range(row_size_words):
                 x_offset = self.x + column_word * 32
-                out_pixels.append(
-                    pack_pixels_to_bitblt_word(src_pixels[row], x_offset, x_max)
-                )
+                word = 0
+                for column, value in enumerate(
+                    values[x_offset : min(x_offset + 32, x_max)]
+                ):
+                    word |= value << column
+                out_pixels.append(struct.pack("<I", word))
 
         return b"".join(out_pixels)
 
@@ -214,53 +245,31 @@ class PebbleBitmap:
 
         if self.bitmap_format == FORMAT_COLOR_RAW:
             self.bitdepth = 8  # forced to 8-bit depth for color_raw, no palette
+            rows = self._argb8_rows()
         else:
-            self.generate_palette()
+            rows = self.generate_palette()
 
         assert self.bitdepth is not None
+        if self.bitdepth == 8:
+            return b"".join(bytes(row) for row in rows)
+
+        # all palettized color bitdepths (1, 2, 4): each pixel is its color's
+        # index in the palette, packed from the most significant bits
+        indices = {}
+        for index, color in enumerate(self.palette):
+            indices.setdefault(color, index)
+        per_byte = 8 // self.bitdepth
         out_pixels = []
-        for row in range(self.y, self.y + self.h):
-            packed_count = 0
-            packed_value = 0
-            for column in range(self.x, self.x + self.w):
-                pixel = self._im_pixels[row][column]
-                r, g, b, a = (pixel[i] for i in range(4))
-
-                # convert RGBA 32-bit image colors to pebble color table
-                fn = get_reduction_func(self.palette_name, self.color_reduction_method)
-                r, g, b, a = fn(r, g, b, a)
-                if a == 0:
-                    # clear values in transparent pixels
-                    r, g, b = (0, 0, 0)
-
-                # convert colors to ARGB8 format
-                argb8 = rgba32_triplet_to_argb8(r, g, b, a)
-
-                if self.bitdepth == 8:
-                    out_pixels.append(struct.pack("B", argb8))
-                else:
-                    # all palettized color bitdepths (1, 2, 4)
-                    # look up the color index in the palette
-                    color_index = self.palette.index(argb8)
-                    # shift and store the color index in a packed value
-                    packed_count = (
-                        packed_count + 1
-                    )  # pre-increment for calculation below
-                    packed_value = packed_value | (
-                        color_index
-                        << (self.bitdepth * (8 // self.bitdepth - (packed_count)))
+        for row in rows:
+            for start in range(0, len(row), per_byte):
+                packed_value = 0
+                for count, color in enumerate(row[start : start + per_byte]):
+                    packed_value |= indices[color] << (
+                        self.bitdepth * (per_byte - 1 - count)
                     )
+                out_pixels.append(packed_value)
 
-                    if packed_count == 8 // self.bitdepth:
-                        out_pixels.append(struct.pack("B", packed_value))
-                        packed_count = 0
-                        packed_value = 0
-
-            # write out the last non-byte-aligned set for the row (ie. byte-align rows)
-            if packed_count:
-                out_pixels.append(struct.pack("B", packed_value))
-
-        return b"".join(out_pixels)
+        return bytes(out_pixels)
 
     def image_bits(self):
         if self.bitmap_format == FORMAT_COLOR or self.bitmap_format == FORMAT_COLOR_RAW:
@@ -317,25 +326,17 @@ class PebbleBitmap:
         return to_file
 
     def generate_palette(self):
-        self.palette = []
-        for row in range(self.y, self.y + self.h):
-            for column in range(self.x, self.x + self.w):
-                pixel = self._im_pixels[row][column]
-                r, g, b, a = (pixel[i] for i in range(4))
+        """Set the palette and bitdepth, and return the ARGB8 colors of the
+        bitmap, row by row."""
+        rows = self._argb8_rows()
 
-                # convert RGBA 32-bit image colors to pebble color table
-                fn = get_reduction_func(self.palette_name, self.color_reduction_method)
-                r, g, b, a = fn(r, g, b, a)
-
-                if a == 0:
-                    # clear values in transparent pixels
-                    r, g, b = (0, 0, 0)
-
-                # store color value as ARGB8 entry in the palette
-                self.palette.append(rgba32_triplet_to_argb8(r, g, b, a))
-
-        # remove duplicate colors
-        self.palette = list(set(self.palette))
+        # The set is built from the colors in the order they first appear,
+        # one at a time, as it always was: that decides the palette's order.
+        # A set made from a dict would be sized up front and could differ.
+        colors = {}
+        for row in rows:
+            colors.update(dict.fromkeys(row))
+        self.palette = list(set(list(colors)))  # noqa: C414
 
         # get the bitdepth for the number of colors
         min_bitdepth = num_colors_to_bitdepth(len(self.palette))
@@ -347,6 +348,7 @@ class PebbleBitmap:
             )
 
         self.palette.extend([0] * (self.bitdepth - len(self.palette)))
+        return rows
 
 
 def cmd_pbi(args):
