@@ -29,9 +29,10 @@ Packs are installed with an ordinary PutBytes file transfer:
 ## System messages
 
 Pack management uses the System Message endpoint (`0x12`,
-`pebble/kernel/system_message.c`). Every message starts with a zero byte and a
-message type, followed by a one-byte token the watch echoes in its response.
-Request and response structs are in `pebble/kernel/language_pack_protocol.h`.
+`pebble/services/system_message/service.c`). Every message starts with a zero
+byte and a message type, followed by a one-byte token the watch echoes in its
+response. Request and response structs are in
+`pebble/include/pebble/services/language_pack_protocol.h`.
 
 | Message                  | Type   | Direction      |
 | ------------------------ | ------ | -------------- |

@@ -1,16 +1,13 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "language_pack_protocol.h"
-
-// Recovery firmware has no language packs.
-#ifdef CONFIG_SERVICE_LANGUAGE_PACK
 #include <string.h>
 
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/send.h>
 
 #include <pebble/services/language_pack.h>
+#include <pebble/services/language_pack_protocol.h>
 #include <resource/language_pack.h>
 #include <shell/prefs.h>
 
@@ -154,4 +151,3 @@ void language_pack_protocol_handle_select(struct pbl_pp_session *session, const 
   };
   prv_send(session, &response, sizeof(response));
 }
-#endif

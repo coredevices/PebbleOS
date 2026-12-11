@@ -21,7 +21,7 @@ pebble_unit_test(test_analytics_data_logging
 )
 
 pebble_unit_test(test_language_pack_protocol
-  SOURCES pebble/kernel/language_pack_protocol.c
+  SOURCES pebble/services/language_pack/protocol.c
 )
 
 pebble_unit_test(test_put_bytes

@@ -6,9 +6,9 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/pp/send.h>
 
-#include <kernel/language_pack_protocol.h>
-#include <kernel/system_message.h>
 #include <pbl_test.h>
+#include <pebble/services/language_pack_protocol.h>
+#include <pebble/services/system_message.h>
 #include <resource/language_pack.h>
 #include <shell/prefs.h>
 

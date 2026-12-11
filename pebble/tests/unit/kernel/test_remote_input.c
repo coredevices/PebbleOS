@@ -13,8 +13,8 @@
 #include <applib/ui/recognizer/swipe.h>
 #include <kernel/events.h>
 #include <kernel/input_buttons.h>
-#include <kernel/remote_input.h>
 #include <pbl_test.h>
+#include <pebble/services/remote_input.h>
 #include <pebble/services/touch/touch.h>
 
 // Stubs

@@ -7,7 +7,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/pp/session.h>
 
-#include <kernel/system_message.h>
+#include <pebble/services/system_message.h>
 
 // Slot of the built-in English language, which has no pack.
 #define LANGUAGE_PACK_SLOT_ENGLISH 0xff
