@@ -14,8 +14,14 @@
 #include <pbl/util/size.h>
 #include <pbl/util/time.h>
 
+#include <mbedtls/asn1.h>
+#include <mbedtls/bignum.h>
+#include <mbedtls/cipher.h>
+#include <mbedtls/ecp.h>
 #include <mbedtls/error.h>
+#include <mbedtls/md.h>
 #include <mbedtls/net_sockets.h>
+#include <mbedtls/pem.h>
 #include <mbedtls/pk.h>
 #include <mbedtls/platform_time.h>
 #include <mbedtls/platform_util.h>
@@ -182,10 +188,39 @@ static int prv_bio_recv(void *ctx, unsigned char *buf, size_t len) {
   return ret;
 }
 
+// Whether an error of mbedTLS, the sum of a high-level one and a low-level one, is of the heap
+// running out
+static bool prv_alloc_failed(int ret) {
+  int high = -(-ret & 0xFF80);
+  int low = -(-ret & 0x7F);
+
+  switch (high) {
+    case MBEDTLS_ERR_SSL_ALLOC_FAILED:
+    case MBEDTLS_ERR_X509_ALLOC_FAILED:
+    case MBEDTLS_ERR_PK_ALLOC_FAILED:
+    case MBEDTLS_ERR_PEM_ALLOC_FAILED:
+    case MBEDTLS_ERR_ECP_ALLOC_FAILED:
+    case MBEDTLS_ERR_MD_ALLOC_FAILED:
+    case MBEDTLS_ERR_CIPHER_ALLOC_FAILED:
+      return true;
+    default:
+      return low == MBEDTLS_ERR_MPI_ALLOC_FAILED || low == MBEDTLS_ERR_ASN1_ALLOC_FAILED;
+  }
+}
+
+// An error of setting a session up as an errno: the heap running out, or what it was given
+// unusable
+static int prv_setup_err(int ret) {
+  return prv_alloc_failed(ret) ? -ENOMEM : -EINVAL;
+}
+
 // An error of mbedTLS as an errno
 static int prv_err(const struct prv_session *ss, int ret) {
   if (ss->sock_err != 0) {
     return ss->sock_err;
+  }
+  if (prv_alloc_failed(ret)) {
+    return -ENOMEM;
   }
 
   switch (ret) {
@@ -194,10 +229,6 @@ static int prv_err(const struct prv_session *ss, int ret) {
       return -ETIMEDOUT;
     case MBEDTLS_ERR_X509_CERT_VERIFY_FAILED:
       return -EACCES;
-    case MBEDTLS_ERR_SSL_ALLOC_FAILED:
-    case MBEDTLS_ERR_X509_ALLOC_FAILED:
-    case MBEDTLS_ERR_PK_ALLOC_FAILED:
-      return -ENOMEM;
     case MBEDTLS_ERR_SSL_CONN_EOF:
       return -ECONNRESET;
     default:
@@ -288,7 +319,7 @@ static int prv_parse_creds(struct prv_session *ss, const struct pbl_net_tls_cred
   if (creds->ca != nullptr) {
     ret = mbedtls_x509_crt_parse(&ss->ca, creds->ca, creds->ca_len);
     if (ret != 0) {
-      return ret == MBEDTLS_ERR_X509_ALLOC_FAILED ? -ENOMEM : -EINVAL;
+      return prv_setup_err(ret);
     }
     mbedtls_ssl_conf_ca_chain(&ss->conf, &ss->ca, nullptr);
   }
@@ -303,10 +334,7 @@ static int prv_parse_creds(struct prv_session *ss, const struct pbl_net_tls_cred
       ret = mbedtls_ssl_conf_own_cert(&ss->conf, &ss->cert, &ss->key);
     }
     if (ret != 0) {
-      return (ret == MBEDTLS_ERR_X509_ALLOC_FAILED || ret == MBEDTLS_ERR_PK_ALLOC_FAILED ||
-              ret == MBEDTLS_ERR_SSL_ALLOC_FAILED)
-                 ? -ENOMEM
-                 : -EINVAL;
+      return prv_setup_err(ret);
     }
   }
 
@@ -348,7 +376,7 @@ static int prv_handshake(int s, int endpoint, const char *host,
     ret = mbedtls_ssl_set_hostname(&ss->ssl, host);
   }
   if (ret != 0) {
-    ret = ret == MBEDTLS_ERR_SSL_ALLOC_FAILED ? -ENOMEM : -EINVAL;
+    ret = prv_setup_err(ret);
     goto fail;
   }
 
