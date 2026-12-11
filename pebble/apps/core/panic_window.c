@@ -13,10 +13,10 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/window_private.h>
 #include <kernel/event_loop.h>
-#include <kernel/panic.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>
+#include <system/panic.h>
 #include <system/reboot_reason.h>
 
 static const uint8_t sad_watch[] = {

@@ -10,9 +10,9 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/app_window_stack.h>
 #include <apps/core/spinner_ui_window.h>
-#include <kernel/util/factory_reset.h>
 #include <mfg/mfg_mode/mfg_factory_mode.h>
 #include <process_management/process_manager.h>
+#include <system/factory_reset.h>
 
 static void prv_timeout_expired(struct pbl_work *work);
 

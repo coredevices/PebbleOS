@@ -43,7 +43,7 @@ endpoint's own format, most of them little endian.
 | `0x038f` | Health sync | | `pebble/services/health_sync_endpoint/service.c` |
 | `0x07d1` | Ping | | `pebble/services/ping/service.c` |
 | `0x07d2` | Log dump | yes | `pebble/services/log_dump_endpoint/service.c` |
-| `0x07d3` | Reset | yes | `pebble/kernel/util/fw_reset.c` |
+| `0x07d3` | Reset | yes | `pebble/system/fw_reset.c` |
 | `0x07d6` | App log | | `pebble/services/app_log_endpoint/service.c` |
 | `0x1389` | Factory registry | yes | `pebble/services/registry_endpoint/service.c` |
 | `0x1771` | App fetch | | `pebble/services/app_fetch_endpoint/service.c` |

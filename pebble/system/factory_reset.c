@@ -10,13 +10,13 @@
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <kernel/event_loop.h>
-#include <kernel/util/factory_reset.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/worker_manager.h>
 #include <shell/normal/app_idle_timeout.h>
+#include <system/factory_reset.h>
 #include <system/firmware_storage.h>
 #include <system/reboot_reason.h>
 

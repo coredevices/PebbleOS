@@ -11,9 +11,9 @@
 #include <pbl/shell/shell.h>
 
 #include <kernel/event_loop.h>
-#include <kernel/util/factory_reset.h>
 #include <pebble/boot/bootbit.h>
 #include <process_management/worker_manager.h>
+#include <system/factory_reset.h>
 #include <system/reboot_reason.h>
 
 #ifdef CONFIG_BOOTLOADER_DFU
