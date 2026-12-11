@@ -1,12 +1,12 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_kernel_applib_state
+pebble_unit_test(test_kernel_applib_state
   SOURCES
     pebble/kernel/kernel_applib_state.c
 )
 
-pebble_clar_test(test_remote_input
+pebble_unit_test(test_remote_input
   SOURCES
     pebble/kernel/remote_input.c
     pebble/kernel/input_buttons.c
@@ -15,7 +15,7 @@ pebble_clar_test(test_remote_input
     CONFIG_SERVICE_TOUCH
 )
 
-pebble_clar_test(test_pp
+pebble_unit_test(test_pp
   SOURCES
     pebble/kernel/pp.c
     subsys/pp/session.c
@@ -25,6 +25,6 @@ pebble_clar_test(test_pp
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pebble_clar_test(test_rand
+pebble_unit_test(test_rand
   MODULES rand
 )

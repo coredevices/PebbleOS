@@ -889,9 +889,9 @@ static bool prv_sample_discovery_init(SampleDiscoveryState *state, SampleFileTyp
   }
 
   // Open up the directory
-  const size_t res_path_size = strlen(CLAR_FIXTURE_PATH) + strlen(test_files_path) + 2;
+  const size_t res_path_size = strlen(PBL_TEST_FIXTURE_PATH) + strlen(test_files_path) + 2;
   state->res_path = malloc(res_path_size);
-  snprintf(state->res_path, res_path_size, "%s/%s", CLAR_FIXTURE_PATH, test_files_path);
+  snprintf(state->res_path, res_path_size, "%s/%s", PBL_TEST_FIXTURE_PATH, test_files_path);
   state->dp = opendir(state->res_path);
 
   if (state->dp == nullptr) {

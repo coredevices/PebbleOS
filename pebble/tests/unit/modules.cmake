@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 #
-# Groups of sources tests pull in with pebble_clar_test(... MODULES ...).
+# Groups of sources tests pull in with pebble_unit_test(... MODULES ...).
 
 pbl_test_module(time
   SOURCES

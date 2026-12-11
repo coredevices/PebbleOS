@@ -10,7 +10,7 @@ Overriding the default override for a test?
 -------------------------------------------
 
 Overriding a default override header is very simple. Simply create a new
-override tree and add it to your test's `clar()` build rule, just like
+override tree and add it to your test's `OVERRIDES`, just like
 when overriding a header from the source tree. See the
 [overrides README](../README.md) for details.
 
@@ -20,7 +20,7 @@ If you are considering adding a new override header
 Only add new headers here if you are absolutely, **positively** sure
 that it should always override the header of the same name in each and
 every test unless explicitly overridden by yet another header in the
-test's `clar()` build rule.
+test's `OVERRIDES`.
 
 - Is the header being overridden used pervasively throughout the code,
   affecting the majority of tests?

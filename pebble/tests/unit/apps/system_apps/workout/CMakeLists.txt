@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_workout_summary
+pebble_unit_test(test_workout_summary
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -97,17 +97,17 @@ set(workout_active_args
 )
 
 # Only emery has a heart rate sensor.
-pebble_clar_test(test_workout_active ${workout_active_args}
+pebble_unit_test(test_workout_active ${workout_active_args}
   PLATFORMS emery
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_SERVICE_HRM CONFIG_ORIENTATION_MANAGER
 )
 
-pebble_clar_test(test_workout_active ${workout_active_args}
+pebble_unit_test(test_workout_active ${workout_active_args}
   PLATFORMS gabbro flint
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1 CONFIG_ORIENTATION_MANAGER
 )
 
-pebble_clar_test(test_workout_dialog
+pebble_unit_test(test_workout_dialog
   MODULES resources graphics_bitdepth gdraw text_render png menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -151,7 +151,7 @@ pebble_clar_test(test_workout_dialog
   TEST_IMAGES
 )
 
-pebble_clar_test(test_workout_utils
+pebble_unit_test(test_workout_utils
   SOURCES
     pebble/apps/system/workout/utils.c
 )

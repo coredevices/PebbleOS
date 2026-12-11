@@ -68,9 +68,9 @@ static inline uint32_t *fread_pbi(FILE *file, GBitmap *bitmap) {
 }
 
 static inline uint32_t *read_pbi(const char *filename, GBitmap *bitmap) {
-  char res_path[strlen(CLAR_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
+  char res_path[strlen(PBL_TEST_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
                 strlen(filename) + 1];
-  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
            filename);
   FILE *file = fopen(res_path, "r");
   if (!file) {
@@ -166,9 +166,9 @@ static inline bool framebuffer_eq_screenshot_raw(const FrameBuffer *framebuffer,
 }
 
 static inline bool framebuffer_eq_screenshot(const FrameBuffer *framebuffer, const char *filename) {
-  char ref_path[strlen(CLAR_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
+  char ref_path[strlen(PBL_TEST_FIXTURE_PATH) + 1 + strlen(GRAPHICS_FIXTURE_PATH) + 1 +
                 strlen(filename) + 1];
-  snprintf(ref_path, sizeof(ref_path), "%s/%s/%s", CLAR_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
+  snprintf(ref_path, sizeof(ref_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, GRAPHICS_FIXTURE_PATH,
            filename);
   STAT_T st;
   if (stat(ref_path, &st) != 0 || !framebuffer_eq_screenshot_raw(framebuffer, ref_path)) {

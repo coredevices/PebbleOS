@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_timeline_list_view
+pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
@@ -61,7 +61,7 @@ pebble_clar_test(test_timeline_list_view
   TEST_IMAGES
 )
 
-pebble_clar_test(test_timeline_no_events
+pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c

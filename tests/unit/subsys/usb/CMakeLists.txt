@@ -18,7 +18,7 @@ set(usbd_bos_defines
   "CONFIG_USB_DEVICE_WEBUSB_LANDING_PAGE=\"https://example.com/usb\""
 )
 
-pbl_clar_test(test_usbd_bos
+pbl_unit_test(test_usbd_bos
   SOURCES
     subsys/usb/usbd.c
     subsys/usb/bos.c
@@ -26,7 +26,7 @@ pbl_clar_test(test_usbd_bos
     ${usbd_bos_defines}
 )
 
-pbl_clar_test(test_usbd_bos_single
+pbl_unit_test(test_usbd_bos_single
   SOURCES
     subsys/usb/usbd.c
     subsys/usb/bos.c
@@ -34,35 +34,35 @@ pbl_clar_test(test_usbd_bos_single
     ${usbd_bos_defines}
 )
 
-pbl_clar_test(test_usbd_numbering
+pbl_unit_test(test_usbd_numbering
   SOURCES
     subsys/usb/usbd.c
   DEFINES
     ${usbd_defines}
 )
 
-pbl_clar_test(test_usbd_numbering_two_dir
+pbl_unit_test(test_usbd_numbering_two_dir
   SOURCES
     subsys/usb/usbd.c
   DEFINES
     ${usbd_defines}
 )
 
-pbl_clar_test(test_usbd_numbering_overflow
+pbl_unit_test(test_usbd_numbering_overflow
   SOURCES
     subsys/usb/usbd.c
   DEFINES
     ${usbd_defines}
 )
 
-pbl_clar_test(test_usbd_other_speed
+pbl_unit_test(test_usbd_other_speed
   SOURCES
     subsys/usb/usbd.c
   DEFINES
     ${usbd_defines}
 )
 
-pbl_clar_test(test_usbd_cdc_acm
+pbl_unit_test(test_usbd_cdc_acm
   SOURCES
     subsys/usb/usbd.c
     subsys/usb/cdc_acm.c

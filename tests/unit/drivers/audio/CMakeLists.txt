@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_audio
+pbl_unit_test(test_audio
   SOURCES
     drivers/base/device.c
     drivers/audio/audio.c
@@ -10,7 +10,7 @@ pbl_clar_test(test_audio
     CONFIG_DRIVER_AUDIO_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_nrf5_i2s
+pbl_unit_test(test_nrf5_i2s
   SOURCES
     drivers/base/device.c
     drivers/audio/audio.c

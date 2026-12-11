@@ -1962,8 +1962,9 @@ void prv_assert_known_settings(void) {
   prv_assert_known_settings();
 
   // Extract activity settings file from PFS and save to the local file system
-  char out_path[strlen(CLAR_FIXTURE_PATH) + strlen(ACTIVITY_FIXTURE_PATH) + strlen(filename) + 3];
-  snprintf(out_path, sizeof(out_path), "%s/%s/%s", CLAR_FIXTURE_PATH, ACTIVITY_FIXTURE_PATH,
+  char out_path[strlen(PBL_TEST_FIXTURE_PATH) + strlen(ACTIVITY_FIXTURE_PATH) + strlen(filename) +
+                3];
+  snprintf(out_path, sizeof(out_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, ACTIVITY_FIXTURE_PATH,
            filename);
 
   // Open and read the settings file from PFS
@@ -1988,8 +1989,9 @@ void prv_assert_known_settings(void) {
 // ---------------------------------------------------------------------------------------
 // Create the settings file in PFS from a file saved in the local file system
 static void prv_load_settings_file_onto_pfs(const char *filename, const char *pfs_name) {
-  char in_path[strlen(CLAR_FIXTURE_PATH) + strlen(ACTIVITY_FIXTURE_PATH) + strlen(filename) + 3];
-  snprintf(in_path, sizeof(in_path), "%s/%s/%s", CLAR_FIXTURE_PATH, ACTIVITY_FIXTURE_PATH,
+  char
+      in_path[strlen(PBL_TEST_FIXTURE_PATH) + strlen(ACTIVITY_FIXTURE_PATH) + strlen(filename) + 3];
+  snprintf(in_path, sizeof(in_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, ACTIVITY_FIXTURE_PATH,
            filename);
 
   // check that file exists and fits in buffer

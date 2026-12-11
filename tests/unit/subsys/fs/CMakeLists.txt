@@ -1,20 +1,20 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_fs
+pbl_unit_test(test_fs
   MODULES pfs
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
 )
 
-pbl_clar_test(test_pfs
+pbl_unit_test(test_pfs
   MODULES pfs
   SOURCES
     subsys/logging/hexdump.c
     tests/unit/support/fakes/fake_rtc.c
 )
 
-pbl_clar_test(test_fat
+pbl_unit_test(test_fat
   SOURCES
     drivers/base/device.c
     drivers/disk/disk.c

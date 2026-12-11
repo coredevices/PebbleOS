@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_alerts_preferences
+pebble_unit_test(test_alerts_preferences
   MODULES settings
   SOURCES
     pebble/services/notifications/alerts_preferences.c
 )
 
-pebble_clar_test(test_notification_storage
+pebble_unit_test(test_notification_storage
   MODULES pfs timeline_item time rand
   SOURCES
     pebble/services/notifications/notification_storage.c
@@ -15,7 +15,7 @@ pebble_clar_test(test_notification_storage
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_ancs_notifications
+pebble_unit_test(test_ancs_notifications
   MODULES timeline_item time
   SOURCES
     pebble/services/notifications/ancs/ancs_notifications.c
@@ -27,7 +27,7 @@ pebble_clar_test(test_ancs_notifications
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pebble_clar_test(test_ancs_notifications_util
+pebble_unit_test(test_ancs_notifications_util
   MODULES time
   SOURCES
     pebble/services/notifications/ancs/ancs_notifications_util.c
@@ -35,7 +35,7 @@ pebble_clar_test(test_ancs_notifications_util
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_ancs_filtering
+pebble_unit_test(test_ancs_filtering
   MODULES time
   SOURCES
     pebble/services/notifications/ancs/ancs_filtering.c
@@ -44,7 +44,7 @@ pebble_clar_test(test_ancs_filtering
     pebble/services/timeline/attribute_group.c
 )
 
-pebble_clar_test(test_nexmo
+pebble_unit_test(test_nexmo
   MODULES time
   SOURCES
     pebble/services/notifications/ancs/nexmo.c
@@ -56,7 +56,7 @@ pebble_clar_test(test_nexmo
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_ancs
+pebble_unit_test(test_ancs
   MODULES timeline_item time rand
   SOURCES
     pebble/services/notifications/ancs/ancs.c

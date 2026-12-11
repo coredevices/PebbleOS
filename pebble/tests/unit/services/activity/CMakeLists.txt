@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_activity
+pebble_unit_test(test_activity
   MODULES settings time
   SOURCES
     pebble/applib/health_service.c
@@ -28,7 +28,7 @@ pebble_clar_test(test_activity
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
 )
 
-pebble_clar_test(test_activity_insights
+pebble_unit_test(test_activity_insights
   MODULES time rand
   SOURCES
     pebble/services/activity/activity_insights.c
@@ -45,7 +45,7 @@ pebble_clar_test(test_activity_insights
   DEFINES CONFIG_SERVICE_HRM
 )
 
-pebble_clar_test(test_kraepelin_algorithm
+pebble_unit_test(test_kraepelin_algorithm
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -58,7 +58,7 @@ pebble_clar_test(test_kraepelin_algorithm
   MODULES kraepelin
 )
 
-pebble_clar_test(test_activity_algorithm_kraepelin
+pebble_unit_test(test_activity_algorithm_kraepelin
   MODULES settings time
   SOURCES
     pebble/services/activity/kraepelin/activity_algorithm_kraepelin.c
@@ -75,17 +75,17 @@ pebble_clar_test(test_activity_algorithm_kraepelin
     CONFIG_SERVICE_ACTIVITY_NOT_WORN_MAX_LOW_VMC_RUN_M=180
 )
 
-pebble_clar_test(test_health_util
+pebble_unit_test(test_health_util
   SOURCES
     pebble/services/activity/health_util.c
 )
 
-pebble_clar_test(test_hr_util
+pebble_unit_test(test_hr_util
   SOURCES
     pebble/services/activity/hr_util.c
 )
 
-pebble_clar_test(test_workout_service
+pebble_unit_test(test_workout_service
   SOURCES
     pebble/services/activity/activity_calculators.c
     pebble/services/activity/hr_util.c
@@ -96,12 +96,12 @@ pebble_clar_test(test_workout_service
   DEFINES CONFIG_SERVICE_HRM
 )
 
-pebble_clar_test(test_activity_calculators
+pebble_unit_test(test_activity_calculators
   SOURCES
     pebble/services/activity/activity_calculators.c
 )
 
-pebble_clar_test(test_health_permission
+pebble_unit_test(test_health_permission
   SOURCES
     pebble/services/activity/health_permission.c
     pebble/services/blob_db/app_db.c
