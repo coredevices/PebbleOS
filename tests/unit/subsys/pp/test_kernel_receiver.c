@@ -15,9 +15,9 @@
 #include <fake_pbl_malloc.h>
 #include <fake_sys_work.h>
 
-static int s_kernel_main_schedule_count;
+static int s_main_schedule_count;
 void pbl_pp_main_call(void (*callback)(void *data), void *data) {
-  ++s_kernel_main_schedule_count;
+  ++s_main_schedule_count;
   pbl_sys_work_call(callback, data);
 }
 
@@ -109,7 +109,7 @@ static struct pbl_pp_receiver *prv_prepare_write(struct pbl_pp_session *session,
 PBL_TEST_SETUP(kernel_receiver) {
   memset(s_handler_call_count, 0, sizeof(s_handler_call_count));
   memset(s_handler_session, 0, sizeof(s_handler_session));
-  s_kernel_main_schedule_count = 0;
+  s_main_schedule_count = 0;
   s_skip_data_assert = false;
   s_recorded_count = 0;
 }
@@ -133,7 +133,7 @@ PBL_TEST(kernel_receiver, prepare_write_finish_single) {
   pbl_pp_kernel_receiver.finish(receiver);
   // Pended on SysWorkq, not run right away:
   prv_assert_no_handler_calls();
-  pbl_test_assert_eq(s_kernel_main_schedule_count, 0);
+  pbl_test_assert_eq(s_main_schedule_count, 0);
 
   prv_set_expected_data(data, strlen(data));
   fake_sys_work_callbacks_invoke_pending();
@@ -147,7 +147,7 @@ PBL_TEST(kernel_receiver, main_task_endpoint) {
 
   struct pbl_pp_receiver *receiver = prv_prepare_write(FAKE_SESSION, HandlerC, data, strlen(data));
   pbl_pp_kernel_receiver.finish(receiver);
-  pbl_test_assert_eq(s_kernel_main_schedule_count, 1);
+  pbl_test_assert_eq(s_main_schedule_count, 1);
   prv_assert_no_handler_calls();
 
   prv_set_expected_data(data, strlen(data));
@@ -240,7 +240,7 @@ PBL_TEST(kernel_receiver, bg_and_main_drain_independently) {
   pbl_pp_kernel_receiver.finish(prv_prepare_write(FAKE_SESSION, HandlerA, &data, 1));
   pbl_pp_kernel_receiver.finish(prv_prepare_write(FAKE_SESSION, HandlerC, &data, 1));
   pbl_test_assert_eq(fake_sys_work_count_callbacks(), 2);
-  pbl_test_assert_eq(s_kernel_main_schedule_count, 1);
+  pbl_test_assert_eq(s_main_schedule_count, 1);
 
   s_skip_data_assert = true;
   fake_sys_work_callbacks_invoke_pending();

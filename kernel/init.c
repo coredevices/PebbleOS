@@ -48,7 +48,7 @@ void kernel_init(int (*entry)(void)) {
   pbl_print("*** Booting PebbleOS %s ***\n", PBL_VERSION_TAG);
 
   const struct pbl_thread_attr attr = {
-    .name = "KernelMain",
+    .name = "Main",
     .entry = prv_main_entry,
     .arg = (void *)entry,
     .prio = CONFIG_KERNEL_MAIN_THREAD_PRIO,

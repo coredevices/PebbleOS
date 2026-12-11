@@ -134,7 +134,7 @@ PBL_TEST(kernel_init, init) {
   pbl_test_assert_str_eq(s_log, "mpu arch soc irq malloc console print thread workq start");
   pbl_test_assert_str_eq(s_printed, "*** Booting PebbleOS v9.8.7-test ***\n");
 
-  pbl_test_assert_str_eq(s_attr.name, "KernelMain");
+  pbl_test_assert_str_eq(s_attr.name, "Main");
   pbl_test_assert_eq(s_attr.prio, CONFIG_KERNEL_MAIN_THREAD_PRIO);
   pbl_test_assert(s_attr.privileged);
   pbl_test_assert(s_attr.stack != nullptr);

@@ -86,7 +86,7 @@ static void handle_buffer_sync(void *data) {
 
   // Bound the drain to what was already pending when this callback ran.  Each
   // write_message() releases the buffer mutex around the flash write so other
-  // tasks (BT, KernelMain) can keep producing log lines; if we kept the outer
+  // tasks (BT, Main) can keep producing log lines; if we kept the outer
   // while running on the live "remaining" count, a chatty producer can keep
   // this callback executing on SysWorkq forever.  That starves every
   // other system-task callback (PutBytes processing in particular) and the

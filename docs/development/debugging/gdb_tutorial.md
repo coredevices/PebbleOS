@@ -228,11 +228,11 @@ Each kernel thread is a host thread, named after it:
 (lldb) b app_manager_launch_new_app
 (lldb) r
 Process 84855 stopped
-* thread #10, name = 'KernelMain', stop reason = breakpoint 1.1
+* thread #10, name = 'Main', stop reason = breakpoint 1.1
     frame #0: 0x00000001000f9a28 pebbleos`app_manager_launch_new_app(config=0x00000001702e6d70) at app_manager.c:713:43 [opt]
 (lldb) thread list
 ...
-* thread #10: tid = 0x3c26550, ... app_manager_launch_new_app(config=0x00000001702e6d70) at app_manager.c:713:43, name = 'KernelMain'
+* thread #10: tid = 0x3c26550, ... app_manager_launch_new_app(config=0x00000001702e6d70) at app_manager.c:713:43, name = 'Main'
   thread #11: tid = 0x3c26551, ... libsystem_kernel.dylib`__psynch_cvwait + 8, name = 'SysWorkqHigh'
   thread #15: tid = 0x3c2655a, ... libsystem_kernel.dylib`__psynch_cvwait + 8, name = 'IDLE'
   thread #17: tid = 0x3c2657a, ... libsystem_kernel.dylib`__psynch_cvwait + 8, name = 'NimbleHost'
