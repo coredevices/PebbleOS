@@ -31,8 +31,9 @@ static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
   }
 
   if (blobdb_event->type != BlobDBEventTypeFlush &&
-      memcmp(blobdb_event->key, (uint8_t *)SEND_TEXT_NOTIF_PREF_KEY,
-             strlen(SEND_TEXT_NOTIF_PREF_KEY))) {
+      (blobdb_event->key_len < (int)strlen(SEND_TEXT_NOTIF_PREF_KEY) ||
+       memcmp(blobdb_event->key, (uint8_t *)SEND_TEXT_NOTIF_PREF_KEY,
+              strlen(SEND_TEXT_NOTIF_PREF_KEY)))) {
     return;
   }
 
