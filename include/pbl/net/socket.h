@@ -227,6 +227,27 @@ int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from
                      pbl_timeout_t timeout);
 
 /**
+ * @brief Get the local address and port of a socket.
+ *
+ * @param s Socket.
+ * @param[out] addr Address and port the socket is bound to: port 0 before it is, and any address
+ * for a datagram socket or a listening one bound to none. A connection has the address it sends
+ * from.
+ * @return 0 or @c -EBADF.
+ */
+int pbl_net_get_local(int s, struct pbl_net_sockaddr *addr);
+
+/**
+ * @brief Get the peer of a socket.
+ *
+ * @param s Socket.
+ * @param[out] addr Address and port of the peer of a connected datagram socket, or of a
+ * connection.
+ * @return 0, @c -EBADF, or @c -ENOTCONN without a peer.
+ */
+int pbl_net_get_peer(int s, struct pbl_net_sockaddr *addr);
+
+/**
  * @brief Keep a socket to one interface.
  *
  * It then sends by that interface alone, by its networks and its gateway whatever the others

@@ -1894,3 +1894,7 @@ int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr) {
 
   return 0;
 }
+
+void pbl_net__tcp_local(int conn, struct pbl_net_sockaddr *addr) {
+  *addr = prv_conn(conn)->local;
+}
