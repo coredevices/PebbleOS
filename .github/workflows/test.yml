@@ -82,7 +82,21 @@ jobs:
       - name: Run tests
         # ctest runs the whole suite before reporting, so one failure does
         # not hide the rest. The job still fails if anything failed.
-        run: pbl test
+        run: pbl test --coverage
+
+      - name: Show the coverage summary
+        if: (!cancelled()) && hashFiles('build-test/coverage.md') != ''
+        run: cat build-test/coverage.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Store the coverage report
+        uses: actions/upload-artifact@v7
+        if: (!cancelled())
+        with:
+          name: unit-test-coverage
+          path: |
+            build-test/lcov-html/
+            build-test/lcov.info
+          if-no-files-found: ignore
 
       - name: Save the compiler cache
         uses: ./.github/actions/ccache-save
