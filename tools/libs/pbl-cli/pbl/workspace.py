@@ -1,12 +1,17 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""The PebbleOS checkout the CLI is operating on.
+"""The workspace the CLI is operating on.
 
-The workspace is located by walking up from the current directory looking
-for ``pbl.yml``, which also carries the directory layout and the list of
-out-of-tree extension commands. Nothing about the checkout is baked into
-the CLI itself.
+The workspace is the repository found by walking up from the current
+directory looking for ``pbl.yml``: PebbleOS itself, or an application
+built on it. That file carries the directory layout, the extension
+commands and the manifest of the workspace's modules. Nothing about the
+workspace is baked into the CLI itself.
+
+An application lists PebbleOS in its manifest, as the module ``pebbleos``.
+That is all the CLI knows of modules: it fetches PebbleOS when it is not
+there yet, and PebbleOS manages the rest, itself included from then on.
 """
 
 import importlib.util
@@ -17,6 +22,10 @@ from dataclasses import dataclass
 import yaml
 
 WORKSPACE_FILE = "pbl.yml"
+#: The module that is PebbleOS, in the workspace of an application.
+PEBBLEOS = "pebbleos"
+#: Where the modules are checked out.
+MODULES_DIR = "deps"
 
 
 class WorkspaceError(Exception):
@@ -54,9 +63,34 @@ class ExtensionSpec:
 
 
 class Workspace:
-    def __init__(self, topdir, data):
-        self.topdir = topdir
+    def __init__(self, root, data):
+        #: The repository ``pbl.yml`` is in.
+        self.root = root
         self._data = data or {}
+
+    @property
+    def pebbleos(self):
+        """The manifest's entry for PebbleOS, a mapping with its ``url`` and
+        ``revision``: None in the workspace of PebbleOS itself."""
+        modules = self._section("manifest").get("modules", []) or []
+        if not isinstance(modules, list):
+            raise WorkspaceError(f"invalid {WORKSPACE_FILE}: modules must be a list")
+        for module in modules:
+            if isinstance(module, dict) and module.get("name") == PEBBLEOS:
+                return module
+        return None
+
+    @property
+    def is_application(self):
+        """Whether the workspace is an application's, not PebbleOS itself."""
+        return self.pebbleos is not None
+
+    @property
+    def topdir(self):
+        """The PebbleOS checkout: the workspace itself, or its module."""
+        if self.is_application:
+            return os.path.join(self.root, MODULES_DIR, PEBBLEOS)
+        return self.root
 
     # --- discovery --------------------------------------------------------
 
@@ -96,12 +130,12 @@ class Workspace:
         return section
 
     def path(self, *parts):
-        """Absolutize a workspace-relative path."""
+        """Absolutize a path of the PebbleOS checkout."""
         return os.path.join(self.topdir, *parts)
 
     def _dir(self, section, key, env, default):
         value = os.environ.get(env) or self._section(section).get(key, default)
-        return os.path.abspath(os.path.join(self.topdir, value))
+        return os.path.abspath(os.path.join(self.root, value))
 
     @property
     def build_dir(self):
@@ -115,7 +149,7 @@ class Workspace:
         """The directories of ``kind`` (unit or integration) tests, absolute,
         the checkout's own first."""
         default = {"unit": ["tests/unit"], "integration": ["tests/integration"]}[kind]
-        roots = self._section("tests").get(kind, default)
+        roots = self._pebbleos()._section("tests").get(kind, default)
         if not isinstance(roots, list) or not all(isinstance(r, str) for r in roots):
             raise WorkspaceError(
                 f"invalid {WORKSPACE_FILE}: tests.{kind} must be a list"
@@ -124,8 +158,22 @@ class Workspace:
 
     # --- extensions -------------------------------------------------------
 
+    def _pebbleos(self):
+        """The workspace PebbleOS is: this one, or the application's module."""
+        if not self.is_application:
+            return self
+        manifest = os.path.join(self.topdir, WORKSPACE_FILE)
+        return Workspace(self.topdir, self._read(manifest))
+
     def extensions(self):
-        """The extension commands declared by ``pbl.yml``."""
+        """The extension commands the workspace declares, then the ones of
+        PebbleOS when it is an application's."""
+        specs = self._extensions()
+        if self.is_application:
+            specs += self._pebbleos()._extensions()
+        return specs
+
+    def _extensions(self):
         declared = self._data.get("commands", []) or []
         if not isinstance(declared, list):
             raise WorkspaceError(f"invalid {WORKSPACE_FILE}: commands must be a list")
@@ -136,7 +184,7 @@ class Workspace:
                 raise WorkspaceError(
                     f"invalid {WORKSPACE_FILE}: every commands entry needs a file"
                 )
-            path = os.path.join(self.topdir, entry["file"])
+            path = os.path.join(self.root, entry["file"])
             for command in entry.get("commands", []) or []:
                 try:
                     name = command["name"]
