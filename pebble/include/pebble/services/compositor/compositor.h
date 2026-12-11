@@ -22,7 +22,7 @@
  *   whenever compositor_modal_render_ready() is called.
  *
  * Changes between apps or modals can be animated with a @ref CompositorTransition. All functions
- * run on KernelMain unless noted otherwise.
+ * run on Main unless noted otherwise.
  *
  * @code{.c}
  * static void prv_init(Animation *animation) {
@@ -143,7 +143,7 @@ void compositor_transition_render(CompositorTransitionUpdateFunc func, Animation
  * @brief Write the app framebuffer into the system framebuffer.
  *
  * Clears the system framebuffer to black, copies the app framebuffer (scaled or centered as
- * needed) and renders the modals on top when they are transparent. Must run on KernelMain.
+ * needed) and renders the modals on top when they are transparent. Must run on Main.
  */
 void compositor_render_app(void);
 
@@ -220,7 +220,7 @@ typedef void (*CompositorFrozenCallback)(void *data);
 /**
  * @brief Stop new frames from the app or the modal reaching the display.
  *
- * Callable from any task. @p callback runs on KernelMain once the freeze is in effect and no
+ * Callable from any task. @p callback runs on Main once the freeze is in effect and no
  * display update is in flight, at which point the system framebuffer is stable until
  * compositor_unfreeze(). Only one freeze may be outstanding at a time.
  *
@@ -232,7 +232,7 @@ void compositor_freeze(CompositorFrozenCallback callback, void *data);
 /**
  * @brief Resume pushing frames to the display, undoing compositor_freeze().
  *
- * Renders deferred while frozen run on KernelMain.
+ * Renders deferred while frozen run on Main.
  */
 void compositor_unfreeze(void);
 

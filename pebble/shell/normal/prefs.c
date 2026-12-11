@@ -888,8 +888,8 @@ static uint8_t prv_set_s_timeline_settings_opened(uint8_t *version) {
   return true;
 }
 
-// Callback to run timeline_peek_set_enabled on KernelMain task.
-// This is needed because animation scheduling requires running on KernelMain or App task,
+// Callback to run timeline_peek_set_enabled on Main task.
+// This is needed because animation scheduling requires running on Main or App task,
 // but settings sync runs from a different task context.
 static void prv_timeline_peek_set_enabled_callback(void *data) {
   timeline_peek_set_enabled(s_timeline_peek_enabled);
@@ -1458,7 +1458,7 @@ static void prv_apply_synced_backlight_preset(void *unused) {
 }
 
 // ------------------------------------------------------------------------------------
-// Called from KernelMain when we get a blob DB event. We take this opportunity to update the state
+// Called from Main when we get a blob DB event. We take this opportunity to update the state
 // of the given pref
 void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
   if (event->type != BlobDBEventTypeInsert) {

@@ -12,7 +12,7 @@
 //! these numbers! For example, the value of PebbleTask_Timers is hardcoded into our syscall
 //! assembly and terrible things will happen if you move this around.
 typedef enum PebbleTask {
-  PebbleTask_KernelMain,
+  PebbleTask_Main,
   PebbleTask_SysWorkq,
   PebbleTask_Worker,
   PebbleTask_App,

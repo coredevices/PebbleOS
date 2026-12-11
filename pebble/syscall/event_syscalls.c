@@ -39,10 +39,10 @@ static bool prv_validate_event_from_user(PebbleTask task, PebbleEvent *event) {
   switch (event->type) {
     case PEBBLE_PROCESS_KILL_EVENT:
       event->kill.task = task;
-      event->task_mask = prv_only_to(PebbleTask_KernelMain);
+      event->task_mask = prv_only_to(PebbleTask_Main);
       return true;
     case PEBBLE_RENDER_READY_EVENT:
-      event->task_mask = prv_only_to(PebbleTask_KernelMain);
+      event->task_mask = prv_only_to(PebbleTask_Main);
       return (task == PebbleTask_App);
     case PEBBLE_DICTATION_EVENT:
       event->task_mask = prv_only_to(task);
@@ -181,8 +181,8 @@ PBL_SYSCALL(void, sys_event_service_client_subscribe,
     event_queue = app_manager_get_task_context()->to_process_event_queue;
   } else if (task == PebbleTask_Worker) {
     event_queue = worker_manager_get_task_context()->to_process_event_queue;
-  } else if (task == PebbleTask_KernelMain) {
-    // The event service always runs from KernelMain
+  } else if (task == PebbleTask_Main) {
+    // The event service always runs from Main
     event_queue = event_kernel_to_kernel_event_queue();
   } else {
     pbl_panic();
@@ -198,9 +198,9 @@ PBL_SYSCALL(void, sys_event_service_client_subscribe,
       .event_type = handler->type,
     },
   };
-  if (task == PebbleTask_KernelMain) {
-    // The client is also KernelMain, just subscribe immediately without putting an event
-    event_service_subscribe_from_kernel_main(&event.subscription);
+  if (task == PebbleTask_Main) {
+    // The client is also Main, just subscribe immediately without putting an event
+    event_service_subscribe_from_main(&event.subscription);
   } else {
     prv_put_event_from_process(task, &event);
   }

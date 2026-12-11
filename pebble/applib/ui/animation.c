@@ -41,7 +41,7 @@ static AnimationState *prv_animation_state_get(PebbleTask task) {
   }
   if (task == PebbleTask_App) {
     return app_state_get_animation_state();
-  } else if (task == PebbleTask_KernelMain) {
+  } else if (task == PebbleTask_Main) {
     return kernel_applib_get_animation_state();
   } else {
     pbl_panic();

@@ -189,7 +189,7 @@ typedef struct TouchWakeGateResult {
  * @brief Stamp @c non_navigational onto a touch event.
  *
  * Latches the Touchdown decision across the whole gesture: @p gate is only consulted on a
- * Touchdown; PositionUpdate and Liftoff carry the latched value. KernelMain only.
+ * Touchdown; PositionUpdate and Liftoff carry the latched value. Main only.
  *
  * @param[in,out] event Touch event to stamp.
  * @param gate Gate decision for a Touchdown.

@@ -224,8 +224,8 @@ static void prv_content_size_msg_callback(const uint8_t *data, uint32_t len) {
   system_theme_set_content_size(hdr->size);
 
   // Exit out of any currently running app so we force the UI to update to the new content size
-  // (must be called from the KernelMain task)
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  // (must be called from the Main task)
+  PBL_ASSERT_TASK(PebbleTask_Main);
   app_manager_close_current_app(true /* gracefully */);
 #endif
 }
@@ -385,7 +385,7 @@ void qemu_serial_init(void) {
 }
 
 // -----------------------------------------------------------------------------------------
-// KernelMain callback triggered by our ISR handler when we detect a high water mark on our
+// Main callback triggered by our ISR handler when we detect a high water mark on our
 //  receive buffer or a footer signature
 static void prv_process_receive_buffer(void *context) {
   uint32_t msg_bytes;

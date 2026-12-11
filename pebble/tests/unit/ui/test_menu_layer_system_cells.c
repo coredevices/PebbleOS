@@ -38,7 +38,7 @@ bool menu_cell_layer_is_highlighted(const Layer *cell_layer) {
 
 // Controllable replacement for stubs_pebble_tasks.h so tests can simulate an app task
 
-static PebbleTask s_current_task = PebbleTask_KernelMain;
+static PebbleTask s_current_task = PebbleTask_Main;
 
 PebbleTask pebble_task_get_current(void) {
   return s_current_task;
@@ -525,7 +525,7 @@ PBL_TEST(menu_layer_system_cells, scrolling_text) {
     cell_bounds.origin.x += cell_width + GRID_CELL_PADDING;
     prv_draw_cell(MenuCellType_Basic, &cell_bounds, &rows[i],
                   &s_menu_system_basic_cell_test_column_data[0], true /* is_selected */);
-    s_current_task = PebbleTask_KernelMain;
+    s_current_task = PebbleTask_Main;
     s_current_process_id = (AppInstallId)(-1);
   }
 
@@ -561,7 +561,7 @@ PBL_TEST(menu_layer_system_cells, third_party_app_keeps_platform_default) {
 
   // Positive control: a system process follows the content size
   system_theme_set_content_size(PreferredContentSizeExtraLarge);
-  s_current_task = PebbleTask_KernelMain;
+  s_current_task = PebbleTask_Main;
   pbl_test_assert_eq(
       menu_cell_basic_cell_height(),
       system_theme_get_style_for_size(PreferredContentSizeExtraLarge)->menu_cell.basic_cell_height);

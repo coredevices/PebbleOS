@@ -152,7 +152,7 @@ sessions through `PEBBLE_COMM_SESSION_EVENT`, which a listener of the firmware
 The subsystem needs one thread of the application, the main thread: transports
 send from it, and some endpoint handlers run on it. The application implements
 `pbl_pp_main_call()` and `pbl_pp_main_is_current()` (`include/pbl/pp/main.h`)
-for it. In the firmware it is KernelMain. It must not be SysWorkq, where the
+for it. In the firmware it is the main task. It must not be SysWorkq, where the
 other handlers run and may wait for a transport to make room.
 
 ## Endpoints

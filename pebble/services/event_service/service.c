@@ -109,8 +109,8 @@ static void prv_event_service_subscribe(PebbleSubscriptionEvent *subscription) {
   ++service->num_subscribers;
 }
 
-void event_service_subscribe_from_kernel_main(PebbleSubscriptionEvent *subscription) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription) {
+  PBL_ASSERT_TASK(PebbleTask_Main);
   prv_event_service_subscribe(subscription);
 }
 

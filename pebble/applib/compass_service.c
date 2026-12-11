@@ -33,7 +33,7 @@ static CompassServiceConfig **prv_get_config(PebbleTask task) {
     config = app_state_get_compass_config();
   } else if (task == PebbleTask_Worker) {
     config = worker_state_get_compass_config();
-  } else if (task == PebbleTask_KernelMain) {
+  } else if (task == PebbleTask_Main) {
     config = kernel_applib_get_compass_config();
   } else {
     pbl_panic();

@@ -31,7 +31,7 @@ typedef enum {
 static const DLSFileHeaderVersion DLS_CURRENT_VERSION = DLS_VERSION_0;
 
 // Set while executing dls_storage_rebuild() which is called from dls_init() during boot time
-// When set, we allow storage accesses from KernelMain whereas normally, only SysWorkq is allowed.
+// When set, we allow storage accesses from Main whereas normally, only SysWorkq is allowed.
 static bool s_initializing_storage = false;
 
 // Each session stores data in a separate file with this data in the front. The file path
@@ -74,7 +74,7 @@ static void prv_release_session_file(DataLoggingSession *session);
 static void prv_assert_valid_task(void) {
   if (!s_initializing_storage) {
     // The s_initializing_storage is only set during boot, when dls_storage_rebuild() is called.
-    // That is the only time we allow a task (KernelMain) other than SysWorkq access to the storage
+    // That is the only time we allow a task (Main) other than SysWorkq access to the storage
     // functions.
     PBL_ASSERT_TASK(PebbleTask_SysWorkq);
   }
@@ -875,7 +875,7 @@ void dls_storage_rebuild(void) {
   char path[DLS_FILE_PATH_MAX_LEN];
 
   // This disables the checks that verify that only SysWorkq is accessing the storage files.
-  // dls_storage_rebuild() is called from KernelMain during boot.
+  // dls_storage_rebuild() is called from Main during boot.
   s_initializing_storage = true;
 
   // Iterate through all files in the file system, looking for DLS storage files by name
@@ -897,7 +897,7 @@ void dls_storage_rebuild(void) {
     if (restored_any) {
       // This operation can take awhile and tends to starve out other threads while it's on going.
       // It typically takes 100-200ms to restore a session, so if you have a lot of sessions you
-      // can take 2-4 seconds to do. The KernelMain task_watchdog isn't a problem at this time
+      // can take 2-4 seconds to do. The Main task_watchdog isn't a problem at this time
       // because we haven't started monitoring it yet, but if we starve SysWorkq we'll hit false
       // watchdog reboots. Sleep a bit here so the background task has a chance to run.
       pbl_sleep_ms(10);

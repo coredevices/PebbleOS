@@ -12,7 +12,7 @@
  * @brief Fans out kernel events to the tasks subscribed to them.
  *
  * Tasks subscribe to event types through the applib event service client, which posts
- * subscription events to KernelMain. KernelMain then passes every event it handles to
+ * subscription events to Main. Main then passes every event it handles to
  * event_service_handle_event(), which copies it to the queue of each subscribed task and handles
  * it inline when the current task is subscribed.
  *
@@ -40,14 +40,14 @@
  */
 
 /**
- * @brief Called on KernelMain when a task subscribes to an event type.
+ * @brief Called on Main when a task subscribes to an event type.
  *
  * @param task Subscribing task.
  */
 typedef void (*EventServiceAddSubscriberCallback)(PebbleTask task);
 
 /**
- * @brief Called on KernelMain when a task unsubscribes from an event type.
+ * @brief Called on Main when a task unsubscribes from an event type.
  *
  * @param task Unsubscribing task.
  */
@@ -81,7 +81,7 @@ bool event_service_is_running(PebbleEventType event_type);
 /**
  * @brief Deliver an event to its subscribers.
  *
- * Called from the KernelMain event loop. Tasks masked out by the event's task mask are skipped.
+ * Called from the Main event loop. Tasks masked out by the event's task mask are skipped.
  * If a subscriber's queue is full, non-release builds close an unprivileged app or worker and
  * assert otherwise.
  *
@@ -92,16 +92,16 @@ void event_service_handle_event(PebbleEvent *e);
 /**
  * @brief Subscribe to an event type on behalf of a task.
  *
- * Must be called from KernelMain.
+ * Must be called from Main.
  *
  * @param subscription Subscription to add.
  */
-void event_service_subscribe_from_kernel_main(PebbleSubscriptionEvent *subscription);
+void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription);
 
 /**
  * @brief Handle a subscription or unsubscription event.
  *
- * Called from the KernelMain event loop.
+ * Called from the Main event loop.
  *
  * @param subscription Subscription to add or remove.
  */

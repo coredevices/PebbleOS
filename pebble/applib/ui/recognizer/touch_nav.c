@@ -596,7 +596,7 @@ void touch_nav_transaction_apply(const TouchNavTxnOps *ops, bool enable) {
   if (enable) {
     // (1) persist the value and flip the master gate.
     ops->persist(ops->ctx, true);
-    // (2) subscribe the kernel slot and take the permanent sensor hold (on KernelMain).
+    // (2) subscribe the kernel slot and take the permanent sensor hold (on Main).
     if (ops->kernel_subscribe) {
       ops->kernel_subscribe(ops->ctx);
     }

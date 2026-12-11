@@ -101,11 +101,11 @@ struct RecognizerManager *modal_manager_get_recognizer_manager(void);
 //! log`).
 struct TouchNavState *modal_manager_get_touch_nav_state(void);
 
-//! Subscribe the kernel touch slot to the nav dispatcher. Runs on KernelMain.
+//! Subscribe the kernel touch slot to the nav dispatcher. Runs on Main.
 void modal_touch_nav_subscribe(void);
 
 //! Unsubscribe the kernel nav dispatcher and cancel any in-flight modal gesture. Runs on
-//! KernelMain.
+//! Main.
 void modal_touch_nav_unsubscribe(void);
 #endif
 

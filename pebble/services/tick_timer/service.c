@@ -110,7 +110,7 @@ static void prv_apply_request(void *data) {
   }
 }
 
-//! App and worker subscriptions reach KernelMain through the task's queue, so the request
+//! App and worker subscriptions reach Main through the task's queue, so the request
 //! follows the same queue to be applied after the subscription changes queued before it.
 static void prv_request(uintptr_t flags) {
   const PebbleTask task = pebble_task_get_current();

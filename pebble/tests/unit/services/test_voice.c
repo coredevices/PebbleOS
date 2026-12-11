@@ -236,7 +236,7 @@ PBL_TEST_SETUP(voice) {
   mic_manager_acquire_fake.return_val = true;
 
   fake_event_init();
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   s_audio_session_id = AUDIO_SESSION_ID;
   s_audio_stopped_cb = nullptr;
   s_encoded_size = 0;

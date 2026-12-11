@@ -82,7 +82,7 @@
 //! The code in this file applies to all apps, whether they're third party apps (stored in SPI
 //! flash) or first party apps stored inside our firmware.
 //!
-//! Apps are only started and stopped on the launcher task (aka kernel main).
+//! Apps are only started and stopped on the launcher task (aka Main).
 
 extern char __APP_RAM__[];
 extern char __APP_RAM_end__[];
@@ -311,7 +311,7 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_watchface);
 //!     - The app's metadata is null
 static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
                           const AppLaunchReason launch_reason) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   PBL_ASSERTN(app_md);
 
   prv_dump_start_app_info(app_md);
@@ -643,7 +643,7 @@ static bool prv_app_switch(bool gracefully) {
               process_metadata_get_name(s_next_app.md), (int)gracefully);
 
   // Shouldn't be called from app. Use app_manager_put_kill_app_event() instead.
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   // We have to call this here, in addition to calling it in prv_app_cleanup(),
   // because the timer could otherwise be triggered while waiting for the task
@@ -974,7 +974,7 @@ PBL_SYSCALL(bool, sys_app_is_watchface) {
 }
 
 PBL_SYSCALL(ResAppNum, sys_get_current_resource_num) {
-  if (pebble_task_get_current() == PebbleTask_KernelMain) {
+  if (pebble_task_get_current() == PebbleTask_Main) {
     return SYSTEM_APP;
   }
 

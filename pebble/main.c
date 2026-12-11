@@ -123,7 +123,7 @@ static void prv_sys_workq_init(void) {
 }
 
 int main(void) {
-  pebble_task_register(PebbleTask_KernelMain, pbl_thread_current());
+  pebble_task_register(PebbleTask_Main, pbl_thread_current());
   process_regions_thread_init();
 
   print_splash_screen();

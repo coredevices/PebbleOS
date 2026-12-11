@@ -36,7 +36,7 @@
 #include <core/pebble_tasks.h>
 #include <syscall/syscall.h>
 
-// The per-task touch-nav state lives in the app state (app task) or the modal manager (KernelMain).
+// The per-task touch-nav state lives in the app state (app task) or the modal manager (Main).
 // Forward-declared here to avoid pulling those heavy kernel/app headers into this applib module.
 struct TouchNavState *app_state_get_touch_nav_state(void);
 struct TouchNavState *modal_manager_get_touch_nav_state(void);

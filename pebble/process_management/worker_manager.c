@@ -130,7 +130,7 @@ static bool prv_has_user_stack(const PebbleProcessMd *app_md) {
 
 // ------------------------------------------------------------------------------------------------
 bool worker_manager_launch_new_worker_with_args(const PebbleProcessMd *app_md, const void *args) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
 #ifndef CONFIG_APP_INSTALL
   return false;
@@ -287,7 +287,7 @@ void worker_manager_close_current_worker(bool gracefully) {
   // from an app, telling us that it just finished it's deinit.
 
   // Shouldn't be called from app. Use process_manager_put_kill_process_event() instead.
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   // If no worker running, nothing to do
   if (!s_worker_task_context.app_md) {

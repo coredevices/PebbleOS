@@ -51,7 +51,7 @@ void workout_service_frontend_closed(void);
 /**
  * @brief Handle a health event (movement and heart rate updates).
  *
- * Called from the KernelMain event loop.
+ * Called from the Main event loop.
  *
  * @param event Event.
  */
@@ -60,7 +60,7 @@ void workout_service_health_event_handler(PebbleHealthEvent *event);
 /**
  * @brief Handle an activity event.
  *
- * Pauses the workout when activity tracking stops. Called from the KernelMain event loop.
+ * Pauses the workout when activity tracking stops. Called from the Main event loop.
  *
  * @param event Event.
  */
@@ -69,7 +69,7 @@ void workout_service_activity_event_handler(PebbleActivityEvent *event);
 /**
  * @brief Handle a workout event.
  *
- * Called from the KernelMain event loop.
+ * Called from the Main event loop.
  *
  * @param event Event.
  */

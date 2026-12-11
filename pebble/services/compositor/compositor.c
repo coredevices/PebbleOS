@@ -299,7 +299,7 @@ static bool prv_render_app_dirty_rect(const AppFrameFit *fit) {
 #endif
 
 void compositor_render_app(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   PBL_PROFILER_NODE_START(compositor);
 
@@ -388,7 +388,7 @@ PBL_T_STATIC void prv_handle_display_update_complete(bool success) {
 }
 
 static void prv_compositor_flush(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   // Stop the framebuffer_prepare performance timer. This timer was started when the client
   // first posted the render event to the system.
@@ -519,7 +519,7 @@ void compositor_transition_render(CompositorTransitionUpdateFunc func, Animation
 
 static void prv_animation_update(Animation *animation,
                                  const AnimationProgress distance_normalized) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   // Since we might be running this animation update as part of a deferred render, we must
   // update the kernel animation state's .current_animation to point to this animation;
   // otherwise if the animation specified any custom spacial interpolation (e.g. moook), it would

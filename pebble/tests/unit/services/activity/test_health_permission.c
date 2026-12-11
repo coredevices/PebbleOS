@@ -97,5 +97,5 @@ PBL_TEST(health_permission, a_new_process_gets_its_own_answer) {
   pbl_test_assert(!health_permission_allowed(PebbleTask_App));
   s_app_md.uuid = s_worker;
   pbl_test_assert(health_permission_allowed(PebbleTask_App));
-  pbl_test_assert(health_permission_allowed(PebbleTask_KernelMain));
+  pbl_test_assert(health_permission_allowed(PebbleTask_Main));
 }

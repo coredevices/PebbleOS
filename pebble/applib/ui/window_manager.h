@@ -37,7 +37,7 @@ bool window_manager_is_window_focused(Window *window);
 Window *window_manager_get_top_window(void);
 
 //! @internal
-//! Returns the window stack of the task. If the current task is KernelMain the stack of the
+//! Returns the window stack of the task. If the current task is Main the stack of the
 //! desired priority is given.
 WindowStack *window_manager_get_window_stack(ModalPriority priority);
 

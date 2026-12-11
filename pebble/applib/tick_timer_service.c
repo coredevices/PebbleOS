@@ -29,7 +29,7 @@ static TickTimerServiceState *prv_get_state(PebbleTask task) {
     return app_state_get_tick_timer_service_state();
   } else if (task == PebbleTask_Worker) {
     return worker_state_get_tick_timer_service_state();
-  } else if (task == PebbleTask_KernelMain) {
+  } else if (task == PebbleTask_Main) {
     return kernel_applib_get_tick_timer_service_state();
   } else {
     pbl_panic();

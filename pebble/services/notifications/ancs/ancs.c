@@ -45,7 +45,7 @@ static void prv_op_timeout_stop(void);
 // -----------------------------------------------------------------------------
 // Static variables
 //
-// All accesses to these variables should happen from the KernelMain task,
+// All accesses to these variables should happen from the Main task,
 // therefore no concurrent accesses can happen and no lock is needed.
 
 #define INVALID_NOTIFICATION_UID 0xFFFFFFFF
@@ -89,7 +89,7 @@ static const struct pbl_bt_ancs_attr_req s_app_attr_reqs[ANCS_APP_ATTR_COUNT] = 
 
 PBL_BT_ANCS_CLIENT_DEFINE(s_client, RESPONSE_MAX_LENGTH);
 
-// The client calls back on the host task; the session runs on KernelMain.
+// The client calls back on the host task; the session runs on Main.
 
 typedef enum {
   ClientEventDiscovered,
@@ -398,7 +398,7 @@ static void prv_op_timeout_launcher_task_cb(void *unused) {
 }
 
 static void prv_op_timeout_fn(struct pbl_work *work) {
-  // Hop to KernelMain; ANCS state is single-threaded there.
+  // Hop to Main; ANCS state is single-threaded there.
   launcher_task_add_callback(prv_op_timeout_launcher_task_cb, nullptr);
 }
 
@@ -931,16 +931,16 @@ static void prv_serialize_action_launcher_task_cb(void *data) {
 }
 
 void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
-  bool is_kernel_main = (pebble_task_get_current() == PebbleTask_KernelMain);
+  bool is_main_task = (pebble_task_get_current() == PebbleTask_Main);
   // Avoid heap allocation when directly calling prv_serialize_action:
   PerformActionData action;
   PerformActionData *action_ptr =
-      is_kernel_main ? &action : pbl_malloc_check(sizeof(PerformActionData));
+      is_main_task ? &action : pbl_malloc_check(sizeof(PerformActionData));
   *action_ptr = (const PerformActionData){
     .notification_uid = notification_uid,
     .action_id = action_id,
   };
-  if (is_kernel_main) {
+  if (is_main_task) {
     prv_serialize_action(action_ptr);
   } else {
     launcher_task_add_callback(prv_serialize_action_launcher_task_cb, action_ptr);
@@ -950,14 +950,14 @@ void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
 // -------------------------------------------------------------------------------------------------
 // Lifecycle
 
-//! At most this many events wait for KernelMain; notifications past it are dropped.
+//! At most this many events wait for Main; notifications past it are dropped.
 #define CLIENT_EVENTS_MAX 32
 
 //! Tells the events of a session that ended from those of the current one.
 static uint32_t s_session;
 static atomic_uint s_num_client_events;
 
-static void prv_client_event_kernel_main_cb(void *data) {
+static void prv_client_event_main_cb(void *data) {
   ClientEvent *event = data;
   bool kept = false;
 
@@ -1038,7 +1038,7 @@ static void prv_put_client_event(const ClientEvent *template,
     }
   }
 
-  launcher_task_add_callback(prv_client_event_kernel_main_cb, event);
+  launcher_task_add_callback(prv_client_event_main_cb, event);
 }
 
 static void prv_client_discovered(struct pbl_bt_ancs_client *client, int status) {

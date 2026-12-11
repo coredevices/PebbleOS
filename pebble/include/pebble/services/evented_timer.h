@@ -12,7 +12,7 @@
  * @ingroup services
  * @brief Timers whose callbacks run on the registering task's event loop.
  *
- * Callbacks run as events on the task that registered the timer (KernelMain, App or Worker), so
+ * Callbacks run as events on the task that registered the timer (Main, App or Worker), so
  * they need no locking against the rest of that task's code. Timers are backed by delayed work;
  * when they fire, a callback event is posted to the owning task. A one-shot timer is freed right
  * before its callback runs.
@@ -50,7 +50,7 @@ typedef void (*EventedTimerCallback)(void *data);
 /**
  * @brief Cancel all timers of a task, without calling their callbacks.
  *
- * Called by the kernel on KernelMain when a process exits.
+ * Called by the kernel on Main when a process exits.
  *
  * @param task Task whose timers are cancelled.
  */
@@ -59,7 +59,7 @@ void evented_timer_clear_process_timers(PebbleTask task);
 /**
  * @brief Start a timer.
  *
- * Must be called from KernelMain, App or Worker.
+ * Must be called from Main, App or Worker.
  *
  * @param timeout_ms Delay in milliseconds; 0 is treated as 1.
  * @param repeating true to fire every @p timeout_ms until cancelled.

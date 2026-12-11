@@ -43,7 +43,7 @@ void app_manager_start_first_app(void);
 bool app_manager_is_first_app_launched(void);
 
 //! Start up a new application with the given metadata. This will kill the currently running app.
-//! May only be called from the KernelMain task
+//! May only be called from the Main task
 bool app_manager_launch_new_app(const AppLaunchConfig *config);
 
 //! Handles the PebbleEvent of type PEBBLE_APP_FETCH_REQUEST_EVENT, for example, by launching the
@@ -52,7 +52,7 @@ void app_manager_handle_app_fetch_request_event(const PebbleAppFetchRequestEvent
 
 //! Close the currently running app. This will cause the next app in the
 //! system app state machine to automatically get launched.
-//! May only be called from the KernelMain task
+//! May only be called from the Main task
 void app_manager_close_current_app(bool gracefully);
 
 //! Stop the current app, and bring up the launcher.

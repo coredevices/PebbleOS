@@ -215,7 +215,7 @@ gateway connects, and stops them when it goes:
 
 Each looks for its own service, in that order, so that the session with the
 phone app comes first. What a client reports on the NimBLE host thread is
-passed on to KernelMain, where the sessions (queueing, timeouts, the liveness
+passed on to the main task, where the sessions (queueing, timeouts, the liveness
 check, the music service, the PPoGATT state machine) run.
 
 ## GATT services

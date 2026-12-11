@@ -35,7 +35,7 @@ static uint32_t s_generation;
 static struct pbl_bt_responsiveness_req s_response_time_req;
 static bool s_is_connected;
 
-static void prv_services_changed_kernel_main_cb(void *data) {
+static void prv_services_changed_main_cb(void *data) {
   if (!s_is_connected || (uintptr_t)data != s_generation) {
     return;
   }
@@ -54,7 +54,7 @@ static void prv_services_changed_kernel_main_cb(void *data) {
 }
 
 void bt_gateway_rediscover(void) {
-  launcher_task_add_callback(prv_services_changed_kernel_main_cb, (void *)(uintptr_t)s_generation);
+  launcher_task_add_callback(prv_services_changed_main_cb, (void *)(uintptr_t)s_generation);
 }
 
 // On the host task. Whatever the handles affected, each client looks for its service again.
@@ -65,7 +65,7 @@ static void prv_services_changed(struct pbl_bt_service_changed_client *client,
 
 // -------------------------------------------------------------------------------------------------
 
-static void prv_connected_kernel_main_cb(void *data) {
+static void prv_connected_main_cb(void *data) {
   const uint16_t conn_handle = (uint16_t)(uintptr_t)data;
 
   PBL_LOG_DBG("Connected to Gateway!");
@@ -94,7 +94,7 @@ static void prv_connected_kernel_main_cb(void *data) {
 #endif
 }
 
-static void prv_disconnected_kernel_main_cb(void *data) {
+static void prv_disconnected_main_cb(void *data) {
   PBL_LOG_DBG("Disconnected from Gateway!");
 
   s_is_connected = false;
@@ -111,11 +111,11 @@ static void prv_disconnected_kernel_main_cb(void *data) {
 }
 
 void bt_gateway_connected(uint16_t conn_handle) {
-  launcher_task_add_callback(prv_connected_kernel_main_cb, (void *)(uintptr_t)conn_handle);
+  launcher_task_add_callback(prv_connected_main_cb, (void *)(uintptr_t)conn_handle);
 }
 
 void bt_gateway_disconnected(void) {
-  launcher_task_add_callback(prv_disconnected_kernel_main_cb, nullptr);
+  launcher_task_add_callback(prv_disconnected_main_cb, nullptr);
 }
 
 // -------------------------------------------------------------------------------------------------

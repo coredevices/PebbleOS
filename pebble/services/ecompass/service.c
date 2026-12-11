@@ -260,7 +260,7 @@ static void prv_mag_batch_cb(const struct pbl_sensor *sensor, const struct pbl_s
   };
   pbl_mutex_unlock(&s_mag_mutex);
 
-  // event_put() may block on KernelMain, which takes s_mag_mutex: post without it
+  // event_put() may block on Main, which takes s_mag_mutex: post without it
   event_put(&e);
 }
 

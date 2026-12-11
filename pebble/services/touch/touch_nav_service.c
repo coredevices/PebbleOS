@@ -25,7 +25,7 @@ static TouchNavState *prv_current_touch_nav_state(void) {
   switch (pebble_task_get_current()) {
     case PebbleTask_App:
       return app_state_get_touch_nav_state();
-    case PebbleTask_KernelMain:
+    case PebbleTask_Main:
       return modal_manager_get_touch_nav_state();
     default:
       return nullptr;
@@ -46,11 +46,11 @@ PBL_SYSCALL(void, sys_touch_set_action_bar, (IN_OPT, const GRect *, frame),
   touch_nav_set_action_bar(state, frame ? &local_frame : nullptr, icon_mask);
 }
 
-// --- KernelMain-bound effects -----------------------------------------------------------------
+// --- Main-bound effects -----------------------------------------------------------------
 
 static void prv_kernel_subscribe_cb(void *unused) {
   modal_touch_nav_subscribe();
-  // Take the permanent sensor hold here on KernelMain so the sensor stays powered while nav is on.
+  // Take the permanent sensor hold here on Main so the sensor stays powered while nav is on.
   touch_set_system_hold(true);
 }
 
@@ -59,7 +59,7 @@ static void prv_kernel_unsubscribe_cb(void *unused) {
 }
 
 static void prv_kernel_release_hold_cb(void *unused) {
-  // Release the permanent sensor hold on KernelMain. Queued AFTER prv_kernel_unsubscribe_cb so the
+  // Release the permanent sensor hold on Main. Queued AFTER prv_kernel_unsubscribe_cb so the
   // hold outlives the kernel unsubscribe (disable step 5 runs after step 3, not before it).
   touch_set_system_hold(false);
 }
@@ -88,7 +88,7 @@ static void prv_kernel_subscribe(void *ctx) {
 }
 
 static void prv_take_system_hold(void *ctx) {
-  // Folded into the KernelMain callback above; nothing to do synchronously.
+  // Folded into the Main callback above; nothing to do synchronously.
 }
 
 static void prv_synthesize_liftoff(void *ctx) {
@@ -105,8 +105,8 @@ static void prv_app_unsubscribe(void *ctx) {
 }
 
 static void prv_release_system_hold(void *ctx) {
-  // Defer to KernelMain instead of releasing synchronously on the calling task: steps 3 (kernel
-  // cancel_and_reset + unsubscribe) are already queued on KernelMain, so scheduling the release
+  // Defer to Main instead of releasing synchronously on the calling task: steps 3 (kernel
+  // cancel_and_reset + unsubscribe) are already queued on Main, so scheduling the release
   // after them makes the actual async order 2->3->5 rather than releasing the hold before 3-4 run.
   launcher_task_add_callback(prv_kernel_release_hold_cb, nullptr);
 }

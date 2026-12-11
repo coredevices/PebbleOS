@@ -55,7 +55,7 @@ callback, backing a single hardware watchdog (`include/pbl/drivers/watchdog.h`).
 
 - `pebble/main.c` suspends the task watchdog for the first 30 s of boot,
   watches the high priority system work queue with
-  `pbl_task_wdt_add_workq()`, and adds the KernelMain channel, which the
+  `pbl_task_wdt_add_workq()`, and adds the main task channel, which the
   launcher event loop feeds.
 - `pebble/process_management/app_throttle.c` watches the background system work
   queue. Its callback throttles the app thread to the idle priority for a

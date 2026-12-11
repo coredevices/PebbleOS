@@ -243,7 +243,7 @@ finally:
 }
 
 //! Put Bytes handler. Used for keeping track of progress and cleanup events. This is called
-//! from KernelMain's event handler when it receives a PEBBLE_PUT_BYTES_EVENT event. put_bytes
+//! from Main's event handler when it receives a PEBBLE_PUT_BYTES_EVENT event. put_bytes
 //! posts these events to inform clients of progress.
 void app_fetch_put_bytes_event_handler(PebblePutBytesEvent *pb_event) {
   // If an app fetch isn't in progress, ignore it.

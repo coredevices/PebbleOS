@@ -221,14 +221,14 @@ PBL_TEST_SETUP(modal_touch_nav) {
 
   modal_manager_reset();
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 }
 
 PBL_TEST_TEARDOWN(modal_touch_nav) {
   stub_pebble_tasks_set_current(PebbleTask_App);
   app_window_stack_pop_all(false);
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   modal_manager_pop_all();
   modal_manager_event_loop_upkeep();
 
@@ -251,7 +251,7 @@ PBL_TEST(modal_touch_nav, app_and_modal_managers_are_separate) {
   pbl_test_assert_ptr_eq(window_get_recognizer_manager(app_window),
                          app_state_get_recognizer_manager());
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   Window *modal_window = prv_make_window();
   window_stack_push(modal_manager_get_window_stack(ModalPriorityGeneric), modal_window, false);
   pbl_test_assert_ptr_eq(window_get_recognizer_manager(modal_window),

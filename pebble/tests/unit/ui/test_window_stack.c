@@ -296,7 +296,7 @@ PBL_TEST_SETUP(window_stack) {
 
   prv_reset_counts();
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 }
 
 PBL_TEST_TEARDOWN(window_stack) {
@@ -304,7 +304,7 @@ PBL_TEST_TEARDOWN(window_stack) {
 
   app_window_stack_pop_all(false);
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 
   modal_manager_pop_all();
 
@@ -901,7 +901,7 @@ PBL_TEST(window_stack, modal_and_app) {
   pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 
   window_stack_push(modal_stack, window2, true);
 
@@ -985,7 +985,7 @@ PBL_TEST(window_stack, transparent_modal_and_app) {
   pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 
   window_stack_push(modal_stack, window2, true);
 
@@ -1069,7 +1069,7 @@ PBL_TEST(window_stack, unfocusable_modal_and_app) {
   pbl_test_assert_ptr_eq(s_last_click_configured_window, window1);
 
   // Switch to the kernel to push a modal window
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 
   window_stack_push(modal_stack, window2, true);
 

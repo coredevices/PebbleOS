@@ -397,7 +397,7 @@ static DataLoggingSession *prv_dls_create(uint32_t tag, DataLoggingItemType item
         // Workers are allowed to allocate the buffer storage in the system heap because
         // they have such limited memory
         PebbleTask task = pebble_task_get_current();
-        PBL_ASSERTN(task == PebbleTask_Worker || task == PebbleTask_KernelMain ||
+        PBL_ASSERTN(task == PebbleTask_Worker || task == PebbleTask_Main ||
                     task == PebbleTask_SysWorkq);
         buffer = pbl_malloc_check(buf_size);
         logging_session->data->buffer_in_kernel_heap = true;

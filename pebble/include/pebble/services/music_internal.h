@@ -16,13 +16,13 @@
 void music_init(void);
 
 /**
- * @brief Mark a media event as taken by KernelMain.
+ * @brief Mark a media event as taken by Main.
  *
  * Now-playing and track position events are coalesced: a new one is only posted once the previous
  * one has been taken. Consumers must read the current state through the music_get_*() functions.
  * Must be called before the event is dispatched.
  *
- * @param event Media event taken from the KernelMain queue.
+ * @param event Media event taken from the Main queue.
  */
 void music_handle_media_event(const PebbleMediaEvent *event);
 

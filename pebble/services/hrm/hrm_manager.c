@@ -833,8 +833,8 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
   if (current_task == PebbleTask_SysWorkq) {
     // SysWorkq must provide a callback
     PBL_ASSERTN(callback != nullptr);
-  } else if (current_task == PebbleTask_KernelMain) {
-    // KernelMain clients can either set a callback, or use the event_service interface.
+  } else if (current_task == PebbleTask_Main) {
+    // Main clients can either set a callback, or use the event_service interface.
   } else {
     PBL_ASSERTN(current_task == PebbleTask_App || current_task == PebbleTask_Worker);
     is_app_subscription = true;

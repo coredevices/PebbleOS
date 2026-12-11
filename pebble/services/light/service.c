@@ -81,7 +81,7 @@ static bool s_user_controlled_state;
 static PebbleTask s_user_controlled_task;
 
 //! True while a touch is holding the backlight on. Lets app teardown release a
-//! touch whose liftoff was never delivered. KernelMain-only.
+//! touch whose liftoff was never delivered. Main-only.
 static bool s_touch_holding;
 
 //! True while the current lit period was last started or refreshed by touch

@@ -1167,9 +1167,9 @@ static void prv_dismiss_all_next(void *context) {
   launcher_task_add_callback(prv_dismiss_all_step, context);
 }
 
-// Dismissing can post events to KernelMain, the task running this, so dismiss one notification
+// Dismissing can post events to Main, the task running this, so dismiss one notification
 // per callback to let its event queue drain in between. Dismisses sent to the phone go out on the
-// background work queue, so KernelMain does not block while the send buffer is full.
+// background work queue, so Main does not block while the send buffer is full.
 static void prv_dismiss_all_step(void *context) {
   DismissAllContext *ctx = context;
 

@@ -17,7 +17,7 @@
 
 // A display taking 24 rows per update, as a Sharp memory LCD with
 // CONFIG_DISPLAY_MAX_UPDATE_ROWS=24, that completes from its interrupt. The flush starts the next
-// band from the event KernelMain gets, which the test runs by hand.
+// band from the event Main gets, which the test runs by hand.
 
 #define ROWS        24
 #define MAX_UPDATES 16
@@ -39,7 +39,7 @@ bool pbl_in_isr(void) {
   return s_in_isr;
 }
 
-// Events put from the interrupt, waiting for KernelMain
+// Events put from the interrupt, waiting for Main
 static PebbleEvent s_events[MAX_UPDATES];
 static int s_num_events;
 
@@ -138,8 +138,8 @@ static void prv_band_out(int status) {
   s_in_isr = false;
 }
 
-// KernelMain handles the events put meanwhile
-static void prv_run_kernel_main(void) {
+// Main handles the events put meanwhile
+static void prv_run_main(void) {
   for (int i = 0; i < s_num_events; i++) {
     pbl_test_assert_eq(s_events[i].type, PEBBLE_CALLBACK_EVENT);
     s_events[i].callback.callback(s_events[i].callback.data);
@@ -211,21 +211,21 @@ PBL_TEST(compositor_display, flush_in_bands) {
   pbl_test_assert(compositor_display_update_in_progress());
 
   prv_band_out(0);
-  // The next band starts on KernelMain, not from the interrupt
+  // The next band starts on Main, not from the interrupt
   pbl_test_assert_eq(s_num_updates, 1);
   pbl_test_assert(compositor_display_update_in_progress());
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 2);
   prv_assert_update(1, 34, 57);
 
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 3);
   prv_assert_update(2, 58, 79);
   pbl_test_assert_eq(s_handler_count, 0);
 
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 3);
   pbl_test_assert_eq(s_handler_count, 1);
   pbl_test_assert(s_handler_success);
@@ -240,7 +240,7 @@ PBL_TEST(compositor_display, flush_of_one_band) {
   prv_assert_update(0, 100, 100 + ROWS - 1);
 
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 1);
   pbl_test_assert_eq(s_handler_count, 1);
   pbl_test_assert(s_handler_success);
@@ -255,11 +255,11 @@ PBL_TEST(compositor_display, band_failing_ends_the_flush_once) {
   pbl_test_assert_eq(prv_pixel(PBL_DISPLAY_WIDTH - 1, PBL_DISPLAY_HEIGHT - 1), GColorBlackARGB8);
 
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 2);
 
   prv_band_out(-EIO);
-  prv_run_kernel_main();
+  prv_run_main();
 
   // No band after the failing one, one call of the handler, and the corners back
   pbl_test_assert_eq(s_num_updates, 2);
@@ -277,7 +277,7 @@ PBL_TEST(compositor_display, band_failing_to_start_ends_the_flush_once) {
   compositor_display_update(prv_handler);
 
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
 
   pbl_test_assert_eq(s_num_updates, 2);
   pbl_test_assert_eq(s_handler_count, 1);
@@ -305,11 +305,11 @@ PBL_TEST(compositor_display, flush_between_bands_is_refused) {
   pbl_test_assert_eq(s_num_updates, 1);
 
   // The flush carries on as it was
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 2);
   prv_assert_update(1, 24, 47);
   prv_band_out(0);
-  prv_run_kernel_main();
+  prv_run_main();
   pbl_test_assert_eq(s_num_updates, 2);
   pbl_test_assert_eq(s_handler_count, 1);
   pbl_test_assert(s_handler_success);

@@ -132,7 +132,7 @@ extern void sys_app_fault(uint32_t lr);
   bool process_heap_oom = (task == PebbleTask_App && heap_ptr == app_state_get_heap()) ||
                           (task == PebbleTask_Worker && heap_ptr == worker_state_get_heap());
 
-  // sys_app_fault suspends this task for KernelMain to reap; only safe with the
+  // sys_app_fault suspends this task for Main to reap; only safe with the
   // scheduler running and outside an ISR, else reboot.
   bool can_kill_safely = !pbl_in_isr() && (pbl_kernel_is_running());
 

@@ -5,7 +5,7 @@
 
 #include <core/pebble_tasks.h>
 
-static PebbleTask s_current_task = PebbleTask_KernelMain;
+static PebbleTask s_current_task = PebbleTask_Main;
 
 PebbleTask pebble_task_get_current(void) {
   return s_current_task;

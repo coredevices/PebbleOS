@@ -19,25 +19,25 @@
 #include <system/die.h>
 #include <system/reboot_reason.h>
 
-#define MAX_KERNEL_EVENTS           32
-#define MAX_FROM_APP_EVENTS         10
-#define MAX_FROM_WORKER_EVENTS      5
-#define MAX_FROM_KERNEL_MAIN_EVENTS 14
+#define MAX_KERNEL_EVENTS      32
+#define MAX_FROM_APP_EVENTS    10
+#define MAX_FROM_WORKER_EVENTS 5
+#define MAX_FROM_MAIN_EVENTS   14
 
 static PBL_MSGQ_DEFINE(s_kernel_event_queue, sizeof(PebbleEvent), MAX_KERNEL_EVENTS);
 static PBL_MSGQ_DEFINE(s_from_app_event_queue, sizeof(PebbleEvent), MAX_FROM_APP_EVENTS);
 static PBL_MSGQ_DEFINE(s_from_worker_event_queue, sizeof(PebbleEvent), MAX_FROM_WORKER_EVENTS);
 
 // The following conventions insure that the s_from_kernel_event_queue queue will always have
-// sufficient space and that KernelMain will never deadlock trying to send an event to itself: 1.)
-// KernelMain must never enqueue more than MAX_FROM_KERNEL_MAIN_EVENTS events to itself while
+// sufficient space and that Main will never deadlock trying to send an event to itself: 1.)
+// Main must never enqueue more than MAX_FROM_MAIN_EVENTS events to itself while
 // processing another
 //     event.
-// 2.) The ONLY task that posts events to s_from_kernel_event_queue is the KernelMain task.
-// 3.) Whenever KernelMain wants to post an event to itself, it MUST use this queue.
-// 4.) The KernelMain task will always service this queue first, before servicing the kernel or
+// 2.) The ONLY task that posts events to s_from_kernel_event_queue is the Main task.
+// 3.) Whenever Main wants to post an event to itself, it MUST use this queue.
+// 4.) The Main task will always service this queue first, before servicing the kernel or
 // from_app queues.
-static PBL_MSGQ_DEFINE(s_from_kernel_event_queue, sizeof(PebbleEvent), MAX_FROM_KERNEL_MAIN_EVENTS);
+static PBL_MSGQ_DEFINE(s_from_kernel_event_queue, sizeof(PebbleEvent), MAX_FROM_MAIN_EVENTS);
 
 // This queue set contains the s_kernel_event_queue, s_from_app_event_queue, and
 // s_from_worker_event_queue queues
@@ -120,7 +120,7 @@ struct pbl_msgq *event_get_to_kernel_queue(PebbleTask task) {
     return &s_from_app_event_queue;
   } else if (task == PebbleTask_Worker) {
     return &s_from_worker_event_queue;
-  } else if (task == PebbleTask_KernelMain) {
+  } else if (task == PebbleTask_Main) {
     return &s_from_kernel_event_queue;
   } else if ((task == PebbleTask_SysWorkqHigh) || (task == PebbleTask_SysWorkq)) {
     return &s_kernel_event_queue;
@@ -222,9 +222,9 @@ void event_deinit(PebbleEvent *event) {
 void event_put(PebbleEvent *event) {
   // Caller LR; more reliable than reading lr register from a deeper helper.
   uintptr_t saved_lr = (uintptr_t)PBL_RETURN_ADDRESS(0);
-  // If we are posting from the KernelMain task, use the dedicated s_from_kernel_event_queue queue
+  // If we are posting from the Main task, use the dedicated s_from_kernel_event_queue queue
   // for that See comments above where s_from_kernel_event_queue is declared.
-  if (pebble_task_get_current() == PebbleTask_KernelMain) {
+  if (pebble_task_get_current() == PebbleTask_Main) {
     return prv_event_put(&s_from_kernel_event_queue, "from_kernel", saved_lr, event);
   } else {
     return prv_event_put(&s_kernel_event_queue, "kernel", saved_lr, event);
@@ -253,7 +253,7 @@ bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout) {
   s_current_event = 0;
 
   // We must prioritize the from_kernel queue and always empty that first in order to avoid
-  // deadlocks in KernelMain. See comments at top of file where s_from_kernel_event_queue is
+  // deadlocks in Main. See comments at top of file where s_from_kernel_event_queue is
   // declared.
 
   // Check the from_kernel queue first to see if we posted any events to ourself.

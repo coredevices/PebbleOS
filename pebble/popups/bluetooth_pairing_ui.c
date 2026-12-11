@@ -78,7 +78,7 @@ typedef struct BTPairingUIData {
 
 } BTPairingUIData;
 
-//! This pointer and the data it points to should only be accessed from KernelMain
+//! This pointer and the data it points to should only be accessed from Main
 static BTPairingUIData *s_data_ptr = nullptr;
 
 static void prv_handle_pairing_complete(bool success);
@@ -484,13 +484,13 @@ static void prv_window_unload(Window *window) {
   s_data_ptr = nullptr;
 }
 
-static void prv_show_failure_kernel_main_cb(void *unused) {
+static void prv_show_failure_main_cb(void *unused) {
   prv_handle_pairing_complete(false /* success */);
 }
 
 static void prv_pairing_timeout_timer_callback(struct pbl_work *work) {
   PBL_LOG_WRN("SSP timeout fired!");
-  launcher_task_add_callback(prv_show_failure_kernel_main_cb, nullptr);
+  launcher_task_add_callback(prv_show_failure_main_cb, nullptr);
 }
 
 static void prv_pop_window(void) {
@@ -499,12 +499,12 @@ static void prv_pop_window(void) {
   }
 }
 
-static void prv_pop_window_kernel_main_cb(void *unused) {
+static void prv_pop_window_main_cb(void *unused) {
   prv_pop_window();
 }
 
 static void prv_pop_window_timer_callback(struct pbl_work *work) {
-  launcher_task_add_callback(prv_pop_window_kernel_main_cb, nullptr);
+  launcher_task_add_callback(prv_pop_window_main_cb, nullptr);
 }
 
 static void prv_push_pairing_window(void) {
@@ -605,7 +605,7 @@ static void prv_handle_pairing_complete(bool success) {
 }
 
 void bluetooth_pairing_ui_handle_event(PebbleBluetoothPairEvent *event) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   switch (event->type) {
     case PebbleBluetoothPairEventTypePairingUserConfirmation:
       prv_handle_confirmation_request(event->conn_handle, event->confirmation_info);

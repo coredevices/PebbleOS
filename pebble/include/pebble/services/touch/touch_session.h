@@ -16,7 +16,7 @@
  * anything other than touch counts as active. Only contact that moved or formed a gesture
  * extends the session.
  *
- * All functions run on KernelMain; the module has no locking.
+ * All functions run on Main; the module has no locking.
  * @{
  */
 

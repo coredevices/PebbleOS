@@ -26,7 +26,7 @@ void kernel_ui_init(void) {
 }
 
 GContext *kernel_ui_get_graphics_context(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   return &s_kernel_graphics_context;
 }
@@ -40,7 +40,7 @@ GContext *graphics_context_get_current_context(void) {
 }
 
 ContentIndicatorsBuffer *kernel_ui_get_content_indicators_buffer(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   return &s_kernel_content_indicators_buffer;
 }

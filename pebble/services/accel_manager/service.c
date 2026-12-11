@@ -202,7 +202,7 @@ static bool prv_call_data_callback(AccelManagerState *state) {
   switch (state->task) {
     case PebbleTask_App:
     case PebbleTask_Worker:
-    case PebbleTask_KernelMain: {
+    case PebbleTask_Main: {
       PebbleEvent event = {
         .type = PEBBLE_CALLBACK_EVENT,
         .callback = {
@@ -309,10 +309,10 @@ static uint32_t prv_compute_delta_pos(AccelData *cur_pos, AccelData *last_pos) {
 void accel_manager_set_motion_backlight_enabled(bool enabled) {
   pbl_sensing_lock(ACCEL);
   if (enabled && !s_motion_backlight_subscribed) {
-    prv_shake_add_subscriber_cb(PebbleTask_KernelMain);
+    prv_shake_add_subscriber_cb(PebbleTask_Main);
     s_motion_backlight_subscribed = true;
   } else if (!enabled && s_motion_backlight_subscribed) {
-    prv_shake_remove_subscriber_cb(PebbleTask_KernelMain);
+    prv_shake_remove_subscriber_cb(PebbleTask_Main);
     s_motion_backlight_subscribed = false;
   }
   pbl_sensing_unlock(ACCEL);
@@ -408,9 +408,9 @@ PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSa
   AccelManagerState *state;
 
   // `handler_task` decides where prv_call_data_callback() dispatches the
-  // user-supplied data_cb. For KernelMain/SysWorkq/SysWorkqHigh values
+  // user-supplied data_cb. For Main/SysWorkq/SysWorkqHigh values
   // the callback ends up invoked directly in kernel mode (either via the
-  // kernel main event loop's PEBBLE_CALLBACK_EVENT handler, pbl_sys_work_call,
+  // Main event loop's PEBBLE_CALLBACK_EVENT handler, pbl_sys_work_call,
   // or pbl_sys_work_call_high) — handing an unprivileged app arbitrary
   // kernel-mode code execution. Force unprivileged callers onto their own
   // task so the dispatch lands in their app/worker event loop instead.
