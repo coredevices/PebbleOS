@@ -39,7 +39,7 @@ typedef struct {
 static uint16_t s_menu_position = 0;
 static const PebbleProcessMd *s_last_test_menu = nullptr;
 
-//! Callback to run from the kernel main task
+//! Callback to run from the main task
 static void prv_launch_app_cb(void *data) {
   app_manager_launch_new_app(&(AppLaunchConfig){.md = data});
 }

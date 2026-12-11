@@ -343,7 +343,7 @@ static void prv_finish(Install *install) {
   *install = (Install){};
 }
 
-//! Write the files and launch, on KernelMain, after the app database's
+//! Write the files and launch, on Main, after the app database's
 //! callbacks: those of an upgrade delete the files an earlier version left.
 static void prv_install_files(void *data) {
   Install *install = data;
@@ -522,7 +522,7 @@ static void prv_install(void *data) {
   launcher_task_add_callback(prv_install_files, install);
 }
 
-//! On KernelMain, which takes events once the launcher runs, after the
+//! On Main, which takes events once the launcher runs, after the
 //! services an install needs have started. The work itself goes to the
 //! background work queue.
 static void prv_install_when_ready(void *data) {

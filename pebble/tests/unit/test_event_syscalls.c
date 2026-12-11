@@ -72,7 +72,7 @@ struct pbl_msgq *event_kernel_to_kernel_event_queue(void) {
   return nullptr;
 }
 
-void event_service_subscribe_from_kernel_main(PebbleSubscriptionEvent *subscription) {
+void event_service_subscribe_from_main(PebbleSubscriptionEvent *subscription) {
 }
 
 uint32_t process_manager_process_events_waiting(PebbleTask task) {
@@ -151,19 +151,19 @@ PBL_TEST(event_syscalls, post_kill) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   prv_post((PebbleEvent){
     .type = PEBBLE_PROCESS_KILL_EVENT,
-    .task_mask = (1 << PebbleTask_KernelMain),
+    .task_mask = (1 << PebbleTask_Main),
     .kill = {.task = PebbleTask_App, .gracefully = true},
   });
   pbl_test_assert_eq(s_num_posted_events, 1);
   pbl_test_assert_eq(s_posted_event.kill.task, PebbleTask_Worker);
   pbl_test_assert(s_posted_event.kill.gracefully);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Main));
 }
 
 PBL_TEST(event_syscalls, post_render_ready) {
   prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
   pbl_test_assert_eq(s_num_posted_events, 1);
-  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_KernelMain));
+  pbl_test_assert_eq(s_posted_event.task_mask, prv_all_but(1 << PebbleTask_Main));
 
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   pbl_test_assert_panic(prv_post((PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT}));

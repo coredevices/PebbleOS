@@ -103,7 +103,7 @@ static void prv_glance_event_put(const Uuid *app_uuid) {
 
 //////////////////////
 // Event handlers
-// NOTE: These events are handled on KernelMain (app_glance_service_init called from
+// NOTE: These events are handled on Main (app_glance_service_init called from
 // services_normal_init)
 //////////////////////
 

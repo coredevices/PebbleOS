@@ -33,8 +33,8 @@ static ImagingWillReceiveHandler s_will_receive_handlers[ImagingImageTypeCount];
 static ImagingTransferFailedHandler s_transfer_failed_handlers[ImagingImageTypeCount];
 
 //! Guards the latch state below: requests come in on the requesting task (e.g. the Music app)
-//! while responses are handled on KernelMain. The reassembly state (s_rx) is deliberately not
-//! covered — it is only ever touched on KernelMain (endpoint receiver and comm-session events).
+//! while responses are handled on Main. The reassembly state (s_rx) is deliberately not
+//! covered — it is only ever touched on Main (endpoint receiver and comm-session events).
 static PBL_MUTEX_DEFINE(s_lock);
 
 // Image types the phone told us it can't serve (ImagingResponseFlagUnsupported), so we stop asking.
@@ -116,7 +116,7 @@ static void prv_check_stalled(void *data) {
 }
 
 static void prv_stall_timer_expired(struct pbl_work *work) {
-  // The reassembly state is only touched on KernelMain
+  // The reassembly state is only touched on Main
   launcher_task_add_callback(prv_check_stalled, nullptr);
 }
 
@@ -391,7 +391,7 @@ void imaging_handle_comm_session_event(const PebbleCommSessionEvent *event) {
     return;
   }
   // The system session closed: free any partially received image so an aborted transfer doesn't
-  // hold its pixel buffer until the next one starts. This runs on KernelMain, the same task as
+  // hold its pixel buffer until the next one starts. This runs on Main, the same task as
   // the endpoint receiver, so touching s_rx is safe. Also clear the unsupported-type latch here
   // rather than relying solely on the pointer comparison in prv_type_latched_unsupported: a
   // future session could be allocated at the address of the freed one.

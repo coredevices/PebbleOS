@@ -14,7 +14,7 @@
 ///////////////////////////////////////////////////////////
 
 PebbleTask pebble_task_get_current(void) {
-  return PebbleTask_KernelMain; // System seed
+  return PebbleTask_Main; // System seed
 }
 
 // Tests

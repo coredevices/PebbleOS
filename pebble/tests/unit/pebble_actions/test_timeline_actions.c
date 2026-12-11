@@ -196,7 +196,7 @@ PBL_TEST(timeline_actions, displayed_item_needs_phone_support) {
   pbl_test_assert(!s_sent_action);
 }
 
-// Dismiss all sends one dismiss at a time from the background work queue, never from KernelMain.
+// Dismiss all sends one dismiss at a time from the background work queue, never from Main.
 PBL_TEST(timeline_actions, dismiss_all_sends_from_sys_work) {
   NotificationInfo notifications[3];
   for (unsigned int i = 0U; i < PBL_ARRAY_SIZE(notifications); i++) {

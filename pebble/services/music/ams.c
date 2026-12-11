@@ -30,7 +30,7 @@ static struct pbl_bt_responsiveness_req s_low_latency_req;
 // -------------------------------------------------------------------------------------------------
 // Function prototypes
 
-static void prv_perform_on_kernel_main_task(void (*callback)(void *), void *data);
+static void prv_perform_on_main_task(void (*callback)(void *), void *data);
 
 // -------------------------------------------------------------------------------------------------
 // Static variables
@@ -46,7 +46,7 @@ typedef struct {
   bool registering;
 } AMSClient;
 
-//! All accesses should happen from KernelMain. Therefore no locking is needed.
+//! All accesses should happen from Main. Therefore no locking is needed.
 static AMSClient *s_ams_client;
 
 PBL_BT_AMS_CLIENT_DEFINE(s_client);
@@ -118,7 +118,7 @@ static bool prv_music_needs_user_to_start_playback_on_phone(void) {
 static void prv_request_response_time(struct pbl_bt_responsiveness_req *req,
                                       enum pbl_bt_response_time_state state,
                                       uint16_t max_period_secs) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   if (s_ams_client && s_ams_client->discovered) {
     pbl_bt_responsiveness_request(s_ams_client->conn_handle, req, state, max_period_secs);
   }
@@ -131,8 +131,7 @@ static void prv_request_low_latency_for_period_cb(void *data) {
 }
 
 static void prv_music_request_low_latency_for_period(uint32_t period_ms) {
-  prv_perform_on_kernel_main_task(prv_request_low_latency_for_period_cb,
-                                  (void *)(uintptr_t)period_ms);
+  prv_perform_on_main_task(prv_request_low_latency_for_period_cb, (void *)(uintptr_t)period_ms);
 }
 
 static const MusicServerImplementation s_ams_music_implementation = {
@@ -147,9 +146,9 @@ static const MusicServerImplementation s_ams_music_implementation = {
 // -------------------------------------------------------------------------------------------------
 // Internal helpers
 
-static void prv_perform_on_kernel_main_task(void (*callback)(void *), void *data) {
-  const bool is_kernel_main = (pebble_task_get_current() == PebbleTask_KernelMain);
-  if (is_kernel_main) {
+static void prv_perform_on_main_task(void (*callback)(void *), void *data) {
+  const bool is_main_task = (pebble_task_get_current() == PebbleTask_Main);
+  if (is_main_task) {
     callback(data);
   } else {
     launcher_task_add_callback(callback, data);
@@ -488,7 +487,7 @@ static void prv_handle_update(const struct pbl_bt_ams_update *update) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// What the client reports, on KernelMain
+// What the client reports, on Main
 
 static void prv_invalidate_all_references(void) {
   // The service is gone, and with it the subscription, so we're disconnected from AMS:
@@ -542,7 +541,7 @@ static void prv_handle_registered(int status) {
 }
 
 // -------------------------------------------------------------------------------------------------
-// The client calls back on the host task; the session runs on KernelMain.
+// The client calls back on the host task; the session runs on Main.
 
 typedef enum {
   ClientEventDiscovered,
@@ -559,14 +558,14 @@ typedef struct {
   uint8_t value[];
 } ClientEvent;
 
-//! At most this many events wait for KernelMain; updates past it are dropped.
+//! At most this many events wait for Main; updates past it are dropped.
 #define CLIENT_EVENTS_MAX 32
 
 //! Tells the events of a session that ended from those of the current one.
 static uint32_t s_session;
 static atomic_uint s_num_client_events;
 
-static void prv_client_event_kernel_main_cb(void *data) {
+static void prv_client_event_main_cb(void *data) {
   ClientEvent *event = data;
 
   atomic_fetch_sub(&s_num_client_events, 1);
@@ -629,7 +628,7 @@ static void prv_put_client_event(ClientEventType type, int status,
     memcpy(event->value, update->value, length);
     event->value[length] = '\0';
   }
-  launcher_task_add_callback(prv_client_event_kernel_main_cb, event);
+  launcher_task_add_callback(prv_client_event_main_cb, event);
 }
 
 static void prv_client_discovered(struct pbl_bt_ams_client *client, int status) {
@@ -698,7 +697,7 @@ void ams_destroy(void) {
   s_ams_client = nullptr;
 }
 
-static void prv_send_command_kernel_main_task_cb(void *data) {
+static void prv_send_command_main_task_cb(void *data) {
   if (!s_ams_client) {
     return;
   }
@@ -709,7 +708,7 @@ static void prv_send_command_kernel_main_task_cb(void *data) {
 }
 
 static void prv_send_command(int command) {
-  prv_perform_on_kernel_main_task(prv_send_command_kernel_main_task_cb, (void *)(uintptr_t)command);
+  prv_perform_on_main_task(prv_send_command_main_task_cb, (void *)(uintptr_t)command);
 }
 
 const char *ams_music_server_debug_name(void) {

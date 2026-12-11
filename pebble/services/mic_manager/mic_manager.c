@@ -27,7 +27,7 @@ typedef struct {
   bool preempting;
   bool dictation_active;
   bool banner_dirty;  //!< Owner changed to or from an app since the last post
-  bool banner_queued; //!< A banner sync is waiting on KernelMain
+  bool banner_queued; //!< A banner sync is waiting on Main
 } MicManagerState;
 
 static MicManagerState s_state;
@@ -40,7 +40,7 @@ static bool prv_is_app(MicClient client) {
   return (client != MicClientNone) && (client != MicClientVoiceDictation);
 }
 
-// The banner is UI, so it follows the owner from KernelMain whichever task changed it.
+// The banner is UI, so it follows the owner from Main whichever task changed it.
 static void prv_sync_banner(void *unused) {
   pbl_mutex_lock(&s_lock, PBL_FOREVER);
   s_state.banner_queued = false;
@@ -60,7 +60,7 @@ static void prv_set_owner_locked(MicClient client) {
   s_state.owner = client;
 }
 
-//! Posts the banner sync only once unlocked: event_put() can block while KernelMain waits on us.
+//! Posts the banner sync only once unlocked: event_put() can block while Main waits on us.
 static void prv_unlock(void) {
   const bool post = s_state.banner_dirty && !s_state.banner_queued;
   s_state.banner_dirty = false;

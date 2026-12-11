@@ -28,13 +28,13 @@
 
 void mic_banner_init(void);
 
-//! Shows the banner. Must be called on KernelMain.
+//! Shows the banner. Must be called on Main.
 void mic_banner_show(void);
 
-//! Hides the banner. Must be called on KernelMain.
+//! Hides the banner. Must be called on Main.
 void mic_banner_hide(void);
 
-//! Hides the banner at once, so the next app starts unobstructed. Must be called on KernelMain.
+//! Hides the banner at once, so the next app starts unobstructed. Must be called on Main.
 void mic_banner_handle_process_kill(void);
 
 bool mic_banner_is_visible(void);

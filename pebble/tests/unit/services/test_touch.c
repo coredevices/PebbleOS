@@ -50,7 +50,7 @@ void touch_session_arm(TouchSessionArmSource source) {
   s_last_arm_source = source;
 }
 
-// touch.c hands the arm to KernelMain because touch_session is KernelMain-only. Run it inline so
+// touch.c hands the arm to Main because touch_session is Main-only. Run it inline so
 // the test observes the arm in the same order the event loop would.
 void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
   callback(data);
@@ -236,11 +236,11 @@ PBL_TEST(touch, has_app_subscribers_ignores_shared_subscriptions) {
   // event-service subscription as raw handlers; those subscriptions must NOT
   // read as app subscribers, or wake-on-every-touch comes back with menu
   // gestures off.
-  s_add_subscriber_cb(PebbleTask_KernelMain); // modal twin
-  s_add_subscriber_cb(PebbleTask_App);        // app twin
+  s_add_subscriber_cb(PebbleTask_Main); // modal twin
+  s_add_subscriber_cb(PebbleTask_App);  // app twin
   pbl_test_assert(!touch_has_app_subscribers());
   s_remove_subscriber_cb(PebbleTask_App);
-  s_remove_subscriber_cb(PebbleTask_KernelMain);
+  s_remove_subscriber_cb(PebbleTask_Main);
 }
 
 PBL_TEST(touch, has_app_subscribers_cleared_on_subscription_death) {

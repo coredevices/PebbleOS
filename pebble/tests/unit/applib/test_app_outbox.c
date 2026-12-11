@@ -103,8 +103,8 @@ PBL_TEST_TEARDOWN(app_outbox) {
 static size_t s_consumer_data_length = 1;
 
 static void prv_register(void) {
-  app_outbox_service_register(AppOutboxServiceTagUnitTest, prv_message_handler,
-                              PebbleTask_KernelMain, s_consumer_data_length);
+  app_outbox_service_register(AppOutboxServiceTagUnitTest, prv_message_handler, PebbleTask_Main,
+                              s_consumer_data_length);
 }
 
 PBL_TEST(app_outbox, register_twice_asserts) {

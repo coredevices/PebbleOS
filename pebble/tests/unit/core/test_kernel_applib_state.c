@@ -8,13 +8,13 @@
 #include <fake_mutex.h>
 #include <pbl_test.h>
 
-static struct pbl_thread *s_kernel_main_thread;
+static struct pbl_thread *s_main_thread;
 static PebbleTask s_current_task;
 static bool s_kernel_running;
 static bool s_irq_locked;
 
 struct pbl_thread *pebble_task_get_thread(PebbleTask task) {
-  return (task == PebbleTask_KernelMain) ? s_kernel_main_thread : nullptr;
+  return (task == PebbleTask_Main) ? s_main_thread : nullptr;
 }
 
 PebbleTask pebble_task_get_current(void) {
@@ -37,8 +37,8 @@ void battery_state_service_state_init(BatteryStateServiceState *state) {
 
 PBL_TEST_SETUP(kernel_applib_state) {
   fake_mutex_reset(false);
-  s_kernel_main_thread = nullptr;
-  s_current_task = PebbleTask_KernelMain;
+  s_main_thread = nullptr;
+  s_current_task = PebbleTask_Main;
   s_kernel_running = false;
   s_irq_locked = false;
 }
@@ -49,7 +49,7 @@ PBL_TEST_TEARDOWN(kernel_applib_state) {
 
 static void prv_boot(void) {
   s_kernel_running = true;
-  s_kernel_main_thread = (struct pbl_thread *)&s_kernel_main_thread;
+  s_main_thread = (struct pbl_thread *)&s_main_thread;
   kernel_applib_init();
 }
 
@@ -93,7 +93,7 @@ PBL_TEST(kernel_applib_state, log_across_start_releases_what_it_took) {
   pbl_test_assert(state != nullptr);
   pbl_test_assert(fake_mutex_all_unlocked());
 
-  s_kernel_main_thread = (struct pbl_thread *)&s_kernel_main_thread;
+  s_main_thread = (struct pbl_thread *)&s_main_thread;
   kernel_applib_init();
 
   kernel_applib_release_log_state(state);
@@ -102,7 +102,7 @@ PBL_TEST(kernel_applib_state, log_across_start_releases_what_it_took) {
   pbl_test_assert(state != nullptr);
   kernel_applib_release_log_state(state);
 
-  s_current_task = PebbleTask_KernelMain;
+  s_current_task = PebbleTask_Main;
   state = kernel_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   kernel_applib_release_log_state(state);

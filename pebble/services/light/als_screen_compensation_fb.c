@@ -26,7 +26,7 @@ uint16_t als_compensation_sample_luminance(void) {
     ry = PBL_DISPLAY_HEIGHT - ry - rh;
   }
 #endif
-  // The system framebuffer is owned by KernelMain, the same task the light
+  // The system framebuffer is owned by Main, the same task the light
   // service runs on, so reading it here cannot race a composite.
   GBitmap fb = compositor_get_framebuffer_as_bitmap();
   return als_compensation_region_luminance(&fb, rx, ry, rw, rh);

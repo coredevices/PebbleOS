@@ -221,7 +221,7 @@ PBL_TEST_SETUP(process_manager) {
   s_event_put__event = nullptr;
   s_pbl_msgq_get__interrupted_count = 0;
   s_pbl_msgq_get__event = (PebbleEvent){};
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 }
 
 PBL_TEST(process_manager, check_SDK_compatible) {

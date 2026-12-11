@@ -115,7 +115,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config);
 //! of that type of task. That manager will in turn call
 //! process_manager_make_process_safe_to_kill/process_manager_process_cleanup If it's an app, this
 //! will cause the next app in the system app state machine to automatically get launched. May only
-//! be called from the KernelMain task
+//! be called from the Main task
 void process_manager_close_process(PebbleTask task, bool gracefully);
 
 //! Called from the task itself, as it exits and reenters privileged mode
@@ -150,7 +150,7 @@ uint32_t process_manager_process_events_waiting(PebbleTask task);
 void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
                                                     void *data);
 
-//! Send a kill event for the given process to KernelMain
+//! Send a kill event for the given process to Main
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully);
 
 //! Return true if the current process was compiled with any 2.x SDK

@@ -10,8 +10,8 @@
 #include <pebble/services/imaging.h>
 #include <pebble/services/notifications/notification_image.h>
 
-//! Responses are delivered on KernelMain while the card that requested and renders the image runs
-//! on KernelMain (modal) or the App task (notification history), so the slot needs a lock. It is
+//! Responses are delivered on Main while the card that requested and renders the image runs
+//! on Main (modal) or the App task (notification history), so the slot needs a lock. It is
 //! recursive because the renderer holds it across the blit to stop the bitmap being freed
 //! underneath it.
 static PBL_MUTEX_DEFINE(s_lock);

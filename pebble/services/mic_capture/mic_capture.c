@@ -99,7 +99,7 @@ static void prv_data(int16_t *samples, size_t count, void *unused) {
   pbl_mutex_unlock(&s_lock);
   if (!post)
     return;
-  // Runs in the driver dispatch with its mutex held, which KernelMain may wait on in mic_stop()
+  // Runs in the driver dispatch with its mutex held, which Main may wait on in mic_stop()
   // while its queue is full: give up instead of resetting, and let the next frame retry.
   PebbleEvent event = {
     .type = PEBBLE_MIC_CAPTURE_EVENT,

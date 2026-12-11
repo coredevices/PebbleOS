@@ -273,16 +273,15 @@ PBL_TEST(speaker_service, owned_stream_cannot_write_or_stop_a_preempting_stream)
                                                     SpeakerPcmFormat_8kHz_16bit, PebbleTask_BTHCI));
   pbl_test_assert_eq(speaker_service_stream_write_owned(PebbleTask_BTHCI, samples, sizeof(samples)),
                      sizeof(samples));
-  pbl_test_assert(speaker_service_stream_open_owned(
-      SpeakerPriorityCritical, 30, SpeakerPcmFormat_8kHz_16bit, PebbleTask_KernelMain));
+  pbl_test_assert(speaker_service_stream_open_owned(SpeakerPriorityCritical, 30,
+                                                    SpeakerPcmFormat_8kHz_16bit, PebbleTask_Main));
   pbl_test_assert_eq(speaker_service_stream_write_owned(PebbleTask_BTHCI, samples, sizeof(samples)),
                      0);
   speaker_service_stop_for_task(PebbleTask_BTHCI);
   speaker_service_stream_close_owned(PebbleTask_BTHCI);
   pbl_test_assert_eq(speaker_service_get_state(), SpeakerStatePlaying);
-  pbl_test_assert_eq(
-      speaker_service_stream_write_owned(PebbleTask_KernelMain, samples, sizeof(samples)),
-      sizeof(samples));
+  pbl_test_assert_eq(speaker_service_stream_write_owned(PebbleTask_Main, samples, sizeof(samples)),
+                     sizeof(samples));
 }
 
 PBL_TEST(speaker_service, stream_refills_from_the_period_wakeup) {
@@ -396,7 +395,7 @@ static void prv_repeated_close_during_drain(bool realtime, SpeakerPcmFormat form
   prv_period();
 
   speaker_service_stream_close_owned(PebbleTask_BTHCI);
-  speaker_service_stream_close_owned(PebbleTask_KernelMain);
+  speaker_service_stream_close_owned(PebbleTask_Main);
   pbl_test_assert_eq(speaker_service_get_state(), SpeakerStateDraining);
   pbl_test_assert_eq(s_stop_count, 0);
   pbl_test_assert_eq(fake_event_get_count(), 0);
@@ -574,8 +573,8 @@ PBL_TEST(speaker_service, volume_change_cannot_affect_a_preempting_stream) {
                                                     SpeakerPcmFormat_8kHz_16bit, PebbleTask_BTHCI));
   speaker_service_set_volume_owned(PebbleTask_BTHCI, 40);
   pbl_test_assert_eq(s_gain, -21500);
-  pbl_test_assert(speaker_service_stream_open_owned(
-      SpeakerPriorityCritical, 80, SpeakerPcmFormat_8kHz_16bit, PebbleTask_KernelMain));
+  pbl_test_assert(speaker_service_stream_open_owned(SpeakerPriorityCritical, 80,
+                                                    SpeakerPcmFormat_8kHz_16bit, PebbleTask_Main));
   speaker_service_set_volume_owned(PebbleTask_BTHCI, 20);
   pbl_test_assert_eq(s_gain, -7000);
 }

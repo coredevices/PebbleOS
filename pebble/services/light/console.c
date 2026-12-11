@@ -171,7 +171,7 @@ PBL_SHELL_SUBCMD_ADD(sub_als, lux, nullptr, "Read raw, compensated and lux value
 #define ALS_PX_BLACK (0xC0)
 #define ALS_PX_WHITE (0xFF)
 
-// Set by prv_als_flush_cb on KernelMain once the panel update is kicked.
+// Set by prv_als_flush_cb on Main once the panel update is kicked.
 static volatile bool s_als_flush_done;
 static volatile bool s_als_frozen;
 
@@ -179,7 +179,7 @@ static void prv_als_frozen_cb(void *unused) {
   s_als_frozen = true;
 }
 
-// Runs on KernelMain (the compositor's task): push the staged system framebuffer
+// Runs on Main (the compositor's task): push the staged system framebuffer
 // to the panel.
 static void prv_als_flush_cb(void *unused) {
   FrameBuffer *fb = compositor_get_framebuffer();

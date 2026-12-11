@@ -353,7 +353,7 @@ void workout_service_workout_event_handler(PebbleWorkoutEvent *event) {
     if (!s_workout_data.current_workout) {
       goto unlock;
     }
-    // Handling this with an event because the timer needs to be called from KernelMain
+    // Handling this with an event because the timer needs to be called from Main
     if (event->type == PebbleWorkoutEvent_FrontendOpened) {
       evented_timer_cancel(s_workout_data.current_workout->workout_abandoned_timer);
     } else if (event->type == PebbleWorkoutEvent_FrontendClosed) {

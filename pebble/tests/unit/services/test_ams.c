@@ -35,7 +35,7 @@ void pbl_bt_responsiveness_request(uint16_t conn_handle, struct pbl_bt_responsiv
 
 #define CONN_HANDLE 1
 
-//! When set, callbacks for KernelMain wait for prv_process_launcher_task_callback().
+//! When set, callbacks for Main wait for prv_process_launcher_task_callback().
 static bool s_defer_launcher_task_callbacks;
 static void (*s_launcher_task_callback)(void *data);
 static void *s_launcher_task_callback_data;
@@ -350,7 +350,7 @@ PBL_TEST(ams, send_remote_command) {
   prv_assert_no_write();
 }
 
-PBL_TEST(ams, send_remote_command_non_kernel_main_task) {
+PBL_TEST(ams, send_remote_command_non_main_task) {
   prv_connect_ams();
 
   // Simulate Music app calling music_command_send():
@@ -358,15 +358,15 @@ PBL_TEST(ams, send_remote_command_non_kernel_main_task) {
   s_defer_launcher_task_callbacks = true;
   music_command_send(MusicCommandPlay);
 
-  // Process the KernelMain callback:
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  // Process the Main callback:
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   prv_process_launcher_task_callback();
 
   const uint8_t ams_cmd = prv_ams_command_for_music_command(MusicCommandPlay);
   prv_assert_write(ChrRemoteCommand, &ams_cmd, sizeof(ams_cmd));
 }
 
-PBL_TEST(ams, send_remote_command_non_kernel_main_task_then_disconnect) {
+PBL_TEST(ams, send_remote_command_non_main_task_then_disconnect) {
   prv_connect_ams();
 
   // Simulate Music app calling music_command_send():
@@ -377,8 +377,8 @@ PBL_TEST(ams, send_remote_command_non_kernel_main_task_then_disconnect) {
   // Simulate disconnecting:
   ams_destroy();
 
-  // Process the KernelMain callback:
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  // Process the Main callback:
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   prv_process_launcher_task_callback();
 
   // No crashes, no writes
@@ -698,7 +698,7 @@ PBL_TEST_SETUP(ams) {
   fake_event_init();
   fake_gattc_service_init();
   fake_gattc_service_set_write_handler(prv_handle_write);
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   ams_create(CONN_HANDLE);
   pbl_test_assert_str_eq(music_get_connected_server_debug_name(), nullptr);
 }

@@ -142,7 +142,7 @@ static void prv_flush_send(void) {
   }
 }
 
-// Runs on KernelMain once a band is out: sends the next one, or ends the flush
+// Runs on Main once a band is out: sends the next one, or ends the flush
 static void prv_band_done(void *data) {
   if (data == nullptr && s_flush_banding) {
     prv_flush_send();
@@ -153,11 +153,11 @@ static void prv_band_done(void *data) {
 }
 
 // The display reports from its interrupt, a work queue, or synchronously from
-// pbl_display_update(). Always continue on KernelMain.
+// pbl_display_update(). Always continue on Main.
 static void prv_flush_done(int status, void *arg) {
   void *data = (status == 0) ? nullptr : (void *)1;
 
-  if (!pbl_in_isr() && pebble_task_get_current() == PebbleTask_KernelMain) {
+  if (!pbl_in_isr() && pebble_task_get_current() == PebbleTask_Main) {
     prv_band_done(data);
     return;
   }
@@ -228,7 +228,7 @@ void compositor_display_update(void (*handle_update_complete_cb)(bool success)) 
   prv_corners_apply(fb, true);
 #endif
 
-  // The display takes the buffer until the update ends, and bands follow on from KernelMain
+  // The display takes the buffer until the update ends, and bands follow on from Main
   s_flush_buf = (struct pbl_display_buffer){
     .data = (uint8_t *)framebuffer_get_line(fb, 0),
     .pitch = FRAMEBUFFER_BYTES_PER_ROW,

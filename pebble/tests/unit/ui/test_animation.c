@@ -159,7 +159,7 @@ static void prv_fire_animation_timer(void) {
   uint32_t ms_delta = fake_work_timeout_ms(sys_timer_id);
   prv_advance_by_ms_no_timers(ms_delta);
 
-  // This posts a callback event to the KernelMain event queue
+  // This posts a callback event to the Main event queue
   fake_work_fire(sys_timer_id);
 
   // Get the callback event and process it

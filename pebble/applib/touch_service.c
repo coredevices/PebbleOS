@@ -26,7 +26,7 @@ static TouchServiceState *prv_get_state(void) {
         return nullptr;
       }
       return app_state_get_touch_service_state();
-    case PebbleTask_KernelMain:
+    case PebbleTask_Main:
       return kernel_applib_get_touch_service_state();
     case PebbleTask_Worker:
       // Touch is not available to background workers — they have no UI.

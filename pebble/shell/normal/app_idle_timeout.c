@@ -59,7 +59,7 @@ static void prv_kernel_callback_set_duration(void *data) {
 }
 
 void app_idle_timeout_set_duration(uint32_t timeout_ms) {
-  // Timer state is owned by KernelMain; hop there so pause/touch can't race the restart
+  // Timer state is owned by Main; hop there so pause/touch can't race the restart
   s_pending_timeout_ms = timeout_ms;
   launcher_task_add_callback(prv_kernel_callback_set_duration, (void *)(uintptr_t)s_generation);
 }

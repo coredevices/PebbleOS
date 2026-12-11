@@ -162,7 +162,7 @@ void process_manager_put_kill_process_event(PebbleTask task, bool gracefully) {
 //! Init the context variables for a task.
 void process_manager_init_context(ProcessContext *context, const PebbleProcessMd *app_md,
                                   const void *args) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   PBL_ASSERTN(context->task_handle == nullptr);
   PBL_ASSERTN(context->to_process_event_queue == nullptr);
@@ -214,7 +214,7 @@ bool process_manager_check_SDK_compatible(const AppInstallId id) {
   dialog_set_icon(dialog, RESOURCE_ID_GENERIC_WARNING_SMALL);
   pbl_i18n_free(error_text, expandable_dialog);
 
-  if (pebble_task_get_current() == PebbleTask_KernelMain) {
+  if (pebble_task_get_current() == PebbleTask_Main) {
     WindowStack *window_stack = modal_manager_get_window_stack(ModalPriorityAlert);
     expandable_dialog_push(expandable_dialog, window_stack);
   } else {
@@ -258,7 +258,7 @@ static bool prv_needs_fetch(AppInstallId id, const PebbleProcessMd **md, bool is
 #endif
 
 void process_manager_launch_process(const ProcessLaunchConfig *config) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   const AppInstallId id = config->id;
   const bool is_worker = config->worker;
 
@@ -416,7 +416,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
 //! get posted.
 //!
 //! If the task does eventually fall through it's main function, the exit handling code will set the
-//! safe to kill boolean and post another KILL event to the KernelMain which will result in this
+//! safe to kill boolean and post another KILL event to the Main which will result in this
 //! method being called again, and this time it will see the safe to kill is set and return true
 //!
 //! If the task does not exit by itself before the timer expires, then the timer will post another
@@ -429,7 +429,7 @@ void process_manager_launch_process(const ProcessLaunchConfig *config) {
 //! if the task is no longer in privilege mode we post another KILL event (graceful = false). If the
 //! task is still in privilege mode then, we panic.
 bool process_manager_make_process_safe_to_kill(PebbleTask task, bool gracefully) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   ProcessContext *context = prv_get_context_for_task(task);
 
   // If already safe to kill, we're done
@@ -603,7 +603,7 @@ struct pbl_thread *process_manager_thread_create(PebbleTask task, struct pbl_thr
 //! process_manager_make_process_safe_to_kill() first and only call this method if
 //! process_manager_make_process_safe_to_kill() returns true;
 void process_manager_process_cleanup(PebbleTask task) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   ProcessContext *context = prv_get_context_for_task(task);
   PBL_ASSERTN(context->safe_to_kill);

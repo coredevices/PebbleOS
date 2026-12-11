@@ -20,7 +20,7 @@ static EventServiceInfo *prv_get_state(void) {
     return app_state_get_event_service_state();
   } else if (task == PebbleTask_Worker) {
     return worker_state_get_event_service_state();
-  } else if (task == PebbleTask_KernelMain) {
+  } else if (task == PebbleTask_Main) {
     return kernel_applib_get_event_service_state();
   } else {
     pbl_panic();

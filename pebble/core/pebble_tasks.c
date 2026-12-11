@@ -124,7 +124,7 @@ const char *pebble_task_get_name(PebbleTask task) {
 //  these identifiers should be all lower case and case-insensitive.
 char pebble_task_get_char(PebbleTask task) {
   switch (task) {
-    case PebbleTask_KernelMain:
+    case PebbleTask_Main:
       return 'm';
     case PebbleTask_SysWorkq:
       return 's';
@@ -184,7 +184,7 @@ void pebble_task_suspend(PebbleTask task) {
 
 static void prv_collect_stack_free(void) {
   PBL_ANALYTICS_SET_UNSIGNED(stack_free_kernel_main_bytes,
-                             prv_task_get_stack_free(PebbleTask_KernelMain));
+                             prv_task_get_stack_free(PebbleTask_Main));
   PBL_ANALYTICS_SET_UNSIGNED(stack_free_kernel_background_bytes,
                              prv_task_get_stack_free(PebbleTask_SysWorkq));
   PBL_ANALYTICS_SET_UNSIGNED(stack_free_newtimers_bytes,
@@ -198,7 +198,7 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_stack_free);
 
 #ifdef CONFIG_ANALYTICS
 static const enum pbl_analytics_key s_task_cpu_pct_keys[NumPebbleTask] = {
-  [PebbleTask_KernelMain] = PBL_ANALYTICS_KEY(task_cpu_kernel_main_pct),
+  [PebbleTask_Main] = PBL_ANALYTICS_KEY(task_cpu_kernel_main_pct),
   [PebbleTask_SysWorkq] = PBL_ANALYTICS_KEY(task_cpu_kernel_background_pct),
   [PebbleTask_Worker] = PBL_ANALYTICS_KEY(task_cpu_worker_pct),
   [PebbleTask_App] = PBL_ANALYTICS_KEY(task_cpu_app_pct),
@@ -264,7 +264,7 @@ PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_task_cpu_stats);
 struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
   struct pbl_msgq *queue;
   switch (task) {
-    case PebbleTask_KernelMain:
+    case PebbleTask_Main:
       queue = event_get_to_kernel_queue(pebble_task_get_current());
       break;
     case PebbleTask_Worker:

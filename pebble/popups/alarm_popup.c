@@ -118,12 +118,12 @@ AlarmPopupData *s_alarm_popup_data = nullptr;
 static void prv_vibe(struct pbl_work *work);
 
 // Outside the popup data: stopping must not wait for prv_vibe, which can stall on the event queue
-// that KernelMain drains. Cleared before canceling, so a running prv_vibe does not re-arm.
+// that Main drains. Cleared before canceling, so a running prv_vibe does not re-arm.
 static bool s_vibe_repeating;
 static pbl_tick_t s_vibe_period_ticks;
 static PBL_DELAYED_WORK_DEFINE(s_vibe_timer, prv_vibe);
 
-static void prv_stop_animation_kernel_main_cb(void *callback_context) {
+static void prv_stop_animation_main_cb(void *callback_context) {
   if (s_alarm_popup_data) {
     dialog_set_icon((Dialog *)s_alarm_popup_data->alarm_popup,
                     RESOURCE_ID_ALARM_CLOCK_LARGE_STATIC);
@@ -187,7 +187,7 @@ static void prv_start_sound(AlarmId id, bool vibe_driving_loop) {
     .handler = prv_handle_speaker_event,
   };
   event_service_client_subscribe(&s_alarm_popup_data->speaker_event_info);
-  speaker_service_register_finish(PebbleTask_KernelMain);
+  speaker_service_register_finish(PebbleTask_Main);
 
   // Only piggyback on the vibe outer timer when the selected tone has been
   // laid out beat-for-beat against the user's selected alarm vibe (see the
@@ -225,7 +225,7 @@ static void prv_stop_sound(void) {
 #define TINTIN_MAX_VIBES               (10 * 60) // 10 minutes at 1 vibe a second
 #define TINTIN_LPM_VIBES_PER_MINUTE    (10)
 #define VIBE_DURATION                  (10 * PBL_SEC_PER_MIN * PBL_MSEC_PER_SEC)
-static void prv_vibe_kernel_main_cb(void *callback_context) {
+static void prv_vibe_main_cb(void *callback_context) {
   if (s_alarm_popup_data) {
     if (s_alarm_popup_data->vibe_count < s_alarm_popup_data->max_vibes) {
       s_alarm_popup_data->vibe_count++;
@@ -244,7 +244,7 @@ static void prv_vibe_kernel_main_cb(void *callback_context) {
 #endif
     } else {
       prv_stop_vibes();
-      launcher_task_add_callback(prv_stop_animation_kernel_main_cb, nullptr);
+      launcher_task_add_callback(prv_stop_animation_main_cb, nullptr);
       // Auto-dismiss the alarm after the vibration period ends
       alarm_dismiss_alarm();
       if (s_alarm_popup_data && s_alarm_popup_data->alarm_popup) {
@@ -255,7 +255,7 @@ static void prv_vibe_kernel_main_cb(void *callback_context) {
 }
 
 static void prv_vibe(struct pbl_work *work) {
-  launcher_task_add_callback(prv_vibe_kernel_main_cb, nullptr);
+  launcher_task_add_callback(prv_vibe_main_cb, nullptr);
   if (s_vibe_repeating) {
     pbl_delayed_work_schedule_next(&s_vibe_timer, s_vibe_period_ticks);
   }
@@ -288,7 +288,7 @@ static void prv_start_vibes(void) {
   s_alarm_popup_data->max_vibes = PBL_DIV_ROUND_UP(VIBE_DURATION, vibe_repeat_interval_ms);
   PBL_LOG_DBG("Alarm vibe: start, low_power=%d, interval=%ums, max=%d", low_power_is_active(),
               vibe_repeat_interval_ms, s_alarm_popup_data->max_vibes);
-  launcher_task_add_callback(prv_vibe_kernel_main_cb, nullptr);
+  launcher_task_add_callback(prv_vibe_main_cb, nullptr);
   s_vibe_period_ticks = pbl_ms_to_ticks(vibe_repeat_interval_ms);
   s_vibe_repeating = true;
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_vibe_timer, PBL_TICKS(s_vibe_period_ticks));

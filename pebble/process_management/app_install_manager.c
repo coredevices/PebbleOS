@@ -497,7 +497,7 @@ bool app_install_is_worker_running(AppInstallId id) {
 }
 
 void app_install_notify_app_closed(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   // If we've previously paused doing app callbacks to wait for the app to close, resume them
   // now if the worker is also done
   if (s_install_callback_data.callback_paused_for_app) {
@@ -510,7 +510,7 @@ void app_install_notify_app_closed(void) {
 }
 
 void app_install_notify_worker_closed(void) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
   // If we've previously paused doing app callbacks to wait for the app to close, resume them
   // now if the worker is also done
   if (s_install_callback_data.callback_paused_for_worker) {

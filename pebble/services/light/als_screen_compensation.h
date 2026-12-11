@@ -31,7 +31,7 @@ uint16_t als_compensation_region_luminance(const struct GBitmap *fb, int16_t rx,
                                            int16_t rw, int16_t rh);
 
 //! Sample the live system framebuffer over the board's sensor region and return
-//! the average front-pixel luminance, Q8 (0..256). KernelMain-only (reads the
+//! the average front-pixel luminance, Q8 (0..256). Main-only (reads the
 //! compositor's system framebuffer). Returns 256 for an unmeasured region.
 uint16_t als_compensation_sample_luminance(void);
 

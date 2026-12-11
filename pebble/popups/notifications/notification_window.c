@@ -862,7 +862,7 @@ static void prv_clear_stale_reminders_timer_cb(struct pbl_work *work) {
   NotificationWindowData *data =
       PBL_CONTAINER_OF(work, NotificationWindowData, reminder_watchdog.work);
   // This functionality only exists for popups (modal windows) which currently all
-  // run on Kernel Main
+  // run on Main
   launcher_task_add_callback(prv_clear_stale_reminders, data);
 }
 
@@ -1372,7 +1372,7 @@ static void prv_imaging_notification_received(uint8_t token, GBitmap *bitmap) {
   if (!notification_image_store(token, bitmap) || !s_in_use) {
     return;
   }
-  // Delivery lands on KernelMain, which is where the modal renders; the notification history app
+  // Delivery lands on Main, which is where the modal renders; the notification history app
   // owns its window on the App task and has to mark it dirty there.
   if (s_notification_window_data.is_modal) {
     prv_redraw_current_layout(nullptr);
@@ -1498,7 +1498,7 @@ static bool prv_action_button_touch_transparent(const Layer *layer, const GPoint
 static void prv_init_notification_window(bool is_modal, bool allow_dismiss_all) {
   NotificationWindowData *data = &s_notification_window_data;
 
-  // init_notification_window() can be called from KernelMain when displaying an incoming
+  // init_notification_window() can be called from Main when displaying an incoming
   // notification and also from the notifications.c application task. Grab a mutex here so
   // that we don't ever get two instances of it at a time.
   pbl_mutex_lock(&s_notification_window_mutex, PBL_FOREVER);

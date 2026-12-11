@@ -12,7 +12,7 @@
 static uint32_t s_current_error = 0;
 
 void launcher_panic(uint32_t error_code) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   s_current_error = error_code;
 

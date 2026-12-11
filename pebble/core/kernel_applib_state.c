@@ -29,10 +29,10 @@ AnimationState *kernel_applib_get_animation_state(void) {
   return &s_kernel_animation_state;
 }
 
-// Before the main thread is registered, everything runs as KernelMain
+// Before the main thread is registered, everything runs as Main
 static unsigned int prv_get_current_slot(void) {
-  if (pebble_task_get_thread(PebbleTask_KernelMain) == nullptr) {
-    return PebbleTask_KernelMain;
+  if (pebble_task_get_thread(PebbleTask_Main) == nullptr) {
+    return PebbleTask_Main;
   }
 
   PebbleTask task = pebble_task_get_current();
@@ -64,8 +64,8 @@ LogState *kernel_applib_get_log_state(void) {
   //  possibly multiple tasks using logging without mutex support
   // In phase 3, we log after locking the mutex only.
   // Note, if we are in an ISR or critical section in any of these phases, we cannot use a mutex
-  if ((pebble_task_get_thread(PebbleTask_KernelMain) == nullptr) || pbl_in_isr() ||
-      pbl_irq_is_locked() || (!pbl_kernel_is_running())) {
+  if ((pebble_task_get_thread(PebbleTask_Main) == nullptr) || pbl_in_isr() || pbl_irq_is_locked() ||
+      (!pbl_kernel_is_running())) {
     // phase 1 || in an ISR || in a critical section
     use_mutex = false;
   } else if (!s_log_state_mutex_ready) {

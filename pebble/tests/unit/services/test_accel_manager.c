@@ -294,7 +294,7 @@ static void prv_validate_sample_rates(int *arr, int num_samples) {
 }
 
 static void prv_run_accel_test(int *sample_arr, int num_items) {
-  PebbleTask tasks[] = {PebbleTask_KernelMain, PebbleTask_Worker, PebbleTask_App};
+  PebbleTask tasks[] = {PebbleTask_Main, PebbleTask_Worker, PebbleTask_App};
   AccelManagerState *sessions[3];
 
   if (num_items > 3) {
@@ -444,7 +444,7 @@ PBL_TEST(accel_manager, jitterfree) {
   AccelRawData fake_buf[1];
 
   AccelManagerState *state = sys_accel_manager_data_subscribe(
-      ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr, PebbleTask_KernelMain);
+      ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr, PebbleTask_Main);
   uint32_t resulting_mhz = accel_manager_set_jitterfree_sampling_rate(state, 12500);
   sys_accel_manager_set_sample_buffer(state, fake_buf, PBL_ARRAY_SIZE(fake_buf));
 
@@ -459,19 +459,19 @@ PBL_TEST(accel_manager, jitterfree) {
 PBL_TEST(accel_manager, batched_samples) {
   AccelRawData fake_buf[30];
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   AccelManagerState *main_session = sys_accel_manager_data_subscribe(
-      ACCEL_SAMPLING_10HZ, prv_noop_sample_handler, nullptr, PebbleTask_KernelMain);
+      ACCEL_SAMPLING_10HZ, prv_noop_sample_handler, nullptr, PebbleTask_Main);
   sys_accel_manager_set_sample_buffer(main_session, fake_buf, 11);
 
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   AccelManagerState *worker_session = sys_accel_manager_data_subscribe(
-      ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr, PebbleTask_KernelMain);
+      ACCEL_SAMPLING_25HZ, prv_noop_sample_handler, nullptr, PebbleTask_Main);
   sys_accel_manager_set_sample_buffer(worker_session, fake_buf, 22);
 
   pbl_test_assert_eq(s_num_samples, 22);
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   sys_accel_manager_set_sample_buffer(main_session, fake_buf, 3);
   pbl_test_assert_eq(s_num_samples, 7); /* 300ms / (1000ms / 25 samps) */
 }

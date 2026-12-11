@@ -89,7 +89,7 @@ typedef struct {
 static bool s_relaunch_menu = false;
 static int16_t s_last_selected = -1;
 
-//! Callback to run from the kernel main task
+//! Callback to run from the main task
 static void prv_launch_app_cb(void *data) {
   app_manager_launch_new_app(&(AppLaunchConfig){.md = data});
 }

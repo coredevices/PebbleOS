@@ -22,7 +22,7 @@ void battery_monitor_init(void);
 /**
  * @brief Update the power state after a battery state change.
  *
- * Called on KernelMain for each @c PEBBLE_BATTERY_STATE_CHANGE_EVENT.
+ * Called on Main for each @c PEBBLE_BATTERY_STATE_CHANGE_EVENT.
  *
  * @param state New battery state.
  */

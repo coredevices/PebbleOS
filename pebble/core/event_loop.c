@@ -98,7 +98,7 @@ void launcher_task_add_callback(void (*callback)(void *data), void *data) {
 }
 
 bool launcher_task_is_current_task(void) {
-  return (pebble_task_get_current() == PebbleTask_KernelMain);
+  return (pebble_task_get_current() == PebbleTask_Main);
 }
 
 //! Return true if event could cause pop-up
@@ -134,7 +134,7 @@ bool launcher_popups_are_blocked(void) {
 // loading a watchface as a result of pressing 'back', the
 // FORCE_QUIT_HOLD_MS timer will trigger.  Check once we wake up and process
 // the launcher_force_quit_app event to see if the back button release event
-// got processed between the timer firing and KernelMain waking up to do the kill.
+// got processed between the timer firing and Main waking up to do the kill.
 static bool s_force_quit_was_cancelled = false;
 
 #ifdef CONFIG_TOUCH
@@ -346,7 +346,7 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
         // Also gate on the global touch switch: a Touchdown that raced past a
         // global-off toggle (different queues, no global FIFO) must not grab an
         // unreleasable backlight hold once touch is disabled. Both the toggle
-        // and this handler run on KernelMain, so the switch is already settled.
+        // and this handler run on Main, so the switch is already settled.
         // DnD only suppresses the light; an armed touch still navigates.
         if (armed && backlight_driven && !dnd_suppresses_backlight &&
             touch_service_is_globally_enabled()) {
@@ -587,7 +587,7 @@ static void event_loop_upkeep(void) {
   modal_manager_event_loop_upkeep();
 }
 
-// NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the KernelMain stack
+// NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
 static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
   prv_minimal_event_handler(e);
 
@@ -688,9 +688,9 @@ void launcher_main_loop(void) {
     const bool taken = event_take_timeout(&e, PBL_FOREVER);
     pbl_task_wdt_set_waiting(false);
     if (taken) {
-      const PebbleTaskBitset kernel_main_task_bit = (1 << PebbleTask_KernelMain);
-      const bool is_not_masked_out_from_kernel_main = !(e.task_mask & kernel_main_task_bit);
-      if (is_not_masked_out_from_kernel_main) {
+      const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
+      const bool is_not_masked_out_from_main = !(e.task_mask & main_task_bit);
+      if (is_not_masked_out_from_main) {
         prv_handle_event(&e);
       }
 

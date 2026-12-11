@@ -142,7 +142,7 @@ static void prv_stationary_check_launcher_task_cb(void *unused_data) {
 //! Called every minute to determine whether any motion has occurred since the last time
 //! the call was made. The current position is updated at this time
 static void prv_stationary_check_timer_cb(struct pbl_work *work) {
-  //! All stationary events need to be handled by kernel main
+  //! All stationary events need to be handled by Main
   launcher_task_add_callback(prv_stationary_check_launcher_task_cb, nullptr);
 }
 
@@ -317,9 +317,9 @@ static void prv_handle_disabled_action(StationaryAction action) {
 typedef void (*StationaryActionHandler)(StationaryAction action);
 
 static void prv_handle_action(StationaryAction action) {
-  // we need to be on kernel main so that we subscribe to event services
-  // for kernel main
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  // we need to be on Main so that we subscribe to event services
+  // for Main
+  PBL_ASSERT_TASK(PebbleTask_Main);
   PBL_LOG_DBG("Stationary: state %d action %d", s_current_state, action);
 
   static StationaryActionHandler const prv_action_jump_table[] = {

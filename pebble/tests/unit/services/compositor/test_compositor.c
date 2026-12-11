@@ -768,7 +768,7 @@ PBL_TEST(compositor, cancel_modal_to_app_with_another_modal) {
 PBL_TEST(compositor, freeze_idle_display) {
   int data;
   compositor_freeze(prv_frozen_cb, &data);
-  // Nothing happens until the freeze runs on KernelMain
+  // Nothing happens until the freeze runs on Main
   pbl_test_assert_eq(s_count_frozen, 0);
   compositor_app_render_ready();
   pbl_test_assert_eq(s_count_display_update, 1);

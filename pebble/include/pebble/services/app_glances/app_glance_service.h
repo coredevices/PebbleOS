@@ -73,7 +73,7 @@ typedef struct AppGlance {
  */
 void app_glance_service_init_glance(AppGlance *glance);
 
-/** @brief Initialize the service; subscribes to database and app cache events on KernelMain. */
+/** @brief Initialize the service; subscribes to database and app cache events on Main. */
 void app_glance_service_init(void);
 
 /**

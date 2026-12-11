@@ -216,12 +216,12 @@ void touch_set_backlight_enabled(bool enabled) {
   if (enabled && !s_backlight_subscribed) {
     s_backlight_subscribed = true;
     pbl_mutex_unlock(&s_touch_mutex);
-    prv_add_subscriber_cb(PebbleTask_KernelMain);
+    prv_add_subscriber_cb(PebbleTask_Main);
     return;
   } else if (!enabled && s_backlight_subscribed) {
     s_backlight_subscribed = false;
     pbl_mutex_unlock(&s_touch_mutex);
-    prv_remove_subscriber_cb(PebbleTask_KernelMain);
+    prv_remove_subscriber_cb(PebbleTask_Main);
     return;
   }
   pbl_mutex_unlock(&s_touch_mutex);
@@ -235,12 +235,12 @@ void touch_set_system_hold(bool held) {
   if (held && !s_system_hold_subscribed) {
     s_system_hold_subscribed = true;
     pbl_mutex_unlock(&s_touch_mutex);
-    prv_add_subscriber_cb(PebbleTask_KernelMain);
+    prv_add_subscriber_cb(PebbleTask_Main);
     return;
   } else if (!held && s_system_hold_subscribed) {
     s_system_hold_subscribed = false;
     pbl_mutex_unlock(&s_touch_mutex);
-    prv_remove_subscriber_cb(PebbleTask_KernelMain);
+    prv_remove_subscriber_cb(PebbleTask_Main);
     return;
   }
   pbl_mutex_unlock(&s_touch_mutex);
@@ -275,7 +275,7 @@ static void prv_put_gesture_event(GestureEventType gesture, int16_t x, int16_t y
 }
 
 static void prv_arm_session_cb(void *unused) {
-  // touch_session is KernelMain-only, and injection runs off a timer callback.
+  // touch_session is Main-only, and injection runs off a timer callback.
   touch_session_arm(TouchSessionArmSource_Injected);
 }
 
@@ -334,7 +334,7 @@ bool touch_handle_injected_update(TouchInjectPhase phase, int16_t x, int16_t y) 
       return false;
     }
     s_injecting = true;
-    // Arm before the touchdown is queued: both land on KernelMain in order, so the gate sees an
+    // Arm before the touchdown is queued: both land on Main in order, so the gate sees an
     // armed session rather than dropping the gesture as unarmed idle-watchface contact.
     launcher_task_add_callback(prv_arm_session_cb, nullptr);
   } else if (!s_injecting) {

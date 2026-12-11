@@ -422,7 +422,7 @@ PBL_TEST(vibe, clear_for_owner_scopes_to_owner) {
   vibe_pattern_clear_for_owner(VibePatternOwner_App);
   pbl_test_assert(!s_vibe_on);
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
 }
 
 // sys_vibe_pattern_clear is unconditional regardless of owner.
@@ -432,7 +432,7 @@ PBL_TEST(vibe, clear_ignores_owner) {
   sys_vibe_pattern_trigger_start();
   pbl_test_assert(s_vibe_on);
 
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
   sys_vibe_pattern_clear();
   pbl_test_assert(!s_vibe_on);
 }

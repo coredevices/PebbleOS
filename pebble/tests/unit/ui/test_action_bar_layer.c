@@ -223,7 +223,7 @@ PBL_TEST(action_bar_layer, third_party_app_stays_right_when_left_handed) {
 
 PBL_TEST(action_bar_layer, kernel_ui_moves_left_when_left_handed) {
   s_left_handed = true;
-  s_task = PebbleTask_KernelMain;
+  s_task = PebbleTask_Main;
   s_sdk_type = ProcessAppSDKType_4x;
   pbl_test_assert(!action_bar_layer_is_on_right());
   pbl_test_assert_eq(prv_add_and_get_x(), 0);

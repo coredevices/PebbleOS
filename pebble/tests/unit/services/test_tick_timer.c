@@ -11,7 +11,7 @@
 #include <pebble/services/tick_timer.h>
 #include <syscall/syscall.h>
 
-// The App task's queue to KernelMain.
+// The App task's queue to Main.
 static PebbleEvent s_queue[8];
 static int s_queued;
 
@@ -42,7 +42,7 @@ void pbl_syscall_fail(void) {
   abort();
 }
 
-//! Runs the next queued App request on "KernelMain".
+//! Runs the next queued App request on "Main".
 static void prv_run_next_request(void) {
   pbl_test_assert(s_queued > 0);
   PebbleEvent e = s_queue[0];
@@ -116,7 +116,7 @@ PBL_TEST(tick_timer, resubscribe_keeps_seconds) {
   prv_run_next_request();
   pbl_test_assert(prv_ticking_seconds());
 
-  // Unsubscribe and subscribe again before KernelMain drains anything.
+  // Unsubscribe and subscribe again before Main drains anything.
   sys_tick_timer_unsubscribe();
   sys_tick_timer_subscribe(SECOND_UNIT);
 
@@ -132,23 +132,23 @@ PBL_TEST(tick_timer, resubscribe_keeps_seconds) {
   pbl_test_assert(!prv_ticking_seconds());
 }
 
-PBL_TEST(tick_timer, kernel_main_applies_at_once) {
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
-  tick_timer_add_subscriber(PebbleTask_KernelMain);
+PBL_TEST(tick_timer, main_applies_at_once) {
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  tick_timer_add_subscriber(PebbleTask_Main);
   sys_tick_timer_subscribe(SECOND_UNIT);
   pbl_test_assert_eq(s_queued, 0);
   pbl_test_assert_eq(s_ticks, 1);
   pbl_test_assert(prv_ticking_seconds());
 
   sys_tick_timer_unsubscribe();
-  tick_timer_remove_subscriber(PebbleTask_KernelMain);
+  tick_timer_remove_subscriber(PebbleTask_Main);
   pbl_test_assert(!prv_ticking_seconds());
   pbl_test_assert(!prv_ticking_minutes());
 }
 
 PBL_TEST(tick_timer, ticks_on_each_boundary) {
-  stub_pebble_tasks_set_current(PebbleTask_KernelMain);
-  tick_timer_add_subscriber(PebbleTask_KernelMain);
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  tick_timer_add_subscriber(PebbleTask_Main);
   sys_tick_timer_subscribe(SECOND_UNIT | MINUTE_UNIT);
   for (int i = 0; i < 3; i++) {
     pbl_test_assert(prv_ticking_seconds());
@@ -162,7 +162,7 @@ PBL_TEST(tick_timer, ticks_on_each_boundary) {
   }
 
   sys_tick_timer_unsubscribe();
-  tick_timer_remove_subscriber(PebbleTask_KernelMain);
+  tick_timer_remove_subscriber(PebbleTask_Main);
   pbl_test_assert(!prv_ticking_seconds());
   pbl_test_assert(!prv_ticking_minutes());
 }

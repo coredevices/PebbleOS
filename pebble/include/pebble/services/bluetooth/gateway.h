@@ -18,7 +18,7 @@ void bt_gateway_init(void);
 
 /**
  * @brief The link became the gateway's: start the clients. Callable from any thread, they start
- * on KernelMain.
+ * on Main.
  *
  * @param conn_handle The connection.
  */

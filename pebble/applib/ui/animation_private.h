@@ -89,7 +89,7 @@ typedef struct {
   ListNode *iter_next;
 } AnimationAuxState;
 
-//! The currently running app task and the KernelMain task each have their own instance of
+//! The currently running app task and the Main task each have their own instance of
 //! AnimationState which is stored as part of the app_state structure. In order to support
 //! legacy 2.0 applications, this structure can be no larger than the AnimationLegacy2State
 //! structure.

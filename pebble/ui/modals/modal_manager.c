@@ -211,7 +211,7 @@ static void prv_modal_touch_nav_dispatch(const TouchEvent *touch_event, void *co
 }
 
 void modal_touch_nav_subscribe(void) {
-  // Runs on KernelMain. touch_service_set_system_handler routes the kernel touch slot to the gated
+  // Runs on Main. touch_service_set_system_handler routes the kernel touch slot to the gated
   // nav dispatcher for the modal twin.
   touch_service_set_system_handler(prv_modal_touch_nav_dispatch, &s_modal_touch_nav_state);
 }

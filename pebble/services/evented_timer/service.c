@@ -184,7 +184,7 @@ static void prv_work(struct pbl_work *work) {
   };
 
   switch (target_task) {
-    case PebbleTask_KernelMain:
+    case PebbleTask_Main:
       event_put(&e);
       break;
     case PebbleTask_App:
@@ -211,7 +211,7 @@ static void prv_work(struct pbl_work *work) {
 // External API
 
 void evented_timer_clear_process_timers(PebbleTask task) {
-  PBL_ASSERT_TASK(PebbleTask_KernelMain);
+  PBL_ASSERT_TASK(PebbleTask_Main);
 
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
 
@@ -251,7 +251,7 @@ static size_t prv_num_timers_for_task(PebbleTask task) {
 EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
                                       EventedTimerCallback callback, void *data) {
   PebbleTask current_task = pebble_task_get_current();
-  PBL_ASSERT(current_task == PebbleTask_KernelMain || current_task == PebbleTask_App ||
+  PBL_ASSERT(current_task == PebbleTask_Main || current_task == PebbleTask_App ||
                  current_task == PebbleTask_Worker,
              "Invalid task: %s", pebble_task_get_name(current_task));
 
@@ -262,7 +262,7 @@ EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
 
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
 
-  if (current_task != PebbleTask_KernelMain &&
+  if (current_task != PebbleTask_Main &&
       prv_num_timers_for_task(current_task) >= CONFIG_SERVICE_EVENTED_TIMER_MAX_PER_PROCESS) {
     pbl_mutex_unlock(&s_mutex);
     PBL_LOG_WRN("Too many timers for %s", pebble_task_get_name(current_task));
@@ -270,8 +270,8 @@ EventedTimerID evented_timer_register(uint32_t timeout_ms, bool repeating,
   }
 
   // A process must not be able to reset the watch by asking for more timers than the heap holds.
-  EventedTimer *timer = current_task == PebbleTask_KernelMain ? pbl_malloc_check(sizeof(*timer))
-                                                              : pbl_malloc(sizeof(*timer));
+  EventedTimer *timer = current_task == PebbleTask_Main ? pbl_malloc_check(sizeof(*timer))
+                                                        : pbl_malloc(sizeof(*timer));
   if (timer == nullptr) {
     pbl_mutex_unlock(&s_mutex);
     PBL_LOG_WRN("No memory for a timer for %s", pebble_task_get_name(current_task));

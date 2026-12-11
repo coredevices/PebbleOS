@@ -251,7 +251,7 @@ void touch_nav_registry_remove(TouchNavState *state, TouchNavWidgetType type,
 typedef struct TouchNavTxnOps {
   //! Persist the new pref value (1) and flip the master nav gate (touch_set_nav_enabled).
   void (*persist)(void *ctx, bool enable);
-  //! Enable (2): on KernelMain, subscribe the kernel touch slot.
+  //! Enable (2): on Main, subscribe the kernel touch slot.
   void (*kernel_subscribe)(void *ctx);
   //! Enable (2): take the permanent sensor hold (touch_set_system_hold(true)).
   void (*take_system_hold)(void *ctx);
@@ -268,7 +268,7 @@ typedef struct TouchNavTxnOps {
 } TouchNavTxnOps;
 
 //! Apply the master-pref transaction in the mandated order. On enable: persist+gate, then (on
-//! KernelMain) subscribe the kernel slot and take the sensor hold. On disable: persist+gate, then
+//! Main) subscribe the kernel slot and take the sensor hold. On disable: persist+gate, then
 //! synthesize a Liftoff, cancel_and_reset+unsubscribe the kernel manager, send the app-unsubscribe
 //! callback, and finally release the sensor hold.
 void touch_nav_transaction_apply(const TouchNavTxnOps *ops, bool enable);

@@ -218,7 +218,7 @@ Not done, on purpose or for later:
 ## Benchmarks
 
 The numbers below come from a throwaway micro-benchmark harness that ran in
-place of KernelMain on QEMU; it is not kept in the tree. Times came from the
+place of the main thread on QEMU; it is not kept in the tree. Times came from the
 tick counter refined with the SysTick down-counter, so they are QEMU virtual
 time: only the relative numbers between the two backends on the same board
 mean anything.

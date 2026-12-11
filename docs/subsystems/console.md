@@ -65,7 +65,7 @@ harm if handled twice.
 The firmware sends with sequence number 0 and does not wait for the host. A
 damaged frame from the firmware leaves a hole in the stream, so the host ends
 the session and opens another. Log messages from interrupts wait in a ring
-buffer until KernelMain can write them, to stay out of the middle of a frame.
+buffer until the main task can write them, to stay out of the middle of a frame.
 
 ## Pebble protocol
 

@@ -66,7 +66,7 @@ extern void ecompass_service_init(void);
 /**
  * @brief Process a new magnetometer sample.
  *
- * Called from KernelMain when the magnetometer has data. Updates the calibration and posts a
+ * Called from Main when the magnetometer has data. Updates the calibration and posts a
  * @c PEBBLE_COMPASS_DATA_EVENT with the new heading.
  */
 extern void ecompass_service_handle(void);

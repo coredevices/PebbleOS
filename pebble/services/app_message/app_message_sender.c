@@ -218,7 +218,7 @@ static void prv_handle_outbox_message(AppOutboxMessage *message) {
 
 void app_message_sender_init(void) {
   const size_t consumer_data_size = sizeof(AppMessageSendJob);
-  // Make prv_handle_outbox_message() execute on KernelMain:
+  // Make prv_handle_outbox_message() execute on Main:
   app_outbox_service_register(AppOutboxServiceTagAppMessageSender, prv_handle_outbox_message,
-                              PebbleTask_KernelMain, consumer_data_size);
+                              PebbleTask_Main, consumer_data_size);
 }
