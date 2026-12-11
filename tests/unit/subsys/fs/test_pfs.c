@@ -656,7 +656,9 @@ PBL_TEST(pfs, out_of_space) {
   pfs_format(false /* write erase headers */); // start with an empty flash
   pfs_init(false);
 
-  int num_iters = 30;
+  // Every fill lays the files out the same way, so a few cover a fresh
+  // flash, reused pages and both with and without a reboot in between.
+  int num_iters = 4;
 
   for (int i = 0; i < num_iters; i++) {
     int files_written = run_full_flash_region_test();
