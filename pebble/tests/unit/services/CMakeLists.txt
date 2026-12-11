@@ -670,3 +670,8 @@ pebble_unit_test(test_send_text_service
   SOURCES
     pebble/src/services/send_text_service/service.c
 )
+
+pebble_unit_test(test_alarm_tones
+  SOURCES
+    pebble/src/services/alarms/alarm_tones.c
+)
