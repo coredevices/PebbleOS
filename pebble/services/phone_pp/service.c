@@ -100,7 +100,9 @@ static void prv_send_phone_command_to_handset(uint8_t cmd, uint8_t *data, unsign
   PBL_ASSERTN(length <= sizeof(buffer) - sizeof(cmd));
 
   *buffer = cmd;
-  memcpy(buffer + sizeof(cmd), data, length);
+  if (length) {
+    memcpy(buffer + sizeof(cmd), data, length);
+  }
 
   // PBL_LOG_DBG("Sending PhoneCmd: %d", cmd);
   struct pbl_pp_session *session = pbl_pp_session_get_system();
