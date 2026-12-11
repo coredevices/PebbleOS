@@ -73,6 +73,12 @@ For MQTT, datagrams `mqttconn`, `mqttsub`, `mqttunsub`, `mqttpub` and
 `mosquitto` on the host as the broker, over TCP and TLS, and publish and
 subscribe with its command line clients.
 
+For the BSD socket API, a thread of the application runs services written
+for it alone, with the standard headers: an echo service on port 5007, over
+UDP and TCP, which waits in `select()`, and datagrams `connect HOST PORT TEXT`,
+`nbconnect HOST PORT TEXT` and `quiet HOST PORT`, which have it resolve a
+host, connect to it, waiting or not, and answer with what it got back.
+
 ## Fuzzing
 
 `tests/fuzz/net` runs the receive path of the stack under

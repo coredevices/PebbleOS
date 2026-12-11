@@ -25,6 +25,9 @@ struct prv_sock {
   const void *msg;
   // The last message could not be posted
   bool missed;
+#ifdef CONFIG_NET_BSD_SOCKETS
+  struct pbl_net__bsd_sock bsd;
+#endif
 };
 
 struct prv_poller {
@@ -327,6 +330,7 @@ struct io_arg {
   void *buf;
   size_t len;
   struct pbl_net_sockaddr *from;
+  bool trunc;
 };
 
 static int prv_send(struct prv_sock *so, void *arg) {
@@ -355,7 +359,7 @@ static int prv_recv(struct prv_sock *so, void *arg) {
   int ret;
 
   if (so->type == PBL_NET_DGRAM) {
-    return pbl_net__udp_recv(prv_udp(so), io->buf, io->len, io->from);
+    return pbl_net__udp_recv(prv_udp(so), io->buf, io->len, io->from, io->trunc);
   }
 
   ret = pbl_net__tcp_recv(so->id, io->buf, io->len);
@@ -372,11 +376,16 @@ int pbl_net_recv(int s, void *buf, size_t len, pbl_timeout_t timeout) {
   return prv_wait(s, timeout, prv_recv, &io);
 }
 
-int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
-                     pbl_timeout_t timeout) {
-  struct io_arg io = {.buf = buf, .len = len, .from = from};
+int pbl_net__sock_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
+                           pbl_timeout_t timeout, bool trunc) {
+  struct io_arg io = {.buf = buf, .len = len, .from = from, .trunc = trunc};
 
   return prv_wait(s, timeout, prv_recv, &io);
+}
+
+int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
+                     pbl_timeout_t timeout) {
+  return pbl_net__sock_recvfrom(s, buf, len, from, timeout, false);
 }
 
 int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_sockaddr *to) {
@@ -687,6 +696,33 @@ int pbl_net_poll(struct pbl_net_pollfd *fds, size_t n, pbl_timeout_t timeout) {
 
   return ready;
 }
+
+#ifdef CONFIG_NET_BSD_SOCKETS
+struct pbl_net__bsd_sock *pbl_net__sock_bsd(int s, uint8_t *type) {
+  struct prv_sock *so = prv_get(s);
+
+  if (so == nullptr) {
+    return nullptr;
+  }
+
+  *type = so->type;
+
+  return &so->bsd;
+}
+
+int pbl_net__sock_error(int s) {
+  const struct prv_sock *so = prv_get(s);
+  int ret;
+
+  if (so == nullptr || so->type != PBL_NET_STREAM) {
+    return 0;
+  }
+
+  ret = pbl_net__tcp_status(so->id);
+
+  return ret == -EINPROGRESS || ret == -ENOTCONN ? 0 : ret;
+}
+#endif
 
 int pbl_net_close(int s) {
   bool locked = pbl_net__lock();
