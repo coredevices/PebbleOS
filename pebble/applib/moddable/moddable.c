@@ -123,6 +123,7 @@ PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
   }
 
   ModdablePebbleAppState state = app_zalloc_check(sizeof(ModdablePebbleAppStateRecord));
+  state->eventedTimer = EVENTED_TIMER_INVALID_ID;
   app_state_set_js_memory_api_context((void *)state);
 
   // Read flags if the record is large enough to include them
@@ -193,7 +194,6 @@ PBL_SYSCALL(void, moddable_createMachine, (VAL, ModdableCreationRecord *, cr)) {
   state->the = the;
   s_app_build_ffi = (txBuildFFI)fxBuildFFI;
   state->fxBuildFFI = fxBuildFFI ? (void *)prv_build_ffi : nullptr;
-  state->eventedTimer = EVENTED_TIMER_INVALID_ID;
 
   evented_timer_register(1, false, (EventedTimerCallback)modRunMachineSetup, the);
 
