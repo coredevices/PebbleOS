@@ -675,3 +675,20 @@ pebble_unit_test(test_alarm_tones
   SOURCES
     pebble/src/services/alarms/alarm_tones.c
 )
+
+pebble_unit_test(test_touch_nav_service
+  SOURCES
+    pebble/src/services/touch/touch_nav_service.c
+    pebble/src/subsys/graphics/draw/gtypes.c
+    pebble/src/subsys/graphics/ui/layer.c
+    pebble/src/subsys/graphics/ui/recognizer/recognizer.c
+    pebble/src/subsys/graphics/ui/recognizer/manager.c
+    pebble/src/subsys/graphics/ui/recognizer/pan.c
+    pebble/src/subsys/graphics/ui/recognizer/swipe.c
+    pebble/src/subsys/graphics/ui/recognizer/tap.c
+    pebble/src/subsys/graphics/ui/recognizer/touch_nav.c
+    pebble/src/subsys/graphics/ui/recognizer/velocity.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_TOUCH
+)
