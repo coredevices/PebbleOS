@@ -48,6 +48,10 @@ PBL_WEAK bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
   return true;
 }
 
+PBL_WEAK bool pbl_work_cancel_sync(struct pbl_work *work) {
+  return false;
+}
+
 PBL_WEAK bool pbl_work_is_running(const struct pbl_work *work) {
   return false;
 }
