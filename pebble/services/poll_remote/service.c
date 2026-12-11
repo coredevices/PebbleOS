@@ -217,5 +217,13 @@ void poll_remote_stop(void) {
 void poll_remote_set_intervals(PollRemoteService service, const uint8_t min_interval_minutes,
                                const uint8_t max_interval_minutes) {
   set_intervals(&s_poll_remote_contexts[service], min_interval_minutes, max_interval_minutes);
-  (max_interval_minutes == 0) ? poll_remote_stop() : poll_remote_start();
+
+  // Keep polling while any service has an interval
+  for (int i = 0; i < NUM_POLL_REMOTE_SERVICES; i++) {
+    if (s_poll_remote_contexts[i].max_interval_minutes != 0) {
+      poll_remote_start();
+      return;
+    }
+  }
+  poll_remote_stop();
 }
