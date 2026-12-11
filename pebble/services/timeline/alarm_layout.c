@@ -15,7 +15,7 @@
 #include <pebble/services/clock.h>
 #include <pebble/services/timeline/alarm_layout.h>
 #include <pebble/services/timeline/timeline_layout.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 //////////////////////////////////////////
 //  Card Mode

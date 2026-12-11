@@ -16,7 +16,7 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 #ifdef CONFIG_TOUCH
 #include <pbl/util/testing.h>

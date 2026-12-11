@@ -40,7 +40,7 @@
 #include <system/firmware_storage.h>
 #include <system/task_wdt.h>
 #include <system/version.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 #ifdef CONFIG_QEMU_SERIAL
 #include <debug/qemu/serial.h>
 #endif
@@ -197,7 +197,7 @@ int main(void) {
   boot_splash_stop();
   // Can't use the compositor framebuffer until the compositor is initialized
   compositor_init();
-  kernel_ui_init();
+  system_ui_init();
 
 #ifdef CONFIG_QEMU_SERIAL
   qemu_serial_init();

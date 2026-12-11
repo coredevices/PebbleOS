@@ -23,8 +23,8 @@
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/prefs.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 PBL_PROFILER_NODE_DEFINE(compositor);
 
@@ -333,7 +333,7 @@ void compositor_render_app(void) {
 }
 
 void compositor_render_modal(void) {
-  GContext *ctx = kernel_ui_get_graphics_context();
+  GContext *ctx = system_ui_get_graphics_context();
 
   // We make this GDrawState static to save stack space, thus the declaration and init must be
   // performed on two separate lines because the initializer value is not constant
@@ -500,7 +500,7 @@ void compositor_transition_render(CompositorTransitionUpdateFunc func, Animation
     }
     return;
   }
-  GContext *ctx = kernel_ui_get_graphics_context();
+  GContext *ctx = system_ui_get_graphics_context();
 
   // Save the draw state in a static to save stack space
   static GDrawState prev_state;

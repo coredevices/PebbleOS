@@ -10,7 +10,7 @@
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
 #include <shell/system_theme_style.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 #if PBL_ROUND
 //! Space between the text and the icon, and on the left of the text

@@ -48,9 +48,9 @@
 #include <popups/notifications/notifications_presented_list.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
 #include <ui/system_icons.h>
+#include <ui/system_ui.h>
 
 #define DECLINE_DELAY_MS       2000
 #define SMS_REPLY_DELAY_MS     1200
@@ -391,7 +391,7 @@ static bool prv_has_long_name(GFont font) {
   int16_t test_width =
       s_phone_ui_data->caller_id_text_layer.layer.bounds.size.w + fudge_some_pixels;
   GSize text_size = graphics_text_layout_get_max_used_size(
-      kernel_ui_get_graphics_context(), s_phone_ui_data->caller_id_text_buf, font,
+      system_ui_get_graphics_context(), s_phone_ui_data->caller_id_text_buf, font,
       GRect(0, 0, test_width, SINGLE_LINE_BOUND_HEIGHT),
       s_phone_ui_data->caller_id_text_layer.overflow_mode, GTextAlignmentLeft, nullptr);
   return (text_size.w > s_phone_ui_data->caller_id_text_layer.layer.bounds.size.w) ||

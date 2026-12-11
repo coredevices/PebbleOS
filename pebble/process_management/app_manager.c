@@ -38,8 +38,8 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 #ifdef CONFIG_SERVICE_SPEAKER
 #include <pebble/services/speaker/speaker_service.h>
 #endif

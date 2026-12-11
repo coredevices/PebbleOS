@@ -5,7 +5,7 @@
 
 #include <applib/ui/content_indicator.h>
 #include <stubs_app_state.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 void fake_app_state_init(void) {
   // Setup graphics context

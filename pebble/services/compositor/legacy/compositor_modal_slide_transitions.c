@@ -10,7 +10,7 @@
 #include <applib/ui/animation_interpolate.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/compositor/legacy/compositor_modal_slide_transitions.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 typedef struct {
   // the y offset of the modal currently within the display

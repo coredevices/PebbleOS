@@ -44,8 +44,8 @@
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <syscall/syscall.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 #define DICTATION_TIMEOUT        (15 * 1000) // 15s timeout for each dictation
 #define SPEECH_DETECTION_TIMEOUT (3 * 1000)

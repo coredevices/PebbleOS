@@ -10,7 +10,7 @@
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/compositor/default/compositor_modal_transitions.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 // The animations come with the system resource pack
 #ifndef CONFIG_SYSTEM_RESOURCES_PACK

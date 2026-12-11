@@ -81,10 +81,10 @@ PreferredContentSize alerts_preferences_get_notification_content_size(void) {
 static TimelineItemActionSource s_current_timeline_action_source =
     TimelineItemActionSourceModalNotification;
 
-TimelineItemActionSource kernel_ui_get_current_timeline_item_action_source(void) {
+TimelineItemActionSource system_ui_get_current_timeline_item_action_source(void) {
   return s_current_timeline_action_source;
 }
 
-void kernel_ui_set_current_timeline_item_action_source(TimelineItemActionSource current_source) {
+void system_ui_set_current_timeline_item_action_source(TimelineItemActionSource current_source) {
   s_current_timeline_action_source = current_source;
 }

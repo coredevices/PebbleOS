@@ -19,7 +19,7 @@
 #include <applib/ui/window.h>
 #include <resource/resource.h>
 #include <resource/resource_ids.auto.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 static void prv_show_action_bar_icon(ExpandableDialog *expandable_dialog, ButtonId button_id) {
   ActionBarLayer *action_bar = &expandable_dialog->action_bar;

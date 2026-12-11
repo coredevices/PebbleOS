@@ -37,7 +37,7 @@
 #include <applib/fonts/fonts.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 static bool prv_char_iter_next_start_of_word(Iterator *char_iter);
 

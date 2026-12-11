@@ -16,7 +16,7 @@
 #include <applib/graphics/gpath.h>
 #include <applib/graphics/graphics.h>
 #include <shell/system_theme.h>
-#include <ui/kernel_ui.h>
+#include <ui/system_ui.h>
 
 //! Signature for callbacks provided to prv_content_indicator_iterate()
 //! @param content_indicator The current ContentIndicator in the iteration.

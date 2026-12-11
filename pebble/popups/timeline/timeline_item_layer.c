@@ -19,8 +19,8 @@
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <process_state/app_state/app_state.h>
-#include <ui/kernel_ui.h>
 #include <ui/modals/modal_manager.h>
+#include <ui/system_ui.h>
 
 ///////////////////////////////////////////////////////////
 // Drawing functions
