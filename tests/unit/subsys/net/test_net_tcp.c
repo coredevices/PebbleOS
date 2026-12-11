@@ -185,10 +185,19 @@ static int prv_established(int l, uint32_t *iss) {
 
   pbl_test_assert_eq(pbl_net_accept(l, nullptr, PBL_NO_WAIT), -EAGAIN);
   prv_peer(ACK, PEER_ISS + 1U, *iss + 1U, 65535U, nullptr, 0U);
+  pbl_test_assert_eq(pbl_net_get_local(l, &from), 0);
+  pbl_test_assert_eq(from.port, PORT);
+  pbl_test_assert_eq(pbl_net_get_peer(l, &from), -ENOTCONN);
   s = pbl_net_accept(l, &from, PBL_NO_WAIT);
   pbl_test_assert(s >= 0);
   pbl_test_assert_eq(from.port, PEER_PORT);
   pbl_test_assert(memcmp(from.ipv4.b, s_peer_ip.b, 4) == 0);
+  pbl_test_assert_eq(pbl_net_get_peer(s, &from), 0);
+  pbl_test_assert_eq(from.port, PEER_PORT);
+  pbl_test_assert_mem_eq(from.ipv4.b, s_peer_ip.b, 4);
+  pbl_test_assert_eq(pbl_net_get_local(s, &from), 0);
+  pbl_test_assert_eq(from.port, PORT);
+  pbl_test_assert_mem_eq(from.ipv4.b, s_our_ip.b, 4);
   s_num_tx = 0;
 
   return s;
@@ -263,14 +272,24 @@ PBL_TEST(net_tcp, active_open) {
   static const uint8_t opts[] = {2, 4, PEER_MSS >> 8, PEER_MSS & 0xFF};
   int s = pbl_net_socket(PBL_NET_IPV4, PBL_NET_STREAM);
   const struct pbl_net_sockaddr to = {.family = PBL_NET_IPV4, .port = PEER_PORT, .ipv4 = s_peer_ip};
+  struct pbl_net_sockaddr addr;
   struct tseg t;
 
   s_num_tx = 0;
+  pbl_test_assert_eq(pbl_net_get_local(s, &addr), 0);
+  pbl_test_assert_eq(addr.port, 0U);
+  pbl_test_assert_eq(pbl_net_get_peer(s, &addr), -ENOTCONN);
   pbl_test_assert_eq(pbl_net_connect(s, &to, PBL_NO_WAIT), -EINPROGRESS);
   pbl_test_assert_eq(pbl_net_connect(s, &to, PBL_NO_WAIT), -EALREADY);
   t = prv_last();
   pbl_test_assert_eq(t.flags, SYN);
   pbl_test_assert(t.sport >= 49152U);
+  // The address it sends from, and its peer, from then on
+  pbl_test_assert_eq(pbl_net_get_local(s, &addr), 0);
+  pbl_test_assert_eq(addr.port, t.sport);
+  pbl_test_assert_mem_eq(addr.ipv4.b, s_our_ip.b, 4);
+  pbl_test_assert_eq(pbl_net_get_peer(s, &addr), 0);
+  pbl_test_assert_eq(addr.port, PEER_PORT);
   pbl_test_assert_eq(t.dport, PEER_PORT);
   pbl_test_assert_eq(t.wscale, 0);
   pbl_test_assert_eq(t.mss, 1460U);

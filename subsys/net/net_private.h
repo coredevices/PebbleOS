@@ -724,6 +724,7 @@ int pbl_net__tcp_shutdown(int conn);
 // Gives the connection up: it finishes on its own, or is reset with data left unread.
 void pbl_net__tcp_close(int conn);
 int pbl_net__tcp_peer(int conn, struct pbl_net_sockaddr *addr);
+void pbl_net__tcp_local(int conn, struct pbl_net_sockaddr *addr);
 // As pbl_net_bind_to_if(), @p ifindex an interface or 0.
 int pbl_net__tcp_bind_to_if(int conn, uint8_t ifindex);
 // As pbl_net_set_keepalive(), @p ka checked.

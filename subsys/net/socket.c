@@ -405,6 +405,47 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
   return ret;
 }
 
+static int prv_get_addr(int s, struct pbl_net_sockaddr *addr, bool peer) {
+  bool locked = pbl_net__lock();
+  const struct prv_sock *so;
+  int ret = 0;
+
+  if (!locked) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type == PBL_NET_DGRAM) {
+    const struct pbl_net__sock *sk = prv_udp(so);
+
+    if (!peer) {
+      *addr = sk->local;
+    } else if (sk->connected) {
+      *addr = sk->peer;
+    } else {
+      ret = -ENOTCONN;
+    }
+  } else if (peer) {
+    ret = pbl_net__tcp_peer(so->id, addr);
+  } else {
+    pbl_net__tcp_local(so->id, addr);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
+int pbl_net_get_local(int s, struct pbl_net_sockaddr *addr) {
+  return prv_get_addr(s, addr, false);
+}
+
+int pbl_net_get_peer(int s, struct pbl_net_sockaddr *addr) {
+  return prv_get_addr(s, addr, true);
+}
+
 int pbl_net_bind_to_if(int s, int ifindex) {
   bool locked = pbl_net__lock();
   struct prv_sock *so;
