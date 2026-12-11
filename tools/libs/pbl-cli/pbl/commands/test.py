@@ -101,6 +101,10 @@ class Test(PblCommand):
         ]
         if not any(a.startswith("-j") or a == "--parallel" for a in unknown):
             cmd += ["-j", str(os.cpu_count() or 1)]
+        if args.coverage:
+            # Counters left by a previous run would add up with this one's.
+            for gcda in glob.glob(build.join("**", "*.gcda"), recursive=True):
+                os.remove(gcda)
         rc = self.run_cmd(cmd + unknown)
 
         if args.coverage:
@@ -126,23 +130,97 @@ class Test(PblCommand):
         return None
 
     def _lcov_report(self, build, roots):
-        """Turn the gcov data the run produced into lcov.info and HTML."""
+        """Turn the gcov data the run produced into lcov.info, an HTML
+        report and a Markdown summary."""
         info = build.join("lcov.info")
         html = build.join("lcov-html")
+        # A source built for several platforms has functions on different
+        # lines in each of its objects, and objects no test ran have no data.
+        ignore = [
+            "--ignore-errors",
+            "inconsistent,inconsistent,unused,gcov,gcov,count,unsupported",
+        ]
         # clang's gcov data is read with llvm-cov, which macOS's gcov is.
-        clang = self._compiler_id(build) in ("Clang", "AppleClang")
-        linux = sys.platform.startswith("linux")
-        gcov = ["--gcov-tool", "llvm-cov"] if clang and linux else []
+        gcov = []
+        if self._compiler_id(build) == "Clang" and sys.platform.startswith("linux"):
+            gcov = ["--gcov-tool", "llvm-cov", "--gcov-tool", "gcov"]
+        # The report is about the code under test, not the tests, the
+        # generated sources or third-party code.
+        removed = [*roots, os.path.relpath(str(build), self.topdir), "third_party"]
         steps = [
-            ["lcov", "--capture", "--directory", str(build), "--output-file", info],
-            # The tests themselves are not what the report is about.
-            ["lcov", "--remove", info, *[f"{r}/**" for r in roots], "-o", info],
-            ["genhtml", info, "--output-directory", html],
+            [
+                "lcov",
+                "--capture",
+                "--parallel",
+                "--directory",
+                build,
+                "-o",
+                info,
+                *gcov,
+            ],
+            ["lcov", "--extract", info, f"{self.topdir}/*", "-o", info],
+            [
+                "lcov",
+                "--remove",
+                info,
+                *[f"{self.topdir}/{r}/*" for r in removed],
+                "-o",
+                info,
+            ],
+            ["genhtml", info, "--prefix", self.topdir, "--output-directory", html],
         ]
         for step in steps:
-            rc = self.run_cmd(step + (gcov if step[0] == "lcov" else []))
+            rc = self.run_cmd(step + ["--quiet", *ignore])
             if rc:
-                self.wrn("coverage report failed; are lcov and genhtml installed?")
+                self.wrn("coverage report failed; are lcov 2 and genhtml installed?")
                 return rc
-        self.inf(f"coverage report at {html}/index.html", color="green")
+        summary = build.join("coverage.md")
+        with open(info) as f, open(summary, "w") as out:
+            out.write(coverage_summary(f, self.topdir))
+        self.inf(
+            f"coverage report at {html}/index.html, summary at {summary}", color="green"
+        )
         return 0
+
+
+def _area(path):
+    """The area a source belongs to: its directory under the top one."""
+    parts = path.split("/")
+    return "/".join(parts[:2]) if len(parts) > 2 else parts[0]
+
+
+def _rate(hit, found):
+    return f"{100 * hit / found:.1f}% ({hit}/{found})" if found else "-"
+
+
+def coverage_summary(lines, topdir):
+    """A Markdown summary of an lcov tracefile, overall and by area."""
+    areas = {}
+    path = None
+    for line in lines:
+        key, _, value = line.strip().partition(":")
+        if key == "SF":
+            path = _area(os.path.relpath(value, topdir))
+            areas.setdefault(path, [0, 0, 0, 0])
+        elif key in ("LH", "LF", "FNH", "FNF") and path:
+            areas[path][("LH", "LF", "FNH", "FNF").index(key)] += int(value)
+
+    total = [sum(a[i] for a in areas.values()) for i in range(4)]
+    out = [
+        "## Unit test coverage",
+        "",
+        "| | Lines | Functions |",
+        "| --- | ---: | ---: |",
+        f"| **Total** | {_rate(total[0], total[1])} | {_rate(total[2], total[3])} |",
+        "",
+        "Only sources built into a test count.",
+        "",
+        "<details><summary>By area</summary>",
+        "",
+        "| Area | Lines | Functions |",
+        "| --- | ---: | ---: |",
+    ]
+    for area, (lh, lf, fnh, fnf) in sorted(areas.items()):
+        out.append(f"| `{area}` | {_rate(lh, lf)} | {_rate(fnh, fnf)} |")
+    out += ["", "</details>", ""]
+    return "\n".join(out)
