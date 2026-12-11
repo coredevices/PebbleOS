@@ -1,12 +1,12 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/drivers/vibe.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/services/vibe_pattern.h>
 #include <pebble/services/vibes/vibe_score.h>
 #include <process_management/app_manager.h>
 #include <syscall/syscall.h>
@@ -185,7 +185,7 @@ unsigned int vibe_score_get_repeat_delay_ms(VibeScore *score) {
 
 void vibe_score_do_vibe(VibeScore *score) {
   PBL_ASSERTN(score);
-#ifdef CONFIG_VIBE
+#ifdef CONFIG_HAPTICS
   struct pbl_generic_attr *notes_attribute =
       pbl_generic_attr_find(&score->attr_list, VibeAttributeId_Notes, score->attr_list_size);
   struct pbl_generic_attr *pattern_attribute =
@@ -202,8 +202,8 @@ void vibe_score_do_vibe(VibeScore *score) {
       sys_vibe_pattern_enqueue_step_raw(note->vibe_duration_ms, note->strength);
     }
     if (note->brake_duration_ms > 0) {
-      sys_vibe_pattern_enqueue_step_raw(note->brake_duration_ms,
-                                        pbl_vibe_get_braking_strength(VIBE));
+      // The driver brakes when the motor stops
+      sys_vibe_pattern_enqueue_step_raw(note->brake_duration_ms, VIBE_STRENGTH_OFF);
     }
   }
   sys_vibe_pattern_trigger_start();

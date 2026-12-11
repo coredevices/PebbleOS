@@ -27,6 +27,7 @@
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/time.h>
+#include <pebble/services/vibe_pattern.h>
 #include <pebble/services/wakeup.h>
 #include <process_management/pebble_process_info.h>
 
@@ -74,6 +75,8 @@ bool sys_font_get_language_font(uint32_t base_resource_id, uint8_t slot, FontInf
 
 bool sys_vibe_pattern_enqueue_step_raw(uint32_t step_duration_ms, int32_t strength);
 bool sys_vibe_pattern_enqueue_step(uint32_t step_duration_ms, bool on);
+bool sys_vibe_pattern_enqueue_effect(VibeEffect effect, uint8_t scale);
+void sys_vibe_pattern_hold(uint32_t duration_ms, uint8_t scale);
 void sys_vibe_pattern_trigger_start(void);
 void sys_vibe_pattern_clear(void);
 void sys_vibe_history_start_collecting(void);

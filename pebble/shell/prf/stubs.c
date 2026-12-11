@@ -236,6 +236,13 @@ bool touch_navigation_menu_is_enabled(void) {
 void touch_set_navigation_menu_enabled(bool enable) {
 }
 
+bool touch_haptics_is_enabled(void) {
+  return false;
+}
+
+void touch_set_haptics_enabled(bool enable) {
+}
+
 uint32_t backlight_get_timeout_ms(void) {
   return DEFAULT_BACKLIGHT_TIMEOUT_MS;
 }

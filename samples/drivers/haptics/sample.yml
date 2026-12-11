@@ -1,0 +1,12 @@
+description: Pulses of the haptic actuator at three amplitudes, then the primitives it has
+expect:
+  - 'haptics: pulse at 100'
+  - 'haptics: pulse at 60'
+  - 'haptics: pulse at 30'
+  - 'Sample done'
+roles:
+  - haptics
+integration:
+  - qemu_pebble/m33
+  - asterix
+  - obelix@pvt

@@ -4,7 +4,6 @@
 #include <errno.h>
 #include <stdio.h>
 
-#include <pbl/drivers/vibe.h>
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>
@@ -30,6 +29,7 @@
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
+#include <pebble/services/vibe_pattern.h>
 #include <shell/prefs.h>
 #include <sys/stat.h>
 

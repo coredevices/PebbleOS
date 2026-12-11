@@ -159,6 +159,12 @@ void touch_set_globally_enabled(bool enable);
 bool touch_navigation_menu_is_enabled(void);
 void touch_set_navigation_menu_enabled(bool enable);
 
+// Touch haptics: effects that answer touch gestures on menus (a tick as the
+// selection moves, a soft vibration while a list is pulled past its end).
+// Buttons never play them.
+bool touch_haptics_is_enabled(void);
+void touch_set_haptics_enabled(bool enable);
+
 #ifdef CONFIG_DYNAMIC_BACKLIGHT
 // Dynamic backlight: how aggressively brightness ramps with ambient light.
 // Every mode keeps the same dim floor; the mode selects the lux level at

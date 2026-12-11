@@ -9,6 +9,10 @@ PBL_SYSCALL(UnitsDistance, sys_shell_prefs_get_units_distance) {
   return shell_prefs_get_units_distance();
 }
 
+PBL_SYSCALL(bool, sys_touch_haptics_is_enabled) {
+  return touch_haptics_is_enabled();
+}
+
 #ifdef CONFIG_ORIENTATION_MANAGER
 PBL_SYSCALL(bool, sys_display_orientation_is_left) {
   return display_orientation_is_left();

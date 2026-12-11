@@ -26,7 +26,10 @@ config FW_FLASH_SIZE
 config SENSOR_ACCEL
     default y
 
-config VIBE
+config HAPTICS
+    default y
+
+config HAPTICS_PLAYER
     default y
 
 config ALS

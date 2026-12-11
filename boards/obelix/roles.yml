@@ -11,7 +11,7 @@ mag: mmc5603nj
 als: w1160
 touch: touchscreen
 ppg: ppg
-vibe: haptics
+haptics: haptics
 mic: mic
 speaker: speaker
 die_temp: tsen

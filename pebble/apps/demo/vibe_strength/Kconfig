@@ -3,4 +3,4 @@
 
 config DEMO_APP_VIBE_STRENGTH
     bool "Vibe Strength"
-    depends on VIBE
+    depends on HAPTICS

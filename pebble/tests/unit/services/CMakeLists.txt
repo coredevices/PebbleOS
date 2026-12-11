@@ -429,6 +429,7 @@ pebble_unit_test(test_vibe
   SOURCES
     pebble/services/vibe_pattern/service.c
     pebble/applib/ui/vibes.c
+    subsys/haptics/player.c
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

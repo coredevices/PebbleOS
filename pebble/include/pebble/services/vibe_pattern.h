@@ -11,9 +11,9 @@
  * @ingroup services
  * @brief Vibration motor sequencing and strength control.
  *
- * Plays queued patterns of (duration, strength) steps on the vibration motor. Strengths range
- * from -100 to 100, 0 being off. Each pattern has an owner, so cancellation can be scoped: a
- * notification dismiss must not stop an alarm vibe.
+ * Plays queued patterns of (duration, strength) steps and effects on the haptic actuator.
+ * Strengths range from 0, off, to 100. Each pattern has an owner, so cancellation can be scoped:
+ * a notification dismiss must not stop an alarm vibe.
  *
  * Kernel code tags the next pattern before starting it, and later clears only its own:
  *
@@ -25,6 +25,21 @@
  * @endcode
  * @{
  */
+
+/** @brief Full strength. */
+#define VIBE_STRENGTH_MAX 100
+/** @brief Stopped. */
+#define VIBE_STRENGTH_OFF 0
+
+/** @brief Short effects, played by the haptics driver where it has them. */
+typedef enum VibeEffect {
+  /** Lightest effect. */
+  VibeEffect_Tick = 0,
+  /** Sharp tap. */
+  VibeEffect_Click,
+  /** Heavy tap. */
+  VibeEffect_Thud,
+} VibeEffect;
 
 /** @brief Source that started a vibe pattern. */
 typedef enum VibePatternOwner {
@@ -48,7 +63,7 @@ void vibes_init();
 /**
  * @brief Get the strength the motor is currently driven at.
  *
- * @return Strength, -100 to 100, 0 when off.
+ * @return Strength, 0 when off to 100.
  */
 int32_t vibes_get_vibe_strength(void);
 
@@ -65,14 +80,14 @@ uint32_t vibes_get_time_since_last_vibe_ms(void);
 /**
  * @brief Get the default strength, used by on/off pattern steps.
  *
- * @return Strength, -100 to 100.
+ * @return Strength, 0 to 100.
  */
 int32_t vibes_get_default_vibe_strength(void);
 
 /**
  * @brief Set the default strength, from the vibration strength setting.
  *
- * @param vibe_strength_default Strength, -100 to 100.
+ * @param vibe_strength_default Strength, 0 to 100.
  */
 void vibes_set_default_vibe_strength(int32_t vibe_strength_default);
 

@@ -7,6 +7,7 @@
 //!
 //! Stores information about the physical watch that is encoded during the manufacturing process.
 
+#include <stddef.h>
 #include <string.h>
 
 #include <applib/app_watch_info.h>
@@ -75,13 +76,10 @@ void mfg_info_write_als_result(uint32_t reading);
 
 uint32_t mfg_info_get_als_result(void);
 
-//! Value returned by mfg_info_get_vibe_cali() when the unit has not been
-//! calibrated.
-#define MFG_INFO_VIBE_CALI_INVALID 0xFF
+//! Get the stored haptics calibration, as the haptics driver produced it.
+//! @param[out] cali buffer of PBL_HAPTICS_CALIBRATION_SIZE_MAX bytes
+//! @return the size of the calibration, 0 if the unit has not been calibrated.
+size_t mfg_info_get_haptics_cali(uint8_t *cali);
 
-//! Get the stored vibration motor calibration (driver-specific trim value).
-//! @return the stored value, or MFG_INFO_VIBE_CALI_INVALID if not calibrated.
-uint8_t mfg_info_get_vibe_cali(void);
-
-//! Store the vibration motor calibration (driver-specific trim value).
-void mfg_info_set_vibe_cali(uint8_t cali);
+//! Store the haptics calibration, as the haptics driver produced it.
+void mfg_info_set_haptics_cali(const uint8_t *cali, size_t len);

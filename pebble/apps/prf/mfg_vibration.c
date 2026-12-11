@@ -3,7 +3,7 @@
 
 #include <errno.h>
 
-#include <pbl/drivers/vibe.h>
+#include <pbl/drivers/haptics.h>
 
 #include <applib/app.h>
 #include <applib/app_malloc.h>
@@ -76,10 +76,11 @@ static void prv_handle_second_tick(struct pbl_tm *tick_time, TimeUnits units_cha
   const int WAIT_AFTER_CALIBRATION_S = 3;
 
   if (data->state == STATE_CALIBRATE) {
-    uint8_t cali;
-    int ret = pbl_vibe_calibrate(VIBE, &cali);
+    uint8_t cali[PBL_HAPTICS_CALIBRATION_SIZE_MAX];
+    size_t cali_len;
+    int ret = pbl_haptics_calibrate(HAPTICS, cali, &cali_len);
     if (ret == 0) {
-      mfg_info_set_vibe_cali(cali);
+      mfg_info_set_haptics_cali(cali, cali_len);
       text_layer_set_text(&data->status, "CALIBRATED");
       data->state = STATE_WAITING;
     } else if (ret == -ENOTSUP) {
