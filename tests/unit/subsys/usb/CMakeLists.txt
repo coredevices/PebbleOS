@@ -85,3 +85,12 @@ pbl_unit_test(test_usb_msc
     "CONFIG_USB_MSC_VENDOR=\"PebbleOS\""
     "CONFIG_USB_MSC_PRODUCT=\"Disk\""
 )
+
+pbl_unit_test(test_usb_dfu
+  SOURCES
+    subsys/usb/usbd.c
+    subsys/usb/dfu.c
+  DEFINES
+    ${usbd_defines}
+    CONFIG_USB_DFU_TRANSFER_SIZE=2048
+)

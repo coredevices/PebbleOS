@@ -38,7 +38,7 @@ const struct pbl_udc *const UDC = &s_udc;
 static enum pbl_udc_speed s_speed = PBL_UDC_SPEED_FULL;
 
 static const struct pbl_udc_callbacks *s_cb;
-static uint8_t s_in[1024];
+static uint8_t s_in[4096];
 static size_t s_in_len;
 static bool s_stalled;
 // Halted endpoints other than 0, by number, OUT then IN
@@ -59,10 +59,29 @@ static int s_ep_refused = -1;
 // An endpoint whose transfer ends, as from the interrupt, while another one is disabled, or 0
 static uint8_t s_xfer_on_disable;
 
+// The buffer of the data stage of the last OUT control request
+static void *s_ep0_out_buf;
+// Whether work for the system work queue waits in s_deferred, for the test to run it
+static bool s_defer_sys_workq;
+static struct pbl_work *s_deferred;
+
 // The stack's work runs at once: a request is answered before its event returns
 bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  if (s_defer_sys_workq && q == &pbl_sys_workq) {
+    s_deferred = work;
+    return true;
+  }
   work->fn(work);
   return true;
+}
+
+[[maybe_unused]] static void prv_run_deferred(void) {
+  struct pbl_work *work = s_deferred;
+
+  s_deferred = nullptr;
+  if (work != nullptr) {
+    work->fn(work);
+  }
 }
 
 void pbl_workq_thread(void *arg) {
@@ -167,6 +186,9 @@ int pbl_udc_ep_queue(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t le
       memcpy(s_queued_data[in][n], buf, len < 64U ? len : 64U);
     }
   }
+  if (ep == 0U) {
+    s_ep0_out_buf = buf;
+  }
   if (ep == PBL_UDC_EP_IN && len != 0U) {
     pbl_test_assert(len <= sizeof(s_in));
     memcpy(s_in, buf, len);
@@ -194,6 +216,19 @@ static int prv_request(uint8_t type, uint8_t req, uint16_t value, uint16_t index
   s_cb->event(UDC, PBL_UDC_EVENT_SETUP, setup, nullptr);
 
   return s_stalled ? -1 : (int)s_in_len;
+}
+
+// An OUT control request with len bytes of data: 0, or -1 when the device stalls
+[[maybe_unused]] static int prv_request_out(uint8_t type, uint8_t req, uint16_t value,
+                                            uint16_t index, const void *data, uint16_t len) {
+  s_ep0_out_buf = nullptr;
+  if (prv_request(type, req, value, index, len) < 0) {
+    return -1;
+  }
+  pbl_test_assert(s_ep0_out_buf != nullptr);
+  memcpy(s_ep0_out_buf, data, len);
+  s_cb->xfer_done(UDC, 0U, (int)len, nullptr);
+  return s_stalled ? -1 : 0;
 }
 
 [[maybe_unused]] static int prv_request_in(uint8_t type, uint8_t req, uint16_t value,
