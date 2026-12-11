@@ -152,7 +152,7 @@ class BuildDir:
             from tools import boards
 
             try:
-                self._board = boards.parse_board(self.topdir, self.board)
+                self._board = boards.parse_board(self.topdir, self.board, self.app_dir)
             except (TypeError, ValueError) as e:
                 raise CommandContextError(str(e)) from e
         return self._board

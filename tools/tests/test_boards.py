@@ -84,3 +84,37 @@ def test_manifest_errors(tmp_path, manifest, error):
     board(tmp_path, "kit", manifest)
     with pytest.raises(ValueError, match=error):
         boards.parse_board(tmp_path, "kit/m7")
+
+
+@pytest.fixture
+def appdir(tmp_path_factory):
+    app = tmp_path_factory.mktemp("app")
+    board(app, "mine", "variants: [debug]\n")
+    # Of the application too, but PebbleOS has one of that name
+    board(app, "plain")
+    return app
+
+
+def test_board_of_the_application(srcdir, appdir):
+    spec = boards.parse_board(srcdir, "mine/debug", appdir)
+    assert spec.variant == "debug"
+    assert spec.dir == str(appdir / "boards" / "mine")
+    with pytest.raises(ValueError, match="Unknown board"):
+        boards.parse_board(srcdir, "mine")
+
+
+def test_board_of_pebbleos_wins(srcdir, appdir):
+    assert boards.parse_board(srcdir, "plain", appdir).dir == str(
+        srcdir / "boards" / "plain"
+    )
+
+
+def test_available_boards_with_the_application(srcdir, appdir):
+    without = boards.available_boards(srcdir)
+    available = boards.available_boards(srcdir, appdir)
+    assert available == [*without, "mine", "mine/debug"]
+
+
+def test_application_without_boards(srcdir, tmp_path_factory):
+    app = tmp_path_factory.mktemp("bare")
+    assert boards.available_boards(srcdir, app) == boards.available_boards(srcdir)
