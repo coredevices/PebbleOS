@@ -203,3 +203,19 @@ PBL_TEST(pwm, disable_invalid_channel) {
   pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
   pbl_test_assert_eq(pbl_pwm_disable(&s_bad), -EINVAL);
 }
+
+PBL_TEST(pwm, invalid_channel_state) {
+  struct pbl_pwm_state state = {.period = 1, .duty_cycle = 1, .enabled = true};
+
+  pbl_pwm_get_state(&s_bad, &state);
+  pbl_test_assert_eq(state.period, 0);
+  pbl_test_assert_eq(state.duty_cycle, 0);
+  pbl_test_assert(!state.enabled);
+
+  pbl_pwm_init_state(&s_bad, &state);
+  pbl_test_assert_eq(state.period, 1000000);
+  pbl_test_assert(!state.enabled);
+
+  pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
+  pbl_test_assert_eq(pbl_pwm_apply(&s_bad, &state), -EINVAL);
+}
