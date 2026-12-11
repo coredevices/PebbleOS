@@ -45,3 +45,17 @@ pebble_unit_test(test_pebble_tasks
     pebble/src/core/pebble_tasks.c
   DEFINES CONFIG_KERNEL_MAX_THREADS=12
 )
+
+pebble_unit_test(test_low_power
+  SOURCES
+    pebble/src/core/low_power.c
+)
+
+pebble_unit_test(test_low_power_prf
+  SOURCE test_low_power.c
+  SOURCES
+    pebble/src/core/low_power.c
+  DEFINES
+    CONFIG_MFG_MODE
+    CONFIG_SHELL_PRF
+)
