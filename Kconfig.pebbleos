@@ -11,6 +11,11 @@ rsource "third_party/nimble/Kconfig.defconfig"
 
 osource "$(DT_BUILD_DIR)/Kconfig.dt"
 
+# The symbol of each module of the workspace, MODULE_<NAME>, generated from
+# its manifest: selected by what builds from a module, they tell which
+# modules a build needs.
+osource "$(KCONFIG_MODULES_DIR)/Kconfig.modules"
+
 rsource "soc/Kconfig"
 
 config RELEASE
