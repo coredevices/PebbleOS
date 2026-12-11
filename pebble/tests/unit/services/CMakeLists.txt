@@ -695,3 +695,9 @@ pebble_unit_test(test_mic_source
     CONFIG_SERVICE_MIC_MANAGER_QUEUE_MAX_MS=320
     CONFIG_SERVICE_MIC_MANAGER_QUEUE_MIN_MS=128
 )
+
+pebble_unit_test(test_event_service
+  SOURCES
+    pebble/services/event_service/service.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
