@@ -557,3 +557,25 @@ pebble_unit_test(test_get_bytes_storage
     CONFIG_COREDUMP=1
     CONFIG_FS=1
 )
+
+pebble_unit_test(test_battery_state_store
+  SOURCES
+    pebble/services/battery/battery_state_store.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
+
+pebble_unit_test(test_battery_state_store_settings
+  SOURCE test_battery_state_store.c
+  MODULES settings time
+  SOURCES
+    pebble/services/battery/battery_state_store.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_SETTINGS=1
+)
+
+pebble_unit_test(test_tz_storage_flash
+  SOURCES
+    pebble/services/clock/tz_storage_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
