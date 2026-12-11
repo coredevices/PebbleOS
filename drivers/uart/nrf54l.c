@@ -238,6 +238,7 @@ const struct pbl_uart_ops pbl_uart_nrf54l_ops = {
   .early_init = prv_early_init,
   .configure = prv_configure,
   .poll_out = prv_poll_out,
+  .tx_start = pbl_uart_tx_start_polled,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };

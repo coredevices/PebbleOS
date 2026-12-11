@@ -1,6 +1,7 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
 #include <string.h>
 
 #include <pbl/drivers/uart/rtt.h>
@@ -31,6 +32,28 @@ void pbl_irq_lock(void) {
 }
 
 void pbl_irq_unlock(void) {
+}
+
+bool pbl_irq_is_locked(void) {
+  return false;
+}
+
+bool pbl_sched_is_locked(void) {
+  return false;
+}
+
+bool pbl_kernel_is_running(void) {
+  return true;
+}
+
+void pbl_sem_init(struct pbl_sem *s, uint32_t initial, uint32_t limit) {
+}
+
+void pbl_sem_give(struct pbl_sem *s) {
+}
+
+int pbl_sem_take(struct pbl_sem *s, pbl_timeout_t timeout) {
+  return -EAGAIN;
 }
 
 void pbl_timer_init(struct pbl_timer *timer, pbl_timer_fn_t fn) {
