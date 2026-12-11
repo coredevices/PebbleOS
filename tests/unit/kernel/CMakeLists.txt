@@ -156,3 +156,8 @@ pbl_unit_test(test_reboot_soc
     CONFIG_SOC_HAS_POWER_OFF=1
     CONFIG_SOC_HAS_RESET=1
 )
+
+pbl_unit_test(test_fatal
+  SOURCES
+    kernel/fatal.c
+)
