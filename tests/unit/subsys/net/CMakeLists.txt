@@ -198,3 +198,26 @@ pbl_unit_test(test_net_mqtt
     CONFIG_NET_MQTT_CLIENTS=1
     CONFIG_NET_MQTT_RX_LEN=64
 )
+
+# TLS sessions with a peer in memory, mbedTLS on both ends
+file(GLOB mbedtls_sources CONFIGURE_DEPENDS ${PBL_BASE}/third_party/mbedtls/mbedtls/library/*.c)
+
+pbl_unit_test(test_net_tls
+  SOURCES
+    subsys/net/tls.c
+    ${mbedtls_sources}
+  INCLUDES
+    subsys/net
+    third_party/mbedtls/mbedtls/include
+    third_party/mbedtls/mbedtls/library
+    third_party/mbedtls/include
+  DEFINES
+    ${net_app_defines}
+    CONFIG_NET_TLS_SESSIONS=2
+    CONFIG_NET_TLS_IN_LEN=16384
+    CONFIG_NET_TLS_OUT_LEN=4096
+    "MBEDTLS_CONFIG_FILE=\"pbl_mbedtls_config.h\""
+  COMPILE_OPTIONS
+    -Wno-unused-but-set-variable
+    -Wno-array-bounds
+)
