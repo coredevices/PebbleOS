@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include <pbl/fs/fs.h>
+#include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
@@ -404,7 +405,7 @@ static bool prv_find_flexible(Install *install, char *directory, size_t size) {
   for (unsigned rank = 0; rank < PBL_ARRAY_SIZE(s_flexible_classes); rank++) {
     int best = -1;
     for (uint32_t requires = 0; requires < (1u << PBL_ARRAY_SIZE(s_feature_tags)); requires++) {
-      const int count = __builtin_popcount(requires);
+      const int count = PBL_POPCOUNT(requires);
       if ((requires & ~has) || count <= best) {
         continue;
       }
