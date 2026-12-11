@@ -322,3 +322,19 @@ pbl_unit_test(test_bt_gatts
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_bt_clients
+  SOURCES
+    subsys/bluetooth/clients/gap.c
+    subsys/bluetooth/clients/service_changed.c
+    tests/unit/support/fakes/fake_gattc_service.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gatt/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
+)
