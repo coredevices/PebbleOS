@@ -472,6 +472,13 @@ pebble_unit_test(test_hrm_manager
     pebble/tests/unit/support/fakes/fake_accel_service.c
 )
 
+pebble_unit_test(test_hrm_agc
+  SOURCES
+    pebble/services/hrm/hrm_agc.c
+  DEFINES
+    CONFIG_SERVICE_HRM_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/services/app_glances/app_glance_service.c
