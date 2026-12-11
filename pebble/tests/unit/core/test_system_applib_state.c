@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/sched.h>
 
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <fake_mutex.h>
 #include <pbl_test.h>
 
@@ -35,7 +35,7 @@ void connection_service_state_init(ConnectionServiceState *state) {
 void battery_state_service_state_init(BatteryStateServiceState *state) {
 }
 
-PBL_TEST_SETUP(kernel_applib_state) {
+PBL_TEST_SETUP(system_applib_state) {
   fake_mutex_reset(false);
   s_main_thread = nullptr;
   s_current_task = PebbleTask_Main;
@@ -43,84 +43,84 @@ PBL_TEST_SETUP(kernel_applib_state) {
   s_irq_locked = false;
 }
 
-PBL_TEST_TEARDOWN(kernel_applib_state) {
+PBL_TEST_TEARDOWN(system_applib_state) {
   pbl_test_assert(fake_mutex_all_unlocked());
 }
 
 static void prv_boot(void) {
   s_kernel_running = true;
   s_main_thread = (struct pbl_thread *)&s_main_thread;
-  kernel_applib_init();
+  system_applib_init();
 }
 
-PBL_TEST(kernel_applib_state, log_before_the_kernel_takes_no_mutex) {
-  LogState *state = kernel_applib_get_log_state();
+PBL_TEST(system_applib_state, log_before_the_kernel_takes_no_mutex) {
+  LogState *state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   pbl_test_assert(fake_mutex_all_unlocked());
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 }
 
-PBL_TEST(kernel_applib_state, log_of_a_thread_holds_the_mutex) {
+PBL_TEST(system_applib_state, log_of_a_thread_holds_the_mutex) {
   prv_boot();
   s_current_task = PebbleTask_SysWorkq;
 
-  LogState *state = kernel_applib_get_log_state();
+  LogState *state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   pbl_test_assert(!fake_mutex_all_unlocked());
-  pbl_test_assert(kernel_applib_get_log_state() == nullptr);
+  pbl_test_assert(system_applib_get_log_state() == nullptr);
 
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
   pbl_test_assert(fake_mutex_all_unlocked());
 }
 
-PBL_TEST(kernel_applib_state, log_with_interrupts_locked_takes_no_mutex) {
+PBL_TEST(system_applib_state, log_with_interrupts_locked_takes_no_mutex) {
   prv_boot();
   s_irq_locked = true;
 
-  LogState *state = kernel_applib_get_log_state();
+  LogState *state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   pbl_test_assert(fake_mutex_all_unlocked());
 
   s_irq_locked = false;
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 }
 
-PBL_TEST(kernel_applib_state, log_across_start_releases_what_it_took) {
+PBL_TEST(system_applib_state, log_across_start_releases_what_it_took) {
   s_kernel_running = true;
   s_current_task = PebbleTask_SysWorkq;
 
-  LogState *state = kernel_applib_get_log_state();
+  LogState *state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   pbl_test_assert(fake_mutex_all_unlocked());
 
   s_main_thread = (struct pbl_thread *)&s_main_thread;
-  kernel_applib_init();
+  system_applib_init();
 
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 
-  state = kernel_applib_get_log_state();
+  state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 
   s_current_task = PebbleTask_Main;
-  state = kernel_applib_get_log_state();
+  state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 }
 
-PBL_TEST(kernel_applib_state, log_of_a_thread_without_a_task) {
+PBL_TEST(system_applib_state, log_of_a_thread_without_a_task) {
   prv_boot();
   s_current_task = PebbleTask_Unknown;
 
-  LogState *state = kernel_applib_get_log_state();
+  LogState *state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
   pbl_test_assert(!fake_mutex_all_unlocked());
-  pbl_test_assert(kernel_applib_get_log_state() == nullptr);
+  pbl_test_assert(system_applib_get_log_state() == nullptr);
 
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
   pbl_test_assert(fake_mutex_all_unlocked());
 
-  state = kernel_applib_get_log_state();
+  state = system_applib_get_log_state();
   pbl_test_assert(state != nullptr);
-  kernel_applib_release_log_state(state);
+  system_applib_release_log_state(state);
 }

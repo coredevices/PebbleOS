@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "kernel_applib_state.h"
+#include "system_applib_state.h"
 
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mutex.h>
@@ -18,13 +18,13 @@ static bool s_log_state_locked;
 static unsigned int s_log_state_slot;
 
 // ---------------------------------------------------------------------------------------------
-CompassServiceConfig **kernel_applib_get_compass_config(void) {
+CompassServiceConfig **system_applib_get_compass_config(void) {
   static CompassServiceConfig *s_compass_config;
   return &s_compass_config;
 }
 
 // --------------------------------------------------------------------------------------------
-AnimationState *kernel_applib_get_animation_state(void) {
+AnimationState *system_applib_get_animation_state(void) {
   static AnimationState s_kernel_animation_state;
   return &s_kernel_animation_state;
 }
@@ -43,7 +43,7 @@ static unsigned int prv_get_current_slot(void) {
 // Return a pointer to the LogState to use for kernel (non app task) code. The LogState contains
 // the buffers for formatting the log message.
 // Returns NULL if a kernel logging operation is already in progress
-LogState *kernel_applib_get_log_state(void) {
+LogState *system_applib_get_log_state(void) {
   static LogState sys_log_state;
   bool use_mutex;
 
@@ -57,7 +57,7 @@ LogState *kernel_applib_get_log_state(void) {
 
   // We have 3 possible phases of operation:
   //   1.) Before FreeRTOS has been initialized - only 1 "task", no mutexes available
-  //   2.) After FreeRTOS, but before our mutex has been created (via kernel_applib_init())
+  //   2.) After FreeRTOS, but before our mutex has been created (via system_applib_init())
   //   3.) After our mutex has been created.
   // In phase 1, we don't bother taking the mutex but still log
   // In phase 2, we just return without logging. It is too dangerous to have
@@ -106,8 +106,8 @@ exit_fail:
 }
 
 // --------------------------------------------------------------------------------------------
-// Release the LogState buffer obtained by kernel_applib_get_log_state()
-void kernel_applib_release_log_state(LogState *state) {
+// Release the LogState buffer obtained by system_applib_get_log_state()
+void system_applib_release_log_state(LogState *state) {
   // Read before releasing the state
   const bool locked = s_log_state_locked;
   const unsigned int slot = s_log_state_slot;
@@ -124,43 +124,43 @@ void kernel_applib_release_log_state(LogState *state) {
 }
 
 // ---------------------------------------------------------------------------------------------
-EventServiceInfo *kernel_applib_get_event_service_state(void) {
+EventServiceInfo *system_applib_get_event_service_state(void) {
   static EventServiceInfo s_event_service_state;
   return &s_event_service_state;
 }
 
 // --------------------------------------------------------------------------------------------
-TickTimerServiceState *kernel_applib_get_tick_timer_service_state(void) {
+TickTimerServiceState *system_applib_get_tick_timer_service_state(void) {
   static TickTimerServiceState s_tick_timer_service_state;
   return &s_tick_timer_service_state;
 }
 
 // --------------------------------------------------------------------------------------------
-TouchServiceState *kernel_applib_get_touch_service_state(void) {
+TouchServiceState *system_applib_get_touch_service_state(void) {
   static TouchServiceState s_touch_service_state;
   return &s_touch_service_state;
 }
 
 // -----------------------------------------------------------------------------------------------------------
-ConnectionServiceState *kernel_applib_get_connection_service_state(void) {
+ConnectionServiceState *system_applib_get_connection_service_state(void) {
   static ConnectionServiceState s_connection_service_state;
   return &s_connection_service_state;
 }
 
 // -----------------------------------------------------------------------------------------------------------
-BatteryStateServiceState *kernel_applib_get_battery_state_service_state(void) {
+BatteryStateServiceState *system_applib_get_battery_state_service_state(void) {
   static BatteryStateServiceState s_battery_state_service_state;
   return &s_battery_state_service_state;
 }
 
-Layer **kernel_applib_get_layer_tree_stack(void) {
+Layer **system_applib_get_layer_tree_stack(void) {
   static Layer *layer_tree_stack[LAYER_TREE_STACK_SIZE];
   return layer_tree_stack;
 }
 
 // -------------------------------------------------------------------------------------------------------------
-void kernel_applib_init(void) {
+void system_applib_init(void) {
   s_log_state_mutex_ready = true;
-  connection_service_state_init(kernel_applib_get_connection_service_state());
-  battery_state_service_state_init(kernel_applib_get_battery_state_service_state());
+  connection_service_state_init(system_applib_get_connection_service_state());
+  battery_state_service_state_init(system_applib_get_battery_state_service_state());
 }

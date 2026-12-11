@@ -23,8 +23,8 @@
 #include <applib/graphics/graphics.h>
 #include <applib/ui/ui.h>
 #include <core/input_buttons.h>
-#include <core/kernel_applib_state.h>
 #include <core/low_power.h>
+#include <core/system_applib_state.h>
 #include <debug/qemu/serial.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/battery/battery_charger.h>

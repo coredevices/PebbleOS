@@ -16,7 +16,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/event_service_client.h>
 #include <core/events.h>
-#include <core/kernel_applib_state.h>
+#include <core/system_applib_state.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
 
@@ -34,7 +34,7 @@ static CompassServiceConfig **prv_get_config(PebbleTask task) {
   } else if (task == PebbleTask_Worker) {
     config = worker_state_get_compass_config();
   } else if (task == PebbleTask_Main) {
-    config = kernel_applib_get_compass_config();
+    config = system_applib_get_compass_config();
   } else {
     pbl_panic();
   }

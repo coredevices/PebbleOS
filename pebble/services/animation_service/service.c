@@ -7,8 +7,8 @@
 
 #include <applib/ui/animation_private.h>
 #include <core/events.h>
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 
@@ -44,7 +44,7 @@ static void prv_timer_callback(struct pbl_work *work) {
   if (work == &s_main_timer.work) {
     if (!s_main_event_pending) {
       s_main_event_pending = true;
-      e.callback.data = (void *)kernel_applib_get_animation_state();
+      e.callback.data = (void *)system_applib_get_animation_state();
       event_put(&e);
     }
   } else if (!s_app_event_pending) {

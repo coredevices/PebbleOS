@@ -11,7 +11,7 @@
 #include <pbl/kernel/fatal.h>
 
 #include <core/events.h>
-#include <core/kernel_applib_state.h>
+#include <core/system_applib_state.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/tick_timer.h>
@@ -30,7 +30,7 @@ static TickTimerServiceState *prv_get_state(PebbleTask task) {
   } else if (task == PebbleTask_Worker) {
     return worker_state_get_tick_timer_service_state();
   } else if (task == PebbleTask_Main) {
-    return kernel_applib_get_tick_timer_service_state();
+    return system_applib_get_tick_timer_service_state();
   } else {
     pbl_panic();
   }

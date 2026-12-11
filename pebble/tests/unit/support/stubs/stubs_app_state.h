@@ -37,13 +37,13 @@ struct pbl_heap *app_state_get_heap(void);
 
 AnimationState *app_state_get_animation_state(void);
 
-AnimationState *kernel_applib_get_animation_state(void);
+AnimationState *system_applib_get_animation_state(void);
 
 GBitmap *app_state_legacy2_get_2bit_framebuffer(void);
 
 Layer **app_state_get_layer_tree_stack(void);
 
-Layer **kernel_applib_get_layer_tree_stack(void);
+Layer **system_applib_get_layer_tree_stack(void);
 
 WindowStack *app_state_get_window_stack(void);
 

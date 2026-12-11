@@ -369,14 +369,14 @@ static AnimationProgress prv_custom_curve(AnimationProgress distance) {
 // --------------------------------------------------------------------------------------
 // Count how many animations have been allocated
 static uint32_t prv_count_animations(void) {
-  AnimationState *state = kernel_applib_get_animation_state();
+  AnimationState *state = system_applib_get_animation_state();
   return list_count(state->unscheduled_head) + list_count(state->scheduled_head);
 }
 
 // --------------------------------------------------------------------------------------
 // Count how many animations have been scheduled
 static uint32_t prv_count_scheduled_animations(void) {
-  AnimationState *state = kernel_applib_get_animation_state();
+  AnimationState *state = system_applib_get_animation_state();
   return list_count(state->scheduled_head);
 }
 
@@ -464,7 +464,7 @@ static Animation *prv_create_test_animation(void) {
 PBL_TEST_SETUP(animation) {
   fake_rtc_init(1024 * 200 /*ticks */, 200 /*seconds */);
 
-  AnimationState *state = kernel_applib_get_animation_state();
+  AnimationState *state = system_applib_get_animation_state();
   animation_private_state_init(state);
 
   // Insure that at least some time elapsed after init so that state->last_frame_time is
@@ -3588,7 +3588,7 @@ PBL_TEST(animation, current_interpolate_override) {
   AnimationCurveFunction curve = (void *)1;
   InterpolateInt64Function interpolation = (void *)2;
 
-  AnimationState *state = kernel_applib_get_animation_state();
+  AnimationState *state = system_applib_get_animation_state();
   pbl_test_assert_ptr_eq(state->aux->current_animation, nullptr);
   pbl_test_assert_ptr_eq(animation_private_current_interpolate_override(), nullptr);
 

@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <logging/logging_private.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
@@ -34,7 +34,7 @@ LogState *pbl_log__state_get(void) {
     log_state->in_progress = true;
     return log_state;
   } else {
-    return kernel_applib_get_log_state();
+    return system_applib_get_log_state();
   }
 }
 
@@ -43,7 +43,7 @@ void pbl_log__state_release(LogState *state) {
   if (task == PebbleTask_App || task == PebbleTask_Worker) {
     state->in_progress = false;
   } else {
-    kernel_applib_release_log_state(state);
+    system_applib_release_log_state(state);
   }
 }
 

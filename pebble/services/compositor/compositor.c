@@ -14,8 +14,8 @@
 #include <applib/ui/animation.h>
 #include <applib/ui/animation_private.h>
 #include <core/event_loop.h>
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <popups/timeline/peek.h>
@@ -525,7 +525,7 @@ static void prv_animation_update(Animation *animation,
   // otherwise if the animation specified any custom spacial interpolation (e.g. moook), it would
   // be ignored
   AnimationPrivate *animation_private = animation_private_animation_find(animation);
-  AnimationState *kernel_animation_state = kernel_applib_get_animation_state();
+  AnimationState *kernel_animation_state = system_applib_get_animation_state();
   PBL_ASSERTN(animation_private && kernel_animation_state && kernel_animation_state->aux);
   AnimationPrivate *saved_current_animation = kernel_animation_state->aux->current_animation;
 

@@ -19,7 +19,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/legacy2/ui/animation_legacy2.h>
 #include <applib/legacy2/ui/animation_private_legacy2.h>
-#include <core/kernel_applib_state.h>
+#include <core/system_applib_state.h>
 #include <pebble/services/animation_service.h>
 #include <process_state/app_state/app_state.h>
 
@@ -42,7 +42,7 @@ static AnimationState *prv_animation_state_get(PebbleTask task) {
   if (task == PebbleTask_App) {
     return app_state_get_animation_state();
   } else if (task == PebbleTask_Main) {
-    return kernel_applib_get_animation_state();
+    return system_applib_get_animation_state();
   } else {
     pbl_panic();
   }
@@ -1853,7 +1853,7 @@ static int prv_cmd_anim_info(const struct pbl_shell *sh, size_t argc, char **arg
   pbl_shell_print(sh, "Now: %" PRIu32, prv_get_ms_since_system_start());
 
   pbl_shell_print(sh, "Kernel Animations:");
-  prv_dump_scheduler(sh, kernel_applib_get_animation_state());
+  prv_dump_scheduler(sh, system_applib_get_animation_state());
 
   pbl_shell_print(sh, "App Animations:");
   prv_dump_scheduler(sh, app_state_get_animation_state());

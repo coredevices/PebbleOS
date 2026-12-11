@@ -21,8 +21,8 @@
 #include <core/event_loop.h>
 #include <core/events.h>
 #include <core/input_buttons.h>
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <core/task_init.h>
 #include <debug/debug.h>
 #include <mfg/mfg_info.h>
@@ -148,7 +148,7 @@ int main(void) {
 
   prv_resource_banks_region_add();
 
-  kernel_applib_init();
+  system_applib_init();
 
   prv_sys_workq_init();
 

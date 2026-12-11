@@ -6,8 +6,8 @@
 #include <pbl/util/testing.h>
 
 #include <applib/ui/animation_private.h>
-#include <core/kernel_applib_state.h>
 #include <core/pebble_tasks.h>
+#include <core/system_applib_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <process_state/app_state/app_state.h>
 
@@ -20,7 +20,7 @@ static TimelineItemActionSource s_kernel_current_timeline_item_action_source;
 void kernel_ui_init(void) {
   graphics_context_init(&s_kernel_graphics_context, compositor_get_framebuffer(),
                         GContextInitializationMode_System);
-  animation_private_state_init(kernel_applib_get_animation_state());
+  animation_private_state_init(system_applib_get_animation_state());
   content_indicator_init_buffer(&s_kernel_content_indicators_buffer);
   s_kernel_current_timeline_item_action_source = TimelineItemActionSourceModalNotification;
 }

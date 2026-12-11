@@ -62,7 +62,7 @@ PBL_WEAK AnimationState *app_state_get_animation_state(void) {
 
 static AnimationState s_stub_kernel_animation_state;
 
-PBL_WEAK AnimationState *kernel_applib_get_animation_state(void) {
+PBL_WEAK AnimationState *system_applib_get_animation_state(void) {
   return &s_stub_kernel_animation_state;
 }
 
@@ -77,7 +77,7 @@ PBL_WEAK Layer **app_state_get_layer_tree_stack(void) {
   return s_layer_tree_stack;
 }
 
-PBL_WEAK Layer **kernel_applib_get_layer_tree_stack(void) {
+PBL_WEAK Layer **system_applib_get_layer_tree_stack(void) {
   return s_layer_tree_stack;
 }
 
