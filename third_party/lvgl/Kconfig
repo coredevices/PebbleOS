@@ -62,6 +62,8 @@ config LV_DRAW_BUF_ALIGN
     int
     default DCACHE_LINE_SIZE if LVGL_DRAW_GPU && CPU_HAS_DCACHE
 
-orsource "lvgl/Kconfig"
+# LVGL's own options: the Kconfig of LVGL 9.6.0, as it is. A module's Kconfig
+# is kept with its glue; update the copy along with the module.
+rsource "Kconfig.lvgl"
 
 endif # LVGL
