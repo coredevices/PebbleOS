@@ -2304,7 +2304,7 @@ void activity_insights_init(time_t now_utc) {
 
     // Check if this pin has already been removed
     if (!timeline_exists(&s_activity_pin_state.uuid)) {
-      s_sleep_pin_state.removed = true;
+      s_activity_pin_state.removed = true;
     }
   }
 }
