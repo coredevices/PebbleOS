@@ -12,3 +12,9 @@ pebble_unit_test(test_app_worker_syscalls
     pebble/syscall/app_worker_syscalls.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
+
+pebble_unit_test(test_app_pp_syscalls
+  SOURCES
+    pebble/syscall/app_pp_syscalls.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
