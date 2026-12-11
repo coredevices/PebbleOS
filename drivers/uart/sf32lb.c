@@ -36,6 +36,20 @@ static inline void prv_putreg(const struct pbl_uart_sf32lb *usart, uint32_t offs
   pbl_writel(value, prv_reg(usart, offset));
 }
 
+// Ends a transfer from the transmit buffer
+static void prv_tx_end(const struct pbl_uart_sf32lb *usart) {
+  pbl_irq_lock();
+
+  usart->state->tx_pending = false;
+  if (usart->state->tx_busy) {
+    pbl_modifyl(UART_CR1_TCIE, 0U, prv_reg(usart, SF32LB52_USART_CR1_OFFSET));
+    usart->state->tx_busy = false;
+    pbl_idle_state_release(SOC_SF32LB_IDLE_DEEPSLEEP);
+  }
+
+  pbl_irq_unlock();
+}
+
 // TC reads clear after power-on until a byte has been sent
 static void prv_flush(const struct pbl_uart *uart) {
   const struct pbl_uart_sf32lb *usart = prv_sf32lb(uart);
@@ -46,7 +60,7 @@ static void prv_flush(const struct pbl_uart *uart) {
 
   while ((prv_getreg(usart, SF32LB52_USART_ISR_OFFSET) & UART_ISR_TC) == 0U) {
   }
-  usart->state->tx_pending = false;
+  prv_tx_end(usart);
 }
 
 static int prv_early_init(const struct pbl_uart *uart) {
@@ -185,6 +199,38 @@ static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
   usart->state->tx_pending = true;
 }
 
+// The USART does not send in deep sleep
+static void prv_tx_start(const struct pbl_uart *uart) {
+  const struct pbl_uart_sf32lb *usart = prv_sf32lb(uart);
+
+  if (!usart->state->tx_busy) {
+    usart->state->tx_busy = true;
+    pbl_idle_state_block(SOC_SF32LB_IDLE_DEEPSLEEP);
+  }
+  pbl_modifyl(UART_CR1_TCIE, UART_CR1_TXEIE, prv_reg(usart, SF32LB52_USART_CR1_OFFSET));
+}
+
+static void prv_tx_stop(const struct pbl_uart *uart) {
+  const struct pbl_uart_sf32lb *usart = prv_sf32lb(uart);
+
+  pbl_modifyl(UART_CR1_TXEIE, usart->state->tx_busy ? UART_CR1_TCIE : 0U,
+              prv_reg(usart, SF32LB52_USART_CR1_OFFSET));
+}
+
+// Once the buffer is empty, the transmission complete interrupt ends the transfer
+static void prv_tx_fill(const struct pbl_uart_sf32lb *usart) {
+  const uint8_t *data;
+
+  if (pbl_uart_tx_claim(&usart->uart, &data) == 0U) {
+    pbl_modifyl(UART_CR1_TXEIE, UART_CR1_TCIE, prv_reg(usart, SF32LB52_USART_CR1_OFFSET));
+    return;
+  }
+
+  prv_putreg(usart, SF32LB52_USART_TDR_OFFSET, data[0]);
+  usart->state->tx_pending = true;
+  pbl_uart_tx_done(&usart->uart, 1U);
+}
+
 static void prv_dma_drain(const struct pbl_uart_sf32lb *usart) {
   struct pbl_uart_sf32lb_state *state = usart->state;
   size_t residue;
@@ -270,6 +316,15 @@ void pbl_uart_sf32lb_irq_handler(const struct pbl_uart_sf32lb *usart) {
     prv_dma_drain(usart);
   }
 
+  if ((cr1 & UART_CR1_TXEIE) != 0U && (isr & UART_ISR_TXE) != 0U) {
+    prv_tx_fill(usart);
+  }
+
+  if ((cr1 & UART_CR1_TCIE) != 0U && (isr & UART_ISR_TC) != 0U) {
+    prv_tx_end(usart);
+    pbl_uart_tx_idle(&usart->uart);
+  }
+
   if ((cr1 & UART_CR1_RXNEIE) != 0U && (isr & (UART_ISR_RXNE | UART_ISR_ORE)) != 0U) {
     uint8_t c = PBL_FIELD_GET(USART_RDR_MASK, prv_getreg(usart, SF32LB52_USART_RDR_OFFSET));
 
@@ -286,7 +341,8 @@ const struct pbl_uart_ops pbl_uart_sf32lb_ops = {
   .configure = prv_configure,
   .poll_out = prv_poll_out,
   .flush = prv_flush,
-  .tx_start = pbl_uart_tx_start_polled,
+  .tx_start = prv_tx_start,
+  .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };
