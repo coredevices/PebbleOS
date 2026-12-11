@@ -527,15 +527,13 @@ static bool prv_set_s_backlight_motion_enabled(bool *enabled) {
 }
 
 static bool prv_set_s_backlight_touch_wake(uint8_t *wake) {
-  if (*wake != BacklightTouchWake_Off && *wake != BacklightTouchWake_DoubleTap &&
-      *wake != BacklightTouchWake_Tap) {
-    return false;
-  }
-  s_backlight_touch_wake = *wake;
+  const bool valid = *wake == BacklightTouchWake_Off || *wake == BacklightTouchWake_DoubleTap ||
+                     *wake == BacklightTouchWake_Tap;
+  s_backlight_touch_wake = valid ? *wake : BacklightTouchWake_DoubleTap;
 #ifdef CONFIG_TOUCH
-  touch_set_backlight_enabled(*wake != BacklightTouchWake_Off);
+  touch_set_backlight_enabled(s_backlight_touch_wake != BacklightTouchWake_Off);
 #endif
-  return true;
+  return valid;
 }
 
 #ifdef CONFIG_TOUCH
@@ -826,6 +824,7 @@ static bool prv_set_s_activity_prefs_workout_app_opened(uint8_t *version) {
 
 static bool prv_set_s_activity_sleep_algorithm(uint8_t *algorithm) {
   if (*algorithm >= ActivitySleepAlgorithmCount) {
+    s_activity_sleep_algorithm = ActivitySleepAlgorithm_VanHees;
     return false;
   }
   s_activity_sleep_algorithm = *algorithm;
@@ -851,11 +850,10 @@ static bool prv_set_s_alarms_app_opened(uint8_t *version) {
 
 static bool prv_set_s_activity_hr_preferences(HeartRatePreferences *new_settings) {
   if (new_settings->resting_hr > new_settings->elevated_hr ||
-      new_settings->elevated_hr > new_settings->max_hr) {
-    return false;
-  }
-  if (new_settings->zone1_threshold > new_settings->zone2_threshold ||
+      new_settings->elevated_hr > new_settings->max_hr ||
+      new_settings->zone1_threshold > new_settings->zone2_threshold ||
       new_settings->zone2_threshold > new_settings->zone3_threshold) {
+    s_activity_hr_preferences = (HeartRatePreferences)ACTIVITY_HEART_RATE_DEFAULT_PREFERENCES;
     return false;
   }
 
@@ -910,6 +908,7 @@ static bool prv_set_s_timeline_peek_before_time_m(uint16_t *before_time_m) {
 #if TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED
 static bool prv_set_s_timeline_peek_unsupported_face_mode(uint8_t *mode) {
   if (*mode >= TimelinePeekUnsupportedFaceModeCount) {
+    s_timeline_peek_unsupported_face_mode = TimelinePeekUnsupportedFaceMode_None;
     return false;
   }
   s_timeline_peek_unsupported_face_mode = *mode;
@@ -962,7 +961,8 @@ static bool prv_set_s_als_threshold_migrated_v2(bool *done) {
 #ifdef CONFIG_APP_SCALING
 static bool prv_set_s_legacy_app_render_mode(uint8_t *mode) {
   if (*mode >= LegacyAppRenderModeCount) {
-    return false; // Invalid value
+    s_legacy_app_render_mode = LegacyAppRenderMode_ScalingNearest;
+    return false;
   }
   s_legacy_app_render_mode = *mode;
   return true;
