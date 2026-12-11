@@ -303,6 +303,11 @@ static void fmtint(char *str, size_t *len, size_t size, INTMAX_T value, int base
     }
   }
 
+  // A zero with a zero precision prints no digits, but still pads to the width.
+  if (uvalue == 0 && precision == 0) {
+    pos = 0;
+  }
+
   zpadlen = precision - pos;
   if (zpadlen < 0) {
     zpadlen = 0;
@@ -341,10 +346,6 @@ static void fmtint(char *str, size_t *len, size_t size, INTMAX_T value, int base
   while (zpadlen > 0) { /* Leading zeros. */
     OUTCHAR(str, *len, size, '0');
     zpadlen--;
-  }
-  // amarshall: Support zero precision
-  if (uvalue == 0 && precision == 0) {
-    pos = 0;
   }
   while (pos > 0) { /* The actual digits. */
     pos--;
