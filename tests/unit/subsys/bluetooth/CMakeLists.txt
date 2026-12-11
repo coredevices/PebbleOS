@@ -338,3 +338,23 @@ pbl_unit_test(test_bt_clients
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_bt_init
+  SOURCES
+    subsys/bluetooth/init.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gap/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gatt/include
+    third_party/nimble/mynewt-nimble/nimble/host/util/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_ID_ADDR=1
+    CONFIG_BT_ADV=1
+    CONFIG_BT_HOST_RESET_PANIC=1
+)
