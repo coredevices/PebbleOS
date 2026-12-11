@@ -256,6 +256,32 @@ PBL_TEST(mbox, send_queues_while_busy) {
   pbl_test_assert_eq(s_ctrl_mbox_chans[0].tx_count, 2);
 }
 
+PBL_TEST(mbox, queued_send_failure) {
+  prv_up();
+  pbl_test_assert_eq(pbl_mbox_send(&s_chan0, &s_msg_a), 0);
+  pbl_test_assert_eq(pbl_mbox_send(&s_chan0, &s_msg_b), 0);
+
+  s_send_ret = -EIO;
+  pbl_mbox_chan_txdone(&s_ctrl, 0, 0);
+  pbl_test_assert_eq(s_sends, 2);
+  pbl_test_assert_eq(s_tx_done, 2);
+  pbl_test_assert_ptr_eq(s_tx_done_msg, &s_msg_b);
+  pbl_test_assert_eq(s_tx_done_ret, -EIO);
+
+  /* Nothing is in flight */
+  pbl_mbox_chan_txdone(&s_ctrl, 0, 0);
+  pbl_test_assert_eq(s_tx_done, 2);
+  s_send_ret = 0;
+  pbl_test_assert_eq(pbl_mbox_send(&s_chan0, &s_msg_a), 0);
+  pbl_test_assert_eq(s_sends, 3);
+}
+
+PBL_TEST(mbox, free_unrequested) {
+  pbl_test_assert_eq(pbl_device_init(&s_ctrl.dev), 0);
+  pbl_mbox_free(&s_chan1);
+  pbl_test_assert_eq(s_shutdowns, 0);
+}
+
 PBL_TEST(mbox, send_error) {
   prv_up();
   s_send_ret = -EIO;
