@@ -6,6 +6,7 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <core/events.h>
+#include <fff.h>
 #include <pbl_test.h>
 #include <pebble/services/battery/battery_state.h>
 #include <resource/resource_ids.auto.h>
@@ -18,7 +19,6 @@
 // Stubs
 ///////////////////////////////////////////////////////////////////////////////
 #include <fake_work.h>
-#include <stubs_logging.h>
 
 // Fakes
 ///////////////////////////////////////////////////////////////////////////////
@@ -124,17 +124,8 @@ bool app_manager_is_watchface_running(void) {
   return s_watchface_running;
 }
 
-static int s_num_cancel_force_quit_calls;
-
-void launcher_cancel_force_quit(void) {
-  s_num_cancel_force_quit_calls++;
-}
-
-static int s_num_watchface_reset_calls;
-
-void watchface_reset_click_manager(void) {
-  s_num_watchface_reset_calls++;
-}
+FAKE_VOID_FUNC(launcher_cancel_force_quit);
+FAKE_VOID_FUNC(watchface_reset_click_manager);
 
 static CallbackEventCallback s_kernel_cb;
 static void *s_kernel_cb_data;
@@ -155,66 +146,30 @@ bool touch_is_globally_enabled(void) {
   return s_touch_pref_enabled;
 }
 
-static int s_num_short_pulses;
-static int s_num_double_pulses;
+FAKE_VOID_FUNC(vibes_short_pulse);
+FAKE_VOID_FUNC(vibes_double_pulse);
 
-void vibes_short_pulse(void) {
-  s_num_short_pulses++;
-}
-
-void vibes_double_pulse(void) {
-  s_num_double_pulses++;
-}
-
-static int s_num_dialogs_created;
-static int s_num_dialogs_popped;
 static SimpleDialog s_dialog_storage;
 static DialogCallbacks s_dialog_callbacks;
-static const char *s_last_dialog_text;
 
-SimpleDialog *simple_dialog_create(const char *dialog_name) {
-  s_num_dialogs_created++;
-  return &s_dialog_storage;
-}
+FAKE_VALUE_FUNC(SimpleDialog *, simple_dialog_create, const char *);
+FAKE_VOID_FUNC(dialog_set_text, Dialog *, const char *);
+FAKE_VOID_FUNC(dialog_pop, Dialog *);
+FAKE_VALUE_FUNC(WindowStack *, modal_manager_get_window_stack, ModalPriority);
 
-Dialog *simple_dialog_get_dialog(SimpleDialog *simple_dialog) {
-  return &simple_dialog->dialog;
-}
-
-void dialog_set_text(Dialog *dialog, const char *text) {
-  s_last_dialog_text = text;
-}
-
-void dialog_set_icon(Dialog *dialog, uint32_t icon_id) {
-}
-
-void dialog_set_timeout(Dialog *dialog, uint32_t timeout) {
-}
+#define FAKES(FAKE)                   \
+  FAKE(launcher_cancel_force_quit)    \
+  FAKE(watchface_reset_click_manager) \
+  FAKE(vibes_short_pulse)             \
+  FAKE(vibes_double_pulse)            \
+  FAKE(simple_dialog_create)          \
+  FAKE(dialog_set_text)               \
+  FAKE(dialog_pop)                    \
+  FAKE(modal_manager_get_window_stack)
 
 void dialog_set_callbacks(Dialog *dialog, const DialogCallbacks *callbacks,
                           void *callback_context) {
   s_dialog_callbacks = *callbacks;
-}
-
-void simple_dialog_push(SimpleDialog *simple_dialog, WindowStack *window_stack) {
-}
-
-void dialog_pop(Dialog *dialog) {
-  s_num_dialogs_popped++;
-}
-
-static ModalPriority s_last_dialog_priority;
-
-WindowStack *modal_manager_get_window_stack(ModalPriority priority) {
-  s_last_dialog_priority = priority;
-  return nullptr;
-}
-
-const char *pbl_i18n_get(const char *string, const void *owner) {
-  return string;
-}
-
-void pbl_i18n_free(const char *string, const void *owner) {
 }
 
 // Helpers
@@ -315,17 +270,12 @@ PBL_TEST_SETUP(button_lock) {
   }
 
   s_watchface_running = true;
-  s_num_cancel_force_quit_calls = 0;
-  s_num_watchface_reset_calls = 0;
   s_kernel_cb = nullptr;
   s_touch_enabled = true;
   s_touch_pref_enabled = true;
-  s_num_short_pulses = 0;
-  s_num_double_pulses = 0;
-  s_num_dialogs_created = 0;
-  s_num_dialogs_popped = 0;
-  s_last_dialog_text = nullptr;
-  s_last_dialog_priority = ModalPriorityInvalid;
+  FAKES(RESET_FAKE);
+  FFF_RESET_HISTORY();
+  simple_dialog_create_fake.return_val = &s_dialog_storage;
   s_modal_top_focused_priority = ModalPriorityInvalid;
 }
 
@@ -336,11 +286,11 @@ PBL_TEST(button_lock, engage_locks) {
   button_lock_engage();
 
   pbl_test_assert(button_lock_is_locked());
-  pbl_test_assert_eq(s_num_short_pulses, 1);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
   pbl_test_assert(!s_touch_enabled);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Locked");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
   // Popups must outrank notifications/calls, but stay below pairing/alarms.
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlert);
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 }
 
 PBL_TEST(button_lock, engage_without_unlock_gesture_is_refused) {
@@ -352,7 +302,7 @@ PBL_TEST(button_lock, engage_without_unlock_gesture_is_refused) {
   s_ql_hold_app[BUTTON_ID_SELECT] = APP_ID_BUTTON_LOCK_TOGGLE;
   button_lock_engage();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_eq(s_num_short_pulses, 0);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 0);
 }
 
 PBL_TEST(button_lock, unlocked_input_passes_through) {
@@ -378,10 +328,10 @@ PBL_TEST(button_lock, unlock_by_holding_the_bound_button) {
   prv_complete_hold();
 
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_eq(s_num_double_pulses, 1);
+  pbl_test_assert_eq(vibes_double_pulse_fake.call_count, 1);
   pbl_test_assert(s_touch_enabled);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Unlocked");
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlert);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 
   // The DOWN was swallowed, so its UP must be too.
   pbl_test_assert(prv_release(BUTTON_ID_SELECT));
@@ -500,22 +450,22 @@ PBL_TEST(button_lock, changing_gesture_restarts_the_hold) {
 PBL_TEST(button_lock, locked_swallows_input_and_hints) {
   button_lock_engage();
 
-  s_num_dialogs_created = 0;
+  simple_dialog_create_fake.call_count = 0;
   pbl_test_assert(prv_press(BUTTON_ID_UP));
   pbl_test_assert(prv_release(BUTTON_ID_UP));
-  pbl_test_assert_eq(s_num_dialogs_created, 1);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Hold Center to unlock");
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
 
   // Hint popup is not re-created while still on screen.
   pbl_test_assert(prv_press(BUTTON_ID_DOWN));
   pbl_test_assert(prv_release(BUTTON_ID_DOWN));
-  pbl_test_assert_eq(s_num_dialogs_created, 1);
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
 
   // Once it unloaded, another press shows it again.
   s_dialog_callbacks.unload(nullptr);
   pbl_test_assert(prv_press(BUTTON_ID_DOWN));
   pbl_test_assert(prv_release(BUTTON_ID_DOWN));
-  pbl_test_assert_eq(s_num_dialogs_created, 2);
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 2);
 }
 
 PBL_TEST(button_lock, hint_names_the_first_bound_gesture) {
@@ -528,14 +478,14 @@ PBL_TEST(button_lock, hint_names_the_first_bound_gesture) {
 
   prv_press(BUTTON_ID_SELECT);
   prv_release(BUTTON_ID_SELECT);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Hold Back + Up to unlock");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Back + Up to unlock");
 
   // Hold gestures come first.
   prv_bind_hold(BUTTON_ID_BACK);
   s_dialog_callbacks.unload(nullptr);
   prv_press(BUTTON_ID_SELECT);
   prv_release(BUTTON_ID_SELECT);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Hold Back to unlock");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Back to unlock");
 }
 
 PBL_TEST(button_lock, hint_rises_above_an_interrupting_modal) {
@@ -549,8 +499,8 @@ PBL_TEST(button_lock, hint_rises_above_an_interrupting_modal) {
 
   pbl_test_assert(prv_press(BUTTON_ID_UP));
   pbl_test_assert(prv_release(BUTTON_ID_UP));
-  pbl_test_assert_str_eq(s_last_dialog_text, "Hold Center to unlock");
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlarm);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlarm);
 }
 
 PBL_TEST(button_lock, hint_stays_at_alert_below_alert_modals) {
@@ -563,7 +513,7 @@ PBL_TEST(button_lock, hint_stays_at_alert_below_alert_modals) {
 
   pbl_test_assert(prv_press(BUTTON_ID_UP));
   pbl_test_assert(prv_release(BUTTON_ID_UP));
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlert);
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 }
 
 PBL_TEST(button_lock, lock_toasts_stay_at_alert) {
@@ -574,13 +524,13 @@ PBL_TEST(button_lock, lock_toasts_stay_at_alert) {
   // The lock/unlock feedback must never cover an alarm.
   button_lock_engage();
   pbl_test_assert(button_lock_is_locked());
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Locked");
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlert);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 
   prv_unlock();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Unlocked");
-  pbl_test_assert_eq(s_last_dialog_priority, ModalPriorityAlert);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
+  pbl_test_assert_eq(modal_manager_get_window_stack_fake.arg0_val, ModalPriorityAlert);
 }
 
 PBL_TEST(button_lock, unlock_restores_touch_pref) {
@@ -629,16 +579,16 @@ PBL_TEST(button_lock, timer_fire_after_release_race) {
 PBL_TEST(button_lock, unlock_while_hint_visible_pops_it) {
   button_lock_engage();
 
-  s_num_dialogs_created = 0;
+  simple_dialog_create_fake.call_count = 0;
   prv_press(BUTTON_ID_UP);
   prv_release(BUTTON_ID_UP);
-  pbl_test_assert_eq(s_num_dialogs_created, 1);
+  pbl_test_assert_eq(simple_dialog_create_fake.call_count, 1);
 
-  s_num_dialogs_popped = 0;
+  dialog_pop_fake.call_count = 0;
   prv_unlock();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_eq(s_num_dialogs_popped, 1);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Unlocked");
+  pbl_test_assert_eq(dialog_pop_fake.call_count, 1);
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
 }
 
 PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
@@ -655,7 +605,7 @@ PBL_TEST(button_lock, rebinding_the_last_gesture_releases_the_lock) {
   button_lock_handle_prefs_changed();
   prv_invoke_kernel_cb();
   pbl_test_assert(!button_lock_is_locked());
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Unlocked");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Unlocked");
 }
 
 // Auto-lock
@@ -674,9 +624,9 @@ PBL_TEST(button_lock, auto_lock_engages_after_idle) {
   prv_expire_auto_lock();
 
   pbl_test_assert(button_lock_is_locked());
-  pbl_test_assert_eq(s_num_short_pulses, 1);
+  pbl_test_assert_eq(vibes_short_pulse_fake.call_count, 1);
   pbl_test_assert(!s_touch_enabled);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Locked");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
 }
 
 PBL_TEST(button_lock, auto_lock_needs_an_unlock_gesture) {
@@ -869,17 +819,17 @@ PBL_TEST(button_lock, each_combo_locks_and_unlocks) {
   for (size_t i = 0; i < PBL_ARRAY_SIZE(s_combos); i++) {
     prv_unbind_all();
     s_pref_combo = s_combos[i].combo;
-    s_num_cancel_force_quit_calls = 0;
-    s_num_watchface_reset_calls = 0;
+    launcher_cancel_force_quit_fake.call_count = 0;
+    watchface_reset_click_manager_fake.call_count = 0;
 
     pbl_test_assert(!prv_press(s_combos[i].first));
     pbl_test_assert(prv_press(s_combos[i].second));
-    pbl_test_assert_eq(s_num_cancel_force_quit_calls, 1);
-    pbl_test_assert_eq(s_num_watchface_reset_calls, 1);
+    pbl_test_assert_eq(launcher_cancel_force_quit_fake.call_count, 1);
+    pbl_test_assert_eq(watchface_reset_click_manager_fake.call_count, 1);
     pbl_test_assert_eq(fake_work_timeout_ms(&s_hold_timer), 2000);
     prv_complete_hold();
     pbl_test_assert(button_lock_is_locked());
-    pbl_test_assert_str_eq(s_last_dialog_text, "Buttons Locked");
+    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Buttons Locked");
 
     // The first button's DOWN was delivered, so its UP must be too.
     pbl_test_assert(!prv_release(s_combos[i].first));
@@ -888,7 +838,7 @@ PBL_TEST(button_lock, each_combo_locks_and_unlocks) {
     // Pressing anything else while locked names the combo.
     s_dialog_callbacks.unload(nullptr);
     prv_press(s_combos[i].other);
-    pbl_test_assert_str_eq(s_last_dialog_text, s_combos[i].hint);
+    pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, s_combos[i].hint);
     prv_release(s_combos[i].other);
 
     prv_press(s_combos[i].first);
@@ -907,7 +857,7 @@ PBL_TEST(button_lock, combo_unlocks_a_quick_launch_lock) {
   // The Quick Launch gesture is named first.
   prv_press(BUTTON_ID_UP);
   prv_release(BUTTON_ID_UP);
-  pbl_test_assert_str_eq(s_last_dialog_text, "Hold Center to unlock");
+  pbl_test_assert_str_eq(dialog_set_text_fake.arg1_val, "Hold Center to unlock");
 
   prv_toggle_with_combo();
   pbl_test_assert(!button_lock_is_locked());
@@ -945,8 +895,8 @@ PBL_TEST(button_lock, combo_no_watchface_reset_in_app) {
 
   prv_press(BUTTON_ID_BACK);
   prv_press(BUTTON_ID_DOWN);
-  pbl_test_assert_eq(s_num_watchface_reset_calls, 0);
-  pbl_test_assert_eq(s_num_cancel_force_quit_calls, 1);
+  pbl_test_assert_eq(watchface_reset_click_manager_fake.call_count, 0);
+  pbl_test_assert_eq(launcher_cancel_force_quit_fake.call_count, 1);
   prv_release(BUTTON_ID_BACK);
   prv_release(BUTTON_ID_DOWN);
 }
