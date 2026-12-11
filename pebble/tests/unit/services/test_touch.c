@@ -8,10 +8,10 @@
 #include <pbl/kernel/malloc.h>
 
 #include <applib/platform.h>
+#include <core/event_loop.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <fake_events.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
 #include <pbl_test.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/touch/touch.h>

@@ -21,7 +21,7 @@
 #include <applib/ui/click.h>
 #include <applib/voice/dictation_session.h>
 #include <apps/system/app_fetch_ui.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>

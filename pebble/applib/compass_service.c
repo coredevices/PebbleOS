@@ -15,8 +15,8 @@
 #include <applib/app_timer.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
-#include <kernel/kernel_applib_state.h>
+#include <core/events.h>
+#include <core/kernel_applib_state.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
 

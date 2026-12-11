@@ -9,7 +9,7 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>

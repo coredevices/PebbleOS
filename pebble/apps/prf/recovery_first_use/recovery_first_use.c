@@ -24,7 +24,7 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_private.h>
 #include <apps/core/spinner_ui_window.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
 #include <pebble/services/bluetooth/link.h>

@@ -8,8 +8,8 @@
 
 #include <applib/ui/vibes.h>
 #include <apps/system_app_ids.h>
+#include <core/low_power.h>
 #include <fff.h>
-#include <kernel/low_power.h>
 #include <pbl_test.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <process_management/app_manager.h>

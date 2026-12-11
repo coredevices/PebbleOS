@@ -11,7 +11,7 @@
 #include <pbl/util/pstring.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_service.h>

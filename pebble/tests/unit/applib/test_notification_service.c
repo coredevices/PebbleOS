@@ -3,7 +3,7 @@
 
 #include <applib/notification_service.h>
 #include <applib/notification_service_private.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 
 static NotificationServiceState s_state;

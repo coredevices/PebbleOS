@@ -13,7 +13,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/syscall.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>

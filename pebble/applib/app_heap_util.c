@@ -6,7 +6,7 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/heap.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>
 

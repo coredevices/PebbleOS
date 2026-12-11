@@ -9,8 +9,8 @@
 
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/recognizer/touch_nav.h>
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/touch/touch.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>

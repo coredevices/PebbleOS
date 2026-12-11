@@ -20,7 +20,7 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 

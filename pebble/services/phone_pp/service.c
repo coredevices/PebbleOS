@@ -10,7 +10,7 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/phone_pp.h>
 

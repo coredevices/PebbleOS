@@ -21,8 +21,8 @@
 #include <pbl/util/size.h>
 
 #include <applib/platform.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <pbl_arch_posix.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>

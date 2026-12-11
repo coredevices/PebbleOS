@@ -28,8 +28,8 @@
 #include <applib/ui/window_manager.h>
 #include <applib/voice/voice_window.h>
 #include <applib/voice/voice_window_private.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>

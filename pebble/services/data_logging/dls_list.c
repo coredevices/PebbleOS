@@ -12,7 +12,7 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/data_logging/dls_list.h>
 #include <process_management/process_manager.h>
 

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 /**
  * @defgroup services_firmware_update Firmware update

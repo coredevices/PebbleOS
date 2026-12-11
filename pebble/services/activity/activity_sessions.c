@@ -12,7 +12,7 @@
 
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_insights.h>

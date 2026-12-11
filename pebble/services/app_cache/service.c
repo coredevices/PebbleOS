@@ -17,8 +17,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/process_management/app_file.h>
 #include <pebble/services/process_management/app_storage.h>

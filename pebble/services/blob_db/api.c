@@ -8,7 +8,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/blob_db/app_glance_db.h>

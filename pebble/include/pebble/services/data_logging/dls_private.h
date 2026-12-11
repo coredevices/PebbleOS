@@ -17,7 +17,7 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/data_logging.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/time.h>
 
 /**

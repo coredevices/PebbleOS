@@ -8,7 +8,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/tick_timer.h>
 #include <syscall/syscall.h>
 

@@ -6,7 +6,7 @@
 #include <pbl/input/input.h>
 #include <pbl/kernel/irq.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 static const uint16_t s_codes[NUM_BUTTONS] = {
   [BUTTON_ID_BACK] = PBL_INPUT_KEY_BACK,

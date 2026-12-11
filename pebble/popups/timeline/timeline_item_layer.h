@@ -6,7 +6,7 @@
 #include <applib/graphics/text.h>
 #include <applib/ui/layer.h>
 #include <applib/ui/property_animation_private.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline_layout.h>
 

@@ -36,7 +36,7 @@
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
 #include <apps/system/timeline/peek_layer.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/blob_db/pin_db.h>

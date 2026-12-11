@@ -11,7 +11,7 @@
 #include <applib/graphics/raw_image.h>
 #include <applib/ui/menu_layer.h>
 #include <applib/ui/status_bar_layer.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pbl_test.h>
 #include <process_management/app_install_types.h>
 #include <resource/resource.h>

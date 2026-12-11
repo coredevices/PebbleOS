@@ -11,7 +11,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/light.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>

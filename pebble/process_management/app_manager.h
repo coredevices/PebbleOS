@@ -8,8 +8,8 @@
 
 #include <pbl/kernel/types.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <resource/resource.h>
 

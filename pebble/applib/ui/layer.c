@@ -22,8 +22,8 @@
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/window_private.h>
 #include <applib/unobstructed_area_service_private.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>

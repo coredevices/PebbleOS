@@ -3,7 +3,7 @@
 
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>

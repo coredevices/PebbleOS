@@ -127,6 +127,15 @@ pebble_unit_test(test_ping
     pebble/services/ping/service.c
 )
 
+pebble_unit_test(test_remote_input
+  SOURCES
+    pebble/services/remote_input/service.c
+    pebble/core/input_buttons.c
+    subsys/input/input.c
+  DEFINES
+    CONFIG_SERVICE_TOUCH
+)
+
 pebble_unit_test(test_imaging
   SOURCES
     tests/unit/support/fakes/fake_session.c

@@ -8,7 +8,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pbl_test.h>
 
 // Stubs

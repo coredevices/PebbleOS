@@ -19,7 +19,7 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/legacy2/ui/animation_legacy2.h>
 #include <applib/legacy2/ui/animation_private_legacy2.h>
-#include <kernel/kernel_applib_state.h>
+#include <core/kernel_applib_state.h>
 #include <pebble/services/animation_service.h>
 #include <process_state/app_state/app_state.h>
 

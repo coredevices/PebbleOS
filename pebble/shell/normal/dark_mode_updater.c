@@ -5,7 +5,7 @@
 
 #include <pbl/kernel/work.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/clock.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>

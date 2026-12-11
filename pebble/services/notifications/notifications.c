@@ -5,7 +5,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/bitops.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/vibes/vibe_intensity.h>

@@ -12,7 +12,7 @@
 #include <applib/graphics/text.h>
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/window_private.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/pebble_process_md.h>
 #include <process_state/app_state/app_state.h>

@@ -7,11 +7,11 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 
+#include <core/events.h>
 #include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>

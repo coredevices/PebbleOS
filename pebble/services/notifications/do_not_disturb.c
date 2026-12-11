@@ -18,7 +18,7 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <applib/ui/window_manager.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>

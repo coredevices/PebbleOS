@@ -8,7 +8,7 @@
 
 #include <applib/fonts/fonts.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <process_management/app_install_manager.h>
 #include <resource/resource_ids.auto.h>
 #include <ui/kernel_ui.h>

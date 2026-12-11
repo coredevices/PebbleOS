@@ -15,7 +15,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/app_glance.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 struct pbl_memory_segment;
 typedef struct PebbleProcessMd PebbleProcessMd;

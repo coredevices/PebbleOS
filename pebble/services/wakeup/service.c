@@ -15,7 +15,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/stationary.h>

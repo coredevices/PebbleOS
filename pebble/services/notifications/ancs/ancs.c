@@ -20,7 +20,7 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>

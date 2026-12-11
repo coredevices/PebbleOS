@@ -3,8 +3,8 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/mic_capture_private.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/mic_capture.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>

@@ -11,8 +11,8 @@
 #include <pbl/util/size.h>
 
 #include <applib/accel_service_private.h>
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>

@@ -6,7 +6,7 @@
 
 #include <applib/accel_service.h>
 #include <applib/accel_service_private.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pbl_test.h>
 #include <pebble/services/accel_manager.h>
 

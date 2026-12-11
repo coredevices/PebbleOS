@@ -22,7 +22,7 @@
 #include <pbl/util/testing.h>
 
 #include <applib/ui/recognizer/touch_nav.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #endif
 
 // Max pixel scroll for repeating scrolls (button is held)

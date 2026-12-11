@@ -75,7 +75,7 @@ set(dirs
   applib
   mfg
   debug
-  kernel
+  core
   popups
   process_management
   process_state

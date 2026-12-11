@@ -13,7 +13,7 @@
 #include <applib/ui/dialogs/confirmation_dialog.h>
 #include <applib/ui/window.h>
 #include <apps/prf/mfg_test_result.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <mfg/mfg_mode/mfg_factory_mode.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>

@@ -5,7 +5,7 @@
 
 #include <stdint.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 typedef struct PebbleProcessMd PebbleProcessMd;
 

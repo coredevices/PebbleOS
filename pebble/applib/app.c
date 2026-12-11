@@ -11,7 +11,7 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

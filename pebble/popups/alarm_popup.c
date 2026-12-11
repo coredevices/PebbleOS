@@ -18,8 +18,8 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/vibes.h>
-#include <kernel/event_loop.h>
-#include <kernel/low_power.h>
+#include <core/event_loop.h>
+#include <core/low_power.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/light.h>
@@ -33,7 +33,7 @@
 #include <time.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_finish_reason.h>
 #include <pebble/services/speaker/speaker_service.h>

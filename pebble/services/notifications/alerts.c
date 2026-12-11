@@ -5,7 +5,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/low_power.h>
+#include <core/low_power.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/notifications/alerts.h>

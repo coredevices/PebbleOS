@@ -4,7 +4,7 @@
 #include <pbl/kernel/syscall.h>
 
 #include <applib/app_worker.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <popups/switch_worker_ui.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>

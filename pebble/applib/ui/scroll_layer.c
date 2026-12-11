@@ -23,7 +23,7 @@
 #include <applib/ui/recognizer/recognizer_manager.h>
 #include <applib/ui/recognizer/swipe.h>
 #include <applib/ui/recognizer/touch_nav.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 // Provided by the owning task; forward-declared (as in menu_layer.c) to avoid pulling kernel
 // app-state / modal-manager headers into this applib translation unit.

@@ -4,8 +4,8 @@
 #include <pbl/pp/session.h>
 
 #include <applib/ui/dialogs/simple_dialog.h>
+#include <core/event_loop.h>
 #include <fff.h>
-#include <kernel/event_loop.h>
 #include <pbl_test.h>
 #include <ui/modals/modal_manager.h>
 

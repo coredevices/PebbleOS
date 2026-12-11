@@ -8,7 +8,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/event_service.h>
 #include <process_management/process_manager.h>

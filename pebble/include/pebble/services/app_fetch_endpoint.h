@@ -5,7 +5,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_management/app_install_types.h>
 
 /**

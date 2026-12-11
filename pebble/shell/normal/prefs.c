@@ -43,8 +43,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/uuid.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/stationary.h>

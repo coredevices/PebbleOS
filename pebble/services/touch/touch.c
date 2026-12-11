@@ -10,9 +10,9 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/platform.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_event.h>

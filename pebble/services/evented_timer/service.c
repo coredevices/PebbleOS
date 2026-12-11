@@ -11,8 +11,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/misc.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/evented_timer.h>
 #include <process_management/app_manager.h>
 #include <syscall/syscall.h>

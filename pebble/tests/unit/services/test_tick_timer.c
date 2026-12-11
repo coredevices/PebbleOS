@@ -4,9 +4,9 @@
 #include <stdlib.h>
 
 #include <applib/tick_timer_service.h>
+#include <core/events.h>
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/tick_timer.h>
 #include <syscall/syscall.h>

@@ -20,7 +20,7 @@
 #include <applib/app_time32.h>
 #include <applib/applib_malloc.auto.h>
 #include <applib/pbl_std/pbl_std.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/time.h>

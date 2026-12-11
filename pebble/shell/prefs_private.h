@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 #define SHELL_PREFS_FILE_NAME "/shellpref"
 // A full page would be ideal, but requesting such a size can end up using two pages

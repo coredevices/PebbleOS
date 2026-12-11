@@ -61,7 +61,7 @@ PBL_INPUT_CALLBACK_DEFINE(prv_input_cb, NULL);
 
 The firmware has three listeners:
 
-- `pebble/kernel/input_buttons.c` turns key events into
+- `pebble/core/input_buttons.c` turns key events into
   `PEBBLE_BUTTON_DOWN_EVENT` / `PEBBLE_BUTTON_UP_EVENT`, so the click
   recognizers and everything above them are unchanged. It also tracks the
   held buttons and swaps up and down while the watch is rotated.

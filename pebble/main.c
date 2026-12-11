@@ -18,13 +18,13 @@
 #include <pbl/logging/logging.h>
 #include <pbl/task_wdt/task_wdt.h>
 
+#include <core/event_loop.h>
+#include <core/events.h>
+#include <core/input_buttons.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
+#include <core/task_init.h>
 #include <debug/debug.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
-#include <kernel/input_buttons.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
-#include <kernel/util/task_init.h>
 #include <mfg/mfg_info.h>
 #include <nimble/nimble_port_pbl.h>
 #include <pebble/boot/bootbit.h>

@@ -5,8 +5,8 @@
 
 #include <applib/touch_service.h>
 #include <applib/touch_service_private.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pbl_test.h>
 
 // Stubs

@@ -17,7 +17,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/string.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/data_logging/dls_list.h>
 #include <pebble/services/data_logging/dls_storage.h>

@@ -3,8 +3,8 @@
 
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <shell/system_app_state_machine.h>
 #include <system/panic.h>
 #include <ui/modals/modal_manager.h>

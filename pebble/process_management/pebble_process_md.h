@@ -11,7 +11,7 @@
 
 #include <applib/graphics/gtypes.h>
 #include <applib/platform.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <resource/resource.h>
 
 typedef void (*PebbleMain)(void);

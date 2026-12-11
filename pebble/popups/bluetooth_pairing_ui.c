@@ -24,9 +24,9 @@
 #include <applib/ui/ui.h>
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 #include <ui/modals/modal_manager.h>

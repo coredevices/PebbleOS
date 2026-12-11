@@ -32,7 +32,7 @@
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <applib/ui/option_menu_window.h>
 #include <applib/ui/ui.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
 #include <pebble/boot/version.h>

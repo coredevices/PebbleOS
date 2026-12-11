@@ -7,7 +7,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <shell/normal/watchface.h>
 #include <shell/system_shell.h>
 

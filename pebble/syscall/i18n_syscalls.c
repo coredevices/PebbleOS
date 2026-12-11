@@ -6,7 +6,7 @@
 #include <pbl/kernel/syscall.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/process_regions.h>
 
 PBL_SYSCALL(void, sys_i18n_get_locale, (OUT_BUF, char *, buf, PBL_I18N_LOCALE_LEN)) {

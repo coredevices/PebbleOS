@@ -6,7 +6,7 @@
 #include <pbl/logging/logging.h>
 
 #include <applib/app_malloc.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/process_management/app_order_storage.h>
 #include <process_management/app_install_manager.h>
 

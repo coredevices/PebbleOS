@@ -11,8 +11,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/shell/shell.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 
 static void prv_stall(void *data) {
   PBL_LOG_WRN("Stalling %s", pebble_task_get_name(pebble_task_get_current()));

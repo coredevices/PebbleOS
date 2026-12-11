@@ -12,7 +12,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <applib/ui/animation_timing.h>
-#include <kernel/kernel_applib_state.h>
+#include <core/kernel_applib_state.h>
 #include <process_state/app_state/app_state.h>
 
 ///////////////////

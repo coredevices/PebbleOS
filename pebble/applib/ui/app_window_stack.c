@@ -11,7 +11,7 @@
 #include <pbl/kernel/sem.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <process_state/app_state/app_state.h>
 
 #ifdef CONFIG_SHELL

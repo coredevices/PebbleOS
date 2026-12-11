@@ -6,7 +6,7 @@
 #include "event_service_client.h"
 #include "notification_service_private.h"
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

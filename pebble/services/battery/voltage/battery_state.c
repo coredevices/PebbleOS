@@ -21,7 +21,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/ratio.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_curve.h>
 

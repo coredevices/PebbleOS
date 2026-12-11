@@ -9,8 +9,8 @@
 #include <pbl/util/list.h>
 
 #include <applib/app_outbox.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 
 /**
  * @defgroup services_app_outbox_service App outbox service

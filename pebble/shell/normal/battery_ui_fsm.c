@@ -10,7 +10,7 @@
 
 #include <applib/ui/vibes.h>
 #include <apps/system_app_ids.h>
-#include <kernel/low_power.h>
+#include <core/low_power.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibe_pattern.h>

@@ -9,7 +9,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/task_wdt/task_wdt.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/event_service.h>

@@ -5,10 +5,10 @@
 #include <pbl/pp/session.h>
 #include <pbl/pp/transport.h>
 
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <fake_kernel_malloc.h>
 #include <fake_sys_work.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 
 void launcher_task_add_callback(CallbackEventCallback callback, void *data) {

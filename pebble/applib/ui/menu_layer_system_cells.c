@@ -8,7 +8,7 @@
 #include <applib/ui/kino/kino_reel.h>
 #include <applib/ui/kino/kino_reel_gbitmap_private.h>
 #include <applib/ui/menu_text_scroll.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/app_install_types.h>
 #include <process_management/process_manager.h>
 #include <shell/system_theme.h>

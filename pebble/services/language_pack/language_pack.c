@@ -8,8 +8,8 @@
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <pebble/services/language_pack.h>
 #include <resource/language_pack.h>
 #include <resource/resource.h>

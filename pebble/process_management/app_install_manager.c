@@ -21,8 +21,8 @@
 
 #include <applib/event_service_client.h>
 #include <apps/system_app_registry.h>
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/app_db.h>

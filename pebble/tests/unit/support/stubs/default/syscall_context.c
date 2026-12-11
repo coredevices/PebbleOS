@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 PBL_WEAK bool syscall_made_from_userspace(void) {
   return true;

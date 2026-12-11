@@ -1,8 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <core/event_loop.h>
 #include <fff.h>
-#include <kernel/event_loop.h>
 #include <pbl_test.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/normal/watchface.h>

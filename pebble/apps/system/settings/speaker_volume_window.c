@@ -16,7 +16,7 @@
 #include <applib/fonts/fonts.h>
 #include <applib/ui/action_bar_layer_private.h>
 #include <applib/ui/ui.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <shell/system_theme.h>

@@ -18,8 +18,8 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/music_ams.h>
 #include <pebble/services/music_internal.h>
 

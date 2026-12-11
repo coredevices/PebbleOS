@@ -6,8 +6,8 @@
 #include <pbl/util/testing.h>
 
 #include <applib/ui/animation_private.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <process_state/app_state/app_state.h>
 

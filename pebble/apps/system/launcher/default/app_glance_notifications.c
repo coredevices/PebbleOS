@@ -13,7 +13,7 @@
 
 #include <applib/app_malloc.h>
 #include <apps/system/notifications_history.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/timeline/attribute.h>
 #include <process_management/app_install_manager.h>

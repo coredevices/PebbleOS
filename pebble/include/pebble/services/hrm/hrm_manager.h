@@ -7,7 +7,7 @@
 
 #include <pbl/util/units.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/accel_manager_types.h>
 #include <process_management/app_install_types.h>
 

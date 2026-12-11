@@ -23,7 +23,7 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>

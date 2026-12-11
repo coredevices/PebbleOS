@@ -9,8 +9,8 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/dialog_private.h>
 #include <applib/ui/window.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <syscall/syscall.h>

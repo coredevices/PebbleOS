@@ -6,8 +6,8 @@
 #include <pbl/kernel/work.h>
 
 #include <apps/prf/low_power.h>
-#include <kernel/event_loop.h>
-#include <kernel/low_power.h>
+#include <core/event_loop.h>
+#include <core/low_power.h>
 #include <mfg/mfg_mode/mfg_factory_mode.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/app_manager.h>

@@ -26,7 +26,7 @@
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <apps/system/app_fetch_ui.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>

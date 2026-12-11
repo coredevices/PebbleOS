@@ -8,7 +8,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 
-#include <kernel/kernel_applib_state.h>
+#include <core/kernel_applib_state.h>
 #include <pebble/services/event_service.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>

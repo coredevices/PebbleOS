@@ -14,8 +14,8 @@
 #include <pbl/util/math.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
-#include <kernel/input_buttons.h>
+#include <core/events.h>
+#include <core/input_buttons.h>
 #include <pebble/services/remote_input.h>
 
 #if defined(CONFIG_SERVICE_TOUCH)

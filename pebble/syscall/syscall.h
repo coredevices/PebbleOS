@@ -21,7 +21,7 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/tick_timer_service.h>
 #include <applib/ui/window_stack_animation.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <logging/logging_private.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_glances/app_glance_service.h>

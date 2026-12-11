@@ -11,7 +11,7 @@
 #include <apps/system/launcher/launcher.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_manager.h>

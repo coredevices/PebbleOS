@@ -21,8 +21,8 @@
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_animation.h>
 #include <applib/ui/window_stack_private.h>
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/normal/app_idle_timeout.h>

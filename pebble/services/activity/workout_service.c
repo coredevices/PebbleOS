@@ -12,8 +12,8 @@
 #include <applib/app.h>
 #include <applib/health_service.h>
 #include <apps/system/workout/utils.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>

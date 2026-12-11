@@ -13,7 +13,7 @@
 #include <pbl/util/struct.h>
 
 #include <applib/app_malloc.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <pebble/services/weather/weather_service.h>
 #include <pebble/services/weather/weather_types.h>

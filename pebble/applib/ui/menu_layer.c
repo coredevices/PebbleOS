@@ -33,7 +33,7 @@
 #include <applib/ui/recognizer/tap.h>
 #include <applib/ui/recognizer/touch_nav.h>
 #include <applib/ui/scroll_layer_private.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <syscall/syscall.h>
 
 // The per-task touch-nav state lives in the app state (app task) or the modal manager (KernelMain).

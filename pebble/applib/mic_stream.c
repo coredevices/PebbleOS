@@ -3,8 +3,8 @@
 
 #include <applib/mic_stream.h>
 #include <applib/mic_stream_private.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/mic_stream.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>

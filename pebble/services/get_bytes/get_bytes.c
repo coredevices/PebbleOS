@@ -16,7 +16,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/get_bytes/get_bytes_private.h>
 #include <pebble/services/get_bytes/get_bytes_storage.h>
 

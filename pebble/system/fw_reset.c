@@ -8,8 +8,8 @@
 #include <pbl/pp/session.h>
 
 #include <apps/core/progress_ui.h>
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/runlevel.h>
 #include <process_management/app_manager.h>

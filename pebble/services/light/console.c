@@ -30,7 +30,7 @@
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/ui/animation_private.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <services/light/als_screen_compensation.h>

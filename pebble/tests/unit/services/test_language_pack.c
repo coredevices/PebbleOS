@@ -6,7 +6,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/i18n/i18n.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/language_pack.h>
 #include <resource/language_pack.h>

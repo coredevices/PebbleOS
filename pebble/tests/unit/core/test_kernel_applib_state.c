@@ -3,9 +3,9 @@
 
 #include <pbl/kernel/sched.h>
 
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <fake_mutex.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
 #include <pbl_test.h>
 
 static struct pbl_thread *s_kernel_main_thread;
