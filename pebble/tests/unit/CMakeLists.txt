@@ -272,7 +272,11 @@ set(PBL_TEST_OPTION_TEST_IMAGES_DEFINES
   "TEST_OUTPUT_PATH=\"${PBL_TEST_FAILED_DIR}\""
   "PBI2PNG_EXE=\"${PBL_BASE}/pebble/tools/pbi2png.py\""
 )
-set(PBL_TEST_OPTION_TEST_IMAGES_DEPENDS pbl_test_images)
+# The fixtures are only read when a test runs, so they convert alongside
+# the compiles and hold back nothing but the link.
+if(PBL_TEST_IMAGES)
+  set(PBL_TEST_OPTION_TEST_IMAGES_LINK_DEPENDS ${pbl_test_images_stamp})
+endif()
 set(PBL_TEST_OPTION_TEST_IMAGES_FIXTURES pbl_test_failed_dir)
 
 include(modules.cmake)

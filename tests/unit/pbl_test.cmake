@@ -20,7 +20,8 @@
 #   PBL_TEST_FIXTURE_DIR         PBL_TEST_FIXTURE_PATH
 #   PBL_TEST_OPTIONS             extra flags pbl_unit_test() takes; each
 #                                <OPTION> brings PBL_TEST_OPTION_<OPTION>_
-#                                DEFINES, _DEPENDS and _FIXTURES
+#                                DEFINES, _DEPENDS, _LINK_DEPENDS and
+#                                _FIXTURES
 
 define_property(GLOBAL PROPERTY PBL_TESTS
   BRIEF_DOCS "Registered tests, materialized by pbl_test_finalize()")
@@ -210,6 +211,8 @@ function(pbl_unit_test name)
         ${PBL_TEST_OPTION_${option}_DEFINES})
       set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_DEPENDS
         ${PBL_TEST_OPTION_${option}_DEPENDS})
+      set_property(GLOBAL APPEND PROPERTY PBL_TEST_${id}_LINK_DEPENDS
+        ${PBL_TEST_OPTION_${option}_LINK_DEPENDS})
       list(APPEND fixtures ${PBL_TEST_OPTION_${option}_FIXTURES})
     endif()
   endforeach()
@@ -290,8 +293,8 @@ endfunction()
 
 function(_pbl_test_add id)
   foreach(field DIR BINDIR SOURCE MODULES SOURCES SUBSTITUTIONS DEFINES INCLUDES OVERRIDES LIBS
-                DEPENDS LABELS COMPILE_OPTIONS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES ROOT_STUBS
-                ROOT_OVERRIDES)
+                DEPENDS LINK_DEPENDS LABELS COMPILE_OPTIONS FIXTURES ROOT_HEAD ROOT_TAIL ROOT_DEFINES
+                ROOT_STUBS ROOT_OVERRIDES)
     get_property(${field} GLOBAL PROPERTY PBL_TEST_${id}_${field})
   endforeach()
 
@@ -395,6 +398,10 @@ function(_pbl_test_add id)
   target_link_libraries(${id} PRIVATE ${libs} m)
   if(DEPENDS)
     add_dependencies(${id} ${DEPENDS})
+  endif()
+  # Files the test needs to run but not to compile: only its link waits.
+  if(LINK_DEPENDS)
+    set_property(TARGET ${id} APPEND PROPERTY LINK_DEPENDS ${LINK_DEPENDS})
   endif()
 
   add_test(NAME ${id} COMMAND $<TARGET_FILE:${id}> WORKING_DIRECTORY ${test_dir})
