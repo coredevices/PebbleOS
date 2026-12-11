@@ -507,6 +507,14 @@ pebble_unit_test(test_hrm_backend_sim
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
 )
 
+pebble_unit_test(test_stationary
+  SOURCES
+    pebble/services/stationary/service.c
+  DEFINES
+    CONFIG_SERVICE_STATIONARY_MODE
+    CONFIG_SERVICE_STATIONARY_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/services/app_glances/app_glance_service.c
