@@ -42,3 +42,22 @@ pebble_unit_test(test_dark_mode_updater
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
+
+pebble_unit_test(test_shell_prefs
+  MODULES settings
+  SOURCES
+    pebble/shell/normal/prefs.c
+    tests/unit/support/fakes/fake_rtc.c
+  DEFINES
+    CONFIG_ACCEL_SENSITIVITY
+    CONFIG_ALS_BITS=12
+    CONFIG_APP_SCALING
+    CONFIG_BACKLIGHT_HAS_COLOR
+    CONFIG_DYNAMIC_BACKLIGHT
+    CONFIG_ORIENTATION_MANAGER
+    CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
+    CONFIG_SERVICE_HRM
+    CONFIG_SERVICE_LIGHT_BACKLIGHT_DEFAULT_COLOR=0xFFFFFF
+    CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=100
+    CONFIG_TOUCH
+)
