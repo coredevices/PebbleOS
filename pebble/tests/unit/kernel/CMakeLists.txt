@@ -54,3 +54,8 @@ pebble_unit_test(test_pebble_tasks
     pebble/kernel/pebble_tasks.c
   DEFINES CONFIG_KERNEL_MAX_THREADS=12
 )
+
+pebble_unit_test(test_system_message
+  SOURCES
+    pebble/kernel/system_message.c
+)
