@@ -49,7 +49,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v20
+      image: ghcr.io/coredevices/pebbleos-docker:v21
 
     strategy:
       matrix:
@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-24.04
 
     container:
-      image: ghcr.io/coredevices/pebbleos-docker:v20
+      image: ghcr.io/coredevices/pebbleos-docker:v21
 
     strategy:
       fail-fast: false
