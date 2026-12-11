@@ -165,3 +165,24 @@ pbl_unit_test(test_net_mdns
     CONFIG_NET_MDNS=1
     CONFIG_NET_MDNS_SERVICES=2
 )
+
+# The application protocols, over sockets whose peer the test scripts
+set(net_app_defines
+  CONFIG_NET_TLS=1
+  CONFIG_NET_LOG_LEVEL=0
+)
+
+pbl_unit_test(test_net_http
+  SOURCES
+    subsys/net/addr.c
+    subsys/net/http.c
+    subsys/net/stream.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_app_defines}
+    CONFIG_NET_HTTP_LINE_LEN=512
+    CONFIG_NET_HTTP_SERVER_HEADERS_LEN=512
+    CONFIG_NET_HTTP_SERVER_TIMEOUT_MS=10000
+    "CONFIG_NET_HTTP_USER_AGENT=\"PebbleOS\""
+)
