@@ -93,3 +93,11 @@ pbl_unit_test(test_usb_dfu
     ${usbd_defines}
     CONFIG_USB_DFU_TRANSFER_SIZE=2048
 )
+
+pbl_unit_test(test_usb_test
+  SOURCES
+    subsys/usb/usbd.c
+    subsys/usb/test.c
+  DEFINES
+    ${usbd_defines}
+)
