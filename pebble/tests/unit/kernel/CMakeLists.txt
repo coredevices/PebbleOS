@@ -67,3 +67,9 @@ pebble_unit_test(test_system_versions
     CONFIG_SERVICE_ACTIVITY
     CONFIG_SERVICE_BLOB_DB
 )
+
+pebble_unit_test(test_factory_reset
+  SOURCES
+    pebble/kernel/util/factory_reset.c
+  DEFINES CONFIG_SERVICE_BLOB_DB
+)
