@@ -153,3 +153,20 @@ pebble_unit_test(test_bt_ctl
     CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
     CONFIG_SETTINGS=1
 )
+
+pebble_unit_test(test_bt_link
+  SOURCES
+    pebble/services/bluetooth/link.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_BT_RESPONSE_TIME_MIN_INTERVAL_MS=15
+    CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MIN_MS=45
+    CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MAX_MS=60
+)
