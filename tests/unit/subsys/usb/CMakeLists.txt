@@ -73,3 +73,14 @@ pbl_unit_test(test_usbd_cdc_acm
     CONFIG_USB_CDC_ACM_TX_BUF_SIZE=1024
     "CONFIG_USB_CDC_ACM_NAME=\"Serial port\""
 )
+
+pbl_unit_test(test_usb_msc
+  SOURCES
+    subsys/usb/usbd.c
+    subsys/usb/msc.c
+  DEFINES
+    ${usbd_defines}
+    CONFIG_USB_MSC_BUF_SIZE=1024
+    "CONFIG_USB_MSC_VENDOR=\"PebbleOS\""
+    "CONFIG_USB_MSC_PRODUCT=\"Disk\""
+)
