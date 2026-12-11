@@ -32,7 +32,7 @@ jobs:
               - 'subsys/net/**'
               - 'tests/conformance/net/**'
               - 'tests/fuzz/net/**'
-              - 'third_party/mbedtls/**'
+              - 'modules/mbedtls/**'
 
   net-tests:
     needs: changes-net

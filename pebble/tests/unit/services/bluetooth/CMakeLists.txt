@@ -9,7 +9,7 @@ pebble_unit_test(test_bonding
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -27,7 +27,7 @@ pebble_unit_test(test_bonding_records
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -42,7 +42,7 @@ pebble_unit_test(test_pairability
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -59,7 +59,7 @@ pebble_unit_test(test_bt_settings
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -73,7 +73,7 @@ pebble_unit_test(test_bt_local_id
     pebble/apps/common/services/bluetooth/local_id.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/services/gap/include
@@ -89,7 +89,7 @@ pebble_unit_test(test_bt_gateway
     pebble/apps/common/services/bluetooth/gateway.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -106,7 +106,7 @@ pebble_unit_test(test_bt_advertising
     pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -125,7 +125,7 @@ pebble_unit_test(test_bt_advertising_handsfree
     pebble/apps/common/services/bluetooth/advertising.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -142,7 +142,7 @@ pebble_unit_test(test_bt_ctl
     pebble/apps/common/services/bluetooth/bluetooth_ctl.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -159,7 +159,7 @@ pebble_unit_test(test_bt_link
     pebble/apps/common/services/bluetooth/link.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include
@@ -176,7 +176,7 @@ pebble_unit_test(test_bt_handsfree
     pebble/apps/common/services/bluetooth/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
+    modules/nimble/port/include
     ${PBL_MODULES_DIR}/nimble/nimble/include
     ${PBL_MODULES_DIR}/nimble/nimble/host/include
     ${PBL_MODULES_DIR}/nimble/nimble/transport/include

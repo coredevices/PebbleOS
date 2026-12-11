@@ -140,7 +140,7 @@ target_include_directories(fuzz_ppp PRIVATE
   ${base}/include
   ${base}/kernel/arch/posix/include
   ${PBL_MODULES_DIR}/mbedtls/include
-  ${base}/third_party/mbedtls/include
+  ${base}/modules/mbedtls/include
 )
 target_compile_definitions(fuzz_ppp PRIVATE ${net_defines}
   MBEDTLS_CONFIG_FILE="pbl_mbedtls_config.h"

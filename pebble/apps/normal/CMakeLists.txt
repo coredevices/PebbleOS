@@ -29,13 +29,13 @@ endif()
 
 # Samsa runs the apps built against the SDK generated above.
 if(CONFIG_SAMSA)
-  add_subdirectory(${PBL_BASE}/third_party/samsa ${CMAKE_BINARY_DIR}/third_party/samsa)
+  add_subdirectory(${PBL_BASE}/modules/samsa ${CMAKE_BINARY_DIR}/modules/samsa)
   add_subdirectory(samsa ${pebble_bin}/samsa)
 endif()
 
 # JavaScript apps run on the Moddable XS engine.
 if(CONFIG_MODDABLE_XS)
-  add_subdirectory(${PBL_BASE}/third_party/moddable ${CMAKE_BINARY_DIR}/third_party/moddable)
+  add_subdirectory(${PBL_BASE}/modules/moddable ${CMAKE_BINARY_DIR}/modules/moddable)
 endif()
 
 if(CONFIG_SHELL_SDK)

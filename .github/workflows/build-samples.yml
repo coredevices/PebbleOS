@@ -33,7 +33,7 @@ jobs:
               - 'samples/**'
               - 'soc/**'
               - 'subsys/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'Kconfig*'
               - 'Cargo.lock'

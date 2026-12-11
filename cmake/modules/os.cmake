@@ -136,7 +136,7 @@ add_dependencies(pbl_generated_headers pbl_version)
 
 # An application outside this tree has its own build directories, so every
 # directory here is given the one it has in a firmware build.
-foreach(dir third_party lib kernel soc subsys drivers boards)
+foreach(dir modules lib kernel soc subsys drivers boards)
   add_subdirectory(${PBL_BASE}/${dir} ${CMAKE_BINARY_DIR}/${dir})
 endforeach()
 

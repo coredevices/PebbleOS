@@ -633,7 +633,7 @@ pebble_unit_test(test_voice_speex
   SOURCES pebble/apps/common/services/voice/voice_speex.c kernel/scratch.c
   DEFINES CONFIG_SCRATCH_HEAP_SIZE=1048576
   LIBS speex
-  INCLUDES third_party/speex ${PBL_MODULES_DIR}/speex/include
+  INCLUDES modules/speex ${PBL_MODULES_DIR}/speex/include
 )
 
 pebble_unit_test(test_prf_update

@@ -194,10 +194,10 @@ pebble_unit_test(test_qr_code
     pebble/apps/common/ui/qr_code.c
     pebble/subsys/graphics/draw/8_bit/bitblt_private.c
     ${PBL_MODULES_DIR}/qr_code_generator/c/qrcodegen.c
-    third_party/qr_code_generator/qrcodegen_ext.c
+    modules/qr_code_generator/qrcodegen_ext.c
   INCLUDES
     pebble/tests/unit/graphics
-    third_party/qr_code_generator/include
+    modules/qr_code_generator/include
     ${PBL_MODULES_DIR}/qr_code_generator/c
   DEFINES QRCODEGEN_TEST
   PLATFORMS emery
