@@ -8,6 +8,9 @@ inputs:
   key:
     description: Name of the cache, unique to the job and its matrix entry.
     required: true
+  max-size:
+    description: Largest the cache may grow, in ccache's units.
+    default: 500M
 
 runs:
   using: composite
@@ -17,7 +20,7 @@ runs:
       run: |
         {
           echo "CCACHE_DIR=${GITHUB_WORKSPACE}/.ccache"
-          echo "CCACHE_MAXSIZE=500M"
+          echo "CCACHE_MAXSIZE=${{ inputs.max-size }}"
         } >> "${GITHUB_ENV}"
 
     - name: Restore the compiler cache
