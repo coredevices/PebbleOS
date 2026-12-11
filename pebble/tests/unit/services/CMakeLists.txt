@@ -771,3 +771,9 @@ pebble_unit_test(test_event_service
     pebble/src/services/event_service/service.c
   DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
+
+pebble_unit_test(test_idle_watchdog
+  SOURCES
+    pebble/src/services/idle_watchdog/service.c
+  OVERRIDES nimble_ble
+)
