@@ -41,6 +41,8 @@ static const struct pbl_udc_callbacks *s_cb;
 static uint8_t s_in[1024];
 static size_t s_in_len;
 static bool s_stalled;
+// Halted endpoints other than 0, by number, OUT then IN
+static bool s_ep_halted[2][16];
 static bool s_connected;
 // Enabled endpoints, by number, OUT then IN
 static bool s_enabled_eps[2][16];
@@ -48,6 +50,8 @@ static bool s_enabled_eps[2][16];
 static int s_queued[2][16];
 // What the last transfer queued on each endpoint holds, up to 64 bytes
 static uint8_t s_queued_data[2][16][64];
+// The buffer of the last transfer queued on each endpoint, by number, OUT then IN
+static void *s_queued_buf[2][16];
 // An endpoint whose transfers fail to queue with -EBUSY, or 0 for none
 static uint8_t s_fail_ep;
 // An endpoint the controller refuses to enable, or -1
@@ -141,7 +145,11 @@ int pbl_udc_ep_disable(const struct pbl_udc *udc, uint8_t ep) {
 }
 
 int pbl_udc_ep_set_halt(const struct pbl_udc *udc, uint8_t ep, bool halt) {
-  s_stalled |= halt;
+  if ((ep & ~PBL_UDC_EP_IN) != 0U) {
+    s_ep_halted[(ep & PBL_UDC_EP_IN) != 0U][ep & ~PBL_UDC_EP_IN] = halt;
+  } else {
+    s_stalled |= halt;
+  }
   return 0;
 }
 
@@ -154,6 +162,7 @@ int pbl_udc_ep_queue(const struct pbl_udc *udc, uint8_t ep, void *buf, size_t le
     uint8_t n = ep & ~PBL_UDC_EP_IN;
 
     s_queued[in][n] = (int)len;
+    s_queued_buf[in][n] = buf;
     if (buf != nullptr) {
       memcpy(s_queued_data[in][n], buf, len < 64U ? len : 64U);
     }
