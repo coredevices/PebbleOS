@@ -70,3 +70,5 @@ artifacts/
 .claude/settings.local.json
 .envrc
 .direnv
+# The modules of the workspace, checked out by pbl
+/deps/

@@ -8,6 +8,7 @@ if(NOT EMSCRIPTEN)
 endif()
 find_package(Git REQUIRED)
 get_filename_component(PEBBLEOS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+set(PBL_MODULES_DIR "${PEBBLEOS_ROOT}/deps")
 set(DIST "${CMAKE_CURRENT_BINARY_DIR}/dist")
 set(OVERRIDES "${CMAKE_CURRENT_BINARY_DIR}/overrides")
 file(MAKE_DIRECTORY "${DIST}" "${OVERRIDES}/kernel" "${OVERRIDES}/resource")
@@ -83,7 +84,7 @@ target_include_directories(pebble_renderer PRIVATE
   "${PEBBLEOS_ROOT}/subsys"
   "${PEBBLEOS_ROOT}/pebble/include"
   "${PEBBLEOS_ROOT}/pebble"
-  "${PEBBLEOS_ROOT}/third_party/upng/upng"
+  "${PBL_MODULES_DIR}/upng"
   "${PEBBLEOS_ROOT}/pebble/tests/unit/support/fixtures"
 )
 target_compile_definitions(pebble_renderer PRIVATE

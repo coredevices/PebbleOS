@@ -4,10 +4,10 @@
 # Per-SoC symbol defaults; loaded first so they take precedence.
 osource "soc/*/Kconfig.defconfig"
 
-# Defaults for the options third_party/nimble generates from NimBLE's own
+# Defaults for the options modules/nimble generates from NimBLE's own
 # syscfg.yml files; same reason, they have to come before the definitions.
 rsource "subsys/bluetooth/Kconfig.defconfig"
-rsource "third_party/nimble/Kconfig.defconfig"
+rsource "modules/nimble/Kconfig.defconfig"
 
 osource "$(DT_BUILD_DIR)/Kconfig.dt"
 
@@ -144,18 +144,19 @@ config BOARD_PARTITIONS_SINGLE_SLOT
       The board uses the flash partitions of include/pbl/board/partitions_single_slot.h.
 
 # Source the active board's Kconfig and its per-board defaults; kconfig.py
-# exports $(BOARD), $(BOARD_REVISION), $(BOARD_CORE), $(BOARD_VARIANT) and
-# $(BOARD_TARGET) from the --board argument.
-rsource "boards/$(BOARD)/Kconfig"
-osource "boards/$(BOARD)/Kconfig.$(BOARD_REVISION)"
-osource "boards/$(BOARD)/Kconfig.$(BOARD_CORE)"
-osource "boards/$(BOARD)/Kconfig.$(BOARD_VARIANT)"
-osource "boards/$(BOARD)/Kconfig.$(BOARD_CORE)_$(BOARD_VARIANT)"
-osource "boards/$(BOARD)/Kconfig.defconfig"
-osource "boards/$(BOARD)/Kconfig.defconfig.$(BOARD_REVISION)"
-osource "boards/$(BOARD)/Kconfig.defconfig.$(BOARD_CORE)"
-osource "boards/$(BOARD)/Kconfig.defconfig.$(BOARD_VARIANT)"
-osource "boards/$(BOARD)/Kconfig.defconfig.$(BOARD_CORE)_$(BOARD_VARIANT)"
+# exports $(BOARD), its directory $(BOARD_DIR), $(BOARD_REVISION),
+# $(BOARD_CORE), $(BOARD_VARIANT) and $(BOARD_TARGET) from the --board
+# argument.
+source "$(BOARD_DIR)/Kconfig"
+osource "$(BOARD_DIR)/Kconfig.$(BOARD_REVISION)"
+osource "$(BOARD_DIR)/Kconfig.$(BOARD_CORE)"
+osource "$(BOARD_DIR)/Kconfig.$(BOARD_VARIANT)"
+osource "$(BOARD_DIR)/Kconfig.$(BOARD_CORE)_$(BOARD_VARIANT)"
+osource "$(BOARD_DIR)/Kconfig.defconfig"
+osource "$(BOARD_DIR)/Kconfig.defconfig.$(BOARD_REVISION)"
+osource "$(BOARD_DIR)/Kconfig.defconfig.$(BOARD_CORE)"
+osource "$(BOARD_DIR)/Kconfig.defconfig.$(BOARD_VARIANT)"
+osource "$(BOARD_DIR)/Kconfig.defconfig.$(BOARD_CORE)_$(BOARD_VARIANT)"
 
 config BOARD
     string
@@ -261,4 +262,4 @@ rsource "lib/Kconfig"
 rsource "kernel/Kconfig"
 rsource "subsys/Kconfig"
 rsource "drivers/Kconfig"
-rsource "third_party/Kconfig"
+rsource "modules/Kconfig"

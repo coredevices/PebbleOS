@@ -40,7 +40,12 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(PYTHON_EXECUTABLE ${Python3_EXECUTABLE})
 
 include(extensions)
+include(modules)
 include(pbl_test.cmake)
+
+# No Kconfig runs for the tests: these are the modules they build from.
+pbl_modules_require(
+  fatfs fff mbedtls nanopb nimble qr_code_generator sbc speex tinymt upng uzlib)
 
 pbl_test_init()
 
@@ -57,7 +62,7 @@ set(PBL_TEST_INCLUDES_TAIL
   include
   kernel/arch/posix/include
   subsys
-  third_party/fff/fff
+  ${PBL_MODULES_DIR}/fff
 )
 set(PBL_TEST_STUB_DIRS tests/unit/support/stubs/default)
 set(PBL_TEST_OVERRIDE_DIRS tests/unit/support/overrides)

@@ -135,6 +135,34 @@ configuration follows the same layout: `pebble/prj.conf`,
 
 (application-images)=
 
+## Boards, drivers and bindings of the application
+
+An application, the one of a repository of its own above all
+({ref}`pbl-application-workspace`), can bring more than its sources:
+
+| In the application | What it is |
+| --- | --- |
+| `boards/<board>/` | A board of its own, laid out as the ones of PebbleOS: manifest, `defconfig`, `Kconfig`, devicetree, `roles.yml`, `support/`. It is built for by its name; a board of PebbleOS of the same name wins |
+| `dts/` | Devicetree files its boards and overlays include, as `dts/` of PebbleOS |
+| `include/dt-bindings/` | Constants its devicetrees use |
+| `*.dtmap.yaml` | A driver of its own, for a class of PebbleOS or of the application; see {doc}`devicetree` |
+| `*.class.yaml` | A device class of its own |
+| `dts/bindings/` | Bindings for what neither upstream nor PebbleOS describe, with a `vendor-prefixes.txt` for the prefixes they lack |
+| `dts/patches/` | Patches to the upstream bindings, indexed in a `patches.yaml` as the ones of PebbleOS |
+
+The sources of the drivers build with the application, and their options
+come from its `Kconfig`. The headers of a class or a driver, which the code
+generated from the devicetree includes, are added with
+`pbl_include_directories()`, not to the application alone.
+
+Bindings and patches take no part in the build. They are checked, with the
+devicetree of the build or of every board, by the validator of PebbleOS:
+
+```shell
+tools/devicetree/validate.py --app <application> build/devicetree/board.dtb \
+    --bindings <application>/dts/bindings/<binding>.yaml
+```
+
 ## Images
 
 A build flashes images: the application, and those it boots with, such as

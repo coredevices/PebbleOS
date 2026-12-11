@@ -214,6 +214,8 @@ def parse_file(
     filename, filenames, func, internal_sdk_build=False, compiler_flags=None
 ):
     root_dir = os.path.join(os.path.dirname(__file__), "../../..")
+    # The build says where the modules are; they are in deps without one.
+    modules_dir = os.environ.get("PBL_MODULES_DIR") or os.path.join(root_dir, "deps")
 
     args = [
         "-std=c23",
@@ -222,7 +224,7 @@ def parse_file(
         f"-I{root_dir}/pebble",
         f"-I{root_dir}/pebble/include",
         f"-I{root_dir}/boards",
-        f"-I{root_dir}/third_party/upng/upng",
+        f"-I{modules_dir}/upng",
         f"-I{root_dir}/build/pebble",
         "-DSDK",
         "-fno-builtin-itoa",

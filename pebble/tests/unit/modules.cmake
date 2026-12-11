@@ -12,7 +12,7 @@ pbl_test_module(time
 pbl_test_module(rand
   SOURCES
     pebble/kernel/rand.c
-    third_party/tinymt/TinyMT/tinymt/tinymt32.c
+    ${PBL_MODULES_DIR}/tinymt/tinymt/tinymt32.c
 )
 
 pbl_test_module(resources
@@ -60,10 +60,10 @@ pbl_test_module(graphics_bitdepth
 pbl_test_module(png
   SOURCES
     pebble/applib/graphics/gbitmap_png.c
-    third_party/upng/upng/upng.c
-    third_party/uzlib/uzlib/src/tinflate.c
-    third_party/uzlib/uzlib/src/adler32.c
-    third_party/uzlib/uzlib/src/crc32.c
+    ${PBL_MODULES_DIR}/upng/upng.c
+    ${PBL_MODULES_DIR}/uzlib/src/tinflate.c
+    ${PBL_MODULES_DIR}/uzlib/src/adler32.c
+    ${PBL_MODULES_DIR}/uzlib/src/crc32.c
 )
 
 pbl_test_module(text

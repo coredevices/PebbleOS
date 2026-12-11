@@ -254,15 +254,8 @@ Hint: Add appropriate headers to the \"files\" array in exported_symbols.json"""
     # include it directly. The header is that of every platform of the ABI,
     # so it comes along whether or not this platform has Moddable.
     if frozen_revision is None:
-        xsffi_src = path.join(
-            pbl_root_dir,
-            "third_party",
-            "moddable",
-            "moddable",
-            "xs",
-            "includes",
-            "xsffi.h",
-        )
+        modules_dir = os.environ.get("PBL_MODULES_DIR") or path.join(pbl_root_dir, "deps")
+        xsffi_src = path.join(modules_dir, "moddable", "xs", "includes", "xsffi.h")
         shutil.copy(xsffi_src, path.join(sdk_include_dir, "xsffi.h"))
 
     def function_export_compare_func(x, y):

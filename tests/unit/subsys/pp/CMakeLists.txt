@@ -73,11 +73,11 @@ pbl_unit_test(test_ppogatt
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
 )
@@ -92,11 +92,11 @@ pbl_unit_test(test_ppogatt_reversed
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_NIMBLE_LOG_LEVEL=0
 )
@@ -137,11 +137,11 @@ pbl_unit_test(test_ppogatt_reversed_service
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/pp
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES
     CONFIG_PP_LOG_LEVEL=0
     CONFIG_NIMBLE_LOG_LEVEL=0

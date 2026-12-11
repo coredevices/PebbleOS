@@ -8,10 +8,10 @@ file(GLOB pdc2png_sources CONFIGURE_DEPENDS src/*.c)
 
 add_executable(pdc2png
   ${pdc2png_sources}
-  ${PBL_BASE}/third_party/upng/upng/upng.c
-  ${PBL_BASE}/third_party/uzlib/uzlib/src/tinflate.c
-  ${PBL_BASE}/third_party/uzlib/uzlib/src/adler32.c
-  ${PBL_BASE}/third_party/uzlib/uzlib/src/crc32.c
+  ${PBL_MODULES_DIR}/upng/upng.c
+  ${PBL_MODULES_DIR}/uzlib/src/tinflate.c
+  ${PBL_MODULES_DIR}/uzlib/src/adler32.c
+  ${PBL_MODULES_DIR}/uzlib/src/crc32.c
   ${PBL_BASE}/pebble/applib/graphics/8_bit/bitblt_private.c
   ${PBL_BASE}/pebble/applib/graphics/8_bit/framebuffer.c
   ${PBL_BASE}/pebble/applib/graphics/bitblt.c
@@ -53,9 +53,9 @@ target_include_directories(pdc2png PRIVATE
   ${PBL_BASE}/pebble/tests/unit/support/stubs
   ${PBL_BASE}/tests/unit/support/stubs
   ${PBL_BASE}/pebble/tests/unit/graphics
-  ${PBL_BASE}/third_party/upng
-  ${PBL_BASE}/third_party/upng/upng
-  ${PBL_BASE}/third_party/uzlib/uzlib/src
+  ${PBL_BASE}/modules/upng
+  ${PBL_MODULES_DIR}/upng
+  ${PBL_MODULES_DIR}/uzlib/src
   ${PBL_BASE}/pebble/tests/unit/support/overrides/default
   ${PBL_BASE}/tests/unit/support/overrides/default
   ${PBL_BASE}/include

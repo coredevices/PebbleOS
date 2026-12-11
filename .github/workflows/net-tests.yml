@@ -32,7 +32,7 @@ jobs:
               - 'subsys/net/**'
               - 'tests/conformance/net/**'
               - 'tests/fuzz/net/**'
-              - 'third_party/mbedtls/**'
+              - 'modules/mbedtls/**'
 
   net-tests:
     needs: changes-net
@@ -48,7 +48,9 @@ jobs:
         uses: ./.github/actions/rebase
 
       - name: Fetch mbedTLS
-        run: git submodule update --init --depth 1 -- third_party/mbedtls/mbedtls
+        run: |
+          pip install PyYAML
+          python3 tools/modules.py update mbedtls
 
       - name: Run the network tests
         run: tests/conformance/net/run.sh -v

@@ -5,7 +5,7 @@
 
 /** @cond INTERNAL_HIDDEN */
 
-// What third_party/moddable still uses; see <pbl/kernel/syscall.h>.
+// What modules/moddable still uses; see <pbl/kernel/syscall.h>.
 
 #include <pbl/kernel/syscall.h>
 

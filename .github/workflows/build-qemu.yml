@@ -31,11 +31,11 @@ jobs:
               - 'include/**'
               - 'kernel/**'
               - 'lib/**'
-              - 'samples/third_party/nimble/hfp_hf/**'
+              - 'samples/modules/nimble/hfp_hf/**'
               - 'soc/**'
               - 'subsys/**'
               - 'tests/integration/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'CMakeLists.txt'
               - 'Kconfig*'
@@ -76,8 +76,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
@@ -154,7 +152,7 @@ jobs:
             build: hfp-hf-itest
             variant: normal
             suffix: -hfp-hf-itest
-            app: samples/third_party/nimble/hfp_hf
+            app: samples/modules/nimble/hfp_hf
             targets: qemu_image_micro qemu_image_spi
             options: --bt-hci virtual --integration
 
@@ -172,8 +170,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache

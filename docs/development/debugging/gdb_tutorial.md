@@ -68,9 +68,9 @@ its backtrace:
 #3  0x0014333a in pbl_msgq_get (q=0x2000cb24 <g_eventq_dflt>, msg=msg@entry=0x2000336c <s_host_task_stack+4972>,
     timeout=...) at ./kernel/msgq.c:81
 #4  0x00014bee in npl_pbl_eventq_get (evq=evq@entry=0x2000cb24 <g_eventq_dflt>, tmo=tmo@entry=4294967295)
-    at ./third_party/nimble/port/src/npl_os_pbl.c:31
+    at ./modules/nimble/port/src/npl_os_pbl.c:31
 #5  0x00016270 in ble_npl_eventq_get (evq=0x2000cb24 <g_eventq_dflt>, tmo=4294967295)
-    at ./third_party/nimble/port/include/nimble/nimble_npl_os.h:98
+    at ./modules/nimble/port/include/nimble/nimble_npl_os.h:98
 #6  prv_host_task_main (unused=<optimized out>) at ./subsys/bluetooth/init.c:104
 ```
 

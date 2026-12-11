@@ -1,0 +1,68 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+set(speex_sources
+  ${PBL_MODULES_DIR}/speex/libspeex/bits.c
+  ${PBL_MODULES_DIR}/speex/libspeex/cb_search.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_10_16_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_10_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_20_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_5_256_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_5_64_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_8_128_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/filters.c
+  ${PBL_MODULES_DIR}/speex/libspeex/gain_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/gain_table_lbr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/hexc_10_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/hexc_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/high_lsp_tables.c
+  ${PBL_MODULES_DIR}/speex/libspeex/kiss_fft.c
+  ${PBL_MODULES_DIR}/speex/libspeex/kiss_fftr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lpc.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lsp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lsp_tables_nb.c
+  ${PBL_MODULES_DIR}/speex/libspeex/ltp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/modes.c
+  ${PBL_MODULES_DIR}/speex/libspeex/modes_wb.c
+  ${PBL_MODULES_DIR}/speex/libspeex/nb_celp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/quant_lsp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/sb_celp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/smallft.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex_callbacks.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex_header.c
+  ${PBL_MODULES_DIR}/speex/libspeex/stereo.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vbr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vorbis_psy.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vq.c
+  ${PBL_MODULES_DIR}/speex/libspeex/window.c
+)
+set(speex_includes
+  .
+  ${PBL_MODULES_DIR}/speex/include
+  ${PBL_MODULES_DIR}/speex/libspeex
+)
+set(speex_defines
+  HAVE_CONFIG_H
+  OS_SUPPORT_CUSTOM
+  FIXED_POINT
+  DISABLE_FLOAT_API
+  DISABLE_VBR
+  DISABLE_WARNINGS
+  DISABLE_NOTIFICATIONS
+)
+# Wideband at 9800 bit/s, complexity 1
+list(APPEND speex_defines
+  "NB_ENC_STACK=3000"
+  "NB_DEC_STACK=(1500*sizeof(spx_sig_t))"
+)
+set(speex_cflags
+  -Wno-unused-but-set-variable
+  -Wno-unused-variable
+)
+pbl_include_directories(${speex_includes})
+pbl_library_named(speex)
+pbl_library_kind(stlib)
+pbl_library_sources(${speex_sources})
+pbl_library_compile_definitions(${speex_defines})
+pbl_library_compile_options(${speex_cflags})
