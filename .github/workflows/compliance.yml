@@ -223,3 +223,20 @@ jobs:
           mapfile -t bindings < <(git diff --name-only --diff-filter=d "$base"...HEAD -- \
             'dts/bindings/*.yaml')
           python3 tools/devicetree/validate.py ${bindings:+--bindings "${bindings[@]}"} --all-trees
+
+  maintainers:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install pyyaml
+
+      - name: Check MAINTAINERS.yml
+        run: python3 tools/maintainers.py check

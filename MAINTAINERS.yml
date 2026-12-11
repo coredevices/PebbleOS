@@ -1,0 +1,1229 @@
+# PebbleOS maintainers, see docs/community/maintainers.md.
+#
+# <area name>:
+#   status: maintained | odd-fixes | orphaned
+#   maintainers: GitHub logins responsible for the area
+#   collaborators: GitHub logins asked to review, not assigned
+#   files: globs (`*` stays within a path component, `**` crosses them),
+#          a trailing `/` matches the directory and everything below
+#   files-exclude: globs removed from the area
+
+Build system:
+  status: maintained
+  maintainers:
+    - gmarull
+  collaborators:
+    - jplexer
+  files:
+    - Kconfig
+    - Kconfig.pebbleos
+    - SDK_VERSION
+    - boards/CMakeLists.txt
+    - cmake/
+    - docs/development/build_system/
+    - flake.*
+    - include/pbl/version.h.in
+    - lib/CMakeLists.txt
+    - lib/Kconfig
+    - lib/sbom.yml
+    - pbl.yml
+    - requirements*.txt
+    - soc/CMakeLists.txt
+    - soc/Kconfig
+    - subsys/CMakeLists.txt
+    - subsys/Kconfig
+    - subsys/sbom.yml
+    - third_party/CMakeLists.txt
+    - third_party/Kconfig
+    - third_party/sbom.yml
+    - tools/cmake/
+
+Continuous integration:
+  status: maintained
+  maintainers:
+    - gmarull
+    - jplexer
+  files:
+    - .github/
+    - .gitlint
+    - tools/gitlint/
+
+Device tree:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - dts/
+    - include/dt-bindings/
+    - include/pbl/devicetree.h
+    - third_party/devicetree/
+    - tools/devicetree/
+
+Documentation:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - .readthedocs.yaml
+    - docs/
+
+"Drivers: ADC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/adc.md
+    - drivers/adc/
+    - include/pbl/drivers/adc.h
+    - include/pbl/drivers/adc/
+
+"Drivers: Ambient light sensor":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/als.md
+    - drivers/als/
+    - include/pbl/drivers/als.h
+    - include/pbl/drivers/als/
+    - samples/drivers/als/
+
+"Drivers: Audio":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/audio.md
+    - drivers/audio/
+    - include/pbl/drivers/audio.h
+    - include/pbl/drivers/audio/
+    - tests/unit/drivers/audio/
+
+"Drivers: Backlight":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/backlight.md
+    - drivers/backlight/
+    - include/pbl/drivers/backlight.h
+    - include/pbl/drivers/backlight/
+    - samples/drivers/backlight/
+
+"Drivers: CAN":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/can.md
+    - drivers/can/
+    - include/pbl/drivers/can.h
+    - include/pbl/drivers/can/
+    - samples/drivers/can/
+    - tests/unit/drivers/can/
+
+"Drivers: Clocks":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/clk/
+    - drivers/clk/
+    - include/pbl/drivers/clk.h
+    - include/pbl/drivers/clk/
+    - tests/unit/drivers/clk/
+
+"Drivers: CRC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/crc/
+    - drivers/crc/
+    - include/pbl/drivers/crc.h
+    - include/pbl/drivers/crc/
+
+"Drivers: Crypto":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/crypto/
+    - drivers/crypto/
+    - include/pbl/drivers/crypto.h
+    - include/pbl/drivers/crypto/
+
+"Drivers: Device model":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/device_model.md
+    - docs/drivers/index.md
+    - drivers/CMakeLists.txt
+    - drivers/Kconfig
+    - drivers/base/
+    - include/pbl/device.h
+    - tests/unit/drivers/CMakeLists.txt
+    - tests/unit/drivers/base/
+
+"Drivers: Disk":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/disk.md
+    - drivers/disk/
+    - include/pbl/drivers/disk.h
+    - include/pbl/drivers/disk/
+
+"Drivers: Display":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/display.md
+    - drivers/display/
+    - include/pbl/drivers/display.h
+    - include/pbl/drivers/display/
+    - samples/drivers/display/
+    - tests/unit/drivers/display/
+
+"Drivers: DMA":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/dma.md
+    - drivers/dma/
+    - include/pbl/drivers/dma.h
+    - include/pbl/drivers/dma/
+    - tests/unit/drivers/dma/
+
+"Drivers: Flash":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/flash.md
+    - drivers/flash/
+    - include/pbl/drivers/flash.h
+    - include/pbl/drivers/flash/
+    - samples/drivers/flash/
+    - tests/unit/drivers/flash/
+
+"Drivers: GPIO":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/gpio.md
+    - drivers/gpio/
+    - include/pbl/drivers/gpio.h
+    - include/pbl/drivers/gpio/
+    - tests/unit/drivers/gpio/
+
+"Drivers: GPU":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/gpu.md
+    - drivers/gpu/
+    - include/pbl/drivers/gpu.h
+    - include/pbl/drivers/gpu/
+    - samples/drivers/gpu/
+
+"Drivers: Hardware spinlock":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/hwspinlock.md
+    - drivers/hwspinlock/
+    - include/pbl/drivers/hwspinlock.h
+    - include/pbl/drivers/hwspinlock/
+
+"Drivers: HyperBus":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/hyperbus.md
+    - drivers/hyperbus/
+    - include/pbl/drivers/hyperbus.h
+    - include/pbl/drivers/hyperbus/
+
+"Drivers: I2C":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/i2c.md
+    - drivers/i2c/
+    - include/pbl/drivers/i2c.h
+    - include/pbl/drivers/i2c/
+    - tests/unit/drivers/i2c/
+
+"Drivers: Input":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/input.md
+    - drivers/input/
+    - include/pbl/drivers/input/
+    - tests/unit/drivers/input/
+
+"Drivers: Interrupt controller":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/intc.md
+    - drivers/intc/
+    - include/pbl/drivers/intc.h
+    - include/pbl/drivers/intc/
+    - tests/unit/drivers/intc/
+
+"Drivers: LED":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/led.md
+    - drivers/led/
+    - include/pbl/drivers/led.h
+    - include/pbl/drivers/led/
+    - samples/drivers/led/
+
+"Drivers: Mailbox":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/mbox.md
+    - drivers/mbox/
+    - include/pbl/drivers/mbox.h
+    - include/pbl/drivers/mbox/
+
+"Drivers: Memory controllers":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - drivers/memc/
+    - include/pbl/drivers/memc/
+
+"Drivers: Multi-function devices":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/mfd.md
+    - drivers/mfd/
+    - include/pbl/drivers/mfd/
+
+"Drivers: Networking":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - drivers/net/
+    - include/pbl/drivers/net/
+    - tests/unit/drivers/net/
+
+"Drivers: Non-volatile memory":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/nvmem.md
+    - drivers/nvmem/
+    - include/pbl/drivers/nvmem.h
+    - include/pbl/drivers/nvmem/
+    - tests/unit/drivers/nvmem/
+
+"Drivers: PHY":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/phy.md
+    - drivers/phy/
+    - include/pbl/drivers/phy.h
+    - include/pbl/drivers/phy/
+    - tests/unit/drivers/phy/
+
+"Drivers: Pin control":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/pinctrl.md
+    - drivers/pinctrl/
+    - include/pbl/drivers/pinctrl.h
+    - include/pbl/drivers/pinctrl/
+    - tests/unit/drivers/pinctrl/
+
+"Drivers: Power":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - drivers/power/
+    - include/pbl/drivers/power/
+
+"Drivers: Power domain":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/power_domain.md
+    - drivers/power_domain/
+    - include/pbl/drivers/power_domain.h
+    - include/pbl/drivers/power_domain/
+    - tests/unit/drivers/power_domain/
+
+"Drivers: PWM":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/pwm.md
+    - drivers/pwm/
+    - include/pbl/drivers/pwm.h
+    - include/pbl/drivers/pwm/
+
+"Drivers: RAM":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/ram.md
+    - drivers/ram/
+    - include/pbl/drivers/ram.h
+    - include/pbl/drivers/ram/
+    - samples/drivers/ram/
+    - tests/unit/drivers/ram/
+
+"Drivers: Regulator":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/regulator.md
+    - drivers/regulator/
+    - include/pbl/drivers/regulator.h
+    - include/pbl/drivers/regulator/
+    - tests/unit/drivers/regulator/
+
+"Drivers: Remote processor":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/remoteproc.md
+    - drivers/remoteproc/
+    - include/pbl/drivers/remoteproc.h
+    - include/pbl/drivers/remoteproc/
+
+"Drivers: Reset":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/reset.md
+    - drivers/reset/
+    - include/pbl/drivers/reset.h
+    - include/pbl/drivers/reset/
+    - tests/unit/drivers/reset/
+
+"Drivers: Reset cause":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/reset_cause.md
+    - drivers/reset_cause/
+    - include/pbl/drivers/reset_cause.h
+    - include/pbl/drivers/reset_cause/
+
+"Drivers: RNG":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/rng.md
+    - drivers/rng/
+    - include/pbl/drivers/rng.h
+    - include/pbl/drivers/rng/
+    - samples/drivers/rng/
+
+"Drivers: RTC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/rtc.md
+    - drivers/rtc/
+    - include/pbl/drivers/rtc.h
+    - include/pbl/drivers/rtc/
+    - samples/drivers/rtc/
+
+"Drivers: Sensors":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/sensor/
+    - drivers/sensor/
+    - include/pbl/drivers/sensor.h
+    - include/pbl/drivers/sensor/
+    - samples/drivers/sensor/
+    - tests/unit/drivers/sensor/
+
+"Drivers: SoC information":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/socinfo.md
+    - drivers/socinfo/
+    - include/pbl/drivers/socinfo.h
+    - include/pbl/drivers/socinfo/
+
+"Drivers: SPI":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/spi.md
+    - drivers/spi/
+    - include/pbl/drivers/spi.h
+    - include/pbl/drivers/spi/
+
+"Drivers: System controller":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/syscon.md
+    - drivers/syscon/
+    - include/pbl/drivers/syscon.h
+    - include/pbl/drivers/syscon/
+
+"Drivers: System timer":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/timer.md
+    - drivers/timer/
+    - include/pbl/drivers/timer.h
+    - include/pbl/drivers/timer/
+
+"Drivers: UART":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/uart.md
+    - drivers/uart/
+    - include/pbl/drivers/uart.h
+    - include/pbl/drivers/uart/
+    - tests/unit/drivers/uart/
+
+"Drivers: USB":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - drivers/usb/
+    - include/pbl/drivers/usb/
+
+"Drivers: Vibration motor":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/vibe.md
+    - drivers/vibe/
+    - include/pbl/drivers/vibe.h
+    - include/pbl/drivers/vibe/
+    - samples/drivers/vibe/
+
+"Drivers: Watchdog":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/drivers/watchdog.md
+    - drivers/watchdog/
+    - include/pbl/drivers/watchdog.h
+    - include/pbl/drivers/watchdog/
+
+Kernel:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/architecture/
+    - docs/kernel/
+    - include/pbl/board/
+    - include/pbl/kernel/
+    - include/pbl/mcu/
+    - include/pbl/soc/
+    - kernel/
+    - samples/kernel/
+
+"Libraries: Acoustic echo canceller":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/aec.md
+    - include/pbl/aec/
+    - lib/aec/
+    - tests/unit/lib/aec/
+
+"Libraries: C library":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/c.md
+    - lib/c/
+
+"Libraries: Fuel gauge":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/fuel_gauge/
+    - include/pbl/fuel_gauge/
+    - lib/fuel_gauge/
+    - tests/unit/lib/fuel_gauge/
+
+"Libraries: Kraepelin":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - docs/libraries/kraepelin.md
+    - include/pbl/kraepelin/
+    - lib/kraepelin/
+
+"Libraries: Packet loss concealment":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/plc.md
+    - include/pbl/plc/
+    - lib/plc/
+    - tests/unit/lib/plc/
+
+"Libraries: PDM":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/pdm.md
+    - include/pbl/pdm/
+    - lib/pdm/
+    - tests/unit/lib/pdm/
+
+"Libraries: Utilities":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/util.md
+    - include/pbl/util/
+    - lib/util/
+    - tests/unit/lib/util/
+
+"Libraries: van Hees":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - docs/libraries/vanhees.md
+    - include/pbl/vanhees/
+    - lib/vanhees/
+    - tests/unit/lib/vanhees/
+
+"Libraries: vCard":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/libraries/vcard.md
+    - include/pbl/vcard/
+    - lib/vcard/
+    - tests/unit/lib/vcard/
+
+Pebble:
+  status: maintained
+  maintainers:
+    - gmarull
+    - jplexer
+  files:
+    - docs/pebble/
+    - docs/sdk/
+    - pebble/
+
+"Platforms: Native":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/native/
+    - drivers/**/*posix*
+    - soc/native/
+
+"Platforms: Nordic":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/nrf*/
+    - docs/boards/nrf*/
+    - drivers/**/*nrf*
+    - dts/bindings/**/nordic,*
+    - dts/nordic/
+    - include/dt-bindings/**/nordic,*
+    - include/pbl/drivers/**/*nrf*
+    - soc/nordic/
+    - third_party/hal_nordic/
+
+"Platforms: QEMU":
+  status: maintained
+  maintainers:
+    - gmarull
+  collaborators:
+    - jplexer
+  files:
+    - boards/qemu*/
+    - docs/boards/qemu*/
+    - docs/development/emulation/
+    - drivers/**/*qemu*
+    - dts/bindings/**/qemu,*
+    - dts/qemu/
+    - include/pbl/drivers/**/*qemu*
+    - soc/qemu/
+    - tools/qemu/
+
+"Platforms: Qorvo":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/pac55*/
+    - docs/boards/pac55*/
+    - drivers/**/*pac55*
+    - dts/bindings/**/qorvo,*
+    - dts/qorvo/
+    - include/dt-bindings/**/qorvo,*
+    - include/pbl/drivers/**/*pac55*
+    - soc/qorvo/
+
+"Platforms: Raspberry Pi":
+  status: maintained
+  maintainers:
+    - Hexxeh
+  collaborators:
+    - gmarull
+  files:
+    - boards/rpi_*/
+    - docs/boards/rpi_*/
+    - drivers/**/*rp2350*
+    - dts/bindings/**/raspberrypi,*
+    - dts/raspberrypi/
+    - include/dt-bindings/**/*rp2350*
+    - include/pbl/drivers/**/*rp2350*
+    - soc/raspberrypi/
+
+"Platforms: SiFli":
+  status: maintained
+  maintainers:
+    - gmarull
+  collaborators:
+    - jplexer
+  files:
+    - boards/addons/sifli_*/
+    - boards/asterix/
+    - boards/getafix/
+    - boards/obelix/
+    - boards/sf32*/
+    - docs/boards/asterix/
+    - docs/boards/getafix/
+    - docs/boards/obelix/
+    - docs/boards/sf32*/
+    - drivers/**/*sf32*
+    - dts/bindings/**/sifli,*
+    - dts/sifli/
+    - include/dt-bindings/**/sifli,*
+    - include/pbl/drivers/**/*sf32*
+    - soc/sifli/
+
+"Platforms: ST":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - boards/nucleo_*/
+    - boards/stm32*/
+    - docs/boards/nucleo_*/
+    - docs/boards/stm32*/
+    - drivers/**/*stm32*
+    - dts/bindings/**/st,*
+    - dts/st/
+    - include/dt-bindings/**/*stm32*
+    - include/pbl/drivers/**/*stm32*
+    - soc/st/
+
+Project:
+  status: maintained
+  maintainers:
+    - gmarull
+    - jplexer
+  files:
+    - .agents/
+    - .clang-format
+    - .clang-format-ignore
+    - .claude/
+    - .gitattributes
+    - .gitignore
+    - .gitmodules
+    - .ruff.toml
+    - AGENTS.md
+    - CONTRIBUTING.md
+    - LICENSE
+    - MAINTAINERS.yml
+    - README.md
+    - SECURITY.md
+    - docs/community/
+
+Rust:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - Cargo.*
+    - rust-toolchain.toml
+    - rust/
+    - samples/rust/
+
+Samples:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/samples/
+    - samples/
+
+"Subsystems: Analytics":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/analytics.md
+    - include/pbl/analytics/
+    - subsys/analytics/
+    - tests/unit/subsys/analytics/
+
+"Subsystems: Bluetooth":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/bluetooth.md
+    - docs/subsystems/bluetooth/
+    - include/pbl/bluetooth/
+    - samples/subsys/bluetooth/
+    - subsys/bluetooth/
+    - tests/integration/classic/
+    - tests/unit/subsys/bluetooth/
+
+"Subsystems: CANopen":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/canopen.md
+    - include/pbl/canopen/
+    - samples/subsys/canopen/
+    - subsys/canopen/
+    - tests/conformance/canopen/
+    - tests/unit/subsys/canopen/
+
+"Subsystems: Console":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/console.md
+    - include/pbl/console/
+    - subsys/console/
+    - tests/unit/subsys/console/
+
+"Subsystems: Core dumps":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/coredump.md
+    - include/pbl/coredump/
+    - subsys/coredump/
+    - tests/unit/subsys/coredump/
+
+"Subsystems: CRC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/crc.md
+    - include/pbl/crc/
+    - samples/subsys/crc/
+    - subsys/crc/
+    - tests/unit/subsys/crc/
+
+"Subsystems: Cron":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - include/pbl/cron/
+    - subsys/cron/
+
+"Subsystems: Crypto":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/crypto.md
+    - include/pbl/crypto/
+    - samples/subsys/crypto/
+    - subsys/crypto/
+    - tests/unit/subsys/crypto/
+
+"Subsystems: File system":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/fs.md
+    - include/pbl/fs/
+    - samples/subsys/fs/
+    - subsys/fs/
+    - tests/unit/subsys/fs/
+
+"Subsystems: Input":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/input.md
+    - include/pbl/input/
+    - samples/subsys/input/
+    - subsys/input/
+    - tests/unit/subsys/input/
+
+"Subsystems: Internationalization":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/i18n.md
+    - include/pbl/i18n/
+    - samples/subsys/i18n/
+    - subsys/i18n/
+    - tests/unit/subsys/i18n/
+
+"Subsystems: Loader":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - include/pbl/loader/
+    - samples/subsys/loader/
+    - subsys/loader/
+    - tests/unit/subsys/loader/
+
+"Subsystems: Logging":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/logging.md
+    - include/pbl/logging/
+    - samples/subsys/logging/
+    - subsys/logging/
+    - tests/unit/subsys/logging/
+
+"Subsystems: Networking":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - include/pbl/net/
+    - samples/subsys/net/
+    - subsys/net/
+    - tests/conformance/net/
+    - tests/unit/subsys/net/
+
+"Subsystems: Pebble protocol":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/pp/
+    - include/pbl/pp/
+    - samples/subsys/pp/
+    - subsys/pp/
+    - tests/unit/subsys/pp/
+
+"Subsystems: Profiler":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/profiler.md
+    - include/pbl/profiler/
+    - samples/subsys/profiler/
+    - subsys/profiler/
+
+"Subsystems: RTT":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/rtt.md
+    - include/pbl/rtt/
+    - subsys/rtt/
+    - tests/unit/subsys/rtt/
+
+"Subsystems: Sensing":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/sensing.md
+    - include/pbl/sensing/
+    - subsys/sensing/
+    - tests/unit/subsys/sensing/
+
+"Subsystems: Settings":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - include/pbl/settings/
+    - samples/subsys/settings/
+    - subsys/settings/
+    - tests/unit/subsys/settings/
+
+"Subsystems: Shell":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/shell.md
+    - include/pbl/shell/
+    - samples/subsys/shell/
+    - subsys/shell/
+
+"Subsystems: Task watchdog":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/task_watchdog.md
+    - include/pbl/task_wdt/
+    - samples/subsys/task_wdt/
+    - subsys/task_wdt/
+    - tests/unit/subsys/task_wdt/
+
+"Subsystems: USB":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/subsystems/usb.md
+    - include/pbl/usb/
+    - samples/subsys/usb/
+    - subsys/usb/
+    - tests/unit/subsys/usb/
+
+Tests:
+  status: maintained
+  maintainers:
+    - gmarull
+  collaborators:
+    - jplexer
+  files:
+    - tests/
+
+"Third-party: Bootloaders":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/bootloaders/
+
+"Third-party: CMSIS":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/cmsis_core/
+
+"Third-party: Devicetree":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/devicetree/
+
+"Third-party: FatFs":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/fatfs/
+
+"Third-party: fff":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/fff/
+
+"Third-party: Iconography":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - third_party/resources/
+
+"Third-party: LVGL":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - docs/third_party/lvgl.md
+    - third_party/lvgl/
+
+"Third-party: Mbed TLS":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/mbedtls/
+
+"Third-party: Moddable":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - docs/third_party/moddable.md
+    - third_party/moddable/
+
+"Third-party: nanopb":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/nanopb/
+
+"Third-party: NimBLE":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/nimble/
+
+"Third-party: Non-free":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/nonfree/
+
+"Third-party: nrfx":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/hal_nordic/
+
+"Third-party: picolibc":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/picolibc/
+
+"Third-party: QR Code generator":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/qr_code_generator/
+
+"Third-party: Samsa":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - third_party/samsa/
+
+"Third-party: SBC":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/sbc/
+
+"Third-party: Speex":
+  status: maintained
+  maintainers:
+    - jplexer
+  files:
+    - third_party/speex/
+
+"Third-party: TinyMT":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/tinymt/
+
+"Third-party: upng":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/upng/
+
+"Third-party: uzlib":
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - third_party/uzlib/
+
+Tools:
+  status: maintained
+  maintainers:
+    - gmarull
+  files:
+    - .gdbinit
+    - docs/pbl/
+    - tools/
+  files-exclude:
+    - tools/cmake/
+    - tools/devicetree/
+    - tools/gitlint/

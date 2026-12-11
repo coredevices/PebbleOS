@@ -164,6 +164,7 @@ programmers/index.md
 :caption: Community
 
 community/contributing.md
+community/maintainers.md
 ```
 
 ```{toctree}
