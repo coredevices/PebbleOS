@@ -1,11 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <errno.h>
+
 #include <pbl/console/console.h>
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mutex.h>
 #include <pbl/kernel/print.h>
+#include <pbl/kernel/reboot.h>
 #include <pbl/kernel/sched.h>
 
 #include <console/console_private.h>
@@ -22,6 +25,21 @@ static bool s_text_mid_line;
 
 static PBL_MUTEX_DEFINE(s_tx_lock);
 static char s_last_char = '\n';
+
+// After a panic, output is sent polled: nothing may be left queued
+static bool s_polled;
+
+static void prv_write(const char *data, size_t len) {
+  if (!s_polled) {
+    (void)pbl_uart_write(CONSOLE_UART, data, len, PBL_FOREVER);
+    return;
+  }
+
+  for (size_t i = 0; i < len; i++) {
+    pbl_uart_poll_out(CONSOLE_UART, (uint8_t)data[i]);
+  }
+  pbl_uart_flush(CONSOLE_UART);
+}
 
 static bool prv_can_lock(void) {
   return !(pbl_irq_is_locked() || pbl_in_isr() || !pbl_kernel_is_running() ||
@@ -41,18 +59,39 @@ void pbl_console_unlock(void) {
 }
 
 void pbl_console_putchar(char c) {
-  pbl_uart_poll_out(CONSOLE_UART, c);
+  prv_write(&c, 1U);
 }
 
 void pbl_console_flush(void) {
   pbl_uart_flush(CONSOLE_UART);
 }
 
-void pbl_console_write_raw(const char *data, size_t len) {
-  for (size_t i = 0; i < len; i++) {
-    pbl_console_putchar(data[i]);
-  }
+void pbl_console_panic(void) {
+  s_polled = true;
+  // Locked, so that the flush sends polled rather than waiting for the interrupt
+  pbl_irq_lock();
   pbl_console_flush();
+  pbl_irq_unlock();
+}
+
+// What is queued goes out before a reset or power-off
+static void prv_sys_off(enum pbl_sys_off_mode mode, void *user_data) {
+  pbl_console_flush();
+}
+
+static int prv_never_cuts(void *user_data) {
+  return -ENOTSUP;
+}
+
+PBL_SYS_OFF_HANDLER_DEFINE(console_restart, PBL_SYS_OFF_RESTART, PBL_SYS_OFF_PRIO_LOW, prv_sys_off,
+                           nullptr);
+PBL_SYS_OFF_HANDLER_DEFINE(console_power_off, PBL_SYS_OFF_POWER_OFF, PBL_SYS_OFF_PRIO_LOW,
+                           prv_sys_off, nullptr);
+PBL_SYS_OFF_POWER_CUT_HANDLER_DEFINE(console_power_cut, PBL_SYS_OFF_PRIO_HIGH, prv_never_cuts,
+                                     prv_sys_off, nullptr);
+
+void pbl_console_write_raw(const char *data, size_t len) {
+  prv_write(data, len);
   if (len > 0) {
     s_last_char = data[len - 1];
   }

@@ -30,6 +30,9 @@ void pbl_console_putchar(char c);
 //! Wait for what was written to go out.
 void pbl_console_flush(void);
 
+//! Send what is queued and write polled from then on, for code that stops the system.
+void pbl_console_panic(void);
+
 //! Write to the port without taking the lock, for use in fault handlers and between
 //! pbl_console_log_begin() and pbl_console_log_end().
 void pbl_console_write_raw(const char *data, size_t len);
