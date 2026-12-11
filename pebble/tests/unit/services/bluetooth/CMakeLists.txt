@@ -67,3 +67,19 @@ pebble_unit_test(test_bt_settings
   DEFINES CONFIG_SERVICE_BLOB_DB
   PLATFORMS emery
 )
+
+pebble_unit_test(test_bt_local_id
+  SOURCES
+    pebble/services/bluetooth/local_id.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gap/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+)
