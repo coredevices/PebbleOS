@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <pbl/notify/notify.h>
+
 #include <pbl_test.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
@@ -9,6 +11,8 @@
 
 // Stubs
 ////////////////////////////////////////////////////////////////
+
+PBL_NOTIFY_CHANNEL_DEFINE(language_pack_language, uint32_t);
 
 // Functions under test
 /////////////////////////

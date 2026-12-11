@@ -69,6 +69,7 @@ pebble_unit_test(test_alarm_layout
     pebble/src/services/timeline/attribute.c
     kernel/timezone.c
     pebble/src/services/clock/time.c
+    subsys/notify/notify.c
   PLATFORMS emery gabbro
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
