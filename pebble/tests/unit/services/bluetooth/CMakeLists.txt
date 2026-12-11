@@ -67,3 +67,125 @@ pebble_unit_test(test_bt_settings
   DEFINES CONFIG_SERVICE_BLOB_DB
   PLATFORMS emery
 )
+
+pebble_unit_test(test_bt_local_id
+  SOURCES
+    pebble/services/bluetooth/local_id.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/host/services/gap/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+)
+
+pebble_unit_test(test_bt_gateway
+  SOURCES
+    pebble/services/bluetooth/gateway.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_PP_TRANSPORT_GATT=1
+    CONFIG_BT_ANCS_CLIENT=1
+    CONFIG_BT_AMS_CLIENT=1
+)
+
+pebble_unit_test(test_bt_advertising
+  SOURCES
+    pebble/services/bluetooth/advertising.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  OVERRIDES version
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_SERVICE_BLUETOOTH_VENDOR_ID=0x0EEA
+    CONFIG_SERVICE_BLUETOOTH_ADV_RECONNECT=1
+)
+
+# With hands-free calls, without the reconnection advertisement.
+pebble_unit_test(test_bt_advertising_handsfree
+  SOURCE test_bt_advertising.c
+  SOURCES
+    pebble/services/bluetooth/advertising.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  OVERRIDES version
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_SERVICE_BLUETOOTH_VENDOR_ID=0x0EEA
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+)
+
+pebble_unit_test(test_bt_ctl
+  SOURCES
+    pebble/services/bluetooth/bluetooth_ctl.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_BT_SERVICE_BAS=1
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+    CONFIG_SETTINGS=1
+)
+
+pebble_unit_test(test_bt_link
+  SOURCES
+    pebble/services/bluetooth/link.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_BT_RESPONSE_TIME_MIN_INTERVAL_MS=15
+    CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MIN_MS=45
+    CONFIG_BT_RESPONSE_TIME_MAX_INTERVAL_MAX_MS=60
+)
+
+pebble_unit_test(test_bt_handsfree
+  SOURCES
+    pebble/services/bluetooth/handsfree.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_BREDR=1
+    CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
+    CONFIG_BT_HANDSFREE_AEC=1
+    CONFIG_BT_PHONEBOOK=1
+    CONFIG_CHARGER_HIGH_LOAD=1
+)

@@ -34,12 +34,26 @@
 #include <pebble/services/time.h>
 
 static bool s_prefs_24h_style;
+static bool s_timezone_source_manual;
+static bool s_time_source_manual;
+static int16_t s_automatic_timezone_id = -1;
+static struct pbl_pp_session *s_system_session = (struct pbl_pp_session *)1;
+static uint8_t s_sent[16];
+static size_t s_sent_len;
+static uint16_t s_sent_endpoint;
+static int s_send_count;
 
 #define TIMEZONE_FIXTURE_PATH "timezones"
 
 // Setup
 /////////////////////////
 PBL_TEST_SETUP(clock) {
+  s_timezone_source_manual = false;
+  s_time_source_manual = false;
+  s_automatic_timezone_id = -1;
+  s_system_session = (struct pbl_pp_session *)1;
+  s_send_count = 0;
+  s_sent_len = 0;
   // Setup resources
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
@@ -49,6 +63,8 @@ PBL_TEST_SETUP(clock) {
 
 extern void prv_update_time_info_and_generate_event(time_t *t, TimezoneInfo *tz_info);
 extern void prv_watch_dst(struct pbl_work *work);
+extern void clock_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
+                                        size_t length);
 
 // Hourly chime instrumentation
 //////////////////////////////
@@ -98,19 +114,35 @@ void shell_prefs_set_clock_24h_style(bool is_24h_style) {
   s_prefs_24h_style = is_24h_style;
 }
 bool shell_prefs_is_timezone_source_manual(void) {
-  return false;
+  return s_timezone_source_manual;
 }
 void shell_prefs_set_timezone_source_manual(bool manual) {
+  s_timezone_source_manual = manual;
 }
 bool shell_prefs_is_time_source_manual(void) {
-  return false;
+  return s_time_source_manual;
 }
 void shell_prefs_set_time_source_manual(bool manual) {
+  s_time_source_manual = manual;
 }
 int16_t shell_prefs_get_automatic_timezone_id(void) {
-  return -1;
+  return s_automatic_timezone_id;
 }
 void shell_prefs_set_automatic_timezone_id(int16_t timezone_id) {
+  s_automatic_timezone_id = timezone_id;
+}
+
+struct pbl_pp_session *pbl_pp_session_get_system(void) {
+  return s_system_session;
+}
+
+int pbl_pp_send(struct pbl_pp_session *session, uint16_t endpoint_id, const uint8_t *data,
+                size_t length, uint32_t timeout_ms) {
+  s_send_count++;
+  s_sent_endpoint = endpoint_id;
+  s_sent_len = length;
+  memcpy(s_sent, data, length < sizeof(s_sent) ? length : sizeof(s_sent));
+  return 0;
 }
 bool shell_prefs_get_language_english(void) {
   return false;
@@ -1671,4 +1703,404 @@ PBL_TEST(clock, prev_dst_kept_northern) {
 PBL_TEST(clock, prev_dst_kept_southern) {
   // Chatham, DST spans the new year: 2026-01-15 00:00 UTC
   prv_check_prev_dst_kept(9, 1768435200);
+}
+
+// Time endpoint
+///////////////////////////
+
+static size_t prv_timezone_msg(uint8_t *msg, time_t utc, int16_t offset_min, const char *name) {
+  const size_t name_len = strlen(name);
+  msg[0] = 0x03;
+  msg[1] = (uint8_t)(utc >> 24);
+  msg[2] = (uint8_t)(utc >> 16);
+  msg[3] = (uint8_t)(utc >> 8);
+  msg[4] = (uint8_t)utc;
+  msg[5] = (uint8_t)((uint16_t)offset_min >> 8);
+  msg[6] = (uint8_t)offset_min;
+  msg[7] = (uint8_t)name_len;
+  memcpy(&msg[8], name, name_len);
+  return 8 + name_len;
+}
+
+static void prv_clear_timezone(void) {
+  tz_storage_clear();
+  time_util_update_timezone(&(TimezoneInfo){}, 0, 0);
+}
+
+// A fixed offset with no region, as the phone sets for an unknown one
+static void prv_set_offset_timezone(int32_t gmtoff) {
+  TimezoneInfo tz_info = {.tm_zone = "TST", .timezone_id = -1, .tm_gmtoff = gmtoff};
+  tz_storage_save(&tz_info);
+  clock_init();
+  clock_set_24h_style(false);
+}
+
+PBL_TEST(clock, endpoint_get_time) {
+  fake_rtc_init(0, 0x12345678);
+  const uint8_t msg[] = {0x00};
+  clock_protocol_msg_callback(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(s_send_count, 1);
+  pbl_test_assert_eq(s_sent_endpoint, 11);
+  const uint8_t expected[] = {0x01, 0x12, 0x34, 0x56, 0x78};
+  pbl_test_assert_eq(s_sent_len, sizeof(expected));
+  pbl_test_assert_mem_eq(s_sent, expected, sizeof(expected));
+}
+
+PBL_TEST(clock, endpoint_ignores_other_commands) {
+  fake_rtc_init(0, 1000);
+  fake_event_reset_count();
+  const uint8_t request[] = {0x04};
+  clock_protocol_msg_callback(NULL, request, sizeof(request));
+  const uint8_t unknown[] = {0x7f, 0x00};
+  clock_protocol_msg_callback(NULL, unknown, sizeof(unknown));
+  pbl_test_assert_eq(s_send_count, 0);
+  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(pbl_realtime(), 1000);
+}
+
+PBL_TEST(clock, endpoint_set_local_time) {
+  // the deprecated command sends local time
+  fake_rtc_init(0, 0);
+  prv_set_offset_timezone(2 * PBL_SEC_PER_HOUR);
+  fake_event_reset_count();
+  uint8_t msg[] = {0x02, 0x54, 0xA5, 0x3B, 0xC0}; // 1420114880
+  clock_protocol_msg_callback(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(pbl_realtime(), 1420114880 - 2 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_SET_TIME_EVENT);
+
+  // without a timezone it is taken as is
+  prv_clear_timezone();
+  clock_protocol_msg_callback(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(pbl_realtime(), 1420114880);
+
+  // manual time: ignored
+  s_time_source_manual = true;
+  fake_rtc_init(0, 5);
+  clock_protocol_msg_callback(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(pbl_realtime(), 5);
+}
+
+PBL_TEST(clock, endpoint_set_time_and_region) {
+  fake_rtc_init(0, 0);
+  prv_clear_timezone();
+  clock_init();
+  fake_event_reset_count();
+
+  // 2015-01-01 12:00 UTC, Los Angeles
+  uint8_t msg[64];
+  const char *name = "America/Los_Angeles";
+  const size_t len = prv_timezone_msg(msg, 1420113600, -480, name);
+  clock_protocol_msg_callback(NULL, msg, len);
+
+  pbl_test_assert_eq(pbl_realtime(), 1420113600);
+  pbl_test_assert(clock_is_timezone_set());
+  const int region = timezone_database_find_region_by_name(name, strlen(name));
+  pbl_test_assert(region >= 0);
+  pbl_test_assert_eq(clock_get_timezone_region_id(), region);
+  pbl_test_assert_eq(s_automatic_timezone_id, region);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), -8 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
+  PebbleEvent e = fake_event_get_last();
+  pbl_test_assert_eq(e.type, PEBBLE_SET_TIME_EVENT);
+  pbl_test_assert_eq(e.set_time_info.gmt_offset_delta, -8 * PBL_SEC_PER_HOUR);
+
+  char region_name[TIMEZONE_NAME_LENGTH];
+  clock_get_timezone_region(region_name, sizeof(region_name));
+  pbl_test_assert_str_eq(region_name, name);
+  clock_get_timezone_region(NULL, 0);
+
+  // in July the region is on daylight time
+  const size_t july_len = prv_timezone_msg(msg, 1435752000, -420, name);
+  clock_protocol_msg_callback(NULL, msg, july_len);
+  pbl_test_assert(pbl_tz_is_dst(pbl_realtime()));
+
+  prv_clear_timezone();
+}
+
+PBL_TEST(clock, endpoint_unknown_region) {
+  fake_rtc_init(0, 0);
+  prv_clear_timezone();
+  clock_init();
+
+  uint8_t msg[64];
+  size_t len = prv_timezone_msg(msg, 1420113600, 330, "Nowhere/Land");
+  clock_protocol_msg_callback(NULL, msg, len);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), 330 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(clock_get_timezone_region_id(), -1);
+  pbl_test_assert_eq(s_automatic_timezone_id, -1);
+  char region_name[TIMEZONE_NAME_LENGTH];
+  clock_get_timezone_region(region_name, sizeof(region_name));
+  pbl_test_assert_str_eq(region_name, "UTC+5.50");
+
+  // no name at all
+  len = prv_timezone_msg(msg, 1420113600, -240, "");
+  clock_protocol_msg_callback(NULL, msg, len);
+  clock_get_timezone_region(region_name, sizeof(region_name));
+  pbl_test_assert_str_eq(region_name, "UTC-4");
+
+  // a wrong length is dropped
+  len = prv_timezone_msg(msg, 1, 60, "X");
+  clock_protocol_msg_callback(NULL, msg, len + 1);
+  pbl_test_assert_eq(pbl_realtime(), 1420113600);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), -4 * PBL_SEC_PER_HOUR);
+
+  prv_clear_timezone();
+  clock_get_timezone_region(region_name, sizeof(region_name));
+  pbl_test_assert_str_eq(region_name, "---");
+}
+
+PBL_TEST(clock, endpoint_manual_sources) {
+  fake_rtc_init(0, 100);
+  prv_set_offset_timezone(PBL_SEC_PER_HOUR);
+  uint8_t msg[64];
+  const size_t len = prv_timezone_msg(msg, 1420113600, -480, "America/Los_Angeles");
+
+  // manual timezone: only the time is taken, and the phone's region still recorded
+  clock_set_manual_timezone_source(true);
+  pbl_test_assert(clock_timezone_source_is_manual());
+  clock_protocol_msg_callback(NULL, msg, len);
+  pbl_test_assert_eq(pbl_realtime(), 1420113600);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), PBL_SEC_PER_HOUR);
+  pbl_test_assert(s_automatic_timezone_id >= 0);
+  clock_set_manual_timezone_source(false);
+
+  // manual time: nothing is taken
+  clock_set_manual_time_source(true);
+  pbl_test_assert(clock_time_source_is_manual());
+  fake_rtc_init(0, 100);
+  prv_timezone_msg(msg, 1420113600, -480, "America/Los_Angeles");
+  clock_protocol_msg_callback(NULL, msg, len);
+  pbl_test_assert_eq(pbl_realtime(), 100);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), PBL_SEC_PER_HOUR);
+  clock_set_manual_time_source(false);
+  pbl_test_assert(!clock_time_source_is_manual());
+
+  prv_clear_timezone();
+}
+
+PBL_TEST(clock, request_time_from_phone) {
+  clock_request_time_from_phone();
+  pbl_test_assert_eq(s_send_count, 1);
+  pbl_test_assert_eq(s_sent_endpoint, 11);
+  pbl_test_assert_eq(s_sent_len, 1);
+  pbl_test_assert_eq(s_sent[0], 0x04);
+
+  s_system_session = NULL;
+  clock_request_time_from_phone();
+  pbl_test_assert_eq(s_send_count, 1);
+}
+
+PBL_TEST(clock, set_timezone_by_region_and_time) {
+  fake_rtc_init(0, 1420113600);
+  prv_set_offset_timezone(0);
+  const char *name = "Europe/Madrid";
+  const int region = timezone_database_find_region_by_name(name, strlen(name));
+  pbl_test_assert(region >= 0);
+  clock_set_timezone_by_region_id(region);
+  pbl_test_assert_eq(clock_get_timezone_region_id(), region);
+  pbl_test_assert_eq(pbl_tz_gmtoff(), PBL_SEC_PER_HOUR);
+
+  // setting the time keeps the region and updates its DST period
+  clock_set_time(1435752000);
+  pbl_test_assert_eq(pbl_realtime(), 1435752000);
+  pbl_test_assert(pbl_tz_is_dst(pbl_realtime()));
+
+  clock_timezone_clear();
+  pbl_test_assert(!clock_is_timezone_set());
+  time_util_update_timezone(&(TimezoneInfo){}, 0, 0);
+}
+
+PBL_TEST(clock, dst_change_raises_an_event) {
+  const char *name = "Europe/Madrid";
+  const int region = timezone_database_find_region_by_name(name, strlen(name));
+  // 2015-03-29 00:59 UTC, a minute before DST starts
+  fake_rtc_init(0, 1427590740);
+  prv_set_offset_timezone(0);
+  clock_set_timezone_by_region_id(region);
+  clock_init();
+  fake_event_reset_count();
+
+  prv_watch_dst(NULL);
+  pbl_test_assert_eq(fake_event_get_count(), 0);
+
+  fake_rtc_increment_time(60);
+  prv_watch_dst(NULL);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
+  PebbleEvent e = fake_event_get_last();
+  pbl_test_assert_eq(e.type, PEBBLE_SET_TIME_EVENT);
+  pbl_test_assert(e.set_time_info.dst_changed);
+
+  // only once
+  prv_watch_dst(NULL);
+  pbl_test_assert_eq(fake_event_get_count(), 1);
+  prv_clear_timezone();
+}
+
+// Formatting
+///////////////////////////
+
+PBL_TEST(clock, format_time) {
+  char buf[16];
+  clock_set_24h_style(true);
+  pbl_test_assert(clock_is_24h_style());
+  clock_format_time(buf, sizeof(buf), 7, 5, true);
+  pbl_test_assert_str_eq(buf, "7:05");
+  clock_format_time(buf, sizeof(buf), 19, 30, true);
+  pbl_test_assert_str_eq(buf, "19:30");
+
+  clock_set_24h_style(false);
+  clock_format_time(buf, sizeof(buf), 7, 5, true);
+  pbl_test_assert_str_eq(buf, "7:05 AM");
+  clock_format_time(buf, sizeof(buf), 0, 5, false);
+  pbl_test_assert_str_eq(buf, "12:05AM");
+  clock_format_time(buf, sizeof(buf), 19, 30, true);
+  pbl_test_assert_str_eq(buf, "7:30 PM");
+  clock_format_time(buf, sizeof(buf), 12, 0, false);
+  pbl_test_assert_str_eq(buf, "12:00PM");
+
+  pbl_test_assert_eq(clock_format_time(buf, 0, 1, 2, true), 0);
+  pbl_test_assert_eq(clock_format_time(NULL, 4, 1, 2, true), 0);
+}
+
+PBL_TEST(clock, copy_time_strings) {
+  fake_rtc_init(0, 0);
+  prv_set_offset_timezone(0);
+  // 2015-01-01 15:04 UTC
+  fake_rtc_init(0, 1420124640);
+  char buf[16];
+  clock_copy_time_string(buf, sizeof(buf));
+  pbl_test_assert_str_eq(buf, "3:04 PM");
+  clock_copy_time_string_timestamp(buf, sizeof(buf), 1420124640 - 6 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_str_eq(buf, "9:04 AM");
+
+  char number[8];
+  char word[8];
+  clock_get_time_number(number, sizeof(number), 1420124640);
+  clock_get_time_word(word, sizeof(word), 1420124640);
+  pbl_test_assert_str_eq(number, "3:04");
+  pbl_test_assert_str_eq(word, "PM");
+
+  clock_set_24h_style(true);
+  clock_get_time_number(number, sizeof(number), 1420124640);
+  pbl_test_assert_eq(clock_get_time_word(word, sizeof(word), 1420124640), 0);
+  pbl_test_assert_str_eq(number, "15:04");
+  pbl_test_assert_str_eq(word, "");
+
+  struct pbl_tm tm;
+  clock_get_time_tm(&tm);
+  pbl_test_assert_eq(tm.tm_hour, 15);
+  pbl_test_assert_eq(tm.tm_min, 4);
+
+  char long_buf[TIME_STRING_BUFFER_SIZE];
+  pbl_test_assert_ptr_eq(time_t_to_string(long_buf, 1420124640), long_buf);
+  pbl_test_assert(strlen(long_buf) > 0);
+}
+
+PBL_TEST(clock, friendly_date) {
+  fake_rtc_init(0, 0);
+  prv_set_offset_timezone(0);
+  // Thursday 2015-01-01 12:00 UTC
+  const time_t now = 1420113600;
+  fake_rtc_init(0, now);
+  char buf[32];
+  clock_get_friendly_date(buf, sizeof(buf), now + PBL_SEC_PER_HOUR);
+  pbl_test_assert_str_eq(buf, "Today");
+  clock_get_friendly_date(buf, sizeof(buf), now - PBL_SEC_PER_DAY);
+  pbl_test_assert_str_eq(buf, "Yesterday");
+  clock_get_friendly_date(buf, sizeof(buf), now + PBL_SEC_PER_DAY);
+  pbl_test_assert_str_eq(buf, "Tomorrow");
+  clock_get_friendly_date(buf, sizeof(buf), now + 3 * PBL_SEC_PER_DAY);
+  pbl_test_assert_str_eq(buf, "Sunday");
+  clock_get_friendly_date(buf, sizeof(buf), now + 20 * PBL_SEC_PER_DAY);
+  pbl_test_assert_str_eq(buf, "January 21");
+}
+
+PBL_TEST(clock, dates_and_relative_wrappers) {
+  fake_rtc_init(0, 0);
+  prv_set_offset_timezone(0);
+  const time_t now = 1420113600;
+  fake_rtc_init(0, now);
+  char buf[64];
+
+  clock_get_date(buf, sizeof(buf), now);
+  pbl_test_assert(strlen(buf) > 0);
+  struct pbl_tm tm;
+  pbl_localtime_r(&now, &tm);
+  char tm_buf[64];
+  clock_get_date_tm(tm_buf, sizeof(tm_buf), &tm);
+  pbl_test_assert_str_eq(buf, tm_buf);
+  clock_get_day_date(buf, sizeof(buf), now);
+  pbl_test_assert(strlen(buf) > 0);
+
+  clock_get_since_time(buf, sizeof(buf), now - 5 * PBL_SEC_PER_MIN);
+  pbl_test_assert_str_eq(buf, "5 minutes ago");
+  clock_get_until_time(buf, sizeof(buf), now + 5 * PBL_SEC_PER_MIN, 24);
+  pbl_test_assert_str_eq(buf, "In 5 minutes");
+  clock_get_until_time_without_fulltime(buf, sizeof(buf), now + 3 * PBL_SEC_PER_HOUR, 1);
+  pbl_test_assert(strlen(buf) > 0);
+}
+
+PBL_TEST(clock, event_relative_time) {
+  fake_rtc_init(0, 0);
+  prv_set_offset_timezone(0);
+  const time_t now = 1420113600; // 12:00
+  const time_t today = 1420070400;
+  fake_rtc_init(0, now);
+  char number[16];
+  char word[16];
+
+  // all day
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word), today, 0, today,
+                                       true);
+  pbl_test_assert_str_eq(word, "Today");
+  pbl_test_assert_str_eq(number, "");
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word), today, 0,
+                                       today + PBL_SEC_PER_DAY, true);
+  pbl_test_assert_str_eq(word, "All day");
+
+  // in 30 minutes
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now + 30 * PBL_SEC_PER_MIN, 30, today, false);
+  pbl_test_assert_str_eq(number, "30");
+  pbl_test_assert_str_eq(word, " MIN. TO");
+
+  // in under a minute
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word), now + 10, 30,
+                                       today, false);
+  pbl_test_assert_str_eq(word, "Now");
+  pbl_test_assert_str_eq(number, "");
+
+  // in three hours: the time
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now + 3 * PBL_SEC_PER_HOUR, 30, today, false);
+  pbl_test_assert_str_eq(number, "3:00");
+  pbl_test_assert_str_eq(word, "PM");
+
+  // started a minute ago, mostly still to come
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now - PBL_SEC_PER_MIN, 60, today, false);
+  pbl_test_assert_str_eq(word, "Now");
+
+  // mostly past, started under a minute ago
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word), now - 10, 0,
+                                       today, false);
+  pbl_test_assert_str_eq(word, "Now");
+
+  // past: the time it started
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now - 2 * PBL_SEC_PER_HOUR, 30, today, false);
+  pbl_test_assert_str_eq(number, "10:00");
+  pbl_test_assert_str_eq(word, "AM");
+
+  // last day of an event that started yesterday: its end
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now - PBL_SEC_PER_DAY, 26 * 60, today, false);
+  pbl_test_assert_str_eq(number, "2:00");
+  pbl_test_assert_str_eq(word, "PM");
+
+  // middle day of a three day event
+  clock_get_event_relative_time_string(number, sizeof(number), word, sizeof(word),
+                                       now - PBL_SEC_PER_DAY, 3 * 24 * 60, today, false);
+  pbl_test_assert_str_eq(word, "Today");
+  pbl_test_assert_str_eq(number, "");
 }

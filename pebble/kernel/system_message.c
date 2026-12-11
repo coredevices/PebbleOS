@@ -90,6 +90,11 @@ void sys_msg_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
                                    size_t length) {
   PBL_ASSERT_RUNNING_FROM_EXPECTED_TASK(PebbleTask_SysWorkq);
 
+  if (length < 2U) {
+    PBL_LOG_ERR("Invalid message received, length %u", (unsigned int)length);
+    return;
+  }
+
   SystemMessageType t = data[1];
 
   PBL_LOG_DBG("Received sysmsg: %u", t);

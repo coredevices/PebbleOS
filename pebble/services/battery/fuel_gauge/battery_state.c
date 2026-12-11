@@ -281,11 +281,12 @@ static void prv_update_state(void *force_update) {
 
   // Hashed logging takes at most 7 arguments, so the estimate goes on its own
   // line.
-  PBL_LOG_VERBOSE("Battery state: v_mv: %ld, i_ua: %ld, t_mc: %ld, td_ms: %lu, fg: %d",
+  PBL_LOG_VERBOSE("Battery state: v_mv: %" PRId32 ", i_ua: %" PRId32 ", t_mc: %" PRId32
+                  ", td_ms: %" PRIu32 ", fg: %d",
                   constants.voltage_mv, constants.current_ua, constants.temp_mc,
                   (uint32_t)(delta * 1000.0f), (int)fg_state);
-  PBL_LOG_VERBOSE("Battery estimate: soc: %u, tte: %lu, ttf: %lu", s_last_battery_charge_state.pct,
-                  s_last_tte, s_last_ttf);
+  PBL_LOG_VERBOSE("Battery estimate: soc: %u, tte: %" PRIu32 ", ttf: %" PRIu32,
+                  s_last_battery_charge_state.pct, s_last_tte, s_last_ttf);
 
   if (update || (((now - s_last_log) / PBL_TICK_HZ > LOG_MIN_SEC) &&
                  (s_last_battery_charge_state.is_charging || (pct < ALWAYS_UPDATE_PCT)))) {

@@ -472,6 +472,57 @@ pebble_unit_test(test_hrm_manager
     pebble/tests/unit/support/fakes/fake_accel_service.c
 )
 
+pebble_unit_test(test_hrm_agc
+  SOURCES
+    pebble/services/hrm/hrm_agc.c
+  DEFINES
+    CONFIG_SERVICE_HRM_LOG_LEVEL=0
+)
+
+pebble_unit_test(test_hrm_ppg
+  SOURCES
+    pebble/services/hrm/hrm_agc.c
+    pebble/services/hrm/hrm_ppg.c
+    drivers/base/device.c
+    drivers/sensor/sensor.c
+    drivers/sensor/ppg/sim.c
+  DEFINES
+    CONFIG_HRM_HRV
+    CONFIG_SERVICE_HRM_LOG_LEVEL=0
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+)
+
+pebble_unit_test(test_hrm_backend_sim
+  SOURCES
+    pebble/services/hrm/backend_sim.c
+    pebble/services/hrm/hrm_agc.c
+    pebble/services/hrm/hrm_ppg.c
+    drivers/base/device.c
+    drivers/sensor/sensor.c
+    drivers/sensor/ppg/sim.c
+  DEFINES
+    CONFIG_SERVICE_HRM_LOG_LEVEL=0
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+)
+
+pebble_unit_test(test_stationary
+  SOURCES
+    pebble/services/stationary/service.c
+  DEFINES
+    CONFIG_SERVICE_STATIONARY_MODE
+    CONFIG_SERVICE_STATIONARY_LOG_LEVEL=0
+)
+
+pebble_unit_test(test_ecompass
+  SOURCES
+    pebble/services/ecompass/service.c
+    pebble/tests/unit/support/fakes/fake_events.c
+  DEFINES
+    CONFIG_SERVICE_ECOMPASS_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/services/app_glances/app_glance_service.c
@@ -535,6 +586,7 @@ pebble_unit_test(test_ams_util
 
 add_subdirectory(activity)
 add_subdirectory(app_message)
+add_subdirectory(battery)
 add_subdirectory(blob_db)
 add_subdirectory(bluetooth)
 add_subdirectory(compositor)
@@ -542,3 +594,134 @@ add_subdirectory(health)
 add_subdirectory(notifications)
 add_subdirectory(protobuf_log)
 add_subdirectory(timeline)
+
+pebble_unit_test(test_put_bytes_storage_raw
+  SOURCES
+    drivers/flash/crc.c
+    pebble/services/put_bytes/put_bytes_storage_raw.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
+
+pebble_unit_test(test_get_bytes_storage
+  SOURCES
+    pebble/services/get_bytes/get_bytes_storage.c
+  DEFINES
+    CONFIG_COREDUMP=1
+    CONFIG_FS=1
+)
+
+pebble_unit_test(test_battery_state_store
+  SOURCES
+    pebble/services/battery/battery_state_store.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
+
+pebble_unit_test(test_battery_state_store_settings
+  SOURCE test_battery_state_store.c
+  MODULES settings time
+  SOURCES
+    pebble/services/battery/battery_state_store.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_SETTINGS=1
+)
+
+pebble_unit_test(test_tz_storage_flash
+  SOURCES
+    pebble/services/clock/tz_storage_flash.c
+    tests/unit/support/fakes/fake_spi_flash.c
+)
+
+pebble_unit_test(test_app_order_endpoint
+  SOURCES
+    pebble/services/app_order_endpoint/service.c
+)
+
+pebble_unit_test(test_health_sync_endpoint
+  SOURCES
+    pebble/services/health_sync_endpoint/service.c
+)
+
+pebble_unit_test(test_app_log_endpoint
+  SOURCES
+    pebble/services/app_log_endpoint/service.c
+)
+
+pebble_unit_test(test_log_dump_endpoint
+  SOURCES
+    pebble/services/log_dump_endpoint/service.c
+)
+
+pebble_unit_test(test_poll_remote
+  SOURCES
+    pebble/services/poll_remote/service.c
+)
+
+pebble_unit_test(test_firmware_update
+  SOURCES
+    pebble/services/firmware_update/service.c
+)
+
+pebble_unit_test(test_send_text_service
+  SOURCES
+    pebble/services/send_text_service/service.c
+)
+
+pebble_unit_test(test_alarm_tones
+  SOURCES
+    pebble/services/alarms/alarm_tones.c
+)
+
+pebble_unit_test(test_touch_nav_service
+  SOURCES
+    pebble/services/touch/touch_nav_service.c
+    pebble/applib/graphics/gtypes.c
+    pebble/applib/ui/layer.c
+    pebble/applib/ui/recognizer/recognizer.c
+    pebble/applib/ui/recognizer/recognizer_manager.c
+    pebble/applib/ui/recognizer/pan.c
+    pebble/applib/ui/recognizer/swipe.c
+    pebble/applib/ui/recognizer/tap.c
+    pebble/applib/ui/recognizer/touch_nav.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_TOUCH
+)
+
+pebble_unit_test(test_mic_source
+  SOURCES
+    pebble/services/mic_manager/mic_source.c
+  DEFINES
+    CONFIG_SERVICE_MIC_MANAGER_QUEUE_MAX_MS=320
+    CONFIG_SERVICE_MIC_MANAGER_QUEUE_MIN_MS=128
+)
+
+pebble_unit_test(test_event_service
+  SOURCES
+    pebble/services/event_service/service.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
+
+pebble_unit_test(test_idle_watchdog
+  SOURCES
+    pebble/services/idle_watchdog/service.c
+  OVERRIDES nimble_ble
+)
+
+pebble_unit_test(test_rtc_sync
+  SOURCES
+    pebble/services/clock/rtc_sync.c
+  DEFINES CONFIG_SERVICE_CLOCK_RTC_SAVE_INTERVAL=600
+)
+
+pebble_unit_test(test_process_commands
+  SOURCES
+    pebble/services/process_management/process_commands.c
+    subsys/shell/shell.c
+  DEFINES
+    CONFIG_SHELL
+    CONFIG_SHELL_ARGC_MAX=6
+    CONFIG_SHELL_CMD_BUFF_SIZE=64
+    CONFIG_SHELL_PRINTF_BUFF_SIZE=128
+    CONFIG_SHELL_RX_BUFF_SIZE=16
+)

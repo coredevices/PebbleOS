@@ -1,0 +1,154 @@
+/* SPDX-FileCopyrightText: 2026 Core Devices LLC */
+/* SPDX-License-Identifier: Apache-2.0 */
+
+#include <string.h>
+
+#include <pbl/board/partitions.h>
+#include <pbl/crc/crc.h>
+#include <pbl/drivers/flash.h>
+
+#include <fake_spi_flash.h>
+#include <fff.h>
+#include <pbl_test.h>
+#include <pebble/services/put_bytes/put_bytes.h>
+#include <pebble/services/put_bytes/put_bytes_storage_raw.h>
+#include <resource/resource_storage_flash.h>
+#include <system/firmware_storage.h>
+
+FAKE_VOID_FUNC(put_bytes_set_response_time, enum pbl_bt_response_time_state, uint16_t);
+
+#define RES_BANK_BEGIN PART_SYSTEM_RESOURCES_BANK_1_OFFSET
+#define RES_BANK_END   (PART_SYSTEM_RESOURCES_BANK_1_OFFSET + PBL_KIB(16))
+
+const SystemResourceBank *resource_storage_flash_get_unused_bank(void) {
+  static const SystemResourceBank bank = {
+    .begin = RES_BANK_BEGIN,
+    .end = RES_BANK_END,
+  };
+  return &bank;
+}
+
+// Firmware images leave room for their description, except with pblboot
+#ifdef CONFIG_BOOT_PBLBOOT
+#define FW_START_OFFSET 0U
+#else
+#define FW_START_OFFSET sizeof(FirmwareDescription)
+#endif
+
+static uint8_t s_data[5000];
+
+PBL_TEST_SETUP(put_bytes_storage_raw) {
+  RESET_FAKE(put_bytes_set_response_time);
+  FFF_RESET_HISTORY();
+  fake_spi_flash_init(0, PART_DEBUG_DB_OFFSET + PART_DEBUG_DB_SIZE);
+  for (size_t i = 0; i < sizeof(s_data); i++) {
+    s_data[i] = (uint8_t)(i * 7 + 1);
+  }
+}
+
+PBL_TEST_TEARDOWN(put_bytes_storage_raw) {
+  fake_spi_flash_cleanup();
+}
+
+PBL_TEST(put_bytes_storage_raw, max_size) {
+  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectFirmware), PART_FIRMWARE_DEST_SIZE);
+  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectRecovery), PART_FIRMWARE_DEST_SIZE);
+  pbl_test_assert_eq(pb_storage_raw_get_max_size(ObjectSysResources),
+                     RES_BANK_END - RES_BANK_BEGIN);
+}
+
+PBL_TEST(put_bytes_storage_raw, init_erases_and_lowers_responsiveness) {
+  const uint8_t junk[4] = {1, 2, 3, 4};
+  pbl_flash_write(FLASH, RES_BANK_BEGIN + 100, junk, sizeof(junk));
+
+  PutBytesStorage storage = {0};
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, 0));
+  pbl_test_assert_eq(storage.current_offset, 0);
+  pbl_test_assert(pbl_flash_is_erased(FLASH, RES_BANK_BEGIN, RES_BANK_END - RES_BANK_BEGIN));
+
+  // Lowered for the erase only, then restored
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.call_count, 2);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.arg0_history[0], PBL_BT_RESPONSE_TIME_MIN);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.arg1_history[0], 0);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.arg1_history[1],
+                     PUT_BYTES_FAST_LINK_TIMEOUT_S);
+
+  pb_storage_raw_deinit(&storage, true);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.call_count, 3);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.arg1_val, PUT_BYTES_FAST_LINK_TIMEOUT_S);
+}
+
+PBL_TEST(put_bytes_storage_raw, firmware_write_and_crc) {
+  PutBytesStorage storage = {0};
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectFirmware, sizeof(s_data), nullptr, 0));
+  pbl_test_assert_eq(storage.current_offset, FW_START_OFFSET);
+
+  pb_storage_raw_write(&storage, storage.current_offset, s_data, sizeof(s_data));
+  storage.current_offset += sizeof(s_data);
+
+  uint8_t out[sizeof(s_data)];
+  pbl_flash_read(FLASH, PART_FIRMWARE_DEST_OFFSET + FW_START_OFFSET, out, sizeof(out));
+  pbl_test_assert_mem_eq(out, s_data, sizeof(s_data));
+
+  // The CRCs leave the description out
+  pbl_test_assert_eq(pb_storage_raw_calculate_crc(&storage, PutBytesCrcType_Legacy),
+                     pbl_crc32_legacy(s_data, sizeof(s_data)));
+  pbl_test_assert_eq(pb_storage_raw_calculate_crc(&storage, PutBytesCrcType_CRC32),
+                     pbl_crc32(0, s_data, sizeof(s_data)));
+}
+
+PBL_TEST(put_bytes_storage_raw, resume_does_not_erase) {
+  pbl_flash_write(FLASH, RES_BANK_BEGIN, s_data, 100);
+
+  PutBytesStorage storage = {0};
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectSysResources, 1000, nullptr, 100));
+  pbl_test_assert_eq(storage.current_offset, 100);
+  pbl_test_assert_eq(put_bytes_set_response_time_fake.call_count, 0);
+
+  uint8_t out[100];
+  pbl_flash_read(FLASH, RES_BANK_BEGIN, out, sizeof(out));
+  pbl_test_assert_mem_eq(out, s_data, sizeof(out));
+
+  // Resuming a firmware continues after its description
+  pbl_test_assert(pb_storage_raw_init(&storage, ObjectRecovery, 1000, nullptr, 10));
+  pbl_test_assert_eq(storage.current_offset, FW_START_OFFSET + 10);
+}
+
+PBL_TEST(put_bytes_storage_raw, status_of_erased_bank) {
+  PbInstallStatus status = {0};
+  pbl_test_assert(!pb_storage_raw_get_status(ObjectSysResources, &status));
+  pbl_test_assert(!pb_storage_raw_get_status(ObjectFirmware, &status));
+}
+
+PBL_TEST(put_bytes_storage_raw, status_of_partial_resources) {
+  pbl_flash_write(FLASH, RES_BANK_BEGIN, s_data, sizeof(s_data));
+
+  PbInstallStatus status = {0};
+  pbl_test_assert(pb_storage_raw_get_status(ObjectSysResources, &status));
+  // One byte short, so the last chunk is always sent again
+  pbl_test_assert_eq(status.num_bytes_written, sizeof(s_data) - 1);
+  pbl_test_assert_eq(status.crc_of_bytes, pbl_crc32_legacy(s_data, sizeof(s_data) - 1));
+}
+
+PBL_TEST(put_bytes_storage_raw, status_ignores_trailing_erased_bytes) {
+  // Data ending in 0xff reads as erased up to its last programmed byte
+  uint8_t data[3000];
+  memset(data, 0x11, sizeof(data));
+  memset(&data[2500], 0xff, sizeof(data) - 2500);
+  pbl_flash_write(FLASH, PART_FIRMWARE_DEST_OFFSET + FW_START_OFFSET, data, sizeof(data));
+
+  PbInstallStatus status = {0};
+  pbl_test_assert(pb_storage_raw_get_status(ObjectFirmware, &status));
+  pbl_test_assert_eq(status.num_bytes_written, 2499);
+  pbl_test_assert_eq(status.crc_of_bytes, pbl_crc32_legacy(data, 2499));
+}
+
+PBL_TEST(put_bytes_storage_raw, status_of_single_byte) {
+  // A single byte reports nothing written
+  const uint8_t byte = 0;
+  pbl_flash_write(FLASH, RES_BANK_BEGIN, &byte, 1);
+  PbInstallStatus status = {0};
+  pbl_test_assert(!pb_storage_raw_get_status(ObjectSysResources, &status));
+  pbl_flash_write(FLASH, PART_FIRMWARE_DEST_OFFSET + FW_START_OFFSET, &byte, 1);
+  pbl_test_assert(!pb_storage_raw_get_status(ObjectFirmware, &status));
+}

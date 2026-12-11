@@ -39,3 +39,22 @@ pebble_unit_test(test_weather_app_layout
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1
   TEST_IMAGES
 )
+
+pebble_unit_test(test_weather_math
+  MODULES gtypes time
+  SOURCES
+    pebble/applib/graphics/gdraw_command.c
+    pebble/applib/graphics/gdraw_command_frame.c
+    pebble/applib/graphics/gdraw_command_image.c
+    pebble/applib/graphics/gdraw_command_list.c
+    pebble/applib/graphics/gdraw_command_sequence.c
+    pebble/applib/graphics/gbitmap.c
+    pebble/applib/pbl_std/strftime.c
+    pebble/applib/pbl_std/timelocal.c
+    pebble/applib/ui/animation_interpolate.c
+    pebble/apps/system/weather/weather_math.c
+    pebble/tests/unit/support/fakes/fake_gbitmap_png.c
+    pebble/tests/unit/support/stubs/stubs_animation.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+)
