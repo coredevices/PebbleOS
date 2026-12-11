@@ -579,3 +579,38 @@ pebble_unit_test(test_tz_storage_flash
     pebble/services/clock/tz_storage_flash.c
     tests/unit/support/fakes/fake_spi_flash.c
 )
+
+pebble_unit_test(test_app_order_endpoint
+  SOURCES
+    pebble/services/app_order_endpoint/service.c
+)
+
+pebble_unit_test(test_health_sync_endpoint
+  SOURCES
+    pebble/services/health_sync_endpoint/service.c
+)
+
+pebble_unit_test(test_app_log_endpoint
+  SOURCES
+    pebble/services/app_log_endpoint/service.c
+)
+
+pebble_unit_test(test_log_dump_endpoint
+  SOURCES
+    pebble/services/log_dump_endpoint/service.c
+)
+
+pebble_unit_test(test_poll_remote
+  SOURCES
+    pebble/services/poll_remote/service.c
+)
+
+pebble_unit_test(test_firmware_update
+  SOURCES
+    pebble/services/firmware_update/service.c
+)
+
+pebble_unit_test(test_send_text_service
+  SOURCES
+    pebble/services/send_text_service/service.c
+)
