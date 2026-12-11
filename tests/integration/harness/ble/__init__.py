@@ -110,7 +110,8 @@ class BleLink:
     are granted (they are declined by default), ``forward_meta`` the
     value of the phone's PPoGATT meta characteristic, and ``late_acks``
     (a :class:`harness.ble.ppogatt.LateAcks`) how late its PPoGATT Acks
-    reach the watch. ``services`` are more
+    reach the watch. ``forward_late`` adds the forward PPoGATT service only
+    once the watch looked for it, as the Android app does. ``services`` are more
     services of the phone's GATT server (e.g. :mod:`harness.ble.apple`'s),
     each bound to the link."""
 
@@ -127,6 +128,7 @@ class BleLink:
         accept_parameters=False,
         forward_meta=PPOG_FORWARD_META,
         late_acks=None,
+        forward_late=False,
         snoop=None,
         services=(),
         app_services=0,
@@ -152,6 +154,7 @@ class BleLink:
         self.accept_parameters = accept_parameters
         self.forward_meta = forward_meta
         self.late_acks = late_acks
+        self.forward_late = forward_late
         self.services = list(services)
         self._num_app_services = app_services
         self._app_services = []
@@ -276,7 +279,10 @@ class BleLink:
             self._keep_connection_parameters(device)
         self._record_parameter_requests(device)
         if self.ppogatt == FORWARD:
-            device.add_service(self._forward_service())
+            if self.forward_late:
+                self._add_forward_late(device)
+            else:
+                device.add_service(self._forward_service())
         self._app_services = [
             self._app_service(i) for i in range(self._num_app_services)
         ]
@@ -456,6 +462,53 @@ class BleLink:
             PPOG_FORWARD_SERVICE, [self._data_characteristic, self._meta_characteristic]
         )
         return self._forward
+
+    def _add_forward_late(self, device):
+        """Add the forward PPoGATT service once the watch looked for it and
+        found nothing, and tell the watch through Service Changed at once,
+        before it listens to it: Android tells a bonded watch of the service
+        its app adds once the link is up, whatever it subscribed to."""
+        from bumble.core import UUID
+
+        server = device.gatt_server
+        on_gatt_pdu = server.on_gatt_pdu
+        send_response = server.send_response
+        forward = UUID(PPOG_FORWARD_SERVICE).to_bytes()
+        # Each power-on brings a new GATT server, without the service.
+        published = False
+        looking = False
+
+        def on_request(bearer, pdu):
+            nonlocal looking
+            if (
+                not published
+                and pdu.name == "ATT_FIND_BY_TYPE_VALUE_REQUEST"
+                and bytes(pdu.attribute_value) == forward
+            ):
+                looking = True
+            on_gatt_pdu(bearer, pdu)
+
+        def on_response(bearer, response):
+            nonlocal looking, published
+            send_response(bearer, response)
+            # The watch waits for each answer: this one is the lookup's.
+            if looking:
+                looking = False
+                published = True
+                asyncio.ensure_future(self._publish_forward(device, bearer))
+
+        server.on_gatt_pdu = on_request
+        server.send_response = on_response
+
+    async def _publish_forward(self, device, bearer):
+        service = self._forward_service()
+        device.add_service(service)
+        await device.indicate_subscriber(
+            bearer,
+            device.gatt_service.service_changed_characteristic,
+            struct.pack("<HH", service.handle, service.end_group_handle),
+            force=True,
+        )
 
     @staticmethod
     def _app_service(index):
