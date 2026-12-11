@@ -13,8 +13,8 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
+#include <core/events.h>
 #include <host/ble_br_gap.h>
-#include <kernel/events.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/phone_call_util.h>

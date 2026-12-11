@@ -17,7 +17,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/graphics/gtypes.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/imaging.h>
 
 PBL_LOG_MODULE_DEFINE(service_imaging, DEFAULT_LOG_LEVEL);

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/time.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <shell/normal/dark_mode_updater.h>
 #include <shell/prefs.h>

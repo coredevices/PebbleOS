@@ -20,7 +20,7 @@
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
 #include <applib/health_service_private.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>

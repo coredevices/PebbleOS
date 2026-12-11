@@ -10,7 +10,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/blob_db/weather_db.h>

@@ -6,7 +6,7 @@
 #ifdef CONFIG_CHARGER
 #include <pbl/drivers/power/charger.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 static bool s_charging_forced_disable;
 

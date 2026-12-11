@@ -13,9 +13,9 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/animation.h>
 #include <applib/ui/animation_private.h>
-#include <kernel/event_loop.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <popups/timeline/peek.h>

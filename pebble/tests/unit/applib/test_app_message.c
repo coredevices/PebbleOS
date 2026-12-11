@@ -9,7 +9,7 @@
 #include <pbl/util/math.h>
 
 #include <applib/app_message/app_message_internal.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 
 extern AppTimer *app_message_outbox_get_ack_nack_timer(void);

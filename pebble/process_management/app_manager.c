@@ -21,8 +21,8 @@
 #include <applib/fonts/fonts.h>
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/simple_dialog.h>
-#include <kernel/event_loop.h>
-#include <kernel/util/task_init.h>
+#include <core/event_loop.h>
+#include <core/task_init.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/compositor/compositor_transitions.h>
@@ -53,7 +53,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/normal/watchface.h>
 #include <shell/system_app_state_machine.h>

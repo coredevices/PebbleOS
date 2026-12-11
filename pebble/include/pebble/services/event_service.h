@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_management/app_manager.h>
 
 /**

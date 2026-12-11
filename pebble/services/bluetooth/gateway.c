@@ -16,7 +16,7 @@
 #include <pebble/services/notifications/ancs/ancs.h>
 #endif
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <mfg/mfg_serials.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);

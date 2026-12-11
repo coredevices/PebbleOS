@@ -11,7 +11,7 @@
 #include <pbl/util/byteorder.h>
 
 #include <applib/graphics/framebuffer.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/screenshot_pp.h>
 

@@ -18,7 +18,7 @@
 #include <apps/prf/mfg_test_aging.h>
 #include <apps/prf/mfg_test_menu.h>
 #include <apps/prf/mfg_utilities.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
 #include <pebble/boot/bootbit.h>

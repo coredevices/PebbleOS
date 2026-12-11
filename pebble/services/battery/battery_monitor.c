@@ -9,7 +9,7 @@
 #include <pbl/util/ratio.h>
 #include <pbl/util/testing.h>
 
-#include <kernel/low_power.h>
+#include <core/low_power.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/firmware_update.h>
 

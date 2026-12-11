@@ -11,7 +11,7 @@
 
 #include <applib/app_glance.h>
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/time.h>

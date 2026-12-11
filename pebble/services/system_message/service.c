@@ -13,8 +13,8 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack_protocol.h>
 #include <pebble/services/put_bytes/put_bytes.h>

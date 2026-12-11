@@ -6,7 +6,7 @@
 #include "gesture_event.h"
 #include "touch_event.h"
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 /**
  * @defgroup services_touch Touch

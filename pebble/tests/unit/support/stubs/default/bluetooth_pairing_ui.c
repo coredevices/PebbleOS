@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 PBL_WEAK void bluetooth_pairing_ui_handle_event(PebbleBluetoothPairEvent *event) {
 }

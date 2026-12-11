@@ -4,7 +4,7 @@
 #include <pbl/util/list.h>
 
 #include <applib/app_inbox.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/app_inbox_service.h>
 

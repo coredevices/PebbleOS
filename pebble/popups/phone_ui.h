@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/phone_call_util.h>
 
 void phone_ui_handle_incoming_call(PebblePhoneCaller *caller, bool show_ongoing_call_ui,

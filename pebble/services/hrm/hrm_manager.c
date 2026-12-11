@@ -24,7 +24,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/health_service.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -1061,7 +1061,7 @@ void hrm_manager_process_cleanup(PebbleTask task, AppInstallId app_id) {
 
 #include <pbl/shell/shell.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 
 static const struct pbl_shell *s_console_sh;
 static HRMSessionRef s_console_session = HRM_INVALID_SESSION_REF;

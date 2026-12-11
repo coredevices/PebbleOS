@@ -12,7 +12,7 @@
 #include <pbl/pp/endpoint.h>
 #include <pbl/pp/send.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
 #include <process_management/process_manager.h>

@@ -8,7 +8,7 @@
 #include <apps/system/launcher/launcher.h>
 #include <apps/system_app_ids.h>
 #include <apps/watch/low_power/face.h>
-#include <kernel/low_power.h>
+#include <core/low_power.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/watchface.h>

@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/imu/units.h>
 

@@ -4,8 +4,8 @@
 #ifdef CONFIG_ORIENTATION_MANAGER
 #include <pbl/drivers/display.h>
 
-#include <kernel/events.h>
-#include <kernel/input_buttons.h>
+#include <core/events.h>
+#include <core/input_buttons.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/services/ecompass.h>

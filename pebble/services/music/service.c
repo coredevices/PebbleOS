@@ -10,7 +10,7 @@
 
 #include <applib/graphics/gtypes.h>
 #include <apps/system/music.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music_internal.h>
 

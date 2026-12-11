@@ -11,7 +11,7 @@
 #include <applib/ui/dialogs/actionable_dialog.h>
 #include <applib/ui/dialogs/dialog.h>
 #include <applib/ui/dialogs/expandable_dialog.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/light.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>

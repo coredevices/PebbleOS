@@ -3,7 +3,7 @@
 
 #include <applib/dark_mode_service.h>
 #include <applib/dark_mode_service_private.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 
 // Fake event service

@@ -10,7 +10,7 @@
 #include <pbl/kernel/reboot.h>
 #include <pbl/shell/shell.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/boot/bootbit.h>
 #include <process_management/worker_manager.h>
 #include <system/factory_reset.h>

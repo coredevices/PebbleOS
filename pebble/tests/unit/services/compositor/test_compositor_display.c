@@ -9,7 +9,7 @@
 
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcolor_definitions.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>

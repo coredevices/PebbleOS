@@ -22,10 +22,10 @@
 #include <applib/app_launch_reason.h>
 #include <applib/graphics/graphics.h>
 #include <applib/ui/ui.h>
+#include <core/input_buttons.h>
+#include <core/kernel_applib_state.h>
+#include <core/low_power.h>
 #include <debug/qemu/serial.h>
-#include <kernel/input_buttons.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/low_power.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_monitor.h>

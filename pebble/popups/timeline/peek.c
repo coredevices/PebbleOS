@@ -16,7 +16,7 @@
 #include <applib/ui/window_stack.h>
 #include <applib/unobstructed_area_service.h>
 #include <apps/system/timeline/common.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/time.h>
 #include <popups/system_obstruction.h>

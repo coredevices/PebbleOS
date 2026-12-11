@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/syscall.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/mic_stream.h>
 #include <syscall/syscall.h>
 

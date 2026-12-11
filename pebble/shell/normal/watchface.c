@@ -13,8 +13,8 @@
 #include <apps/system/settings/quick_launch_setup_menu.h>
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
-#include <kernel/event_loop.h>
-#include <kernel/low_power.h>
+#include <core/event_loop.h>
+#include <core/low_power.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <popups/timeline/peek.h>

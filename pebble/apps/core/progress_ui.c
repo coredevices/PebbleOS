@@ -19,7 +19,7 @@
 #include <applib/ui/progress_layer.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window_private.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/firmware_update.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>

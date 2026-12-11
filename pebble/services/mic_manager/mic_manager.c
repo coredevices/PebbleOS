@@ -6,7 +6,7 @@
 #include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/mic_manager.h>
 #include <popups/mic_banner.h>
 #include <process_management/app_manager.h>

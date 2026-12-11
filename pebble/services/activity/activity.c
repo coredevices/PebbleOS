@@ -21,8 +21,8 @@
 
 #include <applib/data_logging.h>
 #include <applib/health_service.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>

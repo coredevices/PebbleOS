@@ -5,7 +5,7 @@
 
 #include <pbl/util/bitops.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 //! @file
 //!

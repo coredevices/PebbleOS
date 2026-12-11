@@ -33,7 +33,7 @@
 #include <applib/ui/ui.h>
 #include <applib/ui/window_private.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/light.h>

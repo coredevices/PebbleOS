@@ -16,7 +16,7 @@
 #include <applib/ui/menu_layer.h>
 #include <applib/ui/option_menu_window.h>
 #include <applib/ui/ui.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>

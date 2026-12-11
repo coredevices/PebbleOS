@@ -7,7 +7,7 @@
 #include <pbl/coredump/coredump.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <popups/crashed_ui.h>
 #include <system/reboot_reason.h>
 

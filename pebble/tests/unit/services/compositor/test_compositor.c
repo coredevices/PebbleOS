@@ -4,8 +4,8 @@
 #include <applib/graphics/framebuffer.h>
 #include <applib/graphics/gcontext.h>
 #include <applib/graphics/gtypes.h>
+#include <core/events.h>
 #include <fff.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>

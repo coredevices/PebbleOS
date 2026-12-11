@@ -15,7 +15,7 @@
 #include <applib/ui/window.h>
 #include <applib/ui/window_manager.h>
 #include <apps/system/timeline/timeline.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/timeline/layout_layer.h>
 #include <pebble/services/timeline/timeline_actions.h>
 #include <process_state/app_state/app_state.h>

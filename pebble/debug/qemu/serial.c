@@ -29,10 +29,10 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <debug/qemu/serial.h>
 #include <debug/qemu/serial_private.h>
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/clock.h>

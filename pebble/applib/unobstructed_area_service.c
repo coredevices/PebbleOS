@@ -10,7 +10,7 @@
 
 #include <applib/app.h>
 #include <applib/graphics/framebuffer.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 
 static void prv_handle_unobstructed_area_event(PebbleEvent *event, void *context);

@@ -13,7 +13,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/uuid.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_fetch_endpoint.h>
 #include <pebble/services/blob_db/app_db.h>

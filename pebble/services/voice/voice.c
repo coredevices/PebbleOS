@@ -20,7 +20,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/uuid.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/services/voice/voice_speex.h>

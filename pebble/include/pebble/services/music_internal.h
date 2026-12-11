@@ -5,7 +5,7 @@
 
 #include "music.h"
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 /**
  * @addtogroup services_music

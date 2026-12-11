@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 
 PBL_WEAK void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
   callback(data);

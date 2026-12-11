@@ -9,7 +9,7 @@
 #include <applib/ui/layer.h>
 #include <applib/ui/ui.h>
 #include <applib/ui/window_private.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <resource/resource_ids.auto.h>
 
 #define LOW_POWER_APP_STATE_UPDATE_TIME_MS 2000

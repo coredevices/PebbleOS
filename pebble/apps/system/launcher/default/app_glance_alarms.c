@@ -14,7 +14,7 @@
 #include <pbl/util/struct.h>
 
 #include <applib/app_malloc.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>

@@ -5,7 +5,7 @@
 
 #include <pbl/util/utf8_string.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/voice/transcription.h>
 #include <pebble/services/voice_endpoint.h>

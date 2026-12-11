@@ -20,7 +20,7 @@
 #include <applib/ui/text_layer.h>
 #include <applib/ui/window.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/timeline/notification_layout.h>
 #include <pebble/services/timeline/swap_layer.h>
 #include <pebble/services/timeline/timeline_resources.h>

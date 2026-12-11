@@ -7,8 +7,8 @@
 #include <applib/app_inbox.h>
 #include <applib/app_message/app_message_internal.h>
 #include <applib/app_message/app_message_receiver.h>
+#include <core/events.h>
 #include <fff.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <process_management/app_install_types.h>
 

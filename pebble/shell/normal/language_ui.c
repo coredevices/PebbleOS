@@ -7,7 +7,7 @@
 
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/preferred_durations.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/watchface.h>
 #include <ui/modals/modal_manager.h>

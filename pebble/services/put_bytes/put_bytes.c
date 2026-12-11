@@ -20,8 +20,8 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/process_management/app_storage.h>

@@ -7,7 +7,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 
 /**

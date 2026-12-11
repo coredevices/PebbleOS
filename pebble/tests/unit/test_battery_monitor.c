@@ -14,12 +14,12 @@
 ////////////////////////////////////
 #include <pbl/logging/logging.h>
 
+#include <core/events.h>
 #include <fake_battery.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
-#include <kernel/events.h>
 #include <system/reboot_reason.h>
 
 static bool s_in_low_power;

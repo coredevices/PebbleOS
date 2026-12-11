@@ -17,7 +17,7 @@
 #include <applib/ui/simple_menu_layer.h>
 #include <applib/ui/ui.h>
 #include <applib/ui/window.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_storage_flash.h>

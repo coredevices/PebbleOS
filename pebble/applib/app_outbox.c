@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <applib/app_outbox.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

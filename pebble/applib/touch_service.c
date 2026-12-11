@@ -8,9 +8,9 @@
 #include <pbl/kernel/fatal.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

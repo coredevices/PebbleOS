@@ -9,7 +9,7 @@
 #include <pbl/util/list.h>
 
 #include <applib/graphics/gtypes.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <resource/resource.h>
 
 //////////////////////////////////////////////////////////////////////////////

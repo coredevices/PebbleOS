@@ -15,7 +15,7 @@
 #include <applib/app_malloc.h>
 #include <applib/pbl_std/pbl_std.h>
 #include <applib/platform.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/time.h>
 #include <resource/resource_ids.auto.h>

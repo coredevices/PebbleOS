@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 typedef void (*EventServiceEventHandler)(PebbleEvent *e, void *context);
 

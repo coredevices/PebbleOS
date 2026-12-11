@@ -11,8 +11,8 @@
 #include <applib/event_service_client.h>
 #include <applib/platform.h>
 #include <applib/ui/recognizer/swipe.h>
-#include <kernel/events.h>
-#include <kernel/input_buttons.h>
+#include <core/events.h>
+#include <core/input_buttons.h>
 #include <pbl_test.h>
 #include <pebble/services/remote_input.h>
 #include <pebble/services/touch/touch.h>

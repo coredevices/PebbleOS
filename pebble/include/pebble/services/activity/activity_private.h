@@ -17,7 +17,7 @@
 #include <pbl/util/units.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 
 /**

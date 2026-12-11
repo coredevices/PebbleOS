@@ -5,8 +5,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/pp/transports/console.h>
 
-#include <kernel/event_loop.h>
-#include <kernel/events.h>
+#include <core/event_loop.h>
+#include <core/events.h>
 
 void pbl_pp_main_call(void (*fn)(void *data), void *data) {
   launcher_task_add_callback(fn, data);

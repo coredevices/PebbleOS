@@ -3,10 +3,10 @@
 
 #include <pbl/pp/session.h>
 
+#include <core/events.h>
 #include <fake_events.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/phone_pp.h>

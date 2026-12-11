@@ -17,7 +17,7 @@
 #endif
 
 #include <applib/event_service_client.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
 #include <syscall/syscall.h>

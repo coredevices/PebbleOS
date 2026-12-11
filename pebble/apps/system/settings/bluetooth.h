@@ -8,7 +8,7 @@
 #include <pbl/bluetooth/gap.h>
 #include <pbl/util/list.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <nimble/ble.h>
 
 typedef struct StoredRemoteBLE {

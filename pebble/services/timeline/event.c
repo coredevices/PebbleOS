@@ -12,8 +12,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/calendar.h>

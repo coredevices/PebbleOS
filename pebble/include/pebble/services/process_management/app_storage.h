@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/app_install_types.h>
 #include <process_management/pebble_process_info.h>
 

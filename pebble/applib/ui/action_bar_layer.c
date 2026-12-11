@@ -16,7 +16,7 @@
 #include <applib/graphics/graphics.h>
 #include <applib/pbl_std/pbl_std.h>
 #include <applib/ui/window_private.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_manager.h>
 

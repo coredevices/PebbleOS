@@ -9,7 +9,7 @@
 #include <applib/ui/animation.h>
 #include <applib/ui/animation_timing.h>
 #include <applib/ui/window.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pbl_test.h>
 #include <process_management/pebble_process_md.h>
 #include <stubs_app_state.h>

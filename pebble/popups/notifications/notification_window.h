@@ -4,7 +4,7 @@
 #pragma once
 
 #include <applib/fonts/fonts.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/notifications.h>
 
 void notification_window_service_init(void);

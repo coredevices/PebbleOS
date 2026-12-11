@@ -14,8 +14,8 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/memory_segment.h>
 
-#include <kernel/pebble_tasks.h>
-#include <kernel/util/task_init.h>
+#include <core/pebble_tasks.h>
+#include <core/task_init.h>
 #include <pebble/services/light.h>
 #include <pebble/services/speaker/speaker_service.h>
 #include <pebble/services/vibe_pattern.h>

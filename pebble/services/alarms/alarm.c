@@ -20,7 +20,7 @@
 
 #include <applib/event_service_client.h>
 #include <apps/system_app_ids.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>

@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/hr_util.h>
 

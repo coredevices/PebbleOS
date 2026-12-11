@@ -27,7 +27,7 @@
 #include <apps/prf/mfg_test_result.h>
 #include <apps/prf/mfg_touch.h>
 #include <apps/prf/mfg_vibration.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <process_management/app_manager.h>
 #include <process_state/app_state/app_state.h>
 

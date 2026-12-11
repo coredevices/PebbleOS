@@ -8,7 +8,7 @@
 #include <pbl/util/utf8_string.h>
 
 #include <applib/fonts/codepoint.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 #include <pebble/services/notifications/ancs/ancs_phone_call.h>

@@ -20,7 +20,7 @@
 #include <applib/graphics/gpath.h>
 #include <applib/graphics/text_resources.h>
 #include <apps/system/timeline/text_node.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/notifications/alerts_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>

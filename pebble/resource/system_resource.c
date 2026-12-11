@@ -11,7 +11,7 @@
 
 #include <applib/fonts/fonts.h>
 #include <applib/graphics/text_resources.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <process_management/process_regions.h>
 #include <pbl/kernel/irq.h>
 #include <pbl/kernel/mpu.h>

@@ -4,8 +4,8 @@
 #include <pbl/bluetooth/bas.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/event_loop.h>
-#include <kernel/pebble_tasks.h>
+#include <core/event_loop.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/bluetooth/battery_level.h>
 #include <syscall/syscall.h>
 

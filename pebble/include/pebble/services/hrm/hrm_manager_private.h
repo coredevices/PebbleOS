@@ -14,7 +14,7 @@
 #include <pbl/util/list.h>
 
 #include <applib/event_service_client.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/time.h>
 #include <process_management/app_install_types.h>

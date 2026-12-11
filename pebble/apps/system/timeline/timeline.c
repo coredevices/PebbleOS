@@ -22,7 +22,7 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/kino/kino_reel/unfold.h>
 #include <applib/ui/ui.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>

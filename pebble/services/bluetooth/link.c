@@ -11,9 +11,9 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
+#include <core/events.h>
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
-#include <kernel/events.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>

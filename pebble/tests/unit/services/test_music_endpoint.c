@@ -7,7 +7,7 @@
 #include <pbl/util/size.h>
 
 #include <applib/graphics/gtypes.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>

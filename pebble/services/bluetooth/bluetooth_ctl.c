@@ -9,7 +9,7 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/battery_level.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>

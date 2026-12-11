@@ -7,7 +7,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/list.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/app_inbox_service.h>
 #include <process_management/process_manager.h>
 

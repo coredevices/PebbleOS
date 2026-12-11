@@ -7,7 +7,7 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>
 #include <pebble/services/mic_manager.h>

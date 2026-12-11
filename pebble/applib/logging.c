@@ -3,8 +3,8 @@
 
 #include <stdint.h>
 
-#include <kernel/kernel_applib_state.h>
-#include <kernel/pebble_tasks.h>
+#include <core/kernel_applib_state.h>
+#include <core/pebble_tasks.h>
 #include <logging/logging_private.h>
 #include <process_state/app_state/app_state.h>
 #include <process_state/worker_state/worker_state.h>

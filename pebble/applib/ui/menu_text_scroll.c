@@ -7,7 +7,7 @@
 #include <pbl/util/math.h>
 
 #include <applib/app_timer.h>
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <syscall/syscall.h>
 
 #define FRAME_INTERVAL_MS 33

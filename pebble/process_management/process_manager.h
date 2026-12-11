@@ -10,7 +10,7 @@
 
 #include <applib/app_exit_reason.h>
 #include <applib/platform.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <process_management/app_install_types.h>

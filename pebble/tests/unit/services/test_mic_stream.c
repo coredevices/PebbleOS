@@ -3,7 +3,7 @@
 
 #include <pbl/pp/session.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pbl_test.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/mic_manager.h>

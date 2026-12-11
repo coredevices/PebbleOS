@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 /**
  * @defgroup services_debounced_connection_service Debounced connection service

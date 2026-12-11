@@ -7,7 +7,7 @@
 #include <pbl/kernel/malloc.h>
 
 #include <applib/ui/dialogs/expandable_dialog.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
 #include <ui/modals/modal_manager.h>

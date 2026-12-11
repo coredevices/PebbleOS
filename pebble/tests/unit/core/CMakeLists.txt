@@ -3,21 +3,12 @@
 
 pebble_unit_test(test_kernel_applib_state
   SOURCES
-    pebble/kernel/kernel_applib_state.c
-)
-
-pebble_unit_test(test_remote_input
-  SOURCES
-    pebble/services/remote_input/service.c
-    pebble/kernel/input_buttons.c
-    subsys/input/input.c
-  DEFINES
-    CONFIG_SERVICE_TOUCH
+    pebble/core/kernel_applib_state.c
 )
 
 pebble_unit_test(test_pp
   SOURCES
-    pebble/kernel/pp.c
+    pebble/core/pp.c
     subsys/pp/session.c
     subsys/pp/send_queue.c
   INCLUDES subsys/pp

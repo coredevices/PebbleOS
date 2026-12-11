@@ -18,7 +18,7 @@
 #include <pbl/kernel/malloc.h>
 
 #include <applib/app_malloc.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <moddableAppState.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/watchface.h>

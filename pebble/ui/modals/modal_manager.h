@@ -7,7 +7,7 @@
 #include <applib/ui/click_internal.h>
 #include <applib/ui/window.h>
 #include <applib/ui/window_stack_private.h>
-#include <kernel/events.h>
+#include <core/events.h>
 
 struct ModalContext;
 typedef struct ModalContext ModalContext;

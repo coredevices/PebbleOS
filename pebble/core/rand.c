@@ -23,7 +23,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/rand32.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <tinymt32.h>
 
 extern uint32_t *app_state_get_rand_ptr(void);

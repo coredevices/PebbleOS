@@ -10,15 +10,15 @@ find_package(Git REQUIRED)
 get_filename_component(PEBBLEOS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
 set(DIST "${CMAKE_CURRENT_BINARY_DIR}/dist")
 set(OVERRIDES "${CMAKE_CURRENT_BINARY_DIR}/overrides")
-file(MAKE_DIRECTORY "${DIST}" "${OVERRIDES}/kernel" "${OVERRIDES}/resource")
+file(MAKE_DIRECTORY "${DIST}" "${OVERRIDES}/core" "${OVERRIDES}/resource")
 
 # The browser does not use events; its time ABI differs from the watch's.
-set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/kernel/events.h")
+set(EVENTS_HEADER "${PEBBLEOS_ROOT}/pebble/core/events.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${EVENTS_HEADER}")
 file(READ "${EVENTS_HEADER}" events)
 string(REPLACE "#if __SIZEOF_POINTER__ == 4"
   "#if __SIZEOF_POINTER__ == 4 && !defined(__EMSCRIPTEN__)" events "${events}")
-file(CONFIGURE OUTPUT "${OVERRIDES}/kernel/events.h" CONTENT "${events}" @ONLY)
+file(CONFIGURE OUTPUT "${OVERRIDES}/core/events.h" CONTENT "${events}" @ONLY)
 file(CONFIGURE OUTPUT "${OVERRIDES}/resource/resource_ids.auto.h"
   CONTENT "#pragma once\n#define RESOURCE_ID_FONT_FALLBACK_INTERNAL 0xffffffff\n" @ONLY)
 

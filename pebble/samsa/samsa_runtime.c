@@ -8,7 +8,7 @@
 #include <pbl/logging/logging.h>
 #include <pbl/util/size.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_management/pebble_process_md.h>
 #include <process_management/process_manager.h>
 #include <process_management/process_runtime.h>

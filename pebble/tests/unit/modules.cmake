@@ -11,7 +11,7 @@ pbl_test_module(time
 
 pbl_test_module(rand
   SOURCES
-    pebble/kernel/rand.c
+    pebble/core/rand.c
     third_party/tinymt/TinyMT/tinymt/tinymt32.c
 )
 

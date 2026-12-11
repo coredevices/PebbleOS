@@ -17,8 +17,8 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <kernel/events.h>
-#include <kernel/pebble_tasks.h>
+#include <core/events.h>
+#include <core/pebble_tasks.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/time.h>
 #include <pebble/services/vibe_pattern.h>

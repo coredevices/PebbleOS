@@ -4,8 +4,8 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
+#include <core/events.h>
 #include <fff.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/phone_call.h>

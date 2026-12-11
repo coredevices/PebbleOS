@@ -10,7 +10,7 @@
 
 #include <pbl/kernel/assert.h>
 
-#include <kernel/pebble_tasks.h>
+#include <core/pebble_tasks.h>
 #include <process_state/app_state/app_state.h>
 #include <ui/modals/modal_manager.h>
 

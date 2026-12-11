@@ -19,7 +19,7 @@
 #include <applib/ui/status_bar_layer.h>
 #include <apps/system/timeline/pin_window.h>
 #include <apps/system/timeline/timeline.h>
-#include <kernel/event_loop.h>
+#include <core/event_loop.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>

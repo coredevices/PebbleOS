@@ -22,7 +22,7 @@
 #include <applib/ui/ui.h>
 #include <applib/voice/transcription_dialog.h>
 #include <applib/voice/voice_window.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>

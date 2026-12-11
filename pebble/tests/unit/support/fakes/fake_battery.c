@@ -5,7 +5,7 @@
 
 #include <pbl/drivers/power/charger.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 static int s_millivolts = 0;
 static bool s_usb_connected = false;

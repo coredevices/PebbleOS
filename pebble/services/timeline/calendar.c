@@ -6,7 +6,7 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/calendar.h>
 

@@ -5,7 +5,7 @@
 
 #include <applib/event_service_client.h>
 #include <applib/ui/speaker.h>
-#include <kernel/events.h>
+#include <core/events.h>
 #include <process_state/app_state/app_state.h>
 #include <syscall/syscall.h>
 

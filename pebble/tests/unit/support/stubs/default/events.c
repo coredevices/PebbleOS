@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <kernel/events.h>
+#include <core/events.h>
 
 void PBL_WEAK event_put(PebbleEvent *event) {
 }

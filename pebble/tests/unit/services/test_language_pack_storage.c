@@ -6,9 +6,9 @@
 
 #include <pbl/fs/fs.h>
 
+#include <core/events.h>
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
-#include <kernel/events.h>
 #include <pbl_test.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/put_bytes/put_bytes_storage_file.h>
