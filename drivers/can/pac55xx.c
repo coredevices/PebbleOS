@@ -292,9 +292,16 @@ static void prv_bus_error(const struct pbl_can_pac55xx *c) {
 // The transmit buffer is released once the frame is sent, or given up as sent once
 static void prv_tx_check(const struct pbl_can_pac55xx *c, uint32_t isr) {
   struct pbl_can_pac55xx_state *state = c->state;
+  uint32_t mr = prv_read(c, CAN_MR_OFFSET);
 
-  if (!state->tx_busy || (prv_read(c, CAN_MR_OFFSET) & CAN_SR_TBS) == 0U) {
+  if (!state->tx_busy || (mr & CAN_SR_TBS) == 0U) {
     return;
+  }
+
+  // The frame may have gone out since the flags were read
+  if ((mr & ~isr & CAN_ISR_TI) != 0U) {
+    prv_mr_write(c, mr, 0U, CAN_ISR_TI);
+    isr |= CAN_ISR_TI;
   }
 
   if (state->one_shot && state->tx_failed) {
