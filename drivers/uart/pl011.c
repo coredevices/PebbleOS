@@ -157,6 +157,37 @@ static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
   prv_putreg(pl011, PL011_UARTDR_OFFSET, c);
 }
 
+// Fills the FIFO. The transmit interrupt is raised as the FIFO drains past its threshold, so it
+// only follows a FIFO left full: once the buffer is empty there is nothing left to wait for.
+static void prv_tx_fill(const struct pbl_uart_pl011 *pl011) {
+  const uint8_t *data;
+  size_t n;
+  size_t i;
+
+  while ((n = pbl_uart_tx_claim(&pl011->uart, &data)) > 0U) {
+    for (i = 0U; i < n && (prv_getreg(pl011, PL011_UARTFR_OFFSET) & PL011_UARTFR_TXFF) == 0U; i++) {
+      prv_putreg(pl011, PL011_UARTDR_OFFSET, data[i]);
+    }
+    pbl_uart_tx_done(&pl011->uart, i);
+
+    if (i < n) {
+      pbl_modifyl(0U, PL011_UARTIMSC_TXIM, pl011->base + PL011_UARTIMSC_OFFSET);
+      return;
+    }
+  }
+
+  pbl_modifyl(PL011_UARTIMSC_TXIM, 0U, pl011->base + PL011_UARTIMSC_OFFSET);
+  pbl_uart_tx_idle(&pl011->uart);
+}
+
+static void prv_tx_start(const struct pbl_uart *uart) {
+  prv_tx_fill(prv_pl011(uart));
+}
+
+static void prv_tx_stop(const struct pbl_uart *uart) {
+  pbl_modifyl(PL011_UARTIMSC_TXIM, 0U, prv_pl011(uart)->base + PL011_UARTIMSC_OFFSET);
+}
+
 static int prv_rx_enable(const struct pbl_uart *uart) {
   const struct pbl_uart_pl011 *pl011 = prv_pl011(uart);
 
@@ -164,8 +195,9 @@ static int prv_rx_enable(const struct pbl_uart *uart) {
     (void)prv_getreg(pl011, PL011_UARTDR_OFFSET);
   }
 
+  // A transmit interrupt may be pending
   prv_putreg(pl011, PL011_UARTECR_OFFSET, 0U);
-  prv_putreg(pl011, PL011_UARTICR_OFFSET, PL011_UARTICR_ALL);
+  prv_putreg(pl011, PL011_UARTICR_OFFSET, PL011_UARTICR_ALL & ~PL011_UARTICR_TXIC);
   pbl_modifyl(0U, PL011_UARTIMSC_RXIM | PL011_UARTIMSC_RTIM, pl011->base + PL011_UARTIMSC_OFFSET);
 
   return 0;
@@ -186,6 +218,10 @@ void pbl_uart_pl011_irq_handler(const struct pbl_uart_pl011 *pl011) {
 
   prv_putreg(pl011, PL011_UARTICR_OFFSET, mis);
 
+  if ((prv_getreg(pl011, PL011_UARTIMSC_OFFSET) & PL011_UARTIMSC_TXIM) != 0U) {
+    prv_tx_fill(pl011);
+  }
+
   while (pl011->uart.state->rx_enabled &&
          (prv_getreg(pl011, PL011_UARTFR_OFFSET) & PL011_UARTFR_RXFE) == 0U) {
     uint8_t c =
@@ -203,7 +239,8 @@ const struct pbl_uart_ops pbl_uart_pl011_ops = {
   .configure = prv_configure,
   .poll_out = prv_poll_out,
   .flush = prv_flush,
-  .tx_start = pbl_uart_tx_start_polled,
+  .tx_start = prv_tx_start,
+  .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };
