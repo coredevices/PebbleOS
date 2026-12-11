@@ -636,6 +636,11 @@ pebble_unit_test(test_ams_util
     pebble/src/services/music/ams_util.c
 )
 
+pebble_unit_test(test_system_message
+  SOURCES
+    pebble/src/services/system_message/service.c
+)
+
 add_subdirectory(activity)
 add_subdirectory(app_message)
 add_subdirectory(battery)
