@@ -355,16 +355,21 @@ config APP_INSTALL
 config APP_SDK
     bool
     default y if APP_INSTALL && (CPU_CORTEX_M || SAMSA)
+    # The SDK ships a header of Moddable, and its generator reads uPNG's.
+    select MODULE_MODDABLE
+    select UPNG
 
 config MODDABLE_XS
     bool "Moddable XS JavaScript engine"
     default PLATFORM_MODDABLE_XS
     depends on USERSPACE && APP_INSTALL
+    select MODULE_MODDABLE
     help
       Build Moddable XS support for running JavaScript apps.
 
 config SYSTEM_RESOURCES_PACK
     bool "System resource pack"
+    select MODULE_ICONOGRAPHY
     help
       Ship the system resources in a pack of their own, installed with
       the firmware, rather than only the few linked into the firmware.

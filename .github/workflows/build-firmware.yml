@@ -42,7 +42,7 @@ jobs:
               - 'lib/**'
               - 'soc/**'
               - 'subsys/**'
-              - 'third_party/**'
+              - 'modules/**'
               - 'tools/**'
               - 'CMakeLists.txt'
               - 'Kconfig*'
@@ -88,8 +88,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
@@ -217,8 +215,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # The Bluetooth subsystem's values for the NimBLE options generated under
-# third_party/nimble. Sourced before them so these defaults win.
+# modules/nimble. Sourced before them so these defaults win.
 
 if BT
 

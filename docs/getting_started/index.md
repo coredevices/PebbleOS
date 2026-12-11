@@ -97,12 +97,15 @@ is cloned, in the next step.
 
 ## Get the source code
 
-Clone the repository with its submodules and enter it:
+Clone the repository and enter it:
 
 ```shell
-git clone --recurse-submodules https://github.com/coredevices/pebbleos
+git clone https://github.com/coredevices/pebbleos
 cd pebbleos
 ```
+
+The third-party code a build needs is fetched when it is configured; see
+{doc}`../pbl/modules`.
 
 :::::{tab-set}
 :sync-group: os

@@ -78,7 +78,7 @@ pbl debugserver --tty /dev/cu.usbmodem5B7A1355001
 
 `svdFile` is optional: an SVD file describes the SoC's peripherals for the
 **Peripherals** view, e.g. the nRF52840's in
-`third_party/hal_nordic/nrfx/mdk/nrf52840.svd`.
+`modules/hal_nordic/nrfx/mdk/nrf52840.svd`.
 
 When the board's `support/probe-rs.yml` has `gdb-flash`, GDB needs that
 flash region too, or it patches software breakpoints into flash; e.g. on

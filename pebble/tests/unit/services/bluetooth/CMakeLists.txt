@@ -9,11 +9,11 @@ pebble_unit_test(test_bonding
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -27,11 +27,11 @@ pebble_unit_test(test_bonding_records
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
     subsys/bluetooth/prf_store
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -42,11 +42,11 @@ pebble_unit_test(test_pairability
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   PLATFORMS emery
 )
 
@@ -59,11 +59,11 @@ pebble_unit_test(test_bt_settings
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     tests/unit/support/stubs/stubs_nimble_port.c
   INCLUDES
-    third_party/nimble/port/include
-    third_party/nimble/mynewt-nimble/nimble/include
-    third_party/nimble/mynewt-nimble/nimble/host/include
-    third_party/nimble/mynewt-nimble/nimble/transport/include
-    third_party/nimble/mynewt-nimble/porting/nimble/include
+    modules/nimble/port/include
+    ${PBL_MODULES_DIR}/nimble/nimble/include
+    ${PBL_MODULES_DIR}/nimble/nimble/host/include
+    ${PBL_MODULES_DIR}/nimble/nimble/transport/include
+    ${PBL_MODULES_DIR}/nimble/porting/nimble/include
   DEFINES CONFIG_SERVICE_BLOB_DB
   PLATFORMS emery
 )

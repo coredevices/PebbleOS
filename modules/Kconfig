@@ -1,0 +1,189 @@
+# SPDX-FileCopyrightText: 2026 Core Devices LLC
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Modules"
+
+rsource "cmsis_core/Kconfig"
+rsource "hal_nordic/Kconfig"
+rsource "nimble/Kconfig"
+rsource "nonfree/Kconfig"
+
+rsource "fatfs/Kconfig"
+rsource "lvgl/Kconfig"
+
+config MBEDTLS
+    bool "mbedTLS"
+    select MODULE_MBEDTLS
+    help
+      Build the mbedTLS cryptography library.
+
+config NANOPB
+    bool "Nanopb"
+    select MODULE_NANOPB
+    help
+      Build the Nanopb Protocol Buffers library.
+
+config QR_CODE_GENERATOR
+    bool "QR Code generator"
+    select MODULE_QR_CODE_GENERATOR
+    help
+      Build the QR Code generator library.
+
+config UPNG
+    bool "uPNG"
+    select MODULE_UPNG
+    help
+      Build the uPNG PNG decoder.
+
+config SPEEX
+    bool "Speex"
+    select MODULE_SPEEX
+    help
+      Build the Speex audio codec.
+
+config SBC
+    bool "SBC"
+    select MODULE_SBC
+    help
+      Build the SBC audio codec, which also does mSBC, the wideband
+      speech codec of Bluetooth calls.
+
+config TINYMT
+    bool "TinyMT"
+    select MODULE_TINYMT
+    help
+      Build the TinyMT pseudo-random number generator.
+
+config UZLIB
+    bool "uzlib"
+    select MODULE_UZLIB
+    help
+      Build the uzlib deflate decompressor.
+
+# The sources of each module, MODULE_<NAME> for module <name>: selected by
+# what builds from them, they are what tells which modules a build needs.
+
+config MODULE_BOOTLOADERS
+    bool
+    help
+      The bootloader images flashed along with the firmware.
+
+config MODULE_CMSIS_CORE
+    bool
+    help
+      The Arm CMSIS headers.
+
+config MODULE_DEVICETREE
+    bool
+    help
+      The upstream devicetree bindings the devicetrees are checked against.
+
+config MODULE_FATFS
+    bool
+    help
+      The FatFs file system module.
+
+config MODULE_FFF
+    bool
+    help
+      The Fake Function Framework of the unit tests.
+
+config MODULE_HAL_NORDIC
+    bool
+    help
+      The Nordic MDK and nrfx HAL.
+
+config MODULE_ICONOGRAPHY
+    bool
+    help
+      The icons of the system resources.
+
+config MODULE_LVGL
+    bool
+    help
+      The LVGL graphics library.
+
+config MODULE_MBEDTLS
+    bool
+    help
+      The Mbed TLS cryptography library.
+
+config MODULE_MODDABLE
+    bool
+    help
+      The Moddable SDK, with the XS JavaScript engine.
+
+config MODULE_NANOPB
+    bool
+    help
+      The Nanopb Protocol Buffers library.
+
+config MODULE_NIMBLE
+    bool
+    help
+      The NimBLE Bluetooth stack.
+
+config MODULE_NONFREE
+    bool
+    help
+      The vendor binaries and libraries that are not open source.
+
+config MODULE_PICOLIBC
+    bool
+    help
+      The sources of Picolibc.
+
+config MODULE_QR_CODE_GENERATOR
+    bool
+    help
+      The QR Code generator library.
+
+config MODULE_SAMSA
+    bool
+    help
+      The Samsa Thumb-2 interpreter.
+
+config MODULE_SBC
+    bool
+    help
+      The SBC audio codec.
+
+config MODULE_SPEEX
+    bool
+    help
+      The Speex audio codec.
+
+config MODULE_TINYMT
+    bool
+    help
+      The TinyMT pseudo-random number generator.
+
+config MODULE_UPNG
+    bool
+    help
+      The uPNG PNG decoder.
+
+config MODULE_UZLIB
+    bool
+    help
+      The uzlib deflate decompressor.
+
+config CST816_FW
+    bool
+    select MODULE_NONFREE
+    help
+      Hynitron CST816 touch controller firmware image for the board.
+
+config HRM_BACKEND_GOODIX
+    bool "Goodix heart rate algorithms"
+    depends on SENSOR_PPG && SENSOR_PPG_GH3X2X && CPU_STAR_MC1
+    default y
+    select FP_SOFTFP_ABI
+    select HRM_BACKEND
+    select MODULE_NONFREE
+    select HRM_BACKEND_HRV
+    help
+      Heart rate, SpO2, HRV and wear detection from the Goodix algorithm
+      libraries, fed with samples of the GH3X2X front end.
+
+endmenu

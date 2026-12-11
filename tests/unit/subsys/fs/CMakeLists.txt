@@ -20,11 +20,11 @@ pbl_unit_test(test_fat
     drivers/disk/disk.c
     subsys/fs/fs.c
     subsys/fs/fat/fat.c
-    third_party/fatfs/fatfs/source/ff.c
-    third_party/fatfs/fatfs/source/ffunicode.c
+    ${PBL_MODULES_DIR}/fatfs/source/ff.c
+    ${PBL_MODULES_DIR}/fatfs/source/ffunicode.c
   INCLUDES
-    third_party/fatfs/include
-    third_party/fatfs/fatfs/source
+    modules/fatfs/include
+    ${PBL_MODULES_DIR}/fatfs/source
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_FATFS_VOLUMES=2

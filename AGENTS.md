@@ -15,7 +15,7 @@ PebbleOS is the operating system running on Pebble smartwatches.
 - `samples`: other applications built on PebbleOS, e.g. `hello_world`
 - `subsys`: OS subsystems, e.g. logging
 - `tests`: OS tests, by kind: `unit`, `integration`, `conformance`, `fuzz`
-- `third_party`: third-party code in git submodules, also includes glue code
+- `modules`: what builds the third-party code, fetched as modules, into the firmware
 - `tools`: a variety of tools or scripts used in multiple areas, from build
   system, tests, etc.
 - `tools/libs`: Python packages used in multiple areas, e.g. log dehashing,
@@ -79,21 +79,16 @@ CLI, one page per command, and `extending.md` for how to extend it),
 - A port held by another session is in use: wait, with `--wait [SECONDS]` on
   the command, or ask, never kill the holder. See `docs/pbl/lab.md`.
 
-## Submodules in agent workspaces
+## Modules
 
-The submodules are large. In disposable or isolated agent workspaces, do not
-initialize every submodule recursively. Initialize only the submodule needed
-for the current build or task, using a shallow clone:
-
-```
-git submodule update --init --depth 1 -- path/to/submodule
-```
-
-Add `--recursive` only when that specific submodule requires its own nested
-submodules. If a task needs submodule history, deepen only that submodule.
-Workspace providers should reuse local Git object stores and copy-on-write
-checkouts when available; agents must not symlink a writable submodule checkout
-from another workspace because that breaks workspace isolation.
+Third-party code is not in the checkout: `pbl.yml` lists it as modules, each
+at a revision, a build's Kconfig selects the ones it needs (`MODULE_<NAME>`),
+and they are fetched into `deps/<name>` when the build is configured.
+Do not fetch them by hand, and do not fetch all of them:
+`pbl modules update NAME` (`tools/modules.py`) gets one outside of a build. Builds use a module
+checkout as it is, edits included, and never move one with uncommitted
+changes or on a branch. Never symlink a module checkout from another
+workspace. See `docs/pbl/modules.md`.
 
 ## Adding a new SDK function
 

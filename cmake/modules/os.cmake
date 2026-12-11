@@ -76,15 +76,19 @@ endforeach()
 
 include(kconfig)
 
+# The modules the configuration selects, ahead of what builds from them
+include(modules)
+pbl_modules_require_selected()
+
 # Build steps run the tools of the toolchain through CROSS_COMPILE, the
 # firmware's, or the Arm one a build with another compiler needs, such as a
 # native one generating the app SDK.
 if(CONFIG_REQUIRES_ARM_TOOLCHAIN AND NOT CONFIG_ARCH_ARM)
   include(cross_compile)
   pbl_find_cross_compile(PBL_ARM_CROSS_COMPILE ${PBL_ARM_TUPLES})
-  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${PBL_ARM_CROSS_COMPILE})
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env PBL_MODULES_DIR=${PBL_MODULES_DIR} CROSS_COMPILE=${PBL_ARM_CROSS_COMPILE})
 else()
-  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${CROSS_COMPILE})
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env PBL_MODULES_DIR=${PBL_MODULES_DIR} CROSS_COMPILE=${CROSS_COMPILE})
 endif()
 include(extensions)
 include(platform)
@@ -108,6 +112,9 @@ endif()
 
 # The generated headers every firmware library may include.
 add_custom_target(pbl_generated_headers)
+if(TARGET pbl_picolibc)
+  add_dependencies(pbl_generated_headers pbl_picolibc)
+endif()
 
 # FIXME: remove include/pbl once all modules use the prefix
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
@@ -132,7 +139,7 @@ add_dependencies(pbl_generated_headers pbl_version)
 
 # An application outside this tree has its own build directories, so every
 # directory here is given the one it has in a firmware build.
-foreach(dir third_party lib kernel soc subsys drivers boards)
+foreach(dir modules lib kernel soc subsys drivers boards)
   add_subdirectory(${PBL_BASE}/${dir} ${CMAKE_BINARY_DIR}/${dir})
 endforeach()
 

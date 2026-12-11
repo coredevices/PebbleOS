@@ -16,8 +16,8 @@ jobs:
       - name: Add labels based on modified paths
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
 
-  submodules:
-    name: pr-labels-submodules
+  modules:
+    name: pr-labels-modules
     if: github.event.action != 'labeled' && github.event.action != 'unlabeled'
     runs-on: ubuntu-24.04
     env:
@@ -35,9 +35,17 @@ jobs:
       - name: Fetch pull request head
         run: git fetch -q --filter=blob:none origin "refs/pull/$PR/head"
 
-      - name: Check submodule updates
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Install PyYAML
+        run: pip install PyYAML
+
+      - name: Check module updates
         id: check
-        run: .github/scripts/check-submodules.sh "$BASE" "$HEAD"
+        run: .github/scripts/check-modules.py "$BASE" "$HEAD"
 
       - name: Update label
         if: ${{ !cancelled() && steps.check.outputs.pending != '' }}
@@ -56,7 +64,7 @@ jobs:
 
   blocking:
     name: pr-labels-blocking
-    needs: [label, submodules]
+    needs: [label, modules]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     steps:
