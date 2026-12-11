@@ -11,3 +11,12 @@ pebble_unit_test(test_samsa_pbw
   INCLUDES ${PBL_BASE}/pebble/samsa
   DEFINES CONFIG_SAMSA_LOG_LEVEL=0
 )
+
+pebble_unit_test(test_samsa_types
+  MODULES gtypes
+  SOURCES
+    pebble/samsa/samsa_types.c
+  INCLUDES
+    ${PBL_BASE}/pebble/samsa
+    ${PBL_BASE}/third_party/samsa/samsa/include
+)
