@@ -140,6 +140,8 @@ static bool s_force_quit_was_cancelled = false;
 #ifdef CONFIG_TOUCH
 //! Whether the current contact moved or formed a gesture.
 static bool s_touch_contact_engaged;
+// The current touch is kept from lighting the backlight, but still extends a lit one.
+static bool s_touch_extends_light;
 
 static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
   GSize app_size;
@@ -348,9 +350,15 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
         // unreleasable backlight hold once touch is disabled. Both the toggle
         // and this handler run on KernelMain, so the switch is already settled.
         // DnD only suppresses the light; an armed touch still navigates.
-        if (armed && backlight_driven && !dnd_suppresses_backlight &&
-            touch_service_is_globally_enabled()) {
-          light_touch_down();
+        s_touch_extends_light = false;
+        if (armed && backlight_driven && touch_service_is_globally_enabled()) {
+          if (dnd_suppresses_backlight) {
+            // Quiet Time keeps a touch from lighting the backlight, not from keeping it lit.
+            s_touch_extends_light = true;
+            light_touch_extend();
+          } else {
+            light_touch_down();
+          }
         }
         gate = (TouchWakeGateResult){.latch = !armed};
         if (!armed) {
@@ -364,8 +372,15 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
         s_touch_contact_engaged = true;
         touch_session_extend();
         light_touch_moved();
+        if (s_touch_extends_light) {
+          light_touch_extend();
+        }
       } else if (e->touch.event.type == TouchEvent_Liftoff) {
         light_touch_up();
+        if (s_touch_extends_light) {
+          light_touch_extend();
+          s_touch_extends_light = false;
+        }
         // A contact that neither moved nor formed a gesture is indistinguishable from a false
         // trigger; letting it extend the session would let a stream of them sustain itself.
         if (s_touch_contact_engaged) {

@@ -94,6 +94,16 @@ void light_touch_moved(void);
 
 /**
  * @ingroup services_light
+ * @brief Count a touch that may not light the backlight towards its timeout.
+ *
+ * For a touch that Quiet Time keeps from lighting the backlight. If the backlight is already lit
+ * by a timed wake, restarts its timeout, like a button press does. Does nothing if it is off, held
+ * on, or held by a button.
+ */
+void light_touch_extend(void);
+
+/**
+ * @ingroup services_light
  * @brief Release the hold taken by light_touch_down().
  *
  * Called on liftoff and on app teardown. No-op if no touch is holding the backlight.

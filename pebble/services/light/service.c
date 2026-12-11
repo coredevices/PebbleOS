@@ -750,6 +750,19 @@ void light_touch_moved(void) {
   pbl_mutex_unlock(&s_mutex);
 }
 
+void light_touch_extend(void) {
+  pbl_mutex_lock(&s_mutex, PBL_FOREVER);
+
+  // Never lights the backlight and never overrides a hold, it only keeps a lit one lit.
+  if ((s_light_state == LIGHT_STATE_ON_TIMED || s_light_state == LIGHT_STATE_ON_FADING) &&
+      s_num_buttons_down == 0 && !s_user_controlled_state && prv_light_allowed()) {
+    s_touch_lit = true;
+    prv_change_state(LIGHT_STATE_ON_TIMED);
+  }
+
+  pbl_mutex_unlock(&s_mutex);
+}
+
 void light_touch_up(void) {
   if (!s_touch_holding) {
     return;

@@ -431,6 +431,38 @@ void test_light__button_held_during_touch_keeps_light_on(void) {
   check_on_timed_and_consume();
 }
 
+void test_light__touch_extend_restarts_lit_timeout(void) {
+  // A touch that Quiet Time keeps from lighting the backlight still counts towards its timeout.
+  light_enable_interaction();
+  check_on_timed_and_consume_partial();
+
+  light_touch_extend();
+  check_on_timed_and_consume();
+}
+
+void test_light__touch_extend_does_not_light(void) {
+  light_touch_extend();
+  check_off();
+}
+
+void test_light__touch_extend_leaves_a_held_button(void) {
+  light_button_pressed();
+  light_touch_extend();
+  check_on();
+
+  light_button_released();
+  check_on_timed_and_consume();
+}
+
+void test_light__touch_extend_marks_the_lit_period_as_touch(void) {
+  // Like a touch that lights it, so a stream of false contacts can't arm the touch session.
+  light_enable_interaction();
+  cl_assert(!light_is_lit_by_touch());
+
+  light_touch_extend();
+  cl_assert(light_is_lit_by_touch());
+}
+
 void test_light__touch_down_is_coalesced(void) {
   // Repeated touch-downs take one reference; one touch-up fully releases it.
   light_touch_down();
