@@ -24,3 +24,14 @@ pebble_unit_test(test_timeline_actions
     pebble/src/services/timeline/timeline.c
     pebble/src/services/timeline/timeline_actions.c
 )
+
+pebble_unit_test(test_timeline_actions_flow
+  MODULES gtypes timeline_item time
+  SOURCES
+    pebble/src/subsys/graphics/ui/action_menu_hierarchy.c
+    pebble/src/ui/preferred_durations.c
+    pebble/src/services/timeline/timeline_actions.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_MIC
+)
