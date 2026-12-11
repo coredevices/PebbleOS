@@ -129,7 +129,8 @@ int pbl_haptics_off(const struct pbl_haptics *haptics);
  * @brief Play a primitive.
  *
  * Returns once the primitive starts; it ends by itself after @p duration_ms. Replaces whatever
- * the actuator is doing.
+ * the actuator is doing. Some actuators stay awake after a primitive: pbl_haptics_off() once no
+ * other follows lets them all go back to their lowest power state.
  *
  * @param haptics Haptic actuator.
  * @param primitive Primitive.
