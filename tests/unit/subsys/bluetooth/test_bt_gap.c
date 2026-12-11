@@ -225,6 +225,31 @@ PBL_TEST(bt_gap, bonded_peer_name_is_not_read) {
   pbl_test_assert_str_eq(s_request_token, "123456");
 }
 
+PBL_TEST(bt_gap, peer_name_stays_with_its_connection) {
+  prv_connect(HANDLE_NEW, 0);
+  prv_connect(HANDLE_BONDED, 0);
+  pbl_test_assert_eq(s_num_name_reads, 1);
+
+  /* The name read on the first connection ends after the second connected */
+  s_name_cb(HANDLE_NEW, "Phone");
+  prv_passkey(HANDLE_BONDED, BLE_SM_IOACT_NUMCMP, 1);
+  pbl_test_assert_eq(s_request_handle, HANDLE_BONDED);
+  pbl_test_assert(!s_request_has_name);
+  prv_pairing_complete(HANDLE_BONDED, 0);
+
+  prv_passkey(HANDLE_NEW, BLE_SM_IOACT_NUMCMP, 2);
+  pbl_test_assert_eq(s_request_handle, HANDLE_NEW);
+  pbl_test_assert(s_request_has_name);
+  pbl_test_assert_str_eq(s_request_name, "Phone");
+}
+
+PBL_TEST(bt_gap, name_of_another_connection_is_ignored) {
+  prv_connect(HANDLE_NEW, 0);
+  s_name_cb(HANDLE_BONDED, "Other");
+  prv_passkey(HANDLE_NEW, BLE_SM_IOACT_NUMCMP, 3);
+  pbl_test_assert(!s_request_has_name);
+}
+
 PBL_TEST(bt_gap, failed_or_gone_connection_is_ignored) {
   prv_connect(HANDLE_NEW, BLE_HS_ETIMEOUT);
   prv_connect(HANDLE_GONE, 0);
