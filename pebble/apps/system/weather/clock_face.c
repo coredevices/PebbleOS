@@ -656,9 +656,8 @@ static int prv_flip_radius(int r, int32_t rp) {
 // The frame's colours, from the system theme. Each is a syscall, so they are read once a frame
 // and passed down.
 typedef struct {
-  GColor bg, fg;        // the screen's background and foreground
-  GColor bubble;        // a mode bubble's fill
-  GColor bubble_stroke; // its outline
+  GColor bg, fg;        // the screen's background and foreground, also a mode bubble's fill
+  GColor bubble_stroke; // a mode bubble's outline
   GColor water;         // the precipitation water, and its mode's ring
   GColor water_line;    // the water's surface and the raindrop
 } ClockPalette;
@@ -667,13 +666,12 @@ static ClockPalette prv_palette(bool dark, GColor fg, GColor bg) {
   return (ClockPalette){
     .bg = bg,
     .fg = fg,
-    .bubble = dark ? GColorDarkGray : GColorWhite,
     // On BW strokes cannot dither and LightGray draws as white, so the outline is black or
-    // white. In dark mode the water is white too, solid against the dithered bubble.
+    // white. In dark mode the water is white too.
     .bubble_stroke = dark ? PBL_IF_BW_ELSE(GColorWhite, GColorDarkGray)
                           : PBL_IF_BW_ELSE(GColorBlack, GColorLightGray),
     .water = PBL_IF_COLOR_ELSE(GColorPictonBlue, dark ? GColorWhite : GColorDarkGray),
-    // On BW, white in dark mode, as black is lost on the dithered bubble
+    // On BW, white in dark mode, as black is lost on the black bubble
     .water_line = PBL_IF_COLOR_ELSE(GColorVividCerulean, dark ? GColorWhite : GColorBlack),
   };
 }
@@ -1716,7 +1714,7 @@ static void prv_canvas_draw(Layer *layer, GContext *ctx) {
 
       graphics_context_set_compositing_mode(ctx, GCompOpAssign);
       if (face != ClockFaceModeIcons) {
-        graphics_context_set_fill_color(ctx, pal.bubble);
+        graphics_context_set_fill_color(ctx, pal.bg);
         graphics_fill_circle(ctx, GPoint(ix, iy), rr);
         if (face == ClockFaceModePrecip) {
           // The water rises once this bubble's flip into the mode ends, and shrinks with the
