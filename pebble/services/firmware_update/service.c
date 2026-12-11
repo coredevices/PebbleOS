@@ -212,6 +212,9 @@ unsigned int firmware_update_get_percent_progress(void) {
   }
 
   FwUpdateCompletionStatus *status = &s_current_completion_status.status;
+  if (status->total_size == 0) {
+    return 0;
+  }
   return (status->bytes_transferred * 100) / status->total_size;
 }
 
