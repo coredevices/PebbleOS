@@ -16,3 +16,11 @@ pbl_unit_test(test_display_class
     CONFIG_DISPLAY_MAX_UPDATE_ROWS=24
     CONFIG_DISPLAY_UPDATE_TIMEOUT_MS=200
 )
+
+pbl_unit_test(test_display_bridge
+  SOURCES
+    drivers/base/device.c
+    drivers/display/bridge/display_bridge.c
+  DEFINES
+    CONFIG_DEVICE_LOG_LEVEL=0
+)
