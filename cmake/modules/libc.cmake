@@ -154,7 +154,7 @@ elseif(CONFIG_LIBC_PICOLIBC)
     if(NOT pbl_picolibc_specs)
       message(WARNING
         "No pre-built picolibc in the toolchain (not using the PebbleOS SDK "
-        "toolchain?); building picolibc from source (third_party/picolibc).")
+        "toolchain?); building picolibc from source.")
     endif()
   endif()
   if(pbl_picolibc_specs)

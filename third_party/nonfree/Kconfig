@@ -3,6 +3,7 @@
 
 config NRF_FUEL_GAUGE
     bool
+    select MODULE_NONFREE
     help
       The Nordic nRF Fuel Gauge library, from the nonfree libraries.
       Selected by what estimates the state of charge with it.
@@ -12,6 +13,7 @@ config MPSL
     depends on SOC_NRF54L
     select HAL_NORDIC
     select KERNEL_ZERO_LATENCY_IRQS
+    select MODULE_NONFREE
     help
       The Nordic multiprotocol service layer, from the nonfree libraries,
       and its glue (mpsl_pbl.h). Selected by the radio protocol stacks

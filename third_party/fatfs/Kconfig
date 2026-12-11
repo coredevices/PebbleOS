@@ -3,6 +3,7 @@
 
 config FATFS
     bool
+    select MODULE_FATFS
     help
       Build the FatFs FAT file system library. Its user provides the
       disk access, locking, heap and clock functions it calls.

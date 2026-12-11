@@ -3,6 +3,7 @@
 
 menuconfig NIMBLE
     bool "NimBLE"
+    select MODULE_NIMBLE
     select KERNEL_SYS_WORKQ_HIGH
     select MBEDTLS
     help

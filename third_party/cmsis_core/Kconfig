@@ -3,6 +3,7 @@
 
 config CMSIS_CORE
     bool
+    select MODULE_CMSIS_CORE
     help
       Provide the Arm CMSIS Cortex-M core headers, for vendor headers built
       on them.

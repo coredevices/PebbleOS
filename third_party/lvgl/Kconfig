@@ -3,6 +3,7 @@
 
 menuconfig LVGL
     bool "LVGL"
+    select MODULE_LVGL
     depends on DISPLAY
     help
       Build the LVGL graphics library and its port to the display and

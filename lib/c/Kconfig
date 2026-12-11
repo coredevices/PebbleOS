@@ -28,8 +28,8 @@ config LIBC_PICOLIBC
     help
       Picolibc: smallest footprint, C99-capable printf, TLS-based
       reentrancy. Taken pre-built from the toolchain when available (the
-      PebbleOS SDK toolchain ships one), otherwise built from the
-      third_party/picolibc submodule with a warning.
+      PebbleOS SDK toolchain ships one), otherwise built from source with a
+      warning.
 
 config LIBC_HOST
     bool "Host C library"
@@ -55,6 +55,7 @@ config LIBC_LOCKS
 config LIBC_PICOLIBC_FROM_SOURCE
     bool "Build Picolibc from source"
     depends on LIBC_PICOLIBC
+    select MODULE_PICOLIBC
     help
       Always build Picolibc from the third_party/picolibc submodule with
       meson, skipping any pre-built copy the toolchain ships. Useful when
