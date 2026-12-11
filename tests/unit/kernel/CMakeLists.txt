@@ -161,3 +161,24 @@ pbl_unit_test(test_fatal
   SOURCES
     kernel/fatal.c
 )
+
+pbl_unit_test(test_syscall
+  SOURCES
+    kernel/syscall.c
+  INCLUDES
+    kernel
+    kernel/arch
+)
+
+pbl_unit_test(test_syscall_user
+  SOURCE test_syscall.c
+  SOURCES
+    kernel/syscall.c
+  INCLUDES
+    kernel
+    kernel/arch
+  DEFINES
+    CONFIG_USERSPACE=1
+  COMPILE_OPTIONS
+    -include ${CMAKE_CURRENT_SOURCE_DIR}/syscall_user.h
+)
