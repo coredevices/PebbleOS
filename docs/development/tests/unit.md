@@ -62,7 +62,9 @@ cd build-test/pebble/tests/unit/ui/test_animation
 Results are written as JUnit XML to `build-test/junit.xml`, and a
 `compile_commands.json` for the tests lands in `build-test/`. The `Test`
 GitHub Actions workflow (`.github/workflows/test.yml`) runs the whole suite
-on pull requests that touch source, test or tooling paths.
+with coverage on pull requests that touch source, test or tooling paths. It
+shows the summary on the run's page and keeps the HTML report as the
+`unit-test-coverage` artifact.
 
 The tests are built with AddressSanitizer and UndefinedBehaviorSanitizer,
 so an out-of-bounds or freed memory access or undefined behaviour aborts
