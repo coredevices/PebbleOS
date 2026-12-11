@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 add_subdirectory(aec)
+add_subdirectory(c)
 add_subdirectory(fuel_gauge)
 add_subdirectory(pdm)
 add_subdirectory(plc)
