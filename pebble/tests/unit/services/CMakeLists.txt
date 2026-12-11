@@ -635,3 +635,11 @@ pebble_unit_test(test_touch_nav_service
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_TOUCH
 )
+
+pebble_unit_test(test_mic_source
+  SOURCES
+    pebble/services/mic_manager/mic_source.c
+  DEFINES
+    CONFIG_SERVICE_MIC_MANAGER_QUEUE_MAX_MS=320
+    CONFIG_SERVICE_MIC_MANAGER_QUEUE_MIN_MS=128
+)
