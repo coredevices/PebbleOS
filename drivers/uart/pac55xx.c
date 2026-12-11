@@ -28,6 +28,7 @@
 #define UART_BAUD_ERR_MAX 3U
 
 #define UART_IER_RBRIE PBL_BIT(0)
+#define UART_IER_THRIE PBL_BIT(1)
 #define UART_IER_RLSIE PBL_BIT(2)
 
 #define UART_FCR_FIFOEN    PBL_BIT(0)
@@ -174,6 +175,35 @@ static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
   prv_putreg(pac, UART_THR_OFFSET, c);
 }
 
+// One byte each time the transmitter is empty
+static void prv_tx_next(const struct pbl_uart_pac55xx *pac) {
+  const uint8_t *data;
+
+  if ((prv_getreg(pac, UART_LSR_OFFSET) & UART_LSR_THRE) == 0U) {
+    return;
+  }
+
+  if (pbl_uart_tx_claim(&pac->uart, &data) == 0U) {
+    pbl_modifyl(UART_IER_THRIE, 0U, pac->base + UART_IER_OFFSET);
+    pbl_uart_tx_idle(&pac->uart);
+    return;
+  }
+
+  prv_putreg(pac, UART_THR_OFFSET, data[0]);
+  pbl_uart_tx_done(&pac->uart, 1U);
+}
+
+static void prv_tx_start(const struct pbl_uart *uart) {
+  const struct pbl_uart_pac55xx *pac = prv_pac(uart);
+
+  pbl_modifyl(0U, UART_IER_THRIE, pac->base + UART_IER_OFFSET);
+  prv_tx_next(pac);
+}
+
+static void prv_tx_stop(const struct pbl_uart *uart) {
+  pbl_modifyl(UART_IER_THRIE, 0U, prv_pac(uart)->base + UART_IER_OFFSET);
+}
+
 static int prv_rx_enable(const struct pbl_uart *uart) {
   const struct pbl_uart_pac55xx *pac = prv_pac(uart);
 
@@ -181,16 +211,20 @@ static int prv_rx_enable(const struct pbl_uart *uart) {
     (void)prv_getreg(pac, UART_RBR_OFFSET);
   }
 
-  prv_putreg(pac, UART_IER_OFFSET, UART_IER_RBRIE | UART_IER_RLSIE);
+  pbl_modifyl(0U, UART_IER_RBRIE | UART_IER_RLSIE, pac->base + UART_IER_OFFSET);
 
   return 0;
 }
 
 static void prv_rx_disable(const struct pbl_uart *uart) {
-  prv_putreg(prv_pac(uart), UART_IER_OFFSET, 0U);
+  pbl_modifyl(UART_IER_RBRIE | UART_IER_RLSIE, 0U, prv_pac(uart)->base + UART_IER_OFFSET);
 }
 
 void pbl_uart_pac55xx_irq_handler(const struct pbl_uart_pac55xx *pac) {
+  if ((prv_getreg(pac, UART_IER_OFFSET) & UART_IER_THRIE) != 0U) {
+    prv_tx_next(pac);
+  }
+
   // Reading LSR clears the line status, reading RBR the data available and the time-out
   while ((prv_getreg(pac, UART_LSR_OFFSET) & UART_LSR_RDR) != 0U) {
     uint8_t c = (uint8_t)prv_getreg(pac, UART_RBR_OFFSET);
@@ -207,7 +241,8 @@ const struct pbl_uart_ops pbl_uart_pac55xx_ops = {
   .configure = prv_configure,
   .poll_out = prv_poll_out,
   .flush = prv_flush,
-  .tx_start = pbl_uart_tx_start_polled,
+  .tx_start = prv_tx_start,
+  .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };
