@@ -713,3 +713,15 @@ pebble_unit_test(test_rtc_sync
     pebble/services/clock/rtc_sync.c
   DEFINES CONFIG_SERVICE_CLOCK_RTC_SAVE_INTERVAL=600
 )
+
+pebble_unit_test(test_process_commands
+  SOURCES
+    pebble/services/process_management/process_commands.c
+    subsys/shell/shell.c
+  DEFINES
+    CONFIG_SHELL
+    CONFIG_SHELL_ARGC_MAX=6
+    CONFIG_SHELL_CMD_BUFF_SIZE=64
+    CONFIG_SHELL_PRINTF_BUFF_SIZE=128
+    CONFIG_SHELL_RX_BUFF_SIZE=16
+)
