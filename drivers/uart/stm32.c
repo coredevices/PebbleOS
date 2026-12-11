@@ -169,10 +169,15 @@ static int prv_configure(const struct pbl_uart *uart, const struct pbl_uart_conf
 
   prv_flush(uart);
 
+  // The FIFOs are set up with the USART disabled; the transmit interrupt refills half of it
+  cr1 |= USART_CR1_FIFOEN;
+  cr3 |= PBL_FIELD_PREP(USART_CR3_TXFTCFG_MASK, USART_CR3_TXFTCFG_1_2);
+
   pbl_modifyl(USART_CR1_UE, 0U, prv_reg(usart, STM32H7_USART_CR1_OFFSET));
-  pbl_modifyl(USART_CR1_M0 | USART_CR1_PCE | USART_CR1_PS, cr1,
+  pbl_modifyl(USART_CR1_M0 | USART_CR1_PCE | USART_CR1_PS | USART_CR1_FIFOEN, cr1,
               prv_reg(usart, STM32H7_USART_CR1_OFFSET));
-  pbl_modifyl(USART_CR3_RTSE | USART_CR3_CTSE, cr3, prv_reg(usart, STM32H7_USART_CR3_OFFSET));
+  pbl_modifyl(USART_CR3_RTSE | USART_CR3_CTSE | USART_CR3_TXFTCFG_MASK, cr3,
+              prv_reg(usart, STM32H7_USART_CR3_OFFSET));
   prv_putreg(usart, STM32H7_USART_BRR_OFFSET, brr);
   pbl_modifyl(0U, USART_CR1_TE | USART_CR1_RE | USART_CR1_UE,
               prv_reg(usart, STM32H7_USART_CR1_OFFSET));
@@ -194,6 +199,49 @@ static void prv_poll_out(const struct pbl_uart *uart, uint8_t c) {
     pbl_modifyl(0U, USART_CR1_TCIE, prv_reg(usart, STM32H7_USART_CR1_OFFSET));
   }
   pbl_irq_unlock();
+}
+
+static void prv_tx_start(const struct pbl_uart *uart) {
+  const struct pbl_uart_stm32 *usart = prv_stm32(uart);
+
+  if (!usart->state->tx_pending) {
+    usart->state->tx_pending = true;
+    pbl_idle_state_block(SOC_STM32_IDLE_STOP);
+  }
+  pbl_modifyl(USART_CR1_TCIE, 0U, prv_reg(usart, STM32H7_USART_CR1_OFFSET));
+  pbl_modifyl(0U, USART_CR3_TXFTIE, prv_reg(usart, STM32H7_USART_CR3_OFFSET));
+}
+
+static void prv_tx_stop(const struct pbl_uart *uart) {
+  const struct pbl_uart_stm32 *usart = prv_stm32(uart);
+
+  pbl_modifyl(USART_CR3_TXFTIE, 0U, prv_reg(usart, STM32H7_USART_CR3_OFFSET));
+  if (usart->state->tx_pending) {
+    pbl_modifyl(0U, USART_CR1_TCIE, prv_reg(usart, STM32H7_USART_CR1_OFFSET));
+  }
+}
+
+// Fills the FIFO; once the buffer is empty, the transmission complete interrupt ends the transfer
+static void prv_tx_fill(const struct pbl_uart_stm32 *usart) {
+  const uint8_t *data;
+  size_t n;
+
+  while ((prv_getreg(usart, STM32H7_USART_ISR_OFFSET) & USART_ISR_TXE) != 0U) {
+    size_t i = 0U;
+
+    n = pbl_uart_tx_claim(&usart->uart, &data);
+    if (n == 0U) {
+      pbl_modifyl(USART_CR3_TXFTIE, 0U, prv_reg(usart, STM32H7_USART_CR3_OFFSET));
+      pbl_modifyl(0U, USART_CR1_TCIE, prv_reg(usart, STM32H7_USART_CR1_OFFSET));
+      return;
+    }
+
+    while (i < n && (prv_getreg(usart, STM32H7_USART_ISR_OFFSET) & USART_ISR_TXE) != 0U) {
+      prv_putreg(usart, STM32H7_USART_TDR_OFFSET, data[i]);
+      i++;
+    }
+    pbl_uart_tx_done(&usart->uart, i);
+  }
 }
 
 #ifdef CONFIG_DMA
@@ -283,6 +331,7 @@ static void prv_rx_disable(const struct pbl_uart *uart) {
 void pbl_uart_stm32_irq_handler(const struct pbl_uart_stm32 *usart) {
   uint32_t isr = prv_getreg(usart, STM32H7_USART_ISR_OFFSET);
   uint32_t cr1 = prv_getreg(usart, STM32H7_USART_CR1_OFFSET);
+  uint32_t cr3 = prv_getreg(usart, STM32H7_USART_CR3_OFFSET);
 
 #ifdef CONFIG_DMA
   if ((cr1 & USART_CR1_IDLEIE) != 0U && (isr & USART_ISR_IDLE) != 0U) {
@@ -291,8 +340,13 @@ void pbl_uart_stm32_irq_handler(const struct pbl_uart_stm32 *usart) {
   }
 #endif
 
+  if ((cr3 & USART_CR3_TXFTIE) != 0U && (isr & USART_ISR_TXFT) != 0U) {
+    prv_tx_fill(usart);
+  }
+
   if ((cr1 & USART_CR1_TCIE) != 0U && (isr & USART_ISR_TC) != 0U) {
     prv_tx_done(usart);
+    pbl_uart_tx_idle(&usart->uart);
   }
 
   if ((cr1 & USART_CR1_RXNEIE) == 0U) {
@@ -304,8 +358,11 @@ void pbl_uart_stm32_irq_handler(const struct pbl_uart_stm32 *usart) {
     prv_putreg(usart, STM32H7_USART_ICR_OFFSET, ICR_ERRORS);
   }
 
-  if ((isr & USART_ISR_RXNE) != 0U) {
-    (void)pbl_uart_receive(&usart->uart, (uint8_t)prv_getreg(usart, STM32H7_USART_RDR_OFFSET));
+  // The receive FIFO may hold several bytes
+  while ((prv_getreg(usart, STM32H7_USART_ISR_OFFSET) & USART_ISR_RXNE) != 0U) {
+    if (!pbl_uart_receive(&usart->uart, (uint8_t)prv_getreg(usart, STM32H7_USART_RDR_OFFSET))) {
+      break;
+    }
   }
 }
 
@@ -315,7 +372,8 @@ const struct pbl_uart_ops pbl_uart_stm32_ops = {
   .configure = prv_configure,
   .poll_out = prv_poll_out,
   .flush = prv_flush,
-  .tx_start = pbl_uart_tx_start_polled,
+  .tx_start = prv_tx_start,
+  .tx_stop = prv_tx_stop,
   .rx_enable = prv_rx_enable,
   .rx_disable = prv_rx_disable,
 };
