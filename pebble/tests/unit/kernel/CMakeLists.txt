@@ -59,3 +59,11 @@ pebble_unit_test(test_system_message
   SOURCES
     pebble/kernel/system_message.c
 )
+
+pebble_unit_test(test_system_versions
+  SOURCES
+    pebble/kernel/system_versions.c
+  DEFINES
+    CONFIG_SERVICE_ACTIVITY
+    CONFIG_SERVICE_BLOB_DB
+)
