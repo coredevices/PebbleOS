@@ -134,3 +134,25 @@ pbl_unit_test(test_kernel_malloc
     kernel
     kernel/arch
 )
+
+pbl_unit_test(test_reboot
+  SOURCES
+    kernel/reboot.c
+  INCLUDES
+    kernel
+    kernel/arch
+  DEFINES
+    CONFIG_ARCH_HAS_RESET=1
+)
+
+pbl_unit_test(test_reboot_soc
+  SOURCE test_reboot.c
+  SOURCES
+    kernel/reboot.c
+  INCLUDES
+    kernel
+    kernel/arch
+  DEFINES
+    CONFIG_SOC_HAS_POWER_OFF=1
+    CONFIG_SOC_HAS_RESET=1
+)
