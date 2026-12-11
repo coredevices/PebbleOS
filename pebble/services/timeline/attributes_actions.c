@@ -75,7 +75,9 @@ static bool prv_action_group_copy(TimelineItemActionGroup *dest, TimelineItemAct
 
   dest->num_actions = source->num_actions;
   dest->actions = (TimelineItemAction *)buffer;
-  memcpy(dest->actions, source->actions, actions_size);
+  if (actions_size) {
+    memcpy(dest->actions, source->actions, actions_size);
+  }
 
   size_t offset = actions_size;
   for (int i = 0; i < source->num_actions; i++) {

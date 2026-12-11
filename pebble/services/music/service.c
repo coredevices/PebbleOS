@@ -146,7 +146,8 @@ static void copy_and_truncate(char *dest, const char *src, size_t src_length) {
 //! @return true if the truncated form of (src, src_length) differs from the null-terminated dest.
 static bool prv_str_differs(const char *dest, const char *src, size_t src_length) {
   size_t cropped_length = prv_utf8_crop_length(src, src_length);
-  return (strlen(dest) != cropped_length) || (memcmp(dest, src, cropped_length) != 0);
+  return (strlen(dest) != cropped_length) ||
+         (cropped_length && memcmp(dest, src, cropped_length) != 0);
 }
 
 //! Free the currently-stored album art. Caller must hold the mutex.
