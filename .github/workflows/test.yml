@@ -61,6 +61,9 @@ jobs:
         uses: ./.github/actions/ccache
         with:
           key: test
+          # The sanitizer and coverage objects of every test outgrow the
+          # default.
+          max-size: 2G
 
       - name: Install Python dependencies
         run: |
