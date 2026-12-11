@@ -619,3 +619,19 @@ pebble_unit_test(test_alarm_tones
   SOURCES
     pebble/services/alarms/alarm_tones.c
 )
+
+pebble_unit_test(test_touch_nav_service
+  SOURCES
+    pebble/services/touch/touch_nav_service.c
+    pebble/applib/graphics/gtypes.c
+    pebble/applib/ui/layer.c
+    pebble/applib/ui/recognizer/recognizer.c
+    pebble/applib/ui/recognizer/recognizer_manager.c
+    pebble/applib/ui/recognizer/pan.c
+    pebble/applib/ui/recognizer/swipe.c
+    pebble/applib/ui/recognizer/tap.c
+    pebble/applib/ui/recognizer/touch_nav.c
+    tests/unit/support/fakes/fake_rtc.c
+    pebble/tests/unit/support/fakes/fake_tz_storage.c
+  DEFINES CONFIG_TOUCH
+)
