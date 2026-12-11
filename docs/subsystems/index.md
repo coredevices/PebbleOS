@@ -27,6 +27,7 @@ shell.md
 console.md
 task_watchdog.md
 usb.md
+wire.md
 ```
 
 The {apidoc}`API reference <subsys>` documents every subsystem's interface.
