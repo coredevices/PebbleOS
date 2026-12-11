@@ -217,6 +217,7 @@ PBL_TEST(net_udp, bind_rules) {
   int b = pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM);
   int c = pbl_net_socket(PBL_NET_IPV6, PBL_NET_DGRAM);
   struct pbl_net_sockaddr port7 = {.family = PBL_NET_IPV4, .port = 7};
+  struct pbl_net_sockaddr addr;
 
   pbl_test_assert(a >= 0 && b >= 0 && c >= 0);
   pbl_test_assert_eq(pbl_net_socket(PBL_NET_IPV4, PBL_NET_DGRAM), -EMFILE);
@@ -239,6 +240,17 @@ PBL_TEST(net_udp, bind_rules) {
   // IPv6 holds its ports apart
   pbl_test_assert_eq(pbl_net_bind(c, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV6, .port = 7}),
                      0);
+
+  pbl_test_assert_eq(pbl_net_get_local(b, &addr), 0);
+  pbl_test_assert_eq(addr.family, PBL_NET_IPV4);
+  pbl_test_assert_eq(addr.port, 8U);
+  pbl_test_assert_mem_eq(addr.ipv4.b, s_our_ip.b, 4);
+  pbl_test_assert_eq(pbl_net_get_local(c, &addr), 0);
+  pbl_test_assert_eq(addr.family, PBL_NET_IPV6);
+  pbl_test_assert_eq(addr.port, 7U);
+  pbl_test_assert_eq(pbl_net_get_peer(c, &addr), -ENOTCONN);
+  pbl_test_assert_eq(pbl_net_get_local(99, &addr), -EBADF);
+  pbl_test_assert_eq(pbl_net_get_peer(99, &addr), -EBADF);
 
   pbl_test_assert_eq(pbl_net_close(a), 0);
   pbl_test_assert_eq(pbl_net_close(a), -EBADF);
@@ -388,6 +400,7 @@ PBL_TEST(net_udp, port_unreachable) {
 
 PBL_TEST(net_udp, connected_takes_its_peer_only) {
   int s = prv_bound4(7U);
+  struct pbl_net_sockaddr addr;
   uint8_t f[128], buf[32];
 
   prv_learn_peer4();
@@ -396,6 +409,9 @@ PBL_TEST(net_udp, connected_takes_its_peer_only) {
           s, &(struct pbl_net_sockaddr){.family = PBL_NET_IPV4, .port = 5000U, .ipv4 = s_peer_ip},
           PBL_NO_WAIT),
       0);
+  pbl_test_assert_eq(pbl_net_get_peer(s, &addr), 0);
+  pbl_test_assert_eq(addr.port, 5000U);
+  pbl_test_assert_mem_eq(addr.ipv4.b, s_peer_ip.b, 4);
 
   net_test_rx(f, prv_udp4(f, &s_peer_ip, &s_our_ip, 5001U, 7U, "other", 5U, false));
   pbl_test_assert_eq(pbl_net_recvfrom(s, buf, sizeof(buf), nullptr, PBL_NO_WAIT), -EAGAIN);
