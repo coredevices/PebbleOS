@@ -28,6 +28,12 @@ pbl_library_sources(
   tcp.c
   udp.c
 )
+pbl_library_sources_ifdef(CONFIG_NET_BSD_SOCKETS bsd.c)
+if(CONFIG_NET_BSD_SOCKETS)
+  # The standard socket headers, for what links to it
+  add_library(pbl_net_bsd INTERFACE)
+  target_include_directories(pbl_net_bsd INTERFACE ${PBL_BASE}/include/pbl/net/bsd)
+endif()
 pbl_library_sources_ifdef(CONFIG_NET_LOOPBACK loopback.c)
 pbl_library_sources_ifdef(CONFIG_NET_MDNS mdns.c)
 pbl_library_sources_ifdef(CONFIG_NET_SNTP sntp.c)

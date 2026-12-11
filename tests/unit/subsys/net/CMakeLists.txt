@@ -154,6 +154,19 @@ pbl_unit_test(test_net_loopback
     ${net_defines}
 )
 
+pbl_unit_test(test_net_bsd
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/bsd.c
+    subsys/net/loopback.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_BSD_SOCKETS=1
+    CONFIG_NET_BSD_RESOLVE_TIMEOUT_MS=1000
+)
+
 pbl_unit_test(test_net_mdns
   SOURCES
     ${net_stack_sources}

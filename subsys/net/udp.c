@@ -106,8 +106,9 @@ static void prv_deliver(struct pbl_net__sock *sk, const struct pbl_net_sockaddr 
 }
 
 int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
-                      struct pbl_net_sockaddr *from) {
+                      struct pbl_net_sockaddr *from, bool trunc) {
   struct pbl_net__dgram hdr;
+  size_t n;
 
   if (sk->ring_used == 0U) {
     return -EAGAIN;
@@ -115,17 +116,19 @@ int pbl_net__udp_recv(struct pbl_net__sock *sk, void *buf, size_t len,
 
   prv_ring_read(sk, &hdr, sizeof(hdr));
 
-  if (hdr.len > len) {
+  if (hdr.len > len && !trunc) {
     prv_ring_read(sk, nullptr, hdr.len);
     return -EMSGSIZE;
   }
 
-  prv_ring_read(sk, buf, hdr.len);
+  n = PBL_MIN(hdr.len, len);
+  prv_ring_read(sk, buf, n);
+  prv_ring_read(sk, nullptr, hdr.len - n);
   if (from != nullptr) {
     *from = hdr.from;
   }
 
-  return hdr.len;
+  return (int)n;
 }
 
 /* Sockets */
