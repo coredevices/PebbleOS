@@ -74,6 +74,11 @@ void app_log_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
     APP_LOG_COMMAND_ENABLE_LOGGING = 1,
   };
 
+  if (length < sizeof(AppLogCommand)) {
+    PBL_LOG_WRN("Invalid app log message, length %zu", length);
+    return;
+  }
+
   AppLogCommand *command = (AppLogCommand *)data;
   switch (command->commandType) {
     case APP_LOG_COMMAND_ENABLE_LOGGING:

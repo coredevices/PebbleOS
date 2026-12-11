@@ -127,12 +127,17 @@ static void set_intervals(PollRemoteContext *ctx, const uint8_t min_interval_min
 
 void comm_poll_remote_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *data,
                                             size_t length) {
+  if (length == 0) {
+    PBL_LOG_ERR("Empty message.");
+    return;
+  }
+
   PollRemoteCommand cmd = data[0];
 
   switch (cmd) {
     case CMD_REQUEST_POLL: {
       PollRequestMessage *msg = (PollRequestMessage *)data;
-      if (msg->service >= NUM_POLL_REMOTE_SERVICES) {
+      if (length < sizeof(*msg) || msg->service >= NUM_POLL_REMOTE_SERVICES) {
         return;
       }
       prv_send_request(&s_poll_remote_contexts[msg->service]);
@@ -140,13 +145,16 @@ void comm_poll_remote_protocol_msg_callback(struct pbl_pp_session *session, cons
     }
     case LEGACY_CMD_REQUEST_INTERVAL: {
       PollLegacySetIntervalMessage *msg = (PollLegacySetIntervalMessage *)data;
+      if (length < sizeof(*msg)) {
+        return;
+      }
       poll_remote_set_intervals(POLL_REMOTE_SERVICE_MAIL, MIN_INTERVAL_MINUTES,
                                 msg->interval_minutes);
       break;
     }
     case CMD_SET_INTERVAL: {
       PollSetIntervalMessage *msg = (PollSetIntervalMessage *)data;
-      if (msg->service >= NUM_POLL_REMOTE_SERVICES) {
+      if (length < sizeof(*msg) || msg->service >= NUM_POLL_REMOTE_SERVICES) {
         return;
       }
       poll_remote_set_intervals(msg->service, MIN_INTERVAL_MINUTES, msg->interval_minutes);

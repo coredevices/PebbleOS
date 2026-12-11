@@ -119,6 +119,10 @@ void dump_log_protocol_msg_callback(struct pbl_pp_session *session, const uint8_
                                     size_t length) {
   uint32_t cookie;
   int generation = 0;
+  if (length == 0) {
+    PBL_LOG_ERR("Invalid dump log message received -- length 0");
+    return;
+  }
   if (data[0] == 0x10 || data[0] == 0x11) {
     if (length != 6) {
       PBL_LOG_ERR("Invalid dump log message received -- length %zu", length);
