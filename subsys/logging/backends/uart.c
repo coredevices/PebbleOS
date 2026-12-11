@@ -167,6 +167,7 @@ static void prv_backend_init(const struct pbl_log_backend *backend) {
 
 static void prv_backend_panic(const struct pbl_log_backend *backend) {
   prv_isr_flush(nullptr);
+  pbl_console_panic();
 }
 
 static void prv_backend_process(const struct pbl_log_backend *backend,
