@@ -3,6 +3,7 @@
 
 add_subdirectory(als)
 add_subdirectory(audio)
+add_subdirectory(backlight)
 add_subdirectory(base)
 add_subdirectory(can)
 add_subdirectory(clk)
