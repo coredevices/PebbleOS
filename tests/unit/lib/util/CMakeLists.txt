@@ -66,3 +66,5 @@ pbl_unit_test(test_utf8_iterator)
 pbl_unit_test(test_bidi)
 
 pbl_unit_test(test_arabic_shaping)
+
+pbl_unit_test(test_order)
