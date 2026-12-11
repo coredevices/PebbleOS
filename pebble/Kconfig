@@ -296,6 +296,12 @@ config RESET_KEYS
 
 menu "Software Features"
 
+config EXPERIMENTAL_FEATURES
+    bool "Experimental features"
+    help
+      Allow the features that are not ready for every user yet, which
+      depend on this option.
+
 config SETTINGS_ICONS
     bool "Settings menu icons"
     help
