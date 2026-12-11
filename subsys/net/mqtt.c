@@ -175,7 +175,9 @@ static int prv_put(struct pbl_net_mqtt *c, const void *data, size_t len, uint64_
     return prv_send(c, data, len, until);
   }
 
-  memcpy(&c->tx[c->tx_len], data, len);
+  if (len != 0U) {
+    memcpy(&c->tx[c->tx_len], data, len);
+  }
   c->tx_len += len;
 
   return 0;
