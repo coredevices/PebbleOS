@@ -166,6 +166,20 @@ pbl_unit_test(test_net_mdns
     CONFIG_NET_MDNS_SERVICES=2
 )
 
+pbl_unit_test(test_net_core
+  SOURCES
+    ${net_stack_sources}
+    subsys/net/core.c
+    subsys/net/loopback.c
+  INCLUDES
+    subsys/net
+  DEFINES
+    ${net_defines}
+    CONFIG_NET_LOOPBACK=1
+    CONFIG_NET_THREAD_STACK_SIZE=1024
+    CONFIG_NET_THREAD_PRIO=1
+)
+
 # The application protocols, over sockets whose peer the test scripts
 set(net_app_defines
   CONFIG_NET_TLS=1
