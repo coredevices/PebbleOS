@@ -4,7 +4,7 @@
 # Every patch of this directory, by its name:
 #   type: temporary, to go upstream and be dropped once there, or permanent
 #   status: for a temporary one, not-submitted, submitted, applied (to a
-#     maintainer tree) or merged (in a release the submodule is not on yet)
+#     maintainer tree) or merged (in a release the module is not on yet)
 #   link: once submitted, the link to the latest submission
 #   reason: for a permanent one, why upstream will never take it
 #   note: optional, the review state

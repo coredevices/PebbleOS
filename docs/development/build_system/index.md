@@ -32,7 +32,7 @@ flowchart TD
   in["BOARD, VARIANT, -DCONFIG_*"]
   kconfig["tools/cmake/kconfig.py"]
   cfg[".config, autoconf.h, config.cmake"]
-  cmake["pebble/CMakeLists.txt, cmake/modules/<br/>third_party, lib, kernel, soc, subsys, drivers, pebble"]
+  cmake["pebble/CMakeLists.txt, cmake/modules/<br/>modules, lib, kernel, soc, subsys, drivers, pebble"]
   libs["Object and static libraries<br/>one pbl_library() per directory"]
   gen["Resource pack, generated headers<br/>pbl_resources() in pebble/cmake/, tools/cmake/ generators"]
   link["pbl_link_firmware()"]

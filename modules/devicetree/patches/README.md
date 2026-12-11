@@ -22,7 +22,7 @@ takes the next number, after the patches to the same binding it builds on.
 | Key | Values |
 | --- | --- |
 | `type` | `temporary`, to go upstream and be dropped once there, or `permanent` |
-| `status` | For a temporary one: `not-submitted`, `submitted`, `applied` (to a maintainer tree) or `merged` (in a release the submodule is not on yet) |
+| `status` | For a temporary one: `not-submitted`, `submitted`, `applied` (to a maintainer tree) or `merged` (in a release the module is not on yet) |
 | `link` | Once submitted: the link to the latest submission |
 | `reason` | For a permanent one: why upstream will never take it |
 | `note` | Optional: the review state |

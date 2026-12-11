@@ -450,8 +450,8 @@ without a tree has nothing to overlay, which fails the build.
 
 `tools/devicetree/validate.py` checks our bindings and the board trees with
 dtschema, against the upstream bindings and ours. The upstream bindings and
-their headers come from the `modules/devicetree/devicetree-rebasing`
-submodule, pinned to a release, with the patches of
+their headers come from the `devicetree` module
+(`tools/modules.py update devicetree`), pinned to a release, with the patches of
 `modules/devicetree/patches/` applied: a patch that no longer applies
 fails, to rebase, and so does one upstream took, to drop. dtschema is in
 `requirements.txt`:

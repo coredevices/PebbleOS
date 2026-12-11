@@ -62,8 +62,8 @@ Report each missing item; none of these needs reading the code.
   LLM` where AI was used and no tool/vendor names. Run
   `gitlint --commits upstream/main..HEAD` on the checked-out branch.
 - **Scope**: unrelated drive-by changes split out; English only.
-- **Cross-repo**: changes needing a phone (CoreApp) side or a submodule
-  PR link to it; submodule SHAs point at merged commits.
+- **Cross-repo**: changes needing a phone (CoreApp) side or a module
+  PR link to it; module revisions point at merged commits.
 
 ## 4. Syscall and trust-boundary security analysis
 
