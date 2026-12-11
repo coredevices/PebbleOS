@@ -810,7 +810,6 @@ Project:
     - .claude/
     - .gitattributes
     - .gitignore
-    - .gitmodules
     - .ruff.toml
     - AGENTS.md
     - CONTRIBUTING.md
@@ -1101,13 +1100,6 @@ Tests:
   files:
     - tests/
 
-"Third-party: Bootloaders":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/bootloaders/
-
 "Third-party: CMSIS":
   status: maintained
   maintainers:
@@ -1128,20 +1120,6 @@ Tests:
     - gmarull
   files:
     - third_party/fatfs/
-
-"Third-party: fff":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/fff/
-
-"Third-party: Iconography":
-  status: maintained
-  maintainers:
-    - jplexer
-  files:
-    - third_party/resources/
 
 "Third-party: libfvad":
   status: maintained
@@ -1200,13 +1178,6 @@ Tests:
     - gmarull
   files:
     - third_party/hal_nordic/
-
-"Third-party: picolibc":
-  status: maintained
-  maintainers:
-    - gmarull
-  files:
-    - third_party/picolibc/
 
 "Third-party: QR Code generator":
   status: maintained

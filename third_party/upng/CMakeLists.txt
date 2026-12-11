@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(sources upng/upng.c)
-set(includes upng)
+set(sources ${PBL_MODULES_DIR}/upng/upng.c)
+set(includes ${PBL_MODULES_DIR}/upng)
 pbl_include_directories(${includes})
 pbl_library_named(upng)
 pbl_library_kind(stlib)

@@ -61,6 +61,13 @@ class Configure(PblCommand):
             + (f" ({', '.join(addons)})" if addons else ""),
         )
         parser.add_argument(
+            "--allow-module-changes",
+            action="store_true",
+            help="Build from the modules as they are: a module with changes, "
+            "or that is not at the revision of the manifest, otherwise stops "
+            "the build",
+        )
+        parser.add_argument(
             "app",
             metavar="APP",
             help="Application to build, a directory such as pebble/apps/normal "
@@ -77,13 +84,19 @@ class Configure(PblCommand):
     def do_run(self, args, unknown):
         build = self.build_dir(configured=False)
         if os.path.exists(build.join("menuconfig.conf")):
-            self.wrn(f"applying the Kconfig changes from {build.join('menuconfig.conf')}")
+            self.wrn(
+                f"applying the Kconfig changes from {build.join('menuconfig.conf')}"
+            )
 
         return self.cmake_configure(
             build,
             args.board,
             app=args.app,
             generator=args.generator,
-            extra=unknown,
+            extra=[
+                "-DPBL_MODULES_ALLOW_CHANGES="
+                + ("ON" if args.allow_module_changes else "OFF"),
+                *unknown,
+            ],
             addons=args.addon,
         )

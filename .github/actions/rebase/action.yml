@@ -7,24 +7,12 @@ description: >
   (fetch-depth: 0) of the default (merge) ref, so this action resolves
   from the merged tree regardless of the PR branch contents.
 
-  Submodules are fetched here, shallow and in parallel, rather than by
-  actions/checkout, which clones their full history one at a time.
-
-inputs:
-  submodules:
-    description: >
-      Check out submodules after the rebase, at depth 1. Same semantics
-      as actions/checkout: 'false', 'true' or 'recursive'.
-    required: false
-    default: 'false'
-
 runs:
   using: composite
   steps:
     - name: Rebase onto target branch
       shell: bash
       env:
-        SUBMODULES: ${{ inputs.submodules }}
         HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       run: |
         if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
@@ -52,10 +40,3 @@ runs:
         else
           echo "Not a pull request, skipping rebase."
         fi
-
-        case "${SUBMODULES}" in
-          recursive)
-            git submodule update --init --depth 1 --jobs 8 --recursive ;;
-          true)
-            git submodule update --init --depth 1 --jobs 8 ;;
-        esac

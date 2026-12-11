@@ -304,12 +304,12 @@ pebble_unit_test(test_transcription
 
 pebble_unit_test(test_speech_end
   SOURCES pebble/apps/common/services/voice/speech_end.c
-  INCLUDES pebble/apps/common/services/voice third_party/libfvad/libfvad/include
+  INCLUDES pebble/apps/common/services/voice ${PBL_MODULES_DIR}/libfvad/include
 )
 
 pebble_unit_test(test_speech_end_fvad
   SOURCES pebble/apps/common/services/voice/speech_end.c
-  INCLUDES pebble/apps/common/services/voice third_party/libfvad/libfvad/include
+  INCLUDES pebble/apps/common/services/voice ${PBL_MODULES_DIR}/libfvad/include
   LIBS fvad
 )
 
@@ -633,7 +633,7 @@ pebble_unit_test(test_voice_speex
   SOURCES pebble/apps/common/services/voice/voice_speex.c kernel/scratch.c
   DEFINES CONFIG_SCRATCH_HEAP_SIZE=1048576
   LIBS speex
-  INCLUDES third_party/speex third_party/speex/speex/include
+  INCLUDES third_party/speex ${PBL_MODULES_DIR}/speex/include
 )
 
 pebble_unit_test(test_prf_update
@@ -653,7 +653,7 @@ pebble_unit_test(test_ams
     tests/unit/support/fakes/fake_gattc_service.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-  INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
+  INCLUDES ${PBL_MODULES_DIR}/nimble/nimble/host/include
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=0
 )
 

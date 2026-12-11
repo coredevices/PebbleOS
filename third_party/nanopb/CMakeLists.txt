@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(nanopb_sources
-  nanopb/pb_common.c
-  nanopb/pb_encode.c
-  nanopb/pb_decode.c
+  ${PBL_MODULES_DIR}/nanopb/pb_common.c
+  ${PBL_MODULES_DIR}/nanopb/pb_encode.c
+  ${PBL_MODULES_DIR}/nanopb/pb_decode.c
 )
-set(nanopb_includes nanopb)
+set(nanopb_includes ${PBL_MODULES_DIR}/nanopb)
 pbl_include_directories(${nanopb_includes})
 pbl_library_named(nanopb)
 pbl_library_kind(stlib)

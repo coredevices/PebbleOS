@@ -73,15 +73,19 @@ endforeach()
 
 include(kconfig)
 
+# The modules the configuration selects, ahead of what builds from them
+include(modules)
+pbl_modules_require_selected()
+
 # Build steps run the tools of the toolchain through CROSS_COMPILE, the
 # firmware's, or the Arm one a build with another compiler needs, such as a
 # native one generating the app SDK.
 if(CONFIG_REQUIRES_ARM_TOOLCHAIN AND NOT CONFIG_ARCH_ARM)
   include(cross_compile)
   pbl_find_cross_compile(PBL_ARM_CROSS_COMPILE ${PBL_ARM_TUPLES})
-  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${PBL_ARM_CROSS_COMPILE})
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env PBL_MODULES_DIR=${PBL_MODULES_DIR} CROSS_COMPILE=${PBL_ARM_CROSS_COMPILE})
 else()
-  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env CROSS_COMPILE=${CROSS_COMPILE})
+  set(PBL_TOOLCHAIN_ENV ${CMAKE_COMMAND} -E env PBL_MODULES_DIR=${PBL_MODULES_DIR} CROSS_COMPILE=${CROSS_COMPILE})
 endif()
 include(extensions)
 include(platform)
@@ -109,6 +113,9 @@ add_custom_target(pbl_generated_headers)
 # FIXME: remove include/pbl once all modules use the prefix
 pbl_include_directories(${PBL_BASE}/include ${PBL_BASE}/include/pbl)
 pbl_include_directories(${CMAKE_BINARY_DIR}/generated/include)
+
+# Nothing is built from modules that are not what the build was configured from
+add_dependencies(pbl_generated_headers pbl_modules)
 
 # The firmware reports the version it was built from.
 set(version_h ${CMAKE_BINARY_DIR}/generated/include/pbl/version.h)

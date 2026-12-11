@@ -2,45 +2,45 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set(speex_sources
-  speex/libspeex/bits.c
-  speex/libspeex/cb_search.c
-  speex/libspeex/exc_10_16_table.c
-  speex/libspeex/exc_10_32_table.c
-  speex/libspeex/exc_20_32_table.c
-  speex/libspeex/exc_5_256_table.c
-  speex/libspeex/exc_5_64_table.c
-  speex/libspeex/exc_8_128_table.c
-  speex/libspeex/filters.c
-  speex/libspeex/gain_table.c
-  speex/libspeex/gain_table_lbr.c
-  speex/libspeex/hexc_10_32_table.c
-  speex/libspeex/hexc_table.c
-  speex/libspeex/high_lsp_tables.c
-  speex/libspeex/kiss_fft.c
-  speex/libspeex/kiss_fftr.c
-  speex/libspeex/lpc.c
-  speex/libspeex/lsp.c
-  speex/libspeex/lsp_tables_nb.c
-  speex/libspeex/ltp.c
-  speex/libspeex/modes.c
-  speex/libspeex/modes_wb.c
-  speex/libspeex/nb_celp.c
-  speex/libspeex/quant_lsp.c
-  speex/libspeex/sb_celp.c
-  speex/libspeex/smallft.c
-  speex/libspeex/speex.c
-  speex/libspeex/speex_callbacks.c
-  speex/libspeex/speex_header.c
-  speex/libspeex/stereo.c
-  speex/libspeex/vbr.c
-  speex/libspeex/vorbis_psy.c
-  speex/libspeex/vq.c
-  speex/libspeex/window.c
+  ${PBL_MODULES_DIR}/speex/libspeex/bits.c
+  ${PBL_MODULES_DIR}/speex/libspeex/cb_search.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_10_16_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_10_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_20_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_5_256_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_5_64_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/exc_8_128_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/filters.c
+  ${PBL_MODULES_DIR}/speex/libspeex/gain_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/gain_table_lbr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/hexc_10_32_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/hexc_table.c
+  ${PBL_MODULES_DIR}/speex/libspeex/high_lsp_tables.c
+  ${PBL_MODULES_DIR}/speex/libspeex/kiss_fft.c
+  ${PBL_MODULES_DIR}/speex/libspeex/kiss_fftr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lpc.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lsp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/lsp_tables_nb.c
+  ${PBL_MODULES_DIR}/speex/libspeex/ltp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/modes.c
+  ${PBL_MODULES_DIR}/speex/libspeex/modes_wb.c
+  ${PBL_MODULES_DIR}/speex/libspeex/nb_celp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/quant_lsp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/sb_celp.c
+  ${PBL_MODULES_DIR}/speex/libspeex/smallft.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex_callbacks.c
+  ${PBL_MODULES_DIR}/speex/libspeex/speex_header.c
+  ${PBL_MODULES_DIR}/speex/libspeex/stereo.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vbr.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vorbis_psy.c
+  ${PBL_MODULES_DIR}/speex/libspeex/vq.c
+  ${PBL_MODULES_DIR}/speex/libspeex/window.c
 )
 set(speex_includes
   .
-  speex/include
-  speex/libspeex
+  ${PBL_MODULES_DIR}/speex/include
+  ${PBL_MODULES_DIR}/speex/libspeex
 )
 set(speex_defines
   HAVE_CONFIG_H

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(nonfree pebbleos-nonfree)
+set(nonfree ${PBL_MODULES_DIR}/nonfree)
 
 if(CONFIG_NRF_FUEL_GAUGE)
   if(CONFIG_CPU_HAS_FPU AND NOT CONFIG_FP_SOFTFP_ABI)
@@ -40,11 +40,11 @@ if(CONFIG_REMOTEPROC_SF32LB)
 endif()
 
 if(CONFIG_DISPLAY_SNOWY)
-  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/pebble)
+  pbl_compile_options(--embed-dir=${nonfree}/pebble)
 endif()
 
 if(CONFIG_BT_HCI_TI_CC256X)
-  pbl_compile_options(--embed-dir=${CMAKE_CURRENT_SOURCE_DIR}/${nonfree}/ti)
+  pbl_compile_options(--embed-dir=${nonfree}/ti)
 endif()
 
 if(CONFIG_HRM_BACKEND_GOODIX)

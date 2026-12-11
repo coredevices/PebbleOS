@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-set(sources QR-Code-generator/c/qrcodegen.c qrcodegen_ext.c)
-set(includes include QR-Code-generator/c)
+set(sources ${PBL_MODULES_DIR}/qr_code_generator/c/qrcodegen.c qrcodegen_ext.c)
+set(includes include ${PBL_MODULES_DIR}/qr_code_generator/c)
 pbl_include_directories(${includes})
 pbl_library_named(qr_code_generator)
 pbl_library_kind(stlib)

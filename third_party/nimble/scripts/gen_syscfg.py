@@ -1056,9 +1056,12 @@ def main():
     args = parser.parse_args()
 
     config = load_yaml(args.config)
-    nimble_root = os.path.join(NIMBLE_DIR, config.get("nimble", "mynewt-nimble"))
+    modules_dir = os.environ.get("PBL_MODULES_DIR") or os.path.join(
+        os.path.dirname(os.path.dirname(NIMBLE_DIR)), "deps"
+    )
+    nimble_root = os.path.join(modules_dir, "nimble")
     if not os.path.isdir(nimble_root):
-        die(f"NimBLE checkout not found at {nimble_root}; initialize the submodule")
+        die(f"NimBLE not found at {nimble_root}; run 'tools/modules.py update nimble'")
 
     model = Model(config)
     model.load(nimble_root)

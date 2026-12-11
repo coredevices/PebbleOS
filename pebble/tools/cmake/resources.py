@@ -164,8 +164,16 @@ def definition_deps(definition):
 def reso_output(definition, builddir):
     """Where a resource's .reso lands: next to the source it is built
     from, under the build directory. Parent components of sources outside
-    the resources directory become plain ones, so it never leaves it."""
+    the resources directory become plain ones, so it never leaves it, and
+    a file of a module goes under modules, so nothing is written to the
+    module's checkout."""
     source = os.path.normpath(definition.sources[0])
+    if os.path.isabs(source):
+        modules_dir = os.environ.get("PBL_MODULES_DIR")
+        if modules_dir and not os.path.relpath(source, modules_dir).startswith(".."):
+            source = os.path.join("modules", os.path.relpath(source, modules_dir))
+        else:
+            source = os.path.join("external", source.lstrip(os.sep))
     parts = ["up" if p == os.pardir else p for p in source.split(os.sep)]
     return os.path.join(
         builddir, "resources", *parts[:-1], f"{parts[-1]}.{definition.name}.reso"
@@ -232,7 +240,7 @@ def cmd_manifest(args):
             lines.append(
                 f"add_custom_command(\n"
                 f"  OUTPUT\n    {outputs_str}\n"
-                f"  COMMAND ${{PYTHON_EXECUTABLE}} ${{PBL_RESOURCES_PY}} reso\n"
+                f"  COMMAND ${{PBL_TOOLCHAIN_ENV}} ${{PYTHON_EXECUTABLE}} ${{PBL_RESOURCES_PY}} reso\n"
                 f'          --manifest "{args.output}" --index {index_str}\n'
                 f"  DEPENDS\n    {deps_str}\n"
                 f'    "{args.output}"\n'

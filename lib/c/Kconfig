@@ -57,7 +57,7 @@ config LIBC_PICOLIBC_FROM_SOURCE
     depends on LIBC_PICOLIBC
     select MODULE_PICOLIBC
     help
-      Always build Picolibc from the third_party/picolibc submodule with
+      Always build Picolibc from the sources of its module with
       meson, skipping any pre-built copy the toolchain ships. Useful when
       hacking on picolibc itself or changing its build options.
 
