@@ -2,12 +2,16 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-"""Query and check MAINTAINERS.yml."""
+"""Query MAINTAINERS.yml, check it, and assign pull requests from it."""
 
 import argparse
+import json
+import os
 import re
 import subprocess
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -16,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STATUSES = ("maintained", "odd-fixes", "orphaned")
 KEYS = {"status", "maintainers", "collaborators", "files", "files-exclude"}
 LOGIN_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
+MAX_REVIEWERS = 15
 
 
 def glob_to_regex(pattern):
@@ -161,6 +166,99 @@ def cmd_path(args):
     return 0
 
 
+class GitHub:
+    def __init__(self, repo, token):
+        self.repo = repo
+        self.token = token
+
+    def request(self, method, path, body=None):
+        url = path if path.startswith("https://") else f"https://api.github.com{path}"
+        req = urllib.request.Request(
+            url,
+            method=method,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={
+                "Accept": "application/vnd.github+json",
+                "Authorization": f"Bearer {self.token}",
+                "X-GitHub-Api-Version": "2022-11-28",
+            },
+        )
+        with urllib.request.urlopen(req) as resp:
+            data = resp.read()
+            link = resp.headers.get("Link", "")
+        nxt = re.search(r'<([^>]+)>;\s*rel="next"', link)
+        return (json.loads(data) if data else None), (nxt.group(1) if nxt else None)
+
+    def get_all(self, path):
+        items = []
+        url = f"{path}{'&' if '?' in path else '?'}per_page=100"
+        while url:
+            page, url = self.request("GET", url)
+            items.extend(page)
+        return items
+
+    def try_post(self, path, body):
+        try:
+            self.request("POST", path, body)
+            return True
+        except urllib.error.HTTPError as e:
+            print(f"::warning::POST {path} {body}: {e.code} {e.read().decode()}")
+            return False
+
+
+def cmd_assign(args):
+    areas = load(args.file)
+    gh = GitHub(args.repo, os.environ["GITHUB_TOKEN"])
+    base = f"/repos/{args.repo}"
+
+    pr, _ = gh.request("GET", f"{base}/pulls/{args.pr}")
+    if pr["draft"]:
+        print("Draft pull request, skipping")
+        return 0
+    author = pr["user"]["login"]
+    files = [f["filename"] for f in gh.get_all(f"{base}/pulls/{args.pr}/files")]
+
+    ranked = []
+    for a, count in rank(areas, files):
+        print(f"{a.name}: {count} files")
+        ranked.append(a)
+
+    if not pr["assignees"]:
+        assignee = next(
+            (m for a in ranked for m in a.maintainers if m.lower() != author.lower()),
+            None,
+        )
+        if assignee:
+            print(f"Assigning {assignee}")
+            if not args.dry_run:
+                gh.try_post(
+                    f"{base}/issues/{args.pr}/assignees", {"assignees": [assignee]}
+                )
+
+    seen = {author.lower()}
+    seen |= {u["login"].lower() for u in pr["requested_reviewers"]}
+    seen |= {
+        r["user"]["login"].lower()
+        for r in gh.get_all(f"{base}/pulls/{args.pr}/reviews")
+        if r["user"]
+    }
+    budget = MAX_REVIEWERS - len(pr["requested_reviewers"])
+    reviewers = []
+    for a in ranked:
+        for login in a.maintainers + a.collaborators:
+            if login.lower() not in seen and len(reviewers) < budget:
+                seen.add(login.lower())
+                reviewers.append(login)
+
+    for login in reviewers:
+        print(f"Requesting review from {login}")
+        if not args.dry_run:
+            gh.try_post(
+                f"{base}/pulls/{args.pr}/requested_reviewers", {"reviewers": [login]}
+            )
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-f", "--file", default=ROOT / "MAINTAINERS.yml", type=Path)
@@ -171,8 +269,13 @@ def main():
     p = sub.add_parser("path", help="show the areas and people for paths")
     p.add_argument("paths", nargs="+")
 
+    p = sub.add_parser("assign", help="assign a pull request and request reviews")
+    p.add_argument("--repo", required=True)
+    p.add_argument("--pr", required=True, type=int)
+    p.add_argument("--dry-run", action="store_true")
+
     args = parser.parse_args()
-    return {"check": cmd_check, "path": cmd_path}[args.cmd](args)
+    return {"check": cmd_check, "path": cmd_path, "assign": cmd_assign}[args.cmd](args)
 
 
 if __name__ == "__main__":
