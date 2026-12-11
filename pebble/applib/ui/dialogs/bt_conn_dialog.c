@@ -11,10 +11,10 @@
 #include <applib/ui/window.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
 #include <syscall/syscall.h>
+#include <ui/modals/modal_manager.h>
 
 static void prv_handle_comm_session_event(PebbleEvent *e, void *context) {
   BtConnDialog *bt_dialog = context;

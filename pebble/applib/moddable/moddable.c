@@ -19,10 +19,10 @@
 
 #include <applib/app_malloc.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <moddableAppState.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/watchface.h>
+#include <ui/modals/modal_manager.h>
 #include <xsHost.h>
 #include <xsHosts.h>
 #include <xsffi.h>

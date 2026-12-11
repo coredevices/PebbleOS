@@ -25,14 +25,14 @@
 #include <applib/graphics/graphics.h>
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/app_idle_timeout.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
+#include <ui/system_icons.h>
 
 #define HEADER_BUFFER_SIZE 22
 

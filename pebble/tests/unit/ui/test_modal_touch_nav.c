@@ -18,10 +18,10 @@
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_private.h>
 #include <fff.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/touch/touch_event.h>
 #include <shell/system_theme.h>
+#include <ui/modals/modal_manager.h>
 
 // Stubs
 ////////////////////////////////////

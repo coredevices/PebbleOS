@@ -17,13 +17,13 @@
 #include <applib/unobstructed_area_service.h>
 #include <apps/system/timeline/common.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/time.h>
 #include <popups/system_obstruction.h>
 #include <process_management/app_manager.h>
 #include <shell/prefs.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 #define TIMELINE_PEEK_FRAME_HIDDEN \
   GRect(0, PBL_DISPLAY_HEIGHT, PBL_DISPLAY_WIDTH, TIMELINE_PEEK_HEIGHT)

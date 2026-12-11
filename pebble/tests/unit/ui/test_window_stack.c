@@ -9,8 +9,8 @@
 #include <applib/ui/window_manager.h>
 #include <applib/ui/window_stack.h>
 #include <applib/ui/window_stack_private.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
+#include <ui/modals/modal_manager.h>
 
 // Stubs
 ////////////////////////////////////

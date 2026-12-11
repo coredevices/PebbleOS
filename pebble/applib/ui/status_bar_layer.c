@@ -16,11 +16,11 @@
 #include <applib/graphics/graphics_line.h>
 #include <applib/graphics/text.h>
 #include <applib/ui/window_stack.h>
-#include <kernel/ui/kernel_ui.h>
 #include <pebble/services/clock.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/system_theme.h>
 #include <syscall/syscall.h>
+#include <ui/kernel_ui.h>
 
 typedef struct StatusBarTextFormat {
   GTextOverflowMode overflow_mode;

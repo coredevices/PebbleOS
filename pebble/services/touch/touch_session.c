@@ -4,11 +4,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/light.h>
 #include <pebble/services/touch/touch_session.h>
 #include <process_management/app_manager.h>
 #include <shell/prefs.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_touch, CONFIG_SERVICE_TOUCH_LOG_LEVEL);
 

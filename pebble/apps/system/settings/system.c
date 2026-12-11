@@ -33,7 +33,6 @@
 #include <applib/ui/option_menu_window.h>
 #include <applib/ui/ui.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <mfg/mfg_info.h>
 #include <mfg/mfg_serials.h>
 #include <pebble/boot/version.h>
@@ -52,6 +51,7 @@
 #include <syscall/syscall.h>
 #include <system/die.h>
 #include <system/version.h>
+#include <ui/modals/modal_manager.h>
 
 enum {
   SystemInformationItemBtAddress = 0,

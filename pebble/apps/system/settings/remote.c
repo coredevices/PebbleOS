@@ -17,8 +17,8 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/text_layer.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/system_icons.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/system_icons.h>
 
 enum {
   RemoteMenuForget = 0,

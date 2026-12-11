@@ -4,7 +4,6 @@
 #include <pbl/pp/session.h>
 
 #include <kernel/events.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/mic_manager.h>
@@ -14,6 +13,7 @@
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>
 #include <services/mic_manager/mic_source.h>
+#include <ui/modals/modal_manager.h>
 
 // Fakes
 ////////////////////////////////////////////////////////////////

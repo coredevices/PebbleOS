@@ -18,11 +18,11 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/kino/kino_reel_custom.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <pebble/services/clock.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 typedef void (*DialogUpdateFn)(Dialog *, void *);
 

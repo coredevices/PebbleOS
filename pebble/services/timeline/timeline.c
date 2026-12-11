@@ -20,7 +20,6 @@
 #include <apps/system/timeline/pin_window.h>
 #include <apps/system/timeline/timeline.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -34,6 +33,7 @@
 #include <pebble/services/timeline/timeline.h>
 #include <process_management/app_install_manager.h>
 #include <process_management/app_manager.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DEFINE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

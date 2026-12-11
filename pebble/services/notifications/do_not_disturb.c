@@ -19,7 +19,6 @@
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <applib/ui/window_manager.h>
 #include <kernel/events.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -29,6 +28,7 @@
 #include <pebble/services/timeline/calendar.h>
 #include <process_state/app_state/app_state.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
 

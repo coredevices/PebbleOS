@@ -9,8 +9,8 @@
 #include <applib/graphics/gtypes.h>
 #include <applib/ui/action_bar_layer_private.h>
 #include <applib/ui/dialogs/dialog_private.h>
-#include <kernel/ui/kernel_ui.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
 
 #define TEXT_FLOW_INSET_PX (PBL_IF_RECT_ELSE(0, 8))
 

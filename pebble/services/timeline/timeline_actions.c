@@ -30,8 +30,6 @@
 #include <applib/voice/voice_window_private.h>
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/blob_db/reminder_db.h>
 #include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>
@@ -48,6 +46,8 @@
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/notifications/notification_window.h>
 #include <process_state/app_state/app_state.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_LOG_MODULE_DECLARE(service_timeline, CONFIG_SERVICE_TIMELINE_LOG_LEVEL);
 

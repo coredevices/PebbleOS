@@ -28,7 +28,6 @@
 #include <applib/ui/dialogs/simple_dialog.h>
 #include <applib/ui/menu_cell_layer.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
@@ -40,6 +39,7 @@
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>
+#include <ui/system_icons.h>
 
 typedef struct LoadedNotificationNode {
   ListNode node;

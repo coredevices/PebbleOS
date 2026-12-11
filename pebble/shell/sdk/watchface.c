@@ -12,13 +12,13 @@
 #include <apps/system/timeline/timeline.h>
 #include <apps/system_app_ids.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <popups/timeline/peek.h>
 #include <process_management/app_manager.h>
 #include <process_management/pebble_process_md.h>
 #include <shell/sdk/shell_sdk.h>
 #include <shell/system_app_state_machine.h>
+#include <ui/modals/modal_manager.h>
 
 typedef struct WatchfaceData {
   ClickManager click_manager;

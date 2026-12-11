@@ -27,10 +27,10 @@
 #include <kernel/event_loop.h>
 #include <kernel/events.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/modals/modal_manager.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/light.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/modals/modal_manager.h>
+#include <ui/system_icons.h>
 
 #ifdef CONFIG_SHELL
 #include <pbl/shell/shell.h>

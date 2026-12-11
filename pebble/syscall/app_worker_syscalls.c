@@ -5,10 +5,10 @@
 
 #include <applib/app_worker.h>
 #include <kernel/event_loop.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <popups/switch_worker_ui.h>
 #include <process_management/app_manager.h>
 #include <process_management/worker_manager.h>
+#include <ui/modals/modal_manager.h>
 
 // ---------------------------------------------------------------------------------------------------------------
 // Determine if the worker for the current app is running

@@ -15,10 +15,10 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/ui.h>
 #include <apps/system/timeline/peek_layer.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/system_icons.h>
 #include <kernel/util/factory_reset.h>
 #include <resource/resource_ids.auto.h>
+#include <ui/kernel_ui.h>
+#include <ui/system_icons.h>
 
 #define MESSAGE_BUF_SIZE 96
 

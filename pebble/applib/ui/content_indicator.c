@@ -15,8 +15,8 @@
 #include <applib/applib_malloc.auto.h>
 #include <applib/graphics/gpath.h>
 #include <applib/graphics/graphics.h>
-#include <kernel/ui/kernel_ui.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
 
 //! Signature for callbacks provided to prv_content_indicator_iterate()
 //! @param content_indicator The current ContentIndicator in the iteration.

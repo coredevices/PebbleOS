@@ -16,8 +16,6 @@
 #include <kernel/event_loop.h>
 #include <kernel/kernel_applib_state.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/kernel_ui.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <popups/timeline/peek.h>
@@ -25,6 +23,8 @@
 #include <process_management/process_manager.h>
 #include <process_state/app_state/app_state.h>
 #include <shell/prefs.h>
+#include <ui/kernel_ui.h>
+#include <ui/modals/modal_manager.h>
 
 PBL_PROFILER_NODE_DEFINE(compositor);
 

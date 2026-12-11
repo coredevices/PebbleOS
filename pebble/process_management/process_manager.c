@@ -27,7 +27,6 @@
 #include <applib/ui/dialogs/expandable_dialog.h>
 #include <apps/system/app_fetch_ui.h>
 #include <kernel/pebble_tasks.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pebble/services/animation_service.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
@@ -43,6 +42,7 @@
 #include <resource/resource_ids.auto.h>
 #include <shell/normal/watchface.h>
 #include <syscall/syscall.h>
+#include <ui/modals/modal_manager.h>
 
 static struct pbl_delayed_work s_deinit_timer;
 static void (*s_deinit_timeout_fn)(PebbleTask task);

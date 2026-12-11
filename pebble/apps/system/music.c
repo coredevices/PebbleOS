@@ -24,7 +24,6 @@
 #include <applib/ui/app_window_stack.h>
 #include <applib/ui/property_animation.h>
 #include <applib/ui/ui.h>
-#include <kernel/ui/system_icons.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
@@ -33,6 +32,7 @@
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>
+#include <ui/system_icons.h>
 
 // Album art needs a colour display with enough RAM for a full-screen 4-bpp cover; only emery and
 // gabbro qualify. Flint and lower never request it, so their layout stays text-only.

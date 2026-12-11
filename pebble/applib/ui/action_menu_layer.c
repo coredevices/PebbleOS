@@ -22,10 +22,10 @@
 #include <applib/ui/menu_layer_private.h>
 #include <applib/ui/property_animation.h>
 #include <applib/ui/scroll_layer_private.h>
-#include <kernel/ui/kernel_ui.h>
 #include <resource/resource_ids.auto.h>
 #include <shell/prefs.h>
 #include <shell/system_theme.h>
+#include <ui/kernel_ui.h>
 
 #define INDICATOR          "»"
 #define GLYPH_SCRATCH_SIZE 32

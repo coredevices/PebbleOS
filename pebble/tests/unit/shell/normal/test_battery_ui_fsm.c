@@ -10,11 +10,11 @@
 #include <apps/system_app_ids.h>
 #include <fff.h>
 #include <kernel/low_power.h>
-#include <kernel/ui/modals/modal_manager.h>
 #include <pbl_test.h>
 #include <pebble/services/battery/battery_curve.h>
 #include <process_management/app_manager.h>
 #include <shell/normal/battery_ui.h>
+#include <ui/modals/modal_manager.h>
 
 extern void battery_ui_reset_fsm_for_tests(void);
 
