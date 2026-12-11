@@ -5,7 +5,7 @@
 #
 # Every test is a standalone executable: the test runner, the test file,
 # and the handful of sources it exercises, compiled against the fakes and
-# stubs of its test root. Tests declare themselves with pbl_clar_test();
+# stubs of its test root. Tests declare themselves with pbl_unit_test();
 # nothing is built until pbl_test_finalize() runs, so a source needed by
 # several tests with the same compile flags is compiled once and shared.
 #
@@ -17,8 +17,8 @@
 #   PBL_TEST_DEFINES             preprocessor defines
 #   PBL_TEST_STUB_DIRS           directories of weak default stubs
 #   PBL_TEST_OVERRIDE_DIRS       where OVERRIDES directories are looked up
-#   PBL_TEST_FIXTURE_DIR         CLAR_FIXTURE_PATH
-#   PBL_TEST_OPTIONS             extra flags pbl_clar_test() takes; each
+#   PBL_TEST_FIXTURE_DIR         PBL_TEST_FIXTURE_PATH
+#   PBL_TEST_OPTIONS             extra flags pbl_unit_test() takes; each
 #                                <OPTION> brings PBL_TEST_OPTION_<OPTION>_
 #                                DEFINES, _DEPENDS and _FIXTURES
 
@@ -116,7 +116,7 @@ endfunction()
 
 # Declare a named group of sources tests can pull in with MODULES.
 #
-#   SOURCES    as for pbl_clar_test()
+#   SOURCES    as for pbl_unit_test()
 #   REQUIRES   other modules whose sources come along
 function(pbl_test_module name)
   cmake_parse_arguments(ARG "" "" "SOURCES;REQUIRES" ${ARGN})
@@ -168,12 +168,12 @@ endfunction()
 #   COMPILE_OPTIONS  extra compiler options
 #
 # and any of the root's PBL_TEST_OPTIONS.
-function(pbl_clar_test name)
+function(pbl_unit_test name)
   cmake_parse_arguments(ARG "${PBL_TEST_OPTIONS}" "SOURCE"
     "MODULES;SOURCES;SUBSTITUTIONS;DEFINES;INCLUDES;OVERRIDES;LIBS;DEPENDS;LABELS;COMPILE_OPTIONS"
     ${ARGN})
   if(ARG_UNPARSED_ARGUMENTS)
-    message(FATAL_ERROR "pbl_clar_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
+    message(FATAL_ERROR "pbl_unit_test(${name}): unknown arguments ${ARG_UNPARSED_ARGUMENTS}")
   endif()
 
   get_property(broken GLOBAL PROPERTY PBL_TEST_BROKEN)
@@ -189,7 +189,7 @@ function(pbl_clar_test name)
 
   get_property(ids GLOBAL PROPERTY PBL_TESTS)
   if(name IN_LIST ids)
-    message(FATAL_ERROR "pbl_clar_test(${name}): declared twice")
+    message(FATAL_ERROR "pbl_unit_test(${name}): declared twice")
   endif()
   set_property(GLOBAL APPEND PROPERTY PBL_TESTS ${name})
 
@@ -217,7 +217,7 @@ function(pbl_clar_test name)
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_HEAD "${PBL_TEST_INCLUDES_HEAD}")
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_TAIL "${PBL_TEST_INCLUDES_TAIL}")
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_DEFINES
-    "${PBL_TEST_DEFINES};CLAR_FIXTURE_PATH=\"${PBL_BASE}/${PBL_TEST_FIXTURE_DIR}/\"")
+    "${PBL_TEST_DEFINES};PBL_TEST_FIXTURE_PATH=\"${PBL_BASE}/${PBL_TEST_FIXTURE_DIR}/\"")
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_STUBS "${PBL_TEST_STUB_DIRS}")
   set_property(GLOBAL PROPERTY PBL_TEST_${id}_ROOT_OVERRIDES "${PBL_TEST_OVERRIDE_DIRS}")
 endfunction()

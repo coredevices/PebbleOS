@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_timeline
+pebble_unit_test(test_timeline
   MODULES timeline_item time
   SOURCES
     pebble/services/blob_db/pin_db.c
@@ -14,7 +14,7 @@ pebble_clar_test(test_timeline
   OVERRIDES applib_malloc
 )
 
-pebble_clar_test(test_pin_db
+pebble_unit_test(test_pin_db
   MODULES timeline_item time
   SOURCES
     pebble/services/blob_db/pin_db.c
@@ -30,7 +30,7 @@ pebble_clar_test(test_pin_db
     pebble/tests/unit/support/fakes/test_db.c
 )
 
-pebble_clar_test(test_blob_db_sync
+pebble_unit_test(test_blob_db_sync
   SOURCES
     pebble/services/blob_db/util.c
     pebble/services/blob_db/sync.c
@@ -39,7 +39,7 @@ pebble_clar_test(test_blob_db_sync
     pebble/tests/unit/support/fakes/fake_blobdb.c
 )
 
-pebble_clar_test(test_blob_db_endpoint
+pebble_unit_test(test_blob_db_endpoint
   SOURCES
     pebble/services/blob_db/api.c
     pebble/services/blob_db/endpoint.c
@@ -48,7 +48,7 @@ pebble_clar_test(test_blob_db_endpoint
     tests/unit/support/fakes/fake_session.c
 )
 
-pebble_clar_test(test_blob_db2_endpoint
+pebble_unit_test(test_blob_db2_endpoint
   SOURCES
     pebble/services/blob_db/api.c
     pebble/services/blob_db/endpoint2.c
@@ -56,7 +56,7 @@ pebble_clar_test(test_blob_db2_endpoint
     pebble/services/blob_db/util.c
 )
 
-pebble_clar_test(test_app_db
+pebble_unit_test(test_app_db
   MODULES settings rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -64,7 +64,7 @@ pebble_clar_test(test_app_db
     pebble/services/blob_db/app_db.c
 )
 
-pebble_clar_test(test_app_glance_db
+pebble_unit_test(test_app_glance_db
   SOURCES
     pebble/services/blob_db/app_glance_db.c
     pebble/services/timeline/attribute.c
@@ -74,7 +74,7 @@ pebble_clar_test(test_app_glance_db
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pebble_clar_test(test_contacts_db
+pebble_unit_test(test_contacts_db
   MODULES settings rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -82,7 +82,7 @@ pebble_clar_test(test_contacts_db
     pebble/services/blob_db/contacts_db.c
 )
 
-pebble_clar_test(test_watch_app_prefs_db
+pebble_unit_test(test_watch_app_prefs_db
   MODULES settings rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -90,7 +90,7 @@ pebble_clar_test(test_watch_app_prefs_db
     pebble/services/blob_db/watch_app_prefs_db.c
 )
 
-pebble_clar_test(test_reminder_db
+pebble_unit_test(test_reminder_db
   MODULES timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -101,7 +101,7 @@ pebble_clar_test(test_reminder_db
     pebble/services/blob_db/sync_util.c
 )
 
-pebble_clar_test(test_notif_db
+pebble_unit_test(test_notif_db
   MODULES pfs timeline_item time rand
   SOURCES
     pebble/tests/unit/support/fakes/fake_kernel_services_notifications.c
@@ -111,7 +111,7 @@ pebble_clar_test(test_notif_db
     pebble/services/blob_db/notif_db.c
 )
 
-pebble_clar_test(test_weather_db
+pebble_unit_test(test_weather_db
   MODULES settings time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -120,7 +120,7 @@ pebble_clar_test(test_weather_db
     pebble/tests/unit/services/blob_db/weather_data_shared.c
 )
 
-pebble_clar_test(test_prefs_db
+pebble_unit_test(test_prefs_db
   MODULES settings time rand
   SOURCES
     pebble/services/blob_db/prefs_db.c
@@ -135,7 +135,7 @@ pebble_clar_test(test_prefs_db
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
 )
 
-pebble_clar_test(test_ios_notif_pref_db
+pebble_unit_test(test_ios_notif_pref_db
   MODULES timeline_item time rand
   SOURCES
     lib/util/uuid.c
@@ -146,7 +146,7 @@ pebble_clar_test(test_ios_notif_pref_db
     pebble/services/blob_db/ios_notif_pref_db.c
 )
 
-pebble_clar_test(test_health_db
+pebble_unit_test(test_health_db
   MODULES time
   SOURCES
     pebble/tests/unit/support/fakes/fake_settings.c

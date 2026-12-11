@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_gattc_service
+pbl_unit_test(test_gattc_service
   SOURCES
     subsys/bluetooth/clients/gatt.c
     subsys/bluetooth/clients/op_queue.c
@@ -15,21 +15,21 @@ pbl_clar_test(test_gattc_service
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_ancs_client
+pbl_unit_test(test_ancs_client
   SOURCES
     subsys/bluetooth/clients/ancs/ancs.c
     tests/unit/support/fakes/fake_gattc_service.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
-pbl_clar_test(test_ams_client
+pbl_unit_test(test_ams_client
   SOURCES
     subsys/bluetooth/clients/ams/ams.c
     tests/unit/support/fakes/fake_gattc_service.c
   INCLUDES third_party/nimble/mynewt-nimble/nimble/host/include
 )
 
-pbl_clar_test(test_link
+pbl_unit_test(test_link
   SOURCES
     subsys/bluetooth/link/link.c
     subsys/bluetooth/link/reconnect.c
@@ -47,7 +47,7 @@ pbl_clar_test(test_link
     CONFIG_BT_LINK_DISCOVERABLE_TIMEOUT_S=120
 )
 
-pbl_clar_test(test_handsfree
+pbl_unit_test(test_handsfree
   SOURCES
     subsys/bluetooth/handsfree/handsfree.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -67,7 +67,7 @@ pbl_clar_test(test_handsfree
     CONFIG_BT_PHONEBOOK=1
 )
 
-pbl_clar_test(test_link_peer
+pbl_unit_test(test_link_peer
   SOURCES
     subsys/bluetooth/link/peer.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -82,12 +82,12 @@ pbl_clar_test(test_link_peer
     "CONFIG_BT_LINK_FILE=\"/bt_link\""
 )
 
-pbl_clar_test(test_link_reconnect
+pbl_unit_test(test_link_reconnect
   SOURCES
     subsys/bluetooth/link/reconnect.c
 )
 
-pbl_clar_test(test_phonebook
+pbl_unit_test(test_phonebook
   SOURCES
     subsys/bluetooth/phonebook/phonebook.c
     subsys/bluetooth/phonebook/store.c
@@ -107,7 +107,7 @@ pbl_clar_test(test_phonebook
     CONFIG_BT_PHONEBOOK_FILE_SIZE=32768
 )
 
-pbl_clar_test(test_responsiveness
+pbl_unit_test(test_responsiveness
   SOURCES
     subsys/bluetooth/responsiveness.c
     tests/unit/support/fakes/fake_rtc.c
@@ -127,7 +127,7 @@ pbl_clar_test(test_responsiveness
     CONFIG_BT_RESPONSE_TIME_SUPERVISION_TIMEOUT_MS=6000
 )
 
-pbl_clar_test(test_nimble_port
+pbl_unit_test(test_nimble_port
   SOURCES
     third_party/nimble/port/npl_os_pbl.c
     tests/unit/support/fakes/fake_rtc.c
@@ -139,7 +139,7 @@ pbl_clar_test(test_nimble_port
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_nimble_sf32lb_sco
+pbl_unit_test(test_nimble_sf32lb_sco
   SOURCES
     third_party/nimble/transport/sf32lb_sco.c
     tests/unit/support/stubs/stubs_nimble_port.c
@@ -156,12 +156,12 @@ pbl_clar_test(test_nimble_sf32lb_sco
     CONFIG_SOC_SF32LB52=1
 )
 
-pbl_clar_test(test_handsfree_msbc
+pbl_unit_test(test_handsfree_msbc
   SOURCES
     subsys/bluetooth/handsfree/msbc.c
 )
 
-pbl_clar_test(test_handsfree_audio
+pbl_unit_test(test_handsfree_audio
   SOURCES
     subsys/bluetooth/handsfree/audio.c
     subsys/bluetooth/handsfree/msbc.c
@@ -191,7 +191,7 @@ pbl_clar_test(test_handsfree_audio
   COMPILE_OPTIONS -fno-sanitize=shift-base
 )
 
-pbl_clar_test(test_prf_backend
+pbl_unit_test(test_prf_backend
   SOURCES
     third_party/nimble/store/prf_backend.c
     third_party/nimble/store/prf_sync.c
@@ -209,7 +209,7 @@ pbl_clar_test(test_prf_backend
     CONFIG_NIMBLE_BLE_STORE_CONFIG_PERSIST=1
 )
 
-pbl_clar_test(test_prf_store
+pbl_unit_test(test_prf_store
   SOURCES
     subsys/bluetooth/prf_store/legacy.c
     tests/unit/support/fakes/fake_spi_flash.c
@@ -223,7 +223,7 @@ pbl_clar_test(test_prf_store
     third_party/nimble/mynewt-nimble/porting/nimble/include
 )
 
-pbl_clar_test(test_prf_store_records
+pbl_unit_test(test_prf_store_records
   SOURCES
     subsys/bluetooth/prf_store/records.c
     tests/unit/support/fakes/fake_spi_flash.c

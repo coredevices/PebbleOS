@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_session
+pbl_unit_test(test_session
   SOURCES
     subsys/pp/session.c
     subsys/pp/send_queue.c
@@ -10,7 +10,7 @@ pbl_clar_test(test_session
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_receive
+pbl_unit_test(test_receive
   SOURCES
     subsys/pp/session.c
     subsys/pp/send_queue.c
@@ -20,7 +20,7 @@ pbl_clar_test(test_receive
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_send_queue
+pbl_unit_test(test_send_queue
   SOURCES
     subsys/pp/send_queue.c
   INCLUDES subsys/pp
@@ -28,7 +28,7 @@ pbl_clar_test(test_send_queue
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_send_buffer
+pbl_unit_test(test_send_buffer
   SOURCES
     subsys/pp/send_buffer.c
     subsys/pp/send_queue.c
@@ -38,7 +38,7 @@ pbl_clar_test(test_send_buffer
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_version
+pbl_unit_test(test_version
   SOURCES
     subsys/pp/version.c
   INCLUDES subsys/pp
@@ -46,7 +46,7 @@ pbl_clar_test(test_version
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_kernel_receiver
+pbl_unit_test(test_kernel_receiver
   SOURCES
     subsys/pp/kernel_receiver.c
   INCLUDES subsys/pp
@@ -54,7 +54,7 @@ pbl_clar_test(test_kernel_receiver
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_meta
+pbl_unit_test(test_meta
   SOURCES
     subsys/pp/meta.c
     tests/unit/support/fakes/fake_session.c
@@ -63,7 +63,7 @@ pbl_clar_test(test_meta
     CONFIG_PP_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_ppogatt
+pbl_unit_test(test_ppogatt
   SOURCES
     kernel/timezone.c
     subsys/logging/hexdump.c
@@ -82,7 +82,7 @@ pbl_clar_test(test_ppogatt
     CONFIG_NIMBLE_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_ppogatt_reversed
+pbl_unit_test(test_ppogatt_reversed
   SOURCES
     kernel/timezone.c
     subsys/logging/hexdump.c

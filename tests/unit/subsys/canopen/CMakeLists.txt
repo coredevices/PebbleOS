@@ -69,19 +69,19 @@ set(canopen_defines
     CONFIG_CANOPEN_EMCY_QUEUE=4
 )
 
-pbl_clar_test(test_canopen
+pbl_unit_test(test_canopen
   SOURCES ${canopen_sources} ${od_dir}/od.c
   INCLUDES ${canopen_includes}
   DEFINES ${canopen_defines}
 )
 
-pbl_clar_test(test_cia402
+pbl_unit_test(test_cia402
   SOURCES ${canopen_sources} subsys/canopen/cia402.c ${od_dir}/cia402.c
   INCLUDES ${canopen_includes}
   DEFINES ${canopen_defines} CONFIG_CANOPEN_CIA402=1
 )
 
-pbl_clar_test(test_storage
+pbl_unit_test(test_storage
   MODULES settings
   SOURCES ${canopen_sources} subsys/canopen/storage.c ${od_dir}/storage.c
   INCLUDES ${canopen_includes}

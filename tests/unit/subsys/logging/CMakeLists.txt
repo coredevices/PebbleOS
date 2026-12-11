@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_log_flash
+pbl_unit_test(test_log_flash
   SOURCES
     subsys/logging/backends/flash_storage.c
     tests/unit/support/fakes/fake_spi_flash.c
 )
 
-pbl_clar_test(test_log_modules
+pbl_unit_test(test_log_modules
   SOURCES
     subsys/logging/logging.c
     subsys/logging/frontend.c

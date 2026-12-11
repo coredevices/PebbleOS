@@ -50,7 +50,7 @@ set(net_stack_sources
   subsys/net/udp.c
 )
 
-pbl_clar_test(test_net_util
+pbl_unit_test(test_net_util
   SOURCES
     subsys/net/addr.c
     subsys/net/buf.c
@@ -62,7 +62,7 @@ pbl_clar_test(test_net_util
     ${net_defines}
 )
 
-pbl_clar_test(test_net_ipv4
+pbl_unit_test(test_net_ipv4
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -71,7 +71,7 @@ pbl_clar_test(test_net_ipv4
     ${net_defines}
 )
 
-pbl_clar_test(test_net_ipv4ll
+pbl_unit_test(test_net_ipv4ll
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -80,7 +80,7 @@ pbl_clar_test(test_net_ipv4ll
     ${net_defines}
 )
 
-pbl_clar_test(test_net_ipv6
+pbl_unit_test(test_net_ipv6
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -89,7 +89,7 @@ pbl_clar_test(test_net_ipv6
     ${net_defines}
 )
 
-pbl_clar_test(test_net_udp
+pbl_unit_test(test_net_udp
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -98,7 +98,7 @@ pbl_clar_test(test_net_udp
     ${net_defines}
 )
 
-pbl_clar_test(test_net_tcp
+pbl_unit_test(test_net_tcp
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -107,7 +107,7 @@ pbl_clar_test(test_net_tcp
     ${net_defines}
 )
 
-pbl_clar_test(test_net_dhcp
+pbl_unit_test(test_net_dhcp
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -116,7 +116,7 @@ pbl_clar_test(test_net_dhcp
     ${net_defines}
 )
 
-pbl_clar_test(test_net_dns
+pbl_unit_test(test_net_dns
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -125,7 +125,7 @@ pbl_clar_test(test_net_dns
     ${net_defines}
 )
 
-pbl_clar_test(test_net_sntp
+pbl_unit_test(test_net_sntp
   SOURCES
     ${net_stack_sources}
     subsys/net/sntp.c
@@ -135,7 +135,7 @@ pbl_clar_test(test_net_sntp
     ${net_defines}
 )
 
-pbl_clar_test(test_net_multi
+pbl_unit_test(test_net_multi
   SOURCES
     ${net_stack_sources}
   INCLUDES
@@ -144,7 +144,7 @@ pbl_clar_test(test_net_multi
     ${net_defines}
 )
 
-pbl_clar_test(test_net_loopback
+pbl_unit_test(test_net_loopback
   SOURCES
     ${net_stack_sources}
     subsys/net/loopback.c
@@ -154,7 +154,7 @@ pbl_clar_test(test_net_loopback
     ${net_defines}
 )
 
-pbl_clar_test(test_net_mdns
+pbl_unit_test(test_net_mdns
   SOURCES
     ${net_stack_sources}
     subsys/net/mdns.c

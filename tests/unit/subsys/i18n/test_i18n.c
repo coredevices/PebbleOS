@@ -34,7 +34,7 @@ static struct pbl_i18n_catalog prv_catalog(void) {
 }
 
 PBL_TEST_SETUP(i18n) {
-  FILE *file = fopen(CLAR_FIXTURE_PATH "/i18n/fr_FR.mo", "rb");
+  FILE *file = fopen(PBL_TEST_FIXTURE_PATH "/i18n/fr_FR.mo", "rb");
   pbl_test_assert(file);
   s_mo_size = fread(s_mo, 1, sizeof(s_mo), file);
   pbl_test_assert(s_mo_size > 0 && s_mo_size < sizeof(s_mo));

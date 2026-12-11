@@ -18,10 +18,10 @@ Writing a test which requires overriding a header?
    
    then the override file should be placed in
    `tests/unit/support/overrides/my_override/applib/ui/ui.h`
-3. Specify the override tree in your test's build rule.
+3. Specify the override tree in your test's `CMakeLists.txt` entry.
 
-   ```python
-   clar(ctx, ..., override_includes=['my_override'])
+   ```cmake
+   pbl_unit_test(test_foo OVERRIDES my_override)
    ```
 
 Guidelines for writing an override header

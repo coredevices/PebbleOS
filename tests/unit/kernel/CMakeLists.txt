@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_kernel
+pbl_unit_test(test_kernel
   SOURCES
     kernel/tick.c
     kernel/time.c
@@ -31,7 +31,7 @@ pbl_clar_test(test_kernel
     CONFIG_KERNEL_IDLE_STACK_SIZE=1024
 )
 
-pbl_clar_test(test_timekeeping
+pbl_unit_test(test_timekeeping
   SOURCES
     kernel/idle.c
     kernel/timekeeping.c
@@ -47,7 +47,7 @@ pbl_clar_test(test_timekeeping
     CONFIG_SOC_HAS_IDLE_STATES=1
 )
 
-pbl_clar_test(test_idle
+pbl_unit_test(test_idle
   SOURCES
     kernel/idle.c
   INCLUDES
@@ -59,9 +59,9 @@ pbl_clar_test(test_idle
     CONFIG_SOC_HAS_IDLE_STATES=1
 )
 
-pbl_clar_test(test_mmio)
+pbl_unit_test(test_mmio)
 
-pbl_clar_test(test_kernel_sys_work
+pbl_unit_test(test_kernel_sys_work
   SOURCES
     kernel/sys_work.c
     kernel/tick.c
@@ -103,26 +103,26 @@ pbl_clar_test(test_kernel_sys_work
     CONFIG_KERNEL_IDLE_STACK_SIZE=1024
 )
 
-pbl_clar_test(test_scratch
+pbl_unit_test(test_scratch
   SOURCES
     kernel/scratch.c
   DEFINES
     CONFIG_SCRATCH_HEAP_SIZE=65536
 )
 
-pbl_clar_test(test_print
+pbl_unit_test(test_print
   SOURCES
     kernel/print.c
   DEFINES
     CONFIG_KERNEL_PRINT_BUFFER_SIZE=128
 )
 
-pbl_clar_test(test_timezone
+pbl_unit_test(test_timezone
   SOURCES
     kernel/timezone.c
 )
 
-pbl_clar_test(test_mpu_region
+pbl_unit_test(test_mpu_region
   SOURCES
     kernel/mpu_region.c
 )

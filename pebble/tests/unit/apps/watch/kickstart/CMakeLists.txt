@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_kickstart
+pebble_unit_test(test_kickstart
   MODULES resources graphics_bitdepth text_render png time
   SOURCES
     pebble/applib/graphics/gbitmap_sequence.c

@@ -71,7 +71,7 @@ without, for a compiler lacking the sanitizer runtimes.
 ## Writing a test
 
 A test is a C file named `test_<suite>.c` in a directory of a test root,
-plus a `pbl_clar_test()` entry in that directory's `CMakeLists.txt`. A new
+plus a `pbl_unit_test()` entry in that directory's `CMakeLists.txt`. A new
 directory is added with `add_subdirectory()` in its parent's. The file
 defines its tests with `PBL_TEST()`, which registers them with the test
 runner:
@@ -121,11 +121,11 @@ The `CMakeLists.txt` entry declares which product sources, fakes and test
 files to compile:
 
 ```cmake
-pbl_clar_test(test_crc32)
+pbl_unit_test(test_crc32)
 ```
 
 `pbl_crc32()` lives in `libcrc`, one of the static libraries
-`pbl_clar_test()` always links along with `libutil` and the
+`pbl_unit_test()` always links along with `libutil` and the
 stubs library (see below). A test or stub defining one of their functions,
 weak or not, replaces the library copy, since the linker only pulls an
 archive member for undefined symbols.
@@ -134,7 +134,7 @@ the root's `fakes/` — is listed explicitly under `SOURCES`, as paths
 relative to the repository root:
 
 ```cmake
-pbl_clar_test(test_pfs
+pbl_unit_test(test_pfs
   MODULES pfs
   SOURCES
     subsys/logging/hexdump.c
@@ -159,7 +159,7 @@ A module's sources are compiled with the flags of the test using it, so
 substitutions and header overrides apply as if they were listed under
 `SOURCES`.
 
-`pbl_clar_test()` (defined in `tests/unit/pbl_test.cmake`) builds a test
+`pbl_unit_test()` (defined in `tests/unit/pbl_test.cmake`) builds a test
 binary and registers it with ctest. Its arguments:
 
 - `SOURCE`: the test file, when it is not `<name>.c` next to the
@@ -239,7 +239,7 @@ OS; a root's tests see them ahead of the OS's.
 ## Broken tests
 
 `pbl_test_broken()`, called by a root before it adds its tests, lists
-tests that are not built. Their `pbl_clar_test()` declarations stay where they are, so what
+tests that are not built. Their `pbl_unit_test()` declarations stay where they are, so what
 the test needs is still on record when someone picks it back up.
 
 (unit-test-roots)=
@@ -258,14 +258,14 @@ as CMake scopes variables by directory:
 - `PBL_TEST_DEFINES`: preprocessor defines
 - `PBL_TEST_STUB_DIRS`: directories of weak default stubs
 - `PBL_TEST_OVERRIDE_DIRS`: where `OVERRIDES` are looked up
-- `PBL_TEST_FIXTURE_DIR`: what `CLAR_FIXTURE_PATH` points to
-- `PBL_TEST_OPTIONS`: flags its tests may give `pbl_clar_test()`, each
+- `PBL_TEST_FIXTURE_DIR`: what `PBL_TEST_FIXTURE_PATH` points to
+- `PBL_TEST_OPTIONS`: flags its tests may give `pbl_unit_test()`, each
   bringing `PBL_TEST_OPTION_<OPTION>_DEFINES`, `_DEPENDS` and `_FIXTURES`
 
 `pebble/tests/unit/` is the Pebble application's root. Its tests see the
 application's sources and headers, and render against the image fixtures
-in `support/test_images/`. They are declared with `pebble_clar_test()`,
-which takes `pbl_clar_test()`'s arguments and `PLATFORMS`, the SDK
+in `support/test_images/`. They are declared with `pebble_unit_test()`,
+which takes `pbl_unit_test()`'s arguments and `PLATFORMS`, the SDK
 platforms to build the test for (`emery`, `gabbro`, `flint`), each with
 its Kconfig.platform symbols; without it, the test builds once for
 `default`, emery with the platform-neutral fixtures. A test for a named

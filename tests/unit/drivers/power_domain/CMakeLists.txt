@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_power_domain
+pbl_unit_test(test_power_domain
   SOURCES
     drivers/base/device.c
     drivers/power_domain/power_domain.c

@@ -175,7 +175,7 @@ static void prv_build_image_with_platform_info(const PebblePlatformInfo *platfor
 
 static void prv_load_fixture(const char *name) {
   char path[256];
-  snprintf(path, sizeof(path), "%s/%s", CLAR_FIXTURE_PATH, name);
+  snprintf(path, sizeof(path), "%s/%s", PBL_TEST_FIXTURE_PATH, name);
   struct stat st;
   pbl_test_assert(stat(path, &st) == 0);
   pbl_test_assert((size_t)st.st_size <= sizeof(s_image));

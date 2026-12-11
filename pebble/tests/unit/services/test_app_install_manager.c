@@ -97,8 +97,9 @@ bool pbl_sys_work_call(void (*cb)(void *), void *data) {
 #define MENU_LAYER_APP_NAME         "MenuLayerName"
 
 void load_fixture_on_pfs(const char *name, const char *pfs_name) {
-  char res_path[strlen(CLAR_FIXTURE_PATH) + strlen(APP_REGISTRY_FIXTURE_PATH) + strlen(name) + 3];
-  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, APP_REGISTRY_FIXTURE_PATH,
+  char res_path[strlen(PBL_TEST_FIXTURE_PATH) + strlen(APP_REGISTRY_FIXTURE_PATH) + strlen(name) +
+                3];
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, APP_REGISTRY_FIXTURE_PATH,
            name);
   // Check that file exists and fits in buffer
   struct stat st;

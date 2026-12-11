@@ -1,13 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_compositor
+pebble_unit_test(test_compositor
   SOURCES
     pebble/applib/graphics/gtypes.c
     pebble/services/compositor/compositor.c
 )
 
-pebble_clar_test(test_compositor_display
+pebble_unit_test(test_compositor_display
   SOURCES
     drivers/base/device.c
     drivers/display/display.c

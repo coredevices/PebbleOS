@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_uart_rtt
+pbl_unit_test(test_uart_rtt
   SOURCES
     drivers/base/device.c
     drivers/uart/uart.c

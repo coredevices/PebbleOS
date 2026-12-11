@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_flash_api
+pbl_unit_test(test_flash_api
   SOURCES
     drivers/base/device.c
     drivers/flash/flash.c
@@ -10,7 +10,7 @@ pbl_clar_test(test_flash_api
     CONFIG_DRIVER_FLASH_LOG_LEVEL=0
 )
 
-pbl_clar_test(test_spi_nor
+pbl_unit_test(test_spi_nor
   SOURCES
     drivers/base/device.c
     drivers/flash/flash.c

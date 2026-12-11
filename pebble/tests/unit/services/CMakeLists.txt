@@ -15,16 +15,16 @@ add_custom_command(
 )
 add_custom_target(pbl_timezone_fixture DEPENDS ${timezone_fixture})
 
-pebble_clar_test(test_analytics_data_logging
+pebble_unit_test(test_analytics_data_logging
   SOURCES
     pebble/services/data_logging/analytics.c
 )
 
-pebble_clar_test(test_language_pack_protocol
+pebble_unit_test(test_language_pack_protocol
   SOURCES pebble/kernel/language_pack_protocol.c
 )
 
-pebble_clar_test(test_put_bytes
+pebble_unit_test(test_put_bytes
   SOURCES
     pebble/services/put_bytes/put_bytes.c
     pebble/services/put_bytes/put_bytes_storage.c
@@ -38,7 +38,7 @@ pebble_clar_test(test_put_bytes
   PLATFORMS emery gabbro flint
 )
 
-pebble_clar_test(test_get_bytes
+pebble_unit_test(test_get_bytes
   SOURCES
     pebble/services/get_bytes/get_bytes.c
     tests/unit/support/fakes/fake_session.c
@@ -48,7 +48,7 @@ pebble_clar_test(test_get_bytes
   DEFINES CONFIG_SOC_POSIX
 )
 
-pebble_clar_test(test_language_pack
+pebble_unit_test(test_language_pack
   MODULES resources
   SOURCES
     subsys/i18n/i18n.c
@@ -58,7 +58,7 @@ pebble_clar_test(test_language_pack
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_language_pack_storage
+pebble_unit_test(test_language_pack_storage
   SOURCES
     pebble/services/put_bytes/put_bytes_storage_file.c
     subsys/i18n/i18n.c
@@ -83,12 +83,12 @@ pebble_clar_test(test_language_pack_storage
     pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
 )
 
-pebble_clar_test(test_tick_timer
+pebble_unit_test(test_tick_timer
   SOURCES
     pebble/services/tick_timer/service.c
 )
 
-pebble_clar_test(test_cron
+pebble_unit_test(test_cron
   MODULES time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -96,7 +96,7 @@ pebble_clar_test(test_cron
     subsys/cron/cron.c
 )
 
-pebble_clar_test(test_contacts
+pebble_unit_test(test_contacts
   MODULES settings timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -106,12 +106,12 @@ pebble_clar_test(test_contacts
     pebble/services/blob_db/contacts_db.c
 )
 
-pebble_clar_test(test_evented_timer
+pebble_unit_test(test_evented_timer
   SOURCES
     pebble/services/evented_timer/service.c
 )
 
-pebble_clar_test(test_music_endpoint
+pebble_unit_test(test_music_endpoint
   SOURCES
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
@@ -122,12 +122,12 @@ pebble_clar_test(test_music_endpoint
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=2
 )
 
-pebble_clar_test(test_ping
+pebble_unit_test(test_ping
   SOURCES
     pebble/services/ping/service.c
 )
 
-pebble_clar_test(test_imaging
+pebble_unit_test(test_imaging
   SOURCES
     tests/unit/support/fakes/fake_session.c
     pebble/services/imaging/imaging.c
@@ -135,18 +135,18 @@ pebble_clar_test(test_imaging
   DEFINES CONFIG_SCRATCH_HEAP_SHARED
 )
 
-pebble_clar_test(test_notification_image
+pebble_unit_test(test_notification_image
   SOURCES
     pebble/services/notifications/notification_image.c
   DEFINES CONFIG_NOTIFICATION_IMAGE_RECENTS=2
 )
 
-pebble_clar_test(test_compass_cal
+pebble_unit_test(test_compass_cal
   SOURCES
     pebble/services/ecompass/correction.c
 )
 
-pebble_clar_test(test_light
+pebble_unit_test(test_light
   SOURCES
     pebble/services/light/service.c
     subsys/cron/cron.c
@@ -161,14 +161,14 @@ pebble_clar_test(test_light
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD_DELTA=0
 )
 
-pebble_clar_test(test_als_screen_compensation
+pebble_unit_test(test_als_screen_compensation
   SOURCES
     pebble/services/light/als_screen_compensation_math.c
     pebble/services/light/als_screen_compensation_region.c
   DEFINES CONFIG_ALS_SCREEN_COMPENSATION CONFIG_ALS_BITS=16
 )
 
-pebble_clar_test(test_phone_pp
+pebble_unit_test(test_phone_pp
   SOURCES
     pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
@@ -176,19 +176,19 @@ pebble_clar_test(test_phone_pp
     pebble/services/phone_pp/service.c
 )
 
-pebble_clar_test(test_phone_call
+pebble_unit_test(test_phone_call
   SOURCES
     pebble/services/phone_call/service.c
 )
 
-pebble_clar_test(test_phone_call_handsfree
+pebble_unit_test(test_phone_call_handsfree
   SOURCES
     pebble/services/phone_call/service.c
   DEFINES
     CONFIG_SERVICE_BLUETOOTH_HANDSFREE=1
 )
 
-pebble_clar_test(test_debounced_connection_service
+pebble_unit_test(test_debounced_connection_service
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -199,14 +199,14 @@ pebble_clar_test(test_debounced_connection_service
     pebble/services/clock/time.c
 )
 
-pebble_clar_test(test_timeline_item
+pebble_unit_test(test_timeline_item
   MODULES timeline_item time rand
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_clock
+pebble_unit_test(test_clock
   MODULES resources time
   SOURCES
     subsys/i18n/i18n.c
@@ -220,7 +220,7 @@ pebble_clar_test(test_clock
     pebble/applib/pbl_std/timelocal.c
 )
 
-pebble_clar_test(test_timezone_database
+pebble_unit_test(test_timezone_database
   SOURCES
     tests/unit/support/fakes/fake_spi_flash.c
     pebble/services/timezone_database/service.c
@@ -228,7 +228,7 @@ pebble_clar_test(test_timezone_database
   DEPENDS pbl_timezone_fixture
 )
 
-pebble_clar_test(test_wakeup
+pebble_unit_test(test_wakeup
   MODULES resources settings rand
   SOURCES
     pebble/process_management/pebble_process_info.c
@@ -238,7 +238,7 @@ pebble_clar_test(test_wakeup
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_migrate_wakeup
+pebble_unit_test(test_migrate_wakeup
   MODULES resources settings rand
   SOURCES
     pebble/process_management/pebble_process_info.c
@@ -248,18 +248,18 @@ pebble_clar_test(test_migrate_wakeup
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_registry_endpoint
+pebble_unit_test(test_registry_endpoint
   SOURCES
     pebble/services/registry_endpoint/service.c
 )
 
-pebble_clar_test(test_audio_endpoint
+pebble_unit_test(test_audio_endpoint
   SOURCES
     pebble/services/audio_endpoint/service.c
     tests/unit/support/fakes/fake_session.c
 )
 
-pebble_clar_test(test_speaker_service
+pebble_unit_test(test_speaker_service
   SOURCES
     pebble/services/speaker/speaker_service.c
     pebble/services/speaker/note_sequence.c
@@ -269,12 +269,12 @@ pebble_clar_test(test_speaker_service
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
 )
 
-pebble_clar_test(test_transcription
+pebble_unit_test(test_transcription
   SOURCES
     pebble/services/voice/transcription.c
 )
 
-pebble_clar_test(test_voice
+pebble_unit_test(test_voice
   SOURCES
     pebble/services/voice/transcription.c
     pebble/services/voice/voice.c
@@ -282,7 +282,7 @@ pebble_clar_test(test_voice
   DEFINES CONFIG_MIC
 )
 
-pebble_clar_test(test_voice_endpoint
+pebble_unit_test(test_voice_endpoint
   MODULES rand
   SOURCES
     pebble/services/voice/transcription.c
@@ -291,7 +291,7 @@ pebble_clar_test(test_voice_endpoint
   DEFINES CONFIG_MIC
 )
 
-pebble_clar_test(test_app_cache
+pebble_unit_test(test_app_cache
   MODULES settings
   SOURCES
     pebble/services/process_management/app_file.c
@@ -301,19 +301,19 @@ pebble_clar_test(test_app_cache
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pebble_clar_test(test_mic_manager
+pebble_unit_test(test_mic_manager
   SOURCES
     pebble/services/mic_manager/mic_manager.c
 )
 
-pebble_clar_test(test_mic_stream
+pebble_unit_test(test_mic_stream
   SOURCES
     pebble/services/mic_stream/mic_stream.c
     pebble/services/mic_manager/mic_manager.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pebble_clar_test(test_app_install_manager
+pebble_unit_test(test_app_install_manager
   MODULES settings rand gtypes
   SOURCES
     pebble/resource/resource.c
@@ -336,7 +336,7 @@ pebble_clar_test(test_app_install_manager
   OVERRIDES fake_app_registry
 )
 
-pebble_clar_test(test_app_menu_data_source
+pebble_unit_test(test_app_menu_data_source
   MODULES settings rand gtypes
   SOURCES
     drivers/flash/crc.c
@@ -361,7 +361,7 @@ pebble_clar_test(test_app_menu_data_source
   OVERRIDES fake_app_registry
 )
 
-pebble_clar_test(test_process_loader_storage
+pebble_unit_test(test_process_loader_storage
   SOURCES
     lib/util/build_id.c
     pebble/process_management/pebble_process_info.c
@@ -374,7 +374,7 @@ pebble_clar_test(test_process_loader_storage
     CONFIG_LOADER_LOG_LEVEL=0
 )
 
-pebble_clar_test(test_app_fetch_endpoint
+pebble_unit_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES
     pebble/services/app_fetch_endpoint/service.c
@@ -382,7 +382,7 @@ pebble_clar_test(test_app_fetch_endpoint
     tests/unit/support/fakes/fake_session.c
 )
 
-pebble_clar_test(test_accel_manager
+pebble_unit_test(test_accel_manager
   SOURCES
     drivers/base/device.c
     drivers/timer/timer.c
@@ -400,12 +400,12 @@ pebble_clar_test(test_accel_manager
     CONFIG_SERVICE_ACCEL_MANAGER_SHAKE_THRESHOLD_MAX=9000
 )
 
-pebble_clar_test(test_app_file
+pebble_unit_test(test_app_file
   SOURCES
     pebble/services/process_management/app_file.c
 )
 
-pebble_clar_test(test_do_not_disturb
+pebble_unit_test(test_do_not_disturb
   MODULES settings time
   SOURCES
     pebble/services/notifications/alerts_preferences.c
@@ -415,7 +415,7 @@ pebble_clar_test(test_do_not_disturb
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_weather_service
+pebble_unit_test(test_weather_service
   MODULES settings time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
@@ -425,7 +425,7 @@ pebble_clar_test(test_weather_service
     pebble/tests/unit/services/blob_db/weather_data_shared.c
 )
 
-pebble_clar_test(test_vibe
+pebble_unit_test(test_vibe
   SOURCES
     pebble/services/vibe_pattern/service.c
     pebble/applib/ui/vibes.c
@@ -434,35 +434,35 @@ pebble_clar_test(test_vibe
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_vibe_intensity
+pebble_unit_test(test_vibe_intensity
   SOURCES
     pebble/services/vibes/vibe_intensity.c
 )
 
-pebble_clar_test(test_vibe_score
+pebble_unit_test(test_vibe_score
   SOURCES
     pebble/services/vibes/vibe_score.c
 )
 
-pebble_clar_test(test_vibe_score_info
+pebble_unit_test(test_vibe_score_info
   SOURCES
     pebble/services/vibes/vibe_score_info.c
 )
 
-pebble_clar_test(test_touch
+pebble_unit_test(test_touch
   SOURCES
     pebble/services/touch/touch.c
     pebble/tests/unit/support/fakes/fake_events.c
 )
 
-pebble_clar_test(test_touch_session
+pebble_unit_test(test_touch_session
   SOURCES
     pebble/services/touch/touch_session.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_hrm_manager
+pebble_unit_test(test_hrm_manager
   SOURCES
     pebble/services/hrm/hrm_manager.c
     kernel/tick.c
@@ -472,7 +472,7 @@ pebble_clar_test(test_hrm_manager
     pebble/tests/unit/support/fakes/fake_accel_service.c
 )
 
-pebble_clar_test(test_app_glance_service
+pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/services/app_glances/app_glance_service.c
     pebble/services/blob_db/app_glance_db.c
@@ -482,14 +482,14 @@ pebble_clar_test(test_app_glance_service
     pebble/tests/unit/support/fakes/fake_settings.c
 )
 
-pebble_clar_test(test_clock_time
+pebble_unit_test(test_clock_time
   MODULES time
   SOURCES
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
 
-pebble_clar_test(test_mic_capture
+pebble_unit_test(test_mic_capture
   SOURCES
     pebble/services/mic_capture/mic_capture.c
     pebble/services/mic_manager/mic_manager.c
@@ -499,14 +499,14 @@ pebble_clar_test(test_mic_capture
   DEFINES CONFIG_SERVICE_MIC_CAPTURE
 )
 
-pebble_clar_test(test_voice_speex
+pebble_unit_test(test_voice_speex
   SOURCES pebble/services/voice/voice_speex.c kernel/scratch.c
   DEFINES CONFIG_SCRATCH_HEAP_SIZE=1048576
   LIBS speex
   INCLUDES third_party/speex third_party/speex/speex/include
 )
 
-pebble_clar_test(test_prf_update
+pebble_unit_test(test_prf_update
   SOURCES
     pebble/services/prf_update/service.c
     pebble/tests/unit/support/fakes/fake_bootbit.c
@@ -514,7 +514,7 @@ pebble_clar_test(test_prf_update
   DEFINES CONFIG_SERVICE_PRF_UPDATE_LOG_LEVEL=4
 )
 
-pebble_clar_test(test_ams
+pebble_unit_test(test_ams
   SOURCES
     pebble/services/music/ams_util.c
     pebble/services/music/ams.c
@@ -528,7 +528,7 @@ pebble_clar_test(test_ams
   DEFINES CONFIG_MUSIC_ALBUM_ART_RECENTS=0
 )
 
-pebble_clar_test(test_ams_util
+pebble_unit_test(test_ams_util
   SOURCES
     pebble/services/music/ams_util.c
 )

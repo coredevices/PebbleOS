@@ -25,16 +25,16 @@
 #define SYSTEM_RESOURCES_FIXTURE_NAME "system_resources_"PLATFORM_NAME".pbpack"
 
 void load_resource_fixture_in_flash(const char *fixture_path, const char *name, bool is_next) {
-  char res_path[strlen(CLAR_FIXTURE_PATH) + strlen(fixture_path) + strlen(name) + 3];
-  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, fixture_path, name);
+  char res_path[strlen(PBL_TEST_FIXTURE_PATH) + strlen(fixture_path) + strlen(name) + 3];
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, fixture_path, name);
   uint32_t address = is_next ? PART_SYSTEM_RESOURCES_BANK_1_OFFSET : PART_SYSTEM_RESOURCES_BANK_0_OFFSET;
   fake_spi_flash_populate_from_file(res_path, address);
   resource_init_app(0, &SYSTEM_RESOURCE_VERSION);
 }
 
 void load_resource_fixture_on_pfs(const char *fixture_path, const char *name, const char *pfs_name) {
-  char res_path[strlen(CLAR_FIXTURE_PATH) + strlen(fixture_path) + strlen(name) + 3];
-  snprintf(res_path, sizeof(res_path), "%s/%s/%s", CLAR_FIXTURE_PATH, fixture_path, name);
+  char res_path[strlen(PBL_TEST_FIXTURE_PATH) + strlen(fixture_path) + strlen(name) + 3];
+  snprintf(res_path, sizeof(res_path), "%s/%s/%s", PBL_TEST_FIXTURE_PATH, fixture_path, name);
   // check that file exists and fits in buffer
   struct stat st;
   pbl_test_assert(stat(res_path, &st) == 0);

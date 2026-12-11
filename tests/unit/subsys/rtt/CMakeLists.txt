@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pbl_clar_test(test_rtt
+pbl_unit_test(test_rtt
   SOURCES
     subsys/rtt/rtt.c
   DEFINES

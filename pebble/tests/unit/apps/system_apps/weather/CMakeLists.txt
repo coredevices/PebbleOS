@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-pebble_clar_test(test_weather_app_layout
+pebble_unit_test(test_weather_app_layout
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
     pebble/applib/graphics/gtransform.c
