@@ -383,8 +383,18 @@ bool timeline_remove(Uuid *id) {
   return true;
 }
 
+static bool s_timeline_exists = true;
+
 bool timeline_exists(Uuid *id) {
-  return true;
+  return s_timeline_exists;
+}
+
+static EventServiceInfo *s_blobdb_subscription;
+
+void event_service_client_subscribe(EventServiceInfo *info) {
+  if (info->type == PEBBLE_BLOBDB_EVENT) {
+    s_blobdb_subscription = info;
+  }
 }
 
 // =========================================================================================
@@ -416,6 +426,8 @@ PBL_TEST_SETUP(activity_insights) {
 
   s_data = (StaticData){};
   s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
+  s_timeline_exists = true;
+  s_blobdb_subscription = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1408,4 +1420,179 @@ PBL_TEST(activity_insights, activity_summary_late_night_boundary) {
   pbl_test_assert_eq(s_data.notifs_shown, 1);
   pbl_test_assert_eq(s_data.last_pin_timestamp, trigger_utc);
   pbl_test_assert_eq(s_data.last_notif_timestamp, trigger_utc);
+}
+
+// ---------------------------------------------------------------------------------------
+// Rewards are off by default; the phone can turn them on through the settings file
+static void prv_enable_insight(const char *name) {
+  ActivityInsightSettings settings;
+  activity_insights_settings_read(name, &settings);
+  settings.enabled = true;
+  pbl_settings_set(nullptr, name, strlen(name), &settings, sizeof(settings));
+  // the settings file closing reloads the cached settings
+  pfs_watch_cb(nullptr);
+  activity_insights_recalculate_stats();
+}
+
+PBL_TEST(activity_insights, sleep_reward_enabled) {
+  const ActivityScalarStore AVERAGE_SLEEP = 5 * PBL_MIN_PER_HOUR;
+  const ActivityScalarStore GOOD_SLEEP = 8 * PBL_MIN_PER_HOUR;
+  static const int32_t sleep_history[ACTIVITY_HISTORY_DAYS] = {
+    GOOD_SLEEP,    GOOD_SLEEP,    GOOD_SLEEP,    GOOD_SLEEP,    AVERAGE_SLEEP,
+    AVERAGE_SLEEP, AVERAGE_SLEEP, AVERAGE_SLEEP, AVERAGE_SLEEP, AVERAGE_SLEEP,
+  };
+  memcpy(&s_data.metric_history[ActivityMetricSleepTotalSeconds], sleep_history,
+         sizeof(sleep_history));
+  activity_insights_init(pbl_realtime());
+  prv_enable_insight(ACTIVITY_INSIGHTS_SETTINGS_SLEEP_REWARD);
+
+  // still asleep
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateLightSleep;
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+
+  // not awake long enough
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
+  s_data.metric_history[ActivityMetricSleepStateSeconds][0] = PBL_SEC_PER_HOUR;
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+
+  // not over the target
+  s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 2 * PBL_SEC_PER_HOUR;
+  s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = AVERAGE_SLEEP;
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+
+  s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = GOOD_SLEEP;
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_test_assert_eq(s_data.last_notif_timestamp, pbl_realtime());
+
+  // at most once a week, also across a reboot
+  pbl_realtime_set(pbl_realtime() + PBL_SEC_PER_DAY);
+  activity_insights_process_sleep_data(pbl_realtime());
+  activity_insights_init(pbl_realtime());
+  prv_enable_insight(ACTIVITY_INSIGHTS_SETTINGS_SLEEP_REWARD);
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+
+  pbl_realtime_set(pbl_realtime() + 7 * PBL_SEC_PER_DAY);
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 2);
+}
+
+PBL_TEST(activity_insights, sleep_reward_needs_good_history) {
+  const ActivityScalarStore AVERAGE_SLEEP = 5 * PBL_MIN_PER_HOUR;
+  for (int i = 0; i < ACTIVITY_HISTORY_DAYS; i++) {
+    s_data.metric_history[ActivityMetricSleepTotalSeconds][i] = AVERAGE_SLEEP;
+  }
+  activity_insights_init(pbl_realtime());
+  prv_enable_insight(ACTIVITY_INSIGHTS_SETTINGS_SLEEP_REWARD);
+
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
+  s_data.metric_history[ActivityMetricSleepStateSeconds][0] = 3 * PBL_SEC_PER_HOUR;
+  s_data.metric_history[ActivityMetricSleepTotalSeconds][0] = 9 * PBL_MIN_PER_HOUR;
+  activity_insights_process_sleep_data(pbl_realtime());
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+}
+
+PBL_TEST(activity_insights, activity_reward_enabled) {
+  prv_set_step_history_avg();
+  activity_insights_init(pbl_realtime());
+  prv_enable_insight(ACTIVITY_INSIGHTS_SETTINGS_ACTIVITY_REWARD);
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
+  s_data.metric_history[ActivityMetricStepCount][0] = HIGH_STEPS;
+
+  // active, but not for long enough yet
+  s_data.steps_per_minute = 80;
+  prv_minute_update(ACTIVE_MINUTES - 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 0);
+  prv_minute_update(1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+
+  // once a day
+  prv_minute_update(ACTIVE_MINUTES);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
+  pbl_realtime_set(pbl_realtime() + PBL_SEC_PER_DAY);
+  prv_minute_update(ACTIVE_MINUTES);
+  pbl_test_assert_eq(s_data.notifs_shown, 2);
+
+  // a break resets the active minutes
+  pbl_realtime_set(pbl_realtime() + PBL_SEC_PER_DAY);
+  s_data.steps_per_minute = 0;
+  prv_minute_update(1);
+  s_data.steps_per_minute = 80;
+  prv_minute_update(1);
+  pbl_test_assert_eq(s_data.notifs_shown, 2);
+  prv_minute_update(1);
+  pbl_test_assert_eq(s_data.notifs_shown, 3);
+}
+
+// ---------------------------------------------------------------------------------------
+// A deleted activity summary pin is not added again that day
+PBL_TEST(activity_insights, activity_summary_pin_deleted) {
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN);
+  pbl_test_assert(s_blobdb_subscription);
+
+  prv_process_minute_at(trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  Uuid pin_id = s_last_timeline_id;
+
+  // another database, or another pin, is ignored
+  PebbleEvent e = {.type = PEBBLE_BLOBDB_EVENT};
+  e.blob_db.db_id = BlobDBIdReminders;
+  e.blob_db.type = BlobDBEventTypeDelete;
+  e.blob_db.key = (uint8_t *)&pin_id;
+  e.blob_db.key_len = sizeof(pin_id);
+  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
+  Uuid other = UUID_INVALID;
+  e.blob_db.db_id = BlobDBIdPins;
+  e.blob_db.key = (uint8_t *)&other;
+  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
+  prv_process_minute_at(trigger_utc + 31 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+
+  e.blob_db.key = (uint8_t *)&pin_id;
+  s_blobdb_subscription->handler(&e, s_blobdb_subscription->context);
+  prv_process_minute_at(trigger_utc + 62 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.pins_added, 2);
+}
+
+// A reboot after the user deleted today's activity summary pin keeps it deleted
+PBL_TEST(activity_insights, activity_summary_pin_deleted_before_reboot) {
+  const time_t midnight = prv_init_activity_summary_test();
+  const time_t trigger_utc = midnight + (20 * PBL_SEC_PER_HOUR) + (30 * PBL_SEC_PER_MIN);
+  prv_process_minute_at(trigger_utc);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+
+  s_timeline_exists = false;
+  activity_insights_init(pbl_realtime());
+  prv_process_minute_at(trigger_utc + 31 * PBL_SEC_PER_MIN);
+  pbl_test_assert_eq(s_data.pins_added, 1);
+}
+
+// ---------------------------------------------------------------------------------------
+// QA helpers push every kind of pin and notification
+PBL_TEST(activity_insights, test_push_helpers) {
+  activity_insights_init(pbl_realtime());
+
+  activity_insights_test_push_summary_pins();
+  // 4 activity and 4 sleep pins, 5 activity and 4 sleep notifications per variant
+  pbl_test_assert_eq(s_data.pins_added, 8);
+  pbl_test_assert(s_data.notifs_shown >= 9);
+
+  s_data.notifs_shown = 0;
+  activity_insights_test_push_rewards();
+  pbl_test_assert_eq(s_data.notifs_shown, 2);
+
+  s_data.notifs_shown = 0;
+  activity_insights_test_push_walk_run_sessions();
+  pbl_test_assert_eq(s_data.notifs_shown, 3);
+
+  s_data.pins_added = 0;
+  s_data.notifs_shown = 0;
+  activity_insights_test_push_nap_session();
+  pbl_test_assert_eq(s_data.pins_added, 1);
+  pbl_test_assert_eq(s_data.notifs_shown, 1);
 }
