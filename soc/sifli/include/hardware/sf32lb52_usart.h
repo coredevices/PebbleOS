@@ -24,6 +24,8 @@
 #define UART_CR1_TE     PBL_BIT(3)
 #define UART_CR1_IDLEIE PBL_BIT(4)
 #define UART_CR1_RXNEIE PBL_BIT(5)
+#define UART_CR1_TCIE   PBL_BIT(6)
+#define UART_CR1_TXEIE  PBL_BIT(7)
 #define UART_CR1_PS     PBL_BIT(9)
 #define UART_CR1_PCE    PBL_BIT(10)
 #define UART_CR1_OVER8  PBL_BIT(14)

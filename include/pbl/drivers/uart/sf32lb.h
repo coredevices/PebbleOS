@@ -18,10 +18,11 @@
  * @ingroup drivers_uart
  * @brief @ref drivers_uart driver for the SF32LB USART.
  *
- * Bytes are sent polled. Received bytes come from the receive interrupt or, with a receive DMA
- * channel, from a cyclic transfer into a receive buffer, drained when the line goes idle and at
- * each half of the buffer. Deep sleep is blocked while reception is enabled. An instance connects
- * its interrupt itself, with priority @c CONFIG_UART_SF32LB_IRQ_PRIO:
+ * Bytes are sent from the transmit buffer, one per transmit interrupt, deep sleep
+ * blocked until the transmission completes. Received bytes come from the receive interrupt or, with
+ * a receive DMA channel, from a cyclic transfer into a receive buffer, drained when the line goes
+ * idle and at each half of the buffer. Deep sleep is blocked while reception is enabled. An
+ * instance connects its interrupt itself, with priority @c CONFIG_UART_SF32LB_IRQ_PRIO:
  *
  * @code{.c}
  * static const struct pbl_dma_chan s_usart1_rx_dma =
@@ -41,6 +42,7 @@
 struct pbl_uart_sf32lb_state {
   uint32_t rx_pos;
   bool tx_pending;
+  bool tx_busy;
 };
 /** @endcond */
 
