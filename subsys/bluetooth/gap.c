@@ -20,6 +20,8 @@ PBL_LOG_MODULE_DECLARE(bt, CONFIG_BT_LOG_LEVEL);
 PBL_ITERABLE_SECTION_DECLARE(const struct pbl_bt_pairing_listener, bt_pairing);
 
 static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
+/* The connection whose name is read into s_peer_name. */
+static uint16_t s_peer_name_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static uint16_t s_pairing_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static struct ble_gap_event_listener s_pairing_listener;
 
@@ -28,6 +30,10 @@ static bool prv_is_bonded(const struct ble_gap_conn_desc *desc) {
 }
 
 static void prv_peer_name_cb(uint16_t conn_handle, const char *name) {
+  if (conn_handle != s_peer_name_conn_handle) {
+    return;
+  }
+
   strncpy(s_peer_name, name, sizeof(s_peer_name) - 1);
 }
 
@@ -39,8 +45,9 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
   }
 
   /* A peer with no bond is to pair: its name is shown when confirming. */
-  memset(s_peer_name, 0, sizeof(s_peer_name));
   if (!prv_is_bonded(&desc)) {
+    memset(s_peer_name, 0, sizeof(s_peer_name));
+    s_peer_name_conn_handle = event->connect.conn_handle;
     pbl_bt_gapc_read_name(event->connect.conn_handle, prv_peer_name_cb);
   }
 }
@@ -68,6 +75,7 @@ static int prv_pairing_gap_event(struct ble_gap_event *event, void *arg) {
 }
 
 static void prv_handle_passkey(const struct ble_gap_event *event) {
+  const char *name = nullptr;
   char passkey[7];
 
   /* Listeners run newest first: the pairing ends before anyone else handles the disconnection. */
@@ -78,10 +86,12 @@ static void prv_handle_passkey(const struct ble_gap_event *event) {
       passkey, sizeof(passkey), "%06" PRIu32,
       (event->passkey.params.action == BLE_SM_IOACT_NUMCMP) ? event->passkey.params.numcmp : 0);
   s_pairing_conn_handle = event->passkey.conn_handle;
+  if (event->passkey.conn_handle == s_peer_name_conn_handle && s_peer_name[0] != '\0') {
+    name = s_peer_name;
+  }
   PBL_ITERABLE_SECTION_FOREACH(const struct pbl_bt_pairing_listener, bt_pairing, listener) {
     if (listener->request != nullptr) {
-      listener->request(event->passkey.conn_handle,
-                        (s_peer_name[0] != '\0') ? s_peer_name : nullptr, passkey);
+      listener->request(event->passkey.conn_handle, name, passkey);
     }
   }
 }
