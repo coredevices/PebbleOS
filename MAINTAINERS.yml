@@ -2,7 +2,8 @@
 #
 # <area name>:
 #   status: maintained | odd-fixes | orphaned
-#   maintainers: GitHub logins responsible for the area
+#   maintainers: GitHub logins responsible for the area, the first one is
+#                assigned pull requests
 #   collaborators: GitHub logins asked to review, not assigned
 #   files: globs (`*` stays within a path component, `**` crosses them),
 #          a trailing `/` matches the directory and everything below
