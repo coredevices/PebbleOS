@@ -265,3 +265,42 @@ pbl_unit_test(test_bt_adv
     third_party/nimble/mynewt-nimble/porting/nimble/include
   DEFINES CONFIG_NIMBLE_LOG_LEVEL=0
 )
+
+pbl_unit_test(test_bt_gap
+  SOURCES
+    subsys/bluetooth/gap.c
+    subsys/bluetooth/pairability.c
+    subsys/bluetooth/pairing_confirm.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_SM_SC=1
+    CONFIG_NIMBLE_BLE_SM_SC_ONLY=1
+    CONFIG_NIMBLE_BLE_SM_IO_CAP_DISPLAY_YESNO=1
+)
+
+# Without Secure Connections only, a repeat pairing is ignored
+pbl_unit_test(test_bt_gap_ignore_repeat
+  SOURCE test_bt_gap.c
+  SOURCES
+    subsys/bluetooth/gap.c
+    subsys/bluetooth/pairability.c
+    subsys/bluetooth/pairing_confirm.c
+    tests/unit/support/stubs/stubs_nimble_port.c
+  INCLUDES
+    third_party/nimble/port/include
+    third_party/nimble/mynewt-nimble/nimble/include
+    third_party/nimble/mynewt-nimble/nimble/host/include
+    third_party/nimble/mynewt-nimble/nimble/transport/include
+    third_party/nimble/mynewt-nimble/porting/nimble/include
+  DEFINES
+    CONFIG_NIMBLE_LOG_LEVEL=0
+    CONFIG_NIMBLE_BLE_SM_SC=1
+    CONFIG_NIMBLE_BLE_SM_IO_CAP_DISPLAY_YESNO=1
+)
