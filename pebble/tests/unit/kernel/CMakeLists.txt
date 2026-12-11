@@ -28,3 +28,9 @@ pebble_unit_test(test_pp
 pebble_unit_test(test_rand
   MODULES rand
 )
+
+pebble_unit_test(test_events
+  SOURCES
+    pebble/kernel/events.c
+  DEFINES CONFIG_ARCH_POSIX
+)
