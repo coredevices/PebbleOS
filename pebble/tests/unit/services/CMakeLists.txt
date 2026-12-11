@@ -489,6 +489,20 @@ pebble_unit_test(test_hrm_agc
     CONFIG_SERVICE_HRM_LOG_LEVEL=0
 )
 
+pebble_unit_test(test_hrm_ppg
+  SOURCES
+    pebble/src/services/hrm/hrm_agc.c
+    pebble/src/services/hrm/hrm_ppg.c
+    drivers/base/device.c
+    drivers/sensor/sensor.c
+    drivers/sensor/ppg/sim.c
+  DEFINES
+    CONFIG_HRM_HRV
+    CONFIG_SERVICE_HRM_LOG_LEVEL=0
+    CONFIG_DEVICE_LOG_LEVEL=0
+    CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
+)
+
 pebble_unit_test(test_app_glance_service
   SOURCES
     pebble/src/services/app_glances/app_glance_service.c
