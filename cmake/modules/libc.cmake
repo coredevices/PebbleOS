@@ -47,15 +47,10 @@ function(pbl_arch_flags out)
   set(${out} "${arch}" PARENT_SCOPE)
 endfunction()
 
-# Build third_party/picolibc for the current architecture; returns the
+# Build the picolibc module for the current architecture; returns the
 # specs file the compile and link lines then point at.
 function(pbl_build_picolibc out)
-  set(src ${PBL_BASE}/third_party/picolibc)
-  if(NOT EXISTS ${src}/meson.build)
-    message(FATAL_ERROR
-      "third_party/picolibc submodule missing; run "
-      "`git submodule update --init third_party/picolibc`")
-  endif()
+  set(src ${PBL_MODULES_DIR}/picolibc)
   find_program(MESON meson REQUIRED)
   find_program(NINJA ninja REQUIRED)
 
@@ -160,6 +155,8 @@ elseif(CONFIG_LIBC_PICOLIBC)
   if(pbl_picolibc_specs)
     message(STATUS "libc: picolibc (pre-built)")
   else()
+    # Not always known to Kconfig: the toolchain may just have none
+    pbl_modules_require(picolibc)
     pbl_build_picolibc(pbl_picolibc_specs)
     message(STATUS "libc: picolibc (from source)")
   endif()

@@ -54,8 +54,6 @@ jobs:
 
       - name: Rebase onto target branch
         uses: ./.github/actions/rebase
-        with:
-          submodules: true
 
       - name: Restore the compiler cache
         uses: ./.github/actions/ccache
@@ -115,6 +113,9 @@ jobs:
 
       - name: Run pbl host tests
         run: python -m pytest tools/libs/pbl-cli/tests
+
+      - name: Run the module fetcher tests
+        run: python -m pytest tools/tests/test_modules.py
 
       - name: Publish Test Report
         uses: mikepenz/action-junit-report@v6

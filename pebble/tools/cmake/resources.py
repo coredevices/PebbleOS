@@ -171,7 +171,15 @@ def definition_deps(definition):
 def reso_output(definition, builddir):
     """Where a resource's .reso lands: next to the source it is built
     from, under the build directory."""
-    source = os.path.join("resources", definition.sources[0])
+    source = definition.sources[0]
+    if os.path.isabs(source):
+        # A file of a module: nothing is written to the module's checkout
+        modules_dir = os.environ.get("PBL_MODULES_DIR")
+        if modules_dir and not os.path.relpath(source, modules_dir).startswith(".."):
+            source = os.path.join("modules", os.path.relpath(source, modules_dir))
+        else:
+            source = os.path.join("external", source.lstrip(os.sep))
+    source = os.path.join("resources", source)
     return os.path.join(builddir, f"{source}.{definition.name}.reso")
 
 
@@ -235,7 +243,7 @@ def cmd_manifest(args):
             lines.append(
                 f"add_custom_command(\n"
                 f"  OUTPUT\n    {outputs_str}\n"
-                f"  COMMAND ${{PYTHON_EXECUTABLE}} ${{PBL_RESOURCES_PY}} reso\n"
+                f"  COMMAND ${{PBL_TOOLCHAIN_ENV}} ${{PYTHON_EXECUTABLE}} ${{PBL_RESOURCES_PY}} reso\n"
                 f'          --manifest "{args.output}" --index {index_str}\n'
                 f"  DEPENDS\n    {deps_str}\n"
                 f'    "{args.output}"\n'

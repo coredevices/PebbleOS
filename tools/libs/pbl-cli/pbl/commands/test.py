@@ -146,7 +146,7 @@ class Test(PblCommand):
             gcov = ["--gcov-tool", "llvm-cov", "--gcov-tool", "gcov"]
         # The report is about the code under test, not the tests, the
         # generated sources or third-party code.
-        removed = [*roots, os.path.relpath(str(build), self.topdir), "third_party"]
+        removed = [*roots, os.path.relpath(str(build), self.topdir), "third_party", "deps"]
         steps = [
             [
                 "lcov",

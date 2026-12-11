@@ -8,12 +8,13 @@ Bindings are checked as upstream checks its own: against the meta-schema, and th
 against the processed schema. Trees are checked from compiled blobs, or compiled from every board
 tree. Needs dtschema, dtc and a C preprocessor. The tools
 report problems of the upstream bindings too and exit 0 on findings, so only lines about our
-files count. The upstream bindings and headers come from the devicetree-rebasing submodule,
+files count. The upstream bindings and headers come from the devicetree module,
 with the patches in third_party/devicetree/patches applied, which extend upstream bindings in
 place.
 """
 
 import argparse
+import os
 import re
 import shutil
 import subprocess
@@ -329,7 +330,7 @@ def compile_trees(args, tmp):
 
 def main():
     root = Path(__file__).resolve().parents[2]
-    upstream = root / "third_party" / "devicetree" / "devicetree-rebasing"
+    upstream = Path(os.environ.get("PBL_MODULES_DIR") or root / "deps") / "devicetree"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--upstream-bindings", type=Path, default=upstream / "Bindings")
     parser.add_argument(
@@ -367,7 +368,7 @@ def main():
     if not (args.upstream_bindings / "vendor-prefixes.yaml").exists():
         sys.exit(
             f"validate: no bindings in {args.upstream_bindings}: run "
-            "git submodule update --init --depth 1 third_party/devicetree/devicetree-rebasing"
+            "tools/modules.py update devicetree"
         )
     if not (args.bindings or args.all_trees or args.dtb):
         parser.error("nothing to check")
