@@ -45,7 +45,6 @@
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
-#include <pebble/services/music_internal.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/system/factory_reset.h>
 #include <pebble/system/panic.h>
@@ -303,12 +302,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
     case PEBBLE_RENDER_READY_EVENT:
       compositor_app_render_ready();
       return;
-
-#ifdef CONFIG_SERVICE_MUSIC
-    case PEBBLE_MEDIA_EVENT:
-      music_handle_media_event(&e->media);
-      return;
-#endif
 
     case PEBBLE_ACCEL_SHAKE_EVENT:
       if (backlight_is_motion_enabled()) {

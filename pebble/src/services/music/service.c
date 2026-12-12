@@ -10,7 +10,7 @@
 
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/system/music.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music_internal.h>
 
@@ -191,6 +191,29 @@ static bool prv_recall_album_art_locked(void) {
   return false;
 }
 
+OBSERVERS_DEFINE(music_observers);
+
+//! Runs on Main, in order with everything posted to it before. Taking a coalesced change there
+//! lets the next one be posted.
+static void prv_notify_on_main(void *datum) {
+  const PebbleMediaEventType type = music_event_type(datum);
+  if ((type == PebbleMediaEventTypeNowPlayingChanged) ||
+      (type == PebbleMediaEventTypeTrackPosChanged)) {
+    pbl_mutex_lock(&s_music_ctx.mutex, PBL_FOREVER);
+    if (type == PebbleMediaEventTypeNowPlayingChanged) {
+      s_music_ctx.now_playing_event_pending = false;
+    } else {
+      s_music_ctx.pos_event_pending = false;
+    }
+    pbl_mutex_unlock(&s_music_ctx.mutex);
+  }
+  observers_notify(&music_observers, datum);
+}
+
+static void prv_put_event(PebbleMediaEventType type, uint8_t value) {
+  main_work_call(prv_notify_on_main, music_event_datum(type, value));
+}
+
 static void prv_put_coalesced_event(PebbleMediaEventType type, bool *pending) {
   pbl_mutex_lock(&s_music_ctx.mutex, PBL_FOREVER);
   const bool was_pending = *pending;
@@ -198,24 +221,13 @@ static void prv_put_coalesced_event(PebbleMediaEventType type, bool *pending) {
   pbl_mutex_unlock(&s_music_ctx.mutex);
 
   if (!was_pending) {
-    PebbleEvent e = {.type = PEBBLE_MEDIA_EVENT, .media.type = type};
-    event_put(&e);
+    prv_put_event(type, 0);
   }
 }
 
 static void prv_put_now_playing_changed_event(void) {
   prv_put_coalesced_event(PebbleMediaEventTypeNowPlayingChanged,
                           &s_music_ctx.now_playing_event_pending);
-}
-
-void music_handle_media_event(const PebbleMediaEvent *event) {
-  pbl_mutex_lock(&s_music_ctx.mutex, PBL_FOREVER);
-  if (event->type == PebbleMediaEventTypeNowPlayingChanged) {
-    s_music_ctx.now_playing_event_pending = false;
-  } else if (event->type == PebbleMediaEventTypeTrackPosChanged) {
-    s_music_ctx.pos_event_pending = false;
-  }
-  pbl_mutex_unlock(&s_music_ctx.mutex);
 }
 
 bool music_set_connected_server(const MusicServerImplementation *implementation, bool connected) {
@@ -267,14 +279,9 @@ bool music_set_connected_server(const MusicServerImplementation *implementation,
     };
     music_update_player_playback_state(&state);
 
-    PebbleEvent event = {
-      .type = PEBBLE_MEDIA_EVENT,
-      .media = {
-        .type = (change_type == Connected) ? PebbleMediaEventTypeServerConnected
-                                           : PebbleMediaEventTypeServerDisconnected,
-      },
-    };
-    event_put(&event);
+    prv_put_event((change_type == Connected) ? PebbleMediaEventTypeServerConnected
+                                             : PebbleMediaEventTypeServerDisconnected,
+                  0);
   }
 
   pbl_mutex_unlock(&s_music_ctx.mutex);
@@ -472,14 +479,7 @@ uint8_t music_get_volume_percent(void) {
 }
 
 static void prv_put_state_changed_event(MusicPlayState playback_state) {
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {
-      .type = PebbleMediaEventTypePlaybackStateChanged,
-      .playback_state = playback_state,
-    },
-  };
-  event_put(&event);
+  prv_put_event(PebbleMediaEventTypePlaybackStateChanged, (uint8_t)playback_state);
 }
 
 void music_update_player_playback_state(const MusicPlayerStateUpdate *state) {
@@ -500,14 +500,7 @@ void music_update_player_volume_percent(uint8_t volume_percent) {
   s_music_ctx.player_volume_percent = volume_percent;
   pbl_mutex_unlock(&s_music_ctx.mutex);
 
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {
-      .type = PebbleMediaEventTypeVolumeChanged,
-      .volume_percent = volume_percent,
-    },
-  };
-  event_put(&event);
+  prv_put_event(PebbleMediaEventTypeVolumeChanged, volume_percent);
 }
 
 MusicPlayState music_get_playback_state(void) {
@@ -612,11 +605,7 @@ uint8_t music_get_now_playing_generation(void) {
 }
 
 static void prv_put_album_art_updated_event(void) {
-  PebbleEvent e = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media.type = PebbleMediaEventTypeAlbumArtUpdated,
-  };
-  event_put(&e);
+  prv_put_event(PebbleMediaEventTypeAlbumArtUpdated, 0);
 }
 
 void music_set_album_art(GBitmap *bitmap, uint8_t token) {

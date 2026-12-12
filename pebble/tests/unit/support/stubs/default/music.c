@@ -15,3 +15,5 @@ MusicPlayState PBL_WEAK music_get_playback_state(void) {
 uint32_t PBL_WEAK music_get_ms_since_pos_last_updated(void) {
   return 0;
 }
+
+PBL_WEAK struct observers music_observers;

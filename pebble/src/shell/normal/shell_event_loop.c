@@ -107,6 +107,18 @@ static struct observer s_dark_mode_observer = {
   .fn = prv_dark_mode_changed,
 };
 
+static void prv_music_changed(void *data, void *context) {
+  if ((music_event_type(data) == PebbleMediaEventTypePlaybackStateChanged) &&
+      (music_event_value(data) == MusicPlayStatePlaying)) {
+    app_install_mark_prioritized(APP_ID_MUSIC, true /* can_expire */);
+  }
+}
+
+static struct observer s_music_observer = {
+  .observers = &music_observers,
+  .fn = prv_music_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
@@ -115,6 +127,7 @@ void shell_event_loop_init(void) {
   observer_add(&s_remote_app_info_observer);
   bluetooth_pairing_ui_init();
   observer_add(&s_dark_mode_observer);
+  observer_add(&s_music_observer);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -175,10 +188,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       notification_window_handle_reminder(&e->reminder);
       return;
 
-    case PEBBLE_MEDIA_EVENT:
-      if (e->media.playback_state == MusicPlayStatePlaying) {
-        app_install_mark_prioritized(APP_ID_MUSIC, true /* can_expire */);
-      }
       return;
 
     case PEBBLE_HEALTH_SERVICE_EVENT:

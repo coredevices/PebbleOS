@@ -308,7 +308,7 @@ typedef struct {
   BitmapLayer cassette_layer;
   GBitmap *cassette_current_icon;
 
-  EventServiceInfo event_info;
+  struct observer music_observer;
 
   // Album art fills the top (where the artist/title normally sit). When shown, the artist is hidden
   // and the track title moves down beside the tape. Art itself is owned by the music service; this
@@ -1749,14 +1749,14 @@ static void prv_pref_change_handler(PebbleEvent *event, void *context) {
   prv_apply_art_appearance(data);
 }
 
-static void prv_music_event_handler(PebbleEvent *event, void *context) {
+static void prv_music_event_handler(void *datum, void *context) {
   MusicAppData *data = app_state_get_user_data();
-  switch (event->media.type) {
+  switch (music_event_type(datum)) {
     case PebbleMediaEventTypeNowPlayingChanged:
       prv_update_now_playing(data);
       return;
     case PebbleMediaEventTypePlaybackStateChanged: {
-      prv_set_pos_update_timer(data, event->media.playback_state);
+      prv_set_pos_update_timer(data, (MusicPlayState)music_event_value(datum));
       prv_update_ui_state(data, true);
       return;
     }
@@ -1795,9 +1795,9 @@ static void prv_handle_init(void) {
   music_album_art_retain();
 #endif
 
-  data->event_info = (EventServiceInfo){
-    .type = PEBBLE_MEDIA_EVENT,
-    .handler = prv_music_event_handler,
+  data->music_observer = (struct observer){
+    .observers = &music_observers,
+    .fn = prv_music_event_handler,
   };
 
   data->pref_change_event_info = (EventServiceInfo){
@@ -1826,7 +1826,7 @@ static void prv_handle_init(void) {
   gbitmap_init_with_resource(&data->image_volume_up, RESOURCE_ID_MUSIC_LARGE_VOLUME_UP);
   gbitmap_init_with_resource(&data->image_volume_down, RESOURCE_ID_MUSIC_LARGE_VOLUME_DOWN);
 
-  event_service_client_subscribe(&data->event_info);
+  observer_add(&data->music_observer);
   prv_push_window(data);
 
   // Give us a super responsive initial period:
@@ -1843,6 +1843,7 @@ static void prv_handle_deinit(void) {
   accel_tap_service_unsubscribe();
 
   MusicAppData *data = app_state_get_user_data();
+  observer_remove(&data->music_observer);
   event_service_client_unsubscribe(&data->pref_change_event_info);
   prv_title_marquee_stop(data);
   if (data->album_art_request_timer) {

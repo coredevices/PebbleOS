@@ -52,7 +52,6 @@ typedef enum {
   PEBBLE_RENDER_READY_EVENT,
   //! From kernel to app, notification that render was completed
   PEBBLE_RENDER_FINISHED_EVENT,
-  PEBBLE_MEDIA_EVENT,
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
@@ -111,24 +110,6 @@ typedef struct PBL_PACKED { // 6 bytes
 } PebbleSysNotificationEvent;
 
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
-
-typedef enum {
-  PebbleMediaEventTypeNowPlayingChanged,
-  PebbleMediaEventTypePlaybackStateChanged,
-  PebbleMediaEventTypeVolumeChanged,
-  PebbleMediaEventTypeServerConnected,
-  PebbleMediaEventTypeServerDisconnected,
-  PebbleMediaEventTypeTrackPosChanged,
-  PebbleMediaEventTypeAlbumArtUpdated,
-} PebbleMediaEventType;
-
-typedef struct PBL_PACKED { // 2 bytes
-  PebbleMediaEventType type;
-  union {
-    MusicPlayState playback_state;
-    uint8_t volume_percent;
-  };
-} PebbleMediaEvent;
 
 typedef struct PBL_PACKED { // 5 bytes
   int32_t magnetic_heading;
@@ -358,7 +339,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     // TODO: kill these old events
     PebbleAccelTapEvent accel_tap;
     PebbleCompassDataEvent compass_data;
-    PebbleMediaEvent media;
     PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;

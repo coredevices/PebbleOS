@@ -6,6 +6,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_music Music
  * @ingroup services
@@ -13,8 +15,8 @@
  *
  * Abstracts the music backend (the Pebble Protocol music endpoint or the Apple Media Service)
  * behind a single interface used by the Music app. Only one backend is connected at a time. The
- * service caches the last reported metadata and player state, and emits @c PEBBLE_MEDIA_EVENT
- * events when they change. All functions are thread safe.
+ * service caches the last reported metadata and player state, and notifies @ref music_observers
+ * when they change. All functions are thread safe.
  *
  * @code{.c}
  * char title[MUSIC_BUFFER_LENGTH], artist[MUSIC_BUFFER_LENGTH], album[MUSIC_BUFFER_LENGTH];
@@ -47,6 +49,45 @@ typedef enum {
   /** Backend reported an unrecognized state. */
   MusicPlayStateInvalid = 0xFF,
 } MusicPlayState;
+
+/** @brief What changed, in a notification of @ref music_observers. */
+typedef enum {
+  PebbleMediaEventTypeNowPlayingChanged,
+  PebbleMediaEventTypePlaybackStateChanged,
+  PebbleMediaEventTypeVolumeChanged,
+  PebbleMediaEventTypeServerConnected,
+  PebbleMediaEventTypeServerDisconnected,
+  PebbleMediaEventTypeTrackPosChanged,
+  PebbleMediaEventTypeAlbumArtUpdated,
+} PebbleMediaEventType;
+
+/**
+ * @brief Notified when the cached state changes, with a datum read by music_event_type() and
+ * music_event_value().
+ *
+ * Now-playing and track position changes are coalesced until the previous notification was
+ * taken: observers read the current state through the music_get_*() functions.
+ */
+OBSERVERS_DECLARE(music_observers);
+
+/** @cond INTERNAL_HIDDEN */
+static inline void *music_event_datum(PebbleMediaEventType type, uint8_t value) {
+  return (void *)(uintptr_t)(((uint32_t)type & 0xFFU) | ((uint32_t)value << 8));
+}
+/** @endcond */
+
+/** @brief What changed. */
+static inline PebbleMediaEventType music_event_type(void *datum) {
+  return (PebbleMediaEventType)((uintptr_t)datum & 0xFFU);
+}
+
+/**
+ * @brief The new @ref MusicPlayState for @c PebbleMediaEventTypePlaybackStateChanged, the new
+ * volume percent for @c PebbleMediaEventTypeVolumeChanged, 0 otherwise.
+ */
+static inline uint8_t music_event_value(void *datum) {
+  return (uint8_t)(((uintptr_t)datum >> 8) & 0xFFU);
+}
 
 /** @brief Control command sent to the player. */
 typedef enum {
