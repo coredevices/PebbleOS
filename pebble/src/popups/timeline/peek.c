@@ -117,7 +117,7 @@ static void prv_redraw([[maybe_unused]] void *data) {
 }
 
 static void prv_cron_callback(struct pbl_cron_job *job, [[maybe_unused]] void *data) {
-  launcher_task_add_callback(prv_redraw, nullptr);
+  main_work_call(prv_redraw, nullptr);
   pbl_cron_job_schedule(job);
 }
 
@@ -447,7 +447,7 @@ void timeline_peek_init(void) {
   timeline_peek_set_show_before_time(timeline_peek_prefs_get_before_time() * PBL_SEC_PER_MIN);
 
   // Wait one event loop to show the timeline peek
-  launcher_task_add_callback(prv_push_timeline_peek, nullptr);
+  main_work_call(prv_push_timeline_peek, nullptr);
 }
 
 static void prv_set_visible(bool visible, bool animated) {

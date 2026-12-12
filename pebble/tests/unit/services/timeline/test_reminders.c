@@ -37,7 +37,7 @@ uint64_t pbl_uptime_ticks(void) {
 
 typedef void (*CallbackEventCallback)(void *data);
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   callback(data);
 }
 

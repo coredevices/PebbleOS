@@ -107,7 +107,7 @@ frames:
 ```
 (gdb) bt 4
 #0  event_put (event=event@entry=0x2000960c <s_sys_high_stack+1292>) at ./pebble/src/core/events.c:222
-#1  0x12154dce in launcher_task_add_callback (callback=<optimized out>, data=<optimized out>) at ./pebble/src/core/event_loop.c:95
+#1  0x12154dce in main_work_call (callback=<optimized out>, data=<optimized out>) at ./pebble/src/core/event_loop.c:95
 #2  0x120982b0 in prv_work (work=work@entry=0x2002bc60) at ./pebble/src/services/evented_timer/service.c:152
 #3  0x1206cb86 in pbl_workq_thread (arg=<optimized out>) at ./kernel/work.c:121
 (More stack frames follow...)

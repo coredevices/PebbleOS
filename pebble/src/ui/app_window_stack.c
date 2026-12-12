@@ -78,7 +78,7 @@ static int prv_cmd_windows(const struct pbl_shell *sh, size_t argc, char **argv)
   // an inconsistent state. It's been like this for years without issue
   // but we could just be really lucky. Switch to the app task to dump
   // the window stack?
-  launcher_task_add_callback(prv_window_stack_info_cb, &info);
+  main_work_call(prv_window_stack_info_cb, &info);
   pbl_sem_take(&info.interlock, PBL_FOREVER);
   pbl_sem_deinit(&info.interlock);
 

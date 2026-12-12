@@ -69,7 +69,7 @@ static void prv_handle_init(void) {
   app_window_stack_push(&app_data->window, animated);
 
   app_data->test = 0xA5A5A5A5;
-  launcher_task_add_callback(prv_verify_modify_on_kernel_task, app_data);
+  main_work_call(prv_verify_modify_on_kernel_task, app_data);
 }
 
 static void prv_main(void) {

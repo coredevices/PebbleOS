@@ -11,7 +11,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(CallbackEventCallback callback, void *data) {
   pbl_sys_work_call(callback, data);
 }
 

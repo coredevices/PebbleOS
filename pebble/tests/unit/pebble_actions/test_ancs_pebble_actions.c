@@ -69,7 +69,7 @@ static bool prv_get_attr_ptrs(const uint8_t *data, size_t length,
 static const uint8_t *s_expected_send_data = nullptr;
 static bool s_sent_action = false;
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
 }
 
 bool pbl_sys_work_call(void (*callback)(void *data), void *data) {

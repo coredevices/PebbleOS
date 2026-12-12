@@ -897,7 +897,7 @@ static void prv_timeline_peek_set_enabled_callback(void *data) {
 
 static bool prv_set_s_timeline_peek_enabled(bool *enabled) {
   s_timeline_peek_enabled = *enabled;
-  launcher_task_add_callback(prv_timeline_peek_set_enabled_callback, nullptr);
+  main_work_call(prv_timeline_peek_set_enabled_callback, nullptr);
   return true;
 }
 

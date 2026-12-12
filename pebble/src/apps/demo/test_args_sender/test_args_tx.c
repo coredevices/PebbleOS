@@ -24,7 +24,7 @@ static void prv_launch_receiver_callback(void *data) {
 static void s_main(void) {
   s_data.data = 0x43;
   PBL_LOG_DBG("Launching again with argument: 0x%x", s_data.data);
-  launcher_task_add_callback(prv_launch_receiver_callback, &s_data);
+  main_work_call(prv_launch_receiver_callback, &s_data);
 }
 
 const PebbleProcessMd *test_args_sender_get_app_info() {

@@ -7,6 +7,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/byteorder.h>
+#include <pbl/util/size.h>
 
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
@@ -15,7 +16,6 @@
 #include <pbl_test.h>
 #include <pebble/applib/platform.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
 #include <pebble/resource/resource_storage.h>
@@ -48,12 +48,6 @@ static int prv_app_db_insert(const uint8_t *key, int key_len, const uint8_t *val
   return 0;
 }
 
-static PebbleEvent s_isr_event;
-
-static void prv_event_put_isr(PebbleEvent *e) {
-  s_isr_event = *e;
-}
-
 static AppLaunchEventConfig s_launch;
 
 static void prv_put_launch(const AppLaunchEventConfig *config) {
@@ -67,8 +61,7 @@ FAKE_VOID_FUNC(watchface_set_default_install_id, AppInstallId);
 FAKE_VOID_FUNC(app_manager_put_launch_app_event, const AppLaunchEventConfig *);
 FAKE_VALUE_FUNC(int, app_db_insert, const uint8_t *, int, const uint8_t *, int);
 FAKE_VALUE_FUNC(AppInstallId, app_db_get_install_id_for_uuid, const Uuid *);
-FAKE_VOID_FUNC(launcher_task_add_callback, CallbackEventCallback, void *);
-FAKE_VOID_FUNC(event_put_isr, PebbleEvent *);
+FAKE_VOID_FUNC(main_work_call, pbl_work_call_fn_t, void *);
 FAKE_VALUE_FUNC(uint32_t, platform_get_features);
 FAKE_VOID_FUNC(samsa_pbw_release, void *);
 
@@ -80,8 +73,7 @@ FAKE_VOID_FUNC(samsa_pbw_release, void *);
   FAKE(app_manager_put_launch_app_event) \
   FAKE(app_db_insert)                    \
   FAKE(app_db_get_install_id_for_uuid)   \
-  FAKE(launcher_task_add_callback)       \
-  FAKE(event_put_isr)                    \
+  FAKE(main_work_call)                   \
   FAKE(platform_get_features)            \
   FAKE(samsa_pbw_release)
 
@@ -236,13 +228,15 @@ static bool prv_file_exists(const char *name) {
 
 // Offers the archive and runs what the install queues, up to writing the files
 static bool prv_install(size_t len) {
+  RESET_FAKE(main_work_call);
   if (!samsa_pbw_install(s_zip, len)) {
     return false;
   }
-  pbl_test_assert_eq(s_isr_event.type, PEBBLE_CALLBACK_EVENT);
-  s_isr_event.callback.callback(s_isr_event.callback.data);
-  if (launcher_task_add_callback_fake.call_count) {
-    launcher_task_add_callback_fake.arg0_val(launcher_task_add_callback_fake.arg1_val);
+  // The interrupt hands the install to Main, which queues writing the files
+  pbl_test_assert_eq(main_work_call_fake.call_count, 1);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
+  if (main_work_call_fake.call_count == 2) {
+    main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
   }
   return true;
 }
@@ -253,13 +247,11 @@ PBL_TEST_SETUP(samsa_pbw) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   memset(&s_db_entry, 0, sizeof(s_db_entry));
-  memset(&s_isr_event, 0, sizeof(s_isr_event));
   memset(&s_launch, 0, sizeof(s_launch));
   app_storage_get_file_name_fake.custom_fake = prv_app_file_name;
   resource_storage_get_file_name_fake.custom_fake = prv_res_file_name;
   app_db_insert_fake.custom_fake = prv_app_db_insert;
   app_db_get_install_id_for_uuid_fake.return_val = APP_ID;
-  event_put_isr_fake.custom_fake = prv_event_put_isr;
   app_manager_put_launch_app_event_fake.custom_fake = prv_put_launch;
   platform_get_features_fake.return_val = 0;
   prv_init_app(0);
@@ -475,7 +467,7 @@ PBL_TEST(samsa_pbw, app_database_failure) {
   app_db_insert_fake.return_val = -5;
   const TestEntry entries[] = {prv_app_entry("emery/pebble-app.bin")};
   pbl_test_assert(prv_install(prv_build_zip(entries, PBL_ARRAY_SIZE(entries))));
-  pbl_test_assert_eq(launcher_task_add_callback_fake.call_count, 0);
+  pbl_test_assert_eq(main_work_call_fake.call_count, 1);
   pbl_test_assert(!prv_file_exists("/app42a"));
   pbl_test_assert_eq(samsa_pbw_release_fake.call_count, 1);
 }
@@ -519,10 +511,10 @@ PBL_TEST(samsa_pbw, one_install_at_a_time) {
   pbl_test_assert(samsa_pbw_install(s_zip, len));
   // busy until the first is done
   pbl_test_assert(!samsa_pbw_install(s_zip, len));
-  s_isr_event.callback.callback(s_isr_event.callback.data);
-  launcher_task_add_callback_fake.arg0_val(launcher_task_add_callback_fake.arg1_val);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
   pbl_test_assert(samsa_pbw_install(s_zip, len));
-  s_isr_event.callback.callback(s_isr_event.callback.data);
-  launcher_task_add_callback_fake.arg0_val(launcher_task_add_callback_fake.arg1_val);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
+  main_work_call_fake.arg0_val(main_work_call_fake.arg1_val);
   pbl_test_assert_eq(app_manager_put_launch_app_event_fake.call_count, 2);
 }

@@ -33,7 +33,7 @@ static int s_num_power_offs;
 
 static void (*s_callback)(void *data);
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   s_callback = callback;
 }
 

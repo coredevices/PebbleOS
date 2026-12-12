@@ -77,14 +77,14 @@ void app_touch_nav_resync(void) {
 #define MAX_CALLBACKS 8
 
 struct callback_queue {
-  CallbackEventCallback cbs[MAX_CALLBACKS];
+  pbl_work_call_fn_t cbs[MAX_CALLBACKS];
   int count;
 };
 
 static struct callback_queue s_kernel_queue;
 static struct callback_queue s_app_queue;
 
-static void prv_queue(struct callback_queue *queue, CallbackEventCallback cb) {
+static void prv_queue(struct callback_queue *queue, pbl_work_call_fn_t cb) {
   pbl_test_assert_lt(queue->count, MAX_CALLBACKS);
   queue->cbs[queue->count++] = cb;
 }
@@ -96,7 +96,7 @@ static void prv_drain(struct callback_queue *queue) {
   queue->count = 0;
 }
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   prv_queue(&s_kernel_queue, callback);
 }
 

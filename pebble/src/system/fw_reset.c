@@ -81,7 +81,7 @@ void reset_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t *
       break;
 
     case ResetCmdFactoryReset:
-      launcher_task_add_callback(prv_launch_factory_reset_app, nullptr);
+      main_work_call(prv_launch_factory_reset_app, nullptr);
       factory_reset(false /* should_shutdown */);
       break;
 

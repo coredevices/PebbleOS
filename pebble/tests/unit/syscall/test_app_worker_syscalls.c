@@ -55,7 +55,7 @@ ProcessContext *worker_manager_get_task_context(void) {
 static void (*s_callback)(void *data);
 static void *s_callback_data;
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   s_callback = callback;
   s_callback_data = data;
 }

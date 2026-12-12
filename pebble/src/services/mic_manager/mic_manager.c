@@ -67,7 +67,7 @@ static void prv_unlock(void) {
   s_state.banner_queued |= post;
   pbl_mutex_unlock(&s_lock);
   if (post) {
-    launcher_task_add_callback(prv_sync_banner, nullptr);
+    main_work_call(prv_sync_banner, nullptr);
   }
 }
 

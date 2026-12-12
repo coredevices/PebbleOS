@@ -692,7 +692,7 @@ void compositor_freeze(CompositorFrozenCallback callback, void *data) {
   s_frozen_callback = callback;
   s_frozen_callback_data = data;
 
-  launcher_task_add_callback(prv_compositor_freeze_cb, nullptr);
+  main_work_call(prv_compositor_freeze_cb, nullptr);
 }
 
 static void prv_compositor_unfreeze_cb(void *ignored) {
@@ -703,7 +703,7 @@ static void prv_compositor_unfreeze_cb(void *ignored) {
 void compositor_unfreeze(void) {
   s_framebuffer_frozen = false;
 
-  launcher_task_add_callback(prv_compositor_unfreeze_cb, nullptr);
+  main_work_call(prv_compositor_unfreeze_cb, nullptr);
 }
 
 static bool prv_app_framebuffer_matches_display(void) {
