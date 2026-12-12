@@ -99,7 +99,7 @@ thread calls them, and so do libc's `malloc()` and friends, which the
 firmware links with `--wrap`.
 
 Apps and workers have heaps of their own, in their RAM regions, which go
-away with them. `applib/app_malloc.h` allocates from the app heap; applib
+away with them. `pebble/applib/app_malloc.h` allocates from the app heap; applib
 code that runs both for a process and for the kernel's own UI uses
 `applib_malloc()`, which picks the heap of whoever it runs for. SDK apps'
 `malloc()` resolves to it as well.

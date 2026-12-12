@@ -24,6 +24,12 @@ Its code is under `pebble/src/`. Next to it are its configuration
 (`Kconfig`, `prj*.conf`, `boards/`), its headers (`include/pebble/`), and its
 `resources/`, `sdk/`, `tools/` and `tests/`.
 
+A header used outside its own directory lives in `include/pebble/`, at the
+path of its sources, and is included as `<pebble/...>`: `include/` is the
+only include root in the firmware's tree, next to the build directory for
+generated headers. Headers private to a directory stay next to
+its sources and are included by relative path.
+
 Its main thread runs the event loop: services and drivers post events to
 it, and it forwards what concerns the app to the app's own thread. Only one
 app and one worker run at a time.
