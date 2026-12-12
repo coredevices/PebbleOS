@@ -13,8 +13,10 @@
 // NEW PREFERENCES DO __NOT__ BELONG HERE WITHOUT A VERY GOOD REASON.
 
 #include <pbl/util/uuid.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/system_theme.h>
 
@@ -23,6 +25,9 @@
 #else
 #define TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED 0
 #endif
+
+// Published when a preference changes, with its key (a static null-terminated string) as data.
+PBL_WIRE_CHANNEL_DECLARE(prefs_chan);
 
 // The clock 12h/24h setting is required by services/clock.c.
 bool shell_prefs_get_clock_24h_style(void);

@@ -52,6 +52,8 @@
 
 static PBL_MUTEX_DEFINE(s_mutex);
 
+PBL_WIRE_CHANNEL_DEFINE(prefs_chan);
+
 static bool s_clock_24h = false;
 
 #define PREF_KEY_CLOCK_TIMEZONE_SOURCE_IS_MANUAL "timezoneSource"
@@ -1488,14 +1490,7 @@ void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
     }
 
     // Notify UI that a preference changed so it can refresh
-    PebbleEvent pref_event = {
-      .type = PEBBLE_PREF_CHANGE_EVENT,
-      .pref_change = {
-        .key = entry->key,
-        .key_len = strlen(entry->key) + 1,
-      },
-    };
-    event_put(&pref_event);
+    pbl_wire_publish(&prefs_chan, (void *)entry->key);
   }
 }
 
@@ -2046,15 +2041,8 @@ void system_theme_set_content_size(PreferredContentSize content_size) {
   const uint8_t content_size_uint = content_size;
   prv_pref_set(PREF_KEY_SYSTEM_TEXT_SIZE, &content_size_uint, sizeof(content_size_uint));
 
-  // Watch-side sets bypass the blob-db path, so notify subscribed UI here too.
-  PebbleEvent pref_event = {
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .pref_change = {
-      .key = PREF_KEY_SYSTEM_TEXT_SIZE,
-      .key_len = sizeof(PREF_KEY_SYSTEM_TEXT_SIZE),
-    },
-  };
-  event_put(&pref_event);
+  // Watch-side sets bypass the blob-db path, so publish to the subscribed UI here too.
+  pbl_wire_publish(&prefs_chan, (void *)PREF_KEY_SYSTEM_TEXT_SIZE);
 }
 
 PreferredContentSize system_theme_get_content_size(void) {

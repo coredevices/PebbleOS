@@ -35,7 +35,6 @@ BacklightBehaviour backlight_get_behaviour(void);
 ///////////////////////////////////////////////////////////
 
 FAKE_VOID_FUNC(prefs_sync_init);
-FAKE_VOID_FUNC(event_put, PebbleEvent *);
 FAKE_VOID_FUNC(tick_timer_notify);
 FAKE_VOID_FUNC(language_pack_enable, bool);
 FAKE_VOID_FUNC(language_pack_set_resource, uint32_t);
@@ -107,7 +106,6 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
 
 #define FAKES(FAKE)                                                \
   FAKE(prefs_sync_init)                                            \
-  FAKE(event_put)                                                  \
   FAKE(tick_timer_notify)                                          \
   FAKE(language_pack_enable)                                       \
   FAKE(language_pack_set_resource)                                 \
@@ -139,10 +137,14 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
   FAKE(app_install_entry_is_hidden)                                \
   FAKE(app_install_enumerate_entries)
 
-static PebbleEvent s_last_event;
+// Preference changes published
+static int s_num_pref_changes;
+static const char *s_last_pref_key;
 
-static void prv_event_put(PebbleEvent *e) {
-  s_last_event = *e;
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  pbl_test_assert(chan == &prefs_chan);
+  s_num_pref_changes++;
+  s_last_pref_key = data;
 }
 
 static PreferredContentSize prv_convert_size(PreferredContentSize size) {
@@ -196,7 +198,6 @@ PBL_TEST_SETUP(shell_prefs) {
   fake_spi_flash_init(0, 0x1000000);
   fake_pfs_mount();
   fake_rtc_init(0, 1420113600);
-  event_put_fake.custom_fake = prv_event_put;
   system_theme_convert_host_content_size_to_runtime_platform_fake.custom_fake = prv_convert_size;
   app_install_get_id_for_uuid_fake.custom_fake = prv_app_id_for_uuid;
   app_install_get_uuid_for_install_id_fake.custom_fake = prv_uuid_for_app_id;
@@ -204,7 +205,8 @@ PBL_TEST_SETUP(shell_prefs) {
   app_install_entry_is_watchface_fake.custom_fake = prv_entry_is_watchface;
   app_install_entry_is_hidden_fake.custom_fake = prv_entry_is_hidden;
   app_install_enumerate_entries_fake.custom_fake = prv_enumerate;
-  memset(&s_last_event, 0, sizeof(s_last_event));
+  s_num_pref_changes = 0;
+  s_last_pref_key = nullptr;
 }
 
 PBL_TEST_TEARDOWN(shell_prefs) {
@@ -281,9 +283,7 @@ PBL_TEST(shell_prefs, invalid_units_from_phone) {
   pbl_test_assert_eq(prv_read_u8("unitsTemperature"), UnitsTemperature_FromDistance);
 
   // UI is told about each change
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_PREF_CHANGE_EVENT);
-  pbl_test_assert_str_eq(s_last_event.pref_change.key, "unitsTemperature");
-  pbl_test_assert_eq(s_last_event.pref_change.key_len, sizeof("unitsTemperature"));
+  pbl_test_assert_str_eq(s_last_pref_key, "unitsTemperature");
 }
 
 PBL_TEST(shell_prefs, invalid_set_stores_the_default) {
@@ -580,13 +580,12 @@ PBL_TEST(shell_prefs, dark_mode) {
 PBL_TEST(shell_prefs, content_size) {
   system_theme_set_content_size(PreferredContentSizeLarge);
   pbl_test_assert_eq(system_theme_get_content_size(), PreferredContentSizeLarge);
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_PREF_CHANGE_EVENT);
-  pbl_test_assert_str_eq(s_last_event.pref_change.key, "systemTextSize");
+  pbl_test_assert_str_eq(s_last_pref_key, "systemTextSize");
 
-  event_put_fake.call_count = 0;
+  s_num_pref_changes = 0;
   system_theme_set_content_size(NumPreferredContentSizes);
   pbl_test_assert_eq(system_theme_get_content_size(), PreferredContentSizeLarge);
-  pbl_test_assert_eq(event_put_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_pref_changes, 0);
 
   // the legacy text style is stored as is
   const uint8_t style = 2;
@@ -885,7 +884,7 @@ PBL_TEST(shell_prefs, backing_store_api) {
   pbl_test_assert(!prefs_private_read_backing((const uint8_t *)"lightTimeoutMs", 14, &value, 2));
 
   // events other than inserts, or for unknown keys, are ignored
-  event_put_fake.call_count = 0;
+  s_num_pref_changes = 0;
   PebbleBlobDBEvent event = {.db_id = BlobDBIdPrefs, .type = BlobDBEventTypeDelete};
   event.key = (uint8_t *)"lightTimeoutMs";
   event.key_len = 14;
@@ -894,7 +893,7 @@ PBL_TEST(shell_prefs, backing_store_api) {
   event.key = (uint8_t *)"nope";
   event.key_len = 4;
   prefs_private_handle_blob_db_event(&event);
-  pbl_test_assert_eq(event_put_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_pref_changes, 0);
 
   prefs_private_lock();
   prefs_private_unlock();

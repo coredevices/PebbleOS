@@ -6,6 +6,8 @@
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/shell/prefs.h>
 
+PBL_WEAK struct pbl_wire_channel prefs_chan;
+
 static bool s_clock_24h;
 
 bool PBL_WEAK shell_prefs_get_clock_24h_style(void) {
