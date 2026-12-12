@@ -20,7 +20,6 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
@@ -158,6 +157,73 @@ void sys_gmtime_r(time_t const *t, struct pbl_tm *lcltime) {
 }
 void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
+}
+
+// Time changes, applied on Main
+static int s_num_time_changes;
+static uint32_t s_launcher_panic_error;
+static int s_num_alarm_clock_changes;
+static int s_num_wakeup_significant_changes;
+static int s_num_wakeup_changes;
+static int s_num_dnd_clock_changes;
+static int s_num_light_clock_changes;
+static int s_num_services_time_changes;
+static int s_num_cron_corrections;
+static int s_num_cron_changes;
+static int32_t s_cron_utc_time_delta;
+static int32_t s_cron_gmt_offset_delta;
+static bool s_cron_dst_changed;
+
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size) {
+  s_num_time_changes++;
+  fn((void *)data);
+}
+uint32_t launcher_panic_get_current_error(void) {
+  return s_launcher_panic_error;
+}
+void alarm_handle_clock_change(void) {
+  s_num_alarm_clock_changes++;
+}
+void wakeup_handle_significant_clock_change(void) {
+  s_num_wakeup_significant_changes++;
+}
+void wakeup_handle_clock_change(void) {
+  s_num_wakeup_changes++;
+}
+void do_not_disturb_handle_clock_change(void) {
+  s_num_dnd_clock_changes++;
+}
+void light_handle_clock_change(void) {
+  s_num_light_clock_changes++;
+}
+void services_normal_handle_time_change(void) {
+  s_num_services_time_changes++;
+}
+void pbl_cron_handle_clock_correction(void) {
+  s_num_cron_corrections++;
+}
+void pbl_cron_handle_clock_change(int32_t utc_time_delta, int32_t gmt_offset_delta,
+                                  bool dst_changed) {
+  s_num_cron_changes++;
+  s_cron_utc_time_delta = utc_time_delta;
+  s_cron_gmt_offset_delta = gmt_offset_delta;
+  s_cron_dst_changed = dst_changed;
+}
+
+static void prv_reset_time_changes(void) {
+  s_num_time_changes = 0;
+  s_launcher_panic_error = 0;
+  s_num_alarm_clock_changes = 0;
+  s_num_wakeup_significant_changes = 0;
+  s_num_wakeup_changes = 0;
+  s_num_dnd_clock_changes = 0;
+  s_num_light_clock_changes = 0;
+  s_num_services_time_changes = 0;
+  s_num_cron_corrections = 0;
+  s_num_cron_changes = 0;
+  s_cron_utc_time_delta = 0;
+  s_cron_gmt_offset_delta = 0;
+  s_cron_dst_changed = false;
 }
 
 // Tests
@@ -1744,13 +1810,13 @@ PBL_TEST(clock, endpoint_get_time) {
 
 PBL_TEST(clock, endpoint_ignores_other_commands) {
   fake_rtc_init(0, 1000);
-  fake_event_reset_count();
+  prv_reset_time_changes();
   const uint8_t request[] = {0x04};
   pbl_pp_endpoint_0x000b.handler(NULL, request, sizeof(request));
   const uint8_t unknown[] = {0x7f, 0x00};
   pbl_pp_endpoint_0x000b.handler(NULL, unknown, sizeof(unknown));
   pbl_test_assert_eq(s_send_count, 0);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_num_time_changes, 0);
   pbl_test_assert_eq(pbl_realtime(), 1000);
 }
 
@@ -1758,11 +1824,11 @@ PBL_TEST(clock, endpoint_set_local_time) {
   // the deprecated command sends local time
   fake_rtc_init(0, 0);
   prv_set_offset_timezone(2 * PBL_SEC_PER_HOUR);
-  fake_event_reset_count();
+  prv_reset_time_changes();
   uint8_t msg[] = {0x02, 0x54, 0xA5, 0x3B, 0xC0}; // 1420114880
   pbl_pp_endpoint_0x000b.handler(NULL, msg, sizeof(msg));
   pbl_test_assert_eq(pbl_realtime(), 1420114880 - 2 * PBL_SEC_PER_HOUR);
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_SET_TIME_EVENT);
+  pbl_test_assert_eq(s_num_time_changes, 1);
 
   // without a timezone it is taken as is
   prv_clear_timezone();
@@ -1776,11 +1842,51 @@ PBL_TEST(clock, endpoint_set_local_time) {
   pbl_test_assert_eq(pbl_realtime(), 5);
 }
 
+PBL_TEST(clock, time_change_reaches_services) {
+  fake_rtc_init(0, 1000);
+  prv_clear_timezone();
+  prv_reset_time_changes();
+
+  // A small correction
+  uint8_t msg[] = {0x02, 0x00, 0x00, 0x03, 0xf7}; // 1015
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(s_num_time_changes, 1);
+  pbl_test_assert_eq(s_num_cron_corrections, 1);
+  pbl_test_assert_eq(s_num_alarm_clock_changes, 0);
+  pbl_test_assert_eq(s_num_wakeup_changes, 1);
+  pbl_test_assert_eq(s_num_dnd_clock_changes, 1);
+  pbl_test_assert_eq(s_num_light_clock_changes, 1);
+  pbl_test_assert_eq(s_num_services_time_changes, 1);
+
+  // More than 15 s
+  msg[3] = 0x04;
+  msg[4] = 0x07; // 1031
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(s_num_alarm_clock_changes, 1);
+  pbl_test_assert_eq(s_num_wakeup_significant_changes, 1);
+  pbl_test_assert_eq(s_num_cron_changes, 1);
+  pbl_test_assert_eq(s_cron_utc_time_delta, 16);
+  pbl_test_assert_eq(s_cron_gmt_offset_delta, 0);
+  pbl_test_assert(!s_cron_dst_changed);
+  pbl_test_assert_eq(s_num_cron_corrections, 1);
+  pbl_test_assert_eq(s_num_wakeup_changes, 2);
+
+  // In launcher panic, only the services follow
+  s_launcher_panic_error = 1;
+  msg[4] = 0x17; // 1047
+  pbl_pp_endpoint_0x000b.handler(NULL, msg, sizeof(msg));
+  pbl_test_assert_eq(s_num_time_changes, 3);
+  pbl_test_assert_eq(s_num_services_time_changes, 3);
+  pbl_test_assert_eq(s_num_alarm_clock_changes, 1);
+  pbl_test_assert_eq(s_num_wakeup_changes, 2);
+  s_launcher_panic_error = 0;
+}
+
 PBL_TEST(clock, endpoint_set_time_and_region) {
   fake_rtc_init(0, 0);
   prv_clear_timezone();
   clock_init();
-  fake_event_reset_count();
+  prv_reset_time_changes();
 
   // 2015-01-01 12:00 UTC, Los Angeles
   uint8_t msg[64];
@@ -1795,10 +1901,8 @@ PBL_TEST(clock, endpoint_set_time_and_region) {
   pbl_test_assert_eq(clock_get_timezone_region_id(), region);
   pbl_test_assert_eq(s_automatic_timezone_id, region);
   pbl_test_assert_eq(pbl_tz_gmtoff(), -8 * PBL_SEC_PER_HOUR);
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_SET_TIME_EVENT);
-  pbl_test_assert_eq(e.set_time_info.gmt_offset_delta, -8 * PBL_SEC_PER_HOUR);
+  pbl_test_assert_eq(s_num_time_changes, 1);
+  pbl_test_assert_eq(s_cron_gmt_offset_delta, -8 * PBL_SEC_PER_HOUR);
 
   char region_name[TIMEZONE_NAME_LENGTH];
   clock_get_timezone_region(region_name, sizeof(region_name));
@@ -1914,21 +2018,19 @@ PBL_TEST(clock, dst_change_raises_an_event) {
   prv_set_offset_timezone(0);
   clock_set_timezone_by_region_id(region);
   clock_init();
-  fake_event_reset_count();
+  prv_reset_time_changes();
 
   prv_watch_dst(NULL);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_num_time_changes, 0);
 
   fake_rtc_increment_time(60);
   prv_watch_dst(NULL);
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_SET_TIME_EVENT);
-  pbl_test_assert(e.set_time_info.dst_changed);
+  pbl_test_assert_eq(s_num_time_changes, 1);
+  pbl_test_assert(s_cron_dst_changed);
 
   // only once
   prv_watch_dst(NULL);
-  pbl_test_assert_eq(fake_event_get_count(), 1);
+  pbl_test_assert_eq(s_num_time_changes, 1);
   prv_clear_timezone();
 }
 
