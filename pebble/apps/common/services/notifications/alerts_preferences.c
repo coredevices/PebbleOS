@@ -123,9 +123,10 @@ static NotificationGroupingRange s_notification_grouping_range = NotificationGro
 static NotificationStatusBarStyle s_notification_status_bar_style =
     NotificationStatusBarStyle_Default;
 
-#define PREF_KEY_NOTIF_TEXT_SIZE  "notifTextSize"
-#define SHELL_PREF_KEY_TEXT_STYLE "textStyle"
-static PreferredContentSize s_notification_content_size = PreferredContentSizeDefault;
+#define PREF_KEY_NOTIF_TEXT_SIZE        "notifTextSize"
+#define SHELL_PREF_KEY_TEXT_STYLE       "textStyle"
+#define PREF_KEY_NOTIF_TEXT_SIZE_SYSTEM "notifTextSizeSystem"
+static PreferredContentSize s_notification_content_size = NotificationContentSizeSystem;
 
 ///////////////////////////////////
 //! Legacy preference keys
@@ -182,27 +183,43 @@ static const DoNotDisturbScheduleConfigKeys s_dnd_schedule_keys[NumDNDSchedules]
 
 // Notifications used to render with the legacy "textStyle" content size. Seed the dedicated
 // preference from it once so an existing choice survives. Shell prefs are not loaded yet
-// when this runs, so read their file directly.
+// when this runs, so read their file directly. Default sizes, seeded or stored by older
+// firmware, become "Same as System" once.
 static void prv_migrate_notification_content_size(struct pbl_settings_file *file) {
-  if (pbl_settings_exists(file, PREF_KEY_NOTIF_TEXT_SIZE, strlen(PREF_KEY_NOTIF_TEXT_SIZE))) {
+  if (pbl_settings_exists(file, PREF_KEY_NOTIF_TEXT_SIZE_SYSTEM,
+                          strlen(PREF_KEY_NOTIF_TEXT_SIZE_SYSTEM))) {
     return;
   }
 
-  s_notification_content_size = PreferredContentSizeDefault;
-  struct pbl_settings_file shell_prefs = {};
-  if (pbl_settings_open(&shell_prefs, SHELL_PREFS_FILE_NAME, SHELL_PREFS_FILE_LEN) == 0) {
-    uint8_t text_style;
-    // Shell pref keys are stored with their NUL terminator.
-    if (pbl_settings_get(&shell_prefs, SHELL_PREF_KEY_TEXT_STYLE, sizeof(SHELL_PREF_KEY_TEXT_STYLE),
-                         &text_style, sizeof(text_style)) == 0 &&
-        text_style < NumPreferredContentSizes) {
-      s_notification_content_size = text_style;
+  bool changed = false;
+  if (!pbl_settings_exists(file, PREF_KEY_NOTIF_TEXT_SIZE, strlen(PREF_KEY_NOTIF_TEXT_SIZE))) {
+    changed = true;
+    s_notification_content_size = NotificationContentSizeSystem;
+    struct pbl_settings_file shell_prefs = {};
+    if (pbl_settings_open(&shell_prefs, SHELL_PREFS_FILE_NAME, SHELL_PREFS_FILE_LEN) == 0) {
+      uint8_t text_style;
+      // Shell pref keys are stored with their NUL terminator.
+      if (pbl_settings_get(&shell_prefs, SHELL_PREF_KEY_TEXT_STYLE,
+                           sizeof(SHELL_PREF_KEY_TEXT_STYLE), &text_style,
+                           sizeof(text_style)) == 0 &&
+          text_style < NumPreferredContentSizes) {
+        s_notification_content_size = text_style;
+      }
+      pbl_settings_close(&shell_prefs);
     }
-    pbl_settings_close(&shell_prefs);
+  }
+  if (s_notification_content_size == PreferredContentSizeDefault) {
+    changed = true;
+    s_notification_content_size = NotificationContentSizeSystem;
   }
 
-  pbl_settings_set(file, PREF_KEY_NOTIF_TEXT_SIZE, strlen(PREF_KEY_NOTIF_TEXT_SIZE),
-                   &s_notification_content_size, sizeof(s_notification_content_size));
+  if (changed) {
+    pbl_settings_set(file, PREF_KEY_NOTIF_TEXT_SIZE, strlen(PREF_KEY_NOTIF_TEXT_SIZE),
+                     &s_notification_content_size, sizeof(s_notification_content_size));
+  }
+  const uint8_t migrated = 1;
+  pbl_settings_set(file, PREF_KEY_NOTIF_TEXT_SIZE_SYSTEM, strlen(PREF_KEY_NOTIF_TEXT_SIZE_SYSTEM),
+                   &migrated, sizeof(migrated));
 }
 
 static void prv_migrate_legacy_dnd_schedule(struct pbl_settings_file *file) {
@@ -613,7 +630,7 @@ void alerts_preferences_set_notification_status_bar_style(NotificationStatusBarS
 PreferredContentSize alerts_preferences_get_notification_content_size(void) {
   return (s_notification_content_size <= NotificationContentSizeSystem)
              ? s_notification_content_size
-             : PreferredContentSizeDefault;
+             : NotificationContentSizeSystem;
 }
 
 void alerts_preferences_set_notification_content_size(PreferredContentSize size) {
