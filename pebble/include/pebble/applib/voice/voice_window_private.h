@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <time.h>
 
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/ui/animation.h>
@@ -21,6 +22,7 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/observers/observers.h>
+#include <pebble/services/voice/voice.h>
 
 typedef enum {
   StateStart,               // Start state. Nothing happens

@@ -15,7 +15,6 @@
 #include <pebble/applib/ui/option_menu_window.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/settings/menu.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>

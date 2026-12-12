@@ -9,8 +9,8 @@
 #include <pbl_test.h>
 #include <pebble/applib/app_inbox.h>
 #include <pebble/applib/app_message/app_message_internal.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
+#include <sys/types.h>
 
 extern const struct pbl_pp_receiver_api g_app_message_receiver_implementation;
 
@@ -25,11 +25,9 @@ static const struct pbl_pp_receiver_api *s_rcv_imp = &g_app_message_receiver_imp
 #include <fake_kernel_malloc.h>
 #include <fake_sys_work.h>
 
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  pbl_test_assert_eq(PEBBLE_CALLBACK_EVENT, e->type);
-
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   // Use fake_sys_work as mock implementation:
-  pbl_sys_work_call(e->callback.callback, e->callback.data);
+  pbl_sys_work_call(fn, data);
   return true;
 }
 

@@ -3,11 +3,9 @@
 
 #include <pbl/pp/session.h>
 
-#include <fake_events.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/phone_pp.h>
@@ -49,7 +47,6 @@ static struct fake_transport *s_transport;
 static struct pbl_pp_session *s_session;
 
 PBL_TEST_SETUP(phone_pp) {
-  fake_event_init();
   s_last_event = (PebblePhoneEvent){};
   s_num_events = 0;
   fake_comm_session_init();

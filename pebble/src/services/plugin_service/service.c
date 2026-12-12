@@ -139,7 +139,7 @@ PBL_SYSCALL(void, sys_plugin_service_send, (VAL, uint16_t, index), (VAL, uint8_t
     }
     pbl_mutex_unlock(&s_mutex);
     if (event) {
-      process_manager_send_callback_event_to_process(task, plugin_service__received, event);
+      process_manager_call(task, plugin_service__received, event);
     }
   }
 }

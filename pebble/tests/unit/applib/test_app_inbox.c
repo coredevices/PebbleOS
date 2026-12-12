@@ -5,7 +5,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/app_inbox.h>
-#include <pebble/core/events.h>
 #include <pebble/services/app_inbox_service.h>
 
 extern bool app_inbox_service_has_inbox_for_tag(AppInboxServiceTag tag);
@@ -27,19 +26,18 @@ extern size_t app_inbox_service_num_success_for_tag(AppInboxServiceTag tag);
 
 typedef struct {
   ListNode node;
-  PebbleEvent event;
+  struct pbl_task_call call;
 } EventNode;
 
 static EventNode *s_event_head;
 static bool s_can_send_event;
 
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  pbl_test_assert_eq(PEBBLE_CALLBACK_EVENT, e->type);
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   pbl_test_assert_eq(task, TEST_TARGET_TASK);
   if (s_can_send_event) {
     EventNode *node = (EventNode *)malloc(sizeof(EventNode));
     *node = (const EventNode){
-      .event = *e,
+      .call = {.fn = fn, .data = data},
     };
     s_event_head = (EventNode *)list_prepend((ListNode *)s_event_head, (ListNode *)node);
   }
@@ -51,7 +49,7 @@ static void prv_process_callback_events_alt(bool should_execute_callback) {
   while (node) {
     EventNode *next = (EventNode *)node->node.next;
     if (should_execute_callback) {
-      node->event.callback.callback(node->event.callback.data);
+      node->call.fn(node->call.data);
     }
     free(node);
     node = next;

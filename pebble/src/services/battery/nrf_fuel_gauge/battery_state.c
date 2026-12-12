@@ -16,7 +16,6 @@
 #include <pbl/util/ratio.h>
 
 #include <nrf_fuel_gauge.h>
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
 

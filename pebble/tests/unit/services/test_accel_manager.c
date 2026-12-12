@@ -54,9 +54,6 @@ uint32_t vibes_get_time_since_last_vibe_ms(void) {
 bool shell_prefs_get_accel_shake_log_info_enabled(void) {
   return false;
 }
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  return nullptr;
-}
 
 // Fake accelerometer, through the real class layer
 static int s_sampling_interval_us = 1000000 / ACCEL_SAMPLING_25HZ;

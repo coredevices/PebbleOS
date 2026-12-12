@@ -21,6 +21,7 @@
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/contacts/contacts.h>
 #include <pebble/services/notifications/notification_constants.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/send_text_service.h>
 #include <pebble/services/timeline/timeline.h>
 #include <pebble/services/timeline/timeline_actions.h>

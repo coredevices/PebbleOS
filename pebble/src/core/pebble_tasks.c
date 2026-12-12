@@ -260,27 +260,6 @@ static void prv_collect_task_cpu_stats(void) {
 PBL_ANALYTICS_COLLECTOR_DEFINE(prv_collect_task_cpu_stats);
 #endif
 
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  struct pbl_msgq *queue;
-  switch (task) {
-    case PebbleTask_Main:
-      queue = event_get_to_kernel_queue(pebble_task_get_current());
-      break;
-    case PebbleTask_Worker:
-      queue = worker_manager_get_task_context()->to_process_event_queue;
-      break;
-    case PebbleTask_App:
-      queue = app_manager_get_task_context()->to_process_event_queue;
-      break;
-    case PebbleTask_SysWorkq:
-      queue = nullptr;
-      break;
-    default:
-      pbl_panic();
-  }
-  return queue;
-}
-
 void pbl_thread_stack_overflow(struct pbl_thread *thread, const char *name) {
   PebbleTask task = pebble_task_get_task_for_thread(thread);
 

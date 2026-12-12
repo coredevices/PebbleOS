@@ -1376,8 +1376,7 @@ static void prv_imaging_notification_received(uint8_t token, GBitmap *bitmap) {
   if (s_notification_window_data.is_modal) {
     prv_redraw_current_layout(nullptr);
   } else {
-    process_manager_send_callback_event_to_process(PebbleTask_App, prv_redraw_current_layout,
-                                                   nullptr);
+    process_manager_call(PebbleTask_App, prv_redraw_current_layout, nullptr);
   }
 }
 

@@ -205,8 +205,7 @@ void prv_send_callback_to_app(AppMenuDataSource *data_source, AppInstallId insta
     .source = data_source,
     .event_type = event_type,
   };
-  process_manager_send_callback_event_to_process(PebbleTask_App, prv_handle_app_event,
-                                                 install_data);
+  process_manager_call(PebbleTask_App, prv_handle_app_event, install_data);
 }
 
 //! Must be run from the app task

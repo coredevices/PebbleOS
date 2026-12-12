@@ -26,6 +26,7 @@
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/services/timeline/reminders.h>
 #include <pebble/services/timeline/timeline.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>

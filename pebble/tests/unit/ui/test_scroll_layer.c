@@ -3,6 +3,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/ui/scroll_layer.h>
+#include <pebble/applib/ui/window.h>
 
 // Stubs
 ////////////////////////////////////

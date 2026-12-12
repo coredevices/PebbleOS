@@ -8,6 +8,7 @@
 #include <pbl_test.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notification_storage_private.h>
+#include <pebble/services/phone_call_util.h>
 
 // Stubs
 ////////////////////////////////////

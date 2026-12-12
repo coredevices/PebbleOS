@@ -190,7 +190,7 @@ static AccelRawData s_walk_30_steps[] = {
 // routine feeding in accel data and advancing the clock. We can get our queue full of health
 // service updated steps/sleep events.
 static void prv_clear_event_queue(void) {
-  event_queue_cleanup_and_reset(app_manager_get_task_context()->to_process_event_queue);
+  pbl_msgq_purge(app_manager_get_task_context()->to_process_queue);
 }
 
 // -------------------------------------------------------------------------------

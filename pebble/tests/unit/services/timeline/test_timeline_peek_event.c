@@ -4,7 +4,6 @@
 #include <pbl/logging/logging.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/peek.h>
@@ -18,7 +17,6 @@
 ////////////////////////////////////////////////////////////////
 #include <pbl/util/units.h>
 
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -314,7 +312,6 @@ static TimelineItem s_back_to_back_calendar_item2 = {
 PBL_TEST_SETUP(timeline_peek_event) {
   s_data = (PeekTestData){};
   pbl_realtime_set(0);
-  fake_event_init();
   pin_db_init();
   timeline_event_init();
 }

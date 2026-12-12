@@ -71,7 +71,6 @@ pebble_unit_test(test_app_glance_db
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_settings.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_contacts_db

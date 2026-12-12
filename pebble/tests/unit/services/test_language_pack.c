@@ -8,7 +8,6 @@
 #include <pbl/notify/notify.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/shell/prefs.h>

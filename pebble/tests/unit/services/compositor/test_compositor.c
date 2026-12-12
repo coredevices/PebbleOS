@@ -1,12 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gcontext.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
 #include <pebble/ui/modals/modal_manager.h>
@@ -206,11 +207,6 @@ bool compositor_display_update_in_progress(void) {
   return s_display_update_in_progress;
 }
 
-static PebbleEvent s_last_event;
-void event_put(PebbleEvent *event) {
-  s_last_event = *event;
-}
-
 static bool s_render_pending;
 void app_render_request(void *data) {
 }
@@ -218,12 +214,12 @@ void app_render_request(void *data) {
 void app_render_finished(void *data) {
 }
 
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *data),
-                                                    void *data) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
   if (callback == app_render_finished) {
     s_render_pending = false;
     s_app_framebuffer_fetched = false;
   }
+  return true;
 }
 
 FAKE_VALUE_FUNC(bool, animation_set_implementation, Animation *, const AnimationImplementation *);
@@ -280,8 +276,6 @@ static void prv_frozen_cb(void *data) {
 PBL_TEST_SETUP(compositor) {
   RESET_FAKE(animation_set_implementation);
   animation_set_implementation_fake.return_val = true;
-
-  s_last_event = (PebbleEvent){.type = 0};
 
   s_modal_window_present = false;
   s_modal_window_transparent = false;

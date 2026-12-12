@@ -7,18 +7,16 @@
 
 #include <pbl/kernel/work.h>
 
-#include <pebble/core/events.h>
-
 //! Work queue of the Main task, which also takes the events posted to it
 extern struct pbl_workq main_workq;
 
 //! Run @p callback with @p data on Main, after what was posted to Main before. May be called
 //! from an ISR. @p data must stay valid until the callback runs.
-void main_work_call(CallbackEventCallback callback, void *data);
+void main_work_call(pbl_work_call_fn_t callback, void *data);
 
 //! Run @p fn on Main with a copy of the @p size bytes at @p data, freed once it returns.
 //! Thread context only.
-void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size);
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size);
 
 bool launcher_task_is_current_task(void);
 

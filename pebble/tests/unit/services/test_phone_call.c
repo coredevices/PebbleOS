@@ -7,7 +7,6 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/core/comm_session.h>
-#include <pebble/core/events.h>
 #include <pebble/services/notifications/alerts.h>
 #include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>

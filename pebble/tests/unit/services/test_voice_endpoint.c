@@ -10,6 +10,7 @@
 #include <pbl_test.h>
 #include <pebble/services/audio_endpoint.h>
 #include <pebble/services/voice/transcription.h>
+#include <pebble/services/voice/voice.h>
 #include <pebble/services/voice_endpoint.h>
 #include <pebble/services/voice_endpoint_private.h>
 

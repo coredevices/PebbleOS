@@ -4,6 +4,7 @@
 #include <applib/ui/layer.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble_asserts.h>
 
 // Stubs

@@ -12,7 +12,6 @@
 #include <pbl/util/uuid.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/data_logging/dls_list.h>
 
@@ -79,12 +78,8 @@ static void prv_free_storage_buffer(DataLoggingSession *session) {
     // is unsafe to free it from here in privileged mode because a corrupted heap could crash the
     // watch. We will post a callback event to the process's event handler which is executed
     // in unprivileged mode.
-    PebbleEvent e = {
-      .type = PEBBLE_CALLBACK_EVENT,
-      .callback = {.callback = prv_free_storage_buffer_cb, .data = session->data->buffer_storage}
-    };
-    PebbleTask task = pebble_task_get_current();
-    process_manager_send_event_to_process(task, &e);
+    process_manager_call(pebble_task_get_current(), prv_free_storage_buffer_cb,
+                         session->data->buffer_storage);
   }
 }
 

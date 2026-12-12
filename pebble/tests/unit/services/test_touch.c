@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <stdlib.h>
 
 #include <pbl/drivers/input/touch.h>
 #include <pbl/kernel/malloc.h>
@@ -78,7 +79,7 @@ void touch_session_arm(TouchSessionArmSource source) {
 
 // touch.c hands the arm to Main because touch_session is Main-only. Run it inline so
 // the test observes the arm in the same order the event loop would.
-void main_work_call(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   callback(data);
 }
 

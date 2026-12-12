@@ -17,7 +17,6 @@ pebble_unit_test(test_calendar
     pebble/src/services/timeline/calendar.c
     pebble/src/services/timeline/event.c
     pebble/src/services/timeline/timeline.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_settings.c
@@ -31,7 +30,6 @@ pebble_unit_test(test_timeline_peek_event
     pebble/src/services/timeline/event.c
     pebble/src/services/timeline/peek.c
     pebble/src/services/timeline/timeline.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_settings.c

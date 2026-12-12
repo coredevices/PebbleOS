@@ -4,7 +4,6 @@
 #pragma once
 
 #include <pebble/applib/fonts/fonts.h>
-#include <pebble/core/events.h>
 #include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timeline/reminders.h>
 

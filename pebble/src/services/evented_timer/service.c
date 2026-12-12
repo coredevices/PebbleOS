@@ -12,7 +12,6 @@
 #include <pbl/util/misc.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/evented_timer.h>
@@ -105,7 +104,7 @@ PBL_SYSCALL(void, sys_evented_timer_consume, (VAL, uint32_t, timer_id),
   EventedTimer *timer = prv_find_timer(timer_id);
 
   // It's possible that the client made a call to delete the timer just
-  // after the timer executed (from the timer  task) and posted the PEBBLE_CALLBACK_EVENT
+  // after the timer executed (from the timer  task) and queued the call
   // to the client's event queue. In this case, the timer will no
   // longer be in our timers list by the time the event arrives and gets processed here.
   if (!timer) {
@@ -134,7 +133,7 @@ PBL_SYSCALL(void, sys_evented_timer_consume, (VAL, uint32_t, timer_id),
 }
 
 //! Wrapper for the user supplied callback. We installed this callback by posting a
-//! PEBBLE_CALLBACK_EVENT to the client's event queue. This gets executed on the target task.
+//! call to the client's queue. This gets executed on the target task.
 static void prv_evented_timer_event_callback(void *data) {
   // Note this may be running on the app task, so we have to jump through hoops to read kernel
   // memory.
@@ -176,21 +175,13 @@ static void prv_work(struct pbl_work *work) {
 
   pbl_mutex_unlock(&s_mutex);
 
-  PebbleEvent e = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = prv_evented_timer_event_callback,
-      .data = (void *)id,
-    }
-  };
-
   switch (target_task) {
     case PebbleTask_Main:
       main_work_call(prv_evented_timer_event_callback, (void *)id);
       break;
     case PebbleTask_App:
     case PebbleTask_Worker:
-      process_manager_send_event_to_process(target_task, &e);
+      process_manager_call(target_task, prv_evented_timer_event_callback, (void *)id);
       break;
     default:
       pbl_panic("Invalid task %s", pebble_task_get_name(pebble_task_get_current()));

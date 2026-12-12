@@ -11,6 +11,7 @@
 #include <pebble/applib/app_comm.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_inbox.h>
+#include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_outbox.h>
 #include <pebble/applib/app_timer.h>
@@ -21,10 +22,11 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/window_stack_animation.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
@@ -45,9 +47,8 @@ void sys_evented_timer_consume(uint32_t timer_id, EventedTimerCallback *out_cb, 
 
 void sys_compositor_app_render_ready(void);
 void sys_process_exit(void);
-void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx);
-uint32_t sys_process_events_waiting(PebbleTask task);
-void sys_get_pebble_event(PebbleEvent *event);
+void sys_current_process_schedule_callback(pbl_work_call_fn_t async_cb, void *ctx);
+void sys_process_get_call(struct pbl_task_call *call);
 
 void sys_pbl_log(LogBinaryMessage *log_message, uint32_t flags);
 

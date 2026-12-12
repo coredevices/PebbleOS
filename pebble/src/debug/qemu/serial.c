@@ -33,7 +33,6 @@
 
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/qemu/serial.h>
 #include <pebble/observers/observers.h>
@@ -41,6 +40,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/hrm/hrm_sim.h>

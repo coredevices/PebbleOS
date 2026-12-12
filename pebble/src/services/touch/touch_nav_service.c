@@ -101,7 +101,7 @@ static void prv_kernel_cancel_reset_unsub(void *ctx) {
 }
 
 static void prv_app_unsubscribe(void *ctx) {
-  process_manager_send_callback_event_to_process(PebbleTask_App, prv_app_resync_cb, nullptr);
+  process_manager_call(PebbleTask_App, prv_app_resync_cb, nullptr);
 }
 
 static void prv_release_system_hold(void *ctx) {
@@ -125,14 +125,14 @@ void touch_nav_set_enabled(bool enable) {
   touch_nav_transaction_apply(&s_txn_ops, enable);
   if (enable) {
     // Also pick up any already-running app so nav starts working without a relaunch.
-    process_manager_send_callback_event_to_process(PebbleTask_App, prv_app_subscribe_cb, nullptr);
+    process_manager_call(PebbleTask_App, prv_app_subscribe_cb, nullptr);
   }
 }
 
 void touch_nav_master_changed(void) {
   // The master pref flipped without changing the effective system state (the Touch Navigation
   // sub-pref is off): only an opted-in running app is affected, so re-evaluate its twin.
-  process_manager_send_callback_event_to_process(PebbleTask_App, prv_app_resync_cb, nullptr);
+  process_manager_call(PebbleTask_App, prv_app_resync_cb, nullptr);
 }
 
 #endif // CONFIG_TOUCH

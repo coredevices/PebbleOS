@@ -3,7 +3,6 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/compositor/compositor.h>
 

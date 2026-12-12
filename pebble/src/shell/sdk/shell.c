@@ -1,7 +1,6 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/system_shell.h>
 

@@ -8,6 +8,8 @@
 
 #include <pbl_test.h>
 #include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call_util.h>
 #include <pebble/services/timeline/attribute.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline.h>

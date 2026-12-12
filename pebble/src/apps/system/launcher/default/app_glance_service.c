@@ -26,7 +26,6 @@
 #include <pebble/applib/app_glance.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
-#include <pebble/core/events.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 
 //! Cache twice the number of glances we'll show simultaneously in the launcher

@@ -20,7 +20,6 @@
 #include <pebble/applib/ui/window_stack_animation.h>
 #include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_transitions.h>

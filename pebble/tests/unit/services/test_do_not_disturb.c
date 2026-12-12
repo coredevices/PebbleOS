@@ -12,7 +12,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/ui/action_toggle.h>
-#include <pebble/core/events.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>

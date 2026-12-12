@@ -10,9 +10,9 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/observers/observers.h>
+#include <pebble/process_management/process_manager.h>
 
 PBL_LOG_MODULE_DEFINE(observers, CONFIG_OBSERVERS_LOG_LEVEL);
 
@@ -151,12 +151,7 @@ static void prv_post(PebbleTask task, struct observers *observers, void *data) {
     return;
   }
 
-  struct pbl_msgq *queue = pebble_task_get_to_queue(task);
-  const PebbleEvent e = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {.callback = observers->dispatch, .data = data},
-  };
-  if ((queue == nullptr) || (pbl_msgq_put(queue, &e, PBL_NO_WAIT) != 0)) {
+  if (!process_manager_try_call(task, observers->dispatch, data)) {
     PBL_LOG_WRN("Dropped a notification for %s", pebble_task_get_name(task));
   }
 }

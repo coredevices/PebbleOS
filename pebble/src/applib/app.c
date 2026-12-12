@@ -10,7 +10,6 @@
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/window_stack.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/compositor/compositor.h>
@@ -184,10 +183,6 @@ static void prv_legacy2_status_bar_timer_unsubscribe(void) {
   }
 }
 
-static void prv_app_callback_handler(PebbleEvent *e) {
-  e->callback.callback(e->callback.data);
-}
-
 static PBL_NOINLINE void prv_handle_deinit_event(void) {
   ApplibInternalEventsInfo *events_info = app_state_get_applib_internal_events_info();
   observer_remove(&events_info->will_focus_observer);
@@ -242,23 +237,19 @@ void app_event_loop_common(void) {
 
   event_loop_upkeep();
 
-  // Event loop:
   while (1) {
-    PebbleEvent event;
+    struct pbl_task_call call;
+    sys_process_get_call(&call);
 
-    sys_get_pebble_event(&event);
-
-    if (event.type == PEBBLE_PROCESS_DEINIT_EVENT) {
+    if (call.fn == nullptr) {
       prv_handle_deinit_event();
       // We're done here. Return the app's main function.
-      event_cleanup(&event);
       return;
-    } else if (event.type == PEBBLE_CALLBACK_EVENT) {
-      prv_app_callback_handler(&event);
     }
 
+    call.fn(call.data);
+
     mcu_fpu_cleanup();
-    event_cleanup(&event);
 
     event_loop_upkeep();
   }

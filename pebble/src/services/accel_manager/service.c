@@ -3,7 +3,9 @@
 
 #include <pbl/kernel/syscall.h>
 
+#include <pebble/core/main_queue.h>
 #include <pebble/observers/observers.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/accel_manager.h>
 
 #ifdef CONFIG_SENSOR_ACCEL
@@ -24,7 +26,6 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/syscall/syscall.h>
@@ -47,7 +48,7 @@ typedef struct AccelManagerState {
 
   //! Which task we should call the data_cb_handler on
   PebbleTask task;
-  CallbackEventCallback data_cb_handler;
+  pbl_work_call_fn_t data_cb_handler;
   void *data_cb_context;
 
   uint64_t timestamp_ms;    // timestamp of first item in the buffer
@@ -189,22 +190,13 @@ static void prv_double_tap_changed(PebbleTask task, bool observing) {
 
 static bool prv_call_data_callback(AccelManagerState *state) {
   switch (state->task) {
+    // Note: These calls may fail if the queue is full but when a new sample
+    // becomes available from the driver, we will retry anyway
     case PebbleTask_App:
     case PebbleTask_Worker:
-    case PebbleTask_Main: {
-      PebbleEvent event = {
-        .type = PEBBLE_CALLBACK_EVENT,
-        .callback = {
-          .callback = state->data_cb_handler,
-          .data = state->data_cb_context,
-        },
-      };
-
-      struct pbl_msgq *queue = pebble_task_get_to_queue(state->task);
-      // Note: This call may fail if the queue is full but when a new sample
-      // becomes available from the driver, we will retry anyway
-      return pbl_msgq_put(queue, &event, PBL_NO_WAIT) == 0;
-    }
+      return process_manager_try_call(state->task, state->data_cb_handler, state->data_cb_context);
+    case PebbleTask_Main:
+      return main_queue_try_call(state->data_cb_handler, state->data_cb_context);
     case PebbleTask_SysWorkq:
       return pbl_sys_work_call(state->data_cb_handler, state->data_cb_context);
     case PebbleTask_SysWorkqHigh:
@@ -388,7 +380,7 @@ PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSa
   // `handler_task` decides where prv_call_data_callback() dispatches the
   // user-supplied data_cb. For Main/SysWorkq/SysWorkqHigh values
   // the callback ends up invoked directly in kernel mode (either via the
-  // Main event loop's PEBBLE_CALLBACK_EVENT handler, pbl_sys_work_call,
+  // Main queue, pbl_sys_work_call,
   // or pbl_sys_work_call_high) — handing an unprivileged app arbitrary
   // kernel-mode code execution. Force unprivileged callers onto their own
   // task so the dispatch lands in their app/worker event loop instead.

@@ -11,6 +11,8 @@
 #include <fake_rtc.h>
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
+#include <pebble/applib/ui/layer.h>
 
 // Stubs
 ////////////////////////////////////

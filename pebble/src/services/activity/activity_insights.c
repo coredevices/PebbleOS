@@ -26,6 +26,7 @@
 #include <pebble/services/activity/insights_settings.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/health_layout.h>
 #include <pebble/services/timeline/timeline.h>

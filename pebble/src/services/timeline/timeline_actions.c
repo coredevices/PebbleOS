@@ -28,7 +28,6 @@
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>

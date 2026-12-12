@@ -11,7 +11,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
+#include <pebble/applib/ui/click.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/notifications/notification_window.h>

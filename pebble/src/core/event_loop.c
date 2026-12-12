@@ -23,9 +23,9 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/core/low_power.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/debug/qemu/serial.h>
 #include <pebble/observers/observers.h>
@@ -89,23 +89,12 @@ static int s_back_quickpress_count = 0;
 
 PBL_WORKQ_DEFINE(main_workq);
 
-void main_work_call(CallbackEventCallback callback, void *data) {
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = callback,
-      .data = data,
-    },
-  };
-  if (pbl_in_isr()) {
-    event_put_isr(&event);
-  } else {
-    event_put(&event);
-  }
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
+  main_queue_call(callback, data);
 }
 
 struct prv_copy_call {
-  CallbackEventCallback fn;
+  pbl_work_call_fn_t fn;
   uint8_t data[];
 };
 
@@ -115,7 +104,7 @@ static void prv_copy_call_run(void *data) {
   pbl_free(call);
 }
 
-void main_work_call_copy(CallbackEventCallback fn, const void *data, size_t size) {
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size) {
   struct prv_copy_call *call = pbl_malloc_check(sizeof(*call) + size);
   call->fn = fn;
   memcpy(call->data, data, size);
@@ -408,28 +397,9 @@ void launcher_handle_button(void *data) {
   observers_notify(&button_observers, button_event_pack(e));
 }
 
-// This function should handle very basic events (Button clicks, app launching, battery events,
-// crashes, etc.
-static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_CALLBACK_EVENT:
-      e->callback.callback(e->callback.data);
-      return;
-
-    default:
-      PBL_LOG_VERBOSE("Received an unhandled event (%u)", e->type);
-      return;
-  }
-}
-
 //! Tasks that have to be done in between each event.
 static void event_loop_upkeep(void) {
   modal_manager_event_loop_upkeep();
-}
-
-// NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
-static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
-  prv_minimal_event_handler(e);
 }
 
 static void prv_battery_connection_changed(void *data, void *context) {
@@ -549,21 +519,10 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 }
 
 static void prv_event_work(struct pbl_work *work) {
-  // Static to save stack space
-  static PebbleEvent e;
+  main_queue_run_one();
 
-  if (event_take(&e)) {
-    const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
-    const bool is_not_masked_out_from_main = !(e.task_mask & main_task_bit);
-    if (is_not_masked_out_from_main) {
-      prv_handle_event(&e);
-    }
-
-    event_cleanup(&e);
-  }
-
-  // One event per run, so other work on the queue runs in between
-  if (events_pending()) {
+  // One call per run, so other work on the queue runs in between
+  if (main_queue_pending()) {
     pbl_work_submit(&main_workq, work);
   }
 }
@@ -589,7 +548,7 @@ void launcher_main_loop(void) {
   prv_launcher_main_loop_init();
 
   pbl_workq_set_ops(&main_workq, &s_main_workq_ops);
-  events_set_work(&main_workq, &s_event_work);
+  main_queue_set_work(&main_workq, &s_event_work);
   pbl_workq_thread(&main_workq);
 
   unreachable();

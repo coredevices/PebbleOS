@@ -4,10 +4,10 @@
 #include <pbl/logging/logging.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/calendar.h>
 #include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/peek.h>
 #include <pebble/services/timeline/timeline.h>
 
 // Stubs
@@ -15,7 +15,6 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -182,7 +181,6 @@ PBL_TEST_SETUP(calendar) {
   s_in_calendar_event = false;
   s_calendar_notify_count = 0;
   pbl_realtime_set(0);
-  fake_event_init();
   pin_db_init();
 }
 

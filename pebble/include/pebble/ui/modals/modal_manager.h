@@ -7,7 +7,6 @@
 #include <pebble/applib/ui/click_internal.h>
 #include <pebble/applib/ui/window.h>
 #include <pebble/applib/ui/window_stack_private.h>
-#include <pebble/core/events.h>
 
 struct ModalContext;
 typedef struct ModalContext ModalContext;
@@ -130,9 +129,7 @@ Window *modal_manager_get_top_window(void);
 //! Redraws the top window of every modal stack, e.g. after the system theme changed.
 void modal_manager_mark_dirty(void);
 
-//! Handles a button press event for the Modal Window. Raises an
-//! assertion if the event is not a click event.
-//! @param event The \ref PebbleEvent to handle.
+//! Handles a button press or release for the focused modal window.
 void modal_manager_handle_button(ButtonId id, bool down);
 
 //! Pops all windows from all modal stacks.

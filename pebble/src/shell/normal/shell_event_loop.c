@@ -9,7 +9,6 @@
 #include <pebble/apps/system_app_ids.h>
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/observers/observers.h>
 #include <pebble/popups/alarm_popup.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>

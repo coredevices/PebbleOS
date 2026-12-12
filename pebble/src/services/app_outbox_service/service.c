@@ -10,6 +10,7 @@
 
 #include <pebble/applib/app_message/app_message_internal.h>
 #include <pebble/applib/app_outbox.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/services/app_message/app_message_sender.h>
 #include <pebble/services/app_outbox_service.h>
@@ -179,7 +180,7 @@ static void prv_schedule_sent_handler(AppOutboxSentHandler sent_handler, void *c
     .status = status,
   };
   s_sent = list_prepend(s_sent, &sent->node);
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_outbox__sent, sent);
+  process_manager_call(PebbleTask_App, app_outbox__sent, sent);
 }
 
 PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
@@ -208,7 +209,7 @@ PBL_SYSCALL(bool, sys_app_outbox_take_sent, (VAL, void *, token),
 static void prv_schedule_consumer_message_handler(AppOutboxConsumer *consumer,
                                                   AppOutboxMessage *message) {
   void (*callback)(void *) = (typeof(callback))consumer->message_handler;
-  events_call_from_process(callback, message);
+  main_queue_call_from_process(callback, message);
 }
 
 static uint32_t prv_num_pending_messages(const AppOutboxConsumer *consumer) {

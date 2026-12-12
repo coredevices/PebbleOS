@@ -16,7 +16,7 @@ static struct observer s_battery_observer = {
   .fn = prv_battery_state_changed,
 };
 
-static void prv_execute_on_main(CallbackEventCallback cb) {
+static void prv_execute_on_main(pbl_work_call_fn_t cb) {
   if (pebble_task_get_current() != PebbleTask_Main) {
     main_work_call(cb, nullptr);
   } else {

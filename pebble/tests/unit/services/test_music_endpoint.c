@@ -10,7 +10,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>
 #include <pebble/services/music_endpoint_types.h>
@@ -20,7 +19,6 @@
 // Stubs & Fakes
 ///////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
@@ -42,7 +40,7 @@ extern void music_protocol_msg_callback(struct pbl_pp_session *session, const ui
 #define MAX_PENDING_POSTS 8
 
 static struct {
-  CallbackEventCallback fn;
+  pbl_work_call_fn_t fn;
   void *data;
 } s_pending_posts[MAX_PENDING_POSTS];
 static int s_num_pending_posts;
@@ -51,7 +49,7 @@ static void *s_last_datum;
 static bool s_has_last;
 static bool s_take_posts;
 
-void main_work_call(CallbackEventCallback fn, void *data) {
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
   s_post_count++;
   s_last_datum = data;
   s_has_last = true;
@@ -68,7 +66,7 @@ void main_work_call(CallbackEventCallback fn, void *data) {
 //! Lets Main take the oldest post
 static void prv_take_post(void) {
   pbl_test_assert(s_num_pending_posts > 0);
-  const CallbackEventCallback fn = s_pending_posts[0].fn;
+  const pbl_work_call_fn_t fn = s_pending_posts[0].fn;
   void *data = s_pending_posts[0].data;
   s_num_pending_posts--;
   memmove(&s_pending_posts[0], &s_pending_posts[1],
@@ -235,7 +233,6 @@ PBL_TEST_SETUP(music_endpoint) {
   s_next_track_command_sent = false;
   s_is_playback_cmd_sent = false;
   s_playback_cmd_sent = ~0;
-  fake_event_init();
   s_num_pending_posts = 0;
   s_post_count = 0;
   s_last_datum = nullptr;

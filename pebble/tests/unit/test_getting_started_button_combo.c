@@ -8,6 +8,9 @@
 // Stubs
 ///////////////////////////////////////////////////////////////////////////////
 #include <fake_work.h>
+#include <pebble/applib/ui/click.h>
+#include <pebble/applib/ui/window.h>
+#include <pebble/core/pebble_tasks.h>
 
 FAKE_VOID_FUNC(mfg_enter_mfg_mode);
 
@@ -30,9 +33,9 @@ bool pbl_sys_work_call(void (*callback)(void *data), void *data) {
   return true;
 }
 
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *data),
-                                                    void *data) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
   callback(data);
+  return true;
 }
 
 // Tests

@@ -7,12 +7,14 @@
 #include <pbl/kernel/types.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/math.h>
+#include <pbl/util/size.h>
 
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/apps/system/music.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music_internal.h>
+#include <sys/types.h>
 
 PBL_LOG_MODULE_DEFINE(service_music, CONFIG_SERVICE_MUSIC_LOG_LEVEL);
 

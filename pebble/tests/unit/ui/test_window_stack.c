@@ -28,7 +28,6 @@
 #include <pbl/kernel/malloc.h>
 
 #include <fake_animation.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 

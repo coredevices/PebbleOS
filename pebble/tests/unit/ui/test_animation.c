@@ -24,7 +24,6 @@
 #include <stubs_app_state.h>
 
 // Fakes
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -51,10 +50,7 @@
 #define TEST_ANIMATION_NORMALIZED_HIGH 50000
 #define TEST_ANIMATION_NORMALIZED_LOW  5000
 
-static PebbleEvent s_last_event;
-
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  s_last_event = *e;
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   return true;
 }
 
@@ -146,10 +142,10 @@ static void prv_advance_by_ms_no_timers(uint64_t ms_delta) {
   fake_rtc_set_ticks(new_ticks);
 }
 
-static CallbackEventCallback s_main_call;
+static pbl_work_call_fn_t s_main_call;
 static void *s_main_call_data;
 
-void main_work_call(CallbackEventCallback fn, void *data) {
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
   s_main_call = fn;
   s_main_call_data = data;
 }

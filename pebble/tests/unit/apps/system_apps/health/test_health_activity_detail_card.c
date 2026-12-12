@@ -8,6 +8,7 @@
 #include <apps/system/health/data.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/progress.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Setup and Teardown
 ////////////////////////////////////

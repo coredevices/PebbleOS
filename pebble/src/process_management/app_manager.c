@@ -93,7 +93,7 @@ extern char __APP_RAM_end__[];
 void *volatile g_app_load_address;
 
 #define MAX_TO_APP_EVENTS 32
-static PBL_MSGQ_DEFINE(s_to_app_event_queue, sizeof(PebbleEvent), MAX_TO_APP_EVENTS);
+static PBL_MSGQ_DEFINE(s_to_app_event_queue, sizeof(struct pbl_task_call), MAX_TO_APP_EVENTS);
 static bool s_initialized;
 static ProcessContext s_app_task_context;
 static void *s_app_stack_top;
@@ -407,7 +407,7 @@ static bool prv_app_start(const PebbleProcessMd *app_md, const void *args,
   app_manager_set_minimum_run_level(process_metadata_get_run_level(app_md));
 
   // Use the static app event queue:
-  s_app_task_context.to_process_event_queue = &s_to_app_event_queue;
+  s_app_task_context.to_process_queue = &s_to_app_event_queue;
 
   // Init services required for this process before it starts to execute
   process_manager_process_setup(PebbleTask_App);

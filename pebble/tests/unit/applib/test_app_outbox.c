@@ -3,7 +3,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/app_outbox.h>
-#include <pebble/core/events.h>
 #include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);
@@ -19,17 +18,17 @@ extern uint32_t app_outbox_service_max_message_length(AppOutboxServiceTag tag);
 #include <fake_pebble_tasks.h>
 #include <stubs_syscall_internal.h>
 
-void events_call_from_process(CallbackEventCallback fn, void *data) {
+void main_queue_call_from_process(pbl_work_call_fn_t fn, void *data) {
   fn(data);
 }
 
 static int s_num_app_outbox_events_sent;
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
   pbl_test_assert_eq(task, PebbleTask_App);
   pbl_test_assert_ptr_eq(callback, app_outbox__sent);
   callback(data);
   ++s_num_app_outbox_events_sent;
+  return true;
 }
 
 void app_message_outbox_handle_app_outbox_message_sent(AppOutboxStatus status, void *cb_ctx) {

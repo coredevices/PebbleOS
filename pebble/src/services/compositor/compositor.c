@@ -16,6 +16,7 @@
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/animation_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/popups/timeline/peek.h>
@@ -411,7 +412,7 @@ static bool prv_should_render(void) {
 
 static void prv_release_app_framebuffer(void) {
   // Inform the app that the render is complete and it is safe to write into its framebuffer again.
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_finished, nullptr);
+  process_manager_call(PebbleTask_App, app_render_finished, nullptr);
 }
 
 void compositor_app_render_ready(void) {
@@ -461,7 +462,7 @@ void compositor_app_render_ready(void) {
 }
 
 static void prv_send_app_render_request(void) {
-  process_manager_send_callback_event_to_process(PebbleTask_App, app_render_request, nullptr);
+  process_manager_call(PebbleTask_App, app_render_request, nullptr);
 }
 
 void compositor_modal_render_ready(void) {
@@ -613,7 +614,7 @@ void compositor_transition(const CompositorTransition *compositor_animation) {
 
     // We can't say for sure whether or not the app framebuffer is in a reasonable state, as the
     // app could be redrawing itself right now. Since we can't query this, instead trigger the
-    // app to redraw itself. This way we will cause an PEBBLE_RENDER_READY_EVENT in the very near
+    // app to redraw itself. This way the app will hand in a frame in the very near
     // future, regardless of the app's state.
     prv_send_app_render_request();
 
@@ -637,7 +638,7 @@ void compositor_transition(const CompositorTransition *compositor_animation) {
 
     // We can't say for sure whether or not the app framebuffer is in a reasonable state, as the
     // app could be redrawing itself right now. Since we can't query this, instead trigger the
-    // app to redraw itself. This way we will cause an PEBBLE_RENDER_READY_EVENT in the very near
+    // app to redraw itself. This way the app will hand in a frame in the very near
     // future, regardless of the app's state.
     prv_send_app_render_request();
 
@@ -1110,5 +1111,5 @@ PBL_SYSCALL(void, sys_compositor_app_render_ready) {
   if (pebble_task_get_current() != PebbleTask_App) {
     pbl_syscall_fail();
   }
-  events_call_from_process(prv_app_render_ready, nullptr);
+  main_queue_call_from_process(prv_app_render_ready, nullptr);
 }

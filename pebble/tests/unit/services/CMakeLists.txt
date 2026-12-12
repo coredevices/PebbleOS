@@ -29,7 +29,6 @@ pebble_unit_test(test_put_bytes
     pebble/src/services/put_bytes/put_bytes.c
     pebble/src/services/put_bytes/put_bytes_storage.c
     tests/unit/support/fakes/fake_session.c
-    pebble/tests/unit/support/fakes/fake_events.c
     pebble/tests/unit/support/fakes/fake_put_bytes_storage_mem.c
     pebble/tests/unit/support/fakes/fake_resource_storage.c
     tests/unit/support/fakes/fake_rtc.c
@@ -42,7 +41,6 @@ pebble_unit_test(test_get_bytes
   SOURCES
     pebble/src/services/get_bytes/get_bytes.c
     tests/unit/support/fakes/fake_session.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_SOC_POSIX
@@ -115,7 +113,6 @@ pebble_unit_test(test_evented_timer
 
 pebble_unit_test(test_music_endpoint
   SOURCES
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
@@ -181,7 +178,6 @@ pebble_unit_test(test_als_screen_compensation
 
 pebble_unit_test(test_phone_pp
   SOURCES
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
     pebble/src/services/phone_call/util.c
     pebble/src/services/phone_pp/service.c
@@ -224,7 +220,6 @@ pebble_unit_test(test_clock
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/tests/unit/support/fakes/fake_events.c
     pebble/src/services/timezone_database/service.c
     pebble/src/services/clock/service.c
     pebble/src/applib/pbl_std/strftime.c
@@ -276,7 +271,6 @@ pebble_unit_test(test_speaker_service
     pebble/src/services/speaker/note_sequence.c
     pebble/src/services/speaker/pcm_stream.c
     pebble/src/services/speaker/track_player.c
-    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES CONFIG_SPEAKER=1 CONFIG_SERVICE_SPEAKER_STANDBY_MS=0 CONFIG_CHARGER_HIGH_LOAD=1
 )
 
@@ -308,7 +302,6 @@ pebble_unit_test(test_app_cache
     pebble/src/services/app_cache/service.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_mic_manager
@@ -387,7 +380,6 @@ pebble_unit_test(test_app_fetch_endpoint
   MODULES rand
   SOURCES
     pebble/src/services/app_fetch_endpoint/service.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_session.c
 )
 
@@ -398,7 +390,6 @@ pebble_unit_test(test_accel_manager
     drivers/sensor/sensor.c
     pebble/src/services/accel_manager/service.c
     subsys/sensing/sensing.c
-    pebble/tests/unit/support/fakes/fake_events.c
   DEFINES
     CONFIG_DEVICE_LOG_LEVEL=0
     CONFIG_DRIVER_SENSOR_LOG_LEVEL=0
@@ -438,7 +429,6 @@ pebble_unit_test(test_vibe
   SOURCES
     pebble/src/services/vibe_pattern/service.c
     pebble/src/applib/ui/vibes.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
 )
@@ -474,7 +464,6 @@ pebble_unit_test(test_hrm_manager
   SOURCES
     pebble/src/services/hrm/hrm_manager.c
     kernel/tick.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
@@ -502,7 +491,6 @@ pebble_unit_test(test_mic_capture
     pebble/src/services/mic_capture/mic_capture.c
     pebble/src/services/mic_manager/mic_manager.c
     pebble/src/services/blob_db/app_db.c
-    pebble/tests/unit/support/fakes/fake_events.c
     pebble/tests/unit/support/fakes/fake_settings.c
   DEFINES CONFIG_SERVICE_MIC_CAPTURE
 )
@@ -528,7 +516,6 @@ pebble_unit_test(test_ams
     pebble/src/services/music/ams.c
     subsys/bluetooth/clients/ams/ams.c
     pebble/src/services/music/service.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_gattc_service.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c

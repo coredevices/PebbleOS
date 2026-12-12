@@ -214,9 +214,8 @@ finally:
   pbl_free(pb_event);
 }
 
-//! Put Bytes handler. Used for keeping track of progress and cleanup events. This is called
-//! from Main's event handler when it receives a PEBBLE_PUT_BYTES_EVENT event. put_bytes
-//! posts these events to inform clients of progress.
+//! Put Bytes handler. Used for keeping track of progress and cleanup. put_bytes calls it on
+//! Main to inform clients of progress.
 void app_fetch_handle_put_bytes(const struct put_bytes_report *pb_event) {
   // If an app fetch isn't in progress, ignore it.
   if (!s_fetch_state.in_progress) {

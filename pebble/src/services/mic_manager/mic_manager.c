@@ -60,7 +60,7 @@ static void prv_set_owner_locked(MicClient client) {
   s_state.owner = client;
 }
 
-//! Posts the banner sync only once unlocked: event_put() can block while Main waits on us.
+//! Posts the banner sync only once unlocked: main_work_call() can block while Main waits on us.
 static void prv_unlock(void) {
   const bool post = s_state.banner_dirty && !s_state.banner_queued;
   s_state.banner_dirty = false;

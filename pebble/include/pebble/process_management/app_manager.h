@@ -5,12 +5,13 @@
 
 #include <pbl/kernel/types.h>
 
-#include <pebble/core/events.h>
+#include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/launch_config.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/wakeup.h>
 
 typedef enum {
   AppTaskCtxIdxLauncher = 0,
@@ -63,8 +64,7 @@ void app_manager_force_quit_to_launcher(void);
 //! level between app changes.
 void app_manager_set_minimum_run_level(ProcessAppRunLevel run_level);
 
-//! Gets the wakeup info from the PebbleEvent sent to app_manager
-//! to provide newly launched app access to AppLaunchEvent data
+//! Gets the wakeup info the app was launched with
 WakeupInfo app_manager_get_app_wakeup_state(void);
 
 //! @return Whether or not we support an app execution environment for this app.

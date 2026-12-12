@@ -10,7 +10,6 @@
 #include <pbl/util/uuid.h>
 
 #include <pebble/applib/app_glance.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/app_glances/app_glance_service.h>

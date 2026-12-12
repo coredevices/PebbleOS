@@ -21,7 +21,6 @@
 
 #include <pebble/applib/data_logging.h>
 #include <pebble/applib/health_service.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>

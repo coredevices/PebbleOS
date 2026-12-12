@@ -19,8 +19,11 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/time.h>
+#include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/peek.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>

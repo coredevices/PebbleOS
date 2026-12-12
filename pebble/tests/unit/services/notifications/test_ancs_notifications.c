@@ -40,7 +40,6 @@ bool ancs_filtering_matches_rules(const iOSNotifPrefs *app_notif_prefs,
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_notification_storage.h>
 
 static time_t s_now;
@@ -63,7 +62,6 @@ void phone_call_service_put_event(const PebblePhoneEvent *event) {
 PBL_TEST_SETUP(ancs_notifications) {
   s_now = 1;
   fake_notification_storage_reset();
-  fake_event_init();
   s_last_phone_event = (PebblePhoneEvent){};
   s_num_phone_events = 0;
 }

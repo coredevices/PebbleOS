@@ -21,7 +21,6 @@
 #include <pebble/applib/data_logging.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/applib/health_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
@@ -49,7 +48,6 @@ void prefs_sync_init(void) {
 // Fakes
 #include <fake_accel_service.h>
 #include <fake_cron.h>
-#include <fake_events.h>
 #include <fake_pbl_std.h>
 #include <fake_pebble_tasks.h>
 #include <fake_pfs.h>

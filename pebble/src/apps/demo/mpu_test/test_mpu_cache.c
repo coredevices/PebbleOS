@@ -53,8 +53,7 @@ static void prv_verify_modify_on_kernel_task(void *data) {
     text_layer_set_text(&app_data->text, "FAILED");
   } else {
     app_data->test = 0x3C3C3C3C;
-    process_manager_send_callback_event_to_process(PebbleTask_App, prv_verify_modify_on_app_task,
-                                                   app_data);
+    process_manager_call(PebbleTask_App, prv_verify_modify_on_app_task, app_data);
   }
 }
 

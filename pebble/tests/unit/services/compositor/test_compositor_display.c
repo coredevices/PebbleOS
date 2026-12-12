@@ -11,7 +11,6 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gcolor_definitions.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_display.h>
 #include <pebble/services/compositor/compositor_private.h>
@@ -42,12 +41,12 @@ bool pbl_in_isr(void) {
 
 // Calls posted from the interrupt, waiting for Main
 static struct {
-  CallbackEventCallback fn;
+  pbl_work_call_fn_t fn;
   void *data;
 } s_calls[MAX_UPDATES];
 static int s_num_calls;
 
-void main_work_call(CallbackEventCallback fn, void *data) {
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
   pbl_test_assert(s_num_calls < MAX_UPDATES);
   s_calls[s_num_calls].fn = fn;
   s_calls[s_num_calls].data = data;

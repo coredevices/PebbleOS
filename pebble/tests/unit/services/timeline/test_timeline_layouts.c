@@ -9,6 +9,7 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/timeline/pin_window.h>
 #include <pebble/services/alarms/alarm.h>

@@ -132,8 +132,8 @@ static void prv_menu_layer_draw_row(GContext *ctx, const Layer *cell_layer, Menu
     // Resetting this here in combination with disabling user input in the select click handler
     // (the only place that sets this field) ensures we only do this once
     launcher_menu_layer->app_to_launch_after_next_render = INSTALL_ID_INVALID;
-    process_manager_send_callback_event_to_process(PebbleTask_App, prv_launch_app_cb,
-                                                   (void *)(uintptr_t)app_to_launch_install_id);
+    process_manager_call(PebbleTask_App, prv_launch_app_cb,
+                         (void *)(uintptr_t)app_to_launch_install_id);
   }
 }
 

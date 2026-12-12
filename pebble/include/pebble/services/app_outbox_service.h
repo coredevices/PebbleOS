@@ -9,7 +9,6 @@
 #include <pbl/util/list.h>
 
 #include <pebble/applib/app_outbox.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 
 /**

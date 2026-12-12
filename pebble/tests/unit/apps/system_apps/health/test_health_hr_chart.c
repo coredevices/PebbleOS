@@ -3,6 +3,7 @@
 
 #include <apps/system/health/hr_chart.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
 
 // Clustering
 //////////////////////
