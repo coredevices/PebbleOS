@@ -15,20 +15,22 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/string.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_focus_service.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/fonts.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/status_bar_layer.h>
 #include <pebble/apps/system/settings/menu.h>
 #include <pebble/graphics/fonts/fonts.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/link.h>
 #include <pebble/services/bluetooth/local_id.h>
+#include <pebble/services/bluetooth/pairability.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/system_theme.h>
 #include <pebble/ui/system_icons.h>
@@ -74,10 +76,10 @@ typedef struct SettingsBluetoothData {
   char header_buffer[HEADER_BUFFER_SIZE];
   ToggleState toggle_state;
 
-  EventServiceInfo bt_airplane_event_info;
-  EventServiceInfo bt_connection_event_info;
-  EventServiceInfo bt_pairing_event_info;
-  EventServiceInfo ble_device_name_updated_event_info;
+  struct pbl_wire_subscriber bt_state_subscriber;
+  struct pbl_wire_subscriber bt_connection_subscriber;
+  struct pbl_wire_subscriber bt_pairing_subscriber;
+  struct pbl_wire_subscriber bt_peer_name_subscriber;
 } SettingsBluetoothData;
 
 // BT stack interaction stuff
@@ -176,35 +178,28 @@ void settings_bluetooth_update_remotes(SettingsBluetoothData *data) {
 
 //////////
 
-static void prv_settings_bluetooth_event_handler(PebbleEvent *event, void *context) {
-  SettingsBluetoothData *settings_data = (SettingsBluetoothData *)context;
-  PBL_LOG_DBG("BT EVENT");
-  switch (event->type) {
-    case PEBBLE_BT_CONNECTION_EVENT:
-      // If BT Settings is open, update BLE device name upon connecting device:
-      if (event->bluetooth.connection.state == PebbleBluetoothConnectionEventStateConnected) {
-        // iOS seems to respond with 0x0E (Unlikely Error) when performing this request while
-        // the encryption set up is going on. For non-bonded devices it will work fine though.
-        bt_link_read_peer_name();
-      }
-      [[fallthrough]];
-    case PEBBLE_BT_PAIRING_EVENT:
-    case PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT: {
-      settings_bluetooth_update_remotes_private(settings_data);
+static void prv_remotes_changed(void *data, void *context) {
+  SettingsBluetoothData *settings_data = context;
 
-      settings_menu_reload_data(SettingsMenuItemBluetooth);
-      break;
-    }
+  settings_bluetooth_update_remotes_private(settings_data);
+  settings_menu_reload_data(SettingsMenuItemBluetooth);
+}
 
-    case PEBBLE_BT_STATE_EVENT: {
-      settings_data->toggle_state = ToggleStateIdle;
-      settings_menu_reload_data(SettingsMenuItemBluetooth);
-      break;
-    }
-
-    default:
-      break;
+static void prv_bt_connection_changed(void *data, void *context) {
+  // If BT Settings is open, update BLE device name upon connecting device:
+  if ((bool)(uintptr_t)data) {
+    // iOS seems to respond with 0x0E (Unlikely Error) when performing this request while
+    // the encryption set up is going on. For non-bonded devices it will work fine though.
+    bt_link_read_peer_name();
   }
+  prv_remotes_changed(data, context);
+}
+
+static void prv_bt_state_changed(void *data, void *context) {
+  SettingsBluetoothData *settings_data = context;
+
+  settings_data->toggle_state = ToggleStateIdle;
+  settings_menu_reload_data(SettingsMenuItemBluetooth);
 }
 
 // UI Stuff
@@ -427,30 +422,30 @@ static void prv_expand_cb(SettingsCallbacks *context) {
     bt_link_read_peer_name();
   }
 
-  data->bt_airplane_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_STATE_EVENT,
-    .handler = prv_settings_bluetooth_event_handler,
+  data->bt_state_subscriber = (struct pbl_wire_subscriber){
+    .chan = &bt_state_chan,
+    .fn = prv_bt_state_changed,
     .context = data,
   };
-  data->bt_connection_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_CONNECTION_EVENT,
-    .handler = prv_settings_bluetooth_event_handler,
+  data->bt_connection_subscriber = (struct pbl_wire_subscriber){
+    .chan = &bt_connection_chan,
+    .fn = prv_bt_connection_changed,
     .context = data,
   };
-  data->bt_pairing_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_PAIRING_EVENT,
-    .handler = prv_settings_bluetooth_event_handler,
+  data->bt_pairing_subscriber = (struct pbl_wire_subscriber){
+    .chan = &bt_pairing_chan,
+    .fn = prv_remotes_changed,
     .context = data,
   };
-  data->ble_device_name_updated_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
-    .handler = prv_settings_bluetooth_event_handler,
+  data->bt_peer_name_subscriber = (struct pbl_wire_subscriber){
+    .chan = &bt_peer_name_chan,
+    .fn = prv_remotes_changed,
     .context = data,
   };
-  event_service_client_subscribe(&data->bt_airplane_event_info);
-  event_service_client_subscribe(&data->bt_connection_event_info);
-  event_service_client_subscribe(&data->bt_pairing_event_info);
-  event_service_client_subscribe(&data->ble_device_name_updated_event_info);
+  pbl_wire_subscribe(&data->bt_state_subscriber);
+  pbl_wire_subscribe(&data->bt_connection_subscriber);
+  pbl_wire_subscribe(&data->bt_pairing_subscriber);
+  pbl_wire_subscribe(&data->bt_peer_name_subscriber);
 
   // Reload & redraw after pairing popup
   app_focus_service_subscribe_handlers((AppFocusHandlers){.did_focus = prv_focus_handler});
@@ -462,10 +457,10 @@ static void prv_expand_cb(SettingsCallbacks *context) {
 static void prv_hide_cb(SettingsCallbacks *context) {
   SettingsBluetoothData *data = (SettingsBluetoothData *)context;
 
-  event_service_client_unsubscribe(&data->bt_airplane_event_info);
-  event_service_client_unsubscribe(&data->bt_connection_event_info);
-  event_service_client_unsubscribe(&data->bt_pairing_event_info);
-  event_service_client_unsubscribe(&data->ble_device_name_updated_event_info);
+  pbl_wire_unsubscribe(&data->bt_state_subscriber);
+  pbl_wire_unsubscribe(&data->bt_connection_subscriber);
+  pbl_wire_unsubscribe(&data->bt_pairing_subscriber);
+  pbl_wire_unsubscribe(&data->bt_peer_name_subscriber);
   app_focus_service_unsubscribe();
 }
 

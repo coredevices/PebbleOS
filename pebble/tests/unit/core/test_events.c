@@ -285,13 +285,6 @@ PBL_TEST(events, buffers) {
       nullptr);
   prv_check_buffer((PebbleEvent){.type = PEBBLE_BLOBDB_EVENT, .blob_db.key = buf}, buf);
 
-  PebbleEvent pair = {.type = PEBBLE_BT_PAIRING_EVENT};
-  pair.bluetooth.pair.type = PebbleBluetoothPairEventTypePairingUserConfirmation;
-  pair.bluetooth.pair.confirmation_info = (void *)buf;
-  prv_check_buffer(pair, buf);
-  pair.bluetooth.pair.type = PebbleBluetoothPairEventTypePairingComplete;
-  prv_check_buffer(pair, nullptr);
-
   prv_check_buffer(
       (PebbleEvent){.type = PEBBLE_VOICE_SERVICE_EVENT, .voice_service.data = (void *)buf}, buf);
   prv_check_buffer(

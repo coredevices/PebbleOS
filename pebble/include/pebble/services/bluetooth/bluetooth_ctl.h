@@ -3,6 +3,12 @@
 
 #pragma once
 
+#include <stdbool.h>
+
+#include <pbl/wire/wire.h>
+
+#include <pebble/core/pebble_tasks.h>
+
 /**
  * @defgroup services_bluetooth Bluetooth services
  * @ingroup services
@@ -30,6 +36,13 @@
  * @brief Start, stop and reset the Bluetooth stack.
  * @{
  */
+
+/**
+ * @brief Published, with no data, when the stack has started or stopped.
+ *
+ * Subscribers read the state with bt_ctl_is_airplane_mode_on() and the other getters.
+ */
+PBL_WIRE_CHANNEL_DECLARE(bt_state_chan);
 
 /**
  * @brief Initialize Bluetooth control, loading the persisted airplane mode setting.

@@ -13,7 +13,6 @@
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
 #include <pebble/services/bluetooth/link.h>
@@ -159,20 +158,17 @@ static int s_connected_events;
 static int s_disconnected_events;
 static int s_name_events;
 
-void event_put(PebbleEvent *event) {
-  switch (event->type) {
-    case PEBBLE_BT_CONNECTION_EVENT:
-      if (event->bluetooth.connection.state == PebbleBluetoothConnectionEventStateConnected) {
-        s_connected_events++;
-      } else {
-        s_disconnected_events++;
-      }
-      break;
-    case PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT:
-      s_name_events++;
-      break;
-    default:
-      pbl_test_fail("unexpected event %d", event->type);
+void pbl_wire_publish(struct pbl_wire_channel *chan, void *data) {
+  if (chan == &bt_connection_chan) {
+    if ((bool)(uintptr_t)data) {
+      s_connected_events++;
+    } else {
+      s_disconnected_events++;
+    }
+  } else if (chan == &bt_peer_name_chan) {
+    s_name_events++;
+  } else {
+    pbl_test_fail("unexpected channel");
   }
 }
 

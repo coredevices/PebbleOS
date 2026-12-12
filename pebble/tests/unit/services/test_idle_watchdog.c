@@ -10,6 +10,7 @@
 #include <pebble/applib/event_service_client.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
+#include <pebble/services/bluetooth/link.h>
 #include <pebble/services/idle_watchdog.h>
 
 DEFINE_FFF_GLOBALS;
@@ -27,6 +28,8 @@ static EventServiceInfo *s_subscriptions[PEBBLE_NUM_EVENTS];
 void event_service_client_subscribe(EventServiceInfo *service_info) {
   s_subscriptions[service_info->type] = service_info;
 }
+
+struct pbl_wire_channel bt_connection_chan;
 
 #define MAX_WIRE_SUBSCRIBERS 4
 static struct pbl_wire_subscriber *s_wire_subscribers[MAX_WIRE_SUBSCRIBERS];
@@ -101,7 +104,7 @@ PBL_TEST(idle_watchdog, activity_feeds_while_running) {
 
   prf_idle_watchdog_start();
   prv_feed(PEBBLE_BUTTON_DOWN_EVENT);
-  prv_feed(PEBBLE_BT_CONNECTION_EVENT);
+  prv_publish(&bt_connection_chan);
   prv_publish(&battery_connection_chan);
   pbl_test_assert_eq(pbl_wallclock_work_start_fake.call_count, 4);
 

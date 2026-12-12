@@ -7,8 +7,10 @@
 #include <stdint.h>
 
 #include <pbl/bluetooth/responsiveness.h>
+#include <pbl/wire/wire.h>
 
 #include <nimble/ble.h>
+#include <pebble/core/pebble_tasks.h>
 
 /**
  * @defgroup services_bluetooth_link Link
@@ -17,9 +19,19 @@
  *
  * The link becomes the gateway's once it is encrypted and its peer is bonded: only then are the
  * services of the phone used. That, and the loss of it, is told to the gateway service; any
- * connection and disconnection is reported with @c PEBBLE_BT_CONNECTION_EVENT.
+ * connection and disconnection publishes on @ref bt_connection_chan.
  * @{
  */
+
+/**
+ * @brief Published when a central connects or disconnects, with whether it is connected as data.
+ *
+ * The data is a @c bool cast to a pointer: `(bool)(uintptr_t)data`.
+ */
+PBL_WIRE_CHANNEL_DECLARE(bt_connection_chan);
+
+/** @brief Published, with no data, when the kept device name of a bonded peer changes. */
+PBL_WIRE_CHANNEL_DECLARE(bt_peer_name_chan);
 
 /** @brief Start following the link. Call once the stack runs. */
 void bt_link_init(void);
@@ -47,8 +59,8 @@ bool bt_link_is_connected_to(const ble_addr_t *identity);
 /**
  * @brief Read the device name of the peer.
  *
- * The name of a bonded peer is kept with its bond, and @c PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT is
- * put when it changes.
+ * The name of a bonded peer is kept with its bond, and @ref bt_peer_name_chan is
+ * published on when it changes.
  */
 void bt_link_read_peer_name(void);
 
