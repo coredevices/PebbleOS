@@ -76,43 +76,15 @@ static AppFetchState s_fetch_state;
 // Internal Helper Functions
 ////////////////////////////
 
-//! Puts an error event with the given error code
-static void prv_put_event_error(uint8_t error_code) {
+OBSERVERS_DEFINE(app_fetch_observers);
+
+static void prv_notify(AppFetchEventType type, uint8_t value) {
+  observers_notify(&app_fetch_observers, (void *)(((uintptr_t)value << 8) | type));
+}
+
+static void prv_notify_error(uint8_t error_code) {
   s_fetch_state.prev_error = error_code;
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = AppFetchEventTypeError,
-      .id = s_fetch_state.app_id,
-      .error_code = error_code,
-    }
-  };
-  event_put(&event);
-}
-
-//! Puts an event with the given progress
-static void prv_put_event_progress(uint8_t percent) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = AppFetchEventTypeProgress,
-      .id = s_fetch_state.app_id,
-      .progress_percent = percent,
-    }
-  };
-  event_put(&event);
-}
-
-//! Simply posts the type of event given.
-static void prv_put_event_simple(AppFetchEventType type) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = type,
-      .id = s_fetch_state.app_id,
-    }
-  };
-  event_put(&event);
+  prv_notify(AppFetchEventTypeError, error_code);
 }
 
 //! Recomputes and saves the progress percent for the current application fetch session
@@ -141,7 +113,7 @@ static void prv_cleanup(AppFetchResult result) {
   if (result != AppFetchResultSuccess) {
     put_bytes_cancel();
     app_cache_remove_entry(s_fetch_state.app_id);
-    prv_put_event_error(result);
+    prv_notify_error(result);
   }
 
   s_fetch_state.in_progress = false;
@@ -189,7 +161,7 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     // compute and save the new progress, then show it on the progress bar
     uint8_t percent =
         prv_compute_progress_percent(pb_event->object_type, pb_event->progress_percent);
-    prv_put_event_progress(percent);
+    prv_notify(AppFetchEventTypeProgress, percent);
   } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
     // Mark off each finishing put_bytes transaction in our progress struct
 
@@ -223,10 +195,10 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     if (added == 0) {
       // Set prev_error as a Success.
       s_fetch_state.prev_error = AppFetchResultSuccess;
-      prv_put_event_simple(AppFetchEventTypeFinish);
+      prv_notify(AppFetchEventTypeFinish, 0);
     } else {
       PBL_LOG_ERR("Failed to insert into app cache: %d", added);
-      prv_put_event_error(AppFetchResultGeneralFailure);
+      prv_notify_error(AppFetchResultGeneralFailure);
     }
     prv_cleanup(AppFetchResultSuccess);
 
@@ -293,7 +265,7 @@ void prv_handle_app_fetch_install_response(uint8_t result_code) {
   switch (result_code) {
     case APP_FETCH_RESPONSE_STARTING:
       PBL_LOG_INFO("Phone confirmed it will start sending data");
-      prv_put_event_simple(AppFetchEventTypeStart);
+      prv_notify(AppFetchEventTypeStart, 0);
       put_bytes_expect_init(FETCH_TIMEOUT_MS);
       break;
     case APP_FETCH_RESPONSE_BUSY:

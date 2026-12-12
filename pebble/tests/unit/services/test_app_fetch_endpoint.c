@@ -27,6 +27,14 @@ void app_event_service_subscribe(EventServiceInfo *service_info) {
   return;
 }
 
+static void *s_last_notification;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &app_fetch_observers) {
+    s_last_notification = data;
+  }
+}
+
 void put_bytes_cancel(void) {
 }
 
@@ -70,6 +78,7 @@ struct fake_transport *s_transport;
 /* Start of test */
 
 PBL_TEST_SETUP(app_fetch_endpoint) {
+  s_last_notification = nullptr;
   fake_comm_session_init();
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   fake_transport_set_connected(s_transport, true /* connected */);
@@ -142,7 +151,5 @@ static void prv_fetch_complete_app() {
 PBL_TEST(app_fetch_endpoint, fetch_complete) {
   prv_fetch_complete_app();
 
-  const PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(PEBBLE_APP_FETCH_EVENT, e.type);
-  pbl_test_assert_eq(AppFetchEventTypeFinish, e.app_fetch.type);
+  pbl_test_assert_eq(AppFetchEventTypeFinish, app_fetch_event_type(s_last_notification));
 }

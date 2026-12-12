@@ -3,9 +3,11 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 
@@ -15,8 +17,8 @@
  * @brief Fetches app binaries from the phone.
  *
  * The watch sends an install request for an app to the phone, which then pushes the app, worker
- * and resources over put_bytes. Progress, completion and errors are reported with
- * @c PEBBLE_APP_FETCH_EVENT events; once all parts are received the app is added to the app cache.
+ * and resources over put_bytes. Progress, completion and errors are notified to
+ * @ref app_fetch_observers; once all parts are received the app is added to the app cache.
  * Only one fetch can be in progress at a time. The work runs on SysWorkq.
  * @{
  */
@@ -52,6 +54,46 @@ typedef struct {
   /** App that was fetched. */
   AppInstallId id;
 } AppFetchError;
+
+/** @brief Kind of app fetch notification. */
+typedef enum {
+  /** The fetch started. */
+  AppFetchEventTypeStart,
+  /** The fetch progressed, the value is the percent done. */
+  AppFetchEventTypeProgress,
+  /** The fetch finished successfully. */
+  AppFetchEventTypeFinish,
+  /** The fetch failed, the value is an @ref AppFetchResult. */
+  AppFetchEventTypeError,
+} AppFetchEventType;
+
+/**
+ * @brief Notified as the fetch in progress advances.
+ *
+ * The data packs an @ref AppFetchEventType and a value, read with app_fetch_event_type() and
+ * app_fetch_event_value().
+ */
+OBSERVERS_DECLARE(app_fetch_observers);
+
+/**
+ * @brief Get the kind of an app fetch notification.
+ *
+ * @param data Notification data.
+ * @return Kind of notification.
+ */
+static inline AppFetchEventType app_fetch_event_type(void *data) {
+  return (AppFetchEventType)((uintptr_t)data & 0xff);
+}
+
+/**
+ * @brief Get the value of an app fetch notification.
+ *
+ * @param data Notification data.
+ * @return Percent done or @ref AppFetchResult, depending on the kind.
+ */
+static inline uint8_t app_fetch_event_value(void *data) {
+  return (uint8_t)((uintptr_t)data >> 8);
+}
 
 /**
  * @brief Request the binaries of an app from the phone.

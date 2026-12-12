@@ -57,7 +57,6 @@ typedef enum {
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   PEBBLE_BLOBDB_EVENT,
-  PEBBLE_APP_FETCH_EVENT,
   PEBBLE_REMINDER_EVENT,
   PEBBLE_CALENDAR_EVENT,
   //! A request from the app to the outbox service to handle a message.
@@ -145,23 +144,6 @@ typedef struct PBL_PACKED { // 5 bytes
   uint8_t key_len;          //!< Length of the key including null terminator
 } PebblePrefChangeEvent;
 
-//! Possible results that come back from the INSTALL_COMMAND
-typedef enum {
-  AppFetchEventTypeStart,
-  AppFetchEventTypeProgress,
-  AppFetchEventTypeFinish,
-  AppFetchEventTypeError,
-} AppFetchEventType;
-
-typedef struct PBL_PACKED { // 6 bytes
-  AppFetchEventType type;
-  AppInstallId id;
-  union {
-    uint8_t progress_percent;
-    uint8_t error_code;
-  };
-} PebbleAppFetchEvent;
-
 typedef enum {
   ReminderTriggered,
   ReminderRemoved,
@@ -231,7 +213,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleKillEvent kill;
     PebbleAppFocusEvent app_focus;
     PebbleBlobDBEvent blob_db;
-    PebbleAppFetchEvent app_fetch;
     PebbleReminderEvent reminder;
     PebbleCalendarEvent calendar;
     PebbleWeatherEvent weather;

@@ -5,6 +5,8 @@
 
 #include <pebble/services/app_fetch_endpoint.h>
 
+PBL_WEAK struct observers app_fetch_observers;
+
 bool PBL_WEAK app_fetch_in_progress(void) {
   return false;
 }
