@@ -3,7 +3,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/app_outbox.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/events.h>
 #include <pebble/services/app_outbox_service.h>
 
 extern void app_outbox_service_deinit(void);
@@ -19,26 +19,18 @@ extern uint32_t app_outbox_service_max_message_length(AppOutboxServiceTag tag);
 #include <fake_pebble_tasks.h>
 #include <stubs_syscall_internal.h>
 
-static EventServiceInfo s_app_state_app_outbox_subscription_info;
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void) {
-  return &s_app_state_app_outbox_subscription_info;
-}
-
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-}
-
 void sys_send_pebble_event_to_kernel(PebbleEvent *event) {
   pbl_test_assert_eq(event->type, PEBBLE_APP_OUTBOX_MSG_EVENT);
   event->callback.callback(event->callback.data);
 }
 
 static int s_num_app_outbox_events_sent;
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  pbl_test_assert_eq(e->type, PEBBLE_APP_OUTBOX_SENT_EVENT);
-  pbl_test_assert(e->app_outbox_sent.sent_handler);
-  e->app_outbox_sent.sent_handler(e->app_outbox_sent.status, e->app_outbox_sent.cb_ctx);
+void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
+                                                    void *data) {
+  pbl_test_assert_eq(task, PebbleTask_App);
+  pbl_test_assert_ptr_eq(callback, app_outbox__sent);
+  callback(data);
   ++s_num_app_outbox_events_sent;
-  return true;
 }
 
 void app_message_outbox_handle_app_outbox_message_sent(AppOutboxStatus status, void *cb_ctx) {
@@ -86,12 +78,10 @@ PBL_TEST_SETUP(app_outbox) {
   s_last_message = nullptr;
 
   stubs_syscall_init();
-  s_app_state_app_outbox_subscription_info = (EventServiceInfo){};
   // set to something that is not expected anywhere in the tests:
   s_last_sent_status = AppOutboxStatusUserRangeEnd;
 
   app_outbox_service_init();
-  app_outbox_init();
 }
 
 PBL_TEST_TEARDOWN(app_outbox) {
