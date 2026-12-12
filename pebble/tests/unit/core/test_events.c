@@ -13,6 +13,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/core/events.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/system/die.h>
@@ -60,6 +61,23 @@ struct pbl_msgq *pbl_poll_group_wait(struct pbl_poll_group *g, pbl_timeout_t tim
   return nullptr;
 }
 
+bool pbl_poll_group_is_empty(const struct pbl_poll_group *g) {
+  for (size_t i = 0; i < s_num_members; i++) {
+    if (pbl_msgq_num_used(s_members[i]) > 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static struct pbl_workq *s_work_q;
+static struct pbl_work *s_work;
+
+void pbl_poll_group_set_work(struct pbl_poll_group *g, struct pbl_workq *q, struct pbl_work *work) {
+  s_work_q = q;
+  s_work = work;
+}
+
 static void prv_callback_a(void *data) {
 }
 
@@ -72,7 +90,7 @@ static struct pbl_msgq *prv_kernel_queue(void) {
 
 static PebbleEvent prv_take(void) {
   PebbleEvent e = {};
-  pbl_test_assert(event_take_timeout(&e, PBL_NO_WAIT));
+  pbl_test_assert(event_take(&e));
   return e;
 }
 
@@ -94,10 +112,31 @@ PBL_TEST_TEARDOWN(events) {
 }
 
 PBL_TEST(events, init_polls_process_and_kernel_queues) {
-  pbl_test_assert_eq(s_num_members, 3);
-  pbl_test_assert_ptr_eq(s_members[0], prv_kernel_queue());
-  pbl_test_assert_ptr_eq(s_members[1], event_get_to_kernel_queue(PebbleTask_App));
-  pbl_test_assert_ptr_eq(s_members[2], event_get_to_kernel_queue(PebbleTask_Worker));
+  pbl_test_assert_eq(s_num_members, 4);
+  pbl_test_assert_ptr_eq(s_members[0], event_kernel_to_kernel_event_queue());
+  pbl_test_assert_ptr_eq(s_members[1], prv_kernel_queue());
+  pbl_test_assert_ptr_eq(s_members[2], event_get_to_kernel_queue(PebbleTask_App));
+  pbl_test_assert_ptr_eq(s_members[3], event_get_to_kernel_queue(PebbleTask_Worker));
+}
+
+PBL_TEST(events, pending) {
+  pbl_test_assert(!main_queue_pending());
+  event_put(&(PebbleEvent){.type = PEBBLE_BUTTON_UP_EVENT});
+  pbl_test_assert(main_queue_pending());
+  PebbleEvent e;
+  pbl_test_assert(event_take(&e));
+  pbl_test_assert(!main_queue_pending());
+
+  event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
+  pbl_test_assert(main_queue_pending());
+}
+
+PBL_TEST(events, set_work) {
+  static struct pbl_workq q;
+  static struct pbl_work work;
+  main_queue_set_work(&q, &work);
+  pbl_test_assert_ptr_eq(s_work_q, &q);
+  pbl_test_assert_ptr_eq(s_work, &work);
 }
 
 PBL_TEST(events, to_kernel_queues) {
@@ -110,7 +149,7 @@ PBL_TEST(events, to_kernel_queues) {
 
 PBL_TEST(events, nothing_to_take) {
   PebbleEvent e;
-  pbl_test_assert(!event_take_timeout(&e, PBL_NO_WAIT));
+  pbl_test_assert(!event_take(&e));
 }
 
 PBL_TEST(events, main_posts_to_itself_first) {
@@ -122,7 +161,7 @@ PBL_TEST(events, main_posts_to_itself_first) {
   pbl_test_assert_eq(prv_take().type, PEBBLE_BUTTON_UP_EVENT);
   pbl_test_assert_eq(prv_take().type, PEBBLE_TICK_EVENT);
   PebbleEvent e;
-  pbl_test_assert(!event_take_timeout(&e, PBL_NO_WAIT));
+  pbl_test_assert(!event_take(&e));
 }
 
 PBL_TEST(events, kernel_queue_before_processes) {
@@ -150,7 +189,7 @@ PBL_TEST(events, activated_queue_served_first) {
   // An empty activated kernel queue yields nothing.
   s_forced_activation = prv_kernel_queue();
   PebbleEvent e;
-  pbl_test_assert(!event_take_timeout(&e, PBL_NO_WAIT));
+  pbl_test_assert(!event_take(&e));
 
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
@@ -173,7 +212,7 @@ PBL_TEST(events, try_put_fails_on_full_queue) {
 
 PBL_TEST(events, full_queue_resets) {
   PebbleEvent none;
-  pbl_test_assert(!event_take_timeout(&none, PBL_NO_WAIT));
+  pbl_test_assert(!event_take(&none));
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
   // More distinct callbacks than the tracker holds.
   for (uintptr_t i = 0; i < 31; i++) {
