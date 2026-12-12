@@ -17,6 +17,7 @@
 #include <pebble/core/events.h>
 #include <pebble/services/bluetooth/bt_settings.h>
 #include <pebble/services/bluetooth/handsfree.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
 PBL_LOG_MODULE_DECLARE(service_bluetooth, CONFIG_SERVICE_BLUETOOTH_LOG_LEVEL);
@@ -57,19 +58,16 @@ static void prv_take_audio(struct pbl_work *work);
 static PBL_DELAYED_WORK_DEFINE(s_take_audio_work, prv_take_audio);
 
 static void prv_put_phone_event(PhoneEventType type, const char *number, const char *name) {
-  PebbleEvent event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = type,
-      .source = PhoneCallSource_Handsfree,
-    },
+  PebblePhoneEvent event = {
+    .type = type,
+    .source = PhoneCallSource_Handsfree,
   };
 
   if (type == PhoneEventType_Incoming || type == PhoneEventType_CallerID) {
-    event.phone.caller = phone_call_util_create_caller(number, name);
+    event.caller = phone_call_util_create_caller(number, name);
   }
 
-  event_put(&event);
+  phone_call_service_put_event(&event);
 }
 
 /* The speaker draws more than the default battery discharge limit allows. */

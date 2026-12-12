@@ -7,6 +7,7 @@
 #include <pebble/services/blob_db/ios_notif_pref_db.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
+#include <pebble/services/phone_call.h>
 
 // Stubs
 ////////////////////////////////////////////////////////////////
@@ -51,10 +52,20 @@ uint64_t pbl_uptime_ticks(void) {
   return 0;
 }
 
+static PebblePhoneEvent s_last_phone_event;
+static int s_num_phone_events;
+
+void phone_call_service_put_event(const PebblePhoneEvent *event) {
+  s_last_phone_event = *event;
+  s_num_phone_events++;
+}
+
 PBL_TEST_SETUP(ancs_notifications) {
   s_now = 1;
   fake_notification_storage_reset();
   fake_event_init();
+  s_last_phone_event = (PebblePhoneEvent){};
+  s_num_phone_events = 0;
 }
 
 PBL_TEST_TEARDOWN(ancs_notifications) {
@@ -138,12 +149,10 @@ PBL_TEST(ancs_notifications, handle_phone_call_message) {
 
   ancs_notifications_handle_message(&notif, false, notif_attributes, app_attributes);
 
-  // We just processed an incoming phone call event, there better be a phone event scheduled!
-  PebbleEvent event = fake_event_get_last();
-
-  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
-  pbl_test_assert_eq(event.phone.type, PhoneEventType_Incoming);
-  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
+  // We just processed an incoming phone call event, there better be a phone event put!
+  pbl_test_assert(s_num_phone_events > 0);
+  pbl_test_assert_eq(s_last_phone_event.type, PhoneEventType_Incoming);
+  pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
 }
 
 static void prv_send_social_message(uint32_t uid, uint8_t flags) {
@@ -230,20 +239,16 @@ PBL_TEST(ancs_notifications, handle_phone_call_removed) {
   };
 
   ancs_notifications_handle_notification_removed(&notif);
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
-  pbl_test_assert_eq(event.phone.type, PhoneEventType_Hide);
-  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
-  pbl_test_assert_eq(event.phone.call_identifier, uid);
+  pbl_test_assert_eq(s_num_phone_events, 1);
+  pbl_test_assert_eq(s_last_phone_event.type, PhoneEventType_Hide);
+  pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(s_last_phone_event.call_identifier, uid);
 
   // Make sure that having a matching notification in notif_db still results in a call hide event
   fake_notification_storage_set_existing_ancs_notification(&(Uuid)UUID_SYSTEM, uid);
   ancs_notifications_handle_notification_removed(&notif);
-  event = fake_event_get_last();
-  pbl_test_assert_eq(fake_event_get_count(), 2);
-  pbl_test_assert_eq(event.type, PEBBLE_PHONE_EVENT);
-  pbl_test_assert_eq(event.phone.type, PhoneEventType_Hide);
-  pbl_test_assert_eq(event.phone.source, PhoneCallSource_ANCS);
-  pbl_test_assert_eq(event.phone.call_identifier, uid);
+  pbl_test_assert_eq(s_num_phone_events, 2);
+  pbl_test_assert_eq(s_last_phone_event.type, PhoneEventType_Hide);
+  pbl_test_assert_eq(s_last_phone_event.source, PhoneCallSource_ANCS);
+  pbl_test_assert_eq(s_last_phone_event.call_identifier, uid);
 }

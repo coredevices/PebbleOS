@@ -8,6 +8,7 @@
 #include <pbl_test.h>
 #include <pebble/apps/system/timeline/model.h>
 #include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/phone_call_util.h>
 #include <pebble/services/timeline/timeline.h>
 
 // Fixture
