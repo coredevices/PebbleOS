@@ -19,7 +19,6 @@
         " an assert will trigger telling you that you've accidentally shifted the padding around."
     ],
     "headers": [
-        "pebble/applib/event_service_client.h",
         "pebble/applib/plugin_service_private.h",
         "pebble/applib/graphics/gbitmap_sequence.h",
         "pebble/applib/graphics/gtypes.h",
@@ -218,11 +217,6 @@
         "size_3x_padding": 0,
         "size_3x": 112,
         "dependencies": ["Layer"]
-    }, {
-        "name": "EventServiceInfo",
-        "size_3x_padding": 17,
-        "size_3x": 37,
-        "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "KinoPlayer",
         "size_3x_padding": 20,

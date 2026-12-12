@@ -17,7 +17,6 @@
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/app_worker.h>
 #include <pebble/applib/data_logging.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/tick_timer_service.h>
@@ -127,10 +126,6 @@ PlatformType sys_get_current_app_sdk_platform(void);
 
 bool sys_get_current_app_is_js_allowed(void);
 void sys_app_log(size_t length, void *log_buffer);
-
-void sys_event_service_client_subscribe(EventServiceInfo *handler);
-void sys_event_service_client_unsubscribe(EventServiceInfo *state, EventServiceInfo *handler);
-void sys_event_service_cleanup(PebbleEvent *e);
 
 DataLoggingSessionRef sys_data_logging_create(uint32_t tag, DataLoggingItemType type,
                                               uint16_t item_size, void *buffer, bool resume);

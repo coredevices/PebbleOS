@@ -16,7 +16,6 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/battery_state_service.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gpath.h>
 #include <pebble/applib/graphics/text_resources.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>

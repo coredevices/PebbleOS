@@ -42,7 +42,6 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/debounced_connection_service.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
@@ -417,11 +416,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       e->callback.callback(e->callback.data);
       return;
 
-    case PEBBLE_SUBSCRIPTION_EVENT:
-      // App button events depend on this, so this needs to be in the minimal event handler.
-      event_service_handle_subscription(&e->subscription);
-      return;
-
     default:
       PBL_LOG_VERBOSE("Received an unhandled event (%u)", e->type);
       return;
@@ -500,7 +494,6 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   tick_timer_service_init();
   debounced_connection_service_init();
   observer_add(&s_comm_session_observer);
-  event_service_system_init();
   observer_add(&s_motion_backlight_observer);
 #ifdef CONFIG_TOUCH
   observer_add(&s_touch_raw_observer);
@@ -565,8 +558,6 @@ static void prv_event_work(struct pbl_work *work) {
     if (is_not_masked_out_from_main) {
       prv_handle_event(&e);
     }
-
-    event_service_handle_event(&e);
 
     event_cleanup(&e);
   }

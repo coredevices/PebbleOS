@@ -11,7 +11,6 @@
 #include <pbl/kernel/assert.h>
 
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/option_menu_window.h>
 #include <pebble/applib/ui/ui.h>

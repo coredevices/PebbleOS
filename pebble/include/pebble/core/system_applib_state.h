@@ -4,7 +4,6 @@
 #pragma once
 
 #include <logging/logging_private.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/battery_state_service_private.h>
 #include <pebble/applib/compass_service_private.h>
 #include <pebble/applib/connection_service_private.h>
@@ -21,8 +20,6 @@ LogState *system_applib_get_log_state(void);
 void system_applib_release_log_state(LogState *state);
 
 CompassServiceConfig **system_applib_get_compass_config(void);
-
-EventServiceInfo *system_applib_get_event_service_state(void);
 
 TickTimerServiceState *system_applib_get_tick_timer_service_state(void);
 

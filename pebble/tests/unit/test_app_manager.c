@@ -226,9 +226,6 @@ void app_message_close(void) {
 void dls_inactivate_sessions(PebbleTask task) {
 }
 
-void event_service_clear_process_subscriptions(void) {
-}
-
 void evented_timer_clear_process_timers(PebbleTask task) {
 }
 

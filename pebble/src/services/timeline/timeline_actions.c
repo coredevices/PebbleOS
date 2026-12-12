@@ -15,7 +15,6 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/action_menu_hierarchy.h>
 #include <pebble/applib/ui/action_menu_window_private.h>
 #include <pebble/applib/ui/dialogs/dialog.h>

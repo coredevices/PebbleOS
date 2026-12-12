@@ -385,8 +385,6 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
     if (pbl_msgq_get(queue, &event, PBL_NO_WAIT) != 0) {
       break;
     }
-    // event service does some book-keeping about events, notify it that we're dropping these.
-    sys_event_service_cleanup(&event);
     // cleanup the event, free associated memory if applicable
     event_cleanup(&event);
   }

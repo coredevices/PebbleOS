@@ -143,9 +143,6 @@ void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
 void pebble_task_unregister(PebbleTask task) {
 }
 
-void event_service_clear_process_subscriptions(void) {
-}
-
 bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return false;
 }

@@ -12,7 +12,6 @@
 
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/app_window_stack.h>
@@ -73,7 +72,6 @@ typedef struct RecoveryFUAppData {
 
 static const char *s_qr_url_fmt = "https://qr.repebble.com/?sn=%s&model=%s";
 
-// Unfortunately, the event_service_client_subscribe doesn't take a void *context...
 static RecoveryFUAppData *s_fu_app_data;
 
 static void prv_update_name_text(RecoveryFUAppData *data);

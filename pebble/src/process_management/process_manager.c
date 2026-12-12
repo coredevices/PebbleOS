@@ -32,7 +32,6 @@
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/data_logging/data_logging_service.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/persist.h>
@@ -617,7 +616,6 @@ void process_manager_process_cleanup(PebbleTask task) {
   persist_service_client_close(&context->app_md->uuid);
   event_reset_from_process_queue(task);
   evented_timer_clear_process_timers(task);
-  event_service_clear_process_subscriptions(task);
   observers_clear_task(task);
 #ifdef CONFIG_SERVICE_PLUGIN_SERVICE
   plugin_service_clear_task(task);

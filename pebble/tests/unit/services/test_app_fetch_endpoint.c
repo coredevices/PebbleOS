@@ -20,13 +20,6 @@
 // Stubs
 ////////////////////////////////////
 
-typedef struct {
-} EventServiceInfo;
-
-void app_event_service_subscribe(EventServiceInfo *service_info) {
-  return;
-}
-
 static void *s_last_notification;
 
 void observers_notify(struct observers *observers, void *data) {

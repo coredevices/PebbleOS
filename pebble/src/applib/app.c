@@ -255,8 +255,6 @@ void app_event_loop_common(void) {
       return;
     } else if (event.type == PEBBLE_CALLBACK_EVENT) {
       prv_app_callback_handler(&event);
-    } else {
-      event_service_client_handle_event(&event);
     }
 
     mcu_fpu_cleanup();

@@ -13,7 +13,6 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/services/clock.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/system/factory_reset.h>
@@ -45,7 +44,6 @@ static void prv_factory_reset_non_pfs_data() {
   launcher_block_popups(true);
 
   worker_manager_disable();
-  event_service_clear_process_subscriptions(PebbleTask_App);
 
   if (pbl_bt_prf_store_wipe() != 0) {
     PBL_LOG_ERR("Could not wipe the PRF store");

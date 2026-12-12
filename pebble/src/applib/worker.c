@@ -3,7 +3,6 @@
 
 #include <pbl/logging/logging.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/worker.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/syscall/syscall.h>
@@ -36,8 +35,6 @@ void worker_event_loop(void) {
       event_cleanup(&event);
       return;
     }
-
-    event_service_client_handle_event(&event);
 
     prv_handle_event(&event);
 

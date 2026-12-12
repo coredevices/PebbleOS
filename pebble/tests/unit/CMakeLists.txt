@@ -493,12 +493,6 @@ pebble_unit_test(test_getting_started_button_combo
   DEFINES CONFIG_MFG_MODE
 )
 
-pebble_unit_test(test_event_syscalls
-  SOURCES
-    pebble/src/syscall/event_syscalls.c
-  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
-)
-
 pebble_unit_test(test_qemu_serial
   SOURCES
     pebble/src/debug/qemu/serial_util.c

@@ -3,7 +3,6 @@
 
 #include <pbl/bluetooth/bas.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/battery/battery_state.h>

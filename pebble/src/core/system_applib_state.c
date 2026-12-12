@@ -123,11 +123,6 @@ void system_applib_release_log_state(LogState *state) {
 }
 
 // ---------------------------------------------------------------------------------------------
-EventServiceInfo *system_applib_get_event_service_state(void) {
-  static EventServiceInfo s_event_service_state;
-  return &s_event_service_state;
-}
-
 // --------------------------------------------------------------------------------------------
 TickTimerServiceState *system_applib_get_tick_timer_service_state(void) {
   static TickTimerServiceState s_tick_timer_service_state;
