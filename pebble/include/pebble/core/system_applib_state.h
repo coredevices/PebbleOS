@@ -21,8 +21,6 @@ void system_applib_release_log_state(LogState *state);
 
 CompassServiceConfig **system_applib_get_compass_config(void);
 
-EventServiceInfo *system_applib_get_event_service_state(void);
-
 TickTimerServiceState *system_applib_get_tick_timer_service_state(void);
 
 TouchServiceState *system_applib_get_touch_service_state(void);

@@ -266,24 +266,18 @@ void watchface_init(void) {
   prv_watchface_configure_click_handlers();
 }
 
-void watchface_handle_button_event(PebbleEvent *e) {
+void watchface_handle_button(ButtonId id, bool down) {
   if (prv_should_ignore_button_click()) {
     return;
   }
-  switch (e->type) {
-    case PEBBLE_BUTTON_DOWN_EVENT:
-      s_buttons_pressed |= (BIT_SET << e->button.button_id);
-      click_recognizer_handle_button_down(&s_click_manager.recognizers[e->button.button_id]);
-      prv_check_combo_back_hold();
-      break;
-    case PEBBLE_BUTTON_UP_EVENT:
-      s_buttons_pressed &= ~(BIT_SET << e->button.button_id);
-      prv_check_combo_back_hold();
-      click_recognizer_handle_button_up(&s_click_manager.recognizers[e->button.button_id]);
-      break;
-    default:
-      pbl_panic("Invalid event type: %u", e->type);
-      break;
+  if (down) {
+    s_buttons_pressed |= (BIT_SET << id);
+    click_recognizer_handle_button_down(&s_click_manager.recognizers[id]);
+    prv_check_combo_back_hold();
+  } else {
+    s_buttons_pressed &= ~(BIT_SET << id);
+    prv_check_combo_back_hold();
+    click_recognizer_handle_button_up(&s_click_manager.recognizers[id]);
   }
 }
 
@@ -306,7 +300,7 @@ static void kernel_callback_watchface_launch(void *data) {
 }
 
 void command_watch(void) {
-  launcher_task_add_callback(kernel_callback_watchface_launch, nullptr);
+  main_work_call(kernel_callback_watchface_launch, nullptr);
 }
 
 void watchface_start_low_power(void) {

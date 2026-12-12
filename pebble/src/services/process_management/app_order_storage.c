@@ -3,6 +3,7 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/app_malloc.h>

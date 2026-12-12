@@ -8,7 +8,9 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/phone_ui.h>
 #include <pebble/services/bluetooth/handsfree.h>
 #include <pebble/services/evented_timer.h>
@@ -343,8 +345,8 @@ static void prv_handle_caller_id(PebblePhoneEvent *event) {
   }
 }
 
-PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context) {
-  PebblePhoneEvent event = (PebblePhoneEvent)e->phone;
+PBL_T_STATIC void prv_handle_phone_event(void *data) {
+  PebblePhoneEvent event = *(const PebblePhoneEvent *)data;
 
   if (!alerts_should_notify_for_type(AlertPhoneCall)) {
     prv_handle_call_end(true /* disconnected */);
@@ -399,18 +401,19 @@ PBL_T_STATIC void prv_handle_phone_event(PebbleEvent *e, void *context) {
   phone_call_util_destroy_caller(event.caller);
 }
 
-PBL_T_STATIC void prv_handle_mobile_app_event(PebbleEvent *e, void *context) {
-  if (!e->bluetooth.comm_session_event.is_system) {
+PBL_T_STATIC void prv_handle_mobile_app_event(void *data, void *context) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  if (!event.is_system) {
     return;
   }
 
-  s_mobile_app_is_connected = e->bluetooth.comm_session_event.is_open;
+  s_mobile_app_is_connected = event.is_open;
   if (!s_mobile_app_is_connected && prv_source_needs_mobile_app(s_call_source)) {
     prv_handle_call_end(true /* disconnected */);
   }
 }
 
-PBL_T_STATIC void prv_handle_ancs_disconnected_event(PebbleEvent *e, void *context) {
+PBL_T_STATIC void prv_handle_ancs_disconnected_event(void *data, void *context) {
   if (s_call_source == PhoneCallSource_ANCS) {
     prv_handle_call_end(true /* disconnected */);
   }
@@ -419,27 +422,22 @@ PBL_T_STATIC void prv_handle_ancs_disconnected_event(PebbleEvent *e, void *conte
 //!
 //! Phone Call API
 //!
+void phone_call_service_put_event(const PebblePhoneEvent *event) {
+  main_work_call_copy(prv_handle_phone_event, event, sizeof(*event));
+}
+
 void phone_call_service_init() {
-  static EventServiceInfo phone_event_info;
-  phone_event_info = (EventServiceInfo){
-    .type = PEBBLE_PHONE_EVENT,
-    .handler = prv_handle_phone_event,
+  static struct observer mobile_app_observer = {
+    .observers = &comm_session_observers,
+    .fn = prv_handle_mobile_app_event,
   };
-  event_service_client_subscribe(&phone_event_info);
+  observer_add(&mobile_app_observer);
 
-  static EventServiceInfo mobile_app_event_info;
-  mobile_app_event_info = (EventServiceInfo){
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .handler = prv_handle_mobile_app_event,
+  static struct observer ancs_disconnected_observer = {
+    .observers = &ancs_disconnected_observers,
+    .fn = prv_handle_ancs_disconnected_event,
   };
-  event_service_client_subscribe(&mobile_app_event_info);
-
-  static EventServiceInfo ancs_disconnected_event_info;
-  ancs_disconnected_event_info = (EventServiceInfo){
-    .type = PEBBLE_ANCS_DISCONNECTED_EVENT,
-    .handler = prv_handle_ancs_disconnected_event,
-  };
-  event_service_client_subscribe(&ancs_disconnected_event_info);
+  observer_add(&ancs_disconnected_observer);
 
   s_mobile_app_is_connected = (pbl_pp_session_get_system() != nullptr);
 }

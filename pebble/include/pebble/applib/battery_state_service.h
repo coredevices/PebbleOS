@@ -39,6 +39,6 @@ void battery_state_service_unsubscribe(void);
 //! @return a \ref BatteryChargeState containing the last known data
 BatteryChargeState battery_state_service_peek(void);
 
-//!     @} // end addtogroup PEBBLE_BATTERY_STATE_CHANGE_EVENT
+//!     @} // end addtogroup BatteryStateService
 //!   @} // end addtogroup EventService
 //! @} // end addtogroup Foundation

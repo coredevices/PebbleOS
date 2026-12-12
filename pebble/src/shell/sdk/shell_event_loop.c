@@ -3,7 +3,8 @@
 
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/timeline/peek.h>
@@ -18,9 +19,28 @@
 
 extern void shell_prefs_init(void);
 
+static void prv_notification_changed(void *data, void *context) {
+  if (launcher_popups_are_blocked()) {
+    return;
+  }
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(data, &event)) {
+    return;
+  }
+  // This handles incoming Notifications and actions on Notifications and Reminders
+  notification_window_handle_notification(&event);
+  notifications_put_event(&event);
+}
+
+static struct observer s_notification_observer = {
+  .observers = &notification_observers,
+  .fn = prv_notification_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   notification_window_service_init();
+  observer_add(&s_notification_observer);
   app_inbox_service_init();
   app_outbox_service_init();
   app_message_sender_init();
@@ -30,25 +50,5 @@ void shell_event_loop_init(void) {
   // Start activity tracking if enabled
   if (activity_prefs_tracking_is_enabled()) {
     activity_start_tracking(false /*test_mode*/);
-  }
-}
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_APP_FETCH_REQUEST_EVENT:
-      app_manager_handle_app_fetch_request_event(&e->app_fetch_request);
-      return;
-
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-      notification_window_handle_notification(&e->sys_notification);
-      return;
-
-    case PEBBLE_REMINDER_EVENT:
-      // This handles incoming Reminders
-      notification_window_handle_reminder(&e->reminder);
-      return;
-
-    default:
-      break; // don't care
   }
 }

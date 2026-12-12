@@ -10,6 +10,7 @@
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
 #include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
@@ -219,8 +220,8 @@ void vibes_enqueue_custom_pattern(VibePattern pattern) {
 }
 
 // We can't include stubs_process_manager.h because it conflicts with the two helper includes below
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t callback, void *data) {
+  return true;
 }
 
 // Helper Functions

@@ -3,7 +3,6 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/api.h>
 
 int PBL_WEAK blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
@@ -12,4 +11,10 @@ int PBL_WEAK blob_db_delete(BlobDBId db_id, const uint8_t *key, int key_len) {
 
 void PBL_WEAK blob_db_event_put(enum BlobDBEventType type, BlobDBId db_id, const uint8_t *key,
                                 int key_len) {
+}
+
+PBL_WEAK struct observers blob_db_observers;
+
+bool PBL_WEAK blob_db_get_change(void *data, struct blob_db_change *change) {
+  return false;
 }

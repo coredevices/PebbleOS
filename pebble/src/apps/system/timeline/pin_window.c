@@ -8,6 +8,7 @@
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/timeline/pin_window.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/time.h>
 #include <pebble/ui/modals/modal_manager.h>
 
@@ -121,16 +122,20 @@ void timeline_pin_window_init(TimelinePinWindow *pin_window, TimelineItem *item,
 
 static void prv_pin_window_unload_modal(Window *window) {
   TimelinePinWindow *pin_window = (TimelinePinWindow *)window;
-  event_service_client_unsubscribe(&pin_window->blobdb_event_info);
+  observer_remove(&pin_window->blob_db_observer);
 
   timeline_item_destroy(pin_window->item_detail_layer.item);
   prv_pin_window_unload(window);
   pbl_free(window);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+static void prv_blobdb_event_handler(void *data, void *context) {
   TimelinePinWindow *pin_window = context;
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -154,12 +159,12 @@ void timeline_pin_window_push_modal(TimelineItem *item) {
                                                    });
 
   // Subscribe to pin removal events (handled by timeline app when not modal)
-  pin_window->blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  pin_window->blob_db_observer = (struct observer){
+    .observers = &blob_db_observers,
+    .fn = prv_blobdb_event_handler,
     .context = pin_window,
   };
-  event_service_client_subscribe(&pin_window->blobdb_event_info);
+  observer_add(&pin_window->blob_db_observer);
 
   const bool animated = true;
   modal_window_push((Window *)pin_window, ModalPriorityNotification, animated);

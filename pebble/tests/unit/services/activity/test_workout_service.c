@@ -6,6 +6,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_calculators.h>
@@ -139,20 +140,20 @@ bool activity_get_metric(ActivityMetric metric, uint32_t history_len, int32_t *h
 
 FAKE_VOID_FUNC(workout_utils_send_abandoned_workout_notification);
 
+// The app opening and closing reaches Main later; the tests drive its timers directly
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
+}
+
 // ---------------------------------------------------------------------------------------
 static void prv_inc_steps_and_put_event(int steps) {
   s_total_step_count += steps;
 
-  PebbleEvent event = {
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event = {
-      .type = HealthEventMovementUpdate,
-      .data.movement_update.steps = s_total_step_count,
-    },
+  const struct health_event event = {
+    .type = HealthEventMovementUpdate,
+    .data.movement_update.steps = s_total_step_count,
   };
-  event_put(&event);
 
-  workout_service_health_event_handler(&event.health_event);
+  workout_service_health_event_handler(&event);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -162,18 +163,14 @@ static void prv_inc_steps_and_put_event(int steps) {
 #define CONF_POOR (40)
 
 static void prv_put_hr_event(int bpm, bool off_wrist, uint8_t confidence) {
-  PebbleEvent event = {
-    .type = PEBBLE_HEALTH_SERVICE_EVENT,
-    .health_event = {
-      .type = HealthEventHeartRateUpdate,
-      .data.heart_rate_update.current_bpm = bpm,
-      .data.heart_rate_update.off_wrist = off_wrist,
-      .data.heart_rate_update.confidence = confidence,
-    },
+  const struct health_event event = {
+    .type = HealthEventHeartRateUpdate,
+    .data.heart_rate_update.current_bpm = bpm,
+    .data.heart_rate_update.off_wrist = off_wrist,
+    .data.heart_rate_update.confidence = confidence,
   };
-  event_put(&event);
 
-  workout_service_health_event_handler(&event.health_event);
+  workout_service_health_event_handler(&event);
 }
 
 static void prv_put_bpm_event(int bpm, uint8_t confidence) {

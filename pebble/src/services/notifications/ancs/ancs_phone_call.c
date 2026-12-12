@@ -8,27 +8,24 @@
 #include <pbl/util/utf8_string.h>
 
 #include <pebble/applib/fonts/codepoint.h>
-#include <pebble/core/events.h>
 #include <pebble/services/notifications/ancs/ancs_notifications.h>
 #include <pebble/services/notifications/ancs/ancs_notifications_util.h>
 #include <pebble/services/notifications/ancs/ancs_phone_call.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 
 static struct pbl_wallclock_work s_missed_call_work;
 
 static void prv_put_call_event(PhoneEventType type, uint32_t call_identifier,
                                PebblePhoneCaller *caller) {
-  PebbleEvent event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = type,
-      .source = PhoneCallSource_ANCS,
-      .call_identifier = call_identifier,
-      .caller = caller,
-    }
+  const PebblePhoneEvent event = {
+    .type = type,
+    .source = PhoneCallSource_ANCS,
+    .call_identifier = call_identifier,
+    .caller = caller,
   };
 
-  event_put(&event);
+  phone_call_service_put_event(&event);
 }
 
 static void prv_strip_formatting_chars(char *text) {

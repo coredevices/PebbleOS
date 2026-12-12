@@ -3,7 +3,9 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
+#include <pbl/pp/protocol.h>
+
+#include <pebble/core/comm_session.h>
 
 /**
  * @defgroup services_music_endpoint Music endpoint
@@ -22,9 +24,9 @@
  * Connects this backend, disconnecting AMS, when the phone app runs on Android, macOS, Linux or
  * Windows.
  *
- * @param app_info_event Event reported by the phone app.
+ * @param os Operating system reported by the phone app.
  */
-void music_endpoint_handle_mobile_app_info_event(const PebbleRemoteAppInfoEvent *app_info_event);
+void music_endpoint_handle_mobile_app_info_event(enum pbl_pp_remote_os os);
 
 /**
  * @brief Handle a comm session event.

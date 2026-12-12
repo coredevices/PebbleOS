@@ -15,7 +15,7 @@ typedef enum TouchEventType {
   TouchEvent_PositionUpdate,
 } TouchEventType;
 
-/** @brief Touch event data, carried directly in PebbleTouchEvent */
+/** @brief Touch event data. */
 typedef struct TouchEvent {
   /** Event type. */
   TouchEventType type : 8;
@@ -31,4 +31,4 @@ typedef struct TouchEvent {
   int16_t y;
 } TouchEvent;
 
-static_assert(sizeof(TouchEvent) <= 9, "TouchEvent must stay small; it rides inside PebbleEvent");
+static_assert(sizeof(TouchEvent) <= 9, "TouchEvent is part of the app ABI");

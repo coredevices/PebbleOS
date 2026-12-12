@@ -7,7 +7,7 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 
 /**
@@ -24,9 +24,16 @@
  * - Scheduled: up to @ref DND_NUM_SCHEDULE_SLOTS daily periods, each on its own set of days.
  * - Smart (calendar aware): active while a calendar event is ongoing.
  *
- * Every change of the active state posts a @c PEBBLE_DO_NOT_DISTURB_EVENT.
+ * Every change of the active state notifies @ref do_not_disturb_observers.
  * @{
  */
+
+/**
+ * @brief Notified when DND becomes active or inactive, with the new state as data.
+ *
+ * The data is a @c bool cast to a pointer: `(bool)(uintptr_t)data`.
+ */
+OBSERVERS_DECLARE(do_not_disturb_observers);
 
 /**
  * @brief Daily DND period, in local time.
@@ -220,12 +227,8 @@ void do_not_disturb_handle_clock_change(void);
  */
 void do_not_disturb_handle_pref_synced(void);
 
-/**
- * @brief Re-evaluate smart DND after a calendar event.
- *
- * @param e Calendar event.
- */
-void do_not_disturb_handle_calendar_event(PebbleCalendarEvent *e);
+/** @brief Re-evaluate smart DND after a change of ongoing calendar events. */
+void do_not_disturb_handle_calendar_change(void);
 
 /** @brief Push the manual DND toggle prompt, which sets manual DND to the opposite state. */
 void do_not_disturb_manual_toggle_with_dialog(void);

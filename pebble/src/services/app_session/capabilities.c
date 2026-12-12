@@ -6,7 +6,6 @@
 #include <pbl/settings/settings.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_session.h>
@@ -91,6 +90,8 @@ void app_session_capabilities_evict(const Uuid *app_uuid) {
 // The capabilities of the system session are kept with those of the apps, under a UUID no app
 // has.
 static const Uuid s_system_key = UUID_INVALID_INIT;
+
+OBSERVERS_DEFINE(app_session_system_capabilities_observers);
 static struct pbl_pp_capabilities s_system_capabilities;
 
 void app_session_get_system_capabilities(struct pbl_pp_capabilities *capabilities_out) {
@@ -117,11 +118,7 @@ static void prv_set_system_capabilities(const struct pbl_pp_capabilities *capabi
     return;
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_CAPABILITIES_CHANGED_EVENT,
-    .capabilities.flags_diff = diff,
-  };
-  event_put(&event);
+  observers_notify(&app_session_system_capabilities_observers, nullptr);
 }
 
 static void prv_session_cb(struct pbl_pp_session *session, enum pbl_pp_session_event event,

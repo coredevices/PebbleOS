@@ -10,7 +10,7 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/app_message/app_message_internal.h>
-#include <pebble/core/events.h>
+#include <pebble/process_management/pebble_process_info.h>
 
 extern AppTimer *app_message_outbox_get_ack_nack_timer(void);
 
@@ -343,7 +343,7 @@ void sys_get_app_uuid(Uuid *uuid) {
 
 static void (*s_process_manager_callback)(void *data);
 static void *s_process_manager_callback_data;
-void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx) {
+void sys_current_process_schedule_callback(pbl_work_call_fn_t async_cb, void *ctx) {
   // Expecting the stub to be called only once durning a test:
   pbl_test_assert_ptr_eq(s_process_manager_callback, nullptr);
   pbl_test_assert_ptr_eq(s_process_manager_callback_data, nullptr);

@@ -7,7 +7,10 @@
 
 #include <pbl_test.h>
 #include <pebble/apps/system/timeline/model.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call_util.h>
 #include <pebble/services/timeline/timeline.h>
 
 // Fixture
@@ -44,7 +47,7 @@ void timeline_action_endpoint_invoke_action(const Uuid *id, uint8_t action_id,
                                             AttributeList *attributes) {
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
 }
 
 void timeline_pin_window_push_modal(TimelineItem *item) {

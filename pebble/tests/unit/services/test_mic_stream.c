@@ -4,7 +4,8 @@
 #include <pbl/pp/session.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/audio_endpoint.h>
@@ -17,7 +18,6 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_work.h>
@@ -25,6 +25,19 @@
 // Stubs
 ////////////////////////////////////////////////////////////////
 #include <stubs_logging.h>
+
+// Notifications
+////////////////////////////////////////////////////////////////
+
+static uint32_t s_notify_count;
+static void *s_last_datum;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &mic_stream_observers) {
+    s_notify_count++;
+    s_last_datum = data;
+  }
+}
 
 // Current app
 ////////////////////////////////////////////////////////////////
@@ -211,11 +224,9 @@ static bool prv_start_dictation(void) {
 static uint32_t s_stream_id;
 
 static void prv_assert_stopped_event(MicStreamServiceStopReason reason) {
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_MIC_STREAM_EVENT);
-  pbl_test_assert_eq(e.mic_stream.type, MicStreamEventStopped);
-  pbl_test_assert_eq(e.mic_stream.stop_reason, reason);
-  pbl_test_assert_eq(e.mic_stream.stream_id, s_stream_id);
+  pbl_test_assert_eq(mic_stream_event_type(s_last_datum), MicStreamEventStopped);
+  pbl_test_assert_eq(mic_stream_event_stop_reason(s_last_datum), reason);
+  pbl_test_assert_eq(mic_stream_event_stream_id(s_last_datum), s_stream_id);
 }
 
 static void prv_start_ok(void) {
@@ -228,7 +239,7 @@ static void prv_start_ok(void) {
   pbl_test_assert(!s_mic_running);
   // Reserved so no other app takes the mic meanwhile
   pbl_test_assert(mic_manager_is_busy());
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
 }
 
 static void prv_start_and_accept(void) {
@@ -241,7 +252,8 @@ static void prv_start_and_accept(void) {
 ////////////////////////////////////////////////////////////////
 
 PBL_TEST_SETUP(mic_stream) {
-  fake_event_init();
+  s_notify_count = 0;
+  s_last_datum = nullptr;
   fake_mutex_reset(false);
   fake_pbl_malloc_clear_tracking();
   s_md = (PebbleProcessMd){.is_unprivileged = true};
@@ -306,7 +318,7 @@ PBL_TEST(mic_stream, start_refusals) {
   pbl_test_assert(!mic_stream_service_is_active());
   pbl_test_assert(!mic_manager_is_busy());
   pbl_test_assert_eq(0, s_setup_sessions);
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
 }
 
 PBL_TEST(mic_stream, setup_and_data) {
@@ -319,11 +331,9 @@ PBL_TEST(mic_stream, setup_and_data) {
   pbl_test_assert(s_mic_running);
   pbl_test_assert_eq(FAKE_FRAME_SAMPLES, s_mic_buffer_len);
   pbl_test_assert_eq(MicClientAppStream, mic_manager_get_owner());
-  pbl_test_assert_eq(1, fake_event_get_count());
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_MIC_STREAM_EVENT);
-  pbl_test_assert_eq(e.mic_stream.type, MicStreamEventStarted);
-  pbl_test_assert_eq(e.mic_stream.stream_id, s_stream_id);
+  pbl_test_assert_eq(1, s_notify_count);
+  pbl_test_assert_eq(mic_stream_event_type(s_last_datum), MicStreamEventStarted);
+  pbl_test_assert_eq(mic_stream_event_stream_id(s_last_datum), s_stream_id);
 
   prv_deliver_chunk(42);
   prv_deliver_chunk(43);
@@ -333,7 +343,7 @@ PBL_TEST(mic_stream, setup_and_data) {
 
   // A duplicate setup answer is ignored
   mic_stream_service_handle_setup_result(s_transfer_session, VoiceEndpointResultSuccess);
-  pbl_test_assert_eq(1, fake_event_get_count());
+  pbl_test_assert_eq(1, s_notify_count);
 
   // Only the owner can stop it
   mic_stream_service_stop(PebbleTask_Worker);
@@ -346,7 +356,7 @@ PBL_TEST(mic_stream, setup_and_data) {
   pbl_test_assert_eq(MicClientNone, mic_manager_get_owner());
   pbl_test_assert_eq(1, s_transfer_stopped_count);
   pbl_test_assert_eq(0, s_transfer_cancelled_count);
-  pbl_test_assert_eq(1, fake_event_get_count());
+  pbl_test_assert_eq(1, s_notify_count);
 }
 
 PBL_TEST(mic_stream, refused_by_phone) {
@@ -383,7 +393,7 @@ PBL_TEST(mic_stream, stopped_by_phone) {
 PBL_TEST(mic_stream, focus_lost) {
   // Idle: nothing happens
   mic_stream_service_handle_app_focus_lost();
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
 
   prv_start_and_accept();
   mic_stream_service_handle_app_focus_lost();
@@ -427,7 +437,7 @@ PBL_TEST(mic_stream, preempted_through_mic_manager) {
 
 PBL_TEST(mic_stream, stop_on_app_exit) {
   prv_start_and_accept();
-  const uint32_t events = fake_event_get_count();
+  const uint32_t events = s_notify_count;
 
   mic_stream_service_stop(PebbleTask_Worker);
   pbl_test_assert(mic_stream_service_is_active());
@@ -435,7 +445,7 @@ PBL_TEST(mic_stream, stop_on_app_exit) {
   mic_stream_service_stop(PebbleTask_App);
   pbl_test_assert(!mic_stream_service_is_active());
   pbl_test_assert(!s_mic_running);
-  pbl_test_assert_eq(events, fake_event_get_count());
+  pbl_test_assert_eq(events, s_notify_count);
 
   // Can start again afterwards, with a new id
   const uint32_t first_id = s_stream_id;
@@ -466,7 +476,7 @@ PBL_TEST(mic_stream, endpoint_busy) {
   mic_stream_service_handle_system_preempt();
   pbl_test_assert_eq(0, s_transfer_stopped_count);
   pbl_test_assert_eq(0, s_transfer_cancelled_count);
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
 }
 
 PBL_TEST(mic_stream, system_app_has_no_uuid) {
@@ -481,7 +491,7 @@ PBL_TEST(mic_stream, setup_result_for_another_session_is_ignored) {
   mic_stream_service_handle_setup_result(s_transfer_session - 1, VoiceEndpointResultSuccess);
   pbl_test_assert(!s_mic_running);
   pbl_test_assert(mic_stream_service_is_active());
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
   mic_stream_service_handle_setup_result(s_transfer_session, VoiceEndpointResultSuccess);
   pbl_test_assert(s_mic_running);
 }

@@ -1,11 +1,14 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <inttypes.h>
+
 #include <pbl/analytics/analytics.h>
 #include <pbl/coredump/coredump.h>
 #include <pbl/logging/logging.h>
 
 #include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/debug.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/system/reboot_reason.h>

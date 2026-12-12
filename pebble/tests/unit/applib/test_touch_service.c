@@ -6,34 +6,39 @@
 #include <pbl_test.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/touch/touch.h>
 
 // Stubs
 
-// Fake event service
+struct observers touch_observers;
+
+// Fake observers
 //////////////////////////////////////////
 static int s_subscribe_count;
 static int s_unsubscribe_count;
-static EventServiceInfo *s_subscribed_info;
+static struct observer *s_observer;
 
-void event_service_client_subscribe(EventServiceInfo *info) {
+void observer_add(struct observer *observer) {
+  pbl_test_assert_ptr_eq(observer->observers, &touch_observers);
   s_subscribe_count++;
-  s_subscribed_info = info;
+  s_observer = observer;
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *info) {
+void observer_remove(struct observer *observer) {
   s_unsubscribe_count++;
-  pbl_test_assert_ptr_eq(info, s_subscribed_info);
-  s_subscribed_info = nullptr;
+  pbl_test_assert_ptr_eq(observer, s_observer);
+  s_observer = nullptr;
 }
 
 // Task / state plumbing so prv_get_state() resolves to our test state
 //////////////////////////////////////////
 static TouchServiceState s_state;
 
+static PebbleTask s_current_task = PebbleTask_App;
 PebbleTask pebble_task_get_current(void) {
-  return PebbleTask_App;
+  return s_current_task;
 }
 
 bool sys_app_is_watchface(void) {
@@ -105,19 +110,18 @@ static void prv_order_raw_handler(const TouchEvent *event, void *context) {
   s_raw_seq = ++s_seq;
 }
 
-static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
-  pbl_test_assert(s_subscribed_info != nullptr);
-  PebbleEvent e = {
-    .type = PEBBLE_TOUCH_EVENT,
-    .touch = {
-      .event = {
-        .type = type,
-        .x = x,
-        .y = y,
-      },
-    },
+static void prv_deliver_touch_masked(TouchEventType type, int16_t x, int16_t y, bool app_masked) {
+  pbl_test_assert(s_observer != nullptr);
+  const TouchEvent e = {
+    .type = type,
+    .x = x,
+    .y = y,
   };
-  s_subscribed_info->handler(&e, s_subscribed_info->context);
+  s_observer->fn(touch_event_pack(&e, app_masked), s_observer->context);
+}
+
+static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
+  prv_deliver_touch_masked(type, x, y, false);
 }
 
 // setup / teardown
@@ -125,7 +129,8 @@ static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
 PBL_TEST_SETUP(touch_service) {
   s_subscribe_count = 0;
   s_unsubscribe_count = 0;
-  s_subscribed_info = nullptr;
+  s_observer = nullptr;
+  s_current_task = PebbleTask_App;
   s_touch_reset_count = 0;
   s_system_rec = (HandlerRecord){};
   s_raw_rec = (HandlerRecord){};
@@ -194,7 +199,7 @@ PBL_TEST(touch_service, slots_are_independent) {
   pbl_test_assert_eq(s_raw_rec.calls, 1);
 }
 
-// 3. Event-service subscription is created once and the refcount doesn't leak.
+// 3. The observer is added once and the refcount doesn't leak.
 PBL_TEST(touch_service, subscription_created_once) {
   // First occupied slot subscribes.
   touch_service_set_system_handler(prv_system_handler, &s_system_marker);
@@ -234,4 +239,20 @@ PBL_TEST(touch_service, unsubscribe_keeps_system_slot) {
   pbl_test_assert(s_state.system_handler == prv_system_handler);
   pbl_test_assert(s_state.subscribed);
   pbl_test_assert_eq(s_unsubscribe_count, 0);
+}
+
+// A touch kept from the app reaches neither app slot, but still reaches Main.
+PBL_TEST(touch_service, app_masked_touch) {
+  touch_service_set_system_handler(prv_system_handler, &s_system_marker);
+  touch_service_subscribe(prv_raw_handler, &s_raw_marker);
+
+  prv_deliver_touch_masked(TouchEvent_Touchdown, 3, 4, true);
+  pbl_test_assert_eq(s_system_rec.calls, 0);
+  pbl_test_assert_eq(s_raw_rec.calls, 0);
+
+  s_current_task = PebbleTask_Main;
+  prv_deliver_touch_masked(TouchEvent_Touchdown, 3, 4, true);
+  pbl_test_assert_eq(s_system_rec.calls, 1);
+  pbl_test_assert_eq(s_raw_rec.calls, 1);
+  pbl_test_assert_eq(s_system_rec.last_event.x, 3);
 }

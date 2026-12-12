@@ -7,8 +7,8 @@
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/window_stack.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/alarms/alarm.h>
 #include <trigger_alarm.h>
 
 typedef struct {
@@ -23,12 +23,7 @@ static void handle_init(void) {
   const bool animated = true;
   app_window_stack_push(&data->window, animated);
 
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_ALARM_CLOCK_EVENT,
-    .alarm_clock = {.alarm_time = pbl_realtime(), .alarm_label = "Wake Up"}
-  };
-
-  event_put(&e);
+  observers_notify(&alarm_observers, (void *)(uintptr_t)pbl_realtime());
 }
 
 static void handle_deinit(void) {

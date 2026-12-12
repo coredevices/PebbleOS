@@ -12,11 +12,11 @@
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/compass_service.h>
 #include <pebble/applib/compass_service_private.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/core/system_applib_state.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/services/ecompass.h>
 
 #define PEEK_TIMEOUT_MS 11 * 1000
 
@@ -47,14 +47,15 @@ static CompassServiceConfig **prv_get_config(PebbleTask task) {
   return config;
 }
 
-static void prv_do_data_handle(PebbleEvent *e, void *context) {
-  PebbleCompassDataEvent *m = &e->compass_data;
+static void prv_do_data_handle(void *heading, void *context) {
+  uint8_t calib_status;
+  const CompassHeading magnetic_heading = ecompass_heading_unpack(heading, &calib_status);
 
   CompassHeadingData data = {
     .is_declination_valid = false,
-    .compass_status = m->calib_status,
-    .magnetic_heading = m->magnetic_heading,
-    .true_heading = m->magnetic_heading
+    .compass_status = calib_status,
+    .magnetic_heading = magnetic_heading,
+    .true_heading = magnetic_heading
   };
 
   CompassServiceConfig *config = *prv_get_config(PebbleTask_Unknown);
@@ -107,18 +108,22 @@ int compass_service_set_heading_filter(CompassHeading filter) {
 void compass_service_subscribe(CompassHeadingHandler handler) {
   CompassServiceConfig *config = *prv_get_config(PebbleTask_Unknown);
 
+  // Subscribing again replaces the subscription
+  observer_remove(&config->observer);
   *config = (const CompassServiceConfig){};
   config->compass_cb = handler;
 
-  config->info =
-      (EventServiceInfo){.type = PEBBLE_COMPASS_DATA_EVENT, .handler = &prv_do_data_handle};
+  config->observer = (struct observer){
+    .observers = &ecompass_heading_observers,
+    .fn = prv_do_data_handle,
+  };
 
-  event_service_client_subscribe(&config->info);
+  observer_add(&config->observer);
 }
 
 void compass_service_unsubscribe(void) {
   CompassServiceConfig **config = prv_get_config(PebbleTask_Unknown);
-  event_service_client_unsubscribe(&(*config)->info);
+  observer_remove(&(*config)->observer);
   applib_free(*config);
   *config = nullptr;
 }

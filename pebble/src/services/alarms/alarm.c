@@ -13,19 +13,19 @@
 #include <pbl/kernel/timezone.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/notify/notify.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/string.h>
 #include <pbl/util/testing.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/language_pack.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/event.h>
 
@@ -448,24 +448,16 @@ static bool prv_reload_alarms(struct pbl_settings_file *file) {
   return alarm_found;
 }
 
+OBSERVERS_DEFINE(alarm_observers);
+OBSERVERS_DEFINE(alarm_updated_observers);
+
 // ----------------------------------------------------------------------------------------------
 static void prv_put_alarm_event(void) {
   if (!s_alarms_enabled) {
     return;
   }
 
-  AlarmConfig *config =
-      s_most_recent_alarm_id != ALARM_INVALID_ID ? &s_most_recent_alarm_config : nullptr;
-  const bool is_smart = (config && config->is_smart && activity_tracking_on());
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_ALARM_CLOCK_EVENT,
-    .alarm_clock = {
-      .alarm_time = pbl_realtime(),
-      .alarm_label = is_smart ? pbl_i18n_noop("Smart Alarm") : pbl_i18n_noop("Alarm")
-    }
-  };
-
-  event_put(&e);
+  observers_notify(&alarm_observers, (void *)(uintptr_t)pbl_realtime());
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -1217,8 +1209,7 @@ bool alarm_dismiss_and_delete(void) {
   prv_file_close_and_unlock(&file);
 
   if (delete) {
-    PebbleEvent e = {.type = PEBBLE_ALARM_UPDATED_EVENT};
-    event_put(&e);
+    observers_notify(&alarm_updated_observers, nullptr);
   }
   return delete;
 }
@@ -1383,7 +1374,8 @@ void alarm_handle_clock_change(void) {
 }
 
 // ----------------------------------------------------------------------------------------------
-static void prv_language_change_kernel_bg_callback(void *unused) {
+#ifdef CONFIG_SERVICE_LANGUAGE_PACK
+static void prv_language_changed(const struct pbl_notify_channel *chan) {
   struct pbl_settings_file file;
   if (!prv_file_open_and_lock(&file)) {
     return;
@@ -1392,21 +1384,13 @@ static void prv_language_change_kernel_bg_callback(void *unused) {
   prv_file_close_and_unlock(&file);
 }
 
-static EventServiceInfo s_language_change_event_info;
-
-static void prv_language_change_event_handler(PebbleEvent *event, void *context) {
-  pbl_sys_work_call(prv_language_change_kernel_bg_callback, nullptr);
-}
+PBL_NOTIFY_LISTENER_DEFINE(alarm_language, language_pack_language, prv_language_changed,
+                           &pbl_sys_workq);
+#endif
 
 // ----------------------------------------------------------------------------------------------
 void alarm_init(void) {
   s_next_alarm_time = 0;
-
-  s_language_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_LANGUAGE_CHANGE_EVENT,
-    .handler = prv_language_change_event_handler,
-  };
-  event_service_client_subscribe(&s_language_change_event_info);
 
   struct pbl_settings_file file;
   if (!prv_file_open_and_lock(&file)) {

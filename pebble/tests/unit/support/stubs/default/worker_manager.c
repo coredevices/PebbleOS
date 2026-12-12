@@ -45,3 +45,7 @@ PBL_WEAK AppInstallId sys_worker_manager_get_current_worker_id(void) {
 
 PBL_WEAK void worker_manager_handle_remove_current_worker(void) {
 }
+
+#include <pebble/observers/observers.h>
+
+PBL_WEAK struct observers worker_launch_observers;

@@ -6,7 +6,7 @@
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/window.h>
-#include <pebble/core/events.h>
+#include <pebble/services/timeline/item.h>
 
 #define TIMELINE_PEEK_HEIGHT                                                                   \
   PREFERRED_CONTENT_SIZE_SWITCH(                                                               \
@@ -98,8 +98,8 @@ void timeline_peek_pop(void);
 //! Toggles whether TimelinePeek is enabled. Used by the qemu serial protocol for the SDK.
 void timeline_peek_set_enabled(bool enabled);
 
-//! Handles timeline peek events
-void timeline_peek_handle_peek_event(PebbleTimelinePeekEvent *event);
+//! Shows the current state of the Timeline Peek service
+void timeline_peek_handle_peek_changed(void);
 
 //! Handles process start synchronously. This is synchronous because the app manager needs to know
 //! the new unobstructed area that would result from process start in order to prepare the app

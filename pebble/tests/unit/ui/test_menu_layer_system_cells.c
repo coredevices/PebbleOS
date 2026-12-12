@@ -12,6 +12,7 @@
 #include <pebble/applib/graphics/raw_image.h>
 #include <pebble/applib/ui/menu_layer.h>
 #include <pebble/applib/ui/status_bar_layer.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/resource/resource.h>

@@ -21,12 +21,12 @@
 #include <pebble/applib/voice/transcription_dialog.h>
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/apps/system/reminders/reminder_prefs.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/time.h>
+#include <pebble/services/timeline/reminders.h>
 #include <pebble/services/timeline/timeline.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/timeline_resource_ids.auto.h>
@@ -40,7 +40,6 @@ typedef enum ReminderAppUIState {
 typedef struct ReminderAppData {
   Window window;
   VoiceWindow *voice_window;
-  EventServiceInfo event_service_info;
   TranscriptionDialog transcription_dialog;
   char *dialog_text;
   char *reminder_str;
@@ -180,20 +179,20 @@ static void prv_build_transcription_dialog_text(ReminderAppData *data) {
   strncat(data->dialog_text, tmp, buf_space_remaining);
 }
 
-static void prv_handle_dictation_event(PebbleEvent *e, void *context) {
+static void prv_handle_dictation_result(DictationSessionStatus status, char *text,
+                                        uint32_t timestamp, void *context) {
   ReminderAppData *data = context;
-  const DictationSessionStatus status = e->dictation.result;
 
   if (status == DictationSessionStatusSuccess) {
     if (data->reminder_str) {
       app_free(data->reminder_str);
     }
-    const size_t reminder_str_len = strlen(e->dictation.text);
+    const size_t reminder_str_len = strlen(text);
     data->reminder_str = app_zalloc_check(reminder_str_len + 1 /* \0 */);
-    strcpy(data->reminder_str, e->dictation.text);
+    strcpy(data->reminder_str, text);
     data->reminder_str[reminder_str_len] = '\0';
 
-    data->timestamp = e->dictation.timestamp;
+    data->timestamp = timestamp;
     if (data->timestamp == 0) {
       // If the user didn't specify a time set it to be 1 hour from the current time,
       // rounded up to the nearest 15 min.
@@ -256,14 +255,8 @@ static PBL_NOINLINE void prv_init(void) {
   };
   window_set_window_handlers(window, &handlers);
 
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_DICTATION_EVENT,
-    .handler = prv_handle_dictation_event,
-    .context = data,
-  };
-  event_service_client_subscribe(&data->event_service_info);
-
   data->voice_window = voice_window_create(nullptr, 0, VoiceEndpointSessionTypeNLP);
+  voice_window_set_result_handler(data->voice_window, prv_handle_dictation_result, data);
   voice_window_set_confirmation_enabled(data->voice_window, false);
 
   // Let the main window manage the voice window
@@ -273,7 +266,6 @@ static PBL_NOINLINE void prv_init(void) {
 static void prv_deinit(void) {
   ReminderAppData *data = app_state_get_user_data();
   voice_window_destroy(data->voice_window);
-  event_service_client_unsubscribe(&data->event_service_info);
   app_free(data->dialog_text);
   app_free(data);
 }

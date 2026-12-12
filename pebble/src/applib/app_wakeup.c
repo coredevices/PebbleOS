@@ -6,34 +6,29 @@
 #include <errno.h>
 
 #include <pebble/applib/app_wakeup.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/status.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/wakeup.h>
 #include <pebble/syscall/syscall.h>
 
-static void do_handle(PebbleEvent *e, void *context) {
+static void do_handle(void *data, void *context) {
   WakeupHandler wakeup_handler = app_state_get_wakeup_handler();
   if (wakeup_handler != nullptr) {
-    wakeup_handler(e->wakeup.wakeup_info.wakeup_id, e->wakeup.wakeup_info.wakeup_reason);
+    WakeupInfo info;
+    sys_wakeup_get_fired(&info);
+    wakeup_handler(info.wakeup_id, info.wakeup_reason);
   }
 }
 
 void app_wakeup_service_subscribe(WakeupHandler handler) {
   if (handler) {
     app_state_set_wakeup_handler(handler);
-    // Subscribe to PEBBLE_WAKEUP_EVENT
-    EventServiceInfo *wakeup_event_info = app_state_get_wakeup_event_info();
-    // NOTE: the individual fields of wakeup_event_info are assigned to
-    // instead of writing
-    //     *wakeup_event_info = (EventServiceInfo) { ... }
-    // as the latter would zero out the ListNode embedded in the struct.
-    // Doing so would corrupt the events list if the event was already
-    // subscribed to (the app calls app_wakeup_service_subscribe twice).
-    wakeup_event_info->type = PEBBLE_WAKEUP_EVENT;
-    wakeup_event_info->handler = do_handle;
-    event_service_client_subscribe(wakeup_event_info);
+    // Fields are assigned one by one: the app may subscribe twice, and the observer's link to the
+    // next one must survive.
+    struct observer *wakeup_observer = app_state_get_wakeup_observer();
+    wakeup_observer->observers = &wakeup_observers;
+    wakeup_observer->fn = do_handle;
+    observer_add(wakeup_observer);
   }
 }
 

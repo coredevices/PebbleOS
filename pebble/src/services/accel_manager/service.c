@@ -3,6 +3,9 @@
 
 #include <pbl/kernel/syscall.h>
 
+#include <pebble/core/main_queue.h>
+#include <pebble/observers/observers.h>
+#include <pebble/process_management/process_manager.h>
 #include <pebble/services/accel_manager.h>
 
 #ifdef CONFIG_SENSOR_ACCEL
@@ -23,8 +26,6 @@
 #include <pbl/util/list.h>
 #include <pbl/util/math.h>
 
-#include <pebble/core/events.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/imu/units.h>
 #include <pebble/services/vibe_pattern.h>
 #include <pebble/syscall/syscall.h>
@@ -47,7 +48,7 @@ typedef struct AccelManagerState {
 
   //! Which task we should call the data_cb_handler on
   PebbleTask task;
-  CallbackEventCallback data_cb_handler;
+  pbl_work_call_fn_t data_cb_handler;
   void *data_cb_context;
 
   uint64_t timestamp_ms;    // timestamp of first item in the buffer
@@ -60,19 +61,24 @@ typedef struct AccelManagerState {
 //! List of all registered consumers of accel data. Points to AccelManagerState objects.
 static ListNode *s_data_subscribers = nullptr;
 
-//! Reference count of how many shake subscribers we have. Used to turn off the feature when not
-//! in use.
-static uint8_t s_shake_subscribers_count = 0;
-//! Reference count of how many double tap subscribers we have. Used to turn off the feature when
-//! not in use.
-static uint8_t s_double_tap_subscribers_count = 0;
+//! Tasks observing shakes, by PebbleTask bit. Used to turn off the feature when not in use.
+static PebbleTaskBitset s_shake_tasks = 0;
+//! Tasks observing double taps, by PebbleTask bit. Used to turn off the feature when not in use.
+static PebbleTaskBitset s_double_tap_tasks = 0;
+
+static void prv_shake_changed(PebbleTask task, bool observing);
+static void prv_double_tap_changed(PebbleTask task, bool observing);
+
+OBSERVERS_DEFINE_TRACKED(accel_shake_observers, prv_shake_changed);
+OBSERVERS_DEFINE_TRACKED(accel_double_tap_observers, prv_double_tap_changed);
+OBSERVERS_DEFINE(accel_motion_backlight_observers);
 
 //! Client for shake and double tap events
 static void prv_event_cb(struct pbl_sensing_client *client, const struct pbl_sensor_event *event);
 static void prv_event_work(struct pbl_work *work);
 static struct pbl_sensing_client s_event_client;
 
-//! Events detected, posted from a work item: event_put() may block, which callbacks must not
+//! Events detected, notified from a work item rather than from the sensing callback
 #define EVENT_QUEUE_SIZE 4U
 static struct pbl_sensor_event s_events[EVENT_QUEUE_SIZE];
 static uint8_t s_events_first;
@@ -150,72 +156,47 @@ static int64_t prv_realtime_offset_ms(void) {
 static void prv_update_events(void) {
   uint8_t events = 0U;
 
-  if (s_shake_subscribers_count > 0) {
+  if ((s_shake_tasks != 0) || s_motion_backlight_subscribed) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_SHAKE);
   }
-  if (s_double_tap_subscribers_count > 0) {
+  if (s_double_tap_tasks != 0) {
     events |= PBL_BIT(PBL_SENSOR_EVENT_DOUBLE_TAP);
   }
 
   pbl_sensing_client_set_events(&s_event_client, events);
 }
 
-static void prv_shake_add_subscriber_cb(PebbleTask task) {
+static void prv_set_task(PebbleTaskBitset *tasks, PebbleTask task, bool observing) {
+  const PebbleTaskBitset bit = (PebbleTaskBitset)(1 << task);
   pbl_sensing_lock(ACCEL);
-  if (++s_shake_subscribers_count == 1) {
-    PBL_LOG_DBG("Starting accel shake service");
-    prv_update_events();
+  if (observing) {
+    *tasks |= bit;
+  } else {
+    *tasks &= (PebbleTaskBitset)~bit;
   }
+  prv_update_events();
   pbl_sensing_unlock(ACCEL);
 }
 
-static void prv_shake_remove_subscriber_cb(PebbleTask task) {
-  pbl_sensing_lock(ACCEL);
-  PBL_ASSERTN(s_shake_subscribers_count > 0);
-  if (--s_shake_subscribers_count == 0) {
-    PBL_LOG_DBG("Stopping accel shake service");
-    prv_update_events();
-  }
-  pbl_sensing_unlock(ACCEL);
+static void prv_shake_changed(PebbleTask task, bool observing) {
+  PBL_LOG_DBG("%s observes shakes: %d", pebble_task_get_name(task), observing);
+  prv_set_task(&s_shake_tasks, task, observing);
 }
 
-static void prv_double_tap_add_subscriber_cb(PebbleTask task) {
-  pbl_sensing_lock(ACCEL);
-  if (++s_double_tap_subscribers_count == 1) {
-    PBL_LOG_DBG("Starting accel double tap service");
-    prv_update_events();
-  }
-  pbl_sensing_unlock(ACCEL);
-}
-
-static void prv_double_tap_remove_subscriber_cb(PebbleTask task) {
-  pbl_sensing_lock(ACCEL);
-  PBL_ASSERTN(s_double_tap_subscribers_count > 0);
-  if (--s_double_tap_subscribers_count == 0) {
-    PBL_LOG_DBG("Stopping accel double tap service");
-    prv_update_events();
-  }
-  pbl_sensing_unlock(ACCEL);
+static void prv_double_tap_changed(PebbleTask task, bool observing) {
+  PBL_LOG_DBG("%s observes double taps: %d", pebble_task_get_name(task), observing);
+  prv_set_task(&s_double_tap_tasks, task, observing);
 }
 
 static bool prv_call_data_callback(AccelManagerState *state) {
   switch (state->task) {
+    // Note: These calls may fail if the queue is full but when a new sample
+    // becomes available from the driver, we will retry anyway
     case PebbleTask_App:
     case PebbleTask_Worker:
-    case PebbleTask_Main: {
-      PebbleEvent event = {
-        .type = PEBBLE_CALLBACK_EVENT,
-        .callback = {
-          .callback = state->data_cb_handler,
-          .data = state->data_cb_context,
-        },
-      };
-
-      struct pbl_msgq *queue = pebble_task_get_to_queue(state->task);
-      // Note: This call may fail if the queue is full but when a new sample
-      // becomes available from the driver, we will retry anyway
-      return pbl_msgq_put(queue, &event, PBL_NO_WAIT) == 0;
-    }
+      return process_manager_try_call(state->task, state->data_cb_handler, state->data_cb_context);
+    case PebbleTask_Main:
+      return main_queue_try_call(state->data_cb_handler, state->data_cb_context);
     case PebbleTask_SysWorkq:
       return pbl_sys_work_call(state->data_cb_handler, state->data_cb_context);
     case PebbleTask_SysWorkqHigh:
@@ -308,13 +289,8 @@ static uint32_t prv_compute_delta_pos(AccelData *cur_pos, AccelData *last_pos) {
 
 void accel_manager_set_motion_backlight_enabled(bool enabled) {
   pbl_sensing_lock(ACCEL);
-  if (enabled && !s_motion_backlight_subscribed) {
-    prv_shake_add_subscriber_cb(PebbleTask_Main);
-    s_motion_backlight_subscribed = true;
-  } else if (!enabled && s_motion_backlight_subscribed) {
-    prv_shake_remove_subscriber_cb(PebbleTask_Main);
-    s_motion_backlight_subscribed = false;
-  }
+  s_motion_backlight_subscribed = enabled;
+  prv_update_events();
   pbl_sensing_unlock(ACCEL);
 }
 
@@ -337,12 +313,6 @@ void accel_manager_init(void) {
     .event = prv_event_cb,
   };
   (void)pbl_sensing_client_add(&s_event_client);
-
-  event_service_init(PEBBLE_ACCEL_SHAKE_EVENT, &prv_shake_add_subscriber_cb,
-                     &prv_shake_remove_subscriber_cb);
-
-  event_service_init(PEBBLE_ACCEL_DOUBLE_TAP_EVENT, &prv_double_tap_add_subscriber_cb,
-                     &prv_double_tap_remove_subscriber_cb);
 
 // Apply saved motion sensitivity preference for Asterix/Obelix
 #if defined(CONFIG_ACCEL_SENSITIVITY) && defined(CONFIG_SHELL_PREFS)
@@ -410,7 +380,7 @@ PBL_SYSCALL(AccelManagerState *, sys_accel_manager_data_subscribe, (VAL, AccelSa
   // `handler_task` decides where prv_call_data_callback() dispatches the
   // user-supplied data_cb. For Main/SysWorkq/SysWorkqHigh values
   // the callback ends up invoked directly in kernel mode (either via the
-  // Main event loop's PEBBLE_CALLBACK_EVENT handler, pbl_sys_work_call,
+  // Main queue, pbl_sys_work_call,
   // or pbl_sys_work_call_high) — handing an unprivileged app arbitrary
   // kernel-mode code execution. Force unprivileged callers onto their own
   // task so the dispatch lands in their app/worker event loop instead.
@@ -698,15 +668,13 @@ static void prv_shake_detected(IMUCoordinateAxis axis, int32_t direction) {
   PBL_LOG_DBG("Shake detected; axis=%d, direction=%" PRId32, axis, direction);
 #endif
 
-  PebbleEvent e = {
-    .type = PEBBLE_ACCEL_SHAKE_EVENT,
-    .accel_tap = {
-      .axis = axis,
-      .direction = direction,
-    },
-  };
-
-  event_put(&e);
+  observers_notify(&accel_shake_observers, accel_tap_pack(axis, direction));
+  pbl_sensing_lock(ACCEL);
+  const bool motion_backlight = s_motion_backlight_subscribed;
+  pbl_sensing_unlock(ACCEL);
+  if (motion_backlight) {
+    observers_notify(&accel_motion_backlight_observers, accel_tap_pack(axis, direction));
+  }
 
   PBL_ANALYTICS_ADD(accel_shake_count, 1);
 }
@@ -717,15 +685,7 @@ static void prv_double_tap_detected(IMUCoordinateAxis axis, int32_t direction) {
     return;
   }
 
-  PebbleEvent e = {
-    .type = PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
-    .accel_tap = {
-      .axis = axis,
-      .direction = direction,
-    },
-  };
-
-  event_put(&e);
+  observers_notify(&accel_double_tap_observers, accel_tap_pack(axis, direction));
 
   PBL_ANALYTICS_ADD(accel_double_tap_count, 1);
 }
@@ -792,8 +752,8 @@ void test_accel_manager_reset(void) {
   pbl_sensing_client_remove(&s_event_client);
   pbl_sensing_suspend(ACCEL, false);
   s_data_subscribers = nullptr;
-  s_shake_subscribers_count = 0;
-  s_double_tap_subscribers_count = 0;
+  s_shake_tasks = 0;
+  s_double_tap_tasks = 0;
   s_motion_backlight_subscribed = false;
   s_shake_sensitivity_percent = 100;
   s_shake_sensitivity_set = false;
@@ -805,6 +765,10 @@ void test_accel_manager_reset(void) {
 
 #endif
 #else  // !CONFIG_SENSOR_ACCEL
+OBSERVERS_DEFINE(accel_shake_observers);
+OBSERVERS_DEFINE(accel_double_tap_observers);
+OBSERVERS_DEFINE(accel_motion_backlight_observers);
+
 void accel_manager_set_rotated(bool rotated) {
 }
 

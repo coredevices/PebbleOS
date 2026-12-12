@@ -123,13 +123,13 @@ uint32_t pbl_msgq_num_used(const struct pbl_msgq *q) {
 }
 
 static int s_pbl_msgq_get__interrupted_count;
-static PebbleEvent s_pbl_msgq_get__event;
+static struct pbl_task_call s_pbl_msgq_get__call;
 int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {
   if (s_pbl_msgq_get__interrupted_count > 0) {
     s_pbl_msgq_get__interrupted_count--;
     return -EINTR;
   }
-  *(PebbleEvent *)msg = s_pbl_msgq_get__event;
+  *(struct pbl_task_call *)msg = s_pbl_msgq_get__call;
   return 0;
 }
 
@@ -137,13 +137,7 @@ int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
   return 0;
 }
 
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
-}
-
 void pebble_task_unregister(PebbleTask task) {
-}
-
-void event_service_clear_process_subscriptions(void) {
 }
 
 bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
@@ -193,21 +187,19 @@ int process_metadata_get_res_bank_num(const PebbleProcessMd *md) {
 }
 
 // The event is on the stack of whoever puts it: keep a copy to look at afterwards
-static PebbleEvent s_event_put__copy;
-static PebbleEvent *s_event_put__event;
-void event_put(PebbleEvent *event) {
-  pbl_test_assert(event != nullptr);
-  s_event_put__copy = *event;
-  s_event_put__event = &s_event_put__copy;
+static int s_fetch_count;
+static AppInstallId s_fetch_id;
+static AppFetchUIArgs *s_fetch_args;
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+  s_fetch_count++;
+  s_fetch_id = id;
+  s_fetch_args = fetch_args;
 }
 
-void event_put_from_app(PebbleEvent *event) {
+void main_queue_call_after_process(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   pbl_test_fail("unexpected");
 }
-void event_put_from_process(PebbleTask task, PebbleEvent *event) {
-  pbl_test_fail("unexpected");
-}
-void event_reset_from_process_queue(PebbleTask task) {
+void main_queue_reset_process(PebbleTask task) {
   pbl_test_fail("unexpected");
 }
 
@@ -218,9 +210,11 @@ PBL_TEST_SETUP(process_manager) {
   s_process_metadata_get_res_bank_num__result = 123;
   s_app_manager_launch_new_app__callcount = 0;
   s_app_manager_launch_new_app__config = (typeof(s_app_manager_launch_new_app__config)){};
-  s_event_put__event = nullptr;
+  s_fetch_count = 0;
+  s_fetch_id = INSTALL_ID_INVALID;
+  s_fetch_args = nullptr;
   s_pbl_msgq_get__interrupted_count = 0;
-  s_pbl_msgq_get__event = (PebbleEvent){};
+  s_pbl_msgq_get__call = (struct pbl_task_call){};
   stub_pebble_tasks_set_current(PebbleTask_Main);
 }
 
@@ -251,9 +245,8 @@ PBL_TEST(process_manager, stale_cache_entry_is_refetched) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  pbl_test_assert(s_event_put__event != nullptr);
-  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  pbl_test_assert_eq(s_event_put__event->app_fetch_request.id, 1);
+  pbl_test_assert_eq(s_fetch_count, 1);
+  pbl_test_assert_eq(s_fetch_id, 1);
   pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 0);
 }
 
@@ -267,7 +260,7 @@ PBL_TEST(process_manager, matching_cache_entry_launches) {
 
   process_manager_launch_process(&(ProcessLaunchConfig){.id = 1});
 
-  pbl_test_assert(s_event_put__event == nullptr);
+  pbl_test_assert_eq(s_fetch_count, 0);
   pbl_test_assert_eq(s_app_manager_launch_new_app__callcount, 1);
 }
 
@@ -298,25 +291,27 @@ PBL_TEST(process_manager, requested_kill_survives_a_fetch) {
   process_manager_launch_process(
       &(ProcessLaunchConfig){.id = 1, .forcefully = true, .kill_requested = true});
 
-  pbl_test_assert(s_event_put__event != nullptr);
-  pbl_test_assert_eq(s_event_put__event->type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  const AppFetchUIArgs *fetch_args = s_event_put__event->app_fetch_request.fetch_args;
+  pbl_test_assert_eq(s_fetch_count, 1);
+  const AppFetchUIArgs *fetch_args = s_fetch_args;
   pbl_test_assert(fetch_args != nullptr);
   pbl_test_assert(fetch_args->forcefully);
   pbl_test_assert(fetch_args->kill_requested);
 }
 
-//! A forced close's suspend and resume ends the wait with -EINTR and no event, so it waits again.
+static void prv_call(void *data) {
+}
+
+//! A forced close's suspend and resume ends the wait with -EINTR and no call, so it waits again.
 //! Runs as the worker, the context the stubs provide. The app waits on the same syscall.
-PBL_TEST(process_manager, get_pebble_event_waits_again_after_an_interrupted_wait) {
+PBL_TEST(process_manager, get_call_waits_again_after_an_interrupted_wait) {
   stub_pebble_tasks_set_current(PebbleTask_Worker);
   s_pbl_msgq_get__interrupted_count = 1;
-  s_pbl_msgq_get__event = (PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT};
-  PebbleEvent event = {};
+  s_pbl_msgq_get__call = (struct pbl_task_call){.fn = prv_call};
+  struct pbl_task_call call = {};
 
-  sys_get_pebble_event(&event);
+  sys_process_get_call(&call);
 
-  pbl_test_assert_eq(event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(call.fn == prv_call);
 }
 
 PBL_TEST(process_manager, range_in_region) {

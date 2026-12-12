@@ -8,8 +8,6 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/time.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_cache.h>
@@ -55,16 +53,11 @@
 
 // State for deferred activity initialization
 static bool s_activity_init_deferred = false;
-static EventServiceInfo s_time_event_info;
-
-static void prv_time_set_event_handler(PebbleEvent *e, void *context) {
+void services_normal_handle_time_change(void) {
   // Check if time is now valid and activity init was deferred
   if (s_activity_init_deferred && pbl_realtime() >= MIN_VALID_TIME_TIMESTAMP) {
     // Time is now valid, initialize activity
     s_activity_init_deferred = false;
-
-    // Unsubscribe from time events
-    event_service_client_unsubscribe(&s_time_event_info);
 
     activity_init();
     // If the user had tracking enabled before init was deferred, start tracking now so we
@@ -114,13 +107,6 @@ void services_normal_init(void) {
   } else {
     // Defer activity initialization until time is set properly
     s_activity_init_deferred = true;
-
-    // Subscribe to time set events
-    s_time_event_info = (EventServiceInfo){
-      .type = PEBBLE_SET_TIME_EVENT,
-      .handler = prv_time_set_event_handler,
-    };
-    event_service_client_subscribe(&s_time_event_info);
   }
 
   notifications_init();

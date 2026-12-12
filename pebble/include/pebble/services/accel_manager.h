@@ -5,9 +5,12 @@
 
 #include "accel_manager_types.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/imu/units.h>
 
 /**
  * @defgroup services_accel_manager Accelerometer manager
@@ -17,8 +20,10 @@
  * Each subscriber is a client of the sensing subsystem, which samples the accelerometer for all of
  * them and decimates the samples to each subscriber's rate. They are copied into a buffer the
  * subscriber provides, and once it holds the requested number of samples, the subscriber's
- * callback runs on the task chosen at subscription. The manager also enables shake and double tap
- * detection while event service subscribers exist.
+ * callback runs on the task chosen at subscription. The manager also notifies shakes to
+ * @ref accel_shake_observers and double taps to @ref accel_double_tap_observers, each with its
+ * axis and direction packed in the data (accel_tap_unpack()), and detects them while a task
+ * observes them.
  *
  * The @c sys_ functions are syscalls usable from unprivileged code; subscription handles passed in
  * from userspace are validated against the subscriber list.
@@ -37,6 +42,44 @@
  */
 typedef void (*AccelDataReadyCallback)(void *context);
 
+/** @brief Shakes. Data: accel_tap_pack(). */
+OBSERVERS_DECLARE(accel_shake_observers);
+
+/** @brief Double taps. Data: accel_tap_pack(). */
+OBSERVERS_DECLARE(accel_double_tap_observers);
+
+/**
+ * @brief Shakes, while the motion backlight is enabled. Data: accel_tap_pack().
+ *
+ * Observing them does not enable shake detection: accel_manager_set_motion_backlight_enabled()
+ * does.
+ */
+OBSERVERS_DECLARE(accel_motion_backlight_observers);
+
+/**
+ * @brief Pack a shake or double tap into observer data.
+ *
+ * @param axis Axis.
+ * @param direction Direction along the axis, -1 or 1.
+ * @return Observer data.
+ */
+static inline void *accel_tap_pack(IMUCoordinateAxis axis, int32_t direction) {
+  return (void *)(((uintptr_t)axis & 0xFFU) | ((uintptr_t)(uint8_t)(int8_t)direction << 8));
+}
+
+/**
+ * @brief Unpack a shake or double tap from observer data.
+ *
+ * @param data Observer data.
+ * @param[out] axis Axis.
+ * @param[out] direction Direction along the axis, -1 or 1.
+ */
+static inline void accel_tap_unpack(void *data, IMUCoordinateAxis *axis, int32_t *direction) {
+  const uintptr_t v = (uintptr_t)data;
+  *axis = (IMUCoordinateAxis)(v & 0xFFU);
+  *direction = (int8_t)(uint8_t)(v >> 8);
+}
+
 /** @brief Opaque accelerometer subscription. */
 typedef struct AccelManagerState AccelManagerState;
 
@@ -50,7 +93,7 @@ uint32_t sys_accel_manager_get_max_samples_per_update(void);
 /**
  * @brief Initialize the accelerometer manager.
  *
- * Registers the shake and double tap event services and applies the saved motion sensitivity.
+ * Applies the saved motion sensitivity.
  */
 void accel_manager_init(void);
 
@@ -65,9 +108,10 @@ void accel_manager_init(void);
 void accel_manager_enable(bool on);
 
 /**
- * @brief Enable or disable the kernel's shake subscription for the motion backlight.
+ * @brief Enable or disable shake detection for the motion backlight.
  *
- * When disabled, shake detection is only active if apps have subscribed.
+ * While enabled, shakes are also notified to @ref accel_motion_backlight_observers. When disabled,
+ * shake detection is only active while a task observes @ref accel_shake_observers.
  *
  * @param enabled true to subscribe, false to unsubscribe.
  */

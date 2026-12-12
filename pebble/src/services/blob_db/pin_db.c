@@ -9,8 +9,8 @@
 #include <pbl/util/units.h>
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
@@ -77,15 +77,7 @@ static int prv_insert_serialized_item(const uint8_t *key, int key_len, const uin
       goto done;
     }
     // The app isn't cached. Fetch it!
-    PebbleEvent e = {
-      .type = PEBBLE_APP_FETCH_REQUEST_EVENT,
-      .app_fetch_request = {
-        .id = install_id,
-        .with_ui = false,
-        .fetch_args = nullptr,
-      },
-    };
-    event_put(&e);
+    app_manager_fetch_app(install_id, nullptr);
   }
 
 done:

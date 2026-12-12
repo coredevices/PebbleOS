@@ -18,6 +18,7 @@ fs.md
 i18n.md
 input.md
 logging.md
+notify.md
 pp/index.md
 profiler.md
 rtt.md

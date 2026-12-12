@@ -7,7 +7,6 @@
 #include <pbl/util/memory_segment.h>
 
 #include <pebble/applib/app_message/app_message_internal.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/pbl_std/locale.h>
@@ -49,8 +48,6 @@ typedef struct {
 
   AppInbox *app_message_inbox;
 
-  EventServiceInfo app_outbox_subscription_info;
-
   ApplibInternalEventsInfo applib_internal_events_info;
 
   AnimationState animation_state;
@@ -62,8 +59,6 @@ typedef struct {
   FrameBuffer framebuffer;
 
   GContext graphics_context;
-
-  EventServiceInfo event_service_state;
 
   AccelServiceState accel_state;
 
@@ -105,11 +100,11 @@ typedef struct {
 
   WakeupHandler wakeup_handler;
 
-  EventServiceInfo wakeup_event_info;
+  struct observer wakeup_observer;
 
   SpeakerFinishedCallback speaker_finish_handler;
   void *speaker_finish_ctx;
-  EventServiceInfo speaker_finish_event_info;
+  struct observer speaker_finish_observer;
 
 #ifdef CONFIG_TOUCH
   RecognizerList recognizer_list;
@@ -293,8 +288,6 @@ PBL_NOINLINE void app_state_init(void) {
 
   app_message_init();
 
-  app_outbox_init();
-
   // Set the correct framebuffer size depending on the SDK version
   GSize fb_size;
   app_manager_get_framebuffer_size(&fb_size);
@@ -378,10 +371,6 @@ AppInbox **app_state_get_app_message_inbox(void) {
   return &s_app_state_ptr->app_message_inbox;
 }
 
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void) {
-  return &s_app_state_ptr->app_outbox_subscription_info;
-}
-
 AnimationState *app_state_get_animation_state() {
   return &s_app_state_ptr->animation_state;
 }
@@ -404,10 +393,6 @@ FrameBuffer *app_state_get_framebuffer() {
 
 GContext *app_state_get_graphics_context() {
   return &s_app_state_ptr->graphics_context;
-}
-
-EventServiceInfo *app_state_get_event_service_state(void) {
-  return &s_app_state_ptr->event_service_state;
 }
 
 void app_state_set_user_data(void *data) {
@@ -510,8 +495,8 @@ void app_state_set_wakeup_handler(WakeupHandler handler) {
   s_app_state_ptr->wakeup_handler = handler;
 }
 
-EventServiceInfo *app_state_get_wakeup_event_info(void) {
-  return &s_app_state_ptr->wakeup_event_info;
+struct observer *app_state_get_wakeup_observer(void) {
+  return &s_app_state_ptr->wakeup_observer;
 }
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void) {
@@ -530,8 +515,8 @@ void app_state_set_speaker_finish_ctx(void *ctx) {
   s_app_state_ptr->speaker_finish_ctx = ctx;
 }
 
-EventServiceInfo *app_state_get_speaker_finish_event_info(void) {
-  return &s_app_state_ptr->speaker_finish_event_info;
+struct observer *app_state_get_speaker_finish_observer(void) {
+  return &s_app_state_ptr->speaker_finish_observer;
 }
 
 GBitmap *app_state_legacy2_get_2bit_framebuffer(void) {

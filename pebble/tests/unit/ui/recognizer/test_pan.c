@@ -8,6 +8,7 @@
 #include <pbl_test.h>
 #include <pebble/applib/ui/recognizer/pan.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
 
 // Fakes
 #include <fake_rtc.h>

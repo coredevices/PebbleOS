@@ -9,7 +9,6 @@
 #include <pbl/util/size.h>
 #include <pbl/util/units.h>
 
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>

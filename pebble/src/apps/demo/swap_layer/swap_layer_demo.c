@@ -131,7 +131,7 @@ static void prv_show_incoming_call(void *data) {
 }
 
 static void prv_select_single_click_handler(ClickRecognizerRef recognizer, void *context) {
-  launcher_task_add_callback(prv_show_incoming_call, nullptr);
+  main_work_call(prv_show_incoming_call, nullptr);
 }
 
 static void prv_select_long_click_handler(ClickRecognizerRef recognizer, void *context) {

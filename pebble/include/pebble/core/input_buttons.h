@@ -3,9 +3,34 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include <pebble/applib/ui/click.h>
+#include <pebble/observers/observers.h>
+
+struct button_event {
+  ButtonId id;
+  bool down;
+  //! Kept from the app: a modal, the watchface or a compositor animation has the buttons.
+  bool app_masked;
+};
+
+//! Button presses and releases once Main handled them, data packs a struct button_event.
+OBSERVERS_DECLARE(button_observers);
+
+static inline void *button_event_pack(struct button_event e) {
+  return (void *)(uintptr_t)(e.id | ((uint32_t)e.down << 8) | ((uint32_t)e.app_masked << 9));
+}
+
+static inline struct button_event button_event_unpack(void *data) {
+  const uint32_t v = (uint32_t)(uintptr_t)data;
+  return (struct button_event){
+    .id = (ButtonId)(v & 0xff),
+    .down = (v >> 8) & 1,
+    .app_masked = (v >> 9) & 1,
+  };
+}
 
 //! Input key code that acts as a button.
 uint16_t input_buttons_code(ButtonId id);

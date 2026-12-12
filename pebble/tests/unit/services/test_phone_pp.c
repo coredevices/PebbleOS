@@ -3,11 +3,10 @@
 
 #include <pbl/pp/session.h>
 
-#include <fake_events.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/phone_pp.h>
 
@@ -19,18 +18,25 @@ extern void phone_protocol_msg_callback(struct pbl_pp_session *session, const ui
 
 static const uint32_t expected_cookie = 0x877d41a;
 
+static PebblePhoneEvent s_last_event;
+static int s_num_events;
+
+void phone_call_service_put_event(const PebblePhoneEvent *event) {
+  s_last_event = *event;
+  s_num_events++;
+}
+
 static void prv_assert_last_event(PhoneEventType subtype, bool check_cookie, bool check_name_number,
                                   const char *name, const char *number) {
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_PHONE_EVENT);
-  pbl_test_assert_eq(e.phone.source, PhoneCallSource_PP);
-  pbl_test_assert_eq(e.phone.type, subtype);
+  pbl_test_assert(s_num_events > 0);
+  pbl_test_assert_eq(s_last_event.source, PhoneCallSource_PP);
+  pbl_test_assert_eq(s_last_event.type, subtype);
   if (check_cookie) {
-    pbl_test_assert_eq(e.phone.call_identifier, expected_cookie);
+    pbl_test_assert_eq(s_last_event.call_identifier, expected_cookie);
   }
   if (check_name_number) {
-    pbl_test_assert_str_eq(e.phone.caller->name, name);
-    pbl_test_assert_str_eq(e.phone.caller->number, number);
+    pbl_test_assert_str_eq(s_last_event.caller->name, name);
+    pbl_test_assert_str_eq(s_last_event.caller->number, number);
   }
 }
 
@@ -41,7 +47,8 @@ static struct fake_transport *s_transport;
 static struct pbl_pp_session *s_session;
 
 PBL_TEST_SETUP(phone_pp) {
-  fake_event_init();
+  s_last_event = (PebblePhoneEvent){};
+  s_num_events = 0;
   fake_comm_session_init();
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   s_session = fake_transport_set_connected(s_transport, true /* connected */);
@@ -176,8 +183,7 @@ PBL_TEST(phone_pp, get_phone_call_state_response_disabled) {
   pp_get_phone_state_set_enabled(false);
   uint8_t pp_msg[] = {0x83};
   phone_protocol_msg_callback(s_session, pp_msg, sizeof(pp_msg));
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert_eq(s_num_events, 0);
 }
 
 // Make sure we don't put an incoming call event to a state response - the incoming call state is
@@ -189,5 +195,5 @@ PBL_TEST(phone_pp, get_phone_call_state_response_incoming) {
   fake_sys_work_callbacks_invoke_pending();
 
   // We shouldn't have emitted any event in this case
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_num_events, 0);
 }

@@ -78,7 +78,6 @@
     "pebble/include/pebble/services/ecompass.h",
     "pebble/include/pebble/services/wakeup.h",
     "pebble/include/pebble/syscall/syscall.h",
-    "pebble/include/pebble/core/events.h",
     "pebble/include/pebble/applib/preferred_content_size.h",
     "pebble/include/pebble/applib/ui/action_menu_window.h",
     "pebble/include/pebble/applib/ui/action_menu_hierarchy.h",

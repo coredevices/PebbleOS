@@ -76,43 +76,15 @@ static AppFetchState s_fetch_state;
 // Internal Helper Functions
 ////////////////////////////
 
-//! Puts an error event with the given error code
-static void prv_put_event_error(uint8_t error_code) {
+OBSERVERS_DEFINE(app_fetch_observers);
+
+static void prv_notify(AppFetchEventType type, uint8_t value) {
+  observers_notify(&app_fetch_observers, (void *)(((uintptr_t)value << 8) | type));
+}
+
+static void prv_notify_error(uint8_t error_code) {
   s_fetch_state.prev_error = error_code;
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = AppFetchEventTypeError,
-      .id = s_fetch_state.app_id,
-      .error_code = error_code,
-    }
-  };
-  event_put(&event);
-}
-
-//! Puts an event with the given progress
-static void prv_put_event_progress(uint8_t percent) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = AppFetchEventTypeProgress,
-      .id = s_fetch_state.app_id,
-      .progress_percent = percent,
-    }
-  };
-  event_put(&event);
-}
-
-//! Simply posts the type of event given.
-static void prv_put_event_simple(AppFetchEventType type) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_FETCH_EVENT,
-    .app_fetch = {
-      .type = type,
-      .id = s_fetch_state.app_id,
-    }
-  };
-  event_put(&event);
+  prv_notify(AppFetchEventTypeError, error_code);
 }
 
 //! Recomputes and saves the progress percent for the current application fetch session
@@ -141,7 +113,7 @@ static void prv_cleanup(AppFetchResult result) {
   if (result != AppFetchResultSuccess) {
     put_bytes_cancel();
     app_cache_remove_entry(s_fetch_state.app_id);
-    prv_put_event_error(result);
+    prv_notify_error(result);
   }
 
   s_fetch_state.in_progress = false;
@@ -149,10 +121,10 @@ static void prv_cleanup(AppFetchResult result) {
   PBL_LOG_INFO("App fetch cleanup with result %d", result);
 }
 
-//! Callback triggered by app_fetch_put_bytes_event_handler() when we are receiving
+//! Callback triggered by app_fetch_handle_put_bytes() when we are receiving
 //! put_bytes messages in response to a fetch request to the phone.
 void prv_put_bytes_event_sys_work_cb(void *data) {
-  PebblePutBytesEvent *pb_event = (PebblePutBytesEvent *)data;
+  struct put_bytes_report *pb_event = (struct put_bytes_report *)data;
 
   if (!s_fetch_state.in_progress) {
     return;
@@ -173,7 +145,7 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     goto finally;
   }
 
-  if (pb_event->type == PebblePutBytesEventTypeInitTimeout) {
+  if (pb_event->type == PUT_BYTES_REPORT_INIT_TIMEOUT) {
     PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
     prv_cleanup(AppFetchResultTimeoutError);
   }
@@ -185,12 +157,12 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
   }
 
   // Check for the different types of PutBytes events.
-  if (pb_event->type == PebblePutBytesEventTypeProgress) {
+  if (pb_event->type == PUT_BYTES_REPORT_PROGRESS) {
     // compute and save the new progress, then show it on the progress bar
     uint8_t percent =
         prv_compute_progress_percent(pb_event->object_type, pb_event->progress_percent);
-    prv_put_event_progress(percent);
-  } else if (pb_event->type == PebblePutBytesEventTypeCleanup) {
+    prv_notify(AppFetchEventTypeProgress, percent);
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
     // Mark off each finishing put_bytes transaction in our progress struct
 
     switch (pb_event->object_type) {
@@ -223,14 +195,14 @@ void prv_put_bytes_event_sys_work_cb(void *data) {
     if (added == 0) {
       // Set prev_error as a Success.
       s_fetch_state.prev_error = AppFetchResultSuccess;
-      prv_put_event_simple(AppFetchEventTypeFinish);
+      prv_notify(AppFetchEventTypeFinish, 0);
     } else {
       PBL_LOG_ERR("Failed to insert into app cache: %d", added);
-      prv_put_event_error(AppFetchResultGeneralFailure);
+      prv_notify_error(AppFetchResultGeneralFailure);
     }
     prv_cleanup(AppFetchResultSuccess);
 
-  } else if (pb_event->type == PebblePutBytesEventTypeCleanup) {
+  } else if (pb_event->type == PUT_BYTES_REPORT_CLEANUP) {
     // Start the timeout watchdog again so we can tell if things get hung up
     // before the phone starts sending the next putbytes object.
     // This will only trigger if we've completed a piece and are still
@@ -242,17 +214,16 @@ finally:
   pbl_free(pb_event);
 }
 
-//! Put Bytes handler. Used for keeping track of progress and cleanup events. This is called
-//! from Main's event handler when it receives a PEBBLE_PUT_BYTES_EVENT event. put_bytes
-//! posts these events to inform clients of progress.
-void app_fetch_put_bytes_event_handler(PebblePutBytesEvent *pb_event) {
+//! Put Bytes handler. Used for keeping track of progress and cleanup. put_bytes calls it on
+//! Main to inform clients of progress.
+void app_fetch_handle_put_bytes(const struct put_bytes_report *pb_event) {
   // If an app fetch isn't in progress, ignore it.
   if (!s_fetch_state.in_progress) {
     return;
   }
 
-  PebblePutBytesEvent *pb_event_copy = pbl_malloc_check(sizeof(PebblePutBytesEvent));
-  memcpy(pb_event_copy, pb_event, sizeof(PebblePutBytesEvent));
+  struct put_bytes_report *pb_event_copy = pbl_malloc_check(sizeof(struct put_bytes_report));
+  memcpy(pb_event_copy, pb_event, sizeof(struct put_bytes_report));
   pbl_sys_work_call(prv_put_bytes_event_sys_work_cb, pb_event_copy);
 }
 
@@ -281,7 +252,7 @@ static void prv_app_fetch_binaries_sys_work_cb(void *data) {
     return;
   }
 
-  // We next expect app_fetch_put_bytes_event_handler() to be called when the phone
+  // We next expect app_fetch_handle_put_bytes() to be called when the phone
   // gets our fetch request and issues a putbytes request.
   // Start the timeout watchdog to catch us in case the phone never issues the putbytes request.
   put_bytes_expect_init(FETCH_TIMEOUT_MS);
@@ -293,7 +264,7 @@ void prv_handle_app_fetch_install_response(uint8_t result_code) {
   switch (result_code) {
     case APP_FETCH_RESPONSE_STARTING:
       PBL_LOG_INFO("Phone confirmed it will start sending data");
-      prv_put_event_simple(AppFetchEventTypeStart);
+      prv_notify(AppFetchEventTypeStart, 0);
       put_bytes_expect_init(FETCH_TIMEOUT_MS);
       break;
     case APP_FETCH_RESPONSE_BUSY:

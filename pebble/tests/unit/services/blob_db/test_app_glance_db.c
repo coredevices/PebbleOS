@@ -11,6 +11,8 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/app_glance.h>
+#include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/process_management/app_install_types.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -19,7 +21,6 @@
 // Fakes
 ////////////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_settings.h>
 
 // Stubs
@@ -206,12 +207,21 @@ static const uint8_t s_app_glance_with_invalid_slice_total_sizes[] = {
 // Setup
 ////////////////////////////////////////////////////////////////
 
+static int s_fetch_count;
+static AppInstallId s_fetch_id;
+static AppFetchUIArgs *s_fetch_args;
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+  s_fetch_count++;
+  s_fetch_id = id;
+  s_fetch_args = fetch_args;
+}
+
 PBL_TEST_SETUP(app_glance_db) {
   s_app_cache_entry_exists = true;
   s_app_install_id = 1;
   RESET_FAKE(app_cache_app_launched);
 
-  fake_event_init();
+  s_fetch_count = 0;
   fake_settings_reset();
   app_glance_db_init();
 }
@@ -612,11 +622,9 @@ PBL_TEST(app_glance_db, insert_app_not_in_cache) {
                                           s_app_glance_basic, sizeof(s_app_glance_basic)),
                      0);
 
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_APP_FETCH_REQUEST_EVENT);
-  pbl_test_assert(!e.app_fetch_request.with_ui);
-  pbl_test_assert_eq(e.app_fetch_request.id, 10);
+  pbl_test_assert_eq(s_fetch_count, 1);
+  pbl_test_assert_eq(s_fetch_id, 10);
+  pbl_test_assert(s_fetch_args == nullptr);
 }
 
 PBL_TEST(app_glance_db, insert_app_in_cache) {

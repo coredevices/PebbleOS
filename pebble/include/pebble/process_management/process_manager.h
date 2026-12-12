@@ -8,12 +8,12 @@
 
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/platform.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/process_management/launch_config.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/wakeup.h>
 
 // Used to identify invalid or system app when using app_bank calls
 #define INVALID_BANK_ID    ~0
@@ -42,9 +42,9 @@ typedef struct ProcessContext {
   void *load_start;
   void *load_end;
 
-  //! Queue used to send events to the process. The process will read PebbleEvents from here using
-  //! sys_get_pebble_event.
-  struct pbl_msgq *to_process_event_queue;
+  //! Calls for the process, which takes them with sys_process_get_call(). A call without a
+  //! function asks the process to deinit.
+  struct pbl_msgq *to_process_queue;
 
   //! This bool indicates that we can safely stop and delete the process without causing
   //! any instability to the rest of the system. This is set in both graceful (process closing
@@ -139,17 +139,14 @@ void process_manager_process_cleanup(PebbleTask task);
 //! Get the args for the current process
 const void *process_manager_get_current_process_args(void);
 
-//! Send an event to the process' event loop
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e);
+//! Call @p fn on the process' task. A process whose queue stays full for a second is closed.
+//! @return false if the call was dropped.
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data);
 
-//! Get the number of messages currently waiting to be processed by the process
-uint32_t process_manager_process_events_waiting(PebbleTask task);
+//! Like process_manager_call(), but drop the call if the queue is full, without closing.
+bool process_manager_try_call(PebbleTask task, pbl_work_call_fn_t fn, void *data);
 
-//! Wrapper for \ref process_manager_send_event_to_process to send callback events to the app
-void process_manager_send_callback_event_to_process(PebbleTask task, void (*callback)(void *),
-                                                    void *data);
-
-//! Send a kill event for the given process to Main
+//! Close the process on Main once it handled the calls it queued, dropping its pending calls.
 void process_manager_put_kill_process_event(PebbleTask task, bool gracefully);
 
 //! Return true if the current process was compiled with any 2.x SDK

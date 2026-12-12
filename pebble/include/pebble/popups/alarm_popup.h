@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
+#include <time.h>
 
 #ifdef CONFIG_SPEAKER
 // Full volume = 0 dB DAC gain, the loudest undistorted level; the user's
@@ -11,4 +11,4 @@
 #define ALARM_SPEAKER_VOLUME 100
 #endif
 
-void alarm_popup_push_window(PebbleAlarmClockEvent *e);
+void alarm_popup_push_window(time_t alarm_time);

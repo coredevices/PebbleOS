@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/applib/ui/window.h>
 #include <pebble/apps/system/launcher/default/app_glance_service.h>
 #include <pebble/process_management/app_menu_data_source.h>
 #include <pebble/shell/system_theme_style.h>

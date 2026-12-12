@@ -69,3 +69,6 @@ PBL_WEAK Version sys_get_current_app_sdk_version(void) {
 
 void PBL_WEAK app_manager_get_framebuffer_size(GSize *size) {
 }
+
+PBL_WEAK void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args) {
+}

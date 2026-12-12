@@ -5,6 +5,7 @@
 
 #include "ram_storage.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 #include <pbl/kernel/malloc.h>

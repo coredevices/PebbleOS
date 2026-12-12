@@ -15,8 +15,8 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/app_glance.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
+#include <pebble/process_management/app_manager.h>
 #include <pebble/services/app_cache.h>
 #include <pebble/services/blob_db/app_glance_db.h>
 #include <pebble/services/blob_db/app_glance_db_private.h>
@@ -726,15 +726,7 @@ int app_glance_db_insert(const uint8_t *key, int key_len, const uint8_t *val, in
       app_cache_app_launched(app_id);
     } else {
       // The app isn't cached. Fetch it!
-      PebbleEvent e = {
-        .type = PEBBLE_APP_FETCH_REQUEST_EVENT,
-        .app_fetch_request = {
-          .id = app_id,
-          .with_ui = false,
-          .fetch_args = nullptr,
-        },
-      };
-      event_put(&e);
+      app_manager_fetch_app(app_id, nullptr);
     }
   } else if (!app_install_id_from_system(app_id)) {
     // App is not installed (not in app db and not a system app). Do not insert the glance

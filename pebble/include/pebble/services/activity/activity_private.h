@@ -16,8 +16,7 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 
 /**
@@ -514,7 +513,7 @@ typedef struct {
   AccelServiceState *accel_session;
 
   /** Battery state subscription, to track the charger. */
-  EventServiceInfo charger_subscription;
+  struct observer charger_observer;
 
   /** Today's step metrics. */
   ActivityStepData step_data;

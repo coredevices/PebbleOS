@@ -9,6 +9,7 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
@@ -17,7 +18,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/worker_manager.h>
@@ -70,6 +70,8 @@ PBL_LOG_MODULE_DEFINE(service_app_cache, CONFIG_SERVICE_APP_CACHE_LOG_LEVEL);
 #define NEVER_EVICT_LIST_SIZE (3)
 
 static PBL_MUTEX_DEFINE(s_app_cache_mutex);
+
+OBSERVERS_DEFINE(app_cache_observers);
 
 //! Actual data structure stored in flash about an app cache entry
 typedef struct PBL_PACKED {
@@ -563,14 +565,7 @@ int app_cache_remove_entry(AppInstallId app_id) {
   }
 
   if (rv == 0) {
-    PebbleEvent e = {
-      .type = PEBBLE_APP_CACHE_EVENT,
-      .app_cache_event = {
-        .cache_event_type = PebbleAppCacheEvent_Removed,
-        .install_id = app_id,
-      },
-    };
-    event_put(&e);
+    observers_notify(&app_cache_observers, (void *)(intptr_t)app_id);
   }
 unlock:
   pbl_mutex_unlock(&s_app_cache_mutex);

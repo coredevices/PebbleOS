@@ -6,30 +6,35 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include <pbl/analytics/analytics.h>
 #include <pbl/console/console.h>
 #include <pbl/cron/cron.h>
+#include <pbl/kernel/irq.h>
+#include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
-#include <pbl/mcu/fpu.h>
 #include <pbl/task_wdt/task_wdt.h>
 
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/boot/bootbit.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/core/low_power.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/core/system_applib_state.h>
 #include <pebble/debug/qemu/serial.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/app_run_state.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
+#include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -37,11 +42,9 @@
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/debounced_connection_service.h>
 #include <pebble/services/ecompass.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/light.h>
-#include <pebble/services/music_internal.h>
 #include <pebble/services/put_bytes/put_bytes.h>
 #include <pebble/system/factory_reset.h>
 #include <pebble/system/panic.h>
@@ -84,33 +87,32 @@ static uint64_t s_back_quickpress_last = 0;
 static int s_back_quickpress_count = 0;
 #endif
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
-  PebbleEvent event = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = callback,
-      .data = data,
-    },
-  };
-  event_put(&event);
+PBL_WORKQ_DEFINE(main_workq);
+
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
+  main_queue_call(callback, data);
+}
+
+struct prv_copy_call {
+  pbl_work_call_fn_t fn;
+  uint8_t data[];
+};
+
+static void prv_copy_call_run(void *data) {
+  struct prv_copy_call *call = data;
+  call->fn(call->data);
+  pbl_free(call);
+}
+
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size) {
+  struct prv_copy_call *call = pbl_malloc_check(sizeof(*call) + size);
+  call->fn = fn;
+  memcpy(call->data, data, size);
+  main_work_call(prv_copy_call_run, call);
 }
 
 bool launcher_task_is_current_task(void) {
   return (pebble_task_get_current() == PebbleTask_Main);
-}
-
-//! Return true if event could cause pop-up
-//! Used in getting started and during firmware update
-static bool launcher_is_popup_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-    case PEBBLE_ALARM_CLOCK_EVENT:
-    case PEBBLE_BATTERY_CONNECTION_EVENT:
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
-      return true;
-    default:
-      return false;
-  }
 }
 
 static int s_block_popup_count = 0;
@@ -165,6 +167,142 @@ static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
 }
 #endif
 
+static void prv_motion_backlight_shake(void *data, void *context) {
+  if (backlight_is_motion_enabled()) {
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    const bool dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
+    if (!dnd_suppresses_backlight)
+#endif
+    {
+      light_enable_interaction();
+    }
+  }
+}
+
+static struct observer s_motion_backlight_observer = {
+  .observers = &accel_motion_backlight_observers,
+  .fn = prv_motion_backlight_shake,
+};
+
+#ifdef CONFIG_TOUCH
+static void prv_touch_raw(void *data, void *context) {
+  TouchEvent touch = touch_event_unpack(data, nullptr);
+  // Raw touches only navigate (and hold the backlight) while the
+  // interaction session is active; unarmed contact on the idle watchface
+  // stays fully inert. Release on liftoff ungated so the refcount can't
+  // leak if the session expired or touch was disabled mid-touch.
+  TouchWakeGateResult gate = {};
+  const bool is_modal_focused =
+      (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
+  if (touch.type == TouchEvent_Touchdown) {
+    const bool armed = touch_session_is_active();
+    // Light follows touch only where something consumes the touch: the
+    // modal twin, a live app nav twin (system app under the nav pref, or
+    // an explicit opt-in), a raw-subscribed app, or the armed watchface
+    // (so touch keeps the woken screen lit). A third-party app that never
+    // subscribed to touch gets no touchdown light.
+    const bool backlight_driven =
+        (touch_nav_enabled() && (is_modal_focused || app_manager_is_watchface_running())) ||
+        touch_app_nav_active() || touch_has_app_subscribers();
+    bool dnd_suppresses_backlight = false;
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
+#endif
+    // Also gate on the global touch switch: a Touchdown that raced past a
+    // global-off toggle must not grab an unreleasable backlight hold once touch
+    // is disabled. Both the toggle and this handler run on Main, so the switch
+    // is already settled. DnD only suppresses the light; an armed touch still
+    // navigates.
+    if (armed && backlight_driven && !dnd_suppresses_backlight &&
+        touch_service_is_globally_enabled()) {
+      light_touch_down();
+    }
+    gate = (TouchWakeGateResult){.latch = !armed};
+    if (!armed) {
+      PBL_ANALYTICS_ADD(touch_gated_touchdown_count, 1);
+    }
+    s_touch_contact_engaged = false;
+    // A finger on the screen is ongoing interaction: halt the app idle timeout until liftoff.
+    // A motionless hold emits no further touch events, so a timer refresh alone can't cover it.
+    app_idle_timeout_touch_down();
+  } else if (touch.type == TouchEvent_PositionUpdate) {
+    s_touch_contact_engaged = true;
+    touch_session_extend();
+    light_touch_moved();
+  } else if (touch.type == TouchEvent_Liftoff) {
+    light_touch_up();
+    // A contact that neither moved nor formed a gesture is indistinguishable from a false
+    // trigger; letting it extend the session would let a stream of them sustain itself.
+    if (s_touch_contact_engaged) {
+      touch_session_extend();
+    }
+    app_idle_timeout_touch_up();
+  }
+  // Keep the touch from the app while the compositor animates or a modal is focused. Otherwise a
+  // gesture over a focused modal reaches both the kernel (modal) twin and the app twin
+  // underneath, firing two actions for one gesture; masking the app leaves the modal twin as the
+  // sole handler (mirrors the button path).
+  const bool app_masked = compositor_is_animating() || is_modal_focused;
+  // Stamp on every event so the whole gesture carries the Touchdown latch.
+  touch_wake_gate_stamp(&touch, gate);
+  if (!is_modal_focused && !app_manager_is_watchface_running()) {
+    prv_map_touch_to_app_framebuffer(&touch);
+  }
+  touch_deliver(&touch, app_masked);
+}
+
+static struct observer s_touch_raw_observer = {
+  .observers = &touch_raw_observers,
+  .fn = prv_touch_raw,
+};
+
+static void prv_touch_gesture(void *data, void *context) {
+  const GestureEvent gesture = gesture_event_unpack(data);
+  if (gesture.type == GestureEvent_Palm) {
+    // palm gesture turns off the backlight
+    light_touch_up();
+    light_enable(false);
+    touch_session_reset();
+    return;
+  }
+  s_touch_contact_engaged = true;
+
+  bool wake_on_gesture = false;
+  switch (backlight_get_touch_wake()) {
+    case BacklightTouchWake_Tap:
+      wake_on_gesture =
+          (gesture.type == GestureEvent_Tap || gesture.type == GestureEvent_DoubleTap);
+      break;
+    case BacklightTouchWake_DoubleTap:
+      wake_on_gesture = (gesture.type == GestureEvent_DoubleTap);
+      break;
+    case BacklightTouchWake_Off:
+    default:
+      break;
+  }
+  if (wake_on_gesture) {
+    // The wake gesture is the deliberate act that opens the touch session;
+    // arm even when DnD keeps the light off, so touch still works.
+    touch_session_arm(TouchSessionArmSource_WakeGesture);
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    const bool dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
+    if (!dnd_suppresses_backlight)
+#endif
+    {
+      light_enable_interaction();
+    }
+  }
+}
+
+static struct observer s_touch_gesture_observer = {
+  .observers = &touch_gesture_observers,
+  .fn = prv_touch_gesture,
+};
+#endif
+
 void launcher_cancel_force_quit(void) {
   s_force_quit_was_cancelled = true;
   pbl_delayed_work_cancel(&s_back_hold_timer);
@@ -192,15 +330,16 @@ static void back_button_force_quit_handler(struct pbl_work *work) {
   // Happens on the work queue thread -- the launcher task may still be "behind"
   // on servicing events, so do check again later once *this* event gets
   // serviced to see if this is still relevant!
-  launcher_task_add_callback(launcher_force_quit_app, nullptr);
+  main_work_call(launcher_force_quit_app, nullptr);
 }
 
-static void launcher_handle_button_event(PebbleEvent *e) {
-  ButtonId button_id = e->button.button_id;
+void launcher_handle_button(void *data) {
+  struct button_event e = button_event_unpack(data);
+  ButtonId button_id = e.id;
   const bool watchface_running = app_manager_is_watchface_running();
 
   // trigger the backlight on any button down event
-  if (e->type == PEBBLE_BUTTON_DOWN_EVENT) {
+  if (e.down) {
     PBL_ANALYTICS_ADD(button_pressed_count, 1);
 
     if (button_id == BUTTON_ID_BACK && !watchface_running &&
@@ -234,7 +373,7 @@ static void launcher_handle_button_event(PebbleEvent *e) {
     touch_session_arm(TouchSessionArmSource_Button);
 #endif
     light_button_pressed();
-  } else if (e->type == PEBBLE_BUTTON_UP_EVENT) {
+  } else {
     if (button_id == BUTTON_ID_BACK) {
       launcher_cancel_force_quit();
     }
@@ -243,341 +382,19 @@ static void launcher_handle_button_event(PebbleEvent *e) {
 
   app_idle_timeout_refresh();
 
-  if (compositor_is_animating()) {
-    // mask the app task if we're already animating
-    e->task_mask |= 1 << PebbleTask_App;
-    return;
-  }
-
   const bool is_modal_focused =
       (modal_manager_get_enabled() && !(modal_manager_get_properties() & ModalProperty_Unfocused));
-  if (is_modal_focused) {
-    // mask the app task if a modal is on top
-    e->task_mask |= 1 << PebbleTask_App;
-    modal_manager_handle_button_event(e);
-    return;
+  if (compositor_is_animating()) {
+    e.app_masked = true;
+  } else if (is_modal_focused) {
+    e.app_masked = true;
+    modal_manager_handle_button(e.id, e.down);
+  } else if (watchface_running) {
+    e.app_masked = true;
+    watchface_handle_button(e.id, e.down);
   }
 
-  if (watchface_running) {
-    watchface_handle_button_event(e);
-    // suppress the button event from the app task
-    e->task_mask |= 1 << PebbleTask_App;
-  }
-}
-
-// This function should handle very basic events (Button clicks, app launching, battery events,
-// crashes, etc.
-static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_BUTTON_DOWN_EVENT:
-    case PEBBLE_BUTTON_UP_EVENT:
-      launcher_handle_button_event(e);
-      return;
-
-    case PEBBLE_BATTERY_CONNECTION_EVENT: {
-      const bool is_connected = e->battery_connection.is_connected;
-      battery_state_handle_connection_event(is_connected);
-      if (is_connected) {
-        light_enable_interaction();
-      } else {
-      }
-#ifdef CONFIG_SERVICE_STATIONARY_MODE
-      stationary_handle_battery_connection_change_event();
-#endif
-      return;
-    }
-
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
-      battery_monitor_handle_state_change_event(e->battery_state.new_state);
-#ifdef CONFIG_SENSOR_MAG
-      ecompass_handle_battery_state_change_event(e->battery_state.new_state);
-#endif
-      return;
-
-    case PEBBLE_RENDER_READY_EVENT:
-      compositor_app_render_ready();
-      return;
-
-#ifdef CONFIG_SERVICE_MUSIC
-    case PEBBLE_MEDIA_EVENT:
-      music_handle_media_event(&e->media);
-      return;
-#endif
-
-    case PEBBLE_ACCEL_SHAKE_EVENT:
-      if (backlight_is_motion_enabled()) {
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        const bool dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
-        if (!dnd_suppresses_backlight)
-#endif
-        {
-          light_enable_interaction();
-        }
-      }
-      return;
-
-#ifdef CONFIG_TOUCH
-    case PEBBLE_TOUCH_EVENT: {
-      // Raw touches only navigate (and hold the backlight) while the
-      // interaction session is active; unarmed contact on the idle watchface
-      // stays fully inert. Release on liftoff ungated so the refcount can't
-      // leak if the session expired or touch was disabled mid-touch.
-      TouchWakeGateResult gate = {};
-      const bool is_modal_focused = (modal_manager_get_enabled() &&
-                                     !(modal_manager_get_properties() & ModalProperty_Unfocused));
-      if (e->touch.event.type == TouchEvent_Touchdown) {
-        const bool armed = touch_session_is_active();
-        // Light follows touch only where something consumes the touch: the
-        // modal twin, a live app nav twin (system app under the nav pref, or
-        // an explicit opt-in), a raw-subscribed app, or the armed watchface
-        // (so touch keeps the woken screen lit). A third-party app that never
-        // subscribed to touch gets no touchdown light.
-        const bool backlight_driven =
-            (touch_nav_enabled() && (is_modal_focused || app_manager_is_watchface_running())) ||
-            touch_app_nav_active() || touch_has_app_subscribers();
-        bool dnd_suppresses_backlight = false;
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
-#endif
-        // Also gate on the global touch switch: a Touchdown that raced past a
-        // global-off toggle (different queues, no global FIFO) must not grab an
-        // unreleasable backlight hold once touch is disabled. Both the toggle
-        // and this handler run on Main, so the switch is already settled.
-        // DnD only suppresses the light; an armed touch still navigates.
-        if (armed && backlight_driven && !dnd_suppresses_backlight &&
-            touch_service_is_globally_enabled()) {
-          light_touch_down();
-        }
-        gate = (TouchWakeGateResult){.latch = !armed};
-        if (!armed) {
-          PBL_ANALYTICS_ADD(touch_gated_touchdown_count, 1);
-        }
-        s_touch_contact_engaged = false;
-        // A finger on the screen is ongoing interaction: halt the app idle timeout until liftoff.
-        // A motionless hold emits no further touch events, so a timer refresh alone can't cover it.
-        app_idle_timeout_touch_down();
-      } else if (e->touch.event.type == TouchEvent_PositionUpdate) {
-        s_touch_contact_engaged = true;
-        touch_session_extend();
-        light_touch_moved();
-      } else if (e->touch.event.type == TouchEvent_Liftoff) {
-        light_touch_up();
-        // A contact that neither moved nor formed a gesture is indistinguishable from a false
-        // trigger; letting it extend the session would let a stream of them sustain itself.
-        if (s_touch_contact_engaged) {
-          touch_session_extend();
-        }
-        app_idle_timeout_touch_up();
-      }
-      if (compositor_is_animating() || is_modal_focused) {
-        // Mask the app task while the compositor animates or a modal is focused. Otherwise a
-        // gesture over a focused modal reaches both the kernel (modal) twin and the app twin
-        // underneath, firing two actions for one gesture; masking the app leaves the modal twin
-        // as the sole handler (mirrors the button path above). Stamp WITHOUT returning so the
-        // wake-gate latch below still runs.
-        e->task_mask |= 1 << PebbleTask_App;
-      }
-      // Stamp on every event so the whole gesture carries the Touchdown latch.
-      TouchEvent touch = e->touch.event;
-      touch_wake_gate_stamp(&touch, gate);
-      if (!is_modal_focused && !app_manager_is_watchface_running()) {
-        prv_map_touch_to_app_framebuffer(&touch);
-      }
-      e->touch.event = touch;
-      return;
-    }
-#endif
-
-    case PEBBLE_GESTURE_EVENT: {
-#ifdef CONFIG_TOUCH
-      if (e->gesture.event.type == GestureEvent_Palm) {
-        // palm gesture turns off the backlight
-        light_touch_up();
-        light_enable(false);
-        touch_session_reset();
-        return;
-      }
-      s_touch_contact_engaged = true;
-#endif
-      bool wake_on_gesture = false;
-      switch (backlight_get_touch_wake()) {
-        case BacklightTouchWake_Tap:
-          wake_on_gesture = (e->gesture.event.type == GestureEvent_Tap ||
-                             e->gesture.event.type == GestureEvent_DoubleTap);
-          break;
-        case BacklightTouchWake_DoubleTap:
-          wake_on_gesture = (e->gesture.event.type == GestureEvent_DoubleTap);
-          break;
-        case BacklightTouchWake_Off:
-        default:
-          break;
-      }
-      if (wake_on_gesture) {
-#ifdef CONFIG_TOUCH
-        // The wake gesture is the deliberate act that opens the touch session;
-        // arm even when DnD keeps the light off, so touch still works.
-        touch_session_arm(TouchSessionArmSource_WakeGesture);
-#endif
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        const bool dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_touch_backlight();
-        if (!dnd_suppresses_backlight)
-#endif
-        {
-          light_enable_interaction();
-        }
-      }
-      return;
-    }
-
-    case PEBBLE_PANIC_EVENT:
-      launcher_panic(e->panic.error_code);
-      break;
-
-    case PEBBLE_APP_LAUNCH_EVENT:
-      if (!app_install_is_app_running(e->launch_app.id)) {
-        const LaunchConfigCommon common =
-            PBL_NULL_SAFE_FIELD_ACCESS(e->launch_app.data, common, (LaunchConfigCommon){});
-        process_manager_launch_process(&(ProcessLaunchConfig){
-          .id = e->launch_app.id,
-          .common = common,
-#ifdef CONFIG_SHELL_SDK
-          // Dev iteration: when the phone sends AppRunStateStart (typically
-          // `pebble install` over pypkjs), force-kill the current app instead
-          // of waiting up to 3s for graceful deinit.  Misbehaving third-party
-          // watchfaces that don't promptly dequeue DEINIT (e.g. blocked inside
-          // a PEBBLE_SET_TIME_EVENT handler triggered by pypkjs's SetUTC right
-          // before install) otherwise stall the install until the dev manually
-          // toggles to the launcher.  Real-user normal shell keeps graceful.
-          // Flagged as requested so the app manager doesn't treat the kill as a crash.
-          .forcefully = (common.reason == APP_LAUNCH_PHONE),
-          .kill_requested = (common.reason == APP_LAUNCH_PHONE),
-#endif
-        });
-      }
-      return;
-
-    case PEBBLE_WORKER_LAUNCH_EVENT:
-      if (!app_install_is_worker_running(e->launch_app.id)) {
-        process_manager_launch_process(&(ProcessLaunchConfig){
-          .id = e->launch_app.id,
-          .common = PBL_NULL_SAFE_FIELD_ACCESS(e->launch_app.data, common, (LaunchConfigCommon){}),
-          .worker = true,
-        });
-      }
-      return;
-
-    case PEBBLE_CALLBACK_EVENT:
-      e->callback.callback(e->callback.data);
-      return;
-
-    case PEBBLE_PROCESS_KILL_EVENT:
-      process_manager_close_process(e->kill.task, e->kill.gracefully);
-      return;
-
-    case PEBBLE_SUBSCRIPTION_EVENT:
-      // App button events depend on this, so this needs to be in the minimal event handler.
-      event_service_handle_subscription(&e->subscription);
-      return;
-
-    default:
-      PBL_LOG_VERBOSE("Received an unhandled event (%u)", e->type);
-      return;
-  }
-}
-
-static PBL_NOINLINE void prv_handle_app_fetch_request_event(PebbleEvent *e) {
-  AppInstallEntry entry;
-  PBL_ASSERTN(app_install_get_entry_for_install_id(e->app_fetch_request.id, &entry));
-  bool has_worker = app_install_entry_has_worker(&entry);
-  app_fetch_binaries(&entry.uuid, e->app_fetch_request.id, has_worker);
-}
-
-static PBL_NOINLINE void prv_extended_event_handler(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_APP_OUTBOX_MSG_EVENT:
-      e->app_outbox_msg.callback(e->app_outbox_msg.data);
-      return;
-
-    case PEBBLE_APP_FETCH_REQUEST_EVENT:
-      prv_handle_app_fetch_request_event(e);
-      return;
-
-    case PEBBLE_PUT_BYTES_EVENT:
-      // TODO: inform the other things interested in put_bytes (apps?)
-      firmware_update_pb_event_handler(&e->put_bytes);
-#ifdef CONFIG_SERVICE_APP_FETCH_ENDPOINT
-      app_fetch_put_bytes_event_handler(&e->put_bytes);
-#endif
-      return;
-
-    case PEBBLE_SYSTEM_MESSAGE_EVENT:
-      firmware_update_event_handler(&e->firmware_update);
-      return;
-
-    case PEBBLE_ECOMPASS_SERVICE_EVENT:
-#ifdef CONFIG_SENSOR_MAG
-      ecompass_service_handle();
-#endif
-      return;
-
-    case PEBBLE_SET_TIME_EVENT: {
-#ifdef CONFIG_SERVICE_SERVICES_NORMAL
-      PebbleSetTimeEvent *set_time_info = &e->set_time_info;
-
-      // The phone and watch time may be out of sync by a second or two (since
-      // we don't account for the time it takes for the request to change the
-      // time to propagate to the watch). Thus only update our alarm time if
-      // the timezone has changed or a 'substantial' time has passed, or DST
-      // state has changed.
-      if (set_time_info->gmt_offset_delta != 0 || set_time_info->dst_changed ||
-          PBL_ABS(set_time_info->utc_time_delta) > 15) {
-        alarm_handle_clock_change();
-        wakeup_handle_significant_clock_change();
-        pbl_cron_handle_clock_change(set_time_info->utc_time_delta, set_time_info->gmt_offset_delta,
-                                     set_time_info->dst_changed);
-      } else {
-        pbl_cron_handle_clock_correction();
-      }
-
-      // Always reschedule wakeup timers on any time change to prevent timers from
-      // firing early/late. Wakeup timers use tick-based relative scheduling, so even
-      // small time changes (or time resets from crashes) can cause significant skew.
-      // This is critical for app wakeup events that must fire at precise times.
-      wakeup_handle_clock_change();
-
-      // TODO: evaluate if these need to change on every time update
-      do_not_disturb_handle_clock_change();
-#ifdef CONFIG_BACKLIGHT_HAS_COLOR
-      light_handle_clock_change();
-#endif
-#endif
-      return;
-    }
-    case PEBBLE_COMM_SESSION_EVENT: {
-      PebbleCommSessionEvent *comm_session_event = &e->bluetooth.comm_session_event;
-      debounced_connection_service_handle_event(comm_session_event);
-      put_bytes_handle_comm_session_event(comm_session_event);
-#ifdef CONFIG_SERVICE_MIC_STREAM
-      mic_stream_service_handle_comm_session_event(comm_session_event);
-#endif
-#ifdef CONFIG_SERVICE_APP_MESSAGE
-      if (comm_session_event->is_system) {
-        // tell the phone which app is running
-        const Uuid *running_uuid = &app_manager_get_current_app_md()->uuid;
-        if (running_uuid != nullptr) {
-          app_run_state_send_update(running_uuid, RUNNING);
-        }
-      }
-#endif
-      return;
-    }
-
-    default:
-      return;
-  }
+  observers_notify(&button_observers, button_event_pack(e));
 }
 
 //! Tasks that have to be done in between each event.
@@ -585,27 +402,48 @@ static void event_loop_upkeep(void) {
   modal_manager_event_loop_upkeep();
 }
 
-// NOTE: Marking this as PBL_NOINLINE saves us 150+ bytes on the Main stack
-static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
-  prv_minimal_event_handler(e);
+static void prv_battery_connection_changed(void *data, void *context) {
+  const bool is_connected = battery_is_usb_connected();
+  battery_state_handle_connection_event(is_connected);
+  if (is_connected) {
+    light_enable_interaction();
+  }
+#ifdef CONFIG_SERVICE_STATIONARY_MODE
+  stationary_handle_battery_connection_change_event();
+#endif
+}
 
-  // FIXME: This logic is pretty wacky, but I'm going to leave it as is to refactor later out of
-  // fear of breaking something. This should mimic the exact same behaviour as before but
-  // flattened.
-  if (s_block_popup_count > 0) {
-    // A service has requested that the launcher block any events that may cause
-    // pop-ups
-    if (launcher_is_popup_event(e)) {
-      return;
+static struct observer s_battery_connection_observer = {
+  .observers = &battery_connection_observers,
+  .fn = prv_battery_connection_changed,
+};
+
+static void prv_comm_session_changed(void *data, void *context) {
+  if (launcher_panic_get_current_error()) {
+    return;
+  }
+
+  PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  debounced_connection_service_handle_event(&event);
+  put_bytes_handle_comm_session_event(&event);
+#ifdef CONFIG_SERVICE_MIC_STREAM
+  mic_stream_service_handle_comm_session_event(&event);
+#endif
+#ifdef CONFIG_SERVICE_APP_MESSAGE
+  if (event.is_system) {
+    // tell the phone which app is running
+    const Uuid *running_uuid = &app_manager_get_current_app_md()->uuid;
+    if (running_uuid != nullptr) {
+      app_run_state_send_update(running_uuid, RUNNING);
     }
   }
-
-  if (!launcher_panic_get_current_error()) {
-    prv_extended_event_handler(e);
-  }
-
-  shell_event_loop_handle_event(e);
+#endif
 }
+
+static struct observer s_comm_session_observer = {
+  .observers = &comm_session_observers,
+  .fn = prv_comm_session_changed,
+};
 
 static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   process_manager_init();
@@ -618,13 +456,19 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   clock_hourly_chime_arm();
 #endif
   battery_charger_init();
+  observer_add(&s_battery_connection_observer);
   battery_monitor_init();
 #ifdef CONFIG_SENSOR_MAG
   ecompass_service_init();
 #endif
   tick_timer_service_init();
   debounced_connection_service_init();
-  event_service_system_init();
+  observer_add(&s_comm_session_observer);
+  observer_add(&s_motion_backlight_observer);
+#ifdef CONFIG_TOUCH
+  observer_add(&s_touch_raw_observer);
+  observer_add(&s_touch_gesture_observer);
+#endif
   modal_manager_init();
 
   shell_event_loop_init();
@@ -674,32 +518,38 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
 #endif
 }
 
+static void prv_event_work(struct pbl_work *work) {
+  main_queue_run_one();
+
+  // One call per run, so other work on the queue runs in between
+  if (main_queue_pending()) {
+    pbl_work_submit(&main_workq, work);
+  }
+}
+
+static PBL_WORK_DEFINE(s_event_work, prv_event_work);
+
+static void prv_main_workq_wait(struct pbl_workq *q, bool waiting) {
+  pbl_task_wdt_set_waiting(waiting);
+}
+
+static void prv_main_workq_done(struct pbl_workq *q) {
+  event_loop_upkeep();
+}
+
+static const struct pbl_workq_ops s_main_workq_ops = {
+  .wait = prv_main_workq_wait,
+  .done = prv_main_workq_done,
+};
+
 void launcher_main_loop(void) {
   PBL_LOG_INFO("Starting Launcher");
 
   prv_launcher_main_loop_init();
 
-  while (1) {
-    // We make this PebbleEvent static to save stack space
-    static PebbleEvent e;
-    pbl_task_wdt_set_waiting(true);
-    const bool taken = event_take_timeout(&e, PBL_FOREVER);
-    pbl_task_wdt_set_waiting(false);
-    if (taken) {
-      const PebbleTaskBitset main_task_bit = (1 << PebbleTask_Main);
-      const bool is_not_masked_out_from_main = !(e.task_mask & main_task_bit);
-      if (is_not_masked_out_from_main) {
-        prv_handle_event(&e);
-      }
-
-      event_service_handle_event(&e);
-
-      event_cleanup(&e);
-
-      mcu_fpu_cleanup();
-      event_loop_upkeep();
-    }
-  }
+  pbl_workq_set_ops(&main_workq, &s_main_workq_ops);
+  main_queue_set_work(&main_workq, &s_event_work);
+  pbl_workq_thread(&main_workq);
 
   unreachable();
 }

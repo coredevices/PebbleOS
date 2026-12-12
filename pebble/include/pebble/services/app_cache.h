@@ -5,6 +5,7 @@
 
 #include <stdint.h>
 
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 
 /**
@@ -16,9 +17,16 @@
  * settings file. When storage runs low, the entries with the lowest priority (least recently
  * installed or launched) are evicted and their binaries deleted; the default watchface and worker
  * and the quick launch apps are only evicted as a last resort. Removing an entry deletes the app's
- * binaries and emits a @c PEBBLE_APP_CACHE_EVENT.
+ * binaries and notifies @ref app_cache_observers.
  * @{
  */
+
+/**
+ * @brief Notified when an entry is removed.
+ *
+ * The data is the @ref AppInstallId of the removed app, cast through @c intptr_t.
+ */
+OBSERVERS_DECLARE(app_cache_observers);
 
 /**
  * @brief Initialize the app cache.

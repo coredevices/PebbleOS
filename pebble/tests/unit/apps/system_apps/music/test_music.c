@@ -7,9 +7,12 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
+#include <pebble/applib/accel_service.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/tick_timer_service.h>
+#include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
@@ -440,30 +443,27 @@ PBL_TEST(music, album_art_failure_retries_are_bounded_per_generation) {
   prv_launch_app_and_render();
   pbl_test_assert_eq(s_imaging_request_count, 1);
 
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {.type = PebbleMediaEventTypeAlbumArtUpdated},
-  };
-  prv_music_event_handler(&event, nullptr);
+  void *event = music_event_datum(PebbleMediaEventTypeAlbumArtUpdated, 0);
+  prv_music_event_handler(event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
   pbl_test_assert_eq(s_imaging_request_count, 2);
-  prv_music_event_handler(&event, nullptr);
+  prv_music_event_handler(event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
   pbl_test_assert_eq(s_imaging_request_count, 3);
-  prv_music_event_handler(&event, nullptr);
+  prv_music_event_handler(event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
   pbl_test_assert_eq(s_imaging_request_count, 3);
 
   prv_set_now_playing("Track Two", "Artist");
   s_music_now_playing_generation = 2;
-  event.media.type = PebbleMediaEventTypeNowPlayingChanged;
-  prv_music_event_handler(&event, nullptr);
+  event = music_event_datum(PebbleMediaEventTypeNowPlayingChanged, 0);
+  prv_music_event_handler(event, nullptr);
   prv_album_art_request_timer(app_state_get_user_data());
   pbl_test_assert_eq(s_imaging_request_count, 4);
 
   s_album_art_current = true;
-  event.media.type = PebbleMediaEventTypeAlbumArtUpdated;
-  prv_music_event_handler(&event, nullptr);
+  event = music_event_datum(PebbleMediaEventTypeAlbumArtUpdated, 0);
+  prv_music_event_handler(event, nullptr);
   prv_album_art_retry_timer(app_state_get_user_data());
   pbl_test_assert_eq(s_imaging_request_count, 4);
 #endif
@@ -478,16 +478,13 @@ PBL_TEST(music, album_art_requests_coalesce_now_playing_updates) {
   prv_launch_app_and_render();
   pbl_test_assert_eq(s_imaging_request_count, 1);
 
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {.type = PebbleMediaEventTypeNowPlayingChanged},
-  };
+  void *event = music_event_datum(PebbleMediaEventTypeNowPlayingChanged, 0);
   prv_set_now_playing("Track Two", "Artist");
   s_music_now_playing_generation = 2;
-  prv_music_event_handler(&event, nullptr);
+  prv_music_event_handler(event, nullptr);
   prv_set_now_playing("Track Two", "New Artist");
   s_music_now_playing_generation = 3;
-  prv_music_event_handler(&event, nullptr);
+  prv_music_event_handler(event, nullptr);
   pbl_test_assert_eq(s_imaging_request_count, 1);
 
   prv_album_art_request_timer(app_state_get_user_data());
@@ -506,11 +503,8 @@ PBL_TEST(music, album_art_success_does_not_duplicate_request) {
   pbl_test_assert_eq(s_imaging_request_count, 1);
 
   s_album_art_current = true;
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {.type = PebbleMediaEventTypeAlbumArtUpdated},
-  };
-  prv_music_event_handler(&event, nullptr);
+  void *event = music_event_datum(PebbleMediaEventTypeAlbumArtUpdated, 0);
+  prv_music_event_handler(event, nullptr);
   pbl_test_assert_eq(s_imaging_request_count, 1);
 #endif
 }
@@ -549,11 +543,8 @@ PBL_TEST(music, album_art_shown_when_received) {
   pbl_test_assert_eq(s_imaging_request_count, 1);
 
   prv_receive_album_art();
-  PebbleEvent event = {
-    .type = PEBBLE_MEDIA_EVENT,
-    .media = {.type = PebbleMediaEventTypeAlbumArtUpdated},
-  };
-  prv_music_event_handler(&event, nullptr);
+  void *event = music_event_datum(PebbleMediaEventTypeAlbumArtUpdated, 0);
+  prv_music_event_handler(event, nullptr);
 
   prv_render();
   pbl_test_check(
@@ -578,14 +569,7 @@ PBL_TEST(music, album_art_pref_toggled_off) {
   prv_launch_app_and_render();
 
   s_prefs_music_show_album_art = false;
-  PebbleEvent event = {
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .pref_change = {
-      .key = MUSIC_SHOW_ALBUM_ART_PREF_KEY,
-      .key_len = sizeof(MUSIC_SHOW_ALBUM_ART_PREF_KEY),
-    },
-  };
-  prv_pref_change_handler(&event, nullptr);
+  prv_pref_change_handler(MUSIC_SHOW_ALBUM_ART_PREF_KEY, nullptr);
 
   prv_render();
   pbl_test_check(gbitmap_pbi_eq(&s_ctx.dest_bitmap, TEST_NAMED_PBI_FILE("test_music__playing")));

@@ -3,7 +3,9 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/process_management/app_install_types.h>
+#include <pebble/services/app_cache.h>
+
+PBL_WEAK struct observers app_cache_observers;
 
 PBL_WEAK AppInstallId app_cache_get_next_eviction(void) {
   return 0;
@@ -13,7 +15,7 @@ PBL_WEAK void app_cache_init(void) {
   return;
 }
 
-PBL_WEAK int app_cache_add_entry(AppInstallId app_id) {
+PBL_WEAK int app_cache_add_entry(AppInstallId app_id, uint32_t total_size) {
   return 0;
 }
 

@@ -12,7 +12,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/ui/action_toggle.h>
-#include <pebble/core/events.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
@@ -38,8 +37,8 @@ bool pbl_sys_work_call(pbl_work_call_fn_t cb, void *data) {
   return true;
 }
 
-void event_put(PebbleEvent *event) {
-  if (event->type == PEBBLE_DO_NOT_DISTURB_EVENT) {
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &do_not_disturb_observers) {
     s_num_dnd_events_put++;
   }
 }

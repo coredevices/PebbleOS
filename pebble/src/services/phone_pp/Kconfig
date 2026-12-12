@@ -3,6 +3,7 @@
 
 config SERVICE_PHONE_PP
     bool "Phone (Pebble Protocol)"
+    depends on SERVICE_PHONE_CALL
     help
       Phone endpoint over Pebble Protocol.
 

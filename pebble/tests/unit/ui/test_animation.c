@@ -17,13 +17,13 @@
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/property_animation_private.h>
+#include <pebble/core/event_loop.h>
 
 ///////////////////////////////////////////////////////////
 // Stubs
 #include <stubs_app_state.h>
 
 // Fakes
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -50,10 +50,7 @@
 #define TEST_ANIMATION_NORMALIZED_HIGH 50000
 #define TEST_ANIMATION_NORMALIZED_LOW  5000
 
-static PebbleEvent s_last_event;
-
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
-  s_last_event = *e;
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   return true;
 }
 
@@ -145,6 +142,14 @@ static void prv_advance_by_ms_no_timers(uint64_t ms_delta) {
   fake_rtc_set_ticks(new_ticks);
 }
 
+static pbl_work_call_fn_t s_main_call;
+static void *s_main_call_data;
+
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
+  s_main_call = fn;
+  s_main_call_data = data;
+}
+
 // --------------------------------------------------------------------------------------
 // Fire the timer used by the animation service. Before doing so, advance the time to when
 // the timer would fire next.
@@ -159,13 +164,13 @@ static void prv_fire_animation_timer(void) {
   uint32_t ms_delta = fake_work_timeout_ms(sys_timer_id);
   prv_advance_by_ms_no_timers(ms_delta);
 
-  // This posts a callback event to the Main event queue
+  // This posts a call to Main
+  s_main_call = nullptr;
   fake_work_fire(sys_timer_id);
 
-  // Get the callback event and process it
-  PebbleEvent evt = fake_event_get_last();
-  pbl_test_assert_eq(evt.type, PEBBLE_CALLBACK_EVENT);
-  evt.callback.callback(evt.callback.data);
+  // Run the call as Main would
+  pbl_test_assert(s_main_call != nullptr);
+  s_main_call(s_main_call_data);
 }
 
 // --------------------------------------------------------------------------------------

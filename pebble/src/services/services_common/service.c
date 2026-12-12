@@ -14,6 +14,7 @@
 #include <pebble/mfg/mfg_info.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/app_session.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/hrm/hrm_manager.h>
@@ -45,12 +46,6 @@ void services_common_init(void) {
   remote_input_init();
 
   bt_ctl_init();
-
-#ifdef CONFIG_SERVICE_TOUCH
-  // Gate on the same symbol that compiles touch.c and its consumers (e.g. the remote input
-  // endpoint), so no configuration can reach the touch service before touch_init() has run.
-  touch_init();
-#endif
 
 #ifdef CONFIG_SERVICE_HRM
   hrm_manager_init();

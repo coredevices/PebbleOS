@@ -3,7 +3,6 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/mic_capture_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/mic_capture.h>
@@ -19,7 +18,7 @@ static void prv_free_frame(MicCaptureState *state) {
 }
 
 static void prv_teardown(MicCaptureState *state) {
-  event_service_client_unsubscribe(&state->event_info);
+  observer_remove(&state->observer);
   state->session = 0;
   state->handlers = (MicCaptureHandlers){};
   state->context = nullptr;
@@ -29,12 +28,12 @@ static void prv_teardown(MicCaptureState *state) {
   }
 }
 
-static void prv_event(PebbleEvent *event, void *context) {
+static void prv_event(void *data, void *context) {
   MicCaptureState *state = context;
-  if (!state->session || state->session != event->mic_capture.session) {
+  if (!state->session || state->session != mic_capture_event_session(data)) {
     return;
   }
-  if (event->mic_capture.type == MicCaptureEventData) {
+  if (mic_capture_event_type(data) == MicCaptureEventData) {
     const size_t count = sys_mic_capture_read(state->session, state->frame);
     if (count) {
       state->in_data_handler = true;
@@ -49,7 +48,7 @@ static void prv_event(PebbleEvent *event, void *context) {
   const MicCaptureStoppedHandler stopped = state->handlers.stopped;
   void *ctx = state->context;
   prv_teardown(state);
-  stopped((MicCaptureStopReason)event->mic_capture.stop_reason, ctx);
+  stopped(mic_capture_event_stop_reason(data), ctx);
 }
 
 MicCaptureStartResult mic_capture_start(MicCaptureHandlers handlers, void *context) {
@@ -67,8 +66,10 @@ MicCaptureStartResult mic_capture_start(MicCaptureHandlers handlers, void *conte
     return MicCaptureStartErrNoMemory;
   state->handlers = handlers;
   state->context = context;
-  // Subscribe before starting hardware so the first frame cannot be lost.
-  event_service_client_subscribe(&state->event_info);
+  // Observe before starting hardware so the first frame cannot be lost.
+#ifdef CONFIG_SERVICE_MIC_CAPTURE
+  observer_add(&state->observer);
+#endif
   const int32_t result = sys_mic_capture_start();
   if (result <= 0) {
     prv_teardown(state);
@@ -93,6 +94,12 @@ bool mic_capture_is_active(void) {
 
 void mic_capture_state_init(MicCaptureState *state) {
   *state = (MicCaptureState){
-    .event_info = {.type = PEBBLE_MIC_CAPTURE_EVENT, .handler = prv_event, .context = state},
+    .observer = {
+#ifdef CONFIG_SERVICE_MIC_CAPTURE
+      .observers = &mic_capture_observers,
+#endif
+      .fn = prv_event,
+      .context = state,
+    },
   };
 }

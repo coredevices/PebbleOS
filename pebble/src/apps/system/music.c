@@ -14,7 +14,6 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/tick_timer_service.h>
@@ -308,7 +307,7 @@ typedef struct {
   BitmapLayer cassette_layer;
   GBitmap *cassette_current_icon;
 
-  EventServiceInfo event_info;
+  struct observer music_observer;
 
   // Album art fills the top (where the artist/title normally sit). When shown, the artist is hidden
   // and the track title moves down beside the tape. Art itself is owned by the music service; this
@@ -335,7 +334,7 @@ typedef struct {
   LayerUpdateProc orig_text_update_proc;
   // Separate subscription for preference changes, so toggling "Show Album Art" from the phone while
   // the app is open flips the UI immediately instead of only on the next app open.
-  EventServiceInfo pref_change_event_info;
+  struct observer pref_change_observer;
 
   ProgressLayer track_pos_bar;
   uint32_t track_length;
@@ -1737,8 +1736,7 @@ static void prv_push_window(MusicAppData *data) {
 // Key string must match PREF_KEY_MUSIC_SHOW_ALBUM_ART in shell/normal/prefs.c.
 #define MUSIC_SHOW_ALBUM_ART_PREF_KEY "musicShowAlbumArt"
 
-static void prv_pref_change_handler(PebbleEvent *event, void *context) {
-  const char *key = event->pref_change.key;
+static void prv_pref_change_handler(void *key, void *context) {
   if (!key || strcmp(key, MUSIC_SHOW_ALBUM_ART_PREF_KEY) != 0) {
     return;
   }
@@ -1749,14 +1747,14 @@ static void prv_pref_change_handler(PebbleEvent *event, void *context) {
   prv_apply_art_appearance(data);
 }
 
-static void prv_music_event_handler(PebbleEvent *event, void *context) {
+static void prv_music_event_handler(void *datum, void *context) {
   MusicAppData *data = app_state_get_user_data();
-  switch (event->media.type) {
+  switch (music_event_type(datum)) {
     case PebbleMediaEventTypeNowPlayingChanged:
       prv_update_now_playing(data);
       return;
     case PebbleMediaEventTypePlaybackStateChanged: {
-      prv_set_pos_update_timer(data, event->media.playback_state);
+      prv_set_pos_update_timer(data, (MusicPlayState)music_event_value(datum));
       prv_update_ui_state(data, true);
       return;
     }
@@ -1795,16 +1793,16 @@ static void prv_handle_init(void) {
   music_album_art_retain();
 #endif
 
-  data->event_info = (EventServiceInfo){
-    .type = PEBBLE_MEDIA_EVENT,
-    .handler = prv_music_event_handler,
+  data->music_observer = (struct observer){
+    .observers = &music_observers,
+    .fn = prv_music_event_handler,
   };
 
-  data->pref_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .handler = prv_pref_change_handler,
+  data->pref_change_observer = (struct observer){
+    .observers = &prefs_observers,
+    .fn = prv_pref_change_handler,
   };
-  event_service_client_subscribe(&data->pref_change_event_info);
+  observer_add(&data->pref_change_observer);
 
   // TODO: Once we have some sort of system-wide "needs bluetooth" assertion, invoke that here.
 
@@ -1826,7 +1824,7 @@ static void prv_handle_init(void) {
   gbitmap_init_with_resource(&data->image_volume_up, RESOURCE_ID_MUSIC_LARGE_VOLUME_UP);
   gbitmap_init_with_resource(&data->image_volume_down, RESOURCE_ID_MUSIC_LARGE_VOLUME_DOWN);
 
-  event_service_client_subscribe(&data->event_info);
+  observer_add(&data->music_observer);
   prv_push_window(data);
 
   // Give us a super responsive initial period:
@@ -1843,7 +1841,8 @@ static void prv_handle_deinit(void) {
   accel_tap_service_unsubscribe();
 
   MusicAppData *data = app_state_get_user_data();
-  event_service_client_unsubscribe(&data->pref_change_event_info);
+  observer_remove(&data->music_observer);
+  observer_remove(&data->pref_change_observer);
   prv_title_marquee_stop(data);
   if (data->album_art_request_timer) {
     app_timer_cancel(data->album_art_request_timer);

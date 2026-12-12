@@ -3,9 +3,12 @@
 
 #include <pbl/kernel/compiler.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
+#include <pebble/services/activity/workout_service.h>
+
+PBL_WEAK struct observers workout_observers;
 
 PBL_WEAK void workout_service_init(void) {
 }
@@ -16,7 +19,7 @@ PBL_WEAK void workout_service_frontend_opened(void) {
 PBL_WEAK void workout_service_frontend_closed(void) {
 }
 
-PBL_WEAK void workout_service_health_event_handler(PebbleHealthEvent *event) {
+PBL_WEAK void workout_service_health_event_handler(const struct health_event *event) {
 }
 
 PBL_WEAK bool workout_service_is_workout_ongoing(void) {

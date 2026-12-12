@@ -18,6 +18,8 @@
 #include <pebble/applib/ui/text_layer.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/resource/resource.h>
+#include <pebble/services/timeline/attribute.h>
+#include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline_resources.h>
 #include <popups/timeline/peek.h>
 #include <resource/resource_ids.auto.h>

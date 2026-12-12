@@ -28,9 +28,6 @@
 void prefs_sync_init(void) {
 }
 
-void event_put(PebbleEvent *event) {
-}
-
 void language_pack_enable(bool enable) {
 }
 

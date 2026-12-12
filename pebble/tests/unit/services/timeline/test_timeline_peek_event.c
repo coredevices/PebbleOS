@@ -4,7 +4,6 @@
 #include <pbl/logging/logging.h>
 
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/timeline/event.h>
 #include <pebble/services/timeline/peek.h>
@@ -18,7 +17,6 @@
 ////////////////////////////////////////////////////////////////
 #include <pbl/util/units.h>
 
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
@@ -41,19 +39,19 @@ const TimelineEventImpl *calendar_get_event_service(void) {
 // Helpers
 ////////////////////////////////////////////////////////////////
 typedef struct PeekTestData {
-  PebbleTimelinePeekEvent last_peek_event;
+  struct timeline_peek_state last_peek_event;
   unsigned int num_peek_events;
 } PeekTestData;
 
 static PeekTestData s_data;
 
-static PebbleTimelinePeekEvent prv_get_peek_event(void) {
+static struct timeline_peek_state prv_get_peek_event(void) {
   return s_data.last_peek_event;
 }
 
-static void prv_event_handler(PebbleEvent *event) {
-  if (event->type == PEBBLE_TIMELINE_PEEK_EVENT) {
-    s_data.last_peek_event = event->timeline_peek;
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &timeline_peek_observers) {
+    timeline_peek_get_state(&s_data.last_peek_event);
     s_data.num_peek_events++;
   }
 }
@@ -314,8 +312,6 @@ static TimelineItem s_back_to_back_calendar_item2 = {
 PBL_TEST_SETUP(timeline_peek_event) {
   s_data = (PeekTestData){};
   pbl_realtime_set(0);
-  fake_event_init();
-  fake_event_set_callback(prv_event_handler);
   pin_db_init();
   timeline_event_init();
 }
@@ -381,17 +377,17 @@ typedef struct CheckNoEventsParams {
   bool is_future_empty;
 } CheckNoEventsParams;
 
-#define CHECK_NO_EVENTS(...)                                                            \
-  ({                                                                                    \
-    CheckNoEventsParams params = {__VA_ARGS__};                                         \
-    PebbleTimelinePeekEvent peek = prv_get_peek_event();                                \
-    pbl_test_assert_eq(s_data.num_peek_events, params.count);                           \
-    pbl_test_assert_uuid_eq(peek.item_id ? *peek.item_id : UUID_INVALID, UUID_INVALID); \
-    pbl_test_assert_eq(peek.time_type, TimelinePeekTimeType_None);                      \
-    pbl_test_assert_eq(peek.num_concurrent, 0);                                         \
-    pbl_test_assert_eq((bool)(peek.is_future_empty), (bool)(params.is_future_empty));   \
-    pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);                              \
-    peek;                                                                               \
+#define CHECK_NO_EVENTS(...)                                                          \
+  ({                                                                                  \
+    CheckNoEventsParams params = {__VA_ARGS__};                                       \
+    struct timeline_peek_state peek = prv_get_peek_event();                           \
+    pbl_test_assert_eq(s_data.num_peek_events, params.count);                         \
+    pbl_test_assert_uuid_eq(peek.item_id, UUID_INVALID);                              \
+    pbl_test_assert_eq(peek.time_type, TimelinePeekTimeType_None);                    \
+    pbl_test_assert_eq(peek.num_concurrent, 0);                                       \
+    pbl_test_assert_eq((bool)(peek.is_future_empty), (bool)(params.is_future_empty)); \
+    pbl_test_assert_ptr_eq(fake_work_get_next(), nullptr);                            \
+    peek;                                                                             \
   })
 
 typedef struct CheckEventParams {
@@ -403,20 +399,20 @@ typedef struct CheckEventParams {
   bool is_first_event;
 } CheckEventParams;
 
-#define CHECK_EVENT(...)                                                                  \
-  ({                                                                                      \
-    CheckEventParams params = {__VA_ARGS__};                                              \
-    PebbleTimelinePeekEvent peek = prv_get_peek_event();                                  \
-    pbl_test_assert_eq(s_data.num_peek_events, params.count);                             \
-    pbl_test_assert_uuid_eq(peek.item_id ? *peek.item_id : UUID_INVALID, params.item_id); \
-    pbl_test_assert_eq(peek.time_type, params.time_type);                                 \
-    pbl_test_assert_eq(peek.num_concurrent, params.num_concurrent);                       \
-    pbl_test_assert_eq((bool)(peek.is_first_event), (bool)(params.is_first_event));       \
-    pbl_test_assert(!peek.is_future_empty);                                               \
-    const struct pbl_delayed_work *timer = fake_work_get_next();                          \
-    pbl_test_assert(timer != nullptr);                                                    \
-    pbl_test_assert_eq(fake_work_timeout_ms(timer), params.timeout_ms);                   \
-    peek;                                                                                 \
+#define CHECK_EVENT(...)                                                            \
+  ({                                                                                \
+    CheckEventParams params = {__VA_ARGS__};                                        \
+    struct timeline_peek_state peek = prv_get_peek_event();                         \
+    pbl_test_assert_eq(s_data.num_peek_events, params.count);                       \
+    pbl_test_assert_uuid_eq(peek.item_id, params.item_id);                          \
+    pbl_test_assert_eq(peek.time_type, params.time_type);                           \
+    pbl_test_assert_eq(peek.num_concurrent, params.num_concurrent);                 \
+    pbl_test_assert_eq((bool)(peek.is_first_event), (bool)(params.is_first_event)); \
+    pbl_test_assert(!peek.is_future_empty);                                         \
+    const struct pbl_delayed_work *timer = fake_work_get_next();                    \
+    pbl_test_assert(timer != nullptr);                                              \
+    pbl_test_assert_eq(fake_work_timeout_ms(timer), params.timeout_ms);             \
+    peek;                                                                           \
   })
 
 static void prv_invoke_timer(unsigned int timeout_s) {

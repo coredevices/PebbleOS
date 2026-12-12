@@ -1345,3 +1345,57 @@ PBL_TEST(kernel, wallclock_work_counts_boundaries) {
   prv_spawn(0, "main", 2, prv_wc_every, nullptr);
   pbl_test_kernel_run();
 }
+
+static struct pbl_work s_group_work;
+static PBL_WORKQ_DEFINE(s_group_wq);
+
+static void prv_group_work(struct pbl_work *work) {
+  struct pbl_msgq *ready = pbl_poll_group_wait(&s_group, PBL_NO_WAIT);
+  pbl_test_assert(ready != nullptr);
+  int v;
+  pbl_test_assert_eq(pbl_msgq_get(ready, &v, PBL_NO_WAIT), 0);
+  prv_trace((char)('0' + v));
+  if (!pbl_poll_group_is_empty(&s_group)) {
+    pbl_work_submit(&s_group_wq, work);
+  }
+}
+
+static void prv_group_work_trace(struct pbl_work *work) {
+  prv_trace('w');
+}
+
+static void prv_poll_group_work_main(void *arg) {
+  int v = 1;
+  pbl_msgq_put(&s_qa, &v, PBL_NO_WAIT);
+  // Messages already queued submit the work item when the group gets it.
+  pbl_poll_group_set_work(&s_group, &s_group_wq, &s_group_work);
+  v = 2;
+  pbl_msgq_put(&s_qb, &v, PBL_NO_WAIT);
+  pbl_work_submit(&s_group_wq, &s_works[0]);
+  pbl_test_isr_enter();
+  v = 3;
+  pbl_msgq_put(&s_qa, &v, PBL_NO_WAIT);
+  pbl_test_isr_exit();
+  pbl_test_assert_str_eq(s_trace, "");
+  while (strlen(s_trace) < 4) {
+    pbl_thread_sleep(PBL_TICKS(1));
+  }
+  // One message per run, with other work in between.
+  pbl_test_assert_str_eq(s_trace, "1w23");
+  pbl_test_assert(pbl_poll_group_is_empty(&s_group));
+  pbl_test_kernel_stop();
+}
+
+PBL_TEST(kernel, poll_group_work) {
+  pbl_msgq_init(&s_qa, s_qa.buf, s_qa.msg_size, s_qa.max_msgs);
+  pbl_msgq_init(&s_qb, s_qb.buf, s_qb.msg_size, s_qb.max_msgs);
+  pbl_poll_group_init(&s_group);
+  pbl_poll_group_add(&s_group, &s_qa);
+  pbl_poll_group_add(&s_group, &s_qb);
+  pbl_work_init(&s_group_work, prv_group_work);
+  pbl_work_init(&s_works[0], prv_group_work_trace);
+  pbl_workq_init(&s_group_wq);
+  prv_spawn(7, "workq", 1, pbl_workq_thread, &s_group_wq);
+  prv_spawn(0, "main", 2, prv_poll_group_work_main, nullptr);
+  pbl_test_kernel_run();
+}

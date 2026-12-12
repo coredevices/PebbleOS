@@ -7,11 +7,9 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/app_focus_service.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/apps/system/launcher/default/launcher.h>
 #include <pebble/apps/system/launcher/default/menu_layer.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/prefs.h>
@@ -20,7 +18,7 @@ typedef struct LauncherAppWindowData {
   Window window;
   LauncherMenuLayer launcher_menu_layer;
   AppMenuDataSource app_menu_data_source;
-  EventServiceInfo pref_change_event_info;
+  struct observer pref_change_observer;
 } LauncherAppWindowData;
 
 typedef struct LauncherAppPersistedData {
@@ -49,7 +47,7 @@ static void prv_will_focus(bool in_focus) {
   }
 }
 
-static void prv_pref_change_handler([[maybe_unused]] PebbleEvent *event, void *context) {
+static void prv_pref_change_handler([[maybe_unused]] void *key, void *context) {
   LauncherAppWindowData *data = context;
   launcher_menu_layer_update_content_size(&data->launcher_menu_layer);
 }
@@ -114,12 +112,12 @@ static void prv_window_load(Window *window) {
     .will_focus = prv_will_focus,
   });
 
-  data->pref_change_event_info = (EventServiceInfo){
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .handler = prv_pref_change_handler,
+  data->pref_change_observer = (struct observer){
+    .observers = &prefs_observers,
+    .fn = prv_pref_change_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->pref_change_event_info);
+  observer_add(&data->pref_change_observer);
 }
 
 static void prv_window_unload(Window *window) {
@@ -140,7 +138,7 @@ static void prv_window_unload(Window *window) {
   launcher_menu_layer_get_selection_state(&data->launcher_menu_layer,
                                           &s_launcher_app_persisted_data.selection_state);
 
-  event_service_client_unsubscribe(&data->pref_change_event_info);
+  observer_remove(&data->pref_change_observer);
   app_focus_service_unsubscribe();
   launcher_menu_layer_deinit(&data->launcher_menu_layer);
   app_menu_data_source_deinit(&data->app_menu_data_source);

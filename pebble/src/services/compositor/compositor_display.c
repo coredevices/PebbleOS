@@ -15,7 +15,7 @@
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/gcolor_definitions.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_private.h>
@@ -162,19 +162,7 @@ static void prv_flush_done(int status, void *arg) {
     return;
   }
 
-  PebbleEvent e = {
-    .type = PEBBLE_CALLBACK_EVENT,
-    .callback = {
-      .callback = prv_band_done,
-      .data = data,
-    },
-  };
-
-  if (pbl_in_isr()) {
-    event_put_isr(&e);
-  } else {
-    event_put(&e);
-  }
+  main_work_call(prv_band_done, data);
 }
 
 void compositor_display_init(void) {

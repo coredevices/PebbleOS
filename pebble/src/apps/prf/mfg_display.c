@@ -241,7 +241,7 @@ static void prv_change_pattern(void *data) {
 
 static void prv_launch_app_cb(void *data) {
   if (app_manager_get_current_app_md() == mfg_display_app_get_info()) {
-    process_manager_send_callback_event_to_process(PebbleTask_App, prv_change_pattern, data);
+    process_manager_call(PebbleTask_App, prv_change_pattern, data);
   } else {
     app_manager_launch_new_app(&(AppLaunchConfig){
       .md = mfg_display_app_get_info(),
@@ -271,7 +271,7 @@ static int prv_cmd_display(const struct pbl_shell *sh, size_t argc, char **argv)
         mfg_enter_mfg_mode_and_launch_app();
       }
 
-      launcher_task_add_callback(prv_launch_app_cb, (void *)i);
+      main_work_call(prv_launch_app_cb, (void *)i);
       pbl_shell_print(sh, "OK");
       return 0;
     }

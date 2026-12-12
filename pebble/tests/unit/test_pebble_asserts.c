@@ -5,6 +5,7 @@
 
 #include <applib/graphics/graphics_circle.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/gtypes.h>
 #include <pebble_asserts.h>
 
 //! Welcome to the test file for all of our additional assertion macros.

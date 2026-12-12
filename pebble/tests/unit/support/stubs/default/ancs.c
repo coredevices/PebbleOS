@@ -7,3 +7,5 @@
 
 PBL_WEAK void ancs_perform_action(uint32_t notification_uid, uint8_t action_id) {
 }
+
+PBL_WEAK struct observers ancs_disconnected_observers;

@@ -33,24 +33,24 @@
 #include <pebble/applib/ui/speaker.h>
 #include <pebble/applib/ui/window_stack_private.h>
 #include <pebble/applib/unobstructed_area_service_private.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/app_glances/app_glance_service.h>
 #include <pebble/services/timeline/timeline_actions.h>
 
 struct _reent;
 
 typedef struct ApplibInternalEventsInfo {
-  EventServiceInfo will_focus_event;
-  EventServiceInfo button_down_event;
-  EventServiceInfo button_up_event;
-  EventServiceInfo dark_mode_change_event;
-  EventServiceInfo legacy2_status_bar_change_event;
+  struct observer will_focus_observer;
+  struct observer button_observer;
+  struct observer legacy2_status_bar_change_observer;
+  struct observer dark_mode_observer;
   int minute_of_last_legacy2_statusbar_change;
 } ApplibInternalEventsInfo;
 
 typedef struct AppFocusState {
   AppFocusHandlers handlers;
-  EventServiceInfo will_focus_info;
-  EventServiceInfo did_focus_info;
+  struct observer will_focus_observer;
+  struct observer did_focus_observer;
 } AppFocusState;
 
 typedef struct TextRenderState {
@@ -83,8 +83,6 @@ struct pbl_heap *app_state_get_heap(void);
 
 AppInbox **app_state_get_app_message_inbox(void);
 
-EventServiceInfo *app_state_get_app_outbox_subscription_info(void);
-
 ApplibInternalEventsInfo *app_state_get_applib_internal_events_info(void);
 
 AnimationState *app_state_get_animation_state(void);
@@ -98,8 +96,6 @@ WindowStack *app_state_get_window_stack(void);
 FrameBuffer *app_state_get_framebuffer(void);
 
 GContext *app_state_get_graphics_context(void);
-
-EventServiceInfo *app_state_get_event_service_state(void);
 
 AccelServiceState *app_state_get_accel_state(void);
 
@@ -186,13 +182,13 @@ Layer **app_state_get_layer_tree_stack(void);
 WakeupHandler app_state_get_wakeup_handler(void);
 void app_state_set_wakeup_handler(WakeupHandler handler);
 
-EventServiceInfo *app_state_get_wakeup_event_info(void);
+struct observer *app_state_get_wakeup_observer(void);
 
 SpeakerFinishedCallback app_state_get_speaker_finish_handler(void);
 void app_state_set_speaker_finish_handler(SpeakerFinishedCallback handler);
 void *app_state_get_speaker_finish_ctx(void);
 void app_state_set_speaker_finish_ctx(void *ctx);
-EventServiceInfo *app_state_get_speaker_finish_event_info(void);
+struct observer *app_state_get_speaker_finish_observer(void);
 
 //! Retrieve a preallocated full screen 2bit framebuffer for use with 2.x apps that want to use the
 //! capture_frame_buffer API. Note this memory is only valid when used with 2.x apps.

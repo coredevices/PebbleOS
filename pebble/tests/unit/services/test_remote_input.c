@@ -9,10 +9,10 @@
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/recognizer/swipe.h>
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/input_buttons.h>
 #include <pebble/services/remote_input.h>
 #include <pebble/services/touch/touch.h>
@@ -24,40 +24,33 @@
 
 #define MAX_RECORDED 32
 
-static PebbleEvent s_events[MAX_RECORDED];
+static struct button_event s_events[MAX_RECORDED];
 static int s_event_count;
 
-bool pbl_in_isr(void) {
-  return false;
+void launcher_handle_button(void *data) {
 }
 
-void event_put_isr(PebbleEvent *event) {
-  pbl_test_fail("remote input reports from a thread");
-}
-
-void event_put(PebbleEvent *event) {
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
+  pbl_test_assert(fn == launcher_handle_button);
   pbl_test_assert(s_event_count < MAX_RECORDED);
-  s_events[s_event_count++] = *event;
+  s_events[s_event_count++] = button_event_unpack(data);
 }
 
-static EventServiceInfo *s_comm_session_subscription;
+static struct observer *s_comm_session_observer;
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  pbl_test_assert_eq(PEBBLE_COMM_SESSION_EVENT, service_info->type);
-  s_comm_session_subscription = service_info;
+void observer_add(struct observer *observer) {
+  pbl_test_assert_ptr_eq(&comm_session_observers, observer->observers);
+  s_comm_session_observer = observer;
 }
 
-//! Delivers a comm session open/close event the way the event service would.
+//! Delivers a comm session open/close notification the way the observers would.
 static void prv_put_comm_session_event(bool is_open, bool is_system) {
-  pbl_test_assert(s_comm_session_subscription != nullptr);
-  PebbleEvent event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event = {
-      .is_open = is_open,
-      .is_system = is_system,
-    },
+  pbl_test_assert(s_comm_session_observer != nullptr);
+  const PebbleCommSessionEvent event = {
+    .is_open = is_open,
+    .is_system = is_system,
   };
-  s_comm_session_subscription->handler(&event, s_comm_session_subscription->context);
+  s_comm_session_observer->fn(comm_session_event_pack(event), s_comm_session_observer->context);
 }
 
 typedef struct RecordedTouch {
@@ -164,10 +157,10 @@ PBL_TEST(remote_input, button_press_emits_down_then_up) {
   prv_run_sequence();
 
   pbl_test_assert_eq(2, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[0].type);
-  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[0].button.button_id);
-  pbl_test_assert_eq(PEBBLE_BUTTON_UP_EVENT, s_events[1].type);
-  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].button.button_id);
+  pbl_test_assert_eq(true, s_events[0].down);
+  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[0].id);
+  pbl_test_assert_eq(false, s_events[1].down);
+  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].id);
 }
 
 PBL_TEST(remote_input, button_press_repeats) {
@@ -176,9 +169,8 @@ PBL_TEST(remote_input, button_press_repeats) {
 
   pbl_test_assert_eq(6, s_event_count);
   for (int i = 0; i < s_event_count; i++) {
-    pbl_test_assert_eq(BUTTON_ID_UP, s_events[i].button.button_id);
-    pbl_test_assert_eq((i % 2 == 0) ? PEBBLE_BUTTON_DOWN_EVENT : PEBBLE_BUTTON_UP_EVENT,
-                       s_events[i].type);
+    pbl_test_assert_eq(BUTTON_ID_UP, s_events[i].id);
+    pbl_test_assert_eq((i % 2 == 0), s_events[i].down);
   }
 }
 
@@ -188,7 +180,7 @@ PBL_TEST(remote_input, button_hold_time_separates_down_from_up) {
   // First callback presses the button, and must schedule the release a full hold time later,
   // otherwise a "long press" would be indistinguishable from a short one.
   prv_fire_timer();
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[0].type);
+  pbl_test_assert_eq(true, s_events[0].down);
   pbl_test_assert_eq(700, prv_timer_timeout_ms());
 }
 
@@ -227,14 +219,14 @@ PBL_TEST(remote_input, button_set_holds_until_released) {
 
   // The button goes down and stays down: no timer runs it back up.
   pbl_test_assert_eq(1, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[0].type);
-  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[0].button.button_id);
+  pbl_test_assert_eq(true, s_events[0].down);
+  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[0].id);
   pbl_test_assert(!prv_timer_is_scheduled());
 
   pbl_test_assert_eq(RemoteInputResult_Ok, remote_input_button_set(0));
   pbl_test_assert_eq(2, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_UP_EVENT, s_events[1].type);
-  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].button.button_id);
+  pbl_test_assert_eq(false, s_events[1].down);
+  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].id);
 }
 
 PBL_TEST(remote_input, button_state_tracks_held_buttons) {
@@ -251,12 +243,12 @@ PBL_TEST(remote_input, rotation_swaps_up_and_down_keys) {
 
   // The up key acts as down, and injected buttons stay the button they name.
   pbl_input_report_key(PBL_INPUT_KEY_UP, true, true);
-  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[0].button.button_id);
+  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[0].id);
   pbl_test_assert_eq(1 << BUTTON_ID_DOWN, input_buttons_get_state());
   pbl_input_report_key(PBL_INPUT_KEY_UP, false, true);
 
   pbl_test_assert_eq(RemoteInputResult_Ok, remote_input_button_set(1 << BUTTON_ID_UP));
-  pbl_test_assert_eq(BUTTON_ID_UP, s_events[2].button.button_id);
+  pbl_test_assert_eq(BUTTON_ID_UP, s_events[2].id);
   pbl_test_assert_eq(1 << BUTTON_ID_UP, input_buttons_get_state());
 }
 
@@ -265,16 +257,16 @@ PBL_TEST(remote_input, button_set_holds_a_chord) {
                      remote_input_button_set((1 << BUTTON_ID_BACK) | (1 << BUTTON_ID_SELECT)));
 
   pbl_test_assert_eq(2, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[0].type);
-  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[0].button.button_id);
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[1].type);
-  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].button.button_id);
+  pbl_test_assert_eq(true, s_events[0].down);
+  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[0].id);
+  pbl_test_assert_eq(true, s_events[1].down);
+  pbl_test_assert_eq(BUTTON_ID_SELECT, s_events[1].id);
 
   // Releasing one leaves the other held.
   pbl_test_assert_eq(RemoteInputResult_Ok, remote_input_button_set(1 << BUTTON_ID_SELECT));
   pbl_test_assert_eq(3, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_UP_EVENT, s_events[2].type);
-  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[2].button.button_id);
+  pbl_test_assert_eq(false, s_events[2].down);
+  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[2].id);
 }
 
 PBL_TEST(remote_input, button_set_only_emits_changes) {
@@ -292,10 +284,10 @@ PBL_TEST(remote_input, button_set_releases_before_pressing) {
   pbl_test_assert_eq(RemoteInputResult_Ok, remote_input_button_set(1 << BUTTON_ID_DOWN));
 
   pbl_test_assert_eq(3, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_UP_EVENT, s_events[1].type);
-  pbl_test_assert_eq(BUTTON_ID_UP, s_events[1].button.button_id);
-  pbl_test_assert_eq(PEBBLE_BUTTON_DOWN_EVENT, s_events[2].type);
-  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[2].button.button_id);
+  pbl_test_assert_eq(false, s_events[1].down);
+  pbl_test_assert_eq(BUTTON_ID_UP, s_events[1].id);
+  pbl_test_assert_eq(true, s_events[2].down);
+  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[2].id);
 }
 
 PBL_TEST(remote_input, button_set_rejects_unknown_buttons) {
@@ -327,8 +319,8 @@ PBL_TEST(remote_input, session_close_releases_held_buttons) {
   // The phone's session closing releases the hold: nothing else ever could have.
   prv_put_comm_session_event(false /* is_open */, true /* is_system */);
   pbl_test_assert_eq(2, s_event_count);
-  pbl_test_assert_eq(PEBBLE_BUTTON_UP_EVENT, s_events[1].type);
-  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[1].button.button_id);
+  pbl_test_assert_eq(false, s_events[1].down);
+  pbl_test_assert_eq(BUTTON_ID_BACK, s_events[1].id);
 
   // ...and injected sequences are admitted again.
   pbl_test_assert_eq(RemoteInputResult_Ok, remote_input_button_press(BUTTON_ID_UP, 1, 20, 0));
@@ -551,7 +543,7 @@ PBL_TEST(remote_input, endpoint_acks_a_button_command) {
 
   prv_run_sequence();
   pbl_test_assert_eq(4, s_event_count);
-  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[0].button.button_id);
+  pbl_test_assert_eq(BUTTON_ID_DOWN, s_events[0].id);
 }
 
 PBL_TEST(remote_input, endpoint_acks_a_swipe_command) {

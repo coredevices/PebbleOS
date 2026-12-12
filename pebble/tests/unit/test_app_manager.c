@@ -94,7 +94,7 @@ static PebbleProcessMdFlash s_borked_watchface = {
   },
 };
 
-static PebbleEvent s_last_to_app_event;
+static bool s_deinit_sent;
 static bool s_borked_watchface_loads;
 
 // Fakes
@@ -184,6 +184,14 @@ bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return true;
 }
 
+bool app_install_entry_has_worker(const AppInstallEntry *entry) {
+  return false;
+}
+
+bool app_install_is_app_running(AppInstallId id) {
+  return false;
+}
+
 bool app_install_entry_is_hidden(const AppInstallEntry *entry) {
   return false;
 }
@@ -218,13 +226,10 @@ void app_message_close(void) {
 void dls_inactivate_sessions(PebbleTask task) {
 }
 
-void event_service_clear_process_subscriptions(void) {
-}
-
 void evented_timer_clear_process_timers(PebbleTask task) {
 }
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 
@@ -310,13 +315,13 @@ void pbl_msgq_init(struct pbl_msgq *q, void *buf, size_t msg_size, uint32_t max_
 }
 
 int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
-  if (q == app_manager_get_task_context()->to_process_event_queue) {
-    s_last_to_app_event = *(PebbleEvent *)msg;
+  if (q == app_manager_get_task_context()->to_process_queue) {
+    const struct pbl_task_call *call = msg;
+    if (call->fn == nullptr) {
+      s_deinit_sent = true;
+    }
   }
   return 0;
-}
-
-void event_queue_cleanup_and_reset(struct pbl_msgq *queue) {
 }
 
 int pbl_msgq_get(struct pbl_msgq *q, void *msg, pbl_timeout_t timeout) {
@@ -363,7 +368,7 @@ PBL_TEST_SETUP(app_manager) {
   process_manager_init();
   app_manager_init();
 
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
   RESET_FAKE(watchface_launch_default);
   RESET_FAKE(app_install_release_md);
   RESET_FAKE(watchface_set_default_install_id);
@@ -378,7 +383,7 @@ PBL_TEST(app_manager, start_first) {
   app_manager_start_first_app();
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  pbl_test_assert(s_last_to_app_event.type == 0);
+  pbl_test_assert(!s_deinit_sent);
   app_manager_get_task_context()->safe_to_kill = false;
 }
 
@@ -390,9 +395,9 @@ PBL_TEST(app_manager, start_third_party) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // Now the app sets the safe_to_kill flag to true and sends a kill event back to
   // the launcher to get the app killed again. This calls close_current_app, which ends
@@ -483,7 +488,7 @@ PBL_TEST(app_manager, default_watchface_failures_must_be_consecutive) {
 PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
   test_app_manager__start_third_party();
 
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // Make the app get stuck in a syscall. This will indicate that the app is running
   // privileged.
@@ -493,7 +498,7 @@ PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
   app_manager_close_current_app(true /* gracefully */);
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  pbl_test_assert(s_last_to_app_event.type == PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
 
   // Simulate the deinit timer timing out instead of the app actually closing.
   app_manager_close_current_app(false /* gracefully */);
@@ -513,7 +518,7 @@ PBL_TEST(app_manager, start_third_party_and_force_close_back_to_first) {
 // A requested forced close launches the new app, not the launcher and crash UI
 PBL_TEST(app_manager, requested_forced_close_launches_the_requested_app) {
   test_app_manager__start_third_party();
-  s_last_to_app_event = (PebbleEvent){};
+  s_deinit_sent = false;
 
   // The app is inside a syscall, so it can't be stopped straight away
   stub_thread_unprivileged(false);
@@ -524,7 +529,7 @@ PBL_TEST(app_manager, requested_forced_close_launches_the_requested_app) {
   });
 
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_third_party_app);
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
 
   // The syscall exit trap marks it safe to kill and posts the kill
   app_manager_get_task_context()->safe_to_kill = true;
@@ -589,7 +594,7 @@ PBL_TEST(app_manager, watchface_crash_on_close) {
   });
 
   // We've sent the deinit event to the first app, but it's going to continue running.
-  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  pbl_test_assert(s_deinit_sent);
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
 
   // However, the poor app is going to crash on the way out.

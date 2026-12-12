@@ -13,7 +13,6 @@ pebble_unit_test(test_activity
     pebble/src/shell/normal/prefs.c
     pebble/tests/unit/support/stubs/stubs_system_resource.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/src/applib/pbl_std/strftime.c
@@ -63,7 +62,6 @@ pebble_unit_test(test_activity_algorithm_kraepelin
   SOURCES
     pebble/src/services/activity/kraepelin/activity_algorithm_kraepelin.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES
@@ -90,10 +88,14 @@ pebble_unit_test(test_workout_service
     pebble/src/services/activity/activity_calculators.c
     pebble/src/services/activity/hr_util.c
     pebble/src/services/activity/workout_service.c
-    pebble/tests/unit/support/fakes/fake_events.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
   DEFINES CONFIG_SERVICE_HRM
+)
+
+pebble_unit_test(test_health_events
+  SOURCES
+    pebble/src/services/activity/health_events.c
 )
 
 pebble_unit_test(test_activity_calculators

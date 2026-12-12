@@ -13,7 +13,6 @@
 #include <pbl/pp/send.h>
 #include <pbl/pp/session.h>
 
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/firmware_update.h>
 #include <pebble/services/language_pack_protocol.h>
@@ -118,16 +117,12 @@ void sys_msg_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
                      bytes_transferred, total_size);
       }
 
-      PebbleEvent e = {
-        .type = PEBBLE_SYSTEM_MESSAGE_EVENT,
-        .firmware_update = {
-          .type = smooth_progress_supported ? PebbleSystemMessageFirmwareUpdateStart
-                                            : PebbleSystemMessageFirmwareUpdateStartLegacy,
-          .bytes_transferred = bytes_transferred,
-          .total_transfer_size = total_size,
-        }
-      };
-      event_put(&e);
+      firmware_update_handle_message(&(struct firmware_update_msg){
+        .type = smooth_progress_supported ? FIRMWARE_UPDATE_MSG_START
+                                          : FIRMWARE_UPDATE_MSG_START_LEGACY,
+        .bytes_transferred = bytes_transferred,
+        .total_transfer_size = total_size,
+      });
       break;
     }
 
@@ -137,34 +132,22 @@ void sys_msg_protocol_msg_callback(struct pbl_pp_session *session, const uint8_t
 
     case SysMsgFirmwareComplete: {
       PBL_LOG_VERBOSE("Firmware transfer succeeded, okay to restart!");
-      PebbleEvent e = {
-        .type = PEBBLE_SYSTEM_MESSAGE_EVENT,
-        .firmware_update.type = PebbleSystemMessageFirmwareUpdateComplete,
-      };
-      event_put(&e);
+      firmware_update_handle_message(
+          &(struct firmware_update_msg){.type = FIRMWARE_UPDATE_MSG_COMPLETE});
       prv_handle_firmware_complete_msg();
       break;
     }
 
     case SysMsgFirmwareFail: {
       PBL_LOG_VERBOSE("Firmware transfer failed, time to clean up!");
-      PebbleEvent e = {
-        .type = PEBBLE_SYSTEM_MESSAGE_EVENT,
-        .firmware_update.type = PebbleSystemMessageFirmwareUpdateFailed,
-      };
-      event_put(&e);
+      firmware_update_handle_message(
+          &(struct firmware_update_msg){.type = FIRMWARE_UPDATE_MSG_FAILED});
       break;
     }
 
-    case SysMsgFirmwareUpToDate: {
+    case SysMsgFirmwareUpToDate:
       PBL_LOG_VERBOSE("Firmware is up to date!");
-      PebbleEvent e = {
-        .type = PEBBLE_SYSTEM_MESSAGE_EVENT,
-        .firmware_update.type = PebbleSystemMessageFirmwareUpToDate,
-      };
-      event_put(&e);
       break;
-    }
 
 #ifdef CONFIG_SERVICE_LANGUAGE_PACK
     case SysMsgLanguagePacks:

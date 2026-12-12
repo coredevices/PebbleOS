@@ -13,8 +13,7 @@
 #include <pbl/util/circular_buffer.h>
 #include <pbl/util/list.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/services/hrm/hrm_activity_scene.h>
 #include <pebble/services/time.h>
@@ -65,9 +64,6 @@ typedef struct HRMSubscriberState {
   AppInstallId app_id;
   /** Task of the subscriber. */
   PebbleTask task;
-  /** Queue events are sent to; NULL for SysWorkq. */
-  struct pbl_msgq *queue;
-
   /** Callback, only for SysWorkq subscribers. */
   HRMSubscriberCallback callback_handler;
   /** Callback context, only for SysWorkq subscribers. */
@@ -155,7 +151,7 @@ struct HRMManagerState {
   HRMAccelData accel_data;
 
   /** Battery state subscription, to track the charger. */
-  EventServiceInfo charger_subscription;
+  struct observer charger_observer;
 
   /** Timer checking due, expired, and unserved subscriptions. */
   struct pbl_delayed_work update_enable_timer;

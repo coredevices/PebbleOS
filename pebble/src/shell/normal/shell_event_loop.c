@@ -7,7 +7,9 @@
 
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/alarm_popup.h>
 #include <pebble/popups/bluetooth_pairing_ui.h>
 #include <pebble/popups/mic_banner.h>
@@ -17,21 +19,27 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/workout_service.h>
+#include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/api.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/stationary.h>
+#include <pebble/services/timeline/calendar.h>
 #include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/peek.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/battery_ui.h>
 #include <pebble/shell/normal/watchface.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 #include <pebble/shell/shell_event_loop.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 extern void shell_prefs_init(void);
@@ -51,8 +59,178 @@ static void prv_maybe_run_settings_dbs_compaction_migration(void) {
   pbl_sys_work_call(prv_settings_dbs_compaction_migration_cb, nullptr);
 }
 
+static void prv_battery_state_changed(void *data, void *context) {
+  if (!launcher_popups_are_blocked()) {
+    battery_ui_handle_state_change_event(battery_get_precise_charge_state());
+  }
+}
+
+static struct observer s_battery_state_observer = {
+  .observers = &battery_state_observers,
+  .fn = prv_battery_state_changed,
+};
+
+static void prv_notification_changed(void *data, void *context) {
+  if (launcher_popups_are_blocked()) {
+    return;
+  }
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(data, &event)) {
+    return;
+  }
+  // This handles incoming Notifications and actions on Notifications and Reminders
+  notification_window_handle_notification(&event);
+  notifications_put_event(&event);
+}
+
+static struct observer s_notification_observer = {
+  .observers = &notification_observers,
+  .fn = prv_notification_changed,
+};
+
+static void prv_alarm_went_off(void *data, void *context) {
+  if (!launcher_popups_are_blocked()) {
+    stationary_wake_up();
+    alarm_popup_push_window((time_t)(uintptr_t)data);
+  }
+}
+
+static struct observer s_alarm_observer = {
+  .observers = &alarm_observers,
+  .fn = prv_alarm_went_off,
+};
+
+static void prv_calendar_changed(void *data, void *context) {
+  do_not_disturb_handle_calendar_change();
+}
+
+static struct observer s_calendar_observer = {
+  .observers = &calendar_observers,
+  .fn = prv_calendar_changed,
+};
+
+static void prv_blob_db_changed(void *data, void *context) {
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  // Calendar should only handle pin_db events
+  if (change.event.db_id == BlobDBIdPins) {
+    timeline_event_handle_blobdb_event();
+  } else if (change.event.db_id == BlobDBIdPrefs) {
+    prefs_private_handle_blob_db_event(&change.event);
+  }
+}
+
+static struct observer s_blob_db_observer = {
+  .observers = &blob_db_observers,
+  .fn = prv_blob_db_changed,
+};
+
+static void prv_timeline_peek_changed(void *data, void *context) {
+  timeline_peek_handle_peek_changed();
+}
+
+static struct observer s_timeline_peek_observer = {
+  .observers = &timeline_peek_observers,
+  .fn = prv_timeline_peek_changed,
+};
+
+static void prv_workout_changed(void *data, void *context) {
+  // If a workout is ongoing, keep the app at the top of the launcher.
+  // When a workout is stopped it will return to it's normal position after the
+  // default timeout.
+  // Derive the pin from the workout state rather than the event type: closing the app while
+  // the workout keeps running must not downgrade the pin to an expiring one.
+  app_install_mark_prioritized(APP_ID_WORKOUT, !workout_service_is_workout_ongoing());
+}
+
+static struct observer s_workout_observer = {
+  .observers = &workout_observers,
+  .fn = prv_workout_changed,
+};
+
+static void prv_dnd_changed(void *data, void *context) {
+  notification_window_handle_dnd_event((bool)(uintptr_t)data);
+}
+
+static struct observer s_dnd_observer = {
+  .observers = &do_not_disturb_observers,
+  .fn = prv_dnd_changed,
+};
+
+static void prv_comm_session_changed(void *data, void *context) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  music_endpoint_handle_mobile_app_event(&event);
+  imaging_handle_comm_session_event(&event);
+}
+
+static struct observer s_comm_session_observer = {
+  .observers = &comm_session_observers,
+  .fn = prv_comm_session_changed,
+};
+
+// Told once the mobile app answers the phone version request
+static void prv_remote_app_info_changed(void *data, void *context) {
+  music_endpoint_handle_mobile_app_info_event((enum pbl_pp_remote_os)(uintptr_t)data);
+}
+
+static struct observer s_remote_app_info_observer = {
+  .observers = &remote_app_info_observers,
+  .fn = prv_remote_app_info_changed,
+};
+
+static void prv_dark_mode_changed(void *data, void *context) {
+  // Modal UI resolves the theme colors while drawing
+  modal_manager_mark_dirty();
+}
+
+static struct observer s_dark_mode_observer = {
+  .observers = &dark_mode_observers,
+  .fn = prv_dark_mode_changed,
+};
+
+static void prv_music_changed(void *data, void *context) {
+  if ((music_event_type(data) == PebbleMediaEventTypePlaybackStateChanged) &&
+      (music_event_value(data) == MusicPlayStatePlaying)) {
+    app_install_mark_prioritized(APP_ID_MUSIC, true /* can_expire */);
+  }
+}
+
+static struct observer s_music_observer = {
+  .observers = &music_observers,
+  .fn = prv_music_changed,
+};
+
+static void prv_app_will_focus(void *data, void *context) {
+  if ((bool)(uintptr_t)data) {
+    app_idle_timeout_resume();
+  } else {
+    app_idle_timeout_pause();
+  }
+}
+
+static struct observer s_app_will_focus_observer = {
+  .observers = &app_will_focus_observers,
+  .fn = prv_app_will_focus,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
+  observer_add(&s_app_will_focus_observer);
+  observer_add(&s_battery_state_observer);
+  observer_add(&s_alarm_observer);
+  observer_add(&s_notification_observer);
+  observer_add(&s_calendar_observer);
+  observer_add(&s_timeline_peek_observer);
+  observer_add(&s_blob_db_observer);
+  observer_add(&s_workout_observer);
+  observer_add(&s_dnd_observer);
+  observer_add(&s_comm_session_observer);
+  observer_add(&s_remote_app_info_observer);
+  bluetooth_pairing_ui_init();
+  observer_add(&s_dark_mode_observer);
+  observer_add(&s_music_observer);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -67,109 +245,4 @@ void shell_event_loop_init(void) {
     activity_start_tracking(false /*test_mode*/);
   }
   workout_service_init();
-}
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_APP_FETCH_REQUEST_EVENT:
-      app_manager_handle_app_fetch_request_event(&e->app_fetch_request);
-      return;
-
-    case PEBBLE_ALARM_CLOCK_EVENT:
-      stationary_wake_up();
-      alarm_popup_push_window(&e->alarm_clock);
-      return;
-
-    case PEBBLE_BT_PAIRING_EVENT:
-      bluetooth_pairing_ui_handle_event(&e->bluetooth.pair);
-      return;
-
-    case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
-      if (e->app_focus.in_focus) {
-        app_idle_timeout_resume();
-      } else {
-        app_idle_timeout_pause();
-      }
-      return;
-
-    case PEBBLE_SYS_NOTIFICATION_EVENT:
-      // This handles incoming Notifications and actions on Notifications and Reminders
-      notification_window_handle_notification(&e->sys_notification);
-      return;
-
-    case PEBBLE_CALENDAR_EVENT:
-      do_not_disturb_handle_calendar_event(&e->calendar);
-      return;
-
-    case PEBBLE_TIMELINE_PEEK_EVENT:
-      timeline_peek_handle_peek_event(&e->timeline_peek);
-      return;
-
-    case PEBBLE_BLOBDB_EVENT: {
-      // Calendar should only handle pin_db events
-      PebbleBlobDBEvent *blobdb_event = &e->blob_db;
-      if (blobdb_event->db_id == BlobDBIdPins) {
-        timeline_event_handle_blobdb_event();
-      } else if (blobdb_event->db_id == BlobDBIdPrefs) {
-        prefs_private_handle_blob_db_event(blobdb_event);
-      }
-      return;
-    }
-
-    case PEBBLE_DO_NOT_DISTURB_EVENT:
-      notification_window_handle_dnd_event(&e->do_not_disturb);
-      return;
-
-    case PEBBLE_REMINDER_EVENT:
-      // This handles incoming Reminders
-      notification_window_handle_reminder(&e->reminder);
-      return;
-
-    case PEBBLE_BATTERY_STATE_CHANGE_EVENT:
-      battery_ui_handle_state_change_event(e->battery_state.new_state);
-      return;
-
-    case PEBBLE_COMM_SESSION_EVENT:
-      music_endpoint_handle_mobile_app_event(&e->bluetooth.comm_session_event);
-      imaging_handle_comm_session_event(&e->bluetooth.comm_session_event);
-      return;
-
-    // Sent by the comm layer once we get a response from the mobile app to a phone version request
-    case PEBBLE_REMOTE_APP_INFO_EVENT:
-      music_endpoint_handle_mobile_app_info_event(&e->bluetooth.app_info_event);
-      return;
-
-    case PEBBLE_MEDIA_EVENT:
-      if (e->media.playback_state == MusicPlayStatePlaying) {
-        app_install_mark_prioritized(APP_ID_MUSIC, true /* can_expire */);
-      }
-      return;
-
-    case PEBBLE_HEALTH_SERVICE_EVENT:
-      workout_service_health_event_handler(&e->health_event);
-      return;
-
-    case PEBBLE_ACTIVITY_EVENT:
-      workout_service_activity_event_handler(&e->activity_event);
-      return;
-
-    case PEBBLE_WORKOUT_EVENT: {
-      // If a workout is ongoing, keep the app at the top of the launcher.
-      // When a workout is stopped it will return to it's normal position after the
-      // default timeout.
-      PebbleWorkoutEvent *workout_e = &e->workout;
-      // Derive the pin from the workout state rather than the event type: closing the app while
-      // the workout keeps running must not downgrade the pin to an expiring one.
-      app_install_mark_prioritized(APP_ID_WORKOUT, !workout_service_is_workout_ongoing());
-      workout_service_workout_event_handler(workout_e);
-      return;
-    }
-    case PEBBLE_DARK_MODE_CHANGE_EVENT:
-      // Modal UI resolves the theme colors while drawing
-      modal_manager_mark_dirty();
-      return;
-
-    default:
-      break; // don't care
-  }
 }

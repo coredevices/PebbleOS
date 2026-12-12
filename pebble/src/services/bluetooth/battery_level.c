@@ -3,26 +3,29 @@
 
 #include <pbl/bluetooth/bas.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/bluetooth/battery_level.h>
 #include <pebble/syscall/syscall.h>
 
-static EventServiceInfo s_battery_evt;
+static void prv_battery_state_changed(void *data, void *context);
 
-static void prv_execute_on_main(CallbackEventCallback cb) {
+static struct observer s_battery_observer = {
+  .observers = &battery_state_observers,
+  .fn = prv_battery_state_changed,
+};
+
+static void prv_execute_on_main(pbl_work_call_fn_t cb) {
   if (pebble_task_get_current() != PebbleTask_Main) {
-    launcher_task_add_callback(cb, nullptr);
+    main_work_call(cb, nullptr);
   } else {
     cb(nullptr);
   }
 }
 
-static void prv_battery_state_event_handler(PebbleEvent *e, void *context) {
-  const PebbleBatteryStateChangeEvent *const battery_state_event = &e->battery_state;
-
-  pbl_bt_bas_handle_update(battery_state_event->new_state.pct);
+static void prv_battery_state_changed(void *data, void *context) {
+  pbl_bt_bas_handle_update(battery_get_precise_charge_state().pct);
 }
 
 static void prv_start_main(void *unused) {
@@ -31,16 +34,11 @@ static void prv_start_main(void *unused) {
   battery_state = sys_battery_get_charge_state();
   pbl_bt_bas_handle_update(battery_state.charge_percent);
 
-  s_battery_evt = (EventServiceInfo){
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .handler = prv_battery_state_event_handler,
-  };
-
-  event_service_client_subscribe(&s_battery_evt);
+  observer_add(&s_battery_observer);
 }
 
 static void prv_stop_main(void *unused) {
-  event_service_client_unsubscribe(&s_battery_evt);
+  observer_remove(&s_battery_observer);
 }
 
 void bt_battery_level_start(void) {

@@ -8,10 +8,10 @@
 #include <fake_kernel_malloc.h>
 #include <fake_sys_work.h>
 #include <pbl_test.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 
-void launcher_task_add_callback(CallbackEventCallback callback, void *data) {
+void main_work_call(pbl_work_call_fn_t callback, void *data) {
   pbl_sys_work_call(callback, data);
 }
 
@@ -30,12 +30,13 @@ static int s_system_events_closed;
 static int s_app_events_open;
 static int s_app_events_closed;
 
-void event_put(PebbleEvent *event) {
-  if (event->type != PEBBLE_COMM_SESSION_EVENT) {
+void observers_notify(struct observers *observers, void *data) {
+  if (observers != &comm_session_observers) {
     return;
   }
-  const bool is_open = event->bluetooth.comm_session_event.is_open;
-  if (event->bluetooth.comm_session_event.is_system) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  const bool is_open = event.is_open;
+  if (event.is_system) {
     is_open ? ++s_system_events_open : ++s_system_events_closed;
   } else {
     is_open ? ++s_app_events_open : ++s_app_events_closed;

@@ -4,6 +4,7 @@
 #include <pbl_test.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/battery/battery_monitor.h>
 #include <pebble/shell/system_app_state_machine.h>
 
 // Stubs

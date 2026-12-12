@@ -12,6 +12,8 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/util/list.h>
 
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_blob_db BlobDB
  * @ingroup services
@@ -77,6 +79,47 @@ typedef enum PBL_PACKED {
   /** Number of database ids. */
   NumBlobDBs,
 } BlobDBId;
+
+/** @brief Change of a database. */
+typedef struct {
+  /** Database. */
+  BlobDBId db_id;
+  /** Kind of change. */
+  BlobDBEventType type;
+  /** Key of the record, NULL for a flush. */
+  uint8_t *key;
+  /** Length of @ref key in bytes. */
+  uint8_t key_len;
+} PebbleBlobDBEvent;
+
+/** @brief Longest key kept for a change; longer keys are truncated. */
+#define BLOB_DB_CHANGE_KEY_MAX 48
+
+/** @brief Copy of a change of a database. */
+struct blob_db_change {
+  /** Change, its key pointing to @ref key. */
+  PebbleBlobDBEvent event;
+  /** Key, truncated to @ref BLOB_DB_CHANGE_KEY_MAX bytes. */
+  uint8_t key[BLOB_DB_CHANGE_KEY_MAX];
+};
+
+/**
+ * @brief Notified when a database changes.
+ *
+ * The data identifies the change; read it with blob_db_get_change() from the observer.
+ */
+OBSERVERS_DECLARE(blob_db_observers);
+
+/**
+ * @brief Get a change notified to @ref blob_db_observers.
+ *
+ * The last changes are kept, so an observer running late may find its change gone.
+ *
+ * @param data Data of the notification.
+ * @param[out] change Copy of the change.
+ * @return true on success, false if the change is no longer kept.
+ */
+bool blob_db_get_change(void *data, struct blob_db_change *change);
 static_assert(sizeof(BlobDBId) == 1, "BlobDBId is larger than 1 byte");
 
 /**
@@ -194,9 +237,10 @@ typedef int (*BlobDBMarkSyncedImpl)(const uint8_t *key, int key_len);
 typedef int (*BlobDBCompactImpl)(void);
 
 /**
- * @brief Emit a @c PEBBLE_BLOBDB_EVENT.
+ * @brief Notify @ref blob_db_observers of a change.
  *
- * The key is copied into a kernel heap buffer owned by the event.
+ * The change is kept, with its key truncated to @ref BLOB_DB_CHANGE_KEY_MAX bytes, until newer
+ * changes replace it.
  *
  * @param type Event type.
  * @param db_id Database the event refers to.

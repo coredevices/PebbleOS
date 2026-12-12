@@ -1,14 +1,16 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/fatal.h>
 
 #include <pebble/applib/connection_service.h>
 #include <pebble/applib/connection_service_private.h>
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
+#include <pebble/services/debounced_connection_service.h>
 #include <pebble/syscall/syscall.h>
 
 static ConnectionServiceState *prv_get_state(void) {
@@ -23,16 +25,15 @@ static ConnectionServiceState *prv_get_state(void) {
   pbl_panic();
 }
 
-static void prv_do_handle(PebbleEvent *e, void *context) {
+static void prv_do_handle(void *data, void *context) {
   ConnectionServiceState *state = prv_get_state();
-  bool connected = e->bluetooth.comm_session_event.is_open;
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
 
-  ConnectionHandler handler =
-      (e->bluetooth.comm_session_event.is_system ? state->handlers.pebble_app_connection_handler
-                                                 : state->handlers.pebblekit_connection_handler);
+  ConnectionHandler handler = (event.is_system ? state->handlers.pebble_app_connection_handler
+                                               : state->handlers.pebblekit_connection_handler);
 
   if (handler) {
-    handler(connected);
+    handler(event.is_open);
   }
 }
 
@@ -46,21 +47,21 @@ bool connection_service_peek_pebblekit_connection(void) {
 
 void connection_service_unsubscribe(void) {
   ConnectionServiceState *state = prv_get_state();
-  event_service_client_unsubscribe(&state->bcs_info);
+  observer_remove(&state->observer);
   memset(&state->handlers, 0x0, sizeof(state->handlers));
 }
 
 void connection_service_subscribe(ConnectionHandlers conn_handlers) {
   ConnectionServiceState *state = prv_get_state();
   state->handlers = conn_handlers;
-  event_service_client_subscribe(&state->bcs_info);
+  observer_add(&state->observer);
 }
 
 void connection_service_state_init(ConnectionServiceState *state) {
   *state = (ConnectionServiceState){
-    .bcs_info = {
-      .type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
-      .handler = prv_do_handle,
+    .observer = {
+      .observers = &debounced_connection_observers,
+      .fn = prv_do_handle,
     },
   };
 }

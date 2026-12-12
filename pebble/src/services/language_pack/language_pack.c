@@ -7,9 +7,9 @@
 #include <pbl/fs/fs.h>
 #include <pbl/i18n/i18n.h>
 #include <pbl/logging/logging.h>
+#include <pbl/notify/notify.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/language_pack.h>
@@ -18,6 +18,8 @@
 #include <resource/resource_ids.auto.h>
 
 PBL_LOG_MODULE_DEFINE(service_language_pack, CONFIG_SERVICE_LANGUAGE_PACK_LOG_LEVEL);
+
+PBL_NOTIFY_CHANNEL_DEFINE(language_pack_language, uint32_t);
 
 static uint32_t s_resource_id;
 static ResourceCallbackHandle s_watch_handle;
@@ -60,15 +62,13 @@ static uint32_t prv_language_id(void) {
   return s_translating ? s_version.crc : 0;
 }
 
-static void prv_put_event_if_changed(uint32_t prev_language_id) {
-  if (prv_language_id() == prev_language_id) {
+static void prv_publish_if_changed(uint32_t prev_language_id) {
+  const uint32_t language_id = prv_language_id();
+  if (language_id == prev_language_id) {
     return;
   }
 
-  PebbleEvent event = {
-    .type = PEBBLE_LANGUAGE_CHANGE_EVENT,
-  };
-  event_put(&event);
+  pbl_notify_publish(&language_pack_language, &language_id);
 }
 
 static void prv_resource_changed_handler(void *data) {
@@ -77,13 +77,13 @@ static void prv_resource_changed_handler(void *data) {
   if (!shell_prefs_get_language_english()) {
     prv_set_catalog();
   }
-  prv_put_event_if_changed(prev_language_id);
+  prv_publish_if_changed(prev_language_id);
 }
 
 static void prv_resource_changed_callback(void *data) {
   // The PFS lock is still held here, so reload from an event callback instead.
   PBL_LOG_DBG("lang resource file was modified");
-  launcher_task_add_callback(prv_resource_changed_handler, NULL);
+  main_work_call(prv_resource_changed_handler, NULL);
 }
 
 // Language changes set the catalog, so they run on the launcher task like its readers.
@@ -96,7 +96,7 @@ static void prv_deselect_pack_cb(void *data) {
 }
 
 static void prv_deselect_pack(uint8_t slot) {
-  launcher_task_add_callback(prv_deselect_pack_cb, (void *)(uintptr_t)slot);
+  main_work_call(prv_deselect_pack_cb, (void *)(uintptr_t)slot);
 }
 
 static void prv_select_installed_pack_cb(void *data) {
@@ -122,7 +122,7 @@ void language_pack_set_resource(uint32_t resource_id) {
   } else {
     prv_set_catalog();
   }
-  prv_put_event_if_changed(prev_language_id);
+  prv_publish_if_changed(prev_language_id);
 }
 
 void language_pack_enable(bool enable) {
@@ -132,7 +132,7 @@ void language_pack_enable(bool enable) {
   } else {
     prv_unset_catalog();
   }
-  prv_put_event_if_changed(prev_language_id);
+  prv_publish_if_changed(prev_language_id);
 }
 
 bool language_pack_get_info(uint8_t slot, struct pbl_i18n_catalog_info *info) {
@@ -199,7 +199,7 @@ const char *language_pack_install_begin(const char *filename) {
 
 void language_pack_install_end(bool success) {
   if (success && s_select_on_install) {
-    launcher_task_add_callback(prv_select_installed_pack_cb, NULL);
+    main_work_call(prv_select_installed_pack_cb, NULL);
   }
   s_select_on_install = false;
   s_install_slot = LANGUAGE_PACK_COUNT;

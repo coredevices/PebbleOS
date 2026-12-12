@@ -10,7 +10,7 @@
 #include <pbl/pp/session.h>
 #include <pbl/util/math.h>
 
-#include <pebble/core/events.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/phone_pp.h>
 
@@ -72,27 +72,21 @@ static bool get_call_info_from_msg(const uint8_t *msg, unsigned int length, Pebb
 }
 
 static void prv_put_call_disconnect_event(void) {
-  PebbleEvent e = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = PhoneEventType_Disconnect,
-      .source = PhoneCallSource_PP,
-      .call_identifier = 0, // Cookie is not yet implemented / used
-    }
+  const PebblePhoneEvent e = {
+    .type = PhoneEventType_Disconnect,
+    .source = PhoneCallSource_PP,
+    .call_identifier = 0, // Cookie is not yet implemented / used
   };
-  event_put(&e);
+  phone_call_service_put_event(&e);
 }
 
 static void prv_put_call_end_event(void) {
-  PebbleEvent e = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = PhoneEventType_End,
-      .source = PhoneCallSource_PP,
-      .call_identifier = 0, // Cookie is not yet implemented / used
-    }
+  const PebblePhoneEvent e = {
+    .type = PhoneEventType_End,
+    .source = PhoneCallSource_PP,
+    .call_identifier = 0, // Cookie is not yet implemented / used
   };
-  event_put(&e);
+  phone_call_service_put_event(&e);
 }
 
 static void prv_send_phone_command_to_handset(uint8_t cmd, uint8_t *data, unsigned length) {
@@ -132,7 +126,7 @@ void pp_get_phone_state_set_enabled(bool enabled) {
   s_get_phone_state_enabled = enabled;
 }
 
-static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebbleEvent *event_out,
+static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebblePhoneEvent *event_out,
                                    bool is_state_response) {
   uint8_t msg_type = *iter++;
   --length;
@@ -192,14 +186,11 @@ static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebbleEve
   }
 
   if (did_parse) {
-    *event_out = (const PebbleEvent){
-      .type = PEBBLE_PHONE_EVENT,
-      .phone = {
-        .type = type,
-        .source = PhoneCallSource_PP,
-        .call_identifier = call_info.cookie,
-        .caller = caller,
-      }
+    *event_out = (const PebblePhoneEvent){
+      .type = type,
+      .source = PhoneCallSource_PP,
+      .call_identifier = call_info.cookie,
+      .caller = caller,
     };
   } else {
     // Try to catch potentially malformed messages.
@@ -212,9 +203,9 @@ static bool prv_parse_msg_to_event(const uint8_t *iter, size_t length, PebbleEve
 
 static void prv_parse_msg_and_emit_event(const uint8_t *msg, size_t length,
                                          bool is_state_response) {
-  PebbleEvent e;
+  PebblePhoneEvent e;
   if (prv_parse_msg_to_event(msg, length, &e, is_state_response)) {
-    event_put(&e);
+    phone_call_service_put_event(&e);
   }
 }
 

@@ -284,7 +284,7 @@ static int prv_perftest_text(const struct pbl_shell *sh, const char *string_type
   args->y_offset_str = y_offset;
 
   s_perftest_text_running = true;
-  launcher_task_add_callback(prv_perftest_text_main, nullptr);
+  main_work_call(prv_perftest_text_main, nullptr);
   while (s_perftest_text_running) {
     pbl_thread_yield();
 #ifdef CONFIG_WATCHDOG

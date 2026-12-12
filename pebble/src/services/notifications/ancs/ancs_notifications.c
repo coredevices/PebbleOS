@@ -416,17 +416,13 @@ void ancs_notifications_handle_session_lost(void) {
 void ancs_notifications_handle_notification_removed(const struct pbl_bt_ancs_notif *notif) {
   const uint32_t ancs_uid = notif->uid;
 
-  Uuid *notification_id = pbl_malloc_check(sizeof(Uuid));
+  Uuid notification_id;
 
-  if (notification_storage_find_ancs_notification_id(ancs_uid, notification_id)) {
+  if (notification_storage_find_ancs_notification_id(ancs_uid, &notification_id)) {
     PBL_LOG_DBG("Notification removed from notification centre: (UID: %" PRIu32 ")", ancs_uid);
-    notification_storage_set_status(notification_id, TimelineItemStatusDismissed);
+    notification_storage_set_status(&notification_id, TimelineItemStatusDismissed);
 
-    notifications_handle_notification_acted_upon(notification_id);
-  } else {
-    // notification_id is passed into an event if a matching notification was found, so it will
-    // be freed by the system later
-    pbl_free(notification_id);
+    notifications_handle_notification_acted_upon(&notification_id);
   }
 
   if (notif->category == PBL_BT_ANCS_CATEGORY_INCOMING_CALL) {

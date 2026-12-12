@@ -12,15 +12,17 @@
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
+#include <pbl/notify/notify.h>
 #include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
 #include <pbl_test.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/alarms/alarm_pin.h>
 #include <pebble/services/blob_db/pin_db.h>
+#include <pebble/services/language_pack.h>
 #include <pebble/services/timeline/item.h>
 #include <pebble/services/timeline/timeline.h>
 #include <resource/timeline_resource_ids.auto.h>
@@ -206,16 +208,19 @@ int pin_db_each(TimelineItemStorageEachCallback each, void *data) {
   return 0;
 }
 
-void event_put(PebbleEvent *event) {
-  s_num_alarm_events_put++;
+void observers_notify(struct observers *observers, void *data) {
+  if ((observers == &alarm_observers) || (observers == &alarm_updated_observers)) {
+    s_num_alarm_events_put++;
+  }
 }
 
-static EventServiceInfo *s_language_change_event_info;
+PBL_NOTIFY_CHANNEL_DEFINE(language_pack_language, uint32_t);
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  if (service_info->type == PEBBLE_LANGUAGE_CHANGE_EVENT) {
-    s_language_change_event_info = service_info;
-  }
+static struct pbl_work *s_last_submitted_work;
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  s_last_submitted_work = work;
+  return true;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////

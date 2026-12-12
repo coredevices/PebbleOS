@@ -11,8 +11,35 @@
 
 // Fakes
 /////////////////////
-#include <fake_event_service.h>
 #include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/observers/observers.h>
+
+static struct observer *s_observer;
+static void *s_last_datum;
+static bool s_notified;
+
+void observer_add(struct observer *observer) {
+  pbl_test_assert_ptr_eq(s_observer, nullptr);
+  s_observer = observer;
+}
+
+void observer_remove(struct observer *observer) {
+  if (s_observer == observer) {
+    s_observer = nullptr;
+  }
+}
+
+void observers_notify(struct observers *observers, void *data) {
+  pbl_test_assert_ptr_eq(observers, &unobstructed_area_observers);
+  s_last_datum = data;
+  s_notified = true;
+}
+
+static void prv_handle_last(void) {
+  pbl_test_assert(s_notified);
+  pbl_test_assert(s_observer);
+  s_observer->fn(s_last_datum, s_observer->context);
+}
 
 // Statics
 /////////////////////
@@ -56,7 +83,9 @@ PBL_TEST_SETUP(unobstructed_area_service) {
     .last_change_progress = -1,
   };
 
-  fake_event_service_init();
+  s_observer = nullptr;
+  s_last_datum = nullptr;
+  s_notified = false;
   static FrameBuffer s_framebuffer;
   s_framebuffer = (FrameBuffer){.size = DISP_FRAME.size};
   s_app_state_framebuffer = &s_framebuffer;
@@ -83,14 +112,14 @@ PBL_TEST(unobstructed_area_service, subscribe) {
   pbl_test_assert(!app_state_get_unobstructed_area_state()->handlers.change);
   pbl_test_assert(!app_state_get_unobstructed_area_state()->handlers.did_change);
 
-  // Subscribing should use the event service
+  // Subscribing should observe the service
   UnobstructedAreaHandlers handlers = {
     .will_change = prv_will_change,
     .change = prv_change,
     .did_change = prv_did_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.will_change,
                          prv_will_change);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.change, prv_change);
@@ -118,14 +147,14 @@ PBL_TEST(unobstructed_area_service, will_change) {
     .will_change = prv_will_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.will_change,
                          prv_will_change);
 
   const GRect from_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 400);
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   unobstructed_area_service_will_change(from_area.size.h, to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   const GRect to_area_expected = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_MIN(200, PBL_DISPLAY_HEIGHT));
   pbl_test_assert_grect_eq(s_data.last_will_change_final_area, to_area_expected);
@@ -137,26 +166,26 @@ PBL_TEST(unobstructed_area_service, will_change_twice) {
     .did_change = prv_did_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.will_change,
                          prv_will_change);
 
   const GRect from_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 400);
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   unobstructed_area_service_will_change(from_area.size.h, to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   pbl_test_assert_eq(s_data.num_did_change_calls, 0);
 
   unobstructed_area_service_will_change(to_area.size.h, from_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_did_change_calls, 1);
   pbl_test_assert_eq(s_data.num_will_change_calls, 2);
   const GRect from_area_expected = GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_MIN(400, PBL_DISPLAY_HEIGHT));
   pbl_test_assert_grect_eq(s_data.last_will_change_final_area, from_area_expected);
 
   unobstructed_area_service_did_change(from_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 2);
   pbl_test_assert_eq(s_data.num_did_change_calls, 2);
 }
@@ -166,18 +195,18 @@ PBL_TEST(unobstructed_area_service, change) {
     .change = prv_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.change, prv_change);
 
   const GRect from_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 400);
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   unobstructed_area_service_will_change(from_area.size.h, to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
 
   const GRect area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   const AnimationProgress progress = ANIMATION_NORMALIZED_MAX / 2;
   unobstructed_area_service_change(area.size.h, to_area.size.h, progress);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_change_calls, 1);
   pbl_test_assert_eq(s_data.last_change_progress, progress);
 }
@@ -192,13 +221,13 @@ PBL_TEST(unobstructed_area_service, change_after_subscribe) {
     .change = prv_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.change, prv_change);
 
   const GRect area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   const AnimationProgress progress = ANIMATION_NORMALIZED_MAX / 2;
   unobstructed_area_service_change(area.size.h, to_area.size.h, progress);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   pbl_test_assert_eq(s_data.num_change_calls, 1);
   pbl_test_assert_eq(s_data.last_change_progress, progress);
@@ -210,14 +239,14 @@ PBL_TEST(unobstructed_area_service, change_no_will) {
     .change = prv_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.change, prv_change);
 
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   const GRect area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   const AnimationProgress progress = ANIMATION_NORMALIZED_MAX / 2;
   unobstructed_area_service_change(area.size.h, to_area.size.h, progress);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   pbl_test_assert_eq(s_data.num_change_calls, 1);
   pbl_test_assert_eq(s_data.last_change_progress, progress);
@@ -228,17 +257,17 @@ PBL_TEST(unobstructed_area_service, did_change) {
     .did_change = prv_did_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.did_change,
                          prv_did_change);
 
   const GRect from_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 400);
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   unobstructed_area_service_will_change(from_area.size.h, to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
 
   unobstructed_area_service_did_change(to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_did_change_calls, 1);
 }
 
@@ -252,12 +281,12 @@ PBL_TEST(unobstructed_area_service, did_change_after_subscribe) {
     .did_change = prv_did_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.did_change,
                          prv_did_change);
 
   unobstructed_area_service_did_change(to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   pbl_test_assert_eq(s_data.num_did_change_calls, 1);
 }
@@ -268,13 +297,13 @@ PBL_TEST(unobstructed_area_service, did_change_no_will) {
     .did_change = prv_did_change,
   };
   app_unobstructed_area_service_subscribe(handlers, s_data.context);
-  pbl_test_assert(fake_event_service_get_info(PEBBLE_UNOBSTRUCTED_AREA_EVENT)->handler);
+  pbl_test_assert(s_observer);
   pbl_test_assert_ptr_eq(app_state_get_unobstructed_area_state()->handlers.did_change,
                          prv_did_change);
 
   const GRect to_area = GRect(0, 0, PBL_DISPLAY_WIDTH, 200);
   unobstructed_area_service_did_change(to_area.size.h);
-  fake_event_service_handle_last();
+  prv_handle_last();
   pbl_test_assert_eq(s_data.num_will_change_calls, 1);
   pbl_test_assert_eq(s_data.num_did_change_calls, 1);
 }

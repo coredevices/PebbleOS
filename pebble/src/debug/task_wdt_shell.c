@@ -36,7 +36,7 @@ static int prv_cmd_stall(const struct pbl_shell *sh, size_t argc, char **argv) {
   const char *thread = argv[1];
 
   if (strcmp(thread, "main") == 0) {
-    launcher_task_add_callback(prv_stall, nullptr);
+    main_work_call(prv_stall, nullptr);
   } else if (strcmp(thread, "timers") == 0) {
     pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_stall_timer, PBL_MSEC(10));
   } else if (strcmp(thread, "bg") == 0) {

@@ -8,20 +8,21 @@
 #include <pebble/applib/ui/dialogs/dialog.h>
 #include <pebble/applib/ui/dialogs/dialog_private.h>
 #include <pebble/applib/ui/window.h>
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/syscall/syscall.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <resource/resource_ids.auto.h>
 
-static void prv_handle_comm_session_event(PebbleEvent *e, void *context) {
+static void prv_handle_comm_session_event(void *data, void *context) {
   BtConnDialog *bt_dialog = context;
-  if (!e->bluetooth.comm_session_event.is_system) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(data);
+  if (!event.is_system) {
     return;
   }
 
-  if (e->bluetooth.comm_session_event.is_open) {
+  if (event.is_open) {
     if (bt_dialog->connected_handler) {
       bt_dialog->connected_handler(true, bt_dialog->context);
     }
@@ -33,7 +34,7 @@ static void prv_handle_comm_session_event(PebbleEvent *e, void *context) {
 
 static void prv_bt_dialog_unload(void *context) {
   BtConnDialog *bt_dialog = context;
-  event_service_client_unsubscribe(&bt_dialog->pebble_app_event_sub);
+  observer_remove(&bt_dialog->pebble_app_observer);
   if (bt_dialog->connected_handler) {
     bt_dialog->connected_handler(false, bt_dialog->context);
   }
@@ -53,12 +54,12 @@ void bt_conn_dialog_push(BtConnDialog *bt_dialog, BtConnDialogResultHandler hand
   bt_dialog->connected_handler = handler;
   bt_dialog->context = context;
 
-  bt_dialog->pebble_app_event_sub = (EventServiceInfo){
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .handler = prv_handle_comm_session_event,
-    .context = bt_dialog
+  bt_dialog->pebble_app_observer = (struct observer){
+    .observers = &comm_session_observers,
+    .fn = prv_handle_comm_session_event,
+    .context = bt_dialog,
   };
-  event_service_client_subscribe(&bt_dialog->pebble_app_event_sub);
+  observer_add(&bt_dialog->pebble_app_observer);
 
   WindowStack *window_stack = nullptr;
   if (pebble_task_get_current() == PebbleTask_App) {

@@ -9,9 +9,8 @@
 #include <pbl/pp/protocol.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/services/app_session.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/watch_app_prefs_db.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/time.h>
@@ -228,8 +227,14 @@ void weather_service_destroy_default_forecast(WeatherLocationForecast *forecast)
   }
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
-  const PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+OBSERVERS_DEFINE(weather_observers);
+
+static void prv_blobdb_event_handler(void *data, void *context) {
+  struct blob_db_change change;
+  if (!blob_db_get_change(data, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   const BlobDBId blobdb_id = blobdb_event->db_id;
 
   if ((blobdb_id != BlobDBIdWeather) && (blobdb_id != BlobDBIdWatchAppPrefs)) {
@@ -237,41 +242,29 @@ static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
     return;
   }
 
-  WeatherEventType type;
-
   const bool is_key_weather_app_pref =
       blobdb_event->key &&
       (memcmp(blobdb_event->key, PREF_KEY_WEATHER_APP, strlen(PREF_KEY_WEATHER_APP)) == 0);
   if (blobdb_id == BlobDBIdWatchAppPrefs &&
       ((blobdb_event->type == BlobDBEventTypeFlush) || is_key_weather_app_pref)) {
-    type = WeatherEventType_WeatherOrderChanged;
-  } else if (blobdb_id == BlobDBIdWeather) {
-    type = blobdb_event->type == BlobDBEventTypeInsert ? WeatherEventType_WeatherDataAdded
-                                                       : WeatherEventType_WeatherDataRemoved;
-  } else {
+    // Order changed
+  } else if (blobdb_id != BlobDBIdWeather) {
     return;
   }
 
   prv_update_default_location_cache();
 
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_WEATHER_EVENT,
-    .weather = (PebbleWeatherEvent){
-      .type = type,
-    },
-  };
-
-  event_put(&e);
+  observers_notify(&weather_observers, nullptr);
 }
 
 void weather_service_init(void) {
-  static EventServiceInfo s_blobdb_event_info = {
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  static struct observer s_blob_db_observer = {
+    .observers = &blob_db_observers,
+    .fn = prv_blobdb_event_handler,
   };
 
   prv_update_default_location_cache();
-  event_service_client_subscribe(&s_blobdb_event_info);
+  observer_add(&s_blob_db_observer);
 }
 
 WeatherDataListNode *weather_service_locations_list_create(size_t *count_out) {

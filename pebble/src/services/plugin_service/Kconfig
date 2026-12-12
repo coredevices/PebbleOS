@@ -1,22 +1,23 @@
 # SPDX-FileCopyrightText: 2026 Core Devices LLC
 # SPDX-License-Identifier: Apache-2.0
 
-config SERVICE_EVENT_SERVICE
-    bool "Event service"
+config SERVICE_PLUGIN_SERVICE
+    bool "Plugin service"
     help
-      Generic event subscription/delivery service.
+      Events between the app and the worker of the same app, behind the
+      app worker messages of the SDK.
 
-if SERVICE_EVENT_SERVICE
+if SERVICE_PLUGIN_SERVICE
 
-config SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES
+config SERVICE_PLUGIN_SERVICE_MAX_SERVICES
     int "Maximum plugin services"
     default 64
     help
       Number of distinct plugin service UUIDs that can be registered. Each
       one takes kernel heap until reboot.
 
-module = SERVICE_EVENT_SERVICE
-module-str = Event service
+module = SERVICE_PLUGIN_SERVICE
+module-str = Plugin service
 source "subsys/logging/Kconfig.template.log_level"
 
 endif

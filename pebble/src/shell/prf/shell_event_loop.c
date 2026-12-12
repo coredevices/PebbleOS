@@ -6,17 +6,7 @@
 #include <pebble/shell/shell_event_loop.h>
 
 void shell_event_loop_init(void) {
+  bluetooth_pairing_ui_init();
   prf_idle_watchdog_init();
   prf_idle_watchdog_start();
-}
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_BT_PAIRING_EVENT:
-      bluetooth_pairing_ui_handle_event(&e->bluetooth.pair);
-      return;
-
-    default:
-      return;
-  }
 }

@@ -3,14 +3,20 @@
 
 #pragma once
 
-#include <pebble/core/events.h>
+#include <stddef.h>
 
-//! Adds an event to the launcher's queue that will call the callback with
-//! arbitrary data as argument. Make sure that data points to memory that lives
-//! past the point of calling this function.
-//! @param callback Function pointer to the callback to be called
-//! @param data Pointer to arbitrary data that will be passed as an argument to the callback
-void launcher_task_add_callback(CallbackEventCallback callback, void *data);
+#include <pbl/kernel/work.h>
+
+//! Work queue of the Main task, which also takes the events posted to it
+extern struct pbl_workq main_workq;
+
+//! Run @p callback with @p data on Main, after what was posted to Main before. May be called
+//! from an ISR. @p data must stay valid until the callback runs.
+void main_work_call(pbl_work_call_fn_t callback, void *data);
+
+//! Run @p fn on Main with a copy of the @p size bytes at @p data, freed once it returns.
+//! Thread context only.
+void main_work_call_copy(pbl_work_call_fn_t fn, const void *data, size_t size);
 
 bool launcher_task_is_current_task(void);
 
@@ -26,3 +32,6 @@ void launcher_main_loop(void);
 //! Cancel the force quit timer that may currently be running if the back button
 //! was pressed down.
 void launcher_cancel_force_quit(void);
+
+//! Handles a packed struct button_event on Main, then notifies button_observers.
+void launcher_handle_button(void *data);

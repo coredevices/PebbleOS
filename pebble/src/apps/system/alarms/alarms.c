@@ -53,8 +53,8 @@ typedef struct AlarmsAppData {
   bool can_schedule_alarm;
   uint32_t current_plus_icon_resource_id;
 
-  EventServiceInfo alarm_event_info;
-  EventServiceInfo alarm_updated_event_info;
+  struct observer alarm_observer;
+  struct observer alarm_updated_observer;
 } AlarmsAppData;
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
@@ -169,7 +169,7 @@ static void prv_handle_alarm_editor_complete(AlarmEditorResult result, AlarmId i
   }
 }
 
-static void prv_handle_alarm_event(PebbleEvent *e, void *callback_context) {
+static void prv_handle_alarm_event(void *event, void *callback_context) {
   AlarmsAppData *data = (AlarmsAppData *)callback_context;
   prv_update_alarm_list(data);
 }
@@ -179,7 +179,7 @@ static void prv_create_new_alarm(AlarmsAppData *data) {
   app_window_stack_push(editor, true);
 }
 
-static void prv_handle_alarm_updated_event(PebbleEvent *e, void *callback_context) {
+static void prv_handle_alarm_updated_event(void *event, void *callback_context) {
   AlarmsAppData *data = (AlarmsAppData *)callback_context;
 
   // Row 0 is the "add alarm" cell
@@ -440,19 +440,19 @@ static void prv_handle_init(void) {
 
   app_state_set_user_data(data);
 
-  data->alarm_event_info = (EventServiceInfo){
-    .type = PEBBLE_ALARM_CLOCK_EVENT,
-    .handler = prv_handle_alarm_event,
+  data->alarm_observer = (struct observer){
+    .observers = &alarm_observers,
+    .fn = prv_handle_alarm_event,
     .context = data,
   };
-  event_service_client_subscribe(&data->alarm_event_info);
+  observer_add(&data->alarm_observer);
 
-  data->alarm_updated_event_info = (EventServiceInfo){
-    .type = PEBBLE_ALARM_UPDATED_EVENT,
-    .handler = prv_handle_alarm_updated_event,
+  data->alarm_updated_observer = (struct observer){
+    .observers = &alarm_updated_observers,
+    .fn = prv_handle_alarm_updated_event,
     .context = data,
   };
-  event_service_client_subscribe(&data->alarm_updated_event_info);
+  observer_add(&data->alarm_updated_observer);
 
   if (prv_are_alarms_scheduled(data)) {
     int list_idx = 1; // Default to first alarm entry in list
@@ -486,8 +486,8 @@ static void prv_handle_deinit(void) {
   menu_layer_deinit(&data->menu_layer);
   pbl_i18n_free_all(data);
   prv_clear_alarm_list(data);
-  event_service_client_unsubscribe(&data->alarm_event_info);
-  event_service_client_unsubscribe(&data->alarm_updated_event_info);
+  observer_remove(&data->alarm_observer);
+  observer_remove(&data->alarm_updated_observer);
   app_free(data);
 }
 

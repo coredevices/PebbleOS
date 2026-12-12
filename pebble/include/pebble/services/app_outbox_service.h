@@ -9,7 +9,6 @@
 #include <pbl/util/list.h>
 
 #include <pebble/applib/app_outbox.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 
 /**
@@ -58,7 +57,6 @@ void app_outbox_service_cleanup_all_pending_messages(void);
  *
  * @param event Event to clean up.
  */
-void app_outbox_service_cleanup_event(PebbleEvent *event);
 
 /** @brief Message sent by an app, as seen by the consuming kernel service. */
 typedef struct {

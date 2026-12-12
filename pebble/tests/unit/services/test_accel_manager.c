@@ -12,21 +12,32 @@
 #include <pbl/util/size.h>
 
 #include <fake_app_manager.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_sys_work.h>
 #include <pbl_test.h>
-#include <pebble/services/event_service.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/accel_manager.h>
 
 // helpers from accel manager
 extern struct pbl_sensing_client *test_accel_manager_get_client(AccelManagerState *state);
 extern void test_accel_manager_reset(void);
 
-// stub
-void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback start_cb,
-                        EventServiceRemoveSubscriberCallback stop_cb) {
+// Last shake notified to the shake observers
+static int s_shake_count;
+static void *s_last_shake;
+static int s_motion_backlight_count;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &accel_shake_observers) {
+    s_shake_count++;
+    s_last_shake = data;
+  } else if (observers == &accel_motion_backlight_observers) {
+    s_motion_backlight_count++;
+  }
 }
+
+// stub
 void sys_vibe_history_start_collecting(void) {
 }
 void sys_vibe_history_stop_collecting(void) {
@@ -42,9 +53,6 @@ uint32_t vibes_get_time_since_last_vibe_ms(void) {
 }
 bool shell_prefs_get_accel_shake_log_info_enabled(void) {
   return false;
-}
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  return nullptr;
 }
 
 // Fake accelerometer, through the real class layer
@@ -684,33 +692,55 @@ static void prv_report_shake(enum pbl_sensor_mod mod, int8_t direction) {
   pbl_sensor_report_event(ACCEL, &event);
 }
 
-PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
-  PebbleEvent e;
+static void prv_assert_last_shake(IMUCoordinateAxis axis, int32_t direction) {
+  IMUCoordinateAxis last_axis;
+  int32_t last_direction;
 
+  accel_tap_unpack(s_last_shake, &last_axis, &last_direction);
+  pbl_test_assert_eq(last_axis, axis);
+  pbl_test_assert_eq(last_direction, direction);
+}
+
+PBL_TEST(accel_manager, rotation_inverts_shakes_on_x_and_y) {
+  s_shake_count = 0;
+  s_motion_backlight_count = 0;
   accel_manager_set_motion_backlight_enabled(true);
   pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
 
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_ACCEL_SHAKE_EVENT);
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
-  pbl_test_assert_eq(e.accel_tap.direction, 1);
+  pbl_test_assert_eq(s_shake_count, 1);
+  pbl_test_assert_eq(s_motion_backlight_count, 1);
+  prv_assert_last_shake(AXIS_Y, 1);
 
   accel_manager_set_rotated(true);
   prv_report_shake(PBL_SENSOR_MOD_Y, 1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Y);
-  pbl_test_assert_eq(e.accel_tap.direction, -1);
+  prv_assert_last_shake(AXIS_Y, -1);
 
   prv_report_shake(PBL_SENSOR_MOD_X, -1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_X);
-  pbl_test_assert_eq(e.accel_tap.direction, 1);
+  prv_assert_last_shake(AXIS_X, 1);
 
   prv_report_shake(PBL_SENSOR_MOD_Z, -1);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.accel_tap.axis, AXIS_Z);
-  pbl_test_assert_eq(e.accel_tap.direction, -1);
+  prv_assert_last_shake(AXIS_Z, -1);
+}
+
+PBL_TEST(accel_manager, observers_enable_detection) {
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  accel_shake_observers.changed(PebbleTask_App, true);
+  accel_double_tap_observers.changed(PebbleTask_Main, true);
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
+
+  // Shakes only reach the motion backlight while it is enabled
+  s_motion_backlight_count = 0;
+  prv_report_shake(PBL_SENSOR_MOD_X, 1);
+  pbl_test_assert_eq(s_motion_backlight_count, 0);
+
+  accel_shake_observers.changed(PebbleTask_App, false);
+  accel_double_tap_observers.changed(PebbleTask_Main, false);
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_SHAKE));
+  pbl_test_assert(!pbl_sensor_get_event(ACCEL, PBL_SENSOR_EVENT_DOUBLE_TAP));
 }
 
 //! Batches are stamped in uptime; subscribers get the wall clock

@@ -3,7 +3,6 @@
 
 #include <pebble/applib/mic_stream.h>
 #include <pebble/applib/mic_stream_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/mic_stream.h>
@@ -22,19 +21,19 @@ static MicStreamState *prv_get_state(void) {
 }
 
 static void prv_teardown(MicStreamState *state) {
-  event_service_client_unsubscribe(&state->event_info);
+  observer_remove(&state->observer);
   state->handlers = (MicStreamHandlers){};
   state->context = nullptr;
   state->active = false;
   state->stream_id = 0;
 }
 
-static void prv_handle_event(PebbleEvent *e, void *context) {
+static void prv_handle_event(void *data, void *context) {
   MicStreamState *state = context;
-  if (!state->active || (e->mic_stream.stream_id != state->stream_id)) {
+  if (!state->active || (mic_stream_event_stream_id(data) != state->stream_id)) {
     return;
   }
-  if (e->mic_stream.type == MicStreamEventStarted) {
+  if (mic_stream_event_type(data) == MicStreamEventStarted) {
     if (state->handlers.started) {
       state->handlers.started(state->context);
     }
@@ -43,7 +42,7 @@ static void prv_handle_event(PebbleEvent *e, void *context) {
   const MicStreamStoppedHandler stopped = state->handlers.stopped;
   void *ctx = state->context;
   prv_teardown(state);
-  stopped((MicStreamStopReason)e->mic_stream.stop_reason, ctx);
+  stopped((MicStreamStopReason)mic_stream_event_stop_reason(data), ctx);
 }
 
 MicStreamStartResult mic_stream_to_phone_start(MicStreamHandlers handlers, void *context) {
@@ -60,8 +59,10 @@ MicStreamStartResult mic_stream_to_phone_start(MicStreamHandlers handlers, void 
   state->handlers = handlers;
   state->context = context;
   state->active = true;
-  // Subscribe first so an early answer from the phone cannot be missed
-  event_service_client_subscribe(&state->event_info);
+  // Observe first so an early answer from the phone cannot be missed
+#ifdef CONFIG_SERVICE_MIC_STREAM
+  observer_add(&state->observer);
+#endif
   uint32_t stream_id = 0;
   const MicStreamStartResult rv = (MicStreamStartResult)sys_mic_stream_start(&stream_id);
   if (rv != MicStreamStartOk) {
@@ -88,9 +89,11 @@ bool mic_stream_to_phone_is_active(void) {
 
 void mic_stream_state_init(MicStreamState *state) {
   *state = (MicStreamState){
-    .event_info = {
-      .type = PEBBLE_MIC_STREAM_EVENT,
-      .handler = prv_handle_event,
+    .observer = {
+#ifdef CONFIG_SERVICE_MIC_STREAM
+      .observers = &mic_stream_observers,
+#endif
+      .fn = prv_handle_event,
       .context = state,
     },
   };

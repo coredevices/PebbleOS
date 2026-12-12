@@ -15,7 +15,9 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/battery/battery_state.h>
 #ifdef CONFIG_SERVICE_ACTIVITY
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #endif
 #include <pbl/util/math.h>
@@ -24,7 +26,6 @@
 #include <pbl/util/units.h>
 
 #include <pebble/applib/health_service.h>
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -32,6 +33,8 @@
 #include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_hrm, CONFIG_SERVICE_HRM_LOG_LEVEL);
+
+OBSERVERS_DEFINE(hrm_observers);
 
 #define HRM_DEBUG 0
 
@@ -615,6 +618,46 @@ static void prv_populate_hrm_event(PebbleHRMEvent *event, HRMFeature feature, co
   }
 }
 
+//! Events of app and worker subscriptions kept for them to read; older ones are overwritten
+#define HRM_EVENTS_NUM 8U
+
+static struct {
+  uint32_t id;
+  PebbleTask task;
+  PebbleHRMEvent event;
+} s_events[HRM_EVENTS_NUM];
+//! Identifier of the next event; 0 is never used, so a zeroed entry matches nothing
+static uint32_t s_next_event_id = 1U;
+
+//! Caller must hold s_manager_state.lock
+static void prv_notify_task(PebbleTask task, const PebbleHRMEvent *event) {
+  const uint32_t id = s_next_event_id++;
+  if (s_next_event_id == 0U) {
+    s_next_event_id = 1U;
+  }
+  s_events[id % HRM_EVENTS_NUM].id = id;
+  s_events[id % HRM_EVENTS_NUM].task = task;
+  s_events[id % HRM_EVENTS_NUM].event = *event;
+  observers_notify(&hrm_observers, (void *)(uintptr_t)id);
+}
+
+PBL_SYSCALL(bool, sys_hrm_manager_get_event, (VAL, void *, id), (OUT, PebbleHRMEvent *, event)) {
+  const uint32_t want = (uint32_t)(uintptr_t)id;
+  bool found = false;
+
+  pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
+  const unsigned int i = want % HRM_EVENTS_NUM;
+  if ((s_events[i].id == want) && (s_events[i].task == pebble_task_get_current())) {
+    *event = s_events[i].event;
+    found = true;
+  } else if (s_events[i].id != want) {
+    ++s_manager_state.dropped_events;
+  }
+  pbl_mutex_unlock(&s_manager_state.lock);
+
+  return found;
+}
+
 static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
 #ifdef CONFIG_SERVICE_ACTIVITY
   // A session started before a revoke keeps running, so its readings are dropped here
@@ -623,25 +666,18 @@ static bool prv_event_put(HRMSubscriberState *state, PebbleHRMEvent *event) {
     return true;
   }
 #endif
-  bool success;
-  if (state->queue) {
-    PebbleEvent e = {
-      .type = PEBBLE_HRM_EVENT,
-      .hrm = *event,
-    };
-    success = (pbl_msgq_put(state->queue, &e, PBL_NO_WAIT) == 0);
-  } else {
-    prv_queue_sys_work_event(event);
-    success = pbl_sys_work_call(prv_sys_work_hrm_handler, nullptr);
+  if (state->callback_handler == nullptr) {
+    prv_notify_task(state->task, event);
+    return true;
   }
-  return success;
+  prv_queue_sys_work_event(event);
+  return pbl_sys_work_call(prv_sys_work_hrm_handler, nullptr);
 }
 
-PBL_T_STATIC void prv_charger_event_cb(PebbleEvent *e, void *context) {
-  const PebbleBatteryStateChangeEvent *evt = &e->battery_state;
+PBL_T_STATIC void prv_charger_event_cb(void *data, void *context) {
   pbl_mutex_lock(&s_manager_state.lock, PBL_FOREVER);
   {
-    s_manager_state.enabled_charging_state = !evt->new_state.is_plugged;
+    s_manager_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;
   }
   pbl_mutex_unlock(&s_manager_state.lock);
 
@@ -669,21 +705,17 @@ void hrm_manager_new_data_cb(const HRMData *data) {
     HRM_LOG("  SpO2: %" PRIu8 ", Confidence: %" PRIu8, data->spo2_percent, data->spo2_confidence);
   }
 
-#ifdef CONFIG_HRM_HRV
+#if defined(CONFIG_HRM_HRV) && defined(CONFIG_SERVICE_ACTIVITY)
   if (data->features & HRMFeature_HRV) {
     // Broadcast HRV updates as a health service event so apps subscribed through health_service
     // receive them without needing to consume raw HRM events.
-    PebbleEvent health_event = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventHRVUpdate,
-        .data.hrv_update = {
-          .ppi_ms = data->hrv_ppi_ms,
-          .confidence = data->hrv_confidence,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventHRVUpdate,
+      .data.hrv_update = {
+        .ppi_ms = data->hrv_ppi_ms,
+        .confidence = data->hrv_confidence,
       },
-    };
-    event_put(&health_event);
+    });
   }
 #endif
 
@@ -812,16 +844,16 @@ void hrm_manager_init(void) {
   s_manager_state = (struct HRMManagerState){
     .update_enable_timer = PBL_DELAYED_WORK_INITIALIZER(prv_update_enable_timer_cb),
     .enabled_charging_state = !battery_is_usb_connected(),
-    .charger_subscription = (EventServiceInfo){
-      .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-      .handler = prv_charger_event_cb,
+    .charger_observer = {
+      .observers = &battery_state_observers,
+      .fn = prv_charger_event_cb,
     },
   };
   pbl_mutex_init(&s_manager_state.lock);
   pbl_mutex_init(&s_manager_state.accel_data_lock);
   circular_buffer_init(&s_manager_state.sys_work_event_buffer,
                        s_manager_state.sys_work_event_storage, EVENT_STORAGE_SIZE);
-  event_service_client_subscribe(&s_manager_state.charger_subscription);
+  observer_add(&s_manager_state.charger_observer);
 }
 
 HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t update_interval_s,
@@ -834,7 +866,7 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
     // SysWorkq must provide a callback
     PBL_ASSERTN(callback != nullptr);
   } else if (current_task == PebbleTask_Main) {
-    // Main clients can either set a callback, or use the event_service interface.
+    // Main clients may set a callback.
   } else {
     PBL_ASSERTN(current_task == PebbleTask_App || current_task == PebbleTask_Worker);
     is_app_subscription = true;
@@ -864,7 +896,6 @@ HRMSessionRef hrm_manager_subscribe_with_callback(AppInstallId app_id, uint32_t 
     .session_ref = session_ref,
     .app_id = app_id,
     .task = current_task,
-    .queue = pebble_task_get_to_queue(current_task),
     .callback_handler = callback,
     .callback_context = context,
     .update_interval_s = update_interval_s,

@@ -7,6 +7,7 @@
 #include <pbl/util/math.h>
 
 #include <pebble/apps/core/progress_ui.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/firmware_update.h>
@@ -70,7 +71,7 @@ static bool prv_legacy_firmware_update_get_percent_progress(uint32_t *progress) 
   return true;
 }
 
-static bool prv_legacy_handle_progress(PebblePutBytesEvent *event) {
+static bool prv_legacy_handle_progress(const struct put_bytes_report *event) {
   if (!s_current_completion_status.use_legacy_mode) {
     return false;
   }
@@ -97,8 +98,8 @@ static bool prv_legacy_handle_progress(PebblePutBytesEvent *event) {
   return true;
 }
 
-static bool prv_legacy_completion_status_init(PebbleSystemMessageEvent *event) {
-  if (event->type != PebbleSystemMessageFirmwareUpdateStartLegacy) {
+static bool prv_legacy_completion_status_init(const struct firmware_update_msg *event) {
+  if (event->type != FIRMWARE_UPDATE_MSG_START_LEGACY) {
     return false;
   }
 
@@ -127,7 +128,7 @@ FirmwareUpdateStatus firmware_update_current_status(void) {
 void firmware_update_init(void) {
 }
 
-static void prv_initialize_completion_status(PebbleSystemMessageEvent *event) {
+static void prv_initialize_completion_status(const struct firmware_update_msg *event) {
   if (prv_legacy_completion_status_init(event)) {
     return;
   }
@@ -145,7 +146,7 @@ static void prv_initialize_completion_status(PebbleSystemMessageEvent *event) {
 // 40s to give us some headroom.
 #define FIRMWARE_TIMEOUT_MS (1000 * 40)
 
-static FirmwareUpdateStatus prv_firmware_update_start(PebbleSystemMessageEvent *event) {
+static FirmwareUpdateStatus prv_firmware_update_start(const struct firmware_update_msg *event) {
   if (battery_monitor_critical_lockout()) {
     return FirmwareUpdateCancelled; // Disable firmware updates on low power
   }
@@ -177,7 +178,7 @@ static FirmwareUpdateStatus prv_firmware_update_start(PebbleSystemMessageEvent *
   return result;
 }
 
-static void prv_handle_firmware_update_start_msg(PebbleSystemMessageEvent *event) {
+static void prv_handle_firmware_update_start_msg(const struct firmware_update_msg *event) {
   FirmwareUpdateStatus result = prv_firmware_update_start(event);
   s_update_status = result;
   PBL_ASSERTN((result == FirmwareUpdateRunning) || (result == FirmwareUpdateStopped) ||
@@ -215,18 +216,20 @@ unsigned int firmware_update_get_percent_progress(void) {
   return (status->bytes_transferred * 100) / status->total_size;
 }
 
-void firmware_update_event_handler(PebbleSystemMessageEvent *event) {
+static void prv_handle_message(void *data) {
+  const struct firmware_update_msg *event = data;
+
   switch (event->type) {
-    case PebbleSystemMessageFirmwareUpdateStartLegacy:
-    case PebbleSystemMessageFirmwareUpdateStart:
+    case FIRMWARE_UPDATE_MSG_START_LEGACY:
+    case FIRMWARE_UPDATE_MSG_START:
       prv_handle_firmware_update_start_msg(event);
       break;
 
-    case PebbleSystemMessageFirmwareUpdateFailed:
+    case FIRMWARE_UPDATE_MSG_FAILED:
       prv_firmware_update_finish(true /* failed */);
       break;
 
-    case PebbleSystemMessageFirmwareUpdateComplete:
+    case FIRMWARE_UPDATE_MSG_COMPLETE:
       prv_firmware_update_finish(false /* failed */);
       break;
 
@@ -235,12 +238,16 @@ void firmware_update_event_handler(PebbleSystemMessageEvent *event) {
   }
 }
 
-static void prv_handle_progress(PebblePutBytesEvent *event) {
+void firmware_update_handle_message(const struct firmware_update_msg *msg) {
+  main_work_call_copy(prv_handle_message, msg, sizeof(*msg));
+}
+
+static void prv_handle_progress(const struct put_bytes_report *event) {
   if (prv_legacy_handle_progress(event)) {
     return;
   }
 
-  if (event->type != PebblePutBytesEventTypeProgress) {
+  if (event->type != PUT_BYTES_REPORT_PROGRESS) {
     return; // Only progress events report bytes_transferred updates
   }
 
@@ -248,29 +255,29 @@ static void prv_handle_progress(PebblePutBytesEvent *event) {
   status->bytes_transferred += event->bytes_transferred;
 }
 
-void firmware_update_pb_event_handler(PebblePutBytesEvent *event) {
+void firmware_update_handle_put_bytes(const struct put_bytes_report *event) {
   if (!firmware_update_is_in_progress()) {
     return; // not my pb transfer
   }
 
   switch (event->type) {
-    case PebblePutBytesEventTypeStart:
+    case PUT_BYTES_REPORT_START:
       s_is_recovery_fw = (event->object_type == ObjectRecovery);
       prv_handle_progress(event);
       break;
 
-    case PebblePutBytesEventTypeProgress:
+    case PUT_BYTES_REPORT_PROGRESS:
       prv_handle_progress(event);
       break;
 
-    case PebblePutBytesEventTypeCleanup:
+    case PUT_BYTES_REPORT_CLEANUP:
       if (event->failed) {
         // exit now in case the phone is gone
         prv_firmware_update_finish(true /* failed */);
       }
       break;
 
-    case PebblePutBytesEventTypeInitTimeout:
+    case PUT_BYTES_REPORT_INIT_TIMEOUT:
       PBL_LOG_WRN("Timed out waiting for putbytes request from phone");
       prv_firmware_update_finish(true /* failed */);
       break;

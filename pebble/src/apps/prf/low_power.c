@@ -10,6 +10,7 @@
 #include <pebble/applib/ui/ui.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/services/battery/battery_state.h>
 #include <resource/resource_ids.auto.h>
 
 #define LOW_POWER_APP_STATE_UPDATE_TIME_MS 2000

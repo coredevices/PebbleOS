@@ -4,6 +4,7 @@
 #pragma once
 
 #include <pebble/applib/ui/ui.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/timeline/timeline_item_layer.h>
 
 typedef struct TimelinePinWindow TimelinePinWindow;
@@ -16,7 +17,7 @@ struct TimelinePinWindow {
   TimelineItemLayer item_detail_layer;
   TimelineLayoutInfo info;
   Animation *pop_animation;
-  EventServiceInfo blobdb_event_info; //!< Used for pin events when in modal window
+  struct observer blob_db_observer; //!< Used for pin events when in modal window
 };
 
 void timeline_pin_window_set_item(TimelinePinWindow *pin_window, TimelineItem *item,

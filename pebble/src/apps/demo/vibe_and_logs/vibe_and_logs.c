@@ -8,7 +8,6 @@
 #include <pebble/applib/ui/app_window_stack.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/ui/window_stack.h>
-#include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <trigger_alarm.h>
 

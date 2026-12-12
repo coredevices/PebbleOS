@@ -17,7 +17,7 @@
 
 static bool s_default_connection_state;
 static unsigned int s_event_count = 0;
-static PebbleEvent s_cached_event;
+static PebbleCommSessionEvent s_cached_event;
 
 static struct fake_transport *s_transport;
 static struct pbl_pp_session *s_session;
@@ -26,13 +26,12 @@ bool remote_is_connected(void) {
   return s_default_connection_state;
 }
 
-void event_put(PebbleEvent *event) {
+void observers_notify(struct observers *observers, void *data) {
+  if (observers != &debounced_connection_observers) {
+    return;
+  }
   s_event_count++;
-
-  s_cached_event = (PebbleEvent){
-    .type = event->type,
-    .bluetooth.comm_session_event = event->bluetooth.comm_session_event
-  };
+  s_cached_event = comm_session_event_unpack(data);
 }
 
 // Helper functions
@@ -79,8 +78,7 @@ static void prv_send_connection_event(bool is_connected) {
 
 static void prv_assert_event_received(bool is_connected) {
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert_eq((bool)(s_cached_event.bluetooth.comm_session_event.is_open),
-                     (bool)(is_connected));
+  pbl_test_assert_eq((bool)(s_cached_event.is_open), (bool)(is_connected));
 }
 
 // Tests

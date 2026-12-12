@@ -87,7 +87,7 @@ void wakeup_popup_window(uint8_t missed_apps_count, AppInstallId *missed_app_ids
       .count = missed_apps_count,
       .app_ids = missed_app_ids,
     };
-    launcher_task_add_callback(prv_show_dialog, data);
+    main_work_call(prv_show_dialog, data);
   }
   // don't really care if it fails.
 }

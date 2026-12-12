@@ -2,16 +2,20 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pebble/applib/app_focus_service.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/compositor/compositor.h>
 
-static void prv_focus_event_handler(PebbleEvent *e, void *context) {
+static void prv_will_focus(void *data, void *context) {
   AppFocusState *state = app_state_get_app_focus_state();
-  bool in_focus = e->app_focus.in_focus;
-  if (e->type == PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT && state->handlers.will_focus) {
-    state->handlers.will_focus(in_focus);
-  } else if (e->type == PEBBLE_APP_DID_CHANGE_FOCUS_EVENT && state->handlers.did_focus) {
-    state->handlers.did_focus(in_focus);
+  if (state->handlers.will_focus) {
+    state->handlers.will_focus((bool)(uintptr_t)data);
+  }
+}
+
+static void prv_did_focus(void *data, void *context) {
+  AppFocusState *state = app_state_get_app_focus_state();
+  if (state->handlers.did_focus) {
+    state->handlers.did_focus((bool)(uintptr_t)data);
   }
 }
 
@@ -20,20 +24,18 @@ void app_focus_service_subscribe_handlers(AppFocusHandlers handlers) {
 
   app_focus_service_unsubscribe();
   if (handlers.did_focus) {
-    // NOTE: the individual fields of state->did_focus_info are assigned
-    // to instead of writing
-    //     state->did_focus_info = (EventServiceInfo) { ... }
-    // as the latter would zero out the ListNode embedded in the struct.
-    // Doing so would corrupt the events list if the event was already
-    // subscribed.
-    state->did_focus_info.type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT;
-    state->did_focus_info.handler = prv_focus_event_handler;
-    event_service_client_subscribe(&state->did_focus_info);
+    state->did_focus_observer = (struct observer){
+      .observers = &app_did_focus_observers,
+      .fn = prv_did_focus,
+    };
+    observer_add(&state->did_focus_observer);
   }
   if (handlers.will_focus) {
-    state->will_focus_info.type = PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT;
-    state->will_focus_info.handler = prv_focus_event_handler;
-    event_service_client_subscribe(&state->will_focus_info);
+    state->will_focus_observer = (struct observer){
+      .observers = &app_will_focus_observers,
+      .fn = prv_will_focus,
+    };
+    observer_add(&state->will_focus_observer);
   }
   state->handlers = handlers;
 }
@@ -46,10 +48,10 @@ void app_focus_service_subscribe(AppFocusHandler handler) {
 void app_focus_service_unsubscribe(void) {
   AppFocusState *state = app_state_get_app_focus_state();
   if (state->handlers.will_focus) {
-    event_service_client_unsubscribe(&state->will_focus_info);
+    observer_remove(&state->will_focus_observer);
   }
   if (state->handlers.did_focus) {
-    event_service_client_unsubscribe(&state->did_focus_info);
+    observer_remove(&state->did_focus_observer);
   }
   state->handlers = (AppFocusHandlers){};
 }

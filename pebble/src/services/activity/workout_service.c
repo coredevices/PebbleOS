@@ -12,12 +12,14 @@
 #include <pebble/applib/app.h>
 #include <pebble/applib/health_service.h>
 #include <pebble/apps/system/workout/utils.h>
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/workout_service.h>
 #include <pebble/services/evented_timer.h>
@@ -25,6 +27,8 @@
 #include <pebble/services/time.h>
 
 PBL_LOG_MODULE_DECLARE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
+
+OBSERVERS_DEFINE(workout_observers);
 
 #define WORKOUT_HR_READING_TS_EXPIRE              (PBL_SEC_PER_MIN)
 #define WORKOUT_ENDED_HR_SUBSCRIPTION_TS_EXPIRE   (10 * PBL_SEC_PER_MIN)
@@ -95,14 +99,14 @@ static void prv_unlock(void) {
   pbl_mutex_unlock(&s_workout_data.s_workout_mutex);
 }
 
-static void prv_put_event(PebbleWorkoutEventType e_type) {
-  PebbleEvent event = {
-    .type = PEBBLE_WORKOUT_EVENT,
-    .workout = {
-      .type = e_type,
-    }
-  };
-  event_put(&event);
+static void prv_frontend_event(void *data);
+
+static void prv_put_event(WorkoutEventType e_type) {
+  if ((e_type == WorkoutEvent_FrontendOpened) || (e_type == WorkoutEvent_FrontendClosed)) {
+    // The abandoned workout timer must be handled from Main
+    main_work_call(prv_frontend_event, (void *)(uintptr_t)e_type);
+  }
+  observers_notify(&workout_observers, (void *)(uintptr_t)e_type);
 }
 
 static int32_t prv_get_avg_hr(void) {
@@ -319,7 +323,7 @@ PBL_T_STATIC void prv_workout_timer_cb(struct pbl_work *work) {
 }
 
 // ---------------------------------------------------------------------------------------
-void workout_service_health_event_handler(PebbleHealthEvent *event) {
+void workout_service_health_event_handler(const struct health_event *event) {
   prv_lock();
   {
     if (!s_workout_data.current_workout) {
@@ -338,25 +342,30 @@ unlock:
 }
 
 // ---------------------------------------------------------------------------------------
-void workout_service_activity_event_handler(PebbleActivityEvent *event) {
+static void prv_activity_tracking(void *started, void *context) {
   // workout_service_pause_workout is a no-op when no workout is ongoing,
   // so let it do the check under the lock rather than racing it here.
-  if (event->type == PebbleActivityEvent_TrackingStopped) {
+  if (!(bool)(uintptr_t)started) {
     workout_service_pause_workout(true);
   }
 }
 
+static struct observer s_activity_tracking_observer = {
+  .observers = &activity_tracking_observers,
+  .fn = prv_activity_tracking,
+};
+
 // ---------------------------------------------------------------------------------------
-void workout_service_workout_event_handler(PebbleWorkoutEvent *event) {
+static void prv_frontend_event(void *data) {
+  const WorkoutEventType type = (WorkoutEventType)(uintptr_t)data;
   prv_lock();
   {
     if (!s_workout_data.current_workout) {
       goto unlock;
     }
-    // Handling this with an event because the timer needs to be called from Main
-    if (event->type == PebbleWorkoutEvent_FrontendOpened) {
+    if (type == WorkoutEvent_FrontendOpened) {
       evented_timer_cancel(s_workout_data.current_workout->workout_abandoned_timer);
-    } else if (event->type == PebbleWorkoutEvent_FrontendClosed) {
+    } else if (type == WorkoutEvent_FrontendClosed) {
       s_workout_data.current_workout->workout_abandoned_timer =
           evented_timer_register(WORKOUT_ABANDONED_NOTIFICATION_TIMEOUT_MS, false,
                                  prv_abandoned_notification_timer_callback, nullptr);
@@ -367,9 +376,23 @@ unlock:
 }
 
 // ---------------------------------------------------------------------------------------
+static void prv_health_event(void *id, void *context) {
+  struct health_event event;
+  if (sys_health_events_get(id, &event)) {
+    workout_service_health_event_handler(&event);
+  }
+}
+
+static struct observer s_health_event_observer = {
+  .observers = &health_event_observers,
+  .fn = prv_health_event,
+};
+
 void workout_service_init(void) {
   pbl_mutex_init(&s_workout_data.s_workout_mutex);
   pbl_wallclock_work_init(&s_workout_data.second_timer, prv_workout_timer_cb);
+  observer_add(&s_health_event_observer);
+  observer_add(&s_activity_tracking_observer);
 }
 
 // FIXME: We should probably handle this on SysWorkq and not use the official app subscription
@@ -382,7 +405,7 @@ void workout_service_frontend_opened(void) {
         sys_hrm_manager_app_subscribe(app_get_app_id(), 1, 0, HRMFeature_BPM);
 #endif // CONFIG_SERVICE_HRM
     s_workout_data.frontend_last_opened_ts = time_get_uptime_seconds();
-    prv_put_event(PebbleWorkoutEvent_FrontendOpened);
+    prv_put_event(WorkoutEvent_FrontendOpened);
   }
   prv_unlock();
 }
@@ -430,7 +453,7 @@ void workout_service_frontend_closed(void) {
     }
 #endif // CONFIG_SERVICE_HRM
 
-    prv_put_event(PebbleWorkoutEvent_FrontendClosed);
+    prv_put_event(WorkoutEvent_FrontendClosed);
   }
   prv_unlock();
 }
@@ -495,7 +518,7 @@ bool workout_service_start_workout(ActivitySessionType type) {
 #endif
 
     PBL_LOG_INFO("Starting a workout with type: %d", type);
-    prv_put_event(PebbleWorkoutEvent_Started);
+    prv_put_event(WorkoutEvent_Started);
   }
 unlock:
   prv_unlock();
@@ -533,7 +556,7 @@ bool workout_service_pause_workout(bool should_be_paused) {
     // Update the global duration since we have changed the pause state
     prv_update_duration();
     PBL_LOG_INFO("Paused a workout with type: %d", wrkt_data->type);
-    prv_put_event(PebbleWorkoutEvent_Paused);
+    prv_put_event(WorkoutEvent_Paused);
     rv = true;
   }
 unlock:
@@ -608,7 +631,7 @@ bool workout_service_stop_workout(void) {
 #endif // CONFIG_SERVICE_HRM
 
     PBL_LOG_INFO("Stopping a workout with type: %d", wrkt->type);
-    prv_put_event(PebbleWorkoutEvent_Stopped);
+    prv_put_event(WorkoutEvent_Stopped);
 
     pbl_free(s_workout_data.current_workout);
     s_workout_data.current_workout = nullptr;

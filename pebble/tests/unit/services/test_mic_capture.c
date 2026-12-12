@@ -7,12 +7,11 @@
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/malloc.h>
 
-#include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pbl_malloc.h>
 #include <fake_settings.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager_private.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -36,6 +35,16 @@ static MicDataHandlerCB s_handler;
 static void *s_context;
 static int16_t *s_buffer;
 static size_t s_buffer_len;
+static unsigned s_notify_count;
+static void *s_last_datum;
+
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &mic_capture_observers) {
+    s_notify_count++;
+    s_last_datum = data;
+  }
+}
+
 const PebbleProcessMd *app_manager_get_current_app_md(void) {
   return s_have_md ? &s_md : nullptr;
 }
@@ -119,17 +128,16 @@ static uint32_t prv_start(void) {
 
 static void prv_stopped(uint32_t session, MicCaptureStopReason reason) {
   pbl_test_assert(!s_running);
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(PEBBLE_MIC_CAPTURE_EVENT, event.type);
-  pbl_test_assert_eq(MicCaptureEventStopped, event.mic_capture.type);
-  pbl_test_assert_eq(reason, event.mic_capture.stop_reason);
-  pbl_test_assert_eq(session, event.mic_capture.session);
+  pbl_test_assert_eq(MicCaptureEventStopped, mic_capture_event_type(s_last_datum));
+  pbl_test_assert_eq(reason, mic_capture_event_stop_reason(s_last_datum));
+  pbl_test_assert_eq(session, mic_capture_event_session(s_last_datum));
   int16_t samples[320];
   pbl_test_assert_eq(0, mic_capture_service_read(PebbleTask_App, session, samples));
 }
 
 PBL_TEST_SETUP(mic_capture) {
-  fake_event_init();
+  s_notify_count = 0;
+  s_last_datum = nullptr;
   fake_mutex_reset(false);
   fake_settings_reset();
   fake_pbl_malloc_clear_tracking();
@@ -173,12 +181,12 @@ PBL_TEST(mic_capture, raw_pcm_queue_is_bounded_and_preserves_signed_samples) {
   prv_deliver(-1234);
   prv_deliver(2345);
   prv_deliver(32767);
-  pbl_test_assert_eq(1, fake_event_get_count());
+  pbl_test_assert_eq(1, s_notify_count);
   int16_t samples[320];
   pbl_test_assert_eq(320, mic_capture_service_read(PebbleTask_App, session, samples));
   for (int i = 0; i < 320; i++)
     pbl_test_assert_eq(-1234, samples[i]);
-  pbl_test_assert_eq(2, fake_event_get_count());
+  pbl_test_assert_eq(2, s_notify_count);
   pbl_test_assert_eq(320, mic_capture_service_read(PebbleTask_App, session, samples));
   pbl_test_assert_eq(2345, samples[319]);
   pbl_test_assert_eq(0, mic_capture_service_read(PebbleTask_App, session, samples));
@@ -209,7 +217,7 @@ PBL_TEST(mic_capture, snapshot_update_preserves_a_retained_grant) {
   const uint32_t session = prv_start();
   prv_snapshot(&s_other, &s_app);
   pbl_test_assert(mic_capture_service_is_active(PebbleTask_App, session));
-  pbl_test_assert_eq(0, fake_event_get_count());
+  pbl_test_assert_eq(0, s_notify_count);
 }
 
 PBL_TEST(mic_capture, focus_loss_and_exit_stop_capture) {
@@ -219,10 +227,10 @@ PBL_TEST(mic_capture, focus_loss_and_exit_stop_capture) {
   const uint32_t next = prv_start();
   pbl_test_assert(next != session);
   s_have_md = false;
-  const int event_count = fake_event_get_count();
+  const int event_count = s_notify_count;
   mic_capture_service_stop_for_task(PebbleTask_App);
   pbl_test_assert(!s_running);
-  pbl_test_assert_eq(event_count, fake_event_get_count());
+  pbl_test_assert_eq(event_count, s_notify_count);
 }
 
 static void prv_dictation(int16_t *samples, size_t count, void *context) {
@@ -234,9 +242,8 @@ PBL_TEST(mic_capture, dictation_preempts_capture) {
   pbl_test_assert(mic_manager_acquire(MicClientVoiceDictation, prv_dictation, nullptr, buffer, 320,
                                       nullptr, nullptr));
   pbl_test_assert_eq(MicClientVoiceDictation, mic_manager_get_owner());
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(session, event.mic_capture.session);
-  pbl_test_assert_eq(MicCaptureStopReasonInterrupted, event.mic_capture.stop_reason);
+  pbl_test_assert_eq(session, mic_capture_event_session(s_last_datum));
+  pbl_test_assert_eq(MicCaptureStopReasonInterrupted, mic_capture_event_stop_reason(s_last_datum));
   mic_capture_service_stop(PebbleTask_App, session);
   pbl_test_assert(s_running);
   pbl_test_assert_eq(-MicCaptureStartErrBusy, mic_capture_service_start(PebbleTask_App));
@@ -305,17 +312,20 @@ PBL_TEST(mic_capture, legacy_and_permission_only_metadata_updates) {
   pbl_test_assert(!app_db_microphone_granted(&s_app));
 }
 
-PBL_TEST(mic_capture, data_event_is_retried_when_the_queue_is_full) {
+PBL_TEST(mic_capture, data_is_notified_again_while_the_app_stays_behind) {
   const uint32_t session = prv_start();
-  fake_event_set_try_put_fails(true);
   prv_deliver(1);
-  pbl_test_assert_eq(0, fake_event_get_count());
-  fake_event_set_try_put_fails(false);
   prv_deliver(2);
-  pbl_test_assert_eq(1, fake_event_get_count());
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(MicCaptureEventData, event.mic_capture.type);
-  pbl_test_assert_eq(session, event.mic_capture.session);
+  pbl_test_assert_eq(1, s_notify_count);
+  pbl_test_assert_eq(MicCaptureEventData, mic_capture_event_type(s_last_datum));
+  pbl_test_assert_eq(session, mic_capture_event_session(s_last_datum));
+  // As if that notification was lost: the queue is full and frames are dropped
+  for (int i = 0; i < 24; i++)
+    prv_deliver(3);
+  pbl_test_assert_eq(1, s_notify_count);
+  prv_deliver(3);
+  pbl_test_assert_eq(2, s_notify_count);
+  pbl_test_assert_eq(MicCaptureEventData, mic_capture_event_type(s_last_datum));
   int16_t samples[320];
   pbl_test_assert_eq(320, mic_capture_service_read(PebbleTask_App, session, samples));
   pbl_test_assert_eq(1, samples[0]);

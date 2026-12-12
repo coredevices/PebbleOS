@@ -6,7 +6,11 @@
 #include "gesture_event.h"
 #include "touch_event.h"
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 
 /**
  * @defgroup services_touch Touch
@@ -15,13 +19,107 @@
  *
  * Touch drivers report samples (@c PBL_INPUT_BTN_TOUCH, @c PBL_INPUT_ABS_X and Y) and gestures
  * (@c PBL_INPUT_EV_GES) through the @ref input subsystem, which the service passes to
- * touch_handle_update() and touch_handle_gesture(). The service turns them into
- * @c PEBBLE_TOUCH_EVENT (Touchdown, PositionUpdate, Liftoff) and @c PEBBLE_GESTURE_EVENT events,
- * mirroring coordinates in left-hand mode. The sensor is powered while anything holds it: event
- * service subscribers, the touch backlight feature or the system navigation hold, unless touch is
+ * touch_handle_update() and touch_handle_gesture(). The service turns them into touches
+ * (Touchdown, PositionUpdate, Liftoff), notified to @ref touch_raw_observers, and gestures,
+ * notified to @ref touch_gesture_observers, mirroring coordinates in left-hand mode. The system
+ * handles raw touches on Main and passes them on with touch_deliver() to @ref touch_observers,
+ * which the touch service of each task observes. Every notification carries its event packed in
+ * the data pointer, in order. The sensor is powered while anything holds it: touch service
+ * subscribers, the touch backlight feature or the system navigation hold, unless touch is
  * globally disabled.
  * @{
  */
+
+/** @brief Touches from the sensor, before the system handles them. Data: touch_event_pack(). */
+OBSERVERS_DECLARE(touch_raw_observers);
+
+/**
+ * @brief Touches passed on by touch_deliver(). Data: touch_event_pack().
+ *
+ * The sensor is powered while a task observes them.
+ */
+OBSERVERS_DECLARE(touch_observers);
+
+/** @brief Gestures from the sensor. Data: gesture_event_pack(). */
+OBSERVERS_DECLARE(touch_gesture_observers);
+
+/** @brief Largest coordinate magnitude that survives packing. */
+#define TOUCH_PACKED_COORD_MAX 2047
+
+/** @cond INTERNAL_HIDDEN */
+static inline uintptr_t touch__pack_coord(int16_t v) {
+  if (v > TOUCH_PACKED_COORD_MAX) {
+    v = TOUCH_PACKED_COORD_MAX;
+  } else if (v < -TOUCH_PACKED_COORD_MAX) {
+    v = -TOUCH_PACKED_COORD_MAX;
+  }
+  return (uintptr_t)(uint16_t)v & 0xFFFU;
+}
+
+static inline int16_t touch__unpack_coord(uintptr_t v) {
+  v &= 0xFFFU;
+  return (int16_t)((v & 0x800U) ? (int32_t)v - 0x1000 : (int32_t)v);
+}
+/** @endcond */
+
+/**
+ * @brief Pack a touch into observer data.
+ *
+ * @param event Touch.
+ * @param app_masked true if the app must not receive it.
+ * @return Observer data.
+ */
+static inline void *touch_event_pack(const TouchEvent *event, bool app_masked) {
+  return (void *)(((uintptr_t)event->type & 0x3U) | ((uintptr_t)event->non_navigational << 2) |
+                  ((uintptr_t)app_masked << 3) | (touch__pack_coord(event->x) << 4) |
+                  (touch__pack_coord(event->y) << 16));
+}
+
+/**
+ * @brief Unpack a touch from observer data.
+ *
+ * @param data Observer data.
+ * @param[out] app_masked true if the app must not receive it, may be NULL.
+ * @return Touch.
+ */
+static inline TouchEvent touch_event_unpack(void *data, bool *app_masked) {
+  const uintptr_t v = (uintptr_t)data;
+  if (app_masked != nullptr) {
+    *app_masked = (v >> 3) & 1U;
+  }
+  return (TouchEvent){
+    .type = (TouchEventType)(v & 0x3U),
+    .non_navigational = (v >> 2) & 1U,
+    .x = touch__unpack_coord(v >> 4),
+    .y = touch__unpack_coord(v >> 16),
+  };
+}
+
+/**
+ * @brief Pack a gesture into observer data.
+ *
+ * @param event Gesture.
+ * @return Observer data.
+ */
+static inline void *gesture_event_pack(const GestureEvent *event) {
+  return (void *)(((uintptr_t)event->type & 0x3U) | (touch__pack_coord(event->x) << 4) |
+                  (touch__pack_coord(event->y) << 16));
+}
+
+/**
+ * @brief Unpack a gesture from observer data.
+ *
+ * @param data Observer data.
+ * @return Gesture.
+ */
+static inline GestureEvent gesture_event_unpack(void *data) {
+  const uintptr_t v = (uintptr_t)data;
+  return (GestureEvent){
+    .type = (GestureEventType)(v & 0x3U),
+    .x = touch__unpack_coord(v >> 4),
+    .y = touch__unpack_coord(v >> 16),
+  };
+}
 
 /** @brief Finger state reported by the touch driver. */
 typedef enum TouchState {
@@ -40,11 +138,8 @@ typedef enum TouchGesture {
   TouchGesture_Palm,
 } TouchGesture;
 
-/** @brief Initialize the service and register the touch and gesture event types. */
-void touch_init(void);
-
 /**
- * @brief Enable or disable the kernel touch subscription used by the touch backlight feature.
+ * @brief Enable or disable the sensor hold used by the touch backlight feature.
  *
  * When disabled, the sensor is only powered while other holders remain.
  *
@@ -55,8 +150,7 @@ void touch_set_backlight_enabled(bool enabled);
 /**
  * @brief Hold the sensor powered for system touch navigation.
  *
- * Unlike the backlight subscription, this holds the sensor directly, without an event service
- * subscription. Taken when the master navigation pref turns on, released when it turns off.
+ * Taken when the master navigation pref turns on, released when it turns off.
  *
  * @param held true to take the hold, false to release it.
  */
@@ -85,8 +179,8 @@ void touch_set_nav_enabled(bool enabled);
  * @brief Check whether the app navigation dispatcher is installed for the running app.
  *
  * True with system navigation active, or for an opted-in third-party app under the master pref.
- * Cleared as well when the app's touch subscription is torn down, so a dead app cannot leave it
- * set. Feeds the dispatch gate and touch-driven backlight behavior.
+ * Cleared as well when the app stops observing touches, so a dead app cannot leave it set. Feeds
+ * the dispatch gate and touch-driven backlight behavior.
  *
  * @return true while the app navigation dispatcher is installed.
  */
@@ -110,11 +204,14 @@ void touch_set_app_nav_active(bool active);
 bool touch_has_app_subscribers(void);
 
 /**
- * @brief Drop the touch state an exiting app or worker left behind.
+ * @brief Pass a touch handled by the system on to the touch service of each task.
  *
- * @param task Task that exited.
+ * Main only.
+ *
+ * @param event Touch, as the touch services receive it.
+ * @param app_masked true to keep it from the app.
  */
-void touch_process_cleanup(PebbleTask task);
+void touch_deliver(const TouchEvent *event, bool app_masked);
 
 /**
  * @brief Globally enable or disable touch.

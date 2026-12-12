@@ -478,8 +478,8 @@ void touch_nav_dispatch(const TouchEvent *touch_event, void *context) {
 
   if (touch_event->type == TouchEvent_Touchdown) {
     // Live gate re-check: the navigational/gated decision is read from the touch EVENT itself
-    // (event-time), not cached from the last focus-change event. The dispatcher runs per touch
-    // event, so a delayed/missed PEBBLE_APP_DID_CHANGE_FOCUS_EVENT cannot stale this decision.
+    // (event-time), not cached from the last focus change. The dispatcher runs per touch
+    // event, so a delayed/missed focus notification cannot stale this decision.
     if (touch_event->non_navigational) {
       // Session-gated: skip routing and set_failed, keep the set Possible, and unwind any
       // mid-gesture so a stuck recognizer does not linger. The next navigational Touchdown starts

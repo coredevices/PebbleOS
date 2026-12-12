@@ -12,6 +12,7 @@
 
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
 

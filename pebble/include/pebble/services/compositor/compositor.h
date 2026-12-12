@@ -5,6 +5,16 @@
 
 #include <pebble/applib/ui/property_animation.h>
 #include <pebble/applib/ui/window.h>
+#include <pebble/observers/observers.h>
+
+//! The app is about to gain or lose the input focus, data is whether it will have it.
+OBSERVERS_DECLARE(app_will_focus_observers);
+
+//! The app gained or lost the screen to a modal, data is whether it is in focus.
+OBSERVERS_DECLARE(app_did_focus_observers);
+
+//! The app handed a frame to the compositor.
+OBSERVERS_DECLARE(app_render_ready_observers);
 
 /**
  * @defgroup services_compositor Compositor

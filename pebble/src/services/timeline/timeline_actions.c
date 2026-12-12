@@ -15,7 +15,6 @@
 #include <pbl/util/units.h>
 
 #include <applib/applib_malloc.auto.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/action_menu_hierarchy.h>
 #include <pebble/applib/ui/action_menu_window_private.h>
 #include <pebble/applib/ui/dialogs/dialog.h>
@@ -29,11 +28,9 @@
 #include <pebble/applib/voice/voice_window.h>
 #include <pebble/applib/voice/voice_window_private.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/services/blob_db/reminder_db.h>
-#include <pebble/services/event_service.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/notifications/action_chaining_window.h>
 #include <pebble/services/notifications/alerts_preferences.h>
@@ -62,11 +59,10 @@ typedef struct {
 #ifdef CONFIG_MIC
   VoiceWindow *voice_window;
 #endif
-  EventServiceInfo event_service_info;
 } VoiceResponseData;
 
 typedef struct ActionResultData {
-  EventServiceInfo event_service_info;
+  struct observer notification_observer;
   ActionMenu *action_menu;
   ProgressWindow *progress_window; //!< For showing progress of long requests
   VoiceResponseData *voice_data;
@@ -122,7 +118,6 @@ static WindowStack *prv_get_window_stack(ActionResultData *data) {
 }
 
 static void prv_cleanup_voice_data(VoiceResponseData *data) {
-  event_service_client_unsubscribe(&data->event_service_info);
 #ifdef CONFIG_MIC
   voice_window_destroy(data->voice_window);
 #endif
@@ -176,7 +171,7 @@ static void prv_cleanup_action_result(ActionResultData *data, bool succeeded) {
   applib_free(data->dialog.message);
   data->dialog.message = nullptr;
 
-  event_service_client_unsubscribe(&data->event_service_info);
+  observer_remove(&data->notification_observer);
   prv_cancel_response_timer(data);
   applib_free(data);
 }
@@ -322,14 +317,15 @@ static void prv_handle_success_fail_response(ActionResultData *data, AttributeLi
 
 typedef struct {
   TimelineItem *item;
-  void *event_ref;
+  //! Holds the action result, whose action group the chaining window shows
+  PebbleSysNotificationEvent event;
   bool standalone_action;
 } ChainingWindowCBData;
 
 static void prv_cleanup_chaining_action_menu(void *context) {
   ChainingWindowCBData *data = context;
   timeline_item_destroy(data->item);
-  event_service_free_claimed_buffer(data->event_ref);
+  notifications_put_event(&data->event);
   applib_free(data);
 }
 
@@ -351,12 +347,15 @@ static void prv_invoke_chaining_action(Window *chaining_window, TimelineItemActi
   timeline_invoke_action(data->chaining_data.notif, action, nullptr);
 }
 
-static void prv_handle_chaining_response(ActionResultData *data, PebbleEvent *event) {
-  PebbleSysNotificationActionResult *action_result = event->sys_notification.action_result;
+//! Takes the reference to the action result of the event
+static void prv_handle_chaining_response(ActionResultData *data,
+                                         PebbleSysNotificationEvent *event) {
+  PebbleSysNotificationActionResult *action_result = event->action_result;
 
   TimelineItem *item = timeline_item_copy(data->chaining_data.notif);
   if (!item) {
     PBL_LOG_WRN("No notification in chaining data");
+    notifications_put_event(event);
     prv_cleanup_action_result(data, false /* succeeded */);
     return;
   }
@@ -364,14 +363,14 @@ static void prv_handle_chaining_response(ActionResultData *data, PebbleEvent *ev
   ChainingWindowCBData *cb_data = applib_malloc(sizeof(ChainingWindowCBData));
   if (!cb_data) {
     timeline_item_destroy(item);
+    notifications_put_event(event);
     prv_cleanup_action_result(data, false /* succeeded */);
     return;
   }
   *cb_data = (ChainingWindowCBData){
     .item = item,
-    // Claim the buffer so it doesn't get automatically free'd.
-    // The action group needs to stick around
-    .event_ref = event_service_claim_buffer(event),
+    // Takes the reference to the action result: the action group needs to stick around
+    .event = *event,
     .standalone_action = data->standalone_action,
   };
 
@@ -424,18 +423,23 @@ static void prv_handle_do_response_response(ActionResultData *data) {
   prv_cleanup_action_result(data, true /* succeeded */);
 }
 
-static void prv_action_handle_response(PebbleEvent *e, void *context) {
+static void prv_action_handle_response(void *notification, void *context) {
   ActionResultData *data = (ActionResultData *)context;
 
-  if (e->sys_notification.type != NotificationActionResult) {
+  if (notifications_get_event_type(notification) != NotificationActionResult) {
     // Not what we want
     return;
   }
 
-  PebbleSysNotificationActionResult *action_result = e->sys_notification.action_result;
+  PebbleSysNotificationEvent event;
+  if (!notifications_get_event(notification, &event)) {
+    return;
+  }
+  PebbleSysNotificationActionResult *action_result = event.action_result;
 
   if (action_result == nullptr ||
       (data->response.ignore_failures && action_result->type != ActionResultTypeSuccess)) {
+    notifications_put_event(&event);
     const bool success = false;
     prv_cleanup_action_result(data, success);
     return;
@@ -447,7 +451,7 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
                (uint8_t)action_result->type);
 
   // Each action result can only service one response event
-  event_service_client_unsubscribe(&data->event_service_info);
+  observer_remove(&data->notification_observer);
 
   switch (action_result->type) {
     case ActionResultTypeSuccess:
@@ -481,8 +485,8 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
       break;
     }
     case ActionResultTypeChaining:
-      prv_handle_chaining_response(data, e);
-      break;
+      prv_handle_chaining_response(data, &event);
+      return;
     case ActionResultTypeDoResponse:
       prv_handle_do_response_response(data);
       break;
@@ -491,16 +495,17 @@ static void prv_action_handle_response(PebbleEvent *e, void *context) {
       PBL_LOG_WRN("Unknown Action Response");
       break;
   }
+  notifications_put_event(&event);
 }
 
 static void prv_subscribe_to_action_results_and_timeouts(ActionResultData *data,
                                                          bool ignore_failures) {
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_SYS_NOTIFICATION_EVENT,
-    .handler = prv_action_handle_response,
+  data->notification_observer = (struct observer){
+    .observers = &notification_observers,
+    .fn = prv_action_handle_response,
     .context = data,
   };
-  event_service_client_subscribe(&data->event_service_info);
+  observer_add(&data->notification_observer);
 
   data->response.ignore_failures = ignore_failures;
   const unsigned show_progress_timeout_ms = 1 * PBL_MSEC_PER_SEC;
@@ -823,9 +828,9 @@ static ActionMenuLevel *prv_create_emoji_level_from_action(ActionMenuLevel *pare
 }
 
 #ifdef CONFIG_MIC
-static void prv_handle_voice_transcription_result(PebbleEvent *e, void *context) {
-  DictationSessionStatus status = e->dictation.result;
-  char *transcription = e->dictation.text;
+static void prv_handle_voice_transcription_result(DictationSessionStatus status,
+                                                  char *transcription, uint32_t timestamp,
+                                                  void *context) {
   VoiceResponseData *data = context;
 
   if (status == DictationSessionStatusSuccess) {
@@ -858,12 +863,7 @@ static void prv_start_voice_reply(ActionMenu *action_menu, const ActionMenuItem 
   };
   PBL_ASSERTN(data->voice_window);
 
-  data->event_service_info = (EventServiceInfo){
-    .type = PEBBLE_DICTATION_EVENT,
-    .handler = prv_handle_voice_transcription_result,
-    .context = data,
-  };
-  event_service_client_subscribe(&data->event_service_info);
+  voice_window_set_result_handler(data->voice_window, prv_handle_voice_transcription_result, data);
 
   voice_window_transcription_dialog_keep_alive_on_select(data->voice_window, true);
 
@@ -1164,7 +1164,7 @@ static void prv_dismiss_all_step(void *context);
 
 // Queued after the dismiss send, so only one dismiss is in flight
 static void prv_dismiss_all_next(void *context) {
-  launcher_task_add_callback(prv_dismiss_all_step, context);
+  main_work_call(prv_dismiss_all_step, context);
 }
 
 // Dismissing can post events to Main, the task running this, so dismiss one notification

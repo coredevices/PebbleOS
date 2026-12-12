@@ -16,7 +16,6 @@
 #include <pbl/util/ratio.h>
 
 #include <nrf_fuel_gauge.h>
-#include <pebble/core/events.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
 
@@ -179,15 +178,7 @@ static void prv_charge_status_inform(enum pbl_charger_status chg_status) {
   PBL_ASSERTN(ret == 0);
 }
 
-static void prv_battery_state_put_change_event(PreciseBatteryChargeState state) {
-  PebbleEvent e = {
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .battery_state = {
-      .new_state = state,
-    },
-  };
-  event_put(&e);
-}
+OBSERVERS_DEFINE(battery_state_observers);
 
 static void prv_update_state(void *force_update) {
   enum pbl_charger_status chg_status;
@@ -318,7 +309,7 @@ static void prv_update_state(void *force_update) {
                  s_last_battery_charge_state.pct, constants.voltage_mv, constants.current_ua,
                  constants.temp_mc, s_last_battery_charge_state.is_charging ? "yes" : "no",
                  s_last_battery_charge_state.is_plugged ? "yes" : "no");
-    prv_battery_state_put_change_event(s_last_battery_charge_state);
+    observers_notify(&battery_state_observers, nullptr);
     s_last_log = now;
   }
 
@@ -447,6 +438,10 @@ void battery_state_handle_connection_event(bool is_connected) {
 
 PBL_SYSCALL(BatteryChargeState, sys_battery_get_charge_state) {
   return battery_get_charge_state();
+}
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return s_last_battery_charge_state;
 }
 
 BatteryChargeState battery_get_charge_state(void) {

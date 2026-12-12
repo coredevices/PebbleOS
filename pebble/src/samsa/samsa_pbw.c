@@ -23,7 +23,6 @@
 #include <pbl_arch_posix.h>
 #include <pebble/applib/platform.h>
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_info.h>
@@ -519,7 +518,7 @@ static void prv_install(void *data) {
     return;
   }
   install->id = app_db_get_install_id_for_uuid(&entry.uuid);
-  launcher_task_add_callback(prv_install_files, install);
+  main_work_call(prv_install_files, install);
 }
 
 //! On Main, which takes events once the launcher runs, after the
@@ -534,10 +533,7 @@ static void prv_install_isr(void *arg) {
   *accepted = !s_install.busy;
   if (*accepted) {
     s_install.busy = true;
-    event_put_isr(&(PebbleEvent){
-      .type = PEBBLE_CALLBACK_EVENT,
-      .callback = {.callback = prv_install_when_ready, .data = &s_install},
-    });
+    main_work_call(prv_install_when_ready, &s_install);
   }
 }
 

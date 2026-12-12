@@ -5,7 +5,8 @@
 
 #include <pbl/drivers/power/charger.h>
 
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/battery/battery_charger.h>
 
 static int s_millivolts = 0;
 static bool s_usb_connected = false;
@@ -26,15 +27,7 @@ void fake_battery_set_millivolts(int millivolts) {
 void fake_battery_set_connected(bool usb_connected) {
   s_usb_connected = usb_connected;
 
-  // Trigger a connection event!
-  PebbleEvent event = {
-    .type = PEBBLE_BATTERY_CONNECTION_EVENT,
-    .battery_connection = {
-      .is_connected = usb_connected,
-    }
-  };
-
-  event_put(&event);
+  observers_notify(&battery_connection_observers, nullptr);
 }
 
 void fake_battery_set_measurement_error(int error) {

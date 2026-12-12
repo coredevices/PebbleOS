@@ -11,13 +11,13 @@
 #include <pbl/util/units.h>
 
 #include <fake_app_manager.h>
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_pebble_tasks.h>
 #include <fake_rtc.h>
 #include <fake_sys_work.h>
 #include <fake_work.h>
 #include <pbl_test.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/hrm/hrm_ppg.h>
@@ -32,7 +32,7 @@ extern void prv_read_event_from_buffer_and_consume(CircularBuffer *buffer, Pebbl
 extern uint32_t prv_num_sys_work_events_queued(void);
 extern struct pbl_delayed_work *prv_get_timer(void);
 extern bool prv_can_turn_sensor_on(void);
-extern void prv_charger_event_cb(PebbleEvent *e);
+extern void prv_charger_event_cb(void *data, void *context);
 extern uint32_t prv_get_dropped_events_count(void);
 extern HRMFeature prv_select_active_path(HRMFeature wanted);
 
@@ -123,35 +123,24 @@ bool sys_accel_manager_consume_samples(AccelManagerState *state, uint32_t sample
 }
 
 // -----------------------------------------------------------------------------
-// Queue Fakes
+// Observers Fakes
 // -----------------------------------------------------------------------------
 
-static struct pbl_msgq s_fake_app_queue;
-#define FAKE_APP_QUEUE (&s_fake_app_queue)
+// Events notified to the app and worker subscribers, read as the app would
 static uint32_t s_event_count;
-static bool s_queue_full;
-static PebbleEvent s_events_received[16];
-int pbl_msgq_put(struct pbl_msgq *q, const void *msg, pbl_timeout_t timeout) {
-  pbl_test_assert_ptr_eq(q, FAKE_APP_QUEUE);
-  if (s_queue_full) {
-    return -EBUSY;
-  }
-  if (s_event_count < PBL_ARRAY_SIZE(s_events_received)) {
-    s_events_received[s_event_count] = *((const PebbleEvent *)msg);
+static void *s_event_ids[16];
+void observers_notify(struct observers *observers, void *data) {
+  pbl_test_assert_ptr_eq(observers, &hrm_observers);
+  if (s_event_count < PBL_ARRAY_SIZE(s_event_ids)) {
+    s_event_ids[s_event_count] = data;
   }
   ++s_event_count;
-  return 0;
 }
 
-struct pbl_msgq *pebble_task_get_to_queue(PebbleTask task) {
-  switch (task) {
-    case PebbleTask_App:
-      return FAKE_APP_QUEUE;
-    case PebbleTask_SysWorkq:
-      return nullptr;
-    default:
-      pbl_panic();
-  }
+static PebbleHRMEvent prv_event_received(uint32_t i) {
+  PebbleHRMEvent event = {};
+  pbl_test_assert(sys_hrm_manager_get_event(s_event_ids[i], &event));
+  return event;
 }
 
 // -----------------------------------------------------------------------------
@@ -205,12 +194,15 @@ static void prv_fake_hrm_2_cb(PebbleHRMEvent *event, void *context) {
   s_cb_events_2[s_num_cb_events_2++] = *event;
 }
 
+static bool s_is_plugged;
+
+PreciseBatteryChargeState battery_get_precise_charge_state(void) {
+  return (PreciseBatteryChargeState){.is_plugged = s_is_plugged};
+}
+
 static void prv_put_battery_state_change_event(bool is_plugged_in) {
-  PebbleEvent e = {
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .battery_state.new_state.is_plugged = is_plugged_in,
-  };
-  event_put(&e);
+  s_is_plugged = is_plugged_in;
+  prv_charger_event_cb(nullptr, nullptr);
 }
 
 // -----------------------------------------------------------------------------
@@ -222,12 +214,11 @@ PBL_TEST_SETUP(hrm_manager) {
   fake_rtc_init(100 /*initial_ticks*/, 1465243370);
 
   stub_pebble_tasks_set_current(PebbleTask_App);
-  app_manager_get_task_context()->to_process_event_queue = (void *)0x1;
+  app_manager_get_task_context()->to_process_queue = (void *)0x1;
   fake_sys_work_callbacks_cleanup();
 
   s_activity_prefs_heart_rate_is_enabled = true;
   s_event_count = 0;
-  s_queue_full = false;
   s_num_cb_events_1 = 0;
   s_num_cb_events_2 = 0;
   memset(&s_hrm_state, 0, sizeof(s_hrm_state));
@@ -238,8 +229,6 @@ PBL_TEST_SETUP(hrm_manager) {
   s_activity_prefs_spo2_is_enabled = false;
   hrm_manager_init();
   hrm_manager_enable(true);
-
-  fake_event_init();
 }
 
 PBL_TEST(hrm_manager, subscription) {
@@ -585,8 +574,7 @@ PBL_TEST(hrm_manager, app_expiration) {
 
   // We should get the BPM event
   pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert_eq(s_events_received[0].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[0].hrm.event_type, HRMEvent_BPM);
+  pbl_test_assert_eq(prv_event_received(0).event_type, HRMEvent_BPM);
 
   // Subscribe again before we expire, should get the same session ref back
   HRMSessionRef new_session_ref =
@@ -599,10 +587,10 @@ PBL_TEST(hrm_manager, app_expiration) {
   // Send more data, the subscription should get expired now
   prv_fake_send_new_data();
   pbl_test_assert_eq(s_event_count, 3);
-  pbl_test_assert_eq(s_events_received[1].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[1].hrm.event_type, HRMEvent_BPM);
-  pbl_test_assert_eq(s_events_received[2].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[2].hrm.event_type, HRMEvent_SubscriptionExpiring);
+  pbl_test_assert_eq(prv_event_received(1).event_type, HRMEvent_BPM);
+  const PebbleHRMEvent expiring = prv_event_received(2);
+  pbl_test_assert_eq(expiring.event_type, HRMEvent_SubscriptionExpiring);
+  pbl_test_assert_eq(expiring.expiring.session_ref, session_ref);
 
   // Subscription should be gone
   pbl_test_assert(prv_get_subscriber_state_from_ref(session_ref) == nullptr);
@@ -1012,8 +1000,6 @@ PBL_TEST(hrm_manager, update_interval) {
 }
 
 PBL_TEST(hrm_manager, can_turn_sensor_on) {
-  fake_event_set_callback(prv_charger_event_cb);
-
   pbl_test_assert(prv_can_turn_sensor_on());
 
   // Add a subscription so we have a reason to turn the sensor on (if the conditions are right)
@@ -1056,30 +1042,32 @@ PBL_TEST(hrm_manager, can_turn_sensor_on) {
   pbl_test_assert(hrm_ppg_is_running());
 }
 
-// A full app event queue (app not draining events fast enough) must not panic the firmware.
-// The HRM sample is dropped and counted, and delivery resumes once the queue drains.
-PBL_TEST(hrm_manager, app_queue_full_drops_without_panic) {
+// Events an app does not read in time (app not draining its queue fast enough) must not panic the
+// firmware. They are dropped and counted, and the newer ones are still read.
+PBL_TEST(hrm_manager, unread_events_are_dropped_without_panic) {
   stub_pebble_tasks_set_current(PebbleTask_App);
 
   AppInstallId app_id = 1;
-  const uint16_t expire_s = PBL_SEC_PER_MIN;
+  const uint16_t expire_s = PBL_SEC_PER_HOUR;
   HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(app_id, 1, expire_s, HRMFeature_BPM);
 
-  // App is not draining its event queue.
-  s_queue_full = true;
+  // The app reads nothing while more events than are kept come in.
+  for (int i = 0; i < 12; i++) {
+    prv_fake_send_new_data();
+  }
+  pbl_test_assert_eq(s_event_count, 12);
 
-  // Must not panic; the event is dropped (not delivered) and counted.
-  prv_fake_send_new_data();
-  pbl_test_assert_eq(s_event_count, 0);
+  // The oldest is gone, and counted; the newest is still there.
+  PebbleHRMEvent event;
+  pbl_test_assert(!sys_hrm_manager_get_event(s_event_ids[0], &event));
+  pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
+  pbl_test_assert_eq(prv_event_received(11).event_type, HRMEvent_BPM);
   pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
 
-  // Subscription survives and delivery resumes once the queue drains.
-  s_queue_full = false;
-  prv_fake_send_new_data();
-  pbl_test_assert_eq(s_event_count, 1);
-  pbl_test_assert_eq(s_events_received[0].type, PEBBLE_HRM_EVENT);
-  pbl_test_assert_eq(s_events_received[0].hrm.event_type, HRMEvent_BPM);
-  pbl_test_assert_eq(prv_get_dropped_events_count(), 1);
+  // Events are only read by the task they are for.
+  stub_pebble_tasks_set_current(PebbleTask_Worker);
+  pbl_test_assert(!sys_hrm_manager_get_event(s_event_ids[11], &event));
+  stub_pebble_tasks_set_current(PebbleTask_App);
 
   sys_hrm_manager_unsubscribe(session_ref);
 }
@@ -1280,7 +1268,6 @@ PBL_TEST(hrm_manager, serve_timeout_from_tick_zero) {
 }
 
 PBL_TEST(hrm_manager, stale_timeout_obeys_gates_and_restart_gets_full_window) {
-  fake_event_set_callback(prv_charger_event_cb);
   HRMSessionRef session_ref = sys_hrm_manager_app_subscribe(1, 600, 0, HRMFeature_BPM);
   fake_sys_work_callbacks_invoke_pending();
   for (int gate = 0; gate < 3; ++gate) {

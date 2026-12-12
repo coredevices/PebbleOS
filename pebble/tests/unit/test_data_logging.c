@@ -50,7 +50,7 @@ bool pbl_mpu_region_contains_buffer(const struct pbl_mpu_region *region, const v
 }
 
 // We can't include all of stubs_process_manager because it conflicts with fake_app_manager.h
-bool process_manager_send_event_to_process(PebbleTask task, PebbleEvent *e) {
+bool process_manager_call(PebbleTask task, pbl_work_call_fn_t fn, void *data) {
   return true;
 }
 

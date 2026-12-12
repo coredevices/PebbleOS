@@ -5,12 +5,13 @@
 
 #include <pbl/kernel/types.h>
 
-#include <pebble/core/events.h>
+#include <pebble/apps/system/app_fetch_ui.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/process_management/launch_config.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/compositor/compositor.h>
+#include <pebble/services/wakeup.h>
 
 typedef enum {
   AppTaskCtxIdxLauncher = 0,
@@ -45,9 +46,9 @@ bool app_manager_is_first_app_launched(void);
 //! May only be called from the Main task
 bool app_manager_launch_new_app(const AppLaunchConfig *config);
 
-//! Handles the PebbleEvent of type PEBBLE_APP_FETCH_REQUEST_EVENT, for example, by launching the
-//! fetched app.
-void app_manager_handle_app_fetch_request_event(const PebbleAppFetchRequestEvent *const evt);
+//! Fetch an app's binaries from the phone, on Main. With @p fetch_args, also show the fetch UI,
+//! which takes ownership of them.
+void app_manager_fetch_app(AppInstallId id, AppFetchUIArgs *fetch_args);
 
 //! Close the currently running app. This will cause the next app in the
 //! system app state machine to automatically get launched.
@@ -63,8 +64,7 @@ void app_manager_force_quit_to_launcher(void);
 //! level between app changes.
 void app_manager_set_minimum_run_level(ProcessAppRunLevel run_level);
 
-//! Gets the wakeup info from the PebbleEvent sent to app_manager
-//! to provide newly launched app access to AppLaunchEvent data
+//! Gets the wakeup info the app was launched with
 WakeupInfo app_manager_get_app_wakeup_state(void);
 
 //! @return Whether or not we support an app execution environment for this app.
@@ -73,7 +73,7 @@ bool app_manager_is_app_supported(const PebbleProcessMd *md);
 // Send App Management Events To The Launcher
 ///////////////////////////////////////////////////////////////////////////////
 
-//! Adds a PebbleLaunchAppEvent to the event queue
+//! Launches an app on Main; callable from any task
 void app_manager_put_launch_app_event(const AppLaunchEventConfig *config);
 
 // Getters For App Management State

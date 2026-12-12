@@ -6,8 +6,8 @@
 #include <pbl/util/time.h>
 #include <pbl/util/units.h>
 
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/health_service.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/activity/activity.h>
 
 typedef struct {
@@ -73,7 +73,7 @@ typedef struct HealthServiceState {
   HealthEventHandler event_handler;
   void *context;
   HealthServiceCache *cache;
-  EventServiceInfo health_event_service_info;
+  struct observer health_event_observer;
   uint16_t last_hrv_ppi_ms;
   //! Requested HR / HRV sampling periods; both map onto the app's single HRM subscription
   uint16_t hr_sample_period_sec;

@@ -15,6 +15,8 @@
 #include <pebble/applib/ui/progress_window.h>
 #include <pebble/applib/ui/ui.h>
 #include <pebble/apps/system/app_fetch_ui.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/worker_manager.h>
 #include <pebble/process_state/app_state/app_state.h>
@@ -48,8 +50,8 @@ typedef struct {
   //! Data
   AppInstallEntry install_entry;
   AppFetchUIArgs next_app_args;
-  EventServiceInfo fetch_event_info;
-  EventServiceInfo connect_event_info;
+  struct observer fetch_observer;
+  struct observer connect_observer;
 
   bool done;
 } AppFetchUIData;
@@ -68,35 +70,26 @@ static void prv_app_fetch_launch_app(AppFetchUIData *data) {
     vibes_short_pulse();
   }
 
-  // Allocate and initialize the data that would have been sent to the app originally before the
-  // fetch request.
-  PebbleLaunchAppEventExtended *ext = pbl_malloc_check(sizeof(PebbleLaunchAppEventExtended));
-  *ext = (PebbleLaunchAppEventExtended){
-    .common = data->next_app_args.common,
-    .wakeup = data->next_app_args.wakeup_info
-  };
-  ext->common.transition = compositor_dot_transition_app_fetch_get();
-  if ((data->next_app_args.common.reason == APP_LAUNCH_WAKEUP) &&
-      (data->next_app_args.common.args != nullptr)) {
-    ext->common.args = &data->next_app_args.wakeup_info;
+  // Launch with what was originally sent to the app before the fetch request
+  LaunchConfigCommon common = data->next_app_args.common;
+  common.transition = compositor_dot_transition_app_fetch_get();
+  if ((common.reason == APP_LAUNCH_WAKEUP) && (common.args != nullptr)) {
+    common.args = &data->next_app_args.wakeup_info;
   }
-
-  PebbleEvent launch_event = {
-    .type = PEBBLE_APP_LAUNCH_EVENT,
-    .launch_app = {.id = data->next_app_args.app_id, .data = ext}
-  };
-
-  event_put(&launch_event);
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){
+    .id = data->next_app_args.app_id,
+    .common = common,
+  });
 }
 
 ///////////////////////////////
 // Animation Related Functions
 ///////////////////////////////
 
-static void prv_remote_comm_session_event_handler(PebbleEvent *event, void *context) {
+static void prv_remote_comm_session_changed(void *event_data, void *context) {
   AppFetchUIData *data = app_state_get_user_data();
-  if (event->bluetooth.comm_session_event.is_open &&
-      event->bluetooth.comm_session_event.is_system) {
+  const PebbleCommSessionEvent event = comm_session_event_unpack(event_data);
+  if (event.is_open && event.is_system) {
     progress_window_pop(&data->window);
   }
 }
@@ -109,11 +102,11 @@ static void prv_set_progress_failure(AppFetchUIData *data) {
       icon = TIMELINE_RESOURCE_WATCH_DISCONNECTED;
       message = pbl_i18n_get("Not connected", data);
       // Subscribe to the BT remote app connect event
-      data->connect_event_info = (EventServiceInfo){
-        .type = PEBBLE_COMM_SESSION_EVENT,
-        .handler = prv_remote_comm_session_event_handler
+      data->connect_observer = (struct observer){
+        .observers = &comm_session_observers,
+        .fn = prv_remote_comm_session_changed,
       };
-      event_service_client_subscribe(&data->connect_event_info);
+      observer_add(&data->connect_observer);
       break;
     case AppFetchResultNoData:
       icon = TIMELINE_RESOURCE_CHECK_INTERNET_CONNECTION;
@@ -171,8 +164,8 @@ static void prv_progress_window_finished(ProgressWindow *window, bool success, v
 //! Used to clean up the application's data before exiting
 static void prv_app_fetch_cleanup(AppFetchUIData *data) {
   PBL_LOG_DBG("App Fetch: prv_app_fetch_cleanup");
-  event_service_client_unsubscribe(&data->fetch_event_info);
-  event_service_client_unsubscribe(&data->connect_event_info);
+  observer_remove(&data->fetch_observer);
+  observer_remove(&data->connect_observer);
 }
 
 //! Used when the app fetch process has failed
@@ -204,27 +197,27 @@ static void prv_app_fetch_failure(AppFetchUIData *data, uint8_t error_code) {
 }
 
 //! App Fetch handler. Used for keeping track of progress and cleanup events
-static void prv_app_fetch_event_handler(PebbleEvent *event, void *context) {
+static void prv_app_fetch_event_handler(void *event, void *context) {
   AppFetchUIData *data = app_state_get_user_data();
-  PebbleAppFetchEvent *af_event = (PebbleAppFetchEvent *)event;
+  const AppFetchEventType type = app_fetch_event_type(event);
 
   // We have starting the App Fetch Process
-  if (af_event->type == AppFetchEventTypeStart) {
+  if (type == AppFetchEventTypeStart) {
     PBL_LOG_DBG("App Fetch: Got the start event");
 
     // We have received a new progress event
-  } else if (af_event->type == AppFetchEventTypeProgress) {
-    progress_window_set_progress(&data->window, af_event->progress_percent);
+  } else if (type == AppFetchEventTypeProgress) {
+    progress_window_set_progress(&data->window, app_fetch_event_value(event));
 
     // We have finished the app fetch. Launching
-  } else if (af_event->type == AppFetchEventTypeFinish) {
+  } else if (type == AppFetchEventTypeFinish) {
     data->done = true;
     progress_window_set_result_success(&data->window);
     prv_app_fetch_cleanup(data);
 
     // We received an error. Fail
-  } else if (af_event->type == AppFetchEventTypeError) {
-    prv_app_fetch_failure(data, af_event->error_code);
+  } else if (type == AppFetchEventTypeError) {
+    prv_app_fetch_failure(data, app_fetch_event_value(event));
   }
 }
 
@@ -277,9 +270,11 @@ static void handle_init(void) {
   }
 
   // subscribe to PutBytes events
-  data->fetch_event_info =
-      (EventServiceInfo){.type = PEBBLE_APP_FETCH_EVENT, .handler = prv_app_fetch_event_handler};
-  event_service_client_subscribe(&data->fetch_event_info);
+  data->fetch_observer = (struct observer){
+    .observers = &app_fetch_observers,
+    .fn = prv_app_fetch_event_handler,
+  };
+  observer_add(&data->fetch_observer);
 
   app_progress_window_push(&data->window);
 }

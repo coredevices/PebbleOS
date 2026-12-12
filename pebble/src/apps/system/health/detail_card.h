@@ -7,11 +7,11 @@
 #include "progress.h"
 
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/ui/ui.h>
+#include <pebble/observers/observers.h>
 
 #define MAX_NUM_HEADINGS  (2)
 #define MAX_NUM_SUBTITLES (2)
@@ -94,7 +94,7 @@ typedef struct HealthDetailCard {
   Layer page_dots_layer;
 
   GColor bg_color;
-  EventServiceInfo dark_mode_event_info; //!< Only subscribed if the background follows the theme
+  struct observer dark_mode_observer; //!< Only added if the background follows the theme
 
   int16_t num_headings;
   HealthDetailHeading *headings;

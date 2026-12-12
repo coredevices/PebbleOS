@@ -2,11 +2,11 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include <pbl/kernel/malloc.h>
+#include <pbl/kernel/mutex.h>
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 #include <pbl/util/units.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/peek.h>
 #include <pebble/services/timeline/timeline.h>
@@ -30,28 +30,36 @@ typedef struct PeekUpdateContext {
   bool future_has_event;
 } PeekUpdateContext;
 
-static void prv_put_peek_event(PeekUpdateContext *update, TimelineItemId *item_id,
-                               TimelinePeekTimeType time_type) {
-  TimelineItemId *item_id_copy = nullptr;
-  if (item_id) {
-    item_id_copy = pbl_malloc_check(sizeof(TimelineItemId));
-    *item_id_copy = *item_id;
-  }
+OBSERVERS_DEFINE(timeline_peek_observers);
+
+static PBL_MUTEX_DEFINE(s_state_mutex);
+static struct timeline_peek_state s_state = {
+  .item_id = UUID_INVALID_INIT,
+};
+
+void timeline_peek_get_state(struct timeline_peek_state *state) {
+  pbl_mutex_lock(&s_state_mutex, PBL_FOREVER);
+  *state = s_state;
+  pbl_mutex_unlock(&s_state_mutex);
+}
+
+static void prv_set_state(PeekUpdateContext *update, TimelineItemId *item_id,
+                          TimelinePeekTimeType time_type) {
   const bool is_all_day_event_visible =
       (update->today_has_all_day_event && !update->today_timed_event_passed);
   const bool is_first_event = (item_id && uuid_equal(item_id, &update->first_header.common.id));
 
-  PebbleEvent event = {
-    .type = PEBBLE_TIMELINE_PEEK_EVENT,
-    .timeline_peek = {
-      .time_type = time_type,
-      .item_id = item_id_copy,
-      .num_concurrent = PBL_MAX((int)update->num_peeking - 1, 0),
-      .is_first_event = (!is_all_day_event_visible && is_first_event),
-      .is_future_empty = (!is_all_day_event_visible && !update->future_has_event),
-    },
+  pbl_mutex_lock(&s_state_mutex, PBL_FOREVER);
+  s_state = (struct timeline_peek_state){
+    .item_id = item_id ? *item_id : UUID_INVALID,
+    .time_type = time_type,
+    .num_concurrent = PBL_MAX((int)update->num_peeking - 1, 0),
+    .is_first_event = (!is_all_day_event_visible && is_first_event),
+    .is_future_empty = (!is_all_day_event_visible && !update->future_has_event),
   };
-  event_put(&event);
+  pbl_mutex_unlock(&s_state_mutex);
+
+  observers_notify(&timeline_peek_observers, nullptr);
 }
 
 static void prv_peek_will_update(void **context) {
@@ -199,7 +207,7 @@ static uint32_t prv_peek_update(TimelineItem *item, void **context) {
   TimelinePeekTimeType time_type;
   PeekUpdateContext *update = *(PeekUpdateContext **)context;
   const uint32_t timeout_ms = prv_calc_timeout(item ? &item->header : nullptr, &time_type);
-  prv_put_peek_event(update, timeout_ms ? &item->header.id : nullptr, time_type);
+  prv_set_state(update, timeout_ms ? &item->header.id : nullptr, time_type);
   const uint32_t next_timeout_ms = update->next_timeout_ms;
   return next_timeout_ms ? PBL_MIN(next_timeout_ms, timeout_ms) : timeout_ms;
 }

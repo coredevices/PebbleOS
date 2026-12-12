@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
 
@@ -29,6 +30,9 @@ ProcessContext *worker_manager_get_task_context(void);
 [[noreturn]] void worker_task_exit(void);
 
 void worker_manager_put_launch_worker_event(AppInstallId id);
+
+//! Notified when a worker launch is requested, with its AppInstallId as the data
+OBSERVERS_DECLARE(worker_launch_observers);
 
 //! Get the AppInstallId of the default worker to launch. Returns INSTALL_ID_INVALID if none set.
 AppInstallId worker_manager_get_default_install_id(void);

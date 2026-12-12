@@ -9,7 +9,6 @@
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/battery_level.h>
 #include <pebble/services/bluetooth/bluetooth_ctl.h>
@@ -95,18 +94,10 @@ static void prv_stop(void) {
   s_running = false;
 }
 
-static void prv_put_state_event(void) {
-  PebbleEvent event = {
-    .type = PEBBLE_BT_STATE_EVENT,
-    .bluetooth = {
-      .state = {
-        .airplane = s_airplane_mode,
-        .enabled = s_enabled,
-      },
-    },
-  };
+OBSERVERS_DEFINE(bt_state_observers);
 
-  event_put(&event);
+static void prv_notify_state(void) {
+  observers_notify(&bt_state_observers, nullptr);
   if (s_airplane_mode) {
     PBL_ANALYTICS_TIMER_STOP(connectivity_connected_time_ms);
     PBL_ANALYTICS_TIMER_STOP(connectivity_expected_time_ms);
@@ -130,7 +121,7 @@ static void prv_update(void *context) {
     }
 
     if (active == s_running) {
-      prv_put_state_event();
+      prv_notify_state();
     }
   }
   pbl_mutex_unlock(&s_lock);
@@ -193,7 +184,7 @@ static void prv_reset(void *context) {
   prv_start();
   // A stack that had failed to start was never reported as running.
   if (!was_running && s_running) {
-    prv_put_state_event();
+    prv_notify_state();
   }
   pbl_mutex_unlock(&s_lock);
 }

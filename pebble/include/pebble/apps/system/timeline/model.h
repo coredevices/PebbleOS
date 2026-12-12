@@ -4,7 +4,6 @@
 #pragma once
 
 #include <pebble/apps/system/timeline/common.h>
-#include <pebble/core/events.h>
 
 #define TIMELINE_NUM_ITEMS_IN_MODEL (TIMELINE_NUM_VISIBLE_ITEMS + 1)
 

@@ -3,10 +3,10 @@
 
 #pragma once
 #include <pebble/applib/app_timer.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/animation.h>
 #include <pebble/applib/ui/layer.h>
+#include <pebble/observers/observers.h>
 
 //! @file status_bar_layer.h
 //! @addtogroup UI
@@ -134,8 +134,8 @@ void status_bar_layer_render(GContext *ctx, const GRect *bounds, StatusBarLayerC
 typedef struct StatusBarLayer {
   Layer layer;
   StatusBarLayerConfig config;
-  AppTimer *title_timer_id;    // timer id for title revert
-  EventServiceInfo tick_event; // Event service to update the time
+  AppTimer *title_timer_id;      // timer id for title revert
+  struct observer tick_observer; // Updates the time
   union {
     int previous_min_of_day;          // clock modes
     struct StatusBarMarquee *marquee; // title modes

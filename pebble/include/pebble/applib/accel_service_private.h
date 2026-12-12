@@ -6,7 +6,8 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/accel_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 
 typedef struct AccelServiceState {
   // Configuration for our data callback subscription to the accel manager
@@ -26,9 +27,9 @@ typedef struct AccelServiceState {
   AccelRawDataHandler raw_data_handler;
   AccelRawDataHandler__deprecated raw_data_handler_deprecated;
 
-  // Configuration for our other types of events
-  EventServiceInfo accel_shake_info;
-  EventServiceInfo accel_double_tap_info;
+  // Observers for our other types of events
+  struct observer shake_observer;
+  struct observer double_tap_observer;
 
   uint64_t prev_timestamp_ms;
 } AccelServiceState;

@@ -50,8 +50,8 @@ typedef struct {
   TimelineLayer timeline_layer;
   PeekLayer peek_layer;
 
-  EventServiceInfo blobdb_event_info;
-  EventServiceInfo focus_event_info;
+  struct observer blob_db_observer;
+  struct observer focus_observer;
 
   AppTimer *inactive_timer_id;      //!< To go back to watchface after inactivity
   AppTimer *intro_timer_id;         //!< To perform the intro animation after a peek

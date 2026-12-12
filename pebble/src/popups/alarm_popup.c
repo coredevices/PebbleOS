@@ -31,8 +31,6 @@
 #ifdef CONFIG_SPEAKER
 #include <time.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
 #include <pebble/services/alarms/alarm_tones.h>
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/speaker/speaker_finish_reason.h>
@@ -108,7 +106,7 @@ typedef struct {
   bool sound_driven_by_vibe_timer;
   const SpeakerNote *sound_notes;
   uint32_t sound_count;
-  EventServiceInfo speaker_event_info;
+  struct observer speaker_finish_observer;
 #endif
 } AlarmPopupData;
 
@@ -149,18 +147,15 @@ static void prv_play_sound_loop_iteration(void) {
                                 SpeakerPriorityCritical, ALARM_SPEAKER_VOLUME);
 }
 
-static void prv_handle_speaker_event(PebbleEvent *e, void *context) {
+static void prv_handle_speaker_finish(void *data, void *context) {
   if (!s_alarm_popup_data || !s_alarm_popup_data->sound_active) {
-    return;
-  }
-  if (e->speaker.type != SpeakerEventFinished) {
     return;
   }
   if (s_alarm_popup_data->sound_driven_by_vibe_timer) {
     // Replays are issued from the vibe timer; ignore Done/Preempted here.
     return;
   }
-  if ((SpeakerFinishReason)e->speaker.finish_reason == SpeakerFinishReasonDone) {
+  if ((SpeakerFinishReason)(uintptr_t)data == SpeakerFinishReasonDone) {
     // Sound-only mode: alarm rings continuously until dismiss/snooze/timeout.
     prv_play_sound_loop_iteration();
   }
@@ -181,11 +176,11 @@ static void prv_start_sound(AlarmId id, bool vibe_driving_loop) {
     return;
   }
 
-  s_alarm_popup_data->speaker_event_info = (EventServiceInfo){
-    .type = PEBBLE_SPEAKER_EVENT,
-    .handler = prv_handle_speaker_event,
+  s_alarm_popup_data->speaker_finish_observer = (struct observer){
+    .observers = &speaker_finish_observers,
+    .fn = prv_handle_speaker_finish,
   };
-  event_service_client_subscribe(&s_alarm_popup_data->speaker_event_info);
+  observer_add(&s_alarm_popup_data->speaker_finish_observer);
   speaker_service_register_finish(PebbleTask_Main);
 
   // Only piggyback on the vibe outer timer when the selected tone has been
@@ -214,7 +209,7 @@ static void prv_stop_sound(void) {
   // out before stop() generates one.
   s_alarm_popup_data->sound_active = false;
   speaker_service_stop();
-  event_service_client_unsubscribe(&s_alarm_popup_data->speaker_event_info);
+  observer_remove(&s_alarm_popup_data->speaker_finish_observer);
 }
 #endif // CONFIG_SPEAKER
 
@@ -243,7 +238,7 @@ static void prv_vibe_main_cb(void *callback_context) {
 #endif
     } else {
       prv_stop_vibes();
-      launcher_task_add_callback(prv_stop_animation_main_cb, nullptr);
+      main_work_call(prv_stop_animation_main_cb, nullptr);
       // Auto-dismiss the alarm after the vibration period ends
       alarm_dismiss_alarm();
       if (s_alarm_popup_data && s_alarm_popup_data->alarm_popup) {
@@ -254,7 +249,7 @@ static void prv_vibe_main_cb(void *callback_context) {
 }
 
 static void prv_vibe(struct pbl_work *work) {
-  launcher_task_add_callback(prv_vibe_main_cb, nullptr);
+  main_work_call(prv_vibe_main_cb, nullptr);
   if (s_vibe_repeating) {
     pbl_delayed_work_schedule_next(&s_vibe_timer, s_vibe_period_ticks);
   }
@@ -287,7 +282,7 @@ static void prv_start_vibes(void) {
   s_alarm_popup_data->max_vibes = PBL_DIV_ROUND_UP(VIBE_DURATION, vibe_repeat_interval_ms);
   PBL_LOG_DBG("Alarm vibe: start, low_power=%d, interval=%ums, max=%d", low_power_is_active(),
               vibe_repeat_interval_ms, s_alarm_popup_data->max_vibes);
-  launcher_task_add_callback(prv_vibe_main_cb, nullptr);
+  main_work_call(prv_vibe_main_cb, nullptr);
   s_vibe_period_ticks = pbl_ms_to_ticks(vibe_repeat_interval_ms);
   s_vibe_repeating = true;
   pbl_delayed_work_reschedule(&pbl_sys_workq_high, &s_vibe_timer, PBL_TICKS(s_vibe_period_ticks));
@@ -350,7 +345,7 @@ static void prv_cleanup_alarm_popup(void *callback_context) {
 
 // ----------------------------------------------------------------------------------------------
 //! API
-void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
+void alarm_popup_push_window(time_t alarm_time) {
   if (s_alarm_popup_data) {
     // The window is already visible, don't show another one
     return;
@@ -368,7 +363,6 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
   Dialog *dialog = actionable_dialog_get_dialog(s_alarm_popup_data->alarm_popup);
   char display_time[16];
   struct pbl_tm alarm_tm;
-  const time_t alarm_time = event->alarm_time;
   pbl_localtime_r(&alarm_time, &alarm_tm);
   if (clock_is_24h_style()) {
     pbl_strftime_r(display_time, 16, "%H:%M", &alarm_tm);
@@ -392,10 +386,9 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
 #endif
   actionable_dialog_push(s_alarm_popup_data->alarm_popup, prv_get_window_stack());
 
-  // The alarm id isn't carried in the event (PebbleEvent must stay <= 12 bytes
-  // — see static_assert in events.c). Fall back to the most-recently-fired
-  // alarm tracked in the alarm service. Synthetic events (trigger_alarm demo)
-  // get ALARM_INVALID_ID and skip the per-alarm config lookup.
+  // Use the most-recently-fired alarm tracked in the alarm service. Synthetic
+  // notifications (trigger_alarm demo) get ALARM_INVALID_ID and skip the
+  // per-alarm config lookup.
   const AlarmId alarm_id = alarm_get_most_recent_id();
   AlarmInfo info;
   const bool have_info = (alarm_id != ALARM_INVALID_ID) && alarm_get_info(alarm_id, &info);

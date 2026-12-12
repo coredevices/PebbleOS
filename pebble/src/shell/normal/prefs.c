@@ -43,13 +43,15 @@
 #include <pbl/util/uuid.h>
 
 #include <pebble/core/event_loop.h>
-#include <pebble/core/events.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/stationary.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/services/timeline/peek.h>
 
 static PBL_MUTEX_DEFINE(s_mutex);
+
+OBSERVERS_DEFINE(prefs_observers);
 
 #define PREF_KEY_CLOCK_24H "clock24h"
 static bool s_clock_24h = false;
@@ -397,12 +399,8 @@ static bool s_music_show_album_art = false;
 static bool prv_set_s_clock_24h(bool *new_value) {
   if (s_clock_24h != *new_value) {
     s_clock_24h = *new_value;
-    // Fire a tick event so watchfaces re-render with the new time format
-    PebbleEvent e = {
-      .type = PEBBLE_TICK_EVENT,
-      .clock_tick.tick_time = pbl_realtime(),
-    };
-    event_put(&e);
+    // Tick now so watchfaces re-render with the new time format
+    tick_timer_notify();
   } else {
     s_clock_24h = *new_value;
   }
@@ -896,7 +894,7 @@ static void prv_timeline_peek_set_enabled_callback(void *data) {
 
 static bool prv_set_s_timeline_peek_enabled(bool *enabled) {
   s_timeline_peek_enabled = *enabled;
-  launcher_task_add_callback(prv_timeline_peek_set_enabled_callback, nullptr);
+  main_work_call(prv_timeline_peek_set_enabled_callback, nullptr);
   return true;
 }
 
@@ -1486,14 +1484,7 @@ void prefs_private_handle_blob_db_event(PebbleBlobDBEvent *event) {
     }
 
     // Notify UI that a preference changed so it can refresh
-    PebbleEvent pref_event = {
-      .type = PEBBLE_PREF_CHANGE_EVENT,
-      .pref_change = {
-        .key = entry->key,
-        .key_len = strlen(entry->key) + 1,
-      },
-    };
-    event_put(&pref_event);
+    observers_notify(&prefs_observers, (void *)entry->key);
   }
 }
 
@@ -2085,15 +2076,8 @@ void system_theme_set_content_size(PreferredContentSize content_size) {
   const uint8_t content_size_uint = content_size;
   prv_pref_set(PREF_KEY_SYSTEM_TEXT_SIZE, &content_size_uint, sizeof(content_size_uint));
 
-  // Watch-side sets bypass the blob-db path, so notify subscribed UI here too.
-  PebbleEvent pref_event = {
-    .type = PEBBLE_PREF_CHANGE_EVENT,
-    .pref_change = {
-      .key = PREF_KEY_SYSTEM_TEXT_SIZE,
-      .key_len = sizeof(PREF_KEY_SYSTEM_TEXT_SIZE),
-    },
-  };
-  event_put(&pref_event);
+  // Watch-side sets bypass the blob-db path, so notify observing UI here too.
+  observers_notify(&prefs_observers, (void *)PREF_KEY_SYSTEM_TEXT_SIZE);
 }
 
 PreferredContentSize system_theme_get_content_size(void) {

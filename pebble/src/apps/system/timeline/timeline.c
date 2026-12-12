@@ -22,6 +22,7 @@
 #include <pebble/apps/system/timeline/timeline.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/services/time.h>
@@ -197,7 +198,7 @@ static void prv_cleanup_timer(AppTimer **timer) {
 static void prv_exit_timer_callback(void *context) {
   TimelineAppData *data = context;
   data->timeline_layer.animating_intro_or_exit = false;
-  launcher_task_add_callback(prv_launch_watchface, data);
+  main_work_call(prv_launch_watchface, data);
 }
 #endif
 
@@ -679,9 +680,13 @@ static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
 }
 
-static void prv_blobdb_event_handler(PebbleEvent *event, void *context) {
+static void prv_blobdb_event_handler(void *notification, void *context) {
   TimelineAppData *data = context;
-  PebbleBlobDBEvent *blobdb_event = &event->blob_db;
+  struct blob_db_change change;
+  if (!blob_db_get_change(notification, &change)) {
+    return;
+  }
+  const PebbleBlobDBEvent *blobdb_event = &change.event;
   if (blobdb_event->db_id != BlobDBIdPins) {
     // we only care about pins
     return;
@@ -859,15 +864,15 @@ static void prv_intro_timer_callback(void *context) {
   }
 }
 
-static void prv_open_did_focus_handler(PebbleEvent *e, void *context) {
+static void prv_open_did_focus_handler(void *in_focus, void *context) {
   TimelineAppData *data = context;
-  event_service_client_unsubscribe(&data->focus_event_info);
+  observer_remove(&data->focus_observer);
   prv_intro_timer_callback(data);
 }
 
-static void prv_peek_did_focus_handler(PebbleEvent *e, void *context) {
+static void prv_peek_did_focus_handler(void *in_focus, void *context) {
   TimelineAppData *data = context;
-  event_service_client_unsubscribe(&data->focus_event_info);
+  observer_remove(&data->focus_observer);
 
 #if ANIMATION_DOT
   peek_layer_play(&data->peek_layer);
@@ -964,7 +969,7 @@ static void prv_setup_first_pin_peek(TimelineAppData *data) {
 static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
   TimelineIterState *state = timeline_model_get_current_state();
   TimelineItem *first_pin = state ? &state->pin : nullptr;
-  EventServiceEventHandler focus_handler = prv_open_did_focus_handler;
+  observer_fn_t focus_handler = prv_open_did_focus_handler;
 
   // we'll only show the first pin peek if timeline peek (aka quick view) isn't enabled
   time_t now = pbl_realtime();
@@ -1000,12 +1005,12 @@ static void PBL_NOINLINE prv_setup_peek(TimelineAppData *data) {
   }
 
   // set the did_focus handler
-  data->focus_event_info = (EventServiceInfo){
-    .type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-    .handler = focus_handler,
+  data->focus_observer = (struct observer){
+    .observers = &app_did_focus_observers,
+    .fn = focus_handler,
     .context = s_app_data,
   };
-  event_service_client_subscribe(&s_app_data->focus_event_info);
+  observer_add(&s_app_data->focus_observer);
 }
 
 #if PBL_COLOR
@@ -1157,12 +1162,12 @@ static bool PBL_NOINLINE prv_setup_timeline_app(void) {
   s_app_data = data;
   *data = (TimelineAppData){};
 
-  data->blobdb_event_info = (EventServiceInfo){
-    .type = PEBBLE_BLOBDB_EVENT,
-    .handler = prv_blobdb_event_handler,
+  data->blob_db_observer = (struct observer){
+    .observers = &blob_db_observers,
+    .fn = prv_blobdb_event_handler,
     .context = data,
   };
-  event_service_client_subscribe(&data->blobdb_event_info);
+  observer_add(&data->blob_db_observer);
 
   const TimelineArgs *args = process_manager_get_current_process_args();
   Uuid app_uuid;
@@ -1255,8 +1260,8 @@ static void PBL_NOINLINE prv_deinit(void) {
   prv_cleanup_timer(&s_app_data->intro_timer_id);
   prv_cleanup_timer(&s_app_data->inactive_timer_id);
 
-  event_service_client_unsubscribe(&s_app_data->focus_event_info);
-  event_service_client_unsubscribe(&s_app_data->blobdb_event_info);
+  observer_remove(&s_app_data->focus_observer);
+  observer_remove(&s_app_data->blob_db_observer);
 
   timeline_layer_deinit(&s_app_data->timeline_layer);
   timeline_model_deinit();

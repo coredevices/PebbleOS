@@ -26,7 +26,7 @@
 #include <pebble/applib/app_glance.h>
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/ui/kino/kino_reel.h>
-#include <pebble/core/events.h>
+#include <pebble/services/app_glances/app_glance_service.h>
 
 //! Cache twice the number of glances we'll show simultaneously in the launcher
 #define LAUNCHER_APP_GLANCE_SERVICE_CACHE_NUM_ENTRIES (2 * LAUNCHER_MENU_LAYER_NUM_VISIBLE_ROWS)
@@ -291,11 +291,6 @@ static LauncherAppGlanceCacheEntry *prv_find_glance_entry_in_cache(
                                                   prv_glance_cache_entry_find_cb, uuid);
 }
 
-static LauncherAppGlance *prv_find_glance_in_cache(LauncherAppGlanceService *service, Uuid *uuid) {
-  const LauncherAppGlanceCacheEntry *entry = prv_find_glance_entry_in_cache(service, uuid);
-  return PBL_NULL_SAFE_FIELD_ACCESS(entry, glance, nullptr);
-}
-
 //! Request a glance for an icon ID from an "MRU linked list" (list sorted by accesses so that
 //! most recent accesses are at the head of the list)
 static LauncherAppGlance *prv_fetch_from_cache_or_load_glance_for_node(
@@ -344,20 +339,9 @@ static bool prv_should_use_glance_cache_for_app_with_uuid(const Uuid *uuid) {
 /////////////////////
 // Glance events
 
-static void prv_handle_glance_event(PebbleEvent *event, void *context) {
-  LauncherAppGlanceService *service = context;
-  PBL_ASSERTN(service);
-
-  // Update the current slice of the glance that was changed if the glance is in the cache
-  LauncherAppGlance *glance_in_cache =
-      prv_find_glance_in_cache(service, event->app_glance.app_uuid);
-  if (glance_in_cache) {
-    launcher_app_glance_update_current_slice(glance_in_cache);
-
-    // If necessary, update the slice expiration timer with the updated current slice
-    prv_update_slice_expiration_timer_if_necessary(service,
-                                                   glance_in_cache->current_slice.expiration_time);
-  }
+static void prv_handle_glance_changed(void *data, void *context) {
+  // Reload the current slice of every cached glance, and the slice expiration timer with them
+  prv_slice_expiration_timer_cb(context);
 }
 
 /////////////////////
@@ -449,12 +433,12 @@ void launcher_app_glance_service_init(LauncherAppGlanceService *service,
 
   prv_reset_slice_expiration_timer(service);
 
-  service->glance_event_info = (EventServiceInfo){
-    .type = PEBBLE_APP_GLANCE_EVENT,
-    .handler = prv_handle_glance_event,
+  service->glance_observer = (struct observer){
+    .observers = &app_glance_observers,
+    .fn = prv_handle_glance_changed,
     .context = service,
   };
-  event_service_client_subscribe(&service->glance_event_info);
+  observer_add(&service->glance_observer);
 
   service->generic_glance_icon = kino_reel_create_with_resource(generic_glance_icon_resource_id);
   PBL_ASSERTN(service->generic_glance_icon);
@@ -485,7 +469,7 @@ void launcher_app_glance_service_deinit(LauncherAppGlanceService *service) {
   }
 
   kino_player_deinit(&service->glance_reel_player);
-  event_service_client_unsubscribe(&service->glance_event_info);
+  observer_remove(&service->glance_observer);
   prv_glance_cache_deinit(service);
   prv_reset_slice_expiration_timer(service);
   kino_reel_destroy(service->generic_glance_icon);

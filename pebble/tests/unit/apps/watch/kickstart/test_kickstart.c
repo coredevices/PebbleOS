@@ -6,6 +6,8 @@
 #include <apps/watch/kickstart/kickstart.h>
 #include <graphics/util.h>
 #include <pbl_test.h>
+#include <pebble/applib/graphics/framebuffer.h>
+#include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/popups/timeline/peek.h>
 

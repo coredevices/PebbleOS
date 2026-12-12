@@ -7,7 +7,7 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/audio_endpoint.h>
@@ -18,7 +18,6 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_mutex.h>
 #include <fake_pebble_tasks.h>
 #include <fake_work.h>
@@ -31,6 +30,29 @@
 #define TIMEOUT_SESSION_RESULT (15000)
 
 #define AUDIO_SESSION_ID (0x2211)
+
+// Notifications
+////////////////////////////////////////////////////////////////
+
+static int s_notify_count;
+static void *s_last_datum;
+
+void observers_notify(struct observers *observers, void *data) {
+  pbl_test_assert_ptr_eq(observers, &voice_observers);
+  s_notify_count++;
+  s_last_datum = data;
+}
+
+static bool prv_has_transcription(void) {
+  return sys_voice_get_transcription(nullptr, 0) != 0;
+}
+
+static void prv_assert_transcription(const char *expected) {
+  char buffer[32];
+  pbl_test_assert_eq(sys_voice_get_transcription(nullptr, 0), strlen(expected));
+  pbl_test_assert_eq(sys_voice_get_transcription(buffer, sizeof(buffer)), strlen(expected));
+  pbl_test_assert_str_eq(buffer, expected);
+}
 
 FAKE_VOID_FUNC(audio_endpoint_add_frame, AudioEndpointSessionId, uint8_t *, uint8_t);
 FAKE_VOID_FUNC(audio_endpoint_stop_transfer, AudioEndpointSessionId);
@@ -155,7 +177,7 @@ static void prv_start_session(void) {
 // Completes the session setup: the session is recording and no timeout is running.
 static void prv_start_recording(void) {
   prv_start_session();
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   const bool from_app = (pebble_task_get_current() == PebbleTask_App);
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
@@ -163,48 +185,44 @@ static void prv_start_recording(void) {
   pbl_test_assert_eq(mic_manager_acquire_fake.call_count, 1);
   pbl_test_assert(!prv_timeout_is_scheduled());
 
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_VOICE_SERVICE_EVENT);
-  pbl_test_assert_eq(event.voice_service.type, VoiceEventTypeSessionSetup);
-  pbl_test_assert_eq(event.voice_service.status, VoiceStatusSuccess);
+  pbl_test_assert_eq(s_notify_count, 1);
+  const VoiceEvent event = voice_event_from_datum(s_last_datum);
+  pbl_test_assert_eq(event.type, VoiceEventTypeSessionSetup);
+  pbl_test_assert_eq(event.status, VoiceStatusSuccess);
 }
 
 // Stops the recording: the session waits for the result and the result timeout is running.
 static void prv_wait_for_result(void) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   voice_stop_dictation(s_session_id);
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
   pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }
 
 static void prv_assert_retry_event(VoiceEndpointService service) {
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_VOICE_SERVICE_EVENT);
-  pbl_test_assert_eq(event.voice_service.type, VoiceEventTypeServiceRetry);
-  pbl_test_assert_eq(event.voice_service.status, VoiceStatusSuccess);
-  pbl_test_assert_eq(event.voice_service.service, service);
-  pbl_test_assert_ptr_eq(event.voice_service.data, nullptr);
+  pbl_test_assert_eq(s_notify_count, 1);
+  const VoiceEvent event = voice_event_from_datum(s_last_datum);
+  pbl_test_assert_eq(event.type, VoiceEventTypeServiceRetry);
+  pbl_test_assert_eq(event.status, VoiceStatusSuccess);
+  pbl_test_assert_eq(event.service, service);
+  pbl_test_assert(!prv_has_transcription());
 }
 
-static PebbleEvent prv_assert_event(VoiceEventType type, VoiceStatus status) {
-  pbl_test_assert_eq(fake_event_get_count(), 1);
-  PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_VOICE_SERVICE_EVENT);
-  pbl_test_assert_eq(event.voice_service.type, type);
-  pbl_test_assert_eq(event.voice_service.status, status);
-  return event;
+static void prv_assert_event(VoiceEventType type, VoiceStatus status) {
+  pbl_test_assert_eq(s_notify_count, 1);
+  const VoiceEvent event = voice_event_from_datum(s_last_datum);
+  pbl_test_assert_eq(event.type, type);
+  pbl_test_assert_eq(event.status, status);
 }
 
 static void prv_assert_timeout_event(VoiceEventType type) {
-  PebbleEvent event = prv_assert_event(type, VoiceStatusTimeout);
-  pbl_test_assert_ptr_eq(event.voice_service.data, nullptr);
+  prv_assert_event(type, VoiceStatusTimeout);
+  pbl_test_assert(!prv_has_transcription());
 }
 
 // The session was torn down and the service is idle: a new session can start.
@@ -235,7 +253,8 @@ PBL_TEST_SETUP(voice) {
   FFF_RESET_HISTORY();
   mic_manager_acquire_fake.return_val = true;
 
-  fake_event_init();
+  s_notify_count = 0;
+  s_last_datum = nullptr;
   stub_pebble_tasks_set_current(PebbleTask_Main);
   s_audio_session_id = AUDIO_SESSION_ID;
   s_audio_stopped_cb = nullptr;
@@ -287,7 +306,7 @@ PBL_TEST(voice, start_fails_when_audio_endpoint_busy) {
   pbl_test_assert_eq(voice_start_dictation(VoiceEndpointSessionTypeDictation),
                      VOICE_SESSION_ID_INVALID);
   pbl_test_assert_eq(voice_endpoint_setup_session_fake.call_count, 0);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 
   // The service is idle again, not stuck holding the mic
   s_audio_session_id = AUDIO_SESSION_ID;
@@ -340,7 +359,7 @@ PBL_TEST(voice, setup_result_failure_cancels_session) {
 
   for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
     RESET_FAKE(voice_endpoint_setup_session);
-    fake_event_reset_count();
+    s_notify_count = 0;
     prv_start_session();
 
     voice_handle_session_setup_result(cases[i].result, VoiceEndpointSessionTypeDictation, false);
@@ -378,13 +397,13 @@ PBL_TEST(voice, setup_result_fails_when_mic_unavailable) {
 PBL_TEST(voice, setup_result_ignored_when_idle) {
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
                                     false);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   pbl_test_assert_eq(mic_manager_acquire_fake.call_count, 0);
 }
 
 PBL_TEST(voice, setup_result_while_recording_ends_session) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   // A second setup result is unexpected: the session is dropped as a failed result
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
@@ -405,10 +424,10 @@ PBL_TEST(voice, setup_timeout_cancels_session) {
   prv_assert_idle();
 
   // A late setup result finds no session
-  fake_event_reset_count();
+  s_notify_count = 0;
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeDictation,
                                     false);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   pbl_test_assert_eq(mic_manager_acquire_fake.call_count, 0);
 }
 
@@ -445,7 +464,7 @@ PBL_TEST(voice, audio_frames_are_encoded_and_sent) {
 
 PBL_TEST(voice, phone_stops_transfer_while_recording) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
   pbl_test_assert(s_audio_stopped_cb != nullptr);
 
   // Another session is not ours
@@ -458,7 +477,7 @@ PBL_TEST(voice, phone_stops_transfer_while_recording) {
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
   pbl_test_assert(prv_timeout_is_scheduled());
   pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_RESULT);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 
   // Repeated stops are ignored
   s_audio_stopped_cb(AUDIO_SESSION_ID);
@@ -472,7 +491,7 @@ PBL_TEST(voice, stop_before_recording_cancels_session) {
   pbl_test_assert_eq(audio_endpoint_cancel_transfer_fake.call_count, 1);
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 0);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 0);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   prv_assert_idle();
 }
 
@@ -491,12 +510,12 @@ PBL_TEST(voice, stop_and_cancel_ignore_other_sessions) {
 
 PBL_TEST(voice, cancel_while_recording) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   voice_cancel_dictation(s_session_id);
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   prv_assert_idle();
 }
 
@@ -505,13 +524,13 @@ PBL_TEST(voice, cancel_while_waiting_for_result) {
 
   voice_cancel_dictation(s_session_id);
   pbl_test_assert(!prv_timeout_is_scheduled());
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   prv_assert_idle();
 
   // The result the phone still sends finds no session
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, false, nullptr);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }
 
 // Tests: results
@@ -522,13 +541,30 @@ PBL_TEST(voice, dictation_result_builds_sentence) {
 
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, false, nullptr);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
-  pbl_test_assert(event.voice_service.data != nullptr);
-  pbl_test_assert_str_eq(event.voice_service.data->sentence, "Hello world!");
-  pbl_free(event.voice_service.data);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  prv_assert_transcription("Hello world!");
 
   pbl_test_assert(!prv_timeout_is_scheduled());
   prv_assert_idle();
+}
+
+PBL_TEST(voice, dictation_result_only_for_the_starting_task) {
+  prv_wait_for_result();
+
+  voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
+                                (Transcription *)s_transcription, false, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  stub_pebble_tasks_set_current(PebbleTask_App);
+  pbl_test_assert(!prv_has_transcription());
+  char buffer[8] = "x";
+  pbl_test_assert_eq(sys_voice_get_transcription(buffer, sizeof(buffer)), 0);
+  pbl_test_assert_str_eq(buffer, "");
+  stub_pebble_tasks_set_current(PebbleTask_Main);
+  prv_assert_transcription("Hello world!");
+
+  // The next session drops it
+  prv_assert_idle();
+  pbl_test_assert(!prv_has_transcription());
 }
 
 PBL_TEST(voice, dictation_result_failure) {
@@ -536,8 +572,8 @@ PBL_TEST(voice, dictation_result_failure) {
 
   voice_handle_dictation_result(VoiceEndpointResultFailServiceUnavailable, AUDIO_SESSION_ID,
                                 nullptr, false, nullptr);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorConnectivity);
-  pbl_test_assert_ptr_eq(event.voice_service.data, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorConnectivity);
+  pbl_test_assert(!prv_has_transcription());
   pbl_test_assert(!prv_timeout_is_scheduled());
   prv_assert_idle();
 }
@@ -547,8 +583,8 @@ PBL_TEST(voice, dictation_result_for_wrong_session_fails) {
 
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID + 1,
                                 (Transcription *)s_transcription, false, nullptr);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
-  pbl_test_assert_ptr_eq(event.voice_service.data, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
+  pbl_test_assert(!prv_has_transcription());
   prv_assert_idle();
 }
 
@@ -567,7 +603,7 @@ PBL_TEST(voice, dictation_result_for_app_session_requires_matching_app) {
   RESET_FAKE(mic_manager_release);
   RESET_FAKE(audio_endpoint_stop_transfer);
   mic_manager_acquire_fake.return_val = true;
-  fake_event_reset_count();
+  s_notify_count = 0;
   prv_wait_for_result();
   Uuid other_uuid = UUID_INVALID;
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
@@ -581,25 +617,24 @@ PBL_TEST(voice, dictation_result_for_app_session_requires_matching_app) {
   RESET_FAKE(mic_manager_release);
   RESET_FAKE(audio_endpoint_stop_transfer);
   mic_manager_acquire_fake.return_val = true;
-  fake_event_reset_count();
+  s_notify_count = 0;
   prv_wait_for_result();
   Uuid app_uuid = APP_UUID;
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, true, &app_uuid);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
-  pbl_test_assert_str_eq(event.voice_service.data->sentence, "Hello world!");
-  pbl_free(event.voice_service.data);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  prv_assert_transcription("Hello world!");
 }
 
 PBL_TEST(voice, dictation_result_while_recording_ends_session) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   // The phone answered before the recording stopped: stop it and report the failure
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, false, nullptr);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
-  pbl_test_assert_ptr_eq(event.voice_service.data, nullptr);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusErrorGeneric);
+  pbl_test_assert(!prv_has_transcription());
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 1);
   pbl_test_assert_eq(audio_endpoint_stop_transfer_fake.call_count, 1);
   prv_assert_idle();
@@ -608,22 +643,20 @@ PBL_TEST(voice, dictation_result_while_recording_ends_session) {
 PBL_TEST(voice, dictation_result_ignored_when_idle) {
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, false, nullptr);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }
 
 PBL_TEST(voice, nlp_result_carries_reminder_and_timestamp) {
   prv_start_session_of_type(VoiceEndpointSessionTypeNLP);
   voice_handle_session_setup_result(VoiceEndpointResultSuccess, VoiceEndpointSessionTypeNLP, false);
   voice_stop_dictation(s_session_id);
-  fake_event_reset_count();
+  s_notify_count = 0;
 
   char reminder[] = "Call Phil";
   voice_handle_nlp_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID, reminder, 0x574617E8);
-  PebbleEvent event = prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
-  pbl_test_assert(event.voice_service.data != nullptr);
-  pbl_test_assert_str_eq(event.voice_service.data->sentence, "Call Phil");
-  pbl_test_assert_eq(event.voice_service.data->timestamp, 0x574617E8);
-  pbl_free(event.voice_service.data);
+  prv_assert_event(VoiceEventTypeSessionResult, VoiceStatusSuccess);
+  prv_assert_transcription("Call Phil");
+  pbl_test_assert_eq(sys_voice_get_timestamp(), 0x574617E8);
 
   pbl_test_assert(!prv_timeout_is_scheduled());
   prv_assert_idle();
@@ -637,10 +670,10 @@ PBL_TEST(voice, result_timeout_ends_session) {
   prv_assert_idle();
 
   // The result arriving after the timeout finds no session
-  fake_event_reset_count();
+  s_notify_count = 0;
   voice_handle_dictation_result(VoiceEndpointResultSuccess, AUDIO_SESSION_ID,
                                 (Transcription *)s_transcription, false, nullptr);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }
 
 // Tests: service retry
@@ -658,7 +691,7 @@ PBL_TEST(voice, service_retry_restarts_result_timeout) {
   prv_assert_retry_event(VoiceEndpointServiceOffline);
 
   // Each retry does the same
-  fake_event_reset_count();
+  s_notify_count = 0;
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOnline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls + 2);
   pbl_test_assert(prv_timeout_is_scheduled());
@@ -666,7 +699,7 @@ PBL_TEST(voice, service_retry_restarts_result_timeout) {
   prv_assert_retry_event(VoiceEndpointServiceOnline);
 
   // The restarted timeout still ends the session when the retry does not produce a result
-  fake_event_reset_count();
+  s_notify_count = 0;
   prv_fire_timeout();
   prv_assert_timeout_event(VoiceEventTypeSessionResult);
   pbl_test_assert_eq(mic_manager_set_dictation_active_fake.arg0_val, false);
@@ -681,7 +714,7 @@ PBL_TEST(voice, service_retry_ignored_while_timeout_fires) {
   fake_work_set_running(fake_work_get_next());
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
   fake_work_set_running(nullptr);
 
   prv_fire_timeout();
@@ -691,14 +724,14 @@ PBL_TEST(voice, service_retry_ignored_while_timeout_fires) {
 
 PBL_TEST(voice, service_retry_ignored_while_recording) {
   prv_start_recording();
-  fake_event_reset_count();
+  s_notify_count = 0;
   const int start_calls = s_fake_work_num_arm_calls;
 
   // No phone-side timeout runs while recording: nothing to restart, nothing to show
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
   pbl_test_assert(!prv_timeout_is_scheduled());
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 
   // The recording carries on as before
   pbl_test_assert_eq(mic_manager_release_fake.call_count, 0);
@@ -717,7 +750,7 @@ PBL_TEST(voice, service_retry_ignored_during_setup) {
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
   pbl_test_assert(prv_timeout_is_scheduled());
   pbl_test_assert_eq(prv_timeout_ms(), TIMEOUT_SESSION_SETUP);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 
   prv_fire_timeout();
   prv_assert_timeout_event(VoiceEventTypeSessionSetup);
@@ -730,7 +763,7 @@ PBL_TEST(voice, service_retry_ignored_for_wrong_session) {
 
   voice_handle_service_retry(AUDIO_SESSION_ID + 1, VoiceEndpointServiceOffline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 
   // The session in progress is unaffected
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
@@ -743,7 +776,7 @@ PBL_TEST(voice, service_retry_ignored_when_idle) {
 
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }
 
 PBL_TEST(voice, service_retry_ignored_after_session_ends) {
@@ -752,11 +785,11 @@ PBL_TEST(voice, service_retry_ignored_after_session_ends) {
   // The session timed out: a late retry from the phone must not revive it
   prv_fire_timeout();
   prv_assert_timeout_event(VoiceEventTypeSessionResult);
-  fake_event_reset_count();
+  s_notify_count = 0;
   const int start_calls = s_fake_work_num_arm_calls;
 
   voice_handle_service_retry(AUDIO_SESSION_ID, VoiceEndpointServiceOffline);
   pbl_test_assert_eq(s_fake_work_num_arm_calls, start_calls);
   pbl_test_assert(!prv_timeout_is_scheduled());
-  pbl_test_assert_eq(fake_event_get_count(), 0);
+  pbl_test_assert_eq(s_notify_count, 0);
 }

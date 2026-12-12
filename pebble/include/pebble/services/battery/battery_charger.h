@@ -5,8 +5,17 @@
 
 #include <stdbool.h>
 
+#include <pebble/observers/observers.h>
+
 /**
- * @brief Start reporting external power changes as battery connection events.
+ * @brief Notified, with no data, when USB power is connected or disconnected.
+ *
+ * Observers read the state with battery_is_usb_connected().
+ */
+OBSERVERS_DECLARE(battery_connection_observers);
+
+/**
+ * @brief Start following external power changes.
  */
 void battery_charger_init(void);
 

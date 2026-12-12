@@ -5,6 +5,8 @@
 
 #include <pebble/shell/prefs.h>
 
+PBL_WEAK struct observers prefs_observers;
+
 static bool s_clock_24h;
 
 bool PBL_WEAK shell_prefs_get_clock_24h_style(void) {

@@ -11,7 +11,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <pebble/core/events.h>
+#include <pebble/applib/ui/click.h>
 #include <pebble/popups/crashed_ui.h>
 #include <pebble/popups/mic_banner.h>
 #include <pebble/popups/notifications/notification_window.h>
@@ -44,7 +44,7 @@ void wakeup_popup_window(uint8_t missed_apps_count, uint8_t *missed_apps_banks) 
 void watchface_set_default_install_id(AppInstallId id) {
 }
 
-void watchface_handle_button_event(PebbleEvent *e) {
+void watchface_handle_button(ButtonId id, bool down) {
 }
 
 void app_idle_timeout_refresh(void) {
@@ -54,10 +54,6 @@ void app_idle_timeout_touch_down(void) {
 }
 
 void app_idle_timeout_touch_up(void) {
-}
-
-PebblePhoneCaller *phone_call_util_create_caller(const char *number, const char *name) {
-  return nullptr;
 }
 
 void alarm_set_snooze_delay(int delay_ms) {

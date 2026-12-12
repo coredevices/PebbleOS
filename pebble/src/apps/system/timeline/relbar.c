@@ -8,6 +8,7 @@
 #include <pbl/logging/logging.h>
 
 #include <pebble/applib/graphics/graphics.h>
+#include <pebble/applib/ui/property_animation.h>
 #include <pebble/apps/system/timeline/animations.h>
 #include <pebble/apps/system/timeline/layer.h>
 #include <pebble/services/timeline/timeline_layout.h>

@@ -31,14 +31,18 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <pebble/core/events.h>
+#include <pebble/core/comm_session.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/debug/qemu/serial.h>
+#include <pebble/observers/observers.h>
 #include <pebble/popups/timeline/peek.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/ecompass.h>
 #include <pebble/services/hrm/hrm_sim.h>
 #include <pebble/shell/system_theme.h>
 
@@ -112,13 +116,12 @@ static void prv_accel_msg_callback(const uint8_t *data, uint32_t len) {
 static bool s_app_connected = true;
 
 static void prv_put_comm_session_event(bool is_open, bool is_system) {
-  PebbleEvent event = {
-    .type = PEBBLE_COMM_SESSION_EVENT,
-    .bluetooth.comm_session_event.is_open = is_open,
-    .bluetooth.comm_session_event.is_system = is_system,
+  const PebbleCommSessionEvent event = {
+    .is_open = is_open,
+    .is_system = is_system,
   };
 
-  event_put(&event);
+  observers_notify(&comm_session_observers, comm_session_event_pack(event));
 }
 
 static void prv_bluetooth_connection_msg_callback(const uint8_t *data, uint32_t len) {
@@ -150,15 +153,11 @@ static void prv_compass_msg_callback(const uint8_t *data, uint32_t len) {
 
   PBL_LOG_DBG("Got compass msg: magnetic_heading: %" PRId32 ", calib_status:%u",
               pbl_be32_to_cpu(hdr->magnetic_heading), hdr->calib_status);
-  PebbleEvent e = {
-    .type = PEBBLE_COMPASS_DATA_EVENT,
-    .compass_data = {
-      .magnetic_heading = pbl_be32_to_cpu(hdr->magnetic_heading),
-      .calib_status = hdr->calib_status
-    }
-  };
-
-  event_put(&e);
+#ifdef CONFIG_SERVICE_ECOMPASS
+  observers_notify(
+      &ecompass_heading_observers,
+      ecompass_heading_pack(pbl_be32_to_cpu(hdr->magnetic_heading), hdr->calib_status));
+#endif
 }
 
 #ifdef CONFIG_CHARGER_SIM
@@ -452,11 +451,7 @@ static void prv_uart_rx(const struct pbl_uart *uart, uint8_t byte, void *arg) {
       (byte == QEMU_FOOTER_LSB && s_qemu_state.prev_byte == QEMU_FOOTER_MSB)) {
     if (!s_qemu_state.callback_pending) {
       s_qemu_state.callback_pending = true;
-      PebbleEvent e = {
-        .type = PEBBLE_CALLBACK_EVENT,
-        .callback = {.callback = prv_process_receive_buffer, .data = nullptr}
-      };
-      event_put_isr(&e);
+      main_work_call(prv_process_receive_buffer, nullptr);
     }
   }
 

@@ -4,9 +4,10 @@
 #pragma once
 
 #include "activity.h"
+#include "health_events.h"
 #include "hr_util.h"
 
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
 
 /**
  * @defgroup services_activity_workout_service Workout service
@@ -31,7 +32,24 @@
  * @{
  */
 
-/** @brief Initialize the workout service. */
+/** @brief Workout event. */
+typedef enum WorkoutEventType {
+  /** A workout started. */
+  WorkoutEvent_Started,
+  /** The workout stopped. */
+  WorkoutEvent_Stopped,
+  /** The workout was paused or resumed. */
+  WorkoutEvent_Paused,
+  /** The workout app was opened. */
+  WorkoutEvent_FrontendOpened,
+  /** The workout app was closed. */
+  WorkoutEvent_FrontendClosed,
+} WorkoutEventType;
+
+/** @brief Workout events. Data: the @ref WorkoutEventType, as a @c uintptr_t. */
+OBSERVERS_DECLARE(workout_observers);
+
+/** @brief Initialize the workout service. Main only. */
 void workout_service_init(void);
 
 /**
@@ -51,29 +69,11 @@ void workout_service_frontend_closed(void);
 /**
  * @brief Handle a health event (movement and heart rate updates).
  *
- * Called from the Main event loop.
+ * Called on Main, as the service observes health events.
  *
  * @param event Event.
  */
-void workout_service_health_event_handler(PebbleHealthEvent *event);
-
-/**
- * @brief Handle an activity event.
- *
- * Pauses the workout when activity tracking stops. Called from the Main event loop.
- *
- * @param event Event.
- */
-void workout_service_activity_event_handler(PebbleActivityEvent *event);
-
-/**
- * @brief Handle a workout event.
- *
- * Called from the Main event loop.
- *
- * @param event Event.
- */
-void workout_service_workout_event_handler(PebbleWorkoutEvent *event);
+void workout_service_health_event_handler(const struct health_event *event);
 
 /**
  * @brief Check whether a workout is ongoing.

@@ -3,6 +3,10 @@
 
 #include <pbl/kernel/compiler.h>
 
+#include <pebble/services/bluetooth/bluetooth_ctl.h>
+
+PBL_WEAK struct observers bt_state_observers;
+
 bool PBL_WEAK bt_ctl_is_airplane_mode_on(void) {
   return false;
 }

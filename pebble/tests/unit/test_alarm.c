@@ -471,9 +471,10 @@ PBL_TEST(alarm, language_change_rebuilds_pins) {
   const int num_pins = s_num_timeline_adds;
   pbl_test_assert(num_pins > 0);
 
-  pbl_test_assert(s_language_change_event_info);
-  PebbleEvent event = {.type = PEBBLE_LANGUAGE_CHANGE_EVENT};
-  s_language_change_event_info->handler(&event, s_language_change_event_info->context);
+  s_last_submitted_work = nullptr;
+  pbl_notify_publish(&language_pack_language, &(uint32_t){1});
+  pbl_test_assert(s_last_submitted_work);
+  s_last_submitted_work->fn(s_last_submitted_work);
   pbl_test_assert_eq(s_num_timeline_removes, num_pins);
   pbl_test_assert_eq(s_num_timeline_adds, 2 * num_pins);
 }

@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/observers/observers.h>
 #include <pebble/services/audio_endpoint.h>
 
 struct PebbleCommSessionEvent;
@@ -40,12 +41,43 @@ typedef enum MicStreamServiceStopReason {
   MicStreamServiceStopReasonError,
 } MicStreamServiceStopReason;
 
+typedef enum MicStreamEventType {
+  MicStreamEventStarted = 0, //!< The phone accepted the stream and the mic is running
+  MicStreamEventStopped = 1,
+} MicStreamEventType;
+
+//! Largest stream id, so that it fits in an event datum
+#define MIC_STREAM_ID_MAX 0xFFFFFFU
+
+//! Notified on stream events, with a datum built by mic_stream_event_datum()
+OBSERVERS_DECLARE(mic_stream_observers);
+
+static inline void *mic_stream_event_datum(uint32_t stream_id, MicStreamEventType type,
+                                           MicStreamServiceStopReason reason) {
+  return (void *)(uintptr_t)(((stream_id & MIC_STREAM_ID_MAX) << 8) | ((reason & 0x7FU) << 1) |
+                             (type & 0x1U));
+}
+
+static inline uint32_t mic_stream_event_stream_id(void *datum) {
+  return ((uintptr_t)datum >> 8) & MIC_STREAM_ID_MAX;
+}
+
+static inline MicStreamEventType mic_stream_event_type(void *datum) {
+  return (MicStreamEventType)((uintptr_t)datum & 0x1U);
+}
+
+//! Valid for MicStreamEventStopped only
+static inline MicStreamServiceStopReason mic_stream_event_stop_reason(void *datum) {
+  return (MicStreamServiceStopReason)(((uintptr_t)datum >> 1) & 0x7FU);
+}
+
 void mic_stream_service_init(void);
 
 //! Requests a stream for `owner`. The mic starts once the phone accepts the session, reported
 //! with MicStreamEventStarted; a refusal or setup timeout is reported as a Phone stop.
 //! @param owner Task requesting the stream; only the foreground app is allowed
-//! @param stream_id Optional; set to the id carried by this stream's events
+//! @param stream_id Optional; set to the id carried by this stream's events, at most
+//! MIC_STREAM_ID_MAX
 MicStreamServiceStartResult mic_stream_service_start(PebbleTask owner, uint32_t *stream_id);
 
 //! Stops the task's stream, at its request or because it is going away. No stop event is sent.

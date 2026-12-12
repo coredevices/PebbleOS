@@ -4,6 +4,7 @@
 #include "fake_kernel_services_notifications.h"
 
 #include <pebble/services/notifications/notification_storage.h>
+#include <pebble/services/notifications/notifications.h>
 
 static uint32_t s_ancs_count = 0;
 static uint32_t s_acted_upon_count = 0;

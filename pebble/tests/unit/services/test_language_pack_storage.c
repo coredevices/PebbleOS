@@ -9,7 +9,6 @@
 #include <fake_pfs.h>
 #include <fake_spi_flash.h>
 #include <pbl_test.h>
-#include <pebble/core/events.h>
 #include <pebble/resource/language_pack.h>
 #include <pebble/services/language_pack.h>
 #include <pebble/services/put_bytes/put_bytes_storage_file.h>
@@ -19,11 +18,8 @@
 #include <stubs_pbl_malloc.h>
 #include <stubs_process_regions.h>
 
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
-}
-
-void event_put(PebbleEvent *event) {
 }
 
 static ShellLanguage s_language;

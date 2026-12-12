@@ -26,9 +26,11 @@
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/blob_db/reminder_db.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/notifications/ancs/ancs.h>
 #include <pebble/services/notifications/notification_storage.h>
 #include <pebble/services/notifications/notifications.h>
+#include <pebble/services/phone_call.h>
 #include <pebble/services/phone_call_util.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/actions_endpoint.h>
@@ -452,17 +454,14 @@ static void prv_prune_ordered_timeline_list(TimelineNode **head) {
 }
 
 static void prv_put_outgoing_call_event(uint32_t call_identifier, const char *caller_id) {
-  PebbleEvent event = {
-    .type = PEBBLE_PHONE_EVENT,
-    .phone = {
-      .type = PhoneEventType_Outgoing,
-      .source = PhoneCallSource_ANCS_Legacy,
-      .call_identifier = call_identifier,
-      .caller = phone_call_util_create_caller(caller_id, nullptr),
-    }
+  const PebblePhoneEvent event = {
+    .type = PhoneEventType_Outgoing,
+    .source = PhoneCallSource_ANCS_Legacy,
+    .call_identifier = call_identifier,
+    .caller = phone_call_util_create_caller(caller_id, nullptr),
   };
 
-  event_put(&event);
+  phone_call_service_put_event(&event);
 }
 
 ///////////////////////////////////////////////////
@@ -792,11 +791,11 @@ void timeline_enable_async_remote_action_mode(bool enable) {
 }
 
 typedef struct OpenAppContext {
-  EventServiceInfo event_info;
+  struct observer observer;
   AppInstallId install_id;
 } OpenAppContext;
 
-static void prv_app_render_ready(PebbleEvent *e, void *context) {
+static void prv_app_render_ready(void *data, void *context) {
   OpenAppContext *ctx = context;
 
   if (ctx->install_id == app_manager_get_current_app_id()) {
@@ -804,7 +803,7 @@ static void prv_app_render_ready(PebbleEvent *e, void *context) {
     window_stack_pop_all(window_stack, true /* animated */);
   }
 
-  event_service_client_unsubscribe(&ctx->event_info);
+  observer_remove(&ctx->observer);
   pbl_free(ctx);
 }
 
@@ -836,22 +835,22 @@ void timeline_invoke_action(const TimelineItem *item, const TimelineItemAction *
       // If we don't we'll end up with flashing in a blank framebuffer.
       OpenAppContext *ctx = pbl_malloc_check(sizeof(OpenAppContext));
       *ctx = (OpenAppContext){
-        .event_info =
+        .observer =
             {
-              .type = PEBBLE_RENDER_READY_EVENT,
-              .handler = prv_app_render_ready,
+              .observers = &app_render_ready_observers,
+              .fn = prv_app_render_ready,
               .context = ctx,
             },
         .install_id = install_id,
       };
-      event_service_client_subscribe(&ctx->event_info);
+      observer_add(&ctx->observer);
       break;
     }
     case TimelineItemActionTypeOpenPin: {
       Uuid *parent_id = pbl_malloc(sizeof(Uuid));
       if (parent_id) {
         *parent_id = item->header.parent_id;
-        launcher_task_add_callback(prv_get_pin_and_push_pin_window, parent_id);
+        main_work_call(prv_get_pin_and_push_pin_window, parent_id);
         PBL_LOG_INFO("Opening parent pin %s", uuid_buffer);
       }
       break;

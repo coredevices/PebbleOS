@@ -1,14 +1,18 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <stdio.h>
+
 #include <pbl/fs/fs.h>
 
 #include <pbl_test.h>
 #include <pebble/resource/resource.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/alerts.h>
+#include <pebble/services/notifications/notifications.h>
 #include <pebble/services/timezone_database.h>
 #include <pebble/services/vibes/vibe_score.h>
+#include <pebble/services/wakeup.h>
 #include <pebble/shell/prefs.h>
 #include <resource/resource_ids.auto.h>
 #include <resource/resource_version.auto.h>
@@ -19,7 +23,6 @@
 
 // Fakes
 ////////////////////////////////////////////////////////////////
-#include <fake_events.h>
 #include <fake_pfs.h>
 #include <fake_rtc.h>
 #include <fake_spi_flash.h>
@@ -128,7 +131,7 @@ void sys_localtime_r(time_t const *t, struct pbl_tm *lcltime) {
 void sys_gmtime_r(time_t const *t, struct pbl_tm *lcltime) {
   pbl_gmtime_r(t, lcltime);
 }
-void launcher_task_add_callback(void (*callback)(void *data), void *data) {
+void main_work_call(void (*callback)(void *data), void *data) {
   callback(data);
 }
 

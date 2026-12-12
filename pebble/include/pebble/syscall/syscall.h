@@ -11,21 +11,22 @@
 #include <pebble/applib/app_comm.h>
 #include <pebble/applib/app_exit_reason.h>
 #include <pebble/applib/app_inbox.h>
+#include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_logging.h>
 #include <pebble/applib/app_outbox.h>
 #include <pebble/applib/app_timer.h>
 #include <pebble/applib/app_watch_info.h>
 #include <pebble/applib/app_worker.h>
 #include <pebble/applib/data_logging.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/fonts/fonts.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/tick_timer_service.h>
 #include <pebble/applib/ui/window_stack_animation.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/pebble_process_info.h>
+#include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/app_glances/app_glance_service.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/time.h>
 #include <pebble/services/wakeup.h>
@@ -44,10 +45,10 @@ time_t sys_time_start_of_today(void);
 
 void sys_evented_timer_consume(uint32_t timer_id, EventedTimerCallback *out_cb, void **out_cb_data);
 
-void sys_send_pebble_event_to_kernel(PebbleEvent *event);
-void sys_current_process_schedule_callback(CallbackEventCallback async_cb, void *ctx);
-uint32_t sys_process_events_waiting(PebbleTask task);
-void sys_get_pebble_event(PebbleEvent *event);
+void sys_compositor_app_render_ready(void);
+void sys_process_exit(void);
+void sys_current_process_schedule_callback(pbl_work_call_fn_t async_cb, void *ctx);
+void sys_process_get_call(struct pbl_task_call *call);
 
 void sys_pbl_log(LogBinaryMessage *log_message, uint32_t flags);
 
@@ -127,12 +128,6 @@ PlatformType sys_get_current_app_sdk_platform(void);
 bool sys_get_current_app_is_js_allowed(void);
 void sys_app_log(size_t length, void *log_buffer);
 
-void sys_event_service_client_subscribe(EventServiceInfo *handler);
-void sys_event_service_client_unsubscribe(EventServiceInfo *state, EventServiceInfo *handler);
-void sys_event_service_cleanup(PebbleEvent *e);
-
-int16_t sys_event_service_get_plugin_service_index(const Uuid *uuid);
-
 DataLoggingSessionRef sys_data_logging_create(uint32_t tag, DataLoggingItemType type,
                                               uint16_t item_size, void *buffer, bool resume);
 void sys_data_logging_finish(DataLoggingSessionRef logging_session);
@@ -184,7 +179,7 @@ bool sys_touch_app_nav_active(void);
 
 //! Mark whether the calling task has a live raw-slot touch subscription
 //! (touch_service_subscribe). Drives touch_has_app_subscribers(); the shared
-//! per-task event-service subscription cannot distinguish the raw slot from
+//! per-task touch subscription cannot distinguish the raw slot from
 //! the nav twins' system slot. Not exported to the SDK.
 void sys_touch_set_raw_subscribed(bool subscribed);
 

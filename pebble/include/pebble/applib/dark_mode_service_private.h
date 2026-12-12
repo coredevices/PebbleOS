@@ -4,11 +4,11 @@
 #pragma once
 
 #include <pebble/applib/dark_mode_service.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/observers/observers.h>
 
 typedef struct DarkModeServiceState {
   DarkModeHandler handler;
-  EventServiceInfo dark_mode_info;
+  struct observer observer;
 } DarkModeServiceState;
 
 void dark_mode_service_state_init(DarkModeServiceState *state);

@@ -12,7 +12,6 @@
 
 // Fakes
 ////////////////////////////////////
-#include <fake_events.h>
 #include <fake_pbl_malloc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
@@ -20,11 +19,12 @@
 // Stubs
 ////////////////////////////////////
 
-typedef struct {
-} EventServiceInfo;
+static void *s_last_notification;
 
-void app_event_service_subscribe(EventServiceInfo *service_info) {
-  return;
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &app_fetch_observers) {
+    s_last_notification = data;
+  }
 }
 
 void put_bytes_cancel(void) {
@@ -70,6 +70,7 @@ struct fake_transport *s_transport;
 /* Start of test */
 
 PBL_TEST_SETUP(app_fetch_endpoint) {
+  s_last_notification = nullptr;
   fake_comm_session_init();
   s_transport = fake_transport_create(PBL_PP_DESTINATION_SYSTEM, nullptr);
   fake_transport_set_connected(s_transport, true /* connected */);
@@ -125,14 +126,14 @@ PBL_TEST(app_fetch_endpoint, app_fetch_binaries) {
 
 static void prv_fetch_complete_app() {
   app_fetch_binaries(&uuid_1, app_id_1, false);
-  app_fetch_put_bytes_event_handler(&(PebblePutBytesEvent){
-    .type = PebblePutBytesEventTypeCleanup,
+  app_fetch_handle_put_bytes(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_CLEANUP,
     .object_type = ObjectAppResources,
     .has_cookie = true,
   });
   fake_sys_work_callbacks_invoke_pending();
-  app_fetch_put_bytes_event_handler(&(PebblePutBytesEvent){
-    .type = PebblePutBytesEventTypeCleanup,
+  app_fetch_handle_put_bytes(&(struct put_bytes_report){
+    .type = PUT_BYTES_REPORT_CLEANUP,
     .object_type = ObjectWatchApp,
     .has_cookie = true,
   });
@@ -142,7 +143,5 @@ static void prv_fetch_complete_app() {
 PBL_TEST(app_fetch_endpoint, fetch_complete) {
   prv_fetch_complete_app();
 
-  const PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(PEBBLE_APP_FETCH_EVENT, e.type);
-  pbl_test_assert_eq(AppFetchEventTypeFinish, e.app_fetch.type);
+  pbl_test_assert_eq(AppFetchEventTypeFinish, app_fetch_event_type(s_last_notification));
 }

@@ -25,5 +25,5 @@ static void prv_push_language_changed_dialog(void *data) {
 }
 
 void language_ui_display_changed(const char *lang_name) {
-  launcher_task_add_callback(prv_push_language_changed_dialog, (void *)lang_name);
+  main_work_call(prv_push_language_changed_dialog, (void *)lang_name);
 }

@@ -69,7 +69,7 @@ list(APPEND PBL_TEST_DEFINES
   CONFIG_SERVICE_BOOT_SPLASH_THREAD_PRIO=3
   CONFIG_SERVICE_EVENTED_TIMER_MAX_PER_PROCESS=128
   CONFIG_SERVICE_VIBE_PATTERN_MAX_STEPS=256
-  CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES=64
+  CONFIG_SERVICE_PLUGIN_SERVICE_MAX_SERVICES=64
   CONFIG_SERVICE_COMPOSITOR_PARTIAL_FRAMES=1
 )
 list(APPEND PBL_TEST_STUB_DIRS ${root}/support/stubs/default)
@@ -340,6 +340,7 @@ pebble_unit_test(test_alarm
     pebble/src/services/alarms/alarm.c
     pebble/src/services/alarms/alarm_pin.c
     subsys/cron/cron.c
+    subsys/notify/notify.c
     pebble/src/services/blob_db/timeline_item_storage.c
   DEFINES CAPABILITY_HAS_HEALTH_TRACKING=0
 )
@@ -351,6 +352,7 @@ pebble_unit_test(test_alarm_smart
     pebble/src/services/alarms/alarm_pin.c
     third_party/tinymt/TinyMT/tinymt/tinymt32.c
     subsys/cron/cron.c
+    subsys/notify/notify.c
     pebble/src/services/blob_db/timeline_item_storage.c
     pebble/tests/unit/support/fakes/fake_clock.c
     tests/unit/support/fakes/fake_rtc.c
@@ -489,12 +491,6 @@ pebble_unit_test(test_getting_started_button_combo
   SOURCES
     pebble/src/apps/prf/recovery_first_use/getting_started_button_combo.c
   DEFINES CONFIG_MFG_MODE
-)
-
-pebble_unit_test(test_event_syscalls
-  SOURCES
-    pebble/src/syscall/event_syscalls.c
-  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
 )
 
 pebble_unit_test(test_qemu_serial

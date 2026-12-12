@@ -13,7 +13,6 @@
 
 #include <host/ble_gap.h>
 #include <host/ble_hs.h>
-#include <pebble/core/events.h>
 #include <pebble/services/bluetooth/advertising.h>
 #include <pebble/services/bluetooth/bonding.h>
 #include <pebble/services/bluetooth/gateway.h>
@@ -27,19 +26,11 @@ static uint16_t s_conn_handle = BLE_HS_CONN_HANDLE_NONE;
 static bool s_is_gateway;
 static char s_peer_name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
 
-/* Only used by the Settings and recovery UIs, to refresh. */
-static void prv_put_connection_event(bool connected) {
-  PebbleEvent event = {
-    .type = PEBBLE_BT_CONNECTION_EVENT,
-    .bluetooth = {
-      .connection = {
-        .state = connected ? PebbleBluetoothConnectionEventStateConnected
-                           : PebbleBluetoothConnectionEventStateDisconnected,
-      },
-    },
-  };
+OBSERVERS_DEFINE(bt_connection_observers);
+OBSERVERS_DEFINE(bt_peer_name_observers);
 
-  event_put(&event);
+static void prv_notify_connection(bool connected) {
+  observers_notify(&bt_connection_observers, (void *)(uintptr_t)connected);
 }
 
 static void prv_stop_interval_timers(void) {
@@ -125,7 +116,7 @@ static void prv_handle_connect(const struct ble_gap_event *event) {
   pbl_mutex_unlock(&s_lock);
 
   prv_start_interval_timers(&desc);
-  prv_put_connection_event(true);
+  prv_notify_connection(true);
 }
 
 static void prv_handle_disconnect(const struct ble_gap_event *event) {
@@ -149,7 +140,7 @@ static void prv_handle_disconnect(const struct ble_gap_event *event) {
 
   prv_stop_interval_timers();
   prv_count_disconnect(reason);
-  prv_put_connection_event(false);
+  prv_notify_connection(false);
   if (was_gateway) {
     bt_gateway_disconnected();
   }
@@ -230,7 +221,7 @@ void bt_link_deinit(void) {
   pbl_mutex_unlock(&s_lock);
 
   /* The disconnection may not be reported once the stack stops. */
-  prv_put_connection_event(false);
+  prv_notify_connection(false);
   if (was_gateway) {
     bt_gateway_disconnected();
   }
@@ -264,17 +255,13 @@ bool bt_link_is_connected_to(const ble_addr_t *identity) {
 static void prv_peer_name_changed_cb(void *data) {
   char name[PBL_BT_DEVICE_NAME_BUFFER_SIZE];
   struct ble_gap_conn_desc desc;
-  PebbleEvent event = {
-    .type = PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
-  };
-
   if (ble_gap_conn_find(bt_link_get_conn_handle(), &desc) != 0 || !prv_is_bonded(&desc)) {
     return;
   }
 
   bt_link_copy_peer_name(name, sizeof(name));
   bt_bonding_set_peer_name(&desc.peer_id_addr, name);
-  event_put(&event);
+  observers_notify(&bt_peer_name_observers, nullptr);
 }
 
 static void prv_peer_name_cb(uint16_t conn_handle, const char *name) {

@@ -151,7 +151,7 @@ static void prv_perform_on_main_task(void (*callback)(void *), void *data) {
   if (is_main_task) {
     callback(data);
   } else {
-    launcher_task_add_callback(callback, data);
+    main_work_call(callback, data);
   }
 }
 
@@ -213,7 +213,7 @@ static void prv_register_next_entity(void *unused) {
   if (e != 0) {
     if (e == -ENOMEM) {
       // Need to wait for space to become available
-      launcher_task_add_callback(&prv_register_next_entity, nullptr);
+      main_work_call(&prv_register_next_entity, nullptr);
     } else {
       // Most likely the LE connection got busted, don't think retrying will help.
       PBL_LOG_ERR("Write failed %i", e);
@@ -628,7 +628,7 @@ static void prv_put_client_event(ClientEventType type, int status,
     memcpy(event->value, update->value, length);
     event->value[length] = '\0';
   }
-  launcher_task_add_callback(prv_client_event_main_cb, event);
+  main_work_call(prv_client_event_main_cb, event);
 }
 
 static void prv_client_discovered(struct pbl_bt_ams_client *client, int status) {

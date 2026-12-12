@@ -8,6 +8,7 @@
 
 #include <pbl/util/list.h>
 
+#include <pebble/observers/observers.h>
 #include <pebble/services/blob_db/weather_db.h>
 #include <pebble/services/weather/weather_types.h>
 
@@ -18,8 +19,8 @@
  *
  * Forecast and location data is pushed from the phone into the weather database; the watch never
  * requests it. Locations are ordered by the weather app preferences, the first one being the
- * default location. Entries last updated before yesterday are ignored. Subscribe to
- * @c PEBBLE_WEATHER_CHANGED_EVENT to learn about database changes.
+ * default location. Entries last updated before yesterday are ignored. Observe
+ * @ref weather_observers to learn about database changes.
  *
  * @code{.c}
  * WeatherLocationForecast *forecast = weather_service_create_default_forecast();
@@ -30,6 +31,9 @@
  * @endcode
  * @{
  */
+
+/** @brief Notified, with no data, when the weather data or the order of locations changes. */
+OBSERVERS_DECLARE(weather_observers);
 
 /** @brief Buffer size for a short weather phrase. */
 #define WEATHER_SERVICE_MAX_SHORT_PHRASE_BUFFER_SIZE (32)

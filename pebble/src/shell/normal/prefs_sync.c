@@ -5,11 +5,12 @@
 
 #include <pbl/logging/logging.h>
 
-#include <pebble/applib/event_service_client.h>
-#include <pebble/core/events.h>
+#include <pebble/observers/observers.h>
+#include <pebble/services/app_session.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/settings_blob_db.h>
 #include <pebble/services/blob_db/sync.h>
+#include <pebble/services/debounced_connection_service.h>
 
 //! Prefs Sync using BlobDB
 //!
@@ -22,8 +23,9 @@
 
 static bool s_sync_initialized = false;
 static bool s_is_connected = false;
-static EventServiceInfo s_connection_event_info;
-static EventServiceInfo s_capabilities_event_info;
+static struct observer s_connection_observer;
+static struct observer s_capabilities_observer;
+static bool s_settings_sync_supported;
 
 //! Try to start settings sync if conditions are met
 static void prv_try_start_sync(void) {
@@ -40,8 +42,8 @@ static void prv_try_start_sync(void) {
 }
 
 //! Connection state change callback
-static void prv_connection_handler(PebbleEvent *event, void *context) {
-  bool connected = event->bluetooth.comm_session_event.is_open;
+static void prv_connection_handler(void *data, void *context) {
+  bool connected = comm_session_event_unpack(data).is_open;
   s_is_connected = connected;
 
   if (connected) {
@@ -50,10 +52,19 @@ static void prv_connection_handler(PebbleEvent *event, void *context) {
   }
 }
 
+static bool prv_settings_sync_supported(void) {
+  struct pbl_pp_capabilities capabilities;
+
+  app_session_get_system_capabilities(&capabilities);
+  return capabilities.settings_sync_support;
+}
+
 //! Capabilities changed callback - triggers sync when phone reports settings_sync_support
-static void prv_capabilities_handler(PebbleEvent *event, void *context) {
+static void prv_capabilities_handler(void *data, void *context) {
   // Check if the settings_sync_support capability changed
-  if (event->capabilities.flags_diff.settings_sync_support) {
+  const bool supported = prv_settings_sync_supported();
+  if (supported != s_settings_sync_supported) {
+    s_settings_sync_supported = supported;
     prv_try_start_sync();
   }
 }
@@ -66,18 +77,19 @@ void prefs_sync_init(void) {
   }
 
   // Subscribe to connection events
-  s_connection_event_info = (EventServiceInfo){
-    .type = PEBBLE_BT_CONNECTION_DEBOUNCED_EVENT,
-    .handler = prv_connection_handler,
+  s_connection_observer = (struct observer){
+    .observers = &debounced_connection_observers,
+    .fn = prv_connection_handler,
   };
-  event_service_client_subscribe(&s_connection_event_info);
+  observer_add(&s_connection_observer);
 
-  // Subscribe to capabilities changed events - this fires when phone sends version response
-  s_capabilities_event_info = (EventServiceInfo){
-    .type = PEBBLE_CAPABILITIES_CHANGED_EVENT,
-    .handler = prv_capabilities_handler,
+  // Observe capabilities changes - notified when phone sends version response
+  s_capabilities_observer = (struct observer){
+    .observers = &app_session_system_capabilities_observers,
+    .fn = prv_capabilities_handler,
   };
-  event_service_client_subscribe(&s_capabilities_event_info);
+  s_settings_sync_supported = prv_settings_sync_supported();
+  observer_add(&s_capabilities_observer);
 
   // Start with disconnected state - will be updated when we receive connection events
   s_is_connected = false;
@@ -91,8 +103,8 @@ void prefs_sync_deinit(void) {
   }
 
   // Unsubscribe from events
-  event_service_client_unsubscribe(&s_connection_event_info);
-  event_service_client_unsubscribe(&s_capabilities_event_info);
+  observer_remove(&s_connection_observer);
+  observer_remove(&s_capabilities_observer);
 
   s_sync_initialized = false;
   s_is_connected = false;

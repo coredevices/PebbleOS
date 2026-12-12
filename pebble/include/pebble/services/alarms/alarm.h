@@ -8,12 +8,14 @@
 
 #include <pbl/util/units.h>
 
+#include <pebble/observers/observers.h>
+
 /**
  * @defgroup services_alarms Alarms
  * @ingroup services
  * @brief User alarms, persisted across resets.
  *
- * When an enabled alarm goes off, a @c PEBBLE_ALARM_CLOCK_EVENT is put and a pin is added to the
+ * When an enabled alarm goes off, @ref alarm_observers are notified and a pin is added to the
  * timeline. Each scheduled alarm also keeps a pin for its next occurrence in the timeline. A
  * smart alarm starts watching for light sleep or movement @ref SMART_ALARM_RANGE_S before its
  * time and fires as soon as the user is awake or moving, or at its time at the latest. Up to 10
@@ -219,6 +221,16 @@ bool alarm_get_info(AlarmId id, AlarmInfo *info_out);
  *         (or it was since disabled or deleted).
  */
 AlarmId alarm_get_most_recent_id(void);
+
+/**
+ * @brief Notified when an alarm goes off.
+ *
+ * The data is the time it went off, a @c time_t cast through @c uintptr_t.
+ */
+OBSERVERS_DECLARE(alarm_observers);
+
+/** @brief Notified, with no data, when an alarm is deleted as it is dismissed. */
+OBSERVERS_DECLARE(alarm_updated_observers);
 
 /**
  * @brief Get the days of the week an alarm runs on.

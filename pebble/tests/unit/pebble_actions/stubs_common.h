@@ -45,14 +45,6 @@ void pbl_pp_session_set_responsiveness(struct pbl_pp_session *session,
   return;
 }
 
-void *event_service_claim_buffer(PebbleEvent *e) {
-  return nullptr;
-}
-
-void event_service_free_claimed_buffer(void *ref) {
-  return;
-}
-
 void timeline_resources_get_id(const TimelineResourceInfo *timeline_res, TimelineResourceSize size,
                                AppResourceInfo *res_info) {
   return;

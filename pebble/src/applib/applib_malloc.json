@@ -19,7 +19,6 @@
         " an assert will trigger telling you that you've accidentally shifted the padding around."
     ],
     "headers": [
-        "pebble/applib/event_service_client.h",
         "pebble/applib/plugin_service_private.h",
         "pebble/applib/graphics/gbitmap_sequence.h",
         "pebble/applib/graphics/gtypes.h",
@@ -182,7 +181,7 @@
     }, {
         "name": "StatusBarLayer",
         "size_2x": 112,
-        "size_3x_padding": 80,
+        "size_3x_padding": 84,
         "size_3x": 200,
         "dependencies": ["Layer"],
         "_comment": "Generously padded because it's not feature complete yet"
@@ -219,11 +218,6 @@
         "size_3x": 112,
         "dependencies": ["Layer"]
     }, {
-        "name": "EventServiceInfo",
-        "size_3x_padding": 17,
-        "size_3x": 37,
-        "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
-    }, {
         "name": "KinoPlayer",
         "size_3x_padding": 20,
         "size_3x": 52,
@@ -242,7 +236,7 @@
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "ExpandableDialog",
-        "size_3x_padding": 36,
+        "size_3x_padding": 40,
         "size_3x": 1296,
         "dependencies": ["Dialog", "TextLayer", "ScrollLayer", "ActionBarLayer", "Layer"],
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
@@ -254,16 +248,16 @@
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "VoiceWindow",
-        "size_3x_padding": 7,
+        "size_3x_padding": 12,
         "size_3x": 2384,
         "dependencies": ["TranscriptionDialog", "Layer", "Layer", "StatusBarLayer", "TextLayer", 
-                         "KinoLayer", "Window", "EventServiceInfo"],
+                         "KinoLayer", "Window"],
         "_comment": "Generously padded because it's not feature complete yet (only 3.x)"
     }, {
         "name": "DictationSession",
-        "size_3x_padding": 1194,
+        "size_3x_padding": 1252,
         "size_3x": 1284,
-        "dependencies": ["EventServiceInfo", "EventServiceInfo"],
+        "dependencies": [],
         "_comment": ["Enough padding to enable RAM allocation of required resources up-front if ",
                      "the resources it uses need to be moved out of MCU flash  (only 3.x)"]
     }, {

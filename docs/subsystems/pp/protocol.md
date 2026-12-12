@@ -98,7 +98,7 @@ sequenceDiagram
   Note over W: session opens
   W->>P: 0x0011 [0x00] version request
   P->>W: 0x0011 [0x01, response]
-  Note over W: set capabilities,<br/>PBL_PP_SESSION_CAPABILITIES,<br/>PEBBLE_REMOTE_APP_INFO_EVENT (system only)
+  Note over W: set capabilities,<br/>PBL_PP_SESSION_CAPABILITIES,<br/>remote_app_info_observers (system only)
 ```
 
 The phone asks for the watch's versions the same way, on the system version
@@ -121,7 +121,7 @@ v2 one; it then has no capabilities. A response shorter than v1 is ignored.
 
 The phone OS, `enum pbl_pp_remote_os`, is unknown (0), iOS (1), Android
 (2), macOS (3), Linux (4) or Windows (5). It reaches the rest of the firmware
-in `PEBBLE_REMOTE_APP_INFO_EVENT`.
+through `remote_app_info_observers`.
 
 ### Capabilities
 

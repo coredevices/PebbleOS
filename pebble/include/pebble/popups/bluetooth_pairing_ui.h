@@ -2,6 +2,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #pragma once
-#include <pebble/core/events.h>
 
-void bluetooth_pairing_ui_handle_event(PebbleBluetoothPairEvent *event);
+/** @brief Show the pairing requests and their results from now on. Call once on Main. */
+void bluetooth_pairing_ui_init(void);

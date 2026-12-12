@@ -8,6 +8,7 @@
 #include <applib/ui/recognizer/recognizer_impl.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>
+#include <pebble/applib/ui/recognizer/recognizer_manager.h>
 #include <pebble/applib/ui/recognizer/tap.h>
 
 // Fakes

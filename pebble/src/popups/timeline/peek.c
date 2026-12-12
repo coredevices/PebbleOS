@@ -19,8 +19,11 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/popups/system_obstruction.h>
 #include <pebble/process_management/app_manager.h>
+#include <pebble/services/blob_db/pin_db.h>
 #include <pebble/services/compositor/compositor.h>
 #include <pebble/services/time.h>
+#include <pebble/services/timeline/event.h>
+#include <pebble/services/timeline/peek.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/ui/modals/modal_manager.h>
 #include <pebble/ui/system_ui.h>
@@ -117,7 +120,7 @@ static void prv_redraw([[maybe_unused]] void *data) {
 }
 
 static void prv_cron_callback(struct pbl_cron_job *job, [[maybe_unused]] void *data) {
-  launcher_task_add_callback(prv_redraw, nullptr);
+  main_work_call(prv_redraw, nullptr);
   pbl_cron_job_schedule(job);
 }
 
@@ -447,7 +450,7 @@ void timeline_peek_init(void) {
   timeline_peek_set_show_before_time(timeline_peek_prefs_get_before_time() * PBL_SEC_PER_MIN);
 
   // Wait one event loop to show the timeline peek
-  launcher_task_add_callback(prv_push_timeline_peek, nullptr);
+  main_work_call(prv_push_timeline_peek, nullptr);
 }
 
 static void prv_set_visible(bool visible, bool animated) {
@@ -563,13 +566,15 @@ void timeline_peek_set_enabled(bool enabled) {
   timeline_peek_set_visible(enabled, true /* animated */);
 }
 
-void timeline_peek_handle_peek_event(PebbleTimelinePeekEvent *event) {
+void timeline_peek_handle_peek_changed(void) {
+  struct timeline_peek_state state;
+  timeline_peek_get_state(&state);
   TimelinePeek *peek = &s_peek;
-  peek->future_empty = event->is_future_empty;
+  peek->future_empty = state.is_future_empty;
   bool show = false;
   bool started = false;
-  if (event->item_id != nullptr) {
-    switch (event->time_type) {
+  if (!uuid_is_invalid(&state.item_id)) {
+    switch (state.time_type) {
       case TimelinePeekTimeType_None:
       case TimelinePeekTimeType_SomeTimeNext:
       case TimelinePeekTimeType_WillEnd:
@@ -585,13 +590,13 @@ void timeline_peek_handle_peek_event(PebbleTimelinePeekEvent *event) {
   }
   TimelineItem item = {};
   if (show) {
-    const int rv = pin_db_get(event->item_id, &item);
+    const int rv = pin_db_get(&state.item_id, &item);
     // We failed to read the pin since it may have been deleted immediately. We will probably
     // momentarily recover from another peek event resulting from the delete.
     show = (rv == 0);
   }
   if (show) {
-    timeline_peek_set_item(&item, started, event->num_concurrent, event->is_first_event,
+    timeline_peek_set_item(&item, started, state.num_concurrent, state.is_first_event,
                            true /* animated */);
   } else {
     timeline_peek_set_item(nullptr, false /* started */, 0 /* num_concurrent */,

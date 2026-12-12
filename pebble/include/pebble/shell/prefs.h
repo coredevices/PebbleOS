@@ -15,6 +15,7 @@
 #include <pbl/util/uuid.h>
 
 #include <pebble/applib/graphics/gtypes.h>
+#include <pebble/observers/observers.h>
 #include <pebble/process_management/app_install_types.h>
 #include <pebble/shell/system_theme.h>
 
@@ -23,6 +24,9 @@
 #else
 #define TIMELINE_PEEK_WATCHFACE_FIT_SUPPORTED 0
 #endif
+
+// Notified when a preference changes, with its key (a static null-terminated string) as data.
+OBSERVERS_DECLARE(prefs_observers);
 
 // The clock 12h/24h setting is required by services/clock.c.
 bool shell_prefs_get_clock_24h_style(void);

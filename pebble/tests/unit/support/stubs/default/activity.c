@@ -6,6 +6,8 @@
 
 #include <pebble/services/activity/activity_private.h>
 
+PBL_WEAK struct observers activity_tracking_observers;
+
 bool PBL_WEAK activity_tracking_on(void) {
   return true;
 }

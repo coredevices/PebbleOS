@@ -21,16 +21,17 @@
 
 #include <pebble/applib/data_logging.h>
 #include <pebble/applib/health_service.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_insights.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
+#include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/health_db.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
@@ -40,6 +41,8 @@
 #include <pebble/syscall/syscall.h>
 
 PBL_LOG_MODULE_DEFINE(service_activity, CONFIG_SERVICE_ACTIVITY_LOG_LEVEL);
+
+OBSERVERS_DEFINE(activity_tracking_observers);
 
 // Our globals
 static ActivityState s_activity_state;
@@ -212,20 +215,16 @@ PBL_T_STATIC void prv_hrm_subscription_cb(PebbleHRMEvent *hrm_event, void *conte
       pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
       {
         // Post a health service heart rate changed event
-        PebbleEvent event = {
-          .type = PEBBLE_HEALTH_SERVICE_EVENT,
-          .health_event = {
-            .type = HealthEventHeartRateUpdate,
-            .data.heart_rate_update = {
-              .current_bpm = hrm_event->bpm.off_wrist ? 0 : hrm_event->bpm.bpm,
-              .resting_bpm = s_activity_state.hr.metrics.resting_bpm,
-              .off_wrist = hrm_event->bpm.off_wrist,
-              .is_filtered = false,
-              .confidence = hrm_event->bpm.confidence,
-            },
+        health_events_notify(&(struct health_event){
+          .type = HealthEventHeartRateUpdate,
+          .data.heart_rate_update = {
+            .current_bpm = hrm_event->bpm.off_wrist ? 0 : hrm_event->bpm.bpm,
+            .resting_bpm = s_activity_state.hr.metrics.resting_bpm,
+            .off_wrist = hrm_event->bpm.off_wrist,
+            .is_filtered = false,
+            .confidence = hrm_event->bpm.confidence,
           },
-        };
-        event_put(&event);
+        });
       }
       pbl_mutex_unlock(&s_activity_state.mutex);
     }
@@ -709,16 +708,12 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
   // Send the history update event now if history has changed
   if (need_history_update_event) {
     PBL_LOG_DBG("Sending history update event");
-    PebbleEvent e = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventSignificantUpdate,
-        .data.significant_update = {
-          .day_id = cur_day_index,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventSignificantUpdate,
+      .data.significant_update = {
+        .day_id = cur_day_index,
       },
-    };
-    event_put(&e);
+    });
   }
 }
 
@@ -949,16 +944,12 @@ static void prv_accel_cb(AccelRawData *data, uint32_t num_samples, uint64_t time
 
   if (s_activity_state.step_data.steps != prev_steps) {
     // Post a steps changed event
-    PebbleEvent e = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventMovementUpdate,
-        .data.movement_update = {
-          .steps = s_activity_state.step_data.steps,
-        },
+    health_events_notify(&(struct health_event){
+      .type = HealthEventMovementUpdate,
+      .data.movement_update = {
+        .steps = s_activity_state.step_data.steps,
       },
-    };
-    event_put(&e);
+    });
   }
 }
 
@@ -1038,13 +1029,7 @@ static void prv_start_tracking_cb(void *context) {
     s_activity_state.started = true;
     PBL_LOG_INFO("Activity tracking started");
 
-    PebbleEvent event = {
-      .type = PEBBLE_ACTIVITY_EVENT,
-      .activity_event = {
-        .type = PebbleActivityEvent_TrackingStarted,
-      },
-    };
-    event_put(&event);
+    observers_notify(&activity_tracking_observers, (void *)(uintptr_t)true);
   }
 }
 
@@ -1071,13 +1056,7 @@ static void prv_stop_tracking_cb(void *context) {
   s_activity_state.started = false;
   PBL_LOG_INFO("activity tracking stopped");
 
-  PebbleEvent event = {
-    .type = PEBBLE_ACTIVITY_EVENT,
-    .activity_event = {
-      .type = PebbleActivityEvent_TrackingStopped,
-    },
-  };
-  event_put(&event);
+  observers_notify(&activity_tracking_observers, (void *)(uintptr_t)false);
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -1127,11 +1106,10 @@ static void prv_handle_activity_enabled_change(void) {
   pbl_sys_work_call(prv_set_enable_cb, nullptr);
 }
 
-static void prv_charger_event_cb(PebbleEvent *e, void *context) {
-  const PebbleBatteryStateChangeEvent *evt = &e->battery_state;
+static void prv_charger_event_cb(void *data, void *context) {
   pbl_mutex_lock(&s_activity_state.mutex, PBL_FOREVER);
   {
-    s_activity_state.enabled_charging_state = !evt->new_state.is_plugged;
+    s_activity_state.enabled_charging_state = !battery_get_precise_charge_state().is_plugged;
   }
   pbl_mutex_unlock(&s_activity_state.mutex);
   prv_handle_activity_enabled_change();
@@ -1270,11 +1248,11 @@ bool activity_init(void) {
   activity_insights_init(utc_now);
 
   // Set up charger subscription and check right now if charger is connected
-  s_activity_state.charger_subscription = (EventServiceInfo){
-    .type = PEBBLE_BATTERY_STATE_CHANGE_EVENT,
-    .handler = prv_charger_event_cb,
+  s_activity_state.charger_observer = (struct observer){
+    .observers = &battery_state_observers,
+    .fn = prv_charger_event_cb,
   };
-  event_service_client_subscribe(&s_activity_state.charger_subscription);
+  observer_add(&s_activity_state.charger_observer);
   s_activity_state.enabled_charging_state = !battery_is_usb_connected();
 
   return true;

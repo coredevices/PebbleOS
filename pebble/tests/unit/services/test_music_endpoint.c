@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include <string.h>
+
 #include <pbl/kernel/malloc.h>
 #include <pbl/pp/protocol.h>
 #include <pbl/pp/session.h>
@@ -8,7 +10,6 @@
 
 #include <pbl_test.h>
 #include <pebble/applib/graphics/gtypes.h>
-#include <pebble/core/events.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>
 #include <pebble/services/music_endpoint_types.h>
@@ -18,10 +19,11 @@
 // Stubs & Fakes
 ///////////////////////////////////////////////////////////
 
-#include <fake_events.h>
 #include <fake_rtc.h>
 #include <fake_session.h>
 #include <fake_sys_work.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/observers/observers.h>
 
 void ams_music_disconnect(void) {
 }
@@ -32,11 +34,48 @@ extern void music_protocol_msg_callback(struct pbl_pp_session *session, const ui
 // Helpers
 ///////////////////////////////////////////////////////////
 
+// Music notifications, posted through Main
+///////////////////////////////////////////////////////////
+
+#define MAX_PENDING_POSTS 8
+
+static struct {
+  pbl_work_call_fn_t fn;
+  void *data;
+} s_pending_posts[MAX_PENDING_POSTS];
+static int s_num_pending_posts;
+static uint32_t s_post_count;
+static void *s_last_datum;
+static bool s_has_last;
+static bool s_take_posts;
+
+void main_work_call(pbl_work_call_fn_t fn, void *data) {
+  s_post_count++;
+  s_last_datum = data;
+  s_has_last = true;
+  if (s_take_posts) {
+    fn(data);
+    return;
+  }
+  pbl_test_assert(s_num_pending_posts < MAX_PENDING_POSTS);
+  s_pending_posts[s_num_pending_posts].fn = fn;
+  s_pending_posts[s_num_pending_posts].data = data;
+  s_num_pending_posts++;
+}
+
+//! Lets Main take the oldest post
+static void prv_take_post(void) {
+  pbl_test_assert(s_num_pending_posts > 0);
+  const pbl_work_call_fn_t fn = s_pending_posts[0].fn;
+  void *data = s_pending_posts[0].data;
+  s_num_pending_posts--;
+  memmove(&s_pending_posts[0], &s_pending_posts[1],
+          s_num_pending_posts * sizeof(s_pending_posts[0]));
+  fn(data);
+}
+
 static void prv_receive_app_info_event_for_os(enum pbl_pp_remote_os os) {
-  const PebbleRemoteAppInfoEvent app_info_event = (const PebbleRemoteAppInfoEvent){
-    .os = os,
-  };
-  music_endpoint_handle_mobile_app_info_event(&app_info_event);
+  music_endpoint_handle_mobile_app_info_event(os);
 }
 
 static void prv_receive_app_info_event(bool is_android) {
@@ -50,7 +89,7 @@ static void prv_receive_app_event(bool is_open) {
 }
 
 static void prv_receive_pp_data(const uint8_t *data, uint16_t length) {
-  fake_event_clear_last();
+  s_has_last = false;
   music_protocol_msg_callback(nullptr, data, length);
 }
 
@@ -59,10 +98,9 @@ static void prv_receive_and_assert_now_playing(bool expect_is_handled) {
                    'r',  'e', 'e', 0xAA, 0x00, 0x00, 0x00, 0xAA, 0x00, 0xAA, 0x00};
   prv_receive_pp_data(msg, sizeof(msg));
 
-  PebbleEvent e = fake_event_get_last();
   if (expect_is_handled) {
-    pbl_test_assert_eq(e.type, PEBBLE_MEDIA_EVENT);
-    pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeTrackPosChanged);
+    pbl_test_assert(s_has_last);
+    pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeTrackPosChanged);
 
     char artist[MUSIC_BUFFER_LENGTH];
     char album[MUSIC_BUFFER_LENGTH];
@@ -78,7 +116,7 @@ static void prv_receive_and_assert_now_playing(bool expect_is_handled) {
     music_get_pos(&track_position, &track_duration);
     pbl_test_assert_eq(track_duration, 0xAA);
   } else {
-    pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+    pbl_test_assert(!s_has_last);
   }
 }
 
@@ -86,10 +124,9 @@ static void prv_receive_and_assert_play_state(bool expect_is_handled) {
   uint8_t msg[] = {0x11, 0x01, 0xAA, 0x00, 0x00, 0x00, 0xAA, 0x00, 0x00, 0x00, 0x01, 0x01};
   prv_receive_pp_data(msg, sizeof(msg));
 
-  PebbleEvent e = fake_event_get_last();
   if (expect_is_handled) {
-    pbl_test_assert_eq(e.type, PEBBLE_MEDIA_EVENT);
-    pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeTrackPosChanged);
+    pbl_test_assert(s_has_last);
+    pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeTrackPosChanged);
 
     pbl_test_assert_eq(music_get_playback_state(), 0x01);
     uint32_t track_position, track_duration;
@@ -98,7 +135,7 @@ static void prv_receive_and_assert_play_state(bool expect_is_handled) {
     pbl_test_assert_eq(music_get_playback_rate_percent(), 0xAA);
 
   } else {
-    pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+    pbl_test_assert(!s_has_last);
   }
 }
 
@@ -106,15 +143,14 @@ static void prv_receive_and_assert_volume_info(bool expect_is_handled) {
   uint8_t msg[] = {0x12, 0x33};
   prv_receive_pp_data(msg, sizeof(msg));
 
-  PebbleEvent e = fake_event_get_last();
   if (expect_is_handled) {
-    pbl_test_assert_eq(e.type, PEBBLE_MEDIA_EVENT);
-    pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeVolumeChanged);
+    pbl_test_assert(s_has_last);
+    pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeVolumeChanged);
 
     pbl_test_assert_eq(music_get_volume_percent(), 0x33);
 
   } else {
-    pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+    pbl_test_assert(!s_has_last);
   }
 }
 
@@ -123,17 +159,16 @@ static void prv_receive_and_assert_player_info(bool expect_is_handled) {
                    'm',  'u', 's', 'i', 'c', 7,   'S', 'p', 'o', 't', 'i', 'f', 'y'};
   prv_receive_pp_data(msg, sizeof(msg));
 
-  PebbleEvent e = fake_event_get_last();
   if (expect_is_handled) {
-    pbl_test_assert_eq(e.type, PEBBLE_MEDIA_EVENT);
-    pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeNowPlayingChanged);
+    pbl_test_assert(s_has_last);
+    pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeNowPlayingChanged);
 
     char player_name[MUSIC_BUFFER_LENGTH];
     music_get_player_name(player_name);
     pbl_test_assert_str_eq(player_name, "Spotify");
 
   } else {
-    pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+    pbl_test_assert(!s_has_last);
   }
 }
 
@@ -188,12 +223,6 @@ static void prv_assert_playback_command_sent_cb(uint16_t endpoint_id, const uint
   }
 }
 
-static void prv_take_event(PebbleEvent *e) {
-  if (e->type == PEBBLE_MEDIA_EVENT) {
-    music_handle_media_event(&e->media);
-  }
-}
-
 // Tests
 ///////////////////////////////////////////////////////////
 
@@ -204,8 +233,11 @@ PBL_TEST_SETUP(music_endpoint) {
   s_next_track_command_sent = false;
   s_is_playback_cmd_sent = false;
   s_playback_cmd_sent = ~0;
-  fake_event_init();
-  fake_event_set_callback(prv_take_event);
+  s_num_pending_posts = 0;
+  s_post_count = 0;
+  s_last_datum = nullptr;
+  s_has_last = false;
+  s_take_posts = true;
   fake_rtc_init(0, 0);
   fake_comm_session_init();
   music_init();
@@ -229,18 +261,18 @@ PBL_TEST_TEARDOWN(music_endpoint) {
 }
 
 PBL_TEST(music_endpoint, coalesce_untaken_events) {
-  fake_event_set_callback(nullptr);
-  fake_event_reset_count();
+  s_take_posts = false;
+  s_post_count = 0;
 
   music_update_now_playing("one", 3, "artist", 6, "album", 5);
   music_update_track_position(1000);
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_post_count, 2);
 
   music_update_now_playing("two", 3, "artist", 6, "album", 5);
   music_update_track_title("three", 5);
   music_update_track_position(2000);
   music_update_track_duration(5000);
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_post_count, 2);
 
   char title[MUSIC_BUFFER_LENGTH];
   music_get_now_playing(title, nullptr, nullptr);
@@ -252,31 +284,27 @@ PBL_TEST(music_endpoint, coalesce_untaken_events) {
 
   music_update_player_volume_percent(10);
   music_update_player_volume_percent(20);
-  pbl_test_assert_eq(fake_event_get_count(), 4);
+  pbl_test_assert_eq(s_post_count, 4);
 }
 
 PBL_TEST(music_endpoint, post_again_once_taken) {
-  fake_event_set_callback(nullptr);
-  fake_event_reset_count();
+  s_take_posts = false;
+  s_post_count = 0;
 
   music_update_now_playing("one", 3, "artist", 6, "album", 5);
   music_update_track_position(1000);
-  pbl_test_assert_eq(fake_event_get_count(), 2);
+  pbl_test_assert_eq(s_post_count, 2);
 
-  PebbleMediaEvent taken = {.type = PebbleMediaEventTypeNowPlayingChanged};
-  music_handle_media_event(&taken);
+  prv_take_post(); // now playing
   music_update_now_playing("two", 3, "artist", 6, "album", 5);
   music_update_track_position(2000);
-  pbl_test_assert_eq(fake_event_get_count(), 3);
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeNowPlayingChanged);
+  pbl_test_assert_eq(s_post_count, 3);
+  pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeNowPlayingChanged);
 
-  taken.type = PebbleMediaEventTypeTrackPosChanged;
-  music_handle_media_event(&taken);
+  prv_take_post(); // track position
   music_update_track_position(3000);
-  pbl_test_assert_eq(fake_event_get_count(), 4);
-  e = fake_event_get_last();
-  pbl_test_assert_eq(e.media.type, PebbleMediaEventTypeTrackPosChanged);
+  pbl_test_assert_eq(s_post_count, 4);
+  pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeTrackPosChanged);
 }
 
 PBL_TEST(music_endpoint, album_art_transfer_failure_does_not_latch) {
@@ -287,24 +315,22 @@ PBL_TEST(music_endpoint, album_art_transfer_failure_does_not_latch) {
 
   music_update_now_playing("two", 3, "artist", 6, "album", 5);
   const uint8_t failed_generation = music_get_now_playing_generation();
-  fake_event_clear_last();
+  s_has_last = false;
   music_album_art_transfer_failed(failed_generation);
 
   pbl_test_assert(!music_album_art_is_current());
-  const PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.type, PEBBLE_MEDIA_EVENT);
-  pbl_test_assert_eq(event.media.type, PebbleMediaEventTypeAlbumArtUpdated);
+  pbl_test_assert(s_has_last);
+  pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeAlbumArtUpdated);
 }
 
 PBL_TEST(music_endpoint, no_art_response_latches_generation) {
   music_update_now_playing("no art", 6, "artist", 6, "album", 5);
   const uint8_t generation = music_get_now_playing_generation();
-  fake_event_clear_last();
+  s_has_last = false;
   music_set_album_art(nullptr, generation);
 
   pbl_test_assert(music_album_art_is_current());
-  const PebbleEvent event = fake_event_get_last();
-  pbl_test_assert_eq(event.media.type, PebbleMediaEventTypeAlbumArtUpdated);
+  pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeAlbumArtUpdated);
 }
 
 PBL_TEST(music_endpoint, per_field_track_change_bumps_generation) {
@@ -349,13 +375,13 @@ PBL_TEST(music_endpoint, recent_art_needs_no_transfer) {
   const GBitmap *first = prv_play_with_art("first");
   prv_play_with_art("second");
 
-  fake_event_clear_last();
+  s_has_last = false;
   music_update_now_playing("first", 5, "artist", 6, "album", 5);
 
   pbl_test_assert(music_album_art_is_current());
   pbl_test_assert(music_album_art_lock() == first);
   music_album_art_unlock();
-  pbl_test_assert_eq(fake_event_get_last().media.type, PebbleMediaEventTypeAlbumArtUpdated);
+  pbl_test_assert_eq(music_event_type(s_last_datum), PebbleMediaEventTypeAlbumArtUpdated);
 }
 
 PBL_TEST(music_endpoint, oldest_recent_art_is_dropped) {
@@ -454,8 +480,7 @@ PBL_TEST(music_endpoint, ignore_unknown_message) {
   prv_receive_app_info_event(true /* is_android */);
   uint8_t unknown_msg[] = {0xff};
   prv_receive_pp_data(unknown_msg, sizeof(unknown_msg));
-  PebbleEvent e = fake_event_get_last();
-  pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+  pbl_test_assert(!s_has_last);
 }
 
 PBL_TEST(music_endpoint, receive_zero_length_now_playing) {
@@ -492,8 +517,7 @@ PBL_TEST(music_endpoint, ignore_malformatted_messages) {
   };
   for (int i = 0; i < PBL_ARRAY_SIZE(test_vectors); ++i) {
     prv_receive_pp_data(test_vectors[i].data, test_vectors[i].length);
-    PebbleEvent e = fake_event_get_last();
-    pbl_test_assert_eq(e.type, PEBBLE_NULL_EVENT);
+    pbl_test_assert(!s_has_last);
   }
 }
 

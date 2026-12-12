@@ -17,6 +17,7 @@
 #include <pebble/services/notifications/alerts_preferences_private.h>
 #include <pebble/services/notifications/do_not_disturb.h>
 #include <pebble/services/vibes/vibe_intensity.h>
+#include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 
 PBL_LOG_MODULE_DECLARE(service_notifications, CONFIG_SERVICE_NOTIFICATIONS_LOG_LEVEL);
@@ -1037,17 +1038,10 @@ done:
 
   if (matched_key) {
     // DND state keys are reloaded behind the DND service's back; kick it so the
-    // change re-arms the schedule timer and fires PEBBLE_DO_NOT_DISTURB_EVENT.
+    // change re-arms the schedule timer and notifies its observers.
     if (prv_is_dnd_state_key(matched_key)) {
       do_not_disturb_handle_pref_synced();
     }
-    PebbleEvent pref_event = {
-      .type = PEBBLE_PREF_CHANGE_EVENT,
-      .pref_change = {
-        .key = matched_key,
-        .key_len = strlen(matched_key) + 1,
-      },
-    };
-    event_put(&pref_event);
+    observers_notify(&prefs_observers, (void *)matched_key);
   }
 }

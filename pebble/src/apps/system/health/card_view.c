@@ -10,12 +10,12 @@
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/applib/ui/action_button.h>
 #include <pebble/applib/ui/content_indicator.h>
 #include <pebble/applib/ui/content_indicator_private.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/timeline/health_layout.h>
+#include <pebble/shell/system_theme.h>
 
 #define BACK_TO_WATCHFACE (-1)
 
@@ -44,7 +44,7 @@ typedef struct HealthCardView {
   GColor select_indicator_color;
   bool cycle_cards;
   bool reverse_order;
-  EventServiceInfo dark_mode_event_info;
+  struct observer dark_mode_observer;
 } HealthCardView;
 
 static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
@@ -186,7 +186,7 @@ static void prv_set_window_background_color(HealthCardView *health_card_view) {
 }
 
 // The heart rate card follows the system theme
-static void prv_dark_mode_change_handler(PebbleEvent *event, void *context) {
+static void prv_dark_mode_change_handler(void *data, void *context) {
   HealthCardView *health_card_view = context;
   if (animation_is_scheduled(health_card_view->slide_animation)) {
     // The cards are being switched, which applies the colors when done
@@ -402,18 +402,18 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   prv_refresh_select_indicator(health_card_view);
   prv_refresh_content_indicators(health_card_view);
 
-  health_card_view->dark_mode_event_info = (EventServiceInfo){
-    .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
-    .handler = prv_dark_mode_change_handler,
+  health_card_view->dark_mode_observer = (struct observer){
+    .observers = &dark_mode_observers,
+    .fn = prv_dark_mode_change_handler,
     .context = health_card_view,
   };
-  event_service_client_subscribe(&health_card_view->dark_mode_event_info);
+  observer_add(&health_card_view->dark_mode_observer);
 
   return health_card_view;
 }
 
 void health_card_view_destroy(HealthCardView *health_card_view) {
-  event_service_client_unsubscribe(&health_card_view->dark_mode_event_info);
+  observer_remove(&health_card_view->dark_mode_observer);
   // destroy cards
   health_activity_summary_card_destroy(health_card_view->card_layers[Card_ActivitySummary]);
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);

@@ -6,21 +6,12 @@
 #include <pbl/kernel/time.h>
 #include <pbl/logging/logging.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/time.h>
 #include <pebble/services/timeline/calendar.h>
 
 static bool s_event_ongoing = false;
 
-static void prv_put_calendar_event(void) {
-  PebbleEvent event = {
-    .type = PEBBLE_CALENDAR_EVENT,
-    .calendar = {
-      .is_event_ongoing = s_event_ongoing,
-    },
-  };
-  event_put(&event);
-}
+OBSERVERS_DEFINE(calendar_observers);
 
 static bool prv_calendar_filter(SerializedTimelineItemHeader *header, void **context) {
   const time_t now = pbl_realtime();
@@ -34,7 +25,7 @@ static uint32_t prv_calendar_update(TimelineItem *item, void **context) {
   s_event_ongoing = item ? timeline_event_is_ongoing(pbl_realtime(), item->header.timestamp,
                                                      item->header.duration)
                          : false;
-  prv_put_calendar_event();
+  observers_notify(&calendar_observers, nullptr);
   return 0;
 }
 
