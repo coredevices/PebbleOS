@@ -3,38 +3,44 @@
 
 #include <stdint.h>
 
+#include <pbl/wire/wire.h>
+
 #include <pbl_test.h>
 #include <pebble/applib/event_service_client.h>
 #include <pebble/applib/touch_service.h>
 #include <pebble/applib/touch_service_private.h>
-#include <pebble/core/events.h>
 #include <pebble/core/pebble_tasks.h>
+#include <pebble/services/touch/touch.h>
 
 // Stubs
 
-// Fake event service
+struct pbl_wire_channel touch_chan;
+
+// Fake subscribers
 //////////////////////////////////////////
 static int s_subscribe_count;
 static int s_unsubscribe_count;
-static EventServiceInfo *s_subscribed_info;
+static struct pbl_wire_subscriber *s_subscriber;
 
-void event_service_client_subscribe(EventServiceInfo *info) {
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert_ptr_eq(subscriber->chan, &touch_chan);
   s_subscribe_count++;
-  s_subscribed_info = info;
+  s_subscriber = subscriber;
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *info) {
+void pbl_wire_unsubscribe(struct pbl_wire_subscriber *subscriber) {
   s_unsubscribe_count++;
-  pbl_test_assert_ptr_eq(info, s_subscribed_info);
-  s_subscribed_info = nullptr;
+  pbl_test_assert_ptr_eq(subscriber, s_subscriber);
+  s_subscriber = nullptr;
 }
 
 // Task / state plumbing so prv_get_state() resolves to our test state
 //////////////////////////////////////////
 static TouchServiceState s_state;
 
+static PebbleTask s_current_task = PebbleTask_App;
 PebbleTask pebble_task_get_current(void) {
-  return PebbleTask_App;
+  return s_current_task;
 }
 
 bool sys_app_is_watchface(void) {
@@ -107,18 +113,13 @@ static void prv_order_raw_handler(const TouchEvent *event, void *context) {
 }
 
 static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
-  pbl_test_assert(s_subscribed_info != nullptr);
-  PebbleEvent e = {
-    .type = PEBBLE_TOUCH_EVENT,
-    .touch = {
-      .event = {
-        .type = type,
-        .x = x,
-        .y = y,
-      },
-    },
+  pbl_test_assert(s_subscriber != nullptr);
+  const TouchEvent e = {
+    .type = type,
+    .x = x,
+    .y = y,
   };
-  s_subscribed_info->handler(&e, s_subscribed_info->context);
+  s_subscriber->fn(touch_event_pack(&e), s_subscriber->context);
 }
 
 // setup / teardown
@@ -126,7 +127,8 @@ static void prv_deliver_touch(TouchEventType type, int16_t x, int16_t y) {
 PBL_TEST_SETUP(touch_service) {
   s_subscribe_count = 0;
   s_unsubscribe_count = 0;
-  s_subscribed_info = nullptr;
+  s_subscriber = nullptr;
+  s_current_task = PebbleTask_App;
   s_touch_reset_count = 0;
   s_system_rec = (HandlerRecord){};
   s_raw_rec = (HandlerRecord){};
@@ -195,7 +197,7 @@ PBL_TEST(touch_service, slots_are_independent) {
   pbl_test_assert_eq(s_raw_rec.calls, 1);
 }
 
-// 3. Event-service subscription is created once and the refcount doesn't leak.
+// 3. The subscriber is added once and the refcount doesn't leak.
 PBL_TEST(touch_service, subscription_created_once) {
   // First occupied slot subscribes.
   touch_service_set_system_handler(prv_system_handler, &s_system_marker);
