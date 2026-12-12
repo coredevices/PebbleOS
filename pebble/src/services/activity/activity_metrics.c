@@ -21,6 +21,7 @@
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_calculators.h>
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
 #include <pebble/services/time.h>
@@ -210,16 +211,12 @@ static void prv_set_metric(ActivityMetric metric, enum pbl_weekday wday, int32_t
 
   if (current_value_updated) {
     if (metric == ActivityMetricStepCount) {
-      PebbleEvent e = {
-        .type = PEBBLE_HEALTH_SERVICE_EVENT,
-        .health_event = {
-          .type = HealthEventMovementUpdate,
-          .data.movement_update = {
-            .steps = value,
-          },
+      health_events_notify(&(struct health_event){
+        .type = HealthEventMovementUpdate,
+        .data.movement_update = {
+          .steps = value,
         },
-      };
-      event_put(&e);
+      });
     } else if (metric == ActivityMetricDistanceMeters) {
       state->distance_mm = state->step_data.distance_meters * PBL_MM_PER_M;
     } else if (metric == ActivityMetricActiveKCalories) {
@@ -353,17 +350,13 @@ static void PBL_NOINLINE prv_update_step_derived_metrics(time_t utc_sec) {
 // Pushes an HR Median/Filtered/LastStable event.
 static void prv_push_median_hr_event(uint8_t median_hr) {
   if (median_hr > 0) {
-    PebbleEvent event = {
-      .type = PEBBLE_HEALTH_SERVICE_EVENT,
-      .health_event = {
-        .type = HealthEventHeartRateUpdate,
-        .data.heart_rate_update = {
-          .current_bpm = median_hr,
-          .is_filtered = true,
-        }
-      }
-    };
-    event_put(&event);
+    health_events_notify(&(struct health_event){
+      .type = HealthEventHeartRateUpdate,
+      .data.heart_rate_update = {
+        .current_bpm = median_hr,
+        .is_filtered = true,
+      },
+    });
   }
 }
 

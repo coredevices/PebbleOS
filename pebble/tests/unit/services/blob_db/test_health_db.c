@@ -6,10 +6,12 @@
 
 #include <pbl/fs/fs.h>
 #include <pbl/kernel/time.h>
+#include <pbl/settings/settings.h>
 #include <pbl/util/size.h>
 
 #include <fake_settings.h>
 #include <pbl_test.h>
+#include <pebble/services/blob_db/api.h>
 #include <pebble/services/blob_db/health_db.h>
 
 // Stubs
