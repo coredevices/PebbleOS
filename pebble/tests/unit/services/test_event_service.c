@@ -7,7 +7,6 @@
 #include <stdlib.h>
 
 #include <pbl/kernel/malloc.h>
-#include <pbl/util/uuid.h>
 
 #include <fff.h>
 #include <pbl_test.h>
@@ -48,10 +47,6 @@ const PebbleProcessMd *worker_manager_get_current_worker_md(void) {
   return s_current_worker_md;
 }
 
-const PebbleProcessMd *sys_process_manager_get_current_process_md(void) {
-  return (pebble_task_get_current() == PebbleTask_Worker) ? s_current_worker_md : s_current_app_md;
-}
-
 // Blob DB events carry a heap buffer in their key.
 void *event_get_buffer(PebbleEvent *event) {
   return (event->type == PEBBLE_BLOBDB_EVENT) ? event->blob_db.key : nullptr;
@@ -76,9 +71,6 @@ void event_deinit(PebbleEvent *event) {
 static PBL_MSGQ_DEFINE(s_app_queue, sizeof(PebbleEvent), QUEUE_DEPTH);
 static PBL_MSGQ_DEFINE(s_worker_queue, sizeof(PebbleEvent), QUEUE_DEPTH);
 static PBL_MSGQ_DEFINE(s_kernel_queue, sizeof(PebbleEvent), QUEUE_DEPTH);
-
-static const Uuid s_uuid_a = {0xa1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
-static const Uuid s_uuid_b = {0xb2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2};
 
 static void prv_subscribe(PebbleTask task, PebbleEventType type, struct pbl_msgq *queue) {
   event_service_handle_subscription(&(PebbleSubscriptionEvent){
@@ -122,8 +114,8 @@ PBL_TEST_SETUP(event_service) {
   fake_msgq_reset();
   stub_pebble_tasks_set_current(PebbleTask_Main);
   s_num_deinit = 0;
-  s_app_md = (PebbleProcessMd){.uuid = s_uuid_a, .is_unprivileged = true};
-  s_worker_md = (PebbleProcessMd){.uuid = s_uuid_a, .is_unprivileged = true};
+  s_app_md = (PebbleProcessMd){.is_unprivileged = true};
+  s_worker_md = (PebbleProcessMd){.is_unprivileged = true};
   s_current_app_md = &s_app_md;
   s_current_worker_md = &s_worker_md;
   event_service_system_init();
@@ -376,94 +368,6 @@ PBL_TEST(event_service, claimed_buffer_released_first) {
   pbl_test_assert_eq(s_num_deinit, 1);
 }
 
-PBL_TEST(event_service, plugin_service_index) {
-  stub_pebble_tasks_set_current(PebbleTask_App);
-  const int16_t own = sys_event_service_get_plugin_service_index(nullptr);
-  pbl_test_assert_gt(own, 0);
-  pbl_test_assert_eq(sys_event_service_get_plugin_service_index(&s_uuid_a), own);
-
-  const int16_t other = sys_event_service_get_plugin_service_index(&s_uuid_b);
-  pbl_test_assert_gt(other, 0);
-  pbl_test_assert_ne(other, own);
-
-  // Worker gets the same index for the same UUID.
-  stub_pebble_tasks_set_current(PebbleTask_Worker);
-  pbl_test_assert_eq(sys_event_service_get_plugin_service_index(&s_uuid_a), own);
-}
-
-PBL_TEST(event_service, plugin_event_only_to_own_processes) {
-  stub_pebble_tasks_set_current(PebbleTask_App);
-  const int16_t index_a = sys_event_service_get_plugin_service_index(&s_uuid_a);
-  const int16_t index_b = sys_event_service_get_plugin_service_index(&s_uuid_b);
-  stub_pebble_tasks_set_current(PebbleTask_Main);
-
-  event_service_init(PEBBLE_PLUGIN_SERVICE_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_PLUGIN_SERVICE_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_Worker, PEBBLE_PLUGIN_SERVICE_EVENT, &s_worker_queue);
-
-  PebbleEvent e = {
-    .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-    .plugin_service = {.service_index = index_a},
-  };
-  event_service_handle_event(&e);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 1);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
-
-  // An index of another app reaches neither process.
-  e = (PebbleEvent){
-    .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-    .plugin_service = {.service_index = index_b},
-  };
-  event_service_handle_event(&e);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 1);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
-
-  // Without a running worker, only the app gets it.
-  s_current_worker_md = nullptr;
-  e = (PebbleEvent){
-    .type = PEBBLE_PLUGIN_SERVICE_EVENT,
-    .plugin_service = {.service_index = index_a},
-  };
-  event_service_handle_event(&e);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 2);
-  pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
-}
-
-PBL_TEST(event_service, plugin_service_index_from_user) {
-  extern bool s_from_user;
-  stub_pebble_tasks_set_current(PebbleTask_App);
-  s_from_user = true;
-  pbl_test_assert_eq(sys_event_service_get_plugin_service_index(&s_uuid_b), -1);
-  pbl_test_assert_gt(sys_event_service_get_plugin_service_index(&s_uuid_a), 0);
-  pbl_test_assert_gt(sys_event_service_get_plugin_service_index(nullptr), 0);
-  s_from_user = false;
-}
-
-PBL_TEST(event_service, plugin_index_reuse) {
-  // Fill every free index, then free them all by clearing the holders.
-  stub_pebble_tasks_set_current(PebbleTask_App);
-  int num_ok = 0;
-  for (int i = 0; i < CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES; i++) {
-    Uuid uuid = {0xcc, (uint8_t)i};
-    const int16_t index = sys_event_service_get_plugin_service_index(&uuid);
-    pbl_test_assert_gt(index, 0);
-    pbl_test_assert_le(index, CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES);
-    num_ok++;
-  }
-  pbl_test_assert_eq(num_ok, CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES);
-
-  Uuid extra = {0xdd};
-  pbl_test_assert_eq(sys_event_service_get_plugin_service_index(&extra), -1);
-
-  // Released indexes are given out again.
-  event_service_clear_process_subscriptions(PebbleTask_App);
-  const int16_t reused = sys_event_service_get_plugin_service_index(&extra);
-  pbl_test_assert_gt(reused, 0);
-  pbl_test_assert_le(reused, CONFIG_SERVICE_EVENT_SERVICE_MAX_PLUGIN_SERVICES);
-}
-
-bool s_from_user;
-
 bool arch_syscall_returns_to_user(void *ret_addr) {
-  return s_from_user;
+  return false;
 }

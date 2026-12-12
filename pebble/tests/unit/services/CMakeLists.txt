@@ -129,6 +129,12 @@ pebble_unit_test(test_ping
     pebble/src/services/ping/service.c
 )
 
+pebble_unit_test(test_plugin_service
+  SOURCES
+    pebble/src/services/plugin_service/service.c
+  DEFINES UNITTEST_WITH_SYSCALL_PRIVILEGES=1
+)
+
 pebble_unit_test(test_remote_input
   SOURCES
     pebble/src/services/remote_input/service.c
