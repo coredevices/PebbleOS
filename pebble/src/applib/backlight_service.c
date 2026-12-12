@@ -31,8 +31,6 @@ static void prv_do_handle(void *data, void *context) {
 void backlight_service_subscribe(BacklightHandler handler) {
   BacklightServiceState *state = prv_get_state();
   state->handler = handler;
-  // Adding an observer twice would corrupt the list
-  observer_remove(&state->observer);
   observer_add(&state->observer);
 }
 

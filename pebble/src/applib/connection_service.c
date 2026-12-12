@@ -54,8 +54,6 @@ void connection_service_unsubscribe(void) {
 void connection_service_subscribe(ConnectionHandlers conn_handlers) {
   ConnectionServiceState *state = prv_get_state();
   state->handlers = conn_handlers;
-  // Subscribing again keeps a single observer
-  observer_remove(&state->observer);
   observer_add(&state->observer);
 }
 
