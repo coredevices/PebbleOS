@@ -1,36 +1,11 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/applib_resource_private.h>
+#include <string.h>
+
 #include <pebble/applib/graphics/gdraw_command_image.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/gdraw/alloc.h>
-#include <pebble/syscall/syscall.h>
-
-GDrawCommandImage *gdraw_command_image_create_with_resource(uint32_t resource_id) {
-  ResAppNum app_num = sys_get_current_resource_num();
-
-  return gdraw_command_image_create_with_resource_system(app_num, resource_id);
-}
-
-GDrawCommandImage *gdraw_command_image_create_with_resource_system(ResAppNum app_num,
-                                                                   uint32_t resource_id) {
-  uint32_t data_size;
-  if (!gdraw_command_resource_is_valid(app_num, resource_id, PDCI_SIGNATURE, &data_size)) {
-    return nullptr;
-  }
-
-  GDrawCommandImage *draw_command_image =
-      applib_resource_mmap_or_load(app_num, resource_id, PDCI_DATA_OFFSET, data_size, false);
-
-  // Validate the loaded command image
-  if (!gdraw_command_image_validate(draw_command_image, data_size)) {
-    gdraw_command_image_destroy(draw_command_image);
-    return nullptr;
-  }
-
-  return draw_command_image;
-}
 
 bool gdraw_command_image_copy(void *buffer, size_t buffer_length, GDrawCommandImage *src) {
   size_t src_size = gdraw_command_image_get_data_size(src);
@@ -58,7 +33,7 @@ GDrawCommandImage *gdraw_command_image_clone(GDrawCommandImage *image) {
 }
 
 void gdraw_command_image_destroy(GDrawCommandImage *image) {
-  applib_resource_munmap_or_free(image);
+  gdraw_free(image);
 }
 
 bool gdraw_command_image_validate(GDrawCommandImage *image, size_t size) {

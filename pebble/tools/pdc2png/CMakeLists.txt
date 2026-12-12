@@ -19,8 +19,10 @@ add_executable(pdc2png
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_sdk.c
   ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gbitmap_png_sdk.c
   ${PBL_BASE}/pebble/src/applib/graphics/gcolor_definitions.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command.c
+  ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_sdk.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_frame.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_image.c
   ${PBL_BASE}/pebble/src/applib/graphics/gdraw_command_list.c

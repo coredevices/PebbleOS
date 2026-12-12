@@ -228,6 +228,7 @@ pebble_unit_test(test_gdraw_command
   SOURCES
     pebble/src/applib/graphics/gcolor_definitions.c
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_image.c
     pebble/src/applib/graphics/gdraw_command_frame.c
@@ -237,6 +238,7 @@ pebble_unit_test(test_gdraw_command_sequence
   SOURCES
     pebble/src/applib/graphics/gcolor_definitions.c
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_sequence.c
@@ -248,6 +250,7 @@ pebble_unit_test(test_gdraw_command_resources
     pebble/src/applib/graphics/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_image.c
@@ -269,6 +272,7 @@ pebble_unit_test(test_gdraw_command_transforms
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/graphics/weather_app_resources.c
     pebble/src/applib/graphics/gdraw_command.c
+    pebble/src/applib/graphics/gdraw_command_sdk.c
     pebble/src/applib/graphics/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_image.c

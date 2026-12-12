@@ -1,40 +1,13 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pbl/kernel/fatal.h>
-#include <pbl/util/byteorder.h>
+#include <string.h>
 
-#include <pebble/applib/applib_resource_private.h>
+#include <pbl/kernel/fatal.h>
+
 #include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/applib/graphics/gpath.h>
-#include <pebble/syscall/syscall.h>
-
-bool gdraw_command_resource_is_valid(ResAppNum app_num, uint32_t resource_id,
-                                     uint32_t expected_signature, uint32_t *data_size) {
-  // Load file signature, and check that it matches the expected_signature
-  uint32_t data_signature;
-  if (!(sys_resource_load_range(app_num, resource_id, 0, (uint8_t *)&data_signature,
-                                sizeof(data_signature)) == sizeof(data_signature) &&
-        (pbl_be32_to_cpu(data_signature) == expected_signature))) {
-    return false;
-  }
-
-  // Data is the second entry after the resource signature
-  if (data_size) {
-    uint32_t output_data_size;
-    static_assert(PDCI_SIZE_OFFSET == PDCS_SIZE_OFFSET,
-                  "code re-use between PDCI/PDCS requires same file format header");
-
-    if (sys_resource_load_range(app_num, resource_id, sizeof(expected_signature),
-                                (uint8_t *)&output_data_size,
-                                sizeof(output_data_size)) != sizeof(output_data_size)) {
-      return false;
-    }
-    *data_size = output_data_size;
-  }
-  return true;
-}
 
 bool gdraw_command_validate(GDrawCommand *command, size_t size) {
   if ((size < gdraw_command_get_data_size(command))) {

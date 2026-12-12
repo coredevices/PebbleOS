@@ -8,7 +8,6 @@
 #include <pbl/util/math.h>
 #include <pbl/util/testing.h>
 
-#include <pebble/applib/applib_resource_private.h>
 #include <pebble/applib/graphics/gbitmap_pbi.h>
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/gtypes.h>
@@ -305,7 +304,7 @@ void gbitmap_set_bounds(GBitmap *bitmap, GRect bounds) {
 
 void gbitmap_deinit(GBitmap *bitmap) {
   if (bitmap->info.is_bitmap_heap_allocated) {
-    applib_resource_munmap_or_free(bitmap->addr);
+    gdraw_free(bitmap->addr);
   }
   bitmap->addr = nullptr;
 
