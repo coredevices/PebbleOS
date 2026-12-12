@@ -44,7 +44,7 @@ typedef struct ApplibInternalEventsInfo {
   EventServiceInfo button_down_event;
   EventServiceInfo button_up_event;
   EventServiceInfo dark_mode_change_event;
-  EventServiceInfo legacy2_status_bar_change_event;
+  struct pbl_wire_subscriber legacy2_status_bar_change_subscriber;
   int minute_of_last_legacy2_statusbar_change;
 } ApplibInternalEventsInfo;
 

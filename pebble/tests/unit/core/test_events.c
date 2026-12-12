@@ -154,12 +154,12 @@ PBL_TEST(events, nothing_to_take) {
 
 PBL_TEST(events, main_posts_to_itself_first) {
   stub_pebble_tasks_set_current(PebbleTask_SysWorkq);
-  event_put(&(PebbleEvent){.type = PEBBLE_TICK_EVENT});
+  event_put(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
   stub_pebble_tasks_set_current(PebbleTask_Main);
   event_put(&(PebbleEvent){.type = PEBBLE_BUTTON_UP_EVENT});
 
   pbl_test_assert_eq(prv_take().type, PEBBLE_BUTTON_UP_EVENT);
-  pbl_test_assert_eq(prv_take().type, PEBBLE_TICK_EVENT);
+  pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_DEINIT_EVENT);
   PebbleEvent e;
   pbl_test_assert(!event_take(&e));
 }
@@ -167,11 +167,11 @@ PBL_TEST(events, main_posts_to_itself_first) {
 PBL_TEST(events, kernel_queue_before_processes) {
   event_put_from_process(PebbleTask_App, &(PebbleEvent){.type = PEBBLE_RENDER_READY_EVENT});
   event_put_from_process(PebbleTask_Worker, &(PebbleEvent){.type = PEBBLE_PROCESS_KILL_EVENT});
-  event_put_isr(&(PebbleEvent){.type = PEBBLE_TICK_EVENT});
+  event_put_isr(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
 
   event_put_isr(&(PebbleEvent){.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback_b});
 
-  pbl_test_assert_eq(prv_take().type, PEBBLE_TICK_EVENT);
+  pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_DEINIT_EVENT);
   pbl_test_assert_ptr_eq(prv_take().callback.callback, prv_callback_b);
   pbl_test_assert_eq(prv_take().type, PEBBLE_RENDER_READY_EVENT);
   pbl_test_assert_eq(prv_take().type, PEBBLE_PROCESS_KILL_EVENT);
@@ -222,7 +222,7 @@ PBL_TEST(events, full_queue_resets) {
     };
     event_put(&e);
   }
-  event_put(&(PebbleEvent){.type = PEBBLE_TICK_EVENT});
+  event_put(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
 
   PebbleEvent e = {.type = PEBBLE_CALLBACK_EVENT, .callback.callback = prv_callback_b};
   pbl_test_assert_panic(event_put(&e));
@@ -232,15 +232,15 @@ PBL_TEST(events, full_queue_resets) {
                      (uint32_t)(uintptr_t)prv_callback_b);
   pbl_test_assert_eq(s_reboot_reason.event_queue.current_event, 0);
 
-  pbl_test_assert_panic(event_put_isr(&(PebbleEvent){.type = PEBBLE_TICK_EVENT}));
+  pbl_test_assert_panic(event_put_isr(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}));
   pbl_test_assert_eq(s_num_resets, 2);
-  pbl_test_assert_eq(s_reboot_reason.event_queue.dropped_event, PEBBLE_TICK_EVENT);
+  pbl_test_assert_eq(s_reboot_reason.event_queue.dropped_event, PEBBLE_PROCESS_DEINIT_EVENT);
 
   // The current event is the one being handled when the queue overflowed.
   PebbleEvent taken = prv_take();
   pbl_test_assert_eq((uintptr_t)taken.callback.callback, 0x1000);
-  event_put(&(PebbleEvent){.type = PEBBLE_TICK_EVENT});
-  pbl_test_assert_panic(event_put(&(PebbleEvent){.type = PEBBLE_TICK_EVENT}));
+  event_put(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
+  pbl_test_assert_panic(event_put(&(PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}));
   pbl_test_assert_eq(s_reboot_reason.event_queue.current_event, 0x1000);
 }
 
@@ -300,7 +300,7 @@ PBL_TEST(events, buffers) {
       (PebbleEvent){.type = PEBBLE_APP_GLANCE_EVENT, .app_glance.app_uuid = (void *)buf}, buf);
   prv_check_buffer(
       (PebbleEvent){.type = PEBBLE_TIMELINE_PEEK_EVENT, .timeline_peek.item_id = (void *)buf}, buf);
-  prv_check_buffer((PebbleEvent){.type = PEBBLE_TICK_EVENT}, nullptr);
+  prv_check_buffer((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT}, nullptr);
 }
 
 PBL_TEST(events, cleanup_frees_buffer) {
@@ -310,7 +310,7 @@ PBL_TEST(events, cleanup_frees_buffer) {
   pbl_test_assert_ptr_eq(e.blob_db.key, nullptr);
 
   // Events without a buffer are only cleared.
-  e = (PebbleEvent){.type = PEBBLE_TICK_EVENT};
+  e = (PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT};
   event_cleanup(&e);
   pbl_test_assert_eq(e.type, 0);
 }

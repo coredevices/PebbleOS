@@ -1,34 +1,36 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <pebble/applib/event_service_client.h>
+#include <pbl/wire/wire.h>
+
 #include <pebble/graphics/ui/clock.h>
 #include <pebble/services/clock.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/syscall/syscall.h>
 
-static_assert(sizeof(EventServiceInfo) == sizeof(GraphicsClockSubscription),
-              "A clock subscription is an event service subscription");
+static_assert(sizeof(struct pbl_wire_subscriber) <= sizeof(GraphicsClockSubscription),
+              "A clock subscription holds a tick subscriber");
 
-static void prv_tick_handler(PebbleEvent *e, void *context) {
+static void prv_tick_handler(void *data, void *context) {
   GraphicsClockSubscription *subscription = context;
   struct pbl_tm local_time;
-  const time_t tick_time = e->clock_tick.tick_time;
+  const time_t tick_time = (time_t)(uintptr_t)data;
   sys_localtime_r(&tick_time, &local_time);
   graphics_clock_tick(subscription, (local_time.tm_hour * 60) + local_time.tm_min);
 }
 
 void graphics_clock_subscribe(GraphicsClockSubscription *subscription) {
-  EventServiceInfo *info = (EventServiceInfo *)subscription->storage;
-  *info = (EventServiceInfo){
-    .type = PEBBLE_TICK_EVENT,
-    .handler = prv_tick_handler,
+  struct pbl_wire_subscriber *subscriber = (struct pbl_wire_subscriber *)subscription->storage;
+  *subscriber = (struct pbl_wire_subscriber){
+    .chan = &tick_timer_chan,
+    .fn = prv_tick_handler,
     .context = subscription,
   };
-  event_service_client_subscribe(info);
+  pbl_wire_subscribe(subscriber);
 }
 
 void graphics_clock_unsubscribe(GraphicsClockSubscription *subscription) {
-  event_service_client_unsubscribe((EventServiceInfo *)subscription->storage);
+  pbl_wire_unsubscribe((struct pbl_wire_subscriber *)subscription->storage);
 }
 
 void graphics_clock_copy_time_string(char *buffer, size_t size) {

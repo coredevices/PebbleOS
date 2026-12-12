@@ -36,6 +36,7 @@ BacklightBehaviour backlight_get_behaviour(void);
 
 FAKE_VOID_FUNC(prefs_sync_init);
 FAKE_VOID_FUNC(event_put, PebbleEvent *);
+FAKE_VOID_FUNC(tick_timer_notify);
 FAKE_VOID_FUNC(language_pack_enable, bool);
 FAKE_VOID_FUNC(language_pack_set_resource, uint32_t);
 FAKE_VOID_FUNC(system_resource_language_changed);
@@ -107,6 +108,7 @@ FAKE_VOID_FUNC(app_install_enumerate_entries, AppInstallEnumerateCb, void *);
 #define FAKES(FAKE)                                                \
   FAKE(prefs_sync_init)                                            \
   FAKE(event_put)                                                  \
+  FAKE(tick_timer_notify)                                          \
   FAKE(language_pack_enable)                                       \
   FAKE(language_pack_set_resource)                                 \
   FAKE(system_resource_language_changed)                           \
@@ -214,13 +216,11 @@ PBL_TEST_TEARDOWN(shell_prefs) {
 
 PBL_TEST(shell_prefs, clock_24h_fires_a_tick_on_change) {
   shell_prefs_set_clock_24h_style(false);
-  event_put_fake.call_count = 0;
+  tick_timer_notify_fake.call_count = 0;
 
   shell_prefs_set_clock_24h_style(true);
   pbl_test_assert(shell_prefs_get_clock_24h_style());
-  pbl_test_assert_eq(event_put_fake.call_count, 1);
-  pbl_test_assert_eq(s_last_event.type, PEBBLE_TICK_EVENT);
-  pbl_test_assert_eq(s_last_event.clock_tick.tick_time, 1420113600);
+  pbl_test_assert_eq(tick_timer_notify_fake.call_count, 1);
 
   bool stored;
   prv_read("clock24h", &stored, sizeof(stored));
@@ -228,7 +228,7 @@ PBL_TEST(shell_prefs, clock_24h_fires_a_tick_on_change) {
 
   // no change, no tick
   shell_prefs_set_clock_24h_style(true);
-  pbl_test_assert_eq(event_put_fake.call_count, 1);
+  pbl_test_assert_eq(tick_timer_notify_fake.call_count, 1);
 }
 
 PBL_TEST(shell_prefs, clock_sources) {
