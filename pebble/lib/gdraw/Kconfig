@@ -3,6 +3,7 @@
 
 config GDRAW
     bool "GDraw"
+    select UPNG
     help
       GDraw, the drawing engine of the application: primitives, paths and
       bitmaps, drawn into bitmaps.

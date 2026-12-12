@@ -31,37 +31,37 @@ pbl_test_module(resources
 
 pbl_test_module(gtypes
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
-    pebble/src/applib/graphics/gcolor_definitions.c
+    pebble/lib/gdraw/gtypes.c
+    pebble/lib/gdraw/gcolor_definitions.c
 )
 
 pbl_test_module(graphics
   REQUIRES gtypes
   SOURCES
-    pebble/src/applib/graphics/graphics.c
+    pebble/lib/gdraw/graphics.c
     pebble/src/applib/graphics/graphics_sdk.c
-    pebble/src/applib/graphics/graphics_private.c
-    pebble/src/applib/graphics/graphics_private_raw.c
-    pebble/src/applib/graphics/graphics_circle.c
-    pebble/src/applib/graphics/graphics_line.c
-    pebble/src/applib/graphics/bitblt.c
+    pebble/lib/gdraw/graphics_private.c
+    pebble/lib/gdraw/graphics_private_raw.c
+    pebble/lib/gdraw/graphics_circle.c
+    pebble/lib/gdraw/graphics_line.c
+    pebble/lib/gdraw/bitblt.c
     pebble/src/applib/graphics/framebuffer.c
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
 )
 
 pbl_test_module(graphics_bitdepth
   REQUIRES graphics
   SOURCES
-    pebble/src/applib/graphics/graphics_bitmap.c
-    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_bitmap.c
+    pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
     pebble/tests/unit/support/fakes/fake_display.c
 )
 
 pbl_test_module(png
   SOURCES
-    pebble/src/applib/graphics/gbitmap_png.c
+    pebble/lib/gdraw/gbitmap_png.c
     pebble/src/applib/graphics/gbitmap_png_sdk.c
     third_party/upng/upng/upng.c
     third_party/uzlib/uzlib/src/tinflate.c
@@ -86,14 +86,14 @@ pbl_test_module(text_render
 
 pbl_test_module(gdraw
   SOURCES
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_image.c
+    pebble/lib/gdraw/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_sequence.c
     pebble/src/applib/graphics/gbitmap_sequence.c
-    pebble/src/applib/graphics/gpath.c
+    pebble/lib/gdraw/gpath.c
     pebble/src/applib/ui/kino/kino_reel.c
     pebble/src/applib/ui/kino/kino_reel_gbitmap.c
     pebble/src/applib/ui/kino/kino_reel_gbitmap_sequence.c

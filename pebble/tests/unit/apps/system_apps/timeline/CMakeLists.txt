@@ -4,7 +4,7 @@
 pebble_unit_test(test_timeline_list_view
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
@@ -17,7 +17,7 @@ pebble_unit_test(test_timeline_list_view
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/applib/graphics/gdraw_command_transforms.c
-    pebble/src/applib/graphics/gpath_builder.c
+    pebble/lib/gdraw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c
@@ -64,7 +64,7 @@ pebble_unit_test(test_timeline_list_view
 pebble_unit_test(test_timeline_no_events
   MODULES resources graphics_bitdepth gdraw text_render png timeline_item menu_layer time text_layer
   SOURCES
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/menu_layer_system_cells.c
@@ -77,7 +77,7 @@ pebble_unit_test(test_timeline_no_events
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/src/applib/graphics/gdraw_command_transforms.c
-    pebble/src/applib/graphics/gpath_builder.c
+    pebble/lib/gdraw/gpath_builder.c
     pebble/src/applib/ui/action_button.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/content_indicator.c

@@ -18,6 +18,7 @@ list(PREPEND PBL_TEST_INCLUDES_TAIL
   ${root}
 )
 list(APPEND PBL_TEST_INCLUDES_TAIL
+  pebble/lib/gdraw
   pebble/include
   pebble/src
   ${CMAKE_BINARY_DIR}/pebble/services/protobuf_log/proto
@@ -299,7 +300,7 @@ add_subdirectory(ui)
 pebble_unit_test(test_pebble_asserts
   MODULES rand
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
 )
 
 pebble_unit_test(test_codepoint
@@ -311,7 +312,7 @@ pebble_unit_test(test_char_iterator
   MODULES text
   SOURCES
     pebble/src/applib/graphics/framebuffer.c
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
@@ -319,7 +320,7 @@ pebble_unit_test(test_word_iterator
   MODULES text
   SOURCES
     pebble/src/applib/graphics/framebuffer.c
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
@@ -335,7 +336,7 @@ pebble_unit_test(test_line_layout
   MODULES text
   SOURCES
     pebble/src/applib/graphics/framebuffer.c
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
 )
 
@@ -483,8 +484,8 @@ pebble_unit_test(test_text_layout_8_bit
   MODULES graphics text
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/gtransform.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/gtransform.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
   PLATFORMS emery
   DEFINES USE_DISPLAY_PERIMETER_ON_FONT_LAYOUT=1

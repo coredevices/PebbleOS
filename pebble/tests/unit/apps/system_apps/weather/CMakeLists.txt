@@ -4,7 +4,7 @@
 pebble_unit_test(test_weather_app_layout
   MODULES resources graphics_bitdepth gdraw text_render png text_layer
   SOURCES
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/applib/ui/layer.c
     pebble/src/apps/system/timeline/text_node.c

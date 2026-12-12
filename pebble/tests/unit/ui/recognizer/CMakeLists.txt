@@ -9,7 +9,7 @@ pebble_unit_test(test_recognizer
 
 pebble_unit_test(test_recognizer_manager
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/recognizer/recognizer.c
     pebble/src/applib/ui/recognizer/recognizer_manager.c
@@ -49,7 +49,7 @@ pebble_unit_test(test_swipe
 
 pebble_unit_test(test_recognizer_competition
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/recognizer/recognizer.c
     pebble/src/applib/ui/recognizer/recognizer_manager.c
@@ -76,7 +76,7 @@ pebble_unit_test(test_recognizer_lifecycle
 
 pebble_unit_test(test_touch_nav
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/src/applib/ui/layer.c
     pebble/src/applib/ui/recognizer/recognizer.c
     pebble/src/applib/ui/recognizer/recognizer_manager.c

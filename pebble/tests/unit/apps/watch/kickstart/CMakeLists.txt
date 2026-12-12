@@ -5,14 +5,14 @@ pebble_unit_test(test_kickstart
   MODULES resources graphics_bitdepth text_render png time
   SOURCES
     pebble/src/applib/graphics/gbitmap_sequence.c
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_image.c
+    pebble/lib/gdraw/gdraw_command_list.c
     pebble/src/applib/graphics/gdraw_command_sequence.c
-    pebble/src/applib/graphics/gpath.c
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/gpath.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/graphics/text_resources.c
     pebble/src/applib/ui/status_bar_layer.c
     pebble/src/applib/ui/layer.c
@@ -23,7 +23,7 @@ pebble_unit_test(test_kickstart
     pebble/tests/unit/support/fakes/fake_tz_storage.c
     pebble/tests/unit/support/stubs/stubs_animation.c
     pebble/tests/unit/support/stubs/stubs_system_theme.c
-    pebble/src/applib/graphics/gpath_builder.c
+    pebble/lib/gdraw/gpath_builder.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/shadows.c
     pebble/src/applib/ui/text_layer.c

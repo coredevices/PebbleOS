@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <applib/graphics/bitblt.h>
+#include <bitblt.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/8_bit/framebuffer.h>
 #include <pebble/applib/graphics/bitblt.h>

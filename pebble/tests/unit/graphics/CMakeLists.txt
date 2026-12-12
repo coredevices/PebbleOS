@@ -9,25 +9,25 @@ set(BIT_DEPTH_NAME 8bit)
 set(graphics_sources
   pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
   pebble/src/applib/graphics/framebuffer.c
-  pebble/src/applib/graphics/gbitmap.c
+  pebble/lib/gdraw/gbitmap.c
   pebble/src/applib/graphics/gbitmap_sdk.c
-  pebble/src/applib/graphics/gcolor_definitions.c
-  pebble/src/applib/graphics/gtypes.c
-  pebble/src/applib/graphics/graphics.c
+  pebble/lib/gdraw/gcolor_definitions.c
+  pebble/lib/gdraw/gtypes.c
+  pebble/lib/gdraw/graphics.c
   pebble/src/applib/graphics/graphics_sdk.c
-  pebble/src/applib/graphics/graphics_bitmap.c
-  pebble/src/applib/graphics/gtransform.c
-  pebble/src/applib/graphics/bitblt.c
-  pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+  pebble/lib/gdraw/graphics_bitmap.c
+  pebble/lib/gdraw/gtransform.c
+  pebble/lib/gdraw/bitblt.c
+  pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
   pebble/src/applib/ui/layer.c
   pebble/src/applib/ui/bitmap_layer.c
   pebble/tests/unit/support/fakes/fake_display.c
   pebble/tests/unit/support/fakes/fake_gbitmap_png.c
-  pebble/src/applib/graphics/graphics_private.c
-  pebble/src/applib/graphics/graphics_private_raw.c
-  pebble/src/applib/graphics/graphics_circle.c
-  pebble/src/applib/graphics/graphics_line.c
-  pebble/src/applib/graphics/gpath.c
+  pebble/lib/gdraw/graphics_private.c
+  pebble/lib/gdraw/graphics_private_raw.c
+  pebble/lib/gdraw/graphics_circle.c
+  pebble/lib/gdraw/graphics_line.c
+  pebble/lib/gdraw/gpath.c
 )
 
 set(graphics_templated_tests
@@ -67,15 +67,15 @@ set(BIT_DEPTH_NAME 8bit)
 set(graphics_draw_text_sources
   pebble/src/applib/graphics/8_bit/framebuffer.c
   pebble/src/applib/graphics/framebuffer.c
-  pebble/src/applib/graphics/gcolor_definitions.c
-  pebble/src/applib/graphics/gtypes.c
-  pebble/src/applib/graphics/gbitmap.c
+  pebble/lib/gdraw/gcolor_definitions.c
+  pebble/lib/gdraw/gtypes.c
+  pebble/lib/gdraw/gbitmap.c
   pebble/src/applib/graphics/gbitmap_sdk.c
-  pebble/src/applib/graphics/graphics.c
+  pebble/lib/gdraw/graphics.c
   pebble/src/applib/graphics/graphics_sdk.c
-  pebble/src/applib/graphics/gtransform.c
-  pebble/src/applib/graphics/bitblt.c
-  pebble/src/applib/graphics/8_bit/bitblt_private.c
+  pebble/lib/gdraw/gtransform.c
+  pebble/lib/gdraw/bitblt.c
+  pebble/lib/gdraw/8_bit/bitblt_private.c
   pebble/src/applib/ui/layer.c
   pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
   pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -104,10 +104,10 @@ set(graphics_draw_text_sources
   tests/unit/support/fakes/fake_spi_flash.c
   pebble/tests/unit/support/fixtures/resources/builtin_resources.auto.c
   pebble/tests/unit/support/fixtures/resources/pfs_resource_table.c
-  pebble/src/applib/graphics/graphics_private.c
-  pebble/src/applib/graphics/graphics_private_raw.c
-  pebble/src/applib/graphics/graphics_circle.c
-  pebble/src/applib/graphics/graphics_line.c
+  pebble/lib/gdraw/graphics_private.c
+  pebble/lib/gdraw/graphics_private_raw.c
+  pebble/lib/gdraw/graphics_circle.c
+  pebble/lib/gdraw/graphics_line.c
 )
 
 configure_file(test_graphics_draw_text.template.c
@@ -123,9 +123,9 @@ pebble_unit_test(test_graphics_draw_text_${BIT_DEPTH_NAME}
 pebble_unit_test(test_graphics_draw_bitmap
   MODULES graphics png
   SOURCES
-    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+    pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
-    pebble/src/applib/graphics/graphics_bitmap.c
+    pebble/lib/gdraw/graphics_bitmap.c
     pebble/src/applib/ui/bitmap_layer.c
     pebble/src/applib/ui/layer.c
   PLATFORMS emery flint
@@ -136,8 +136,8 @@ pebble_unit_test(test_graphics_draw_text_flow
   MODULES resources graphics text_render
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/gtransform.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/gtransform.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/src/applib/ui/layer.c
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
@@ -156,39 +156,39 @@ pebble_unit_test(test_graphics_colors
 
 pebble_unit_test(test_gtypes
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
   PLATFORMS emery gabbro
 )
 
 pebble_unit_test(test_graphics_circle
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
-    pebble/src/applib/graphics/graphics_circle.c
+    pebble/lib/gdraw/gtypes.c
+    pebble/lib/gdraw/graphics_circle.c
 )
 
 pebble_unit_test(test_gbitmap_data_row_info
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
 )
 
 pebble_unit_test(test_gbitmap_resource_validation
   SOURCES
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
 )
 
 pebble_unit_test(test_gbitmap_formats
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/tests/unit/support/fakes/fake_round_display.c
   PLATFORMS emery gabbro
@@ -198,12 +198,12 @@ pebble_unit_test(test_gbitmap_processor
   MODULES gtypes
   SOURCES
     pebble/src/applib/graphics/framebuffer.c
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/graphics.c
+    pebble/lib/gdraw/graphics.c
     pebble/src/applib/graphics/graphics_sdk.c
-    pebble/src/applib/graphics/graphics_bitmap.c
+    pebble/lib/gdraw/graphics_bitmap.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
     pebble/tests/unit/support/fakes/fake_applib_resource.c
@@ -213,47 +213,47 @@ pebble_unit_test(test_gbitmap_processor
 pebble_unit_test(test_graphics_blending
   MODULES gtypes
   SOURCES
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
-    pebble/src/applib/graphics/graphics.c
+    pebble/lib/gdraw/graphics.c
     pebble/src/applib/graphics/graphics_sdk.c
-    pebble/src/applib/graphics/graphics_private.c
-    pebble/src/applib/graphics/graphics_private_raw.c
-    pebble/src/applib/graphics/bitblt.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_private.c
+    pebble/lib/gdraw/graphics_private_raw.c
+    pebble/lib/gdraw/bitblt.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   PLATFORMS emery
 )
 
 pebble_unit_test(test_gdraw_command
   SOURCES
-    pebble/src/applib/graphics/gcolor_definitions.c
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gcolor_definitions.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_image.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_image.c
+    pebble/lib/gdraw/gdraw_command_frame.c
 )
 
 pebble_unit_test(test_gdraw_command_sequence
   SOURCES
-    pebble/src/applib/graphics/gcolor_definitions.c
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gcolor_definitions.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_frame.c
     pebble/src/applib/graphics/gdraw_command_sequence.c
 )
 
 pebble_unit_test(test_gdraw_command_resources
   MODULES gtypes
   SOURCES
-    pebble/src/applib/graphics/gbitmap.c
+    pebble/lib/gdraw/gbitmap.c
     pebble/src/applib/graphics/gbitmap_sdk.c
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_image.c
+    pebble/lib/gdraw/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_image.c
     pebble/src/applib/graphics/gdraw_command_sequence.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
@@ -265,17 +265,17 @@ pebble_unit_test(test_gdraw_command_transforms
   MODULES graphics
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/gpath.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/gpath.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/src/applib/ui/animation_interpolate.c
     pebble/src/applib/ui/animation_timing.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/graphics/weather_app_resources.c
-    pebble/src/applib/graphics/gdraw_command.c
+    pebble/lib/gdraw/gdraw_command.c
     pebble/src/applib/graphics/gdraw_command_sdk.c
-    pebble/src/applib/graphics/gdraw_command_frame.c
-    pebble/src/applib/graphics/gdraw_command_list.c
-    pebble/src/applib/graphics/gdraw_command_image.c
+    pebble/lib/gdraw/gdraw_command_frame.c
+    pebble/lib/gdraw/gdraw_command_list.c
+    pebble/lib/gdraw/gdraw_command_image.c
     pebble/src/applib/graphics/gdraw_command_transforms.c
   TEST_IMAGES
 )
@@ -284,7 +284,7 @@ pebble_unit_test(test_pdc
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   TEST_IMAGES
 )
 
@@ -292,7 +292,7 @@ pebble_unit_test(test_png
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   TEST_IMAGES
 )
 
@@ -300,7 +300,7 @@ pebble_unit_test(test_gbitmap_sequence
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/gbitmap_sequence.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_round_display.c
     pebble/tests/unit/support/fakes/fake_resource_syscalls.c
   PLATFORMS gabbro
@@ -316,7 +316,7 @@ pebble_unit_test(test_pbi
     third_party/uzlib/uzlib/src/crc32.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   TEST_IMAGES
 )
 
@@ -324,13 +324,13 @@ pebble_unit_test(test_palettized_conversion
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   TEST_IMAGES
 )
 
 pebble_unit_test(test_graphics_text_node
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
     pebble/src/apps/system/timeline/text_node.c
     pebble/tests/unit/support/stubs/stubs_text_layout.c
 )
@@ -338,7 +338,7 @@ pebble_unit_test(test_graphics_text_node
 pebble_unit_test(test_perimeter
   SOURCES
     pebble/src/applib/graphics/perimeter.c
-    pebble/src/applib/graphics/gtypes.c
+    pebble/lib/gdraw/gtypes.c
   PLATFORMS emery gabbro
   TEST_IMAGES
 )
@@ -347,7 +347,7 @@ pebble_unit_test(test_bitblt_palette_1bit
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
-    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+    pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
   PLATFORMS flint
   TEST_IMAGES
 )
@@ -356,7 +356,7 @@ pebble_unit_test(test_framebuffer_bounds
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_round_display.c
   PLATFORMS emery gabbro
   TEST_IMAGES
@@ -366,7 +366,7 @@ pebble_unit_test(test_framebuffer_legacy
   MODULES graphics png
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
     pebble/tests/unit/support/fakes/fake_round_display.c
   PLATFORMS gabbro
   TEST_IMAGES
@@ -379,7 +379,7 @@ pebble_unit_test(test_graphics_draw_core
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   PLATFORMS emery
   TEST_IMAGES
 )
@@ -391,7 +391,7 @@ pebble_unit_test(test_graphics_draw_implementation
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
   TEST_IMAGES
 )
 
@@ -399,9 +399,9 @@ pebble_unit_test(test_bitblt
   MODULES graphics
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
-    pebble/src/applib/graphics/graphics_bitmap.c
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_bitmap.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/ui/layer.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_display.c
@@ -412,9 +412,9 @@ pebble_unit_test(test_bitblt_palette
   MODULES graphics
   SOURCES
     pebble/src/applib/graphics/8_bit/framebuffer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
-    pebble/src/applib/graphics/graphics_bitmap.c
-    pebble/src/applib/graphics/gtransform.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_bitmap.c
+    pebble/lib/gdraw/gtransform.c
     pebble/src/applib/ui/layer.c
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/tests/unit/support/fakes/fake_display.c
@@ -428,7 +428,7 @@ pebble_unit_test(test_graphics_draw_line
     pebble/tests/unit/support/fakes/fake_gbitmap_png.c
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
+    pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
   PLATFORMS emery gabbro
   TEST_IMAGES
 )
@@ -441,8 +441,8 @@ pebble_unit_test(test_graphics_draw_rotated_bitmap
     pebble/tests/unit/support/fakes/fake_gbitmap_get_data_row.c
     pebble/src/applib/graphics/@BITDEPTH@_bit/framebuffer.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/graphics/@BITDEPTH@_bit/bitblt_private.c
-    pebble/src/applib/graphics/graphics_bitmap.c
+    pebble/lib/gdraw/@BITDEPTH@_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_bitmap.c
   PLATFORMS emery gabbro
   TEST_IMAGES
 )
@@ -456,8 +456,8 @@ pebble_unit_test(test_graphics_fast_paths
     pebble/tests/unit/support/fakes/fake_round_display.c
     pebble/src/applib/graphics/8_bit/framebuffer.c
     pebble/src/applib/ui/layer.c
-    pebble/src/applib/graphics/8_bit/bitblt_private.c
-    pebble/src/applib/graphics/graphics_bitmap.c
+    pebble/lib/gdraw/8_bit/bitblt_private.c
+    pebble/lib/gdraw/graphics_bitmap.c
   PLATFORMS emery gabbro
   TEST_IMAGES
 )
