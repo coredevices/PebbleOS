@@ -1037,7 +1037,7 @@ done:
 
   if (matched_key) {
     // DND state keys are reloaded behind the DND service's back; kick it so the
-    // change re-arms the schedule timer and fires PEBBLE_DO_NOT_DISTURB_EVENT.
+    // change re-arms the schedule timer and notifies its observers.
     if (prv_is_dnd_state_key(matched_key)) {
       do_not_disturb_handle_pref_synced();
     }

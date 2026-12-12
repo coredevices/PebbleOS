@@ -1929,14 +1929,14 @@ void notification_window_handle_notification(PebbleSysNotificationEvent *e) {
   }
 }
 
-void notification_window_handle_dnd_event(PebbleDoNotDisturbEvent *e) {
+void notification_window_handle_dnd_event(bool is_active) {
   if (!s_notification_window_data.is_modal || !s_in_use) {
     return;
   }
 
-  prv_dnd_status_changed(e->is_active);
+  prv_dnd_status_changed(is_active);
 
-  if (e->is_active) {
+  if (is_active) {
     prv_setup_reminder_watchdog(&s_notification_window_data);
   } else {
     prv_cancel_reminder_watchdog(&s_notification_window_data);

@@ -38,8 +38,8 @@ bool pbl_sys_work_call(pbl_work_call_fn_t cb, void *data) {
   return true;
 }
 
-void event_put(PebbleEvent *event) {
-  if (event->type == PEBBLE_DO_NOT_DISTURB_EVENT) {
+void observers_notify(struct observers *observers, void *data) {
+  if (observers == &do_not_disturb_observers) {
     s_num_dnd_events_put++;
   }
 }

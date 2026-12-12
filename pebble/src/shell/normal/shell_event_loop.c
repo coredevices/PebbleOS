@@ -65,9 +65,19 @@ static struct observer s_battery_state_observer = {
   .fn = prv_battery_state_changed,
 };
 
+static void prv_dnd_changed(void *data, void *context) {
+  notification_window_handle_dnd_event((bool)(uintptr_t)data);
+}
+
+static struct observer s_dnd_observer = {
+  .observers = &do_not_disturb_observers,
+  .fn = prv_dnd_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
+  observer_add(&s_dnd_observer);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -126,10 +136,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       }
       return;
     }
-
-    case PEBBLE_DO_NOT_DISTURB_EVENT:
-      notification_window_handle_dnd_event(&e->do_not_disturb);
-      return;
 
     case PEBBLE_REMINDER_EVENT:
       // This handles incoming Reminders

@@ -70,7 +70,6 @@ typedef enum {
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
   PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-  PEBBLE_DO_NOT_DISTURB_EVENT,
   PEBBLE_REMOTE_APP_INFO_EVENT,
   PEBBLE_COMPASS_DATA_EVENT,
   PEBBLE_BLE_DEVICE_NAME_UPDATED_EVENT,
@@ -117,10 +116,6 @@ typedef enum {
 typedef struct PBL_PACKED { // 1 byte
   bool is_active;           //<! ANCS has become active or has become inactive
 } PebbleAncsChangedEvent;
-
-typedef struct PBL_PACKED { // 1 byte
-  bool is_active;           //<! do not disturb has become active or has become inactive
-} PebbleDoNotDisturbEvent;
 
 typedef struct PBL_PACKED { // 1 byte?
   ButtonId button_id;
@@ -562,7 +557,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
       PebbleRemoteAppInfoEvent app_info_event;
     } bluetooth;
     PebbleAncsChangedEvent ancs_changed;
-    PebbleDoNotDisturbEvent do_not_disturb;
     PebbleCallbackEvent callback;
     PebbleNewAppMessageEvent new_app_message;
     PebbleSubscriptionEvent subscription;

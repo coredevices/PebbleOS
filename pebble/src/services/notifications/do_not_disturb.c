@@ -56,16 +56,7 @@ static void prv_update_active_time(bool is_active) {
   }
 }
 
-static void prv_put_dnd_event(bool is_active) {
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_DO_NOT_DISTURB_EVENT,
-    .do_not_disturb = {
-      .is_active = is_active,
-    }
-  };
-
-  event_put(&e);
-}
+OBSERVERS_DEFINE(do_not_disturb_observers);
 
 static char *prv_bool_to_string(bool active) {
   return active ? "Active" : "Inactive";
@@ -81,7 +72,7 @@ static void prv_do_update(void) {
   PBL_LOG_DBG("Quiet Time: %s", prv_bool_to_string(is_active));
 
   prv_update_active_time(is_active);
-  prv_put_dnd_event(is_active);
+  observers_notify(&do_not_disturb_observers, (void *)(uintptr_t)is_active);
 }
 
 static void prv_toggle_smart_dnd(void *e_dialog) {
