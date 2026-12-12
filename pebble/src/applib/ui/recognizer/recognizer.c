@@ -1,8 +1,9 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "recognizer.h"
+
 #include "recognizer_impl.h"
-#include "recognizer_private.h"
 
 #include <stddef.h>
 #include <string.h>

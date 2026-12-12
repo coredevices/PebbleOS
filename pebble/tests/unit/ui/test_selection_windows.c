@@ -8,7 +8,7 @@
 #include <pbl/util/math.h>
 #include <pbl/util/size.h>
 
-#include <apps/system/settings/notifications_private.h>
+#include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/graphics/graphics.h>

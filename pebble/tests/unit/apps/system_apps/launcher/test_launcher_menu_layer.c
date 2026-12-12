@@ -4,7 +4,7 @@
 #include <pbl/util/size.h>
 #include <pbl/util/testing.h>
 
-#include <apps/system/launcher/default/menu_layer_private.h>
+#include <apps/system/launcher/default/menu_layer.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/vibes.h>
 #include <pebble/applib/ui/window_private.h>

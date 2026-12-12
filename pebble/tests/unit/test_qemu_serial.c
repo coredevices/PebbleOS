@@ -8,7 +8,7 @@
 
 #include <pbl/util/byteorder.h>
 
-#include <debug/qemu/serial_private.h>
+#include <debug/qemu/serial.h>
 #include <pbl_test.h>
 #include <pebble/debug/qemu/serial.h>
 

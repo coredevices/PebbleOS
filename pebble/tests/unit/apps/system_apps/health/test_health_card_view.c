@@ -8,7 +8,6 @@
 #include <apps/system/health/activity_summary_card.h>
 #include <apps/system/health/card_view.h>
 #include <apps/system/health/data.h>
-#include <apps/system/health/data_private.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/hr_summary_card.h>
 #include <apps/system/health/sleep_detail_card.h>

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include <applib/ui/layer_private.h>
+#include <applib/ui/layer.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble_asserts.h>

@@ -3,7 +3,7 @@
 
 #include "app_glance_structured.h"
 
-#include "app_glance_private.h"
+#include "app_glance.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>

@@ -20,7 +20,7 @@
 #include <pbl/drivers/vibe/sim.h>
 #endif
 
-#include "serial_private.h"
+#include "serial.h"
 
 #include <pbl/drivers/uart.h>
 #include <pbl/kernel/assert.h>

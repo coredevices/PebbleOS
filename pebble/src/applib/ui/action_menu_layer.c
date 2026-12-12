@@ -2,7 +2,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
 #include "action_menu_theme.h"
-#include "scroll_layer_private.h"
+#include "scroll_layer.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/util/math.h>

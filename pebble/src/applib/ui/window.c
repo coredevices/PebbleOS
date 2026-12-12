@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "layer_private.h"
+#include "layer.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/logging/logging.h>

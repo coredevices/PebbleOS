@@ -14,7 +14,7 @@
 #include "app_glance_weather.h"
 #endif
 #include "app_glance_workout.h"
-#include "menu_layer_private.h"
+#include "menu_layer.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/time.h>

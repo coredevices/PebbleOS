@@ -6,7 +6,7 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/template_string_private.h>
+#include <applib/template_string.h>
 #include <pbl_test.h>
 #include <pebble/applib/template_string.h>
 

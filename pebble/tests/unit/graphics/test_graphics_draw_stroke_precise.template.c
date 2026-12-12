@@ -7,7 +7,7 @@
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/layer.h>
 
-#include <applib/graphics/bitblt_private.h>
+#include <applib/graphics/bitblt.h>
 
 #include <pbl_test.h>
 #include "util.h"

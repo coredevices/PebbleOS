@@ -3,8 +3,8 @@
 
 #include <pbl/kernel/time.h>
 
+#include <applib/ui/recognizer/recognizer.h>
 #include <applib/ui/recognizer/recognizer_impl.h>
-#include <applib/ui/recognizer/recognizer_private.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/recognizer/pan.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>

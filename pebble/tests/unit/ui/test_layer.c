@@ -3,7 +3,7 @@
 
 #include <pbl/util/size.h>
 
-#include <applib/ui/layer_private.h>
+#include <applib/ui/layer.h>
 #include <pbl_test.h>
 #include <pebble/applib/graphics/framebuffer.h>
 #include <pebble/applib/ui/layer.h>

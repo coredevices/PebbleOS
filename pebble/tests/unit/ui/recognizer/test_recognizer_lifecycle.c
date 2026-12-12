@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-#include <applib/ui/recognizer/recognizer_private.h>
+#include <applib/ui/recognizer/recognizer.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/layer.h>
 #include <pebble/applib/ui/recognizer/recognizer.h>
