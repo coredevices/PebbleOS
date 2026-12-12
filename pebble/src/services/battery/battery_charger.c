@@ -3,23 +3,16 @@
 
 #include <pebble/services/battery/battery_charger.h>
 
+PBL_WIRE_CHANNEL_DEFINE(battery_connection_chan);
+
 #ifdef CONFIG_CHARGER
 #include <pbl/drivers/power/charger.h>
-
-#include <pebble/core/events.h>
 
 static bool s_charging_forced_disable;
 
 static void prv_online_changed(const struct pbl_charger *charger,
                                struct pbl_charger_listener *listener) {
-  PebbleEvent event = {
-    .type = PEBBLE_BATTERY_CONNECTION_EVENT,
-    .battery_connection = {
-      .is_connected = battery_is_usb_connected(),
-    },
-  };
-
-  event_put(&event);
+  pbl_wire_publish(&battery_connection_chan, nullptr);
 }
 
 static struct pbl_charger_listener s_listener = {

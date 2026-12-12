@@ -18,6 +18,7 @@
 #include <pebble/process_management/app_run_state.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
+#include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/touch/touch_session.h>
@@ -46,6 +47,7 @@ FAKE_VOID_FUNC(modal_manager_handle_button_event, PebbleEvent *);
 FAKE_VOID_FUNC(watchface_handle_button_event, PebbleEvent *);
 
 // Battery, backlight, render, music
+FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
 FAKE_VOID_FUNC(battery_state_handle_connection_event, bool);
 FAKE_VOID_FUNC(light_enable_interaction);
 FAKE_VOID_FUNC(stationary_handle_battery_connection_change_event);
@@ -128,6 +130,7 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(modal_manager_get_properties)                      \
   FAKE(modal_manager_handle_button_event)                 \
   FAKE(watchface_handle_button_event)                     \
+  FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
   FAKE(stationary_handle_battery_connection_change_event) \
@@ -300,6 +303,32 @@ void pbl_workq_thread(void *arg) {
   // Leave the endless loop.
   pbl_test_panic();
   pbl_test_fail("event loop ran out of events");
+}
+
+// Wire subscribers of the event loop
+#define MAX_SUBSCRIBERS 8
+static struct pbl_wire_subscriber *s_subscribers[MAX_SUBSCRIBERS];
+static size_t s_num_subscribers;
+
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  for (size_t i = 0; i < s_num_subscribers; i++) {
+    if (s_subscribers[i] == subscriber) {
+      return;
+    }
+  }
+  pbl_test_assert_lt(s_num_subscribers, MAX_SUBSCRIBERS);
+  s_subscribers[s_num_subscribers++] = subscriber;
+}
+
+static void prv_publish(struct pbl_wire_channel *chan, void *data) {
+  bool subscribed = false;
+  for (size_t i = 0; i < s_num_subscribers; i++) {
+    if (s_subscribers[i]->chan == chan) {
+      s_subscribers[i]->fn(data, s_subscribers[i]->context);
+      subscribed = true;
+    }
+  }
+  pbl_test_assert(subscribed);
 }
 
 static void prv_run_events(const PebbleEvent *events, size_t num_events) {
@@ -574,16 +603,17 @@ PBL_TEST(event_loop, back_quickpresses_core_dump) {
   pbl_test_assert_eq(s_num_handled, 9);
 }
 
-PBL_TEST(event_loop, battery_events) {
-  prv_run((PebbleEvent){
-    .type = PEBBLE_BATTERY_CONNECTION_EVENT,
-    .battery_connection.is_connected = true
-  });
+PBL_TEST(event_loop, battery_connection) {
+  prv_run_events(nullptr, 0);
+
+  battery_is_usb_connected_fake.return_val = true;
+  prv_publish(&battery_connection_chan, nullptr);
   pbl_test_assert(battery_state_handle_connection_event_fake.arg0_val);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
   pbl_test_assert_eq(stationary_handle_battery_connection_change_event_fake.call_count, 1);
 
-  prv_run((PebbleEvent){.type = PEBBLE_BATTERY_CONNECTION_EVENT});
+  battery_is_usb_connected_fake.return_val = false;
+  prv_publish(&battery_connection_chan, nullptr);
   pbl_test_assert(!battery_state_handle_connection_event_fake.arg0_val);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
 }
@@ -591,9 +621,7 @@ PBL_TEST(event_loop, battery_events) {
 PBL_TEST(event_loop, popups_blocked) {
   launcher_block_popups(true);
   pbl_test_assert(launcher_popups_are_blocked());
-  prv_run((PebbleEvent){.type = PEBBLE_BATTERY_CONNECTION_EVENT});
-  // Handled by the minimal handler only.
-  pbl_test_assert_eq(battery_state_handle_connection_event_fake.call_count, 1);
+  prv_run((PebbleEvent){.type = PEBBLE_ALARM_CLOCK_EVENT});
   pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 0);
 
   // Other events still go through.
