@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "bitblt_private.h"
+#include "bitblt.h"
 
 #include <pbl/util/bitops.h>
 #include <pbl/util/math.h>

@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "peek_private.h"
+#include "peek.h"
 
 #include <pbl/cron/cron.h>
 #include <pbl/kernel/malloc.h>

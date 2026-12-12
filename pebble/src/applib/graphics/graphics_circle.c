@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "graphics_circle_private.h"
+#include "graphics_circle.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/fatal.h>

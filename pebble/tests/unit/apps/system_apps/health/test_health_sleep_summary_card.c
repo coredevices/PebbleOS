@@ -7,7 +7,6 @@
 #include <pbl/util/units.h>
 
 #include <apps/system/health/data.h>
-#include <apps/system/health/data_private.h>
 #include <apps/system/health/sleep_summary_card.h>
 #include <pebble/services/time.h>
 

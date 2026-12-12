@@ -3,7 +3,7 @@
 
 #include "display.h"
 
-#include "notifications_private.h"
+#include "content_size.h"
 #include "window.h"
 
 #include <stdio.h>

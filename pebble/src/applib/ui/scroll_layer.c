@@ -1,7 +1,8 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "scroll_layer_private.h"
+#include "scroll_layer.h"
+
 #include "shadows.h"
 
 #include <pbl/kernel/assert.h>

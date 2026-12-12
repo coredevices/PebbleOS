@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "serial_private.h"
+#include "serial.h"
 
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/time.h>

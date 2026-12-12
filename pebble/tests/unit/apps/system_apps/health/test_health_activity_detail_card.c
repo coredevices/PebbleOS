@@ -6,7 +6,6 @@
 
 #include <apps/system/health/activity_detail_card.h>
 #include <apps/system/health/data.h>
-#include <apps/system/health/data_private.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/progress.h>
 

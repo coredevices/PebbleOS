@@ -6,7 +6,7 @@
 #include <pbl/kernel/assert.h>
 #include <pbl/util/trig.h>
 
-#include <apps/system/settings/notifications_private.h>
+#include <apps/system/settings/content_size.h>
 #include <pbl_test.h>
 #include <pebble/applib/preferred_content_size.h>
 #include <pebble/applib/ui/animation_interpolate.h>
@@ -15,7 +15,7 @@
 #include <pebble/popups/notifications/notification_window.h>
 #include <pebble/popups/notifications/notifications_presented_list.h>
 #include <pebble/services/timeline/notification_layout.h>
-#include <popups/notifications/notification_window_private.h>
+#include <popups/notifications/notification_window.h>
 #include <resource/timeline_resource_ids.auto.h>
 
 // Stubs

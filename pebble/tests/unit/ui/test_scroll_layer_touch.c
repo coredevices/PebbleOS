@@ -3,7 +3,7 @@
 
 #include <pbl/kernel/time.h>
 
-#include <applib/ui/scroll_layer_private.h>
+#include <applib/ui/scroll_layer.h>
 #include <fake_rtc.h>
 #include <pbl_test.h>
 #include <pebble/applib/ui/animation_private.h>

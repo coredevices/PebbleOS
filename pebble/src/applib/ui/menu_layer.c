@@ -24,7 +24,7 @@
 #include <pebble/shell/system_theme.h>
 
 #ifdef CONFIG_TOUCH
-#include "scroll_layer_private.h"
+#include "scroll_layer.h"
 
 #include <pbl/kernel/time.h>
 

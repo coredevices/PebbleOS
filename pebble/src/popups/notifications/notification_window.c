@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "notification_window_private.h"
+#include "notification_window.h"
 
 #include <inttypes.h>
 #include <stdio.h>

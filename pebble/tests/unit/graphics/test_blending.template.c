@@ -3,7 +3,7 @@
 
 #include <pebble/applib/graphics/graphics.h>
 #include <pebble/applib/graphics/framebuffer.h>
-#include <applib/graphics/bitblt_private.h>
+#include <applib/graphics/bitblt.h>
 
 #include <pebble/applib/ui/window_private.h>
 #include <pebble/applib/ui/layer.h>

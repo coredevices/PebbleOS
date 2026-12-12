@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "menu_layer_private.h"
+#include "menu_layer.h"
 
 #include <pbl/kernel/assert.h>
 #include <pbl/kernel/compiler.h>

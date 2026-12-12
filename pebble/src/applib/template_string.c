@@ -1,7 +1,7 @@
 /* SPDX-FileCopyrightText: 2024 Google LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
-#include "template_string_private.h"
+#include "template_string.h"
 
 #include <ctype.h>
 #include <limits.h>

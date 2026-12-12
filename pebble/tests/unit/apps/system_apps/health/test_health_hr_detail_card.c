@@ -7,7 +7,6 @@
 #include <pbl/util/units.h>
 
 #include <apps/system/health/data.h>
-#include <apps/system/health/data_private.h>
 #include <apps/system/health/detail_card.h>
 #include <apps/system/health/hr_detail_card.h>
 
