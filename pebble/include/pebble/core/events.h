@@ -9,6 +9,7 @@
 #include <pbl/drivers/power/battery.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/kernel/msgq.h>
+#include <pbl/kernel/work.h>
 #include <pbl/pp/protocol.h>
 
 #include <pebble/applib/accel_service.h>
@@ -734,7 +735,14 @@ void event_put_from_process(PebbleTask task, PebbleEvent *event);
 //! Like event_put_from_app but it's allowed to fail.
 bool event_try_put_from_process(PebbleTask task, PebbleEvent *event);
 
-bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout);
+//! Take the next event posted to Main, without waiting
+bool event_take(PebbleEvent *event);
+
+//! Whether an event is waiting for Main
+bool events_pending(void);
+
+//! Submit @p work on @p q whenever an event is posted to Main
+void events_set_work(struct pbl_workq *q, struct pbl_work *work);
 
 //! Return the allocated buffer within an event, if applicable
 void *event_get_buffer(PebbleEvent *event);

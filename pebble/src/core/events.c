@@ -38,8 +38,7 @@ static PBL_MSGQ_DEFINE(s_from_worker_event_queue, sizeof(PebbleEvent), MAX_FROM_
 // from_app queues.
 static PBL_MSGQ_DEFINE(s_from_kernel_event_queue, sizeof(PebbleEvent), MAX_FROM_MAIN_EVENTS);
 
-// This queue set contains the s_kernel_event_queue, s_from_app_event_queue, and
-// s_from_worker_event_queue queues
+// The queues Main takes events from
 static PBL_POLL_GROUP_DEFINE(s_system_event_queue_set);
 
 uint32_t s_current_event;
@@ -108,6 +107,7 @@ void events_init(void) {
                 "You made the PebbleEvent bigger! It should be no more than 12");
 #endif
 
+  pbl_poll_group_add(&s_system_event_queue_set, &s_from_kernel_event_queue);
   pbl_poll_group_add(&s_system_event_queue_set, &s_kernel_event_queue);
   pbl_poll_group_add(&s_system_event_queue_set, &s_from_app_event_queue);
   pbl_poll_group_add(&s_system_event_queue_set, &s_from_worker_event_queue);
@@ -248,7 +248,7 @@ bool event_try_put_from_process(PebbleTask task, PebbleEvent *event) {
   return prv_try_event_put(queue, event);
 }
 
-bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout) {
+bool event_take(PebbleEvent *event) {
   s_current_event = 0;
 
   // We must prioritize the from_kernel queue and always empty that first in order to avoid
@@ -263,7 +263,7 @@ bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout) {
   }
 
   // Wait for either the from_app, from_worker, or kernel queue to be ready.
-  struct pbl_msgq *activated_queue = pbl_poll_group_wait(&s_system_event_queue_set, timeout);
+  struct pbl_msgq *activated_queue = pbl_poll_group_wait(&s_system_event_queue_set, PBL_NO_WAIT);
   if (!activated_queue) {
     return false;
   }
@@ -301,6 +301,14 @@ bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout) {
 
   s_current_event = prv_get_fancy_type_from_event(event);
   return true;
+}
+
+bool events_pending(void) {
+  return !pbl_poll_group_is_empty(&s_system_event_queue_set);
+}
+
+void events_set_work(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_poll_group_set_work(&s_system_event_queue_set, q, work);
 }
 
 static void *prv_buffer_slot(PebbleEvent *event) {

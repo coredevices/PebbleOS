@@ -3,7 +3,12 @@
 
 #pragma once
 
+#include <pbl/kernel/work.h>
+
 #include <pebble/core/events.h>
+
+//! Work queue of the Main task, which also takes the events posted to it
+extern struct pbl_workq main_workq;
 
 //! Adds an event to the launcher's queue that will call the callback with
 //! arbitrary data as argument. Make sure that data points to memory that lives
