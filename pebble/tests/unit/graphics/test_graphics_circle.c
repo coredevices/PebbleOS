@@ -12,10 +12,10 @@
 
 // stubs
 
-GBitmap *graphics_capture_frame_buffer(GContext *ctx) {
+GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
   return nullptr;
 }
-bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
+bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
   return true;
 }
 

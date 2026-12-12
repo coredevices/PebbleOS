@@ -71,7 +71,7 @@ PBL_T_MOCKABLE void graphics_line_draw_1px_aa(GContext *ctx, GPoint p0, GPoint p
   int16_t dx, dy, tmp, xi;
 
   // Grabbing framebuffer for drawing and stroke color to blend
-  GBitmap *framebuffer = graphics_capture_frame_buffer(ctx);
+  GBitmap *framebuffer = graphics_capture_frame_buffer_native(ctx);
   GColor stroke_color = ctx->draw_state.stroke_color;
 
   if (!framebuffer) {
@@ -193,7 +193,7 @@ PBL_T_MOCKABLE void graphics_line_draw_1px_aa(GContext *ctx, GPoint p0, GPoint p
   }
 
   // Release the framebuffer after we're done
-  graphics_release_frame_buffer(ctx, framebuffer);
+  graphics_release_frame_buffer_native(ctx, framebuffer);
 }
 #endif // PBL_COLOR
 

@@ -68,6 +68,15 @@ bool graphics_release_frame_buffer(GContext *ctx, GBitmap *buffer) {
   return true;
 }
 
+// The drawing code captures the frame buffer through these
+GBitmap *graphics_capture_frame_buffer_native(GContext *ctx) {
+  return graphics_capture_frame_buffer(ctx);
+}
+
+bool graphics_release_frame_buffer_native(GContext *ctx, GBitmap *buffer) {
+  return graphics_release_frame_buffer(ctx, buffer);
+}
+
 GContext *graphics_context_get_current_context(void) {
   return &s_ctx;
 }
