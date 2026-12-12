@@ -306,6 +306,11 @@ void ecompass_service_handle(void) {
     return;
   }
 
+#ifdef CONFIG_SENSOR_MAG_SIM
+  // The simulator sets the heading directly: ecompass_sim_set_heading()
+  return;
+#endif
+
   MagData mag_data;
   pbl_mutex_lock(&s_mag_mutex, PBL_FOREVER);
   mag_data = s_mag_sample;
@@ -401,6 +406,18 @@ void ecompass_service_handle(void) {
   s_last_heading = e.compass_data.magnetic_heading;
   event_put(&e);
 }
+
+#ifdef CONFIG_SENSOR_MAG_SIM
+void ecompass_sim_set_heading(int32_t heading, CompassStatus status) {
+  s_last_heading = heading;
+  s_current_cal_status = status;
+
+  event_put(&(PebbleEvent){
+    .type = PEBBLE_COMPASS_DATA_EVENT,
+    .compass_data = {.magnetic_heading = heading, .calib_status = status},
+  });
+}
+#endif
 
 //////////////////////////////////////////////////////////////////////////////////
 // System call handlers
