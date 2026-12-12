@@ -105,13 +105,7 @@ static void prv_assert_handler_list_node_in_userspace(const EventServiceInfo *ha
 // Event types the applib services subscribe to on behalf of apps and workers. Other types carry
 // system or other processes' data and are kernel-only.
 static bool prv_event_type_subscribable_from_user(PebbleEventType type) {
-  switch (type) {
-    case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
-    case PEBBLE_APP_DID_CHANGE_FOCUS_EVENT:
-      return true;
-    default:
-      return false;
-  }
+  return false;
 }
 
 PBL_SYSCALL(void, sys_event_service_client_subscribe,

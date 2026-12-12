@@ -50,8 +50,6 @@ typedef enum {
   PEBBLE_PROCESS_KILL_EVENT,
   PEBBLE_CALLBACK_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
-  PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
-  PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
   //! A request from the app to the outbox service to handle a message.
   //! @note The consuming service must call app_outbox_service_consume_message() to clean up.
   //! In case the event is dropped because the queue is reset, cleanup happens by events.c in
@@ -86,10 +84,6 @@ typedef struct PBL_PACKED { // 2 bytes
   PebbleTask task;
 } PebbleKillEvent;
 
-typedef struct PBL_PACKED { // 1 byte
-  bool in_focus;
-} PebbleAppFocusEvent;
-
 typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
   union PBL_PACKED {
     // TODO: kill these old events
@@ -98,7 +92,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleNewAppMessageEvent new_app_message;
     PebbleSubscriptionEvent subscription;
     PebbleKillEvent kill;
-    PebbleAppFocusEvent app_focus;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

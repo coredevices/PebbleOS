@@ -25,6 +25,7 @@
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/blob_db/api.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/imaging.h>
 #include <pebble/services/music.h>
 #include <pebble/services/music_endpoint.h>
@@ -202,8 +203,22 @@ static struct observer s_music_observer = {
   .fn = prv_music_changed,
 };
 
+static void prv_app_will_focus(void *data, void *context) {
+  if ((bool)(uintptr_t)data) {
+    app_idle_timeout_resume();
+  } else {
+    app_idle_timeout_pause();
+  }
+}
+
+static struct observer s_app_will_focus_observer = {
+  .observers = &app_will_focus_observers,
+  .fn = prv_app_will_focus,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
+  observer_add(&s_app_will_focus_observer);
   observer_add(&s_battery_state_observer);
   observer_add(&s_alarm_observer);
   observer_add(&s_notification_observer);
@@ -231,21 +246,4 @@ void shell_event_loop_init(void) {
     activity_start_tracking(false /*test_mode*/);
   }
   workout_service_init();
-}
-
-void shell_event_loop_handle_event(PebbleEvent *e) {
-  switch (e->type) {
-    case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
-      if (e->app_focus.in_focus) {
-        app_idle_timeout_resume();
-      } else {
-        app_idle_timeout_pause();
-      }
-      return;
-
-      return;
-
-    default:
-      break; // don't care
-  }
 }

@@ -395,14 +395,11 @@ static void prv_compositor_flush(void) {
   compositor_display_update(prv_handle_display_update_complete);
 }
 
+OBSERVERS_DEFINE(app_will_focus_observers);
+OBSERVERS_DEFINE(app_did_focus_observers);
+
 static void prv_send_did_focus_event(bool in_focus) {
-  PebbleEvent event = {
-    .type = PEBBLE_APP_DID_CHANGE_FOCUS_EVENT,
-    .app_focus = {
-      .in_focus = in_focus,
-    },
-  };
-  event_put(&event);
+  observers_notify(&app_did_focus_observers, (void *)(uintptr_t)in_focus);
 }
 
 static bool prv_should_render(void) {

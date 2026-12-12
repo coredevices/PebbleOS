@@ -41,7 +41,7 @@
 struct _reent;
 
 typedef struct ApplibInternalEventsInfo {
-  EventServiceInfo will_focus_event;
+  struct observer will_focus_observer;
   struct observer button_observer;
   struct observer legacy2_status_bar_change_observer;
   struct observer dark_mode_observer;
@@ -50,8 +50,8 @@ typedef struct ApplibInternalEventsInfo {
 
 typedef struct AppFocusState {
   AppFocusHandlers handlers;
-  EventServiceInfo will_focus_info;
-  EventServiceInfo did_focus_info;
+  struct observer will_focus_observer;
+  struct observer did_focus_observer;
 } AppFocusState;
 
 typedef struct TextRenderState {

@@ -459,8 +459,6 @@ static void PBL_NOINLINE prv_handle_event(PebbleEvent *e) {
   if (!launcher_panic_get_current_error()) {
     prv_extended_event_handler(e);
   }
-
-  shell_event_loop_handle_event(e);
 }
 
 static void prv_battery_connection_changed(void *data, void *context) {

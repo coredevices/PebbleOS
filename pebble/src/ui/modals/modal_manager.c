@@ -22,6 +22,7 @@
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
 #include <pebble/process_state/app_state/app_state.h>
+#include <pebble/services/compositor/compositor.h>
 #include <pebble/services/compositor/compositor_transitions.h>
 #include <pebble/shell/normal/app_idle_timeout.h>
 #include <pebble/shell/normal/watchface.h>
@@ -109,13 +110,7 @@ static void prv_send_will_focus_event(bool in_focus) {
 
   s_focus_lost = in_focus;
 
-  PebbleEvent event = {
-    .type = PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
-    .app_focus = {
-      .in_focus = in_focus,
-    }
-  };
-  event_put(&event);
+  observers_notify(&app_will_focus_observers, (void *)(uintptr_t)in_focus);
 }
 
 #ifdef CONFIG_TOUCH
