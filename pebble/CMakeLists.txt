@@ -94,6 +94,7 @@ endif()
 foreach(dir ${dirs})
   add_subdirectory(src/${dir} ${pebble_bin}/${dir})
 endforeach()
+add_subdirectory(lib ${pebble_bin}/lib)
 
 file(GLOB sources CONFIGURE_DEPENDS src/*.c)
 target_sources(app PRIVATE ${sources})
