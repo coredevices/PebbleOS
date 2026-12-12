@@ -14,6 +14,7 @@
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
+#include <pebble/core/main_queue.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_run_state.h>
 #include <pebble/process_management/pebble_process_md.h>
@@ -264,26 +265,67 @@ void event_put(PebbleEvent *event) {
 }
 
 // Events the loop takes, and what it gave the event service after handling them. An event of
-// type PEBBLE_NUM_EVENTS stands for a wait that timed out.
+// type PEBBLE_NUM_EVENTS stands for a run that found no event.
 static PebbleEvent s_script[MAX_EVENTS];
 static size_t s_script_len;
 static size_t s_script_pos;
 static PebbleEvent s_handled[MAX_EVENTS];
 static size_t s_num_handled;
 
-bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout) {
-  if (s_script_pos == s_script_len) {
-    // Leave the endless loop.
-    pbl_test_panic();
-    pbl_test_fail("event loop ran out of events");
-  }
+bool event_take(PebbleEvent *event) {
+  pbl_test_assert_lt(s_script_pos, s_script_len);
   *event = s_script[s_script_pos++];
   return event->type != PEBBLE_NUM_EVENTS;
+}
+
+bool main_queue_pending(void) {
+  return s_script_pos < s_script_len;
 }
 
 void event_service_handle_event(PebbleEvent *e) {
   pbl_test_assert_lt(s_num_handled, MAX_EVENTS);
   s_handled[s_num_handled++] = *e;
+}
+
+// Main's work queue: the event work runs whenever it is submitted, as the queued events do.
+static const struct pbl_workq_ops *s_workq_ops;
+static struct pbl_work *s_event_work;
+static bool s_event_work_submitted;
+static int s_num_event_work_runs;
+
+void pbl_workq_set_ops(struct pbl_workq *q, const struct pbl_workq_ops *ops) {
+  pbl_test_assert_ptr_eq(q, &main_workq);
+  s_workq_ops = ops;
+}
+
+void main_queue_set_work(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert_ptr_eq(q, &main_workq);
+  s_event_work = work;
+}
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert_ptr_eq(q, &main_workq);
+  pbl_test_assert_ptr_eq(work, s_event_work);
+  s_event_work_submitted = true;
+  return true;
+}
+
+void pbl_workq_thread(void *arg) {
+  struct pbl_workq *q = arg;
+  pbl_test_assert_ptr_eq(q, &main_workq);
+  // Queueing the first event submits the work.
+  s_event_work_submitted = main_queue_pending();
+  while (s_event_work_submitted) {
+    s_event_work_submitted = false;
+    s_workq_ops->wait(q, true);
+    s_workq_ops->wait(q, false);
+    s_event_work->fn(s_event_work);
+    s_num_event_work_runs++;
+    s_workq_ops->done(q);
+  }
+  // Leave the endless loop.
+  pbl_test_panic();
+  pbl_test_fail("event loop ran out of events");
 }
 
 static void prv_run_events(const PebbleEvent *events, size_t num_events) {
@@ -294,6 +336,7 @@ static void prv_run_events(const PebbleEvent *events, size_t num_events) {
   s_script_len = num_events;
   s_script_pos = 0;
   s_num_handled = 0;
+  s_num_event_work_runs = 0;
   pbl_test_assert_panic(launcher_main_loop());
 }
 
@@ -396,10 +439,14 @@ PBL_TEST(event_loop, events_reach_service_and_cleanup) {
     {.type = PEBBLE_RENDER_READY_EVENT, .task_mask = 1 << PebbleTask_Main},
   };
   prv_run_events(events, PBL_ARRAY_SIZE(events));
-  // The timed out wait is skipped, the masked event is not handled by Main.
+  // One event per run. A run without an event is skipped, the masked event is not handled by
+  // Main.
+  pbl_test_assert_eq(s_num_event_work_runs, 3);
   pbl_test_assert_eq(s_num_handled, 2);
   pbl_test_assert_eq(event_cleanup_fake.call_count, 2);
-  pbl_test_assert_eq(modal_manager_event_loop_upkeep_fake.call_count, 2);
+  pbl_test_assert_eq(modal_manager_event_loop_upkeep_fake.call_count, 3);
+  pbl_test_assert_eq(pbl_task_wdt_set_waiting_fake.call_count, 6);
+  pbl_test_assert(!pbl_task_wdt_set_waiting_fake.arg0_val);
   pbl_test_assert_eq(compositor_app_render_ready_fake.call_count, 1);
   pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
 }

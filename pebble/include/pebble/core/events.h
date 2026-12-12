@@ -731,7 +731,8 @@ void event_put_from_process(PebbleTask task, PebbleEvent *event);
 //! Like event_put_from_app but it's allowed to fail.
 bool event_try_put_from_process(PebbleTask task, PebbleEvent *event);
 
-bool event_take_timeout(PebbleEvent *event, pbl_timeout_t timeout);
+//! Take the next event posted to Main, without waiting
+bool event_take(PebbleEvent *event);
 
 //! Return the allocated buffer within an event, if applicable
 void *event_get_buffer(PebbleEvent *event);
