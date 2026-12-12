@@ -5,9 +5,9 @@
 
 #include <pbl/kernel/fatal.h>
 
-#include <pebble/applib/graphics/gdraw_command.h>
-#include <pebble/applib/graphics/gdraw_command_private.h>
-#include <pebble/applib/graphics/gpath.h>
+#include <pebble/graphics/draw/gdraw_command.h>
+#include <pebble/graphics/draw/gdraw_command_private.h>
+#include <pebble/graphics/draw/gpath.h>
 
 bool gdraw_command_validate(GDrawCommand *command, size_t size) {
   if ((size < gdraw_command_get_data_size(command))) {

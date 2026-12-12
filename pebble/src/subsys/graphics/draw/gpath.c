@@ -7,10 +7,10 @@
 #include <pbl/util/misc.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/gpath.h>
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_private.h>
 #include <pebble/graphics/draw/alloc.h>
+#include <pebble/graphics/draw/gpath.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/graphics_private.h>
 
 #if CONFIG_GRAPHICS_DRAW_FORMAT_8BIT
 static void prv_fill_points_with_cb_aa(GContext *ctx, const GPointUnaligned *points,

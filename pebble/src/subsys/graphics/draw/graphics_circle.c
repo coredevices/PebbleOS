@@ -10,9 +10,9 @@
 #include <pbl/util/testing.h>
 #include <pbl/util/trig.h>
 
-#include <pebble/applib/graphics/graphics.h>
-#include <pebble/applib/graphics/graphics_circle.h>
-#include <pebble/applib/graphics/graphics_private.h>
+#include <pebble/graphics/draw/graphics.h>
+#include <pebble/graphics/draw/graphics_circle.h>
+#include <pebble/graphics/draw/graphics_private.h>
 
 static const GCornerMask radius_quadrants[QUADRANTS_NUM] = {
   GCornerTopRight, GCornerBottomRight, GCornerBottomLeft, GCornerTopLeft

@@ -6,6 +6,7 @@
 #include <pbl/util/struct.h>
 
 #include <applib/applib_malloc.auto.h>
+#include <pebble/applib/graphics/graphics_bitmap.h>
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/ui/kino/kino_reel_gbitmap_private.h>
 #include <pebble/syscall/syscall.h>

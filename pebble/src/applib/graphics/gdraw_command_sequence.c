@@ -5,6 +5,7 @@
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/applib_resource_private.h>
+#include <pebble/applib/graphics/gdraw_command.h>
 #include <pebble/applib/graphics/gdraw_command_private.h>
 #include <pebble/applib/graphics/gdraw_command_sequence.h>
 #include <pebble/syscall/syscall.h>
