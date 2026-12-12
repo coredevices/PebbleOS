@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -227,6 +228,27 @@ int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from
                      pbl_timeout_t timeout);
 
 /**
+ * @brief Get the local address and port of a socket.
+ *
+ * @param s Socket.
+ * @param[out] addr Address and port the socket is bound to: port 0 before it is, and any address
+ * for a datagram socket or a listening one bound to none. A connection has the address it sends
+ * from.
+ * @return 0 or @c -EBADF.
+ */
+int pbl_net_get_local(int s, struct pbl_net_sockaddr *addr);
+
+/**
+ * @brief Get the peer of a socket.
+ *
+ * @param s Socket.
+ * @param[out] addr Address and port of the peer of a connected datagram socket, or of a
+ * connection.
+ * @return 0, @c -EBADF, or @c -ENOTCONN without a peer.
+ */
+int pbl_net_get_peer(int s, struct pbl_net_sockaddr *addr);
+
+/**
  * @brief Keep a socket to one interface.
  *
  * It then sends by that interface alone, by its networks and its gateway whatever the others
@@ -319,6 +341,20 @@ struct pbl_net_keepalive {
  * @return 0, @c -EBADF, @c -EOPNOTSUPP for a datagram socket, or @c -EINVAL for a value of 0.
  */
 int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka);
+
+/**
+ * @brief Send small segments at once on a stream socket.
+ *
+ * Off by default: data less than a segment waits while data sent before is not acknowledged, so
+ * that many small writes go as few segments. For requests and answers written in pieces, which
+ * would wait for the peer's delayed acknowledgments. Connections that a listening socket accepts
+ * take its setting.
+ *
+ * @param s Stream socket.
+ * @param on Whether small segments go at once.
+ * @return 0, @c -EBADF, or @c -EOPNOTSUPP for a datagram socket.
+ */
+int pbl_net_set_nodelay(int s, bool on);
 
 /** @brief Data, a connection or the end of the stream to receive. */
 #define PBL_NET_POLLIN 0x01U

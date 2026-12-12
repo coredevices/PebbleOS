@@ -25,6 +25,9 @@ struct prv_sock {
   const void *msg;
   // The last message could not be posted
   bool missed;
+#ifdef CONFIG_NET_BSD_SOCKETS
+  struct pbl_net__bsd_sock bsd;
+#endif
 };
 
 struct prv_poller {
@@ -327,6 +330,7 @@ struct io_arg {
   void *buf;
   size_t len;
   struct pbl_net_sockaddr *from;
+  bool trunc;
 };
 
 static int prv_send(struct prv_sock *so, void *arg) {
@@ -355,7 +359,7 @@ static int prv_recv(struct prv_sock *so, void *arg) {
   int ret;
 
   if (so->type == PBL_NET_DGRAM) {
-    return pbl_net__udp_recv(prv_udp(so), io->buf, io->len, io->from);
+    return pbl_net__udp_recv(prv_udp(so), io->buf, io->len, io->from, io->trunc);
   }
 
   ret = pbl_net__tcp_recv(so->id, io->buf, io->len);
@@ -372,11 +376,16 @@ int pbl_net_recv(int s, void *buf, size_t len, pbl_timeout_t timeout) {
   return prv_wait(s, timeout, prv_recv, &io);
 }
 
-int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
-                     pbl_timeout_t timeout) {
-  struct io_arg io = {.buf = buf, .len = len, .from = from};
+int pbl_net__sock_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
+                           pbl_timeout_t timeout, bool trunc) {
+  struct io_arg io = {.buf = buf, .len = len, .from = from, .trunc = trunc};
 
   return prv_wait(s, timeout, prv_recv, &io);
+}
+
+int pbl_net_recvfrom(int s, void *buf, size_t len, struct pbl_net_sockaddr *from,
+                     pbl_timeout_t timeout) {
+  return pbl_net__sock_recvfrom(s, buf, len, from, timeout, false);
 }
 
 int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_sockaddr *to) {
@@ -403,6 +412,47 @@ int pbl_net_sendto(int s, const void *data, size_t len, const struct pbl_net_soc
   pbl_net__unlock();
 
   return ret;
+}
+
+static int prv_get_addr(int s, struct pbl_net_sockaddr *addr, bool peer) {
+  bool locked = pbl_net__lock();
+  const struct prv_sock *so;
+  int ret = 0;
+
+  if (!locked) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type == PBL_NET_DGRAM) {
+    const struct pbl_net__sock *sk = prv_udp(so);
+
+    if (!peer) {
+      *addr = sk->local;
+    } else if (sk->connected) {
+      *addr = sk->peer;
+    } else {
+      ret = -ENOTCONN;
+    }
+  } else if (peer) {
+    ret = pbl_net__tcp_peer(so->id, addr);
+  } else {
+    pbl_net__tcp_local(so->id, addr);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
+int pbl_net_get_local(int s, struct pbl_net_sockaddr *addr) {
+  return prv_get_addr(s, addr, false);
+}
+
+int pbl_net_get_peer(int s, struct pbl_net_sockaddr *addr) {
+  return prv_get_addr(s, addr, true);
 }
 
 int pbl_net_bind_to_if(int s, int ifindex) {
@@ -542,6 +592,28 @@ int pbl_net_set_keepalive(int s, const struct pbl_net_keepalive *ka) {
   return ret;
 }
 
+int pbl_net_set_nodelay(int s, bool on) {
+  struct prv_sock *so;
+  int ret = 0;
+
+  if (!pbl_net__lock()) {
+    return -EBADF;
+  }
+
+  so = prv_get(s);
+  if (so == nullptr) {
+    ret = -EBADF;
+  } else if (so->type != PBL_NET_STREAM) {
+    ret = -EOPNOTSUPP;
+  } else {
+    pbl_net__tcp_set_nodelay(so->id, on);
+  }
+
+  pbl_net__unlock();
+
+  return ret;
+}
+
 static uint8_t prv_ready(const struct prv_sock *so) {
   if (so->type == PBL_NET_DGRAM) {
     return (prv_udp(so)->ring_used != 0U ? PBL_NET_POLLIN : 0U) | PBL_NET_POLLOUT;
@@ -624,6 +696,33 @@ int pbl_net_poll(struct pbl_net_pollfd *fds, size_t n, pbl_timeout_t timeout) {
 
   return ready;
 }
+
+#ifdef CONFIG_NET_BSD_SOCKETS
+struct pbl_net__bsd_sock *pbl_net__sock_bsd(int s, uint8_t *type) {
+  struct prv_sock *so = prv_get(s);
+
+  if (so == nullptr) {
+    return nullptr;
+  }
+
+  *type = so->type;
+
+  return &so->bsd;
+}
+
+int pbl_net__sock_error(int s) {
+  const struct prv_sock *so = prv_get(s);
+  int ret;
+
+  if (so == nullptr || so->type != PBL_NET_STREAM) {
+    return 0;
+  }
+
+  ret = pbl_net__tcp_status(so->id);
+
+  return ret == -EINPROGRESS || ret == -ENOTCONN ? 0 : ret;
+}
+#endif
 
 int pbl_net_close(int s) {
   bool locked = pbl_net__lock();

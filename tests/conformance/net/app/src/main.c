@@ -1,6 +1,8 @@
 /* SPDX-FileCopyrightText: 2026 Core Devices LLC */
 /* SPDX-License-Identifier: Apache-2.0 */
 
+#include "bsd.h"
+
 #include <errno.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -8,6 +10,7 @@
 #include <string.h>
 
 #include <pbl/kernel/delay.h>
+#include <pbl/kernel/thread.h>
 #include <pbl/kernel/time.h>
 #include <pbl/net/dns.h>
 #include <pbl/net/http.h>
@@ -938,7 +941,22 @@ static void prv_stream(int s) {
 }
 
 // Up until killed, printing the IPv6 addresses whenever they change
+PBL_THREAD_STACK_DEFINE(s_bsd_stack, 8192);
+static struct pbl_thread s_bsd;
+
+static void prv_bsd(void *arg) {
+  bsd_run();
+}
+
 int main(void) {
+  static const struct pbl_thread_attr bsd_attr = {
+    .name = "BSD",
+    .entry = prv_bsd,
+    .prio = 1,
+    .privileged = true,
+    .stack = s_bsd_stack,
+    .stack_size = sizeof(s_bsd_stack),
+  };
   struct pbl_net_ipv6_addr addrs[MAX_ADDRS];
   struct pbl_net_ipv6_addr last[MAX_ADDRS];
   struct pbl_net_ipv4_config cfg, last_cfg = {0};
@@ -972,6 +990,12 @@ int main(void) {
       prv_open(PBL_NET_IPV6, PBL_NET_STREAM, HTTPS_PORT) < 0) {
     printf("net: services failed\n");
     return -1;
+  }
+
+  ret = pbl_thread_create(&s_bsd, &bsd_attr);
+  if (ret != 0) {
+    printf("net: thread failed (%d)\n", ret);
+    return ret;
   }
 
   for (;;) {
