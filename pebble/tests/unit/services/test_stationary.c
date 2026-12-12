@@ -4,8 +4,8 @@
 #include <fake_work.h>
 #include <pbl_test.h>
 #include <pebble/applib/accel_service_private.h>
-#include <pebble/applib/event_service_client.h>
 #include <pebble/core/event_loop.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>
@@ -68,15 +68,17 @@ static void prv_run_launcher(void) {
   s_num_callbacks = 0;
 }
 
-static EventServiceInfo *s_button_info;
+struct pbl_wire_channel button_chan;
 
-void event_service_client_subscribe(EventServiceInfo *service_info) {
-  pbl_test_assert_eq(service_info->type, PEBBLE_BUTTON_DOWN_EVENT);
-  s_button_info = service_info;
+static struct pbl_wire_subscriber *s_button_info;
+
+void pbl_wire_subscribe(struct pbl_wire_subscriber *subscriber) {
+  pbl_test_assert(subscriber->chan == &button_chan);
+  s_button_info = subscriber;
 }
 
-void event_service_client_unsubscribe(EventServiceInfo *service_info) {
-  if (s_button_info == service_info) {
+void pbl_wire_unsubscribe(struct pbl_wire_subscriber *subscriber) {
+  if (s_button_info == subscriber) {
     s_button_info = nullptr;
   }
 }
@@ -152,11 +154,14 @@ static void prv_enter_stationary(void) {
   pbl_test_assert(prv_is_stationary());
 }
 
-static void prv_press_button(void) {
-  PebbleEvent e = {.type = PEBBLE_BUTTON_DOWN_EVENT};
-
+static void prv_button(bool down) {
   pbl_test_assert(s_button_info != nullptr);
-  s_button_info->handler(&e, s_button_info->context);
+  s_button_info->fn(button_event_pack((struct button_event){.id = BUTTON_ID_SELECT, .down = down}),
+                    s_button_info->context);
+}
+
+static void prv_press_button(void) {
+  prv_button(true);
 }
 
 PBL_TEST_SETUP(stationary) {
@@ -272,6 +277,14 @@ PBL_TEST(stationary, button_wakes_up_to_peek) {
 
   pbl_test_assert(!s_session_open);
   pbl_test_assert_eq(s_runlevel, RunLevel_Normal);
+}
+
+PBL_TEST(stationary, button_wakes_up_only_when_pressed) {
+  prv_enter_stationary();
+
+  prv_button(false);
+
+  pbl_test_assert(prv_is_stationary());
 }
 
 PBL_TEST(stationary, motion_while_peeking_wakes_up) {

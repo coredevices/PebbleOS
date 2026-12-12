@@ -61,10 +61,10 @@ PBL_INPUT_CALLBACK_DEFINE(prv_input_cb, NULL);
 
 The firmware has three listeners:
 
-- `pebble/src/core/input_buttons.c` turns key events into
-  `PEBBLE_BUTTON_DOWN_EVENT` / `PEBBLE_BUTTON_UP_EVENT`, so the click
-  recognizers and everything above them are unchanged. It also tracks the
-  held buttons and swaps up and down while the watch is rotated.
+- `pebble/src/core/input_buttons.c` hands key events to Main, which
+  publishes them on `button_chan`, so the click recognizers and everything
+  above them are unchanged. It also tracks the held buttons and swaps up and
+  down while the watch is rotated.
 - The touch service (`pebble/src/services/touch/touch.c`) collects each report and
   passes it to `touch_handle_update()` and `touch_handle_gesture()`.
 - `pebble/src/system/reset_keys.c` hard resets the watch when BACK and SELECT are

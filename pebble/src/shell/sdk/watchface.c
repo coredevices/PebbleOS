@@ -90,22 +90,16 @@ void watchface_init(void) {
   prv_watchface_configure_click_handlers();
 }
 
-void watchface_handle_button_event(PebbleEvent *e) {
+void watchface_handle_button(ButtonId id, bool down) {
   // Only handle button press if app state indicates that the app is still running
   // which is not in the process of closing
   WatchfaceData *data = &s_watchface_data;
   if (app_manager_get_task_context()->closing_state == ProcessRunState_Running) {
-    data->button_pressed = e->button.button_id;
-    switch (e->type) {
-      case PEBBLE_BUTTON_DOWN_EVENT:
-        click_recognizer_handle_button_down(&data->click_manager.recognizers[e->button.button_id]);
-        break;
-      case PEBBLE_BUTTON_UP_EVENT:
-        click_recognizer_handle_button_up(&data->click_manager.recognizers[e->button.button_id]);
-        break;
-      default:
-        pbl_panic("Invalid event type: %u", e->type);
-        break;
+    data->button_pressed = id;
+    if (down) {
+      click_recognizer_handle_button_down(&data->click_manager.recognizers[id]);
+    } else {
+      click_recognizer_handle_button_up(&data->click_manager.recognizers[id]);
     }
   }
 }

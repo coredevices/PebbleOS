@@ -197,11 +197,11 @@ PBL_TEST(event_service, no_service_no_delivery) {
 }
 
 PBL_TEST(event_service, current_task_handled_inline) {
-  event_service_init(PEBBLE_BUTTON_UP_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_Main, PEBBLE_BUTTON_UP_EVENT, &s_kernel_queue);
-  prv_subscribe(PebbleTask_App, PEBBLE_BUTTON_UP_EVENT, &s_app_queue);
+  event_service_init(PEBBLE_SUBSCRIPTION_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_Main, PEBBLE_SUBSCRIPTION_EVENT, &s_kernel_queue);
+  prv_subscribe(PebbleTask_App, PEBBLE_SUBSCRIPTION_EVENT, &s_app_queue);
 
-  PebbleEvent e = {.type = PEBBLE_BUTTON_UP_EVENT};
+  PebbleEvent e = {.type = PEBBLE_SUBSCRIPTION_EVENT};
   event_service_handle_event(&e);
   pbl_test_assert_eq(event_service_client_handle_event_fake.call_count, 1);
   pbl_test_assert_ptr_eq(event_service_client_handle_event_fake.arg0_val, &e);

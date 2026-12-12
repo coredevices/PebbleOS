@@ -14,6 +14,7 @@
 #include <pebble/core/comm_session.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
+#include <pebble/core/input_buttons.h>
 #include <pebble/core/main_queue.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/process_management/app_run_state.h>
@@ -45,8 +46,8 @@ FAKE_VOID_FUNC(app_idle_timeout_refresh);
 FAKE_VALUE_FUNC(bool, compositor_is_animating);
 FAKE_VALUE_FUNC(bool, modal_manager_get_enabled);
 FAKE_VALUE_FUNC(ModalProperty, modal_manager_get_properties);
-FAKE_VOID_FUNC(modal_manager_handle_button_event, PebbleEvent *);
-FAKE_VOID_FUNC(watchface_handle_button_event, PebbleEvent *);
+FAKE_VOID_FUNC(modal_manager_handle_button, ButtonId, bool);
+FAKE_VOID_FUNC(watchface_handle_button, ButtonId, bool);
 
 // Battery, backlight, render
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
@@ -130,8 +131,8 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(compositor_is_animating)                           \
   FAKE(modal_manager_get_enabled)                         \
   FAKE(modal_manager_get_properties)                      \
-  FAKE(modal_manager_handle_button_event)                 \
-  FAKE(watchface_handle_button_event)                     \
+  FAKE(modal_manager_handle_button)                       \
+  FAKE(watchface_handle_button)                           \
   FAKE(battery_is_usb_connected)                          \
   FAKE(battery_state_handle_connection_event)             \
   FAKE(light_enable_interaction)                          \
@@ -307,6 +308,7 @@ void pbl_workq_thread(void *arg) {
   pbl_test_fail("event loop ran out of events");
 }
 
+struct pbl_wire_channel button_chan;
 struct pbl_wire_channel touch_raw_chan;
 struct pbl_wire_channel touch_gesture_chan;
 
@@ -352,8 +354,26 @@ static void prv_run(PebbleEvent event) {
   prv_run_events(&event, 1);
 }
 
-static PebbleEvent prv_button(PebbleEventType type, ButtonId button) {
-  return (PebbleEvent){.type = type, .button.button_id = button};
+// Buttons passed on to the tasks
+static struct pbl_wire_domain s_app_domain;
+static int s_num_buttons_published;
+static struct button_event s_published_button;
+static bool s_button_app_masked;
+
+struct pbl_wire_domain *pebble_task_wire_domain(PebbleTask task) {
+  return (task == PebbleTask_App) ? &s_app_domain : nullptr;
+}
+
+void pbl_wire_publish_except(struct pbl_wire_channel *chan, const struct pbl_wire_domain *except,
+                             void *data) {
+  pbl_test_assert(chan == &button_chan);
+  s_num_buttons_published++;
+  s_published_button = button_event_unpack(data);
+  s_button_app_masked = (except == &s_app_domain);
+}
+
+static void prv_button(bool down, ButtonId button) {
+  launcher_handle_button(button_event_pack((struct button_event){.id = button, .down = down}));
 }
 
 static void prv_touch(TouchEventType type, int16_t x, int16_t y) {
@@ -397,6 +417,7 @@ PBL_TEST_SETUP(event_loop) {
   s_num_core_dumps = 0;
   s_num_posted = 0;
   s_num_posted_isr = 0;
+  s_num_buttons_published = 0;
   s_num_handled = 0;
   s_callback_count = 0;
   s_callback_data = nullptr;
@@ -518,46 +539,53 @@ PBL_TEST(event_loop, call_with_copy) {
 
 PBL_TEST(event_loop, button_on_watchface) {
   app_manager_is_watchface_running_fake.return_val = true;
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_SELECT));
-  pbl_test_assert_eq(light_button_pressed_fake.call_count, 2);
+  prv_button(true, BUTTON_ID_SELECT);
+  pbl_test_assert_eq(light_button_pressed_fake.call_count, 1);
   pbl_test_assert_eq(touch_session_arm_fake.arg0_val, TouchSessionArmSource_Button);
   pbl_test_assert_eq(app_idle_timeout_refresh_fake.call_count, 1);
-  pbl_test_assert_eq(watchface_handle_button_event_fake.call_count, 1);
-  pbl_test_assert(s_handled[0].task_mask & (1 << PebbleTask_App));
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_handle_button_fake.arg0_val, BUTTON_ID_SELECT);
+  pbl_test_assert(watchface_handle_button_fake.arg1_val);
+  pbl_test_assert(s_button_app_masked);
   pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 0);
 
-  prv_run(prv_button(PEBBLE_BUTTON_UP_EVENT, BUTTON_ID_SELECT));
-  pbl_test_assert_eq(light_button_released_fake.call_count, 3);
+  prv_button(false, BUTTON_ID_SELECT);
+  pbl_test_assert_eq(light_button_released_fake.call_count, 1);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 2);
+  pbl_test_assert(!watchface_handle_button_fake.arg1_val);
   pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 0);
 }
 
 PBL_TEST(event_loop, button_to_app) {
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_UP));
-  pbl_test_assert_eq(watchface_handle_button_event_fake.call_count, 0);
-  pbl_test_assert_eq(s_handled[0].task_mask, 0);
+  prv_button(true, BUTTON_ID_UP);
+  pbl_test_assert_eq(watchface_handle_button_fake.call_count, 0);
+  pbl_test_assert_eq(s_num_buttons_published, 1);
+  pbl_test_assert_eq(s_published_button.id, BUTTON_ID_UP);
+  pbl_test_assert(s_published_button.down);
+  pbl_test_assert(!s_button_app_masked);
 }
 
 PBL_TEST(event_loop, button_masked_while_animating_or_modal) {
   compositor_is_animating_fake.return_val = true;
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_UP));
-  pbl_test_assert(s_handled[0].task_mask & (1 << PebbleTask_App));
-  pbl_test_assert_eq(modal_manager_handle_button_event_fake.call_count, 0);
+  prv_button(true, BUTTON_ID_UP);
+  pbl_test_assert(s_button_app_masked);
+  pbl_test_assert_eq(modal_manager_handle_button_fake.call_count, 0);
   compositor_is_animating_fake.return_val = false;
 
   modal_manager_get_enabled_fake.return_val = true;
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_UP));
-  pbl_test_assert(s_handled[0].task_mask & (1 << PebbleTask_App));
-  pbl_test_assert_eq(modal_manager_handle_button_event_fake.call_count, 1);
+  prv_button(true, BUTTON_ID_UP);
+  pbl_test_assert(s_button_app_masked);
+  pbl_test_assert_eq(modal_manager_handle_button_fake.call_count, 1);
 
   // An unfocused modal leaves buttons to the app.
   modal_manager_get_properties_fake.return_val = ModalProperty_Unfocused;
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_UP));
-  pbl_test_assert_eq(s_handled[0].task_mask, 0);
-  pbl_test_assert_eq(modal_manager_handle_button_event_fake.call_count, 1);
+  prv_button(true, BUTTON_ID_UP);
+  pbl_test_assert(!s_button_app_masked);
+  pbl_test_assert_eq(modal_manager_handle_button_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, back_hold_force_quits) {
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_BACK));
+  prv_button(true, BUTTON_ID_BACK);
   pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 1);
   pbl_test_assert_ptr_eq(pbl_delayed_work_reschedule_fake.arg0_val, &pbl_sys_workq_high);
   struct pbl_delayed_work *dwork = pbl_delayed_work_reschedule_fake.arg1_val;
@@ -578,12 +606,12 @@ PBL_TEST(event_loop, back_hold_force_quits) {
 }
 
 PBL_TEST(event_loop, back_release_cancels_force_quit) {
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_BACK));
+  prv_button(true, BUTTON_ID_BACK);
   struct pbl_delayed_work *dwork = pbl_delayed_work_reschedule_fake.arg1_val;
   dwork->work.fn(&dwork->work);
 
   // Released before Main got to the callback.
-  prv_run(prv_button(PEBBLE_BUTTON_UP_EVENT, BUTTON_ID_BACK));
+  prv_button(false, BUTTON_ID_BACK);
   pbl_test_assert_eq(pbl_delayed_work_cancel_fake.call_count, 1);
   prv_run(s_posted[0]);
   pbl_test_assert_eq(app_manager_force_quit_to_launcher_fake.call_count, 0);
@@ -591,33 +619,33 @@ PBL_TEST(event_loop, back_release_cancels_force_quit) {
 
 PBL_TEST(event_loop, back_no_force_quit_for_system_run_levels) {
   process_metadata_get_run_level_fake.return_val = ProcessAppRunLevelSystem;
-  prv_run(prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_BACK));
+  prv_button(true, BUTTON_ID_BACK);
   pbl_test_assert_eq(pbl_delayed_work_reschedule_fake.call_count, 0);
 }
 
 PBL_TEST(event_loop, back_quickpresses_core_dump) {
-  PebbleEvent presses[10];
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(presses); i++) {
-    presses[i] = prv_button(PEBBLE_BUTTON_DOWN_EVENT, BUTTON_ID_BACK);
-  }
-
   // Not allowed by the settings.
-  prv_run_events(presses, PBL_ARRAY_SIZE(presses));
-  pbl_test_assert_eq(s_num_handled, 10);
+  for (int i = 0; i < 10; i++) {
+    prv_button(true, BUTTON_ID_BACK);
+  }
+  pbl_test_assert_eq(s_num_buttons_published, 10);
   pbl_test_assert_eq(s_num_core_dumps, 0);
 
   // Too slow: every press starts over.
   shell_prefs_can_coredump_on_request_fake.return_val = true;
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(presses); i++) {
+  for (int i = 0; i < 10; i++) {
     s_uptime_ticks += 1000;
-    prv_run(presses[i]);
+    prv_button(true, BUTTON_ID_BACK);
   }
   pbl_test_assert_eq(s_num_core_dumps, 0);
 
   s_uptime_ticks += 1000;
-  prv_run_events(presses, PBL_ARRAY_SIZE(presses));
+  for (int i = 0; i < 9; i++) {
+    prv_button(true, BUTTON_ID_BACK);
+  }
+  pbl_test_assert_panic(prv_button(true, BUTTON_ID_BACK));
   pbl_test_assert_eq(s_num_core_dumps, 1);
-  pbl_test_assert_eq(s_num_handled, 9);
+  pbl_test_assert_eq(s_num_buttons_published, 29);
 }
 
 PBL_TEST(event_loop, battery_connection) {
