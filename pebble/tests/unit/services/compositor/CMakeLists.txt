@@ -3,7 +3,7 @@
 
 pebble_unit_test(test_compositor
   SOURCES
-    pebble/src/applib/graphics/gtypes.c
+    pebble/src/subsys/graphics/draw/gtypes.c
     pebble/src/services/compositor/compositor.c
 )
 

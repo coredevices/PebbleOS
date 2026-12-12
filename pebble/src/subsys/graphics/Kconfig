@@ -11,6 +11,7 @@ if GRAPHICS
 
 config GRAPHICS_DRAW
     bool "Drawing"
+    select UPNG
     help
       Drawing: primitives, paths, bitmaps and draw commands, drawn into
       bitmaps. Needs nothing of the other parts nor of the application.

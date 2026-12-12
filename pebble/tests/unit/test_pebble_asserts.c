@@ -3,7 +3,7 @@
 
 #include <pbl/util/uuid.h>
 
-#include <applib/graphics/graphics_circle.h>
+#include <graphics_circle.h>
 #include <pbl_test.h>
 #include <pebble_asserts.h>
 
