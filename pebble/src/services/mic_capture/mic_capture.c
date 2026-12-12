@@ -7,12 +7,15 @@
 #include <pbl/kernel/malloc.h>
 #include <pbl/kernel/mutex.h>
 
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_manager.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/services/blob_db/app_db.h>
 #include <pebble/services/mic_capture.h>
 #include <pebble/services/mic_manager.h>
+
+//! Frames dropped while the app is behind before it is notified again, in case a notification
+//! was lost
+#define RENOTIFY_FRAMES 25
 
 // Kernel heap, so the driver never writes into an app's heap. Freed once the mic is stopped.
 typedef struct {
@@ -26,6 +29,7 @@ static struct {
   //! mic_capture_service_start() is acquiring the mic unlocked; it frees the buffers on a stop.
   bool starting;
   bool event_pending;
+  uint8_t dropped_frames;
   uint32_t session;
   Uuid app_uuid;
   MicCaptureBuffers *buffers;
@@ -39,12 +43,10 @@ static Uuid s_starting_uuid;
 static uint32_t s_revocations;
 static uint32_t s_focus_losses;
 
-static void prv_post(uint8_t type, uint32_t session, MicCaptureStopReason reason) {
-  PebbleEvent event = {
-    .type = PEBBLE_MIC_CAPTURE_EVENT,
-    .mic_capture = {.type = type, .session = session, .stop_reason = reason},
-  };
-  event_put(&event);
+OBSERVERS_DEFINE(mic_capture_observers);
+
+static void prv_post(MicCaptureEventType type, uint32_t session, MicCaptureStopReason reason) {
+  observers_notify(&mic_capture_observers, mic_capture_event_datum(session, type, reason));
 }
 
 //! @return whether a capture was stopped. `buffers` is set for prv_release(), or to nullptr
@@ -95,22 +97,15 @@ static void prv_data(int16_t *samples, size_t count, void *unused) {
     s_state.count++;
     post = !s_state.event_pending;
     s_state.event_pending = true;
+  } else if (s_state.active && s_state.event_pending && (s_state.count == 2) &&
+             (++s_state.dropped_frames >= RENOTIFY_FRAMES)) {
+    s_state.dropped_frames = 0;
+    post = true;
   }
   pbl_mutex_unlock(&s_lock);
-  if (!post)
-    return;
-  // Runs in the driver dispatch with its mutex held, which Main may wait on in mic_stop()
-  // while its queue is full: give up instead of resetting, and let the next frame retry.
-  PebbleEvent event = {
-    .type = PEBBLE_MIC_CAPTURE_EVENT,
-    .mic_capture = {.type = MicCaptureEventData, .session = session},
-  };
-  if (!event_try_put_from_process(pebble_task_get_current(), &event)) {
-    pbl_mutex_lock(&s_lock, PBL_FOREVER);
-    if (s_state.session == session)
-      s_state.event_pending = false;
-    pbl_mutex_unlock(&s_lock);
-  }
+  // Never blocks, so it is safe in the driver dispatch with its mutex held
+  if (post)
+    prv_post(MicCaptureEventData, session, 0);
 }
 
 void mic_capture_service_init(void) {
@@ -159,13 +154,14 @@ int32_t mic_capture_service_start(PebbleTask task) {
     pbl_free(buffers);
     return revoked ? -MicCaptureStartErrPermissionDenied : -MicCaptureStartErrNotForeground;
   }
-  s_next_session = s_next_session >= INT32_MAX ? 1 : s_next_session + 1;
+  s_next_session = s_next_session >= MIC_CAPTURE_SESSION_MAX ? 1 : s_next_session + 1;
   const uint32_t session = s_next_session;
   s_state.session = session;
   s_state.app_uuid = md->uuid;
   s_state.head = 0;
   s_state.count = 0;
   s_state.event_pending = false;
+  s_state.dropped_frames = 0;
   s_state.buffers = buffers;
   s_state.starting = true;
   s_state.active = true;
@@ -208,10 +204,10 @@ size_t mic_capture_service_read(PebbleTask task, uint32_t session, int16_t *samp
     s_state.count--;
     count = MIC_CAPTURE_FRAME_SAMPLES;
     s_state.event_pending = s_state.count != 0;
+    s_state.dropped_frames = 0;
   }
   const bool post = count && s_state.event_pending;
   pbl_mutex_unlock(&s_lock);
-  // Posted unlocked: event_put() can block, and the driver waits on s_lock with its lock held
   if (post)
     prv_post(MicCaptureEventData, session, 0);
   return count;

@@ -321,7 +321,6 @@ pebble_unit_test(test_mic_stream
   SOURCES
     pebble/src/services/mic_stream/mic_stream.c
     pebble/src/services/mic_manager/mic_manager.c
-    pebble/tests/unit/support/fakes/fake_events.c
 )
 
 pebble_unit_test(test_app_install_manager

@@ -86,8 +86,6 @@ typedef enum {
   PEBBLE_ACTIVITY_EVENT,
   PEBBLE_WORKOUT_EVENT,
   PEBBLE_PREF_CHANGE_EVENT,
-  PEBBLE_MIC_STREAM_EVENT,
-  PEBBLE_MIC_CAPTURE_EVENT,
   //! Emitted when the effective dark mode flips, whether the cause is the mode pref or the
   //! schedule. Only emitted on changes of \ref system_theme_is_dark_mode.
   PEBBLE_DARK_MODE_CHANGE_EVENT,
@@ -193,27 +191,6 @@ typedef struct PBL_PACKED { // 5 bytes
   const char *key;          //!< The preference key that changed (null-terminated)
   uint8_t key_len;          //!< Length of the key including null terminator
 } PebblePrefChangeEvent;
-
-typedef enum {
-  MicStreamEventStarted = 0, //!< The phone accepted the stream and the mic is running
-  MicStreamEventStopped = 1,
-} MicStreamEventType;
-
-typedef struct PBL_PACKED { // 6 bytes
-  uint8_t type;             //!< MicStreamEventType
-  uint8_t stop_reason;      //!< MicStreamServiceStopReason (Stopped events only)
-  uint32_t stream_id;       //!< From mic_stream_service_start()
-} PebbleMicStreamEvent;
-
-enum {
-  MicCaptureEventData = 0,
-  MicCaptureEventStopped
-};
-typedef struct PBL_PACKED {
-  uint32_t session;
-  uint8_t type;
-  uint8_t stop_reason;
-} PebbleMicCaptureEvent;
 
 typedef enum {
   VoiceEventTypeSessionSetup,
@@ -464,8 +441,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleActivityEvent activity_event;
     PebbleWorkoutEvent workout;
     PebblePrefChangeEvent pref_change;
-    PebbleMicStreamEvent mic_stream;
-    PebbleMicCaptureEvent mic_capture;
   };
   PebbleTaskBitset task_mask; // 1 == filter out, 0 == leave in
   // NOTE: we put this 8 bit field at the end so that we can pack this structure and still keep the

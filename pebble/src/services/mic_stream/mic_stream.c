@@ -55,17 +55,11 @@ void mic_stream_service_init(void) {
   s_state = (MicStreamState){};
 }
 
+OBSERVERS_DEFINE(mic_stream_observers);
+
 static void prv_post_event(uint32_t stream_id, MicStreamEventType type,
                            MicStreamServiceStopReason reason) {
-  PebbleEvent e = {
-    .type = PEBBLE_MIC_STREAM_EVENT,
-    .mic_stream = {
-      .type = type,
-      .stop_reason = (uint8_t)reason,
-      .stream_id = stream_id,
-    },
-  };
-  event_put(&e);
+  observers_notify(&mic_stream_observers, mic_stream_event_datum(stream_id, type, reason));
 }
 
 //! Expects s_lock held. Resets the state; the rest is left to prv_finish_teardown().
@@ -223,7 +217,7 @@ MicStreamServiceStartResult mic_stream_service_start(PebbleTask owner, uint32_t 
     audio_endpoint_cancel_transfer(session);
     return MicStreamServiceStartErrNotForeground;
   }
-  s_last_stream_id = (s_last_stream_id == UINT32_MAX) ? 1 : (s_last_stream_id + 1);
+  s_last_stream_id = (s_last_stream_id >= MIC_STREAM_ID_MAX) ? 1 : (s_last_stream_id + 1);
   s_state = (MicStreamState){
     .active = true,
     .owner = owner,
