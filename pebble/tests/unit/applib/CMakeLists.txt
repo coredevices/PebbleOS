@@ -147,6 +147,11 @@ pebble_unit_test(test_accel_service
     pebble/src/applib/accel_service.c
 )
 
+pebble_unit_test(test_tick_timer_service
+  SOURCES
+    pebble/src/applib/tick_timer_service.c
+)
+
 pebble_unit_test(test_app_glance
   SOURCES
     pebble/src/applib/app_glance.c

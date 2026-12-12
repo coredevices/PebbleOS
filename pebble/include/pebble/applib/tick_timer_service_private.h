@@ -3,8 +3,10 @@
 
 #pragma once
 
-#include <pebble/applib/event_service_client.h>
+#include <pbl/wire/wire.h>
+
 #include <pebble/applib/tick_timer_service.h>
+#include <pebble/core/pebble_tasks.h>
 
 typedef struct TickTimerServiceState {
   TickHandler handler;
@@ -13,13 +15,13 @@ typedef struct TickTimerServiceState {
   bool last_is_24h;
   struct pbl_tm last_time;
 
-  EventServiceInfo tick_service_info;
+  struct pbl_wire_subscriber subscriber;
 } TickTimerServiceState;
 
 void tick_timer_service_state_init(TickTimerServiceState *state);
 
 //! @internal
-//! initializes an event service that responds to PEBBLE_TICK_EVENT
+//! resets the Main task's tick timer handler
 void tick_timer_service_init(void);
 
 //! @internal

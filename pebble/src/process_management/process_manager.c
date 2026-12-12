@@ -36,6 +36,7 @@
 #include <pebble/services/evented_timer.h>
 #include <pebble/services/hrm/hrm_manager.h>
 #include <pebble/services/persist.h>
+#include <pebble/services/tick_timer.h>
 #include <pebble/services/touch/touch.h>
 #include <pebble/services/voice/voice.h>
 #include <pebble/shell/normal/watchface.h>
@@ -662,6 +663,8 @@ void process_manager_process_cleanup(PebbleTask task) {
 #ifdef CONFIG_SERVICE_TOUCH
   touch_process_cleanup(task);
 #endif
+
+  tick_timer_process_cleanup(task);
 
 #ifdef CONFIG_SERVICE_VOICE
   voice_kill_app_session(task);

@@ -7,8 +7,11 @@
 #include <pbl/kernel/time.h>
 #include <pbl/kernel/work.h>
 #include <pbl/logging/logging.h>
+#include <pbl/wire/wire.h>
 
-#include <pebble/core/events.h>
+#include <pebble/core/event_loop.h>
+#include <pebble/core/pebble_tasks.h>
+#include <pebble/core/task_domains.h>
 #include <pebble/services/tick_timer.h>
 #include <pebble/syscall/syscall.h>
 
@@ -19,13 +22,23 @@ static uint16_t s_num_subscribers;
 static PebbleTaskBitset s_second_tasks;
 static struct pbl_wallclock_work *s_active_timer;
 
-static void timer_tick_event_publisher(struct pbl_work *work) {
-  PebbleEvent e = {
-    .type = PEBBLE_TICK_EVENT,
-    .clock_tick.tick_time = pbl_realtime(),
-  };
+static void prv_subscribers_changed(const struct pbl_wire_domain *domain, bool subscribed) {
+  const PebbleTask task = pebble_task_for_wire_domain(domain);
+  if (subscribed) {
+    tick_timer_add_subscriber(task);
+  } else {
+    tick_timer_remove_subscriber(task);
+  }
+}
 
-  event_put(&e);
+PBL_WIRE_USER_CHANNEL_DEFINE_TRACKED(tick_timer_chan, prv_subscribers_changed, &main_workq);
+
+void tick_timer_notify(void) {
+  pbl_wire_publish(&tick_timer_chan, (void *)(uintptr_t)pbl_realtime());
+}
+
+static void timer_tick_event_publisher(struct pbl_work *work) {
+  tick_timer_notify();
 }
 
 static struct pbl_wallclock_work s_second_timer_info;
@@ -86,56 +99,18 @@ void tick_timer_remove_subscriber(PebbleTask task) {
   pbl_mutex_lock(&s_mutex, PBL_FOREVER);
   PBL_ASSERTN(s_num_subscribers > 0);
   --s_num_subscribers;
+  prv_update_timer_locked();
   pbl_mutex_unlock(&s_mutex);
+}
+
+void tick_timer_process_cleanup(PebbleTask task) {
   prv_set_second_ticks(task, false);
 }
 
-#define REQUEST_SECONDS    (1U << 0)
-#define REQUEST_FIRST_TICK (1U << 1)
-#define REQUEST_TASK_SHIFT 8U
-
-static void prv_apply_request(void *data) {
-  const uintptr_t request = (uintptr_t)data;
-  const PebbleTask task = (PebbleTask)(request >> REQUEST_TASK_SHIFT);
-
-  prv_set_second_ticks(task, (request & REQUEST_SECONDS) != 0U);
-
-  if ((request & REQUEST_FIRST_TICK) != 0U) {
-    PebbleEvent e = {
-      .type = PEBBLE_TICK_EVENT,
-      .task_mask = (PebbleTaskBitset) ~(1u << task),
-      .clock_tick.tick_time = pbl_realtime(),
-    };
-    event_put(&e);
-  }
-}
-
-//! App and worker subscriptions reach Main through the task's queue, so the request
-//! follows the same queue to be applied after the subscription changes queued before it.
-static void prv_request(uintptr_t flags) {
-  const PebbleTask task = pebble_task_get_current();
-  const uintptr_t request = ((uintptr_t)task << REQUEST_TASK_SHIFT) | flags;
-
-  if (task == PebbleTask_App || task == PebbleTask_Worker) {
-    PebbleEvent e = {
-      .type = PEBBLE_CALLBACK_EVENT,
-      .callback = {
-        .callback = prv_apply_request,
-        .data = (void *)request,
-      },
-    };
-    if (!event_try_put_from_process(task, &e)) {
-      pbl_syscall_fail();
-    }
-  } else {
-    prv_apply_request((void *)request);
-  }
-}
-
 PBL_SYSCALL(void, sys_tick_timer_subscribe, (VAL, TimeUnits, units)) {
-  prv_request(REQUEST_FIRST_TICK | (((units & SECOND_UNIT) != 0) ? REQUEST_SECONDS : 0U));
+  prv_set_second_ticks(pebble_task_get_current(), (units & SECOND_UNIT) != 0);
 }
 
 PBL_SYSCALL(void, sys_tick_timer_unsubscribe) {
-  prv_request(0U);
+  prv_set_second_ticks(pebble_task_get_current(), false);
 }

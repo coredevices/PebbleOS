@@ -137,23 +137,23 @@ PBL_TEST_TEARDOWN(event_service) {
 }
 
 PBL_TEST(event_service, subscribe_routes_to_queues) {
-  event_service_init(PEBBLE_TICK_EVENT, prv_add_subscriber, prv_remove_subscriber);
+  event_service_init(PEBBLE_CALLBACK_EVENT, prv_add_subscriber, prv_remove_subscriber);
 
-  prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_Worker, PEBBLE_TICK_EVENT, &s_worker_queue);
+  prv_subscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_Worker, PEBBLE_CALLBACK_EVENT, &s_worker_queue);
   pbl_test_assert_eq(prv_add_subscriber_fake.call_count, 2);
   pbl_test_assert_eq(prv_add_subscriber_fake.arg0_history[0], PebbleTask_App);
   pbl_test_assert_eq(prv_add_subscriber_fake.arg0_history[1], PebbleTask_Worker);
 
   // A second subscription is ignored.
-  prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT, &s_app_queue);
   pbl_test_assert_eq(prv_add_subscriber_fake.call_count, 2);
 
-  PebbleEvent e = {.type = PEBBLE_TICK_EVENT};
+  PebbleEvent e = {.type = PEBBLE_CALLBACK_EVENT};
   event_service_handle_event(&e);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 1);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
-  pbl_test_assert_eq(prv_get(&s_app_queue).type, PEBBLE_TICK_EVENT);
+  pbl_test_assert_eq(prv_get(&s_app_queue).type, PEBBLE_CALLBACK_EVENT);
   pbl_test_assert_eq(event_service_client_handle_event_fake.call_count, 0);
 
   // Masked out tasks get nothing.
@@ -162,10 +162,10 @@ PBL_TEST(event_service, subscribe_routes_to_queues) {
   pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 1);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
 
-  prv_unsubscribe(PebbleTask_App, PEBBLE_TICK_EVENT);
+  prv_unsubscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT);
   pbl_test_assert_eq(prv_remove_subscriber_fake.call_count, 1);
   pbl_test_assert_eq(prv_remove_subscriber_fake.arg0_val, PebbleTask_App);
-  prv_unsubscribe(PebbleTask_Worker, PEBBLE_TICK_EVENT);
+  prv_unsubscribe(PebbleTask_Worker, PEBBLE_CALLBACK_EVENT);
   pbl_test_assert_eq(prv_remove_subscriber_fake.call_count, 2);
   pbl_test_assert_eq(prv_remove_subscriber_fake.arg0_val, PebbleTask_Worker);
 }
@@ -222,29 +222,29 @@ PBL_TEST(event_service, current_task_handled_inline) {
 }
 
 PBL_TEST(event_service, clear_process_subscriptions) {
-  event_service_init(PEBBLE_TICK_EVENT, nullptr, prv_remove_subscriber);
+  event_service_init(PEBBLE_CALLBACK_EVENT, nullptr, prv_remove_subscriber);
   event_service_init(PEBBLE_PROCESS_DEINIT_EVENT, nullptr, prv_remove_subscriber);
-  prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT, &s_app_queue);
   prv_subscribe(PebbleTask_App, PEBBLE_PROCESS_DEINIT_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_Worker, PEBBLE_TICK_EVENT, &s_worker_queue);
+  prv_subscribe(PebbleTask_Worker, PEBBLE_CALLBACK_EVENT, &s_worker_queue);
 
   event_service_clear_process_subscriptions(PebbleTask_App);
   pbl_test_assert_eq(prv_remove_subscriber_fake.call_count, 2);
   pbl_test_assert_eq(prv_remove_subscriber_fake.arg0_history[0], PebbleTask_App);
   pbl_test_assert_eq(prv_remove_subscriber_fake.arg0_history[1], PebbleTask_App);
 
-  PebbleEvent e = {.type = PEBBLE_TICK_EVENT};
+  PebbleEvent e = {.type = PEBBLE_CALLBACK_EVENT};
   event_service_handle_event(&e);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_app_queue), 0);
   pbl_test_assert_eq(pbl_msgq_num_used(&s_worker_queue), 1);
 }
 
 PBL_TEST(event_service, full_queue_closes_unprivileged_app) {
-  event_service_init(PEBBLE_TICK_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
-  prv_subscribe(PebbleTask_Worker, PEBBLE_TICK_EVENT, &s_worker_queue);
+  event_service_init(PEBBLE_CALLBACK_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT, &s_app_queue);
+  prv_subscribe(PebbleTask_Worker, PEBBLE_CALLBACK_EVENT, &s_worker_queue);
 
-  PebbleEvent e = {.type = PEBBLE_TICK_EVENT};
+  PebbleEvent e = {.type = PEBBLE_CALLBACK_EVENT};
   for (int i = 0; i < QUEUE_DEPTH; i++) {
     event_service_handle_event(&e);
   }
@@ -266,10 +266,10 @@ PBL_TEST(event_service, full_queue_closes_unprivileged_app) {
 
 PBL_TEST(event_service, full_queue_of_privileged_app_asserts) {
   s_app_md.is_unprivileged = false;
-  event_service_init(PEBBLE_TICK_EVENT, nullptr, nullptr);
-  prv_subscribe(PebbleTask_App, PEBBLE_TICK_EVENT, &s_app_queue);
+  event_service_init(PEBBLE_CALLBACK_EVENT, nullptr, nullptr);
+  prv_subscribe(PebbleTask_App, PEBBLE_CALLBACK_EVENT, &s_app_queue);
 
-  PebbleEvent e = {.type = PEBBLE_TICK_EVENT};
+  PebbleEvent e = {.type = PEBBLE_CALLBACK_EVENT};
   for (int i = 0; i < QUEUE_DEPTH; i++) {
     event_service_handle_event(&e);
   }
@@ -294,7 +294,7 @@ PBL_TEST(event_service, buffer_freed_by_last_task) {
 
   stub_pebble_tasks_set_current(PebbleTask_App);
   pbl_test_assert(event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
-  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_TICK_EVENT));
+  pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_CALLBACK_EVENT));
   pbl_test_assert(!event_service_is_known_buffer(nullptr, PEBBLE_BLOBDB_EVENT));
   sys_event_service_cleanup(&app_e);
   // The worker still needs it.
@@ -309,8 +309,8 @@ PBL_TEST(event_service, buffer_freed_by_last_task) {
   pbl_test_assert(!event_service_is_known_buffer(buf, PEBBLE_BLOBDB_EVENT));
 
   // Unknown buffers are left alone.
-  PebbleEvent tick = {.type = PEBBLE_TICK_EVENT};
-  sys_event_service_cleanup(&tick);
+  PebbleEvent other = {.type = PEBBLE_CALLBACK_EVENT};
+  sys_event_service_cleanup(&other);
   pbl_test_assert_eq(s_num_deinit, 1);
 }
 
@@ -349,8 +349,8 @@ PBL_TEST(event_service, claimed_buffer) {
   event_service_free_claimed_buffer(ref);
   event_service_free_claimed_buffer(nullptr);
 
-  PebbleEvent tick = {.type = PEBBLE_TICK_EVENT};
-  pbl_test_assert_ptr_eq(event_service_claim_buffer(&tick), nullptr);
+  PebbleEvent other = {.type = PEBBLE_CALLBACK_EVENT};
+  pbl_test_assert_ptr_eq(event_service_claim_buffer(&other), nullptr);
 }
 
 PBL_TEST(event_service, claimed_buffer_released_first) {

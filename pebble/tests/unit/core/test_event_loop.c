@@ -813,7 +813,7 @@ PBL_TEST(event_loop, kill_and_subscription) {
 
   prv_run((PebbleEvent){
     .type = PEBBLE_SUBSCRIPTION_EVENT,
-    .subscription.event_type = PEBBLE_TICK_EVENT
+    .subscription.event_type = PEBBLE_CALLBACK_EVENT
   });
   pbl_test_assert_eq(event_service_handle_subscription_fake.call_count, 1);
 }
@@ -867,7 +867,7 @@ PBL_TEST(event_loop, comm_session) {
 }
 
 PBL_TEST(event_loop, unhandled_event) {
-  prv_run((PebbleEvent){.type = PEBBLE_TICK_EVENT});
+  prv_run((PebbleEvent){.type = PEBBLE_PROCESS_DEINIT_EVENT});
   pbl_test_assert_eq(s_num_handled, 1);
   pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
 }
