@@ -21,7 +21,7 @@ void notification_window_handle_notification(PebbleSysNotificationEvent *e);
 
 void notification_window_handle_reminder(PebbleReminderEvent *e);
 
-void notification_window_handle_dnd_event(PebbleDoNotDisturbEvent *e);
+void notification_window_handle_dnd_event(bool is_active);
 
 void notification_window_add_notification_by_id(Uuid *id);
 

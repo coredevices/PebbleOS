@@ -6,8 +6,10 @@
 #include <pbl/cron/cron.h>
 #include <pbl/kernel/compiler.h>
 #include <pbl/util/units.h>
+#include <pbl/wire/wire.h>
 
 #include <pebble/core/events.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/services/notifications/alerts_preferences.h>
 
 /**
@@ -24,9 +26,16 @@
  * - Scheduled: up to @ref DND_NUM_SCHEDULE_SLOTS daily periods, each on its own set of days.
  * - Smart (calendar aware): active while a calendar event is ongoing.
  *
- * Every change of the active state posts a @c PEBBLE_DO_NOT_DISTURB_EVENT.
+ * Every change of the active state notifies @ref do_not_disturb_chan.
  * @{
  */
+
+/**
+ * @brief Notified when DND becomes active or inactive, with the new state as data.
+ *
+ * The data is a @c bool cast to a pointer: `(bool)(uintptr_t)data`.
+ */
+PBL_WIRE_CHANNEL_DECLARE(do_not_disturb_chan);
 
 /**
  * @brief Daily DND period, in local time.
