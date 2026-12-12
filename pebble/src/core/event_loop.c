@@ -34,6 +34,7 @@
 #include <pebble/process_management/app_run_state.h>
 #include <pebble/process_management/process_manager.h>
 #include <pebble/process_management/worker_manager.h>
+#include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_monitor.h>
 #include <pebble/services/battery/battery_state.h>
@@ -191,6 +192,24 @@ static void prv_map_touch_to_app_framebuffer(TouchEvent *touch) {
   touch->y = (int16_t)PBL_CLAMP(y, 0, app_size.h - 1);
 }
 #endif
+
+static void prv_motion_backlight_shake(void *data, void *context) {
+  if (backlight_is_motion_enabled()) {
+#ifdef CONFIG_SERVICE_NOTIFICATIONS
+    const bool dnd_suppresses_backlight =
+        do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
+    if (!dnd_suppresses_backlight)
+#endif
+    {
+      light_enable_interaction();
+    }
+  }
+}
+
+static struct pbl_wire_subscriber s_motion_backlight_subscriber = {
+  .chan = &accel_motion_backlight_chan,
+  .fn = prv_motion_backlight_shake,
+};
 
 #ifdef CONFIG_TOUCH
 static void prv_touch_raw(void *data, void *context) {
@@ -423,19 +442,6 @@ static PBL_NOINLINE void prv_minimal_event_handler(PebbleEvent *e) {
       compositor_app_render_ready();
       return;
 
-    case PEBBLE_ACCEL_SHAKE_EVENT:
-      if (backlight_is_motion_enabled()) {
-#ifdef CONFIG_SERVICE_NOTIFICATIONS
-        const bool dnd_suppresses_backlight =
-            do_not_disturb_is_active() && !alerts_preferences_dnd_get_motion_backlight();
-        if (!dnd_suppresses_backlight)
-#endif
-        {
-          light_enable_interaction();
-        }
-      }
-      return;
-
     case PEBBLE_CALLBACK_EVENT:
       e->callback.callback(e->callback.data);
       return;
@@ -556,6 +562,7 @@ static PBL_NOINLINE void prv_launcher_main_loop_init(void) {
   debounced_connection_service_init();
   pbl_wire_subscribe(&s_comm_session_subscriber);
   event_service_system_init();
+  pbl_wire_subscribe(&s_motion_backlight_subscriber);
 #ifdef CONFIG_TOUCH
   pbl_wire_subscribe(&s_touch_raw_subscriber);
   pbl_wire_subscribe(&s_touch_gesture_subscriber);

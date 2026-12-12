@@ -19,6 +19,7 @@
 #include <pebble/process_management/app_run_state.h>
 #include <pebble/process_management/pebble_process_md.h>
 #include <pebble/process_management/process_manager.h>
+#include <pebble/services/accel_manager.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/runlevel.h>
 #include <pebble/services/touch/touch.h>
@@ -650,20 +651,20 @@ PBL_TEST(event_loop, popups_blocked) {
 }
 
 PBL_TEST(event_loop, shake_backlight) {
-  const PebbleEvent shake = {.type = PEBBLE_ACCEL_SHAKE_EVENT};
-  prv_run(shake);
+  prv_run_events(nullptr, 0);
+  prv_publish(&accel_motion_backlight_chan, nullptr);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 0);
 
   backlight_is_motion_enabled_fake.return_val = true;
-  prv_run(shake);
+  prv_publish(&accel_motion_backlight_chan, nullptr);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
 
   // Do not disturb suppresses it unless allowed.
   do_not_disturb_is_active_fake.return_val = true;
-  prv_run(shake);
+  prv_publish(&accel_motion_backlight_chan, nullptr);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 1);
   alerts_preferences_dnd_get_motion_backlight_fake.return_val = true;
-  prv_run(shake);
+  prv_publish(&accel_motion_backlight_chan, nullptr);
   pbl_test_assert_eq(light_enable_interaction_fake.call_count, 2);
 }
 

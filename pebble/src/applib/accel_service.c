@@ -5,11 +5,12 @@
 #include <pbl/kernel/fatal.h>
 #include <pbl/kernel/malloc.h>
 #include <pbl/logging/logging.h>
+#include <pbl/wire/wire.h>
 
 #include <applib/applib_malloc.auto.h>
 #include <pebble/applib/accel_service.h>
 #include <pebble/applib/accel_service_private.h>
-#include <pebble/applib/event_service_client.h>
+#include <pebble/core/pebble_tasks.h>
 #include <pebble/process_state/app_state/app_state.h>
 #include <pebble/process_state/worker_state/worker_state.h>
 #include <pebble/services/accel_manager.h>
@@ -62,23 +63,28 @@ void accel_service_cleanup_task_session(PebbleTask task) {
 }
 
 // ----------------------------------------------------------------------------------------------
-// Event service handler for tap events
-static void prv_do_shake_handle(PebbleEvent *e, void *context) {
+// Subscriber for tap events
+static void prv_do_shake_handle(void *data, void *context) {
   PebbleTask task = pebble_task_get_current();
   AccelServiceState *state = (AccelServiceState *)accel_service_private_get_session(task);
   PBL_ASSERTN(state->shake_handler != nullptr);
 
-  state->shake_handler((AccelAxisType)e->accel_tap.axis, e->accel_tap.direction);
+  IMUCoordinateAxis axis;
+  int32_t direction;
+  accel_tap_unpack(data, &axis, &direction);
+  state->shake_handler((AccelAxisType)axis, direction);
 }
 
 // ----------------------------------------------------------------------------------------------
-static void prv_do_double_tap_handle(PebbleEvent *e, void *context) {
+static void prv_do_double_tap_handle(void *data, void *context) {
   PebbleTask task = pebble_task_get_current();
   AccelServiceState *state = (AccelServiceState *)accel_service_private_get_session(task);
   PBL_ASSERTN(state->double_tap_handler != nullptr);
-  // only kernel clients can subscribe to double tap right now, so just increment double tap count
-  // device analytic here
-  state->double_tap_handler((AccelAxisType)e->accel_tap.axis, e->accel_tap.direction);
+
+  IMUCoordinateAxis axis;
+  int32_t direction;
+  accel_tap_unpack(data, &axis, &direction);
+  state->double_tap_handler((AccelAxisType)axis, direction);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -348,33 +354,39 @@ void accel_service_state_init(AccelServiceState *state) {
   *state = (AccelServiceState){
     .sampling_rate = ACCEL_DEFAULT_SAMPLING_RATE,
     .handler_task = PebbleTask_Unknown,
-    .accel_shake_info =
+    .shake_subscriber =
         {
-          .type = PEBBLE_ACCEL_SHAKE_EVENT,
-          .handler = &prv_do_shake_handle,
+          .chan = &accel_shake_chan,
+          .fn = prv_do_shake_handle,
         },
-    .accel_double_tap_info = {
-      .type = PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
-      .handler = &prv_do_double_tap_handle,
-    }
+    .double_tap_subscriber = {
+      .chan = &accel_double_tap_chan,
+      .fn = prv_do_double_tap_handle,
+    },
   };
 }
 
 // ----------------------------------------------------------------------------------------------
-// Event service handler for shake events
-static void prv_session_do_shake_handle(PebbleEvent *e, void *context) {
+// Subscriber for shake events
+static void prv_session_do_shake_handle(void *data, void *context) {
   AccelServiceState *state = context;
   if (state->shake_handler != nullptr) {
-    state->shake_handler((AccelAxisType)e->accel_tap.axis, e->accel_tap.direction);
+    IMUCoordinateAxis axis;
+    int32_t direction;
+    accel_tap_unpack(data, &axis, &direction);
+    state->shake_handler((AccelAxisType)axis, direction);
   }
 }
 
 // ----------------------------------------------------------------------------------------------
-// Event service handler for double tap events
-static void prv_session_do_double_tap_handle(PebbleEvent *e, void *context) {
+// Subscriber for double tap events
+static void prv_session_do_double_tap_handle(void *data, void *context) {
   AccelServiceState *state = context;
   if (state->double_tap_handler != nullptr) {
-    state->double_tap_handler((AccelAxisType)e->accel_tap.axis, e->accel_tap.direction);
+    IMUCoordinateAxis axis;
+    int32_t direction;
+    accel_tap_unpack(data, &axis, &direction);
+    state->double_tap_handler((AccelAxisType)axis, direction);
   }
 }
 
@@ -386,15 +398,15 @@ AccelServiceState *accel_session_create(void) {
   *state = (AccelServiceState){
     .sampling_rate = ACCEL_DEFAULT_SAMPLING_RATE,
     .handler_task = PebbleTask_Unknown,
-    .accel_shake_info =
+    .shake_subscriber =
         {
-          .type = PEBBLE_ACCEL_SHAKE_EVENT,
-          .handler = &prv_session_do_shake_handle,
+          .chan = &accel_shake_chan,
+          .fn = prv_session_do_shake_handle,
           .context = state,
         },
-    .accel_double_tap_info = {
-      .type = PEBBLE_ACCEL_DOUBLE_TAP_EVENT,
-      .handler = &prv_session_do_double_tap_handle,
+    .double_tap_subscriber = {
+      .chan = &accel_double_tap_chan,
+      .fn = prv_session_do_double_tap_handle,
       .context = state,
     },
   };
@@ -413,27 +425,38 @@ void accel_session_delete(AccelServiceState *session) {
 }
 
 // ----------------------------------------------------------------------------------------------
+// Adds a subscriber once, however many times it is subscribed.
+static void prv_subscriber_add_once(struct pbl_wire_subscriber *subscriber, bool subscribed) {
+  if (!subscribed) {
+    pbl_wire_unsubscribe(subscriber);
+    pbl_wire_subscribe(subscriber);
+  }
+}
+
+// ----------------------------------------------------------------------------------------------
 void accel_session_shake_subscribe(AccelServiceState *session, AccelTapHandler handler) {
   AccelServiceState *state = (AccelServiceState *)session;
+  const bool subscribed = (state->shake_handler != nullptr);
   state->shake_handler = handler;
-  event_service_client_subscribe(&state->accel_shake_info);
+  prv_subscriber_add_once(&state->shake_subscriber, subscribed);
 }
 
 // ----------------------------------------------------------------------------------------------
 void accel_session_shake_unsubscribe(AccelServiceState *state) {
-  event_service_client_unsubscribe(&state->accel_shake_info);
+  pbl_wire_unsubscribe(&state->shake_subscriber);
   state->shake_handler = nullptr;
 }
 
 // -----------------------------------------------------------------------------------------------
 void accel_session_double_tap_subscribe(AccelServiceState *state, AccelTapHandler handler) {
+  const bool subscribed = (state->double_tap_handler != nullptr);
   state->double_tap_handler = handler;
-  event_service_client_subscribe(&state->accel_double_tap_info);
+  prv_subscriber_add_once(&state->double_tap_subscriber, subscribed);
 }
 
 // -----------------------------------------------------------------------------------------------
 void accel_session_double_tap_unsubscribe(AccelServiceState *state) {
-  event_service_client_unsubscribe(&state->accel_double_tap_info);
+  pbl_wire_unsubscribe(&state->double_tap_subscriber);
   state->double_tap_handler = nullptr;
 }
 
