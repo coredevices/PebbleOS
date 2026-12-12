@@ -15,4 +15,31 @@ config GRAPHICS_DRAW
       Drawing: primitives, paths, bitmaps and draw commands, drawn into
       bitmaps. Needs nothing of the other parts nor of the application.
 
+if GRAPHICS_DRAW
+
+choice GRAPHICS_DRAW_FORMAT
+    prompt "Pixel format"
+    default GRAPHICS_DRAW_FORMAT_1BIT if !PLATFORM_COLOR
+    default GRAPHICS_DRAW_FORMAT_8BIT
+    help
+      Format of the bitmaps drawn into.
+
+config GRAPHICS_DRAW_FORMAT_1BIT
+    bool "1-bit black and white"
+
+config GRAPHICS_DRAW_FORMAT_8BIT
+    bool "8-bit ARGB2222"
+
+endchoice
+
+config GRAPHICS_DRAW_FORMAT_8BIT_CIRCULAR
+    bool "Circular 8-bit bitmaps"
+    depends on GRAPHICS_DRAW_FORMAT_8BIT
+    default PLATFORM_ROUND
+    help
+      8-bit bitmaps of which each row only covers the pixels of a round
+      display.
+
+endif
+
 endif
