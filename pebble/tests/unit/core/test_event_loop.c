@@ -47,13 +47,12 @@ FAKE_VALUE_FUNC(ModalProperty, modal_manager_get_properties);
 FAKE_VOID_FUNC(modal_manager_handle_button_event, PebbleEvent *);
 FAKE_VOID_FUNC(watchface_handle_button_event, PebbleEvent *);
 
-// Battery, backlight, render, music
+// Battery, backlight, render
 FAKE_VALUE_FUNC(bool, battery_is_usb_connected);
 FAKE_VOID_FUNC(battery_state_handle_connection_event, bool);
 FAKE_VOID_FUNC(light_enable_interaction);
 FAKE_VOID_FUNC(stationary_handle_battery_connection_change_event);
 FAKE_VOID_FUNC(compositor_app_render_ready);
-FAKE_VOID_FUNC(music_handle_media_event, const PebbleMediaEvent *);
 FAKE_VALUE_FUNC(bool, backlight_is_motion_enabled);
 FAKE_VALUE_FUNC(bool, do_not_disturb_is_active);
 FAKE_VALUE_FUNC(bool, alerts_preferences_dnd_get_motion_backlight);
@@ -136,7 +135,6 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(light_enable_interaction)                          \
   FAKE(stationary_handle_battery_connection_change_event) \
   FAKE(compositor_app_render_ready)                       \
-  FAKE(music_handle_media_event)                          \
   FAKE(backlight_is_motion_enabled)                       \
   FAKE(do_not_disturb_is_active)                          \
   FAKE(alerts_preferences_dnd_get_motion_backlight)       \
@@ -632,12 +630,6 @@ PBL_TEST(event_loop, popups_blocked) {
   launcher_block_popups(false);
   pbl_test_assert(!launcher_popups_are_blocked());
   pbl_test_assert_panic(launcher_block_popups(false));
-}
-
-PBL_TEST(event_loop, media_event) {
-  prv_run(
-      (PebbleEvent){.type = PEBBLE_MEDIA_EVENT, .media.type = PebbleMediaEventTypeVolumeChanged});
-  pbl_test_assert_eq(music_handle_media_event_fake.call_count, 1);
 }
 
 PBL_TEST(event_loop, shake_backlight) {

@@ -31,7 +31,7 @@ typedef struct LauncherAppGlanceMusic {
   KinoReel *icon;
   uint32_t icon_resource_id;
   uint32_t default_icon_resource_id;
-  EventServiceInfo music_event_info;
+  struct pbl_wire_subscriber music_subscriber;
 } LauncherAppGlanceMusic;
 
 static KinoReel *prv_get_icon(LauncherAppGlanceStructured *structured_glance) {
@@ -64,7 +64,7 @@ static GTextNode *prv_create_subtitle_node(LauncherAppGlanceStructured *structur
 static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   LauncherAppGlanceMusic *music_glance = launcher_app_glance_structured_get_data(structured_glance);
   if (music_glance) {
-    event_service_client_unsubscribe(&music_glance->music_event_info);
+    pbl_wire_unsubscribe(&music_glance->music_subscriber);
     kino_reel_destroy(music_glance->icon);
   }
   app_free(music_glance);
@@ -136,8 +136,8 @@ static void prv_update_glance_for_music_state(LauncherAppGlanceStructured *struc
   launcher_app_glance_structured_notify_service_glance_changed(structured_glance);
 }
 
-static void prv_music_event_handler(PebbleEvent *event, void *context) {
-  switch (event->media.type) {
+static void prv_music_event_handler(void *datum, void *context) {
+  switch (music_event_type(datum)) {
     case PebbleMediaEventTypeNowPlayingChanged:
     case PebbleMediaEventTypePlaybackStateChanged:
     case PebbleMediaEventTypeServerConnected:
@@ -181,12 +181,12 @@ LauncherAppGlance *launcher_app_glance_music_create(const AppMenuNode *node) {
   prv_update_glance_for_music_state(structured_glance);
 
   // Subscribe to music events for updating the glance
-  music_glance->music_event_info = (EventServiceInfo){
-    .type = PEBBLE_MEDIA_EVENT,
-    .handler = prv_music_event_handler,
+  music_glance->music_subscriber = (struct pbl_wire_subscriber){
+    .chan = &music_chan,
+    .fn = prv_music_event_handler,
     .context = structured_glance,
   };
-  event_service_client_subscribe(&music_glance->music_event_info);
+  pbl_wire_subscribe(&music_glance->music_subscriber);
 
   return &structured_glance->glance;
 }
