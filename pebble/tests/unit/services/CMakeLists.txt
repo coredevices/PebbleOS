@@ -224,11 +224,13 @@ pebble_unit_test(test_clock
     pebble/tests/unit/support/fakes/fake_bootbit.c
     tests/unit/support/fakes/fake_rtc.c
     pebble/tests/unit/support/fakes/fake_tz_storage.c
-    pebble/tests/unit/support/fakes/fake_events.c
     pebble/src/services/timezone_database/service.c
     pebble/src/services/clock/service.c
     pebble/src/applib/pbl_std/strftime.c
     pebble/src/applib/pbl_std/timelocal.c
+  DEFINES
+    CONFIG_BACKLIGHT_HAS_COLOR
+    CONFIG_SERVICE_SERVICES_NORMAL
 )
 
 pebble_unit_test(test_timezone_database

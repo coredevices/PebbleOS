@@ -176,12 +176,38 @@ void app_install_notify_app_closed(void) {
 void app_install_cleanup_registered_app_callbacks(void) {
 }
 
+static bool s_app_installed;
+
 bool app_install_get_entry_for_install_id(AppInstallId id, AppInstallEntry *entry) {
-  return true;
+  return s_app_installed;
 }
 
 bool app_install_entry_is_watchface(const AppInstallEntry *entry) {
   return true;
+}
+
+bool app_install_entry_has_worker(const AppInstallEntry *entry) {
+  return false;
+}
+
+static bool s_app_running;
+
+bool app_install_is_app_running(AppInstallId id) {
+  return s_app_running;
+}
+
+static AppInstallId s_fetched_app_id;
+static int s_num_app_fetches;
+
+void app_fetch_binaries(const Uuid *uuid, AppInstallId app_id, bool has_worker) {
+  s_fetched_app_id = app_id;
+  s_num_app_fetches++;
+}
+
+static uint32_t s_launcher_panic_error;
+
+uint32_t launcher_panic_get_current_error(void) {
+  return s_launcher_panic_error;
 }
 
 bool app_install_entry_is_hidden(const AppInstallEntry *entry) {
@@ -370,6 +396,11 @@ PBL_TEST_SETUP(app_manager) {
   RESET_FAKE(app_install_release_md);
   RESET_FAKE(watchface_set_default_install_id);
   s_borked_watchface_loads = false;
+  s_app_installed = true;
+  s_app_running = false;
+  s_fetched_app_id = INSTALL_ID_INVALID;
+  s_num_app_fetches = 0;
+  s_launcher_panic_error = 0;
 
   stub_thread_unprivileged(true);
 }
@@ -477,6 +508,11 @@ PBL_TEST(app_manager, default_watchface_failures_must_be_consecutive) {
     .md = &s_launch_app.common,
   });
   s_borked_watchface_loads = false;
+  s_app_installed = true;
+  s_app_running = false;
+  s_fetched_app_id = INSTALL_ID_INVALID;
+  s_num_app_fetches = 0;
+  s_launcher_panic_error = 0;
   prv_launch_borked_watchface();
   pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_launch_app);
   pbl_test_assert_eq(watchface_set_default_install_id_fake.call_count, 0);
@@ -667,4 +703,36 @@ PBL_TEST(app_manager, timeout_after_a_clean_exit_is_not_a_crash) {
 
   pbl_test_assert(app_manager_get_current_app_md() != (PebbleProcessMd *)&s_third_party_app);
   pbl_test_assert_eq(watchface_launch_default_fake.call_count, 0);
+}
+
+// Launches from any task run on Main, unless the app already runs
+PBL_TEST(app_manager, put_launch_app_event) {
+  test_app_manager__start_first();
+  s_last_to_app_event = (PebbleEvent){};
+
+  s_app_running = true;
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = 1});
+  pbl_test_assert_eq(s_last_to_app_event.type, 0);
+
+  s_app_running = false;
+  app_manager_put_launch_app_event(&(AppLaunchEventConfig){.id = 1});
+  pbl_test_assert_eq(s_last_to_app_event.type, PEBBLE_PROCESS_DEINIT_EVENT);
+  app_manager_get_task_context()->safe_to_kill = true;
+  app_manager_close_current_app(true /* gracefully */);
+  pbl_test_assert(app_manager_get_current_app_md() == (PebbleProcessMd *)&s_root_app);
+  app_manager_get_task_context()->safe_to_kill = false;
+}
+
+PBL_TEST(app_manager, fetch_app) {
+  app_manager_fetch_app(5, nullptr);
+  pbl_test_assert_eq(s_num_app_fetches, 1);
+  pbl_test_assert_eq(s_fetched_app_id, 5);
+
+  // Not when uninstalled meanwhile, or in launcher panic
+  s_app_installed = false;
+  app_manager_fetch_app(5, nullptr);
+  s_app_installed = true;
+  s_launcher_panic_error = 1;
+  app_manager_fetch_app(5, nullptr);
+  pbl_test_assert_eq(s_num_app_fetches, 1);
 }

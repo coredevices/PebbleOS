@@ -10,7 +10,6 @@
 
 #include <fff.h>
 #include <pbl_test.h>
-#include <pebble/applib/app_launch_reason.h>
 #include <pebble/boot/bootbit.h>
 #include <pebble/core/event_loop.h>
 #include <pebble/core/events.h>
@@ -80,24 +79,12 @@ FAKE_VALUE_FUNC(LegacyAppRenderMode, shell_prefs_get_legacy_app_render_mode);
 
 // Processes
 FAKE_VALUE_FUNC(uint32_t, launcher_panic_get_current_error);
-FAKE_VALUE_FUNC(bool, app_install_is_app_running, AppInstallId);
 FAKE_VALUE_FUNC(bool, app_install_is_worker_running, AppInstallId);
 FAKE_VOID_FUNC(process_manager_launch_process, const ProcessLaunchConfig *);
 FAKE_VOID_FUNC(process_manager_handle_kill_event, const PebbleKillEvent *);
 FAKE_VOID_FUNC(event_service_handle_subscription, PebbleSubscriptionEvent *);
-FAKE_VALUE_FUNC(bool, app_install_get_entry_for_install_id, AppInstallId, AppInstallEntry *);
-FAKE_VALUE_FUNC(bool, app_install_entry_has_worker, const AppInstallEntry *);
-FAKE_VOID_FUNC(app_fetch_binaries, const Uuid *, AppInstallId, bool);
 
 // Extended events
-FAKE_VOID_FUNC(ecompass_service_handle);
-FAKE_VOID_FUNC(alarm_handle_clock_change);
-FAKE_VOID_FUNC(wakeup_handle_significant_clock_change);
-FAKE_VOID_FUNC(pbl_cron_handle_clock_change, int32_t, int32_t, bool);
-FAKE_VOID_FUNC(pbl_cron_handle_clock_correction);
-FAKE_VOID_FUNC(wakeup_handle_clock_change);
-FAKE_VOID_FUNC(do_not_disturb_handle_clock_change);
-FAKE_VOID_FUNC(light_handle_clock_change);
 FAKE_VOID_FUNC(debounced_connection_service_handle_event, PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(put_bytes_handle_comm_session_event, const PebbleCommSessionEvent *);
 FAKE_VOID_FUNC(app_run_state_send_update, const Uuid *, AppState);
@@ -173,22 +160,10 @@ FAKE_VOID_FUNC(modal_manager_event_loop_upkeep);
   FAKE(touch_wake_gate_stamp)                             \
   FAKE(shell_prefs_get_legacy_app_render_mode)            \
   FAKE(launcher_panic_get_current_error)                  \
-  FAKE(app_install_is_app_running)                        \
   FAKE(app_install_is_worker_running)                     \
   FAKE(process_manager_launch_process)                    \
   FAKE(process_manager_handle_kill_event)                 \
   FAKE(event_service_handle_subscription)                 \
-  FAKE(app_install_get_entry_for_install_id)              \
-  FAKE(app_install_entry_has_worker)                      \
-  FAKE(app_fetch_binaries)                                \
-  FAKE(ecompass_service_handle)                           \
-  FAKE(alarm_handle_clock_change)                         \
-  FAKE(wakeup_handle_significant_clock_change)            \
-  FAKE(pbl_cron_handle_clock_change)                      \
-  FAKE(pbl_cron_handle_clock_correction)                  \
-  FAKE(wakeup_handle_clock_change)                        \
-  FAKE(do_not_disturb_handle_clock_change)                \
-  FAKE(light_handle_clock_change)                         \
   FAKE(debounced_connection_service_handle_event)         \
   FAKE(put_bytes_handle_comm_session_event)               \
   FAKE(app_run_state_send_update)                         \
@@ -827,25 +802,6 @@ PBL_TEST(event_loop, touch_mapped_to_app_framebuffer) {
   pbl_test_assert_eq(s_handled[0].touch.event.x, 100);
 }
 
-PBL_TEST(event_loop, app_launch) {
-  process_manager_launch_process_fake.custom_fake = prv_capture_launch;
-  PebbleLaunchAppEventExtended data = {.common.reason = APP_LAUNCH_PHONE};
-  prv_run((PebbleEvent){.type = PEBBLE_APP_LAUNCH_EVENT, .launch_app = {.id = 5, .data = &data}});
-  pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 1);
-  pbl_test_assert_eq(s_launch_config.id, 5);
-  pbl_test_assert_eq(s_launch_config.common.reason, APP_LAUNCH_PHONE);
-  pbl_test_assert(!s_launch_config.worker);
-
-  // Without data.
-  prv_run((PebbleEvent){.type = PEBBLE_APP_LAUNCH_EVENT, .launch_app.id = 6});
-  pbl_test_assert_eq(s_launch_config.id, 6);
-
-  // Already running.
-  app_install_is_app_running_fake.return_val = true;
-  prv_run((PebbleEvent){.type = PEBBLE_APP_LAUNCH_EVENT, .launch_app.id = 6});
-  pbl_test_assert_eq(process_manager_launch_process_fake.call_count, 2);
-}
-
 PBL_TEST(event_loop, worker_launch) {
   process_manager_launch_process_fake.custom_fake = prv_capture_launch;
   prv_run((PebbleEvent){.type = PEBBLE_WORKER_LAUNCH_EVENT, .launch_app.id = 8});
@@ -896,59 +852,6 @@ PBL_TEST(event_loop, extended_events_skipped_in_launcher_panic) {
   });
   pbl_test_assert_eq(s_outbox_calls, 0);
   pbl_test_assert_eq(shell_event_loop_handle_event_fake.call_count, 1);
-}
-
-static bool prv_get_entry(AppInstallId id, AppInstallEntry *entry) {
-  *entry = (AppInstallEntry){.install_id = id, .uuid = {0xab}};
-  return true;
-}
-
-PBL_TEST(event_loop, app_fetch_request) {
-  app_install_get_entry_for_install_id_fake.custom_fake = prv_get_entry;
-  app_install_entry_has_worker_fake.return_val = true;
-  prv_run((PebbleEvent){.type = PEBBLE_APP_FETCH_REQUEST_EVENT, .app_fetch_request.id = 9});
-  pbl_test_assert_eq(app_fetch_binaries_fake.call_count, 1);
-  pbl_test_assert_eq(app_fetch_binaries_fake.arg1_val, 9);
-  pbl_test_assert(app_fetch_binaries_fake.arg2_val);
-
-  // An unknown app asserts.
-  app_install_get_entry_for_install_id_fake.custom_fake = nullptr;
-  s_script[0] = (PebbleEvent){.type = PEBBLE_APP_FETCH_REQUEST_EVENT, .app_fetch_request.id = 9};
-  s_script_len = 1;
-  s_script_pos = 0;
-  pbl_test_assert_panic(launcher_main_loop());
-  pbl_test_assert_eq(s_script_pos, 1);
-  pbl_test_assert_eq(app_fetch_binaries_fake.call_count, 1);
-}
-
-PBL_TEST(event_loop, ecompass_service_event) {
-  prv_run((PebbleEvent){.type = PEBBLE_ECOMPASS_SERVICE_EVENT});
-  pbl_test_assert_eq(ecompass_service_handle_fake.call_count, 1);
-}
-
-PBL_TEST(event_loop, set_time) {
-  // A small correction.
-  prv_run((PebbleEvent){.type = PEBBLE_SET_TIME_EVENT, .set_time_info.utc_time_delta = -15});
-  pbl_test_assert_eq(pbl_cron_handle_clock_correction_fake.call_count, 1);
-  pbl_test_assert_eq(alarm_handle_clock_change_fake.call_count, 0);
-  pbl_test_assert_eq(wakeup_handle_clock_change_fake.call_count, 1);
-  pbl_test_assert_eq(do_not_disturb_handle_clock_change_fake.call_count, 1);
-  pbl_test_assert_eq(light_handle_clock_change_fake.call_count, 1);
-
-  const PebbleSetTimeEvent changes[] = {
-    {.utc_time_delta = 16},
-    {.gmt_offset_delta = 3600},
-    {.dst_changed = true},
-  };
-  for (size_t i = 0; i < PBL_ARRAY_SIZE(changes); i++) {
-    prv_run((PebbleEvent){.type = PEBBLE_SET_TIME_EVENT, .set_time_info = changes[i]});
-    pbl_test_assert_eq(alarm_handle_clock_change_fake.call_count, i + 1);
-    pbl_test_assert_eq(wakeup_handle_significant_clock_change_fake.call_count, i + 1);
-    pbl_test_assert_eq(pbl_cron_handle_clock_change_fake.arg0_val, changes[i].utc_time_delta);
-    pbl_test_assert_eq(pbl_cron_handle_clock_change_fake.arg1_val, changes[i].gmt_offset_delta);
-    pbl_test_assert_eq(pbl_cron_handle_clock_change_fake.arg2_val, changes[i].dst_changed);
-  }
-  pbl_test_assert_eq(pbl_cron_handle_clock_correction_fake.call_count, 1);
 }
 
 static const Uuid *s_sent_uuid;

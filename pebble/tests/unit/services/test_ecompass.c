@@ -14,6 +14,7 @@
 #include <fff.h>
 #include <pbl_test.h>
 #include <pebble/applib/accel_service_private.h>
+#include <pebble/core/event_loop.h>
 #include <pebble/services/ecompass.h>
 #include <pebble/services/event_service.h>
 
@@ -111,6 +112,25 @@ void event_service_init(PebbleEventType type, EventServiceAddSubscriberCallback 
   s_stop = stop_cb;
 }
 
+// ---- Main --------------------------------------------------------------------
+
+struct pbl_workq main_workq;
+
+static struct pbl_work *s_sample_work;
+static int s_num_sample_submits;
+static uint32_t s_launcher_panic_error;
+
+bool pbl_work_submit(struct pbl_workq *q, struct pbl_work *work) {
+  pbl_test_assert(q == &main_workq);
+  s_sample_work = work;
+  s_num_sample_submits++;
+  return true;
+}
+
+uint32_t launcher_panic_get_current_error(void) {
+  return s_launcher_panic_error;
+}
+
 // ---- helpers -----------------------------------------------------------------
 
 // A magnetometer batch with the field, in the watch frame (x to 3 o'clock, y to 12 o'clock)
@@ -148,7 +168,8 @@ static void prv_charger(bool plugged) {
 static bool prv_handle(PebbleEvent *e) {
   fake_event_reset_count();
   fake_event_clear_last();
-  ecompass_service_handle();
+  pbl_test_assert(s_sample_work != nullptr);
+  s_sample_work->fn(s_sample_work);
   *e = fake_event_get_last();
   return fake_event_get_count() > 0U;
 }
@@ -208,6 +229,8 @@ PBL_TEST_SETUP(ecompass) {
   ecomp_corr_add_raw_mag_sample_fake.custom_fake = prv_solution;
   memset(s_solution, 0, sizeof(s_solution));
   fake_event_init();
+  s_num_sample_submits = 0;
+  s_launcher_panic_error = 0;
   s_decode_ret = 0;
   stub_pebble_tasks_set_current(PebbleTask_App);
   ecompass_service_init();
@@ -271,22 +294,30 @@ PBL_TEST(ecompass, nothing_without_subscribers) {
   pbl_test_assert(!prv_handle(&e));
 }
 
-PBL_TEST(ecompass, mag_samples_are_announced) {
+PBL_TEST(ecompass, mag_samples_are_handled_on_main) {
   prv_mag(1, 2, 3);
 
-  pbl_test_assert_eq(fake_event_get_last().type, PEBBLE_ECOMPASS_SERVICE_EVENT);
+  pbl_test_assert_eq(s_num_sample_submits, 1);
+}
+
+PBL_TEST(ecompass, samples_ignored_in_launcher_panic) {
+  PebbleEvent e;
+
+  prv_subscribe_uncalibrated();
+  s_launcher_panic_error = 1;
+  prv_mag(0, FIELD_NT, 0);
+  pbl_test_assert(!prv_handle(&e));
 }
 
 PBL_TEST(ecompass, empty_or_bad_batches_are_dropped) {
   const struct pbl_sensor_batch empty = {.num_frames = 0U};
 
-  fake_event_reset_count();
   s_listener->batch(MAG, &empty, nullptr);
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_sample_submits, 0);
 
   s_decode_ret = -EINVAL;
   prv_mag(1, 2, 3);
-  pbl_test_assert_eq(fake_event_get_count(), 0U);
+  pbl_test_assert_eq(s_num_sample_submits, 0);
 }
 
 PBL_TEST(ecompass, heading_of_a_flat_watch) {
