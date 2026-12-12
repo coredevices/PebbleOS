@@ -86,9 +86,6 @@ typedef enum {
   PEBBLE_ACTIVITY_EVENT,
   PEBBLE_WORKOUT_EVENT,
   PEBBLE_PREF_CHANGE_EVENT,
-  //! Emitted when the effective dark mode flips, whether the cause is the mode pref or the
-  //! schedule. Only emitted on changes of \ref system_theme_is_dark_mode.
-  PEBBLE_DARK_MODE_CHANGE_EVENT,
   //! Emitted when an alarm is deleted on dismiss.
   PEBBLE_ALARM_UPDATED_EVENT,
 

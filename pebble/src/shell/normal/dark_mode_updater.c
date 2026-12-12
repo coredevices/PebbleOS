@@ -5,14 +5,13 @@
 
 #include <pbl/kernel/work.h>
 
-#include <pebble/core/events.h>
 #include <pebble/services/clock.h>
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/system_theme.h>
 
 #define MINUTES_PER_DAY (24 * 60)
 
-//! Last state announced with PEBBLE_DARK_MODE_CHANGE_EVENT
+//! Last state announced to dark_mode_observers
 static bool s_is_dark;
 
 static struct pbl_wallclock_work s_minute_timer;
@@ -49,10 +48,7 @@ static void prv_update(void) {
   }
   s_is_dark = is_dark;
   system_theme_set_dark_mode(is_dark);
-  PebbleEvent event = {
-    .type = PEBBLE_DARK_MODE_CHANGE_EVENT,
-  };
-  event_put(&event);
+  observers_notify(&dark_mode_observers, nullptr);
 }
 
 static void prv_minute_callback(struct pbl_work *work) {

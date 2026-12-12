@@ -36,6 +36,7 @@
 #include <pebble/shell/prefs.h>
 #include <pebble/shell/prefs_private.h>
 #include <pebble/shell/shell_event_loop.h>
+#include <pebble/shell/system_theme.h>
 #include <pebble/ui/modals/modal_manager.h>
 
 extern void shell_prefs_init(void);
@@ -96,6 +97,16 @@ static struct observer s_remote_app_info_observer = {
   .fn = prv_remote_app_info_changed,
 };
 
+static void prv_dark_mode_changed(void *data, void *context) {
+  // Modal UI resolves the theme colors while drawing
+  modal_manager_mark_dirty();
+}
+
+static struct observer s_dark_mode_observer = {
+  .observers = &dark_mode_observers,
+  .fn = prv_dark_mode_changed,
+};
+
 void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
@@ -103,6 +114,7 @@ void shell_event_loop_init(void) {
   observer_add(&s_comm_session_observer);
   observer_add(&s_remote_app_info_observer);
   bluetooth_pairing_ui_init();
+  observer_add(&s_dark_mode_observer);
   dark_mode_updater_init();
   prv_maybe_run_settings_dbs_compaction_migration();
   notification_window_service_init();
@@ -188,11 +200,6 @@ void shell_event_loop_handle_event(PebbleEvent *e) {
       workout_service_workout_event_handler(workout_e);
       return;
     }
-    case PEBBLE_DARK_MODE_CHANGE_EVENT:
-      // Modal UI resolves the theme colors while drawing
-      modal_manager_mark_dirty();
-      return;
-
     default:
       break; // don't care
   }

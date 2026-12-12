@@ -7,6 +7,7 @@
 #include <pebble/applib/graphics/gtypes.h>
 #include <pebble/applib/platform.h>
 #include <pebble/applib/preferred_content_size.h>
+#include <pebble/observers/observers.h>
 
 //! System Theme Text Style is a font collection used to unify text styles across the system.
 //! It contains a variety of different font sizes for use in an application, each meant for a
@@ -117,6 +118,10 @@ bool system_theme_is_dark_mode(void);
 //! Sets the effective dark mode returned by \ref system_theme_is_dark_mode. Only for the dark
 //! mode updater, which also announces the change.
 void system_theme_set_dark_mode(bool dark_mode);
+
+//! Notified when the effective dark mode flips, whether the cause is the mode pref or the
+//! schedule. Observers read the new state with sys_dark_mode_is_active().
+OBSERVERS_DECLARE(dark_mode_observers);
 
 //! @return The background color appropriate for the current theme (black in dark mode on color
 //!         displays, white otherwise).

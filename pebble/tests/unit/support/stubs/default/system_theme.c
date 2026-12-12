@@ -60,3 +60,5 @@ PreferredContentSize PBL_WEAK
 system_theme_convert_host_content_size_to_runtime_platform(PreferredContentSize size) {
   return size;
 }
+
+PBL_WEAK struct observers dark_mode_observers;
