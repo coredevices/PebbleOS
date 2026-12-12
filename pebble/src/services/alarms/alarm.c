@@ -20,7 +20,6 @@
 #include <pbl/util/units.h>
 
 #include <pebble/apps/system_app_ids.h>
-#include <pebble/core/events.h>
 #include <pebble/process_management/app_install_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/alarms/alarm.h>
@@ -449,24 +448,16 @@ static bool prv_reload_alarms(struct pbl_settings_file *file) {
   return alarm_found;
 }
 
+OBSERVERS_DEFINE(alarm_observers);
+OBSERVERS_DEFINE(alarm_updated_observers);
+
 // ----------------------------------------------------------------------------------------------
 static void prv_put_alarm_event(void) {
   if (!s_alarms_enabled) {
     return;
   }
 
-  AlarmConfig *config =
-      s_most_recent_alarm_id != ALARM_INVALID_ID ? &s_most_recent_alarm_config : nullptr;
-  const bool is_smart = (config && config->is_smart && activity_tracking_on());
-  PebbleEvent e = (PebbleEvent){
-    .type = PEBBLE_ALARM_CLOCK_EVENT,
-    .alarm_clock = {
-      .alarm_time = pbl_realtime(),
-      .alarm_label = is_smart ? pbl_i18n_noop("Smart Alarm") : pbl_i18n_noop("Alarm")
-    }
-  };
-
-  event_put(&e);
+  observers_notify(&alarm_observers, (void *)(uintptr_t)pbl_realtime());
 }
 
 // ----------------------------------------------------------------------------------------------
@@ -1218,8 +1209,7 @@ bool alarm_dismiss_and_delete(void) {
   prv_file_close_and_unlock(&file);
 
   if (delete) {
-    PebbleEvent e = {.type = PEBBLE_ALARM_UPDATED_EVENT};
-    event_put(&e);
+    observers_notify(&alarm_updated_observers, nullptr);
   }
   return delete;
 }

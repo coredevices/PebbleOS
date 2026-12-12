@@ -28,7 +28,7 @@ typedef struct LauncherAppGlanceAlarms {
   KinoReel *icon;
   uint32_t icon_resource_id;
   uint32_t default_icon_resource_id;
-  EventServiceInfo alarm_clock_event_info;
+  struct observer alarm_observer;
 } LauncherAppGlanceAlarms;
 
 static KinoReel *prv_get_icon(LauncherAppGlanceStructured *structured_glance) {
@@ -65,7 +65,7 @@ static void prv_destructor(LauncherAppGlanceStructured *structured_glance) {
   LauncherAppGlanceAlarms *alarms_glance =
       launcher_app_glance_structured_get_data(structured_glance);
   if (alarms_glance) {
-    event_service_client_unsubscribe(&alarms_glance->alarm_clock_event_info);
+    observer_remove(&alarms_glance->alarm_observer);
     kino_reel_destroy(alarms_glance->icon);
   }
   app_free(alarms_glance);
@@ -134,7 +134,7 @@ static void prv_update_glance_for_next_alarm(LauncherAppGlanceAlarms *alarms_gla
   prv_set_glance_icon(alarms_glance, new_icon_resource_id);
 }
 
-static void prv_alarm_clock_event_handler([[maybe_unused]] PebbleEvent *event, void *context) {
+static void prv_alarm_clock_event_handler([[maybe_unused]] void *data, void *context) {
   LauncherAppGlanceStructured *structured_glance = context;
   LauncherAppGlanceAlarms *alarms_glance =
       launcher_app_glance_structured_get_data(structured_glance);
@@ -174,12 +174,12 @@ LauncherAppGlance *launcher_app_glance_alarms_create(const AppMenuNode *node) {
   prv_update_glance_for_next_alarm(alarms_glance);
 
   // Subscribe to alarm clock events for updating the glance
-  alarms_glance->alarm_clock_event_info = (EventServiceInfo){
-    .type = PEBBLE_ALARM_CLOCK_EVENT,
-    .handler = prv_alarm_clock_event_handler,
+  alarms_glance->alarm_observer = (struct observer){
+    .observers = &alarm_observers,
+    .fn = prv_alarm_clock_event_handler,
     .context = structured_glance,
   };
-  event_service_client_subscribe(&alarms_glance->alarm_clock_event_info);
+  observer_add(&alarms_glance->alarm_observer);
 
   return &structured_glance->glance;
 }

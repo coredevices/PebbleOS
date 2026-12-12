@@ -20,6 +20,7 @@
 #include <pebble/process_management/app_manager.h>
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/workout_service.h>
+#include <pebble/services/alarms/alarm.h>
 #include <pebble/services/app_inbox_service.h>
 #include <pebble/services/app_outbox_service.h>
 #include <pebble/services/battery/battery_state.h>
@@ -65,6 +66,18 @@ static void prv_battery_state_changed(void *data, void *context) {
 static struct observer s_battery_state_observer = {
   .observers = &battery_state_observers,
   .fn = prv_battery_state_changed,
+};
+
+static void prv_alarm_went_off(void *data, void *context) {
+  if (!launcher_popups_are_blocked()) {
+    stationary_wake_up();
+    alarm_popup_push_window((time_t)(uintptr_t)data);
+  }
+}
+
+static struct observer s_alarm_observer = {
+  .observers = &alarm_observers,
+  .fn = prv_alarm_went_off,
 };
 
 static void prv_workout_changed(void *data, void *context) {
@@ -136,6 +149,7 @@ static struct observer s_music_observer = {
 void shell_event_loop_init(void) {
   shell_prefs_init();
   observer_add(&s_battery_state_observer);
+  observer_add(&s_alarm_observer);
   observer_add(&s_workout_observer);
   observer_add(&s_dnd_observer);
   observer_add(&s_comm_session_observer);
@@ -161,11 +175,6 @@ void shell_event_loop_init(void) {
 
 void shell_event_loop_handle_event(PebbleEvent *e) {
   switch (e->type) {
-    case PEBBLE_ALARM_CLOCK_EVENT:
-      stationary_wake_up();
-      alarm_popup_push_window(&e->alarm_clock);
-      return;
-
     case PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT:
       if (e->app_focus.in_focus) {
         app_idle_timeout_resume();

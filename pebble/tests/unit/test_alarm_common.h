@@ -208,8 +208,10 @@ int pin_db_each(TimelineItemStorageEachCallback each, void *data) {
   return 0;
 }
 
-void event_put(PebbleEvent *event) {
-  s_num_alarm_events_put++;
+void observers_notify(struct observers *observers, void *data) {
+  if ((observers == &alarm_observers) || (observers == &alarm_updated_observers)) {
+    s_num_alarm_events_put++;
+  }
 }
 
 PBL_NOTIFY_CHANNEL_DEFINE(language_pack_language, uint32_t);

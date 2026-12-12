@@ -51,7 +51,6 @@ typedef enum {
   PEBBLE_SYS_NOTIFICATION_EVENT,
   PEBBLE_PROCESS_DEINIT_EVENT,
   PEBBLE_PROCESS_KILL_EVENT,
-  PEBBLE_ALARM_CLOCK_EVENT,
   PEBBLE_CALLBACK_EVENT,
   PEBBLE_SUBSCRIPTION_EVENT,
   PEBBLE_APP_WILL_CHANGE_FOCUS_EVENT,
@@ -68,8 +67,6 @@ typedef enum {
   PEBBLE_APP_GLANCE_EVENT,
   PEBBLE_TIMELINE_PEEK_EVENT,
   PEBBLE_APP_CACHE_EVENT,
-  //! Emitted when an alarm is deleted on dismiss.
-  PEBBLE_ALARM_UPDATED_EVENT,
 
   PEBBLE_NUM_EVENTS
 } PebbleEventType;
@@ -98,11 +95,6 @@ typedef struct PBL_PACKED { // 6 bytes
 // Event times are 32-bit seconds since the epoch (good until 2106) to keep PebbleEvent small.
 
 
-
-typedef struct PBL_PACKED { // 8 bytes
-  uint32_t alarm_time; //!< Needs to be converted to 'struct pbl_tm' in the event service handler
-  const char *alarm_label;
-} PebbleAlarmClockEvent;
 
 typedef void (*CallbackEventCallback)(void *data);
 
@@ -199,7 +191,6 @@ typedef struct PBL_PACKED PBL_ALIGNED(sizeof(void *)) {
     PebbleButtonEvent button;
     PebbleSysNotificationEvent sys_notification;
     // TODO: kill these old events
-    PebbleAlarmClockEvent alarm_clock;
     PebbleCallbackEvent app_outbox_msg;
     PebbleCallbackEvent callback;
     PebbleNewAppMessageEvent new_app_message;

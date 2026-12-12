@@ -345,7 +345,7 @@ static void prv_cleanup_alarm_popup(void *callback_context) {
 
 // ----------------------------------------------------------------------------------------------
 //! API
-void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
+void alarm_popup_push_window(time_t alarm_time) {
   if (s_alarm_popup_data) {
     // The window is already visible, don't show another one
     return;
@@ -363,7 +363,6 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
   Dialog *dialog = actionable_dialog_get_dialog(s_alarm_popup_data->alarm_popup);
   char display_time[16];
   struct pbl_tm alarm_tm;
-  const time_t alarm_time = event->alarm_time;
   pbl_localtime_r(&alarm_time, &alarm_tm);
   if (clock_is_24h_style()) {
     pbl_strftime_r(display_time, 16, "%H:%M", &alarm_tm);
@@ -387,10 +386,9 @@ void alarm_popup_push_window(PebbleAlarmClockEvent *event) {
 #endif
   actionable_dialog_push(s_alarm_popup_data->alarm_popup, prv_get_window_stack());
 
-  // The alarm id isn't carried in the event (PebbleEvent must stay <= 12 bytes
-  // — see static_assert in events.c). Fall back to the most-recently-fired
-  // alarm tracked in the alarm service. Synthetic events (trigger_alarm demo)
-  // get ALARM_INVALID_ID and skip the per-alarm config lookup.
+  // Use the most-recently-fired alarm tracked in the alarm service. Synthetic
+  // notifications (trigger_alarm demo) get ALARM_INVALID_ID and skip the
+  // per-alarm config lookup.
   const AlarmId alarm_id = alarm_get_most_recent_id();
   AlarmInfo info;
   const bool have_info = (alarm_id != ALARM_INVALID_ID) && alarm_get_info(alarm_id, &info);

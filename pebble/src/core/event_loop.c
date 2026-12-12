@@ -132,7 +132,6 @@ bool launcher_task_is_current_task(void) {
 static bool launcher_is_popup_event(PebbleEvent *e) {
   switch (e->type) {
     case PEBBLE_SYS_NOTIFICATION_EVENT:
-    case PEBBLE_ALARM_CLOCK_EVENT:
       return true;
     default:
       return false;
