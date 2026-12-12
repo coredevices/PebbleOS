@@ -117,7 +117,7 @@ void observers__dispatch(struct observers *observers, void *data);
 #define OBSERVERS_DEFINE(_name) OBSERVERS_DEFINE_TRACKED(_name, nullptr)
 
 /**
- * @brief Add an observer for the calling task.
+ * @brief Add an observer for the calling task. Adding it again does nothing.
  *
  * @param observer Observer, which must stay valid until removed.
  */
