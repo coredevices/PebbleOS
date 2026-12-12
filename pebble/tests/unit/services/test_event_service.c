@@ -192,9 +192,9 @@ PBL_TEST(event_service, unsubscribe_invalid) {
     .task = PebbleTask_App,
     .event_type = PEBBLE_NUM_EVENTS,
   });
-  prv_unsubscribe(PebbleTask_App, PEBBLE_WAKEUP_EVENT);
-  event_service_init(PEBBLE_WAKEUP_EVENT, nullptr, prv_remove_subscriber);
-  prv_unsubscribe(PebbleTask_App, PEBBLE_WAKEUP_EVENT);
+  prv_unsubscribe(PebbleTask_App, PEBBLE_PROCESS_DEINIT_EVENT);
+  event_service_init(PEBBLE_PROCESS_DEINIT_EVENT, nullptr, prv_remove_subscriber);
+  prv_unsubscribe(PebbleTask_App, PEBBLE_PROCESS_DEINIT_EVENT);
   pbl_test_assert_eq(prv_remove_subscriber_fake.call_count, 0);
 }
 
